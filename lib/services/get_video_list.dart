@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:mangayomi/repositories/download_repository.dart';
 
 import 'package:mangayomi/models/chapter.dart';
+import 'package:mangayomi/models/danmaku.dart';
 import 'package:mangayomi/models/video.dart';
 import 'package:mangayomi/services/local_folders.dart';
 import 'package:mangayomi/providers/browse_state_provider.dart';
@@ -208,4 +210,62 @@ Future<(List<Video>, bool, List<String>, Directory?)> getVideoList(
     keepAlive.close();
     rethrow;
   }
+}
+
+/// A downloaded episode's comments, saved beside its video.
+String danmakuFileName(Chapter episode) =>
+    "${episode.name!.replaceForbiddenCharacters(' ')}.danmaku.json";
+
+/// The episode's bullet comments: its downloaded copy, else the source's.
+@riverpod
+Future<List<Danmaku>> getDanmaku(Ref ref, {required Chapter episode}) =>
+    loadDanmaku(episode, ref.read(androidProxyServerStateProvider));
+
+Future<List<Danmaku>> loadDanmaku(
+  Chapter episode,
+  String proxyServer, {
+  bool saved = true,
+}) async {
+  try {
+    if (saved) {
+      for (final dir in await downloadedMangaDirectories(episode)) {
+        final file = File(p.join(dir.path, danmakuFileName(episode)));
+        if (!await file.exists()) continue;
+        return [
+          for (final e in jsonDecode(await file.readAsString()) as List)
+            Danmaku.fromJson(e as Map),
+        ];
+      }
+    }
+    final manga = episode.manga.value!;
+    final source = getSource(
+      manga.lang!,
+      manga.source!,
+      manga.sourceId,
+      installedOnly: true,
+    );
+    if (source == null) return const [];
+    return await getIsolateService.get<List<Danmaku>>(
+      url: episode.url!,
+      source: source,
+      serviceType: 'getDanmaku',
+      proxyServer: proxyServer,
+    );
+  } catch (e, stack) {
+    // comments are extra: a failure never holds up the episode
+    recordError(e, stack: stack, source: 'get_danmaku');
+    return const [];
+  }
+}
+
+/// Saves the episode's comments beside its download, when it has any.
+Future<void> saveDanmaku(
+  Chapter episode,
+  Directory dir,
+  String proxyServer,
+) async {
+  final comments = await loadDanmaku(episode, proxyServer, saved: false);
+  if (comments.isEmpty) return;
+  await File(p.join(dir.path, danmakuFileName(episode)))
+      .writeAsString(jsonEncode(comments));
 }

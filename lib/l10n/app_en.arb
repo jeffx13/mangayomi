@@ -1890,5 +1890,21 @@
   "missing_chapters_skipped_message": "The next chapter is {chapter}.",
   "@missing_chapters_skipped_message": {"placeholders": {"chapter": {"type": "String"}}},
   "warn_missing_chapters": "Warn about missing chapters",
-  "warn_missing_chapters_subtitle": "Before going to the next chapter, say which chapter numbers it skips."
+  "warn_missing_chapters_subtitle": "Before going to the next chapter, say which chapter numbers it skips.",
+  "danmaku": "Danmaku",
+  "show_danmaku": "Show danmaku",
+  "show_danmaku_subtitle": "Bullet comments, where the source has them",
+  "danmaku_outline": "Outline",
+  "danmaku_outline_none": "None",
+  "danmaku_outline_shadow": "Outline + shadow",
+  "danmaku_size": "Size",
+  "danmaku_area": "Area",
+  "danmaku_density": "Density",
+  "danmaku_hide_spam": "Hide spam",
+  "danmaku_hide_types": "Hide comment types",
+  "danmaku_scrolling": "Scrolling",
+  "danmaku_top": "Top",
+  "danmaku_bottom": "Bottom",
+  "danmaku_repeats": "Repeats",
+  "include_danmaku": "Include danmaku"
 }

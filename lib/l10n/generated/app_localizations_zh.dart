@@ -4733,4 +4733,52 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get warn_missing_chapters_subtitle => '在前往下一章之前，提示会跳过哪些章节编号。';
+
+  @override
+  String get danmaku => '弹幕';
+
+  @override
+  String get show_danmaku => '显示弹幕';
+
+  @override
+  String get show_danmaku_subtitle => '来源提供时显示弹幕';
+
+  @override
+  String get danmaku_outline => '描边';
+
+  @override
+  String get danmaku_outline_none => '无';
+
+  @override
+  String get danmaku_outline_shadow => '描边 + 阴影';
+
+  @override
+  String get danmaku_size => '大小';
+
+  @override
+  String get danmaku_area => '显示区域';
+
+  @override
+  String get danmaku_density => '密度';
+
+  @override
+  String get danmaku_hide_spam => '隐藏垃圾弹幕';
+
+  @override
+  String get danmaku_hide_types => '隐藏的弹幕类型';
+
+  @override
+  String get danmaku_scrolling => '滚动';
+
+  @override
+  String get danmaku_top => '顶部';
+
+  @override
+  String get danmaku_bottom => '底部';
+
+  @override
+  String get danmaku_repeats => '重复';
+
+  @override
+  String get include_danmaku => '包含弹幕';
 }

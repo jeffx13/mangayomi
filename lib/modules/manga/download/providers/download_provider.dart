@@ -16,6 +16,7 @@ import 'package:mangayomi/modules/manga/detail/providers/export_metadata.dart';
 import 'package:mangayomi/modules/manga/download/providers/convert_to_cbz.dart';
 import 'package:mangayomi/modules/manga/download/providers/download_gate.dart';
 import 'package:mangayomi/modules/more/settings/browse/providers/browse_state_provider.dart';
+import 'package:mangayomi/modules/more/settings/player/providers/player_state_provider.dart';
 import 'package:mangayomi/modules/more/settings/downloads/providers/downloads_state_provider.dart';
 import 'package:mangayomi/modules/more/settings/general/providers/general_state_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
@@ -322,6 +323,15 @@ Future<void> downloadChapter(
             final videosUrls = nonM3U8File ? nonM3u8Urls : m3u8Urls;
             if (videosUrls.isNotEmpty) {
               subtitles = videosUrls.first.subtitles;
+              if (ref.read(danmakuOptionsStateProvider).download) {
+                unawaited(
+                  saveDanmaku(
+                    chapter,
+                    mangaMainDirectory,
+                    ref.read(androidProxyServerStateProvider),
+                  ),
+                );
+              }
               if (hasM3U8File) {
                 m3u8Downloader = M3u8Downloader(
                   m3u8Url: videosUrls.first.url,

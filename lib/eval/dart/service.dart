@@ -1,5 +1,6 @@
 import 'package:d4rt/d4rt.dart';
 import 'package:flutter/foundation.dart';
+import 'package:mangayomi/models/danmaku.dart';
 import 'package:mangayomi/eval/dart/bridge/registrer.dart';
 import 'package:mangayomi/eval/model/filter.dart';
 import 'package:mangayomi/eval/http_response_extensions.dart';
@@ -95,6 +96,9 @@ class DartExtensionService implements ExtensionService {
       return PageUrl.fromJson((e as Map).toMapStringDynamic!);
     }).toList();
   }
+
+  @override
+  Future<List<Danmaku>> getDanmaku(String url) async => const [];
 
   @override
   Future<List<Video>> getVideoList(String url) async =>

@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_qjs/flutter_qjs.dart';
+import 'package:mangayomi/models/danmaku.dart';
 import 'package:mangayomi/eval/lnreader/http.dart';
 import 'package:mangayomi/eval/lnreader/m_plugin.dart';
 import 'package:mangayomi/eval/model/filter.dart';
@@ -345,6 +346,9 @@ const extension = exports.default;
   Future<List<PageUrl>> getPageList(String url) async {
     return [];
   }
+
+  @override
+  Future<List<Danmaku>> getDanmaku(String url) async => const [];
 
   @override
   Future<List<Video>> getVideoList(String url) async {

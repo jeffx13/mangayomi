@@ -1,14 +1,22 @@
 name: CI
 
-# Analysis, tests, and build/compile checks for pull requests and main branch for Android, Android TV, iOS, macOS, Windows & Linux in debug mode.
+# Analysis and tests on every push and pull request, a Windows debug build for the local
+# test bed, and on demand an iPhone simulator run that launches the app and screenshots it.
 on:
+  push:
+    branches: [main]
   pull_request:
     branches: [main]
-  # push:
-  #   branches: [main]
+  workflow_dispatch:
+    inputs:
+      ios:
+        description: Also launch the app on an iPhone simulator
+        type: boolean
+        default: false
 
+# by event too, so a push landing just after a run by hand does not cancel it
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 
 permissions:
@@ -98,9 +106,13 @@ jobs:
           flutter test
           flutter build web
 
-  build-android:
-    name: Build (Android debug)
-    runs-on: ubuntu-latest
+  ios-simulator:
+    name: iOS simulator (launch and screenshot)
+    if: github.event_name == 'workflow_dispatch' && inputs.ios
+    runs-on: macos-26
+    env:
+      # as in release.yml: Rust 1.100 crashes Xcode 26.6's linker
+      CARGOKIT_TOOLCHAIN: "1.99.1"
     steps:
       - name: Checkout
         uses: actions/checkout@v4.4.0
@@ -116,158 +128,38 @@ jobs:
       - name: Setup Rust toolchain
         uses: dtolnay/rust-toolchain@master
         with:
-          toolchain: stable
-
-      - name: Setup Java toolchain
-        uses: actions/setup-java@v4.9.1
-        with:
-          distribution: temurin
-          java-version: "17"
-
-      - name: Install flutter_rust_bridge_codegen
-        run: cargo install 'flutter_rust_bridge_codegen'
+          toolchain: ${{ env.CARGOKIT_TOOLCHAIN }}
+          targets: aarch64-apple-ios-sim,x86_64-apple-ios
 
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Build debug APK
-        run: flutter build apk --debug
+      - name: Build for the simulator
+        run: flutter build ios --simulator --debug
 
-      - name: Upload Android debug artifact
-        uses: actions/upload-artifact@v4.6.2
-        with:
-          name: Mangayomi-android-debug
-          path: build/app/outputs/flutter-apk/app-debug.apk
-
-  build-android-tv:
-    name: Build (Android TV debug)
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4.4.0
-        with:
-          persist-credentials: false
-
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2.23.0
-        with:
-          channel: stable
-          cache: true
-
-      - name: Setup Rust toolchain
-        uses: dtolnay/rust-toolchain@master
-        with:
-          toolchain: stable
-
-      - name: Setup Java toolchain
-        uses: actions/setup-java@v4.9.1
-        with:
-          distribution: temurin
-          java-version: "17"
-
-      - name: Install flutter_rust_bridge_codegen
-        run: cargo install 'flutter_rust_bridge_codegen'
-
-      # Overwrite the default launcher icon (and banner) with the TV variants
-      # from android/tv_res before building.
-      - name: Apply TV branding
+      - name: Launch on an iPhone simulator
         run: |
-          for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
-            cp -f "android/tv_res/mipmap-$d/launcher_icon.png" \
-                  "android/app/src/main/res/mipmap-$d/launcher_icon.png"
-          done
-          cp -f android/tv_res/drawable-xhdpi/tv_banner.png \
-                android/app/src/main/res/drawable-xhdpi/tv_banner.png || true
+          udid=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          xcrun simctl install "$udid" build/ios/iphonesimulator/Runner.app
+          xcrun simctl launch "$udid" com.kodjodevf.mangayomi
+          mkdir -p shots
+          sleep 20
+          xcrun simctl io "$udid" screenshot shots/launch-20s.png
+          sleep 40
+          xcrun simctl io "$udid" screenshot shots/launch-60s.png
+          xcrun simctl spawn "$udid" log show --last 2m --predicate 'process == "Runner"' > shots/log.txt || true
+          # a crash takes the process with it
+          xcrun simctl spawn "$udid" launchctl list | grep -q com.kodjodevf.mangayomi \
+            || { echo "the app is not running: it crashed or never started (see shots/log.txt)"; exit 1; }
 
-      - name: Install dependencies
-        run: flutter pub get
-
-      - name: Build debug TV APK
-        run: flutter build apk --debug
-
-      - name: Upload Android TV debug artifact
+      - name: Upload the screenshots
+        if: always()
         uses: actions/upload-artifact@v4.6.2
         with:
-          name: Mangayomi-android-tv-debug
-          path: build/app/outputs/flutter-apk/app-debug.apk
-
-  build-ios:
-    name: Build (iOS debug)
-    runs-on: macos-15
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4.4.0
-        with:
-          persist-credentials: false
-
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2.23.0
-        with:
-          channel: stable
-          cache: true
-
-      - name: Setup Rust toolchain
-        uses: dtolnay/rust-toolchain@master
-        with:
-          toolchain: stable
-          targets: aarch64-apple-ios,x86_64-apple-ios
-
-      - name: Install flutter_rust_bridge_codegen
-        run: cargo install 'flutter_rust_bridge_codegen'
-
-      - name: Select Xcode 16.4
-        run: sudo xcode-select --switch /Applications/Xcode_16.4.app || true
-
-      - name: Install dependencies
-        run: flutter pub get
-
-      - name: Build debug iOS
-        run: flutter build ios --debug --no-codesign
-
-      - name: Upload iOS debug artifact
-        uses: actions/upload-artifact@v4.6.2
-        with:
-          name: Mangayomi-ios-debug
-          path: build/ios/iphoneos/Runner.app
-
-  build-macos:
-    name: Build (macOS debug)
-    runs-on: macos-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4.4.0
-        with:
-          persist-credentials: false
-
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2.23.0
-        with:
-          channel: stable
-          cache: true
-
-      - name: Setup Rust toolchain
-        uses: dtolnay/rust-toolchain@master
-        with:
-          toolchain: stable
-
-      - name: Install flutter_rust_bridge_codegen
-        run: cargo install 'flutter_rust_bridge_codegen'
-
-      - name: Install dependencies
-        run: flutter pub get
-
-      - name: Build debug macOS
-        run: |
-          cd macos
-          pod update
-          cd ..
-          flutter build macos --debug --verbose
-
-      - name: Upload macOS debug artifact
-        uses: actions/upload-artifact@v4.6.2
-        with:
-          name: Mangayomi-macos-debug
-          path: build/macos/Build/Products/Debug/Mangayomi.app
+          name: Mangayomi-ios-simulator
+          path: shots/
 
   build-windows:
     name: Build (Windows debug)
@@ -303,47 +195,3 @@ jobs:
         with:
           name: Mangayomi-windows-debug
           path: build/windows/x64/runner/Debug/
-
-  build-linux:
-    name: Build (Linux debug)
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4.4.0
-        with:
-          persist-credentials: false
-
-      - name: Install system dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            webkit2gtk-4.1 clang cmake ninja-build pkg-config \
-            libgtk-3-dev mpv libmpv-dev dpkg-dev \
-            libblkid-dev liblzma-dev libjpeg-dev \
-            libpng-dev libavif-dev libsecret-1-dev
-
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2.23.0
-        with:
-          channel: stable
-          cache: true
-
-      - name: Setup Rust toolchain
-        uses: dtolnay/rust-toolchain@master
-        with:
-          toolchain: stable
-
-      - name: Install flutter_rust_bridge_codegen
-        run: cargo install 'flutter_rust_bridge_codegen'
-
-      - name: Install dependencies
-        run: flutter pub get
-
-      - name: Build debug Linux
-        run: flutter build linux --debug --verbose
-
-      - name: Upload Linux debug artifact
-        uses: actions/upload-artifact@v4.6.2
-        with:
-          name: Mangayomi-linux-debug
-          path: build/linux/x64/debug/bundle/

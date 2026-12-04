@@ -22,6 +22,7 @@ import 'package:mangayomi/modules/reader_common/widgets/chapter_bar_title.dart';
 import 'package:mangayomi/modules/reader_common/key_bindings.dart';
 import 'package:mangayomi/modules/more/settings/player/providers/player_state_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
+import 'package:mangayomi/services/get_video_list.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 import 'package:media_kit_video/media_kit_video_controls/src/controls/extensions/duration.dart';
@@ -142,6 +143,36 @@ mixin AnimePlayerControlsMixin<T extends riv.ConsumerStatefulWidget>
     );
   }
 
+  /// 弹, lit while comments show; a long press opens their settings. Shown
+  /// only for an episode that has comments.
+  Widget danmakuButton({bool iconOnly = false}) => riv.Consumer(
+    builder: (context, ref, _) {
+      final comments = ref
+          .watch(getDanmakuProvider(episode: settingsEpisode))
+          .value;
+      if (comments == null || comments.isEmpty) {
+        return const SizedBox.shrink();
+      }
+      final on = ref.watch(
+        danmakuOptionsStateProvider.select((o) => o.enabled),
+      );
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: ShioriSpace.s4),
+        child: PlayerPillButton(
+          label: '弹',
+          tooltip: context.l10n.danmaku,
+          active: on,
+          isCompact: iconOnly,
+          onTap: () => ref
+              .read(danmakuOptionsStateProvider.notifier)
+              .set((o) => o.enabled = !on),
+          onLongPress: () =>
+              openPlayerSettings(context, initialIndex: danmakuSectionIndex),
+        ),
+      );
+    },
+  );
+
   /// The episode as the series' list names it: its title, or "Episode 3".
   String episodeLabel() {
     final episode = settingsEpisode;
@@ -227,17 +258,23 @@ mixin AnimePlayerControlsMixin<T extends riv.ConsumerStatefulWidget>
       chapterButton: compactPortrait
           ? const SizedBox.shrink()
           : chapterMarkWidget(),
-      shortcutButtons: buildSettingsButtons(
-        context,
-        iconOnly: compactPortrait,
-        pills: compactPortrait
-            ? const {
-                PlayerPill.subtitles,
-                PlayerPill.speed,
-                PlayerPill.settings,
-                PlayerPill.fullscreen,
-              }
-            : const {...PlayerPill.values},
+      shortcutButtons: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          danmakuButton(iconOnly: compactPortrait),
+          buildSettingsButtons(
+            context,
+            iconOnly: compactPortrait,
+            pills: compactPortrait
+                ? const {
+                    PlayerPill.subtitles,
+                    PlayerPill.speed,
+                    PlayerPill.settings,
+                    PlayerPill.fullscreen,
+                  }
+                : const {...PlayerPill.values},
+          ),
+        ],
       ),
     );
   }
@@ -295,6 +332,7 @@ mixin AnimePlayerControlsMixin<T extends riv.ConsumerStatefulWidget>
                           ),
                     ),
                     chapterMarkWidget(),
+                    danmakuButton(),
                   ],
                 ),
               ),

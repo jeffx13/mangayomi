@@ -4805,4 +4805,52 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get warn_missing_chapters_subtitle =>
       '次のチャプターに進む前に、飛ばされるチャプター番号を表示します。';
+
+  @override
+  String get danmaku => '弾幕';
+
+  @override
+  String get show_danmaku => '弾幕を表示';
+
+  @override
+  String get show_danmaku_subtitle => 'ソースが対応している場合に弾幕を表示';
+
+  @override
+  String get danmaku_outline => '縁取り';
+
+  @override
+  String get danmaku_outline_none => 'なし';
+
+  @override
+  String get danmaku_outline_shadow => '縁取り＋影';
+
+  @override
+  String get danmaku_size => 'サイズ';
+
+  @override
+  String get danmaku_area => '表示範囲';
+
+  @override
+  String get danmaku_density => '密度';
+
+  @override
+  String get danmaku_hide_spam => 'スパムを非表示';
+
+  @override
+  String get danmaku_hide_types => '非表示にするコメントの種類';
+
+  @override
+  String get danmaku_scrolling => 'スクロール';
+
+  @override
+  String get danmaku_top => '上部';
+
+  @override
+  String get danmaku_bottom => '下部';
+
+  @override
+  String get danmaku_repeats => '重複';
+
+  @override
+  String get include_danmaku => '弾幕も保存';
 }

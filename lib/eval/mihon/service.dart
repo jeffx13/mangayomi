@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:http_interceptor/http_interceptor.dart';
+import 'package:mangayomi/models/danmaku.dart';
 import 'package:mangayomi/eval/http_response_extensions.dart';
 import 'package:mangayomi/eval/model/filter.dart';
 import 'package:mangayomi/eval/model/m_chapter.dart';
@@ -251,6 +252,9 @@ class MihonExtensionService implements ExtensionService {
         )
         .toList();
   }
+
+  @override
+  Future<List<Danmaku>> getDanmaku(String url) async => const [];
 
   @override
   Future<List<Video>> getVideoList(String url) async {

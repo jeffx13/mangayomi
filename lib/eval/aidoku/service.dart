@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
 import 'package:http/http.dart' as http;
+import 'package:mangayomi/models/danmaku.dart';
 import 'package:mangayomi/eval/aidoku/aidoku_ext_dart.dart' as aidoku;
 import 'package:mangayomi/eval/interface.dart';
 import 'package:mangayomi/eval/model/filter.dart' as m_filter;
@@ -364,6 +365,9 @@ class AidokuExtensionService implements ExtensionService {
 
     return pageUrls.whereType<PageUrl>().toList();
   }
+
+  @override
+  Future<List<Danmaku>> getDanmaku(String url) async => const [];
 
   @override
   Future<List<Video>> getVideoList(String url) async {

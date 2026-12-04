@@ -88,3 +88,87 @@ final class GetVideoListFamily extends $Family
   @override
   String toString() => r'getVideoListProvider';
 }
+
+/// The episode's bullet comments: its downloaded copy, else the source's.
+
+@ProviderFor(getDanmaku)
+final getDanmakuProvider = GetDanmakuFamily._();
+
+/// The episode's bullet comments: its downloaded copy, else the source's.
+
+final class GetDanmakuProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<Danmaku>>,
+          List<Danmaku>,
+          FutureOr<List<Danmaku>>
+        >
+    with $FutureModifier<List<Danmaku>>, $FutureProvider<List<Danmaku>> {
+  /// The episode's bullet comments: its downloaded copy, else the source's.
+  GetDanmakuProvider._({
+    required GetDanmakuFamily super.from,
+    required Chapter super.argument,
+  }) : super(
+         retry: null,
+         name: r'getDanmakuProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$getDanmakuHash();
+
+  @override
+  String toString() {
+    return r'getDanmakuProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $FutureProviderElement<List<Danmaku>> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<List<Danmaku>> create(Ref ref) {
+    final argument = this.argument as Chapter;
+    return getDanmaku(ref, episode: argument);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is GetDanmakuProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$getDanmakuHash() => r'c0b5c7a3398eef9c8607da00bf864196c3819e32';
+
+/// The episode's bullet comments: its downloaded copy, else the source's.
+
+final class GetDanmakuFamily extends $Family
+    with $FunctionalFamilyOverride<FutureOr<List<Danmaku>>, Chapter> {
+  GetDanmakuFamily._()
+    : super(
+        retry: null,
+        name: r'getDanmakuProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// The episode's bullet comments: its downloaded copy, else the source's.
+
+  GetDanmakuProvider call({required Chapter episode}) =>
+      GetDanmakuProvider._(argument: episode, from: this);
+
+  @override
+  String toString() => r'getDanmakuProvider';
+}
