@@ -468,10 +468,10 @@ class _MangaDetailViewState extends ConsumerState<MangaDetailView>
                         chapter.updatedAt = now;
                         chapter.manga.value = widget.manga;
                         updatedChapters.add(chapter);
-                        if (chapter.isRead!) {
-                          final num = recognition.parseEpisodeNumber(
+                        if (chapter.isRead! && !(chapter.isExtra ?? false)) {
+                          final num = recognition.episodeNumberOf(
                             mangaTitle,
-                            chapter.name ?? '',
+                            chapter,
                           );
                           if (num > highestNum) {
                             highestNum = num;

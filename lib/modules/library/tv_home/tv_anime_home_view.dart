@@ -292,7 +292,9 @@ class _TvAnimeHomeViewState extends ConsumerState<TvAnimeHomeView> {
                   .where(
                     (m) =>
                         updatedIds.contains(m.id) &&
-                        m.chapters.any((c) => !(c.isRead ?? true)),
+                        m.chapters.any(
+                          (c) => !(c.isRead ?? true) && !(c.isExtra ?? false),
+                        ),
                   )
                   .toList()
                 ..sort(

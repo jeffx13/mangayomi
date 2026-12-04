@@ -20,7 +20,7 @@ Map<int?, double?> _chapterSortKeys(
   final recognition = ChapterRecognition();
   final raw = <int?, (int, double?)>{
     for (final c in chapterList)
-      c.id: recognition.rawSeasonAndNumber(mangaTitle, c.name ?? ''),
+      c.id: recognition.seasonAndNumberOf(mangaTitle, c),
   };
   final episodeToSeasons = <double, Set<int>>{};
   for (final pair in raw.values) {
@@ -57,17 +57,21 @@ extension MangaExtensions on Manga {
   /// filtered out for this manga. Mirrors the chapter list's scanlator filter,
   /// so the library "unread" badge and the unread sort reflect what the user
   /// actually sees rather than counting duplicate chapters from hidden
-  /// scanlators (#796).
+  /// scanlators (#796). A variety show's extras are never counted.
   int unreadChaptersCount(Settings settings) {
-    final filter = settings.filterScanlatorList
-        ?.where((e) => e.mangaId == id)
-        .firstOrNull
-        ?.scanlators;
-    if (filter == null || filter.isEmpty) {
-      return chapters.where((c) => !(c.isRead ?? false)).length;
-    }
+    final filter =
+        settings.filterScanlatorList
+            ?.where((e) => e.mangaId == id)
+            .firstOrNull
+            ?.scanlators ??
+        const <String>[];
     return chapters
-        .where((c) => !(c.isRead ?? false) && !filter.contains(c.scanlator))
+        .where(
+          (c) =>
+              !(c.isRead ?? false) &&
+              !(c.isExtra ?? false) &&
+              !filter.contains(c.scanlator),
+        )
         .length;
   }
 
@@ -216,12 +220,17 @@ extension MangaExtensions on Manga {
   /// The reader's skip settings decide what goes: filtered chapters, other
   /// copies of a chapter, and, with [current] given (the chapter being read,
   /// which always stays), read chapters. Among copies of a chapter, the one
-  /// from [current]'s scanlator is kept.
+  /// from [current]'s scanlator is kept. A variety show's extras are left
+  /// out, [current] aside: they are watched by choice, never next in line.
   List<Chapter> getChapterListForReading({Chapter? current}) {
     final settings = settingsRepository.current;
-    var list = (settings.skipFilteredChapters ?? true)
-        ? getFilteredChapters(settings)
-        : _chaptersByNumber();
+    var list = [
+      for (final c
+          in (settings.skipFilteredChapters ?? true)
+              ? getFilteredChapters(settings)
+              : _chaptersByNumber())
+        if (!(c.isExtra ?? false) || c.id == current?.id) c,
+    ];
     if (current != null && (settings.skipReadChapters ?? false)) {
       list = [
         for (final c in list)

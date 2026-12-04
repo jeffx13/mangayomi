@@ -111,11 +111,12 @@ extension ChapterExtension on Chapter {
     final updateProgressAfterReading = ref.read(
       updateProgressAfterReadingStateProvider,
     );
-    if (!updateProgressAfterReading) return;
+    // an extra is no step through the series
+    if (!updateProgressAfterReading || (isExtra ?? false)) return;
     final manga = this.manga.value!;
-    final chapterNumber = ChapterRecognition().parseEpisodeNumber(
+    final chapterNumber = ChapterRecognition().episodeNumberOf(
       manga.name!,
-      name!,
+      this,
     );
 
     final tracks = trackRepository.getAllByMangaIdItemType(

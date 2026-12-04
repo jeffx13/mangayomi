@@ -180,7 +180,7 @@ Future<ChapterConsolidation> consolidateChapterDuplicates(
   final recognition = ChapterRecognition();
   for (final c in chapters) {
     final url = c.url?.trim();
-    final label = c.name == null
+    final label = c.name == null || c.number != null
         ? null
         : recognition.chapterIdentityKey(mangaName, c.name!, c.scanlator ?? '');
     for (final (key, map) in [

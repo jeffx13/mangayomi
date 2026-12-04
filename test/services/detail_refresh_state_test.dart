@@ -1120,4 +1120,70 @@ void main() {
     expect(db.chapters.countSync(), 2);
     expect(db.updates.countSync(), 1);
   });
+
+  test(
+    'a variety list renumbered around a new extra keeps every episode by url',
+    () async {
+      db.writeTxnSync(() {
+        db.chapters.putSync(
+          db.chapters.getSync(10)!
+            ..name = '第1期'
+            ..url = '/e/1'
+            ..number = 1
+            ..isRead = true,
+        );
+        final second = Chapter(
+          id: 11,
+          mangaId: 1,
+          name: '第2期',
+          url: '/e/2',
+          number: 2,
+        )..manga.value = db.mangas.getSync(1);
+        db.chapters.putSync(second);
+        second.manga.saveSync();
+      });
+      // newest first, as sources list them; read from the names, 第1期纯享
+      // and 第1期 are both episode 1, and one of the two used to be dropped
+      final container = ProviderContainer(
+        overrides: [
+          getDetailProvider.overrideWith(
+            (ref, args) async => MManga(
+              name: 'Fixture',
+              link: '/work',
+              chapters: [
+                MChapter(name: '第2期', url: '/e/2', number: 3),
+                MChapter(
+                  name: '第1期纯享',
+                  url: '/e/1x',
+                  number: 2,
+                  extra: true,
+                  dateUpload: '1800000000000',
+                ),
+                MChapter(name: '第1期', url: '/e/1', number: 1),
+              ],
+            ),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+      await container.read(
+        updateMangaDetailProvider(
+          mangaId: 1,
+          isInit: false,
+          showToast: false,
+        ).future,
+      );
+      expect(db.chapters.countSync(), 3);
+      final first = db.chapters.getSync(10)!;
+      expect((first.url, first.number, first.isRead), ('/e/1', 1.0, true));
+      final second = db.chapters.getSync(11)!;
+      expect((second.url, second.number, second.isRead), ('/e/2', 3.0, false));
+      final extra = db.chapters.filter().urlEqualTo('/e/1x').findFirstSync()!;
+      expect(
+        (extra.number, extra.isExtra, extra.isRead, extra.dateUpload),
+        (2.0, true, false, '1800000000000'),
+      );
+      expect(db.updates.countSync(), 0); // an extra is no new episode
+    },
+  );
 }
