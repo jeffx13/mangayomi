@@ -2,11 +2,13 @@ name: Release
 
 # A v* tag builds an unsigned iOS IPA and publishes it as that tag's release,
 # which the app's update check reads. A signing service or Xcode signs the IPA
-# with the installer's own certificate.
+# with the installer's own certificate. Run by hand, it builds the IPA as an
+# artifact and publishes nothing.
 on:
   push:
     tags:
       - v*
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref_name }}
@@ -58,7 +60,15 @@ jobs:
           cd build/ios/iphoneos
           zip -qr "Mangayomi-${{ github.ref_name }}-ios.ipa" Payload
 
+      - name: Keep the IPA (run by hand)
+        if: github.ref_type != 'tag'
+        uses: actions/upload-artifact@v4.6.2
+        with:
+          name: Mangayomi-ios
+          path: build/ios/iphoneos/Mangayomi-*.ipa
+
       - name: Publish the release
+        if: github.ref_type == 'tag'
         uses: ncipollo/release-action@v1.21.0
         with:
           artifacts: build/ios/iphoneos/Mangayomi-*.ipa
