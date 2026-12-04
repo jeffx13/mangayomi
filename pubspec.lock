@@ -539,8 +539,8 @@ packages:
     dependency: "direct main"
     description:
       path: "."
-      ref: b74a8ccff41ac55b21dd5956c8c46512f7c1f278
-      resolved-ref: b74a8ccff41ac55b21dd5956c8c46512f7c1f278
+      ref: c9d68c5608d819b99f45d3d73410609006df566f
+      resolved-ref: c9d68c5608d819b99f45d3d73410609006df566f
       url: "https://github.com/jeffx13/flutter-discord-rpc.git"
     source: git
     version: "1.0.5"

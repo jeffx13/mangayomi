@@ -25,6 +25,8 @@ jobs:
       # (Segmentation fault: 11); 1.99.1 links. Cargokit builds with this
       # one too. Move up once a newer Rust or Xcode links again.
       CARGOKIT_TOOLCHAIN: "1.99.1"
+      # logs each cargo command, toolchain included
+      CARGOKIT_VERBOSE: "1"
     steps:
       - name: Checkout
         uses: actions/checkout@v4.4.0
@@ -52,13 +54,29 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      - name: Print Xcode version
+        run: xcodebuild -version
+
+      # The verbose log goes to a file, kept when the build fails; the job shows its
+      # errors, and which toolchain built each Rust crate.
       - name: Build the IPA
         run: |
-          flutter build ios --release --no-codesign
+          if ! flutter build ios --release --no-codesign --verbose > build-ios.log 2>&1; then
+            grep -n -B25 -E 'Segmentation fault|error:|Error \(Xcode\)' build-ios.log | tail -n 150
+            exit 1
+          fi
+          grep -o -E 'rustup run [^ ]+ cargo build' build-ios.log | sort | uniq -c || true
           mkdir -p build/ios/iphoneos/Payload
           mv build/ios/iphoneos/Runner.app build/ios/iphoneos/Payload/
           cd build/ios/iphoneos
           zip -qr "Mangayomi-${{ github.ref_name }}-ios.ipa" Payload
+
+      - name: Keep the build log
+        if: failure()
+        uses: actions/upload-artifact@v4.6.2
+        with:
+          name: build-ios-log
+          path: build-ios.log
 
       - name: Keep the IPA (run by hand)
         if: github.ref_type != 'tag'
