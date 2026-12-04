@@ -113,7 +113,7 @@ dependencies:
   m_extension_server:
     git:
       url: https://github.com/jeffx13/m_extension_server.git
-      ref: 95343eebc4619af0567ec612fc51f12c81074c5a
+      ref: d2bf3cf04b4a2fb0b806c6116b879af7d16951a9
   flutter_tts: ^4.2.5
   code_assets: ^2.0.0
   hooks: ^2.2.0

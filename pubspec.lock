@@ -1117,8 +1117,8 @@ packages:
     dependency: "direct main"
     description:
       path: "."
-      ref: "95343eebc4619af0567ec612fc51f12c81074c5a"
-      resolved-ref: "95343eebc4619af0567ec612fc51f12c81074c5a"
+      ref: d2bf3cf04b4a2fb0b806c6116b879af7d16951a9
+      resolved-ref: d2bf3cf04b4a2fb0b806c6116b879af7d16951a9
       url: "https://github.com/jeffx13/m_extension_server.git"
     source: git
     version: "0.1.2"
