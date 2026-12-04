@@ -1,4 +1,5 @@
 import 'package:mangayomi/models/manga.dart';
+import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/providers/browse_state_provider.dart';
 import 'package:mangayomi/repositories/source_repository.dart';
 import 'package:mangayomi/services/extension_update.dart';
@@ -46,10 +47,17 @@ Future<void> fetchItemSourcesList(
     }
     // Not known here yet: the first repository that lists it.
     for (final repo in repos) {
-      final listing = (await fetchRepoSources(
-        repo: repo,
-        itemType: itemType,
-      )).where((s) => s.id == id).firstOrNull;
+      final Source? listing;
+      try {
+        listing = (await fetchRepoSources(
+          repo: repo,
+          itemType: itemType,
+        )).where((s) => s.id == id).firstOrNull;
+      } catch (e) {
+        // one repository out of reach must not stop the others being asked
+        AppLogger.log('fetchItemSources: $e', logLevel: LogLevel.error);
+        continue;
+      }
       if (listing == null || (listing.sourceCodeUrl ?? '').isEmpty) continue;
       await updateSource(listing, androidProxyServer, repo, itemType);
       return;
