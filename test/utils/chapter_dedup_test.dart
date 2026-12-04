@@ -62,5 +62,14 @@ void main() {
     test('a whole chapter is still itself', () {
       expect(exact('Chapter 12'), 12);
     });
+
+    test('an air date identifies nothing', () {
+      // a variety show's main episode and that day's extras share the date
+      String? identity(String name) =>
+          recognition.chapterIdentityKey('Show', name);
+      expect(identity('20261029(第3期下)'), isNull);
+      expect(identity('20261029(第3期下纯享)'), isNull);
+      expect(identity('第3期下'), isNotNull);
+    });
   });
 }

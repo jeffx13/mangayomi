@@ -1,6 +1,11 @@
+import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/utils/log/logger.dart';
 
 class ChapterRecognition {
+  /// A number this large in a name is an air date or an id (a variety
+  /// show's `20261029期`), never a chapter's own.
+  static const largestChapterNumber = 100000;
+
   static final _unwanted = RegExp(
     r"\b(?:v|ver|vol|version|volume|season|staffel|saison|temporada|s|t)[^a-z]?[0-9]+",
   );
@@ -36,6 +41,17 @@ class ChapterRecognition {
     return (ep ?? 0).toInt();
   }
 
+  /// [rawSeasonAndNumber] for a stored chapter: the number its source gave
+  /// it, when it gave one, before the one in its name.
+  (int, double?) seasonAndNumberOf(String mangaTitle, Chapter chapter) =>
+      chapter.number != null
+      ? (0, chapter.number)
+      : rawSeasonAndNumber(mangaTitle, chapter.name ?? '');
+
+  /// [parseEpisodeNumber] for a stored chapter, the source's number first.
+  int episodeNumberOf(String mangaTitle, Chapter chapter) =>
+      (seasonAndNumberOf(mangaTitle, chapter).$2 ?? 0).toInt();
+
   /// The key that answers "are these two the same chapter".
   ///
   /// Season is part of the answer. Without it, episode 1 of season 2 is the
@@ -45,7 +61,11 @@ class ChapterRecognition {
   ///
   /// Null when the name carries no number at all, because "Special" and
   /// "Prologue" are not all the same chapter either. Callers skip the
-  /// composite check in that case rather than folding them together.
+  /// composite check in that case rather than folding them together. Null
+  /// too for a date, which a variety show's main episode and that day's
+  /// extras share. Callers give a chapter that has a [Chapter.number] no key
+  /// at all: that number is its place in the list, which moves when rows
+  /// are added.
   ///
   /// [scanlator] is omitted by callers deciding whether read state carries
   /// over, since the same episode from a different group is still that
@@ -56,7 +76,7 @@ class ChapterRecognition {
     String? scanlator,
   ]) {
     final (season, ep) = rawSeasonAndNumber(mangaTitle, chapterName);
-    if (ep == null || ep <= 0) return null;
+    if (ep == null || ep <= 0 || ep >= largestChapterNumber) return null;
     return '$season::$ep::${scanlator ?? ''}';
   }
 

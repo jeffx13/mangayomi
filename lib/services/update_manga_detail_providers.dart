@@ -143,7 +143,7 @@ Future<dynamic> updateMangaDetail(
       // Not parseChapterNumber either: that truncates, so 12, 12.1 and 12.5
       // all answer 12 and two of the three are dropped the same way.
       String? identityOf(Chapter c, {bool withScanlator = true}) {
-        if (c.name == null) return null;
+        if (c.name == null || c.number != null) return null;
         return recognition.chapterIdentityKey(
           manga.name ?? '',
           c.name!,
@@ -191,31 +191,48 @@ Future<dynamic> updateMangaDetail(
       final newChapters = <Chapter>[];
       final seenKeys = <String>{};
       final chaptersToUpdate = <Chapter>[];
+      // A chapter the source still lists under its own url is that row, never
+      // another row that happens to share its name's number.
+      final listedUrls = {
+        for (final c in chaps)
+          if ((c.url ?? '').trim().isNotEmpty)
+            c.url!.trim().getUrlWithoutDomain,
+      };
 
       for (final chap in chaps) {
         final url = chap.url?.trim();
         if (url == null || url.isEmpty) continue;
         final key = url.getUrlWithoutDomain;
 
-        final compositeKey = chap.name == null
-            ? null
-            : recognition.chapterIdentityKey(
+        // the source's own number is a place in its list, no identity
+        final named = chap.name != null && chap.number == null;
+        final compositeKey = named
+            ? recognition.chapterIdentityKey(
                 manga.name!,
                 chap.name!,
                 chap.scanlator ?? '',
-              );
-        final episodeKey = chap.name == null
-            ? null
-            : recognition.chapterIdentityKey(manga.name!, chap.name!);
+              )
+            : null;
+        final episodeKey = named
+            ? recognition.chapterIdentityKey(manga.name!, chap.name!)
+            : null;
 
         if (!seenKeys.add(key)) continue;
         if (compositeKey != null && !seenKeys.add('c:$compositeKey')) {
           continue;
         }
 
+        final byName = compositeKey == null
+            ? null
+            : existingByComposite[compositeKey];
         final existing =
             existingByUrl[key] ??
-            (compositeKey != null ? existingByComposite[compositeKey] : null);
+            (byName != null &&
+                    !listedUrls.contains(
+                      (byName.url ?? '').trim().getUrlWithoutDomain,
+                    )
+                ? byName
+                : null);
 
         if (existing == null) {
           final alreadyRead =
@@ -235,6 +252,8 @@ Future<dynamic> updateMangaDetail(
             description: chap.description,
             downloadSize: chap.downloadSize,
             duration: chap.duration,
+            number: chap.number,
+            isExtra: chap.extra ?? false,
           )..manga.value = manga;
 
           if (alreadyRead) {
@@ -266,7 +285,12 @@ Future<dynamic> updateMangaDetail(
             ..thumbnailUrl = chap.thumbnailUrl
             ..description = chap.description
             ..downloadSize = chap.downloadSize
-            ..duration = chap.duration;
+            ..duration = chap.duration
+            ..dateUpload = (chap.dateUpload ?? '').isEmpty
+                ? existing.dateUpload
+                : chap.dateUpload
+            ..number = chap.number
+            ..isExtra = chap.extra ?? false;
           chaptersToUpdate.add(existing);
         }
       }
@@ -297,7 +321,9 @@ Future<dynamic> updateMangaDetail(
 
         final updatesToInsert = <Update>[];
         for (final chap in orderedNew) {
-          if (hasExisting && !(chap.isRead ?? false)) {
+          if (hasExisting &&
+              !(chap.isRead ?? false) &&
+              !(chap.isExtra ?? false)) {
             updatesToInsert.add(
               Update(
                 mangaId: savedMangaId,

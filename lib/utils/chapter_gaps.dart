@@ -30,21 +30,22 @@ List<ChapterNumberRange> missingNumberRanges(Iterable<double> numbers) {
 }
 
 /// The chapter numbers of [chapters] that [ChapterRecognition] can read,
-/// season set aside.
+/// season set aside. An air date in a name (`20261029期`) is not one.
 Iterable<double> recognizedChapterNumbers(
   String mangaTitle,
   Iterable<Chapter> chapters,
 ) {
   final recognition = ChapterRecognition();
   return chapters
-      .map((c) => recognition.rawSeasonAndNumber(mangaTitle, c.name ?? '').$2)
-      .whereType<double>();
+      .map((c) => recognition.seasonAndNumberOf(mangaTitle, c).$2)
+      .whereType<double>()
+      .where((n) => n < ChapterRecognition.largestChapterNumber);
 }
 
 /// The chapter numbers skipped going from [from] to [to] that no chapter of
 /// [chapters] carries: none when [to] does not come after [from], when
-/// either has no number, or when they are in different seasons, whose
-/// numbering starts over.
+/// either has no number or an air date for one, or when they are in
+/// different seasons, whose numbering starts over.
 ///
 /// A number some chapter does carry is not missing, only left out by the
 /// reader's filters, so it is not counted.
@@ -55,15 +56,11 @@ List<ChapterNumberRange> missingNumbersBetween(
   Iterable<Chapter> chapters,
 ) {
   final recognition = ChapterRecognition();
-  final (fromSeason, a) = recognition.rawSeasonAndNumber(
-    mangaTitle,
-    from.name ?? '',
-  );
-  final (toSeason, b) = recognition.rawSeasonAndNumber(
-    mangaTitle,
-    to.name ?? '',
-  );
+  final (fromSeason, a) = recognition.seasonAndNumberOf(mangaTitle, from);
+  final (toSeason, b) = recognition.seasonAndNumberOf(mangaTitle, to);
+  const largest = ChapterRecognition.largestChapterNumber;
   if (a == null || b == null || a < 0 || b < 0) return const [];
+  if (a >= largest || b >= largest) return const [];
   if (fromSeason != toSeason) return const [];
   final low = a.floor();
   final high = b.floor();

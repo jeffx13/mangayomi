@@ -48,31 +48,33 @@ const ChapterSchema = CollectionSchema(
       name: r'isBookmarked',
       type: IsarType.bool,
     ),
-    r'isFiller': PropertySchema(id: 7, name: r'isFiller', type: IsarType.bool),
-    r'isRead': PropertySchema(id: 8, name: r'isRead', type: IsarType.bool),
+    r'isExtra': PropertySchema(id: 7, name: r'isExtra', type: IsarType.bool),
+    r'isFiller': PropertySchema(id: 8, name: r'isFiller', type: IsarType.bool),
+    r'isRead': PropertySchema(id: 9, name: r'isRead', type: IsarType.bool),
     r'lastPageRead': PropertySchema(
-      id: 9,
+      id: 10,
       name: r'lastPageRead',
       type: IsarType.string,
     ),
-    r'mangaId': PropertySchema(id: 10, name: r'mangaId', type: IsarType.long),
-    r'name': PropertySchema(id: 11, name: r'name', type: IsarType.string),
+    r'mangaId': PropertySchema(id: 11, name: r'mangaId', type: IsarType.long),
+    r'name': PropertySchema(id: 12, name: r'name', type: IsarType.string),
+    r'number': PropertySchema(id: 13, name: r'number', type: IsarType.double),
     r'scanlator': PropertySchema(
-      id: 12,
+      id: 14,
       name: r'scanlator',
       type: IsarType.string,
     ),
     r'thumbnailUrl': PropertySchema(
-      id: 13,
+      id: 15,
       name: r'thumbnailUrl',
       type: IsarType.string,
     ),
     r'updatedAt': PropertySchema(
-      id: 14,
+      id: 16,
       name: r'updatedAt',
       type: IsarType.long,
     ),
-    r'url': PropertySchema(id: 15, name: r'url', type: IsarType.string),
+    r'url': PropertySchema(id: 17, name: r'url', type: IsarType.string),
   },
 
   estimateSize: _chapterEstimateSize,
@@ -237,15 +239,17 @@ void _chapterSerialize(
   writer.writeString(offsets[4], object.downloadSize);
   writer.writeString(offsets[5], object.duration);
   writer.writeBool(offsets[6], object.isBookmarked);
-  writer.writeBool(offsets[7], object.isFiller);
-  writer.writeBool(offsets[8], object.isRead);
-  writer.writeString(offsets[9], object.lastPageRead);
-  writer.writeLong(offsets[10], object.mangaId);
-  writer.writeString(offsets[11], object.name);
-  writer.writeString(offsets[12], object.scanlator);
-  writer.writeString(offsets[13], object.thumbnailUrl);
-  writer.writeLong(offsets[14], object.updatedAt);
-  writer.writeString(offsets[15], object.url);
+  writer.writeBool(offsets[7], object.isExtra);
+  writer.writeBool(offsets[8], object.isFiller);
+  writer.writeBool(offsets[9], object.isRead);
+  writer.writeString(offsets[10], object.lastPageRead);
+  writer.writeLong(offsets[11], object.mangaId);
+  writer.writeString(offsets[12], object.name);
+  writer.writeDouble(offsets[13], object.number);
+  writer.writeString(offsets[14], object.scanlator);
+  writer.writeString(offsets[15], object.thumbnailUrl);
+  writer.writeLong(offsets[16], object.updatedAt);
+  writer.writeString(offsets[17], object.url);
 }
 
 Chapter _chapterDeserialize(
@@ -263,15 +267,17 @@ Chapter _chapterDeserialize(
     duration: reader.readStringOrNull(offsets[5]),
     id: id,
     isBookmarked: reader.readBoolOrNull(offsets[6]),
-    isFiller: reader.readBoolOrNull(offsets[7]),
-    isRead: reader.readBoolOrNull(offsets[8]),
-    lastPageRead: reader.readStringOrNull(offsets[9]),
-    mangaId: reader.readLongOrNull(offsets[10]),
-    name: reader.readStringOrNull(offsets[11]),
-    scanlator: reader.readStringOrNull(offsets[12]),
-    thumbnailUrl: reader.readStringOrNull(offsets[13]),
-    updatedAt: reader.readLongOrNull(offsets[14]),
-    url: reader.readStringOrNull(offsets[15]),
+    isExtra: reader.readBoolOrNull(offsets[7]),
+    isFiller: reader.readBoolOrNull(offsets[8]),
+    isRead: reader.readBoolOrNull(offsets[9]),
+    lastPageRead: reader.readStringOrNull(offsets[10]),
+    mangaId: reader.readLongOrNull(offsets[11]),
+    name: reader.readStringOrNull(offsets[12]),
+    number: reader.readDoubleOrNull(offsets[13]),
+    scanlator: reader.readStringOrNull(offsets[14]),
+    thumbnailUrl: reader.readStringOrNull(offsets[15]),
+    updatedAt: reader.readLongOrNull(offsets[16]),
+    url: reader.readStringOrNull(offsets[17]),
   );
   return object;
 }
@@ -302,18 +308,22 @@ P _chapterDeserializeProp<P>(
     case 8:
       return (reader.readBoolOrNull(offset)) as P;
     case 9:
-      return (reader.readStringOrNull(offset)) as P;
+      return (reader.readBoolOrNull(offset)) as P;
     case 10:
-      return (reader.readLongOrNull(offset)) as P;
-    case 11:
       return (reader.readStringOrNull(offset)) as P;
+    case 11:
+      return (reader.readLongOrNull(offset)) as P;
     case 12:
       return (reader.readStringOrNull(offset)) as P;
     case 13:
-      return (reader.readStringOrNull(offset)) as P;
+      return (reader.readDoubleOrNull(offset)) as P;
     case 14:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 15:
+      return (reader.readStringOrNull(offset)) as P;
+    case 16:
+      return (reader.readLongOrNull(offset)) as P;
+    case 17:
       return (reader.readStringOrNull(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -1927,6 +1937,32 @@ extension ChapterQueryFilter
     });
   }
 
+  QueryBuilder<Chapter, Chapter, QAfterFilterCondition> isExtraIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'isExtra'),
+      );
+    });
+  }
+
+  QueryBuilder<Chapter, Chapter, QAfterFilterCondition> isExtraIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'isExtra'),
+      );
+    });
+  }
+
+  QueryBuilder<Chapter, Chapter, QAfterFilterCondition> isExtraEqualTo(
+    bool? value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'isExtra', value: value),
+      );
+    });
+  }
+
   QueryBuilder<Chapter, Chapter, QAfterFilterCondition> isFillerIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
@@ -2376,6 +2412,96 @@ extension ChapterQueryFilter
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.greaterThan(property: r'name', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<Chapter, Chapter, QAfterFilterCondition> numberIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'number'),
+      );
+    });
+  }
+
+  QueryBuilder<Chapter, Chapter, QAfterFilterCondition> numberIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'number'),
+      );
+    });
+  }
+
+  QueryBuilder<Chapter, Chapter, QAfterFilterCondition> numberEqualTo(
+    double? value, {
+    double epsilon = Query.epsilon,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'number',
+          value: value,
+
+          epsilon: epsilon,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Chapter, Chapter, QAfterFilterCondition> numberGreaterThan(
+    double? value, {
+    bool include = false,
+    double epsilon = Query.epsilon,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'number',
+          value: value,
+
+          epsilon: epsilon,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Chapter, Chapter, QAfterFilterCondition> numberLessThan(
+    double? value, {
+    bool include = false,
+    double epsilon = Query.epsilon,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'number',
+          value: value,
+
+          epsilon: epsilon,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Chapter, Chapter, QAfterFilterCondition> numberBetween(
+    double? lower,
+    double? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    double epsilon = Query.epsilon,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'number',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+
+          epsilon: epsilon,
+        ),
       );
     });
   }
@@ -3049,6 +3175,18 @@ extension ChapterQuerySortBy on QueryBuilder<Chapter, Chapter, QSortBy> {
     });
   }
 
+  QueryBuilder<Chapter, Chapter, QAfterSortBy> sortByIsExtra() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'isExtra', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Chapter, Chapter, QAfterSortBy> sortByIsExtraDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'isExtra', Sort.desc);
+    });
+  }
+
   QueryBuilder<Chapter, Chapter, QAfterSortBy> sortByIsFiller() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'isFiller', Sort.asc);
@@ -3106,6 +3244,18 @@ extension ChapterQuerySortBy on QueryBuilder<Chapter, Chapter, QSortBy> {
   QueryBuilder<Chapter, Chapter, QAfterSortBy> sortByNameDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'name', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Chapter, Chapter, QAfterSortBy> sortByNumber() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'number', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Chapter, Chapter, QAfterSortBy> sortByNumberDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'number', Sort.desc);
     });
   }
 
@@ -3256,6 +3406,18 @@ extension ChapterQuerySortThenBy
     });
   }
 
+  QueryBuilder<Chapter, Chapter, QAfterSortBy> thenByIsExtra() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'isExtra', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Chapter, Chapter, QAfterSortBy> thenByIsExtraDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'isExtra', Sort.desc);
+    });
+  }
+
   QueryBuilder<Chapter, Chapter, QAfterSortBy> thenByIsFiller() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'isFiller', Sort.asc);
@@ -3313,6 +3475,18 @@ extension ChapterQuerySortThenBy
   QueryBuilder<Chapter, Chapter, QAfterSortBy> thenByNameDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'name', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Chapter, Chapter, QAfterSortBy> thenByNumber() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'number', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Chapter, Chapter, QAfterSortBy> thenByNumberDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'number', Sort.desc);
     });
   }
 
@@ -3419,6 +3593,12 @@ extension ChapterQueryWhereDistinct
     });
   }
 
+  QueryBuilder<Chapter, Chapter, QDistinct> distinctByIsExtra() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'isExtra');
+    });
+  }
+
   QueryBuilder<Chapter, Chapter, QDistinct> distinctByIsFiller() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'isFiller');
@@ -3450,6 +3630,12 @@ extension ChapterQueryWhereDistinct
   }) {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'name', caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<Chapter, Chapter, QDistinct> distinctByNumber() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'number');
     });
   }
 
@@ -3534,6 +3720,12 @@ extension ChapterQueryProperty
     });
   }
 
+  QueryBuilder<Chapter, bool?, QQueryOperations> isExtraProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'isExtra');
+    });
+  }
+
   QueryBuilder<Chapter, bool?, QQueryOperations> isFillerProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'isFiller');
@@ -3561,6 +3753,12 @@ extension ChapterQueryProperty
   QueryBuilder<Chapter, String?, QQueryOperations> nameProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'name');
+    });
+  }
+
+  QueryBuilder<Chapter, double?, QQueryOperations> numberProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'number');
     });
   }
 

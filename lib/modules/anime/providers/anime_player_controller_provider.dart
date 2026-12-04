@@ -147,9 +147,9 @@ class AnimeStreamController extends _$AnimeStreamController
           .read(aniSkipProvider.notifier)
           .getResult(
             id,
-            ChapterRecognition().parseEpisodeNumber(
+            ChapterRecognition().episodeNumberOf(
               episode.manga.value!.name!,
-              episode.name!,
+              episode,
             ),
             0,
           );

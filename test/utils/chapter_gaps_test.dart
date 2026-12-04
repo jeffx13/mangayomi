@@ -93,6 +93,10 @@ void main() {
       expect(between('Prologue', 'Chapter 5'), isEmpty);
     });
 
+    test('one air date to the next skips nothing', () {
+      expect(between('20261022期', '20261029期'), isEmpty);
+    });
+
     test('a new season starts its numbering over', () {
       expect(between('Season 1 Episode 12', 'Season 2 Episode 1'), isEmpty);
       expect(between('Season 1 Episode 12', 'Season 2 Episode 15'), isEmpty);
@@ -107,6 +111,16 @@ void main() {
           _chapters(['Chapter 1', 'Special', 'Chapter 3']),
         ),
         [1, 3],
+      );
+    });
+
+    test('an air date is none, and the source\'s own number comes first', () {
+      expect(
+        recognizedChapterNumbers('Series', [
+          ..._chapters(['20261029(第3期下)', '第4期']),
+          Chapter(name: '20261105(第5期)', mangaId: 1, url: 'x', number: 7),
+        ]),
+        [4, 7],
       );
     });
   });

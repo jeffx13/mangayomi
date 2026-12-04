@@ -39,9 +39,9 @@ String chapterDisplayName(
 }) {
   final title = chapter.name ?? '';
   if (!byNumber) return title;
-  final (_, number) = ChapterRecognition().rawSeasonAndNumber(
+  final (_, number) = ChapterRecognition().seasonAndNumberOf(
     manga.name ?? '',
-    title,
+    chapter,
   );
   if (number == null || number < 0) return title;
   final shown = number == number.roundToDouble()

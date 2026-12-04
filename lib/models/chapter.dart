@@ -46,6 +46,14 @@ class Chapter {
 
   int? updatedAt;
 
+  /// The number the source gave the chapter, when it gave one: a variety
+  /// show's place in its list, read in place of the number in the name.
+  double? number;
+
+  /// A variety show's extra (加更, 纯享, 花絮…), which reading order, the
+  /// unread count and Updates leave out.
+  bool? isExtra;
+
   final manga = IsarLink<Manga>();
 
   Chapter({
@@ -66,6 +74,8 @@ class Chapter {
     this.downloadSize,
     this.duration,
     this.updatedAt = 0,
+    this.number,
+    this.isExtra = false,
   });
 
   Chapter.fromJson(Map<String, dynamic> json) {
@@ -86,6 +96,8 @@ class Chapter {
     downloadSize = json['downloadSize'];
     duration = json['duration'];
     updatedAt = json['updatedAt'];
+    number = (json['number'] as num?)?.toDouble();
+    isExtra = json['isExtra'] ?? false;
   }
 
   Map<String, dynamic> toJson() => {
@@ -106,5 +118,7 @@ class Chapter {
     'downloadSize': downloadSize,
     'duration': duration,
     'updatedAt': updatedAt ?? 0,
+    'number': number,
+    'isExtra': isExtra ?? false,
   };
 }

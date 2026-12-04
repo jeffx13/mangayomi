@@ -26,10 +26,12 @@ void main() {
   });
 
   /// Chapters 1 to 4 of a series, chapter 2 in two copies (scanlators A and
-  /// B), chapters 1 and 3 read, and the unread filter on when [unreadOnly].
+  /// B), chapters 1 and 3 read, and the unread filter on when [unreadOnly];
+  /// [rows] in their place when given.
   Future<void> seed(
     void Function(Settings) configure, {
     bool unreadOnly = false,
+    List<Chapter>? rows,
   }) async {
     manga = Manga(
       source: 'test',
@@ -44,22 +46,24 @@ void main() {
       description: '',
       sourceId: 1,
     );
-    final chapters = [
-      for (final (name, scanlator, read) in [
-        ('Chapter 1', 'A', true),
-        ('Chapter 2', 'A', false),
-        ('Chapter 2', 'B', false),
-        ('Chapter 3', 'B', true),
-        ('Chapter 4', 'B', false),
-      ])
-        Chapter(
-          mangaId: 1,
-          name: name,
-          url: '/$name/$scanlator',
-          scanlator: scanlator,
-          isRead: read,
-        ),
-    ];
+    final chapters =
+        rows ??
+        [
+          for (final (name, scanlator, read) in [
+            ('Chapter 1', 'A', true),
+            ('Chapter 2', 'A', false),
+            ('Chapter 2', 'B', false),
+            ('Chapter 3', 'B', true),
+            ('Chapter 4', 'B', false),
+          ])
+            Chapter(
+              mangaId: 1,
+              name: name,
+              url: '/$name/$scanlator',
+              scanlator: scanlator,
+              isRead: read,
+            ),
+        ];
     await isar.writeTxn(() async {
       final settings = Settings();
       if (unreadOnly) {
@@ -149,5 +153,26 @@ void main() {
     final settings = isar.settings.getSync(227)!..skipFilteredChapters = false;
     await isar.writeTxn(() => isar.settings.put(settings));
     expect(manga.getChapterListForReading(), hasLength(4));
+  });
+
+  test('a variety show\'s extras are not next in line, nor unread', () async {
+    // read from the names, 第1期 and 第1期纯享 would be one episode
+    Chapter row(String name, double number, {bool extra = false}) => Chapter(
+      mangaId: 1,
+      name: name,
+      url: '/$name',
+      number: number,
+      isExtra: extra,
+    );
+    await seed(
+      (_) {},
+      rows: [row('第1期', 1), row('第1期纯享', 2, extra: true), row('第2期', 3)],
+    );
+    expect(names(manga.getChapterListForReading()), ['第1期/', '第2期/']);
+    expect(
+      names(manga.getChapterListForReading(current: chapter('第1期纯享', ''))),
+      ['第1期/', '第1期纯享/', '第2期/'],
+    );
+    expect(manga.unreadChaptersCount(isar.settings.getSync(227)!), 2);
   });
 }
