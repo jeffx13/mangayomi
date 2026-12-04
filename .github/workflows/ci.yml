@@ -1,7 +1,7 @@
 name: CI
 
 # Analysis and tests on every push and pull request, a Windows debug build for the local
-# test bed, and an iOS debug build on demand.
+# test bed, and on demand an iPhone simulator run that launches the app and screenshots it.
 on:
   push:
     branches: [main]
@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       ios:
-        description: Also build iOS (debug, unsigned)
+        description: Also launch the app on an iPhone simulator
         type: boolean
         default: false
 
@@ -105,10 +105,13 @@ jobs:
           flutter test
           flutter build web
 
-  build-ios:
-    name: Build (iOS debug)
+  ios-simulator:
+    name: iOS simulator (launch and screenshot)
     if: github.event_name == 'workflow_dispatch' && inputs.ios
-    runs-on: macos-15
+    runs-on: macos-26
+    env:
+      # as in release.yml: Rust 1.100 crashes Xcode 26.6's linker
+      CARGOKIT_TOOLCHAIN: "1.99.1"
     steps:
       - name: Checkout
         uses: actions/checkout@v4.4.0
@@ -124,27 +127,38 @@ jobs:
       - name: Setup Rust toolchain
         uses: dtolnay/rust-toolchain@master
         with:
-          # 1.100 crashes Xcode 26.6's linker on release builds (upstream's release.yml)
-          toolchain: "1.99.1"
-          targets: aarch64-apple-ios,x86_64-apple-ios
-
-      - name: Install flutter_rust_bridge_codegen
-        run: cargo install 'flutter_rust_bridge_codegen'
-
-      - name: Select Xcode 16.4
-        run: sudo xcode-select --switch /Applications/Xcode_16.4.app || true
+          toolchain: ${{ env.CARGOKIT_TOOLCHAIN }}
+          targets: aarch64-apple-ios-sim,x86_64-apple-ios
 
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Build debug iOS
-        run: flutter build ios --debug --no-codesign
+      - name: Build for the simulator
+        run: flutter build ios --simulator --debug
 
-      - name: Upload iOS debug artifact
+      - name: Launch on an iPhone simulator
+        run: |
+          udid=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          xcrun simctl install "$udid" build/ios/iphonesimulator/Runner.app
+          xcrun simctl launch "$udid" com.kodjodevf.mangayomi
+          mkdir -p shots
+          sleep 20
+          xcrun simctl io "$udid" screenshot shots/launch-20s.png
+          sleep 40
+          xcrun simctl io "$udid" screenshot shots/launch-60s.png
+          xcrun simctl spawn "$udid" log show --last 2m --predicate 'process == "Runner"' > shots/log.txt || true
+          # a crash takes the process with it
+          xcrun simctl spawn "$udid" launchctl list | grep -q com.kodjodevf.mangayomi \
+            || { echo "the app is not running: it crashed or never started (see shots/log.txt)"; exit 1; }
+
+      - name: Upload the screenshots
+        if: always()
         uses: actions/upload-artifact@v4.6.2
         with:
-          name: Mangayomi-ios-debug
-          path: build/ios/iphoneos/Runner.app
+          name: Mangayomi-ios-simulator
+          path: shots/
 
   build-windows:
     name: Build (Windows debug)
