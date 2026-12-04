@@ -788,6 +788,7 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
   Future<void> _openMedia(VideoPrefs prefs, [Duration? position]) async {
     final start = position ?? _currentPosition.value;
     resetAudioFallbackState(resetRequestedLanguage: true);
+    clearPlaybackFailure(opening: prefs.videoTrack!.id);
     await _player.open(
       playbackMedia(
         prefs.videoTrack!.id,
@@ -851,6 +852,7 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
 
   @override
   void dispose() {
+    clearPlaybackFailure();
     _revealControls.dispose();
     _tvVideoFocus.dispose();
     _tvPanelFocus.dispose();

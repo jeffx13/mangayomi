@@ -65,8 +65,24 @@ mixin AnimeMpvBridgeMixin<T extends riv.ConsumerStatefulWidget>
     }
   }
 
+  /// mpv could not play the file, [mpvError] saying how; the track selection
+  /// mixin tells the viewer.
+  void reportPlaybackFailure(String mpvError);
+
   Future<void> handleMpvEvents(Pointer<generated.mpv_event> event) async {
     try {
+      // a dead subtitle or audio file never ends the video, so this is the video
+      if (event.ref.event_id == generated.mpv_event_id.MPV_EVENT_END_FILE) {
+        final end = event.ref.data.cast<generated.mpv_event_end_file>().ref;
+        if (end.reason ==
+            generated.mpv_end_file_reason.MPV_END_FILE_REASON_ERROR) {
+          final mpv = (mpvBridgePlayer.platform as NativePlayer).mpv;
+          reportPlaybackFailure(
+            mpv.mpv_error_string(end.error).cast<Utf8>().toDartString(),
+          );
+        }
+        return;
+      }
       if (event.ref.event_id ==
           generated.mpv_event_id.MPV_EVENT_PROPERTY_CHANGE) {
         final prop = event.ref.data.cast<generated.mpv_event_property>();

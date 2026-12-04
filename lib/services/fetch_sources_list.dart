@@ -10,6 +10,7 @@ import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/services/http/m_client.dart';
 import 'package:mangayomi/services/isolate_service.dart';
+import 'package:mangayomi/services/extension_preferences_service.dart';
 import 'package:mangayomi/services/extension_store_service.dart';
 import 'package:mangayomi/services/extension_update.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -57,69 +58,63 @@ Future<List<Source>> fetchRepoSources({
         )
         .toList();
   } else {
-    // Fallback parsing for non-Mihon direct JSON lists (LNReader or custom format)
-    try {
-      final req = await http.get(Uri.parse(url));
-      if (req.statusCode == 200) {
-        final decoded = jsonDecode(req.body);
-        if (decoded is List) {
-          sourceList = decoded
-              .expand((e) sync* {
-                if (e['id'] is String &&
-                    e['name'] != null &&
-                    e['site'] != null &&
-                    e['lang'] != null &&
-                    e['version'] != null &&
-                    e['url'] != null &&
-                    e['iconUrl'] != null) {
-                  final src = Source.fromJson(e)
-                    ..apiUrl = ''
-                    ..appMinVerReq = ''
-                    ..dateFormat = ''
-                    ..dateFormatLocale = ''
-                    ..hasCloudflare = false
-                    ..headers = ''
-                    ..isActive = true
-                    ..isAdded = false
-                    ..isFullData = false
-                    ..isNsfw = false
-                    ..isPinned = false
-                    ..lastUsed = false
-                    ..sourceCode = ''
-                    ..typeSource = ''
-                    ..versionLast = e['version'] ?? '0.0.1'
-                    ..isObsolete = false
-                    ..isLocal = false
-                    ..lang = _convertLang(e)
-                    ..baseUrl = e['site']
-                    ..sourceCodeUrl = e['url']
-                    ..sourceCodeLanguage = SourceCodeLanguage.lnreader
-                    ..itemType = ItemType.novel
-                    ..notes = "Performance might be poor due to limited engine";
-                  src.id =
-                      'lnreader-plugin-"${src.name}"."${src.lang}"'.hashCode;
-                  yield src;
-                } else {
-                  yield Source.fromJson(e);
-                }
-              })
-              .where(
-                (source) =>
-                    source.itemType == itemType &&
-                    (source.appMinVerReq == null ||
-                        source.appMinVerReq!.isEmpty ||
-                        compareVersions(info.version, source.appMinVerReq!) >
-                            -1),
-              )
-              .toList();
-        }
-      }
-    } catch (e, st) {
-      // A failure here drops sources from the list with no sign of why.
-      AppLogger.log(
-        'fetchRepoSources: filtering sources failed: $e\n$st',
-        logLevel: LogLevel.error,
-      );
+    // Fallback parsing for non-Mihon direct JSON lists (LNReader or custom
+    // format). An index that cannot be fetched or read throws rather than
+    // reading as empty: as empty, a repository out of reach (a PC serving
+    // its own extensions, switched off) had its updates taken back.
+    final req = await http.get(Uri.parse(url));
+    if (req.statusCode != 200) {
+      throw Exception('The repository answered HTTP ${req.statusCode}: $url');
+    }
+    final decoded = jsonDecode(req.body);
+    if (decoded is List) {
+      sourceList = decoded
+          .expand((e) sync* {
+            if (e['id'] is String &&
+                e['name'] != null &&
+                e['site'] != null &&
+                e['lang'] != null &&
+                e['version'] != null &&
+                e['url'] != null &&
+                e['iconUrl'] != null) {
+              final src = Source.fromJson(e)
+                ..apiUrl = ''
+                ..appMinVerReq = ''
+                ..dateFormat = ''
+                ..dateFormatLocale = ''
+                ..hasCloudflare = false
+                ..headers = ''
+                ..isActive = true
+                ..isAdded = false
+                ..isFullData = false
+                ..isNsfw = false
+                ..isPinned = false
+                ..lastUsed = false
+                ..sourceCode = ''
+                ..typeSource = ''
+                ..versionLast = e['version'] ?? '0.0.1'
+                ..isObsolete = false
+                ..isLocal = false
+                ..lang = _convertLang(e)
+                ..baseUrl = e['site']
+                ..sourceCodeUrl = e['url']
+                ..sourceCodeLanguage = SourceCodeLanguage.lnreader
+                ..itemType = ItemType.novel
+                ..notes = "Performance might be poor due to limited engine";
+              src.id = 'lnreader-plugin-"${src.name}"."${src.lang}"'.hashCode;
+              yield src;
+            } else {
+              yield Source.fromJson(e);
+            }
+          })
+          .where(
+            (source) =>
+                source.itemType == itemType &&
+                (source.appMinVerReq == null ||
+                    source.appMinVerReq!.isEmpty ||
+                    compareVersions(info.version, source.appMinVerReq!) > -1),
+          )
+          .toList();
     }
   }
 
@@ -239,13 +234,22 @@ Future<void> applyExtensionUpdates({
     final foreign =
         installed.repo != null && !isSameRepo(offer.repo, installed.repo);
     if (autoUpdate && !foreign) {
-      await updateSource(
-        offer.listing,
-        androidProxyServer,
-        offer.repo,
-        itemType,
-      );
-      continue;
+      try {
+        await updateSource(
+          offer.listing,
+          androidProxyServer,
+          offer.repo,
+          itemType,
+        );
+        continue;
+      } catch (e, st) {
+        // the others still update, and this one stays offered below, where
+        // Update says what went wrong
+        AppLogger.log(
+          'applyExtensionUpdates: ${installed.name} did not update: $e\n$st',
+          logLevel: LogLevel.error,
+        );
+      }
     }
     if (installed.versionLast == offer.listing.version &&
         isSameRepo(installed.updateRepo, offer.repo)) {
@@ -311,6 +315,12 @@ Future<void> updateSource(
 ) async {
   final http = MClient.init(reqcopyWith: {'useDartHttpClient': true});
   final req = await http.get(Uri.parse(source.sourceCodeUrl!));
+  // an error page installed as the code would break the extension
+  if (req.statusCode != 200) {
+    throw Exception(
+      '${source.name} could not be downloaded (HTTP ${req.statusCode})',
+    );
+  }
   final sourceCode =
       (source.sourceCodeLanguage == SourceCodeLanguage.mihon ||
           source.sourceCodeLanguage == SourceCodeLanguage.aidoku)
@@ -362,6 +372,7 @@ Future<void> updateSource(
         ? jsonEncode(preferenceList.map((e) => e.toJson()).toList())
         : null
     ..isAdded = true
+    ..isActive = existing?.isActive ?? true
     ..isPinned = existing?.isPinned ?? false
     ..lastUsed = existing?.lastUsed ?? false
     ..sourceCode = sourceCode
@@ -390,6 +401,9 @@ Future<void> updateSource(
     ..updatedAt = DateTime.now().millisecondsSinceEpoch;
 
   await sourceRepository.save(updatedSource);
+  if (existing != null && (existing.isAdded ?? false)) {
+    await refreshStoredPreferences(existing, updatedSource);
+  }
 }
 
 Future<void> _addNewSource(Source source, Repo? repo, ItemType itemType) async {

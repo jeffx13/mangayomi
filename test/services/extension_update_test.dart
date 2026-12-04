@@ -8,6 +8,7 @@ import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/services/extension_update.dart';
 import 'package:mangayomi/services/fetch_sources_list.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 final _origin = Repo(name: 'Origin', jsonUrl: 'https://origin.test/index.json');
 final _fork = Repo(name: 'Fork', jsonUrl: 'https://fork.test/index.json');
@@ -235,6 +236,62 @@ void main() {
       await apply([_offer(_origin, '1.0.0')], read: {_origin.jsonUrl!});
       expect(stored().versionLast, '1.1.0');
       expect(stored().updateRepo, _fork);
+    });
+
+    // under flutter_test every request answers HTTP 400
+    test(
+      'Update with the repository out of reach keeps the update and says why',
+      () async {
+        PackageInfo.setMockInitialValues(
+          appName: 'Mangayomi',
+          packageName: 'mangayomi',
+          version: '0.9.99',
+          buildNumber: '1',
+          buildSignature: '',
+        );
+        isar.writeTxnSync(
+          () => isar.sources.putSync(
+            _installed(
+              repo: _origin,
+              updateRepo: _origin,
+              versionLast: '1.1.0',
+            ),
+          ),
+        );
+        await expectLater(
+          installExtensionUpdate(
+            installed: stored(),
+            repos: [_origin],
+            androidProxyServer: '',
+            itemType: ItemType.manga,
+          ),
+          throwsA(anything),
+        );
+        expect(stored().versionLast, '1.1.0');
+        expect(stored().updateRepo, _origin);
+      },
+    );
+
+    test('an automatic update that fails stays offered', () async {
+      isar.writeTxnSync(() => isar.sources.putSync(_installed(repo: _origin)));
+      await applyExtensionUpdates(
+        offers: {
+          1: [
+            ExtensionOffer(
+              _origin,
+              Source(id: 1, version: '1.1.0')
+                ..sourceCodeUrl = 'https://origin.test/extension.js',
+            ),
+          ],
+        },
+        readRepos: {_origin.jsonUrl!},
+        autoUpdate: true,
+        androidProxyServer: '',
+        itemType: ItemType.manga,
+      );
+      expect(stored().version, '1.0.0');
+      expect(stored().versionLast, '1.1.0');
+      expect(stored().updateRepo, _origin);
     });
 
     group('listings of a removed repository', () {

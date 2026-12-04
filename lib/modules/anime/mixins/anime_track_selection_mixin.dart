@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' as riv;
+import 'package:mangayomi/eval/model/m_bridge.dart';
 import 'package:mangayomi/models/video.dart' as vid;
 import 'package:mangayomi/modules/anime/utils/audio_track_fallback.dart';
 import 'package:mangayomi/modules/anime/utils/audio_track_label.dart';
@@ -9,8 +10,10 @@ import 'package:mangayomi/modules/anime/utils/player_labels.dart';
 import 'package:mangayomi/modules/anime/utils/track_list_builder.dart';
 import 'package:mangayomi/modules/anime/utils/video_prefs.dart';
 import 'package:mangayomi/modules/anime/widgets/tv_player_pills.dart';
+import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/utils/log/logger.dart';
 import 'package:media_kit/media_kit.dart';
+import 'package:shiori/shiori.dart';
 
 /// Manages audio and subtitle track resolution, language preference matching,
 /// libmpv active track synchronization, audio decoder fallback recovery,
@@ -37,6 +40,9 @@ mixin AnimeTrackSelectionMixin<T extends riv.ConsumerStatefulWidget>
   String? _requestedAudioLanguage;
   bool _audioFallbackInProgress = false;
   bool _audioFallbackErrorQueued = false;
+  String? _playbackErrorCause;
+  final Set<String> _failedVideoUrls = {};
+  void Function()? _dismissPlaybackFailure;
 
   void initializeDefaultSubtitleAndAudioTracks() {
     if (!initSubtitleAndAudio) return;
@@ -427,7 +433,16 @@ mixin AnimeTrackSelectionMixin<T extends riv.ConsumerStatefulWidget>
 
   void reportPlaybackError(String error) {
     final message = error.trim();
-    if (message.isEmpty || !isAudioDecoderInitializationError(message)) return;
+    if (message.isEmpty) return;
+    if (!isAudioDecoderInitializationError(message)) {
+      // "Failed to open <url>" only repeats the url, and a dead subtitle or
+      // audio file is not why the video failed
+      if (!message.startsWith('Failed to open') &&
+          !message.startsWith('Can not open external file')) {
+        _playbackErrorCause = message;
+      }
+      return;
+    }
     if (_audioFallbackInProgress) {
       _audioFallbackErrorQueued = true;
       return;
@@ -480,6 +495,61 @@ mixin AnimeTrackSelectionMixin<T extends riv.ConsumerStatefulWidget>
         unawaited(_recoverFromAudioDecoderError(message));
       }
     }
+  }
+
+  /// mpv gave up on the video, [mpvError] saying how in its own words: says
+  /// so, and offers the next video not tried yet and another try of this one.
+  void reportPlaybackFailure(String mpvError) {
+    final failed = selectedVideoPrefs.value;
+    final track = failed?.videoTrack;
+    if (!mounted || failed == null || track == null) return;
+    final cause = _playbackErrorCause ?? mpvError;
+    final reason = (track.title ?? '').isEmpty
+        ? cause
+        : '$cause (${track.title})';
+    AppLogger.log('Playback failed: $reason', logLevel: LogLevel.error);
+    _failedVideoUrls.add(track.id);
+    final next = isLocalForTracks
+        ? null
+        : trackVideos
+              .where((v) => !_failedVideoUrls.contains(v.url))
+              .firstOrNull;
+    final l10n = l10nLocalizations(context)!;
+    _dismissPlaybackFailure = botToast(
+      l10n.error_with_message(reason),
+      second: 30,
+      alignY: -0.99,
+      tone: ShioriToastTone.error,
+      actions: [
+        if (next != null)
+          ShioriToastAction(next.quality, () => _playInstead(_prefsOf(next))),
+        ShioriToastAction(l10n.retry, () => _playInstead(failed)),
+      ],
+    );
+  }
+
+  /// Before each open and on dispose: a failure belongs to the video it was
+  /// for, and the video [opening] is worth offering again.
+  void clearPlaybackFailure({String? opening}) {
+    _playbackErrorCause = null;
+    _failedVideoUrls.remove(opening);
+    _dismissPlaybackFailure?.call();
+    _dismissPlaybackFailure = null;
+  }
+
+  VideoPrefs _prefsOf(vid.Video video) => VideoPrefs(
+    videoTrack: VideoTrack(video.url, video.quality, video.quality),
+    headers: video.headers,
+    isLocal: false,
+  );
+
+  void _playInstead(VideoPrefs prefs) {
+    // a toast button tapped while the player was closing
+    if (!mounted) return;
+    selectedVideoPrefs.value = prefs;
+    trackPlayer.stop();
+    openMediaFromTrackSelection(prefs);
+    initSubtitleAndAudio = true;
   }
 
   List<({String label, bool selected, VoidCallback onTap})> tvQualityOptions() {
@@ -586,15 +656,7 @@ mixin AnimeTrackSelectionMixin<T extends riv.ConsumerStatefulWidget>
             if (selectedVideoPrefs.value?.videoTrack?.title == video.quality) {
               return;
             }
-            final prefs = VideoPrefs(
-              videoTrack: VideoTrack(video.url, video.quality, video.quality),
-              headers: video.headers,
-              isLocal: false,
-            );
-            selectedVideoPrefs.value = prefs;
-            trackPlayer.stop();
-            openMediaFromTrackSelection(prefs);
-            initSubtitleAndAudio = true;
+            _playInstead(_prefsOf(video));
           },
         ),
     ];

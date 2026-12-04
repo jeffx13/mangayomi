@@ -7,6 +7,9 @@ import 'package:mangayomi/eval/model/source_preference.dart';
 import 'package:mangayomi/main.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/repositories/db_write_queue.dart';
+import 'package:mangayomi/repositories/source_preference_repository.dart';
+import 'package:mangayomi/services/extension_preferences_service.dart';
+import 'package:mangayomi/services/get_source_preference.dart';
 
 /// #1064: Asura Scans and MangaDex could not be installed. The spinner ran,
 /// stopped, and nothing was installed or said.
@@ -82,4 +85,56 @@ class DefaultExtension extends MProvider {
 
     expect(service.getHeaders(), {'user-agent': 'test-agent'});
   });
+
+  test(
+    'an update brings stored settings to its code, keeping choices',
+    () async {
+      String code(String quality, String token) =>
+          '''
+class DefaultExtension extends MProvider {
+    getSourcePreferences() {
+        return [
+            { key: "quality", listPreference: $quality },
+            { key: "token", editTextPreference: { title: "Token", summary: "",
+              value: $token, dialogTitle: "Token", dialogMessage: "" } },
+        ];
+    }
+}
+''';
+      final previous = listed()
+        ..version = '1.0.0'
+        ..sourceCode = code(
+          '{ title: "Quality", summary: "", valueIndex: 0, '
+              'entries: ["1080p", "720p"], entryValues: ["1080", "720"] }',
+          '"old"',
+        );
+      final updated = listed()
+        ..version = '1.1.0'
+        ..sourceCode = code(
+          '{ title: "Quality", summary: "Now with 480p", valueIndex: 0, '
+              'entries: ["480p", "720p", "1080p"], '
+              'entryValues: ["480", "720", "1080"] }',
+          '"new"',
+        );
+      // as 1.0.0 stored them: 720p picked, the token left at its default
+      final stored = getSourcePreference(source: previous);
+      stored.firstWhere((p) => p.key == 'quality').listPreference!.valueIndex =
+          1;
+      await isar.writeTxn(() async {
+        for (final p in stored) {
+          await isar.sourcePreferences.put(p..sourceId = 1064);
+        }
+      });
+
+      await refreshStoredPreferences(previous, updated);
+
+      final quality = sourcePreferenceRepository
+          .findByKey(1064, 'quality')!
+          .listPreference!;
+      expect(quality.entryValues![quality.valueIndex!], '720');
+      expect(quality.summary, 'Now with 480p');
+      final token = sourcePreferenceRepository.findByKey(1064, 'token')!;
+      expect(token.editTextPreference!.value, 'new');
+    },
+  );
 }
