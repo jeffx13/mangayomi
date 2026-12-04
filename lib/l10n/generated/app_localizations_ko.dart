@@ -4817,4 +4817,52 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get warn_missing_chapters_subtitle =>
       '다음 화로 넘어가기 전에 건너뛰는 화 번호를 알려줍니다.';
+
+  @override
+  String get danmaku => '탄막';
+
+  @override
+  String get show_danmaku => '탄막 표시';
+
+  @override
+  String get show_danmaku_subtitle => '소스에서 지원하는 경우 탄막 표시';
+
+  @override
+  String get danmaku_outline => '윤곽선';
+
+  @override
+  String get danmaku_outline_none => '없음';
+
+  @override
+  String get danmaku_outline_shadow => '윤곽선 + 그림자';
+
+  @override
+  String get danmaku_size => '크기';
+
+  @override
+  String get danmaku_area => '표시 영역';
+
+  @override
+  String get danmaku_density => '밀도';
+
+  @override
+  String get danmaku_hide_spam => '스팸 숨기기';
+
+  @override
+  String get danmaku_hide_types => '숨길 댓글 유형';
+
+  @override
+  String get danmaku_scrolling => '스크롤';
+
+  @override
+  String get danmaku_top => '상단';
+
+  @override
+  String get danmaku_bottom => '하단';
+
+  @override
+  String get danmaku_repeats => '반복';
+
+  @override
+  String get include_danmaku => '탄막 포함';
 }

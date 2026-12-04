@@ -573,6 +573,9 @@ class Settings {
   bool? libraryUpdateSkipNotStarted;
   bool? hideNotificationContent;
 
+  /// DanmakuOptions as JSON; null until the viewer changes one.
+  String? danmakuOptions;
+
   Settings({
     this.id = 227,
     this.updatedAt = 0,
@@ -1228,6 +1231,7 @@ class Settings {
     libraryUpdateSkipUnread = json['libraryUpdateSkipUnread'];
     libraryUpdateSkipNotStarted = json['libraryUpdateSkipNotStarted'];
     hideNotificationContent = json['hideNotificationContent'];
+    danmakuOptions = json['danmakuOptions'];
   }
 
   Map<String, dynamic> toJson() => {
@@ -1511,6 +1515,7 @@ class Settings {
     'libraryUpdateSkipUnread': libraryUpdateSkipUnread,
     'libraryUpdateSkipNotStarted': libraryUpdateSkipNotStarted,
     'hideNotificationContent': hideNotificationContent,
+    'danmakuOptions': danmakuOptions,
   };
 }
 

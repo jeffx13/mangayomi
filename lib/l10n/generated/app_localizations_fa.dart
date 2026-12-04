@@ -4943,4 +4943,53 @@ class AppLocalizationsFa extends AppLocalizations {
   @override
   String get warn_missing_chapters_subtitle =>
       'پیش از رفتن به فصل بعدی، بگوید کدام شماره‌های فصل رد می‌شوند.';
+
+  @override
+  String get danmaku => 'Danmaku';
+
+  @override
+  String get show_danmaku => 'Show danmaku';
+
+  @override
+  String get show_danmaku_subtitle =>
+      'Bullet comments, where the source has them';
+
+  @override
+  String get danmaku_outline => 'Outline';
+
+  @override
+  String get danmaku_outline_none => 'None';
+
+  @override
+  String get danmaku_outline_shadow => 'Outline + shadow';
+
+  @override
+  String get danmaku_size => 'Size';
+
+  @override
+  String get danmaku_area => 'Area';
+
+  @override
+  String get danmaku_density => 'Density';
+
+  @override
+  String get danmaku_hide_spam => 'Hide spam';
+
+  @override
+  String get danmaku_hide_types => 'Hide comment types';
+
+  @override
+  String get danmaku_scrolling => 'Scrolling';
+
+  @override
+  String get danmaku_top => 'Top';
+
+  @override
+  String get danmaku_bottom => 'Bottom';
+
+  @override
+  String get danmaku_repeats => 'Repeats';
+
+  @override
+  String get include_danmaku => 'Include danmaku';
 }

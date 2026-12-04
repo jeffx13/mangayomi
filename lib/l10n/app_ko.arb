@@ -1788,5 +1788,21 @@
   "missing_chapters_skipped": "{count, plural, other{{numbers}화가 누락되었습니다}}",
   "missing_chapters_skipped_message": "다음 화는 {chapter}입니다.",
   "warn_missing_chapters": "누락된 화 경고",
-  "warn_missing_chapters_subtitle": "다음 화로 넘어가기 전에 건너뛰는 화 번호를 알려줍니다."
+  "warn_missing_chapters_subtitle": "다음 화로 넘어가기 전에 건너뛰는 화 번호를 알려줍니다.",
+  "danmaku": "탄막",
+  "show_danmaku": "탄막 표시",
+  "show_danmaku_subtitle": "소스에서 지원하는 경우 탄막 표시",
+  "danmaku_outline": "윤곽선",
+  "danmaku_outline_none": "없음",
+  "danmaku_outline_shadow": "윤곽선 + 그림자",
+  "danmaku_size": "크기",
+  "danmaku_area": "표시 영역",
+  "danmaku_density": "밀도",
+  "danmaku_hide_spam": "스팸 숨기기",
+  "danmaku_hide_types": "숨길 댓글 유형",
+  "danmaku_scrolling": "스크롤",
+  "danmaku_top": "상단",
+  "danmaku_bottom": "하단",
+  "danmaku_repeats": "반복",
+  "include_danmaku": "탄막 포함"
 }

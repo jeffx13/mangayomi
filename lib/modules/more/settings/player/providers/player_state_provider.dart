@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:flutter/painting.dart';
+import 'package:mangayomi/models/danmaku.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -228,5 +231,36 @@ class SubtitlesOnByDefaultState extends _$SubtitlesOnByDefaultState {
   void set(bool value) {
     state = value;
     settingsRepository.update((s) => s.subtitlesOnByDefault = value);
+  }
+}
+
+@riverpod
+class DanmakuOptionsState extends _$DanmakuOptionsState {
+  @override
+  DanmakuOptions build() {
+    final saved = settingsRepository.current.danmakuOptions;
+    return saved == null
+        ? DanmakuOptions()
+        : DanmakuOptions.fromJson(jsonDecode(saved));
+  }
+
+  void set(void Function(DanmakuOptions options) change) {
+    final next = DanmakuOptions.fromJson(state.toJson());
+    change(next);
+    _save(next);
+  }
+
+  /// Back to the defaults, keeping Show danmaku and the download choice.
+  void reset() => _save(
+    DanmakuOptions()
+      ..enabled = state.enabled
+      ..download = state.download,
+  );
+
+  void _save(DanmakuOptions options) {
+    state = options;
+    settingsRepository.update(
+      (s) => s.danmakuOptions = jsonEncode(options.toJson()),
+    );
   }
 }

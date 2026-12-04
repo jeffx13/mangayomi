@@ -147,6 +147,8 @@ class GetIsolateService {
                         return await service.search(query!, page!, filterList!);
                       case 'getVideoList':
                         return await service.getVideoList(url!);
+                      case 'getDanmaku':
+                        return await service.getDanmaku(url!);
                       case 'getPageList':
                         return await service.getPageList(url!);
                       case 'getHtmlContent':
@@ -220,6 +222,8 @@ class GetIsolateService {
             return (await service.search(query!, page!, filterList!)) as T;
           case 'getVideoList':
             return (await service.getVideoList(url!)) as T;
+          case 'getDanmaku':
+            return (await service.getDanmaku(url!)) as T;
           case 'getPageList':
             return (await service.getPageList(url!)) as T;
           case 'getHtmlContent':

@@ -1,3 +1,4 @@
+import 'package:mangayomi/models/danmaku.dart';
 import 'package:mangayomi/models/page.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/models/video.dart';
@@ -30,6 +31,9 @@ abstract interface class ExtensionService {
   Future<List<PageUrl>> getPageList(String url);
 
   Future<List<Video>> getVideoList(String url);
+
+  /// The episode's bullet comments; empty where the source has none.
+  Future<List<Danmaku>> getDanmaku(String url);
 
   Future<String> getHtmlContent(String name, String url);
 

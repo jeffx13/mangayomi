@@ -32,10 +32,20 @@ Features include:
 
 </div>
 
+## This fork
+
+Mangayomi v0.9.97 (from [mangayomi-lastwords](https://github.com/mangayomi-forked/mangayomi-lastwords)) with danmaku, the comments a video site scrolls over its episodes.
+
+* **Danmaku**: the comments run on the video's own clock, so they pause, seek and speed up with it. The 弹 pill in the player's bar turns them on and off, and a long press opens their settings (opacity, size, speed, area, density, Hide spam, bold, outline, and the comment types to hide). Settings > Downloads > Include danmaku saves them with a download.
+* **For extension authors**: a JavaScript source offers comments with `async getDanmaku(url)`, given the episode's url and returning `[{time, text, mode, color, weight, colorful}]`: `time` in seconds, `mode` 1-3 scroll, 4 bottom, 5 top, `color` as 0xRRGGBB, `weight` 0-11 where higher is less likely spam (left out when the site rates none). A source without it shows none.
+* **iOS**: each [release](https://github.com/jeffx13/mangayomi/releases) carries an unsigned IPA; sign it with a signing service or Xcode. It keeps the official bundle id, so it installs over the official app; signed with the same certificate as the copy it replaces, it keeps that copy's library.
+
 ## Download
 Get the app from our [releases page](https://github.com/kodjodevf/mangayomi/releases).
 
 ## iOS Sideloading Sources
+These install the official app, not this fork.
+
 <a href="https://intradeus.github.io/http-protocol-redirector?r=altstore://source?url=https://raw.githubusercontent.com/kodjodevf/mangayomi/refs/heads/main/repo/source.json"><img alt="AltStore Source" src="repo/images/buttons/altstore_button.png" width="150"></a>
 &nbsp;
 <a href="https://intradeus.github.io/http-protocol-redirector?r=feather://source/https://raw.githubusercontent.com/kodjodevf/mangayomi/refs/heads/main/repo/source.json"><img alt="Feather Source" src="repo/images/buttons/feather_button.png" width="150"></a>

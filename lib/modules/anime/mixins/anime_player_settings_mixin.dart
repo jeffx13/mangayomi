@@ -13,6 +13,7 @@ import 'package:mangayomi/modules/anime/utils/temporary_playback_speed.dart';
 import 'package:mangayomi/modules/anime/utils/track_list_builder.dart';
 import 'package:mangayomi/modules/anime/utils/video_prefs.dart';
 import 'package:mangayomi/modules/anime/widgets/audio_section_widget.dart';
+import 'package:mangayomi/modules/anime/widgets/danmaku_layer.dart';
 import 'package:mangayomi/modules/anime/widgets/player_settings_sections.dart';
 import 'package:mangayomi/modules/anime/widgets/subtitle_section_widget.dart';
 import 'package:mangayomi/modules/anime/utils/video_filters.dart';
@@ -21,6 +22,7 @@ import 'package:mangayomi/modules/anime/widgets/unified_settings_sheet.dart';
 import 'package:mangayomi/modules/reader_common/key_bindings.dart';
 import 'package:mangayomi/modules/more/settings/player/providers/player_state_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
+import 'package:mangayomi/services/get_video_list.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
@@ -46,12 +48,24 @@ mixin AnimePlayerSettingsMixin<T extends riv.ConsumerStatefulWidget>
   );
 
   // Sections in the unified sheet: quality(0), audio(1), subtitles(2), appearance(3),
-  // then chapters(4) when present, then speed, then fit.
+  // then danmaku and chapters when present, then speed, then fit.
   int get qualitySectionIndex => 0;
   int get audioSectionIndex => 1;
   int get subtitleSectionIndex => 2;
-  int get chaptersSectionIndex => 4;
-  int get speedSectionIndex => mpvChapterMarks.value.isNotEmpty ? 5 : 4;
+  int get danmakuSectionIndex => 4;
+  int get chaptersSectionIndex => settingsHasDanmaku ? 5 : 4;
+  int get speedSectionIndex =>
+      4 +
+      (settingsHasDanmaku ? 1 : 0) +
+      (mpvChapterMarks.value.isNotEmpty ? 1 : 0);
+
+  /// Whether the episode has comments, which gives it a Danmaku section.
+  bool get settingsHasDanmaku =>
+      ref
+          .read(getDanmakuProvider(episode: settingsEpisode))
+          .value
+          ?.isNotEmpty ??
+      false;
 
   void _popSettings(BuildContext context) {
     final scope = SettingsDrilldownScope.of(context);
@@ -177,6 +191,13 @@ mixin AnimePlayerSettingsMixin<T extends riv.ConsumerStatefulWidget>
         contentBuilder: (context) =>
             _appearanceSectionWidget(context, hasSubtitleTrack),
       ),
+      if (settingsHasDanmaku)
+        SettingsEntry(
+          label: context.l10n.danmaku,
+          icon: Symbols.chat_rounded,
+          group: context.l10n.group_subtitles,
+          contentBuilder: (context) => const DanmakuSettingsSection(),
+        ),
       if (mpvChapterMarks.value.isNotEmpty)
         SettingsEntry(
           label: context.l10n.chapters,

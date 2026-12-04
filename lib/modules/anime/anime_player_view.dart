@@ -57,6 +57,7 @@ import 'package:media_kit/generated/libmpv/bindings.dart' as generated;
 import 'package:media_kit_video/media_kit_video.dart';
 import 'package:mangayomi/modules/anime/utils/always_on_top.dart';
 import 'package:mangayomi/modules/anime/utils/mpv_subtitle_options.dart';
+import 'package:mangayomi/modules/anime/widgets/danmaku_layer.dart';
 import 'package:mangayomi/modules/anime/widgets/video_filters_section.dart';
 
 class AnimePlayerView extends riv.ConsumerStatefulWidget {
@@ -1001,13 +1002,16 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
     }
   }
 
-  /// [controls] above the layer that adjusts a software output's picture.
-  Widget _overVideoFilters(Widget controls) => softwareVideoOutput
-      ? Stack(
-          fit: StackFit.expand,
-          children: [const SoftwareVideoFilterLayer(), controls],
-        )
-      : controls;
+  /// [controls] above the comments and, for a software output, the layer
+  /// that adjusts its picture.
+  Widget _overVideoFilters(Widget controls, BoxFit fit) => Stack(
+    fit: StackFit.expand,
+    children: [
+      if (softwareVideoOutput) const SoftwareVideoFilterLayer(),
+      DanmakuLayer(player: _player, episode: widget.episode, fit: fit),
+      controls,
+    ],
+  );
 
   Widget _videoPlayer(BuildContext context) {
     final fit = _fit.value;
@@ -1071,6 +1075,7 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
                       isLocked: _isLocked,
                       skipRanges: _skipRanges,
                     ),
+              docked ? BoxFit.contain : fit,
             ),
             controller: _controller,
             // When docked left for the settings panel, fill the (narrower) slot

@@ -872,3 +872,56 @@ abstract class _$SubtitlesOnByDefaultState extends $Notifier<bool> {
     return element.handleCreate(ref, build);
   }
 }
+
+@ProviderFor(DanmakuOptionsState)
+final danmakuOptionsStateProvider = DanmakuOptionsStateProvider._();
+
+final class DanmakuOptionsStateProvider
+    extends $NotifierProvider<DanmakuOptionsState, DanmakuOptions> {
+  DanmakuOptionsStateProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'danmakuOptionsStateProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$danmakuOptionsStateHash();
+
+  @$internal
+  @override
+  DanmakuOptionsState create() => DanmakuOptionsState();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(DanmakuOptions value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<DanmakuOptions>(value),
+    );
+  }
+}
+
+String _$danmakuOptionsStateHash() =>
+    r'20bf081118b6136e05ba83e70e1c6e3f57c5046e';
+
+abstract class _$DanmakuOptionsState extends $Notifier<DanmakuOptions> {
+  DanmakuOptions build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<DanmakuOptions, DanmakuOptions>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<DanmakuOptions, DanmakuOptions>,
+              DanmakuOptions,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}

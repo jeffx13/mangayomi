@@ -13,6 +13,7 @@ import 'package:mangayomi/eval/model/filter.dart';
 import 'package:mangayomi/eval/model/m_manga.dart';
 import 'package:mangayomi/eval/model/m_pages.dart';
 import 'package:mangayomi/eval/model/source_preference.dart';
+import 'package:mangayomi/models/danmaku.dart';
 import 'package:mangayomi/models/page.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/models/video.dart';
@@ -66,6 +67,10 @@ class MProvider {
     }
     async getVideoList(url) {
         throw new Error("getVideoList not implemented");
+    }
+    // [{time: seconds, text, mode?: 1-3 scroll/4 bottom/5 top, color?: 0xRRGGBB, weight?: 0-11, colorful?}]
+    async getDanmaku(url) {
+        return [];
     }
     async getHtmlContent(name, url) {
         throw new Error("getHtmlContent not implemented");
@@ -189,6 +194,14 @@ var extention = new DefaultExtension();
     }
     return videos.toList();
   }
+
+  @override
+  Future<List<Danmaku>> getDanmaku(String url) async => [
+    for (final e in await _extensionCallAsync<List>(
+      'getDanmaku(${jsonEncode(url)})',
+    ))
+      Danmaku.fromJson(e as Map),
+  ];
 
   @override
   Future<String> getHtmlContent(String name, String url) async {

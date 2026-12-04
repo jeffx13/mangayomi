@@ -1893,5 +1893,21 @@
   "missing_chapters_skipped": "{count, plural, other{チャプター{numbers}がありません}}",
   "missing_chapters_skipped_message": "次のチャプターは{chapter}です。",
   "warn_missing_chapters": "不足しているチャプターを警告",
-  "warn_missing_chapters_subtitle": "次のチャプターに進む前に、飛ばされるチャプター番号を表示します。"
+  "warn_missing_chapters_subtitle": "次のチャプターに進む前に、飛ばされるチャプター番号を表示します。",
+  "danmaku": "弾幕",
+  "show_danmaku": "弾幕を表示",
+  "show_danmaku_subtitle": "ソースが対応している場合に弾幕を表示",
+  "danmaku_outline": "縁取り",
+  "danmaku_outline_none": "なし",
+  "danmaku_outline_shadow": "縁取り＋影",
+  "danmaku_size": "サイズ",
+  "danmaku_area": "表示範囲",
+  "danmaku_density": "密度",
+  "danmaku_hide_spam": "スパムを非表示",
+  "danmaku_hide_types": "非表示にするコメントの種類",
+  "danmaku_scrolling": "スクロール",
+  "danmaku_top": "上部",
+  "danmaku_bottom": "下部",
+  "danmaku_repeats": "重複",
+  "include_danmaku": "弾幕も保存"
 }

@@ -8725,6 +8725,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Before going to the next chapter, say which chapter numbers it skips.'**
   String get warn_missing_chapters_subtitle;
+
+  /// No description provided for @danmaku.
+  ///
+  /// In en, this message translates to:
+  /// **'Danmaku'**
+  String get danmaku;
+
+  /// No description provided for @show_danmaku.
+  ///
+  /// In en, this message translates to:
+  /// **'Show danmaku'**
+  String get show_danmaku;
+
+  /// No description provided for @show_danmaku_subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Bullet comments, where the source has them'**
+  String get show_danmaku_subtitle;
+
+  /// No description provided for @danmaku_outline.
+  ///
+  /// In en, this message translates to:
+  /// **'Outline'**
+  String get danmaku_outline;
+
+  /// No description provided for @danmaku_outline_none.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get danmaku_outline_none;
+
+  /// No description provided for @danmaku_outline_shadow.
+  ///
+  /// In en, this message translates to:
+  /// **'Outline + shadow'**
+  String get danmaku_outline_shadow;
+
+  /// No description provided for @danmaku_size.
+  ///
+  /// In en, this message translates to:
+  /// **'Size'**
+  String get danmaku_size;
+
+  /// No description provided for @danmaku_area.
+  ///
+  /// In en, this message translates to:
+  /// **'Area'**
+  String get danmaku_area;
+
+  /// No description provided for @danmaku_density.
+  ///
+  /// In en, this message translates to:
+  /// **'Density'**
+  String get danmaku_density;
+
+  /// No description provided for @danmaku_hide_spam.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide spam'**
+  String get danmaku_hide_spam;
+
+  /// No description provided for @danmaku_hide_types.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide comment types'**
+  String get danmaku_hide_types;
+
+  /// No description provided for @danmaku_scrolling.
+  ///
+  /// In en, this message translates to:
+  /// **'Scrolling'**
+  String get danmaku_scrolling;
+
+  /// No description provided for @danmaku_top.
+  ///
+  /// In en, this message translates to:
+  /// **'Top'**
+  String get danmaku_top;
+
+  /// No description provided for @danmaku_bottom.
+  ///
+  /// In en, this message translates to:
+  /// **'Bottom'**
+  String get danmaku_bottom;
+
+  /// No description provided for @danmaku_repeats.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeats'**
+  String get danmaku_repeats;
+
+  /// No description provided for @include_danmaku.
+  ///
+  /// In en, this message translates to:
+  /// **'Include danmaku'**
+  String get include_danmaku;
 }
 
 class _AppLocalizationsDelegate

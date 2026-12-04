@@ -1829,5 +1829,21 @@
   "missing_chapters_skipped": "{count, plural, other{缺少第 {numbers} 章}}",
   "missing_chapters_skipped_message": "下一章是 {chapter}。",
   "warn_missing_chapters": "提醒缺失的章节",
-  "warn_missing_chapters_subtitle": "在前往下一章之前，提示会跳过哪些章节编号。"
+  "warn_missing_chapters_subtitle": "在前往下一章之前，提示会跳过哪些章节编号。",
+  "danmaku": "弹幕",
+  "show_danmaku": "显示弹幕",
+  "show_danmaku_subtitle": "来源提供时显示弹幕",
+  "danmaku_outline": "描边",
+  "danmaku_outline_none": "无",
+  "danmaku_outline_shadow": "描边 + 阴影",
+  "danmaku_size": "大小",
+  "danmaku_area": "显示区域",
+  "danmaku_density": "密度",
+  "danmaku_hide_spam": "隐藏垃圾弹幕",
+  "danmaku_hide_types": "隐藏的弹幕类型",
+  "danmaku_scrolling": "滚动",
+  "danmaku_top": "顶部",
+  "danmaku_bottom": "底部",
+  "danmaku_repeats": "重复",
+  "include_danmaku": "包含弹幕"
 }
