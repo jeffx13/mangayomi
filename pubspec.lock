@@ -180,10 +180,9 @@ packages:
   canvas_danmaku:
     dependency: "direct main"
     description:
-      name: canvas_danmaku
-      sha256: "636c25392c980f1d3b1c19ab00512d78c1ea61c089bc3a2a6f9db3cd71bdfefb"
-      url: "https://pub.dev"
-    source: hosted
+      path: "packages/canvas_danmaku"
+      relative: true
+    source: path
     version: "0.3.4"
   characters:
     dependency: transitive

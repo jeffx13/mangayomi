@@ -273,8 +273,6 @@ class _MobileControllerWidgetState
 
   void _startDoubleTapSeek({required bool forward}) {
     _timer?.cancel();
-    final offset = Duration(seconds: skipDuration);
-
     setState(() {
       mount = false;
       visible = false;
@@ -282,10 +280,6 @@ class _MobileControllerWidgetState
       _mountSeekBackwardButton = !forward;
       _hideSeekForwardButton = false;
       _hideSeekBackwardButton = false;
-      _seekBarDeltaValueNotifier = _doubleTapSeekTarget(
-        offset,
-        forward: forward,
-      );
     });
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersive);
   }
@@ -431,7 +425,8 @@ class _MobileControllerWidgetState
   }
 
   void _startTemporaryPlaybackSpeed(LongPressStartDetails details) {
-    if (widget.isLocked?.value == true || previousPlaybackSpeed != -1) return;
+    // A hold still speeds up while locked, as a double tap still seeks.
+    if (previousPlaybackSpeed != -1) return;
 
     previousPlaybackSpeed = widget.videoController.player.state.rate;
     final initialSpeed = initialTemporaryPlaybackSpeed();
@@ -585,7 +580,6 @@ class _MobileControllerWidgetState
                         onTap: onTap,
                         onDoubleTapDown: _handleTapDown,
                         onDoubleTap: () {
-                          if (widget.isLocked?.value == true) return;
                           if (_tapPosition != null &&
                               _tapPosition!.dx >
                                   (MediaQuery.sizeOf(context).width -
@@ -749,41 +743,39 @@ class _MobileControllerWidgetState
                   ],
                 ),
               ),
-              // // Double-Tap Seek Seek-Bar:
-              if (!mount && widget.isLocked?.value != true)
-                if (_mountSeekBackwardButton ||
-                    _mountSeekForwardButton ||
-                    showSwipeDuration)
-                  Padding(
-                    padding: mobilePlayerControlInsets(context),
-                    child: Column(
-                      children: [
-                        const Spacer(),
-                        // The timeline alone while a double tap or a swipe
-                        // seeks, in the same panel as with the controls.
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(
-                            ShioriSpace.s8,
-                            0,
-                            ShioriSpace.s8,
-                            ShioriSpace.s8,
+              // // Swipe Seek Seek-Bar:
+              if (!mount && showSwipeDuration)
+                Padding(
+                  padding: mobilePlayerControlInsets(context),
+                  child: Column(
+                    children: [
+                      const Spacer(),
+                      // The timeline alone while a swipe seeks, in the same
+                      // panel as with the controls; a double tap shows only
+                      // its ripple.
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          ShioriSpace.s8,
+                          0,
+                          ShioriSpace.s8,
+                          ShioriSpace.s8,
+                        ),
+                        child: ShioriOverlayPanel(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: ShioriSpace.s12,
+                            vertical: ShioriSpace.s8,
                           ),
-                          child: ShioriOverlayPanel(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: ShioriSpace.s12,
-                              vertical: ShioriSpace.s8,
-                            ),
-                            child: CustomSeekBar(
-                              delta: _seekBarDeltaValueNotifier,
-                              player: widget.videoController.player,
-                              chapterMarks: widget.chapterMarks,
-                              skipRanges: widget.skipRanges,
-                            ),
+                          child: CustomSeekBar(
+                            delta: _seekBarDeltaValueNotifier,
+                            player: widget.videoController.player,
+                            chapterMarks: widget.chapterMarks,
+                            skipRanges: widget.skipRanges,
                           ),
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
+                ),
               if (_temporaryPlaybackSpeed != null)
                 Positioned.fill(
                   child: IgnorePointer(
@@ -903,22 +895,12 @@ class _MobileControllerWidgetState
                                       setState(() {
                                         _hideSeekBackwardButton = false;
                                         _mountSeekBackwardButton = false;
-                                        _seekBarDeltaValueNotifier = null;
                                       });
                                     }
                                   },
                                   child: MobileSeekIndicator(
                                     forward: false,
                                     compactPortrait: compactPortrait,
-                                    onChanged: (value) {
-                                      setState(() {
-                                        _seekBarDeltaValueNotifier =
-                                            _doubleTapSeekTarget(
-                                              value,
-                                              forward: false,
-                                            );
-                                      });
-                                    },
                                     onSubmitted: (value) {
                                       setState(() {
                                         _hideSeekBackwardButton = true;
@@ -953,22 +935,12 @@ class _MobileControllerWidgetState
                                       setState(() {
                                         _hideSeekForwardButton = false;
                                         _mountSeekForwardButton = false;
-                                        _seekBarDeltaValueNotifier = null;
                                       });
                                     }
                                   },
                                   child: MobileSeekIndicator(
                                     forward: true,
                                     compactPortrait: compactPortrait,
-                                    onChanged: (value) {
-                                      setState(() {
-                                        _seekBarDeltaValueNotifier =
-                                            _doubleTapSeekTarget(
-                                              value,
-                                              forward: true,
-                                            );
-                                      });
-                                    },
                                     onSubmitted: (value) {
                                       setState(() {
                                         _hideSeekForwardButton = true;

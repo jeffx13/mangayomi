@@ -15,7 +15,8 @@ const _seekFeedbackShadow = Shadow(
 class MobileSeekIndicator extends StatefulWidget {
   static const submitDelay = Duration(milliseconds: 550);
 
-  final void Function(Duration) onChanged;
+  /// The running total after each further tap, before it is submitted.
+  final void Function(Duration)? onChanged;
   final void Function(Duration) onSubmitted;
   final int skipDuration;
   final bool compactPortrait;
@@ -25,7 +26,7 @@ class MobileSeekIndicator extends StatefulWidget {
   final bool forward;
   const MobileSeekIndicator({
     super.key,
-    required this.onChanged,
+    this.onChanged,
     required this.onSubmitted,
     required this.skipDuration,
     required this.forward,
@@ -63,7 +64,7 @@ class _SeekIndicatorState extends State<MobileSeekIndicator>
       _value += Duration(seconds: widget.skipDuration);
     });
     _chevronController.forward(from: 0);
-    widget.onChanged(_value);
+    widget.onChanged?.call(_value);
     _scheduleSubmit();
   }
 

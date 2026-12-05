@@ -123,7 +123,9 @@ dependencies:
   flutter_foreground_task: ^9.2.2
   mobile_scanner: ^7.5.0
   pretty_qr_code: ^3.6.0
-  canvas_danmaku: 0.3.4
+  # 0.3.4 with the comments drawn more cheaply; its README says what changed
+  canvas_danmaku:
+    path: packages/canvas_danmaku
 
 dependency_overrides:
   # media_kit_video names kodjodevf/media-kit for media_kit itself
