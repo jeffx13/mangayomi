@@ -1,0 +1,12 @@
+name: canvas_danmaku
+description: Predidit's canvas_danmaku 0.3.4 (MIT), with the player's comments drawn more cheaply. README has what changed.
+publish_to: "none"
+version: 0.3.4
+
+environment:
+  sdk: ">=3.0.0 <4.0.0"
+  flutter: ">=1.17.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
