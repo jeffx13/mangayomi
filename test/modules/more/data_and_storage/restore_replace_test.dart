@@ -284,6 +284,31 @@ void main() {
     expect(_library(), ['New']);
   });
 
+  // Replace used to clear the library before looking at what the backup held.
+  testWidgets('a backup made without the library leaves it in place', (
+    tester,
+  ) async {
+    final (ctx, ref) = await _pumpShell(tester);
+
+    await tester.runAsync(() async {
+      await isar.writeTxn(() async {
+        await isar.mangas.clear();
+        await isar.mangas.put(_manga('Old'));
+      });
+      final path = await writeMangayomiBackupZip(
+        list: const [1],
+        directory: directory.path,
+        encrypt: false,
+      );
+
+      await ref.read(
+        doRestoreProvider(path: path, context: ctx, merge: false).future,
+      );
+    });
+
+    expect(_library(), ['Old']);
+  });
+
   testWidgets('replace with a Mihon backup swaps the library', (tester) async {
     final (ctx, ref) = await _pumpShell(tester);
 

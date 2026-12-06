@@ -100,11 +100,16 @@ class MangayomiRestoreService {
           );
           return;
         }
-        mangaRepository.clearSync();
+        // Replace only what the backup holds: one made with the library
+        // unticked must not wipe it. The rows of replaced titles go with them.
         if (manga != null) {
+          mangaRepository.clearSync();
+          chapterRepository.clearSync();
+          historyRepository.clearSync();
+          updateRepository.clearSync();
+          if (full) downloadRepository.clearSync();
           mangaRepository.putAllSync(manga);
           if (chapters != null) {
-            chapterRepository.clearSync();
             final mangaMap = {for (var m in mangaRepository.getAll()) m.id!: m};
             final chaptersToPut = <Chapter>[];
             for (var chapter in chapters) {
@@ -124,7 +129,6 @@ class MangayomiRestoreService {
             };
 
             if (full) {
-              downloadRepository.clearSync();
               if (downloads != null) {
                 final downloadsToPut = <Download>[];
                 for (var download in downloads) {
@@ -141,7 +145,6 @@ class MangayomiRestoreService {
               }
             }
 
-            historyRepository.clearSync();
             if (history != null) {
               final historyToPut = <History>[];
               for (var element in history) {
@@ -157,7 +160,6 @@ class MangayomiRestoreService {
               }
             }
 
-            updateRepository.clearSync();
             if (updates != null) {
               final chapterMapByKey = {
                 for (var c in chapterMap.values) "${c.mangaId}_${c.name}": c,
@@ -178,14 +180,14 @@ class MangayomiRestoreService {
             }
           }
 
-          categoryRepository.clearSync();
           if (categories != null) {
+            categoryRepository.clearSync();
             categoryRepository.putAllSync(categories);
           }
         }
 
-        trackRepository.clearSync();
         if (track != null) {
+          trackRepository.clearSync();
           trackRepository.putAllSync(track);
         }
 
@@ -194,16 +196,16 @@ class MangayomiRestoreService {
             trackRepository.clearPreferencesSync();
             trackRepository.putAllPreferencesSync(trackPreferences);
           }
-          sourceRepository.clearSync();
           if (extensions != null) {
+            sourceRepository.clearSync();
             sourceRepository.putAllSync(extensions);
           }
-          sourcePreferenceRepository.clearSync();
           if (sourcesPrefs != null) {
+            sourcePreferenceRepository.clearSync();
             sourcePreferenceRepository.putAllSync(sourcesPrefs);
           }
-          settingsRepository.clearSync();
           if (settings != null) {
+            settingsRepository.clearSync();
             settingsRepository.putAllSync(
               settings
                   .map(
@@ -217,8 +219,8 @@ class MangayomiRestoreService {
                   .toList(),
             );
           }
-          customButtonRepository.clearSync();
           if (customButtons != null) {
+            customButtonRepository.clearSync();
             customButtonRepository.putAllSync(customButtons);
           }
         }

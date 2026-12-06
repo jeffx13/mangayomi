@@ -78,24 +78,25 @@ class Chapter {
     this.isExtra = false,
   });
 
+  // A field a backup lacks takes the constructor's default, as in Manga.
   Chapter.fromJson(Map<String, dynamic> json) {
-    archivePath = json['archivePath'];
+    archivePath = json['archivePath'] ?? '';
     clientId = json['clientId'];
-    dateUpload = json['dateUpload'];
+    dateUpload = json['dateUpload'] ?? '';
     id = json['id'];
-    isBookmarked = json['isBookmarked'];
-    isRead = json['isRead'];
-    lastPageRead = json['lastPageRead'];
+    isBookmarked = json['isBookmarked'] ?? false;
+    isRead = json['isRead'] ?? false;
+    lastPageRead = json['lastPageRead'] ?? '';
     mangaId = json['mangaId'];
     name = json['name'];
-    scanlator = json['scanlator'];
-    url = json['url'];
+    scanlator = json['scanlator'] ?? '';
+    url = json['url'] ?? '';
     isFiller = json['isFiller'] ?? false;
     thumbnailUrl = json['thumbnailUrl'];
     description = json['description'];
     downloadSize = json['downloadSize'];
     duration = json['duration'];
-    updatedAt = json['updatedAt'];
+    updatedAt = json['updatedAt'] ?? 0;
     number = (json['number'] as num?)?.toDouble();
     isExtra = json['isExtra'] ?? false;
   }

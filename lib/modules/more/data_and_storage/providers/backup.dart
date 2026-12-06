@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:archive/archive_io.dart';
 import 'package:mangayomi/eval/model/m_bridge.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mangayomi/models/settings.dart';
+
 import 'package:mangayomi/modules/more/data_and_storage/providers/backup_compression.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/repositories/category_repository.dart';
@@ -20,7 +20,7 @@ import 'package:mangayomi/repositories/track_repository.dart';
 import 'package:mangayomi/repositories/update_repository.dart';
 import 'package:mangayomi/services/backup_password_storage.dart';
 import 'package:mangayomi/utils/error_toast.dart';
-import 'package:mangayomi/utils/platform_utils.dart';
+
 import 'package:mangayomi/utils/share.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:share_plus/share_plus.dart';
@@ -90,13 +90,17 @@ Future<String> writeMangayomiBackupZip({
   required String directory,
   int compressionLevel = 6,
   bool encrypt = true,
+  bool everyTitle = false,
   @visibleForTesting
   ZipFileEncoder Function({String? password})? zipEncoderFactory,
 }) async {
   Map<String, dynamic> datas = {};
   datas.addAll({"version": "2"});
   if (list.contains(0)) {
-    final res = mangaRepository.getFavorites().map((e) => e.toJson()).toList();
+    final titles = everyTitle
+        ? mangaRepository.getAll()
+        : mangaRepository.getFavorites();
+    final res = titles.map((e) => e.toJson()).toList();
     datas.addAll({"manga": res});
   }
   if (list.contains(1)) {
@@ -124,11 +128,6 @@ Future<String> writeMangayomiBackupZip({
   if (list.contains(6)) {
     final res = settingsRepository.getAll().map((e) => e.toJson()).toList();
     datas.addAll({"settings": res});
-  } else {
-    final setting = Settings()..themeIsDark = isTv;
-    datas.addAll({
-      "settings": [setting.toJson()],
-    });
   }
   if (list.contains(7)) {
     final res = sourcePreferenceRepository
