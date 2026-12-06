@@ -161,6 +161,8 @@ class SyncEntityApplier {
           description: null,
           sourceId: null,
         );
+    // A field the row lacks takes the model's default, since screens read
+    // some of them unchecked (another app may send only what it knows).
     manga
       ..clientId = clientId
       ..source = wire['source'] as String?
@@ -173,13 +175,13 @@ class SyncEntityApplier {
       ..author = wire['author'] as String?
       ..artist = wire['artist'] as String?
       ..status = statusFromWire(wire['status'] as String?)
-      ..genre = (wire['genre'] as List?)?.cast<String>()
+      ..genre = (wire['genre'] as List?)?.cast<String>() ?? []
       ..lang = wire['lang'] as String?
       ..lastUpdate = wire['lastUpdate'] as int?
-      ..favorite = wire['favorite'] as bool?
+      ..favorite = wire['favorite'] as bool? ?? false
       ..dateAdded = wire['dateAdded'] as int?
-      ..lastRead = wire['lastRead'] as int?
-      ..isLocalArchive = wire['isLocalArchive'] as bool?
+      ..lastRead = wire['lastRead'] as int? ?? 0
+      ..isLocalArchive = wire['isLocalArchive'] as bool? ?? false
       ..customCoverFromTracker = wire['customCoverFromTracker'] as String?
       ..smartUpdateDays = wire['smartUpdateDays'] as int?
       ..updatedAt = incoming;
@@ -209,17 +211,17 @@ class SyncEntityApplier {
       ..clientId = clientId
       ..mangaId = mangaLocal.id
       ..name = wire['name'] as String?
-      ..url = wire['url'] as String?
-      ..scanlator = wire['scanlator'] as String?
+      ..url = wire['url'] as String? ?? ''
+      ..scanlator = wire['scanlator'] as String? ?? ''
       ..dateUpload = (wire['dateUpload'] as int?)?.toString() ?? ''
-      ..isFiller = wire['isFiller'] as bool?
+      ..isFiller = wire['isFiller'] as bool? ?? false
       ..thumbnailUrl = wire['thumbnailUrl'] as String?
       ..description = wire['description'] as String?
       ..downloadSize = (wire['downloadSize'] as int?)?.toString()
       ..duration = (wire['duration'] as int?)?.toString()
-      ..isRead = wire['isRead'] as bool?
-      ..isBookmarked = wire['isBookmarked'] as bool?
-      ..lastPageRead = wire['lastPageRead'] as String?
+      ..isRead = wire['isRead'] as bool? ?? false
+      ..isBookmarked = wire['isBookmarked'] as bool? ?? false
+      ..lastPageRead = wire['lastPageRead'] as String? ?? ''
       ..manga.value = mangaLocal
       ..updatedAt = incoming;
     chapterRepository.putSync(chapter);
@@ -275,7 +277,9 @@ class SyncEntityApplier {
     if (mangaLocal == null || chapterLocal == null) return;
 
     var existing = historyRepository.getByClientId(clientId);
-    existing ??= historyRepository.findByChapterId(chapterLocal.id);
+    // The app keeps one history row per title, so another device's row for a
+    // different episode replaces it rather than adding a second.
+    existing ??= historyRepository.findFirstByMangaId(mangaLocal.id);
     if (existing != null && (existing.updatedAt ?? 0) >= incoming) return;
 
     final history =
@@ -297,6 +301,9 @@ class SyncEntityApplier {
       ..updatedAt = incoming;
     historyRepository.putSync(history);
     history.chapter.saveSync();
+    for (final other in historyRepository.findAllByMangaId(mangaLocal.id!)) {
+      if (other.id != history.id) historyRepository.deleteSync(other.id!);
+    }
   }
 
   void _applyUpdate(Map<String, dynamic> wire) {

@@ -21,6 +21,9 @@ class HistoryRepository {
       ? null
       : isar.historys.where().mangaIdEqualTo(mangaId).findFirstSync();
 
+  List<History> findAllByMangaId(int mangaId) =>
+      isar.historys.where().mangaIdEqualTo(mangaId).findAllSync();
+
   History? findByChapterId(int? chapterId) => chapterId == null
       ? null
       : isar.historys.where().chapterIdEqualTo(chapterId).findFirstSync();

@@ -1,0 +1,148 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:isar_community/isar.dart';
+import 'package:mangayomi/main.dart';
+import 'package:mangayomi/models/category.dart';
+import 'package:mangayomi/models/chapter.dart';
+import 'package:mangayomi/models/history.dart';
+import 'package:mangayomi/models/manga.dart';
+import 'package:mangayomi/models/track.dart';
+import 'package:mangayomi/models/update.dart';
+import 'package:mangayomi/services/sync/sync_entity_applier.dart';
+
+void main() {
+  late Directory directory;
+
+  setUpAll(() async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final overrides = HttpOverrides.current;
+    HttpOverrides.global = null;
+    try {
+      await Isar.initializeIsarCore(download: true);
+    } finally {
+      HttpOverrides.global = overrides;
+    }
+  });
+
+  setUp(() async {
+    directory = Directory.systemTemp.createTempSync('sync_entity_applier');
+    isar = await Isar.open(
+      [
+        MangaSchema,
+        ChapterSchema,
+        CategorySchema,
+        HistorySchema,
+        TrackSchema,
+        UpdateSchema,
+      ],
+      directory: directory.path,
+      name: 'sync_entity_applier_${directory.path.hashCode}',
+    );
+  });
+
+  tearDown(() async {
+    await isar.close(deleteFromDisk: true);
+    if (directory.existsSync()) directory.deleteSync(recursive: true);
+  });
+
+  // AoWave sends only the fields it knows; the library's Last read sort
+  // crashed on the null lastRead such a row used to leave.
+  test('a field a pulled row lacks takes the model default', () async {
+    await const SyncEntityApplier().apply({
+      'manga': [
+        {
+          'clientId': 1,
+          'updatedAt': 1,
+          'itemType': 'ANIME',
+          'source': 'Anikoto',
+          'lang': 'en',
+          'link': '/show',
+          'name': 'Show',
+        },
+      ],
+      'chapters': [
+        {
+          'clientId': 2,
+          'mangaClientId': 1,
+          'updatedAt': 1,
+          'name': 'Episode 1',
+          'url': '/show/1',
+        },
+      ],
+    });
+
+    final manga = isar.mangas.where().findFirstSync()!;
+    expect(manga.lastRead, 0);
+    expect(manga.favorite, isFalse);
+    expect(manga.isLocalArchive, isFalse);
+    expect(manga.genre, isEmpty);
+    final chapter = isar.chapters.where().findFirstSync()!;
+    expect(chapter.isRead, isFalse);
+    expect(chapter.isBookmarked, isFalse);
+    expect(chapter.lastPageRead, '');
+    expect(chapter.scanlator, '');
+    expect(chapter.isFiller, isFalse);
+  });
+
+  // Matching by episode left a second row whenever another device had
+  // watched a different episode, and History listed the title twice.
+  test('a title keeps one history row', () async {
+    const applier = SyncEntityApplier();
+    Map<String, dynamic> chapter(int id, String url) => {
+      'clientId': id,
+      'mangaClientId': 1,
+      'updatedAt': 1,
+      'name': url,
+      'url': url,
+    };
+    Map<String, dynamic> history(int id, int chapter, int at) => {
+      'clientId': id,
+      'mangaClientId': 1,
+      'chapterClientId': chapter,
+      'itemType': 'ANIME',
+      'date': at,
+      'updatedAt': at,
+    };
+    await applier.apply({
+      'manga': [
+        {
+          'clientId': 1,
+          'updatedAt': 1,
+          'itemType': 'ANIME',
+          'source': 'Anikoto',
+          'lang': 'en',
+          'link': '/show',
+          'name': 'Show',
+        },
+      ],
+      'chapters': [chapter(2, '/show/1'), chapter(3, '/show/2')],
+      'histories': [history(4, 2, 10)],
+    });
+    int chapterId(String url) =>
+        isar.chapters.filter().urlEqualTo(url).findFirstSync()!.id!;
+    // a second row for the title, as an older sync left it
+    isar.writeTxnSync(
+      () => isar.historys.putSync(
+        History(
+            itemType: ItemType.anime,
+            chapterId: chapterId('/show/1'),
+            mangaId: isar.mangas.where().findFirstSync()!.id,
+            date: '15',
+          )
+          ..clientId = 6
+          ..updatedAt = 15,
+      ),
+    );
+
+    await applier.apply({
+      'histories': [history(5, 3, 20)],
+    });
+
+    final rows = isar.historys.where().findAllSync();
+    expect(rows, hasLength(1));
+    expect(rows.single.clientId, 5);
+    expect(rows.single.date, '20');
+    expect(rows.single.chapterId, chapterId('/show/2'));
+  });
+}
