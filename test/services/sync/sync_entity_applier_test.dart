@@ -14,6 +14,16 @@ import 'package:mangayomi/services/sync/sync_entity_applier.dart';
 void main() {
   late Directory directory;
 
+  Map<String, dynamic> show() => {
+    'clientId': 1,
+    'updatedAt': 1,
+    'itemType': 'ANIME',
+    'source': 'Anikoto',
+    'lang': 'en',
+    'link': '/show',
+    'name': 'Show',
+  };
+
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
     final overrides = HttpOverrides.current;
@@ -50,17 +60,7 @@ void main() {
   // crashed on the null lastRead such a row used to leave.
   test('a field a pulled row lacks takes the model default', () async {
     await const SyncEntityApplier().apply({
-      'manga': [
-        {
-          'clientId': 1,
-          'updatedAt': 1,
-          'itemType': 'ANIME',
-          'source': 'Anikoto',
-          'lang': 'en',
-          'link': '/show',
-          'name': 'Show',
-        },
-      ],
+      'manga': [show()],
       'chapters': [
         {
           'clientId': 2,
@@ -105,17 +105,7 @@ void main() {
       'updatedAt': at,
     };
     await applier.apply({
-      'manga': [
-        {
-          'clientId': 1,
-          'updatedAt': 1,
-          'itemType': 'ANIME',
-          'source': 'Anikoto',
-          'lang': 'en',
-          'link': '/show',
-          'name': 'Show',
-        },
-      ],
+      'manga': [show()],
       'chapters': [chapter(2, '/show/1'), chapter(3, '/show/2')],
       'histories': [history(4, 2, 10)],
     });
@@ -144,5 +134,42 @@ void main() {
     expect(rows.single.clientId, 5);
     expect(rows.single.date, '20');
     expect(rows.single.chapterId, chapterId('/show/2'));
+  });
+
+  // The hub pages each kind on its own, so a history can come a page before
+  // its episode, and an episode before its title.
+  test('a row whose parent is on a later page waits for it', () async {
+    const applier = SyncEntityApplier();
+    final waiting = <String, List<Map<String, dynamic>>>{};
+    await applier.apply({
+      'chapters': [
+        {
+          'clientId': 2,
+          'mangaClientId': 1,
+          'updatedAt': 1,
+          'name': 'Episode 1',
+          'url': '/show/1',
+        },
+      ],
+      'histories': [
+        {
+          'clientId': 3,
+          'mangaClientId': 1,
+          'chapterClientId': 2,
+          'itemType': 'ANIME',
+          'date': 5,
+          'updatedAt': 5,
+        },
+      ],
+    }, waiting: waiting);
+    expect(isar.chapters.where().findAllSync(), isEmpty);
+
+    await applier.apply({
+      'manga': [show()],
+    }, waiting: waiting);
+
+    expect(isar.chapters.where().findAllSync(), hasLength(1));
+    expect(isar.historys.where().findFirstSync()?.clientId, 3);
+    expect(waiting.values.expand((rows) => rows), isEmpty);
   });
 }

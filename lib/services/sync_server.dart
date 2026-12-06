@@ -304,6 +304,7 @@ class SyncServer extends _$SyncServer {
     Map<String, String?>? cursors;
     String? sessionToken;
     var chunkIndex = 0;
+    final waiting = <String, List<Map<String, dynamic>>>{};
 
     while (true) {
       if (!ref.mounted) return false;
@@ -326,7 +327,7 @@ class SyncServer extends _$SyncServer {
       if (hasChunk) progress.addDone(1);
       _trackDownloadProgress(progress, response);
 
-      await _applyPulledEntities(response);
+      await _applyPulledEntities(response, waiting);
       sessionToken = response['sessionToken'] as String?;
       cursors = _apiClient.decodeCursors(response['cursors']);
       final hasMore = response['hasMore'] == true;
@@ -340,7 +341,7 @@ class SyncServer extends _$SyncServer {
             since: syncedAt,
             lastSync: DateTime.now().millisecondsSinceEpoch,
           );
-          await changed?.clearUploaded(notifier);
+          await changed?.clearUploaded();
         }
         _unsent = changed?.unsent ?? const [];
         return true;
@@ -460,8 +461,14 @@ class SyncServer extends _$SyncServer {
   // invalidating whatever app state depends on settings if they changed.
   // ------------------------------------------------------------------
 
-  Future<void> _applyPulledEntities(Map<String, dynamic> response) async {
-    final settingsChanged = await _entityApplier.apply(response);
+  Future<void> _applyPulledEntities(
+    Map<String, dynamic> response,
+    Map<String, List<Map<String, dynamic>>> waiting,
+  ) async {
+    final settingsChanged = await _entityApplier.apply(
+      response,
+      waiting: waiting,
+    );
     if (settingsChanged) _invalidateSettingsDerivedProviders();
   }
 

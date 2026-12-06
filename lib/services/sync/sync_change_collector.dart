@@ -16,6 +16,7 @@ import 'package:mangayomi/models/track.dart';
 import 'package:mangayomi/models/update.dart';
 import 'package:mangayomi/providers/sync_providers.dart';
 import 'package:mangayomi/repositories/category_repository.dart';
+import 'package:mangayomi/repositories/changed_part_repository.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/history_repository.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
@@ -43,6 +44,11 @@ const _deviceLocalSettingsKeys = {
   'libraryLastCategoryIdNovel',
 };
 
+// Rows carry this device's clock and `since` the hub's, and an edit made
+// while the last sync ran is older than its `since`: rows changed this long
+// before it go again (the hub ignores one it already has).
+const _resendWindow = Duration(minutes: 10);
+
 class ChangedRows {
   final List<Map<String, dynamic>> categories;
   final List<Map<String, dynamic>> manga;
@@ -52,7 +58,7 @@ class ChangedRows {
   final List<Map<String, dynamic>> updates;
   final Map<String, dynamic>? deleted;
   final Map<String, dynamic>? settings;
-  final List<ActionType> _deletionActionsToClear;
+  final List<int> _uploadedChangeIds;
 
   /// Local rows left out of the upload: a value the other end would refuse,
   /// and that cannot be shortened without changing what it means.
@@ -67,7 +73,7 @@ class ChangedRows {
     required this.updates,
     required this.deleted,
     required this.settings,
-    required this._deletionActionsToClear,
+    required this._uploadedChangeIds,
     required this.unsent,
   });
 
@@ -84,7 +90,7 @@ class ChangedRows {
     required List<Map<String, dynamic>> updates,
     required Map<String, dynamic>? deleted,
     required Map<String, dynamic>? settings,
-    required List<ActionType> deletionActionsToClear,
+    List<int> uploadedChangeIds = const [],
   }) {
     final unsent = <UnsentSyncRow>[];
     List<Map<String, dynamic>> fit(
@@ -106,7 +112,7 @@ class ChangedRows {
       updates: fit('updates', updates),
       deleted: deleted,
       settings: settings,
-      deletionActionsToClear: deletionActionsToClear,
+      uploadedChangeIds: uploadedChangeIds,
       unsent: unsent,
     );
   }
@@ -114,15 +120,15 @@ class ChangedRows {
   /// Normal incremental sync: rows changed since `since`, every entity,
   /// plus pending local deletions.
   factory ChangedRows.collect(SyncPreference prefs, Synching notifier) {
-    final since = prefs.since ?? 0;
+    final since = max(0, (prefs.since ?? 0) - _resendWindow.inMilliseconds);
 
     final deleted = <String, List<int>>{};
-    final deletionActions = <ActionType>[];
+    final changeIds = <int>[];
     void collectDeleted(String key, ActionType action) {
       final parts = notifier.getChangedParts([action]);
       final ids = parts.map((p) => p.clientId).nonNulls.toSet().toList();
       if (ids.isNotEmpty) deleted[key] = ids;
-      deletionActions.add(action);
+      changeIds.addAll(parts.map((p) => p.id).nonNulls);
     }
 
     collectDeleted('categories', ActionType.removeCategory);
@@ -170,7 +176,7 @@ class ChangedRows {
           .toList(),
       deleted: deleted.isEmpty ? null : deleted,
       settings: settingsWire,
-      deletionActionsToClear: deletionActions,
+      uploadedChangeIds: changeIds,
     );
   }
 
@@ -211,61 +217,53 @@ class ChangedRows {
           .toList(),
       deleted: null,
       settings: settingsWire,
-      deletionActionsToClear: const [],
     );
   }
 
-  /// Splits into requests of at most [maxRows] rows per entity. `deleted`
-  /// and `settings` ride along on the first request only - real-world
-  /// deletion counts and the settings blob are nowhere near large enough to
-  /// need batching of their own.
+  /// Splits into requests of at most [maxRows] rows (and deleted ids) per
+  /// entity. Each entity starts in the request where the one before it ends:
+  /// the hub drops a row whose manga or chapter it does not have yet.
   List<Map<String, dynamic>> chunked(int maxRows) {
-    int chunkCountFor(List list) =>
-        list.isEmpty ? 0 : (list.length / maxRows).ceil();
-    final chunkCount = [
-      chunkCountFor(categories),
-      chunkCountFor(manga),
-      chunkCountFor(chapters),
-      chunkCountFor(tracks),
-      chunkCountFor(histories),
-      chunkCountFor(updates),
-    ].reduce(max);
-    if (chunkCount == 0) {
-      return [
-        {
-          if (deleted != null) 'deleted': deleted,
-          if (settings != null) 'settings': settings,
-        },
-      ];
-    }
-
-    List<Map<String, dynamic>> slice(List<Map<String, dynamic>> list, int i) {
-      final start = i * maxRows;
-      if (start >= list.length) return const [];
-      return list.sublist(start, min(start + maxRows, list.length));
-    }
-
-    return List.generate(chunkCount, (i) {
-      final fields = <String, dynamic>{
-        'categories': slice(categories, i),
-        'manga': slice(manga, i),
-        'chapters': slice(chapters, i),
-        'tracks': slice(tracks, i),
-        'histories': slice(histories, i),
-        'updates': slice(updates, i),
-      };
-      if (i == 0) {
-        if (deleted != null) fields['deleted'] = deleted;
-        if (settings != null) fields['settings'] = settings;
+    final chunks = <Map<String, dynamic>>[
+      {'settings': ?settings},
+    ];
+    Map<String, dynamic> chunkAt(int i) {
+      while (chunks.length <= i) {
+        chunks.add({});
       }
-      return fields;
+      return chunks[i];
+    }
+
+    List<T> slice<T>(List<T> list, int i) =>
+        list.sublist(i * maxRows, min((i + 1) * maxRows, list.length));
+
+    var start = 0;
+    for (final (key, rows) in [
+      ('categories', categories),
+      ('manga', manga),
+      ('chapters', chapters),
+      ('tracks', tracks),
+      ('updates', updates),
+      ('histories', histories),
+    ]) {
+      for (var i = 0; i * maxRows < rows.length; i++) {
+        chunkAt(start + i)[key] = slice(rows, i);
+      }
+      if (rows.isNotEmpty) start += (rows.length - 1) ~/ maxRows;
+    }
+    deleted?.forEach((key, ids) {
+      final list = ids as List;
+      for (var i = 0; i * maxRows < list.length; i++) {
+        final chunk = chunkAt(i);
+        (chunk['deleted'] ??= <String, dynamic>{})[key] = slice(list, i);
+      }
     });
+    return chunks;
   }
 
-  Future<void> clearUploaded(Synching notifier) async {
-    if (_deletionActionsToClear.isEmpty) return;
-    await notifier.clearChangedParts(_deletionActionsToClear, true);
-  }
+  /// Clears the deletions this upload carried, and not one made while it ran.
+  Future<void> clearUploaded() =>
+      changedPartRepository.deleteIds(_uploadedChangeIds);
 }
 
 /// A local row left out of an upload, for telling the user which one.

@@ -125,19 +125,11 @@ class ChangedPartRepository {
     }
   }
 
-  Future<void> clear(List<ActionType> actions, bool txn) async {
-    var temp = isar.changedParts.filter().actionTypeEqualTo(actions.first);
-    for (ActionType action in actions.skip(1)) {
-      temp = temp.or().actionTypeEqualTo(action);
-    }
-    final ids = await temp.idProperty().findAll();
-    if (txn) {
-      await dbWriteQueue.run(
-        () => isar.writeTxn(() => isar.changedParts.deleteAll(ids)),
-      );
-    } else {
-      await isar.changedParts.deleteAll(ids);
-    }
+  Future<void> deleteIds(List<int> ids) async {
+    if (ids.isEmpty) return;
+    await dbWriteQueue.run(
+      () => isar.writeTxn(() => isar.changedParts.deleteAll(ids)),
+    );
   }
 
   void clearAll(bool txn) {
