@@ -548,6 +548,7 @@ class MangayomiRestoreService {
       ..localFolders = current.localFolders
       ..namedLocalFolders = current.namedLocalFolders
       ..downloadLocalFolderName = current.downloadLocalFolderName
+      ..downloadLocation = current.downloadLocation
       ..askDownloadDestination = current.askDownloadDestination
       ..androidProxyServer = current.androidProxyServer
       ..jrePath = current.jrePath

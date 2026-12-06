@@ -420,6 +420,7 @@ Settings _preserveDeviceLocalSettings(Settings incoming, Settings current) {
     ..localFolders = current.localFolders
     ..namedLocalFolders = current.namedLocalFolders
     ..downloadLocalFolderName = current.downloadLocalFolderName
+    ..downloadLocation = current.downloadLocation
     ..askDownloadDestination = current.askDownloadDestination
     ..androidProxyServer = current.androidProxyServer
     ..jrePath = current.jrePath
@@ -427,5 +428,20 @@ Settings _preserveDeviceLocalSettings(Settings incoming, Settings current) {
     ..updatesLastSeenAt = current.updatesLastSeenAt
     ..libraryLastCategoryIdMangas = current.libraryLastCategoryIdMangas
     ..libraryLastCategoryIdAnime = current.libraryLastCategoryIdAnime
-    ..libraryLastCategoryIdNovel = current.libraryLastCategoryIdNovel;
+    ..libraryLastCategoryIdNovel = current.libraryLastCategoryIdNovel
+    ..sortChapterList = current.sortChapterList
+    ..chapterFilterDownloadedList = current.chapterFilterDownloadedList
+    ..chapterFilterUnreadList = current.chapterFilterUnreadList
+    ..chapterFilterBookmarkedList = current.chapterFilterBookmarkedList
+    ..chapterPageIndexList = current.chapterPageIndexList
+    ..updateErrorsList = current.updateErrorsList
+    ..personalReaderModeList = current.personalReaderModeList
+    ..downloadQueueOrder = current.downloadQueueOrder
+    ..filterScanlatorList = current.filterScanlatorList
+    ..personalPageModeList = current.personalPageModeList
+    ..autoScrollPages = current.autoScrollPages
+    ..chapterNumberDisplayMangaIds = current.chapterNumberDisplayMangaIds
+    ..downloadNewChaptersCategories = current.downloadNewChaptersCategories
+    ..downloadNewChaptersExcludedCategories =
+        current.downloadNewChaptersExcludedCategories;
 }

@@ -27,13 +27,15 @@ import 'package:mangayomi/services/sync/sync_wire_types.dart';
 import 'package:mangayomi_sync/mangayomi_sync.dart';
 
 // Local reader-only settings that make no sense on another device (paths,
-// device-specific proxy/JRE locations). Stripped before upload, and
-// preserved (not overwritten) when applying a pulled settings blob - see
+// device-specific proxy/JRE locations, and lists keyed by this device's own
+// title, chapter or category ids). Stripped before upload, and preserved (not
+// overwritten) when applying a pulled settings blob - see
 // SyncEntityApplier._preserveDeviceLocalSettings.
 const _deviceLocalSettingsKeys = {
   'localFolders',
   'namedLocalFolders',
   'downloadLocalFolderName',
+  'downloadLocation',
   'askDownloadDestination',
   'androidProxyServer',
   'jrePath',
@@ -42,6 +44,20 @@ const _deviceLocalSettingsKeys = {
   'libraryLastCategoryIdMangas',
   'libraryLastCategoryIdAnime',
   'libraryLastCategoryIdNovel',
+  'sortChapterList',
+  'chapterFilterDownloadedList',
+  'chapterFilterUnreadList',
+  'chapterFilterBookmarkedList',
+  'chapterPageIndexList',
+  'updateErrorsList',
+  'personalReaderModeList',
+  'downloadQueueOrder',
+  'filterScanlatorList',
+  'personalPageModeList',
+  'autoScrollPages',
+  'chapterNumberDisplayMangaIds',
+  'downloadNewChaptersCategories',
+  'downloadNewChaptersExcludedCategories',
 };
 
 // Rows carry this device's clock and `since` the hub's, and an edit made
