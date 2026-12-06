@@ -188,11 +188,11 @@ List<Manga> filteredLibraryManga(
           case 0:
             return a.name!.compareTo(b.name!);
           case 1:
-            return a.lastRead!.compareTo(b.lastRead!);
+            return (a.lastRead ?? 0).compareTo(b.lastRead ?? 0);
           case 2:
-            return a.lastUpdate?.compareTo(b.lastUpdate ?? 0) ?? 0;
+            return (a.lastUpdate ?? 0).compareTo(b.lastUpdate ?? 0);
           case 6:
-            return a.dateAdded?.compareTo(b.dateAdded ?? 0) ?? 0;
+            return (a.dateAdded ?? 0).compareTo(b.dateAdded ?? 0);
           default:
             return 0;
         }

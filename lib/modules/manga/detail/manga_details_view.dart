@@ -192,7 +192,7 @@ class _MangaDetailsViewState extends ConsumerState<MangaDetailsView> {
                         color: tokens.color.fgMuted,
                       ),
                       Text(
-                        (widget.manga.author?.isEmpty ?? false)
+                        (widget.manga.author ?? '').isEmpty
                             ? l10n.unknown
                             : widget.manga.author!,
                         style: tokens.text.row.copyWith(color: tokens.color.fg),

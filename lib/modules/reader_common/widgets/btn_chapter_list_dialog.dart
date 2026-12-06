@@ -367,7 +367,7 @@ class _ChapterListTileState extends State<ChapterListTile> {
                         ],
                       ),
                       if (!chapter.isRead! &&
-                          chapter.lastPageRead!.isNotEmpty &&
+                          (chapter.lastPageRead ?? '').isNotEmpty &&
                           chapter.lastPageRead != "1")
                         Padding(
                           padding: const EdgeInsets.only(top: ShioriSpace.s4),
