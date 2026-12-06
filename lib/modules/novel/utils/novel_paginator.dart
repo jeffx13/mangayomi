@@ -61,8 +61,11 @@ class NovelPaginationResult {
     return targetSpread.clamp(0, spreadCount - 1);
   }
 
+  // the last spread, or a lone page, shows the end: else a short chapter
+  // never reached the 90% that marks it read
   double progressForSpread(int spreadIndex) {
-    if (pageCount <= 1) return 0.0;
+    if (pageCount == 0) return 0.0;
+    if (spreadIndex >= spreadCount - 1) return 1.0;
     return ((spreadIndex * 2) / pageCount).clamp(0.0, 1.0);
   }
 
@@ -90,7 +93,7 @@ class NovelPaginationResult {
   }
 
   double progressForPage(int pageIndex) {
-    if (pageCount <= 1) return 0.0;
+    if (pageCount <= 1) return pageCount.toDouble();
     return (pageIndex / (pageCount - 1)).clamp(0.0, 1.0);
   }
 

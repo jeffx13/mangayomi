@@ -55,6 +55,8 @@ void main() {
       expect(res.spreadForProgress(0.0), 0);
       expect(res.spreadForProgress(1.0), res.spreadCount - 1);
       expect(res.progressForSpread(0), 0.0);
+      // the last spread shows the end, so the chapter can be marked read
+      expect(res.progressForSpread(res.spreadCount - 1), 1.0);
     });
 
     test('Extremely long paragraph is split into multiple parts', () {

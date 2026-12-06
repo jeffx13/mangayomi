@@ -61,6 +61,8 @@ class _TtsPlayerBarState extends ConsumerState<TtsPlayerBar> {
     if (language != null) {
       await _tts.setLanguage(language);
     }
+    // closed while the voice was set up: speaking now would go on unseen
+    if (!mounted) return;
 
     final paragraphs = _tts.extractParagraphs(widget.htmlContent);
     setState(() => _totalParagraphs = paragraphs.length);

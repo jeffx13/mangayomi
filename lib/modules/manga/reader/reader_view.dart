@@ -503,6 +503,9 @@ class _MangaChapterPageGalleryState
       downloadAhead(ref, chapter);
     });
 
+    // before anything reads _currentIndex: a double-page index is counted
+    // over the pages, and without them the chapter opened at page 1
+    initializePreloadManager(_chapterUrlModel, onPagesUpdated: () {});
     final saved = _savedPageIndex;
     if (saved > 0 && _cachedReaderMode.isContinuous) {
       _initialContinuousJumpPending = true;

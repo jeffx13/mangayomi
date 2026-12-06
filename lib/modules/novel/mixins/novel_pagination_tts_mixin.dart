@@ -94,6 +94,15 @@ mixin NovelPaginationAndTtsMixin<T extends ConsumerStatefulWidget>
     });
   }
 
+  /// Where the chapter was left, as a fraction of it: from the top once it is
+  /// read, and for "1", which marking read or unread writes (a page number to
+  /// the manga reader; this reader writes "1.0").
+  double get savedProgress {
+    final saved = chapter.lastPageRead ?? '';
+    if ((chapter.isRead ?? false) || saved == '1') return 0;
+    return double.tryParse(saved) ?? 0;
+  }
+
   void updatePaginatedOffsetBeforeDispose(ReaderMode readerMode) {
     if (!readerMode.isContinuous &&
         cachedPagination != null &&
@@ -241,7 +250,7 @@ mixin NovelPaginationAndTtsMixin<T extends ConsumerStatefulWidget>
 
         if (!scrollRestoreScheduled) {
           scrollRestoreScheduled = true;
-          final progress = double.tryParse(chapter.lastPageRead ?? '') ?? 0.0;
+          final progress = savedProgress;
           final targetIndex = isDouble
               ? cachedPagination!.spreadForProgress(progress)
               : cachedPagination!.pageForProgress(progress);
