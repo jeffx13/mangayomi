@@ -111,6 +111,7 @@ Future<dynamic> updateMangaDetail(
         resolveDirectories: downloadedMangaDirectories,
       );
       aliases.addAll(consolidated.canonicalById);
+      final syncedBefore = _synced(current);
       current
         ..imageUrl = metadata.imageUrl
         // Storage paths include the work/chapter labels. Metadata changes must
@@ -125,8 +126,8 @@ Future<dynamic> updateMangaDetail(
         ..description = metadata.description
         ..link = metadata.link
         ..itemType = metadata.itemType
-        ..lastUpdate = now
-        ..updatedAt = now;
+        ..lastUpdate = now;
+      if (_synced(current) != syncedBefore) current.updatedAt = now;
       manga = current;
       final savedMangaId = await mangaRepository.putAsync(manga);
 
@@ -276,11 +277,11 @@ Future<dynamic> updateMangaDetail(
           if (!active && existing.url != url) {
             ChapterCache().remove(existing);
           }
+          final syncedBefore = _syncedChapter(existing);
           existing
             ..name = stored ? existing.name : chap.name
             ..url = active ? existing.url : url
             ..scanlator = stored ? existing.scanlator : chap.scanlator
-            ..updatedAt = now
             ..isFiller = chap.isFiller
             ..thumbnailUrl = chap.thumbnailUrl
             ..description = chap.description
@@ -291,6 +292,9 @@ Future<dynamic> updateMangaDetail(
                 : chap.dateUpload
             ..number = chap.number
             ..isExtra = chap.extra ?? false;
+          if (_syncedChapter(existing) != syncedBefore) {
+            existing.updatedAt = now;
+          }
           chaptersToUpdate.add(existing);
         }
       }
@@ -362,3 +366,30 @@ Future<dynamic> updateMangaDetail(
     }
   }
 }
+
+// What other devices see of a row. A refresh that leaves it as it was keeps
+// the row's stamp: a newer stamp would carry this device's read marks and
+// library state over newer ones made elsewhere.
+Object _synced(Manga m) => (
+  m.imageUrl,
+  m.name,
+  m.author,
+  m.artist,
+  m.status,
+  m.description,
+  m.link,
+  m.itemType,
+  m.genre?.join('\n'),
+);
+
+Object _syncedChapter(Chapter c) => (
+  c.name,
+  c.url,
+  c.scanlator,
+  c.isFiller,
+  c.thumbnailUrl,
+  c.description,
+  c.downloadSize,
+  c.duration,
+  c.dateUpload,
+);
