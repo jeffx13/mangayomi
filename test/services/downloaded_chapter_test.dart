@@ -6,6 +6,7 @@ import 'package:mangayomi/main.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/download.dart';
 import 'package:mangayomi/models/manga.dart';
+import 'package:mangayomi/providers/storage_provider.dart';
 import 'package:mangayomi/services/downloaded_chapter.dart';
 import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
 import 'package:path/path.dart' as p;
@@ -263,27 +264,47 @@ void main() {
 
     tearDown(() => isar.close(deleteFromDisk: true));
 
-    Future<List<String>> entities(Chapter chapter, bool finished) async => [
-      for (final e in await chapter.downloadedEntitiesIn(
-        directory,
-        finished: finished,
-      ))
+    Future<List<String>> entities(Chapter chapter) async => [
+      for (final e in await chapter.downloadedEntitiesIn(directory))
         if (e.existsSync()) p.basename(e.path),
     ];
 
     test('the second takes its id and each keeps its own files', () async {
-      expect(downloadNameIn(directory, sub, finished: true), 'Episode 1');
+      expect(downloadName(sub), 'Episode 1');
       // the plain name is the Sub's, so the Dub neither reads nor deletes it
-      expect(downloadNameIn(directory, dub, finished: false), isNull);
-      expect(await entities(dub, false), isEmpty);
+      expect(ownDownloadName(dub), isNull);
+      expect(await entities(dub), isEmpty);
 
-      write('${downloadName(dub, withId: true)}.mp4');
-      expect(
-        downloadNameIn(directory, dub, finished: true),
-        'Episode 1 [${dub.id}]',
+      // what the downloader decides and keeps on the Dub's record
+      expect(namesakeHoldsPlainName(dub), isTrue);
+      await isar.writeTxn(
+        () => isar.downloads.put(
+          Download(
+            id: dub.id,
+            succeeded: 1,
+            failed: 0,
+            total: 1,
+            isDownload: true,
+            isStartDownload: true,
+          )..namedById = true,
+        ),
       );
-      expect(await entities(sub, true), ['Episode 1.mp4']);
-      expect(await entities(dub, true), ['Episode 1 [${dub.id}].mp4']);
+      write('${downloadName(dub)}.mp4');
+
+      expect(downloadName(dub), 'Episode 1 [${dub.id}]');
+      expect(await entities(sub), ['Episode 1.mp4']);
+      expect(await entities(dub), ['Episode 1 [${dub.id}].mp4']);
+      // its pages too, else a same-named chapter's folder was taken for its
+      // own and deleted once the archive was made
+      expect(
+        p.basename(
+          (await StorageProvider().getMangaChapterDirectory(
+            dub,
+            mangaMainDirectory: directory,
+          ))!.path,
+        ),
+        'Dub_Episode 1 [${dub.id}]',
+      );
     });
   });
 }

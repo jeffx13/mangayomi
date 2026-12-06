@@ -144,16 +144,17 @@ Future<void> downloadChapter(
     // Reason the download couldn't be prepared, if any — used to fail loudly
     // instead of hanging in the wait-loop below.
     String? startFailure;
-    // the files a same-named chapter's download holds keep their name; this
-    // one takes its id
-    final chapterName =
-        downloadNameIn(
-          mangaMainDirectory,
-          chapter,
-          finished:
-              downloadRepository.getById(chapter.id!)?.isDownload ?? false,
-        ) ??
-        downloadName(chapter, withId: true);
+    // Decided once and kept on the record, so a retry or a resume keeps the
+    // name: a same-named chapter's download holds the plain one, and this one
+    // takes its id. A finished download from before stays plain.
+    final record = downloadRepository.getById(chapter.id!);
+    if (record != null && record.namedById == null) {
+      record.namedById =
+          record.isDownload != true && namesakeHoldsPlainName(chapter);
+      await downloadRepository.save(record);
+    }
+    final namedById = record?.namedById ?? false;
+    final chapterName = downloadName(chapter);
     final chapterDirectory = itemType == ItemType.anime
         ? Directory(p.join(mangaMainDirectory.path, chapterName))
         : (await storageProvider.getMangaChapterDirectory(
@@ -446,7 +447,7 @@ Future<void> downloadChapter(
         }
       }
       bool cbzFileExist =
-          (chapterName == downloadName(chapter) &&
+          (!namedById &&
                   await File(
                     p.join(mangaMainDirectory.path, "${chapter.name}.cbz"),
                   ).exists() ||

@@ -147,7 +147,7 @@ final class ReaderControllerProvider
   }
 }
 
-String _$readerControllerHash() => r'd995c4a9da104d0e79ade3971c3a8bb7bc21f7b4';
+String _$readerControllerHash() => r'b28fecae69fa216d49297cabc94d39a82310b89e';
 
 final class ReaderControllerFamily extends $Family
     with

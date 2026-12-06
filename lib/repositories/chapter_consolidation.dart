@@ -147,6 +147,7 @@ Future<ChapterConsolidation> consolidateChapterDuplicates(
                 // a download beside a same-named chapter's carries its id
                 '$archiveName [${c.id}].cbz',
                 '$archiveName [${c.id}].mp4',
+                '$folder [${c.id}]',
               ].contains(p.basename(path)),
             )
             .toSet();

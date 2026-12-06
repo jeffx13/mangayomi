@@ -61,10 +61,7 @@ extension ChapterExtension on Chapter {
     if (download == null) return;
 
     for (final mangaDir in await downloadedMangaDirectories(this)) {
-      for (final entity in await downloadedEntitiesIn(
-        mangaDir,
-        finished: download.isDownload ?? false,
-      )) {
+      for (final entity in await downloadedEntitiesIn(mangaDir)) {
         try {
           if (entity.existsSync()) entity.deleteSync(recursive: true);
         } catch (_) {}
@@ -75,39 +72,35 @@ extension ChapterExtension on Chapter {
   }
 
   /// What a download of this chapter left in [mangaDir]: its archive, video,
-  /// comments, subtitles and parts under its id name, and under its plain name
-  /// when those are its own (see [downloadNameIn]), and its page folder. Never
-  /// [mangaDir] itself or anything outside it.
+  /// comments and subtitles under the name its record gives them
+  /// ([ownDownloadName]; none when the files under its name are a namesake's),
+  /// and its page folder. Never [mangaDir] itself or anything outside it.
   Future<List<FileSystemEntity>> downloadedEntitiesIn(
-    Directory mangaDir, {
-    required bool finished,
-  }) async {
-    final plain = downloadName(this);
-    final names = {
-      downloadName(this, withId: true),
-      ?downloadNameIn(mangaDir, this, finished: finished),
-    };
+    Directory mangaDir,
+  ) async {
+    final n = ownDownloadName(this);
+    if (n == null) return const [];
     final chapterDir = await StorageProvider().getMangaChapterDirectory(
       this,
       mangaMainDirectory: mangaDir,
     );
     return [
-      for (final n in names) ...[
-        File(p.join(mangaDir.path, "$n.cbz")),
-        File(p.join(mangaDir.path, "$n.mp4")),
-        File(p.join(mangaDir.path, "$n.mp4.part")),
-        File(p.join(mangaDir.path, "$n.danmaku.json")),
-        Directory(p.join(mangaDir.path, "${n}_subtitles")),
-        // an episode's parts while it downloads
-        if (manga.value?.itemType == ItemType.anime)
-          Directory(p.join(mangaDir.path, n)),
-      ],
-      if (names.contains(plain) && name != null) ...[
+      File(p.join(mangaDir.path, "$n.cbz")),
+      File(p.join(mangaDir.path, "$n.mp4")),
+      File(p.join(mangaDir.path, "$n.mp4.part")),
+      File(p.join(mangaDir.path, "$n.danmaku.json")),
+      Directory(p.join(mangaDir.path, "${n}_subtitles")),
+      // the raw name an older build saved a plain-named one under
+      if (!n.endsWith(' [$id]') && name != null) ...[
         File(p.join(mangaDir.path, "$name.cbz")),
         File(p.join(mangaDir.path, "$name.html")),
       ],
       ?chapterDir,
-    ].where((e) => p.isWithin(mangaDir.path, e.path)).toList();
+    ].where((e) {
+      // Windows drops trailing dots and spaces, so "..." was the folder itself
+      final base = p.basename(e.path).replaceAll(RegExp(r'[ .]+$'), '');
+      return base.isNotEmpty && p.isWithin(mangaDir.path, e.path);
+    }).toList();
   }
 
   void updateTrackChapterRead(dynamic ref) {

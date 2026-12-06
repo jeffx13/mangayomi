@@ -42,62 +42,53 @@ class DownloadedChapter {
 }
 
 /// The name a downloaded video, archive, comments and subtitles of [chapter]
-/// carry: its name with forbidden characters as spaces, and with [withId] its
-/// id too, which a download takes when another chapter of that name already
-/// has one, so the two never share files.
-String downloadName(Chapter chapter, {bool withId = false}) {
-  final name = (chapter.name ?? '').replaceForbiddenCharacters(' ');
-  return withId ? '$name [${chapter.id}]' : name;
+/// carry: its name with forbidden characters as spaces, and its id after it
+/// when its download record says so ([Download.namedById]).
+String downloadName(Chapter chapter) {
+  final plain = _plainName(chapter);
+  final byId =
+      chapter.id != null &&
+      (downloadRepository.getById(chapter.id!)?.namedById ?? false);
+  return byId ? '$plain [${chapter.id}]' : plain;
 }
+
+String _plainName(Chapter chapter) =>
+    (chapter.name ?? '').replaceForbiddenCharacters(' ');
 
 /// Whether another chapter of [chapter]'s title by the same name has a
-/// download record, so the files under that plain name may be its.
-bool namesakeDownloaded(Chapter chapter) {
-  final name = downloadName(chapter);
-  return chapterRepository
-      .getAllByMangaId(chapter.mangaId)
-      .any(
-        (c) =>
-            c.id != chapter.id &&
-            downloadName(c) == name &&
-            downloadRepository.getById(c.id!) != null,
-      );
+/// download record under the plain name, so the files under it are that one's
+/// and a new download of [chapter] takes its id.
+bool namesakeHoldsPlainName(Chapter chapter) {
+  final name = _plainName(chapter);
+  return chapterRepository.getAllByMangaId(chapter.mangaId).any((c) {
+    if (c.id == chapter.id || _plainName(c) != name) return false;
+    final record = downloadRepository.getById(c.id!);
+    return record != null && record.namedById != true;
+  });
 }
 
-/// The name [chapter]'s download is under in [directory]: with its id when
-/// such a video or archive is there, else the plain name when the files under
-/// it can only be its own ([finished], or no namesake has a download), else
-/// null.
-String? downloadNameIn(
-  Directory directory,
-  Chapter chapter, {
-  required bool finished,
-}) {
-  final withId = downloadName(chapter, withId: true);
-  if ([
-    '.mp4',
-    '.cbz',
-  ].any((ext) => File(p.join(directory.path, '$withId$ext')).existsSync())) {
-    return withId;
+/// The name [chapter]'s own files are under, or null when files there can
+/// only be a namesake's: with no download record, the plain name is its own
+/// only while no namesake's record holds it.
+String? ownDownloadName(Chapter chapter) {
+  if (chapter.id == null) return null;
+  if (downloadRepository.getById(chapter.id!) == null &&
+      namesakeHoldsPlainName(chapter)) {
+    return null;
   }
-  return finished || !namesakeDownloaded(chapter)
-      ? downloadName(chapter)
-      : null;
+  return downloadName(chapter);
 }
 
 /// Where a downloaded episode's subtitles are kept: beside its video, under
 /// the video's name, in the first of its directories holding the video.
 Future<Directory> downloadedSubtitlesDirectory(Chapter episode) async {
   final directories = await downloadedMangaDirectories(episode);
-  for (final directory in directories) {
-    final name = downloadNameIn(directory, episode, finished: true)!;
-    if (File(p.join(directory.path, '$name.mp4')).existsSync()) {
-      return Directory(p.join(directory.path, '${name}_subtitles'));
-    }
-  }
-  return Directory(
-    p.join(directories.first.path, '${downloadName(episode)}_subtitles'),
+  final name = downloadName(episode);
+  final directory = directories.firstWhere(
+    (d) => File(p.join(d.path, '$name.mp4')).existsSync(),
+    orElse: () => directories.first,
   );
+  return Directory(p.join(directory.path, '${name}_subtitles'));
 }
 
 /// Every directory a download of [chapter] could live in, most likely first.
@@ -148,19 +139,15 @@ Future<DownloadedChapter?> findDownloadedChapter(Chapter chapter) async {
   );
   if (chapterDirectory == null) return null;
 
-  for (final directory in await downloadedMangaDirectories(chapter)) {
-    final name = downloadNameIn(directory, chapter, finished: isComplete);
-    if (name == null) continue;
-    final found = await findDownloadedChapterIn(
-      [directory],
-      // a plain-named archive may carry the raw name an older reader rebuilt
-      chapterName: name == downloadName(chapter) ? chapter.name! : name,
-      chapterDirectoryName: p.basename(chapterDirectory.path),
-      isComplete: isComplete,
-    );
-    if (found != null) return found;
-  }
-  return null;
+  final name = ownDownloadName(chapter);
+  if (name == null) return null;
+  return findDownloadedChapterIn(
+    await downloadedMangaDirectories(chapter),
+    // a plain-named archive may carry the raw name an older reader rebuilt
+    chapterName: name == _plainName(chapter) ? chapter.name! : name,
+    chapterDirectoryName: p.basename(chapterDirectory.path),
+    isComplete: isComplete,
+  );
 }
 
 /// The local copy in the first of [mangaDirectories] that holds one.

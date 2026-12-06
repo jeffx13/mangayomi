@@ -64,10 +64,7 @@ class ChapterPageDownload extends ConsumerWidget {
   Future<List<FileSystemEntity>> _downloadedFileEntities() async {
     final mangaDir = await StorageProvider().getMangaMainDirectory(chapter);
     if (mangaDir == null) return const [];
-    return chapter.downloadedEntitiesIn(
-      mangaDir,
-      finished: downloadRepository.getById(chapter.id!)?.isDownload ?? false,
-    );
+    return chapter.downloadedEntitiesIn(mangaDir);
   }
 
   void _downloadChapter(BuildContext context, WidgetRef ref, {bool? useWifi}) {

@@ -28,12 +28,17 @@ const DownloadSchema = CollectionSchema(
       name: r'isStartDownload',
       type: IsarType.bool,
     ),
-    r'succeeded': PropertySchema(
+    r'namedById': PropertySchema(
       id: 3,
+      name: r'namedById',
+      type: IsarType.bool,
+    ),
+    r'succeeded': PropertySchema(
+      id: 4,
       name: r'succeeded',
       type: IsarType.long,
     ),
-    r'total': PropertySchema(id: 4, name: r'total', type: IsarType.long),
+    r'total': PropertySchema(id: 5, name: r'total', type: IsarType.long),
   },
 
   estimateSize: _downloadEstimateSize,
@@ -90,8 +95,9 @@ void _downloadSerialize(
   writer.writeLong(offsets[0], object.failed);
   writer.writeBool(offsets[1], object.isDownload);
   writer.writeBool(offsets[2], object.isStartDownload);
-  writer.writeLong(offsets[3], object.succeeded);
-  writer.writeLong(offsets[4], object.total);
+  writer.writeBool(offsets[3], object.namedById);
+  writer.writeLong(offsets[4], object.succeeded);
+  writer.writeLong(offsets[5], object.total);
 }
 
 Download _downloadDeserialize(
@@ -105,9 +111,10 @@ Download _downloadDeserialize(
     id: id,
     isDownload: reader.readBoolOrNull(offsets[1]),
     isStartDownload: reader.readBoolOrNull(offsets[2]),
-    succeeded: reader.readLongOrNull(offsets[3]),
-    total: reader.readLongOrNull(offsets[4]),
+    succeeded: reader.readLongOrNull(offsets[4]),
+    total: reader.readLongOrNull(offsets[5]),
   );
+  object.namedById = reader.readBoolOrNull(offsets[3]);
   return object;
 }
 
@@ -125,8 +132,10 @@ P _downloadDeserializeProp<P>(
     case 2:
       return (reader.readBoolOrNull(offset)) as P;
     case 3:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readBoolOrNull(offset)) as P;
     case 4:
+      return (reader.readLongOrNull(offset)) as P;
+    case 5:
       return (reader.readLongOrNull(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -511,6 +520,32 @@ extension DownloadQueryFilter
     });
   }
 
+  QueryBuilder<Download, Download, QAfterFilterCondition> namedByIdIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'namedById'),
+      );
+    });
+  }
+
+  QueryBuilder<Download, Download, QAfterFilterCondition> namedByIdIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'namedById'),
+      );
+    });
+  }
+
+  QueryBuilder<Download, Download, QAfterFilterCondition> namedByIdEqualTo(
+    bool? value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'namedById', value: value),
+      );
+    });
+  }
+
   QueryBuilder<Download, Download, QAfterFilterCondition> succeededIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
@@ -719,6 +754,18 @@ extension DownloadQuerySortBy on QueryBuilder<Download, Download, QSortBy> {
     });
   }
 
+  QueryBuilder<Download, Download, QAfterSortBy> sortByNamedById() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'namedById', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Download, Download, QAfterSortBy> sortByNamedByIdDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'namedById', Sort.desc);
+    });
+  }
+
   QueryBuilder<Download, Download, QAfterSortBy> sortBySucceeded() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'succeeded', Sort.asc);
@@ -794,6 +841,18 @@ extension DownloadQuerySortThenBy
     });
   }
 
+  QueryBuilder<Download, Download, QAfterSortBy> thenByNamedById() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'namedById', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Download, Download, QAfterSortBy> thenByNamedByIdDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'namedById', Sort.desc);
+    });
+  }
+
   QueryBuilder<Download, Download, QAfterSortBy> thenBySucceeded() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'succeeded', Sort.asc);
@@ -839,6 +898,12 @@ extension DownloadQueryWhereDistinct
     });
   }
 
+  QueryBuilder<Download, Download, QDistinct> distinctByNamedById() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'namedById');
+    });
+  }
+
   QueryBuilder<Download, Download, QDistinct> distinctBySucceeded() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'succeeded');
@@ -875,6 +940,12 @@ extension DownloadQueryProperty
   QueryBuilder<Download, bool?, QQueryOperations> isStartDownloadProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'isStartDownload');
+    });
+  }
+
+  QueryBuilder<Download, bool?, QQueryOperations> namedByIdProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'namedById');
     });
   }
 

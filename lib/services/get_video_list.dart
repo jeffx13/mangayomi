@@ -50,17 +50,17 @@ Future<(List<Video>, bool, List<String>, Directory?)> getVideoList(
     // are still in that folder, so look there as well as in the downloads
     // directory rather than only where new downloads land.
     final candidateDirectories = await downloadedMangaDirectories(episode);
-    // Only this episode's finished download plays: a cancelled one leaves a
-    // partial file and no record, and a same-named episode's file is not its.
-    final finished =
-        downloadRepository.getByChapterId(episode.id)?.isDownload == true;
+    // A partial file from a failed download is not a playable local source,
+    // nor is a same-named episode's.
+    final downloadedName =
+        downloadRepository.getByChapterId(episode.id)?.isDownload == false
+        ? null
+        : ownDownloadName(episode);
     Directory? downloadedDirectory;
-    String? downloadedName;
-    for (final directory in finished ? candidateDirectories : <Directory>[]) {
-      final name = downloadNameIn(directory, episode, finished: true)!;
-      if (File(p.join(directory.path, '$name.mp4')).existsSync()) {
+    for (final directory
+        in downloadedName == null ? <Directory>[] : candidateDirectories) {
+      if (File(p.join(directory.path, '$downloadedName.mp4')).existsSync()) {
         downloadedDirectory = directory;
-        downloadedName = name;
         break;
       }
     }
@@ -68,7 +68,7 @@ Future<(List<Video>, bool, List<String>, Directory?)> getVideoList(
         ? await resolveLocalArchivePath(episode.archivePath!)
         : null;
     List<String> infoHashes = [];
-    if (downloadedName != null || isLocalArchive) {
+    if (downloadedDirectory != null || isLocalArchive) {
       final animeDir =
           resolvedArchivePath != null && episode.manga.value?.source == "local"
           ? Directory(p.dirname(resolvedArchivePath))
@@ -232,9 +232,12 @@ Future<List<Danmaku>> loadDanmaku(
 }) async {
   try {
     if (saved) {
-      for (final dir in await downloadedMangaDirectories(episode)) {
-        final name = downloadNameIn(dir, episode, finished: true)!;
-        final file = File(p.join(dir.path, danmakuFileName(name)));
+      final name = ownDownloadName(episode);
+      for (final dir
+          in name == null
+              ? <Directory>[]
+              : await downloadedMangaDirectories(episode)) {
+        final file = File(p.join(dir.path, danmakuFileName(name!)));
         if (!await file.exists()) continue;
         return [
           for (final e in jsonDecode(await file.readAsString()) as List)
