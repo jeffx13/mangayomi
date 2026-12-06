@@ -138,8 +138,10 @@ a device cannot store anything else, and refuses a request with more than
   this same sync stopped.
 - `deleted`: the `clientId`s the device deleted, per entity.
 - `settings`: only when they changed. The device strips its device-local
-  keys (folders, proxy, Java and extension server paths, last library
-  category) before sending, and keeps its own when applying.
+  keys (folders and the download location, proxy, Java and extension server
+  paths, last library category, and every list keyed by its own title,
+  chapter or category ids: chapter filters and sorts, page positions, reader
+  modes, the download queue) before sending, and keeps its own when applying.
 
 ### Response
 
@@ -205,6 +207,9 @@ first with `fitSyncRow`:
   their manga. Rows that point to an alias are rewritten to the canonical id.
 - **Children need a live parent.** A chapter, track, history or update whose
   manga is unknown or deleted is dropped, and a history needs its chapter.
+  So a device uploads parents first, a title's rows in the request that
+  carries the title or a later one, and holds a pulled child whose parent is
+  still on a later page of the same sync until that page comes.
 - **Deletions are tombstones.** A deleted row stays as a tombstone, so devices
   that still have it learn of it. Deleting a manga deletes its chapters,
   tracks, histories and updates. A newer edit of a deleted row brings it
