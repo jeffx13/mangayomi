@@ -122,5 +122,42 @@ void main() {
 
       expect(request.headers, isEmpty);
     });
+
+    // Cloudflare refuses a clearance under another user agent, so a source
+    // sending its own got the check again after every solve.
+    test('sends a saved clearance with the user agent that earned it', () {
+      final request = http.Request(
+        'GET',
+        Uri.parse('https://source.example/api'),
+      )..headers['User-Agent'] = 'Source-specific browser';
+
+      applyStoredRequestHeaders(
+        request,
+        cookieHeaders: const {
+          HttpHeaders.cookieHeader: 'theme=dark; cf_clearance=token',
+        },
+        userAgent: 'Webview that solved it',
+        useDefaultUserAgent: false,
+      );
+
+      expect(request.headers['User-Agent'], 'Webview that solved it');
+      expect(request.headers, hasLength(2));
+    });
+
+    test('keeps a source-specific user agent beside other cookies', () {
+      final request = http.Request(
+        'GET',
+        Uri.parse('https://source.example/api'),
+      )..headers['User-Agent'] = 'Source-specific browser';
+
+      applyStoredRequestHeaders(
+        request,
+        cookieHeaders: const {HttpHeaders.cookieHeader: 'session=token'},
+        userAgent: 'Webview that solved it',
+        useDefaultUserAgent: false,
+      );
+
+      expect(request.headers['User-Agent'], 'Source-specific browser');
+    });
   });
 }
