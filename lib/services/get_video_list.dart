@@ -49,33 +49,38 @@ Future<(List<Video>, bool, List<String>, Directory?)> getVideoList(
     // Episodes downloaded on the builds that sent downloads to a local folder
     // are still in that folder, so look there as well as in the downloads
     // directory rather than only where new downloads land.
-    final episodeFileName =
-        "${episode.name!.replaceForbiddenCharacters(' ')}.mp4";
     final candidateDirectories = await downloadedMangaDirectories(episode);
-    final downloadedDirectory = candidateDirectories.firstWhere(
-      (directory) => File(p.join(directory.path, episodeFileName)).existsSync(),
-      orElse: () => candidateDirectories.first,
-    );
-    final mp4animePath = p.join(downloadedDirectory.path, episodeFileName);
+    // Only this episode's finished download plays: a cancelled one leaves a
+    // partial file and no record, and a same-named episode's file is not its.
+    final finished =
+        downloadRepository.getByChapterId(episode.id)?.isDownload == true;
+    Directory? downloadedDirectory;
+    String? downloadedName;
+    for (final directory in finished ? candidateDirectories : <Directory>[]) {
+      final name = downloadNameIn(directory, episode, finished: true)!;
+      if (File(p.join(directory.path, '$name.mp4')).existsSync()) {
+        downloadedDirectory = directory;
+        downloadedName = name;
+        break;
+      }
+    }
     final resolvedArchivePath = episode.archivePath?.isNotEmpty ?? false
         ? await resolveLocalArchivePath(episode.archivePath!)
         : null;
     List<String> infoHashes = [];
-    // A partial file from a failed download is not a playable local source.
-    final incomplete =
-        downloadRepository.getByChapterId(episode.id)?.isDownload == false;
-    if ((!incomplete && await File(mp4animePath).exists()) || isLocalArchive) {
+    if (downloadedName != null || isLocalArchive) {
       final animeDir =
           resolvedArchivePath != null && episode.manga.value?.source == "local"
           ? Directory(p.dirname(resolvedArchivePath))
           : null;
-      final chapterDirectory = (await storageProvider.getMangaChapterDirectory(
-        episode,
-        mangaMainDirectory: animeDir ?? downloadedDirectory,
-      ))!;
-      final path = isLocalArchive ? resolvedArchivePath : mp4animePath;
+      final path = isLocalArchive
+          ? resolvedArchivePath
+          : p.join(downloadedDirectory!.path, '$downloadedName.mp4');
+      // a download keeps them beside its video, under the video's name
       final subtitlesDir = Directory(
-        p.join('${chapterDirectory.path}_subtitles'),
+        isLocalArchive
+            ? '${(await storageProvider.getMangaChapterDirectory(episode, mangaMainDirectory: animeDir ?? candidateDirectories.first))!.path}_subtitles'
+            : p.join(downloadedDirectory!.path, '${downloadedName}_subtitles'),
       );
       List<Track> subtitles = [];
       if (subtitlesDir.existsSync()) {
@@ -212,9 +217,8 @@ Future<(List<Video>, bool, List<String>, Directory?)> getVideoList(
   }
 }
 
-/// A downloaded episode's comments, saved beside its video.
-String danmakuFileName(Chapter episode) =>
-    "${episode.name!.replaceForbiddenCharacters(' ')}.danmaku.json";
+/// A downloaded episode's comments, saved beside its video under its name.
+String danmakuFileName(String downloadName) => "$downloadName.danmaku.json";
 
 /// The episode's bullet comments: its downloaded copy, else the source's.
 @riverpod
@@ -229,7 +233,8 @@ Future<List<Danmaku>> loadDanmaku(
   try {
     if (saved) {
       for (final dir in await downloadedMangaDirectories(episode)) {
-        final file = File(p.join(dir.path, danmakuFileName(episode)));
+        final name = downloadNameIn(dir, episode, finished: true)!;
+        final file = File(p.join(dir.path, danmakuFileName(name)));
         if (!await file.exists()) continue;
         return [
           for (final e in jsonDecode(await file.readAsString()) as List)
@@ -258,14 +263,16 @@ Future<List<Danmaku>> loadDanmaku(
   }
 }
 
-/// Saves the episode's comments beside its download, when it has any.
+/// Saves the episode's comments beside its download, under [name], when it
+/// has any.
 Future<void> saveDanmaku(
   Chapter episode,
   Directory dir,
+  String name,
   String proxyServer,
 ) async {
   final comments = await loadDanmaku(episode, proxyServer, saved: false);
   if (comments.isEmpty) return;
-  await File(p.join(dir.path, danmakuFileName(episode)))
+  await File(p.join(dir.path, danmakuFileName(name)))
       .writeAsString(jsonEncode(comments));
 }

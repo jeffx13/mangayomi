@@ -4,6 +4,7 @@ import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/services/local_folders.dart';
 import 'package:mangayomi/providers/storage_provider.dart';
+import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/download_repository.dart';
 import 'package:mangayomi/utils/extensions/string_extensions.dart';
 import 'package:mangayomi/utils/downloaded_page_file.dart';
@@ -38,6 +39,50 @@ class DownloadedChapter {
     Directory this.pagesDirectory, {
     required this.pageFiles,
   }) : archive = null;
+}
+
+/// The name a downloaded video, archive, comments and subtitles of [chapter]
+/// carry: its name with forbidden characters as spaces, and with [withId] its
+/// id too, which a download takes when another chapter of that name already
+/// has one, so the two never share files.
+String downloadName(Chapter chapter, {bool withId = false}) {
+  final name = (chapter.name ?? '').replaceForbiddenCharacters(' ');
+  return withId ? '$name [${chapter.id}]' : name;
+}
+
+/// Whether another chapter of [chapter]'s title by the same name has a
+/// download record, so the files under that plain name may be its.
+bool namesakeDownloaded(Chapter chapter) {
+  final name = downloadName(chapter);
+  return chapterRepository
+      .getAllByMangaId(chapter.mangaId)
+      .any(
+        (c) =>
+            c.id != chapter.id &&
+            downloadName(c) == name &&
+            downloadRepository.getById(c.id!) != null,
+      );
+}
+
+/// The name [chapter]'s download is under in [directory]: with its id when
+/// such a video or archive is there, else the plain name when the files under
+/// it can only be its own ([finished], or no namesake has a download), else
+/// null.
+String? downloadNameIn(
+  Directory directory,
+  Chapter chapter, {
+  required bool finished,
+}) {
+  final withId = downloadName(chapter, withId: true);
+  if ([
+    '.mp4',
+    '.cbz',
+  ].any((ext) => File(p.join(directory.path, '$withId$ext')).existsSync())) {
+    return withId;
+  }
+  return finished || !namesakeDownloaded(chapter)
+      ? downloadName(chapter)
+      : null;
 }
 
 /// Every directory a download of [chapter] could live in, most likely first.
@@ -88,12 +133,19 @@ Future<DownloadedChapter?> findDownloadedChapter(Chapter chapter) async {
   );
   if (chapterDirectory == null) return null;
 
-  return findDownloadedChapterIn(
-    await downloadedMangaDirectories(chapter),
-    chapterName: chapter.name!,
-    chapterDirectoryName: p.basename(chapterDirectory.path),
-    isComplete: isComplete,
-  );
+  for (final directory in await downloadedMangaDirectories(chapter)) {
+    final name = downloadNameIn(directory, chapter, finished: isComplete);
+    if (name == null) continue;
+    final found = await findDownloadedChapterIn(
+      [directory],
+      // a plain-named archive may carry the raw name an older reader rebuilt
+      chapterName: name == downloadName(chapter) ? chapter.name! : name,
+      chapterDirectoryName: p.basename(chapterDirectory.path),
+      isComplete: isComplete,
+    );
+    if (found != null) return found;
+  }
+  return null;
 }
 
 /// The local copy in the first of [mangaDirectories] that holds one.

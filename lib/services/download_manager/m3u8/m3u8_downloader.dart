@@ -130,7 +130,8 @@ class M3u8Downloader {
         final subtitleFile = File(
           path.join('${subtitlesBase}_subtitles', '${element.label}.srt'),
         );
-        if (subtitleFile.existsSync()) {
+        // an empty one is what a failed fetch used to leave
+        if (subtitleFile.existsSync() && subtitleFile.lengthSync() > 0) {
           _log('Subtitle file already exists: ${element.label}');
           continue;
         }
@@ -139,21 +140,30 @@ class M3u8Downloader {
           _log('Warning: No subtitle file: ${element.label}');
           continue;
         }
-        subtitleFile.createSync(recursive: true);
-        if (element.file!.startsWith("http")) {
-          final response = await _withRetry(
-            () =>
-                httpClient.get(Uri.parse(element.file ?? ''), headers: headers),
-          );
-          if (response.statusCode != 200) {
-            _log('Warning: Failed to download subtitle file: ${element.label}');
-            continue;
+        // a subtitle is extra: its failure never fails the episode
+        try {
+          subtitleFile.parent.createSync(recursive: true);
+          if (element.file!.startsWith("http")) {
+            final response = await _withRetry(
+              () => httpClient.get(
+                Uri.parse(element.file ?? ''),
+                headers: headers,
+              ),
+            );
+            if (response.statusCode != 200) {
+              _log(
+                'Warning: Failed to download subtitle file: ${element.label}',
+              );
+              continue;
+            }
+            _log('Subtitle file downloaded: ${element.label}');
+            await subtitleFile.writeAsBytes(response.bodyBytes);
+          } else {
+            _log('Subtitle file written: ${element.label}');
+            await subtitleFile.writeAsString(element.file!);
           }
-          _log('Subtitle file downloaded: ${element.label}');
-          await subtitleFile.writeAsBytes(response.bodyBytes);
-        } else {
-          _log('Subtitle file written: ${element.label}');
-          await subtitleFile.writeAsString(element.file!);
+        } catch (e) {
+          _log('Warning: Failed to download subtitle file: ${element.label}');
         }
       }
     } catch (e) {

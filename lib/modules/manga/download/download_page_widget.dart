@@ -11,10 +11,8 @@ import 'package:mangayomi/modules/manga/download/providers/download_gate.dart';
 import 'package:mangayomi/modules/manga/download/providers/download_provider.dart';
 import 'package:mangayomi/repositories/download_repository.dart';
 import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
-import 'package:mangayomi/utils/extensions/string_extensions.dart';
 import 'package:mangayomi/utils/share.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:path/path.dart' as p;
 
 class ChapterPageDownload extends ConsumerWidget {
   final Chapter chapter;
@@ -64,31 +62,12 @@ class ChapterPageDownload extends ConsumerWidget {
   }
 
   Future<List<FileSystemEntity>> _downloadedFileEntities() async {
-    final name = chapter.name;
-    if (name == null || name.isEmpty) return const [];
-    final storageProvider = StorageProvider();
-    final chapterName = name.replaceForbiddenCharacters(' ');
-    final candidates = <FileSystemEntity>[];
-
-    final mangaDir = await storageProvider.getMangaMainDirectory(chapter);
-    if (mangaDir != null) {
-      candidates.addAll([
-        File(p.join(mangaDir.path, "$name.cbz")),
-        File(p.join(mangaDir.path, "$chapterName.cbz")),
-        File(p.join(mangaDir.path, "$chapterName.mp4")),
-        File(p.join(mangaDir.path, "$chapterName.danmaku.json")),
-        File(p.join(mangaDir.path, "$name.html")),
-      ]);
-      final chapterDir = await storageProvider.getMangaChapterDirectory(
-        chapter,
-        mangaMainDirectory: mangaDir,
-      );
-      if (chapterDir != null) {
-        candidates.add(File(p.join(chapterDir.path, "$chapterName.html")));
-        candidates.add(chapterDir);
-      }
-    }
-    return candidates;
+    final mangaDir = await StorageProvider().getMangaMainDirectory(chapter);
+    if (mangaDir == null) return const [];
+    return chapter.downloadedEntitiesIn(
+      mangaDir,
+      finished: downloadRepository.getById(chapter.id!)?.isDownload ?? false,
+    );
   }
 
   void _downloadChapter(BuildContext context, WidgetRef ref, {bool? useWifi}) {

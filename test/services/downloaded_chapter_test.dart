@@ -1,7 +1,13 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:isar_community/isar.dart';
+import 'package:mangayomi/main.dart';
+import 'package:mangayomi/models/chapter.dart';
+import 'package:mangayomi/models/download.dart';
+import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/services/downloaded_chapter.dart';
+import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
 import 'package:path/path.dart' as p;
 
 void main() {
@@ -190,6 +196,94 @@ void main() {
         ),
         isEmpty,
       );
+    });
+  });
+
+  // A Sub and a Dub "Episode 1" were saved under one name: downloading the
+  // second deleted the first's video as a leftover and wrote over it.
+  group('two chapters of one name', () {
+    late Chapter sub;
+    late Chapter dub;
+
+    setUpAll(() async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      final overrides = HttpOverrides.current;
+      HttpOverrides.global = null;
+      try {
+        await Isar.initializeIsarCore(download: true);
+      } finally {
+        HttpOverrides.global = overrides;
+      }
+    });
+
+    setUp(() async {
+      isar = await Isar.open(
+        [MangaSchema, ChapterSchema, DownloadSchema],
+        directory: directory.path,
+        name: 'namesakes_${directory.path.hashCode}',
+      );
+      final show = Manga(
+        source: 'test',
+        author: '',
+        artist: '',
+        genre: const [],
+        imageUrl: '',
+        lang: 'en',
+        link: '/show',
+        name: 'Show',
+        status: Status.ongoing,
+        description: '',
+        sourceId: 1,
+        itemType: ItemType.anime,
+      )..id = 1;
+      Chapter episode(String scanlator) => Chapter(
+        mangaId: 1,
+        name: 'Episode 1',
+        url: '/1/$scanlator',
+        scanlator: scanlator,
+      )..manga.value = show;
+      sub = episode('Sub');
+      dub = episode('Dub');
+      await isar.writeTxn(() async {
+        await isar.mangas.put(show);
+        await isar.chapters.putAll([sub, dub]);
+        await isar.downloads.put(
+          Download(
+            id: sub.id,
+            succeeded: 1,
+            failed: 0,
+            total: 1,
+            isDownload: true,
+            isStartDownload: true,
+          ),
+        );
+      });
+      write('Episode 1.mp4');
+    });
+
+    tearDown(() => isar.close(deleteFromDisk: true));
+
+    Future<List<String>> entities(Chapter chapter, bool finished) async => [
+      for (final e in await chapter.downloadedEntitiesIn(
+        directory,
+        finished: finished,
+      ))
+        if (e.existsSync()) p.basename(e.path),
+    ];
+
+    test('the second takes its id and each keeps its own files', () async {
+      expect(downloadNameIn(directory, sub, finished: true), 'Episode 1');
+      // the plain name is the Sub's, so the Dub neither reads nor deletes it
+      expect(downloadNameIn(directory, dub, finished: false), isNull);
+      expect(await entities(dub, false), isEmpty);
+
+      write('${downloadName(dub, withId: true)}.mp4');
+      expect(
+        downloadNameIn(directory, dub, finished: true),
+        'Episode 1 [${dub.id}]',
+      );
+      expect(await entities(sub, true), ['Episode 1.mp4']);
+      expect(await entities(dub, true), ['Episode 1 [${dub.id}].mp4']);
     });
   });
 }
