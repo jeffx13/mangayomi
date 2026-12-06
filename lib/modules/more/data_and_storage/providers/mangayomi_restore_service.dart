@@ -100,89 +100,85 @@ class MangayomiRestoreService {
           );
           return;
         }
-        // Replace only what the backup holds: one made with the library
-        // unticked must not wipe it. The rows of replaced titles go with them.
+        // Replace only what the backup holds: a kind it lacks stays as it
+        // is. One made with the library unticked wiped it, and one without
+        // the chapters wiped every read mark, history and download record.
         if (manga != null) {
           mangaRepository.clearSync();
-          chapterRepository.clearSync();
-          historyRepository.clearSync();
-          updateRepository.clearSync();
-          if (full) downloadRepository.clearSync();
           mangaRepository.putAllSync(manga);
-          if (chapters != null) {
-            final mangaMap = {for (var m in mangaRepository.getAll()) m.id!: m};
-            final chaptersToPut = <Chapter>[];
-            for (var chapter in chapters) {
-              final manga = mangaMap[chapter.mangaId];
-              if (manga != null) {
-                chapter.manga.value = manga;
-                chaptersToPut.add(chapter);
-              }
-            }
-            chapterRepository.putAllSync(chaptersToPut);
-            for (var chapter in chaptersToPut) {
-              chapter.manga.saveSync();
-            }
-
-            final chapterMap = {
-              for (var c in chapterRepository.getAll()) c.id!: c,
-            };
-
-            if (full) {
-              if (downloads != null) {
-                final downloadsToPut = <Download>[];
-                for (var download in downloads) {
-                  final chapter = chapterMap[download.id];
-                  if (chapter != null) {
-                    download.chapter.value = chapter;
-                    downloadsToPut.add(download);
-                  }
-                }
-                downloadRepository.putAllSync(downloadsToPut);
-                for (var download in downloadsToPut) {
-                  download.chapter.saveSync();
-                }
-              }
-            }
-
-            if (history != null) {
-              final historyToPut = <History>[];
-              for (var element in history) {
-                final chapter = chapterMap[element.chapterId];
-                if (chapter != null) {
-                  element.chapter.value = chapter;
-                  historyToPut.add(element);
-                }
-              }
-              historyRepository.putAllSync(historyToPut);
-              for (var element in historyToPut) {
-                element.chapter.saveSync();
-              }
-            }
-
-            if (updates != null) {
-              final chapterMapByKey = {
-                for (var c in chapterMap.values) "${c.mangaId}_${c.name}": c,
-              };
-              final updatesToPut = <Update>[];
-              for (var update in updates) {
-                final matchingChapter =
-                    chapterMapByKey["${update.mangaId}_${update.chapterName}"];
-                if (matchingChapter != null) {
-                  update.chapter.value = matchingChapter;
-                  updatesToPut.add(update);
-                }
-              }
-              updateRepository.putAllSync(updatesToPut);
-              for (var update in updatesToPut) {
-                update.chapter.saveSync();
-              }
-            }
-          }
-
           if (categories != null) {
             categoryRepository.clearSync();
             categoryRepository.putAllSync(categories);
+          }
+        }
+        if (chapters != null) {
+          chapterRepository.clearSync();
+          final mangaMap = {for (var m in mangaRepository.getAll()) m.id!: m};
+          final chaptersToPut = <Chapter>[];
+          for (var chapter in chapters) {
+            final manga = mangaMap[chapter.mangaId];
+            if (manga != null) {
+              chapter.manga.value = manga;
+              chaptersToPut.add(chapter);
+            }
+          }
+          chapterRepository.putAllSync(chaptersToPut);
+          for (var chapter in chaptersToPut) {
+            chapter.manga.saveSync();
+          }
+        }
+
+        final chapterMap = {for (var c in chapterRepository.getAll()) c.id!: c};
+
+        if (full && downloads != null) {
+          downloadRepository.clearSync();
+          final downloadsToPut = <Download>[];
+          for (var download in downloads) {
+            final chapter = chapterMap[download.id];
+            if (chapter != null) {
+              download.chapter.value = chapter;
+              downloadsToPut.add(download);
+            }
+          }
+          downloadRepository.putAllSync(downloadsToPut);
+          for (var download in downloadsToPut) {
+            download.chapter.saveSync();
+          }
+        }
+
+        if (history != null) {
+          historyRepository.clearSync();
+          final historyToPut = <History>[];
+          for (var element in history) {
+            final chapter = chapterMap[element.chapterId];
+            if (chapter != null) {
+              element.chapter.value = chapter;
+              historyToPut.add(element);
+            }
+          }
+          historyRepository.putAllSync(historyToPut);
+          for (var element in historyToPut) {
+            element.chapter.saveSync();
+          }
+        }
+
+        if (updates != null) {
+          updateRepository.clearSync();
+          final chapterMapByKey = {
+            for (var c in chapterMap.values) "${c.mangaId}_${c.name}": c,
+          };
+          final updatesToPut = <Update>[];
+          for (var update in updates) {
+            final matchingChapter =
+                chapterMapByKey["${update.mangaId}_${update.chapterName}"];
+            if (matchingChapter != null) {
+              update.chapter.value = matchingChapter;
+              updatesToPut.add(update);
+            }
+          }
+          updateRepository.putAllSync(updatesToPut);
+          for (var update in updatesToPut) {
+            update.chapter.saveSync();
           }
         }
 

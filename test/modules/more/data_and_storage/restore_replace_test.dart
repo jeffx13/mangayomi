@@ -309,6 +309,49 @@ void main() {
     expect(_library(), ['Old']);
   });
 
+  // Replacing the library cleared the chapters and history too, and a backup
+  // without them put none back: every read mark and history row was lost.
+  testWidgets(
+    'a backup of the library alone keeps its read marks and history',
+    (tester) async {
+      final (ctx, ref) = await _pumpShell(tester);
+
+      await tester.runAsync(() async {
+        await isar.writeTxn(() async {
+          final manga = await isar.mangas.where().findFirst();
+          final chapter = Chapter(
+            mangaId: manga!.id,
+            name: 'Chapter 1',
+            url: '/old/1',
+            isRead: true,
+          );
+          await isar.chapters.put(chapter);
+          await isar.historys.put(
+            History(
+              itemType: ItemType.manga,
+              chapterId: chapter.id,
+              mangaId: manga.id,
+              date: '1',
+            ),
+          );
+        });
+        final path = await writeMangayomiBackupZip(
+          list: const [0],
+          directory: directory.path,
+          encrypt: false,
+        );
+
+        await ref.read(
+          doRestoreProvider(path: path, context: ctx, merge: false).future,
+        );
+      });
+
+      expect(_library(), ['Old']);
+      expect(isar.chapters.where().findAllSync().single.isRead, isTrue);
+      expect(isar.historys.countSync(), 1);
+    },
+  );
+
   testWidgets('replace with a Mihon backup swaps the library', (tester) async {
     final (ctx, ref) = await _pumpShell(tester);
 
