@@ -85,6 +85,21 @@ String? downloadNameIn(
       : null;
 }
 
+/// Where a downloaded episode's subtitles are kept: beside its video, under
+/// the video's name, in the first of its directories holding the video.
+Future<Directory> downloadedSubtitlesDirectory(Chapter episode) async {
+  final directories = await downloadedMangaDirectories(episode);
+  for (final directory in directories) {
+    final name = downloadNameIn(directory, episode, finished: true)!;
+    if (File(p.join(directory.path, '$name.mp4')).existsSync()) {
+      return Directory(p.join(directory.path, '${name}_subtitles'));
+    }
+  }
+  return Directory(
+    p.join(directories.first.path, '${downloadName(episode)}_subtitles'),
+  );
+}
+
 /// Every directory a download of [chapter] could live in, most likely first.
 ///
 /// The default is `<downloads>/<ItemType>/<source> (LANG)/<manga>/`. Versions

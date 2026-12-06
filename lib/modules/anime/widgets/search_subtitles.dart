@@ -10,6 +10,7 @@ import 'package:mangayomi/modules/widgets/custom_extended_image_provider.dart';
 import 'package:mangayomi/modules/widgets/error_state.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/providers/storage_provider.dart';
+import 'package:mangayomi/services/downloaded_chapter.dart';
 import 'package:mangayomi/services/fetch_subtitles.dart';
 import 'package:mangayomi/services/http/m_client.dart';
 import 'package:mangayomi/services/http/rhttp/src/model/settings.dart';
@@ -295,20 +296,15 @@ class _SubtitlesWidgetSearchState extends ConsumerState<SubtitlesWidgetSearch> {
           widget.chapter.archivePath?.isNotEmpty ?? false
           ? await resolveLocalArchivePath(widget.chapter.archivePath!)
           : null;
-      final animeDir =
+      final local =
           resolvedArchivePath != null &&
-              widget.chapter.manga.value?.source == "local"
-          ? Directory(path.dirname(resolvedArchivePath))
-          : null;
-      final chapterDirectory = (await storageProvider.getMangaChapterDirectory(
-        widget.chapter,
-        mangaMainDirectory: animeDir,
-      ))!;
+          widget.chapter.manga.value?.source == "local";
+      // where the player reads them: beside a local file, or a download
+      final subtitlesDirectory = local
+          ? '${(await storageProvider.getMangaChapterDirectory(widget.chapter, mangaMainDirectory: Directory(path.dirname(resolvedArchivePath))))!.path}_subtitles'
+          : (await downloadedSubtitlesDirectory(widget.chapter)).path;
       final subtitleFile = File(
-        path.join(
-          '${chapterDirectory.path}_subtitles',
-          '${subtitle.language}.srt',
-        ),
+        path.join(subtitlesDirectory, '${subtitle.language ?? 'Subtitle'}.srt'),
       );
       final client = MClient.httpClient(
         settings: const ClientSettings(
@@ -316,7 +312,6 @@ class _SubtitlesWidgetSearchState extends ConsumerState<SubtitlesWidgetSearch> {
           tlsSettings: TlsSettings(verifyCertificates: false),
         ),
       );
-      await subtitleFile.create(recursive: true);
       final response = await _withRetry(
         () => client.get(Uri.parse(subtitle.url ?? '')),
       );
@@ -327,6 +322,8 @@ class _SubtitlesWidgetSearchState extends ConsumerState<SubtitlesWidgetSearch> {
         return;
       }
       AppLogger.log('Subtitle file downloaded: ${subtitle.language}');
+      // created only now: an empty one listed as a dead track
+      await subtitleFile.parent.create(recursive: true);
       await subtitleFile.writeAsBytes(response.bodyBytes);
       if (mounted) {
         botToast(context.l10n.finished(""));

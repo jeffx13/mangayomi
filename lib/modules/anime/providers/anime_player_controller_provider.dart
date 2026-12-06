@@ -60,13 +60,13 @@ class AnimeStreamController extends _$AnimeStreamController
   // ---------------------------------------------------------------------------
 
   Duration getCurrentPosition() {
-    if (incognitoMode) return Duration.zero;
-    final position = episode.lastPageRead ?? '0';
-    return Duration(
-      milliseconds: episode.isRead!
-          ? 0
-          : int.parse(position.isEmpty ? "0" : position),
-    );
+    if (incognitoMode || (episode.isRead ?? false)) return Duration.zero;
+    final position = int.tryParse(episode.lastPageRead ?? '') ?? 0;
+    final total = int.tryParse(episode.duration ?? '') ?? 0;
+    // an episode unmarked after it ended resumed at its end, ended at once
+    // and played the next
+    if (total > 0 && position >= total - 10000) return Duration.zero;
+    return Duration(milliseconds: position);
   }
 
   void setCurrentPosition(
@@ -74,7 +74,7 @@ class AnimeStreamController extends _$AnimeStreamController
     Duration? totalDuration, {
     bool save = false,
   }) {
-    if (episode.isRead!) return;
+    if (episode.isRead ?? false) return;
     if (incognitoMode) return;
     final markEpisodeAsSeenType = ref.read(markEpisodeAsSeenTypeStateProvider);
     final isWatch =
@@ -99,19 +99,31 @@ class AnimeStreamController extends _$AnimeStreamController
     }
   }
 
-  /// Persists the terminal playback state before the player route is replaced.
-  /// Some backends emit `completed` before their final position event, so the
-  /// known total duration is the deterministic terminal position.
-  Future<void> completeEpisode(
+  /// Persists the terminal playback state before the player route is replaced,
+  /// and says whether the episode ended. Some backends emit `completed` before
+  /// their final position event, so [reached] within 10 s of the total, or past
+  /// the watched mark, ends it at the total; a stream that broke off before
+  /// that keeps the position it reached.
+  Future<bool> completeEpisode(
     Duration totalDuration, {
+    Duration? reached,
     int elapsedSeconds = 0,
   }) async {
-    if (incognitoMode) return;
-    final completedPosition = totalDuration > Duration.zero
+    final percent = ref.read(markEpisodeAsSeenTypeStateProvider);
+    final ended =
+        reached == null ||
+        totalDuration <= Duration.zero ||
+        reached >= totalDuration - const Duration(seconds: 10) ||
+        reached.inSeconds * 100 >= totalDuration.inSeconds * percent;
+    if (incognitoMode) return ended;
+    final completedPosition = !ended
+        ? reached
+        : totalDuration > Duration.zero
         ? totalDuration
         : Duration(milliseconds: int.tryParse(episode.lastPageRead ?? '') ?? 0);
     setCurrentPosition(completedPosition, totalDuration, save: true);
     await setHistoryUpdate(elapsedSeconds: elapsedSeconds);
+    return ended;
   }
 
   // ---------------------------------------------------------------------------

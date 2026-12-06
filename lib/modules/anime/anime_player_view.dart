@@ -528,9 +528,11 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
         reportedDuration != null && reportedDuration > Duration.zero
         ? reportedDuration
         : _player.state.duration;
+    var ended = true;
     try {
-      await _streamController.completeEpisode(
+      ended = await _streamController.completeEpisode(
         totalDuration,
+        reached: _currentPosition.value,
         elapsedSeconds: _watchStopwatch.elapsed.inSeconds,
       );
     } catch (_) {}
@@ -538,7 +540,9 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
     if (!mounted) return;
 
     final hasNext = hasNextEpisode;
-    if (hasNext &&
+    // a stream cut off early is no reason to move on
+    if (ended &&
+        hasNext &&
         ref.read(autoPlayNextEpisodeProvider) &&
         !_stayOnEpisode.value) {
       pushToNewEpisode(context, _streamController.getNextEpisode());
@@ -811,32 +815,40 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
   }
 
   Future<void> _initAniSkip() async {
-    // Waits for the media to buffer, which the reader can outlast.
-    await _player.stream.buffer.first;
+    // Waits for the media to buffer, which the reader can outlast; a player
+    // closed first ends the stream with no element.
+    try {
+      await _player.stream.buffer.first;
+    } on StateError {
+      return;
+    }
     if (!mounted) return;
-    _streamController.getAniSkipResults((result) {
-      final openingRes = result
-          .where((element) => element.skipType == "op")
-          .toList();
-      _hasOpeningSkip = openingRes.isNotEmpty;
-      if (_hasOpeningSkip) _openingResult = openingRes.first;
-      final endingRes = result
-          .where((element) => element.skipType == "ed")
-          .toList();
-      _hasEndingSkip = endingRes.isNotEmpty;
-      if (_hasEndingSkip) _endingResult = endingRes.first;
-      _skipRanges.value = [
-        for (final r in [?_openingResult, ?_endingResult])
-          if (r.interval?.startTime != null && r.interval?.endTime != null)
-            (
-              (r.interval!.startTime! * 1000).round(),
-              (r.interval!.endTime! * 1000).round(),
-            ),
-      ];
-      if (mounted) {
-        setState(() {});
-      }
-    });
+    // the lookup reads its provider after a delay the player may not outlast
+    _streamController
+        .getAniSkipResults((result) {
+          final openingRes = result
+              .where((element) => element.skipType == "op")
+              .toList();
+          _hasOpeningSkip = openingRes.isNotEmpty;
+          if (_hasOpeningSkip) _openingResult = openingRes.first;
+          final endingRes = result
+              .where((element) => element.skipType == "ed")
+              .toList();
+          _hasEndingSkip = endingRes.isNotEmpty;
+          if (_hasEndingSkip) _endingResult = endingRes.first;
+          _skipRanges.value = [
+            for (final r in [?_openingResult, ?_endingResult])
+              if (r.interval?.startTime != null && r.interval?.endTime != null)
+                (
+                  (r.interval!.startTime! * 1000).round(),
+                  (r.interval!.endTime! * 1000).round(),
+                ),
+          ];
+          if (mounted) {
+            setState(() {});
+          }
+        })
+        .catchError((_) => null);
   }
 
   // Bumped on each d-pad key (see _onPlayerKey) so the mobile controls reveal

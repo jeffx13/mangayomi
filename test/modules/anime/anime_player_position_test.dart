@@ -68,7 +68,7 @@ void main() {
     expect(saved?.duration, '1440000');
   });
 
-  test('completion marks the episode seen and updates history', () async {
+  Future<Chapter> seededEpisode() async {
     final manga = Manga(
       source: 'Source',
       author: '',
@@ -89,6 +89,12 @@ void main() {
       await database.chapters.put(episode);
       await episode.manga.save();
     });
+    return episode;
+  }
+
+  test('completion marks the episode seen and updates history', () async {
+    final episode = await seededEpisode();
+    final manga = episode.manga.value!;
 
     await container
         .read(animeStreamControllerProvider(episode: episode).notifier)
@@ -102,5 +108,43 @@ void main() {
     expect(history?.mangaId, manga.id);
     expect(history?.chapterId, episode.id);
     expect(history?.readingTimeSeconds, 42);
+  });
+
+  // A stream cut off at 5:00 of 24:00 reported completed: the episode was
+  // marked watched and the next one played.
+  test('a stream that ends early keeps the place it reached', () async {
+    final episode = await seededEpisode();
+
+    final ended = await container
+        .read(animeStreamControllerProvider(episode: episode).notifier)
+        .completeEpisode(
+          const Duration(minutes: 24),
+          reached: const Duration(minutes: 5),
+        );
+
+    final saved = await database.chapters.get(episode.id!);
+    expect(ended, isFalse);
+    expect(saved?.isRead, isFalse);
+    expect(saved?.lastPageRead, '300000');
+  });
+
+  // Unmarked after it ended, it resumed at its end, ended at once and the
+  // next episode played.
+  test('an episode unmarked at its end starts again', () async {
+    Duration resumeAt(String position) => container
+        .read(
+          animeStreamControllerProvider(
+            episode: Chapter(
+              mangaId: 1,
+              name: 'Episode 1',
+              isRead: false,
+              lastPageRead: position,
+            )..duration = '1440000',
+          ).notifier,
+        )
+        .getCurrentPosition();
+
+    expect(resumeAt('1440000'), Duration.zero);
+    expect(resumeAt('600000'), const Duration(minutes: 10));
   });
 }

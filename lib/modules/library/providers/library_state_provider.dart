@@ -686,7 +686,8 @@ class MangasSetIsReadState extends _$MangasSetIsReadState {
       if (chapters.isEmpty) continue;
       for (var chapter in chapters) {
         chapter.isRead = markAsRead;
-        if (markAsRead) chapter.lastPageRead = "1";
+        // as the detail page does: an unmarked episode starts again
+        chapter.lastPageRead = "1";
         chapter.updatedAt = now;
         chapter.manga.value = manga;
         allChapters.add(chapter);
