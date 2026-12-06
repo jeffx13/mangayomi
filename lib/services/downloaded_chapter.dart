@@ -83,7 +83,10 @@ String? ownDownloadName(Chapter chapter) {
 /// the video's name, in the first of its directories holding the video.
 Future<Directory> downloadedSubtitlesDirectory(Chapter episode) async {
   final directories = await downloadedMangaDirectories(episode);
-  final name = downloadName(episode);
+  // a same-named episode's download holds the plain name; this one's would
+  // take the id
+  final name =
+      ownDownloadName(episode) ?? '${_plainName(episode)} [${episode.id}]';
   final directory = directories.firstWhere(
     (d) => File(p.join(d.path, '$name.mp4')).existsSync(),
     orElse: () => directories.first,
