@@ -166,7 +166,7 @@ class ChapterListTileWidget extends ConsumerWidget {
                                         ),
                                 ),
                               if (!chapter.isRead!)
-                                if (chapter.lastPageRead!.isNotEmpty &&
+                                if ((chapter.lastPageRead ?? '').isNotEmpty &&
                                     chapter.lastPageRead != "1")
                                   Row(
                                     children: [

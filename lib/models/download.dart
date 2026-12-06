@@ -19,6 +19,11 @@ class Download {
 
   bool? isStartDownload;
 
+  /// Whether the files carry the chapter's id after its name: another chapter
+  /// of the title by that name held the plain name when this download began.
+  /// Null on records from before it existed, whose files are all plain.
+  bool? namedById;
+
   final chapter = IsarLink<Chapter>();
 
   Download({
@@ -34,6 +39,7 @@ class Download {
     id = json['id'];
     isDownload = json['isDownload'];
     isStartDownload = json['isStartDownload'];
+    namedById = json['namedById'];
     succeeded = json['succeeded'];
     total = json['total'];
   }
@@ -43,6 +49,7 @@ class Download {
     'id': id,
     'isDownload': isDownload,
     'isStartDownload': isStartDownload,
+    'namedById': namedById,
     'succeeded': succeeded,
     'total': total,
   };

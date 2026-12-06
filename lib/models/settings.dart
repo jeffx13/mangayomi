@@ -899,7 +899,8 @@ class Settings {
     dateFormat = json['dateFormat'];
     defaultReaderMode = ReaderMode
         .values[json['defaultReaderMode'] ?? ReaderMode.vertical.index];
-    displayType = DisplayType.values[json['displayType']];
+    displayType = DisplayType
+        .values[json['displayType'] ?? DisplayType.compactGrid.index];
     doubleTapAnimationSpeed = json['doubleTapAnimationSpeed'];
     downloadLocation = json['downloadLocation'];
     downloadOnlyOnWifi = json['downloadOnlyOnWifi'];
@@ -910,9 +911,10 @@ class Settings {
     filterScanlatorList = (json['filterScanlatorList'] as List?)
         ?.map((e) => FilterScanlator.fromJson(e))
         .toList();
-    flexColorSchemeBlendLevel = json['flexColorSchemeBlendLevel'] is double
-        ? json['flexColorSchemeBlendLevel']
-        : (json['flexColorSchemeBlendLevel'] as int).toDouble();
+    // a row saved before a field existed exports null, which failed the
+    // whole restore
+    flexColorSchemeBlendLevel =
+        (json['flexColorSchemeBlendLevel'] as num?)?.toDouble() ?? 10.0;
     appUiScale = (json['appUiScale'] as num?)?.toDouble() ?? 1.0;
     flexSchemeColorIndex = json['flexSchemeColorIndex'];
     id = json['id'];
@@ -993,9 +995,8 @@ class Settings {
     playerVideoFit = json['playerVideoFit'];
     subtitlesOnByDefault = json['subtitlesOnByDefault'];
     defaultDoubleTapToSkipLength = json['defaultDoubleTapToSkipLength'];
-    defaultPlayBackSpeed = json['defaultPlayBackSpeed'] is double
-        ? json['defaultPlayBackSpeed']
-        : (json['defaultPlayBackSpeed'] as int).toDouble();
+    defaultPlayBackSpeed =
+        (json['defaultPlayBackSpeed'] as num?)?.toDouble() ?? 1.0;
     fullScreenPlayer = json['fullScreenPlayer'];
     forceLandscapePlayer = json['forceLandscapePlayer'];
     updateProgressAfterReading = json['updateProgressAfterReading'];
@@ -1208,8 +1209,8 @@ class Settings {
     doublePageAuto = json['doublePageAuto'];
     rememberPlayerVolume = json['rememberPlayerVolume'];
     rememberPlayerBrightness = json['rememberPlayerBrightness'];
-    playerVolume = json['playerVolume'];
-    playerBrightness = json['playerBrightness'];
+    playerVolume = (json['playerVolume'] as num?)?.toDouble();
+    playerBrightness = (json['playerBrightness'] as num?)?.toDouble();
     playerVideoFilters = (json['playerVideoFilters'] as List?)?.cast<int>();
     audioDelayMs = json['audioDelayMs'];
     secureScreen = json['secureScreen'];

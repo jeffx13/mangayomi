@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mangayomi/modules/reader_common/reader_chapter_navigation.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/router/push_router.dart';
@@ -226,6 +227,7 @@ class NovelBottomBar extends ConsumerWidget {
                                 tooltip: context.l10n.previous_chapter,
                                 onPressed: hasPrevChapter
                                     ? () {
+                                        ReaderChapterNavigation.markNavigatingToChapter();
                                         pushReplacementMangaReaderView(
                                           context: context,
                                           chapter: readerController
@@ -428,6 +430,7 @@ class NovelBottomBar extends ConsumerWidget {
                                             !context.mounted) {
                                           return;
                                         }
+                                        ReaderChapterNavigation.markNavigatingToChapter();
                                         pushReplacementMangaReaderView(
                                           context: context,
                                           chapter: next,

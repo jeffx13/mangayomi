@@ -28,7 +28,6 @@ import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/modules/widgets/bottom_select_bar.dart';
 import 'package:mangayomi/modules/widgets/error_state.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
-import 'package:mangayomi/utils/chapter_recognition.dart';
 import 'package:mangayomi/utils/extensions/build_context_extensions.dart';
 import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
 import 'package:mangayomi/utils/extensions/manga_extensions.dart';
@@ -404,10 +403,12 @@ class _MangaDetailViewState extends ConsumerState<MangaDetailView>
             builder: (context) {
               final chap = ref.watch(chaptersListStateProvider);
               bool getLength1 = chap.length == 1;
-              bool checkFirstBookmarked =
-                  chap.isNotEmpty && chap.first.isBookmarked! && getLength1;
-              bool checkReadBookmarked =
-                  chap.isNotEmpty && chap.first.isRead! && getLength1;
+              // what the buttons will do to the whole selection
+              final bookmark =
+                  chap.isEmpty || !chap.every((c) => c.isBookmarked ?? false);
+              final markAsRead = bulkChapterTargetReadState(chap);
+              bool checkFirstBookmarked = !bookmark;
+              bool checkReadBookmarked = !markAsRead;
               final l10n = l10nLocalizations(context)!;
               final downloadedIds =
                   ref.watch(downloadedChapterIdsProvider).asData?.value ??
@@ -432,7 +433,7 @@ class _MangaDetailViewState extends ConsumerState<MangaDetailView>
                       final List<Chapter> updatedChapters = [];
                       final now = DateTime.now().millisecondsSinceEpoch;
                       for (var chapter in chapters) {
-                        chapter.isBookmarked = !chapter.isBookmarked!;
+                        chapter.isBookmarked = bookmark;
                         chapter.updatedAt = now;
                         chapter.manga.value = widget.manga;
                         updatedChapters.add(chapter);
@@ -455,31 +456,19 @@ class _MangaDetailViewState extends ConsumerState<MangaDetailView>
                     ),
                     onPressed: () {
                       final chapters = ref.watch(chaptersListStateProvider);
-                      final markAsRead = bulkChapterTargetReadState(chapters);
                       final List<Chapter> updatedChapters = [];
                       final now = DateTime.now().millisecondsSinceEpoch;
-                      Chapter? highestChapter;
-                      int highestNum = -1;
-                      final recognition = ChapterRecognition();
-                      final mangaTitle = widget.manga!.name ?? '';
                       for (var chapter in chapters) {
                         chapter.isRead = markAsRead;
-                        if (!chapter.isRead!) chapter.lastPageRead = "1";
+                        if (!markAsRead) chapter.lastPageRead = "1";
                         chapter.updatedAt = now;
                         chapter.manga.value = widget.manga;
                         updatedChapters.add(chapter);
-                        if (chapter.isRead! && !(chapter.isExtra ?? false)) {
-                          final num = recognition.episodeNumberOf(
-                            mangaTitle,
-                            chapter,
-                          );
-                          if (num > highestNum) {
-                            highestNum = num;
-                            highestChapter = chapter;
-                          }
-                        }
                       }
-                      highestChapter?.updateTrackChapterRead(ref);
+                      highestReadEpisode(
+                        widget.manga!.name ?? '',
+                        updatedChapters,
+                      )?.updateTrackChapterRead(ref);
                       chapterRepository.putAllWithManga(
                         updatedChapters,
                         widget.manga!,
@@ -495,13 +484,19 @@ class _MangaDetailViewState extends ConsumerState<MangaDetailView>
                       tooltip: l10n.mark_below_as_read,
                       icon: const Icon(Symbols.done_rounded),
                       onPressed: () {
-                        int index = chapters.indexOf(chap.first);
+                        final index = chapters.indexWhere(
+                          (c) => c.id == chap.first.id,
+                        );
                         final List<Chapter> updatedChapters = [];
                         final now = DateTime.now().millisecondsSinceEpoch;
-                        chapters[index + 1].updateTrackChapterRead(ref);
-                        for (var i = index + 1; i < chapters.length; i++) {
+                        // nothing is below the last row, or a row filtered away
+                        for (
+                          var i = index < 0 ? chapters.length : index + 1;
+                          i < chapters.length;
+                          i++
+                        ) {
                           final chapter = chapters[i];
-                          if (!chapter.isRead!) {
+                          if (!(chapter.isRead ?? false)) {
                             chapter.isRead = true;
                             chapter.lastPageRead = "1";
                             chapter.updatedAt = now;
@@ -509,6 +504,10 @@ class _MangaDetailViewState extends ConsumerState<MangaDetailView>
                             updatedChapters.add(chapter);
                           }
                         }
+                        highestReadEpisode(
+                          widget.manga!.name ?? '',
+                          updatedChapters,
+                        )?.updateTrackChapterRead(ref);
                         chapterRepository.putAllWithManga(
                           updatedChapters,
                           widget.manga!,

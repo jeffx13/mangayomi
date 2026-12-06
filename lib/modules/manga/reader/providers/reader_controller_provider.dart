@@ -116,16 +116,15 @@ class ReaderController extends _$ReaderController
   }
 
   int getPageIndex() {
-    if (incognitoMode) return 0;
-    final chapterPageIndexList = getIsarSetting().chapterPageIndexList ?? [];
-    final index = chapterPageIndexList.where(
-      (element) => element.chapterId == chapter.id,
-    );
-    return chapter.isRead!
-        ? 0
-        : index.isNotEmpty
-        ? index.first.index!
-        : 0;
+    if (incognitoMode || (chapter.isRead ?? false)) return 0;
+    final saved = (getIsarSetting().chapterPageIndexList ?? [])
+        .where((element) => element.chapterId == chapter.id)
+        .firstOrNull
+        ?.index;
+    // the list is this device's; a page read elsewhere comes as lastPageRead,
+    // counted from 1
+    return saved ??
+        ((int.tryParse(chapter.lastPageRead ?? '') ?? 1) - 1).clamp(0, 1 << 30);
   }
 
   int getPageLength(List pages) {

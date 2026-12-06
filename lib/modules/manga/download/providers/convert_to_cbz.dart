@@ -136,10 +136,14 @@ List<String> _convertToCBZ(
     archive.add(ArchiveFile.bytes('ComicInfo.xml', utf8.encode(xml)));
   }
 
+  // moved into place whole: a cut-off archive counted as downloaded
+  final part = File('$cbzPath.part');
   try {
     final cbzData = ZipEncoder().encode(archive);
-    File(cbzPath).writeAsBytesSync(cbzData);
+    part.writeAsBytesSync(cbzData, flush: true);
+    part.renameSync(cbzPath);
   } catch (e) {
+    if (part.existsSync()) part.deleteSync();
     if (File(cbzPath).existsSync()) File(cbzPath).deleteSync();
     throw FileSystemException("Failed to create/write CBZ file: $e", cbzPath);
   }

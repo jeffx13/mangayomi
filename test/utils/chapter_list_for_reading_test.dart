@@ -155,6 +155,15 @@ void main() {
     expect(manga.getChapterListForReading(), hasLength(4));
   });
 
+  // Resume after finishing a chapter under the Unread filter reopened it.
+  test('the chapter being read stays when a filter hides it', () async {
+    await seed((_) {}, unreadOnly: true);
+    expect(
+      names(manga.getChapterListForReading(current: chapter('Chapter 3', 'B'))),
+      ['Chapter 2/B', 'Chapter 3/B', 'Chapter 4/B'],
+    );
+  });
+
   test('a variety show\'s extras are not next in line, nor unread', () async {
     // read from the names, 第1期 and 第1期纯享 would be one episode
     Chapter row(String name, double number, {bool extra = false}) => Chapter(

@@ -326,16 +326,17 @@ class _Pair extends _Command {
   }
 
   Future<int> _wait(AdminClient client) async {
-    final devicesBefore = {
+    // A device paired again keeps its fingerprint and gets a new time.
+    final pairedBefore = {
       for (final device in await client.get('/devices') as List)
-        device['fingerprint'],
+        device['fingerprint']: device['pairedAt'],
     };
     final asked = <String>{};
     while (true) {
       await Future<void>.delayed(const Duration(milliseconds: 700));
       final status = await client.get('/status') as Map<String, dynamic>;
       for (final device in status['devices'] as List) {
-        if (!devicesBefore.contains(device['fingerprint'])) {
+        if (pairedBefore[device['fingerprint']] != device['pairedAt']) {
           stdout.writeln('Paired "${device['name']}". It can sync now.');
           return 0;
         }

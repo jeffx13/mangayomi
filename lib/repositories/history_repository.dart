@@ -21,6 +21,9 @@ class HistoryRepository {
       ? null
       : isar.historys.where().mangaIdEqualTo(mangaId).findFirstSync();
 
+  List<History> findAllByMangaId(int mangaId) =>
+      isar.historys.where().mangaIdEqualTo(mangaId).findAllSync();
+
   History? findByChapterId(int? chapterId) => chapterId == null
       ? null
       : isar.historys.where().chapterIdEqualTo(chapterId).findFirstSync();
@@ -126,8 +129,21 @@ class HistoryRepository {
     });
   });
 
-  Future<void> deleteAll(List<int> ids) =>
-      dbWriteQueue.run(() => isar.writeTxn(() => isar.historys.deleteAll(ids)));
+  Future<void> deleteAll(List<int> ids) => dbWriteQueue.run(() {
+    isar.writeTxnSync(() {
+      for (final id in ids) {
+        final clientId = isar.historys.getSync(id)?.clientId;
+        isar.historys.deleteSync(id);
+        changedPartRepository.recordIfSyncOn(
+          ActionType.removeHistory,
+          id,
+          "{}",
+          false,
+          clientId: clientId,
+        );
+      }
+    });
+  });
 
   Future<void> delete(int id) => dbWriteQueue.run(() {
     isar.writeTxnSync(() {

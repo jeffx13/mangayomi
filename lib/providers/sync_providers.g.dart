@@ -58,7 +58,7 @@ final class SynchingProvider
   }
 }
 
-String _$synchingHash() => r'c7fb255b43922a3567d4a8956a4ac4dcb1f5173a';
+String _$synchingHash() => r'60f1b204d6146b645d6a3dcd70853f03cd2fd7c9';
 
 final class SynchingFamily extends $Family
     with

@@ -85,22 +85,28 @@ class MDownloader {
         final subtitleFile = File(
           path.join('${subDownloadDir}_subtitles', '${element.label}.srt'),
         );
-        if (subtitleFile.existsSync()) {
+        // an empty one is what a failed fetch used to leave
+        if (subtitleFile.existsSync() && subtitleFile.lengthSync() > 0) {
           _log('Subtitle file already exists: ${element.label}');
           continue;
         }
         _log('Downloading subtitle file: ${element.label}');
-        subtitleFile.createSync(recursive: true);
-        final response = await _withRetryStatic(
-          () => httpClient.get(Uri.parse(element.file ?? '')),
-          3,
-        );
-        if (response.statusCode != 200) {
+        // a subtitle is extra: its failure never fails the finished video
+        try {
+          final response = await _withRetryStatic(
+            () => httpClient.get(Uri.parse(element.file ?? '')),
+            3,
+          );
+          if (response.statusCode != 200) {
+            _log('Warning: Failed to download subtitle file: ${element.label}');
+            continue;
+          }
+          subtitleFile.parent.createSync(recursive: true);
+          await subtitleFile.writeAsBytes(response.bodyBytes);
+          _log('Subtitle file downloaded: ${element.label}');
+        } catch (e) {
           _log('Warning: Failed to download subtitle file: ${element.label}');
-          continue;
         }
-        _log('Subtitle file downloaded: ${element.label}');
-        await subtitleFile.writeAsBytes(response.bodyBytes);
       }
     } catch (e) {
       throw MDownloaderException('Download failed', e);

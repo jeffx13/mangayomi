@@ -605,7 +605,10 @@ Future<void> _downloadFile(
       // fileName has no extension at this point (see download_provider.dart)
       // - the real one is only knowable now that the bytes are in hand.
       final targetFile = File(path.setExtension(pageUrl.fileName!, realExt));
-      await targetFile.writeAsBytes(bytes);
+      // moved into place whole: a page cut off by a pause or a kill was kept
+      final part = File('${targetFile.path}.part');
+      await part.writeAsBytes(bytes, flush: true);
+      await part.rename(targetFile.path);
     } else {
       // Streaming for videos (saves RAM)
       await _withRetry(() async {
@@ -646,7 +649,10 @@ Future<void> _downloadFile(
         final progressWatch = Stopwatch()..start();
 
         final file = File(pageUrl.fileName!);
-        final sink = file.openWrite();
+        // moved into place whole: a cancelled run left a short video that
+        // played as the download
+        final part = File('${file.path}.part');
+        final sink = part.openWrite();
         try {
           // Idle timeout: if no bytes arrive for 30s the connection has
           // stalled, so fail (and retry) instead of hanging the whole
@@ -682,6 +688,7 @@ Future<void> _downloadFile(
           await sink.flush();
           await sink.close();
         }
+        await part.rename(file.path);
       }, 3);
     }
   } catch (e) {

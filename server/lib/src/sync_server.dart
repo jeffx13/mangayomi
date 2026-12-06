@@ -288,6 +288,8 @@ class SyncServer {
           },
         );
     if (!accepted) {
+      // the host closed pairing when the code was sent, so it is spent
+      _invite = _inviteExpires = null;
       _log.info('Pairing with "${pairing.deviceName}" refused');
       _events.add(PairingRefused(pairing));
       return _plain(403);

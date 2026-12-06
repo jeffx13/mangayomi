@@ -304,10 +304,33 @@ void applyStoredRequestHeaders(
   if (cookieHeaders.isNotEmpty &&
       request.headers[HttpHeaders.cookieHeader] == null) {
     request.headers.addAll(cookieHeaders);
+    // Cloudflare honours a clearance only with the user agent that earned it,
+    // saved with it: under a source's own one the check came back after every
+    // solve
+    final ua = normalizeUserAgent(userAgent ?? '');
+    if (_clearanceIn(cookieHeaders[HttpHeaders.cookieHeader]) != null &&
+        ua.isNotEmpty) {
+      request.headers.removeWhere(
+        (key, _) => key.toLowerCase() == HttpHeaders.userAgentHeader,
+      );
+      request.headers[HttpHeaders.userAgentHeader] = ua;
+      return;
+    }
   }
   if (cookieHeaders.isNotEmpty || useDefaultUserAgent) {
     applyDefaultUserAgent(request, userAgent);
   }
+}
+
+/// The `cf_clearance` value a Cookie header carries, if any.
+String? _clearanceIn(String? cookieHeader) {
+  for (final pair in (cookieHeader ?? '').split(';')) {
+    final i = pair.indexOf('=');
+    if (i > 0 && pair.substring(0, i).trim() == 'cf_clearance') {
+      return pair.substring(i + 1).trim();
+    }
+  }
+  return null;
 }
 
 const _redactedHeaders = {
@@ -490,7 +513,12 @@ class ResolveCloudFlareChallenge extends RetryPolicy {
           .post(
             Uri.parse('http://localhost:$cfPort/resolve_cf'),
             headers: {HttpHeaders.contentTypeHeader: 'application/json'},
-            body: jsonEncode({'url': url}),
+            body: jsonEncode({
+              'url': url,
+              'refused': _clearanceIn(
+                response.request?.headers[HttpHeaders.cookieHeader],
+              ),
+            }),
           )
           .then((res) {
             if (res.statusCode == 200) {
@@ -632,6 +660,9 @@ Future<void> _handleResolveCf(HttpRequest request) async {
     final body = await utf8.decoder.bind(request).join();
     final data = jsonDecode(body) as Map<String, dynamic>;
     final url = data['url'] as String?;
+    // the clearance the request just carried, which Cloudflare turned down:
+    // the webview keeps it after it lapses, and it is no sign of a solve
+    final refused = data['refused'] as String?;
 
     if (url == null) {
       request.response
@@ -658,7 +689,9 @@ Future<void> _handleResolveCf(HttpRequest request) async {
         final cookies = await flutter_inappwebview.CookieManager.instance(
           webViewEnvironment: webViewEnvironment,
         ).getCookies(url: webUri, webViewController: controller);
-        return cookies.any((c) => c.name == 'cf_clearance');
+        return cookies.any(
+          (c) => c.name == 'cf_clearance' && '${c.value}' != refused,
+        );
       } catch (_) {
         return false;
       }
@@ -669,25 +702,28 @@ Future<void> _handleResolveCf(HttpRequest request) async {
       webViewEnvironment: webViewEnvironment,
       initialUrlRequest: flutter_inappwebview.URLRequest(url: webUri),
       onLoadStop: (controller, url) async {
-        solved = await hasClearanceCookie(controller);
+        var found = await hasClearanceCookie(controller);
 
         await Future.doWhile(() async {
-          if (!timeOut && !solved) {
-            solved = await hasClearanceCookie(controller);
+          if (!timeOut && !found) {
+            found = await hasClearanceCookie(controller);
           }
-          if (!solved) {
+          if (!found) {
             await Future.delayed(const Duration(milliseconds: 300));
           }
-          return !solved && !timeOut;
+          return !found && !timeOut && !solved;
         });
 
-        if (solved) {
+        if (found && !solved) {
           final ua =
               await controller.evaluateJavascript(
                 source: "navigator.userAgent",
               ) ??
               "";
           await MClient.setCookie(url.toString(), ua, controller);
+          // only once saved: the retry reads the cookies, and the webview
+          // is disposed as soon as this is set
+          solved = true;
         }
       },
     );

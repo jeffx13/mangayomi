@@ -50,6 +50,11 @@ Future<bool> performRestore(BuildContext context, WidgetRef ref) async {
     if (backupType == BackupType.mangayomi) {
       return await _performMangayomiRestore(context, ref, path);
     }
+    // it restored nothing, then counted as restored
+    if (backupType == BackupType.unknown) {
+      botToast("Unsupported or unrecognized backup file.");
+      return false;
+    }
 
     if (!isMihonFamily) {
       if (!context.mounted) return false;

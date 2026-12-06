@@ -9,6 +9,7 @@ import 'package:mangayomi/eval/model/m_bridge.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/page.dart';
 import 'package:mangayomi/repositories/download_repository.dart';
+import 'package:mangayomi/services/downloaded_chapter.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/video.dart';
 import 'package:mangayomi/modules/library/providers/file_scanner.dart';
@@ -143,7 +144,17 @@ Future<void> downloadChapter(
     // Reason the download couldn't be prepared, if any — used to fail loudly
     // instead of hanging in the wait-loop below.
     String? startFailure;
-    final chapterName = chapter.name!.replaceForbiddenCharacters(' ');
+    // Decided once and kept on the record, so a retry or a resume keeps the
+    // name: a same-named chapter's download holds the plain one, and this one
+    // takes its id. A finished download from before stays plain.
+    final record = downloadRepository.getById(chapter.id!);
+    if (record != null && record.namedById == null) {
+      record.namedById =
+          record.isDownload != true && namesakeHoldsPlainName(chapter);
+      await downloadRepository.save(record);
+    }
+    final namedById = record?.namedById ?? false;
+    final chapterName = downloadName(chapter);
     final chapterDirectory = itemType == ItemType.anime
         ? Directory(p.join(mangaMainDirectory.path, chapterName))
         : (await storageProvider.getMangaChapterDirectory(
@@ -328,6 +339,7 @@ Future<void> downloadChapter(
                   saveDanmaku(
                     chapter,
                     mangaMainDirectory,
+                    chapterName,
                     ref.read(androidProxyServerStateProvider),
                   ),
                 );
@@ -435,8 +447,10 @@ Future<void> downloadChapter(
         }
       }
       bool cbzFileExist =
-          (await File(p.join(mangaMainDirectory.path, "${chapter.name}.cbz"))
-                  .exists() ||
+          (!namedById &&
+                  await File(
+                    p.join(mangaMainDirectory.path, "${chapter.name}.cbz"),
+                  ).exists() ||
               await File(p.join(mangaMainDirectory.path, "$chapterName.cbz"))
                   .exists()) &&
           ref.read(saveAsCBZArchiveStateProvider);
@@ -539,19 +553,19 @@ Future<void> downloadChapter(
           manga.sourceId,
           installedOnly: true,
         )!;
-        p.join(chapterDirectory.path, "$chapterName.html");
         final html = await withExtensionService(
           source,
           ref.read(androidProxyServerStateProvider),
           (service) =>
               service.getHtmlContent(chapter.manga.value!.name!, chapter.url!),
         );
-        if (html.isNotEmpty) {
-          await file.writeAsString(html);
-          await setProgress(
-            DownloadProgress(1, 1, itemType, isCompleted: true),
-          );
-        }
+        // marked failed, so it can be retried, rather than queued for ever
+        if (html.isEmpty) throw Exception('The source sent an empty chapter');
+        // moved into place whole, so a cut-off write never reads as done
+        final part = File('${file.path}.part');
+        await part.writeAsString(html, flush: true);
+        await part.rename(file.path);
+        await setProgress(DownloadProgress(1, 1, itemType, isCompleted: true));
       } else {
         await setProgress(DownloadProgress(1, 1, itemType, isCompleted: true));
       }

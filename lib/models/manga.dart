@@ -101,15 +101,17 @@ class Manga {
     customCoverImage = json['customCoverImage']?.cast<int>();
     dateAdded = json['dateAdded'];
     description = json['description'];
-    favorite = json['favorite']!;
-    genre = json['genre']?.cast<String>();
+    // A backup holds what the app wrote then: a field it lacks takes the
+    // constructor's default, since screens read some of them unchecked.
+    favorite = json['favorite'] ?? false;
+    genre = json['genre']?.cast<String>() ?? [];
     id = json['id'];
     imageUrl = json['imageUrl'];
-    isLocalArchive = json['isLocalArchive'];
+    isLocalArchive = json['isLocalArchive'] ?? false;
     isManga = json['isManga'];
     itemType = ItemType.values[json['itemType'] ?? 0];
     lang = json['lang'];
-    lastRead = json['lastRead'];
+    lastRead = json['lastRead'] ?? 0;
     lastUpdate = json['lastUpdate'];
     link = json['link'];
     name = json['name'];
@@ -117,7 +119,7 @@ class Manga {
     status = Status.values[json['status']];
     customCoverFromTracker = json['customCoverFromTracker'];
     smartUpdateDays = json['smartUpdateDays'];
-    updatedAt = json['updatedAt'];
+    updatedAt = json['updatedAt'] ?? 0;
     sourceId = json['sourceId'];
   }
 

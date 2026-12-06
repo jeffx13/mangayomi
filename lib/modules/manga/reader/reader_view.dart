@@ -503,6 +503,9 @@ class _MangaChapterPageGalleryState
       downloadAhead(ref, chapter);
     });
 
+    // before anything reads _currentIndex: a double-page index is counted
+    // over the pages, and without them the chapter opened at page 1
+    initializePreloadManager(_chapterUrlModel, onPagesUpdated: () {});
     final saved = _savedPageIndex;
     if (saved > 0 && _cachedReaderMode.isContinuous) {
       _initialContinuousJumpPending = true;
@@ -1173,9 +1176,6 @@ class _MangaChapterPageGalleryState
   void _initCurrentIndex() async {
     final readerMode = _cachedReaderMode;
     _currentPageDisplayIndex.value = _savedPageIndex;
-
-    // Initialize the preload manager with bounded memory (from ReaderMemoryManagement mixin)
-    initializePreloadManager(_chapterUrlModel, onPagesUpdated: () {});
 
     // Kick off ordered prefetch before the first frame so lower-indexed pages
     // win the HTTP race against the simultaneous widget-driven loads.

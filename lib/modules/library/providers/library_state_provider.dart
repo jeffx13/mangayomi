@@ -3,6 +3,7 @@ import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/modules/library/providers/tri_state_filter.dart';
+import 'package:mangayomi/modules/manga/detail/chapter_bulk_actions.dart';
 import 'package:mangayomi/modules/manga/detail/providers/state_providers.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
@@ -683,14 +684,18 @@ class MangasSetIsReadState extends _$MangasSetIsReadState {
       final manga = mangaRepository.getById(mangaid);
       final chapters = manga.chapters;
       if (chapters.isEmpty) continue;
-      if (markAsRead) chapters.last.updateTrackChapterRead(ref);
       for (var chapter in chapters) {
         chapter.isRead = markAsRead;
-        if (markAsRead) chapter.lastPageRead = "1";
+        // as the detail page does: an unmarked episode starts again
+        chapter.lastPageRead = "1";
         chapter.updatedAt = now;
         chapter.manga.value = manga;
         allChapters.add(chapter);
       }
+      highestReadEpisode(
+        manga.name ?? '',
+        chapters,
+      )?.updateTrackChapterRead(ref);
       allMangas.add(manga);
     }
 

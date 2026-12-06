@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:isar_community/isar.dart';
 import 'package:mangayomi/eval/model/source_preference.dart';
 import 'package:mangayomi/models/category.dart';
+import 'package:mangayomi/repositories/download_repository.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/utils/error_toast.dart';
 import 'package:mangayomi/models/changed.dart';
@@ -170,7 +171,10 @@ class StorageProvider {
       // The documents dir in iOS is already named "Mangayomi".
       // Appending "Mangayomi" to the documents dir would create
       // unnecessarily nested Mangayomi/Mangayomi/ folder.
-      if (Platform.isIOS) return Directory(p);
+      // a folder from an older install or another device is not on this one
+      if (Platform.isIOS) {
+        return Directory(Directory(p).existsSync() ? p : dir.path);
+      }
       directory = Directory(path.join(p, 'Mangayomi'));
     }
     return directory;
@@ -207,10 +211,22 @@ class StorageProvider {
     String scanlator = chapter.scanlator?.isNotEmpty ?? false
         ? "${chapter.scanlator!.replaceForbiddenCharacters('_')}_"
         : "";
+    final folder =
+        scanlator + (chapter.name ?? '').replaceForbiddenCharacters('_').trim();
+    // its id too when its download's files carry it (Download.namedById)
+    final byId =
+        chapter.id != null &&
+        (downloadRepository.getById(chapter.id!)?.namedById ?? false);
+    // a name of only dots or spaces was the title's own folder, or above it
+    // (Windows drops trailing ones)
     return Directory(
       path.join(
         basedir!.path,
-        scanlator + chapter.name!.replaceForbiddenCharacters('_').trim(),
+        RegExp(r'^[ .]*$').hasMatch(folder)
+            ? 'chapter_${chapter.id}'
+            : byId
+            ? '$folder [${chapter.id}]'
+            : folder,
       ),
     );
   }

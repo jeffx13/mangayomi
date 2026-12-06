@@ -154,7 +154,18 @@ class TachiyomiRestoreService {
         final chaptersByUrl = {...existingChaptersByUrl};
         History? history;
         for (var tempChapter in tempManga.chapters) {
-          if (existingChaptersByUrl.containsKey(tempChapter.url)) continue;
+          final existing = existingChaptersByUrl[tempChapter.url];
+          if (existing != null) {
+            _mergeMarks(
+              existing,
+              read: tempChapter.read,
+              bookmarked: tempChapter.bookmark,
+              position: protoInt(tempChapter.lastPageRead) != 0
+                  ? "${protoInt(tempChapter.lastPageRead)}"
+                  : null,
+            );
+            continue;
+          }
           final chapter = Chapter(
             mangaId: manga.id!,
             name: tempChapter.name,
@@ -294,7 +305,18 @@ class TachiyomiRestoreService {
           final episodesByUrl = {...existingEpisodesByUrl};
           History? history;
           for (var tempEpisode in tempAnime.episodes) {
-            if (existingEpisodesByUrl.containsKey(tempEpisode.url)) continue;
+            final existing = existingEpisodesByUrl[tempEpisode.url];
+            if (existing != null) {
+              _mergeMarks(
+                existing,
+                read: tempEpisode.seen,
+                bookmarked: tempEpisode.bookmark,
+                position: protoInt(tempEpisode.lastSecondSeen) != 0
+                    ? "${secondsToMillis(tempEpisode.lastSecondSeen)}"
+                    : null,
+              );
+              continue;
+            }
             final episode = Chapter(
               mangaId: anime.id!,
               name: tempEpisode.name,
@@ -418,4 +440,32 @@ class TachiyomiRestoreService {
     }
   }
   return (seconds: durationMs ~/ 1000, lastReadMs: lastReadMs);
+}
+
+/// Brings a backup's marks onto a chapter already here, which a merge used to
+/// skip whole: read and bookmarked are only ever raised, and a position only
+/// fills an empty one.
+void _mergeMarks(
+  Chapter chapter, {
+  required bool read,
+  required bool bookmarked,
+  required String? position,
+}) {
+  final isRead = (chapter.isRead ?? false) || read;
+  final isBookmarked = (chapter.isBookmarked ?? false) || bookmarked;
+  final lastPageRead = (chapter.lastPageRead ?? '').isEmpty
+      ? position ?? chapter.lastPageRead
+      : chapter.lastPageRead;
+  if (isRead == chapter.isRead &&
+      isBookmarked == chapter.isBookmarked &&
+      lastPageRead == chapter.lastPageRead) {
+    return;
+  }
+  chapterRepository.putSync(
+    chapter
+      ..isRead = isRead
+      ..isBookmarked = isBookmarked
+      ..lastPageRead = lastPageRead
+      ..updatedAt = DateTime.now().millisecondsSinceEpoch,
+  );
 }

@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mangayomi/modules/reader_common/reader_chapter_navigation.dart';
 import 'package:mangayomi/modules/reader_common/missing_chapters_warning.dart';
 import 'package:mangayomi/modules/reader_common/key_bindings.dart';
 import 'package:mangayomi/modules/novel/utils/reading_time.dart';
@@ -124,6 +125,20 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
     }
   }
 
+  /// Saves how far the chapter was read, once its place came back: one left
+  /// before that saved 0 over its progress, and one shorter than the screen
+  /// was read whole.
+  void _saveProgress() {
+    updatePaginatedOffsetBeforeDispose(_readerMode);
+    if (!scrolled) return;
+    final whole = maxOffset == 0;
+    readerController.setChapterOffset(
+      whole ? 1 : offset,
+      whole ? 1 : maxOffset,
+      true,
+    );
+  }
+
   @override
   void dispose() {
     _readingStopwatch.stop();
@@ -131,8 +146,7 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
     VolumeKeys.disable();
     releaseReaderOrientation();
     applyReaderScreenBrightness(-1);
-    updatePaginatedOffsetBeforeDispose(_readerMode);
-    readerController.setChapterOffset(offset, maxOffset, true);
+    _saveProgress();
     readerController.setHistoryUpdate(
       elapsedSeconds: _readingStopwatch.elapsed.inSeconds,
     );
@@ -146,7 +160,9 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
     _autoScrollPage.dispose();
     _keyboardFocusNode.dispose();
     disposePaginationAndTts();
-    if (isDesktop) {
+    if (ReaderChapterNavigation.consume()) {
+      // Chapter switch: the new reader owns fullscreen now.
+    } else if (isDesktop) {
       setFullScreen(value: false);
     } else {
       restoreSystemUI();
@@ -168,6 +184,8 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
       if (keepOn) {
         WakelockPlus.disable();
       }
+      // iOS may end the app while it is away, and dispose never runs
+      _saveProgress();
       // The volume buttons are the system's again while away.
       VolumeKeys.disable();
       applyReaderScreenBrightness(-1);
@@ -304,6 +322,7 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
       return;
     }
     if (!mounted) return;
+    ReaderChapterNavigation.markNavigatingToChapter();
     pushReplacementMangaReaderView(context: context, chapter: chapter);
   }
 
@@ -435,10 +454,7 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
                                             scrollController
                                                     .position
                                                     .maxScrollExtent *
-                                                (double.tryParse(
-                                                      chapter.lastPageRead!,
-                                                    ) ??
-                                                    0),
+                                                savedProgress,
                                             duration: const Duration(
                                               seconds: 1,
                                             ),
@@ -447,6 +463,8 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
                                           .then((value) {
                                             if (!mounted) return;
                                             scrolled = true;
+                                            // measured, as no scroll may follow
+                                            onScroll();
                                             if (_autoScroll.value &&
                                                 _isContinuousMode()) {
                                               startAutoScroll();

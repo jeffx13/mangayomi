@@ -65,7 +65,7 @@ final class GetVideoListProvider
   }
 }
 
-String _$getVideoListHash() => r'a6b5fd831ae8821676fdc6bfae201119fbbc5e6d';
+String _$getVideoListHash() => r'6fcc3fb0bac2730457459b6a32906a92ec9f3615';
 
 final class GetVideoListFamily extends $Family
     with

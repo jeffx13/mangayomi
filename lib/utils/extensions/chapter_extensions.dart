@@ -8,7 +8,7 @@ import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/track.dart';
 import 'package:mangayomi/providers/track_state_providers.dart';
-import 'package:mangayomi/services/local_folders.dart';
+import 'package:mangayomi/services/downloaded_chapter.dart';
 import 'package:mangayomi/router/push_router.dart';
 import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 import 'package:mangayomi/providers/track_providers.dart';
@@ -16,7 +16,6 @@ import 'package:mangayomi/providers/storage_provider.dart';
 import 'package:mangayomi/services/download_manager/download_isolate_pool.dart';
 import 'package:mangayomi/services/download_manager/m_downloader.dart';
 import 'package:mangayomi/utils/chapter_recognition.dart';
-import 'package:mangayomi/utils/extensions/string_extensions.dart';
 import 'package:path/path.dart' as p;
 
 extension ChapterExtension on Chapter {
@@ -61,42 +60,8 @@ extension ChapterExtension on Chapter {
     final download = downloadRepository.getById(id!);
     if (download == null) return;
 
-    final storageProvider = StorageProvider();
-    final chapterName = name!.replaceForbiddenCharacters(' ');
-
-    final mangaDirList = <Directory>[];
-    final defaultMangaDir = await storageProvider.getMangaMainDirectory(this);
-    if (defaultMangaDir != null) mangaDirList.add(defaultMangaDir);
-
-    final folders = await getAllLocalFolders();
-    for (final folder in folders) {
-      final folderPath = folder.path;
-      if (folderPath == null || folderPath.isEmpty) continue;
-      mangaDirList.add(
-        Directory(
-          p.join(
-            folderPath,
-            manga.value!.name!.replaceForbiddenCharacters('_'),
-          ),
-        ),
-      );
-    }
-
-    for (final mangaDir in mangaDirList) {
-      final chapterDir = await storageProvider.getMangaChapterDirectory(
-        this,
-        mangaMainDirectory: mangaDir,
-      );
-
-      for (final entity in [
-        File(p.join(mangaDir.path, "$name.cbz")),
-        File(p.join(mangaDir.path, "$chapterName.cbz")),
-        File(p.join(mangaDir.path, "$chapterName.mp4")),
-        File(p.join(mangaDir.path, "$chapterName.danmaku.json")),
-        File(p.join(mangaDir.path, "$name.html")),
-        File(p.join(chapterDir!.path, "$chapterName.html")),
-        chapterDir,
-      ]) {
+    for (final mangaDir in await downloadedMangaDirectories(this)) {
+      for (final entity in await downloadedEntitiesIn(mangaDir)) {
         try {
           if (entity.existsSync()) entity.deleteSync(recursive: true);
         } catch (_) {}
@@ -104,6 +69,38 @@ extension ChapterExtension on Chapter {
     }
 
     cancelDownloads(download.id);
+  }
+
+  /// What a download of this chapter left in [mangaDir]: its archive, video,
+  /// comments and subtitles under the name its record gives them
+  /// ([ownDownloadName]; none when the files under its name are a namesake's),
+  /// and its page folder. Never [mangaDir] itself or anything outside it.
+  Future<List<FileSystemEntity>> downloadedEntitiesIn(
+    Directory mangaDir,
+  ) async {
+    final n = ownDownloadName(this);
+    if (n == null) return const [];
+    final chapterDir = await StorageProvider().getMangaChapterDirectory(
+      this,
+      mangaMainDirectory: mangaDir,
+    );
+    return [
+      File(p.join(mangaDir.path, "$n.cbz")),
+      File(p.join(mangaDir.path, "$n.mp4")),
+      File(p.join(mangaDir.path, "$n.mp4.part")),
+      File(p.join(mangaDir.path, "$n.danmaku.json")),
+      Directory(p.join(mangaDir.path, "${n}_subtitles")),
+      // the raw name an older build saved a plain-named one under
+      if (!n.endsWith(' [$id]') && name != null) ...[
+        File(p.join(mangaDir.path, "$name.cbz")),
+        File(p.join(mangaDir.path, "$name.html")),
+      ],
+      ?chapterDir,
+    ].where((e) {
+      // Windows drops trailing dots and spaces, so "..." was the folder itself
+      final base = p.basename(e.path).replaceAll(RegExp(r'[ .]+$'), '');
+      return base.isNotEmpty && p.isWithin(mangaDir.path, e.path);
+    }).toList();
   }
 
   void updateTrackChapterRead(dynamic ref) {

@@ -90,14 +90,12 @@ mixin AnimePlayerSettingsMixin<T extends riv.ConsumerStatefulWidget>
       currentVideo: selectedVideoPrefs.value,
       onSelect: (quality) {
         selectedVideoPrefs.value = quality;
-        trackPlayer.stop();
-        if (quality.isLocal) {
-          if (isLocalForTracks) {
-            trackPlayer.setVideoTrack(quality.videoTrack!);
-          } else {
-            openMediaFromTrackSelection(quality);
-          }
+        // a local file switches its track in place: a stop unloaded it, and
+        // the position 0 it left was saved
+        if (quality.isLocal && isLocalForTracks) {
+          trackPlayer.setVideoTrack(quality.videoTrack!);
         } else {
+          trackPlayer.stop();
           openMediaFromTrackSelection(quality);
         }
         initSubtitleAndAudio = true;

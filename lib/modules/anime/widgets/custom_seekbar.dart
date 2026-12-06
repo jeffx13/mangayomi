@@ -245,6 +245,8 @@ class CustomSeekBarState extends State<CustomSeekBar> {
                           );
                           setState(() {
                             _dragging = false;
+                            // else the thumb and times stayed at the drop
+                            tempPosition = null;
                           });
                         },
                       ),
