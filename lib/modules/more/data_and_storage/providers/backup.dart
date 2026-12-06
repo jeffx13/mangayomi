@@ -73,15 +73,15 @@ Future<void> doBackUp(
         ],
       );
     }
-  } catch (e) {
-    if (context?.mounted ?? false) {
-      botToast(
-        "Backup failed: $e",
-        tone: ShioriToastTone.error,
-        second: 7,
-        maxLines: 3,
-      );
-    }
+  } catch (e, stack) {
+    // a scheduled backup has no context, and its failure went unseen
+    recordError(e, stack: stack, source: 'backup');
+    botToast(
+      "Backup failed: $e",
+      tone: ShioriToastTone.error,
+      second: 7,
+      maxLines: 3,
+    );
   }
 }
 

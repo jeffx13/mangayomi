@@ -275,4 +275,25 @@ void main() {
     expect(seriesHistory().readingTimeSeconds, 5400);
     expect(isar.historys.countSync(), 1);
   });
+
+  // A merge skipped every chapter already here, so none of the backup's
+  // reading progress came over.
+  testWidgets('merge restore brings read marks onto chapters already here', (
+    tester,
+  ) async {
+    final (ctx, ref) = await _pumpShell(tester);
+    await restore(tester, ref, ctx, merge: false);
+    isar.writeTxnSync(() {
+      isar.chapters.putAllSync([
+        for (final c in isar.chapters.where().findAllSync()) c..isRead = false,
+      ]);
+    });
+
+    await restore(tester, ref, ctx, merge: true);
+
+    expect(
+      isar.chapters.where().findAllSync().map((c) => c.isRead),
+      everyElement(isTrue),
+    );
+  });
 }
