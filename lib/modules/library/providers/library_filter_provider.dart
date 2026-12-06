@@ -91,24 +91,26 @@ List<Manga> filteredLibraryManga(
         if (!allNotDownloaded) return false;
       }
 
-      // Filter by unread or started
-      if (unreadFilterType == 1 || startedFilterType == 1) {
-        final hasUnread = element.chapters.any((chap) => !chap.isRead!);
-        if (!hasUnread) return false;
-      } else if (unreadFilterType == 2 || startedFilterType == 2) {
-        final allRead = element.chapters.every((chap) => chap.isRead!);
-        if (!allRead) return false;
+      // Unread as the badge counts it: extras and hidden scanlators left out
+      if (unreadFilterType != 0) {
+        final hasUnread = element.unreadChaptersCount(settings) > 0;
+        if (hasUnread != (unreadFilterType == 1)) return false;
+      }
+      // Started: a chapter read
+      if (startedFilterType != 0) {
+        final started = element.chapters.any((chap) => chap.isRead ?? false);
+        if (started != (startedFilterType == 1)) return false;
       }
 
       // Filter by bookmarked
       if (bookmarkedFilterType == 1) {
         final hasBookmarked = element.chapters.any(
-          (chap) => chap.isBookmarked!,
+          (chap) => chap.isBookmarked ?? false,
         );
         if (!hasBookmarked) return false;
       } else if (bookmarkedFilterType == 2) {
         final allNotBookmarked = element.chapters.every(
-          (chap) => !chap.isBookmarked!,
+          (chap) => !(chap.isBookmarked ?? false),
         );
         if (!allNotBookmarked) return false;
       }
@@ -186,7 +188,9 @@ List<Manga> filteredLibraryManga(
       mangas.sort((a, b) {
         switch (sortType) {
           case 0:
-            return a.name!.compareTo(b.name!);
+            return (a.name ?? '').toLowerCase().compareTo(
+              (b.name ?? '').toLowerCase(),
+            );
           case 1:
             return (a.lastRead ?? 0).compareTo(b.lastRead ?? 0);
           case 2:

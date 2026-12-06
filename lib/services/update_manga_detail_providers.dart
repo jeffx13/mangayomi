@@ -240,7 +240,7 @@ Future<dynamic> updateMangaDetail(
               episodeKey != null && (readByEpisode[episodeKey] ?? false);
 
           final newChapter = Chapter(
-            name: chap.name!,
+            name: chap.name ?? '',
             url: url,
             dateUpload: chap.dateUpload == null
                 ? now.toString()

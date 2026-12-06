@@ -224,11 +224,19 @@ extension MangaExtensions on Manga {
   /// out, [current] aside: they are watched by choice, never next in line.
   List<Chapter> getChapterListForReading({Chapter? current}) {
     final settings = settingsRepository.current;
+    var base = (settings.skipFilteredChapters ?? true)
+        ? getFilteredChapters(settings)
+        : _chaptersByNumber();
+    // a filter hiding [current] (Unread, once it is read) lost the place to go on from
+    if (current != null && !base.any((c) => c.id == current.id)) {
+      final ids = {for (final c in base) c.id, current.id};
+      base = [
+        for (final c in _chaptersByNumber())
+          if (ids.contains(c.id)) c,
+      ];
+    }
     var list = [
-      for (final c
-          in (settings.skipFilteredChapters ?? true)
-              ? getFilteredChapters(settings)
-              : _chaptersByNumber())
+      for (final c in base)
         if (!(c.isExtra ?? false) || c.id == current?.id) c,
     ];
     if (current != null && (settings.skipReadChapters ?? false)) {

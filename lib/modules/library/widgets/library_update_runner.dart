@@ -33,33 +33,37 @@ Future<void> updateLibrary({
     second: 30,
     alignY: !context.isTablet ? 0.85 : 1,
   );
-  final result = await ref
-      .read(libraryUpdateProvider.notifier)
-      .runUpdate(
-        mangaList: mangaList,
-        itemtype: itemtype,
-        wholeLibrary: wholeLibrary,
-        onProgress: (done, failed, total) {
-          if (!context.mounted) return;
-          botToast(
-            context.l10n.updating_library(done, failed, total),
-            fontSize:
-                13, // shiori: compact toast typography for library update HUD
-            second: 10,
-            alignY: !context.isTablet ? 0.85 : 1,
-            animationDuration: 0,
-            dismissDirections: [DismissDirection.none],
-            onlyOne: false,
-          );
-        },
-      );
+  final notifier = ref.read(libraryUpdateProvider.notifier);
+  final LibraryUpdateResult result;
+  // a throw left the run marked running, and no update could start again
+  try {
+    result = await notifier.runUpdate(
+      mangaList: mangaList,
+      itemtype: itemtype,
+      wholeLibrary: wholeLibrary,
+      onProgress: (done, failed, total) {
+        if (!context.mounted) return;
+        botToast(
+          context.l10n.updating_library(done, failed, total),
+          fontSize:
+              13, // shiori: compact toast typography for library update HUD
+          second: 10,
+          alignY: !context.isTablet ? 0.85 : 1,
+          animationDuration: 0,
+          dismissDirections: [DismissDirection.none],
+          onlyOne: false,
+        );
+      },
+    );
+  } finally {
+    notifier.end();
+  }
   final failures = result.failures;
   final failed = failures.length;
   if (result.queued > 0) {
     ref.invalidate(processDownloadsProvider());
     ref.read(processDownloadsProvider());
   }
-  ref.read(libraryUpdateProvider.notifier).end();
   await Future.delayed(const Duration(seconds: 1));
   BotToast.cleanAll();
   // Persist this run's failures (empty list clears any previous ones) so they

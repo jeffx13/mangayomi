@@ -28,6 +28,8 @@ void showCategorySelectionDialog({
   final bool isBulk = bulkMangas != null;
   final bool isFavorite = !isBulk && (singleManga!.favorite ?? false);
   List<int> categoryIds = [];
+  // a bulk change applies only the categories tapped, so each title keeps the rest
+  final touched = <int>{};
   if (!isBulk && isFavorite) {
     categoryIds = List<int>.from(singleManga.categories ?? []);
   }
@@ -86,6 +88,7 @@ void showCategorySelectionDialog({
                         mangasList: bulkMangas,
                         onTap: () {
                           setState(() {
+                            touched.add(category.id!);
                             if (isSelected) {
                               categoryIds.remove(category.id);
                             } else {
@@ -134,12 +137,24 @@ void showCategorySelectionDialog({
             onPressed: () {
               if (isBulk) {
                 final now = DateTime.now().millisecondsSinceEpoch;
+                final changed = <Manga>[];
                 for (var manga in bulkMangas) {
-                  manga
-                    ..categories = categoryIds
-                    ..updatedAt = now;
+                  final before = manga.categories ?? const <int>[];
+                  final after = {
+                    ...before.where((id) => !touched.contains(id)),
+                    ...categoryIds.where(touched.contains),
+                  };
+                  if (after.length == before.toSet().length &&
+                      after.containsAll(before)) {
+                    continue;
+                  }
+                  changed.add(
+                    manga
+                      ..categories = after.toList()
+                      ..updatedAt = now,
+                  );
                 }
-                mangaRepository.putAll(bulkMangas);
+                mangaRepository.putAll(changed);
                 ref.read(mangasListStateProvider.notifier).clear();
                 ref.read(isLongPressedStateProvider.notifier).update(false);
               } else {

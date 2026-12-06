@@ -29,15 +29,17 @@ class DownloadQuickMenu extends StatelessWidget {
     final anime = itemType == ItemType.anime;
     Future<void> download(int value) async {
       final chapters = manga.getFilteredChapters();
+      // a variety show's extras are watched by choice, never next in line
+      final mains = chapters.where((c) => !(c.isExtra ?? false)).toList();
       final chaptersToDownload = value <= 3
           ? selectNextDownloads(
-              chapters,
+              mains,
               count: [1, 5, 10, 25][value],
               downloads: downloadRepository.getAll(),
             )
-          : chapters
-                .where((chapter) => value == 5 || chapter.isRead != true)
-                .toList();
+          : value == 5
+          ? chapters
+          : mains.where((chapter) => chapter.isRead != true).toList();
       await onDownload(context, chaptersToDownload);
     }
 

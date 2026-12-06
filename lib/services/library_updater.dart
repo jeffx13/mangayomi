@@ -141,12 +141,18 @@ class LibraryUpdateNotifier extends Notifier<LibraryUpdateState> {
   }
 
   /// Queues the unread chapters of [manga] that are not in [before], oldest
-  /// first, and returns how many were queued.
+  /// first, and returns how many were queued. A variety show's extras stay
+  /// out, as they do of Next.
   Future<int> _queueNewChapters(Manga manga, Set<int?> before) async {
     final fresh =
         chapterRepository
             .getAllByMangaId(manga.id)
-            .where((c) => !before.contains(c.id) && c.isRead != true)
+            .where(
+              (c) =>
+                  !before.contains(c.id) &&
+                  c.isRead != true &&
+                  !(c.isExtra ?? false),
+            )
             .toList()
           ..sort((a, b) => a.id!.compareTo(b.id!));
     var queued = 0;
