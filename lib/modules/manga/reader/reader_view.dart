@@ -1177,9 +1177,6 @@ class _MangaChapterPageGalleryState
     final readerMode = _cachedReaderMode;
     _currentPageDisplayIndex.value = _savedPageIndex;
 
-    // Initialize the preload manager with bounded memory (from ReaderMemoryManagement mixin)
-    initializePreloadManager(_chapterUrlModel, onPagesUpdated: () {});
-
     // Kick off ordered prefetch before the first frame so lower-indexed pages
     // win the HTTP race against the simultaneous widget-driven loads.
     prefetchPagesInOrder(); // intentionally not awaited
