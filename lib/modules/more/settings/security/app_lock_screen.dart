@@ -7,12 +7,15 @@ import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/utils/error_toast.dart';
 
 class AppLockScreen extends ConsumerStatefulWidget {
-  const AppLockScreen({super.key, this.authenticate});
+  const AppLockScreen({super.key, this.authenticate, this.onUnlocked});
 
   /// Asks the user to prove who they are, giving [reason]; true when they
   /// did. The device's own authentication when null.
   @visibleForTesting
   final Future<bool> Function(String reason)? authenticate;
+
+  /// Runs once the user unlocks the app, even if this screen is gone by then.
+  final VoidCallback? onUnlocked;
 
   @override
   ConsumerState<AppLockScreen> createState() => _AppLockScreenState();
@@ -42,10 +45,14 @@ class _AppLockScreenState extends ConsumerState<AppLockScreen> {
     // the system's prompt takes the app off screen. Their success still
     // unlocks the app, rather than being dropped and asked for again.
     final unlocked = ref.read(appUnlockedStateProvider.notifier);
+    final onUnlocked = widget.onUnlocked;
     final authenticate = widget.authenticate ?? _deviceAuthenticate;
 
     try {
-      if (await authenticate(l10n.auth_unlock_msg)) unlocked.unlock();
+      if (await authenticate(l10n.auth_unlock_msg)) {
+        unlocked.unlock();
+        onUnlocked?.call();
+      }
     } catch (error, stack) {
       // No way to authenticate, or a prompt already up: the button stays
       // for another try, and the reason is kept.

@@ -322,13 +322,14 @@ class _MyAppState extends ConsumerState<MyApp>
       });
     });
 
-    // The scheduled library refresh and auto-sync, when due. They go last and
-    // stay quiet: launch is already busy, and these walk data or hit network.
+    // The scheduled library refresh, when due, and a sync, which brings what
+    // the other devices did while the app was closed. They go last and stay
+    // quiet: launch is already busy, and these walk data or hit network.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       Future.delayed(const Duration(seconds: 5), () {
         if (!mounted) return;
         unawaited(_autoUpdateLibrary());
-        unawaited(autoSyncIfDue(ref));
+        unawaited(syncIfIdle(ref));
       });
     });
 
@@ -376,6 +377,10 @@ class _MyAppState extends ConsumerState<MyApp>
       if (Platform.isLinux) {
         return;
       }
+      // The first of the two on the way out sends what was done here before
+      // iOS suspends the app. Asked before the lock below, it goes even when
+      // the app locks as it leaves, and not when it was locked all along.
+      if (_backgroundedAt == null) unawaited(syncIfIdle(ref));
       // Lock the app when going to background (if lock is enabled), or note
       // when it left for a lock delay to count from.
       _backgroundedAt ??= DateTime.now();
@@ -384,6 +389,7 @@ class _MyAppState extends ConsumerState<MyApp>
         ref.read(appUnlockedStateProvider.notifier).lock();
       }
     } else if (state == AppLifecycleState.resumed) {
+      final wasAway = _backgroundedAt != null;
       if (ref.read(appLockEnabledStateProvider) &&
           shouldLockOnResume(
             delayMinutes: ref.read(appLockDelayStateProvider),
@@ -398,7 +404,10 @@ class _MyAppState extends ConsumerState<MyApp>
       // never run one. The interval check makes this a no-op the rest of the
       // time.
       unawaited(_autoUpdateLibrary());
-      unawaited(autoSyncIfDue(ref));
+      // Back from the background, what the other devices did comes in (once
+      // unlocked, if the app locked); back from a call, the app switcher or
+      // Face ID alone, the interval decides.
+      unawaited(wasAway ? syncIfIdle(ref) : autoSyncIfDue(ref));
     }
   }
 
@@ -486,7 +495,13 @@ class _MyAppState extends ConsumerState<MyApp>
         return AppLayers(
           app: withBackHandler,
           covers: [
-            if (locked) const AppLockScreen(key: ValueKey(AppLockScreen)),
+            // Nothing syncs behind the lock screen, so a launch or a return
+            // into the locked app syncs once it is unlocked.
+            if (locked)
+              AppLockScreen(
+                key: const ValueKey(AppLockScreen),
+                onUnlocked: () => unawaited(syncIfIdle(ref)),
+              ),
             // Above the lock screen, because a measurement is not worth
             // taking if navigating away ends it.
             if (ref.watch(memoryOverlayVisibleProvider))
