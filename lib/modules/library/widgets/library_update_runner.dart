@@ -26,14 +26,25 @@ Future<void> updateLibrary({
   }
   // Don't start a second concurrent run.
   if (ref.read(libraryUpdateProvider).running) return;
-  ref.read(libraryUpdateProvider.notifier).begin();
-  botToast(
+  final notifier = ref.read(libraryUpdateProvider.notifier);
+  notifier.begin();
+  // Cancel stops the run after the entry under way, and the failures dialog
+  // with it, even pressed in the second the last count stays up. Each
+  // progress toast closes the one before, so pressing it leaves none showing.
+  var cancelPressed = false;
+  final cancel = [
+    ShioriToastAction(context.l10n.cancel, () {
+      cancelPressed = true;
+      notifier.requestCancel();
+    }),
+  ];
+  var dismissToast = botToast(
     context.l10n.updating_library("0", "0", "0"),
     fontSize: 13, // shiori: compact toast typography for library update HUD
     second: 30,
     alignY: !context.isTablet ? 0.85 : 1,
+    actions: cancel,
   );
-  final notifier = ref.read(libraryUpdateProvider.notifier);
   final LibraryUpdateResult result;
   // a throw left the run marked running, and no update could start again
   try {
@@ -42,8 +53,12 @@ Future<void> updateLibrary({
       itemtype: itemtype,
       wholeLibrary: wholeLibrary,
       onProgress: (done, failed, total) {
-        if (!context.mounted) return;
-        botToast(
+        if (!context.mounted ||
+            ref.read(libraryUpdateProvider).cancelRequested) {
+          return;
+        }
+        final previous = dismissToast;
+        dismissToast = botToast(
           context.l10n.updating_library(done, failed, total),
           fontSize:
               13, // shiori: compact toast typography for library update HUD
@@ -52,7 +67,9 @@ Future<void> updateLibrary({
           animationDuration: 0,
           dismissDirections: [DismissDirection.none],
           onlyOne: false,
+          actions: cancel,
         );
+        previous();
       },
     );
   } finally {
@@ -64,13 +81,17 @@ Future<void> updateLibrary({
     ref.invalidate(processDownloadsProvider());
     ref.read(processDownloadsProvider());
   }
-  await Future.delayed(const Duration(seconds: 1));
+  // The last count stays up a moment; a cancelled run has none showing.
+  if (!result.cancelled) await Future.delayed(const Duration(seconds: 1));
   BotToast.cleanAll();
   // Persist this run's failures (empty list clears any previous ones) so they
   // can be reviewed and migrated away later from the Updates tab's error
-  // screen, in addition to the dialog below.
+  // screen, in addition to the dialog below, which a cancelled run skips.
   ref.read(updateErrorsProvider.notifier).set(failures);
-  if (context.mounted && failures.isNotEmpty) {
+  if (context.mounted &&
+      failures.isNotEmpty &&
+      !result.cancelled &&
+      !cancelPressed) {
     // Show the failures in a dismissible dialog rather than a transient toast,
     // so the list can be reviewed at the user's pace and isn't missed when many
     // entries fail. See #623.

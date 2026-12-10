@@ -43,6 +43,7 @@ Mangayomi v0.9.97 (from [mangayomi-lastwords](https://github.com/mangayomi-forke
 * **Playback errors**: when a video cannot be played, the player says why, with buttons for the next video not tried yet and Retry, instead of staying on a black frame.
 * **Player gestures**: a double tap seeks with its ripple alone; the timeline comes up only for a swipe. With the controls locked, a double tap still seeks and a held press still speeds playback up, while swipes, volume and brightness stay off.
 * **Sync between your devices**: besides its auto-sync interval, the app syncs as it leaves the screen, with the time iOS gives an app to finish, and as it starts or comes back, so what you watched here reaches your other devices before you put the phone down, and what you watched there is in before you pick an episode. A locked app syncs once you unlock it; the interval still paces the syncs while the app stays open.
+* **Library updates**: the update toast has Cancel, which stops the update after the title under way; what was found so far is kept.
 * **iOS**: each [release](https://github.com/jeffx13/mangayomi/releases) carries an unsigned IPA; sign it with a signing service or Xcode. It keeps the official bundle id, so it installs over the official app; signed with the same certificate as the copy it replaces, it keeps that copy's library. Mihon (Java) extensions do not run on iOS: the server their runtime needs was published by kodjodevf/M-Extension-Server, which no longer exists.
 
 ## Download
