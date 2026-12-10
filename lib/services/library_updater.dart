@@ -32,7 +32,11 @@ class LibraryUpdateState {
 
 /// What a library update did.
 class LibraryUpdateResult {
-  const LibraryUpdateResult({this.failures = const [], this.queued = 0});
+  const LibraryUpdateResult({
+    this.failures = const [],
+    this.queued = 0,
+    this.cancelled = false,
+  });
 
   /// The entries that failed to update.
   final List<UpdateError> failures;
@@ -40,6 +44,10 @@ class LibraryUpdateResult {
   /// New chapters added to the download queue; the queue itself is started
   /// by the caller.
   final int queued;
+
+  /// Whether Stop or Cancel was pressed during the run, even during its last
+  /// entry.
+  final bool cancelled;
 }
 
 class LibraryUpdateNotifier extends Notifier<LibraryUpdateState> {
@@ -137,7 +145,11 @@ class LibraryUpdateNotifier extends Notifier<LibraryUpdateState> {
     } finally {
       BackgroundWork.end(BackgroundWorkKind.libraryUpdate);
     }
-    return LibraryUpdateResult(failures: failures, queued: queued);
+    return LibraryUpdateResult(
+      failures: failures,
+      queued: queued,
+      cancelled: state.cancelRequested,
+    );
   }
 
   /// Queues the unread chapters of [manga] that are not in [before], oldest

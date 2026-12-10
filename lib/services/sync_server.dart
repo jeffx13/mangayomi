@@ -4,6 +4,7 @@
 // changes to upload lives in ChangedRows (services/sync/*) - this class only
 // sequences those three pieces and turns their results into UI-facing state
 // (toasts, progress, invalidated providers).
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
@@ -77,6 +78,24 @@ class SyncServer extends _$SyncServer {
 
   /// Where this sync's requests go; set when it starts.
   late SyncTransport _transport;
+
+  /// A sync asked for by [syncIfIdle] while this one ran, to run once it
+  /// ends.
+  bool _again = false;
+
+  /// [syncIfIdle] past its lock check, which a run asked for while another
+  /// ran has already passed.
+  Future<void> _syncUnlessBusy() async {
+    final syncPrefs = ref.read(synchingProvider(syncId: syncId));
+    if (!syncPrefs.syncOn) return;
+    if (!syncPrefs.isConnected) return;
+    if (ref.read(restoreSyncGuardProvider)) return;
+    if (ref.read(syncProgressProvider(syncId: syncId)).active) {
+      _again = true;
+      return;
+    }
+    await startSync(null, true);
+  }
 
   @override
   void build({required int syncId}) {
@@ -199,6 +218,9 @@ class SyncServer extends _$SyncServer {
     final progress = ref.read(syncProgressProvider(syncId: syncId).notifier);
     progress.begin();
     BackgroundWork.begin(BackgroundWorkKind.sync);
+    // iOS suspends an app soon after it leaves the screen, which would cut
+    // off a sync started as it left, or one running then.
+    final iosTask = beginIosBackgroundTask('Mangayomi sync');
     try {
       _transport = await _openTransport();
       if (!await _transport.checkVersion()) {
@@ -271,6 +293,11 @@ class SyncServer extends _$SyncServer {
     } finally {
       progress.finish();
       BackgroundWork.end(BackgroundWorkKind.sync);
+      if (_again) {
+        _again = false;
+        unawaited(_syncUnlessBusy());
+      }
+      unawaited(iosTask.then(endIosBackgroundTask));
     }
   }
 
@@ -489,15 +516,10 @@ class SyncServer extends _$SyncServer {
   }
 }
 
-/// Triggers auto sync if sync is enabled, user is logged in, autoSyncFrequency > 0,
-/// and enough time has elapsed since lastSync.
+/// Triggers auto sync if autoSyncFrequency > 0 and enough time has elapsed
+/// since lastSync, on the terms of [syncIfIdle].
 Future<void> autoSyncIfDue(dynamic ref, {int syncId = 1}) async {
-  if (!ref.read(appUnlockedStateProvider)) return;
-
   final syncPrefs = ref.read(synchingProvider(syncId: syncId));
-  if (!syncPrefs.syncOn) return;
-  if (!syncPrefs.isConnected) return;
-
   final autoSyncFrequency = syncPrefs.autoSyncFrequency;
   if (autoSyncFrequency <= 0) return;
 
@@ -506,12 +528,21 @@ Future<void> autoSyncIfDue(dynamic ref, {int syncId = 1}) async {
   final elapsedMs = now - lastSync;
   if (elapsedMs < autoSyncFrequency * 1000) return;
 
-  if (ref.read(syncProgressProvider(syncId: syncId)).active) return;
-  if (ref.read(restoreSyncGuardProvider)) return;
+  await syncIfIdle(ref, syncId: syncId);
+}
 
-  await ref
-      .read(syncServerProvider(syncId: syncId).notifier)
-      .startSync(null, true);
+/// Syncs, quietly, whatever the auto-sync interval, if sync is on and
+/// connected and no restore holds it. Nothing syncs behind the lock screen;
+/// main.dart asks as the app leaves before it locks, so what was done here
+/// still goes. Asked while a sync runs, it runs once that one ends: the run
+/// under way may have read its rows before the last change here, or have
+/// been cut off when iOS suspended the app.
+Future<void> syncIfIdle(dynamic ref, {int syncId = 1}) async {
+  if (!ref.read(appUnlockedStateProvider)) return;
+  final SyncServer server = ref.read(
+    syncServerProvider(syncId: syncId).notifier,
+  );
+  await server._syncUnlessBusy();
 }
 
 /// A refusal told with the row of the request it names.

@@ -1,3 +1,6 @@
+import 'dart:io';
+
+import 'package:flutter/services.dart';
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
@@ -211,4 +214,30 @@ class _NotificationRelay extends TaskHandler {
 
   @override
   void onNotificationPressed() => FlutterForegroundTask.launchApp();
+}
+
+const _iosBackgroundTask = MethodChannel(
+  'com.kodjodevf.mangayomi.background_task',
+);
+
+/// Asks iOS for the time it lets an app finish work after leaving the screen,
+/// and returns the handle to give [endIosBackgroundTask]. iOS takes the time
+/// back by itself once it runs out (ios/Runner/AppDelegate.swift). Null off
+/// iOS, or when iOS gives none.
+Future<String?> beginIosBackgroundTask(String name) async {
+  if (!Platform.isIOS) return null;
+  try {
+    return await _iosBackgroundTask.invokeMethod<String>('begin', {
+      'name': name,
+    });
+  } catch (_) {
+    return null;
+  }
+}
+
+Future<void> endIosBackgroundTask(String? handle) async {
+  if (handle == null) return;
+  try {
+    await _iosBackgroundTask.invokeMethod<void>('end', {'identifier': handle});
+  } catch (_) {}
 }
