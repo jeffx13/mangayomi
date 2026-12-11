@@ -179,12 +179,20 @@ class AppLocalizationsIt extends AppLocalizations {
   String get remove_everything => 'Rimuovi tutto';
 
   @override
-  String get remove_everything_msg =>
-      'Sei sicuro? Tutta la cronologia sarà persa';
+  String get read_again => 'Read again';
 
   @override
-  String get remove_all_update_msg =>
-      'Sei sicuro? L\'intero aggiornamento verrà eliminato';
+  String get watch_again => 'Watch again';
+
+  @override
+  String remove_history_msg(String tab) {
+    return 'Questo rimuoverà la data di lettura di questo capitolo. Sei sicuro?';
+  }
+
+  @override
+  String remove_updates_msg(String tab) {
+    return 'Remove the updates of the $tab tab? The other tabs keep theirs.';
+  }
 
   @override
   String get ok => 'OK';
@@ -194,10 +202,6 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get remove => 'Rimuovi';
-
-  @override
-  String get remove_history_msg =>
-      'Questo rimuoverà la data di lettura di questo capitolo. Sei sicuro?';
 
   @override
   String get last_used => 'Ultimo usato';
@@ -1769,6 +1773,9 @@ class AppLocalizationsIt extends AppLocalizations {
   String get update_library => 'Aggiorna libreria';
 
   @override
+  String get update_category => 'Update category';
+
+  @override
   String updating_library(Object cur, Object failed, Object max) {
     return 'Aggiornamento della libreria ($cur / $max) - Fallito: $failed';
   }
@@ -1805,6 +1812,9 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get cover_saved => 'Copertina salvata';
+
+  @override
+  String get cover_save_failed => 'Could not save the cover';
 
   @override
   String get set_as_cover => 'Imposta come copertina';

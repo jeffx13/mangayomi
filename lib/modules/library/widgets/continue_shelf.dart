@@ -6,6 +6,7 @@ import 'package:mangayomi/models/history.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/history/providers/isar_providers.dart';
 import 'package:mangayomi/modules/library/widgets/library_entry_utils.dart';
+import 'package:mangayomi/modules/manga/detail/widgets/read_action.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
@@ -45,7 +46,9 @@ class ContinueEntry {
 }
 
 /// The series to offer under "Continue": the most recently read first, each
-/// once, only those still in the library, at most [limit].
+/// once, only those still in the library, at most [limit]. Each is at the
+/// chapter [pickUp] gives for the last one opened, and a series with nothing
+/// left to read there is not offered.
 ///
 /// [chapterById] and [mangaById] are resolved in one batch by the caller,
 /// so building the shelf costs two reads rather than two per row.
@@ -53,6 +56,7 @@ List<ContinueEntry> continueEntries(
   List<History> history, {
   required Map<int, Chapter> chapterById,
   required Map<int, Manga> mangaById,
+  Chapter Function(Manga manga, Chapter last)? pickUp,
   int limit = 12,
 }) {
   int when(History h) => int.tryParse(h.date ?? '') ?? 0;
@@ -60,10 +64,12 @@ List<ContinueEntry> continueEntries(
   final seen = <int>{};
   final out = <ContinueEntry>[];
   for (final h in sorted) {
-    final chapter = chapterById[h.chapterId];
-    final manga = mangaById[chapter?.mangaId ?? h.mangaId];
-    if (chapter == null || manga == null || manga.id == null) continue;
+    final last = chapterById[h.chapterId];
+    final manga = mangaById[last?.mangaId ?? h.mangaId];
+    if (last == null || manga == null || manga.id == null) continue;
     if (!(manga.favorite ?? false) || !seen.add(manga.id!)) continue;
+    final chapter = pickUp?.call(manga, last) ?? last;
+    if (chapter.isRead ?? false) continue;
     final chapters = manga.chapters.toList();
     final read = chapters.where((c) => c.isRead ?? false).length;
     out.add(
@@ -111,6 +117,7 @@ class ContinueShelf extends ConsumerWidget {
           rows,
           chapterById: chapterById,
           mangaById: mangaById,
+          pickUp: pickUpAfter,
         );
       },
     );
@@ -168,7 +175,8 @@ class ContinueShelf extends ConsumerWidget {
                     image: resolveCoverImage(e.manga, ref),
                     title: e.manga.name ?? '',
                     progress: e.progress,
-                    onTap: () => e.chapter.pushToReaderView(context),
+                    onTap: () =>
+                        e.chapter.pushToReaderView(context, ignoreIsRead: true),
                     onLongPress: () =>
                         context.push('/manga-reader/detail', extra: e.manga.id),
                   ),

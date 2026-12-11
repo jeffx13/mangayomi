@@ -176,12 +176,20 @@ class AppLocalizationsFa extends AppLocalizations {
   String get remove_everything => 'حذف همه چیز';
 
   @override
-  String get remove_everything_msg =>
-      'آیا مطمئن هستید؟ تمام تاریخچه از بین خواهد رفت';
+  String get read_again => 'Read again';
 
   @override
-  String get remove_all_update_msg =>
-      'آیا مطمئن هستید؟ کل به‌روزرسانی پاک خواهد شد';
+  String get watch_again => 'Watch again';
+
+  @override
+  String remove_history_msg(String tab) {
+    return 'با این کار تاریخ خواندن این فصل حذف می‌شود. آیا مطمئن هستید؟';
+  }
+
+  @override
+  String remove_updates_msg(String tab) {
+    return 'Remove the updates of the $tab tab? The other tabs keep theirs.';
+  }
 
   @override
   String get ok => 'تأیید';
@@ -191,10 +199,6 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get remove => 'حذف';
-
-  @override
-  String get remove_history_msg =>
-      'با این کار تاریخ خواندن این فصل حذف می‌شود. آیا مطمئن هستید؟';
 
   @override
   String get last_used => 'آخرین استفاده';
@@ -1761,6 +1765,9 @@ class AppLocalizationsFa extends AppLocalizations {
   String get update_library => 'به‌روزرسانی کتابخانه';
 
   @override
+  String get update_category => 'Update category';
+
+  @override
   String updating_library(Object cur, Object failed, Object max) {
     return 'در حال به‌روزرسانی کتابخانه ($cur / $max) - ناموفق: $failed';
   }
@@ -1797,6 +1804,9 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get cover_saved => 'جلد ذخیره شد';
+
+  @override
+  String get cover_save_failed => 'Could not save the cover';
 
   @override
   String get set_as_cover => 'تنظیم به‌عنوان جلد';

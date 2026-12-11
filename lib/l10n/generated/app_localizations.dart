@@ -435,17 +435,29 @@ abstract class AppLocalizations {
   /// **'Remove everything'**
   String get remove_everything;
 
-  /// No description provided for @remove_everything_msg.
+  /// No description provided for @read_again.
   ///
   /// In en, this message translates to:
-  /// **'Are you sure? All history will be lost'**
-  String get remove_everything_msg;
+  /// **'Read again'**
+  String get read_again;
 
-  /// No description provided for @remove_all_update_msg.
+  /// No description provided for @watch_again.
   ///
   /// In en, this message translates to:
-  /// **'Are you sure? The whole update will be cleared'**
-  String get remove_all_update_msg;
+  /// **'Watch again'**
+  String get watch_again;
+
+  /// No description provided for @remove_history_msg.
+  ///
+  /// In en, this message translates to:
+  /// **'This will remove the read date of this chapter. Are you sure?'**
+  String remove_history_msg(String tab);
+
+  /// No description provided for @remove_updates_msg.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the updates of the {tab} tab? The other tabs keep theirs.'**
+  String remove_updates_msg(String tab);
 
   /// No description provided for @ok.
   ///
@@ -464,12 +476,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Remove'**
   String get remove;
-
-  /// No description provided for @remove_history_msg.
-  ///
-  /// In en, this message translates to:
-  /// **'This will remove the read date of this chapter. Are you sure?'**
-  String get remove_history_msg;
 
   /// No description provided for @last_used.
   ///
@@ -3225,6 +3231,12 @@ abstract class AppLocalizations {
   /// **'Update library'**
   String get update_library;
 
+  /// No description provided for @update_category.
+  ///
+  /// In en, this message translates to:
+  /// **'Update category'**
+  String get update_category;
+
   /// No description provided for @updating_library.
   ///
   /// In en, this message translates to:
@@ -3296,6 +3308,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cover saved'**
   String get cover_saved;
+
+  /// No description provided for @cover_save_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the cover'**
+  String get cover_save_failed;
 
   /// No description provided for @set_as_cover.
   ///

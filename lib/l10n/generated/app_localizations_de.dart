@@ -177,12 +177,20 @@ class AppLocalizationsDe extends AppLocalizations {
   String get remove_everything => 'Alles entfernen';
 
   @override
-  String get remove_everything_msg =>
-      'Bist du dir sicher? Alle Verläufe werden gelöscht';
+  String get read_again => 'Read again';
 
   @override
-  String get remove_all_update_msg =>
-      'Bist du dir sicher? Alle Updates werden gelöscht';
+  String get watch_again => 'Watch again';
+
+  @override
+  String remove_history_msg(String tab) {
+    return 'Das wird das Lesedatum dieses Kapitels entfernen. Bist du dir sicher?';
+  }
+
+  @override
+  String remove_updates_msg(String tab) {
+    return 'Remove the updates of the $tab tab? The other tabs keep theirs.';
+  }
 
   @override
   String get ok => 'OK';
@@ -192,10 +200,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get remove => 'Entfernen';
-
-  @override
-  String get remove_history_msg =>
-      'Das wird das Lesedatum dieses Kapitels entfernen. Bist du dir sicher?';
 
   @override
   String get last_used => 'Zuletzt verwendet';
@@ -1766,6 +1770,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get update_library => 'Bibliothek aktualisieren';
 
   @override
+  String get update_category => 'Update category';
+
+  @override
   String updating_library(Object cur, Object failed, Object max) {
     return 'Bibliothek wird aktualisiert ($cur / $max) - Fehlgeschlagen: $failed';
   }
@@ -1802,6 +1809,9 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get cover_saved => 'Titelbild gespeichert';
+
+  @override
+  String get cover_save_failed => 'Could not save the cover';
 
   @override
   String get set_as_cover => 'Als Titelbild festlegen';

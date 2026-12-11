@@ -178,10 +178,20 @@ class AppLocalizationsTr extends AppLocalizations {
   String get remove_everything => 'Her Şeyi Kaldır';
 
   @override
-  String get remove_everything_msg => 'Emin misiniz? Tüm geçmiş silinecek';
+  String get read_again => 'Read again';
 
   @override
-  String get remove_all_update_msg => 'Emin misiniz? Tüm güncelleme silinecek';
+  String get watch_again => 'Watch again';
+
+  @override
+  String remove_history_msg(String tab) {
+    return 'Bu, bu bölümün okunma tarihini kaldıracaktır. Emin misiniz?';
+  }
+
+  @override
+  String remove_updates_msg(String tab) {
+    return 'Remove the updates of the $tab tab? The other tabs keep theirs.';
+  }
 
   @override
   String get ok => 'Tamam';
@@ -191,10 +201,6 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get remove => 'Kaldır';
-
-  @override
-  String get remove_history_msg =>
-      'Bu, bu bölümün okunma tarihini kaldıracaktır. Emin misiniz?';
 
   @override
   String get last_used => 'Son Kullanılan';
@@ -1755,6 +1761,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get update_library => 'Kütüphaneyi güncelle';
 
   @override
+  String get update_category => 'Update category';
+
+  @override
   String updating_library(Object cur, Object failed, Object max) {
     return 'Kütüphaneyi güncelleme ($cur / $max) - Başarısız: $failed';
   }
@@ -1791,6 +1800,9 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get cover_saved => 'Kapak kaydedildi';
+
+  @override
+  String get cover_save_failed => 'Could not save the cover';
 
   @override
   String get set_as_cover => 'Kapak olarak ayarla';

@@ -179,12 +179,20 @@ class AppLocalizationsId extends AppLocalizations {
   String get remove_everything => 'Hapus Semua';
 
   @override
-  String get remove_everything_msg =>
-      'Apakah Anda yakin? Semua riwayat akan hilang';
+  String get read_again => 'Read again';
 
   @override
-  String get remove_all_update_msg =>
-      'Apakah Anda yakin? Seluruh pembaruan akan dihapus';
+  String get watch_again => 'Watch again';
+
+  @override
+  String remove_history_msg(String tab) {
+    return 'Riwayat bacaan untuk bab ini akan dihapus. Apakah Anda yakin?';
+  }
+
+  @override
+  String remove_updates_msg(String tab) {
+    return 'Remove the updates of the $tab tab? The other tabs keep theirs.';
+  }
 
   @override
   String get ok => 'Baik';
@@ -194,10 +202,6 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get remove => 'Hapus';
-
-  @override
-  String get remove_history_msg =>
-      'Riwayat bacaan untuk bab ini akan dihapus. Apakah Anda yakin?';
 
   @override
   String get last_used => 'Terakhir Digunakan';
@@ -1753,6 +1757,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get update_library => 'Perbarui perpustakaan';
 
   @override
+  String get update_category => 'Update category';
+
+  @override
   String updating_library(Object cur, Object failed, Object max) {
     return 'Memperbarui perpustakaan ($cur / $max) - Gagal: $failed';
   }
@@ -1789,6 +1796,9 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get cover_saved => 'Sampul disimpan';
+
+  @override
+  String get cover_save_failed => 'Could not save the cover';
 
   @override
   String get set_as_cover => 'Atur sebagai sampul';

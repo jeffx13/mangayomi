@@ -175,10 +175,20 @@ class AppLocalizationsJa extends AppLocalizations {
   String get remove_everything => 'すべて削除';
 
   @override
-  String get remove_everything_msg => '本当にすべてを削除しますか？すべての履歴が失われます';
+  String get read_again => 'もう一度読む';
 
   @override
-  String get remove_all_update_msg => '本当によろしいですか？すべての更新がクリアされます';
+  String get watch_again => 'もう一度見る';
+
+  @override
+  String remove_history_msg(String tab) {
+    return 'このチャプターの読取日を削除します。よろしいですか？';
+  }
+
+  @override
+  String remove_updates_msg(String tab) {
+    return '「$tab」タブの更新を削除しますか？他のタブはそのままです。';
+  }
 
   @override
   String get ok => 'OK';
@@ -188,9 +198,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get remove => '削除';
-
-  @override
-  String get remove_history_msg => 'このチャプターの読取日を削除します。よろしいですか？';
 
   @override
   String get last_used => '最後に使用';
@@ -1721,6 +1728,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get update_library => 'ライブラリを更新';
 
   @override
+  String get update_category => 'このカテゴリを更新';
+
+  @override
   String updating_library(Object cur, Object failed, Object max) {
     return 'ライブラリを更新中 ($cur / $max) - 失敗: $failed';
   }
@@ -1757,6 +1767,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get cover_saved => 'カバーを保存しました';
+
+  @override
+  String get cover_save_failed => 'カバーを保存できませんでした';
 
   @override
   String get set_as_cover => 'カバーに設定';

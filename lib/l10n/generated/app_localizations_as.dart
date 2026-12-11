@@ -179,10 +179,20 @@ class AppLocalizationsAs extends AppLocalizations {
   String get remove_everything => 'সকলো আঁতৰাওক';
 
   @override
-  String get remove_everything_msg => 'আপুনি নিশ্চিত নে? সকলো ইতিহাস হেৰাই যাব';
+  String get read_again => 'Read again';
 
   @override
-  String get remove_all_update_msg => 'আপুনি নিশ্চিত নেকি? সকলো আপডেট মচা হ\'ব';
+  String get watch_again => 'Watch again';
+
+  @override
+  String remove_history_msg(String tab) {
+    return 'ইয়ে এই অধ্যায়ৰ পঢ়া তাৰিখ আঁতৰাব। আপুনি নিশ্চিত নে?';
+  }
+
+  @override
+  String remove_updates_msg(String tab) {
+    return 'Remove the updates of the $tab tab? The other tabs keep theirs.';
+  }
 
   @override
   String get ok => 'ঠিক আছে';
@@ -192,10 +202,6 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String get remove => 'আঁতৰাওক';
-
-  @override
-  String get remove_history_msg =>
-      'ইয়ে এই অধ্যায়ৰ পঢ়া তাৰিখ আঁতৰাব। আপুনি নিশ্চিত নে?';
 
   @override
   String get last_used => 'শেষবাৰ ব্যৱহৃত';
@@ -1748,6 +1754,9 @@ class AppLocalizationsAs extends AppLocalizations {
   String get update_library => 'পুথিভঁৰাল আপডেট কৰক';
 
   @override
+  String get update_category => 'Update category';
+
+  @override
   String updating_library(Object cur, Object failed, Object max) {
     return 'পুথিভঁৰাল আপডেট কৰি আছে ($cur / $max) - বিফল: $failed';
   }
@@ -1784,6 +1793,9 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String get cover_saved => 'কভাৰ সংৰক্ষিত';
+
+  @override
+  String get cover_save_failed => 'Could not save the cover';
 
   @override
   String get set_as_cover => 'কভাৰ হিচাপে সেট কৰক';

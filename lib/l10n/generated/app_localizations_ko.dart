@@ -175,10 +175,20 @@ class AppLocalizationsKo extends AppLocalizations {
   String get remove_everything => '모두 지우기';
 
   @override
-  String get remove_everything_msg => '정말 지우시겠습니까? 모든 기록이 삭제됩니다.';
+  String get read_again => '다시 읽기';
 
   @override
-  String get remove_all_update_msg => '정말 지우시겠습니까? 모든 업데이트 기록이 삭제됩니다.';
+  String get watch_again => '다시 보기';
+
+  @override
+  String remove_history_msg(String tab) {
+    return '이 화의 읽은 날짜가 삭제됩니다. 정말 삭제하시겠습니까?';
+  }
+
+  @override
+  String remove_updates_msg(String tab) {
+    return '\'$tab\' 탭의 업데이트를 지울까요? 다른 탭은 그대로입니다.';
+  }
 
   @override
   String get ok => '확인';
@@ -188,9 +198,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get remove => '삭제';
-
-  @override
-  String get remove_history_msg => '이 화의 읽은 날짜가 삭제됩니다. 정말 삭제하시겠습니까?';
 
   @override
   String get last_used => '최근 사용';
@@ -1715,6 +1722,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get update_library => '보관함 업데이트';
 
   @override
+  String get update_category => '이 카테고리 업데이트';
+
+  @override
   String updating_library(Object cur, Object failed, Object max) {
     return '보관함 업데이트 중 ($cur / $max) - 실패: $failed';
   }
@@ -1751,6 +1761,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get cover_saved => '표지 저장됨';
+
+  @override
+  String get cover_save_failed => '표지를 저장하지 못했습니다';
 
   @override
   String get set_as_cover => '표지로 설정';

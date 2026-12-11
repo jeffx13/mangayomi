@@ -177,10 +177,20 @@ class AppLocalizationsAr extends AppLocalizations {
   String get remove_everything => 'إزالة كل شيء';
 
   @override
-  String get remove_everything_msg => 'هل أنت متأكد؟ سيتم فقدان كل التاريخ';
+  String get read_again => 'Read again';
 
   @override
-  String get remove_all_update_msg => 'هل أنت متأكد؟ سيتم مسح التحديث بالكامل';
+  String get watch_again => 'Watch again';
+
+  @override
+  String remove_history_msg(String tab) {
+    return 'سيتم إزالة تاريخ القراءة لهذا الفصل. هل أنت متأكد؟';
+  }
+
+  @override
+  String remove_updates_msg(String tab) {
+    return 'Remove the updates of the $tab tab? The other tabs keep theirs.';
+  }
 
   @override
   String get ok => 'حسنًا';
@@ -190,10 +200,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get remove => 'إزالة';
-
-  @override
-  String get remove_history_msg =>
-      'سيتم إزالة تاريخ القراءة لهذا الفصل. هل أنت متأكد؟';
 
   @override
   String get last_used => 'آخر استخدام';
@@ -1763,6 +1769,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get update_library => 'تحديث المكتبة';
 
   @override
+  String get update_category => 'Update category';
+
+  @override
   String updating_library(Object cur, Object failed, Object max) {
     return 'جاري تحديث المكتبة ($max / $cur) - فشل: $failed';
   }
@@ -1799,6 +1808,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get cover_saved => 'الغلاف المحفوظ';
+
+  @override
+  String get cover_save_failed => 'Could not save the cover';
 
   @override
   String get set_as_cover => 'تعيين كغطاء';

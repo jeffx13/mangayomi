@@ -117,8 +117,6 @@
   "search": "Suche...",
   "no_recent_updates": "Keine kürzlichen Aktualisierungen",
   "remove_everything": "Alles entfernen",
-  "remove_everything_msg": "Bist du dir sicher? Alle Verläufe werden gelöscht",
-  "remove_all_update_msg": "Bist du dir sicher? Alle Updates werden gelöscht",
   "ok": "OK",
   "cancel": "Abbrechen",
   "remove": "Entfernen",

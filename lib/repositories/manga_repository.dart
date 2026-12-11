@@ -104,11 +104,13 @@ class MangaRepository {
 
   List<Manga?> getAllByIds(List<int> ids) => isar.mangas.getAllSync(ids);
 
-  Stream<List<int>> watchIdsByItemTypeAndSearch(
+  /// The library's titles of [itemType] whose name holds [search].
+  Stream<List<int>> watchLibraryIdsByItemTypeAndSearch(
     ItemType itemType,
     String search,
   ) => isar.mangas
       .filter()
+      .favoriteEqualTo(true)
       .itemTypeEqualTo(itemType)
       .nameContains(search, caseSensitive: false)
       .idProperty()

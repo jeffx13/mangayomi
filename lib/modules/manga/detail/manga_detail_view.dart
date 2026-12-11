@@ -180,6 +180,13 @@ class _MangaDetailViewState extends ConsumerState<MangaDetailView>
     if (!mounted) return;
     ref.invalidate(processDownloadsProvider());
     ref.read(processDownloadsProvider());
+    if (context.mounted) {
+      botToast(
+        context.l10n.n_chapters_queued(chaptersToDownload.length),
+        second: 3,
+        tone: ShioriToastTone.success,
+      );
+    }
   }
 
   Widget _buildWidget({required List<Chapter> chapters}) {
@@ -518,8 +525,11 @@ class _MangaDetailViewState extends ConsumerState<MangaDetailView>
                         ref.read(chaptersListStateProvider.notifier).clear();
                       },
                     ),
-                  // If not local archive and not downloaded, show download button
-                  if (!isLocalArchive && isDownloaded.isEmpty && !isTv)
+                  // Download for what is not downloaded yet, Delete for what
+                  // is: a mixed selection has both.
+                  if (!isLocalArchive &&
+                      isDownloaded.length < chap.length &&
+                      !isTv)
                     BottomSelectButton(
                       tooltip: l10n.download,
                       icon: const Icon(Symbols.download_rounded),

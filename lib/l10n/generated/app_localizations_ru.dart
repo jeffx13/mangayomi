@@ -179,11 +179,20 @@ class AppLocalizationsRu extends AppLocalizations {
   String get remove_everything => 'Удалить все';
 
   @override
-  String get remove_everything_msg => 'Вы уверены? Вся история будет потеряна';
+  String get read_again => 'Read again';
 
   @override
-  String get remove_all_update_msg =>
-      'Вы уверены? Все обновления будут удалены';
+  String get watch_again => 'Watch again';
+
+  @override
+  String remove_history_msg(String tab) {
+    return 'Это удалит дату чтения этой главы. Вы уверены?';
+  }
+
+  @override
+  String remove_updates_msg(String tab) {
+    return 'Remove the updates of the $tab tab? The other tabs keep theirs.';
+  }
 
   @override
   String get ok => 'ОК';
@@ -193,10 +202,6 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get remove => 'Удалить';
-
-  @override
-  String get remove_history_msg =>
-      'Это удалит дату чтения этой главы. Вы уверены?';
 
   @override
   String get last_used => 'Последнее использование';
@@ -1775,6 +1780,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get update_library => 'Обновить библиотеку';
 
   @override
+  String get update_category => 'Update category';
+
+  @override
   String updating_library(Object cur, Object failed, Object max) {
     return 'Обновление библиотеки ($cur / $max) - Не удалось: $failed';
   }
@@ -1811,6 +1819,9 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get cover_saved => 'Обложка сохранена';
+
+  @override
+  String get cover_save_failed => 'Could not save the cover';
 
   @override
   String get set_as_cover => 'Установить как обложку';

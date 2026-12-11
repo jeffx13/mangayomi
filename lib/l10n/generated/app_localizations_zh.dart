@@ -175,10 +175,20 @@ class AppLocalizationsZh extends AppLocalizations {
   String get remove_everything => '删除所有';
 
   @override
-  String get remove_everything_msg => '你确定吗？所有历史将丢失';
+  String get read_again => '重新阅读';
 
   @override
-  String get remove_all_update_msg => '你确定吗？所有更新将被清除';
+  String get watch_again => '重新观看';
+
+  @override
+  String remove_history_msg(String tab) {
+    return '这将移除此章节的阅读日期。你确定吗？';
+  }
+
+  @override
+  String remove_updates_msg(String tab) {
+    return '清除「$tab」标签页的更新？其他标签页不受影响。';
+  }
 
   @override
   String get ok => '好';
@@ -188,9 +198,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get remove => '移除';
-
-  @override
-  String get remove_history_msg => '这将移除此章节的阅读日期。你确定吗？';
 
   @override
   String get last_used => '最后使用';
@@ -1697,6 +1704,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get update_library => '更新库';
 
   @override
+  String get update_category => '更新此分类';
+
+  @override
   String updating_library(Object cur, Object failed, Object max) {
     return '正在更新库 ($cur / $max) - 失败: $failed';
   }
@@ -1733,6 +1743,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get cover_saved => '封面已保存';
+
+  @override
+  String get cover_save_failed => '无法保存封面';
 
   @override
   String get set_as_cover => '设置为封面';

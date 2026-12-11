@@ -42,9 +42,13 @@ class UpdateRepository {
 
   /// The updates of [itemType] whose chapter is still unread: what the tab's
   /// count shows, as the navigation badge counts across every type.
+  /// Of the library's titles: a title taken out keeps its rows, unseen.
   Stream<List<Update>> watchUnreadByItemType(ItemType itemType) => isar.updates
       .filter()
-      .chapter((q) => q.manga((q) => q.itemTypeEqualTo(itemType)))
+      .chapter(
+        (q) =>
+            q.manga((q) => q.itemTypeEqualTo(itemType).favoriteEqualTo(true)),
+      )
       .chapter((c) => c.not().isReadEqualTo(true))
       .watch(fireImmediately: true);
 
@@ -82,13 +86,21 @@ class UpdateRepository {
           (c) => c.manga((m) => m.not().itemTypeEqualTo(ItemType.novel)),
         ),
       )
-      .chapter((c) => c.not().isReadEqualTo(true))
+      .chapter(
+        (c) =>
+            c.not().isReadEqualTo(true).manga((m) => m.favoriteEqualTo(true)),
+      )
       .watch(fireImmediately: true);
 
   Stream<List<Update>> watchByMangaIds(List<int> mangaIds) => isar.updates
       .filter()
       .anyOf(mangaIds, (q, int id) => q.mangaIdEqualTo(id))
       .watch(fireImmediately: true);
+
+  List<Update> getByMangaIds(List<int> mangaIds) => isar.updates
+      .filter()
+      .anyOf(mangaIds, (q, int id) => q.mangaIdEqualTo(id))
+      .findAllSync();
 
   int countByMangaIds(List<int> mangaIds) => isar.updates
       .filter()

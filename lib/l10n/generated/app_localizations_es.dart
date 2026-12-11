@@ -179,12 +179,20 @@ class AppLocalizationsEs extends AppLocalizations {
   String get remove_everything => 'Eliminar todo';
 
   @override
-  String get remove_everything_msg =>
-      '¿Estás seguro? Se perderá todo el historial';
+  String get read_again => 'Read again';
 
   @override
-  String get remove_all_update_msg =>
-      '¿Estás seguro? Toda la actualización será eliminada';
+  String get watch_again => 'Watch again';
+
+  @override
+  String remove_history_msg(String tab) {
+    return 'Esto eliminará la fecha de lectura de este capítulo. ¿Estás seguro?';
+  }
+
+  @override
+  String remove_updates_msg(String tab) {
+    return 'Remove the updates of the $tab tab? The other tabs keep theirs.';
+  }
 
   @override
   String get ok => 'OK';
@@ -194,10 +202,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get remove => 'Eliminar';
-
-  @override
-  String get remove_history_msg =>
-      'Esto eliminará la fecha de lectura de este capítulo. ¿Estás seguro?';
 
   @override
   String get last_used => 'Último usado';
@@ -1770,6 +1774,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get update_library => 'Actualizar biblioteca';
 
   @override
+  String get update_category => 'Update category';
+
+  @override
   String updating_library(Object cur, Object failed, Object max) {
     return 'Actualizando biblioteca ($cur / $max) - Fallido: $failed';
   }
@@ -1806,6 +1813,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get cover_saved => 'Portada guardada';
+
+  @override
+  String get cover_save_failed => 'Could not save the cover';
 
   @override
   String get set_as_cover => 'Establecer como portada';
@@ -5221,12 +5231,9 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
   String get remove_everything => 'Eliminar todo';
 
   @override
-  String get remove_everything_msg =>
-      '¿Estás seguro? Se perderá todo el historial';
-
-  @override
-  String get remove_all_update_msg =>
-      '¿Estás seguro? Toda la actualización será eliminada';
+  String remove_history_msg(String tab) {
+    return 'Esto eliminará la fecha de lectura de este capítulo. ¿Estás seguro?';
+  }
 
   @override
   String get ok => 'OK';
@@ -5236,10 +5243,6 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
 
   @override
   String get remove => 'Eliminar';
-
-  @override
-  String get remove_history_msg =>
-      'Esto eliminará la fecha de lectura de este capítulo. ¿Estás seguro?';
 
   @override
   String get last_used => 'Último usado';

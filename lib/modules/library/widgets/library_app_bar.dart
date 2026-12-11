@@ -14,8 +14,7 @@ import 'package:mangayomi/modules/library/widgets/library_dialogs.dart';
 import 'package:mangayomi/modules/library/widgets/library_settings_sheet.dart';
 import 'package:mangayomi/modules/library/widgets/search_text_form_field.dart';
 import 'package:mangayomi/modules/manga/detail/providers/state_providers.dart';
-import 'package:mangayomi/modules/widgets/error_text.dart';
-import 'package:mangayomi/modules/widgets/progress_center.dart';
+import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/modules/library/widgets/library_update_runner.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/services/library_updater.dart';
@@ -86,6 +85,21 @@ class LibraryAppBar extends ConsumerWidget implements PreferredSizeWidget {
     AsyncValue<List<Manga>> manga,
   ) {
     if (value == 0) {
+      // Every title of this kind, as the Updates tab does; pulling down a
+      // tab updates that tab.
+      mangaRepository.getFavoritesNonLocalArchiveByItemType(itemType).then((
+        all,
+      ) {
+        if (!context.mounted) return;
+        updateLibrary(
+          ref: ref,
+          context: context,
+          mangaList: all,
+          itemType: itemType,
+          wholeLibrary: true,
+        );
+      });
+    } else if (value == 4) {
       manga.whenData((value) {
         updateLibrary(
           ref: ref,
@@ -140,15 +154,10 @@ class LibraryAppBar extends ConsumerWidget implements PreferredSizeWidget {
     final l10n = l10nLocalizations(context)!;
 
     if (isLongPressed) {
-      return manga.when(
-        data: (data) => _SelectionAppBar(
-          itemType: itemType,
-          mangaIdsList: mangaIdsList,
-          data: data,
-          entries: entries,
-        ),
-        error: (error, _) => ErrorText(error),
-        loading: () => const ProgressCenter(),
+      return _SelectionAppBar(
+        itemType: itemType,
+        mangaIdsList: mangaIdsList,
+        entries: entries,
       );
     }
 
@@ -259,6 +268,7 @@ class LibraryAppBar extends ConsumerWidget implements PreferredSizeWidget {
             builder: (context) {
               final entries = <(String, int)>[
                 (context.l10n.update_library, 0),
+                if (isCategory) (l10n.update_category, 4),
                 (l10n.open_random_entry, 1),
                 (l10n.import, 2),
                 if (itemType == ItemType.anime) (l10n.torrent_stream, 3),
@@ -288,6 +298,12 @@ class LibraryAppBar extends ConsumerWidget implements PreferredSizeWidget {
                 icon: Symbols.refresh_rounded,
                 onSelected: () => _onLibraryMenu(context, ref, 0, manga),
               ),
+              if (isCategory)
+                ShioriMenuItem(
+                  label: l10n.update_category,
+                  icon: Symbols.label_rounded,
+                  onSelected: () => _onLibraryMenu(context, ref, 4, manga),
+                ),
               ShioriMenuItem(
                 label: l10n.open_random_entry,
                 icon: Symbols.shuffle_rounded,
@@ -315,13 +331,13 @@ class LibraryAppBar extends ConsumerWidget implements PreferredSizeWidget {
 class _SelectionAppBar extends ConsumerWidget {
   final ItemType itemType;
   final Set<int> mangaIdsList;
-  final List<Manga> data;
+
+  /// The titles on screen, as filtered, searched and sorted.
   final List<Manga> entries;
 
   const _SelectionAppBar({
     required this.itemType,
     required this.mangaIdsList,
-    required this.data,
     required this.entries,
   });
 
@@ -349,7 +365,7 @@ class _SelectionAppBar extends ConsumerWidget {
           IconButton(
             tooltip: MaterialLocalizations.of(context).selectAllButtonLabel,
             onPressed: () {
-              for (var manga in data) {
+              for (var manga in entries) {
                 ref.read(mangasListStateProvider.notifier).selectAll(manga);
               }
             },
@@ -379,15 +395,11 @@ class _SelectionAppBar extends ConsumerWidget {
           IconButton(
             tooltip: context.l10n.invert_selection,
             onPressed: () {
-              if (data.length == mangaIdsList.length) {
-                for (var manga in data) {
-                  ref.read(mangasListStateProvider.notifier).selectSome(manga);
-                }
+              for (var manga in entries) {
+                ref.read(mangasListStateProvider.notifier).selectSome(manga);
+              }
+              if (ref.read(mangasListStateProvider).isEmpty) {
                 ref.read(isLongPressedStateProvider.notifier).update(false);
-              } else {
-                for (var manga in data) {
-                  ref.read(mangasListStateProvider.notifier).selectSome(manga);
-                }
               }
             },
             icon: const Icon(Symbols.flip_to_back_rounded),

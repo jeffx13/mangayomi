@@ -92,7 +92,12 @@ void main() {
     });
     await tester.pumpWidget(
       host(
-        const UpdateTab(itemType: ItemType.manga, query: '', isLoading: false),
+        UpdateTab(
+          itemType: ItemType.manga,
+          query: '',
+          isLoading: false,
+          onRefresh: () {},
+        ),
         [
           getAllUpdateStreamProvider(
             itemType: ItemType.manga,

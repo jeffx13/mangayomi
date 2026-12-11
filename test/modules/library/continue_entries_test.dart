@@ -67,6 +67,19 @@ void main() {
     expect(out, isEmpty);
   });
 
+  test('picks up after the last chapter read, and drops a finished one', () {
+    final read = _chapter(11, 1)..isRead = true;
+    final next = _chapter(12, 1);
+    final finished = _chapter(20, 2)..isRead = true;
+    final out = continueEntries(
+      [_history(11, 1, 300), _history(20, 2, 200)],
+      chapterById: {11: read, 20: finished},
+      mangaById: mangas,
+      pickUp: (manga, last) => last.id == 11 ? next : last,
+    );
+    expect(out.map((e) => e.chapter.id), [12]);
+  });
+
   test('stops at the limit', () {
     final out = continueEntries(
       [_history(10, 1, 1), _history(20, 2, 2)],

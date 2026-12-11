@@ -177,11 +177,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get remove_everything => 'Remove everything';
 
   @override
-  String get remove_everything_msg => 'Are you sure? All history will be lost';
+  String get read_again => 'Read again';
 
   @override
-  String get remove_all_update_msg =>
-      'Are you sure? The whole update will be cleared';
+  String get watch_again => 'Watch again';
+
+  @override
+  String remove_history_msg(String tab) {
+    return 'This will remove the read date of this chapter. Are you sure?';
+  }
+
+  @override
+  String remove_updates_msg(String tab) {
+    return 'Remove the updates of the $tab tab? The other tabs keep theirs.';
+  }
 
   @override
   String get ok => 'OK';
@@ -191,10 +200,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get remove => 'Remove';
-
-  @override
-  String get remove_history_msg =>
-      'This will remove the read date of this chapter. Are you sure?';
 
   @override
   String get last_used => 'Last used';
@@ -1753,6 +1758,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get update_library => 'Update library';
 
   @override
+  String get update_category => 'Update category';
+
+  @override
   String updating_library(Object cur, Object failed, Object max) {
     return 'Updating library ($cur / $max) - Failed: $failed';
   }
@@ -1789,6 +1797,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cover_saved => 'Cover saved';
+
+  @override
+  String get cover_save_failed => 'Could not save the cover';
 
   @override
   String get set_as_cover => 'Set as cover';

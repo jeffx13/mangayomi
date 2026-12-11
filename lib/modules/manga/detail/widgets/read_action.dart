@@ -24,7 +24,14 @@ Chapter? resumeChapterFor(Manga manga, {required bool incognito}) {
 /// progress, the one right after it once it is finished.
 Chapter? resumeTargetFor(Manga manga, {required bool incognito}) {
   final last = resumeChapterFor(manga, incognito: incognito);
-  if (last == null || !(last.isRead ?? false)) return last;
+  return last == null ? null : pickUpAfter(manga, last);
+}
+
+/// Where to pick [manga] up after [last] was opened: [last] while it is in
+/// progress, the one right after it once it is read, and [last] itself, read,
+/// when nothing comes after.
+Chapter pickUpAfter(Manga manga, Chapter last) {
+  if (!(last.isRead ?? false)) return last;
   final ordered = manga.getChapterListForReading(current: last);
   final i = ordered.indexWhere((c) => c.id == last.id);
   return i >= 0 && i + 1 < ordered.length ? ordered[i + 1] : last;
@@ -65,6 +72,11 @@ class ReadActionButton extends ConsumerWidget {
     // open the list's first chapter, the newest on most sources.
     final next = resume == null ? firstUnreadChapterFor(manga) : null;
     final anyRead = chapters.any((c) => c.isRead ?? false);
+    // Every chapter read: from the first one again.
+    final ordered = manga.getChapterListForReading();
+    final again = ordered.isNotEmpty && ordered.every((c) => c.isRead ?? false)
+        ? ordered.first
+        : null;
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         ShioriSpace.s16,
@@ -75,14 +87,18 @@ class ReadActionButton extends ConsumerWidget {
       child: ShioriButton(
         expand: true,
         icon: Symbols.play_arrow_rounded,
-        label: resume != null
+        label: again != null
+            ? '${manga.itemType == ItemType.anime ? l10n.watch_again : l10n.read_again} · ${again.name}'
+            : resume != null
             ? '${l10n.resume} · ${resume.name}'
             : next != null && anyRead && !(next.isRead ?? false)
             ? '${l10n.continue_reading} · ${next.name}'
             : start,
         // The label names the chapter, so open exactly that one: without
         // ignoreIsRead a read chapter would skip ahead to the first unread.
-        onPressed: () => resume != null
+        onPressed: () => again != null
+            ? again.pushToReaderView(context, ignoreIsRead: true)
+            : resume != null
             ? resume.pushToReaderView(context, ignoreIsRead: true)
             : (next ?? chapters.first).pushToReaderView(context),
       ),

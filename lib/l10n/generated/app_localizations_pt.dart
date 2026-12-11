@@ -179,12 +179,20 @@ class AppLocalizationsPt extends AppLocalizations {
   String get remove_everything => 'Remover tudo';
 
   @override
-  String get remove_everything_msg =>
-      'Tem certeza? Todo o histórico será perdido';
+  String get read_again => 'Read again';
 
   @override
-  String get remove_all_update_msg =>
-      'Tem certeza? Toda a atualização será apagada';
+  String get watch_again => 'Watch again';
+
+  @override
+  String remove_history_msg(String tab) {
+    return 'Isso removerá a data de leitura deste capítulo. Tem certeza?';
+  }
+
+  @override
+  String remove_updates_msg(String tab) {
+    return 'Remove the updates of the $tab tab? The other tabs keep theirs.';
+  }
 
   @override
   String get ok => 'OK';
@@ -194,10 +202,6 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get remove => 'Remover';
-
-  @override
-  String get remove_history_msg =>
-      'Isso removerá a data de leitura deste capítulo. Tem certeza?';
 
   @override
   String get last_used => 'Último usado';
@@ -1763,6 +1767,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get update_library => 'Atualizar biblioteca';
 
   @override
+  String get update_category => 'Update category';
+
+  @override
   String updating_library(Object cur, Object failed, Object max) {
     return 'Atualizando biblioteca ($cur / $max) - Falha: $failed';
   }
@@ -1799,6 +1806,9 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get cover_saved => 'Capa salva';
+
+  @override
+  String get cover_save_failed => 'Could not save the cover';
 
   @override
   String get set_as_cover => 'Definir como capa';
@@ -5207,12 +5217,9 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String get remove_everything => 'Remover tudo';
 
   @override
-  String get remove_everything_msg =>
-      'Tem certeza? Todo histórico será perdido';
-
-  @override
-  String get remove_all_update_msg =>
-      'Você tem certeza? Toda a atualização será apagada';
+  String remove_history_msg(String tab) {
+    return 'Isso removerá a data de leitura deste capítulo. Tem certeza?';
+  }
 
   @override
   String get ok => 'OK';
@@ -5222,10 +5229,6 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get remove => 'Remover';
-
-  @override
-  String get remove_history_msg =>
-      'Isso removerá a data de leitura deste capítulo. Tem certeza?';
 
   @override
   String get last_used => 'Último Usado';

@@ -176,12 +176,20 @@ class AppLocalizationsTh extends AppLocalizations {
   String get remove_everything => 'ลบออกทุกอย่าง';
 
   @override
-  String get remove_everything_msg =>
-      'ประวัติทุกอย่างจะหายไป คุณแน่ใจนะว่าจะลบ?';
+  String get read_again => 'Read again';
 
   @override
-  String get remove_all_update_msg =>
-      'คุณแน่ใจหรือไม่? การอัปเดตทั้งหมดจะถูกลบ';
+  String get watch_again => 'Watch again';
+
+  @override
+  String remove_history_msg(String tab) {
+    return 'นี่จะเป็นการลบวันที่อ่านของตอนนี้ คุณแน่ใจนะ?';
+  }
+
+  @override
+  String remove_updates_msg(String tab) {
+    return 'Remove the updates of the $tab tab? The other tabs keep theirs.';
+  }
 
   @override
   String get ok => 'ตกลง';
@@ -191,10 +199,6 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get remove => 'ลบ';
-
-  @override
-  String get remove_history_msg =>
-      'นี่จะเป็นการลบวันที่อ่านของตอนนี้ คุณแน่ใจนะ?';
 
   @override
   String get last_used => 'ใช้ล่าสุด';
@@ -1748,6 +1752,9 @@ class AppLocalizationsTh extends AppLocalizations {
   String get update_library => 'อัพเดทชั้นหนังสือ';
 
   @override
+  String get update_category => 'Update category';
+
+  @override
   String updating_library(Object cur, Object failed, Object max) {
     return 'กำลังอัพเดทชั้นหนังสือ ($cur / $max) - ล้มเหลว: $failed';
   }
@@ -1784,6 +1791,9 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get cover_saved => 'จัดเก็บภาพปกแล้ว';
+
+  @override
+  String get cover_save_failed => 'Could not save the cover';
 
   @override
   String get set_as_cover => 'ตั้งเป็นภาพปก';

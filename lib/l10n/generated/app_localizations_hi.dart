@@ -177,12 +177,20 @@ class AppLocalizationsHi extends AppLocalizations {
   String get remove_everything => 'सब कुछ हटाएँ';
 
   @override
-  String get remove_everything_msg =>
-      'क्या आप निश्चित हैं? सारा इतिहास खो जाएगा';
+  String get read_again => 'Read again';
 
   @override
-  String get remove_all_update_msg =>
-      'क्या आप सुनिश्चित हैं? सभी अपडेट साफ़ हो जाएंगे';
+  String get watch_again => 'Watch again';
+
+  @override
+  String remove_history_msg(String tab) {
+    return 'यह इस अध्याय की पढ़ने की तारीख को हटा देगा। क्या आप निश्चित हैं?';
+  }
+
+  @override
+  String remove_updates_msg(String tab) {
+    return 'Remove the updates of the $tab tab? The other tabs keep theirs.';
+  }
 
   @override
   String get ok => 'ठीक है';
@@ -192,10 +200,6 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get remove => 'हटाएँ';
-
-  @override
-  String get remove_history_msg =>
-      'यह इस अध्याय की पढ़ने की तारीख को हटा देगा। क्या आप निश्चित हैं?';
 
   @override
   String get last_used => 'आखिरी बार उपयोग';
@@ -1752,6 +1756,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String get update_library => 'लाइब्रेरी अपडेट करें';
 
   @override
+  String get update_category => 'Update category';
+
+  @override
   String updating_library(Object cur, Object failed, Object max) {
     return 'लाइब्रेरी अपडेट हो रही है ($cur / $max) - विफल: $failed';
   }
@@ -1788,6 +1795,9 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get cover_saved => 'कवर सहेजा गया';
+
+  @override
+  String get cover_save_failed => 'Could not save the cover';
 
   @override
   String get set_as_cover => 'कवर के रूप में सेट करें';
