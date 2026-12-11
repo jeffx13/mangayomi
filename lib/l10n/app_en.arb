@@ -1966,5 +1966,12 @@
   "app_lock_turned_off_no_passcode": "App lock is off: this device no longer has a passcode or biometrics to unlock it with.",
   "photos_access_denied": "Mangayomi may not add to Photos. Allow it in Settings > Privacy & Security > Photos.",
   "picture_not_saved": "The picture could not be saved",
-  "downloads_stay_where_they_are": "Downloads made so far stay in the folder they are in, and the app will no longer find them there. New downloads go to the new folder."
+  "downloads_stay_where_they_are": "Downloads made so far stay in the folder they are in, and the app will no longer find them there. New downloads go to the new folder.",
+  "mark_previous_as_read": "Mark previous as read",
+  "already_downloaded_or_queued": "Already downloaded or in the queue",
+  "no_chapters": "No chapters",
+  "no_episodes": "No episodes",
+  "no_chapters_match_filters": "Nothing matches the filters",
+  "clear_filters": "Clear filters",
+  "pull_to_refresh_chapters": "Pull down to ask the source again."
 }

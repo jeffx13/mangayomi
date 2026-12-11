@@ -5032,4 +5032,25 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get downloads_stay_where_they_are =>
       'これまでのダウンロードは元のフォルダに残り、アプリはそこで見つけられなくなります。新しいダウンロードは新しいフォルダに保存されます。';
+
+  @override
+  String get mark_previous_as_read => '前を既読にする';
+
+  @override
+  String get already_downloaded_or_queued => 'ダウンロード済みかキューにあります';
+
+  @override
+  String get no_chapters => 'チャプターがありません';
+
+  @override
+  String get no_episodes => 'エピソードがありません';
+
+  @override
+  String get no_chapters_match_filters => 'フィルターに一致するものがありません';
+
+  @override
+  String get clear_filters => 'フィルターをクリア';
+
+  @override
+  String get pull_to_refresh_chapters => '下に引いてソースに再度問い合わせます。';
 }

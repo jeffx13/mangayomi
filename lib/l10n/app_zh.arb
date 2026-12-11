@@ -1897,5 +1897,12 @@
   "app_lock_turned_off_no_passcode": "应用锁已关闭：此设备已没有可用于解锁的密码或生物识别。",
   "photos_access_denied": "Mangayomi 无法添加到“照片”。请在“设置”>“隐私与安全性”>“照片”中允许。",
   "picture_not_saved": "无法保存图片",
-  "downloads_stay_where_they_are": "已下载的内容会留在原来的文件夹中，应用将不再在那里找到它们。新的下载会保存到新文件夹。"
+  "downloads_stay_where_they_are": "已下载的内容会留在原来的文件夹中，应用将不再在那里找到它们。新的下载会保存到新文件夹。",
+  "mark_previous_as_read": "将之前的标记为已读",
+  "already_downloaded_or_queued": "已下载或已在队列中",
+  "no_chapters": "没有章节",
+  "no_episodes": "没有剧集",
+  "no_chapters_match_filters": "没有符合筛选条件的内容",
+  "clear_filters": "清除筛选",
+  "pull_to_refresh_chapters": "下拉以重新向来源获取。"
 }

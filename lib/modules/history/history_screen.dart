@@ -257,6 +257,13 @@ class _HistoryTabState extends ConsumerState<HistoryTab>
             ],
           );
         }
+        // a search that matches nothing is not an empty history
+        if (widget.query.isNotEmpty) {
+          return ShioriEmptyState(
+            icon: Symbols.search_off_rounded,
+            title: l10n.no_result,
+          );
+        }
         return ShioriEmptyState(
           icon: Symbols.history_rounded,
           title: l10n.nothing_read_recently,

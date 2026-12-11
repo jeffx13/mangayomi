@@ -1,15 +1,16 @@
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
-import 'package:mangayomi/modules/manga/detail/chapter_bulk_actions.dart';
+import 'package:mangayomi/modules/manga/detail/providers/isar_providers.dart';
 import 'package:mangayomi/modules/manga/detail/providers/per_manga_tri_state_filter.dart';
-import 'package:mangayomi/modules/manga/download/providers/download_provider.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
-import 'package:mangayomi/repositories/download_repository.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 part 'state_providers.g.dart';
 
+/// The chapters selected on a title's page, told apart by id: the page's
+/// chapters are new copies each time the title is written, as marking one
+/// read does, and the selection outlives them.
 @riverpod
 class ChaptersListState extends _$ChaptersListState {
   @override
@@ -17,10 +18,13 @@ class ChaptersListState extends _$ChaptersListState {
     return [];
   }
 
+  bool isSelected(Chapter chapter) => state.any((c) => c.id == chapter.id);
+
   void update(Chapter value) {
     var newList = state.reversed.toList();
-    if (newList.contains(value)) {
-      newList.remove(value);
+    final at = newList.indexWhere((c) => c.id == value.id);
+    if (at >= 0) {
+      newList.removeAt(at);
     } else {
       newList.add(value);
     }
@@ -30,23 +34,27 @@ class ChaptersListState extends _$ChaptersListState {
     state = newList;
   }
 
-  void selectAll(Chapter value) {
-    var newList = state.reversed.toList();
-    if (!newList.contains(value)) {
-      newList.add(value);
-    }
-
-    state = newList;
+  /// Adds [chapters] to the selection, at once.
+  void selectMany(Iterable<Chapter> chapters) {
+    final ids = {for (final c in state) c.id};
+    state = [
+      ...state,
+      for (final c in chapters)
+        if (ids.add(c.id)) c,
+    ];
   }
 
-  void selectSome(Chapter value) {
-    var newList = state.reversed.toList();
-    if (newList.contains(value)) {
-      newList.remove(value);
-    } else {
-      newList.add(value);
+  /// The chapters of [chapters] not selected, in place of those that were;
+  /// none left ends the selection.
+  void invert(List<Chapter> chapters) {
+    final ids = {for (final c in state) c.id};
+    state = [
+      for (final c in chapters)
+        if (!ids.contains(c.id)) c,
+    ];
+    if (state.isEmpty) {
+      ref.read(isLongPressedStateProvider.notifier).update(false);
     }
-    state = newList;
   }
 
   /// Select all chapters between the last selected and [clicked] in [allChapters].
@@ -56,22 +64,26 @@ class ChaptersListState extends _$ChaptersListState {
       return;
     }
     final lastSelected = state.last;
-    final lastIdx = allChapters.indexOf(lastSelected);
-    final clickedIdx = allChapters.indexOf(clicked);
+    final lastIdx = allChapters.indexWhere((c) => c.id == lastSelected.id);
+    final clickedIdx = allChapters.indexWhere((c) => c.id == clicked.id);
     if (lastIdx == -1 || clickedIdx == -1) {
       update(clicked);
       return;
     }
     final start = lastIdx < clickedIdx ? lastIdx : clickedIdx;
     final end = lastIdx < clickedIdx ? clickedIdx : lastIdx;
-    var newList = List<Chapter>.from(state);
-    for (int i = start; i <= end; i++) {
-      if (!newList.contains(allChapters[i])) {
-        newList.add(allChapters[i]);
-      }
-    }
-    state = newList;
+    selectMany(allChapters.sublist(start, end + 1));
   }
+
+  /// The selected chapters as stored now, of [manga], to change: the
+  /// selection's own copies may be older than what was written since.
+  List<Chapter> fresh(Manga? manga) => [
+    for (final c in chapterRepository.getAllByIds([
+      for (final c in state)
+        if (c.id != null) c.id!,
+    ]))
+      if (c != null) c..manga.value = manga ?? c.manga.value,
+  ];
 
   void clear() {
     state = [];
@@ -247,64 +259,6 @@ class ChapterFilterResultState extends _$ChapterFilterResultState {
 }
 
 @riverpod
-class ChapterSetIsBookmarkState extends _$ChapterSetIsBookmarkState {
-  @override
-  void build({required Manga manga}) {}
-
-  void set() {
-    final allChapters = <Chapter>[];
-    final chapters = ref.watch(chaptersListStateProvider);
-    for (var chapter in chapters) {
-      chapter.isBookmarked = !chapter.isBookmarked!;
-      chapter.updatedAt = DateTime.now().millisecondsSinceEpoch;
-      chapter.manga.value = manga;
-      allChapters.add(chapter);
-    }
-    chapterRepository.putAll(allChapters);
-    ref.read(isLongPressedStateProvider.notifier).update(false);
-    ref.read(chaptersListStateProvider.notifier).clear();
-  }
-}
-
-@riverpod
-class ChapterSetIsReadState extends _$ChapterSetIsReadState {
-  @override
-  void build({required Manga manga}) {}
-
-  void set() {
-    final allChapters = <Chapter>[];
-    final chapters = ref.watch(chaptersListStateProvider);
-    final markAsRead = bulkChapterTargetReadState(chapters);
-    for (var chapter in chapters) {
-      chapter.isRead = markAsRead;
-      chapter.updatedAt = DateTime.now().millisecondsSinceEpoch;
-      chapter.manga.value = manga;
-      allChapters.add(chapter);
-    }
-    chapterRepository.putAll(allChapters);
-    ref.read(isLongPressedStateProvider.notifier).update(false);
-    ref.read(chaptersListStateProvider.notifier).clear();
-  }
-}
-
-@riverpod
-class ChapterSetDownloadState extends _$ChapterSetDownloadState {
-  @override
-  void build({required Manga manga}) {}
-
-  Future<void> set() async {
-    ref.read(isLongPressedStateProvider.notifier).update(false);
-    for (final chapter in ref.read(chaptersListStateProvider).toList()) {
-      await downloadRepository.enqueue(chapter);
-    }
-    if (!ref.mounted) return;
-    ref.invalidate(processDownloadsProvider());
-    ref.read(processDownloadsProvider());
-    ref.read(chaptersListStateProvider.notifier).clear();
-  }
-}
-
-@riverpod
 class ChaptersListttState extends _$ChaptersListttState {
   @override
   List<Chapter> build() {
@@ -323,16 +277,21 @@ class ChaptersListttState extends _$ChaptersListttState {
 class ScanlatorsFilterState extends _$ScanlatorsFilterState {
   @override
   (List<String>, List<String>, List<String>) build(Manga manga) {
-    final available = _getScanlators();
+    // again as the chapters change, for a refresh's new groups
+    final chapters = ref
+        .watch(getChaptersStreamProvider(mangaId: manga.id!))
+        .asData
+        ?.value;
+    final available = _getScanlators(chapters ?? manga.chapters.toList());
     final persisted = (_getFilterScanlator() ?? [])
         .where(available.contains)
         .toList();
     return (available, persisted, persisted);
   }
 
-  List<String> _getScanlators() {
+  List<String> _getScanlators(List<Chapter> chapters) {
     List<String> scanlators = [];
-    for (var a in manga.chapters.toList()) {
+    for (var a in chapters) {
       if ((a.scanlator?.isNotEmpty ?? false) &&
           !scanlators.contains(a.scanlator)) {
         scanlators.add(a.scanlator!);
@@ -357,7 +316,7 @@ class ScanlatorsFilterState extends _$ScanlatorsFilterState {
     settingsRepository.save(
       settings..filterScanlatorList = filterScanlatorList,
     );
-    state = (_getScanlators(), _getFilterScanlator()!, filterScanlators);
+    state = (state.$1, _getFilterScanlator()!, filterScanlators);
   }
 
   List<String>? _getFilterScanlator() {
@@ -369,7 +328,7 @@ class ScanlatorsFilterState extends _$ScanlatorsFilterState {
   }
 
   void setFilteredList(String scanlator) {
-    final available = _getScanlators();
+    final available = state.$1;
     List<String> scanlatorFilteredList = List<String>.from(state.$3);
     if (scanlatorFilteredList.contains(scanlator)) {
       scanlatorFilteredList.remove(scanlator);

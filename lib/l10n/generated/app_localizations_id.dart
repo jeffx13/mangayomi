@@ -5157,4 +5157,26 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get downloads_stay_where_they_are =>
       'Downloads made so far stay in the folder they are in, and the app will no longer find them there. New downloads go to the new folder.';
+
+  @override
+  String get mark_previous_as_read => 'Mark previous as read';
+
+  @override
+  String get already_downloaded_or_queued =>
+      'Already downloaded or in the queue';
+
+  @override
+  String get no_chapters => 'No chapters';
+
+  @override
+  String get no_episodes => 'No episodes';
+
+  @override
+  String get no_chapters_match_filters => 'Nothing matches the filters';
+
+  @override
+  String get clear_filters => 'Clear filters';
+
+  @override
+  String get pull_to_refresh_chapters => 'Pull down to ask the source again.';
 }

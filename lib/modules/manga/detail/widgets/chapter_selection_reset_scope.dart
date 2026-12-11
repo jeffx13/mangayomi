@@ -8,16 +8,25 @@ import 'package:mangayomi/modules/manga/detail/providers/state_providers.dart';
 /// A page the router removes, as searching a genre in the library does, pops
 /// while the navigator builds, when a provider can't change: the reset waits
 /// until that build is over, by when this page's own ref may be gone.
-class ChapterSelectionResetScope extends StatelessWidget {
+///
+/// While chapters are selected, Back (the system's, or a swipe on iOS) ends
+/// the selection instead of leaving the page.
+class ChapterSelectionResetScope extends ConsumerWidget {
   const ChapterSelectionResetScope({super.key, required this.child});
 
   final Widget child;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final selecting = ref.watch(isLongPressedStateProvider);
     return PopScope(
+      canPop: !selecting,
       onPopInvokedWithResult: (didPop, result) {
-        if (!didPop) return;
+        if (!didPop) {
+          ref.read(isLongPressedStateProvider.notifier).update(false);
+          ref.read(chaptersListStateProvider.notifier).clear();
+          return;
+        }
         final container = ProviderScope.containerOf(context, listen: false);
         Future(() {
           container.read(isLongPressedStateProvider.notifier).update(false);

@@ -387,10 +387,16 @@ class _UpdateTabState extends ConsumerState<UpdateTab>
                 slivers: [
                   SliverFillRemaining(
                     hasScrollBody: false,
-                    child: ShioriEmptyState(
-                      icon: Symbols.new_releases_rounded,
-                      title: l10n.no_recent_updates,
-                    ),
+                    // a search that matches nothing is not an empty list
+                    child: widget.query.isNotEmpty
+                        ? ShioriEmptyState(
+                            icon: Symbols.search_off_rounded,
+                            title: l10n.no_result,
+                          )
+                        : ShioriEmptyState(
+                            icon: Symbols.new_releases_rounded,
+                            title: l10n.no_recent_updates,
+                          ),
                   ),
                 ],
               ),

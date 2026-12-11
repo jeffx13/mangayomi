@@ -9127,6 +9127,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Downloads made so far stay in the folder they are in, and the app will no longer find them there. New downloads go to the new folder.'**
   String get downloads_stay_where_they_are;
+
+  /// No description provided for @mark_previous_as_read.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark previous as read'**
+  String get mark_previous_as_read;
+
+  /// No description provided for @already_downloaded_or_queued.
+  ///
+  /// In en, this message translates to:
+  /// **'Already downloaded or in the queue'**
+  String get already_downloaded_or_queued;
+
+  /// No description provided for @no_chapters.
+  ///
+  /// In en, this message translates to:
+  /// **'No chapters'**
+  String get no_chapters;
+
+  /// No description provided for @no_episodes.
+  ///
+  /// In en, this message translates to:
+  /// **'No episodes'**
+  String get no_episodes;
+
+  /// No description provided for @no_chapters_match_filters.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing matches the filters'**
+  String get no_chapters_match_filters;
+
+  /// No description provided for @clear_filters.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear filters'**
+  String get clear_filters;
+
+  /// No description provided for @pull_to_refresh_chapters.
+  ///
+  /// In en, this message translates to:
+  /// **'Pull down to ask the source again.'**
+  String get pull_to_refresh_chapters;
 }
 
 class _AppLocalizationsDelegate

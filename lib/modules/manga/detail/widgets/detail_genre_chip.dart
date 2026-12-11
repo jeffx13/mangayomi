@@ -18,40 +18,76 @@ class DetailGenreChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsetsDirectional.only(
-        end: ShioriSpace.s4,
-        bottom: ShioriSpace.s4,
+    return MenuAnchor(
+      style: shioriMenuStyle(context),
+      menuChildren: [
+        ShioriMenuEntry(
+          ShioriMenuItem(
+            label: libraryLabel,
+            icon: Symbols.collections_bookmark_rounded,
+            onSelected: () => onSelected(0),
+          ),
+        ),
+        ShioriMenuEntry(
+          ShioriMenuItem(
+            label: sourceLabel,
+            icon: Symbols.travel_explore_rounded,
+            onSelected: () => onSelected(1),
+          ),
+        ),
+      ],
+      builder: (context, controller, _) => _GenreChipFace(
+        label: label,
+        onTap: () => controller.isOpen ? controller.close() : controller.open(),
       ),
-      child: SizedBox(
-        height: 32,
-        child: MenuAnchor(
-          style: shioriMenuStyle(context),
-          menuChildren: [
-            ShioriMenuEntry(
-              ShioriMenuItem(
-                label: libraryLabel,
-                icon: Symbols.collections_bookmark_rounded,
-                onSelected: () => onSelected(0),
-              ),
-            ),
-            ShioriMenuEntry(
-              ShioriMenuItem(
-                label: sourceLabel,
-                icon: Symbols.travel_explore_rounded,
-                onSelected: () => onSelected(1),
-              ),
-            ),
-          ],
-          builder: (context, controller, _) => Material(
+    );
+  }
+}
+
+/// "+N": the genres not shown, shown on a tap.
+class DetailMoreGenresChip extends StatelessWidget {
+  const DetailMoreGenresChip({
+    super.key,
+    required this.label,
+    required this.onTap,
+  });
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) =>
+      _GenreChipFace(label: label, onTap: onTap);
+}
+
+/// A genre chip's look, 32 points tall, in a tap area 44 points tall.
+class _GenreChipFace extends StatelessWidget {
+  const _GenreChipFace({required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsetsDirectional.only(
+          end: ShioriSpace.s4,
+          top: 6,
+          bottom: 6,
+        ),
+        child: SizedBox(
+          height: 32,
+          child: Material(
             color: context.shiori.color.ink2,
             shape: StadiumBorder(
               side: BorderSide(color: context.shiori.color.hairline),
             ),
             clipBehavior: Clip.antiAlias,
             child: InkWell(
-              onTap: () =>
-                  controller.isOpen ? controller.close() : controller.open(),
+              onTap: onTap,
               child: Padding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: ShioriSpace.s12,

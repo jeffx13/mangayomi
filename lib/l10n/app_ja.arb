@@ -1960,5 +1960,11 @@
   "app_lock_turned_off_no_passcode": "アプリのロックをオフにしました。このデバイスにはロック解除に使えるパスコードや生体認証がありません。",
   "photos_access_denied": "Mangayomi は写真に追加できません。設定 > プライバシーとセキュリティ > 写真 で許可してください。",
   "picture_not_saved": "画像を保存できませんでした",
-  "downloads_stay_where_they_are": "これまでのダウンロードは元のフォルダに残り、アプリはそこで見つけられなくなります。新しいダウンロードは新しいフォルダに保存されます。"
+  "downloads_stay_where_they_are": "これまでのダウンロードは元のフォルダに残り、アプリはそこで見つけられなくなります。新しいダウンロードは新しいフォルダに保存されます。",
+  "already_downloaded_or_queued": "ダウンロード済みかキューにあります",
+  "no_chapters": "チャプターがありません",
+  "no_episodes": "エピソードがありません",
+  "no_chapters_match_filters": "フィルターに一致するものがありません",
+  "clear_filters": "フィルターをクリア",
+  "pull_to_refresh_chapters": "下に引いてソースに再度問い合わせます。"
 }

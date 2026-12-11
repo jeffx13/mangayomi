@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -72,6 +74,13 @@ class MangaInfoHeader extends ConsumerStatefulWidget {
 
 class _MangaInfoHeaderState extends ConsumerState<MangaInfoHeader> {
   bool _expanded = false;
+  bool _allGenres = false;
+
+  // ponytail: a count, not a measured two rows; most genres are short
+  int _genresShown(BuildContext context) =>
+      _allGenres || _expanded || context.isTablet
+      ? widget.manga.genre!.length
+      : math.min(6, widget.manga.genre!.length);
 
   @override
   Widget build(BuildContext context) {
@@ -147,32 +156,24 @@ class _MangaInfoHeaderState extends ConsumerState<MangaInfoHeader> {
                     padding: const EdgeInsets.symmetric(
                       horizontal: ShioriSpace.s12,
                     ),
+                    // Wrapped, the first few and "+N" for the rest: a
+                    // sideways row hid them with no sign, and only a long
+                    // description's expander showed them all.
                     child: widget.manga.genre!.isEmpty
                         ? const SizedBox(height: ShioriSpace.s32)
-                        : _expanded || context.isTablet
-                        ? Wrap(
+                        : Wrap(
                             children: [
-                              for (
-                                var i = 0;
-                                i < widget.manga.genre!.length;
-                                i++
-                              )
+                              for (var i = 0; i < _genresShown(context); i++)
                                 _genreChip(i, l10n),
+                              if (_genresShown(context) <
+                                  widget.manga.genre!.length)
+                                DetailMoreGenresChip(
+                                  label:
+                                      '+${widget.manga.genre!.length - _genresShown(context)}',
+                                  onTap: () =>
+                                      setState(() => _allGenres = true),
+                                ),
                             ],
-                          )
-                        : SingleChildScrollView(
-                            scrollDirection: Axis.horizontal,
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.start,
-                              children: [
-                                for (
-                                  var i = 0;
-                                  i < widget.manga.genre!.length;
-                                  i++
-                                )
-                                  _genreChip(i, l10n),
-                              ],
-                            ),
                           ),
                   ),
                   const SizedBox(height: ShioriSpace.s16),
@@ -262,10 +263,55 @@ class _MangaInfoHeaderState extends ConsumerState<MangaInfoHeader> {
                 width: context.width(1),
                 height: context.height(1),
                 color: context.shiori.color.ink0,
+                alignment: Alignment.topCenter,
+                padding: const EdgeInsets.only(top: ShioriSpace.s24),
+                child: _noChapters(l10n),
               ),
           ],
         ),
       ],
+    );
+  }
+
+  /// Why the list is empty: the filters, with a way to clear them, or no
+  /// chapters at all.
+  Widget _noChapters(AppLocalizations l10n) {
+    final manga = widget.manga;
+    final filtering = !ref.watch(
+      chapterFilterResultStateProvider(manga: manga),
+    );
+    final anime = manga.itemType == ItemType.anime;
+    return ShioriEmptyState(
+      compact: true,
+      icon: filtering ? Symbols.filter_alt_off_rounded : Symbols.list_rounded,
+      title: filtering
+          ? l10n.no_chapters_match_filters
+          : anime
+          ? l10n.no_episodes
+          : l10n.no_chapters,
+      message: filtering || widget.isLocalArchive
+          ? null
+          : l10n.pull_to_refresh_chapters,
+      actionLabel: filtering ? l10n.clear_filters : null,
+      onAction: filtering
+          ? () {
+              final id = manga.id!;
+              ref
+                  .read(chapterFilterUnreadStateProvider(mangaId: id).notifier)
+                  .setType(0);
+              ref
+                  .read(
+                    chapterFilterBookmarkedStateProvider(mangaId: id).notifier,
+                  )
+                  .setType(0);
+              ref
+                  .read(
+                    chapterFilterDownloadedStateProvider(mangaId: id).notifier,
+                  )
+                  .setType(0);
+              ref.read(scanlatorsFilterStateProvider(manga).notifier).set([]);
+            }
+          : null,
     );
   }
 

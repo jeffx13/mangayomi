@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/models/manga.dart';
@@ -32,22 +34,32 @@ class ContinueReaderButton extends ConsumerWidget {
     final tokens = context.shiori;
     final c = tokens.color;
     final size = tokens.scaled(32);
+    // A 32-point button in a tap area of the minimum target's size.
     return Semantics(
       button: true,
       label: context.l10n.resume,
-      child: Material(
-        color: c.accent,
-        shape: const CircleBorder(),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: () => _resume(context, ref),
-          child: SizedBox.square(
-            dimension: size,
-            child: Icon(
-              Symbols.play_arrow_rounded,
-              fill: 1,
-              size: size * 0.6,
-              color: c.onAccent,
+      child: GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onTap: () => _resume(context, ref),
+        child: SizedBox.square(
+          dimension: math.max(size, tokens.density.minTarget),
+          child: Center(
+            child: Material(
+              color: c.accent,
+              shape: const CircleBorder(),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: () => _resume(context, ref),
+                child: SizedBox.square(
+                  dimension: size,
+                  child: Icon(
+                    Symbols.play_arrow_rounded,
+                    fill: 1,
+                    size: size * 0.6,
+                    color: c.onAccent,
+                  ),
+                ),
+              ),
             ),
           ),
         ),

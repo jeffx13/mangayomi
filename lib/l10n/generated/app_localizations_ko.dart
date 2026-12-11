@@ -5044,4 +5044,25 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get downloads_stay_where_they_are =>
       '지금까지 다운로드한 항목은 원래 폴더에 남으며, 앱은 더 이상 그곳에서 찾지 못합니다. 새 다운로드는 새 폴더에 저장됩니다.';
+
+  @override
+  String get mark_previous_as_read => '이전 항목을 읽음으로 표시';
+
+  @override
+  String get already_downloaded_or_queued => '이미 다운로드했거나 대기열에 있습니다';
+
+  @override
+  String get no_chapters => '챕터가 없습니다';
+
+  @override
+  String get no_episodes => '에피소드가 없습니다';
+
+  @override
+  String get no_chapters_match_filters => '필터와 일치하는 항목이 없습니다';
+
+  @override
+  String get clear_filters => '필터 지우기';
+
+  @override
+  String get pull_to_refresh_chapters => '아래로 당겨 소스에서 다시 가져옵니다.';
 }

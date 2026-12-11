@@ -8,12 +8,21 @@ part of 'state_providers.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
+/// The chapters selected on a title's page, told apart by id: the page's
+/// chapters are new copies each time the title is written, as marking one
+/// read does, and the selection outlives them.
 
 @ProviderFor(ChaptersListState)
 final chaptersListStateProvider = ChaptersListStateProvider._();
 
+/// The chapters selected on a title's page, told apart by id: the page's
+/// chapters are new copies each time the title is written, as marking one
+/// read does, and the selection outlives them.
 final class ChaptersListStateProvider
     extends $NotifierProvider<ChaptersListState, List<Chapter>> {
+  /// The chapters selected on a title's page, told apart by id: the page's
+  /// chapters are new copies each time the title is written, as marking one
+  /// read does, and the selection outlives them.
   ChaptersListStateProvider._()
     : super(
         from: null,
@@ -41,7 +50,11 @@ final class ChaptersListStateProvider
   }
 }
 
-String _$chaptersListStateHash() => r'97d80d2c95bea4bbcce4cbcaccec28dc0bd6ec92';
+String _$chaptersListStateHash() => r'dde0f746e54761ea866b125810e07aab8b8694a5';
+
+/// The chapters selected on a title's page, told apart by id: the page's
+/// chapters are new copies each time the title is written, as marking one
+/// read does, and the selection outlives them.
 
 abstract class _$ChaptersListState extends $Notifier<List<Chapter>> {
   List<Chapter> build();
@@ -590,289 +603,6 @@ abstract class _$ChapterFilterResultState extends $Notifier<bool> {
   }
 }
 
-@ProviderFor(ChapterSetIsBookmarkState)
-final chapterSetIsBookmarkStateProvider = ChapterSetIsBookmarkStateFamily._();
-
-final class ChapterSetIsBookmarkStateProvider
-    extends $NotifierProvider<ChapterSetIsBookmarkState, void> {
-  ChapterSetIsBookmarkStateProvider._({
-    required ChapterSetIsBookmarkStateFamily super.from,
-    required Manga super.argument,
-  }) : super(
-         retry: null,
-         name: r'chapterSetIsBookmarkStateProvider',
-         isAutoDispose: true,
-         dependencies: null,
-         $allTransitiveDependencies: null,
-       );
-
-  @override
-  String debugGetCreateSourceHash() => _$chapterSetIsBookmarkStateHash();
-
-  @override
-  String toString() {
-    return r'chapterSetIsBookmarkStateProvider'
-        ''
-        '($argument)';
-  }
-
-  @$internal
-  @override
-  ChapterSetIsBookmarkState create() => ChapterSetIsBookmarkState();
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(void value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<void>(value),
-    );
-  }
-
-  @override
-  bool operator ==(Object other) {
-    return other is ChapterSetIsBookmarkStateProvider &&
-        other.argument == argument;
-  }
-
-  @override
-  int get hashCode {
-    return argument.hashCode;
-  }
-}
-
-String _$chapterSetIsBookmarkStateHash() =>
-    r'316618dea926b49a2136bc99f3903dd31f25e713';
-
-final class ChapterSetIsBookmarkStateFamily extends $Family
-    with
-        $ClassFamilyOverride<
-          ChapterSetIsBookmarkState,
-          void,
-          void,
-          void,
-          Manga
-        > {
-  ChapterSetIsBookmarkStateFamily._()
-    : super(
-        retry: null,
-        name: r'chapterSetIsBookmarkStateProvider',
-        dependencies: null,
-        $allTransitiveDependencies: null,
-        isAutoDispose: true,
-      );
-
-  ChapterSetIsBookmarkStateProvider call({required Manga manga}) =>
-      ChapterSetIsBookmarkStateProvider._(argument: manga, from: this);
-
-  @override
-  String toString() => r'chapterSetIsBookmarkStateProvider';
-}
-
-abstract class _$ChapterSetIsBookmarkState extends $Notifier<void> {
-  late final _$args = ref.$arg as Manga;
-  Manga get manga => _$args;
-
-  void build({required Manga manga});
-  @$mustCallSuper
-  @override
-  WhenComplete runBuild() {
-    final ref = this.ref as $Ref<void, void>;
-    final element =
-        ref.element
-            as $ClassProviderElement<
-              AnyNotifier<void, void>,
-              void,
-              Object?,
-              Object?
-            >;
-    return element.handleCreate(ref, () => build(manga: _$args));
-  }
-}
-
-@ProviderFor(ChapterSetIsReadState)
-final chapterSetIsReadStateProvider = ChapterSetIsReadStateFamily._();
-
-final class ChapterSetIsReadStateProvider
-    extends $NotifierProvider<ChapterSetIsReadState, void> {
-  ChapterSetIsReadStateProvider._({
-    required ChapterSetIsReadStateFamily super.from,
-    required Manga super.argument,
-  }) : super(
-         retry: null,
-         name: r'chapterSetIsReadStateProvider',
-         isAutoDispose: true,
-         dependencies: null,
-         $allTransitiveDependencies: null,
-       );
-
-  @override
-  String debugGetCreateSourceHash() => _$chapterSetIsReadStateHash();
-
-  @override
-  String toString() {
-    return r'chapterSetIsReadStateProvider'
-        ''
-        '($argument)';
-  }
-
-  @$internal
-  @override
-  ChapterSetIsReadState create() => ChapterSetIsReadState();
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(void value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<void>(value),
-    );
-  }
-
-  @override
-  bool operator ==(Object other) {
-    return other is ChapterSetIsReadStateProvider && other.argument == argument;
-  }
-
-  @override
-  int get hashCode {
-    return argument.hashCode;
-  }
-}
-
-String _$chapterSetIsReadStateHash() =>
-    r'99684a54942f0e2f944245af177237c6fe9aa507';
-
-final class ChapterSetIsReadStateFamily extends $Family
-    with $ClassFamilyOverride<ChapterSetIsReadState, void, void, void, Manga> {
-  ChapterSetIsReadStateFamily._()
-    : super(
-        retry: null,
-        name: r'chapterSetIsReadStateProvider',
-        dependencies: null,
-        $allTransitiveDependencies: null,
-        isAutoDispose: true,
-      );
-
-  ChapterSetIsReadStateProvider call({required Manga manga}) =>
-      ChapterSetIsReadStateProvider._(argument: manga, from: this);
-
-  @override
-  String toString() => r'chapterSetIsReadStateProvider';
-}
-
-abstract class _$ChapterSetIsReadState extends $Notifier<void> {
-  late final _$args = ref.$arg as Manga;
-  Manga get manga => _$args;
-
-  void build({required Manga manga});
-  @$mustCallSuper
-  @override
-  WhenComplete runBuild() {
-    final ref = this.ref as $Ref<void, void>;
-    final element =
-        ref.element
-            as $ClassProviderElement<
-              AnyNotifier<void, void>,
-              void,
-              Object?,
-              Object?
-            >;
-    return element.handleCreate(ref, () => build(manga: _$args));
-  }
-}
-
-@ProviderFor(ChapterSetDownloadState)
-final chapterSetDownloadStateProvider = ChapterSetDownloadStateFamily._();
-
-final class ChapterSetDownloadStateProvider
-    extends $NotifierProvider<ChapterSetDownloadState, void> {
-  ChapterSetDownloadStateProvider._({
-    required ChapterSetDownloadStateFamily super.from,
-    required Manga super.argument,
-  }) : super(
-         retry: null,
-         name: r'chapterSetDownloadStateProvider',
-         isAutoDispose: true,
-         dependencies: null,
-         $allTransitiveDependencies: null,
-       );
-
-  @override
-  String debugGetCreateSourceHash() => _$chapterSetDownloadStateHash();
-
-  @override
-  String toString() {
-    return r'chapterSetDownloadStateProvider'
-        ''
-        '($argument)';
-  }
-
-  @$internal
-  @override
-  ChapterSetDownloadState create() => ChapterSetDownloadState();
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(void value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<void>(value),
-    );
-  }
-
-  @override
-  bool operator ==(Object other) {
-    return other is ChapterSetDownloadStateProvider &&
-        other.argument == argument;
-  }
-
-  @override
-  int get hashCode {
-    return argument.hashCode;
-  }
-}
-
-String _$chapterSetDownloadStateHash() =>
-    r'a43f0db26dfff790b30239a16f650b4c35a74e10';
-
-final class ChapterSetDownloadStateFamily extends $Family
-    with
-        $ClassFamilyOverride<ChapterSetDownloadState, void, void, void, Manga> {
-  ChapterSetDownloadStateFamily._()
-    : super(
-        retry: null,
-        name: r'chapterSetDownloadStateProvider',
-        dependencies: null,
-        $allTransitiveDependencies: null,
-        isAutoDispose: true,
-      );
-
-  ChapterSetDownloadStateProvider call({required Manga manga}) =>
-      ChapterSetDownloadStateProvider._(argument: manga, from: this);
-
-  @override
-  String toString() => r'chapterSetDownloadStateProvider';
-}
-
-abstract class _$ChapterSetDownloadState extends $Notifier<void> {
-  late final _$args = ref.$arg as Manga;
-  Manga get manga => _$args;
-
-  void build({required Manga manga});
-  @$mustCallSuper
-  @override
-  WhenComplete runBuild() {
-    final ref = this.ref as $Ref<void, void>;
-    final element =
-        ref.element
-            as $ClassProviderElement<
-              AnyNotifier<void, void>,
-              void,
-              Object?,
-              Object?
-            >;
-    return element.handleCreate(ref, () => build(manga: _$args));
-  }
-}
-
 @ProviderFor(ChaptersListttState)
 final chaptersListttStateProvider = ChaptersListttStateProvider._();
 
@@ -981,7 +711,7 @@ final class ScanlatorsFilterStateProvider
 }
 
 String _$scanlatorsFilterStateHash() =>
-    r'ec533b9b81b8d0f6d6229bd9c342c430975df885';
+    r'20b35359bd751fdb9eeddf4f81ca34198cf58000';
 
 final class ScanlatorsFilterStateFamily extends $Family
     with

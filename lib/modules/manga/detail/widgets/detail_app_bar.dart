@@ -85,58 +85,29 @@ class DetailAppBar extends ConsumerWidget implements PreferredSizeWidget {
                 IconButton(
                   tooltip: MaterialLocalizations.of(context)
                       .selectAllButtonLabel,
-                  onPressed: () {
-                    for (var chapter in chapters) {
-                      ref
-                          .read(chaptersListStateProvider.notifier)
-                          .selectAll(chapter);
-                    }
-                  },
+                  onPressed: () => ref
+                      .read(chaptersListStateProvider.notifier)
+                      .selectMany(chapters),
                   icon: const Icon(Symbols.select_all_rounded),
                 ),
                 IconButton(
                   tooltip: context.l10n.select_between,
                   onPressed: () {
-                    final start = chapters.indexWhere(
-                      (chapter) => chapterList.contains(chapter),
+                    final selection = ref.read(
+                      chaptersListStateProvider.notifier,
                     );
-                    final end = chapters.lastIndexWhere(
-                      (chapter) => chapterList.contains(chapter),
-                    );
-
+                    final start = chapters.indexWhere(selection.isSelected);
+                    final end = chapters.lastIndexWhere(selection.isSelected);
                     if (start < 0 || end <= start) return;
-
-                    for (var i = start + 1; i < end; i++) {
-                      final chapter = chapters[i];
-                      if (!chapterList.contains(chapter)) {
-                        ref
-                            .read(chaptersListStateProvider.notifier)
-                            .selectAll(chapter);
-                      }
-                    }
+                    selection.selectMany(chapters.sublist(start, end + 1));
                   },
                   icon: const Icon(Symbols.expand_rounded),
                 ),
                 IconButton(
                   tooltip: context.l10n.invert_selection,
-                  onPressed: () {
-                    if (chapters.length == chapterList.length) {
-                      for (var chapter in chapters) {
-                        ref
-                            .read(chaptersListStateProvider.notifier)
-                            .selectSome(chapter);
-                      }
-                      ref
-                          .read(isLongPressedStateProvider.notifier)
-                          .update(false);
-                    } else {
-                      for (var chapter in chapters) {
-                        ref
-                            .read(chaptersListStateProvider.notifier)
-                            .selectSome(chapter);
-                      }
-                    }
-                  },
+                  onPressed: () => ref
+                      .read(chaptersListStateProvider.notifier)
+                      .invert(chapters),
                   icon: const Icon(Symbols.flip_to_back_rounded),
                 ),
               ],

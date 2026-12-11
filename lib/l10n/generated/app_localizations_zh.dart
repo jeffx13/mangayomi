@@ -4956,4 +4956,25 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get downloads_stay_where_they_are =>
       '已下载的内容会留在原来的文件夹中，应用将不再在那里找到它们。新的下载会保存到新文件夹。';
+
+  @override
+  String get mark_previous_as_read => '将之前的标记为已读';
+
+  @override
+  String get already_downloaded_or_queued => '已下载或已在队列中';
+
+  @override
+  String get no_chapters => '没有章节';
+
+  @override
+  String get no_episodes => '没有剧集';
+
+  @override
+  String get no_chapters_match_filters => '没有符合筛选条件的内容';
+
+  @override
+  String get clear_filters => '清除筛选';
+
+  @override
+  String get pull_to_refresh_chapters => '下拉以重新向来源获取。';
 }

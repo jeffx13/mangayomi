@@ -7,7 +7,6 @@ import 'package:mangayomi/modules/widgets/custom_extended_image_provider.dart';
 import 'package:mangayomi/modules/widgets/progress_center.dart';
 import 'package:mangayomi/utils/cached_network.dart';
 import 'package:mangayomi/utils/constant.dart';
-import 'package:marquee/marquee.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
@@ -25,11 +24,9 @@ import 'package:shiori/shiori.dart';
 class ChapterListTileWidget extends ConsumerWidget {
   final Chapter chapter;
   final Manga manga;
-  final List<Chapter> chapterList;
   final List<Chapter> allChapters;
   final bool sourceExist;
   const ChapterListTileWidget({
-    required this.chapterList,
     required this.chapter,
     required this.manga,
     required this.allChapters,
@@ -41,6 +38,13 @@ class ChapterListTileWidget extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = l10nLocalizations(context)!;
     final isLongPressed = ref.watch(isLongPressedStateProvider);
+    // Its own part of the selection: a toggle rebuilds this row, not the
+    // page around every row.
+    final selected = ref.watch(
+      chaptersListStateProvider.select(
+        (list) => list.any((c) => c.id == chapter.id),
+      ),
+    );
     final tokens = context.shiori;
     final c = tokens.color;
     final title = chapterDisplayName(
@@ -58,165 +62,130 @@ class ChapterListTileWidget extends ConsumerWidget {
       // Built again by a swipe, which may have just marked it read.
       builder: (context) {
         final isRead = chapter.isRead!;
-        // Read chapters step back; their metadata steps back further.
-        final metaColor = isRead
-            ? c.fgMuted.withValues(alpha: Alphas.secondary)
-            : c.fgMuted;
+        // Read chapters step back by their title and edge; their metadata
+        // stays readable (dimmed further, it fell under 4.5:1).
+        final metaColor = c.fgMuted;
         return Material(
-          color: chapterList.contains(chapter)
+          color: selected
               ? c.accent.withValues(alpha: Alphas.accentTint)
               : (chapter.isFiller ?? false)
               ? c.accent.withValues(alpha: Alphas.tint)
               : Colors.transparent,
-          child: InkWell(
-            onTap: () async => _handleInteraction(ref, context),
-            onLongPress: () => _handleInteraction(ref),
-            onSecondaryTap: () => _handleInteraction(ref),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: ShioriSpace.s16,
-                vertical: ShioriSpace.s12,
-              ),
-              child: Row(
-                children: [
-                  // Unread chapters carry the accent down their edge, so the
-                  // place to resume reads at a glance.
-                  Container(
-                    width: 3,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: isRead ? c.hairline : c.accent,
-                      borderRadius: BorderRadius.circular(ShioriShape.pill),
+          child: Semantics(
+            selected: selected,
+            value: [
+              isRead ? l10n.read : l10n.unread,
+              if (chapter.isBookmarked ?? false) l10n.bookmarked,
+            ].join(', '),
+            child: InkWell(
+              onTap: () async => _handleInteraction(ref, context),
+              onLongPress: () => _handleInteraction(ref),
+              onSecondaryTap: () => _handleInteraction(ref),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: ShioriSpace.s16,
+                  vertical: ShioriSpace.s12,
+                ),
+                child: Row(
+                  children: [
+                    // Unread chapters carry the accent down their edge, so the
+                    // place to resume reads at a glance.
+                    Container(
+                      width: 3,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: isRead ? c.hairline : c.accent,
+                        borderRadius: BorderRadius.circular(ShioriShape.pill),
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: ShioriSpace.s12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            if (chapter.thumbnailUrl != null)
-                              _thumbnailPreview(context, chapter.thumbnailUrl),
-                            if (chapter.isBookmarked!)
-                              Padding(
-                                padding: const EdgeInsetsDirectional.only(
-                                  end: ShioriSpace.s4,
-                                ),
-                                child: Icon(
-                                  Symbols.bookmark_rounded,
-                                  fill: 1,
-                                  size: tokens.scaled(16),
-                                  color: c.accentInk,
-                                ),
-                              ),
-                            chapter.description != null
-                                ? Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        _buildTitle(title, context),
-                                        Text(
-                                          chapter.description!,
-                                          style: tokens.text.meta.copyWith(
-                                            color: metaColor,
-                                          ),
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                      ],
-                                    ),
-                                  )
-                                : Expanded(child: _buildTitle(title, context)),
-                          ],
-                        ),
-                        const SizedBox(height: 2),
-                        DefaultTextStyle(
-                          style: tokens.text.meta.copyWith(color: metaColor),
-                          child: Row(
+                    const SizedBox(width: ShioriSpace.s12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              if (chapter.isFiller ?? false)
-                                Row(
-                                  children: [
-                                    Icon(
+                              if (chapter.thumbnailUrl != null)
+                                _thumbnailPreview(
+                                  context,
+                                  chapter.thumbnailUrl,
+                                ),
+                              if (chapter.isBookmarked!)
+                                Padding(
+                                  padding: const EdgeInsetsDirectional.only(
+                                    end: ShioriSpace.s4,
+                                  ),
+                                  child: Icon(
+                                    Symbols.bookmark_rounded,
+                                    fill: 1,
+                                    size: tokens.scaled(16),
+                                    color: c.accentInk,
+                                    semanticLabel: l10n.bookmarked,
+                                  ),
+                                ),
+                              chapter.description != null
+                                  ? Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          _buildTitle(title, context),
+                                          Text(
+                                            chapter.description!,
+                                            style: tokens.text.meta.copyWith(
+                                              color: metaColor,
+                                            ),
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ],
+                                      ),
+                                    )
+                                  : Expanded(
+                                      child: _buildTitle(title, context),
+                                    ),
+                            ],
+                          ),
+                          const SizedBox(height: 2),
+                          // One line, cut short: a long group name or a
+                          // large text size overflowed the row.
+                          Text.rich(
+                            TextSpan(
+                              children: [
+                                if (chapter.isFiller ?? false) ...[
+                                  WidgetSpan(
+                                    alignment: PlaceholderAlignment.middle,
+                                    child: Icon(
                                       Symbols.label_rounded,
                                       fill: 1,
                                       size: tokens.scaled(16),
                                       color: c.accentInk,
                                     ),
-                                    Text(
-                                      " Filler ",
-                                      style: tokens.text.meta.copyWith(
-                                        color: c.accentInk,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              if ((manga.isLocalArchive ?? false) == false)
-                                Text(
-                                  chapter.dateUpload == null ||
-                                          chapter.dateUpload!.isEmpty
-                                      ? ""
-                                      : dateFormat(
-                                          chapter.dateUpload!,
-                                          ref: ref,
-                                          context: context,
-                                        ),
-                                ),
-                              if (!chapter.isRead!)
-                                if ((chapter.lastPageRead ?? '').isNotEmpty &&
-                                    chapter.lastPageRead != "1")
-                                  Row(
-                                    children: [
-                                      const Text(' · '),
-                                      Text(
-                                        manga.itemType == ItemType.anime
-                                            ? l10n.episode_progress(
-                                                Duration(
-                                                      milliseconds: int.parse(
-                                                        chapter.lastPageRead!,
-                                                      ),
-                                                    )
-                                                    .toString()
-                                                    .substringBefore("."),
-                                              )
-                                            : l10n.page(
-                                                manga.itemType == ItemType.manga
-                                                    ? chapter.lastPageRead!
-                                                    : "${((double.tryParse(chapter.lastPageRead!) ?? 0) * 100).toStringAsFixed(0)} %",
-                                              ),
-                                      ),
-                                    ],
                                   ),
-                              if (chapter.scanlator?.isNotEmpty ?? false)
-                                Row(
-                                  children: [
-                                    const Text(' · '),
-                                    Text(chapter.scanlator!),
-                                  ],
-                                ),
-                              if (chapter.downloadSize != null)
-                                Row(
-                                  children: [
-                                    const Text(' · '),
-                                    Text(chapter.downloadSize!),
-                                  ],
-                                ),
-                            ],
+                                  TextSpan(
+                                    text: ' ${l10n.filler}  ',
+                                    style: TextStyle(color: c.accentInk),
+                                  ),
+                                ],
+                                TextSpan(text: _meta(context, ref).join(' · ')),
+                              ],
+                            ),
+                            style: tokens.text.meta.copyWith(color: metaColor),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                  if (!isTv &&
-                      sourceExist &&
-                      !(manga.isLocalArchive ?? false)) ...[
-                    const SizedBox(width: ShioriSpace.s8),
-                    ChapterPageDownload(chapter: chapter),
+                    if (!isTv &&
+                        sourceExist &&
+                        !(manga.isLocalArchive ?? false)) ...[
+                      const SizedBox(width: ShioriSpace.s8),
+                      ChapterPageDownload(chapter: chapter),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
           ),
@@ -247,39 +216,43 @@ class ChapterListTileWidget extends ConsumerWidget {
     }
   }
 
+  /// What the row's second line says: its date, how far it was read,
+  /// its group and its size, the ones it has.
+  List<String> _meta(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final progress = chapter.lastPageRead ?? '';
+    return [
+      if (!(manga.isLocalArchive ?? false) &&
+          (chapter.dateUpload ?? '').isNotEmpty)
+        dateFormat(chapter.dateUpload!, ref: ref, context: context),
+      if (!chapter.isRead! && progress.isNotEmpty && progress != "1")
+        manga.itemType == ItemType.anime
+            ? l10n.episode_progress(
+                Duration(milliseconds: int.tryParse(progress) ?? 0)
+                    .toString()
+                    .substringBefore("."),
+              )
+            : l10n.page(
+                manga.itemType == ItemType.manga
+                    ? progress
+                    : "${((double.tryParse(progress) ?? 0) * 100).toStringAsFixed(0)} %",
+              ),
+      if (chapter.scanlator?.isNotEmpty ?? false) chapter.scanlator!,
+      ?chapter.downloadSize,
+    ];
+  }
+
+  /// The title on up to two lines, then cut short: a scrolling marquee
+  /// moved on every long row at once, and past Reduce Motion.
   Widget _buildTitle(String text, BuildContext context) {
     final tokens = context.shiori;
-    final style = tokens.text.row.copyWith(
-      color: chapter.isRead! ? tokens.color.fgMuted : tokens.color.fg,
-    );
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final double availableWidth = constraints.maxWidth;
-        if (availableWidth <= 0) return const SizedBox.shrink();
-        final textPainter = TextPainter(
-          text: TextSpan(text: text, style: style),
-          maxLines: 1,
-          textDirection: TextDirection.ltr,
-        )..layout(maxWidth: availableWidth);
-
-        final isOverflowing = textPainter.didExceedMaxLines;
-
-        if (isOverflowing && availableWidth > 50) {
-          return SizedBox(
-            height: style.fontSize! * 1.45,
-            child: Marquee(
-              text: text,
-              style: style,
-              blankSpace: 40.0,
-              velocity: 30.0,
-              pauseAfterRound: const Duration(seconds: 1),
-              startPadding: 10.0,
-            ),
-          );
-        } else {
-          return Text(text, style: style, overflow: TextOverflow.ellipsis);
-        }
-      },
+    return Text(
+      text,
+      style: tokens.text.row.copyWith(
+        color: chapter.isRead! ? tokens.color.fgMuted : tokens.color.fg,
+      ),
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
     );
   }
 

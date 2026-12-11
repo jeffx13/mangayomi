@@ -31,7 +31,12 @@ class ChapterQuickFilters extends ConsumerWidget {
     final bookmarked = chapterFilterBookmarkedStateProvider(mangaId: id);
     // Each filter carries its count, which a row of figures above the
     // header used to repeat: the number sits where it can be acted on.
-    final chapters = manga.chapters.toList();
+    // the groups filtered away count in no chip, as they show in no list
+    final hidden = ref.watch(scanlatorsFilterStateProvider(manga)).$2;
+    final chapters = [
+      for (final c in manga.chapters)
+        if (!hidden.contains(c.scanlator)) c,
+    ];
     final downloadedIds =
         ref.watch(downloadedChapterIdsProvider).asData?.value ?? const <int>{};
     final chips = <(String, int, int, VoidCallback)>[
