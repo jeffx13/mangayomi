@@ -519,6 +519,30 @@ abstract class AppLocalizations {
   /// **'Extensions'**
   String get extensions;
 
+  /// No description provided for @no_extension_repositories.
+  ///
+  /// In en, this message translates to:
+  /// **'No extension repository yet'**
+  String get no_extension_repositories;
+
+  /// No description provided for @add_repository.
+  ///
+  /// In en, this message translates to:
+  /// **'Add repository'**
+  String get add_repository;
+
+  /// No description provided for @no_extensions_listed.
+  ///
+  /// In en, this message translates to:
+  /// **'No extension to show'**
+  String get no_extensions_listed;
+
+  /// No description provided for @manage_repositories.
+  ///
+  /// In en, this message translates to:
+  /// **'Repositories'**
+  String get manage_repositories;
+
   /// No description provided for @migrate.
   ///
   /// In en, this message translates to:
@@ -530,6 +554,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Mass migration'**
   String get mass_migration_title;
+
+  /// No description provided for @mass_migration_leave_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop the migration?'**
+  String get mass_migration_leave_title;
+
+  /// No description provided for @mass_migration_leave_msg.
+  ///
+  /// In en, this message translates to:
+  /// **'Titles already migrated stay migrated; the rest stay where they are.'**
+  String get mass_migration_leave_msg;
 
   /// No description provided for @mass_migration_preview_items.
   ///
@@ -1460,6 +1496,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add to library'**
   String get add_to_library;
+
+  /// No description provided for @remove_from_library_msg.
+  ///
+  /// In en, this message translates to:
+  /// **'Take it out of the library? What you read and downloaded stays.'**
+  String get remove_from_library_msg;
 
   /// No description provided for @completed.
   ///

@@ -221,10 +221,28 @@ class AppLocalizationsZh extends AppLocalizations {
   String get extensions => '扩展';
 
   @override
+  String get no_extension_repositories => '还没有扩展仓库';
+
+  @override
+  String get add_repository => '添加仓库';
+
+  @override
+  String get no_extensions_listed => '没有可显示的扩展';
+
+  @override
+  String get manage_repositories => '仓库';
+
+  @override
   String get migrate => '迁移';
 
   @override
   String get mass_migration_title => '批量迁移';
+
+  @override
+  String get mass_migration_leave_title => '停止迁移？';
+
+  @override
+  String get mass_migration_leave_msg => '已迁移的作品保持不变，其余的不会迁移。';
 
   @override
   String get mass_migration_preview_items => '预览项目';
@@ -773,6 +791,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get add_to_library => '添加到图书馆';
+
+  @override
+  String get remove_from_library_msg => '从图书馆移除？已读记录和下载会保留。';
 
   @override
   String get completed => '已完成';

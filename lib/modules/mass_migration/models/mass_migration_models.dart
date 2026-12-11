@@ -29,12 +29,16 @@ class MassMigrationSearchResult {
     required this.queries,
     required this.candidates,
     this.selected,
+    this.selectedScore = 0,
     this.usedQuery,
   });
 
   final List<String> queries;
   final List<MManga> candidates;
   final MManga? selected;
+
+  /// How well [selected] matches, by title and author.
+  final double selectedScore;
   final String? usedQuery;
 
   bool get hasMatch => selected != null;

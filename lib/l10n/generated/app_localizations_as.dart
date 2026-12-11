@@ -225,10 +225,29 @@ class AppLocalizationsAs extends AppLocalizations {
   String get extensions => 'এক্সটেনশন';
 
   @override
+  String get no_extension_repositories => 'No extension repository yet';
+
+  @override
+  String get add_repository => 'Add repository';
+
+  @override
+  String get no_extensions_listed => 'No extension to show';
+
+  @override
+  String get manage_repositories => 'Repositories';
+
+  @override
   String get migrate => 'স্থানান্তৰ';
 
   @override
   String get mass_migration_title => 'সামূহিক স্থানান্তৰ';
+
+  @override
+  String get mass_migration_leave_title => 'Stop the migration?';
+
+  @override
+  String get mass_migration_leave_msg =>
+      'Titles already migrated stay migrated; the rest stay where they are.';
 
   @override
   String get mass_migration_preview_items => 'আইটেমসমূহৰ পূৰ্ববীক্ষণ';
@@ -795,6 +814,10 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String get add_to_library => 'পুথিভঁৰালত যোগ কৰক';
+
+  @override
+  String get remove_from_library_msg =>
+      'Take it out of the library? What you read and downloaded stays.';
 
   @override
   String get completed => 'সম্পূৰ্ণ';

@@ -183,7 +183,7 @@ class _MangaWebViewState extends ConsumerState<MangaWebView> {
             setState(() {
               _progress = progress / 100;
               _url = url.toString();
-              _title = title!;
+              _title = title ?? _title;
               _canGoback = canGoback ?? false;
               _canGoForward = canGoForward ?? false;
             });
@@ -455,7 +455,7 @@ class _MangaWebViewState extends ConsumerState<MangaWebView> {
                             if (mounted) {
                               setState(() {
                                 _url = url.toString();
-                                _title = title!;
+                                _title = title ?? _title;
                                 _canGoback = canGoback;
                                 _canGoForward = canGoForward;
                               });

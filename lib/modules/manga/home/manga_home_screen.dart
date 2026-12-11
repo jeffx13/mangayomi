@@ -1,3 +1,5 @@
+import 'package:mangayomi/utils/error_toast.dart';
+
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -73,6 +75,12 @@ class _MangaHomeScreenState extends ConsumerState<MangaHomeScreen> {
   int _fullDataLength = 50;
   int _page = 1;
   bool _hasNextPage = true;
+
+  /// Why the last next page failed, shown with Retry at the list's end.
+  Object? _pageError;
+
+  /// Counts the lists shown: a page arriving for an earlier one is dropped.
+  int _listGeneration = 0;
   late int _selectedIndex = widget.isLatest
       ? 1
       : widget.isSearch
@@ -93,44 +101,75 @@ class _MangaHomeScreenState extends ConsumerState<MangaHomeScreen> {
     ];
   }
 
+  /// The page after [_page] of what is shown; none for a source that hands
+  /// over everything at once, which shows 50 more of it instead.
   Future<MPages?> _loadMore() async {
-    MPages? mangaRes;
-    if (_isLoading) {
-      if (source.isFullData!) {
-        await Future.delayed(const Duration(milliseconds: 500));
-        _fullDataLength = _fullDataLength + 50;
-      } else {
-        if (_selectedIndex == 0 && !_isSearch && _query.isEmpty) {
-          mangaRes = await ref.read(
-            getPopularProvider(source: source, page: _page + 1).future,
-          );
-        } else if (_selectedIndex == 1 && !_isSearch && _query.isEmpty) {
-          mangaRes = await ref.read(
-            getLatestUpdatesProvider(source: source, page: _page + 1).future,
-          );
-        } else if (_selectedIndex == 2 && (_isSearch && _query.isNotEmpty) ||
-            _isFiltering) {
-          mangaRes = await ref.read(
-            searchProvider(
-              source: source,
-              query: _query,
-              page: _page + 1,
-              filterList: filters,
-            ).future,
-          );
+    if (source.isFullData!) {
+      await Future.delayed(const Duration(milliseconds: 500));
+      _fullDataLength = _fullDataLength + 50;
+      return null;
+    }
+    final next = _page + 1;
+    if (_selectedIndex == 0 && !_isSearch && _query.isEmpty) {
+      return ref.read(getPopularProvider(source: source, page: next).future);
+    } else if (_selectedIndex == 1 && !_isSearch && _query.isEmpty) {
+      return ref.read(
+        getLatestUpdatesProvider(source: source, page: next).future,
+      );
+    } else if (_selectedIndex == 2 && (_isSearch && _query.isNotEmpty) ||
+        _isFiltering) {
+      return ref.read(
+        searchProvider(
+          source: source,
+          query: _query,
+          page: next,
+          filterList: filters,
+        ).future,
+      );
+    }
+    return null;
+  }
+
+  /// Adds the next page to the list. An empty page, or none, ends it; a
+  /// failure leaves Retry at its end.
+  Future<void> _loadNextPage() async {
+    if (_isLoading) return;
+    final generation = _listGeneration;
+    setState(() {
+      _isLoading = true;
+      _pageError = null;
+    });
+    try {
+      final page = await _loadMore();
+      if (!mounted || generation != _listGeneration) return;
+      setState(() {
+        if (page != null && page.list.isNotEmpty) {
+          _mangaList.addAll(page.list);
+          _page++;
+          _hasNextPage = page.hasNextPage;
+        } else if (!source.isFullData!) {
+          _hasNextPage = false;
         }
+      });
+    } catch (error) {
+      if (mounted && generation == _listGeneration) {
+        setState(() => _pageError = error);
       }
-      if (mangaRes!.list.isNotEmpty) {
-        if (mounted) {
-          setState(() {
-            _page = _page + 1;
-            _hasNextPage = mangaRes!.hasNextPage;
-          });
-        }
+    } finally {
+      if (mounted && generation == _listGeneration) {
+        setState(() => _isLoading = false);
       }
     }
+  }
 
-    return mangaRes;
+  /// Back to the first page, for whatever is shown next.
+  void _restartList() {
+    _listGeneration++;
+    _mangaList.clear();
+    _page = 1;
+    _hasNextPage = true;
+    _isLoading = false;
+    _pageError = null;
   }
 
   @override
@@ -181,17 +220,10 @@ class _MangaHomeScreenState extends ConsumerState<MangaHomeScreen> {
     if (position.pixels >= position.maxScrollExtent - _prefetchDistance) {
       if (_mangaList.isNotEmpty &&
           _hasNextPage &&
+          _pageError == null &&
           !_isLoading &&
           !(_getManga?.isLoading ?? false)) {
-        setState(() => _isLoading = true);
-        _loadMore().then((value) {
-          if (mounted && value != null) {
-            setState(() {
-              _mangaList.addAll(value.list);
-              _isLoading = false;
-            });
-          }
-        });
+        unawaited(_loadNextPage());
       }
     }
   }
@@ -247,13 +279,15 @@ class _MangaHomeScreenState extends ConsumerState<MangaHomeScreen> {
   }
 
   void _runSavedSearch(String query) {
-    _mangaList.clear();
     _textEditingController.text = query;
     setState(() {
+      _restartList();
+      // the saved search alone, not with the filters set before it
+      filters = isLocal ? [] : getFilterList(source: source);
+      _isFiltering = false;
       _isSearch = true;
       _selectedIndex = 2;
       _query = query;
-      _page = 1;
     });
   }
 
@@ -344,8 +378,8 @@ class _MangaHomeScreenState extends ConsumerState<MangaHomeScreen> {
           _isSearch
               ? SeachFormTextField(
                   onFieldSubmitted: (submit) {
-                    _mangaList.clear();
                     setState(() {
+                      _restartList();
                       if (submit.isNotEmpty) {
                         _selectedIndex = 2;
 
@@ -353,7 +387,6 @@ class _MangaHomeScreenState extends ConsumerState<MangaHomeScreen> {
                       } else {
                         _selectedIndex = 0;
                       }
-                      _page = 1;
                     });
                     // Hand focus to the next button in the row so it never
                     // reverts to Popular / Latest.
@@ -364,22 +397,24 @@ class _MangaHomeScreenState extends ConsumerState<MangaHomeScreen> {
                     }
                   },
                   onChanged: (value) {},
+                  // a cleared search shows Popular again, or the filters set
                   onSuffixPressed: () {
                     _textEditingController.clear();
-                    _mangaList.clear();
-                    _query = "";
-                    setState(() {});
+                    setState(() {
+                      _restartList();
+                      _query = "";
+                      _selectedIndex = _isFiltering ? 2 : 0;
+                    });
                   },
                   onPressed: () {
                     setState(() {
                       if (_textEditingController.text.isEmpty) {
+                        _restartList();
                         _isSearch = false;
                         _query = "";
                         _isFiltering = false;
                         _selectedIndex = 0;
-                        _page = 1;
                         _textEditingController.clear();
-                        _mangaList.clear();
                       } else {
                         Navigator.pop(context);
                       }
@@ -537,18 +572,21 @@ class _MangaHomeScreenState extends ConsumerState<MangaHomeScreen> {
                           filters = filterList;
                         }
                         if (index == 2) {
+                          // edited on a copy: only Filter applies it
+                          var draft = fromJsonFilterValuesToList(
+                            filterValuesListToJson(filters).nonNulls.toList(),
+                          );
                           final result = await showShioriSheet<String>(
                             context,
                             title: l10n.filter,
                             builder: (context) => StatefulBuilder(
                               builder: (context, setState) {
                                 return FilterSheetBody(
-                                  filters: filters,
+                                  filters: draft,
                                   onChanged: (values) =>
-                                      setState(() => filters = values),
+                                      setState(() => draft = values),
                                   onReset: () => setState(
-                                    () =>
-                                        filters = getFilterList(source: source),
+                                    () => draft = getFilterList(source: source),
                                   ),
                                   onApply: () =>
                                       Navigator.pop(context, 'filter'),
@@ -559,13 +597,12 @@ class _MangaHomeScreenState extends ConsumerState<MangaHomeScreen> {
                             ),
                           );
                           if (result == 'filter') {
-                            _mangaList.clear();
+                            filters = draft;
                             if (mounted) {
                               setState(() {
+                                _restartList();
                                 _selectedIndex = 2;
                                 _isFiltering = true;
-                                _page = 1;
-                                _isLoading = false;
                               });
                             }
 
@@ -579,15 +616,13 @@ class _MangaHomeScreenState extends ConsumerState<MangaHomeScreen> {
                             );
                           }
                         } else {
-                          _mangaList.clear();
                           setState(() {
+                            _restartList();
                             _selectedIndex = index;
                             _isFiltering = false;
                             _isSearch = false;
                             _query = "";
                             _textEditingController.clear();
-                            _page = 1;
-                            _isLoading = false;
                           });
                         }
                       },
@@ -631,21 +666,39 @@ class _MangaHomeScreenState extends ConsumerState<MangaHomeScreen> {
                         ))
                 : _getManga!.when(
                     data: (data) {
-                      if (_hasNextPage) {
-                        if (!data!.hasNextPage) {
-                          if (mounted) {
-                            setState(() {
-                              _hasNextPage = false;
-                            });
-                          }
-                        }
+                      // the first page says whether a second follows
+                      if (_page == 1 && !data!.hasNextPage) {
+                        _hasNextPage = false;
                       }
                       if (_mangaList.isEmpty && data!.list.isNotEmpty) {
                         _mangaList.addAll(data.list);
                       }
                       Widget buildProgressIndicator() {
-                        return !(data!.list.isNotEmpty &&
-                                (data.hasNextPage || _hasNextPage))
+                        if (_pageError case final error?) {
+                          return Padding(
+                            padding: const EdgeInsets.all(ShioriSpace.s16),
+                            child: Column(
+                              spacing: ShioriSpace.s8,
+                              children: [
+                                Text(
+                                  errorToastMessage(error, maxLength: 120),
+                                  textAlign: TextAlign.center,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: context.shiori.text.meta.copyWith(
+                                    color: context.shiori.color.fgMuted,
+                                  ),
+                                ),
+                                ShioriButton.secondary(
+                                  label: l10n.retry,
+                                  icon: Symbols.refresh_rounded,
+                                  onPressed: _loadNextPage,
+                                ),
+                              ],
+                            ),
+                          );
+                        }
+                        return !(data!.list.isNotEmpty && _hasNextPage)
                             ? Container()
                             : _isLoading
                             ? const Center(
@@ -663,17 +716,7 @@ class _MangaHomeScreenState extends ConsumerState<MangaHomeScreen> {
                                     icon: Symbols.expand_more_rounded,
                                     onPressed: () {
                                       if (!_getManga!.isLoading) {
-                                        if (mounted) {
-                                          setState(() => _isLoading = true);
-                                        }
-                                        _loadMore().then((value) {
-                                          if (mounted && value != null) {
-                                            setState(() {
-                                              _mangaList.addAll(value.list);
-                                              _isLoading = false;
-                                            });
-                                          }
-                                        });
+                                        unawaited(_loadNextPage());
                                       }
                                     },
                                   ),
@@ -771,11 +814,12 @@ class _MangaHomeScreenState extends ConsumerState<MangaHomeScreen> {
                       onRetry: _retry,
                       secondaryLabel: l10n.webview,
                       secondaryIcon: Symbols.public_rounded,
-                      onSecondary: () {
+                      // past the check in the browser, the page loads again
+                      onSecondary: () async {
                         final baseUrl = ref.read(
                           sourceBaseUrlProvider(source: source),
                         );
-                        context.push(
+                        await context.push(
                           "/mangawebview",
                           extra: {
                             'url': baseUrl,
@@ -784,6 +828,7 @@ class _MangaHomeScreenState extends ConsumerState<MangaHomeScreen> {
                             "hasCloudFlare": source.hasCloudflare ?? false,
                           },
                         );
+                        if (mounted) _retry();
                       },
                     ),
                     loading: () => const ShioriLoading(),

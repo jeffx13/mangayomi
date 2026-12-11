@@ -221,10 +221,28 @@ class AppLocalizationsJa extends AppLocalizations {
   String get extensions => '拡張機能';
 
   @override
+  String get no_extension_repositories => '拡張機能のリポジトリがまだありません';
+
+  @override
+  String get add_repository => 'リポジトリを追加';
+
+  @override
+  String get no_extensions_listed => '表示できる拡張機能はありません';
+
+  @override
+  String get manage_repositories => 'リポジトリ';
+
+  @override
   String get migrate => '移行';
 
   @override
   String get mass_migration_title => '一括移行';
+
+  @override
+  String get mass_migration_leave_title => '移行を中止しますか？';
+
+  @override
+  String get mass_migration_leave_msg => '移行済みの作品はそのままで、残りは移行されません。';
 
   @override
   String get mass_migration_preview_items => 'プレビューアイテム';
@@ -787,6 +805,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get add_to_library => 'ライブラリに追加';
+
+  @override
+  String get remove_from_library_msg => 'ライブラリから外しますか？既読とダウンロードは残ります。';
 
   @override
   String get completed => '完了';

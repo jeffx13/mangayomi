@@ -1,3 +1,7 @@
+import 'package:mangayomi/utils/extensions/build_context_extensions.dart';
+import 'package:mangayomi/providers/l10n_providers.dart';
+import 'package:mangayomi/modules/manga/detail/add_to_library.dart';
+
 import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
@@ -14,7 +18,6 @@ import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/utils/cached_network.dart';
 import 'package:mangayomi/router/router.dart';
-import 'package:mangayomi/utils/extensions/build_context_extensions.dart';
 import 'package:mangayomi/utils/constant.dart';
 import 'package:mangayomi/utils/headers.dart';
 import 'package:mangayomi/modules/widgets/bottom_text_widget.dart';
@@ -338,7 +341,23 @@ Future<void> pushToMangaReaderDetail({
       }
     }
   } else {
-    final getManga = await mangaRepository.findByIdAsync(mangaId);
-    await mangaRepository.save(getManga!..favorite = !getManga.favorite!);
+    // Added as from the title's page, with its categories and a check for
+    // the same title from another source; taken out only once confirmed.
+    final manga = await mangaRepository.findByIdAsync(mangaId);
+    if (manga == null || !context.mounted) return;
+    if (manga.favorite ?? false) {
+      final l10n = context.l10n;
+      final confirmed = await showShioriConfirm(
+        context,
+        title: manga.name ?? '',
+        message: l10n.remove_from_library_msg,
+        confirmLabel: l10n.remove,
+        cancelLabel: l10n.cancel,
+        destructive: true,
+      );
+      if (confirmed) await mangaRepository.save(manga..favorite = false);
+    } else {
+      await addToLibraryFlow(context, ref, manga);
+    }
   }
 }

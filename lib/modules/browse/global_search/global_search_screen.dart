@@ -74,6 +74,8 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
   void initState() {
     super.initState();
     _textEditingController.text = widget.search ?? "";
+    // cleared, the field searches nothing, not the term it opened with
+    _query = widget.search ?? "";
   }
 
   void _reportNothingToShow(Source source, String reason) {
@@ -87,7 +89,7 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final query = _query.isNotEmpty ? _query : widget.search ?? "";
+    final query = _query;
 
     return Scaffold(
       appBar: AppBar(
@@ -100,8 +102,11 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
             },
             onFieldSubmitted: (value) async {
               if (!(_query == _textEditingController.text)) {
+                // a new query: the sources with nothing for the last one
+                // may have something now
                 setState(() {
                   _query = "";
+                  _nothingToShow.clear();
                 });
                 // Yield a frame so the empty state is rendered before re-querying
                 await WidgetsBinding.instance.endOfFrame;
@@ -114,6 +119,7 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
               _textEditingController.clear();
               setState(() {
                 _query = "";
+                _nothingToShow.clear();
               });
             },
             controller: _textEditingController,
@@ -227,7 +233,7 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
               ListTile(
                 dense: true,
                 onTap: () {
-                  final q = _query.isNotEmpty ? _query : widget.search ?? "";
+                  final q = _query;
                   Navigator.push(
                     context,
                     createRoute(

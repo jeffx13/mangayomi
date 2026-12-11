@@ -221,10 +221,28 @@ class AppLocalizationsKo extends AppLocalizations {
   String get extensions => '확장 프로그램';
 
   @override
+  String get no_extension_repositories => '확장 저장소가 아직 없습니다';
+
+  @override
+  String get add_repository => '저장소 추가';
+
+  @override
+  String get no_extensions_listed => '표시할 확장 프로그램이 없습니다';
+
+  @override
+  String get manage_repositories => '저장소';
+
+  @override
   String get migrate => '마이그레이션';
 
   @override
   String get mass_migration_title => '일괄 마이그레이션';
+
+  @override
+  String get mass_migration_leave_title => '이전을 중단할까요?';
+
+  @override
+  String get mass_migration_leave_msg => '이미 이전한 작품은 그대로 두고, 나머지는 이전하지 않습니다.';
 
   @override
   String get mass_migration_preview_items => '항목 미리보기';
@@ -780,6 +798,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get add_to_library => '보관함에 추가';
+
+  @override
+  String get remove_from_library_msg => '보관함에서 뺄까요? 읽은 기록과 다운로드는 남습니다.';
 
   @override
   String get completed => '완결';

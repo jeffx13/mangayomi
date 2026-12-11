@@ -1,0 +1,142 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:shiori/shiori.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mangayomi/eval/model/m_manga.dart';
+import 'package:mangayomi/models/manga.dart';
+import 'package:mangayomi/modules/mass_migration/services/mass_migration_service.dart';
+import 'package:mangayomi/modules/library/widgets/category_selection_dialog.dart';
+import 'package:mangayomi/providers/l10n_providers.dart';
+import 'package:mangayomi/repositories/category_repository.dart';
+import 'package:mangayomi/repositories/manga_repository.dart';
+import 'package:mangayomi/repositories/source_repository.dart';
+import 'package:mangayomi/services/get_detail.dart';
+
+enum _DuplicateLibraryAction { addAnyway, migrate }
+
+/// "Add to library", from a title's page or a long press on its cover: checks
+/// whether this exact title is already favorited under a different source
+/// first, so the same manga can't end up as two separate library entries by
+/// accident. Only warns: the underlying add still runs unchanged when there's
+/// no duplicate, or once the user picks Add Anyway.
+///
+/// [onMigrated] runs once the existing entry follows this source instead, and
+/// [model]'s own row is gone.
+Future<void> addToLibraryFlow(
+  BuildContext context,
+  WidgetRef ref,
+  Manga model, {
+  VoidCallback? onMigrated,
+}) async {
+  final duplicates = (await mangaRepository.findFavoritesByItemTypeAndName(
+    model.itemType,
+    model.name,
+  )).where((m) => m.id != model.id).toList();
+
+  if (duplicates.isNotEmpty) {
+    final oldManga = duplicates.first;
+    final oldSource = oldManga.sourceId != null
+        ? sourceRepository.getById(oldManga.sourceId!)
+        : null;
+    if (!context.mounted) return;
+    final action = await _showAlreadyInLibraryDialog(
+      context,
+      model,
+      oldSource?.name ?? '',
+    );
+    if (action == null) return;
+    if (!context.mounted) return;
+    if (action == _DuplicateLibraryAction.migrate) {
+      if (await _migrateExistingToThisSource(ref, oldManga, model) &&
+          context.mounted) {
+        onMigrated?.call();
+      }
+      return;
+    }
+    // addAnyway falls through to the normal add below.
+  }
+  if (context.mounted) await _addToLibrary(context, ref, model);
+}
+
+Future<void> _addToLibrary(
+  BuildContext context,
+  WidgetRef ref,
+  Manga model,
+) async {
+  final checkCategoryList = categoryRepository.isNotEmptyByItemType(
+    model.itemType,
+  );
+  if (checkCategoryList) {
+    showCategorySelectionDialog(
+      context: context,
+      ref: ref,
+      itemType: model.itemType,
+      singleManga: model,
+    );
+  } else {
+    model.favorite = true;
+    model.dateAdded = DateTime.now().millisecondsSinceEpoch;
+    await mangaRepository.save(model);
+  }
+}
+
+Future<_DuplicateLibraryAction?> _showAlreadyInLibraryDialog(
+  BuildContext context,
+  Manga model,
+  String oldSourceName,
+) {
+  final l10n = l10nLocalizations(context)!;
+  return showDialog<_DuplicateLibraryAction>(
+    context: context,
+    builder: (ctx) => ShioriDialog(
+      title: model.name ?? '',
+      content: Text(l10n.already_in_library(oldSourceName, model.name ?? '')),
+      actions: [
+        ShioriButton.quiet(
+          label: l10n.cancel,
+          onPressed: () => Navigator.pop(ctx),
+        ),
+        ShioriButton.secondary(
+          label: l10n.add_anyway,
+          onPressed: () =>
+              Navigator.pop(ctx, _DuplicateLibraryAction.addAnyway),
+        ),
+        ShioriButton(
+          label: l10n.migrate,
+          onPressed: () => Navigator.pop(ctx, _DuplicateLibraryAction.migrate),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Rewrites [oldManga] (the existing library entry) to track this source
+/// instead, folding in its chapters/progress via the same path the manual
+/// Migrate screen uses, then drops [newManga], whose data is now redundant
+/// with the migrated [oldManga]. Whether it went.
+Future<bool> _migrateExistingToThisSource(
+  WidgetRef ref,
+  Manga oldManga,
+  Manga newManga,
+) async {
+  if (newManga.sourceId == null || newManga.link == null) return false;
+  final destinationSource = sourceRepository.getById(newManga.sourceId!);
+  if (destinationSource == null) return false;
+
+  final selectedManga = MManga(
+    name: newManga.name,
+    link: newManga.link,
+    imageUrl: newManga.imageUrl,
+  );
+  final preview = await ref.read(
+    getDetailProvider(url: newManga.link!, source: destinationSource).future,
+  );
+  await migrateLibraryItem(
+    ref: ref,
+    oldManga: oldManga,
+    selectedManga: selectedManga,
+    preview: preview,
+    destinationSource: destinationSource,
+  );
+  await mangaRepository.deleteLibrarySourceGroup([newManga]);
+  return true;
+}

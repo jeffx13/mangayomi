@@ -1,3 +1,4 @@
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 import 'package:flutter_qjs/quickjs/ffi.dart';
@@ -175,6 +176,30 @@ class _ExtensionScreenState extends ConsumerState<ExtensionScreen> {
               }
             }
 
+            // Nothing listed: a way to repositories, where extensions come from.
+            if (updateEntries.isEmpty &&
+                installedEntries.isEmpty &&
+                notInstalledEntries.isEmpty) {
+              if (widget.query.isNotEmpty) {
+                return ShioriEmptyState(
+                  icon: Symbols.search_off_rounded,
+                  title: l10n.no_result,
+                  compact: true,
+                );
+              }
+              return ShioriEmptyState(
+                icon: Symbols.extension_rounded,
+                title: repositories.isEmpty
+                    ? l10n.no_extension_repositories
+                    : l10n.no_extensions_listed,
+                compact: true,
+                actionLabel: repositories.isEmpty
+                    ? l10n.add_repository
+                    : l10n.manage_repositories,
+                onAction: () =>
+                    context.push('/SourceRepositories', extra: widget.itemType),
+              );
+            }
             return Scrollbar(
               interactive: true,
               controller: controller,

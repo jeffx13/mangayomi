@@ -52,6 +52,30 @@ class _MassMigrationRunnerScreenState
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final busy =
+        _phase == _MassMigrationPhase.matching ||
+        _phase == _MassMigrationPhase.applying;
+    return PopScope(
+      canPop: !busy,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
+        final navigator = Navigator.of(context);
+        final leave = await showShioriConfirm(
+          context,
+          title: l10n.mass_migration_leave_title,
+          message: l10n.mass_migration_leave_msg,
+          confirmLabel: l10n.stop,
+          cancelLabel: l10n.cancel,
+          destructive: true,
+        );
+        if (leave && mounted) navigator.pop();
+      },
+      child: _scaffold(context),
+    );
+  }
+
+  Widget _scaffold(BuildContext context) {
+    final l10n = context.l10n;
     return Scaffold(
       appBar: AppBar(title: Text(l10n.mass_migration_title)),
       body: switch (_phase) {

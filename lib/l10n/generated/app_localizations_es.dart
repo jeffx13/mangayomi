@@ -225,10 +225,29 @@ class AppLocalizationsEs extends AppLocalizations {
   String get extensions => 'Extensiones';
 
   @override
+  String get no_extension_repositories => 'No extension repository yet';
+
+  @override
+  String get add_repository => 'Add repository';
+
+  @override
+  String get no_extensions_listed => 'No extension to show';
+
+  @override
+  String get manage_repositories => 'Repositories';
+
+  @override
   String get migrate => 'Migrar';
 
   @override
   String get mass_migration_title => 'Migración masiva';
+
+  @override
+  String get mass_migration_leave_title => 'Stop the migration?';
+
+  @override
+  String get mass_migration_leave_msg =>
+      'Titles already migrated stay migrated; the rest stay where they are.';
 
   @override
   String get mass_migration_preview_items => 'Vista previa de elementos';
@@ -799,6 +818,10 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get add_to_library => 'Agregar a la biblioteca';
+
+  @override
+  String get remove_from_library_msg =>
+      'Take it out of the library? What you read and downloaded stays.';
 
   @override
   String get completed => 'Completado';
