@@ -491,6 +491,15 @@ class Settings {
 
   double? ttsPitch;
 
+  /// Read-aloud goes on into the next chapter; null is on.
+  bool? ttsReadOn;
+
+  /// The download queue was paused, and stays so at launch.
+  bool? downloadQueuePaused;
+
+  /// The app version put off with Later; launch offers none but a newer one.
+  String? skippedAppVersion;
+
   String? ttsLanguage;
 
   String? ttsVoice;
@@ -527,6 +536,10 @@ class Settings {
   bool? doublePageAuto;
 
   bool? rememberPlayerVolume;
+
+  /// Picture-in-picture as the app leaves the screen during a video; null
+  /// is on.
+  bool? pipOnLeave;
 
   bool? rememberPlayerBrightness;
 
@@ -782,6 +795,7 @@ class Settings {
     this.showSourceBadge = false,
     this.ttsSpeechRate = 0.5,
     this.ttsPitch = 1.0,
+    this.ttsReadOn = true,
     this.ttsLanguage,
     this.ttsVoice,
     this.splitWidePages = false,
@@ -811,6 +825,7 @@ class Settings {
     this.doublePageSingleFirstPage = false,
     this.doublePageAuto = false,
     this.rememberPlayerVolume = false,
+    this.pipOnLeave = true,
     this.rememberPlayerBrightness = false,
     this.playerVolume,
     this.playerBrightness,
@@ -1179,6 +1194,9 @@ class Settings {
     showSourceBadge = json['showSourceBadge'];
     ttsSpeechRate = json['ttsSpeechRate']?.toDouble();
     ttsPitch = json['ttsPitch']?.toDouble();
+    ttsReadOn = json['ttsReadOn'];
+    downloadQueuePaused = json['downloadQueuePaused'];
+    skippedAppVersion = json['skippedAppVersion'];
     ttsLanguage = json['ttsLanguage'];
     ttsVoice = json['ttsVoice'];
     splitWidePages = json['splitWidePages'];
@@ -1208,6 +1226,7 @@ class Settings {
     doublePageSingleFirstPage = json['doublePageSingleFirstPage'];
     doublePageAuto = json['doublePageAuto'];
     rememberPlayerVolume = json['rememberPlayerVolume'];
+    pipOnLeave = json['pipOnLeave'];
     rememberPlayerBrightness = json['rememberPlayerBrightness'];
     playerVolume = (json['playerVolume'] as num?)?.toDouble();
     playerBrightness = (json['playerBrightness'] as num?)?.toDouble();
@@ -1464,6 +1483,9 @@ class Settings {
     'showSourceBadge': showSourceBadge,
     'ttsSpeechRate': ttsSpeechRate,
     'ttsPitch': ttsPitch,
+    'ttsReadOn': ttsReadOn,
+    'downloadQueuePaused': downloadQueuePaused,
+    'skippedAppVersion': skippedAppVersion,
     'ttsLanguage': ttsLanguage,
     'ttsVoice': ttsVoice,
     'splitWidePages': splitWidePages,
@@ -1493,6 +1515,7 @@ class Settings {
     'doublePageSingleFirstPage': doublePageSingleFirstPage,
     'doublePageAuto': doublePageAuto,
     'rememberPlayerVolume': rememberPlayerVolume,
+    'pipOnLeave': pipOnLeave,
     'rememberPlayerBrightness': rememberPlayerBrightness,
     'playerVolume': playerVolume,
     'playerBrightness': playerBrightness,

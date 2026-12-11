@@ -3,7 +3,7 @@ import 'package:mangayomi/modules/reader_common/reader_chapter_navigation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/modules/reader_common/providers/chapter_display.dart';
 import 'package:mangayomi/router/push_router.dart';
-import 'package:mangayomi/modules/manga/reader/widgets/reader_interactive_region.dart';
+import 'package:mangayomi/modules/reader_common/widgets/reader_interactive_region.dart';
 import 'package:mangayomi/utils/chapter_gaps.dart';
 import 'package:shiori/shiori.dart';
 import 'package:mangayomi/models/chapter.dart';

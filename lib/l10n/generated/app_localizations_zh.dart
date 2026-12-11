@@ -175,10 +175,20 @@ class AppLocalizationsZh extends AppLocalizations {
   String get remove_everything => '删除所有';
 
   @override
-  String get remove_everything_msg => '你确定吗？所有历史将丢失';
+  String get read_again => '重新阅读';
 
   @override
-  String get remove_all_update_msg => '你确定吗？所有更新将被清除';
+  String get watch_again => '重新观看';
+
+  @override
+  String remove_history_msg(String tab) {
+    return '这将移除此章节的阅读日期。你确定吗？';
+  }
+
+  @override
+  String remove_updates_msg(String tab) {
+    return '清除「$tab」标签页的更新？其他标签页不受影响。';
+  }
 
   @override
   String get ok => '好';
@@ -188,9 +198,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get remove => '移除';
-
-  @override
-  String get remove_history_msg => '这将移除此章节的阅读日期。你确定吗？';
 
   @override
   String get last_used => '最后使用';
@@ -214,10 +221,28 @@ class AppLocalizationsZh extends AppLocalizations {
   String get extensions => '扩展';
 
   @override
+  String get no_extension_repositories => '还没有扩展仓库';
+
+  @override
+  String get add_repository => '添加仓库';
+
+  @override
+  String get no_extensions_listed => '没有可显示的扩展';
+
+  @override
+  String get manage_repositories => '仓库';
+
+  @override
   String get migrate => '迁移';
 
   @override
   String get mass_migration_title => '批量迁移';
+
+  @override
+  String get mass_migration_leave_title => '停止迁移？';
+
+  @override
+  String get mass_migration_leave_msg => '已迁移的作品保持不变，其余的不会迁移。';
 
   @override
   String get mass_migration_preview_items => '预览项目';
@@ -768,6 +793,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get add_to_library => '添加到图书馆';
 
   @override
+  String get remove_from_library_msg => '从图书馆移除？已读记录和下载会保留。';
+
+  @override
   String get completed => '已完成';
 
   @override
@@ -1010,6 +1038,63 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get retry => '重试';
+
+  @override
+  String download_failed_for(String chapter, String reason) {
+    return '无法下载 $chapter：$reason';
+  }
+
+  @override
+  String get waiting_for_wifi => '等待 Wi-Fi';
+
+  @override
+  String get cancel_all_downloads => '取消全部下载';
+
+  @override
+  String get cancel_all_downloads_msg => '取消队列中的全部下载？已保存的部分将被删除。';
+
+  @override
+  String get clear_failed_downloads => '清除失败项';
+
+  @override
+  String get clear_failed_downloads_msg => '从队列中移除失败的下载？';
+
+  @override
+  String update_check_failed(String reason) {
+    return '无法检查更新：$reason';
+  }
+
+  @override
+  String get retry_failed => '重试失败项';
+
+  @override
+  String get backup_created => '备份已创建';
+
+  @override
+  String backup_failed(String reason) {
+    return '备份失败：$reason';
+  }
+
+  @override
+  String get backup_unrecognized => '此文件不是可恢复的备份。';
+
+  @override
+  String restore_failed(String reason) {
+    return '无法恢复：$reason';
+  }
+
+  @override
+  String restore_sync_push_failed(String reason) {
+    return '备份已恢复，但未能发送到同步服务器（$reason）。在下次同步成功前，服务器保留旧数据。';
+  }
+
+  @override
+  String get sync_sign_in_failed => '无法登录';
+
+  @override
+  String sync_sign_in_failed_reason(String reason) {
+    return '无法登录：$reason';
+  }
 
   @override
   String get add_chapters => '添加章节';
@@ -1684,6 +1769,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get skip_ending => '跳过片尾';
 
   @override
+  String get skip_recap => '跳过前情提要';
+
+  @override
   String get fullscreen => '全屏';
 
   @override
@@ -1692,6 +1780,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get update_library => '更新库';
+
+  @override
+  String get update_category => '更新此分类';
 
   @override
   String updating_library(Object cur, Object failed, Object max) {
@@ -1730,6 +1821,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get cover_saved => '封面已保存';
+
+  @override
+  String get cover_save_failed => '无法保存封面';
 
   @override
   String get set_as_cover => '设置为封面';
@@ -2502,6 +2596,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get remember_player_volume => '记住音量';
 
   @override
+  String get picture_in_picture => '画中画';
+
+  @override
+  String get pip_on_leave => '离开应用时画中画';
+
+  @override
+  String get pip_on_leave_info => '回到主屏幕时，视频在小窗中继续播放。关闭后，视频会暂停，直到你回来。';
+
+  @override
   String get remember_player_volume_subtitle => '每集都以上一集结束时的音量开始播放。';
 
   @override
@@ -2865,6 +2968,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get tts_pitch => '音调';
+
+  @override
+  String get tts_read_on => '读完继续朗读下一章';
 
   @override
   String get tts_language => '语言';
@@ -4736,6 +4842,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get danmaku => '弹幕';
+
+  @override
+  String get danmaku_failed => '弹幕加载失败，点按重试。';
 
   @override
   String get show_danmaku => '显示弹幕';

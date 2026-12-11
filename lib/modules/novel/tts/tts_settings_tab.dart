@@ -142,6 +142,12 @@ class _TtsSettingsTabState extends ConsumerState<TtsSettingsTab> {
               NovelTtsService.instance.setPitch(value);
             },
           ),
+          ShioriSwitchRow(
+            icon: Symbols.skip_next_rounded,
+            title: context.l10n.tts_read_on,
+            value: ref.watch(ttsReadOnStateProvider),
+            onChanged: (v) => ref.read(ttsReadOnStateProvider.notifier).set(v),
+          ),
           if (_loaded)
             ShioriValueRow<String>(
               icon: Symbols.language_rounded,

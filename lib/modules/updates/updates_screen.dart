@@ -1,3 +1,4 @@
+import 'package:mangayomi/utils/item_type_localization.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:mangayomi/eval/model/m_bridge.dart';
@@ -72,6 +73,7 @@ class _UpdatesScreenState extends BaseLibraryTabScreenState<UpdatesScreen> {
         itemType: type,
         query: textEditingController.text,
         isLoading: _isLoading,
+        onRefresh: _updateLibrary,
       ),
     );
   }
@@ -134,7 +136,9 @@ class _UpdatesScreenState extends BaseLibraryTabScreenState<UpdatesScreen> {
           final confirmed = await showShioriConfirm(
             context,
             title: l10n.remove_everything,
-            message: l10n.remove_all_update_msg,
+            message: l10n.remove_updates_msg(
+              getCurrentItemType().localized(l10n),
+            ),
             confirmLabel: l10n.ok,
             cancelLabel: l10n.cancel,
             destructive: true,
@@ -179,10 +183,15 @@ class UpdateTab extends ConsumerStatefulWidget {
   final String query;
   final ItemType itemType;
   final bool isLoading;
+
+  /// Updates the library; pulling the list down starts it, and its own
+  /// progress shows from there.
+  final VoidCallback onRefresh;
   const UpdateTab({
     required this.itemType,
     required this.query,
     required this.isLoading,
+    required this.onRefresh,
     super.key,
   });
 
@@ -280,94 +289,111 @@ class _UpdateTabState extends ConsumerState<UpdateTab>
               ),
             );
             if (resolved.isNotEmpty) {
-              return CustomScrollView(
-                slivers: [
-                  if (lastUpdated != null)
-                    SliverToBoxAdapter(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(
-                          ShioriSpace.s16,
-                          ShioriSpace.s8,
-                          ShioriSpace.s16,
-                          ShioriSpace.s8,
-                        ),
-                        child: Text(
-                          l10n.library_last_updated(
-                            dateFormat(
-                              lastUpdated.toString(),
-                              ref: ref,
-                              context: context,
-                              showHOURorMINUTE: true,
-                            ),
+              return RefreshIndicator(
+                onRefresh: () async => widget.onRefresh(),
+                child: CustomScrollView(
+                  slivers: [
+                    if (lastUpdated != null)
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(
+                            ShioriSpace.s16,
+                            ShioriSpace.s8,
+                            ShioriSpace.s16,
+                            ShioriSpace.s8,
                           ),
-                          style: context.shiori.text.meta.copyWith(
-                            color: context.shiori.color.fgMuted,
+                          child: Text(
+                            l10n.library_last_updated(
+                              dateFormat(
+                                lastUpdated.toString(),
+                                ref: ref,
+                                context: context,
+                                showHOURorMINUTE: true,
+                              ),
+                            ),
+                            style: context.shiori.text.meta.copyWith(
+                              color: context.shiori.color.fgMuted,
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  CustomSliverGroupedListView<SeriesDayUpdates, String>(
-                    // One row per series and day: a batch of chapters from
-                    // one series no longer floods the day.
-                    elements: groups,
-                    groupBy: (element) => element.day,
-                    groupSeparatorBuilder: (String groupByValue) {
-                      final day = [
-                        for (final g in groups)
-                          if (g.day == groupByValue)
-                            for (final u in g.updates) chapterByUpdateId[u.id]!,
-                      ];
-                      // Downloads are hidden on a TV, so is this.
-                      final canDownload =
-                          !isTv &&
-                          day.any((c) {
-                            final entry = downloadRepository.getByChapterId(
-                              c.id,
-                            );
-                            return entry == null ||
-                                !(entry.isDownload ?? false);
-                          });
-                      return ShioriSectionHeader(
-                        overline: true,
-                        title: dateFormat(
-                          null,
-                          context: context,
-                          stringDate: groupByValue,
-                          ref: ref,
-                        ),
-                        actionLabel: canDownload ? l10n.download_all : null,
-                        onAction: canDownload ? () => _downloadDay(day) : null,
-                      );
-                    },
-                    itemBuilder: (context, element) {
-                      final manga = mangaById[element.mangaId]!;
-                      final chapters = [
-                        for (final u in element.updates)
-                          chapterByUpdateId[u.id]!,
-                      ];
-                      if (chapters.length == 1) {
-                        return UpdateChapterListTileWidget(
-                          chapter: chapters.single,
-                          manga: manga,
-                          sourceExist: true,
+                    CustomSliverGroupedListView<SeriesDayUpdates, String>(
+                      // One row per series and day: a batch of chapters from
+                      // one series no longer floods the day.
+                      elements: groups,
+                      groupBy: (element) => element.day,
+                      groupSeparatorBuilder: (String groupByValue) {
+                        final day = [
+                          for (final g in groups)
+                            if (g.day == groupByValue)
+                              for (final u in g.updates)
+                                chapterByUpdateId[u.id]!,
+                        ];
+                        // Downloads are hidden on a TV, so is this.
+                        final canDownload =
+                            !isTv &&
+                            day.any((c) {
+                              final entry = downloadRepository.getByChapterId(
+                                c.id,
+                              );
+                              return entry == null ||
+                                  !(entry.isDownload ?? false);
+                            });
+                        return ShioriSectionHeader(
+                          overline: true,
+                          title: dateFormat(
+                            null,
+                            context: context,
+                            stringDate: groupByValue,
+                            ref: ref,
+                          ),
+                          actionLabel: canDownload ? l10n.download_all : null,
+                          onAction: canDownload
+                              ? () => _downloadDay(day)
+                              : null,
                         );
-                      }
-                      return SeriesUpdatesTile(
-                        key: ValueKey('${element.mangaId}-${element.day}'),
-                        manga: manga,
-                        chapters: chapters,
-                      );
-                    },
-                    itemComparator: (item1, item2) =>
-                        item1.latest.compareTo(item2.latest),
-                    order: GroupedListOrder.DESC,
-                  ),
-                ],
+                      },
+                      itemBuilder: (context, element) {
+                        final manga = mangaById[element.mangaId]!;
+                        final chapters = [
+                          for (final u in element.updates)
+                            chapterByUpdateId[u.id]!,
+                        ];
+                        if (chapters.length == 1) {
+                          return UpdateChapterListTileWidget(
+                            chapter: chapters.single,
+                            manga: manga,
+                            sourceExist: true,
+                          );
+                        }
+                        return SeriesUpdatesTile(
+                          key: ValueKey('${element.mangaId}-${element.day}'),
+                          manga: manga,
+                          chapters: chapters,
+                        );
+                      },
+                      itemComparator: (item1, item2) =>
+                          item1.latest.compareTo(item2.latest),
+                      order: GroupedListOrder.DESC,
+                    ),
+                  ],
+                ),
               );
             }
-            return ShioriEmptyState(
-              icon: Symbols.new_releases_rounded,
-              title: l10n.no_recent_updates,
+            return RefreshIndicator(
+              onRefresh: () async => widget.onRefresh(),
+              child: CustomScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                slivers: [
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: ShioriEmptyState(
+                      icon: Symbols.new_releases_rounded,
+                      title: l10n.no_recent_updates,
+                    ),
+                  ),
+                ],
+              ),
             );
           },
           error: (Object error, StackTrace stackTrace) {

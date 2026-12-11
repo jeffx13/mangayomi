@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/eval/model/m_manga.dart';
 import 'package:mangayomi/models/changed.dart';
@@ -277,15 +278,17 @@ Future<MassMigrationSearchResult> findBestMassMigrationMatch({
     );
     final candidates = pages?.list ?? const <MManga>[];
     if (candidates.isEmpty) continue;
+    final (best, score) = _selectBestCandidate(
+      manga: manga,
+      queries: queries,
+      candidates: candidates,
+    );
     return MassMigrationSearchResult(
       queries: queries,
       usedQuery: query,
       candidates: candidates,
-      selected: _selectBestCandidate(
-        manga: manga,
-        queries: queries,
-        candidates: candidates,
-      ),
+      selected: best,
+      selectedScore: score,
     );
   }
 
@@ -355,7 +358,8 @@ Future<MassMigrationResolvedItem> _resolveMatchedPreview({
       searchResult: searchResult,
       selectedCandidate: selectedCandidate,
       destinationPreview: preview,
-      shouldMigrate: true,
+      // a weak match is offered, not ticked
+      shouldMigrate: searchResult.selectedScore >= massMigrationPreselectScore,
     );
   } catch (error) {
     return MassMigrationResolvedItem(
@@ -429,28 +433,31 @@ double? _chapterNumber(String itemTitle, String? chapterName) {
   return (number ?? 0) > 0 ? number : null;
 }
 
-MManga _selectBestCandidate({
+/// The score from which a match is ticked for migration: the same title, near
+/// enough the same, or most of its words with the same author.
+const massMigrationPreselectScore = 60.0;
+
+(MManga, double) _selectBestCandidate({
   required Manga manga,
   required List<String> queries,
   required List<MManga> candidates,
 }) {
-  candidates.sort((left, right) {
-    final leftScore = _scoreCandidate(
-      manga: manga,
-      queries: queries,
-      candidate: left,
-    );
-    final rightScore = _scoreCandidate(
-      manga: manga,
-      queries: queries,
-      candidate: right,
-    );
-    return rightScore.compareTo(leftScore);
-  });
-  return candidates.first;
+  final scores = {
+    for (final candidate in candidates)
+      candidate: scoreMassMigrationCandidate(
+        manga: manga,
+        queries: queries,
+        candidate: candidate,
+      ),
+  };
+  candidates.sort((left, right) => scores[right]!.compareTo(scores[left]!));
+  return (candidates.first, scores[candidates.first]!);
 }
 
-double _scoreCandidate({
+/// How well [candidate] matches [manga]: 100 for the same title, less for a
+/// part of it or some of its words, more for the same author or artist.
+@visibleForTesting
+double scoreMassMigrationCandidate({
   required Manga manga,
   required List<String> queries,
   required MManga candidate,
@@ -504,10 +511,12 @@ double _tokenOverlapScore(String left, String right) {
   return (overlap / leftTokens.union(rightTokens).length) * 70;
 }
 
+/// Letters and digits of any script, lower case, single spaces: a Japanese
+/// or Chinese title used to come out empty and match nothing.
 String _normalizeTitle(String? value) {
   return value
           ?.toLowerCase()
-          .replaceAll(RegExp(r'[^a-z0-9\s]'), ' ')
+          .replaceAll(RegExp(r'[^\p{L}\p{N}\s]', unicode: true), ' ')
           .replaceAll(RegExp(r'\b(the|a|an)\b'), ' ')
           .replaceAll(RegExp(r'\s+'), ' ')
           .trim() ??

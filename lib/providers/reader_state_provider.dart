@@ -530,6 +530,19 @@ class TtsSpeechRateState extends _$TtsSpeechRateState {
 }
 
 @riverpod
+class TtsReadOnState extends _$TtsReadOnState {
+  @override
+  bool build() {
+    return settingsRepository.current.ttsReadOn ?? true;
+  }
+
+  void set(bool value) {
+    state = value;
+    settingsRepository.update((s) => s.ttsReadOn = value);
+  }
+}
+
+@riverpod
 class TtsPitchState extends _$TtsPitchState {
   @override
   double build() {

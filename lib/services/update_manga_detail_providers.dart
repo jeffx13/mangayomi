@@ -325,9 +325,7 @@ Future<dynamic> updateMangaDetail(
 
         final updatesToInsert = <Update>[];
         for (final chap in orderedNew) {
-          if (hasExisting &&
-              !(chap.isRead ?? false) &&
-              !(chap.isExtra ?? false)) {
+          if (hasExisting && !(chap.isRead ?? false)) {
             updatesToInsert.add(
               Update(
                 mangaId: savedMangaId,

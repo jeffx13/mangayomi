@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
@@ -147,12 +148,21 @@ mixin AnimePlayerControlsMixin<T extends riv.ConsumerStatefulWidget>
   /// only for an episode that has comments.
   Widget danmakuButton({bool iconOnly = false}) => riv.Consumer(
     builder: (context, ref, _) {
-      final comments = ref
-          .watch(getDanmakuProvider(episode: settingsEpisode))
-          .value;
-      if (comments == null || comments.isEmpty) {
-        return const SizedBox.shrink();
+      final provider = getDanmakuProvider(episode: settingsEpisode);
+      final comments = ref.watch(provider);
+      if (comments.hasError) {
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: ShioriSpace.s4),
+          child: PlayerPillButton(
+            icon: Symbols.refresh_rounded,
+            label: '弹',
+            tooltip: context.l10n.danmaku_failed,
+            isCompact: iconOnly,
+            onTap: () => ref.invalidate(provider),
+          ),
+        );
       }
+      if (comments.value?.isEmpty ?? true) return const SizedBox.shrink();
       final on = ref.watch(
         danmakuOptionsStateProvider.select((o) => o.enabled),
       );
@@ -222,6 +232,7 @@ mixin AnimePlayerControlsMixin<T extends riv.ConsumerStatefulWidget>
       buildQualityOptions: buildTvQualityOptions,
       speedListenable: settingsPlaybackSpeed,
       onSetSpeed: settingsSetPlaybackSpeed,
+      onPickSubtitle: (track) => unawaited(pickSubtitleTrack(track)),
     );
   }
 
@@ -464,6 +475,16 @@ mixin AnimePlayerControlsMixin<T extends riv.ConsumerStatefulWidget>
       child: ChapterBarTitle(chapter: settingsEpisode, onImage: true),
     );
 
+    // The video in a small window that stays over other apps.
+    Widget pipButton() => IconButton(
+      tooltip: context.l10n.picture_in_picture,
+      icon: const Icon(
+        Symbols.picture_in_picture_alt_rounded,
+        color: Colors.white,
+      ),
+      onPressed: () => controlsVideoController.pictureInPicture.enter(),
+    );
+
     // The top keeps who and where: the way back, what is playing, and the
     // settings. What is changed while watching is in the panel at the foot;
     // autoplay and sharing are in the settings.
@@ -491,6 +512,7 @@ mixin AnimePlayerControlsMixin<T extends riv.ConsumerStatefulWidget>
                 ),
                 onPressed: toggleAlwaysOnTop,
               ),
+            if (Platform.isIOS) pipButton(),
             episodesButton(),
             // A phone shares from the settings. The settings themselves are
             // in the panel at the foot, on every platform, not here too.
@@ -505,6 +527,7 @@ mixin AnimePlayerControlsMixin<T extends riv.ConsumerStatefulWidget>
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
+              if (Platform.isIOS) pipButton(),
               KeyedSubtree(
                 key: const ValueKey('mobile-player-portrait-episodes'),
                 child: episodesButton(),

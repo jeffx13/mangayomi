@@ -1,3 +1,5 @@
+import 'package:shiori/shiori.dart';
+
 import 'dart:async';
 
 import 'package:archive/archive_io.dart';
@@ -173,8 +175,9 @@ Future<void> _uploadToSyncServerIfConnected(
   } catch (e, s) {
     recordError(e, stack: s, source: 'restore_sync_upload');
     botToast(
-      "Backup restored, but couldn't push it to your sync server: $e. "
-      "The server still has the old data until the next successful sync.",
+      l10n.restore_sync_push_failed(errorToastMessage(e, maxLength: 120)),
+      tone: ShioriToastTone.warning,
+      second: 8,
     );
   } finally {
     ref.read(restoreSyncGuardProvider.notifier).finish();

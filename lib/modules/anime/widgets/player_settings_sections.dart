@@ -371,10 +371,7 @@ class AppearanceSectionWidget extends ConsumerWidget {
                 );
               },
             ),
-            Divider(
-              height: 1,
-              color: Colors.white.withValues(alpha: Alphas.tint),
-            ),
+            Divider(height: 1, color: context.shiori.color.hairline),
           ],
           ExcludeFocus(
             excluding: !styleInUse,

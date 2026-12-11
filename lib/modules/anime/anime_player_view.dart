@@ -15,6 +15,7 @@ import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/models/video.dart' as vid;
 import 'package:mangayomi/modules/anime/mixins/anime_mpv_bridge_mixin.dart';
 import 'package:mangayomi/modules/anime/mixins/anime_player_controls_mixin.dart';
+import 'package:mangayomi/modules/anime/mixins/anime_player_orientation_mixin.dart';
 import 'package:mangayomi/modules/anime/mixins/anime_player_settings_mixin.dart';
 import 'package:mangayomi/modules/anime/mixins/anime_track_selection_mixin.dart';
 import 'package:mangayomi/modules/anime/providers/anime_player_controller_provider.dart';
@@ -23,7 +24,9 @@ import 'package:mangayomi/modules/anime/utils/playback_media.dart';
 import 'package:mangayomi/modules/anime/utils/video_filters.dart';
 import 'package:mangayomi/modules/anime/utils/video_prefs.dart';
 import 'package:mangayomi/modules/anime/providers/state_provider.dart';
+import 'package:mangayomi/modules/anime/utils/series_picks.dart';
 import 'package:mangayomi/modules/anime/utils/player_lifecycle.dart';
+import 'package:mangayomi/modules/reader_common/reader_chapter_navigation.dart';
 import 'package:mangayomi/modules/anime/widgets/anime_screenshot_sheet.dart';
 import 'package:mangayomi/modules/anime/widgets/aniskip_countdown_btn.dart';
 import 'package:mangayomi/modules/anime/widgets/gesture_hint_overlay.dart';
@@ -73,19 +76,33 @@ class _AnimePlayerViewState extends riv.ConsumerState<AnimePlayerView> {
   List<String> _infoHashList = [];
   bool desktopFullScreenPlayer = false;
   bool _episodeReplacementInProgress = false;
+
+  /// Opened by Next, autoplay or the episode list in place of another
+  /// episode's player, which is disposed only after this one has started.
+  bool _continuing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _continuing = ReaderChapterNavigation.isNavigatingToChapter;
+  }
+
   @override
   void dispose() {
+    // Replaced by another episode's player, which keeps the screen as it is.
+    final switching =
+        ReaderChapterNavigation.consume() || _episodeReplacementInProgress;
     if (shouldExitDesktopFullscreenOnDispose(
       isDesktop: isDesktop,
       isFullscreen: desktopFullScreenPlayer,
-      isEpisodeReplacement: _episodeReplacementInProgress,
+      isEpisodeReplacement: switching,
     )) {
       unawaited(setFullScreen(value: false));
     }
     for (var infoHash in _infoHashList) {
       MTorrentServer().removeTorrent(infoHash);
     }
-    restoreSystemUI();
+    if (!switching) restoreSystemUI();
     super.dispose();
   }
 
@@ -182,6 +199,7 @@ class _AnimePlayerViewState extends riv.ConsumerState<AnimePlayerView> {
           onEpisodeReplacement: () {
             _episodeReplacementInProgress = true;
           },
+          continuing: _continuing,
           mpvDirectory: mpvDirectory,
         );
       },
@@ -221,6 +239,9 @@ class AnimeStreamPage extends riv.ConsumerStatefulWidget {
   final Directory? mpvDirectory;
   final void Function(bool) desktopFullScreenPlayer;
   final VoidCallback onEpisodeReplacement;
+
+  /// Opened in place of the previous or next episode's player.
+  final bool continuing;
   const AnimeStreamPage({
     super.key,
     required this.defaultSubtitle,
@@ -231,6 +252,7 @@ class AnimeStreamPage extends riv.ConsumerStatefulWidget {
     this.infoHashList = const [],
     required this.desktopFullScreenPlayer,
     required this.onEpisodeReplacement,
+    this.continuing = false,
     required this.mpvDirectory,
   });
 
@@ -238,7 +260,7 @@ class AnimeStreamPage extends riv.ConsumerStatefulWidget {
   riv.ConsumerState<AnimeStreamPage> createState() => _AnimeStreamPageState();
 }
 
-enum _AniSkipPhase { none, opening, ending }
+enum _AniSkipPhase { none, opening, ending, recap }
 
 /// When the user first opens a video (on Desktop).
 /// Only used for fullscreen/windowed behavior.
@@ -252,7 +274,10 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
         AnimeMpvBridgeMixin,
         AnimeTrackSelectionMixin,
         AnimePlayerSettingsMixin,
-        AnimePlayerControlsMixin {
+        AnimePlayerControlsMixin,
+        AnimePlayerOrientationMixin {
+  @override
+  ValueNotifier<bool> get orientationLocked => _isLocked;
   @override
   VideoController get controlsVideoController => _controller;
   @override
@@ -340,8 +365,14 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
   @override
   ValueNotifier<bool> get settingsAutoplayNext => _autoplayNext;
   @override
-  Future<void> settingsSetPlaybackSpeed(double speed) =>
-      _setPlaybackSpeed(speed);
+  Future<void> settingsSetPlaybackSpeed(double speed) {
+    _picks.speed = speed;
+    return _setPlaybackSpeed(speed);
+  }
+
+  @override
+  SeriesPicks get seriesPicks => _picks;
+  late final _picks = SeriesPicks.of(widget.episode.mangaId);
   @override
   Future<void> settingsShareScreenshot(
     BuildContext sheetContext,
@@ -446,7 +477,9 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
     animeStreamControllerProvider(episode: widget.episode).notifier,
   );
   final Stopwatch _watchStopwatch = Stopwatch();
-  late final _firstVid = widget.videos.first;
+  late final _firstVid = widget.isLocal
+      ? widget.videos.first
+      : videoOfQuality(widget.videos, _picks.quality);
   late final ValueNotifier<VideoPrefs?> _video = ValueNotifier(
     VideoPrefs(
       videoTrack: VideoTrack(
@@ -464,6 +497,11 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
     _streamController.getCurrentPosition(),
   );
   final ValueNotifier<Duration?> _currentTotalDuration = ValueNotifier(null);
+
+  /// Whether the media now open has played past its start. Until it has,
+  /// position 0 comes from a reload (a quality switch, Retry) or an open that
+  /// failed, not from the viewer, and is not saved over the saved place.
+  bool _reachedPosition = false;
   final ValueNotifier<bool> _showFitLabel = ValueNotifier(false);
   final ValueNotifier<bool> _isCompleted = ValueNotifier(false);
   final ValueNotifier<Duration?> _tempPosition = ValueNotifier(null);
@@ -479,16 +517,15 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
   late final ValueNotifier<_AniSkipPhase> _skipPhase = ValueNotifier(
     _AniSkipPhase.none,
   );
-  Results? _openingResult;
-  Results? _endingResult;
+
+  /// AniSkip's opening, ending and recap of the episode.
+  Map<_AniSkipPhase, Results> _skips = const {};
 
   /// The autoplay switch in the settings, mirroring its provider.
   final ValueNotifier<bool> _autoplayNext = ValueNotifier(true);
 
-  /// The opening and the ending, in milliseconds, for the timeline to mark.
+  /// The opening, ending and recap, in milliseconds, for the timeline to mark.
   final ValueNotifier<List<(int, int)>> _skipRanges = ValueNotifier(const []);
-  bool _hasOpeningSkip = false;
-  bool _hasEndingSkip = false;
   bool _includeSubtitles = false;
   final _subDelayController = TextEditingController(text: "0");
   final _subSpeedController = TextEditingController(text: "1.00");
@@ -576,6 +613,7 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
     widget.onEpisodeReplacement();
     await _retireVideoTexture();
     if (context.mounted) {
+      ReaderChapterNavigation.markNavigatingToChapter();
       pushReplacementMangaReaderView(context: context, chapter: episode);
     }
   }
@@ -620,21 +658,22 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
     final totalSecs = _player.state.duration.inSeconds;
     _isCompleted.value = (totalSecs - secs) <= 10;
     _currentPosition.value = position;
+    if (position > Duration.zero) _reachedPosition = true;
     initializeDefaultSubtitleAndAudioTracks();
   }
 
   void _setSkipPhase(int secs) {
-    _AniSkipPhase newPhase;
-    if (_hasOpeningSkip &&
-        secs >= _openingResult!.interval!.startTime!.ceil() &&
-        secs < _openingResult!.interval!.endTime!.toInt()) {
-      newPhase = _AniSkipPhase.opening;
-    } else if (_hasEndingSkip &&
-        secs >= _endingResult!.interval!.startTime!.ceil() &&
-        secs < _endingResult!.interval!.endTime!.toInt()) {
-      newPhase = _AniSkipPhase.ending;
-    } else {
-      newPhase = _AniSkipPhase.none;
+    var newPhase = _AniSkipPhase.none;
+    for (final MapEntry(key: phase, value: skip) in _skips.entries) {
+      final start = skip.interval?.startTime;
+      final end = skip.interval?.endTime;
+      if (start != null &&
+          end != null &&
+          secs >= start.ceil() &&
+          secs < end.toInt()) {
+        newPhase = phase;
+        break;
+      }
     }
     if (_skipPhase.value != newPhase) _skipPhase.value = newPhase;
   }
@@ -660,6 +699,10 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
     _fit.addListener(
       () => ref.read(playerVideoFitStateProvider.notifier).set(_fit.value),
     );
+    // Only a pick changes it: the series' next episodes start in it.
+    _video.addListener(() {
+      if (!widget.isLocal) _picks.quality = _video.value?.videoTrack?.title;
+    });
     _watchStopwatch.start();
     _controller = VideoController(
       _player,
@@ -676,21 +719,6 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
             : "libmpv",
       ),
     );
-    // Picture-in-Picture is still off, but the reason has changed.
-    //
-    // It was disabled because the second UIScene PiP creates re-entered
-    // didFinishLaunchingWithOptions and re-ran plugin registration, which
-    // segfaulted connectivity_plus. That cause is now gone: the app is on the
-    // UIScene lifecycle and registration happens once per engine in
-    // didInitializeImplicitFlutterEngine.
-    //
-    // What blocks it now is the media_kit fork. The old call was
-    // `_controller.enableAutoPictureInPicture()`, and that method no longer
-    // exists: the fork moved PiP onto `VideoController.pictureInPicture`, a
-    // PictureInPictureController with `isSupported()` and
-    // `start(handle:, videoSize:, autoEnter:)` taking a native libmpv handle.
-    // Re-enabling means porting to that API and testing on a device, so it is
-    // deliberately left for its own change. See closed #757.
     // If player is being launched the first time,
     // use global "Use Fullscreen" setting.
     // Else (if user already watches an episode and just changes it),
@@ -721,16 +749,20 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
       }
     }
     if (!isDesktop) {
-      final forceLandscape = ref.read(forceLandscapePlayerStateProvider);
-      // Preserve the player orientation across episode changes. Playing the next
-      // episode pushes a fresh player, and the old one's dispose() resets the
-      // orientation to portrait. So if the viewer is still in fullscreen — from
-      // the force-landscape setting or a manual toggle that persists across
-      // episodes (fullscreenProvider is global) — re-apply landscape here rather
-      // than stranding them in portrait with the fullscreen button still active.
-      if (forceLandscape || ref.read(fullscreenProvider)) {
-        _setLandscapeMode(true);
-      }
+      // Fullscreen on a phone is landscape only, which iOS's portrait lock
+      // cannot undo. Next and autoplay keep the mode the last episode was in
+      // (its player leaves the orientation alone when replaced); an episode
+      // opened from its page starts as the screen is, unless Force landscape
+      // or Use fullscreen asks for landscape.
+      final landscape =
+          ref.read(forceLandscapePlayerStateProvider) ||
+          (widget.continuing
+              ? ref.read(fullscreenProvider)
+              : ref.read(fullScreenPlayerStateProvider) || screenIsLandscape);
+      startOrientation(landscape);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) ref.read(fullscreenProvider.notifier).state = landscape;
+      });
     }
     _currentPositionSub = _player.stream.position.listen(
       _unifiedPositionHandler,
@@ -758,7 +790,9 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
           }
         });
       }
-      _setPlaybackSpeed(ref.read(defaultPlayBackSpeedStateProvider));
+      _setPlaybackSpeed(
+        _picks.speed ?? ref.read(defaultPlayBackSpeedStateProvider),
+      );
       if (ref.read(enableAniSkipStateProvider)) _initAniSkip();
     });
     initCustomButton();
@@ -778,19 +812,64 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
     WidgetsBinding.instance.addObserver(this);
   }
 
+  /// Whether the picture-in-picture window shows, or is about to.
+  bool _inPip = false;
+
+  /// Paused as the app left the screen without picture-in-picture, to play
+  /// on when it is back.
+  bool _pausedOnLeave = false;
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.detached) {
-      _watchStopwatch.stop();
       _setCurrentPosition(true);
+      // Picture-in-picture starts as the app leaves the screen; without it,
+      // the video waits for the viewer to come back.
+      Future.delayed(const Duration(seconds: 1), () {
+        if (!mounted || _inPip) return;
+        if (WidgetsBinding.instance.lifecycleState ==
+            AppLifecycleState.resumed) {
+          return;
+        }
+        _watchStopwatch.stop();
+        if (_player.state.playing) {
+          _pausedOnLeave = true;
+          _player.pause();
+        }
+      });
     } else if (state == AppLifecycleState.resumed) {
       _watchStopwatch.start();
+      if (_pausedOnLeave) {
+        _pausedOnLeave = false;
+        _player.play();
+      }
+    }
+  }
+
+  // The Video widget plays, pauses and seeks for the window's buttons, and
+  // pauses when it is closed.
+  void _onPipEvent(PipEvent event) {
+    switch (event) {
+      case PipWillStart() || PipDidStart():
+        _inPip = true;
+      case PipClosed():
+        _inPip = false;
+        // closed from outside the app: the viewer stopped watching
+        if (WidgetsBinding.instance.lifecycleState !=
+            AppLifecycleState.resumed) {
+          _watchStopwatch.stop();
+          _setCurrentPosition(true);
+        }
+      case PipDidStop() || PipFailed():
+        _inPip = false;
+      default:
     }
   }
 
   Future<void> _openMedia(VideoPrefs prefs, [Duration? position]) async {
     final start = position ?? _currentPosition.value;
+    _reachedPosition = false;
     resetAudioFallbackState(resetRequestedLanguage: true);
     clearPlaybackFailure(opening: prefs.videoTrack!.id);
     await _player.open(
@@ -826,18 +905,17 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
     // the lookup reads its provider after a delay the player may not outlast
     _streamController
         .getAniSkipResults((result) {
-          final openingRes = result
-              .where((element) => element.skipType == "op")
-              .toList();
-          _hasOpeningSkip = openingRes.isNotEmpty;
-          if (_hasOpeningSkip) _openingResult = openingRes.first;
-          final endingRes = result
-              .where((element) => element.skipType == "ed")
-              .toList();
-          _hasEndingSkip = endingRes.isNotEmpty;
-          if (_hasEndingSkip) _endingResult = endingRes.first;
+          Results? of(String type) =>
+              result.where((r) => r.skipType == type).firstOrNull;
+          // a mixed opening or ending, the song over the episode's own
+          // footage, is skipped as one too
+          _skips = {
+            _AniSkipPhase.opening: ?(of('op') ?? of('mixed-op')),
+            _AniSkipPhase.ending: ?(of('ed') ?? of('mixed-ed')),
+            _AniSkipPhase.recap: ?of('recap'),
+          };
           _skipRanges.value = [
-            for (final r in [?_openingResult, ?_endingResult])
+            for (final r in _skips.values)
               if (r.interval?.startTime != null && r.interval?.endTime != null)
                 (
                   (r.interval!.startTime! * 1000).round(),
@@ -912,7 +990,7 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
     _subDelayController.dispose();
     _audioDelayController.dispose();
     _subSpeedController.dispose();
-    if (!isDesktop) _setLandscapeMode(false);
+    if (!isDesktop) stopOrientation();
     discordRpc?.showIdleText();
     discordRpc?.showOriginalTimestamp();
     _streamController.keepAliveLink?.close();
@@ -925,30 +1003,16 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
   }
 
   void _setCurrentPosition(bool save, {bool saveWatchTime = false}) {
-    _streamController.setCurrentPosition(
-      _currentPosition.value,
-      _currentTotalDuration.value,
-      save: save,
-    );
+    if (_reachedPosition || _currentPosition.value > Duration.zero) {
+      _streamController.setCurrentPosition(
+        _currentPosition.value,
+        _currentTotalDuration.value,
+        save: save,
+      );
+    }
     _streamController.setHistoryUpdate(
       elapsedSeconds: saveWatchTime ? _watchStopwatch.elapsed.inSeconds : 0,
     );
-  }
-
-  void _setLandscapeMode(bool state) {
-    if (state) {
-      SystemChrome.setPreferredOrientations([
-        DeviceOrientation.landscapeLeft,
-        DeviceOrientation.landscapeRight,
-      ]);
-    } else {
-      SystemChrome.setPreferredOrientations([
-        DeviceOrientation.portraitUp,
-        DeviceOrientation.portraitDown,
-        DeviceOrientation.landscapeLeft,
-        DeviceOrientation.landscapeRight,
-      ]);
-    }
   }
 
   Future<void> _setPlaybackSpeed(double speed) async {
@@ -990,8 +1054,7 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
       ref.read(fullscreenProvider.notifier).state = isFullScreen;
       widget.desktopFullScreenPlayer.call(isFullScreen);
     } else {
-      _setLandscapeMode(!isFullscreen);
-      ref.read(fullscreenProvider.notifier).state = !isFullscreen;
+      toggleFullscreenOnPhone(isFullscreen);
       widget.desktopFullScreenPlayer.call(!isFullscreen);
     }
   }
@@ -1041,7 +1104,11 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
       children: [
         if (_videoTextureVisible)
           Video(
-            pip: const PipConfig(autoEnter: true),
+            // Picture-in-picture on leaving the app (a setting), or from the
+            // top bar's button; without it the app pauses on leaving.
+            pip: PipConfig(autoEnter: ref.read(pipOnLeaveStateProvider)),
+            onPipEvent: _onPipEvent,
+            pauseUponEnteringBackgroundMode: false,
             subtitleViewConfiguration: SubtitleViewConfiguration(
               visible: false,
               style: subtileTextStyle(ref),
@@ -1088,6 +1155,8 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
                       chapterMarks: _chapterMarks,
                       isLocked: _isLocked,
                       skipRanges: _skipRanges,
+                      openEpisode: (episode) =>
+                          pushToNewEpisode(context, episode),
                     ),
               docked ? BoxFit.contain : fit,
             ),
@@ -1096,7 +1165,6 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
             // the Row gives us rather than forcing full-screen width.
             width: docked ? null : context.width(1),
             height: docked ? null : context.height(1),
-            resumeUponEnteringForegroundMode: true,
           )
         else
           const SizedBox.expand(),
@@ -1145,7 +1213,7 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
         ),
         // Above the floating panel, on its right edge, where the eye already
         // goes for what comes next.
-        if (enableAniSkip && (_hasOpeningSkip || _hasEndingSkip))
+        if (enableAniSkip && _skips.isNotEmpty)
           Positioned(
             right: insets.right + ShioriSpace.s8,
             bottom: insets.bottom + _aboveControlsPanel,
@@ -1159,18 +1227,18 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
                     if (phase == _AniSkipPhase.none) {
                       return const SizedBox.shrink();
                     }
-                    final isOpening = phase == _AniSkipPhase.opening;
-                    final result = isOpening ? _openingResult! : _endingResult!;
                     return AniSkipCountDownButton(
-                      key: Key(isOpening ? 'skip_opening' : 'skip_ending'),
+                      key: Key('skip_${phase.name}'),
                       active: true,
                       autoSkip: enableAutoSkip,
                       timeoutLength: aniSkipTimeoutLength,
-                      skipTypeText: isOpening
-                          ? context.l10n.skip_opening
-                          : context.l10n.skip_ending,
+                      skipTypeText: switch (phase) {
+                        _AniSkipPhase.opening => context.l10n.skip_opening,
+                        _AniSkipPhase.ending => context.l10n.skip_ending,
+                        _ => context.l10n.skip_recap,
+                      },
                       player: _player,
-                      aniSkipResult: result,
+                      aniSkipResult: _skips[phase],
                     );
                   },
                 );

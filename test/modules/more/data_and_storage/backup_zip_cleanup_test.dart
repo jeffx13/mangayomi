@@ -220,4 +220,19 @@ void main() {
       expect(leftoverZipFiles().map((e) => e.path), [zipPath]);
     },
   );
+
+  test('a scheduled run keeps its newest five and touches no other backup', () {
+    final names = [
+      for (var day = 1; day <= 7; day++)
+        'mangayomi_auto_2026-12-0${day}_10_00_00.000.backup',
+      'mangayomi_2026-11-01_10_00_00.000.backup',
+      'mangayomi_auto_2026-12-01_10_00_00.000.backup.db',
+      'notes.txt',
+    ];
+    expect(autoBackupsToPrune(names), [
+      'mangayomi_auto_2026-12-01_10_00_00.000.backup',
+      'mangayomi_auto_2026-12-02_10_00_00.000.backup',
+    ]);
+    expect(autoBackupsToPrune(names.take(5)), isEmpty);
+  });
 }

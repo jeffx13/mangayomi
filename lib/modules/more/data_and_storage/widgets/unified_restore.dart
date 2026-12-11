@@ -52,7 +52,7 @@ Future<bool> performRestore(BuildContext context, WidgetRef ref) async {
     }
     // it restored nothing, then counted as restored
     if (backupType == BackupType.unknown) {
-      botToast("Unsupported or unrecognized backup file.");
+      botToast(context.l10n.backup_unrecognized);
       return false;
     }
 
@@ -87,7 +87,7 @@ Future<bool> performRestore(BuildContext context, WidgetRef ref) async {
     final l10n = context.l10n;
     final preview = await previewTachiBkImport(path);
     if (preview == null) {
-      botToast("Unsupported or unrecognized backup file.");
+      botToast(l10n.backup_unrecognized);
       return false;
     }
 
@@ -214,7 +214,13 @@ Future<bool> _performMangayomiRestore(
         source: 'restore_decode',
         level: LogLevel.warning,
       );
-      if (context.mounted) botToast("$e");
+      if (context.mounted) {
+        botToast(
+          context.l10n.restore_failed(errorToastMessage(e, maxLength: 120)),
+          tone: ShioriToastTone.error,
+          second: 6,
+        );
+      }
       return false;
     }
     if (!context.mounted) return false;

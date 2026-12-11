@@ -26,6 +26,7 @@ import 'package:mangayomi/repositories/source_preference_repository.dart';
 import 'package:mangayomi/repositories/source_repository.dart';
 import 'package:mangayomi/repositories/track_repository.dart';
 import 'package:mangayomi/repositories/update_repository.dart';
+import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
 
 /// Service responsible for restoring Mangayomi native JSON backups.
 class MangayomiRestoreService {
@@ -221,6 +222,21 @@ class MangayomiRestoreService {
           }
         }
       });
+      // A download mark without its files here (a backup from another
+      // device) showed a chapter downloaded that could not be opened.
+      if (full && downloads != null) {
+        final missing = <int>[];
+        for (final download in downloadRepository.getAll()) {
+          if (!(download.isDownload ?? false)) continue;
+          final chapter = download.chapter.value;
+          // a local archive is its own file, kept where it was added from
+          if (chapter?.manga.value?.isLocalArchive ?? false) continue;
+          if (chapter == null || !await chapter.hasDownloadedFiles()) {
+            missing.add(download.id!);
+          }
+        }
+        if (missing.isNotEmpty) await downloadRepository.deleteAll(missing);
+      }
       if (full) {
         invalidateCommonRestoreState(ref);
       }

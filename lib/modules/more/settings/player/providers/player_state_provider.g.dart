@@ -701,6 +701,58 @@ abstract class _$RememberPlayerVolumeState extends $Notifier<bool> {
   }
 }
 
+@ProviderFor(PipOnLeaveState)
+final pipOnLeaveStateProvider = PipOnLeaveStateProvider._();
+
+final class PipOnLeaveStateProvider
+    extends $NotifierProvider<PipOnLeaveState, bool> {
+  PipOnLeaveStateProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'pipOnLeaveStateProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$pipOnLeaveStateHash();
+
+  @$internal
+  @override
+  PipOnLeaveState create() => PipOnLeaveState();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
+}
+
+String _$pipOnLeaveStateHash() => r'4b8632216527aaf17ead5a0039de134886130aa4';
+
+abstract class _$PipOnLeaveState extends $Notifier<bool> {
+  bool build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<bool, bool>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<bool, bool>,
+              bool,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
 @ProviderFor(RememberPlayerBrightnessState)
 final rememberPlayerBrightnessStateProvider =
     RememberPlayerBrightnessStateProvider._();

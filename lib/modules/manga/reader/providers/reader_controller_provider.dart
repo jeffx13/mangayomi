@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/providers/reader_state_provider.dart';
-import 'package:mangayomi/utils/chapter_recognition.dart';
 import 'package:mangayomi/modules/reader_common/mixins/chapter_reader_settings_mixin.dart';
 import 'package:mangayomi/modules/reader_common/mixins/chapter_controller_mixin.dart';
 import 'package:mangayomi/models/settings.dart';
@@ -81,8 +80,12 @@ class ReaderController extends _$ReaderController
     return ref.read(defaultReadingModeStateProvider);
   }
 
-  void setReaderMode(ReaderMode newReaderMode) {
+  /// [save] keeps the mode for this series, as a pick does; opening a
+  /// chapter in the mode it reads in keeps nothing, so a later change of the
+  /// default still reaches the series.
+  void setReaderMode(ReaderMode newReaderMode, {bool save = true}) {
     _cachedIsContinuousLike = null;
+    if (!save) return;
     List<PersonalReaderMode>? personalReaderModeLists = [];
     for (var personalReaderMode
         in getIsarSetting().personalReaderModeList ?? []) {
@@ -170,25 +173,12 @@ class ReaderController extends _$ReaderController
         final now = DateTime.now().millisecondsSinceEpoch;
         final List<Chapter> siblings = [];
         if (isRead && autoReadDuplChap) {
-          final manga = chapter.manga.value;
-          if (manga != null) {
-            final chapterNumber = ChapterRecognition().parseChapterNumber(
-              manga.name!,
-              chapter.name!,
-            );
-            for (final c in manga.chapters) {
-              if (c.id == chapter.id || (c.isRead ?? false)) continue;
-              final n = ChapterRecognition().parseChapterNumber(
-                manga.name!,
-                c.name!,
-              );
-              if (n == chapterNumber) {
-                c.isRead = true;
-                c.lastPageRead = '1';
-                c.updatedAt = now;
-                siblings.add(c);
-              }
-            }
+          for (final c in chapter.manga.value?.copiesOf(chapter) ?? []) {
+            if (c.isRead ?? false) continue;
+            c.isRead = true;
+            c.lastPageRead = '1';
+            c.updatedAt = now;
+            siblings.add(c);
           }
         }
         final chap = chapter;

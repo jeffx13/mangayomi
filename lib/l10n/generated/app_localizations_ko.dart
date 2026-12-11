@@ -175,10 +175,20 @@ class AppLocalizationsKo extends AppLocalizations {
   String get remove_everything => '모두 지우기';
 
   @override
-  String get remove_everything_msg => '정말 지우시겠습니까? 모든 기록이 삭제됩니다.';
+  String get read_again => '다시 읽기';
 
   @override
-  String get remove_all_update_msg => '정말 지우시겠습니까? 모든 업데이트 기록이 삭제됩니다.';
+  String get watch_again => '다시 보기';
+
+  @override
+  String remove_history_msg(String tab) {
+    return '이 화의 읽은 날짜가 삭제됩니다. 정말 삭제하시겠습니까?';
+  }
+
+  @override
+  String remove_updates_msg(String tab) {
+    return '\'$tab\' 탭의 업데이트를 지울까요? 다른 탭은 그대로입니다.';
+  }
 
   @override
   String get ok => '확인';
@@ -188,9 +198,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get remove => '삭제';
-
-  @override
-  String get remove_history_msg => '이 화의 읽은 날짜가 삭제됩니다. 정말 삭제하시겠습니까?';
 
   @override
   String get last_used => '최근 사용';
@@ -214,10 +221,28 @@ class AppLocalizationsKo extends AppLocalizations {
   String get extensions => '확장 프로그램';
 
   @override
+  String get no_extension_repositories => '확장 저장소가 아직 없습니다';
+
+  @override
+  String get add_repository => '저장소 추가';
+
+  @override
+  String get no_extensions_listed => '표시할 확장 프로그램이 없습니다';
+
+  @override
+  String get manage_repositories => '저장소';
+
+  @override
   String get migrate => '마이그레이션';
 
   @override
   String get mass_migration_title => '일괄 마이그레이션';
+
+  @override
+  String get mass_migration_leave_title => '이전을 중단할까요?';
+
+  @override
+  String get mass_migration_leave_msg => '이미 이전한 작품은 그대로 두고, 나머지는 이전하지 않습니다.';
 
   @override
   String get mass_migration_preview_items => '항목 미리보기';
@@ -775,6 +800,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get add_to_library => '보관함에 추가';
 
   @override
+  String get remove_from_library_msg => '보관함에서 뺄까요? 읽은 기록과 다운로드는 남습니다.';
+
+  @override
   String get completed => '완결';
 
   @override
@@ -1017,6 +1045,64 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get retry => '재시도';
+
+  @override
+  String download_failed_for(String chapter, String reason) {
+    return '$chapter 다운로드 실패: $reason';
+  }
+
+  @override
+  String get waiting_for_wifi => 'Wi-Fi 대기 중';
+
+  @override
+  String get cancel_all_downloads => '모든 다운로드 취소';
+
+  @override
+  String get cancel_all_downloads_msg =>
+      '대기열의 모든 다운로드를 취소할까요? 지금까지 저장된 부분은 삭제됩니다.';
+
+  @override
+  String get clear_failed_downloads => '실패 항목 지우기';
+
+  @override
+  String get clear_failed_downloads_msg => '실패한 다운로드를 대기열에서 지울까요?';
+
+  @override
+  String update_check_failed(String reason) {
+    return '업데이트를 확인하지 못했습니다: $reason';
+  }
+
+  @override
+  String get retry_failed => '실패 항목 다시 시도';
+
+  @override
+  String get backup_created => '백업을 만들었습니다';
+
+  @override
+  String backup_failed(String reason) {
+    return '백업 실패: $reason';
+  }
+
+  @override
+  String get backup_unrecognized => '복원할 수 있는 백업 파일이 아닙니다.';
+
+  @override
+  String restore_failed(String reason) {
+    return '복원하지 못했습니다: $reason';
+  }
+
+  @override
+  String restore_sync_push_failed(String reason) {
+    return '백업을 복원했지만 동기화 서버로 보내지 못했습니다($reason). 다음 동기화가 성공할 때까지 서버에는 이전 데이터가 남습니다.';
+  }
+
+  @override
+  String get sync_sign_in_failed => '로그인하지 못했습니다';
+
+  @override
+  String sync_sign_in_failed_reason(String reason) {
+    return '로그인하지 못했습니다: $reason';
+  }
 
   @override
   String get add_chapters => '화 추가';
@@ -1702,6 +1788,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get skip_ending => '엔딩 건너뛰기';
 
   @override
+  String get skip_recap => '요약 건너뛰기';
+
+  @override
   String get fullscreen => '전체 화면';
 
   @override
@@ -1710,6 +1799,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get update_library => '보관함 업데이트';
+
+  @override
+  String get update_category => '이 카테고리 업데이트';
 
   @override
   String updating_library(Object cur, Object failed, Object max) {
@@ -1748,6 +1840,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get cover_saved => '표지 저장됨';
+
+  @override
+  String get cover_save_failed => '표지를 저장하지 못했습니다';
 
   @override
   String get set_as_cover => '표지로 설정';
@@ -2533,6 +2628,16 @@ class AppLocalizationsKo extends AppLocalizations {
   String get remember_player_volume => '음량 기억';
 
   @override
+  String get picture_in_picture => '화면 속 화면';
+
+  @override
+  String get pip_on_leave => '앱을 나갈 때 화면 속 화면';
+
+  @override
+  String get pip_on_leave_info =>
+      '홈 화면으로 가면 동영상이 작은 창에서 계속 재생됩니다. 끄면 돌아올 때까지 일시 정지됩니다.';
+
+  @override
   String get remember_player_volume_subtitle =>
       '각 에피소드를 이전 에피소드가 끝났을 때의 음량으로 시작합니다.';
 
@@ -2906,6 +3011,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get tts_pitch => '피치';
+
+  @override
+  String get tts_read_on => '다음 화로 이어서 읽기';
 
   @override
   String get tts_language => '언어';
@@ -4820,6 +4928,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get danmaku => '탄막';
+
+  @override
+  String get danmaku_failed => '댓글을 불러오지 못했습니다. 탭하여 다시 시도하세요.';
 
   @override
   String get show_danmaku => '탄막 표시';

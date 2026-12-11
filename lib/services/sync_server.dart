@@ -139,7 +139,7 @@ class SyncServer extends _$SyncServer {
       // Confirms this callback answers the authorize call this same login()
       // just made, not a stray/replayed one.
       if (code == null || resultParams['state'] != state) {
-        return (false, "Auth failed");
+        return (false, l10n.sync_sign_in_failed);
       }
 
       final tokenResponse = await http.post(
@@ -152,13 +152,13 @@ class SyncServer extends _$SyncServer {
         }),
       );
       if (tokenResponse.statusCode != 200) {
-        return (false, "Auth failed");
+        return (false, l10n.sync_sign_in_failed);
       }
       final body = jsonDecode(tokenResponse.body) as Map<String, dynamic>;
       final accessToken = body['access_token'] as String?;
       final username = body['username'] as String?;
       if (accessToken == null || username == null) {
-        return (false, "Auth failed");
+        return (false, l10n.sync_sign_in_failed);
       }
 
       ref
@@ -168,7 +168,10 @@ class SyncServer extends _$SyncServer {
       return (true, "");
     } catch (e, stackTrace) {
       recordError(e, stack: stackTrace, source: 'sync_server');
-      return (false, e.toString());
+      return (
+        false,
+        l10n.sync_sign_in_failed_reason(errorToastMessage(e, maxLength: 120)),
+      );
     }
   }
 
@@ -217,10 +220,9 @@ class SyncServer extends _$SyncServer {
     }
     final progress = ref.read(syncProgressProvider(syncId: syncId).notifier);
     progress.begin();
+    // On iOS this also asks for the time to finish a sync started as the app
+    // left the screen, or one running then.
     BackgroundWork.begin(BackgroundWorkKind.sync);
-    // iOS suspends an app soon after it leaves the screen, which would cut
-    // off a sync started as it left, or one running then.
-    final iosTask = beginIosBackgroundTask('Mangayomi sync');
     try {
       _transport = await _openTransport();
       if (!await _transport.checkVersion()) {
@@ -297,7 +299,6 @@ class SyncServer extends _$SyncServer {
         _again = false;
         unawaited(_syncUnlessBusy());
       }
-      unawaited(iosTask.then(endIosBackgroundTask));
     }
   }
 

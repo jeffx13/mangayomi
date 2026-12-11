@@ -2060,6 +2060,58 @@ abstract class _$TtsSpeechRateState extends $Notifier<double> {
   }
 }
 
+@ProviderFor(TtsReadOnState)
+final ttsReadOnStateProvider = TtsReadOnStateProvider._();
+
+final class TtsReadOnStateProvider
+    extends $NotifierProvider<TtsReadOnState, bool> {
+  TtsReadOnStateProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'ttsReadOnStateProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$ttsReadOnStateHash();
+
+  @$internal
+  @override
+  TtsReadOnState create() => TtsReadOnState();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
+}
+
+String _$ttsReadOnStateHash() => r'042c66558af6962c1914f8fd53ad58515ff3156f';
+
+abstract class _$TtsReadOnState extends $Notifier<bool> {
+  bool build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<bool, bool>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<bool, bool>,
+              bool,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
 @ProviderFor(TtsPitchState)
 final ttsPitchStateProvider = TtsPitchStateProvider._();
 

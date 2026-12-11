@@ -101,6 +101,22 @@ class NovelPaginationResult {
     final page = blockToPageMap[blockIndex] ?? 0;
     return page.clamp(0, math.max(0, pageCount - 1));
   }
+
+  /// The paragraph at the top of [page]: one going on from an earlier page,
+  /// else the first that starts on it.
+  int blockAtPage(int page) {
+    int? first, before;
+    for (final MapEntry(key: block, value: start) in blockToPageMap.entries) {
+      if (start == page && (first == null || block < first)) first = block;
+      if (start < page && (before == null || block > before)) before = block;
+    }
+    if (before != null &&
+        page < pageCount &&
+        pages[page].contains('data-tts-index="$before"')) {
+      return before;
+    }
+    return first ?? before ?? 0;
+  }
 }
 
 /// Paginates HTML novel content into discrete pages sized to fit viewport dimensions.
@@ -262,11 +278,12 @@ class NovelPaginator {
     }
 
     void recordBlockIndices(dom.Element element, int pageIndex) {
+      // A paragraph split over pages is on the page it starts on.
       final ttsIdxAttr = element.attributes['data-tts-index'];
       if (ttsIdxAttr != null) {
         final idx = int.tryParse(ttsIdxAttr);
         if (idx != null) {
-          blockToPageMap[idx] = pageIndex;
+          blockToPageMap.putIfAbsent(idx, () => pageIndex);
           if (idx >= totalBlocks) {
             totalBlocks = idx + 1;
           }
@@ -275,7 +292,7 @@ class NovelPaginator {
       for (final child in element.querySelectorAll('[data-tts-index]')) {
         final idx = int.tryParse(child.attributes['data-tts-index'] ?? '');
         if (idx != null) {
-          blockToPageMap[idx] = pageIndex;
+          blockToPageMap.putIfAbsent(idx, () => pageIndex);
           if (idx >= totalBlocks) {
             totalBlocks = idx + 1;
           }
@@ -377,6 +394,8 @@ class NovelPaginator {
       dom.Element createChunkElement(String chunkText) {
         final newEl = dom.Element.tag(element.localName ?? 'p');
         element.attributes.forEach((k, v) => newEl.attributes[k] = v);
+        // plain text now: read-aloud highlights it whole, not by the word
+        newEl.attributes['data-tts-part'] = 'true';
         newEl.text = chunkText;
         return newEl;
       }

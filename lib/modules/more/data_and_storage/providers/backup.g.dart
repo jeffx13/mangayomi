@@ -8,16 +8,28 @@ part of 'backup.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
+/// [scheduled] for the automatic backup: named as one, and the older ones
+/// beyond the newest five deleted once it is written.
 
 @ProviderFor(doBackUp)
 final doBackUpProvider = DoBackUpFamily._();
 
+/// [scheduled] for the automatic backup: named as one, and the older ones
+/// beyond the newest five deleted once it is written.
+
 final class DoBackUpProvider
     extends $FunctionalProvider<AsyncValue<void>, void, FutureOr<void>>
     with $FutureModifier<void>, $FutureProvider<void> {
+  /// [scheduled] for the automatic backup: named as one, and the older ones
+  /// beyond the newest five deleted once it is written.
   DoBackUpProvider._({
     required DoBackUpFamily super.from,
-    required ({List<int> list, String path, BuildContext? context})
+    required ({
+      List<int> list,
+      String path,
+      BuildContext? context,
+      bool scheduled,
+    })
     super.argument,
   }) : super(
          retry: null,
@@ -45,12 +57,19 @@ final class DoBackUpProvider
   @override
   FutureOr<void> create(Ref ref) {
     final argument =
-        this.argument as ({List<int> list, String path, BuildContext? context});
+        this.argument
+            as ({
+              List<int> list,
+              String path,
+              BuildContext? context,
+              bool scheduled,
+            });
     return doBackUp(
       ref,
       list: argument.list,
       path: argument.path,
       context: argument.context,
+      scheduled: argument.scheduled,
     );
   }
 
@@ -65,13 +84,16 @@ final class DoBackUpProvider
   }
 }
 
-String _$doBackUpHash() => r'6708c724ec41f6e486f2b430c530d56028172d92';
+String _$doBackUpHash() => r'233cf89835314c9427020f694ec06613b3c53533';
+
+/// [scheduled] for the automatic backup: named as one, and the older ones
+/// beyond the newest five deleted once it is written.
 
 final class DoBackUpFamily extends $Family
     with
         $FunctionalFamilyOverride<
           FutureOr<void>,
-          ({List<int> list, String path, BuildContext? context})
+          ({List<int> list, String path, BuildContext? context, bool scheduled})
         > {
   DoBackUpFamily._()
     : super(
@@ -82,12 +104,16 @@ final class DoBackUpFamily extends $Family
         isAutoDispose: true,
       );
 
+  /// [scheduled] for the automatic backup: named as one, and the older ones
+  /// beyond the newest five deleted once it is written.
+
   DoBackUpProvider call({
     required List<int> list,
     required String path,
     required BuildContext? context,
+    bool scheduled = false,
   }) => DoBackUpProvider._(
-    argument: (list: list, path: path, context: context),
+    argument: (list: list, path: path, context: context, scheduled: scheduled),
     from: this,
   );
 

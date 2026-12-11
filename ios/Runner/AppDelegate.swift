@@ -27,6 +27,11 @@ import UniformTypeIdentifiers
   // The screen's brightness before a reader set its own, given back on
   // "reset".
   private var brightnessBeforeReading: CGFloat?
+  // Which way the phone itself is held, for the video player to follow
+  // (PhoneOrientation on the Dart side). iOS posts nothing while the
+  // rotation lock is on, so a locked phone leaves the player as it is.
+  private var deviceOrientationChannel: FlutterMethodChannel?
+  private var orientationObserver: NSObjectProtocol?
   override func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
@@ -146,6 +151,25 @@ import UniformTypeIdentifiers
       }
     })
 
+    let orientationChannel = FlutterMethodChannel(
+      name: "com.kodjodevf.mangayomi.device_orientation",
+      binaryMessenger: messenger
+    )
+    deviceOrientationChannel = orientationChannel
+    orientationChannel.setMethodCallHandler({
+      [weak self] (call: FlutterMethodCall, result: @escaping FlutterResult) -> Void in
+      switch call.method {
+      case "start":
+        self?.startOrientationReports()
+        result(nil)
+      case "stop":
+        self?.stopOrientationReports()
+        result(nil)
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    })
+
     let localDirectoryChannel = FlutterMethodChannel(
       name: "com.kodjodevf.mangayomi.local_directory_access",
       binaryMessenger: messenger
@@ -230,6 +254,31 @@ import UniformTypeIdentifiers
         self?.settingVolume = false
       }
     }
+  }
+
+  private func startOrientationReports() {
+    guard orientationObserver == nil else { return }
+    UIDevice.current.beginGeneratingDeviceOrientationNotifications()
+    orientationObserver = NotificationCenter.default.addObserver(
+      forName: UIDevice.orientationDidChangeNotification,
+      object: nil,
+      queue: .main
+    ) { [weak self] _ in
+      let held: String
+      switch UIDevice.current.orientation {
+      case .portrait: held = "portrait"
+      case .landscapeLeft, .landscapeRight: held = "landscape"
+      default: return  // face up or down, upside down, unknown
+      }
+      self?.deviceOrientationChannel?.invokeMethod("changed", arguments: held)
+    }
+  }
+
+  private func stopOrientationReports() {
+    guard let observer = orientationObserver else { return }
+    NotificationCenter.default.removeObserver(observer)
+    orientationObserver = nil
+    UIDevice.current.endGeneratingDeviceOrientationNotifications()
   }
 
   private func keyWindow() -> UIWindow? {

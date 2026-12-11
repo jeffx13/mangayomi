@@ -1,3 +1,5 @@
+import 'package:mangayomi/utils/extensions/string_extensions.dart';
+
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
@@ -181,22 +183,28 @@ void showMangaCoverViewer(
                               IconButton(
                                 tooltip: context.l10n.save,
                                 onPressed: () async {
-                                  final dir = await StorageProvider()
-                                      .getGalleryDirectory();
-                                  if (context.mounted) {
-                                    final bytes = await imageProvider.getBytes(
-                                      context,
-                                    );
-                                    if (bytes != null && context.mounted) {
-                                      final file = File(
-                                        p.join(dir!.path, "${manga.name}.png"),
-                                      );
-                                      file.writeAsBytesSync(bytes);
-                                      botToast(
-                                        context.l10n.cover_saved,
-                                        second: 3,
-                                      );
+                                  final l10n = context.l10n;
+                                  final bytes = await imageProvider.getBytes(
+                                    context,
+                                  );
+                                  // a title may hold a / or a :
+                                  final name = (manga.name ?? 'cover')
+                                      .replaceForbiddenCharacters('_');
+                                  try {
+                                    final dir = await StorageProvider()
+                                        .getGalleryDirectory();
+                                    if (bytes == null || dir == null) {
+                                      throw StateError('nothing to save');
                                     }
+                                    await File(p.join(dir.path, '$name.png'))
+                                        .writeAsBytes(bytes);
+                                    botToast(l10n.cover_saved, second: 3);
+                                  } catch (_) {
+                                    botToast(
+                                      l10n.cover_save_failed,
+                                      second: 3,
+                                      tone: ShioriToastTone.error,
+                                    );
                                   }
                                 },
                                 icon: const Icon(Symbols.save_rounded),

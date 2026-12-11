@@ -191,6 +191,19 @@ class RememberPlayerVolumeState extends _$RememberPlayerVolumeState {
 }
 
 @riverpod
+class PipOnLeaveState extends _$PipOnLeaveState {
+  @override
+  bool build() {
+    return settingsRepository.current.pipOnLeave ?? true;
+  }
+
+  void set(bool value) {
+    state = value;
+    settingsRepository.update((s) => s.pipOnLeave = value);
+  }
+}
+
+@riverpod
 class RememberPlayerBrightnessState extends _$RememberPlayerBrightnessState {
   @override
   bool build() {

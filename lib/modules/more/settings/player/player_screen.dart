@@ -181,6 +181,14 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                 onChanged: (v) =>
                     ref.read(rememberPlayerVolumeStateProvider.notifier).set(v),
               ),
+              if (isMobile)
+                ShioriSwitchRow(
+                  title: l10n.pip_on_leave,
+                  subtitle: l10n.pip_on_leave_info,
+                  value: ref.watch(pipOnLeaveStateProvider),
+                  onChanged: (v) =>
+                      ref.read(pipOnLeaveStateProvider.notifier).set(v),
+                ),
               if (!isDesktop)
                 ShioriSwitchRow(
                   title: l10n.remember_player_brightness,

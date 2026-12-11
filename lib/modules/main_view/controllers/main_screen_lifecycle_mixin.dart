@@ -1,11 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/more/about/providers/check_for_update.dart';
 import 'package:mangayomi/modules/more/about/providers/download_file_screen.dart';
 import 'package:mangayomi/modules/more/data_and_storage/providers/auto_backup.dart';
 import 'package:mangayomi/modules/more/settings/sync/providers/sync_providers.dart';
+import 'package:mangayomi/router/router.dart';
 import 'package:mangayomi/services/discord_rpc.dart';
 import 'package:mangayomi/services/fetch_item_sources.dart';
 import 'package:mangayomi/services/sync_host/sync_host_controller.dart';
@@ -101,12 +103,39 @@ mixin MainScreenLifecycleMixin<T extends ConsumerStatefulWidget>
         next,
       ) {
         next.whenData((updateInfo) {
-          if (updateInfo != null && mounted) {
-            showUpdateDialog(context, updateInfo);
-          }
+          if (updateInfo != null && mounted) _offerUpdate(updateInfo);
         });
       });
     });
+  }
+
+  /// The update dialog, held back while a reader or the player is open and
+  /// shown once it closes.
+  void _offerUpdate(UpdateInfo update) {
+    final delegate = ref.read(routerProvider).routerDelegate;
+    void attempt() {
+      if (!mounted) {
+        delegate.removeListener(attempt);
+        return;
+      }
+      final matches = delegate.currentConfiguration;
+      if (matches.isNotEmpty) {
+        final last = matches.last;
+        final top = last is ImperativeRouteMatch ? last.matches : matches;
+        if (const {
+          '/mangaReaderView',
+          '/novelReaderView',
+          '/animePlayerView',
+        }.contains(top.uri.path)) {
+          return;
+        }
+      }
+      delegate.removeListener(attempt);
+      showUpdateDialog(context, update);
+    }
+
+    delegate.addListener(attempt);
+    attempt();
   }
 
   void _onBackupTimerTick(Timer timer) {

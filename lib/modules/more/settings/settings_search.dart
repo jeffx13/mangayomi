@@ -100,7 +100,10 @@ class SettingsSearchDelegate extends SearchDelegate<void> {
         return ListTile(
           title: Text(entry.title(l10n)),
           subtitle: Text(
-            [entry.section(l10n), ?subtitle].join(' · '),
+            [
+              [entry.section(l10n), ?entry.group?.call(l10n)].join(' › '),
+              ?subtitle,
+            ].join(' · '),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),

@@ -7,7 +7,7 @@ import 'package:mangayomi/l10n/l10n_delegates.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/modules/reader_common/providers/chapter_display.dart';
-import 'package:mangayomi/modules/manga/reader/widgets/chapter_transition_page.dart';
+import 'package:mangayomi/modules/reader_common/widgets/chapter_transition_page.dart';
 import 'package:shiori/shiori.dart';
 
 class _ByTitle extends ChapterNumberDisplay {

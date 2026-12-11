@@ -179,12 +179,20 @@ class AppLocalizationsPt extends AppLocalizations {
   String get remove_everything => 'Remover tudo';
 
   @override
-  String get remove_everything_msg =>
-      'Tem certeza? Todo o histórico será perdido';
+  String get read_again => 'Read again';
 
   @override
-  String get remove_all_update_msg =>
-      'Tem certeza? Toda a atualização será apagada';
+  String get watch_again => 'Watch again';
+
+  @override
+  String remove_history_msg(String tab) {
+    return 'Isso removerá a data de leitura deste capítulo. Tem certeza?';
+  }
+
+  @override
+  String remove_updates_msg(String tab) {
+    return 'Remove the updates of the $tab tab? The other tabs keep theirs.';
+  }
 
   @override
   String get ok => 'OK';
@@ -194,10 +202,6 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get remove => 'Remover';
-
-  @override
-  String get remove_history_msg =>
-      'Isso removerá a data de leitura deste capítulo. Tem certeza?';
 
   @override
   String get last_used => 'Último usado';
@@ -221,10 +225,29 @@ class AppLocalizationsPt extends AppLocalizations {
   String get extensions => 'Extensões';
 
   @override
+  String get no_extension_repositories => 'No extension repository yet';
+
+  @override
+  String get add_repository => 'Add repository';
+
+  @override
+  String get no_extensions_listed => 'No extension to show';
+
+  @override
+  String get manage_repositories => 'Repositories';
+
+  @override
   String get migrate => 'Migrar';
 
   @override
   String get mass_migration_title => 'Migração em massa';
+
+  @override
+  String get mass_migration_leave_title => 'Stop the migration?';
+
+  @override
+  String get mass_migration_leave_msg =>
+      'Titles already migrated stay migrated; the rest stay where they are.';
 
   @override
   String get mass_migration_preview_items => 'Visualizar itens';
@@ -796,6 +819,10 @@ class AppLocalizationsPt extends AppLocalizations {
   String get add_to_library => 'Adicionar à biblioteca';
 
   @override
+  String get remove_from_library_msg =>
+      'Take it out of the library? What you read and downloaded stays.';
+
+  @override
   String get completed => 'Concluído';
 
   @override
@@ -1039,6 +1066,66 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get retry => 'Tentar novamente';
+
+  @override
+  String download_failed_for(String chapter, String reason) {
+    return 'Could not download $chapter: $reason';
+  }
+
+  @override
+  String get waiting_for_wifi => 'Waiting for Wi-Fi';
+
+  @override
+  String get cancel_all_downloads => 'Cancel all downloads';
+
+  @override
+  String get cancel_all_downloads_msg =>
+      'Cancel every download in the queue? What they saved so far is deleted.';
+
+  @override
+  String get clear_failed_downloads => 'Clear failed';
+
+  @override
+  String get clear_failed_downloads_msg =>
+      'Remove the failed downloads from the queue?';
+
+  @override
+  String update_check_failed(String reason) {
+    return 'Could not check for updates: $reason';
+  }
+
+  @override
+  String get retry_failed => 'Retry failed';
+
+  @override
+  String get backup_created => 'Backup created';
+
+  @override
+  String backup_failed(String reason) {
+    return 'Backup failed: $reason';
+  }
+
+  @override
+  String get backup_unrecognized =>
+      'This file is not a backup the app can restore.';
+
+  @override
+  String restore_failed(String reason) {
+    return 'Could not restore: $reason';
+  }
+
+  @override
+  String restore_sync_push_failed(String reason) {
+    return 'Backup restored, but not sent to your sync server ($reason). The server keeps the old data until the next sync succeeds.';
+  }
+
+  @override
+  String get sync_sign_in_failed => 'Could not sign in';
+
+  @override
+  String sync_sign_in_failed_reason(String reason) {
+    return 'Could not sign in: $reason';
+  }
 
   @override
   String get add_chapters => 'Adicionar Capítulos';
@@ -1750,6 +1837,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get skip_ending => 'Pular encerramento';
 
   @override
+  String get skip_recap => 'Skip recap';
+
+  @override
   String get fullscreen => 'Tela cheia';
 
   @override
@@ -1758,6 +1848,9 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get update_library => 'Atualizar biblioteca';
+
+  @override
+  String get update_category => 'Update category';
 
   @override
   String updating_library(Object cur, Object failed, Object max) {
@@ -1796,6 +1889,9 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get cover_saved => 'Capa salva';
+
+  @override
+  String get cover_save_failed => 'Could not save the cover';
 
   @override
   String get set_as_cover => 'Definir como capa';
@@ -2614,6 +2710,16 @@ class AppLocalizationsPt extends AppLocalizations {
   String get remember_player_volume => 'Memorizar volume';
 
   @override
+  String get picture_in_picture => 'Picture-in-picture';
+
+  @override
+  String get pip_on_leave => 'Picture-in-picture on leaving the app';
+
+  @override
+  String get pip_on_leave_info =>
+      'Going to the home screen keeps the video playing in a small window. Off, the video pauses until you come back.';
+
+  @override
   String get remember_player_volume_subtitle =>
       'Iniciar cada episódio com o volume em que o anterior terminou.';
 
@@ -2997,6 +3103,9 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get tts_pitch => 'Tom';
+
+  @override
+  String get tts_read_on => 'Read on into the next chapter';
 
   @override
   String get tts_language => 'Linguagem';
@@ -4968,6 +5077,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get danmaku => 'Danmaku';
 
   @override
+  String get danmaku_failed => 'Comments failed to load. Tap to try again.';
+
+  @override
   String get show_danmaku => 'Show danmaku';
 
   @override
@@ -5188,12 +5300,9 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String get remove_everything => 'Remover tudo';
 
   @override
-  String get remove_everything_msg =>
-      'Tem certeza? Todo histórico será perdido';
-
-  @override
-  String get remove_all_update_msg =>
-      'Você tem certeza? Toda a atualização será apagada';
+  String remove_history_msg(String tab) {
+    return 'Isso removerá a data de leitura deste capítulo. Tem certeza?';
+  }
 
   @override
   String get ok => 'OK';
@@ -5203,10 +5312,6 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get remove => 'Remover';
-
-  @override
-  String get remove_history_msg =>
-      'Isso removerá a data de leitura deste capítulo. Tem certeza?';
 
   @override
   String get last_used => 'Último Usado';

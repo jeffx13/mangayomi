@@ -62,9 +62,15 @@ mixin ReaderDoublePageMixin<T extends ConsumerStatefulWidget>
         p.index == pageInChapter,
   );
 
+  /// The page mode picked with the reader's button while Double page auto is
+  /// on: it holds until the reader closes, chapter switches included, and
+  /// leaves the setting as it is.
+  static PageMode? pickedWhileAuto;
+
   /// Effective [PageMode] accounting for automatic double-page orientation detection.
   PageMode get effectivePageMode {
     final auto = ref.read(doublePageAutoStateProvider);
+    if (auto && pickedWhileAuto != null) return pickedWhileAuto!;
     if (auto && mounted) {
       final orientation =
           lastKnownOrientation ??
@@ -81,6 +87,7 @@ mixin ReaderDoublePageMixin<T extends ConsumerStatefulWidget>
   /// Safe version of [effectivePageMode] for use during dispose.
   PageMode get effectivePageModeSync {
     final auto = settingsRepository.current.doublePageAuto ?? false;
+    if (auto && pickedWhileAuto != null) return pickedWhileAuto!;
     if (auto) {
       final orientation =
           lastKnownOrientation ??

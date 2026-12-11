@@ -41,7 +41,9 @@ Future<void> updateLibrary({
   var dismissToast = botToast(
     context.l10n.updating_library("0", "0", "0"),
     fontSize: 13, // shiori: compact toast typography for library update HUD
-    second: 30,
+    // up until the next count replaces it, Cancel with it, however long a
+    // title takes
+    second: 3600,
     alignY: !context.isTablet ? 0.85 : 1,
     actions: cancel,
   );
@@ -62,7 +64,7 @@ Future<void> updateLibrary({
           context.l10n.updating_library(done, failed, total),
           fontSize:
               13, // shiori: compact toast typography for library update HUD
-          second: 10,
+          second: 3600,
           alignY: !context.isTablet ? 0.85 : 1,
           animationDuration: 0,
           dismissDirections: [DismissDirection.none],
@@ -72,6 +74,9 @@ Future<void> updateLibrary({
         previous();
       },
     );
+  } catch (_) {
+    dismissToast();
+    rethrow;
   } finally {
     notifier.end();
   }
@@ -95,7 +100,7 @@ Future<void> updateLibrary({
     // Show the failures in a dismissible dialog rather than a transient toast,
     // so the list can be reviewed at the user's pace and isn't missed when many
     // entries fail. See #623.
-    await showDialog(
+    final retry = await showDialog<bool>(
       context: context,
       builder: (context) => ShioriDialog(
         title: context.l10n.update_failed_count(failed),
@@ -109,13 +114,30 @@ Future<void> updateLibrary({
               shrinkWrap: true,
               itemCount: failures.length,
               itemBuilder: (context, index) => Padding(
-                padding: const EdgeInsets.symmetric(vertical: 2),
-                child: Text("• ${failures[index].name}"),
+                padding: const EdgeInsets.symmetric(vertical: ShioriSpace.s4),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(failures[index].name),
+                    Text(
+                      failures[index].error,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.shiori.text.meta.copyWith(
+                        color: context.shiori.color.fgMuted,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
         ),
         actions: [
+          ShioriButton.quiet(
+            label: context.l10n.retry_failed,
+            onPressed: () => Navigator.pop(context, true),
+          ),
           ShioriButton(
             label: context.l10n.ok,
             onPressed: () => Navigator.pop(context),
@@ -123,5 +145,14 @@ Future<void> updateLibrary({
         ],
       ),
     );
+    if (retry == true && context.mounted) {
+      final ids = {for (final f in failures) f.mangaId};
+      await updateLibrary(
+        ref: ref,
+        context: context,
+        mangaList: mangaList.where((m) => ids.contains(m.id)).toList(),
+        itemType: itemType,
+      );
+    }
   }
 }

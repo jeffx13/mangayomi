@@ -40,7 +40,8 @@ class AppearanceScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final pureBlackDarkMode = ref.watch(pureBlackDarkModeStateProvider);
-    final isDarkTheme = ref.watch(themeModeStateProvider);
+    // as the app is drawn: dark when following a dark system too
+    final isDarkTheme = Theme.of(context).brightness == Brightness.dark;
     final followSystemTheme = ref.watch(followSystemThemeStateProvider);
     final tintSurfaces = ref.watch(tintSurfacesStateProvider);
     final scale = ref.watch(appUiScaleStateProvider).clamp(0.85, 1.25);

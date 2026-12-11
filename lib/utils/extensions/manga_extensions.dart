@@ -57,7 +57,7 @@ extension MangaExtensions on Manga {
   /// filtered out for this manga. Mirrors the chapter list's scanlator filter,
   /// so the library "unread" badge and the unread sort reflect what the user
   /// actually sees rather than counting duplicate chapters from hidden
-  /// scanlators (#796). A variety show's extras are never counted.
+  /// scanlators (#796). A variety show's extras count like its episodes.
   int unreadChaptersCount(Settings settings) {
     final filter =
         settings.filterScanlatorList
@@ -66,12 +66,7 @@ extension MangaExtensions on Manga {
             ?.scanlators ??
         const <String>[];
     return chapters
-        .where(
-          (c) =>
-              !(c.isRead ?? false) &&
-              !(c.isExtra ?? false) &&
-              !filter.contains(c.scanlator),
-        )
+        .where((c) => !(c.isRead ?? false) && !filter.contains(c.scanlator))
         .length;
   }
 
@@ -209,6 +204,21 @@ extension MangaExtensions on Manga {
     return reverse ? list : list.reversed.toList();
   }
 
+  /// The other copies of [chapter] (another scanlator's, a re-upload), by
+  /// the key [getChapterListForReading] collapses copies by: the same exact
+  /// number, in the same season where numbering restarts. None for a
+  /// chapter with no number, which nothing tells apart.
+  List<Chapter> copiesOf(Chapter chapter) {
+    final all = chapters.toList();
+    final keys = _chapterSortKeys(name ?? '', all);
+    final key = keys[chapter.id];
+    if (key == null) return const [];
+    return [
+      for (final c in all)
+        if (c.id != chapter.id && keys[c.id] == key) c,
+    ];
+  }
+
   /// Filtered chapters ready for sequential reading: same filters as
   /// [getFilteredChapters] but with duplicate chapter numbers collapsed to a
   /// single entry so the reader advances to the next story chapter rather than
@@ -235,10 +245,7 @@ extension MangaExtensions on Manga {
           if (ids.contains(c.id)) c,
       ];
     }
-    var list = [
-      for (final c in base)
-        if (!(c.isExtra ?? false) || c.id == current?.id) c,
-    ];
+    var list = base;
     if (current != null && (settings.skipReadChapters ?? false)) {
       list = [
         for (final c in list)

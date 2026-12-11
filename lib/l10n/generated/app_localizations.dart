@@ -435,17 +435,29 @@ abstract class AppLocalizations {
   /// **'Remove everything'**
   String get remove_everything;
 
-  /// No description provided for @remove_everything_msg.
+  /// No description provided for @read_again.
   ///
   /// In en, this message translates to:
-  /// **'Are you sure? All history will be lost'**
-  String get remove_everything_msg;
+  /// **'Read again'**
+  String get read_again;
 
-  /// No description provided for @remove_all_update_msg.
+  /// No description provided for @watch_again.
   ///
   /// In en, this message translates to:
-  /// **'Are you sure? The whole update will be cleared'**
-  String get remove_all_update_msg;
+  /// **'Watch again'**
+  String get watch_again;
+
+  /// No description provided for @remove_history_msg.
+  ///
+  /// In en, this message translates to:
+  /// **'This will remove the read date of this chapter. Are you sure?'**
+  String remove_history_msg(String tab);
+
+  /// No description provided for @remove_updates_msg.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the updates of the {tab} tab? The other tabs keep theirs.'**
+  String remove_updates_msg(String tab);
 
   /// No description provided for @ok.
   ///
@@ -464,12 +476,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Remove'**
   String get remove;
-
-  /// No description provided for @remove_history_msg.
-  ///
-  /// In en, this message translates to:
-  /// **'This will remove the read date of this chapter. Are you sure?'**
-  String get remove_history_msg;
 
   /// No description provided for @last_used.
   ///
@@ -513,6 +519,30 @@ abstract class AppLocalizations {
   /// **'Extensions'**
   String get extensions;
 
+  /// No description provided for @no_extension_repositories.
+  ///
+  /// In en, this message translates to:
+  /// **'No extension repository yet'**
+  String get no_extension_repositories;
+
+  /// No description provided for @add_repository.
+  ///
+  /// In en, this message translates to:
+  /// **'Add repository'**
+  String get add_repository;
+
+  /// No description provided for @no_extensions_listed.
+  ///
+  /// In en, this message translates to:
+  /// **'No extension to show'**
+  String get no_extensions_listed;
+
+  /// No description provided for @manage_repositories.
+  ///
+  /// In en, this message translates to:
+  /// **'Repositories'**
+  String get manage_repositories;
+
   /// No description provided for @migrate.
   ///
   /// In en, this message translates to:
@@ -524,6 +554,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Mass migration'**
   String get mass_migration_title;
+
+  /// No description provided for @mass_migration_leave_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop the migration?'**
+  String get mass_migration_leave_title;
+
+  /// No description provided for @mass_migration_leave_msg.
+  ///
+  /// In en, this message translates to:
+  /// **'Titles already migrated stay migrated; the rest stay where they are.'**
+  String get mass_migration_leave_msg;
 
   /// No description provided for @mass_migration_preview_items.
   ///
@@ -1455,6 +1497,12 @@ abstract class AppLocalizations {
   /// **'Add to library'**
   String get add_to_library;
 
+  /// No description provided for @remove_from_library_msg.
+  ///
+  /// In en, this message translates to:
+  /// **'Take it out of the library? What you read and downloaded stays.'**
+  String get remove_from_library_msg;
+
   /// No description provided for @completed.
   ///
   /// In en, this message translates to:
@@ -1910,6 +1958,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Retry'**
   String get retry;
+
+  /// No description provided for @download_failed_for.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not download {chapter}: {reason}'**
+  String download_failed_for(String chapter, String reason);
+
+  /// No description provided for @waiting_for_wifi.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for Wi-Fi'**
+  String get waiting_for_wifi;
+
+  /// No description provided for @cancel_all_downloads.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel all downloads'**
+  String get cancel_all_downloads;
+
+  /// No description provided for @cancel_all_downloads_msg.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel every download in the queue? What they saved so far is deleted.'**
+  String get cancel_all_downloads_msg;
+
+  /// No description provided for @clear_failed_downloads.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear failed'**
+  String get clear_failed_downloads;
+
+  /// No description provided for @clear_failed_downloads_msg.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the failed downloads from the queue?'**
+  String get clear_failed_downloads_msg;
+
+  /// No description provided for @update_check_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not check for updates: {reason}'**
+  String update_check_failed(String reason);
+
+  /// No description provided for @retry_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry failed'**
+  String get retry_failed;
+
+  /// No description provided for @backup_created.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup created'**
+  String get backup_created;
+
+  /// No description provided for @backup_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup failed: {reason}'**
+  String backup_failed(String reason);
+
+  /// No description provided for @backup_unrecognized.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is not a backup the app can restore.'**
+  String get backup_unrecognized;
+
+  /// No description provided for @restore_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not restore: {reason}'**
+  String restore_failed(String reason);
+
+  /// No description provided for @restore_sync_push_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup restored, but not sent to your sync server ({reason}). The server keeps the old data until the next sync succeeds.'**
+  String restore_sync_push_failed(String reason);
+
+  /// No description provided for @sync_sign_in_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not sign in'**
+  String get sync_sign_in_failed;
+
+  /// No description provided for @sync_sign_in_failed_reason.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not sign in: {reason}'**
+  String sync_sign_in_failed_reason(String reason);
 
   /// No description provided for @add_chapters.
   ///
@@ -3201,6 +3339,12 @@ abstract class AppLocalizations {
   /// **'Skip ending'**
   String get skip_ending;
 
+  /// No description provided for @skip_recap.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip recap'**
+  String get skip_recap;
+
   /// No description provided for @fullscreen.
   ///
   /// In en, this message translates to:
@@ -3218,6 +3362,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Update library'**
   String get update_library;
+
+  /// No description provided for @update_category.
+  ///
+  /// In en, this message translates to:
+  /// **'Update category'**
+  String get update_category;
 
   /// No description provided for @updating_library.
   ///
@@ -3290,6 +3440,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cover saved'**
   String get cover_saved;
+
+  /// No description provided for @cover_save_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the cover'**
+  String get cover_save_failed;
 
   /// No description provided for @set_as_cover.
   ///
@@ -4695,6 +4851,24 @@ abstract class AppLocalizations {
   /// **'Remember volume'**
   String get remember_player_volume;
 
+  /// No description provided for @picture_in_picture.
+  ///
+  /// In en, this message translates to:
+  /// **'Picture-in-picture'**
+  String get picture_in_picture;
+
+  /// No description provided for @pip_on_leave.
+  ///
+  /// In en, this message translates to:
+  /// **'Picture-in-picture on leaving the app'**
+  String get pip_on_leave;
+
+  /// No description provided for @pip_on_leave_info.
+  ///
+  /// In en, this message translates to:
+  /// **'Going to the home screen keeps the video playing in a small window. Off, the video pauses until you come back.'**
+  String get pip_on_leave_info;
+
   /// No description provided for @remember_player_volume_subtitle.
   ///
   /// In en, this message translates to:
@@ -5396,6 +5570,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Pitch'**
   String get tts_pitch;
+
+  /// No description provided for @tts_read_on.
+  ///
+  /// In en, this message translates to:
+  /// **'Read on into the next chapter'**
+  String get tts_read_on;
 
   /// No description provided for @tts_language.
   ///
@@ -8731,6 +8911,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Danmaku'**
   String get danmaku;
+
+  /// No description provided for @danmaku_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Comments failed to load. Tap to try again.'**
+  String get danmaku_failed;
 
   /// No description provided for @show_danmaku.
   ///

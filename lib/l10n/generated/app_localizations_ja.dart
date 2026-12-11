@@ -175,10 +175,20 @@ class AppLocalizationsJa extends AppLocalizations {
   String get remove_everything => 'すべて削除';
 
   @override
-  String get remove_everything_msg => '本当にすべてを削除しますか？すべての履歴が失われます';
+  String get read_again => 'もう一度読む';
 
   @override
-  String get remove_all_update_msg => '本当によろしいですか？すべての更新がクリアされます';
+  String get watch_again => 'もう一度見る';
+
+  @override
+  String remove_history_msg(String tab) {
+    return 'このチャプターの読取日を削除します。よろしいですか？';
+  }
+
+  @override
+  String remove_updates_msg(String tab) {
+    return '「$tab」タブの更新を削除しますか？他のタブはそのままです。';
+  }
 
   @override
   String get ok => 'OK';
@@ -188,9 +198,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get remove => '削除';
-
-  @override
-  String get remove_history_msg => 'このチャプターの読取日を削除します。よろしいですか？';
 
   @override
   String get last_used => '最後に使用';
@@ -214,10 +221,28 @@ class AppLocalizationsJa extends AppLocalizations {
   String get extensions => '拡張機能';
 
   @override
+  String get no_extension_repositories => '拡張機能のリポジトリがまだありません';
+
+  @override
+  String get add_repository => 'リポジトリを追加';
+
+  @override
+  String get no_extensions_listed => '表示できる拡張機能はありません';
+
+  @override
+  String get manage_repositories => 'リポジトリ';
+
+  @override
   String get migrate => '移行';
 
   @override
   String get mass_migration_title => '一括移行';
+
+  @override
+  String get mass_migration_leave_title => '移行を中止しますか？';
+
+  @override
+  String get mass_migration_leave_msg => '移行済みの作品はそのままで、残りは移行されません。';
 
   @override
   String get mass_migration_preview_items => 'プレビューアイテム';
@@ -782,6 +807,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get add_to_library => 'ライブラリに追加';
 
   @override
+  String get remove_from_library_msg => 'ライブラリから外しますか？既読とダウンロードは残ります。';
+
+  @override
   String get completed => '完了';
 
   @override
@@ -978,7 +1006,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String page(Object page) {
-    return 'ページ';
+    return '$pageページ';
   }
 
   @override
@@ -999,12 +1027,12 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String next(Object char) {
-    return '次へ';
+    return '次の$char';
   }
 
   @override
   String previous(Object char) {
-    return '前へ';
+    return '前の$char';
   }
 
   @override
@@ -1024,6 +1052,64 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get retry => '再試行';
+
+  @override
+  String download_failed_for(String chapter, String reason) {
+    return '$chapter をダウンロードできませんでした：$reason';
+  }
+
+  @override
+  String get waiting_for_wifi => 'Wi-Fi 待ち';
+
+  @override
+  String get cancel_all_downloads => 'すべてのダウンロードをキャンセル';
+
+  @override
+  String get cancel_all_downloads_msg =>
+      'キューのダウンロードをすべてキャンセルしますか？途中まで保存したものは削除されます。';
+
+  @override
+  String get clear_failed_downloads => '失敗分を消去';
+
+  @override
+  String get clear_failed_downloads_msg => '失敗したダウンロードをキューから削除しますか？';
+
+  @override
+  String update_check_failed(String reason) {
+    return 'アップデートを確認できませんでした：$reason';
+  }
+
+  @override
+  String get retry_failed => '失敗分を再試行';
+
+  @override
+  String get backup_created => 'バックアップを作成しました';
+
+  @override
+  String backup_failed(String reason) {
+    return 'バックアップに失敗しました：$reason';
+  }
+
+  @override
+  String get backup_unrecognized => 'このファイルは復元できるバックアップではありません。';
+
+  @override
+  String restore_failed(String reason) {
+    return '復元できませんでした：$reason';
+  }
+
+  @override
+  String restore_sync_push_failed(String reason) {
+    return 'バックアップは復元しましたが、同期サーバーに送れませんでした（$reason）。次の同期が成功するまで、サーバーには古いデータが残ります。';
+  }
+
+  @override
+  String get sync_sign_in_failed => 'サインインできませんでした';
+
+  @override
+  String sync_sign_in_failed_reason(String reason) {
+    return 'サインインできませんでした：$reason';
+  }
 
   @override
   String get add_chapters => 'チャプターを追加';
@@ -1708,6 +1794,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get skip_ending => 'エンディングをスキップ';
 
   @override
+  String get skip_recap => 'あらすじをスキップ';
+
+  @override
   String get fullscreen => 'フルスクリーン';
 
   @override
@@ -1716,6 +1805,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get update_library => 'ライブラリを更新';
+
+  @override
+  String get update_category => 'このカテゴリを更新';
 
   @override
   String updating_library(Object cur, Object failed, Object max) {
@@ -1754,6 +1846,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get cover_saved => 'カバーを保存しました';
+
+  @override
+  String get cover_save_failed => 'カバーを保存できませんでした';
 
   @override
   String get set_as_cover => 'カバーに設定';
@@ -2536,6 +2631,16 @@ class AppLocalizationsJa extends AppLocalizations {
   String get remember_player_volume => '音量を記憶';
 
   @override
+  String get picture_in_picture => 'ピクチャ・イン・ピクチャ';
+
+  @override
+  String get pip_on_leave => 'アプリを離れるときにピクチャ・イン・ピクチャ';
+
+  @override
+  String get pip_on_leave_info =>
+      'ホーム画面に戻ると、ビデオが小さなウインドウで再生を続けます。オフにすると、戻るまで一時停止します。';
+
+  @override
   String get remember_player_volume_subtitle => '各エピソードを、前のエピソード終了時の音量で開始します。';
 
   @override
@@ -2914,6 +3019,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get tts_pitch => 'ピッチ';
+
+  @override
+  String get tts_read_on => '次の章へ続けて読み上げる';
 
   @override
   String get tts_language => '言語';
@@ -4808,6 +4916,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get danmaku => '弾幕';
+
+  @override
+  String get danmaku_failed => 'コメントを読み込めませんでした。タップして再試行。';
 
   @override
   String get show_danmaku => '弾幕を表示';

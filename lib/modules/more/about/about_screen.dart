@@ -1,3 +1,5 @@
+import 'package:mangayomi/utils/error_toast.dart';
+
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
@@ -125,13 +127,6 @@ class AboutScreen extends ConsumerWidget {
                       ),
                       icon: const FaIcon(FontAwesomeIcons.github),
                     ),
-                    IconButton(
-                      tooltip: 'Discord',
-                      onPressed: () => _launchInBrowser(
-                        Uri.parse('https://discord.com/invite/EjfBuYahsP'),
-                      ),
-                      icon: const FaIcon(FontAwesomeIcons.discord),
-                    ),
                   ],
                 ),
                 const SizedBox(height: ShioriSpace.s24),
@@ -157,8 +152,11 @@ class AboutScreen extends ConsumerWidget {
       if (context.mounted) {
         showUpdateDialog(context, updateInfo);
       }
-    } catch (_) {
-      botToast(l10n.no_new_updates_available, second: 2);
+    } catch (e) {
+      botToast(
+        l10n.update_check_failed(errorToastMessage(e, maxLength: 120)),
+        second: 4,
+      );
     }
   }
 

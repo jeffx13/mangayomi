@@ -1,3 +1,5 @@
+import 'package:mangayomi/utils/item_type_localization.dart';
+
 import 'dart:async';
 import 'dart:typed_data';
 
@@ -88,7 +90,9 @@ class _HistoryScreenState extends BaseLibraryTabScreenState<HistoryScreen> {
           final confirmed = await showShioriConfirm(
             context,
             title: l10n.remove_everything,
-            message: l10n.remove_everything_msg,
+            message: l10n.remove_history_msg(
+              getCurrentItemType().localized(l10n),
+            ),
             confirmLabel: l10n.ok,
             cancelLabel: l10n.cancel,
             destructive: true,
@@ -210,7 +214,11 @@ class _HistoryTabState extends ConsumerState<HistoryTab>
                       children: [
                         Expanded(
                           child: TvRowButton(
-                            onTap: () => chapter.pushToReaderView(context),
+                            // the chapter the row names
+                            onTap: () => chapter.pushToReaderView(
+                              context,
+                              ignoreIsRead: true,
+                            ),
                             child: _row(manga, chapter.name!, element.date!),
                           ),
                         ),
@@ -232,7 +240,9 @@ class _HistoryTabState extends ConsumerState<HistoryTab>
                     chapter.name!,
                     element.date!,
                     openDetail: true,
-                    onTap: () => chapter.pushToReaderView(context),
+                    // the chapter the row names
+                    onTap: () =>
+                        chapter.pushToReaderView(context, ignoreIsRead: true),
                     trailing: IconButton(
                       tooltip: remove,
                       onPressed: () => _remove(l10n, element.id),

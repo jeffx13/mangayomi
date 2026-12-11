@@ -50,8 +50,6 @@
   "search": "جستجو...",
   "no_recent_updates": "هیچ به‌روزرسانی اخیری وجود ندارد",
   "remove_everything": "حذف همه چیز",
-  "remove_everything_msg": "آیا مطمئن هستید؟ تمام تاریخچه از بین خواهد رفت",
-  "remove_all_update_msg": "آیا مطمئن هستید؟ کل به‌روزرسانی پاک خواهد شد",
   "ok": "تأیید",
   "cancel": "لغو",
   "remove": "حذف",

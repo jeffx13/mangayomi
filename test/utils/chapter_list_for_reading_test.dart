@@ -164,7 +164,7 @@ void main() {
     );
   });
 
-  test('a variety show\'s extras are not next in line, nor unread', () async {
+  test('a variety show\'s extras are next in line and unread', () async {
     // read from the names, 第1期 and 第1期纯享 would be one episode
     Chapter row(String name, double number, {bool extra = false}) => Chapter(
       mangaId: 1,
@@ -177,11 +177,34 @@ void main() {
       (_) {},
       rows: [row('第1期', 1), row('第1期纯享', 2, extra: true), row('第2期', 3)],
     );
-    expect(names(manga.getChapterListForReading()), ['第1期/', '第2期/']);
-    expect(
-      names(manga.getChapterListForReading(current: chapter('第1期纯享', ''))),
-      ['第1期/', '第1期纯享/', '第2期/'],
-    );
-    expect(manga.unreadChaptersCount(isar.settings.getSync(227)!), 2);
+    expect(names(manga.getChapterListForReading()), ['第1期/', '第1期纯享/', '第2期/']);
+    expect(manga.unreadChaptersCount(isar.settings.getSync(227)!), 3);
   });
+
+  test(
+    'a chapter\'s copies have its exact number, and none without one',
+    () async {
+      Chapter row(String name, String scanlator) => Chapter(
+        mangaId: 1,
+        name: name,
+        url: '/$name/$scanlator',
+        scanlator: scanlator,
+      );
+      await seed(
+        (_) {},
+        rows: [
+          row('Chapter 12', 'A'),
+          row('Chapter 12', 'B'),
+          row('Chapter 12.5', 'A'),
+          row('Special', 'A'),
+          row('Prologue', 'B'),
+        ],
+      );
+      expect(names(manga.copiesOf(chapter('Chapter 12', 'A'))), [
+        'Chapter 12/B',
+      ]);
+      expect(manga.copiesOf(chapter('Chapter 12.5', 'A')), isEmpty);
+      expect(manga.copiesOf(chapter('Special', 'A')), isEmpty);
+    },
+  );
 }
