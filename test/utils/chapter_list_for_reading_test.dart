@@ -164,7 +164,7 @@ void main() {
     );
   });
 
-  test('a variety show\'s extras are not next in line, nor unread', () async {
+  test('a variety show\'s extras are next in line and unread', () async {
     // read from the names, 第1期 and 第1期纯享 would be one episode
     Chapter row(String name, double number, {bool extra = false}) => Chapter(
       mangaId: 1,
@@ -177,11 +177,7 @@ void main() {
       (_) {},
       rows: [row('第1期', 1), row('第1期纯享', 2, extra: true), row('第2期', 3)],
     );
-    expect(names(manga.getChapterListForReading()), ['第1期/', '第2期/']);
-    expect(
-      names(manga.getChapterListForReading(current: chapter('第1期纯享', ''))),
-      ['第1期/', '第1期纯享/', '第2期/'],
-    );
-    expect(manga.unreadChaptersCount(isar.settings.getSync(227)!), 2);
+    expect(names(manga.getChapterListForReading()), ['第1期/', '第1期纯享/', '第2期/']);
+    expect(manga.unreadChaptersCount(isar.settings.getSync(227)!), 3);
   });
 }

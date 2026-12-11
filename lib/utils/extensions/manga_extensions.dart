@@ -57,7 +57,7 @@ extension MangaExtensions on Manga {
   /// filtered out for this manga. Mirrors the chapter list's scanlator filter,
   /// so the library "unread" badge and the unread sort reflect what the user
   /// actually sees rather than counting duplicate chapters from hidden
-  /// scanlators (#796). A variety show's extras are never counted.
+  /// scanlators (#796). A variety show's extras count like its episodes.
   int unreadChaptersCount(Settings settings) {
     final filter =
         settings.filterScanlatorList
@@ -66,12 +66,7 @@ extension MangaExtensions on Manga {
             ?.scanlators ??
         const <String>[];
     return chapters
-        .where(
-          (c) =>
-              !(c.isRead ?? false) &&
-              !(c.isExtra ?? false) &&
-              !filter.contains(c.scanlator),
-        )
+        .where((c) => !(c.isRead ?? false) && !filter.contains(c.scanlator))
         .length;
   }
 
@@ -235,10 +230,7 @@ extension MangaExtensions on Manga {
           if (ids.contains(c.id)) c,
       ];
     }
-    var list = [
-      for (final c in base)
-        if (!(c.isExtra ?? false) || c.id == current?.id) c,
-    ];
+    var list = base;
     if (current != null && (settings.skipReadChapters ?? false)) {
       list = [
         for (final c in list)
