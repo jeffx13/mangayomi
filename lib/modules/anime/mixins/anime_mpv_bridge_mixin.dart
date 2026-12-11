@@ -27,6 +27,7 @@ import 'package:numberpicker/numberpicker.dart';
 import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
 import 'package:shiori/shiori.dart';
+import 'package:mangayomi/modules/anime/utils/series_picks.dart';
 
 /// Encapsulates libmpv property observation, Aniyomi/Mangayomi Lua script IPC,
 /// custom button script generation, and subtitle property synchronization.
@@ -42,6 +43,9 @@ mixin AnimeMpvBridgeMixin<T extends riv.ConsumerStatefulWidget>
   ValueNotifier<int?> get mpvCurrentChapterMark;
   ValueNotifier<String> get mpvSelectedShader;
   TextEditingController get mpvSubDelayController;
+
+  /// The series' picks, where the subtitle delay and speed are kept.
+  SeriesPicks get seriesPicks;
   TextEditingController get mpvSubSpeedController;
   TextEditingController get mpvAudioDelayController;
 
@@ -407,6 +411,7 @@ mp.register_script_message('call_button_${button.id}_long', button${button.id}lo
     final nativePlayer = mpvBridgePlayer.platform as NativePlayer;
     final delayMs = int.tryParse(mpvSubDelayController.text);
     if (delayMs != null) {
+      seriesPicks.subDelayMs = delayMs;
       final namePtr = "sub-delay".toNativeUtf8();
       final valuePtr = calloc<Double>(1)..value = delayMs / 1000;
       nativePlayer.mpv.mpv_set_property(
@@ -438,6 +443,7 @@ mp.register_script_message('call_button_${button.id}_long', button${button.id}lo
     final nativePlayer = mpvBridgePlayer.platform as NativePlayer;
     final speed = double.tryParse(mpvSubSpeedController.text);
     if (speed != null) {
+      seriesPicks.subSpeed = speed.clamp(0.1, 10);
       final namePtr = "sub-speed".toNativeUtf8();
       final valuePtr = calloc<Double>(1)
         ..value = speed < 0.1

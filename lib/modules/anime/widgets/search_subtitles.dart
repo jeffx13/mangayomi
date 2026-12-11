@@ -303,9 +303,25 @@ class _SubtitlesWidgetSearchState extends ConsumerState<SubtitlesWidgetSearch> {
       final subtitlesDirectory = local
           ? '${(await storageProvider.getMangaChapterDirectory(widget.chapter, mangaMainDirectory: Directory(path.dirname(resolvedArchivePath))))!.path}_subtitles'
           : (await downloadedSubtitlesDirectory(widget.chapter)).path;
-      final subtitleFile = File(
-        path.join(subtitlesDirectory, '${subtitle.language ?? 'Subtitle'}.srt'),
+      // "English.srt", then "English 2.ass": a second in the same language
+      // overwrites nothing, and each keeps its own format
+      final name = (subtitle.language ?? 'Subtitle').replaceAll(
+        RegExp(r'[\\/:*?"<>|]'),
+        '_',
       );
+      final format = (subtitle.format ?? '').toLowerCase().replaceAll(
+        RegExp('[^a-z0-9]'),
+        '',
+      );
+      final extension = format.isEmpty ? 'srt' : format;
+      var subtitleFile = File(
+        path.join(subtitlesDirectory, '$name.$extension'),
+      );
+      for (var n = 2; await subtitleFile.exists(); n++) {
+        subtitleFile = File(
+          path.join(subtitlesDirectory, '$name $n.$extension'),
+        );
+      }
       final client = MClient.httpClient(
         settings: const ClientSettings(
           throwOnStatusCode: false,

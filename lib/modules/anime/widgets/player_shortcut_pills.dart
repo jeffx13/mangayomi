@@ -105,7 +105,9 @@ class PlayerShortcutPills extends StatelessWidget {
 
               return PlayerPillButton(
                 icon: Symbols.closed_caption_rounded,
-                label: !isSubOff && shortLabel.isNotEmpty ? shortLabel : 'Off',
+                label: !isSubOff && shortLabel.isNotEmpty
+                    ? shortLabel
+                    : context.l10n.off,
                 showLabel: !iconOnly,
                 tooltip: context.l10n.video_subtitle,
                 isCompact: isMobile,

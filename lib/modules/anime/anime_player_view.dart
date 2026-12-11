@@ -437,6 +437,9 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
         if (enableAudioPitchCorrection) "audio-pitch-correction": "yes",
         "volume-max": "${volumeBoostCap + 100}",
         if (audioDelayMs != 0) "audio-delay": "${audioDelayMs / 1000}",
+        if ((_picks.subDelayMs ?? 0) != 0)
+          "sub-delay": "${_picks.subDelayMs! / 1000}",
+        if ((_picks.subSpeed ?? 1) != 1) "sub-speed": "${_picks.subSpeed}",
         ...videoFilterOptions(ref.read(videoFiltersStateProvider)),
         // On a desktop the volume is the player's own; a phone's is the
         // system's, which the mobile controls restore.
@@ -545,8 +548,12 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
   /// The opening, ending and recap, in milliseconds, for the timeline to mark.
   final ValueNotifier<List<(int, int)>> _skipRanges = ValueNotifier(const []);
   bool _includeSubtitles = false;
-  final _subDelayController = TextEditingController(text: "0");
-  final _subSpeedController = TextEditingController(text: "1.00");
+  late final _subDelayController = TextEditingController(
+    text: '${_picks.subDelayMs ?? 0}',
+  );
+  late final _subSpeedController = TextEditingController(
+    text: (_picks.subSpeed ?? 1).toStringAsFixed(2),
+  );
   late final _audioDelayController = TextEditingController(
     text: "${ref.read(audioDelayStateProvider)}",
   );
@@ -787,7 +794,7 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
       _unifiedPositionHandler,
     );
     _playerErrorSub = _player.stream.error.listen(reportPlaybackError);
-    startNowPlaying();
+    startBackground();
     _tracksSub = _player.stream.tracks.listen((_) {
       syncActiveAudioTrackFromMpv();
       syncActiveSubtitleTrackFromMpv();
@@ -984,7 +991,7 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
     _audioDelayController.dispose();
     _subSpeedController.dispose();
     if (!isDesktop) stopOrientation();
-    stopNowPlaying();
+    stopBackground();
     discordRpc?.showIdleText();
     discordRpc?.showOriginalTimestamp();
     _streamController.keepAliveLink?.close();
@@ -1075,11 +1082,20 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
 
   /// [controls] above the comments and, for a software output, the layer
   /// that adjusts its picture.
-  Widget _overVideoFilters(Widget controls, BoxFit fit) => Stack(
+  /// [docked] in the TV's split view, where the video is contained.
+  Widget _overVideoFilters(Widget controls, {required bool docked}) => Stack(
     fit: StackFit.expand,
     children: [
       if (softwareVideoOutput) const SoftwareVideoFilterLayer(),
-      DanmakuLayer(player: _player, episode: widget.episode, fit: fit),
+      // the fit pill changes it with no rebuild of the page
+      ValueListenableBuilder(
+        valueListenable: _fit,
+        builder: (_, fit, _) => DanmakuLayer(
+          player: _player,
+          episode: widget.episode,
+          fit: docked ? BoxFit.contain : fit,
+        ),
+      ),
       controls,
     ],
   );
@@ -1152,7 +1168,7 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
                       openEpisode: (episode) =>
                           pushToNewEpisode(context, episode),
                     ),
-              docked ? BoxFit.contain : fit,
+              docked: docked,
             ),
             controller: _controller,
             // When docked left for the settings panel, fill the (narrower) slot

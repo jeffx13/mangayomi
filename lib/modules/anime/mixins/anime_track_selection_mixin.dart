@@ -75,10 +75,14 @@ mixin AnimeTrackSelectionMixin<T extends riv.ConsumerStatefulWidget>
         final defaultTrack = picked >= 0
             ? sourceSubs[picked]
             : findPreferredSourceSubtitleTrack(sourceSubs) ??
-                  sourceSubs.firstWhere(
-                    (sub) => sub.label == defaultSubtitleLanguage,
-                    orElse: () => sourceSubs.first,
-                  );
+                  (_anySubtitleLanguage ? sourceSubs.first : null);
+        // none in the language asked for: an embedded one, else none
+        if (defaultTrack == null) {
+          unawaited(
+            setSubtitleTrack(_embeddedInLanguage() ?? SubtitleTrack.no()),
+          );
+          return _initializeDefaultAudioTrack();
+        }
         final file = defaultTrack.file ?? "";
         final label = defaultTrack.label;
         final track = (file.startsWith("http") || file.startsWith("file"))
@@ -100,13 +104,37 @@ mixin AnimeTrackSelectionMixin<T extends riv.ConsumerStatefulWidget>
               pickedSub.title,
               pickedSub.language,
             );
+      final preferred = picked >= 0 ? embedded[picked] : _embeddedInLanguage();
       unawaited(
-        picked >= 0
-            ? setSubtitleTrack(embedded[picked])
+        preferred != null
+            ? setSubtitleTrack(preferred)
             : syncActiveSubtitleTrackFromMpv(),
       );
     }
+    _initializeDefaultAudioTrack();
+  }
 
+  /// No subtitle language asked for: any will do.
+  bool get _anySubtitleLanguage {
+    final pref = defaultSubtitleLanguage.trim().toLowerCase();
+    return pref.isEmpty || pref == 'auto';
+  }
+
+  /// The stream's own subtitles in the language asked for.
+  SubtitleTrack? _embeddedInLanguage() {
+    if (_anySubtitleLanguage) return null;
+    final pref = defaultSubtitleLanguage.trim().toLowerCase();
+    for (final t in trackPlayer.state.tracks.subtitle) {
+      if (t.id == 'auto' || t.id == 'no') continue;
+      if (audioTrackLanguagesMatch(t.language, pref) ||
+          audioTrackLanguagesMatch(t.title, pref)) {
+        return t;
+      }
+    }
+    return null;
+  }
+
+  void _initializeDefaultAudioTrack() {
     final pickedAudio = seriesPicks.audio;
     final sourceAudios = firstVideoForTracks.audios ?? const <vid.Track>[];
     if (activeAudioTrack != null) {
@@ -617,10 +645,14 @@ mixin AnimeTrackSelectionMixin<T extends riv.ConsumerStatefulWidget>
     isLocal: false,
   );
 
-  void _playInstead(VideoPrefs prefs) {
+  /// [picked] from the TV's quality list, kept for the series' next
+  /// episodes; a way out of a failure is no pick.
+  void _playInstead(VideoPrefs prefs, {bool picked = false}) {
     // a toast button tapped while the player was closing
     if (!mounted) return;
+    final kept = seriesPicks.quality;
     selectedVideoPrefs.value = prefs;
+    if (!picked) seriesPicks.quality = kept;
     trackPlayer.stop();
     openMediaFromTrackSelection(prefs);
     initSubtitleAndAudio = true;
@@ -675,7 +707,7 @@ mixin AnimeTrackSelectionMixin<T extends riv.ConsumerStatefulWidget>
     return uniqueSubtitle.map((sub) {
       final isNone = sub.subtitle?.id == 'no';
       final title = isNone
-          ? 'Off'
+          ? context.l10n.off
           : (sub.title ?? subtitleTrackLabel(sub.subtitle));
       final selected = isNone
           ? (effective == null || effective.id == 'no')
@@ -701,7 +733,9 @@ mixin AnimeTrackSelectionMixin<T extends riv.ConsumerStatefulWidget>
     final effective = effectiveAudioTrack;
     return uniqueAudio.map((aud) {
       final isNone = aud.audio?.id == "no";
-      final title = isNone ? "Off" : (aud.title ?? audioTrackLabel(aud.audio));
+      final title = isNone
+          ? context.l10n.off
+          : (aud.title ?? audioTrackLabel(aud.audio));
       final selected = isNone
           ? (effective == null || effective.id == "no")
           : isAudioTrackSelected(aud.audio, effective);
@@ -729,7 +763,7 @@ mixin AnimeTrackSelectionMixin<T extends riv.ConsumerStatefulWidget>
             if (selectedVideoPrefs.value?.videoTrack?.title == video.quality) {
               return;
             }
-            _playInstead(_prefsOf(video));
+            _playInstead(_prefsOf(video), picked: true);
           },
         ),
     ];

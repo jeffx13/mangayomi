@@ -14,7 +14,8 @@ import 'package:mangayomi/utils/log/logger.dart';
 /// the lock screen, in Control Center and on headphones, whose buttons
 /// control it; a call, Siri or headphones going away pause it. Leaving the
 /// app goes to picture-in-picture, to the sound alone (Keep playing audio in
-/// the background), or pauses.
+/// the background), or pauses. Progress is saved as it plays, so the app
+/// ended while away, or a crash, loses little.
 mixin AnimePlayerBackgroundMixin<T extends riv.ConsumerStatefulWidget>
     on riv.ConsumerState<T> {
   Player get backgroundPlayer;
@@ -32,7 +33,8 @@ mixin AnimePlayerBackgroundMixin<T extends riv.ConsumerStatefulWidget>
   VideoTrack? _videoWhileAway;
 
   bool _resumeAfterInterruption = false;
-  final _nowPlayingSubs = <StreamSubscription<Object?>>[];
+  final _subs = <StreamSubscription<Object?>>[];
+  Timer? _saveTimer;
   Uint8List? _artwork;
   Duration _pushedPosition = Duration.zero;
   DateTime _pushedAt = DateTime(0);
@@ -102,11 +104,19 @@ mixin AnimePlayerBackgroundMixin<T extends riv.ConsumerStatefulWidget>
     backgroundPlayer.play();
   }
 
-  void startNowPlaying() {
+  void startBackground() {
+    _saveTimer = Timer.periodic(const Duration(seconds: 15), (_) {
+      if (backgroundPlayer.state.playing) saveProgressNow();
+    });
+    final stream = backgroundPlayer.stream;
+    _subs.add(
+      stream.playing.listen((playing) {
+        if (!playing) saveProgressNow();
+      }),
+    );
     if (!NowPlaying.supported) return;
     NowPlaying.claim(this, _onNowPlayingCommand);
-    final stream = backgroundPlayer.stream;
-    _nowPlayingSubs.addAll([
+    _subs.addAll([
       stream.playing.listen((_) => _pushNowPlaying()),
       stream.rate.listen((_) => _pushNowPlaying()),
       stream.duration.listen((_) => _pushNowPlaying()),
@@ -116,11 +126,12 @@ mixin AnimePlayerBackgroundMixin<T extends riv.ConsumerStatefulWidget>
     unawaited(_loadArtwork());
   }
 
-  void stopNowPlaying() {
-    for (final sub in _nowPlayingSubs) {
+  void stopBackground() {
+    _saveTimer?.cancel();
+    for (final sub in _subs) {
       sub.cancel();
     }
-    _nowPlayingSubs.clear();
+    _subs.clear();
     NowPlaying.release(this);
   }
 

@@ -6,6 +6,29 @@ import 'package:mangayomi/modules/more/settings/player/providers/player_decoder_
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 
+/// Every decoder mpv offers, with where it runs.
+const _hwdecChoices = [
+  ShioriChoice('no', 'no'),
+  ShioriChoice('auto', 'auto'),
+  ShioriChoice('d3d11va', 'd3d11va', subtitle: 'Windows 8+'),
+  ShioriChoice('d3d11va-copy', 'd3d11va-copy', subtitle: 'Windows 8+'),
+  ShioriChoice('videotoolbox', 'videotoolbox', subtitle: 'iOS, macOS'),
+  ShioriChoice(
+    'videotoolbox-copy',
+    'videotoolbox-copy',
+    subtitle: 'iOS, macOS',
+  ),
+  ShioriChoice('vaapi', 'vaapi', subtitle: 'Linux (AMD, Intel)'),
+  ShioriChoice('vaapi-copy', 'vaapi-copy', subtitle: 'Linux (AMD, Intel)'),
+  ShioriChoice('vdpau', 'vdpau', subtitle: 'Linux (NVIDIA)'),
+  ShioriChoice('vdpau-copy', 'vdpau-copy', subtitle: 'Linux (NVIDIA)'),
+  ShioriChoice('nvdec', 'nvdec', subtitle: 'CUDA'),
+  ShioriChoice('nvdec-copy', 'nvdec-copy', subtitle: 'CUDA'),
+  ShioriChoice('mediacodec', 'mediacodec', subtitle: 'HW (Android)'),
+  ShioriChoice('mediacodec-copy', 'mediacodec-copy', subtitle: 'HW+ (Android)'),
+  ShioriChoice('crystalhd', 'crystalhd'),
+];
+
 class PlayerDecoderScreen extends ConsumerStatefulWidget {
   const PlayerDecoderScreen({super.key});
 
@@ -42,54 +65,12 @@ class _PlayerDecoderScreenState extends ConsumerState<PlayerDecoderScreen> {
               ShioriValueRow<String>(
                 title: l10n.hwdec,
                 value: hwdecMode,
-                options: const [
-                  ShioriChoice('no', 'no'),
-                  ShioriChoice('auto', 'auto'),
-                  ShioriChoice('d3d11va', 'd3d11va', subtitle: 'Windows 8+'),
-                  ShioriChoice(
-                    'd3d11va-copy',
-                    'd3d11va-copy',
-                    subtitle: 'Windows 8+',
-                  ),
-                  ShioriChoice(
-                    'videotoolbox',
-                    'videotoolbox',
-                    subtitle: 'iOS, macOS',
-                  ),
-                  ShioriChoice(
-                    'videotoolbox-copy',
-                    'videotoolbox-copy',
-                    subtitle: 'iOS, macOS',
-                  ),
-                  ShioriChoice(
-                    'vaapi',
-                    'vaapi',
-                    subtitle: 'Linux (AMD, Intel)',
-                  ),
-                  ShioriChoice(
-                    'vaapi-copy',
-                    'vaapi-copy',
-                    subtitle: 'Linux (AMD, Intel)',
-                  ),
-                  ShioriChoice('vdpau', 'vdpau', subtitle: 'Linux (NVIDIA)'),
-                  ShioriChoice(
-                    'vdpau-copy',
-                    'vdpau-copy',
-                    subtitle: 'Linux (NVIDIA)',
-                  ),
-                  ShioriChoice('nvdec', 'nvdec', subtitle: 'CUDA'),
-                  ShioriChoice('nvdec-copy', 'nvdec-copy', subtitle: 'CUDA'),
-                  ShioriChoice(
-                    'mediacodec',
-                    'mediacodec',
-                    subtitle: 'HW (Android)',
-                  ),
-                  ShioriChoice(
-                    'mediacodec-copy',
-                    'mediacodec-copy',
-                    subtitle: 'HW+ (Android)',
-                  ),
-                  ShioriChoice('crystalhd', 'crystalhd'),
+                options: [
+                  for (final choice in _hwdecChoices)
+                    // the one set elsewhere stays, to be seen and changed
+                    if (choice.value == hwdecMode ||
+                        hwdecRunsHere(choice.value))
+                      choice,
                 ],
                 onChanged: (v) => ref
                     .read(hwdecModeStateProvider(rawValue: true).notifier)
