@@ -229,6 +229,8 @@ class MangayomiRestoreService {
         for (final download in downloadRepository.getAll()) {
           if (!(download.isDownload ?? false)) continue;
           final chapter = download.chapter.value;
+          // a local archive is its own file, kept where it was added from
+          if (chapter?.manga.value?.isLocalArchive ?? false) continue;
           if (chapter == null || !await chapter.hasDownloadedFiles()) {
             missing.add(download.id!);
           }
