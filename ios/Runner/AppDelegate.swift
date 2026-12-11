@@ -27,9 +27,9 @@ import UniformTypeIdentifiers
   // The screen's brightness before a reader set its own, given back on
   // "reset".
   private var brightnessBeforeReading: CGFloat?
-  // Which way the phone itself is held, for the video player to follow
-  // (PhoneOrientation on the Dart side). iOS posts nothing while the
-  // rotation lock is on, so a locked phone leaves the player as it is.
+  // Which way the phone itself is held, for the video player (PhoneOrientation
+  // on the Dart side). iOS posts these turns even while the rotation lock is
+  // on; the player weighs them against what it knows of the lock.
   private var deviceOrientationChannel: FlutterMethodChannel?
   private var orientationObserver: NSObjectProtocol?
   override func application(

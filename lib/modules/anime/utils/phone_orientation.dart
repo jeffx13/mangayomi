@@ -1,8 +1,10 @@
 import 'package:flutter/services.dart';
+import 'package:mangayomi/utils/rotation_lock.dart';
 
 /// Which way the phone itself is held, from iOS, for the video player to
-/// follow into landscape and back. iOS reports nothing while its rotation
-/// lock is on, so a locked phone keeps the player as it is.
+/// come out of landscape when it is turned upright. iOS reports turns even
+/// while its rotation lock is on, so the player weighs them against what it
+/// knows of the lock ([RotationLock]).
 ///
 /// One listener at a time: a player replacing another on Next takes over
 /// before the old one is disposed, so [cancel] acts only for the current

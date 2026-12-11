@@ -23,6 +23,7 @@ import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/repositories/custom_button_repository.dart';
 import 'package:mangayomi/repositories/db.dart';
+import 'package:mangayomi/utils/rotation_lock.dart';
 import 'package:mangayomi/repositories/track_repository.dart';
 export 'package:mangayomi/repositories/db.dart';
 export 'package:mangayomi/services/http/m_client.dart'
@@ -87,6 +88,7 @@ void main(List<String> args) async {
   runZonedGuarded(
     () async {
       WidgetsFlutterBinding.ensureInitialized();
+      RotationLock.start();
 
       // Cap the decoded image cache so a large library grid can't fill the
       // default 100 MB ceiling with full-resolution covers and OOM constrained

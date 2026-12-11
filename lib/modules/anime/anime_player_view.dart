@@ -53,6 +53,7 @@ import 'package:mangayomi/services/get_video_list.dart';
 import 'package:mangayomi/services/torrent_server.dart';
 import 'package:mangayomi/utils/extensions/build_context_extensions.dart';
 import 'package:mangayomi/utils/language.dart';
+import 'package:mangayomi/utils/log/logger.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:mangayomi/utils/system_ui.dart';
 import 'package:media_kit/media_kit.dart';
@@ -752,13 +753,14 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
       // Fullscreen on a phone is landscape only, which iOS's portrait lock
       // cannot undo. Next and autoplay keep the mode the last episode was in
       // (its player leaves the orientation alone when replaced); an episode
-      // opened from its page starts as the screen is, unless Force landscape
-      // or Use fullscreen asks for landscape.
+      // opened from its page starts as a phone's screen is, unless Force
+      // landscape or Use fullscreen asks for landscape.
       final landscape =
           ref.read(forceLandscapePlayerStateProvider) ||
           (widget.continuing
               ? ref.read(fullscreenProvider)
-              : ref.read(fullScreenPlayerStateProvider) || screenIsLandscape);
+              : ref.read(fullScreenPlayerStateProvider) ||
+                    (screenIsLandscape && !onIpad));
       startOrientation(landscape);
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) ref.read(fullscreenProvider.notifier).state = landscape;
@@ -821,6 +823,7 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    AppLogger.log('[player] app ${state.name}');
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.detached) {
       _setCurrentPosition(true);
