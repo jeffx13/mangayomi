@@ -853,6 +853,7 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
   // The Video widget plays, pauses and seeks for the window's buttons, and
   // pauses when it is closed.
   void _onPipEvent(PipEvent event) {
+    AppLogger.log('[pip] $event');
     switch (event) {
       case PipWillStart() || PipDidStart():
         _inPip = true;
