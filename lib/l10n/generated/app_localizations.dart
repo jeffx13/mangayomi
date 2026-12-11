@@ -9205,6 +9205,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not sign in to {tracker}. Try again.'**
   String tracker_login_failed(String tracker);
+
+  /// No description provided for @repositories_not_read.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read: {names}'**
+  String repositories_not_read(String names);
+
+  /// No description provided for @pull_to_refresh_extensions.
+  ///
+  /// In en, this message translates to:
+  /// **'Pull down to read the repositories again.'**
+  String get pull_to_refresh_extensions;
+
+  /// No description provided for @check_for_extension_updates_subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reads the repositories when the app opens. Pull down on the Extensions tab to read them now.'**
+  String get check_for_extension_updates_subtitle;
+
+  /// No description provided for @mihon_runtime.
+  ///
+  /// In en, this message translates to:
+  /// **'Mihon extension runtime'**
+  String get mihon_runtime;
+
+  /// No description provided for @mihon_runtime_ios_description.
+  ///
+  /// In en, this message translates to:
+  /// **'Runs Mihon (Java) extensions on this device. It is incomplete in this build, so Mihon extensions may not work. Other extensions don\'t need it.'**
+  String get mihon_runtime_ios_description;
+
+  /// No description provided for @android_proxy_description.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional: the address of a device running M-Extension-Server, to run Mihon extensions there.'**
+  String get android_proxy_description;
+
+  /// No description provided for @delete_cookies_message.
+  ///
+  /// In en, this message translates to:
+  /// **'This signs you out of this source\'s website in the app.'**
+  String get delete_cookies_message;
+
+  /// No description provided for @uninstall_extension_detail.
+  ///
+  /// In en, this message translates to:
+  /// **'Its settings and sign-ins are removed. Titles in your library stay.'**
+  String get uninstall_extension_detail;
+
+  /// No description provided for @needs_page_tap_zones.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on page tap zones to use this.'**
+  String get needs_page_tap_zones;
+
+  /// No description provided for @auto_library_update_when.
+  ///
+  /// In en, this message translates to:
+  /// **'Checks your library for new chapters when the app opens or comes back, once this much time has passed. It never runs while the app is closed.'**
+  String get auto_library_update_when;
+
+  /// No description provided for @user_agent_reset_hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave it empty to go back to the default.'**
+  String get user_agent_reset_hint;
 }
 
 class _AppLocalizationsDelegate

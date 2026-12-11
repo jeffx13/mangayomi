@@ -26,13 +26,11 @@ import 'package:mangayomi/repositories/db.dart';
 import 'package:mangayomi/utils/rotation_lock.dart';
 import 'package:mangayomi/repositories/track_repository.dart';
 export 'package:mangayomi/repositories/db.dart';
-export 'package:mangayomi/services/http/m_client.dart'
-    show webViewEnvironment, customDns;
+export 'package:mangayomi/services/http/m_client.dart' show webViewEnvironment;
 import 'package:mangayomi/models/track.dart' as track;
 import 'package:mangayomi/modules/manga/detail/providers/track_state_providers.dart';
 import 'package:mangayomi/modules/more/data_and_storage/providers/storage_usage.dart';
 import 'package:mangayomi/modules/more/settings/browse/providers/browse_state_provider.dart';
-import 'package:mangayomi/modules/more/settings/general/providers/general_state_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/modules/onboarding/onboarding_screen.dart';
 import 'package:mangayomi/modules/onboarding/providers/onboarding_state_provider.dart';
@@ -319,7 +317,10 @@ class _MyAppState extends ConsumerState<MyApp>
       fireImmediately: true,
     );
     _initBackgroundWork();
-    customDns = ref.read(customDnsStateProvider);
+    // The custom DNS row is gone: it sent every host to that one address.
+    if ((settingsRepository.current.customDns ?? '').isNotEmpty) {
+      unawaited(settingsRepository.update((s) => s.customDns = ''));
+    }
     _initDeepLinks();
     OpenedFiles.listen(_openFiles);
     unawaited(keepEarlierImports());

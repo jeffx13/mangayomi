@@ -25,8 +25,8 @@ class IosRuntimeGroup extends ConsumerWidget {
     );
 
     return ShioriSettingsGroup(
-      title: l10n.zero_interpreter,
-      footer: l10n.zero_interpreter_description,
+      title: l10n.mihon_runtime,
+      footer: l10n.mihon_runtime_ios_description,
       children: [
         ShioriSwitchRow(
           title: l10n.start_server_on_launch,

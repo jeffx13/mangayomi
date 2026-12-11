@@ -1981,5 +1981,17 @@
   "@tracker_update_pending": {"placeholders": {"tracker": {"type": "String"}}},
   "tracker_not_sent_yet": "Progress not sent yet: sent again when the app opens or the network returns",
   "tracker_login_failed": "Could not sign in to {tracker}. Try again.",
-  "@tracker_login_failed": {"placeholders": {"tracker": {"type": "String"}}}
+  "@tracker_login_failed": {"placeholders": {"tracker": {"type": "String"}}},
+  "repositories_not_read": "Could not read: {names}",
+  "@repositories_not_read": {"placeholders": {"names": {"type": "String"}}},
+  "pull_to_refresh_extensions": "Pull down to read the repositories again.",
+  "check_for_extension_updates_subtitle": "Reads the repositories when the app opens. Pull down on the Extensions tab to read them now.",
+  "mihon_runtime": "Mihon extension runtime",
+  "mihon_runtime_ios_description": "Runs Mihon (Java) extensions on this device. It is incomplete in this build, so Mihon extensions may not work. Other extensions don't need it.",
+  "android_proxy_description": "Optional: the address of a device running M-Extension-Server, to run Mihon extensions there.",
+  "delete_cookies_message": "This signs you out of this source's website in the app.",
+  "uninstall_extension_detail": "Its settings and sign-ins are removed. Titles in your library stay.",
+  "needs_page_tap_zones": "Turn on page tap zones to use this.",
+  "auto_library_update_when": "Checks your library for new chapters when the app opens or comes back, once this much time has passed. It never runs while the app is closed.",
+  "user_agent_reset_hint": "Leave it empty to go back to the default."
 }

@@ -145,10 +145,15 @@ class _ExtensionScreenState extends ConsumerState<ExtensionScreen> {
             var showWarning = false;
 
             for (var element in filteredData) {
-              if (repositories
-                      .firstWhereOrNull((e) => e == element.repo)
-                      ?.hidden ??
-                  false) {
+              final isInstalled = element.isAdded ?? false;
+              // A hidden repository hides what it offers, not what is
+              // installed from it: that has to stay where it can be updated
+              // and uninstalled.
+              if (!isInstalled &&
+                  (repositories
+                          .firstWhereOrNull((e) => e == element.repo)
+                          ?.hidden ??
+                      false)) {
                 continue;
               }
               if (!showNSFW && (element.isNsfw ?? false)) {
@@ -157,7 +162,6 @@ class _ExtensionScreenState extends ConsumerState<ExtensionScreen> {
               if (element.sourceCodeLanguage == SourceCodeLanguage.mihon) {
                 showWarning = true;
               }
-              final isInstalled = element.isAdded ?? false;
               final hasUpdate =
                   isInstalled &&
                   !(element.isObsolete ?? false) &&
@@ -187,17 +191,35 @@ class _ExtensionScreenState extends ConsumerState<ExtensionScreen> {
                   compact: true,
                 );
               }
-              return ShioriEmptyState(
-                icon: Symbols.extension_rounded,
-                title: repositories.isEmpty
-                    ? l10n.no_extension_repositories
-                    : l10n.no_extensions_listed,
-                compact: true,
-                actionLabel: repositories.isEmpty
-                    ? l10n.add_repository
-                    : l10n.manage_repositories,
-                onAction: () =>
-                    context.push('/SourceRepositories', extra: widget.itemType),
+              // pullable, so the listing can be read again from here
+              return LayoutBuilder(
+                builder: (context, constraints) => SingleChildScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minHeight: constraints.maxHeight,
+                    ),
+                    child: Center(
+                      child: ShioriEmptyState(
+                        icon: Symbols.extension_rounded,
+                        title: repositories.isEmpty
+                            ? l10n.no_extension_repositories
+                            : l10n.no_extensions_listed,
+                        message: repositories.isEmpty
+                            ? null
+                            : l10n.pull_to_refresh_extensions,
+                        compact: true,
+                        actionLabel: repositories.isEmpty
+                            ? l10n.add_repository
+                            : l10n.manage_repositories,
+                        onAction: () => context.push(
+                          '/SourceRepositories',
+                          extra: widget.itemType,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               );
             }
             return Scrollbar(

@@ -18,6 +18,7 @@ import 'package:mangayomi/services/library_updater.dart';
 import 'package:mangayomi/services/http/doh/doh_providers.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:mangayomi/modules/onboarding/providers/onboarding_state_provider.dart';
+import 'package:mangayomi/utils/constant.dart';
 
 class GeneralScreen extends ConsumerStatefulWidget {
   const GeneralScreen({super.key});
@@ -48,7 +49,6 @@ class _GeneralStateScreen extends ConsumerState<GeneralScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final customDns = ref.watch(customDnsStateProvider);
     final userAgent = ref.watch(userAgentStateProvider);
     final enableDiscordRpc = ref.watch(enableDiscordRpcStateProvider);
     final hideDiscordRpcInIncognito = ref.watch(
@@ -92,11 +92,9 @@ class _GeneralStateScreen extends ConsumerState<GeneralScreen> {
                 autofocus: isTv,
                 title: l10n.auto_library_update,
                 value: autoUpdateInterval,
-                // When it's off, say what the setting does; the word "Never"
-                // on its own doesn't explain what would otherwise happen.
-                description: autoUpdateInterval == 0
-                    ? l10n.auto_library_update_subtitle
-                    : null,
+                // When it runs, whatever the interval: never while the app is
+                // closed, which the old wording left to be guessed.
+                description: l10n.auto_library_update_when,
                 options: [
                   for (final hours in libraryUpdateIntervals)
                     ShioriChoice(
@@ -144,15 +142,6 @@ class _GeneralStateScreen extends ConsumerState<GeneralScreen> {
                     doHState.providerId ?? 0,
                     availableProviders,
                   ),
-                )
-              else
-                ShioriSettingRow(
-                  title: l10n.custom_dns_title,
-                  // Blank uses the system's, as the title used to explain.
-                  subtitle: customDns.isEmpty
-                      ? l10n.custom_dns_system
-                      : customDns,
-                  onTap: () => _editCustomDns(customDns),
                 ),
               ShioriSettingRow(
                 title: l10n.default_user_agent,
@@ -388,28 +377,22 @@ class _GeneralStateScreen extends ConsumerState<GeneralScreen> {
     if (mounted) setState(() {});
   }
 
-  Future<void> _editCustomDns(String current) async {
-    final dns = await showShioriPrompt(
-      context,
-      title: context.l10n.custom_dns_title,
-      confirmLabel: context.l10n.dialog_confirm,
-      initialValue: current,
-      hint: '8.8.8.8',
-      allowEmpty: true,
-    );
-    if (dns != null) ref.read(customDnsStateProvider.notifier).set(dns);
-  }
-
   Future<void> _editUserAgent(String current) async {
     final ua = await showShioriPrompt(
       context,
       title: context.l10n.default_user_agent,
       confirmLabel: context.l10n.dialog_confirm,
+      message: context.l10n.user_agent_reset_hint,
       initialValue: current,
-      hint: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)...',
+      hint: defaultUserAgent,
       maxLines: 3,
+      allowEmpty: true,
     );
-    if (ua != null) ref.read(userAgentStateProvider.notifier).set(ua);
+    if (ua == null) return;
+    // empty is the way back to the default
+    ref
+        .read(userAgentStateProvider.notifier)
+        .set(ua.trim().isEmpty ? defaultUserAgent : ua.trim());
   }
 }
 

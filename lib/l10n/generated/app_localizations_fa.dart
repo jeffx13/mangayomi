@@ -5222,4 +5222,47 @@ class AppLocalizationsFa extends AppLocalizations {
   String tracker_login_failed(String tracker) {
     return 'Could not sign in to $tracker. Try again.';
   }
+
+  @override
+  String repositories_not_read(String names) {
+    return 'Could not read: $names';
+  }
+
+  @override
+  String get pull_to_refresh_extensions =>
+      'Pull down to read the repositories again.';
+
+  @override
+  String get check_for_extension_updates_subtitle =>
+      'Reads the repositories when the app opens. Pull down on the Extensions tab to read them now.';
+
+  @override
+  String get mihon_runtime => 'Mihon extension runtime';
+
+  @override
+  String get mihon_runtime_ios_description =>
+      'Runs Mihon (Java) extensions on this device. It is incomplete in this build, so Mihon extensions may not work. Other extensions don\'t need it.';
+
+  @override
+  String get android_proxy_description =>
+      'Optional: the address of a device running M-Extension-Server, to run Mihon extensions there.';
+
+  @override
+  String get delete_cookies_message =>
+      'This signs you out of this source\'s website in the app.';
+
+  @override
+  String get uninstall_extension_detail =>
+      'Its settings and sign-ins are removed. Titles in your library stay.';
+
+  @override
+  String get needs_page_tap_zones => 'Turn on page tap zones to use this.';
+
+  @override
+  String get auto_library_update_when =>
+      'Checks your library for new chapters when the app opens or comes back, once this much time has passed. It never runs while the app is closed.';
+
+  @override
+  String get user_agent_reset_hint =>
+      'Leave it empty to go back to the default.';
 }

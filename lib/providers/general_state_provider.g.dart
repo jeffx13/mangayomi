@@ -9,58 +9,6 @@ part of 'general_state_provider.dart';
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
 
-@ProviderFor(CustomDnsState)
-final customDnsStateProvider = CustomDnsStateProvider._();
-
-final class CustomDnsStateProvider
-    extends $NotifierProvider<CustomDnsState, String> {
-  CustomDnsStateProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: null,
-        name: r'customDnsStateProvider',
-        isAutoDispose: true,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
-
-  @override
-  String debugGetCreateSourceHash() => _$customDnsStateHash();
-
-  @$internal
-  @override
-  CustomDnsState create() => CustomDnsState();
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(String value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<String>(value),
-    );
-  }
-}
-
-String _$customDnsStateHash() => r'0a6832804e4454c5a4cac26853b792f8b3a285cd';
-
-abstract class _$CustomDnsState extends $Notifier<String> {
-  String build();
-  @$mustCallSuper
-  @override
-  WhenComplete runBuild() {
-    final ref = this.ref as $Ref<String, String>;
-    final element =
-        ref.element
-            as $ClassProviderElement<
-              AnyNotifier<String, String>,
-              String,
-              Object?,
-              Object?
-            >;
-    return element.handleCreate(ref, build);
-  }
-}
-
 @ProviderFor(EnableDiscordRpcState)
 final enableDiscordRpcStateProvider = EnableDiscordRpcStateProvider._();
 

@@ -28,7 +28,6 @@ import 'package:mangayomi/utils/constant.dart';
 import 'package:mangayomi/utils/error_toast.dart';
 
 flutter_inappwebview.WebViewEnvironment? webViewEnvironment;
-String? customDns;
 
 class MClient {
   MClient();
@@ -91,9 +90,6 @@ class MClient {
           resolver: (host) => DoHResolver.resolve(host, provider: provider),
         );
       }
-    } else if (customDns != null && customDns!.trim().isNotEmpty) {
-      // Fallback to custom static DNS
-      dnsSettings = DnsSettings.dynamic(resolver: (host) async => [customDns!]);
     }
 
     // Apply DNS settings if configured

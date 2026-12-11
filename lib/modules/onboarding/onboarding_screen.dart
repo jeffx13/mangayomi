@@ -102,11 +102,21 @@ class _OnboardingScreenState extends ConsumerState<_OnboardingBody>
   bool _forward = true;
 
   /// A television only ever reads anime, so the question is not asked there
-  /// and this is the answer. Everywhere else it starts with everything ticked
-  /// and the reader narrows it.
-  final Set<ItemType> _libraries = isTv
+  /// and this is the answer. Everywhere else it starts on the libraries in
+  /// the bar: all of them on a new install, and on a replay the ones the
+  /// reader kept, which stepping through used to turn back on.
+  late final Set<ItemType> _libraries = isTv
       ? {ItemType.anime}
-      : {...ItemType.values};
+      : _shownLibraries();
+
+  Set<ItemType> _shownLibraries() {
+    final hidden = ref.read(hideItemsStateProvider);
+    final shown = {
+      for (final MapEntry(:key, :value) in _libraryRoutes.entries)
+        if (!hidden.contains(value)) key,
+    };
+    return shown.isEmpty ? {...ItemType.values} : shown;
+  }
 
   /// Whether the navigation groups the libraries behind one Library tab, and
   /// Updates and History behind one Activity tab. Starts on the app's own

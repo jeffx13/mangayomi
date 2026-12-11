@@ -66,6 +66,7 @@ class ReaderScreen extends ConsumerWidget {
     // ── Navigation & Tap Zones ──
     final navigationLayout = ref.watch(readerNavigationLayoutStateProvider);
     final tappingInversion = ref.watch(tappingInversionStateProvider);
+    final tapZones = ref.watch(usePageTapZonesStateProvider);
     final readerHideThreshold = ref.watch(readerHideThresholdStateProvider);
     final flashOnPageChange = ref.watch(flashOnPageChangeStateProvider);
     final flashColor = ref.watch(flashColorStateProvider);
@@ -232,8 +233,12 @@ class ReaderScreen extends ConsumerWidget {
               options: named([
                 for (var i = 0; i < 6; i++) _navLayoutNameGlobal(i, context),
               ]),
-              onChanged: (v) =>
-                  ref.read(readerNavigationLayoutStateProvider.notifier).set(v),
+              description: tapZones ? null : l10n.needs_page_tap_zones,
+              onChanged: tapZones
+                  ? (v) => ref
+                        .read(readerNavigationLayoutStateProvider.notifier)
+                        .set(v)
+                  : null,
             ),
             ShioriValueRow<int>(
               title: l10n.tapping_inversion,
@@ -244,8 +249,11 @@ class ReaderScreen extends ConsumerWidget {
                 l10n.tapping_inversion_vertical,
                 l10n.tapping_inversion_both,
               ]),
-              onChanged: (v) =>
-                  ref.read(tappingInversionStateProvider.notifier).set(v),
+              description: tapZones ? null : l10n.needs_page_tap_zones,
+              onChanged: tapZones
+                  ? (v) =>
+                        ref.read(tappingInversionStateProvider.notifier).set(v)
+                  : null,
             ),
             ShioriValueRow<int>(
               title: l10n.reader_hide_threshold,

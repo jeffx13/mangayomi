@@ -84,7 +84,8 @@ class _StubRepoState extends ExtensionsRepoState {
   List<Repo> build(ItemType itemType) => const [];
 
   @override
-  Future<void> set(List<Repo> value) async => state = value;
+  Future<void> set(List<Repo> value, {bool refresh = true}) async =>
+      state = value;
 }
 
 class _StubLocalFolders extends LocalFoldersState {

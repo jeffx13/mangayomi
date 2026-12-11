@@ -6,6 +6,9 @@ import 'package:mangayomi/services/extension_update.dart';
 import 'package:mangayomi/services/fetch_sources_list.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:mangayomi/utils/log/logger.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mangayomi/eval/model/m_bridge.dart';
+import 'package:mangayomi/utils/localized_message.dart';
 part 'fetch_item_sources.g.dart';
 
 /// Reads the extension repositories of [itemType], or acts on the one
@@ -19,7 +22,13 @@ Future<void> fetchItemSourcesList(
   required ItemType itemType,
 }) async {
   if (!(ref.watch(checkForExtensionsUpdateStateProvider) || reFresh)) return;
-  final repos = ref.watch(extensionsRepoStateProvider(itemType));
+  // Read again when the repositories themselves change: hiding one is how
+  // the tab shows them, and used to read every repository again.
+  ref.watch(
+    extensionsRepoStateProvider(itemType)
+        .select((repos) => [for (final repo in repos) repo.jsonUrl].join('\n')),
+  );
+  final repos = ref.read(extensionsRepoStateProvider(itemType));
   final androidProxyServer = ref.watch(androidProxyServerStateProvider);
 
   if (id != null) {
@@ -69,6 +78,7 @@ Future<void> fetchItemSourcesList(
   // made among all of them rather than by whichever was read first.
   final offers = <int, List<ExtensionOffer>>{};
   final readRepos = <String>{};
+  final failed = <String>[];
   for (final repo in repos) {
     try {
       final listed = await fetchRepoSources(repo: repo, itemType: itemType);
@@ -79,12 +89,19 @@ Future<void> fetchItemSourcesList(
         (offers[source.id!] ??= []).add(ExtensionOffer(repo, source));
       }
     } catch (e, st) {
-      // The user just sees no sources for the repo.
+      failed.add(repo.name ?? repo.jsonUrl ?? '?');
       AppLogger.log(
         'fetchItemSources: repo fetch failed: $e\n$st',
         logLevel: LogLevel.error,
       );
     }
+  }
+  // named when someone asked: a pull to refresh used to end in silence
+  if (reFresh && failed.isNotEmpty) {
+    botToast(
+      localizedMessage((l10n) => l10n.repositories_not_read(failed.join(', '))),
+      second: 6,
+    );
   }
   await followMovedRepos(repos: repos, offers: offers, itemType: itemType);
   await removeListingsOfRemovedRepos(

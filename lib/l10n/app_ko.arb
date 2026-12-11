@@ -1869,5 +1869,16 @@
   "device_sync_invite_failed": "페어링을 열 수 없습니다. 이 기기가 호스트인지 확인한 후 다시 시도하세요.",
   "tracker_update_pending": "{tracker}을(를) 업데이트할 수 없습니다. 앱을 열거나 네트워크가 돌아오면 다시 보냅니다.",
   "tracker_not_sent_yet": "진행 상황을 아직 보내지 못했습니다. 앱을 열거나 네트워크가 돌아오면 다시 보냅니다",
-  "tracker_login_failed": "{tracker}에 로그인할 수 없습니다. 다시 시도하세요."
+  "tracker_login_failed": "{tracker}에 로그인할 수 없습니다. 다시 시도하세요.",
+  "repositories_not_read": "읽을 수 없음: {names}",
+  "pull_to_refresh_extensions": "아래로 당겨 저장소를 다시 읽습니다.",
+  "check_for_extension_updates_subtitle": "앱을 열 때 저장소를 읽습니다. 확장 프로그램 탭에서 아래로 당기면 지금 읽습니다.",
+  "mihon_runtime": "Mihon 확장 프로그램 런타임",
+  "mihon_runtime_ios_description": "이 기기에서 Mihon(Java) 확장 프로그램을 실행합니다. 이 빌드에서는 완전하지 않아 Mihon 확장 프로그램이 작동하지 않을 수 있습니다. 다른 확장 프로그램에는 필요하지 않습니다.",
+  "android_proxy_description": "선택 사항: M-Extension-Server를 실행하는 기기의 주소로, Mihon 확장 프로그램을 그곳에서 실행합니다.",
+  "delete_cookies_message": "앱에서 이 소스의 웹사이트에서 로그아웃됩니다.",
+  "uninstall_extension_detail": "설정과 로그인 정보가 삭제됩니다. 라이브러리의 작품은 남습니다.",
+  "needs_page_tap_zones": "페이지 탭 영역을 켜야 사용할 수 있습니다.",
+  "auto_library_update_when": "앱을 열거나 다시 돌아올 때 이 시간이 지났으면 라이브러리의 새 챕터를 확인합니다. 앱이 닫혀 있는 동안에는 실행되지 않습니다.",
+  "user_agent_reset_hint": "비워 두면 기본값으로 돌아갑니다."
 }

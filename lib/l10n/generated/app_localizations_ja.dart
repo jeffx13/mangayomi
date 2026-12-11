@@ -5078,4 +5078,43 @@ class AppLocalizationsJa extends AppLocalizations {
   String tracker_login_failed(String tracker) {
     return '$tracker にサインインできませんでした。もう一度お試しください。';
   }
+
+  @override
+  String repositories_not_read(String names) {
+    return '読み込めませんでした: $names';
+  }
+
+  @override
+  String get pull_to_refresh_extensions => '下に引いてリポジトリを読み込み直します。';
+
+  @override
+  String get check_for_extension_updates_subtitle =>
+      'アプリを開いたときにリポジトリを読み込みます。拡張機能タブを下に引くと今すぐ読み込みます。';
+
+  @override
+  String get mihon_runtime => 'Mihon 拡張機能ランタイム';
+
+  @override
+  String get mihon_runtime_ios_description =>
+      'このデバイスで Mihon（Java）拡張機能を実行します。このビルドでは不完全なため、Mihon 拡張機能は動作しない場合があります。他の拡張機能には不要です。';
+
+  @override
+  String get android_proxy_description =>
+      '任意: M-Extension-Server を実行しているデバイスのアドレス。Mihon 拡張機能をそこで実行します。';
+
+  @override
+  String get delete_cookies_message => 'アプリ内でこのソースのウェブサイトからサインアウトされます。';
+
+  @override
+  String get uninstall_extension_detail => '設定とサインイン情報は削除されます。ライブラリの作品は残ります。';
+
+  @override
+  String get needs_page_tap_zones => 'ページのタップゾーンをオンにすると使えます。';
+
+  @override
+  String get auto_library_update_when =>
+      'アプリを開いたときや戻ったときに、この時間が過ぎていればライブラリの新しいチャプターを確認します。アプリを閉じている間は実行されません。';
+
+  @override
+  String get user_agent_reset_hint => '空にするとデフォルトに戻ります。';
 }

@@ -167,10 +167,11 @@ class ExtensionsRepoState extends _$ExtensionsRepoState {
       }
       return e;
     }).toList();
-    unawaited(set(value));
+    // only what the tab shows: nothing to read again
+    unawaited(set(value, refresh: false));
   }
 
-  Future<void> set(List<Repo> value) async {
+  Future<void> set(List<Repo> value, {bool refresh = true}) async {
     final deduplicated = _deduplicate(value);
     state = deduplicated;
     await settingsRepository.update((s) {
@@ -185,7 +186,7 @@ class ExtensionsRepoState extends _$ExtensionsRepoState {
           s.novelExtensionsRepo = deduplicated;
       }
     });
-    unawaited(_refreshSources());
+    if (refresh) unawaited(_refreshSources());
   }
 
   Future<void> _refreshSources() async {

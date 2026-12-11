@@ -5000,4 +5000,43 @@ class AppLocalizationsZh extends AppLocalizations {
   String tracker_login_failed(String tracker) {
     return '无法登录 $tracker。请重试。';
   }
+
+  @override
+  String repositories_not_read(String names) {
+    return '无法读取：$names';
+  }
+
+  @override
+  String get pull_to_refresh_extensions => '下拉以重新读取仓库。';
+
+  @override
+  String get check_for_extension_updates_subtitle =>
+      '在应用打开时读取仓库。在“扩展”标签页下拉可立即读取。';
+
+  @override
+  String get mihon_runtime => 'Mihon 扩展运行环境';
+
+  @override
+  String get mihon_runtime_ios_description =>
+      '在此设备上运行 Mihon（Java）扩展。此版本中它并不完整，因此 Mihon 扩展可能无法使用。其他扩展不需要它。';
+
+  @override
+  String get android_proxy_description =>
+      '可选：运行 M-Extension-Server 的设备地址，用于在该设备上运行 Mihon 扩展。';
+
+  @override
+  String get delete_cookies_message => '这会让你在应用中退出此来源的网站。';
+
+  @override
+  String get uninstall_extension_detail => '其设置和登录信息将被删除。书库中的作品会保留。';
+
+  @override
+  String get needs_page_tap_zones => '开启页面点击区域后才能使用。';
+
+  @override
+  String get auto_library_update_when =>
+      '在应用打开或返回时，如果已超过所设时间，就检查书库中的新章节。应用关闭时不会运行。';
+
+  @override
+  String get user_agent_reset_hint => '留空即可恢复默认值。';
 }

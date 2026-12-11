@@ -125,7 +125,15 @@ class _ExtensionDetailState extends ConsumerState<ExtensionDetail> {
                 ShioriSettingRow(
                   icon: Symbols.cookie_rounded,
                   title: l10n.delete_all_cookies,
-                  onTap: () {
+                  onTap: () async {
+                    final confirmed = await showShioriConfirm(
+                      context,
+                      title: l10n.delete_all_cookies,
+                      message: l10n.delete_cookies_message,
+                      confirmLabel: l10n.delete,
+                      destructive: true,
+                    );
+                    if (!confirmed) return;
                     MClient.deleteAllCookies(source.baseUrl ?? "");
                     botToast(l10n.cookies_deleted);
                   },
@@ -138,7 +146,9 @@ class _ExtensionDetailState extends ConsumerState<ExtensionDetail> {
                     final confirmed = await showShioriConfirm(
                       context,
                       title: widget.source.name!,
-                      message: l10n.uninstall_extension(widget.source.name!),
+                      message:
+                          '${l10n.uninstall_extension(widget.source.name!)}\n\n'
+                          '${l10n.uninstall_extension_detail}',
                       confirmLabel: l10n.uninstall,
                       destructive: true,
                     );
