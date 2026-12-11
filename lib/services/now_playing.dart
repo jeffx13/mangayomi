@@ -1,6 +1,8 @@
 import 'dart:io';
 
 import 'package:flutter/services.dart';
+import 'package:mangayomi/models/manga.dart';
+import 'package:mangayomi/services/http/custom_extended_image_provider.dart';
 import 'package:mangayomi/utils/log/logger.dart';
 
 /// What the lock screen, Control Center or headphones asked for, or what
@@ -95,6 +97,36 @@ abstract final class NowPlaying {
       'skip': skip.inSeconds.toDouble(),
       'video': video,
     }).ignore();
+  }
+
+  /// iOS's sound for reading aloud, while [on]: it plays on with the phone
+  /// locked, another app open or the ring switch on silent, and pauses what
+  /// other apps play. Off, the sound is as it was before.
+  static Future<void> spokenAudio(bool on) async {
+    if (!supported) return;
+    try {
+      await _channel.invokeMethod<void>('spokenAudio', on);
+    } catch (_) {}
+  }
+
+  /// [manga]'s cover for the lock screen: the one set for it, else its
+  /// source's, fetched with [headers].
+  static Future<Uint8List?> coverOf(
+    Manga manga, {
+    Map<String, String>? headers,
+  }) async {
+    final custom = manga.customCoverImage;
+    if (custom != null && custom.isNotEmpty) return Uint8List.fromList(custom);
+    final url = manga.imageUrl ?? '';
+    if (url.isEmpty) return null;
+    try {
+      return await CustomExtendedNetworkImageProvider(
+        url,
+        headers: headers,
+      ).getNetworkImageData();
+    } catch (_) {
+      return null;
+    }
   }
 
   static void release(Object owner) {

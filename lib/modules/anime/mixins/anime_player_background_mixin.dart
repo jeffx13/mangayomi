@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart' as riv;
 import 'package:media_kit/media_kit.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/modules/more/settings/player/providers/player_state_provider.dart';
-import 'package:mangayomi/services/http/custom_extended_image_provider.dart';
 import 'package:mangayomi/services/now_playing.dart';
 import 'package:mangayomi/utils/headers.dart';
 import 'package:mangayomi/utils/log/logger.dart';
@@ -168,27 +167,18 @@ mixin AnimePlayerBackgroundMixin<T extends riv.ConsumerStatefulWidget>
   Future<void> _loadArtwork() async {
     final manga = backgroundEpisode.manga.value;
     if (manga == null) return;
-    Uint8List? bytes;
-    final custom = manga.customCoverImage;
-    final url = manga.imageUrl ?? '';
-    if (custom != null && custom.isNotEmpty) {
-      bytes = Uint8List.fromList(custom);
-    } else if (url.isNotEmpty) {
-      try {
-        bytes = await CustomExtendedNetworkImageProvider(
-          url,
-          headers: manga.isLocalArchive == true
-              ? null
-              : ref.read(
-                  headersProvider(
-                    source: manga.source!,
-                    lang: manga.lang!,
-                    sourceId: manga.sourceId,
-                  ),
-                ),
-        ).getNetworkImageData();
-      } catch (_) {}
-    }
+    final bytes = await NowPlaying.coverOf(
+      manga,
+      headers: manga.isLocalArchive == true
+          ? null
+          : ref.read(
+              headersProvider(
+                source: manga.source!,
+                lang: manga.lang!,
+                sourceId: manga.sourceId,
+              ),
+            ),
+    );
     if (!mounted || bytes == null) return;
     _artwork = bytes;
     _pushNowPlaying();

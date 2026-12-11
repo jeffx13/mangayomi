@@ -39,7 +39,11 @@ import 'package:mangayomi/modules/novel/widgets/novel_tap_zones.dart';
 import 'package:mangayomi/modules/widgets/custom_draggable_tabbar.dart';
 import 'package:mangayomi/modules/widgets/error_state.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
+import 'package:mangayomi/services/background_work/background_work.dart';
 import 'package:mangayomi/services/get_html_content.dart';
+import 'package:mangayomi/services/now_playing.dart';
+import 'package:mangayomi/utils/headers.dart';
+import 'package:mangayomi/utils/log/logger.dart';
 import 'package:mangayomi/src/rust/api/epub.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:mangayomi/utils/system_ui.dart';
@@ -206,6 +210,7 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
       applyReaderScreenBrightness(
         ref.read(readerScreenBrightnessStateProvider),
       );
+      _catchUp();
     }
   }
 
@@ -243,13 +248,28 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
   /// This chapter, read aloud to its end, gave the voice to the next one.
   bool _handingOffSpeech = false;
 
-  /// Opened to read on aloud: from the chapter's start, not the screen's.
-  bool _readOnFromStart = false;
+  /// Opened to read on aloud: from this paragraph, not the screen's.
+  int? _readOnAt;
 
-  /// Opened by the chapter before as it finished reading aloud: this one
-  /// reads on once its text is in.
-  bool _readingOn = false;
-  StreamSubscription<void>? _ttsDoneSub;
+  /// Opened by the chapter read aloud before it: this one reads on from this
+  /// paragraph once its text is in.
+  int? _readingOnFrom;
+  StreamSubscription<bool>? _ttsDoneSub;
+
+  /// The chapter read aloud: this one, or one the voice went on to while the
+  /// app was away, which opens on return.
+  late Chapter _spoken = readerController.chapter;
+
+  @override
+  bool get readingAloudHere => _spoken.id == chapter.id;
+
+  /// Off the screen, where nothing is drawn.
+  bool get _away => switch (WidgetsBinding.instance.lifecycleState) {
+    AppLifecycleState.paused ||
+    AppLifecycleState.hidden ||
+    AppLifecycleState.detached => true,
+    _ => false,
+  };
 
   @override
   void initState() {
@@ -289,25 +309,106 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
     initTtsSubscriptions();
     // Taken at once, so a chapter that fails to load, or is left before it
     // does, leaves no read-on for a later one.
-    _readingOn = NovelTtsService.instance.continueWithNext;
-    NovelTtsService.instance.continueWithNext = false;
-    _ttsDoneSub = NovelTtsService.instance.chapterDoneStream.listen(
-      (_) => _readOn(),
+    _readingOnFrom = NovelTtsService.instance.readOnFrom;
+    NovelTtsService.instance.readOnFrom = null;
+    _ttsDoneSub = NovelTtsService.instance.chapterDoneStream.listen(_readOn);
+    _describeSpeech(_spoken);
+  }
+
+  /// The lock screen's card while reading aloud: [ch], the book, its cover.
+  void _describeSpeech(Chapter ch) {
+    final manga = readerController.getManga();
+    NovelTtsService.instance.describe(
+      title: ch.name ?? '',
+      artist: manga.name,
+      artworkKey: 'title-${manga.id}',
+      artwork: () => NowPlaying.coverOf(
+        manga,
+        headers: mounted && manga.isLocalArchive != true
+            ? ref.read(
+                headersProvider(
+                  source: manga.source!,
+                  lang: manga.lang!,
+                  sourceId: manga.sourceId,
+                ),
+              )
+            : null,
+      ),
     );
   }
 
-  // Read aloud to its end, the chapter opens the next, which reads on.
-  Future<void> _readOn() async {
+  // Read aloud to its end, or past it with ⏭, the chapter opens the next,
+  // which reads on.
+  Future<void> _readOn(bool skipped) async {
     if (!mounted || _handingOffSpeech) return;
-    if (!ref.read(ttsReadOnStateProvider) || !readerController.hasNextChapter) {
-      return;
-    }
+    if (!skipped && !ref.read(ttsReadOnStateProvider)) return;
+    if (_away || !readingAloudHere) return _readOnUnseen();
+    if (!readerController.hasNextChapter) return;
     _handingOffSpeech = true;
-    NovelTtsService.instance.continueWithNext = true;
+    NovelTtsService.instance.readOnFrom = 0;
     if (!await _goToChapter(true)) {
       _handingOffSpeech = false;
-      NovelTtsService.instance.continueWithNext = false;
+      NovelTtsService.instance.readOnFrom = null;
     }
+  }
+
+  // Away, nothing is drawn, so no chapter opens: the voice reads on by
+  // itself, marking each chapter it finishes read, and the screen catches up
+  // on return.
+  Future<void> _readOnUnseen() async {
+    final tts = NovelTtsService.instance;
+    // iOS keeps the app running away only while it plays: the next
+    // chapter's text may take a while to come.
+    final task = await beginIosBackgroundTask('read aloud');
+    try {
+      var from = _spoken;
+      for (
+        var next = readerController.chapterAfter(from);
+        next != null;
+        next = readerController.chapterAfter(next)
+      ) {
+        readerController.setChapterOffset(1, 1, true, of: from);
+        final (html, _) = await ref.read(
+          getHtmlContentProvider(chapter: next).future,
+        );
+        if (!mounted) return;
+        from = next;
+        // a page of pictures has nothing to read
+        if (tts.extractParagraphs(html).isEmpty) continue;
+        _spoken = next;
+        unawaited(readerController.setHistoryUpdate(of: next));
+        _describeSpeech(next);
+        unawaited(tts.speak(html));
+        AppLogger.log('[read aloud] on to ${next.name} while away');
+        break;
+      }
+    } catch (e) {
+      AppLogger.log('[read aloud] could not read on: $e');
+    } finally {
+      await endIosBackgroundTask(task);
+    }
+    if (mounted && !_away) _catchUp();
+  }
+
+  /// Back on screen after the voice read on unseen: the chapter it reads
+  /// opens where it is, reading on if it was.
+  void _catchUp() {
+    if (!mounted || _handingOffSpeech || readingAloudHere) return;
+    final tts = NovelTtsService.instance;
+    final total = tts.paragraphs.length;
+    if (total > 0) {
+      readerController.setChapterOffset(
+        tts.currentIndex.toDouble(),
+        total.toDouble(),
+        true,
+        of: _spoken,
+      );
+    }
+    _handingOffSpeech = true;
+    if (tts.state == TtsState.playing) tts.readOnFrom = tts.currentIndex;
+    unawaited(tts.stop());
+    ReaderChapterNavigation.markNavigatingToChapter();
+    pushReplacementMangaReaderView(context: context, chapter: _spoken);
   }
 
   // After the chapter's text: the next chapter, or the way back at the end.
@@ -469,9 +570,9 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
                               chapterMinutes = readingMinutes(data.$1);
                               endPageExtent =
                                   MediaQuery.sizeOf(context).height * 0.7;
-                              if (_readingOn && ttsSupported) {
-                                _readingOn = false;
-                                _readOnFromStart = true;
+                              if (_readingOnFrom != null && ttsSupported) {
+                                _readOnAt = _readingOnFrom;
+                                _readingOnFrom = null;
                                 WidgetsBinding.instance.addPostFrameCallback((
                                   _,
                                 ) {
@@ -692,11 +793,9 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
                         child: TtsPlayerBar(
                           htmlContent: currentHtmlContent!,
                           startParagraph: () {
-                            if (!_readOnFromStart) {
-                              return paragraphOnScreen(_readerMode);
-                            }
-                            _readOnFromStart = false;
-                            return 0;
+                            final at = _readOnAt;
+                            _readOnAt = null;
+                            return at ?? paragraphOnScreen(_readerMode);
                           },
                           onClose: () {
                             if (mounted) {

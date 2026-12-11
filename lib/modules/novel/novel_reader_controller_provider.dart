@@ -63,11 +63,17 @@ class NovelReaderController extends _$NovelReaderController
   // Scroll-position tracking
   // ---------------------------------------------------------------------------
 
-  void setChapterOffset(double newOffset, double maxOffset, bool save) {
+  /// [of] another chapter than this one, as read-aloud reads on unseen.
+  void setChapterOffset(
+    double newOffset,
+    double maxOffset,
+    bool save, {
+    Chapter? of,
+  }) {
     if (incognitoMode) return;
     final isRead = (newOffset / (maxOffset != 0 ? maxOffset : 1)) >= 0.9;
     if (isRead || save) {
-      final ch = chapter;
+      final ch = of ?? chapter;
       // a read chapter opened again stays read
       ch.isRead = (ch.isRead ?? false) || isRead;
       ch.lastPageRead = (maxOffset != 0 ? newOffset / maxOffset : 0).toString();

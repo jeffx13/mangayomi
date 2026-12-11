@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:html/parser.dart' as html_parser;
 import 'package:html/dom.dart' as dom;
+import 'package:mangayomi/services/now_playing.dart';
 
 enum TtsState { stopped, playing, paused }
 
@@ -38,14 +40,15 @@ class NovelTtsService {
   Stream<int> get paragraphIndexStream => _paragraphIndexController.stream;
   Stream<TtsWordProgress> get wordProgressStream =>
       _wordProgressController.stream;
-  final _chapterDoneController = StreamController<void>.broadcast();
+  final _chapterDoneController = StreamController<bool>.broadcast();
 
-  /// The text given to [speak] was read to its end.
-  Stream<void> get chapterDoneStream => _chapterDoneController.stream;
+  /// The text given to [speak] was read to its end: true when ⏭ went past
+  /// its last paragraph, which asks for the next chapter.
+  Stream<bool> get chapterDoneStream => _chapterDoneController.stream;
 
-  /// Set as a chapter read to its end opens the next one: that reader reads
-  /// on from its start, and the one closing leaves the voice alone.
-  bool continueWithNext = false;
+  /// Set as a reader opens the chapter read aloud next: it reads on from
+  /// this paragraph, and the reader closing leaves the voice alone.
+  int? readOnFrom;
 
   TtsState _state = TtsState.stopped;
   TtsState get state => _state;
@@ -120,6 +123,106 @@ class NovelTtsService {
   void _setState(TtsState s) {
     _state = s;
     _stateController.add(s);
+    _showNowPlaying();
+  }
+
+  // ── iOS lock screen ───────────────────────────────────────────────────────
+  ({
+    String title,
+    String? artist,
+    String? artworkKey,
+    Future<Uint8List?> Function()? artwork,
+  })?
+  _about;
+  bool _showingNowPlaying = false;
+  String? _artworkFor;
+  Uint8List? _artwork;
+  bool _resumeAfterInterruption = false;
+
+  /// What the lock screen and Control Center show while reading aloud: the
+  /// chapter, the book, and its cover, loaded when first shown.
+  void describe({
+    required String title,
+    String? artist,
+    String? artworkKey,
+    Future<Uint8List?> Function()? artwork,
+  }) {
+    _about = (
+      title: title,
+      artist: artist,
+      artworkKey: artworkKey,
+      artwork: artwork,
+    );
+    _showNowPlaying();
+  }
+
+  void _showNowPlaying() {
+    if (!NowPlaying.supported) return;
+    if (_state == TtsState.stopped) {
+      if (_showingNowPlaying) NowPlaying.release(this);
+      _showingNowPlaying = false;
+      return;
+    }
+    if (!_showingNowPlaying) {
+      NowPlaying.claim(this, _onNowPlayingCommand);
+      _showingNowPlaying = true;
+    }
+    final about = _about;
+    final key = about?.artworkKey;
+    if (key != _artworkFor) {
+      _artworkFor = key;
+      _artwork = null;
+      final load = about?.artwork;
+      if (load != null) {
+        unawaited(
+          load().then((bytes) {
+            if (_artworkFor != key || bytes == null) return;
+            _artwork = bytes;
+            _showNowPlaying();
+          }, onError: (_) {}),
+        );
+      }
+    }
+    NowPlaying.update(
+      this,
+      title: about?.title ?? '',
+      artist: about?.artist,
+      position: Duration.zero,
+      rate: _state == TtsState.playing ? 1 : 0,
+      artworkKey: key,
+      artwork: _artwork,
+      commands: const {'play', 'pause', 'toggle', 'next', 'previous'},
+    );
+  }
+
+  /// ⏮ and ⏭ go a paragraph back or on, ⏭ past the last to the next chapter.
+  void _onNowPlayingCommand(NowPlayingCommand command, double? _) {
+    switch (command) {
+      case NowPlayingCommand.play:
+        resume();
+      case NowPlayingCommand.pause:
+        pause();
+      case NowPlayingCommand.toggle:
+        _state == TtsState.playing ? pause() : resume();
+      case NowPlayingCommand.next:
+        skipNext();
+      case NowPlayingCommand.previous:
+        skipPrevious();
+      case NowPlayingCommand.interrupted:
+        _resumeAfterInterruption = _state == TtsState.playing;
+        pause();
+      case NowPlayingCommand.resume:
+        if (_resumeAfterInterruption) resume();
+        _resumeAfterInterruption = false;
+      case NowPlayingCommand.routeLost:
+        _resumeAfterInterruption = false;
+        pause();
+      case NowPlayingCommand.interruptionEnded ||
+          NowPlayingCommand.skipForward ||
+          NowPlayingCommand.skipBackward ||
+          NowPlayingCommand.seek:
+        _resumeAfterInterruption = false;
+    }
   }
 
   bool get _isManualInterruptionActive {
@@ -250,6 +353,7 @@ class NovelTtsService {
     if (_language != null) {
       await _flutterTts!.setLanguage(_language!);
     }
+    await NowPlaying.spokenAudio(true);
 
     _setState(TtsState.playing);
     _emitIndex(_currentIndex);
@@ -294,9 +398,13 @@ class NovelTtsService {
       _emitIndex(_currentIndex);
       _speakCurrent();
     } else {
-      _chapterDoneController.add(null);
-      _setState(TtsState.stopped);
+      _finishChapter(false);
     }
+  }
+
+  void _finishChapter(bool skipped) {
+    _chapterDoneController.add(skipped);
+    _setState(TtsState.stopped);
   }
 
   Future<void> pause() async {
@@ -321,6 +429,7 @@ class NovelTtsService {
   Future<void> resume() async {
     if (!_isSupported) return;
     if (_state == TtsState.paused && _paragraphs.isNotEmpty) {
+      await NowPlaying.spokenAudio(true);
       _setState(TtsState.playing);
       _emitIndex(_currentIndex);
       if (_pausedNatively) {
@@ -344,6 +453,7 @@ class NovelTtsService {
       return;
     }
     await _stopCurrentUtterance();
+    await NowPlaying.spokenAudio(false);
   }
 
   Future<void> skipNext() async {
@@ -356,6 +466,9 @@ class NovelTtsService {
       if (_state == TtsState.playing) {
         await _speakCurrent();
       }
+    } else if (_state != TtsState.stopped) {
+      await _stopCurrentUtterance();
+      _finishChapter(true);
     }
   }
 
@@ -394,6 +507,7 @@ class NovelTtsService {
       return;
     }
     await _flutterTts?.stop();
+    await NowPlaying.spokenAudio(false);
     _paragraphs = [];
     _currentIndex = 0;
     _resetWordProgress();

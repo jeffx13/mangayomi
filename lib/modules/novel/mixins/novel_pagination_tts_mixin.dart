@@ -73,8 +73,13 @@ mixin NovelPaginationAndTtsMixin<T extends ConsumerStatefulWidget>
   StreamSubscription<TtsState>? _ttsStateSub;
   StreamSubscription<TtsWordProgress>? _ttsWordSub;
 
+  /// False while the voice reads another chapter than this one, which it
+  /// went on to unseen: its paragraphs are not this chapter's.
+  bool get readingAloudHere => true;
+
   void initTtsSubscriptions() {
     _ttsIndexSub = NovelTtsService.instance.paragraphIndexStream.listen((i) {
+      if (!readingAloudHere) return;
       ttsProgress.value = (paragraph: i, wordStart: -1, wordEnd: -1);
       scrollToTtsParagraph(i);
       // Pages turn with the voice, one page or two at a time.
@@ -101,6 +106,7 @@ mixin NovelPaginationAndTtsMixin<T extends ConsumerStatefulWidget>
       }
     });
     _ttsWordSub = NovelTtsService.instance.wordProgressStream.listen((wp) {
+      if (!readingAloudHere) return;
       ttsProgress.value = (
         paragraph: wp.paragraphIndex,
         wordStart: wp.startOffset,

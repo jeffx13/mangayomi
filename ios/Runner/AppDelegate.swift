@@ -20,10 +20,12 @@ import UniformTypeIdentifiers
   private var volumeObservation: NSKeyValueObservation?
   private var volumeView: MPVolumeView?
   private var volumeBeforeReading: Float = 0.5
-  private var audioCategoryBeforeReading: AVAudioSession.Category?
-  private var audioModeBeforeReading: AVAudioSession.Mode = .default
-  private var audioOptionsBeforeReading: AVAudioSession.CategoryOptions = []
   private var settingVolume = false
+  // Who has the sound (applyAudioSession): read-aloud, the volume buttons,
+  // and the session as it was before either took it.
+  private var spokenAudioOn = false
+  private var volumeKeysOn = false
+  private var sessionBefore: (AVAudioSession.Category, AVAudioSession.Mode, AVAudioSession.CategoryOptions)?
   // The screen's brightness before a reader set its own, given back on
   // "reset".
   private var brightnessBeforeReading: CGFloat?
@@ -193,6 +195,10 @@ import UniformTypeIdentifiers
       case "clear":
         self?.clearNowPlaying()
         result(nil)
+      case "spokenAudio":
+        self?.spokenAudioOn = call.arguments as? Bool ?? false
+        self?.applyAudioSession()
+        result(nil)
       default:
         result(FlutterMethodNotImplemented)
       }
@@ -224,15 +230,9 @@ import UniformTypeIdentifiers
   private func enableVolumeKeys() {
     guard volumeObservation == nil else { return }
     let session = AVAudioSession.sharedInstance()
-    // outputVolume only reports changes while the session is active. Ambient
-    // and mixing, so nothing another app is playing is interrupted; the
-    // session as it was is put back when the buttons are let go, so the
-    // video player keeps its own.
-    audioCategoryBeforeReading = session.category
-    audioModeBeforeReading = session.mode
-    audioOptionsBeforeReading = session.categoryOptions
-    try? session.setCategory(.ambient, options: [.mixWithOthers])
-    try? session.setActive(true)
+    // outputVolume only reports changes while the session is active.
+    volumeKeysOn = true
+    applyAudioSession()
     volumeBeforeReading = session.outputVolume
 
     // Off screen and nearly transparent: present, so the system shows no
@@ -260,11 +260,8 @@ import UniformTypeIdentifiers
     volumeObservation?.invalidate()
     volumeObservation = nil
     setSystemVolume(volumeBeforeReading)
-    if let category = audioCategoryBeforeReading {
-      try? AVAudioSession.sharedInstance().setCategory(
-        category, mode: audioModeBeforeReading, options: audioOptionsBeforeReading)
-      audioCategoryBeforeReading = nil
-    }
+    volumeKeysOn = false
+    applyAudioSession()
     // Let the slider apply the volume before the view goes.
     DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
       self?.volumeView?.removeFromSuperview()
@@ -308,6 +305,34 @@ import UniformTypeIdentifiers
     NotificationCenter.default.removeObserver(observer)
     orientationObserver = nil
     UIDevice.current.endGeneratingDeviceOrientationNotifications()
+  }
+
+  /// The session for what has the sound. Read-aloud: spoken audio, which
+  /// plays on with the phone locked, another app open or the ring switch on
+  /// silent, and pauses what other apps play. Else the volume buttons:
+  /// ambient and mixing, so nothing another app plays is cut, and active, so
+  /// presses are heard. Else the session as it was before either, so the
+  /// video player keeps its own.
+  private func applyAudioSession() {
+    let session = AVAudioSession.sharedInstance()
+    guard spokenAudioOn || volumeKeysOn else {
+      if let (category, mode, options) = sessionBefore {
+        try? session.setCategory(category, mode: mode, options: options)
+        sessionBefore = nil
+      }
+      return
+    }
+    if sessionBefore == nil {
+      sessionBefore = (session.category, session.mode, session.categoryOptions)
+    }
+    if spokenAudioOn {
+      try? session.setCategory(.playback, mode: .spokenAudio, options: [])
+    } else {
+      // A mode left by the video player (movie playback) is no mode for
+      // ambient: the category would not change.
+      try? session.setCategory(.ambient, mode: .default, options: [.mixWithOthers])
+    }
+    try? session.setActive(true)
   }
 
   private func updateNowPlaying(_ args: [String: Any]) {
