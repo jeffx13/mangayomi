@@ -20,6 +20,7 @@ import 'package:mangayomi/modules/more/settings/downloads/providers/downloads_st
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/services/backup_password_storage.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
+import 'package:mangayomi/eval/model/m_bridge.dart';
 
 class DataAndStorage extends ConsumerWidget {
   const DataAndStorage({super.key});
@@ -201,6 +202,25 @@ class DataAndStorage extends ConsumerWidget {
                 onTap: () => ref
                     .read(totalChapterCacheSizeStateProvider.notifier)
                     .clearCache(),
+              ),
+              ShioriSettingRow(
+                icon: Symbols.delete_sweep_rounded,
+                title: l10n.delete_all_downloads,
+                subtitle: ref.watch(downloadsSizeProvider).asData?.value,
+                destructive: true,
+                onTap: () async {
+                  final confirmed = await showShioriConfirm(
+                    context,
+                    title: l10n.delete_all_downloads,
+                    message: l10n.delete_all_downloads_message,
+                    confirmLabel: l10n.delete,
+                    destructive: true,
+                  );
+                  if (!confirmed) return;
+                  await deleteAllDownloads();
+                  ref.invalidate(downloadsSizeProvider);
+                  botToast(l10n.downloads_deleted, second: 2);
+                },
               ),
               ShioriSwitchRow(
                 title: l10n.clear_chapter_or_episode_cache_on_app_launch,

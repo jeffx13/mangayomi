@@ -16,6 +16,7 @@ import 'package:mangayomi/utils/local_directory_access.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:path/path.dart' as p;
 import 'package:mangayomi/modules/more/settings/downloads/download_location_picker.dart';
+import 'package:mangayomi/eval/model/m_bridge.dart';
 
 class DownloadsScreen extends ConsumerStatefulWidget {
   const DownloadsScreen({super.key});
@@ -25,6 +26,23 @@ class DownloadsScreen extends ConsumerStatefulWidget {
 }
 
 class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
+  /// A read of the local folders under way, started here.
+  bool _scanning = false;
+
+  /// Reads the local folders again, saying when it is done; the row used to
+  /// give no sign at all.
+  Future<void> _rescan() async {
+    if (_scanning) return;
+    final l10n = context.l10n;
+    setState(() => _scanning = true);
+    try {
+      await ref.read(scanLocalLibraryProvider.future);
+      botToast(l10n.local_folders_read, second: 2);
+    } finally {
+      if (mounted) setState(() => _scanning = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final saveAsCBZArchiveState = ref.watch(saveAsCBZArchiveStateProvider);
@@ -202,7 +220,9 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
               ShioriSettingRow(
                 icon: Symbols.refresh_rounded,
                 title: l10n.rescan_local_folder,
-                onTap: () async => ref.read(scanLocalLibraryProvider.future),
+                enabled: !_scanning,
+                trailing: _scanning ? const ShioriLoading.inline() : null,
+                onTap: _rescan,
               ),
               ShioriSettingRow(
                 icon: Symbols.help_rounded,
@@ -226,6 +246,10 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
   Future<void> _addLocalFolder(List<LocalFolder> localFolders) async {
     final result = await _pickDirectory();
     if (result == null || !mounted) return;
+    if (localFolders.any((f) => f.path == result)) {
+      botToast(context.l10n.local_folder_already_added, second: 3);
+      return;
+    }
     final name = await showShioriPrompt(
       context,
       title: context.l10n.name,
@@ -239,6 +263,8 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
       ...localFolders,
       LocalFolder(name: name.trim(), path: result),
     ]);
+    // its books show up now, not at the next start
+    await _rescan();
   }
 
   /// One folder the library is read from: the app's own, then the ones
@@ -265,7 +291,8 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
                 final confirmed = await showShioriConfirm(
                   context,
                   title: l10n.delete,
-                  message: '$folderName\n$folderPath',
+                  message:
+                      '$folderName\n$folderPath\n\n${l10n.remove_local_folder_detail}',
                   confirmLabel: l10n.delete,
                   destructive: true,
                 );

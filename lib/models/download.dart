@@ -24,6 +24,9 @@ class Download {
   /// Null on records from before it existed, whose files are all plain.
   bool? namedById;
 
+  /// Why the last attempt failed, in a line, for the queue to show.
+  String? error;
+
   final chapter = IsarLink<Chapter>();
 
   Download({

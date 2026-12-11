@@ -1983,5 +1983,12 @@
   "uninstall_extension_detail": "設定とサインイン情報は削除されます。ライブラリの作品は残ります。",
   "needs_page_tap_zones": "ページのタップゾーンをオンにすると使えます。",
   "auto_library_update_when": "アプリを開いたときや戻ったときに、この時間が過ぎていればライブラリの新しいチャプターを確認します。アプリを閉じている間は実行されません。",
-  "user_agent_reset_hint": "空にするとデフォルトに戻ります。"
+  "user_agent_reset_hint": "空にするとデフォルトに戻ります。",
+  "paused": "一時停止中",
+  "delete_all_downloads": "すべてのダウンロードを削除",
+  "delete_all_downloads_message": "このデバイスにダウンロードしたすべてのチャプターとエピソードが削除され、ダウンロードキューも空になります。ライブラリの作品は残ります。",
+  "downloads_deleted": "ダウンロードを削除しました",
+  "local_folders_read": "ローカルフォルダーを読み込み直しました",
+  "local_folder_already_added": "そのフォルダーはすでに追加されています。",
+  "remove_local_folder_detail": "このフォルダーから読み込んだ作品はライブラリに残り、フォルダー内のものは削除されません。"
 }

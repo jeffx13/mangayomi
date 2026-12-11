@@ -69,15 +69,17 @@ Duration downloadStartDelay(int baseSeconds) {
 
 /// Reset a failed/aborted download to a plain, tappable "not downloaded" state
 /// so it shows a retry-able icon instead of a progress bar frozen at its last
-/// value. Any partial file is cleaned up on the next attempt.
-Future<void> markDownloadFailed(Chapter chapter) async {
+/// value, with [reason] for the queue. Any partial file is cleaned up on the
+/// next attempt.
+Future<void> markDownloadFailed(Chapter chapter, {String? reason}) async {
   final record = downloadRepository.getById(chapter.id!);
   if (record == null || (record.isDownload ?? false)) return;
   await downloadRepository.save(
     record
       ..isStartDownload = false
       ..succeeded = 0
-      ..failed = 1,
+      ..failed = 1
+      ..error = reason,
   );
 }
 

@@ -270,13 +270,20 @@ class _DownloadQueueScreenState extends ConsumerState<DownloadQueueScreen> {
                             ),
                           ),
                         ),
-                        // a queued download not under way waits for Wi-Fi
-                        ValueListenableBuilder<bool>(
-                          valueListenable: waitingForWifi,
-                          builder: (context, waiting, _) => Text(
+                        // a queued download not under way waits for Wi-Fi, or
+                        // for the paused queue
+                        ListenableBuilder(
+                          listenable: Listenable.merge([
+                            waitingForWifi,
+                            downloadsPaused,
+                          ]),
+                          builder: (context, _) => Text(
                             failed
                                 ? l10n.download_failed
-                                : waiting && !isDownloadScheduled(element.id)
+                                : downloadsPaused.value
+                                ? l10n.paused
+                                : waitingForWifi.value &&
+                                      !isDownloadScheduled(element.id)
                                 ? l10n.waiting_for_wifi
                                 : '${(progress * 100).round()} %',
                             style: tokens.text.meta.copyWith(
@@ -298,18 +305,32 @@ class _DownloadQueueScreenState extends ConsumerState<DownloadQueueScreen> {
                       style: tokens.caption,
                     ),
                     const SizedBox(height: ShioriSpace.s4),
-                    TweenAnimationBuilder<double>(
-                      duration: ShioriMotion.of(context, ShioriMotion.standard),
-                      curve: ShioriMotion.standardCurve,
-                      tween: Tween<double>(begin: 0, end: progress),
-                      builder: (context, value, _) => ShioriProgressBar(
-                        value: value,
-                        height: 4,
-                        color: failed
-                            ? tokens.color.error.foreground
-                            : tokens.color.accent,
+                    // why it failed, where its progress would be
+                    if (failed && (element.error ?? '').isNotEmpty)
+                      Text(
+                        element.error!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: tokens.caption.copyWith(
+                          color: tokens.color.error.foreground,
+                        ),
+                      )
+                    else
+                      TweenAnimationBuilder<double>(
+                        duration: ShioriMotion.of(
+                          context,
+                          ShioriMotion.standard,
+                        ),
+                        curve: ShioriMotion.standardCurve,
+                        tween: Tween<double>(begin: 0, end: progress),
+                        builder: (context, value, _) => ShioriProgressBar(
+                          value: value,
+                          height: 4,
+                          color: failed
+                              ? tokens.color.error.foreground
+                              : tokens.color.accent,
+                        ),
                       ),
-                    ),
                   ],
                 );
               },
@@ -329,13 +350,13 @@ class _DownloadQueueScreenState extends ConsumerState<DownloadQueueScreen> {
                         context,
                         title: element.chapter.value?.manga.value?.name ?? '',
                         options: [
-                          for (final action in _QueueAction.values)
+                          for (final action in _actionsFor(element))
                             TvMenuOption(action.label(l10n)),
                         ],
                       );
                       if (picked != null && context.mounted) {
                         _onDownloadAction(
-                          _QueueAction.values[picked],
+                          _actionsFor(element)[picked],
                           element,
                           entries,
                         );
@@ -346,7 +367,7 @@ class _DownloadQueueScreenState extends ConsumerState<DownloadQueueScreen> {
                     tooltip: MaterialLocalizations.of(context)
                         .moreButtonTooltip,
                     items: [
-                      for (final action in _QueueAction.values) ...[
+                      for (final action in _actionsFor(element)) ...[
                         // Moves first, then the cancels, set apart.
                         if (action == _QueueAction.cancel) null,
                         ShioriMenuItem(
@@ -365,6 +386,12 @@ class _DownloadQueueScreenState extends ConsumerState<DownloadQueueScreen> {
     );
   }
 
+  /// What [element]'s menu offers: Retry only once it failed.
+  List<_QueueAction> _actionsFor(Download element) => [
+    for (final action in _QueueAction.values)
+      if (action != _QueueAction.retry || (element.failed ?? 0) > 0) action,
+  ];
+
   /// The per-download actions, shared by the popup menu off-TV and the centred
   /// TV menu.
   void _onDownloadAction(
@@ -376,6 +403,12 @@ class _DownloadQueueScreenState extends ConsumerState<DownloadQueueScreen> {
     bool inSeries(Download e) =>
         mangaId != null && e.chapter.value?.mangaId == mangaId;
     switch (action) {
+      case _QueueAction.retry:
+        final chapter = element.chapter.value;
+        if (chapter == null) return;
+        downloadRepository.enqueue(chapter).then((_) {
+          if (mounted) resumeDownloads(ref);
+        });
       case _QueueAction.moveToTop:
       case _QueueAction.moveToBottom:
       case _QueueAction.moveSeriesToTop:
@@ -418,6 +451,7 @@ class _DownloadQueueScreenState extends ConsumerState<DownloadQueueScreen> {
 
 /// What a queued download's menu offers, in menu order.
 enum _QueueAction {
+  retry(Symbols.refresh_rounded),
   moveToTop(Symbols.vertical_align_top_rounded),
   moveSeriesToTop(Symbols.keyboard_double_arrow_up_rounded),
   moveToBottom(Symbols.vertical_align_bottom_rounded),
@@ -430,6 +464,7 @@ enum _QueueAction {
   final IconData icon;
 
   String label(AppLocalizations l10n) => switch (this) {
+    retry => l10n.retry,
     moveToTop => l10n.move_to_top,
     moveSeriesToTop => l10n.move_series_to_top,
     moveToBottom => l10n.move_to_bottom,

@@ -5117,4 +5117,27 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get user_agent_reset_hint => '空にするとデフォルトに戻ります。';
+
+  @override
+  String get paused => '一時停止中';
+
+  @override
+  String get delete_all_downloads => 'すべてのダウンロードを削除';
+
+  @override
+  String get delete_all_downloads_message =>
+      'このデバイスにダウンロードしたすべてのチャプターとエピソードが削除され、ダウンロードキューも空になります。ライブラリの作品は残ります。';
+
+  @override
+  String get downloads_deleted => 'ダウンロードを削除しました';
+
+  @override
+  String get local_folders_read => 'ローカルフォルダーを読み込み直しました';
+
+  @override
+  String get local_folder_already_added => 'そのフォルダーはすでに追加されています。';
+
+  @override
+  String get remove_local_folder_detail =>
+      'このフォルダーから読み込んだ作品はライブラリに残り、フォルダー内のものは削除されません。';
 }

@@ -15,6 +15,7 @@ import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
 import 'package:mangayomi/utils/local_directory_access.dart';
 import 'package:path/path.dart' as p;
+import 'package:mangayomi/utils/error_toast.dart';
 
 /// Shows a dialog for deleting selected manga from library and/or device.
 void showDeleteMangaDialog({
@@ -290,14 +291,23 @@ void showImportLocalDialog(BuildContext context, ItemType itemType) {
                   label: l10n.import_files,
                   onPressed: () async {
                     setState(() => isLoading = true);
-                    await ref.watch(
-                      importArchivesFromFileProvider(
-                        itemType: itemType,
-                        null,
-                        init: true,
-                        splitChapters: splitChapters,
-                      ).future,
-                    );
+                    try {
+                      // watched, as before: the provider is autoDispose
+                      await ref.watch(
+                        importArchivesFromFileProvider(
+                          itemType: itemType,
+                          null,
+                          init: true,
+                          splitChapters: splitChapters,
+                        ).future,
+                      );
+                    } catch (e, stack) {
+                      // said, and the dialog left to close: a failure used to
+                      // keep it spinning with Cancel off
+                      toastError(e, stack: stack, source: 'local import');
+                      if (context.mounted) setState(() => isLoading = false);
+                      return;
+                    }
                     if (!context.mounted) return;
                     setState(() => isLoading = false);
                     Navigator.pop(context);

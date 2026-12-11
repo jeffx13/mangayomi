@@ -6,6 +6,9 @@ import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/utils/extensions/others.dart';
 import 'package:mangayomi/utils/localized_message.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:mangayomi/repositories/download_repository.dart';
+import 'package:mangayomi/repositories/chapter_repository.dart';
+import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
 part 'storage_usage.g.dart';
 
 @riverpod
@@ -72,6 +75,42 @@ class TotalChapterCacheSizeState extends _$TotalChapterCacheSizeState {
     } catch (_) {}
     return 0;
   }
+}
+
+/// What the downloads take in the download folder, formatted.
+@riverpod
+Future<String> downloadsSize(Ref ref) async {
+  final dir = await StorageProvider().getDirectory();
+  if (dir == null) return 0.formattedFileSize();
+  return (await _directorySize(Directory('${dir.path}/downloads')))
+      .formattedFileSize();
+}
+
+/// Deletes every downloaded chapter and episode, its files and its record,
+/// through the chapter, so nothing beside its own files goes.
+Future<void> deleteAllDownloads() async {
+  final ids = await downloadRepository.getAllIds();
+  for (final chapter in chapterRepository.getAllByIds(ids)) {
+    if (chapter == null || chapter.manga.value == null) continue;
+    await chapter.deleteDownloadedFiles();
+  }
+  // records whose chapter is gone
+  for (final id in await downloadRepository.getAllIds()) {
+    await downloadRepository.delete(id);
+  }
+}
+
+Future<int> _directorySize(Directory directory) async {
+  try {
+    if (await directory.exists()) {
+      return await directory
+          .list(recursive: true, followLinks: false)
+          .where((entity) => entity is File)
+          .cast<File>()
+          .fold<int>(0, (total, file) => total + file.lengthSync());
+    }
+  } catch (_) {}
+  return 0;
 }
 
 @riverpod

@@ -5039,4 +5039,26 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get user_agent_reset_hint => '留空即可恢复默认值。';
+
+  @override
+  String get paused => '已暂停';
+
+  @override
+  String get delete_all_downloads => '删除所有下载';
+
+  @override
+  String get delete_all_downloads_message =>
+      '此设备上所有已下载的章节和剧集都会被删除，下载队列也会清空。书库中的作品会保留。';
+
+  @override
+  String get downloads_deleted => '下载已删除';
+
+  @override
+  String get local_folders_read => '已重新读取本地文件夹';
+
+  @override
+  String get local_folder_already_added => '该文件夹已添加。';
+
+  @override
+  String get remove_local_folder_detail => '从中读取的作品会留在书库中，文件夹里的内容不会被删除。';
 }

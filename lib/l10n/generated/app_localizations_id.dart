@@ -5248,4 +5248,27 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get user_agent_reset_hint =>
       'Leave it empty to go back to the default.';
+
+  @override
+  String get paused => 'Paused';
+
+  @override
+  String get delete_all_downloads => 'Delete all downloads';
+
+  @override
+  String get delete_all_downloads_message =>
+      'Every downloaded chapter and episode is deleted from this device, and the download queue is emptied. Titles stay in your library.';
+
+  @override
+  String get downloads_deleted => 'Downloads deleted';
+
+  @override
+  String get local_folders_read => 'Local folders read again';
+
+  @override
+  String get local_folder_already_added => 'That folder is already added.';
+
+  @override
+  String get remove_local_folder_detail =>
+      'Titles read from it stay in your library, and nothing in the folder is deleted.';
 }

@@ -9271,6 +9271,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Leave it empty to go back to the default.'**
   String get user_agent_reset_hint;
+
+  /// No description provided for @paused.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get paused;
+
+  /// No description provided for @delete_all_downloads.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete all downloads'**
+  String get delete_all_downloads;
+
+  /// No description provided for @delete_all_downloads_message.
+  ///
+  /// In en, this message translates to:
+  /// **'Every downloaded chapter and episode is deleted from this device, and the download queue is emptied. Titles stay in your library.'**
+  String get delete_all_downloads_message;
+
+  /// No description provided for @downloads_deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloads deleted'**
+  String get downloads_deleted;
+
+  /// No description provided for @local_folders_read.
+  ///
+  /// In en, this message translates to:
+  /// **'Local folders read again'**
+  String get local_folders_read;
+
+  /// No description provided for @local_folder_already_added.
+  ///
+  /// In en, this message translates to:
+  /// **'That folder is already added.'**
+  String get local_folder_already_added;
+
+  /// No description provided for @remove_local_folder_detail.
+  ///
+  /// In en, this message translates to:
+  /// **'Titles read from it stay in your library, and nothing in the folder is deleted.'**
+  String get remove_local_folder_detail;
 }
 
 class _AppLocalizationsDelegate

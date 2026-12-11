@@ -5130,4 +5130,27 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get user_agent_reset_hint => '비워 두면 기본값으로 돌아갑니다.';
+
+  @override
+  String get paused => '일시 정지됨';
+
+  @override
+  String get delete_all_downloads => '모든 다운로드 삭제';
+
+  @override
+  String get delete_all_downloads_message =>
+      '이 기기에 다운로드한 모든 챕터와 에피소드가 삭제되고 다운로드 대기열도 비워집니다. 라이브러리의 작품은 남습니다.';
+
+  @override
+  String get downloads_deleted => '다운로드를 삭제했습니다';
+
+  @override
+  String get local_folders_read => '로컬 폴더를 다시 읽었습니다';
+
+  @override
+  String get local_folder_already_added => '이미 추가된 폴더입니다.';
+
+  @override
+  String get remove_local_folder_detail =>
+      '이 폴더에서 읽은 작품은 라이브러리에 남고, 폴더 안의 내용은 삭제되지 않습니다.';
 }
