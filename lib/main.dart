@@ -401,6 +401,7 @@ class _MyAppState extends ConsumerState<MyApp>
       // downloads under way: they stop before that, still queued, and go on
       // as it comes back.
       if (Platform.isIOS && _backgroundedAt == null) {
+        BackgroundWork.renewIosTask();
         _backgroundPauseTimer?.cancel();
         _backgroundPauseTimer = Timer(const Duration(seconds: 20), () {
           if (downloadsPaused.value || scheduledDownloads.value.isEmpty) {

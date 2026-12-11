@@ -103,6 +103,19 @@ abstract final class BackgroundWork {
     }
   }
 
+  /// Asks iOS for time again as the app leaves the screen with work under
+  /// way. A grant that ran out on an earlier trip away is over for good, and
+  /// without a new one the app is suspended at once.
+  static void renewIosTask() {
+    if (!Platform.isIOS || _work.isEmpty) return;
+    final previous = _iosTask;
+    _iosTask = beginIosBackgroundTask('Mangayomi');
+    // given back only once the new one is held, so there is no gap
+    if (previous != null) {
+      unawaited(_iosTask!.then((_) => previous.then(endIosBackgroundTask)));
+    }
+  }
+
   static void report(BackgroundWorkKind kind, BackgroundWorkProgress progress) {
     if (!ForegroundService.isSupported || !_work.containsKey(kind)) return;
     _work[kind] = progress;

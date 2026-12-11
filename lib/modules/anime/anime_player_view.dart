@@ -1037,6 +1037,9 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
   /// was never takes the player out of landscape.
   bool? _heldSideways;
 
+  /// How the phone was held as the controls were locked.
+  bool? _sidewaysWhenLocked;
+
   /// After the fullscreen pill leaves landscape on iOS, the screen stays
   /// upright until the phone is next turned, though it may be sideways.
   bool _holdingPortrait = false;
@@ -1088,11 +1091,24 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
   void _pinOrientationWhileLocked() {
     if (!mounted) return;
     if (_isLocked.value) {
+      _sidewaysWhenLocked = _heldSideways;
       SystemChrome.setPreferredOrientations(
         _screenIsLandscape
             ? _landscapeOnly
             : const [DeviceOrientation.portraitUp],
       );
+      return;
+    }
+    // Turned while locked: unlocked, the player does as the turn would have,
+    // rather than let the screen rotate under controls of the other mode.
+    final sideways = _heldSideways;
+    final force = ref.read(forceLandscapePlayerStateProvider);
+    if (!force && sideways == true && _sidewaysWhenLocked != true) {
+      _holdingPortrait = false;
+      _setFullscreenOnPhone(true);
+    } else if (!force && sideways == false && _sidewaysWhenLocked == true) {
+      _holdingPortrait = false;
+      _setFullscreenOnPhone(false);
     } else {
       _setOrientation(ref.read(fullscreenProvider));
     }

@@ -69,6 +69,8 @@ extension ChapterExtension on Chapter {
       await downloadRepository.deleteAll([id!, ?downloadId]);
       // the stopped download may still be writing its last file
       await Future<void>.delayed(const Duration(seconds: 1));
+      // queued again meanwhile: the files are the new download's now
+      if (downloadRepository.getById(id!) != null) return;
       for (final entity in leftovers) {
         try {
           if (entity.existsSync()) entity.deleteSync(recursive: true);

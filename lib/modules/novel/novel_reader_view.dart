@@ -245,6 +245,10 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
 
   /// Opened to read on aloud: from the chapter's start, not the screen's.
   bool _readOnFromStart = false;
+
+  /// Opened by the chapter before as it finished reading aloud: this one
+  /// reads on once its text is in.
+  bool _readingOn = false;
   StreamSubscription<void>? _ttsDoneSub;
 
   @override
@@ -283,6 +287,10 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
     discordRpc?.showChapterDetails(ref, chapter);
 
     initTtsSubscriptions();
+    // Taken at once, so a chapter that fails to load, or is left before it
+    // does, leaves no read-on for a later one.
+    _readingOn = NovelTtsService.instance.continueWithNext;
+    NovelTtsService.instance.continueWithNext = false;
     _ttsDoneSub = NovelTtsService.instance.chapterDoneStream.listen(
       (_) => _readOn(),
     );
@@ -461,9 +469,8 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
                               chapterMinutes = readingMinutes(data.$1);
                               endPageExtent =
                                   MediaQuery.sizeOf(context).height * 0.7;
-                              final tts = NovelTtsService.instance;
-                              if (tts.continueWithNext && ttsSupported) {
-                                tts.continueWithNext = false;
+                              if (_readingOn && ttsSupported) {
+                                _readingOn = false;
                                 _readOnFromStart = true;
                                 WidgetsBinding.instance.addPostFrameCallback((
                                   _,
