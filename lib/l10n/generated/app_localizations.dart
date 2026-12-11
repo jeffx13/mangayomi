@@ -3201,6 +3201,12 @@ abstract class AppLocalizations {
   /// **'Skip ending'**
   String get skip_ending;
 
+  /// No description provided for @skip_recap.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip recap'**
+  String get skip_recap;
+
   /// No description provided for @fullscreen.
   ///
   /// In en, this message translates to:
@@ -8731,6 +8737,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Danmaku'**
   String get danmaku;
+
+  /// No description provided for @danmaku_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Comments failed to load. Tap to try again.'**
+  String get danmaku_failed;
 
   /// No description provided for @show_danmaku.
   ///

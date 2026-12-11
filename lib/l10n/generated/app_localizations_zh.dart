@@ -1684,6 +1684,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get skip_ending => '跳过片尾';
 
   @override
+  String get skip_recap => '跳过前情提要';
+
+  @override
   String get fullscreen => '全屏';
 
   @override
@@ -4736,6 +4739,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get danmaku => '弹幕';
+
+  @override
+  String get danmaku_failed => '弹幕加载失败，点按重试。';
 
   @override
   String get show_danmaku => '显示弹幕';

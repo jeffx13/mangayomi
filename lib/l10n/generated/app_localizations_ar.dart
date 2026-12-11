@@ -1750,6 +1750,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get skip_ending => 'تخطي النهاية';
 
   @override
+  String get skip_recap => 'Skip recap';
+
+  @override
   String get fullscreen => 'شاشة كاملة';
 
   @override
@@ -4909,6 +4912,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get danmaku => 'Danmaku';
+
+  @override
+  String get danmaku_failed => 'Comments failed to load. Tap to try again.';
 
   @override
   String get show_danmaku => 'Show danmaku';

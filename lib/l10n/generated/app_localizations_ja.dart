@@ -1708,6 +1708,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get skip_ending => 'エンディングをスキップ';
 
   @override
+  String get skip_recap => 'あらすじをスキップ';
+
+  @override
   String get fullscreen => 'フルスクリーン';
 
   @override
@@ -4808,6 +4811,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get danmaku => '弾幕';
+
+  @override
+  String get danmaku_failed => 'コメントを読み込めませんでした。タップして再試行。';
 
   @override
   String get show_danmaku => '弾幕を表示';

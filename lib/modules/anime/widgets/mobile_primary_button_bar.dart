@@ -4,7 +4,6 @@ import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/modules/anime/providers/anime_player_controller_provider.dart';
 import 'package:mangayomi/modules/anime/widgets/play_or_pause_button.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
-import 'package:mangayomi/router/push_router.dart';
 import 'package:shiori/shiori.dart';
 
 /// The controls in the middle of the picture: the previous and the next
@@ -15,6 +14,7 @@ List<Widget> mobilePrimaryButtonBar(
   GlobalKey<VideoState> key,
   AnimeStreamController streamController,
   VideoController controller, {
+  required void Function(Chapter episode) openEpisode,
   FocusNode? playPauseFocus,
 }) {
   // The same neighbours as getPrevEpisode and getNextEpisode pick. Testing the
@@ -24,9 +24,11 @@ List<Widget> mobilePrimaryButtonBar(
   final hasNextEpisode = streamController.hasNextEpisode;
   final isFullScreen = isFullscreen(context);
   final l10n = context.l10n;
+  // through the player, which guards against a double tap and lets the
+  // video go before the next episode's player takes its place
   void open(Chapter episode) {
     if (isFullScreen) key.currentState?.exitFullscreen();
-    pushReplacementMangaReaderView(context: context, chapter: episode);
+    openEpisode(episode);
   }
 
   return [

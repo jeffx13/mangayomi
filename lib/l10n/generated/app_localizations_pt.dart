@@ -1750,6 +1750,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get skip_ending => 'Pular encerramento';
 
   @override
+  String get skip_recap => 'Skip recap';
+
+  @override
   String get fullscreen => 'Tela cheia';
 
   @override
@@ -4966,6 +4969,9 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get danmaku => 'Danmaku';
+
+  @override
+  String get danmaku_failed => 'Comments failed to load. Tap to try again.';
 
   @override
   String get show_danmaku => 'Show danmaku';

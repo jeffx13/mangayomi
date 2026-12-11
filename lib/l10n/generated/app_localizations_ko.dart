@@ -1702,6 +1702,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get skip_ending => '엔딩 건너뛰기';
 
   @override
+  String get skip_recap => '요약 건너뛰기';
+
+  @override
   String get fullscreen => '전체 화면';
 
   @override
@@ -4820,6 +4823,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get danmaku => '탄막';
+
+  @override
+  String get danmaku_failed => '댓글을 불러오지 못했습니다. 탭하여 다시 시도하세요.';
 
   @override
   String get show_danmaku => '탄막 표시';

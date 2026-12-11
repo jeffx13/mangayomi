@@ -12,8 +12,9 @@ class Danmaku {
   /// 0xRRGGBB.
   final int color;
 
-  /// Bilibili's 0-11 rating, higher being less likely spam; null when the
-  /// site rates none, which Hide spam then never hides.
+  /// Bilibili's 1-11 rating, higher being less likely spam; null when the
+  /// site rates none (an extension's 0 says the same), which Hide spam then
+  /// never hides.
   final int? weight;
 
   /// A paid gradient comment.
@@ -33,7 +34,10 @@ class Danmaku {
     '${json['text'] ?? ''}',
     mode: (json['mode'] as num?)?.toInt() ?? 1,
     color: ((json['color'] as num?)?.toInt() ?? 0xFFFFFF) & 0xFFFFFF,
-    weight: (json['weight'] as num?)?.toInt(),
+    weight: switch ((json['weight'] as num?)?.toInt()) {
+      0 => null,
+      final w => w,
+    },
     colorful: json['colorful'] == true,
   );
 

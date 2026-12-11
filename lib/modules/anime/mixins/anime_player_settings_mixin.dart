@@ -436,7 +436,7 @@ mixin AnimePlayerSettingsMixin<T extends riv.ConsumerStatefulWidget>
       episode: settingsEpisode,
       effectiveSubtitleTrack: effectiveSubtitleTrack,
       isTrackSelected: isSubtitleTrackSelected,
-      onSetSubtitleTrack: setSubtitleTrack,
+      onSetSubtitleTrack: pickSubtitleTrack,
       subDelayController: mpvSubDelayController,
       subSpeedController: mpvSubSpeedController,
       onDone: () => _popSettings(context),
@@ -452,10 +452,7 @@ mixin AnimePlayerSettingsMixin<T extends riv.ConsumerStatefulWidget>
       ),
       effectiveAudioTrack: effectiveAudioTrack,
       isTrackSelected: isAudioTrackSelected,
-      onSelect: (track) {
-        activeAudioTrack = track;
-        unawaited(setAudioTrack(track));
-      },
+      onSelect: (track) => unawaited(pickAudioTrack(track)),
       onDone: () => _popSettings(context),
       audioDelayController: mpvAudioDelayController,
     );

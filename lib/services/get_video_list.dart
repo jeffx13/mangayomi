@@ -221,14 +221,21 @@ Future<(List<Video>, bool, List<String>, Directory?)> getVideoList(
 String danmakuFileName(String downloadName) => "$downloadName.danmaku.json";
 
 /// The episode's bullet comments: its downloaded copy, else the source's.
+/// A failed fetch is an error here, which the 弹 pill offers to retry.
 @riverpod
 Future<List<Danmaku>> getDanmaku(Ref ref, {required Chapter episode}) =>
-    loadDanmaku(episode, ref.read(androidProxyServerStateProvider));
+    loadDanmaku(
+      episode,
+      ref.read(androidProxyServerStateProvider),
+      quiet: false,
+    );
 
+/// The episode's comments; a failure is recorded and, [quiet], is none.
 Future<List<Danmaku>> loadDanmaku(
   Chapter episode,
   String proxyServer, {
   bool saved = true,
+  bool quiet = true,
 }) async {
   try {
     if (saved) {
@@ -262,6 +269,7 @@ Future<List<Danmaku>> loadDanmaku(
   } catch (e, stack) {
     // comments are extra: a failure never holds up the episode
     recordError(e, stack: stack, source: 'get_danmaku');
+    if (!quiet) rethrow;
     return const [];
   }
 }

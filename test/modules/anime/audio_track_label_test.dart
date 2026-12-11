@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mangayomi/models/video.dart';
 import 'package:mangayomi/modules/anime/utils/audio_track_label.dart';
+import 'package:mangayomi/modules/anime/utils/series_picks.dart';
 import 'package:media_kit/media_kit.dart';
 
 void main() {
@@ -33,5 +35,34 @@ void main() {
       ),
       '[English]',
     );
+  });
+
+  group('a pick carried to the next episode', () {
+    const tracks = [
+      (title: 'Signs & Songs', language: 'eng'),
+      (title: 'Full Subtitles', language: 'eng'),
+      (title: null, language: 'spa'),
+    ];
+
+    test('finds the same title first', () {
+      expect(sameTrackIndex(tracks, 'full subtitles', 'eng'), 1);
+    });
+
+    test('else the same language, by name or code', () {
+      expect(sameTrackIndex(tracks, 'Spanish', 'Spanish'), 2);
+      expect(sameTrackIndex(tracks, null, 'es'), 2);
+    });
+
+    test('else nothing, leaving the settings to choose', () {
+      expect(sameTrackIndex(tracks, 'Japanese', 'jpn'), -1);
+      expect(sameTrackIndex(tracks, null, null), -1);
+    });
+
+    test('keeps the quality picked when the episode has it', () {
+      final videos = [Video('a', '720p', 'a'), Video('b', '1080p', 'b')];
+      expect(videoOfQuality(videos, '1080p').url, 'b');
+      expect(videoOfQuality(videos, '4K').url, 'a');
+      expect(videoOfQuality(videos, null).url, 'a');
+    });
   });
 }

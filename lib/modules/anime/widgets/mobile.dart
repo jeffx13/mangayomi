@@ -3,6 +3,7 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/modules/anime/widgets/seek_indicator_text.dart';
 import 'package:mangayomi/modules/anime/providers/anime_player_controller_provider.dart';
 import 'package:mangayomi/modules/anime/utils/temporary_playback_speed.dart';
@@ -39,6 +40,9 @@ class MobileControllerWidget extends ConsumerStatefulWidget {
   // Bumped by the player on each d-pad key so the controls reveal on a TV remote.
   final ValueNotifier<int> revealControls;
   final ValueNotifier<bool>? isLocked;
+
+  /// Opens another episode the way the player switches episodes.
+  final void Function(Chapter episode) openEpisode;
   const MobileControllerWidget({
     super.key,
     required this.videoController,
@@ -48,6 +52,7 @@ class MobileControllerWidget extends ConsumerStatefulWidget {
     required this.videoStatekey,
     required this.chapterMarks,
     required this.revealControls,
+    required this.openEpisode,
     this.isLocked,
     this.skipRanges,
   });
@@ -652,92 +657,98 @@ class _MobileControllerWidgetState
                           ),
                         )
                       else
-                        MobilePlayerControlsOverlayLayout(
-                          compactPortrait: compactPortrait,
-                          safeInsets: mobilePlayerControlInsets(context),
-                          topControls: widget.topButtonBarWidget,
-                          // Only display [primaryButtonBar] if [buffering] is false.
-                          primaryControls: AnimatedOpacity(
-                            curve: Curves.easeInOut,
-                            opacity: buffering
-                                ? 0.0
-                                : showSwipeDuration
-                                ? 0.0
-                                : 1.0,
-                            duration: controlsTransitionDuration,
-                            child: Center(
-                              // Brighter focus highlight on the main controls
-                              // so the focused button stands out against the
-                              // dark backdrop on a TV.
-                              child: Theme(
-                                data: Theme.of(context).copyWith(
-                                  focusColor: Colors.white.withValues(
-                                    alpha: 0.45,
+                        Listener(
+                          // A touch on any control keeps the controls up
+                          // for another while, as a tap on the video did.
+                          onPointerDown: (_) => _restartHideTimer(),
+                          child: MobilePlayerControlsOverlayLayout(
+                            compactPortrait: compactPortrait,
+                            safeInsets: mobilePlayerControlInsets(context),
+                            topControls: widget.topButtonBarWidget,
+                            // Only display [primaryButtonBar] if [buffering] is false.
+                            primaryControls: AnimatedOpacity(
+                              curve: Curves.easeInOut,
+                              opacity: buffering
+                                  ? 0.0
+                                  : showSwipeDuration
+                                  ? 0.0
+                                  : 1.0,
+                              duration: controlsTransitionDuration,
+                              child: Center(
+                                // Brighter focus highlight on the main controls
+                                // so the focused button stands out against the
+                                // dark backdrop on a TV.
+                                child: Theme(
+                                  data: Theme.of(context).copyWith(
+                                    focusColor: Colors.white.withValues(
+                                      alpha: 0.45,
+                                    ),
                                   ),
-                                ),
-                                child: Row(
-                                  children: mobilePrimaryButtonBar(
-                                    context,
-                                    widget.videoStatekey,
-                                    widget.streamController,
-                                    widget.videoController,
-                                    playPauseFocus: _playPauseFocus,
+                                  child: Row(
+                                    children: mobilePrimaryButtonBar(
+                                      context,
+                                      widget.videoStatekey,
+                                      widget.streamController,
+                                      widget.videoController,
+                                      openEpisode: widget.openEpisode,
+                                      playPauseFocus: _playPauseFocus,
+                                    ),
                                   ),
                                 ),
                               ),
                             ),
-                          ),
-                          // The timeline and the settings in one panel
-                          // floating over the foot of the picture, as the
-                          // manga reader's: its own ground, so no gradient.
-                          bottomControls: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Padding(
-                                padding: const EdgeInsets.fromLTRB(
-                                  ShioriSpace.s8,
-                                  0,
-                                  ShioriSpace.s8,
-                                  ShioriSpace.s8,
-                                ),
-                                child: ShioriOverlayPanel(
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      CustomSeekBar(
-                                        onSeekStart: (value) {
-                                          setState(() {
-                                            swipeDuration = value.inSeconds;
-                                            showSwipeDuration = true;
-                                          });
-                                          _timer?.cancel();
-                                        },
-                                        onSeekEnd: (value) {
-                                          _timer = Timer(
-                                            controlsHoverDuration,
-                                            () {
-                                              if (mounted) {
-                                                setState(() {
-                                                  visible = false;
-                                                });
-                                              }
-                                            },
-                                          );
-                                          setState(() {
-                                            showSwipeDuration = false;
-                                          });
-                                        },
-                                        player: widget.videoController.player,
-                                        chapterMarks: widget.chapterMarks,
-                                        skipRanges: widget.skipRanges,
-                                      ),
-                                      widget.bottomButtonBarWidget,
-                                    ],
+                            // The timeline and the settings in one panel
+                            // floating over the foot of the picture, as the
+                            // manga reader's: its own ground, so no gradient.
+                            bottomControls: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Padding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    ShioriSpace.s8,
+                                    0,
+                                    ShioriSpace.s8,
+                                    ShioriSpace.s8,
+                                  ),
+                                  child: ShioriOverlayPanel(
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        CustomSeekBar(
+                                          onSeekStart: (value) {
+                                            setState(() {
+                                              swipeDuration = value.inSeconds;
+                                              showSwipeDuration = true;
+                                            });
+                                            _timer?.cancel();
+                                          },
+                                          onSeekEnd: (value) {
+                                            _timer = Timer(
+                                              controlsHoverDuration,
+                                              () {
+                                                if (mounted) {
+                                                  setState(() {
+                                                    visible = false;
+                                                  });
+                                                }
+                                              },
+                                            );
+                                            setState(() {
+                                              showSwipeDuration = false;
+                                            });
+                                          },
+                                          player: widget.videoController.player,
+                                          chapterMarks: widget.chapterMarks,
+                                          skipRanges: widget.skipRanges,
+                                        ),
+                                        widget.bottomButtonBarWidget,
+                                      ],
+                                    ),
                                   ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
                   ],

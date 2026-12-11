@@ -1739,6 +1739,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String get skip_ending => 'एंडिंग स्किप करें';
 
   @override
+  String get skip_recap => 'Skip recap';
+
+  @override
   String get fullscreen => 'पूर्ण स्क्रीन';
 
   @override
@@ -4922,6 +4925,9 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get danmaku => 'Danmaku';
+
+  @override
+  String get danmaku_failed => 'Comments failed to load. Tap to try again.';
 
   @override
   String get show_danmaku => 'Show danmaku';

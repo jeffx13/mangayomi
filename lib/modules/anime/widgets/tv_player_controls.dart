@@ -35,6 +35,7 @@ class TvPlayerControls extends StatefulWidget {
     required this.buildQualityOptions,
     required this.speedListenable,
     required this.onSetSpeed,
+    required this.onPickSubtitle,
   });
 
   final Player player;
@@ -54,6 +55,7 @@ class TvPlayerControls extends StatefulWidget {
   // the hold-to-2x gesture) stays in sync rather than calling setRate directly.
   final ValueListenable<double> speedListenable;
   final ValueChanged<double> onSetSpeed;
+  final ValueChanged<SubtitleTrack> onPickSubtitle;
 
   @override
   State<TvPlayerControls> createState() => _TvPlayerControlsState();
@@ -365,6 +367,7 @@ class _TvPlayerControlsState extends State<TvPlayerControls> {
                                       onSettings: widget.onSettings,
                                       speedListenable: widget.speedListenable,
                                       onSetSpeed: widget.onSetSpeed,
+                                      onPickSubtitle: widget.onPickSubtitle,
                                     ),
                                   ),
                                 ),

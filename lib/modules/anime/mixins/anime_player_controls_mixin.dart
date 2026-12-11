@@ -147,12 +147,21 @@ mixin AnimePlayerControlsMixin<T extends riv.ConsumerStatefulWidget>
   /// only for an episode that has comments.
   Widget danmakuButton({bool iconOnly = false}) => riv.Consumer(
     builder: (context, ref, _) {
-      final comments = ref
-          .watch(getDanmakuProvider(episode: settingsEpisode))
-          .value;
-      if (comments == null || comments.isEmpty) {
-        return const SizedBox.shrink();
+      final provider = getDanmakuProvider(episode: settingsEpisode);
+      final comments = ref.watch(provider);
+      if (comments.hasError) {
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: ShioriSpace.s4),
+          child: PlayerPillButton(
+            icon: Symbols.refresh_rounded,
+            label: '弹',
+            tooltip: context.l10n.danmaku_failed,
+            isCompact: iconOnly,
+            onTap: () => ref.invalidate(provider),
+          ),
+        );
       }
+      if (comments.value?.isEmpty ?? true) return const SizedBox.shrink();
       final on = ref.watch(
         danmakuOptionsStateProvider.select((o) => o.enabled),
       );
@@ -222,6 +231,7 @@ mixin AnimePlayerControlsMixin<T extends riv.ConsumerStatefulWidget>
       buildQualityOptions: buildTvQualityOptions,
       speedListenable: settingsPlaybackSpeed,
       onSetSpeed: settingsSetPlaybackSpeed,
+      onPickSubtitle: (track) => unawaited(pickSubtitleTrack(track)),
     );
   }
 

@@ -7,6 +7,7 @@ import 'package:mangayomi/models/video.dart' as vid;
 import 'package:mangayomi/modules/anime/utils/audio_track_fallback.dart';
 import 'package:mangayomi/modules/anime/utils/audio_track_label.dart';
 import 'package:mangayomi/modules/anime/utils/player_labels.dart';
+import 'package:mangayomi/modules/anime/utils/series_picks.dart';
 import 'package:mangayomi/modules/anime/utils/track_list_builder.dart';
 import 'package:mangayomi/modules/anime/utils/video_prefs.dart';
 import 'package:mangayomi/modules/anime/widgets/tv_player_pills.dart';
@@ -32,6 +33,9 @@ mixin AnimeTrackSelectionMixin<T extends riv.ConsumerStatefulWidget>
   ValueNotifier<VideoPrefs?> get selectedVideoPrefs;
   Future<void> openMediaFromTrackSelection(VideoPrefs prefs);
 
+  /// The series' picks by hand, which its episodes start with.
+  SeriesPicks get seriesPicks;
+
   bool initSubtitleAndAudio = true;
   SubtitleTrack? activeSubtitleTrack;
   AudioTrack? activeAudioTrack;
@@ -47,23 +51,34 @@ mixin AnimeTrackSelectionMixin<T extends riv.ConsumerStatefulWidget>
   void initializeDefaultSubtitleAndAudioTracks() {
     if (!initSubtitleAndAudio) return;
     initSubtitleAndAudio = false;
+    final pickedSub = seriesPicks.subtitle;
+    final sourceSubs = firstVideoForTracks.subtitles ?? const <vid.Track>[];
     if (activeSubtitleTrack != null) {
       try {
         unawaited(setSubtitleTrack(activeSubtitleTrack!));
       } catch (_) {}
-    } else if (!subtitlesOnByDefault) {
+    } else if (pickedSub?.id == 'no' ||
+        (pickedSub == null && !subtitlesOnByDefault)) {
       unawaited(setSubtitleTrack(SubtitleTrack.no()));
-    } else if (firstVideoForTracks.subtitles?.isNotEmpty ?? false) {
+    } else if (sourceSubs.isNotEmpty) {
       try {
-        final preferredSource = findPreferredSourceSubtitleTrack(
-          firstVideoForTracks.subtitles!,
-        );
-        final defaultTrack =
-            preferredSource ??
-            firstVideoForTracks.subtitles!.firstWhere(
-              (sub) => sub.label == defaultSubtitleLanguage,
-              orElse: () => firstVideoForTracks.subtitles!.first,
-            );
+        final picked = pickedSub == null
+            ? -1
+            : sameTrackIndex(
+                [
+                  for (final t in sourceSubs)
+                    (title: t.label, language: t.label),
+                ],
+                pickedSub.title,
+                pickedSub.language,
+              );
+        final defaultTrack = picked >= 0
+            ? sourceSubs[picked]
+            : findPreferredSourceSubtitleTrack(sourceSubs) ??
+                  sourceSubs.firstWhere(
+                    (sub) => sub.label == defaultSubtitleLanguage,
+                    orElse: () => sourceSubs.first,
+                  );
         final file = defaultTrack.file ?? "";
         final label = defaultTrack.label;
         final track = (file.startsWith("http") || file.startsWith("file"))
@@ -72,19 +87,47 @@ mixin AnimeTrackSelectionMixin<T extends riv.ConsumerStatefulWidget>
         unawaited(setSubtitleTrack(track));
       } catch (_) {}
     } else {
-      unawaited(syncActiveSubtitleTrackFromMpv());
+      final embedded = trackPlayer.state.tracks.subtitle
+          .where((t) => t.id != 'auto' && t.id != 'no')
+          .toList();
+      final picked = pickedSub == null
+          ? -1
+          : sameTrackIndex(
+              [
+                for (final t in embedded)
+                  (title: t.title, language: t.language),
+              ],
+              pickedSub.title,
+              pickedSub.language,
+            );
+      unawaited(
+        picked >= 0
+            ? setSubtitleTrack(embedded[picked])
+            : syncActiveSubtitleTrackFromMpv(),
+      );
     }
 
+    final pickedAudio = seriesPicks.audio;
+    final sourceAudios = firstVideoForTracks.audios ?? const <vid.Track>[];
     if (activeAudioTrack != null) {
       try {
         unawaited(setAudioTrack(activeAudioTrack!));
       } catch (_) {}
-    } else if (firstVideoForTracks.audios?.isNotEmpty ?? false) {
+    } else if (sourceAudios.isNotEmpty) {
       try {
-        final preferredSource = findPreferredSourceAudioTrack(
-          firstVideoForTracks.audios!,
-        );
-        final at = preferredSource ?? firstVideoForTracks.audios!.first;
+        final picked = pickedAudio == null
+            ? -1
+            : sameTrackIndex(
+                [
+                  for (final t in sourceAudios)
+                    (title: t.label, language: t.label),
+                ],
+                pickedAudio.title,
+                pickedAudio.language,
+              );
+        final at = picked >= 0
+            ? sourceAudios[picked]
+            : findPreferredSourceAudioTrack(sourceAudios) ?? sourceAudios.first;
         final track = AudioTrack.uri(
           at.file ?? "",
           title: at.label,
@@ -94,7 +137,24 @@ mixin AnimeTrackSelectionMixin<T extends riv.ConsumerStatefulWidget>
         unawaited(setAudioTrack(track));
       } catch (_) {}
     } else {
-      unawaited(syncActiveAudioTrackFromMpv());
+      final embedded = trackPlayer.state.tracks.audio
+          .where((t) => t.id != 'auto' && t.id != 'no')
+          .toList();
+      final picked = pickedAudio == null
+          ? -1
+          : sameTrackIndex(
+              [
+                for (final t in embedded)
+                  (title: t.title, language: t.language),
+              ],
+              pickedAudio.title,
+              pickedAudio.language,
+            );
+      unawaited(
+        picked >= 0
+            ? setAudioTrack(embedded[picked])
+            : syncActiveAudioTrackFromMpv(),
+      );
     }
   }
 
@@ -200,6 +260,13 @@ mixin AnimeTrackSelectionMixin<T extends riv.ConsumerStatefulWidget>
   Future<void> setSubtitleTrack(SubtitleTrack track) async {
     activeSubtitleTrack = track;
     await trackPlayer.setSubtitleTrack(track);
+  }
+
+  /// A subtitle track picked by hand, which the series' other episodes start
+  /// with.
+  Future<void> pickSubtitleTrack(SubtitleTrack track) {
+    seriesPicks.subtitle = track;
+    return setSubtitleTrack(track);
   }
 
   Future<SubtitleTrack> _activeSubtitleTrackFn() async {
@@ -335,6 +402,13 @@ mixin AnimeTrackSelectionMixin<T extends riv.ConsumerStatefulWidget>
     _requestedAudioLanguage = track.language ?? _preferredAudioLanguage();
     activeAudioTrack = track;
     await trackPlayer.setAudioTrack(track);
+  }
+
+  /// An audio track picked by hand, which the series' other episodes start
+  /// with.
+  Future<void> pickAudioTrack(AudioTrack track) {
+    seriesPicks.audio = track;
+    return setAudioTrack(track);
   }
 
   String? _preferredAudioLanguage() {
@@ -611,7 +685,7 @@ mixin AnimeTrackSelectionMixin<T extends riv.ConsumerStatefulWidget>
         selected: selected,
         onTap: () {
           try {
-            unawaited(setSubtitleTrack(sub.subtitle!));
+            unawaited(pickSubtitleTrack(sub.subtitle!));
           } catch (_) {}
         },
       );
@@ -636,8 +710,7 @@ mixin AnimeTrackSelectionMixin<T extends riv.ConsumerStatefulWidget>
         selected: selected,
         onTap: () {
           try {
-            activeAudioTrack = aud.audio!;
-            unawaited(setAudioTrack(aud.audio!));
+            unawaited(pickAudioTrack(aud.audio!));
           } catch (_) {}
         },
       );

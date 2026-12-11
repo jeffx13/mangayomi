@@ -31,6 +31,7 @@ class TvPlayerPillBar extends StatelessWidget {
     required this.onSettings,
     required this.speedListenable,
     required this.onSetSpeed,
+    required this.onPickSubtitle,
   });
 
   final Player player;
@@ -40,6 +41,9 @@ class TvPlayerPillBar extends StatelessWidget {
   final VoidCallback onSettings;
   final ValueListenable<double> speedListenable;
   final ValueChanged<double> onSetSpeed;
+
+  /// Sets a subtitle track picked by hand.
+  final ValueChanged<SubtitleTrack> onPickSubtitle;
 
   @override
   Widget build(BuildContext context) {
@@ -94,7 +98,7 @@ class TvPlayerPillBar extends StatelessWidget {
                         icon: Symbols.closed_caption_rounded,
                         label: _trackLabel(s.title, s.language, s.id),
                         selected: s.id == current.subtitle.id,
-                        onTap: () => player.setSubtitleTrack(
+                        onTap: () => onPickSubtitle(
                           s.id == current.subtitle.id ? SubtitleTrack.no() : s,
                         ),
                       ),

@@ -74,9 +74,7 @@ class _SubtitleSectionWidgetState extends State<SubtitleSectionWidget> {
                 Expanded(
                   child: Text(
                     context.l10n.subtitle_delay_text,
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.75),
-                    ),
+                    style: TextStyle(color: context.shiori.color.fgMuted),
                   ),
                 ),
                 IconButton(

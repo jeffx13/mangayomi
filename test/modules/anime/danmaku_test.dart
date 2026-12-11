@@ -8,6 +8,11 @@ void main() {
       (d.time, d.mode, d.color, d.weight, d.colorful),
       (12.0, 1, 0xFFFFFF, null, false),
     );
+    expect(
+      Danmaku.fromJson({'time': 1, 'text': 'x', 'weight': 0}).weight,
+      isNull,
+      reason: 'a weight of 0 is no rating, which Hide spam keeps',
+    );
     final colourful = Danmaku.fromJson({
       'time': 1.5,
       'text': 'x',
