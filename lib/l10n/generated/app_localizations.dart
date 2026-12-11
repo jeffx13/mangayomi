@@ -5421,6 +5421,12 @@ abstract class AppLocalizations {
   /// **'Pitch'**
   String get tts_pitch;
 
+  /// No description provided for @tts_read_on.
+  ///
+  /// In en, this message translates to:
+  /// **'Read on into the next chapter'**
+  String get tts_read_on;
+
   /// No description provided for @tts_language.
   ///
   /// In en, this message translates to:

@@ -2977,6 +2977,9 @@ class AppLocalizationsTh extends AppLocalizations {
   String get tts_pitch => 'เสียง';
 
   @override
+  String get tts_read_on => 'Read on into the next chapter';
+
+  @override
   String get tts_language => 'ภาษา';
 
   @override

@@ -2995,6 +2995,9 @@ class AppLocalizationsFa extends AppLocalizations {
   String get tts_pitch => 'زیروبمی';
 
   @override
+  String get tts_read_on => 'Read on into the next chapter';
+
+  @override
   String get tts_language => 'زبان';
 
   @override

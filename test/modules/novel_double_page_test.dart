@@ -78,6 +78,10 @@ void main() {
 
       // Long paragraph should be split across at least 2 pages
       expect(res.pageCount, greaterThan(1));
+      // it is on the page it starts on, and at the top of the next
+      expect(res.blockToPageMap[0], 0);
+      expect(res.pages[1], contains('data-tts-part'));
+      expect(res.blockAtPage(1), 0);
     });
 
     test('Korean / CJK novel text pagination splits naturally without overflowing', () {

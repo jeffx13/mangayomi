@@ -2921,6 +2921,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get tts_pitch => '피치';
 
   @override
+  String get tts_read_on => '다음 화로 이어서 읽기';
+
+  @override
   String get tts_language => '언어';
 
   @override

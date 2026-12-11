@@ -3021,6 +3021,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get tts_pitch => 'Высота тона';
 
   @override
+  String get tts_read_on => 'Read on into the next chapter';
+
+  @override
   String get tts_language => 'Язык';
 
   @override

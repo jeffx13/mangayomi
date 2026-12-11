@@ -204,6 +204,21 @@ extension MangaExtensions on Manga {
     return reverse ? list : list.reversed.toList();
   }
 
+  /// The other copies of [chapter] (another scanlator's, a re-upload), by
+  /// the key [getChapterListForReading] collapses copies by: the same exact
+  /// number, in the same season where numbering restarts. None for a
+  /// chapter with no number, which nothing tells apart.
+  List<Chapter> copiesOf(Chapter chapter) {
+    final all = chapters.toList();
+    final keys = _chapterSortKeys(name ?? '', all);
+    final key = keys[chapter.id];
+    if (key == null) return const [];
+    return [
+      for (final c in all)
+        if (c.id != chapter.id && keys[c.id] == key) c,
+    ];
+  }
+
   /// Filtered chapters ready for sequential reading: same filters as
   /// [getFilteredChapters] but with duplicate chapter numbers collapsed to a
   /// single entry so the reader advances to the next story chapter rather than

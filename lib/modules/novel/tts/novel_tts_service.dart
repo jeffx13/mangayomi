@@ -38,6 +38,14 @@ class NovelTtsService {
   Stream<int> get paragraphIndexStream => _paragraphIndexController.stream;
   Stream<TtsWordProgress> get wordProgressStream =>
       _wordProgressController.stream;
+  final _chapterDoneController = StreamController<void>.broadcast();
+
+  /// The text given to [speak] was read to its end.
+  Stream<void> get chapterDoneStream => _chapterDoneController.stream;
+
+  /// Set as a chapter read to its end opens the next one: that reader reads
+  /// on from its start, and the one closing leaves the voice alone.
+  bool continueWithNext = false;
 
   TtsState _state = TtsState.stopped;
   TtsState get state => _state;
@@ -286,6 +294,7 @@ class NovelTtsService {
       _emitIndex(_currentIndex);
       _speakCurrent();
     } else {
+      _chapterDoneController.add(null);
       _setState(TtsState.stopped);
     }
   }
@@ -421,6 +430,31 @@ class NovelTtsService {
     }
 
     return (doc.outerHtml, blocks.length);
+  }
+
+  /// [highlightHtml] for HTML whose blocks it numbered already, as a page cut
+  /// from it is: marks the blocks numbered [activeIndex], and the word in
+  /// one that is whole (a paragraph split over pages loses its markup).
+  String highlightNumberedHtml(
+    String html,
+    int activeIndex, {
+    int wordStart = -1,
+    int wordEnd = -1,
+  }) {
+    if (!html.contains('data-tts-index="$activeIndex"')) return html;
+    final body = html_parser.parse(html).body;
+    if (body == null) return html;
+    for (final block in body.querySelectorAll(
+      '[data-tts-index="$activeIndex"]',
+    )) {
+      block.attributes['data-tts-active'] = 'true';
+      if (!block.attributes.containsKey('data-tts-part') &&
+          wordStart >= 0 &&
+          wordEnd > wordStart) {
+        _highlightWordInElement(block, wordStart, wordEnd);
+      }
+    }
+    return body.innerHtml;
   }
 
   /// Walk the text nodes of [element] and wrap the character range

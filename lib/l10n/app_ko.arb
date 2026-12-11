@@ -1087,6 +1087,7 @@
   "tts": "텍스트 음성 변환 (TTS)",
   "tts_speed": "속도",
   "tts_pitch": "피치",
+  "tts_read_on": "다음 화로 이어서 읽기",
   "tts_language": "언어",
   "tts_voice": "음성",
   "tts_stop": "정지",

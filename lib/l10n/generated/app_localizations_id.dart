@@ -2988,6 +2988,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get tts_pitch => 'Nada';
 
   @override
+  String get tts_read_on => 'Read on into the next chapter';
+
+  @override
   String get tts_language => 'Bahasa';
 
   @override

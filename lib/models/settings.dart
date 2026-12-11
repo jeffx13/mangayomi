@@ -491,6 +491,9 @@ class Settings {
 
   double? ttsPitch;
 
+  /// Read-aloud goes on into the next chapter; null is on.
+  bool? ttsReadOn;
+
   String? ttsLanguage;
 
   String? ttsVoice;
@@ -786,6 +789,7 @@ class Settings {
     this.showSourceBadge = false,
     this.ttsSpeechRate = 0.5,
     this.ttsPitch = 1.0,
+    this.ttsReadOn = true,
     this.ttsLanguage,
     this.ttsVoice,
     this.splitWidePages = false,
@@ -1184,6 +1188,7 @@ class Settings {
     showSourceBadge = json['showSourceBadge'];
     ttsSpeechRate = json['ttsSpeechRate']?.toDouble();
     ttsPitch = json['ttsPitch']?.toDouble();
+    ttsReadOn = json['ttsReadOn'];
     ttsLanguage = json['ttsLanguage'];
     ttsVoice = json['ttsVoice'];
     splitWidePages = json['splitWidePages'];
@@ -1470,6 +1475,7 @@ class Settings {
     'showSourceBadge': showSourceBadge,
     'ttsSpeechRate': ttsSpeechRate,
     'ttsPitch': ttsPitch,
+    'ttsReadOn': ttsReadOn,
     'ttsLanguage': ttsLanguage,
     'ttsVoice': ttsVoice,
     'splitWidePages': splitWidePages,

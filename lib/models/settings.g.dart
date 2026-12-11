@@ -1275,125 +1275,130 @@ const SettingsSchema = CollectionSchema(
       name: r'ttsPitch',
       type: IsarType.double,
     ),
-    r'ttsSpeechRate': PropertySchema(
+    r'ttsReadOn': PropertySchema(
       id: 240,
+      name: r'ttsReadOn',
+      type: IsarType.bool,
+    ),
+    r'ttsSpeechRate': PropertySchema(
+      id: 241,
       name: r'ttsSpeechRate',
       type: IsarType.double,
     ),
     r'ttsVoice': PropertySchema(
-      id: 241,
+      id: 242,
       name: r'ttsVoice',
       type: IsarType.string,
     ),
     r'tvAnimeOnlyOverride': PropertySchema(
-      id: 242,
+      id: 243,
       name: r'tvAnimeOnlyOverride',
       type: IsarType.bool,
     ),
     r'tvHomeGenreRows': PropertySchema(
-      id: 243,
+      id: 244,
       name: r'tvHomeGenreRows',
       type: IsarType.bool,
     ),
     r'tvHomeStyle': PropertySchema(
-      id: 244,
+      id: 245,
       name: r'tvHomeStyle',
       type: IsarType.bool,
     ),
     r'tvPlayerStyle': PropertySchema(
-      id: 245,
+      id: 246,
       name: r'tvPlayerStyle',
       type: IsarType.bool,
     ),
     r'updateErrorsList': PropertySchema(
-      id: 246,
+      id: 247,
       name: r'updateErrorsList',
       type: IsarType.objectList,
 
       target: r'UpdateError',
     ),
     r'updateProgressAfterReading': PropertySchema(
-      id: 247,
+      id: 248,
       name: r'updateProgressAfterReading',
       type: IsarType.bool,
     ),
     r'updatedAt': PropertySchema(
-      id: 248,
+      id: 249,
       name: r'updatedAt',
       type: IsarType.long,
     ),
     r'updatesLastSeenAt': PropertySchema(
-      id: 249,
+      id: 250,
       name: r'updatesLastSeenAt',
       type: IsarType.long,
     ),
     r'useFloatingNavigationBar': PropertySchema(
-      id: 250,
+      id: 251,
       name: r'useFloatingNavigationBar',
       type: IsarType.bool,
     ),
     r'useLibass': PropertySchema(
-      id: 251,
+      id: 252,
       name: r'useLibass',
       type: IsarType.bool,
     ),
     r'useMpvConfig': PropertySchema(
-      id: 252,
+      id: 253,
       name: r'useMpvConfig',
       type: IsarType.bool,
     ),
     r'usePageTapZones': PropertySchema(
-      id: 253,
+      id: 254,
       name: r'usePageTapZones',
       type: IsarType.bool,
     ),
     r'useYUV420P': PropertySchema(
-      id: 254,
+      id: 255,
       name: r'useYUV420P',
       type: IsarType.bool,
     ),
     r'userAgent': PropertySchema(
-      id: 255,
+      id: 256,
       name: r'userAgent',
       type: IsarType.string,
     ),
     r'volumeBoostCap': PropertySchema(
-      id: 256,
+      id: 257,
       name: r'volumeBoostCap',
       type: IsarType.long,
     ),
     r'volumeKeysInverted': PropertySchema(
-      id: 257,
+      id: 258,
       name: r'volumeKeysInverted',
       type: IsarType.bool,
     ),
     r'volumeKeysPaging': PropertySchema(
-      id: 258,
+      id: 259,
       name: r'volumeKeysPaging',
       type: IsarType.bool,
     ),
     r'warnMissingChapters': PropertySchema(
-      id: 259,
+      id: 260,
       name: r'warnMissingChapters',
       type: IsarType.bool,
     ),
     r'webtoonDisableZoomOut': PropertySchema(
-      id: 260,
+      id: 261,
       name: r'webtoonDisableZoomOut',
       type: IsarType.bool,
     ),
     r'webtoonDoubleTapZoomEnabled': PropertySchema(
-      id: 261,
+      id: 262,
       name: r'webtoonDoubleTapZoomEnabled',
       type: IsarType.bool,
     ),
     r'webtoonSidePadding': PropertySchema(
-      id: 262,
+      id: 263,
       name: r'webtoonSidePadding',
       type: IsarType.long,
     ),
     r'zoomStartPosition': PropertySchema(
-      id: 263,
+      id: 264,
       name: r'zoomStartPosition',
       type: IsarType.long,
     ),
@@ -2430,35 +2435,36 @@ void _settingsSerialize(
   writer.writeBool(offsets[237], object.tintSurfacesWithPalette);
   writer.writeString(offsets[238], object.ttsLanguage);
   writer.writeDouble(offsets[239], object.ttsPitch);
-  writer.writeDouble(offsets[240], object.ttsSpeechRate);
-  writer.writeString(offsets[241], object.ttsVoice);
-  writer.writeBool(offsets[242], object.tvAnimeOnlyOverride);
-  writer.writeBool(offsets[243], object.tvHomeGenreRows);
-  writer.writeBool(offsets[244], object.tvHomeStyle);
-  writer.writeBool(offsets[245], object.tvPlayerStyle);
+  writer.writeBool(offsets[240], object.ttsReadOn);
+  writer.writeDouble(offsets[241], object.ttsSpeechRate);
+  writer.writeString(offsets[242], object.ttsVoice);
+  writer.writeBool(offsets[243], object.tvAnimeOnlyOverride);
+  writer.writeBool(offsets[244], object.tvHomeGenreRows);
+  writer.writeBool(offsets[245], object.tvHomeStyle);
+  writer.writeBool(offsets[246], object.tvPlayerStyle);
   writer.writeObjectList<UpdateError>(
-    offsets[246],
+    offsets[247],
     allOffsets,
     UpdateErrorSchema.serialize,
     object.updateErrorsList,
   );
-  writer.writeBool(offsets[247], object.updateProgressAfterReading);
-  writer.writeLong(offsets[248], object.updatedAt);
-  writer.writeLong(offsets[249], object.updatesLastSeenAt);
-  writer.writeBool(offsets[250], object.useFloatingNavigationBar);
-  writer.writeBool(offsets[251], object.useLibass);
-  writer.writeBool(offsets[252], object.useMpvConfig);
-  writer.writeBool(offsets[253], object.usePageTapZones);
-  writer.writeBool(offsets[254], object.useYUV420P);
-  writer.writeString(offsets[255], object.userAgent);
-  writer.writeLong(offsets[256], object.volumeBoostCap);
-  writer.writeBool(offsets[257], object.volumeKeysInverted);
-  writer.writeBool(offsets[258], object.volumeKeysPaging);
-  writer.writeBool(offsets[259], object.warnMissingChapters);
-  writer.writeBool(offsets[260], object.webtoonDisableZoomOut);
-  writer.writeBool(offsets[261], object.webtoonDoubleTapZoomEnabled);
-  writer.writeLong(offsets[262], object.webtoonSidePadding);
-  writer.writeLong(offsets[263], object.zoomStartPosition);
+  writer.writeBool(offsets[248], object.updateProgressAfterReading);
+  writer.writeLong(offsets[249], object.updatedAt);
+  writer.writeLong(offsets[250], object.updatesLastSeenAt);
+  writer.writeBool(offsets[251], object.useFloatingNavigationBar);
+  writer.writeBool(offsets[252], object.useLibass);
+  writer.writeBool(offsets[253], object.useMpvConfig);
+  writer.writeBool(offsets[254], object.usePageTapZones);
+  writer.writeBool(offsets[255], object.useYUV420P);
+  writer.writeString(offsets[256], object.userAgent);
+  writer.writeLong(offsets[257], object.volumeBoostCap);
+  writer.writeBool(offsets[258], object.volumeKeysInverted);
+  writer.writeBool(offsets[259], object.volumeKeysPaging);
+  writer.writeBool(offsets[260], object.warnMissingChapters);
+  writer.writeBool(offsets[261], object.webtoonDisableZoomOut);
+  writer.writeBool(offsets[262], object.webtoonDoubleTapZoomEnabled);
+  writer.writeLong(offsets[263], object.webtoonSidePadding);
+  writer.writeLong(offsets[264], object.zoomStartPosition);
 }
 
 Settings _settingsDeserialize(
@@ -2830,35 +2836,36 @@ Settings _settingsDeserialize(
     tintSurfacesWithPalette: reader.readBoolOrNull(offsets[237]),
     ttsLanguage: reader.readStringOrNull(offsets[238]),
     ttsPitch: reader.readDoubleOrNull(offsets[239]),
-    ttsSpeechRate: reader.readDoubleOrNull(offsets[240]),
-    ttsVoice: reader.readStringOrNull(offsets[241]),
-    tvAnimeOnlyOverride: reader.readBoolOrNull(offsets[242]),
-    tvHomeGenreRows: reader.readBoolOrNull(offsets[243]),
-    tvHomeStyle: reader.readBoolOrNull(offsets[244]),
-    tvPlayerStyle: reader.readBoolOrNull(offsets[245]),
+    ttsReadOn: reader.readBoolOrNull(offsets[240]),
+    ttsSpeechRate: reader.readDoubleOrNull(offsets[241]),
+    ttsVoice: reader.readStringOrNull(offsets[242]),
+    tvAnimeOnlyOverride: reader.readBoolOrNull(offsets[243]),
+    tvHomeGenreRows: reader.readBoolOrNull(offsets[244]),
+    tvHomeStyle: reader.readBoolOrNull(offsets[245]),
+    tvPlayerStyle: reader.readBoolOrNull(offsets[246]),
     updateErrorsList: reader.readObjectList<UpdateError>(
-      offsets[246],
+      offsets[247],
       UpdateErrorSchema.deserialize,
       allOffsets,
       UpdateError(),
     ),
-    updateProgressAfterReading: reader.readBoolOrNull(offsets[247]),
-    updatedAt: reader.readLongOrNull(offsets[248]),
-    updatesLastSeenAt: reader.readLongOrNull(offsets[249]),
-    useFloatingNavigationBar: reader.readBoolOrNull(offsets[250]),
-    useLibass: reader.readBoolOrNull(offsets[251]),
-    useMpvConfig: reader.readBoolOrNull(offsets[252]),
-    usePageTapZones: reader.readBoolOrNull(offsets[253]),
-    useYUV420P: reader.readBoolOrNull(offsets[254]),
-    userAgent: reader.readStringOrNull(offsets[255]),
-    volumeBoostCap: reader.readLongOrNull(offsets[256]),
-    volumeKeysInverted: reader.readBoolOrNull(offsets[257]),
-    volumeKeysPaging: reader.readBoolOrNull(offsets[258]),
-    warnMissingChapters: reader.readBoolOrNull(offsets[259]),
-    webtoonDisableZoomOut: reader.readBoolOrNull(offsets[260]),
-    webtoonDoubleTapZoomEnabled: reader.readBoolOrNull(offsets[261]),
-    webtoonSidePadding: reader.readLongOrNull(offsets[262]),
-    zoomStartPosition: reader.readLongOrNull(offsets[263]),
+    updateProgressAfterReading: reader.readBoolOrNull(offsets[248]),
+    updatedAt: reader.readLongOrNull(offsets[249]),
+    updatesLastSeenAt: reader.readLongOrNull(offsets[250]),
+    useFloatingNavigationBar: reader.readBoolOrNull(offsets[251]),
+    useLibass: reader.readBoolOrNull(offsets[252]),
+    useMpvConfig: reader.readBoolOrNull(offsets[253]),
+    usePageTapZones: reader.readBoolOrNull(offsets[254]),
+    useYUV420P: reader.readBoolOrNull(offsets[255]),
+    userAgent: reader.readStringOrNull(offsets[256]),
+    volumeBoostCap: reader.readLongOrNull(offsets[257]),
+    volumeKeysInverted: reader.readBoolOrNull(offsets[258]),
+    volumeKeysPaging: reader.readBoolOrNull(offsets[259]),
+    warnMissingChapters: reader.readBoolOrNull(offsets[260]),
+    webtoonDisableZoomOut: reader.readBoolOrNull(offsets[261]),
+    webtoonDoubleTapZoomEnabled: reader.readBoolOrNull(offsets[262]),
+    webtoonSidePadding: reader.readLongOrNull(offsets[263]),
+    zoomStartPosition: reader.readLongOrNull(offsets[264]),
   );
   object.chapterFilterBookmarkedList = reader
       .readObjectList<ChapterFilterBookmarked>(
@@ -3533,11 +3540,11 @@ P _settingsDeserializeProp<P>(
     case 239:
       return (reader.readDoubleOrNull(offset)) as P;
     case 240:
-      return (reader.readDoubleOrNull(offset)) as P;
-    case 241:
-      return (reader.readStringOrNull(offset)) as P;
-    case 242:
       return (reader.readBoolOrNull(offset)) as P;
+    case 241:
+      return (reader.readDoubleOrNull(offset)) as P;
+    case 242:
+      return (reader.readStringOrNull(offset)) as P;
     case 243:
       return (reader.readBoolOrNull(offset)) as P;
     case 244:
@@ -3545,20 +3552,20 @@ P _settingsDeserializeProp<P>(
     case 245:
       return (reader.readBoolOrNull(offset)) as P;
     case 246:
+      return (reader.readBoolOrNull(offset)) as P;
+    case 247:
       return (reader.readObjectList<UpdateError>(
         offset,
         UpdateErrorSchema.deserialize,
         allOffsets,
         UpdateError(),
       )) as P;
-    case 247:
-      return (reader.readBoolOrNull(offset)) as P;
     case 248:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readBoolOrNull(offset)) as P;
     case 249:
       return (reader.readLongOrNull(offset)) as P;
     case 250:
-      return (reader.readBoolOrNull(offset)) as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 251:
       return (reader.readBoolOrNull(offset)) as P;
     case 252:
@@ -3568,11 +3575,11 @@ P _settingsDeserializeProp<P>(
     case 254:
       return (reader.readBoolOrNull(offset)) as P;
     case 255:
-      return (reader.readStringOrNull(offset)) as P;
-    case 256:
-      return (reader.readLongOrNull(offset)) as P;
-    case 257:
       return (reader.readBoolOrNull(offset)) as P;
+    case 256:
+      return (reader.readStringOrNull(offset)) as P;
+    case 257:
+      return (reader.readLongOrNull(offset)) as P;
     case 258:
       return (reader.readBoolOrNull(offset)) as P;
     case 259:
@@ -3582,8 +3589,10 @@ P _settingsDeserializeProp<P>(
     case 261:
       return (reader.readBoolOrNull(offset)) as P;
     case 262:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readBoolOrNull(offset)) as P;
     case 263:
+      return (reader.readLongOrNull(offset)) as P;
+    case 264:
       return (reader.readLongOrNull(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -20606,6 +20615,32 @@ extension SettingsQueryFilter
     });
   }
 
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> ttsReadOnIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'ttsReadOn'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> ttsReadOnIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'ttsReadOn'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> ttsReadOnEqualTo(
+    bool? value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'ttsReadOn', value: value),
+      );
+    });
+  }
+
   QueryBuilder<Settings, Settings, QAfterFilterCondition>
   ttsSpeechRateIsNull() {
     return QueryBuilder.apply(this, (query) {
@@ -24795,6 +24830,18 @@ extension SettingsQuerySortBy on QueryBuilder<Settings, Settings, QSortBy> {
     });
   }
 
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortByTtsReadOn() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'ttsReadOn', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortByTtsReadOnDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'ttsReadOn', Sort.desc);
+    });
+  }
+
   QueryBuilder<Settings, Settings, QAfterSortBy> sortByTtsSpeechRate() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'ttsSpeechRate', Sort.asc);
@@ -27758,6 +27805,18 @@ extension SettingsQuerySortThenBy
     });
   }
 
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenByTtsReadOn() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'ttsReadOn', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenByTtsReadOnDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'ttsReadOn', Sort.desc);
+    });
+  }
+
   QueryBuilder<Settings, Settings, QAfterSortBy> thenByTtsSpeechRate() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'ttsSpeechRate', Sort.asc);
@@ -29528,6 +29587,12 @@ extension SettingsQueryWhereDistinct
     });
   }
 
+  QueryBuilder<Settings, Settings, QDistinct> distinctByTtsReadOn() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'ttsReadOn');
+    });
+  }
+
   QueryBuilder<Settings, Settings, QDistinct> distinctByTtsSpeechRate() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'ttsSpeechRate');
@@ -31272,6 +31337,12 @@ extension SettingsQueryProperty
   QueryBuilder<Settings, double?, QQueryOperations> ttsPitchProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'ttsPitch');
+    });
+  }
+
+  QueryBuilder<Settings, bool?, QQueryOperations> ttsReadOnProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'ttsReadOn');
     });
   }
 

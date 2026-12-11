@@ -27,6 +27,8 @@ import 'package:mangayomi/modules/novel/mixins/novel_pagination_tts_mixin.dart';
 import 'package:mangayomi/modules/novel/tts/novel_tts_service.dart';
 import 'package:mangayomi/modules/novel/tts/tts_player_bar.dart';
 import 'package:mangayomi/modules/novel/tts/tts_settings_tab.dart';
+import 'package:mangayomi/modules/manga/reader/widgets/chapter_transition_page.dart';
+import 'package:mangayomi/modules/manga/reader/widgets/reader_interactive_region.dart';
 import 'package:mangayomi/modules/more/settings/appearance/providers/app_font_family.dart';
 import 'package:mangayomi/modules/novel/utils/novel_reader_fonts.dart';
 import 'package:mangayomi/modules/novel/widgets/novel_bottom_bar.dart';
@@ -119,8 +121,8 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
 
   void onScroll() {
     if (scrollController.hasClients) {
-      offset = scrollController.offset;
-      maxOffset = scrollController.position.maxScrollExtent;
+      maxOffset = textScrollExtent;
+      offset = min(scrollController.offset, maxOffset);
       rebuildDetail.add(offset);
     }
   }
@@ -141,11 +143,16 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
 
   @override
   void dispose() {
+    // On a chapter switch the new reader already holds the screen: volume
+    // key paging, orientation, brightness, kept awake, fullscreen.
+    final switching = ReaderChapterNavigation.consume();
     _readingStopwatch.stop();
     WidgetsBinding.instance.removeObserver(this);
-    VolumeKeys.disable();
-    releaseReaderOrientation();
-    applyReaderScreenBrightness(-1);
+    if (!switching) {
+      VolumeKeys.disable();
+      releaseReaderOrientation();
+      applyReaderScreenBrightness(-1);
+    }
     _saveProgress();
     readerController.setHistoryUpdate(
       elapsedSeconds: _readingStopwatch.elapsed.inSeconds,
@@ -159,8 +166,9 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
     _autoScroll.dispose();
     _autoScrollPage.dispose();
     _keyboardFocusNode.dispose();
-    disposePaginationAndTts();
-    if (ReaderChapterNavigation.consume()) {
+    _ttsDoneSub?.cancel();
+    disposePaginationAndTts(stopSpeech: !_handingOffSpeech);
+    if (switching) {
       // Chapter switch: the new reader owns fullscreen now.
     } else if (isDesktop) {
       setFullScreen(value: false);
@@ -171,7 +179,7 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
     if (discordReaderSession != null) {
       unawaited(discordRpc?.endReaderSession(discordReaderSession));
     }
-    WakelockPlus.disable();
+    if (!switching) WakelockPlus.disable();
     super.dispose();
   }
 
@@ -231,6 +239,14 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
   @override
   final StreamController<double> rebuildDetail =
       StreamController<double>.broadcast();
+
+  /// This chapter, read aloud to its end, gave the voice to the next one.
+  bool _handingOffSpeech = false;
+
+  /// Opened to read on aloud: from the chapter's start, not the screen's.
+  bool _readOnFromStart = false;
+  StreamSubscription<void>? _ttsDoneSub;
+
   @override
   void initState() {
     super.initState();
@@ -260,12 +276,41 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
         startAutoScroll();
       }
     });
-    if (!isDesktop) SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersive);
+    if (!isDesktop && ref.read(fullScreenReaderStateProvider)) {
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersive);
+    }
     _discordReaderSession = discordRpc?.beginReaderSession();
     discordRpc?.showChapterDetails(ref, chapter);
 
     initTtsSubscriptions();
+    _ttsDoneSub = NovelTtsService.instance.chapterDoneStream.listen(
+      (_) => _readOn(),
+    );
   }
+
+  // Read aloud to its end, the chapter opens the next, which reads on.
+  Future<void> _readOn() async {
+    if (!mounted || _handingOffSpeech) return;
+    if (!ref.read(ttsReadOnStateProvider) || !readerController.hasNextChapter) {
+      return;
+    }
+    _handingOffSpeech = true;
+    NovelTtsService.instance.continueWithNext = true;
+    if (!await _goToChapter(true)) {
+      _handingOffSpeech = false;
+      NovelTtsService.instance.continueWithNext = false;
+    }
+  }
+
+  // After the chapter's text: the next chapter, or the way back at the end.
+  Widget _endPage() => ChapterTransitionPage(
+    currentChapter: chapter,
+    nextChapter: readerController.hasNextChapter
+        ? readerController.getNextChapter()
+        : null,
+    mangaName: readerController.getMangaName(),
+    readerMode: _readerMode,
+  );
 
   late bool _isBookmarked = readerController.getChapterBookmarked();
 
@@ -284,7 +329,8 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
       value = await windowManager.isFullScreen();
       setFullScreen(value: !value);
     }
-    ref.read(fullScreenReaderStateProvider.notifier).set(!value!);
+    final bool isOn = value ?? ref.read(fullScreenReaderStateProvider);
+    ref.read(fullScreenReaderStateProvider.notifier).set(!isOn);
   }
 
   late final _autoScroll = ValueNotifier(
@@ -307,9 +353,10 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
   ///
   /// If the reader is already at the first or last chapter (depending on
   /// the direction), the method returns without navigating.
-  Future<void> _goToChapter(bool next) async {
-    if (next && !readerController.hasNextChapter) return;
-    if (!next && !readerController.hasPreviousChapter) return;
+  /// Whether it went.
+  Future<bool> _goToChapter(bool next) async {
+    if (next && !readerController.hasNextChapter) return false;
+    if (!next && !readerController.hasPreviousChapter) return false;
     final chapter = next
         ? readerController.getNextChapter()
         : readerController.getPrevChapter();
@@ -319,11 +366,12 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
           readerController,
           chapter,
         )) {
-      return;
+      return false;
     }
-    if (!mounted) return;
+    if (!mounted) return false;
     ReaderChapterNavigation.markNavigatingToChapter();
     pushReplacementMangaReaderView(context: context, chapter: chapter);
+    return true;
   }
 
   @override
@@ -411,6 +459,20 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
                               epubBook = data.$2;
                               currentHtmlContent = data.$1;
                               chapterMinutes = readingMinutes(data.$1);
+                              endPageExtent =
+                                  MediaQuery.sizeOf(context).height * 0.7;
+                              final tts = NovelTtsService.instance;
+                              if (tts.continueWithNext && ttsSupported) {
+                                tts.continueWithNext = false;
+                                _readOnFromStart = true;
+                                WidgetsBinding.instance.addPostFrameCallback((
+                                  _,
+                                ) {
+                                  if (mounted) {
+                                    setState(() => showTts = true);
+                                  }
+                                });
+                              }
 
                               final padding = ref.watch(
                                 novelReaderPaddingStateProvider,
@@ -451,10 +513,7 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
                                         scrollController.hasClients) {
                                       scrollController
                                           .animateTo(
-                                            scrollController
-                                                    .position
-                                                    .maxScrollExtent *
-                                                savedProgress,
+                                            textScrollExtent * savedProgress,
                                             duration: const Duration(
                                               seconds: 1,
                                             ),
@@ -488,19 +547,6 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
                                   >(
                                     valueListenable: ttsProgress,
                                     builder: (context, tts, _) {
-                                      String htmlData = data.$1;
-                                      if (showTts && tts.paragraph >= 0) {
-                                        final result = NovelTtsService.instance
-                                            .highlightHtml(
-                                              data.$1,
-                                              tts.paragraph,
-                                              wordStart: tts.wordStart,
-                                              wordEnd: tts.wordEnd,
-                                            );
-                                        htmlData = result.$1;
-                                        ttsTotalBlocks = result.$2;
-                                      }
-
                                       final parsedTextColor = parseNovelColor(
                                         customTextColor,
                                         fallback: Colors.white,
@@ -518,7 +564,8 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
                                       if (!_readerMode.isContinuous) {
                                         return buildPaginatedSpreadView(
                                           effectivePageMode: effectivePageMode,
-                                          htmlData: htmlData,
+                                          htmlData: data.$1,
+                                          endPage: _endPage(),
                                           fontSize: fontSize,
                                           lineHeight: lineHeight,
                                           padding: padding,
@@ -533,6 +580,18 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
                                         );
                                       }
 
+                                      String htmlData = data.$1;
+                                      if (showTts && tts.paragraph >= 0) {
+                                        final result = NovelTtsService.instance
+                                            .highlightHtml(
+                                              data.$1,
+                                              tts.paragraph,
+                                              wordStart: tts.wordStart,
+                                              wordEnd: tts.wordEnd,
+                                            );
+                                        htmlData = result.$1;
+                                        ttsTotalBlocks = result.$2;
+                                      }
                                       return Scrollbar(
                                         controller: scrollController,
                                         interactive: true,
@@ -564,6 +623,12 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
                                                   epubBook: epubBook,
                                                 ),
                                               ),
+                                              SliverToBoxAdapter(
+                                                child: SizedBox(
+                                                  height: endPageExtent,
+                                                  child: _endPage(),
+                                                ),
+                                              ),
                                             ],
                                           ),
                                         ),
@@ -587,11 +652,16 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
                           ),
                       ],
                     ),
-                    NovelTapZones(
-                      usePageTapZones: ref.watch(novelTapToScrollStateProvider),
-                      isContinuousMode: _readerMode.isContinuous,
-                      onPageStep: _onBtnTapped,
-                      onToggleUi: _isViewFunction,
+                    // the end page's buttons stay tappable under the zones
+                    ReaderInteractiveHitTestBlocker(
+                      child: NovelTapZones(
+                        usePageTapZones: ref.watch(
+                          novelTapToScrollStateProvider,
+                        ),
+                        isContinuousMode: _readerMode.isContinuous,
+                        onPageStep: _onBtnTapped,
+                        onToggleUi: _isViewFunction,
+                      ),
                     ),
                     _appBar(),
                     _bottomBar(backgroundColor, effectivePageMode),
@@ -614,6 +684,13 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
                         right: 0,
                         child: TtsPlayerBar(
                           htmlContent: currentHtmlContent!,
+                          startParagraph: () {
+                            if (!_readOnFromStart) {
+                              return paragraphOnScreen(_readerMode);
+                            }
+                            _readOnFromStart = false;
+                            return 0;
+                          },
                           onClose: () {
                             if (mounted) {
                               setState(() => showTts = false);
@@ -766,6 +843,7 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
       currentSpreadIndex: () => currentSpreadIndex,
       spreadController: spreadController,
       scrollController: scrollController,
+      textScrollExtent: () => textScrollExtent,
       offset: () => offset,
       maxOffset: () => maxOffset,
       chapterMinutes: () => chapterMinutes,
@@ -779,6 +857,7 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
         });
       },
       onToggleTts: () {
+        if (showTts) NovelTtsService.instance.stop();
         setState(() {
           showTts = !showTts;
         });
@@ -831,7 +910,7 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
   }
 
   void _isViewFunction() {
-    final fullScreenReader = ref.watch(fullScreenReaderStateProvider);
+    final fullScreenReader = ref.read(fullScreenReaderStateProvider);
     if (mounted) {
       setState(() {
         _isView = !_isView;

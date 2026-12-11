@@ -1176,6 +1176,7 @@
   "tts": "Text-to-Speech",
   "tts_speed": "Speed",
   "tts_pitch": "Pitch",
+  "tts_read_on": "Read on into the next chapter",
   "tts_language": "Language",
   "tts_voice": "Voice",
   "tts_stop": "Stop",

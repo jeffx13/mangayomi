@@ -2929,6 +2929,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get tts_pitch => 'ピッチ';
 
   @override
+  String get tts_read_on => '次の章へ続けて読み上げる';
+
+  @override
   String get tts_language => '言語';
 
   @override

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -31,6 +32,15 @@ mixin NovelPaginationAndTtsMixin<T extends ConsumerStatefulWidget>
   set scrolled(bool value);
   bool get scrollRestoreScheduled;
   set scrollRestoreScheduled(bool value);
+
+  /// The height of the page after a continuous chapter's text, which is no
+  /// part of how far it is read.
+  double endPageExtent = 0;
+
+  /// How far the text itself scrolls, short of the page after it.
+  double get textScrollExtent => scrollController.hasClients
+      ? math.max(0, scrollController.position.maxScrollExtent - endPageExtent)
+      : 0;
 
   // ── Pagination State ──────────────────────────────────────────────────────
   PageMode? lastEffectivePageMode;
@@ -67,13 +77,18 @@ mixin NovelPaginationAndTtsMixin<T extends ConsumerStatefulWidget>
     _ttsIndexSub = NovelTtsService.instance.paragraphIndexStream.listen((i) {
       ttsProgress.value = (paragraph: i, wordStart: -1, wordEnd: -1);
       scrollToTtsParagraph(i);
-      if (lastEffectivePageMode == PageMode.doublePage &&
-          cachedPagination != null) {
-        final targetSpread = cachedPagination!.spreadForBlock(i);
-        if (spreadController.hasClients && targetSpread != currentSpreadIndex) {
-          currentSpreadIndex = targetSpread;
+      // Pages turn with the voice, one page or two at a time.
+      final page = cachedPagination?.blockToPageMap[i];
+      if (page != null &&
+          !(lastReaderMode?.isContinuous ?? true) &&
+          spreadController.hasClients) {
+        final target = lastEffectivePageMode == PageMode.doublePage
+            ? page ~/ 2
+            : page;
+        if (target != currentSpreadIndex) {
+          currentSpreadIndex = target;
           spreadController.animateToPage(
-            targetSpread,
+            target,
             duration: ShioriMotion.enter,
             curve: Curves.easeInOut,
           );
@@ -115,18 +130,38 @@ mixin NovelPaginationAndTtsMixin<T extends ConsumerStatefulWidget>
     }
   }
 
-  void disposePaginationAndTts() {
+  /// [stopSpeech] false as a chapter read to its end hands the voice to the
+  /// next chapter's reader.
+  void disposePaginationAndTts({bool stopSpeech = true}) {
     spreadController.dispose();
     _ttsIndexSub?.cancel();
     _ttsStateSub?.cancel();
     _ttsWordSub?.cancel();
     ttsProgress.dispose();
-    NovelTtsService.instance.stop();
+    if (stopSpeech) NovelTtsService.instance.stop();
+  }
+
+  /// The paragraph read aloud first: the one at the top of the page shown,
+  /// or as far into the chapter as it is scrolled.
+  int paragraphOnScreen(ReaderMode readerMode) {
+    final pagination = cachedPagination;
+    if (!readerMode.isContinuous && pagination != null) {
+      return pagination.blockAtPage(
+        lastEffectivePageMode == PageMode.doublePage
+            ? currentSpreadIndex * 2
+            : currentSpreadIndex,
+      );
+    }
+    final total = NovelTtsService.instance
+        .extractParagraphs(currentHtmlContent ?? '')
+        .length;
+    if (total == 0 || maxOffset <= 0) return 0;
+    return ((offset / maxOffset) * total).floor().clamp(0, total - 1);
   }
 
   void scrollToTtsParagraph(int index) {
     if (!scrollController.hasClients || ttsTotalBlocks <= 0) return;
-    final maxScroll = scrollController.position.maxScrollExtent;
+    final maxScroll = textScrollExtent;
     final targetOffset = (index / ttsTotalBlocks) * maxScroll;
     scrollController.animateTo(
       targetOffset.clamp(0.0, maxScroll),
@@ -181,8 +216,7 @@ mixin NovelPaginationAndTtsMixin<T extends ConsumerStatefulWidget>
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!mounted) return;
           if (scrollController.hasClients) {
-            final targetOffset =
-                progress * scrollController.position.maxScrollExtent;
+            final targetOffset = progress * textScrollExtent;
             scrollController.jumpTo(targetOffset);
             if (autoScroll.value) {
               startAutoScroll();
@@ -190,14 +224,32 @@ mixin NovelPaginationAndTtsMixin<T extends ConsumerStatefulWidget>
           }
         });
       }
-      lastEffectivePageMode = effectivePageMode;
-      lastReaderMode = readerMode;
     }
+    // From the first build: saving the place and turning pages for the voice
+    // read them, and read single pages where it was a double page.
+    lastEffectivePageMode = effectivePageMode;
+    lastReaderMode = readerMode;
   }
 
+  /// The chapter's HTML with every block numbered as read-aloud counts them,
+  /// which pages are cut from: a page knows its paragraphs, and highlighting
+  /// one cuts no new pages.
+  String? _numberedSource;
+  String? _numbered;
+  String _numberedHtml(String html) {
+    if (_numberedSource != html) {
+      _numberedSource = html;
+      _numbered = NovelTtsService.instance.highlightHtml(html, -1).$1;
+    }
+    return _numbered!;
+  }
+
+  /// [htmlData] without read-aloud highlighting, which pages get as they
+  /// are built; [endPage] after the last, as the next chapter's door.
   Widget buildPaginatedSpreadView({
     required PageMode effectivePageMode,
     required String htmlData,
+    required Widget endPage,
     required int fontSize,
     required double lineHeight,
     required int padding,
@@ -216,18 +268,27 @@ mixin NovelPaginationAndTtsMixin<T extends ConsumerStatefulWidget>
             : constraints.maxWidth;
         final pageHeight = constraints.maxHeight;
 
+        final numberedHtml = _numberedHtml(htmlData);
         if (cachedPagination == null ||
             _cachedPaginationWidth != singlePageWidth ||
             _cachedPaginationHeight != pageHeight ||
             _cachedPaginationFontSize != fontSize ||
             _cachedPaginationLineHeight != lineHeight ||
             _cachedPaginationPadding != padding ||
-            _cachedPaginationHtml != htmlData ||
+            _cachedPaginationHtml != numberedHtml ||
             _cachedPaginationFontFamily != fontFamily ||
             _cachedPaginationRemoveExtraSpacing != removeExtraSpacing ||
             _cachedPaginationTextAlign != textAlignEnum) {
+          // A new size or font cuts new pages: the paragraph at the top of
+          // the one shown stays in view.
+          final previous = cachedPagination;
+          final keepBlock = previous != null && scrollRestoreScheduled
+              ? previous.blockAtPage(
+                  isDouble ? currentSpreadIndex * 2 : currentSpreadIndex,
+                )
+              : null;
           cachedPagination = NovelPaginator.paginate(
-            htmlContent: htmlData,
+            htmlContent: numberedHtml,
             pageWidth: singlePageWidth,
             pageHeight: pageHeight,
             fontSize: fontSize.toDouble(),
@@ -242,10 +303,22 @@ mixin NovelPaginationAndTtsMixin<T extends ConsumerStatefulWidget>
           _cachedPaginationFontSize = fontSize;
           _cachedPaginationLineHeight = lineHeight;
           _cachedPaginationPadding = padding;
-          _cachedPaginationHtml = htmlData;
+          _cachedPaginationHtml = numberedHtml;
           _cachedPaginationFontFamily = fontFamily;
           _cachedPaginationRemoveExtraSpacing = removeExtraSpacing;
           _cachedPaginationTextAlign = textAlignEnum;
+          if (keepBlock != null) {
+            final page = cachedPagination!.pageForBlock(keepBlock);
+            final target = isDouble ? page ~/ 2 : page;
+            if (target != currentSpreadIndex) {
+              currentSpreadIndex = target;
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (mounted && spreadController.hasClients) {
+                  spreadController.jumpToPage(target);
+                }
+              });
+            }
+          }
         }
 
         if (!scrollRestoreScheduled) {
@@ -268,13 +341,23 @@ mixin NovelPaginationAndTtsMixin<T extends ConsumerStatefulWidget>
         final totalCount = isDouble
             ? pagination.spreadCount
             : pagination.pageCount;
+        String withTts(String page) => showTts && tts.paragraph >= 0
+            ? NovelTtsService.instance.highlightNumberedHtml(
+                page,
+                tts.paragraph,
+                wordStart: tts.wordStart,
+                wordEnd: tts.wordEnd,
+              )
+            : page;
 
         return Container(
           color: parsedBackgroundColor,
           child: PageView.builder(
             controller: spreadController,
-            itemCount: totalCount,
-            onPageChanged: (pageIndex) {
+            itemCount: totalCount + 1,
+            onPageChanged: (index) {
+              // the end page counts as the last
+              final int pageIndex = index.clamp(0, math.max(0, totalCount - 1));
               currentSpreadIndex = pageIndex;
               final progress = isDouble
                   ? pagination.progressForSpread(pageIndex)
@@ -285,9 +368,15 @@ mixin NovelPaginationAndTtsMixin<T extends ConsumerStatefulWidget>
               rebuildDetail.add(offset);
             },
             itemBuilder: (context, index) {
+              if (index >= totalCount) return endPage;
               if (isDouble) {
-                final leftHtml = pagination.leftPageForSpread(index);
-                final rightHtml = pagination.rightPageForSpread(index);
+                final leftHtml = withTts(pagination.leftPageForSpread(index));
+                final rightHtml = switch (pagination.rightPageForSpread(
+                  index,
+                )) {
+                  final html? => withTts(html),
+                  null => null,
+                };
 
                 return Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -344,7 +433,7 @@ mixin NovelPaginationAndTtsMixin<T extends ConsumerStatefulWidget>
                   ],
                 );
               } else {
-                final pageHtml = pagination.pageForIndex(index);
+                final pageHtml = withTts(pagination.pageForIndex(index));
                 return ClipRect(
                   child: SingleChildScrollView(
                     physics: const NeverScrollableScrollPhysics(),

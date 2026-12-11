@@ -2879,6 +2879,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get tts_pitch => '音调';
 
   @override
+  String get tts_read_on => '读完继续朗读下一章';
+
+  @override
   String get tts_language => '语言';
 
   @override

@@ -929,6 +929,7 @@
   "tts": "テキスト読み上げ",
   "tts_speed": "速度",
   "tts_pitch": "ピッチ",
+  "tts_read_on": "次の章へ続けて読み上げる",
   "tts_language": "言語",
   "tts_voice": "ボイス",
   "tts_stop": "停止",

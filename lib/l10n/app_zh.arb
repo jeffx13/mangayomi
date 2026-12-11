@@ -989,6 +989,7 @@
   "tts": "文字转语音",
   "tts_speed": "速度",
   "tts_pitch": "音调",
+  "tts_read_on": "读完继续朗读下一章",
   "tts_language": "语言",
   "tts_voice": "语音",
   "tts_stop": "停止",

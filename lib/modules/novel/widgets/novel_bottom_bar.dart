@@ -110,6 +110,9 @@ class NovelBottomBar extends ConsumerWidget {
   final int Function() currentSpreadIndex;
   final PageController spreadController;
   final ScrollController scrollController;
+
+  /// How far the chapter's text scrolls, short of the page after it.
+  final double Function() textScrollExtent;
   final double Function() offset;
   final double Function() maxOffset;
   final double? Function() chapterMinutes;
@@ -133,6 +136,7 @@ class NovelBottomBar extends ConsumerWidget {
     required this.currentSpreadIndex,
     required this.spreadController,
     required this.scrollController,
+    required this.textScrollExtent,
     required this.offset,
     required this.maxOffset,
     required this.chapterMinutes,
@@ -372,9 +376,7 @@ class NovelBottomBar extends ConsumerWidget {
                                                       if (scrollController
                                                           .hasClients) {
                                                         scrollController.jumpTo(
-                                                          scrollController
-                                                                  .position
-                                                                  .maxScrollExtent *
+                                                          textScrollExtent() *
                                                               value,
                                                         );
                                                       }

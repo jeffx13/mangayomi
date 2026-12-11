@@ -297,10 +297,16 @@ class _MangaChapterPageGalleryState
 
   @override
   void dispose() {
+    // On a chapter switch the new reader already holds the screen: volume
+    // key paging, orientation, brightness, kept awake, fullscreen.
+    final switching = ReaderChapterNavigation.consume();
     WidgetsBinding.instance.removeObserver(this);
-    VolumeKeys.disable();
-    releaseReaderOrientation();
-    applyReaderScreenBrightness(-1);
+    if (!switching) {
+      VolumeKeys.disable();
+      releaseReaderOrientation();
+      applyReaderScreenBrightness(-1);
+      ReaderDoublePageMixin.pickedWhileAuto = null;
+    }
     _readingStopwatch.stop();
     _readerController.setHistoryUpdate(
       elapsedSeconds: _readingStopwatch.elapsed.inSeconds,
@@ -326,7 +332,7 @@ class _MangaChapterPageGalleryState
     _listController.dispose();
 
     _extendedController.dispose();
-    if (ReaderChapterNavigation.consume()) {
+    if (switching) {
       // Chapter switch: the new reader owns fullscreen now.
     } else if (isDesktop) {
       setFullScreen(value: false);
@@ -345,7 +351,7 @@ class _MangaChapterPageGalleryState
     // here would throw away images the new reader just decoded.
     disposePreloadManager();
     _readerController.keepAliveLink?.close();
-    WakelockPlus.disable();
+    if (!switching) WakelockPlus.disable();
     super.dispose();
   }
 
@@ -627,9 +633,10 @@ class _MangaChapterPageGalleryState
     final doublePageAuto = ref.watch(doublePageAutoStateProvider);
     final orientation = MediaQuery.orientationOf(context);
     final currentEffectivePageMode = doublePageAuto
-        ? (orientation == Orientation.landscape
-              ? PageMode.doublePage
-              : PageMode.onePage)
+        ? ReaderDoublePageMixin.pickedWhileAuto ??
+              (orientation == Orientation.landscape
+                  ? PageMode.doublePage
+                  : PageMode.onePage)
         : _pageMode;
 
     final prevEffectiveMode = _lastEffectivePageMode ?? _pageMode;
@@ -970,8 +977,13 @@ class _MangaChapterPageGalleryState
                           currentEffective == PageMode.onePage
                           ? PageMode.doublePage
                           : PageMode.onePage;
-                      ref.read(doublePageAutoStateProvider.notifier).set(false);
-                      _readerController.setPageMode(newPageMode);
+                      // With Double page auto on, the pick holds while
+                      // reading; off, it is the page mode from now on.
+                      if (ref.read(doublePageAutoStateProvider)) {
+                        ReaderDoublePageMixin.pickedWhileAuto = newPageMode;
+                      } else {
+                        _readerController.setPageMode(newPageMode);
+                      }
 
                       final singleFirst = ref.read(
                         doublePageSingleFirstPageStateProvider,
@@ -1321,7 +1333,7 @@ class _MangaChapterPageGalleryState
     }
 
     _failedPageIndexes.value = {};
-    _readerController.setReaderMode(value);
+    _readerController.setReaderMode(value, save: fromUser);
 
     // Cache the reader mode for safe access in dispose
     _cachedReaderMode = value;
