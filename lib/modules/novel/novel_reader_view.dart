@@ -24,6 +24,7 @@ import 'package:mangayomi/modules/reader_common/widgets/reader_app_bar.dart';
 import 'package:mangayomi/providers/reader_state_provider.dart';
 import 'package:mangayomi/modules/novel/novel_reader_controller_provider.dart';
 import 'package:mangayomi/modules/novel/mixins/novel_pagination_tts_mixin.dart';
+import 'package:mangayomi/modules/novel/mixins/novel_straight_on_mixin.dart';
 import 'package:mangayomi/modules/novel/tts/novel_tts_service.dart';
 import 'package:mangayomi/modules/novel/tts/tts_player_bar.dart';
 import 'package:mangayomi/modules/novel/tts/tts_settings_tab.dart';
@@ -83,7 +84,8 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
         TickerProviderStateMixin,
         WidgetsBindingObserver,
         ReaderAutoScroll,
-        NovelPaginationAndTtsMixin<NovelWebView> {
+        NovelPaginationAndTtsMixin<NovelWebView>,
+        NovelStraightOnMixin<NovelWebView> {
   @override
   ValueNotifier<bool> get autoScrollEnabled => _autoScroll;
   @override
@@ -550,6 +552,7 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
               }
             }
           }
+          pullStraightOn(notification);
           return true;
         },
         child: Material(
@@ -568,8 +571,9 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
                               epubBook = data.$2;
                               currentHtmlContent = data.$1;
                               chapterMinutes = readingMinutes(data.$1);
-                              endPageExtent =
-                                  MediaQuery.sizeOf(context).height * 0.7;
+                              endPageExtent = straightOnAtEnd
+                                  ? 0
+                                  : MediaQuery.sizeOf(context).height * 0.7;
                               if (_readingOnFrom != null && ttsSupported) {
                                 _readOnAt = _readingOnFrom;
                                 _readingOnFrom = null;
@@ -673,7 +677,9 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
                                         return buildPaginatedSpreadView(
                                           effectivePageMode: effectivePageMode,
                                           htmlData: data.$1,
-                                          endPage: _endPage(),
+                                          endPage: straightOnAtEnd
+                                              ? null
+                                              : _endPage(),
                                           fontSize: fontSize,
                                           lineHeight: lineHeight,
                                           padding: padding,
@@ -731,12 +737,13 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
                                                   epubBook: epubBook,
                                                 ),
                                               ),
-                                              SliverToBoxAdapter(
-                                                child: SizedBox(
-                                                  height: endPageExtent,
-                                                  child: _endPage(),
+                                              if (!straightOnAtEnd)
+                                                SliverToBoxAdapter(
+                                                  child: SizedBox(
+                                                    height: endPageExtent,
+                                                    child: _endPage(),
+                                                  ),
                                                 ),
-                                              ),
                                             ],
                                           ),
                                         ),

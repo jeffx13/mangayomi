@@ -22,6 +22,7 @@ import 'package:mangayomi/utils/constant.dart';
 import 'package:mangayomi/utils/headers.dart';
 import 'package:mangayomi/modules/widgets/bottom_text_widget.dart';
 import 'package:mangayomi/modules/widgets/cover_view_widget.dart';
+import 'package:mangayomi/modules/library/widgets/library_dialogs.dart';
 
 class MangaImageCardWidget extends ConsumerWidget {
   final Source source;
@@ -345,7 +346,12 @@ Future<void> pushToMangaReaderDetail({
     // the same title from another source; taken out only once confirmed.
     final manga = await mangaRepository.findByIdAsync(mangaId);
     if (manga == null || !context.mounted) return;
-    if (manga.favorite ?? false) {
+    if ((manga.favorite ?? false) && manga.source == 'local') {
+      final deleteFile = await askRemoveLocalTitle(context, manga);
+      if (deleteFile != null) {
+        await removeLocalTitle(manga, deleteFile: deleteFile);
+      }
+    } else if (manga.favorite ?? false) {
       final l10n = context.l10n;
       final confirmed = await showShioriConfirm(
         context,

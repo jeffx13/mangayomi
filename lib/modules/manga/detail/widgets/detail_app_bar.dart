@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -252,6 +254,12 @@ class DetailAppBar extends ConsumerWidget implements PreferredSizeWidget {
                       icon: Symbols.ios_share_rounded,
                       onSelected: () => onOverflowAction(5),
                     ),
+                    if (Platform.isIOS && manga.source == 'local')
+                      ShioriMenuItem(
+                        label: l10n.keep_on_this_device,
+                        icon: Symbols.download_for_offline_rounded,
+                        onSelected: () => onOverflowAction(7),
+                      ),
                   ],
                 ),
             ],

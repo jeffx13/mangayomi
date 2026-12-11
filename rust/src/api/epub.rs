@@ -1,7 +1,10 @@
 use epub::doc::EpubDoc;
+use regex::Regex;
+use std::collections::HashMap;
 use std::fs;
 use std::io::{Cursor, Read, Seek};
-use std::path::Path;
+use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
 use zip::ZipArchive;
 
 #[derive(Debug, Clone)]
@@ -74,29 +77,46 @@ fn parse_epub_with_doc<R: Read + Seek>(
     let cover = doc.get_cover().map(|(data, _mime)| data);
     // Only extract chapters, cover, and resources if full_data is true
     let (chapters, images, stylesheets) = if full_data {
-        // Extract chapters from spine with real names from TOC
+        // Each section of the spine, named by the table of contents; one it
+        // leaves out by its own first heading or title, else as the part after
+        // the last one named there ("Chapter 3 · 2").
         let spine = doc.spine.clone();
         let toc = doc.toc.clone();
-        let chapters: Vec<EpubChapter> = spine
-            .iter()
-            .enumerate()
-            .map(|(idx, item)| {
-                let content = doc
-                    .get_resource_str(&item.idref)
-                    .map(|(c, _)| c)
-                    .unwrap_or_default();
-
-                // Try to find chapter name from TOC
-                let chapter_name = find_chapter_name_from_toc(&toc, &item.idref)
-                    .unwrap_or_else(|| format!("Chapter {}", idx + 1));
-
-                EpubChapter {
-                    name: chapter_name,
-                    content,
-                    path: item.idref.clone(),
+        let mut toc_names = HashMap::new();
+        toc_names_by_spine(doc, &toc, &mut toc_names);
+        let mut last_named: Option<(String, usize)> = None;
+        let mut chapters: Vec<EpubChapter> = Vec::with_capacity(spine.len());
+        for (idx, item) in spine.iter().enumerate() {
+            let content = doc
+                .get_resource_str(&item.idref)
+                .map(|(c, _)| c)
+                .unwrap_or_default();
+            let toc_name = toc_names
+                .get(&idx)
+                .cloned()
+                .or_else(|| find_chapter_name_from_toc(&toc, &item.idref));
+            let chapter_name = match toc_name {
+                Some(toc_name) => {
+                    last_named = Some((toc_name.clone(), 1));
+                    toc_name
                 }
-            })
-            .collect();
+                None => match own_heading(&content, &name) {
+                    Some(heading) => heading,
+                    None => match last_named.as_mut() {
+                        Some((named, part)) => {
+                            *part += 1;
+                            format!("{} · {}", named, part)
+                        }
+                        None => format!("Chapter {}", idx + 1),
+                    },
+                },
+            };
+            chapters.push(EpubChapter {
+                name: chapter_name,
+                content,
+                path: item.idref.clone(),
+            });
+        }
 
         // Extract resources with content only if we have a file path
         let (stylesheets, images) = if let Some(path) = epub_path {
@@ -180,6 +200,70 @@ fn extract_resources_from_archive<R: Read + Seek>(
     }
 
     Ok((stylesheets, images))
+}
+
+/// The table of contents' names by spine index, the first one for a section
+/// that several entries point into.
+fn toc_names_by_spine<R: Read + Seek>(
+    doc: &EpubDoc<R>,
+    toc: &[epub::doc::NavPoint],
+    names: &mut HashMap<usize, String>,
+) {
+    for nav_point in toc {
+        let content = nav_point.content.to_string_lossy();
+        let file = content.split('#').next().unwrap_or_default();
+        let label = nav_point.label.trim();
+        if !label.is_empty() {
+            if let Some(idx) = doc.resource_uri_to_chapter(&PathBuf::from(file)) {
+                names.entry(idx).or_insert_with(|| label.to_string());
+            }
+        }
+        toc_names_by_spine(doc, &nav_point.children, names);
+    }
+}
+
+/// A section's own name: its first h1 to h3, else its title, as plain text;
+/// none when it is empty, too long to be a name, or the book's title.
+fn own_heading(content: &str, book_title: &str) -> Option<String> {
+    static PATTERNS: OnceLock<[Regex; 4]> = OnceLock::new();
+    let [heading, title, tags, spaces] = PATTERNS.get_or_init(|| {
+        [
+            Regex::new(r"(?is)<h[1-3][^>]*>(.*?)</h[1-3]>").unwrap(),
+            Regex::new(r"(?is)<title[^>]*>(.*?)</title>").unwrap(),
+            Regex::new(r"(?s)<[^>]+>").unwrap(),
+            Regex::new(r"\s+").unwrap(),
+        ]
+    });
+    for pattern in [heading, title] {
+        if let Some(found) = pattern.captures(content) {
+            let text = tags.replace_all(&found[1], " ");
+            let text = decode_entities(&spaces.replace_all(&text, " "));
+            let text = text.trim();
+            if !text.is_empty() && text.chars().count() <= 120 && text != book_title.trim() {
+                return Some(text.to_string());
+            }
+        }
+    }
+    None
+}
+
+fn decode_entities(text: &str) -> String {
+    static NUMERIC: OnceLock<Regex> = OnceLock::new();
+    let numeric = NUMERIC.get_or_init(|| Regex::new(r"&#([xX]?)([0-9a-fA-F]+);").unwrap());
+    let text = numeric.replace_all(text, |c: &regex::Captures| {
+        let radix = if c[1].is_empty() { 10 } else { 16 };
+        u32::from_str_radix(&c[2], radix)
+            .ok()
+            .and_then(char::from_u32)
+            .map(String::from)
+            .unwrap_or_default()
+    });
+    text.replace("&nbsp;", " ")
+        .replace("&lt;", "<")
+        .replace("&gt;", ">")
+        .replace("&quot;", "\"")
+        .replace("&apos;", "'")
+        .replace("&amp;", "&")
 }
 
 /// Helper function to find chapter name from TOC by resource ID

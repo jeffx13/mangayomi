@@ -20,6 +20,7 @@ import 'package:mangayomi/utils/headers.dart';
 import 'package:mangayomi/utils/share.dart';
 import 'package:mangayomi/utils/utils.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:shiori/shiori.dart';
 
 Future<void> handleDetailOverflowAction({
   required int value,
@@ -100,6 +101,22 @@ Future<void> handleDetailOverflowAction({
       break;
     case 6:
       context.push("/massMigration", extra: (manga.itemType, manga));
+      break;
+    case 7:
+      // No app can pin a file in iCloud Drive; Files can.
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => ShioriDialog(
+          title: l10n.keep_on_this_device,
+          content: Text(l10n.keep_books_downloaded_tip),
+          actions: [
+            ShioriButton(
+              label: l10n.ok,
+              onPressed: () => Navigator.pop(dialogContext),
+            ),
+          ],
+        ),
+      );
       break;
   }
 }

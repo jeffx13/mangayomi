@@ -9019,6 +9019,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Include danmaku'**
   String get include_danmaku;
+
+  /// No description provided for @downloading_file.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading the file…'**
+  String get downloading_file;
+
+  /// No description provided for @file_not_downloaded.
+  ///
+  /// In en, this message translates to:
+  /// **'The file could not be downloaded. Check the connection and try again.'**
+  String get file_not_downloaded;
+
+  /// No description provided for @book_file_missing.
+  ///
+  /// In en, this message translates to:
+  /// **'This book\'s file is missing: it was moved, renamed or deleted, or its folder can no longer be reached.'**
+  String get book_file_missing;
+
+  /// No description provided for @add_new_books_to.
+  ///
+  /// In en, this message translates to:
+  /// **'Add new books to'**
+  String get add_new_books_to;
+
+  /// No description provided for @keep_books_downloaded_tip.
+  ///
+  /// In en, this message translates to:
+  /// **'Books in iCloud Drive may be removed from this device to save space and download again when opened. To keep them here, in Files touch and hold the folder and choose Keep Downloaded.'**
+  String get keep_books_downloaded_tip;
+
+  /// No description provided for @book_not_added.
+  ///
+  /// In en, this message translates to:
+  /// **'The book could not be added: its folder cannot be reached.'**
+  String get book_not_added;
+
+  /// No description provided for @added_to_library.
+  ///
+  /// In en, this message translates to:
+  /// **'Added to the library'**
+  String get added_to_library;
+
+  /// No description provided for @remove_from_library.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from library'**
+  String get remove_from_library;
+
+  /// No description provided for @delete_file_everywhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete file everywhere'**
+  String get delete_file_everywhere;
+
+  /// No description provided for @remove_local_title_msg.
+  ///
+  /// In en, this message translates to:
+  /// **'Take it out of the library, where it stays when the folder is read again, or delete its file from the folder too. A deleted file is gone on every device that shares the folder.'**
+  String get remove_local_title_msg;
+
+  /// No description provided for @local_files_deleted_everywhere.
+  ///
+  /// In en, this message translates to:
+  /// **'For local titles, their files are deleted from the folder, on every device that shares it.'**
+  String get local_files_deleted_everywhere;
+
+  /// No description provided for @keep_on_this_device.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep on this device'**
+  String get keep_on_this_device;
 }
 
 class _AppLocalizationsDelegate

@@ -205,6 +205,20 @@ import UniformTypeIdentifiers
     })
     observeAudioSession()
 
+    let openedFiles = FlutterMethodChannel(
+      name: "com.kodjodevf.mangayomi.opened_files",
+      binaryMessenger: messenger
+    )
+    openedFiles.setMethodCallHandler({ (call: FlutterMethodCall, result: @escaping FlutterResult) in
+      if call.method == "take" {
+        result(OpenedFiles.pending)
+        OpenedFiles.pending.removeAll()
+      } else {
+        result(FlutterMethodNotImplemented)
+      }
+    })
+    OpenedFiles.channel = openedFiles
+
     let localDirectoryChannel = FlutterMethodChannel(
       name: "com.kodjodevf.mangayomi.local_directory_access",
       binaryMessenger: messenger
@@ -221,6 +235,13 @@ import UniformTypeIdentifiers
           return
         }
         result(self?.listLocalDirectory(path: path) ?? [])
+      case "ensureDownloaded":
+        guard let args = call.arguments as? Dictionary<String, Any>,
+              let path = args["path"] as? String else {
+          result(false)
+          return
+        }
+        self?.ensureDownloaded(path: path, result: result)
       default:
         result(FlutterMethodNotImplemented)
       }
@@ -568,25 +589,69 @@ import UniformTypeIdentifiers
     }
 
     do {
+      let keys: [URLResourceKey] = [
+        .isDirectoryKey, .isRegularFileKey, .ubiquitousItemDownloadingStatusKey,
+      ]
       let children = try FileManager.default.contentsOfDirectory(
         at: url,
-        includingPropertiesForKeys: [.isDirectoryKey, .isRegularFileKey],
+        includingPropertiesForKeys: keys,
         options: []
       )
       return children.map { child in
+        // iCloud Drive keeps a file that is not on the device as
+        // ".Name.ext.icloud": listed as Name.ext, not downloaded.
+        let name = child.lastPathComponent
+        if name.hasPrefix("."), name.hasSuffix(".icloud"), name.count > 8 {
+          let real = String(name.dropFirst().dropLast(".icloud".count))
+          return [
+            "path": child.deletingLastPathComponent().appendingPathComponent(real).path,
+            "type": "file",
+            "downloaded": "no",
+          ]
+        }
         var type = "other"
-        if let values = try? child.resourceValues(forKeys: [.isDirectoryKey, .isRegularFileKey]) {
+        var downloaded = "yes"
+        if let values = try? child.resourceValues(forKeys: Set(keys)) {
           if values.isDirectory == true {
             type = "directory"
           } else if values.isRegularFile == true {
             type = "file"
           }
+          if values.ubiquitousItemDownloadingStatus == .notDownloaded {
+            downloaded = "no"
+          }
         }
-        return ["path": child.path, "type": type]
+        return ["path": child.path, "type": type, "downloaded": downloaded]
       }
     } catch {
       NSLog("[LocalDirectoryAccess] list failed path=%@ resolved=%@ error=%@", path, url.path, error.localizedDescription)
       return []
+    }
+  }
+
+  /// A file in iCloud Drive that is not on the device is downloaded by a
+  /// coordinated read, which waits for it, off the main thread; true once
+  /// it can be read.
+  private func ensureDownloaded(path: String, result: @escaping FlutterResult) {
+    let access = securityScopedUrl(for: path)
+    let file = access.url
+    DispatchQueue.global(qos: .userInitiated).async {
+      let accessed = file.startAccessingSecurityScopedResource()
+      defer {
+        if accessed && !access.keepAccessing {
+          file.stopAccessingSecurityScopedResource()
+        }
+      }
+      try? FileManager.default.startDownloadingUbiquitousItem(at: file)
+      var readable = false
+      var coordinationError: NSError?
+      NSFileCoordinator().coordinate(readingItemAt: file, options: [], error: &coordinationError) { url in
+        readable = FileManager.default.isReadableFile(atPath: url.path)
+      }
+      if let coordinationError {
+        NSLog("[LocalDirectoryAccess] download failed path=%@ error=%@", path, coordinationError.localizedDescription)
+      }
+      DispatchQueue.main.async { result(readable) }
     }
   }
 
@@ -652,3 +717,67 @@ import UniformTypeIdentifiers
 // scene:willConnectToSession:options: to it, so it picks up both cold-start and
 // warm links itself. The old AppLinks.shared.getLink(launchOptions:) block read
 // launch options that UIScene never populates.
+
+/// Files opened in Mangayomi from Files or another app (an EPUB book, a CBZ
+/// volume): copied into the app's temporary folder, off the main thread as
+/// one in iCloud Drive may have to download, for Dart to take into the books
+/// folder; it asks for them ("take") when told, and once it starts.
+enum OpenedFiles {
+  static var channel: FlutterMethodChannel?
+  static var pending: [String] = []
+
+  static func take(_ contexts: Set<UIOpenURLContext>) {
+    let files = contexts.filter { $0.url.isFileURL }
+    guard !files.isEmpty else { return }
+    DispatchQueue.global(qos: .userInitiated).async {
+      var copies: [String] = []
+      for context in files {
+        let url = context.url
+        let accessed = url.startAccessingSecurityScopedResource()
+        defer {
+          if accessed { url.stopAccessingSecurityScopedResource() }
+        }
+        let dir = FileManager.default.temporaryDirectory
+          .appendingPathComponent("Opened", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let target = dir.appendingPathComponent(url.lastPathComponent)
+        try? FileManager.default.removeItem(at: target)
+        var coordinationError: NSError?
+        NSFileCoordinator().coordinate(readingItemAt: url, options: [], error: &coordinationError) { readable in
+          if (try? FileManager.default.copyItem(at: readable, to: target)) != nil {
+            copies.append(target.path)
+          }
+        }
+        // a copy iOS made for the app (Documents/Inbox) is the app's to remove
+        if !context.options.openInPlace {
+          try? FileManager.default.removeItem(at: url)
+        }
+      }
+      DispatchQueue.main.async {
+        pending.append(contentsOf: copies)
+        if !copies.isEmpty { channel?.invokeMethod("opened", arguments: nil) }
+      }
+    }
+  }
+}
+
+/// The scene: Flutter's, plus the files opened in the app, which no plugin
+/// takes; links (mangayomi://) go on to the plugins as before.
+class SceneDelegate: FlutterSceneDelegate {
+  override func scene(
+    _ scene: UIScene,
+    willConnectTo session: UISceneSession,
+    options connectionOptions: UIScene.ConnectionOptions
+  ) {
+    super.scene(scene, willConnectTo: session, options: connectionOptions)
+    OpenedFiles.take(connectionOptions.urlContexts)
+  }
+
+  override func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
+    OpenedFiles.take(URLContexts)
+    let links = URLContexts.filter { !$0.url.isFileURL }
+    if !links.isEmpty {
+      super.scene(scene, openURLContexts: links)
+    }
+  }
+}

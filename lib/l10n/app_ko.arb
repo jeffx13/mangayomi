@@ -1838,5 +1838,17 @@
   "danmaku_top": "상단",
   "danmaku_bottom": "하단",
   "danmaku_repeats": "반복",
-  "include_danmaku": "탄막 포함"
+  "include_danmaku": "탄막 포함",
+  "downloading_file": "파일을 다운로드하는 중…",
+  "file_not_downloaded": "파일을 다운로드할 수 없습니다. 연결을 확인한 후 다시 시도하세요.",
+  "book_file_missing": "이 책의 파일을 찾을 수 없습니다. 이동, 이름 변경 또는 삭제되었거나 폴더에 더 이상 접근할 수 없습니다.",
+  "add_new_books_to": "새 책 추가 위치",
+  "keep_books_downloaded_tip": "iCloud Drive의 책은 공간 확보를 위해 이 기기에서 제거되었다가 열 때 다시 다운로드될 수 있습니다. 이 기기에 두려면 파일 앱에서 폴더를 길게 누르고 ‘다운로드 상태 유지’를 선택하세요.",
+  "book_not_added": "책을 추가할 수 없습니다. 폴더에 접근할 수 없습니다.",
+  "added_to_library": "서재에 추가했습니다",
+  "remove_from_library": "서재에서 제거",
+  "delete_file_everywhere": "모든 기기에서 파일 삭제",
+  "remove_local_title_msg": "서재에서 빼거나(폴더를 다시 읽어도 돌아오지 않음) 폴더에서 파일까지 삭제합니다. 삭제한 파일은 폴더를 공유하는 모든 기기에서 사라집니다.",
+  "local_files_deleted_everywhere": "로컬 작품은 파일이 폴더에서 삭제되어 폴더를 공유하는 모든 기기에서 사라집니다.",
+  "keep_on_this_device": "이 기기에 보관"
 }

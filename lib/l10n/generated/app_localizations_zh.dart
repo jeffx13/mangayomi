@@ -4897,4 +4897,43 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get include_danmaku => '包含弹幕';
+
+  @override
+  String get downloading_file => '正在下载文件…';
+
+  @override
+  String get file_not_downloaded => '无法下载该文件。请检查网络连接后重试。';
+
+  @override
+  String get book_file_missing => '找不到这本书的文件：它被移动、重命名或删除了，或者它所在的文件夹无法访问。';
+
+  @override
+  String get add_new_books_to => '新书添加到';
+
+  @override
+  String get keep_books_downloaded_tip =>
+      'iCloud 云盘中的书可能会为节省空间从此设备移除，打开时再重新下载。要保留在此设备上，请在“文件”中按住该文件夹并选择“保持下载”。';
+
+  @override
+  String get book_not_added => '无法添加这本书：无法访问它的文件夹。';
+
+  @override
+  String get added_to_library => '已添加到书库';
+
+  @override
+  String get remove_from_library => '从书库移除';
+
+  @override
+  String get delete_file_everywhere => '在所有设备上删除文件';
+
+  @override
+  String get remove_local_title_msg =>
+      '将其移出书库（再次读取文件夹时也不会加回），或同时从文件夹中删除它的文件。删除的文件会在所有共享该文件夹的设备上消失。';
+
+  @override
+  String get local_files_deleted_everywhere =>
+      '本地作品的文件会从文件夹中删除，在所有共享该文件夹的设备上都会消失。';
+
+  @override
+  String get keep_on_this_device => '保留在此设备上';
 }

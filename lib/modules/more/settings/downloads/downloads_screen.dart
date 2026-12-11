@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
@@ -181,6 +183,22 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
                       _localFolderRow(l10n, localFolders, folder),
                   ],
                 ),
+              ),
+              ShioriValueRow<String>(
+                icon: Symbols.menu_book_rounded,
+                title: l10n.add_new_books_to,
+                description: Platform.isIOS
+                    ? l10n.keep_books_downloaded_tip
+                    : null,
+                value: ref.watch(booksFolderNameStateProvider),
+                options: [
+                  const ShioriChoice('local', 'local'),
+                  for (final folder in localFolders)
+                    if (folder.name != null)
+                      ShioriChoice(folder.name!, folder.name!),
+                ],
+                onChanged: (v) =>
+                    ref.read(booksFolderNameStateProvider.notifier).set(v),
               ),
               ShioriSettingRow(
                 icon: Symbols.create_new_folder_rounded,

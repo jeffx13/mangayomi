@@ -1879,5 +1879,17 @@
   "danmaku_top": "顶部",
   "danmaku_bottom": "底部",
   "danmaku_repeats": "重复",
-  "include_danmaku": "包含弹幕"
+  "include_danmaku": "包含弹幕",
+  "downloading_file": "正在下载文件…",
+  "file_not_downloaded": "无法下载该文件。请检查网络连接后重试。",
+  "book_file_missing": "找不到这本书的文件：它被移动、重命名或删除了，或者它所在的文件夹无法访问。",
+  "add_new_books_to": "新书添加到",
+  "keep_books_downloaded_tip": "iCloud 云盘中的书可能会为节省空间从此设备移除，打开时再重新下载。要保留在此设备上，请在“文件”中按住该文件夹并选择“保持下载”。",
+  "book_not_added": "无法添加这本书：无法访问它的文件夹。",
+  "added_to_library": "已添加到书库",
+  "remove_from_library": "从书库移除",
+  "delete_file_everywhere": "在所有设备上删除文件",
+  "remove_local_title_msg": "将其移出书库（再次读取文件夹时也不会加回），或同时从文件夹中删除它的文件。删除的文件会在所有共享该文件夹的设备上消失。",
+  "local_files_deleted_everywhere": "本地作品的文件会从文件夹中删除，在所有共享该文件夹的设备上都会消失。",
+  "keep_on_this_device": "保留在此设备上"
 }

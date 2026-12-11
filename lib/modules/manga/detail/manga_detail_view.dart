@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/modules/manga/detail/widgets/missing_chapters_label.dart';
 import 'package:mangayomi/modules/manga/detail/widgets/chapter_selection_reset_scope.dart';
@@ -36,6 +38,7 @@ import 'package:mangayomi/utils/riverpod.dart';
 import 'package:super_sliver_list/super_sliver_list.dart';
 import 'package:mangayomi/modules/manga/detail/widgets/read_action.dart';
 import 'package:mangayomi/modules/more/providers/incognito_mode_state_provider.dart';
+import 'package:mangayomi/modules/library/providers/file_scanner.dart';
 
 class MangaDetailView extends ConsumerStatefulWidget {
   final Widget? titleDescription;
@@ -70,6 +73,14 @@ class _MangaDetailViewState extends ConsumerState<MangaDetailView>
       ..addListener(() {
         ref.read(offetProvider.notifier).state = _scrollController.offset;
       });
+    // A local book with nothing read from it yet (iCloud Drive keeps it off
+    // the device, and it came in on cellular) comes down as it is opened.
+    final manga = widget.manga!;
+    if (manga.source == 'local' &&
+        manga.link != null &&
+        chapterRepository.countByMangaId(manga.id) == 0) {
+      unawaited(ref.read(downloadLocalTitleProvider(manga.link!).future));
+    }
   }
 
   @override

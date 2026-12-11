@@ -5076,4 +5076,46 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get include_danmaku => 'Include danmaku';
+
+  @override
+  String get downloading_file => 'Downloading the file…';
+
+  @override
+  String get file_not_downloaded =>
+      'The file could not be downloaded. Check the connection and try again.';
+
+  @override
+  String get book_file_missing =>
+      'This book\'s file is missing: it was moved, renamed or deleted, or its folder can no longer be reached.';
+
+  @override
+  String get add_new_books_to => 'Add new books to';
+
+  @override
+  String get keep_books_downloaded_tip =>
+      'Books in iCloud Drive may be removed from this device to save space and download again when opened. To keep them here, in Files touch and hold the folder and choose Keep Downloaded.';
+
+  @override
+  String get book_not_added =>
+      'The book could not be added: its folder cannot be reached.';
+
+  @override
+  String get added_to_library => 'Added to the library';
+
+  @override
+  String get remove_from_library => 'Remove from library';
+
+  @override
+  String get delete_file_everywhere => 'Delete file everywhere';
+
+  @override
+  String get remove_local_title_msg =>
+      'Take it out of the library, where it stays when the folder is read again, or delete its file from the folder too. A deleted file is gone on every device that shares the folder.';
+
+  @override
+  String get local_files_deleted_everywhere =>
+      'For local titles, their files are deleted from the folder, on every device that shares it.';
+
+  @override
+  String get keep_on_this_device => 'Keep on this device';
 }

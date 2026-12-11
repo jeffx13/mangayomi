@@ -74,6 +74,7 @@ import 'package:mangayomi/core/navigation/app_navigator.dart';
 import 'package:mangayomi/router/missing_extra_page.dart';
 import 'package:mangayomi/services/crash_route_observer.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:mangayomi/modules/reader_common/reader_chapter_navigation.dart';
 export 'package:mangayomi/core/navigation/app_navigator.dart' show navigatorKey;
 part 'router.g.dart';
 
@@ -253,6 +254,7 @@ class RouterNotifier extends ChangeNotifier {
       name: "novelReaderView",
       builder: (id) =>
           NovelReaderView(key: ValueKey('novelReader-$id'), chapterId: id),
+      reader: true,
     ),
     _genericRoute<ItemType>(
       name: "ExtensionLang",
@@ -399,6 +401,7 @@ class RouterNotifier extends ChangeNotifier {
     String? path,
     Widget Function(T extra)? builder,
     Widget? child,
+    bool reader = false,
   }) {
     return GoRoute(
       path: path ?? (name != null ? "/$name" : "/"),
@@ -407,16 +410,45 @@ class RouterNotifier extends ChangeNotifier {
       // a MaterialApp above it, does not find this app's, and falls back to
       // a page with no transition, so every page outside Apple appeared at
       // once.
-      pageBuilder: (context, state) => transitionPage(
-        key: state.pageKey,
-        child: builder == null
+      pageBuilder: (context, state) {
+        final page = builder == null
             ? child!
             : routeChild<T>(
                 route: name ?? path ?? '/',
                 builder: builder,
                 extra: state.extra,
-              ),
-      ),
+              );
+        return reader
+            ? _ReaderPage<void>(key: state.pageKey, child: page)
+            : transitionPage(key: state.pageKey, child: page);
+      },
+    );
+  }
+}
+
+/// A reader's page: it moves as [transitionPage]'s, but comes in at once
+/// when a book read straight on turns to its next or previous section.
+class _ReaderPage<T> extends MaterialPage<T> {
+  const _ReaderPage({required super.key, required super.child});
+
+  @override
+  Route<T> createRoute(BuildContext context) {
+    if (!ReaderChapterNavigation.consumeInstant()) {
+      return super.createRoute(context);
+    }
+    return PageRouteBuilder<T>(
+      settings: this,
+      transitionDuration: Duration.zero,
+      pageBuilder: (_, _, _) => child,
+      // going back moves, and swipes on Apple, as any page
+      transitionsBuilder: (context, animation, secondaryAnimation, child) =>
+          Theme.of(context).pageTransitionsTheme.buildTransitions<T>(
+            ModalRoute.of(context)! as PageRoute<T>,
+            context,
+            animation,
+            secondaryAnimation,
+            child,
+          ),
     );
   }
 }

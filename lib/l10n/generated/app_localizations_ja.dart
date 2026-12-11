@@ -4971,4 +4971,44 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get include_danmaku => '弾幕も保存';
+
+  @override
+  String get downloading_file => 'ファイルをダウンロードしています…';
+
+  @override
+  String get file_not_downloaded => 'ファイルをダウンロードできませんでした。接続を確認してもう一度お試しください。';
+
+  @override
+  String get book_file_missing =>
+      'この本のファイルが見つかりません。移動、名前の変更、削除されたか、フォルダにアクセスできなくなっています。';
+
+  @override
+  String get add_new_books_to => '新しい本の追加先';
+
+  @override
+  String get keep_books_downloaded_tip =>
+      'iCloud Drive の本は、容量を節約するためにこのデバイスから削除され、開いたときに再ダウンロードされることがあります。このデバイスに残すには、ファイルアプリでフォルダを長押しして「ダウンロードしたままにする」を選びます。';
+
+  @override
+  String get book_not_added => '本を追加できませんでした。フォルダにアクセスできません。';
+
+  @override
+  String get added_to_library => 'ライブラリに追加しました';
+
+  @override
+  String get remove_from_library => 'ライブラリから削除';
+
+  @override
+  String get delete_file_everywhere => 'すべてのデバイスからファイルを削除';
+
+  @override
+  String get remove_local_title_msg =>
+      'ライブラリから外します（フォルダを再度読み込んでも戻りません）。またはフォルダからファイルも削除します。削除したファイルは、そのフォルダを共有するすべてのデバイスから消えます。';
+
+  @override
+  String get local_files_deleted_everywhere =>
+      'ローカル作品は、そのファイルがフォルダから削除され、フォルダを共有するすべてのデバイスから消えます。';
+
+  @override
+  String get keep_on_this_device => 'このデバイスに保持';
 }

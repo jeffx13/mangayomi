@@ -1948,5 +1948,17 @@
   "danmaku_top": "Top",
   "danmaku_bottom": "Bottom",
   "danmaku_repeats": "Repeats",
-  "include_danmaku": "Include danmaku"
+  "include_danmaku": "Include danmaku",
+  "downloading_file": "Downloading the file…",
+  "file_not_downloaded": "The file could not be downloaded. Check the connection and try again.",
+  "book_file_missing": "This book's file is missing: it was moved, renamed or deleted, or its folder can no longer be reached.",
+  "add_new_books_to": "Add new books to",
+  "keep_books_downloaded_tip": "Books in iCloud Drive may be removed from this device to save space and download again when opened. To keep them here, in Files touch and hold the folder and choose Keep Downloaded.",
+  "book_not_added": "The book could not be added: its folder cannot be reached.",
+  "added_to_library": "Added to the library",
+  "remove_from_library": "Remove from library",
+  "delete_file_everywhere": "Delete file everywhere",
+  "remove_local_title_msg": "Take it out of the library, where it stays when the folder is read again, or delete its file from the folder too. A deleted file is gone on every device that shares the folder.",
+  "local_files_deleted_everywhere": "For local titles, their files are deleted from the folder, on every device that shares it.",
+  "keep_on_this_device": "Keep on this device"
 }

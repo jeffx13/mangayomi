@@ -81,6 +81,12 @@ import 'package:mangayomi/modules/widgets/app_ui_scale.dart';
 import 'package:mangayomi/modules/more/settings/appearance/providers/app_ui_scale_state_provider.dart';
 import 'package:mangayomi/utils/error_toast.dart';
 import 'package:mangayomi/utils/startup_error_hint.dart';
+import 'package:mangayomi/modules/library/providers/local_archive.dart';
+import 'package:mangayomi/modules/manga/detail/widgets/read_action.dart';
+import 'package:mangayomi/providers/incognito_mode_state_provider.dart';
+import 'package:mangayomi/router/push_router.dart';
+import 'package:mangayomi/services/opened_files.dart';
+import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 export 'package:mangayomi/services/discord_rpc.dart' show discordRpc;
 
 void main(List<String> args) async {
@@ -315,6 +321,8 @@ class _MyAppState extends ConsumerState<MyApp>
     _initBackgroundWork();
     customDns = ref.read(customDnsStateProvider);
     _initDeepLinks();
+    OpenedFiles.listen(_openFiles);
+    unawaited(keepEarlierImports());
     _setupMpvConfig();
 
     // Tracker refresh and the local-library filesystem scan compete with the
@@ -323,7 +331,7 @@ class _MyAppState extends ConsumerState<MyApp>
       Future.delayed(const Duration(seconds: 2), () {
         if (!mounted) return;
         _checkTrackerRefresh();
-        unawaited(ref.read(scanLocalLibraryProvider.future));
+        _scanLocalFolders();
       });
     });
 
@@ -357,6 +365,19 @@ class _MyAppState extends ConsumerState<MyApp>
 
   /// When the app last left the screen, for the lock delay.
   DateTime? _backgroundedAt;
+  DateTime? _localScannedAt;
+
+  /// Reads the local folders again, at most every 5 minutes: books put in a
+  /// shared folder on another device show up as the app comes back.
+  void _scanLocalFolders() {
+    final now = DateTime.now();
+    final last = _localScannedAt;
+    if (last != null && now.difference(last) < const Duration(minutes: 5)) {
+      return;
+    }
+    _localScannedAt = now;
+    unawaited(ref.read(scanLocalLibraryProvider.future));
+  }
 
   /// Downloads paused before iOS suspends the app, to go on as it returns.
   bool _downloadsPausedForBackground = false;
@@ -445,6 +466,7 @@ class _MyAppState extends ConsumerState<MyApp>
       // unlocked, if the app locked); back from a call, the app switcher or
       // Face ID alone, the interval decides.
       unawaited(wasAway ? syncIfIdle(ref) : autoSyncIfDue(ref));
+      if (wasAway) _scanLocalFolders();
     }
   }
 
@@ -633,6 +655,37 @@ class _MyAppState extends ConsumerState<MyApp>
     await WindowGeometryStore.save();
     // Workaround for libepoxy error when closing app; caused by media-kit
     if (Platform.isLinux) exit(0);
+  }
+
+  /// A book or volume opened in Mangayomi from Files: into the books folder
+  /// and the library, then open where it was left.
+  Future<void> _openFiles(List<String> paths) async {
+    Manga? manga;
+    for (final path in paths) {
+      try {
+        manga = await ref.read(openedFileProvider(path).future) ?? manga;
+      } catch (e) {
+        AppLogger.log('[open in] $path: $e');
+      }
+    }
+    final context = navigatorKey.currentContext;
+    if (context == null || !context.mounted) return;
+    if (manga == null) {
+      botToast(context.l10n.book_not_added, tone: ShioriToastTone.error);
+      return;
+    }
+    final chapter =
+        resumeTargetFor(
+          manga,
+          incognito: ref.read(incognitoModeStateProvider),
+        ) ??
+        manga.getChapterListForReading().firstOrNull;
+    if (chapter == null) {
+      botToast(context.l10n.added_to_library);
+      return;
+    }
+    chapter.manga.value ??= manga;
+    await pushMangaReaderView(context: context, chapter: chapter);
   }
 
   Future<void> _initDeepLinks() async {

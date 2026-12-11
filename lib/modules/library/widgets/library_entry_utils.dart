@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/modules/library/providers/library_filter_provider.dart';
 import 'package:mangayomi/modules/library/providers/library_state_provider.dart';
+import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/manga/detail/providers/state_providers.dart';
 import 'package:mangayomi/modules/manga/widgets/manga_image_card_widget.dart';
@@ -124,10 +125,17 @@ class LibraryBadgeWidget extends ConsumerWidget {
       }
     }
 
+    // A book says how far it is read; its sections are not chapters to count.
+    final percentRead = isLocalArchive && entry.itemType == ItemType.novel
+        ? bookPercentRead(entry.chapters)
+        : null;
     // Scanlator-aware: the badge count respects the per-manga scanlator filter.
-    final unreadCount = entry.unreadChaptersCount(settings);
+    final unreadCount = percentRead != null
+        ? 0
+        : entry.unreadChaptersCount(settings);
+    final reading = percentRead != null && percentRead > 0 && percentRead < 100;
 
-    if (!hasLocal && downloadCount == 0 && unreadCount == 0) {
+    if (!hasLocal && downloadCount == 0 && unreadCount == 0 && !reading) {
       return const SizedBox.shrink();
     }
 
@@ -141,7 +149,22 @@ class LibraryBadgeWidget extends ConsumerWidget {
           EntryBadgeChip(label: downloadCount.toString(), tone: c.downloaded),
         if (unreadCount > 0)
           EntryBadgeChip(label: unreadCount.toString(), tone: c.unread),
+        if (reading) EntryBadgeChip(label: '$percentRead%', tone: c.unread),
       ],
     );
   }
+}
+
+/// How much of a book is read, 0 to 100, from its [sections]: those read,
+/// and the part of each one begun; null with no sections.
+// ponytail: each section counts the same, whatever its length
+int? bookPercentRead(Iterable<Chapter> sections) {
+  if (sections.isEmpty) return null;
+  var read = 0.0;
+  for (final section in sections) {
+    read += (section.isRead ?? false)
+        ? 1
+        : (double.tryParse(section.lastPageRead ?? '') ?? 0).clamp(0.0, 1.0);
+  }
+  return (read / sections.length * 100).floor();
 }

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:mangayomi/eval/model/m_bridge.dart';
@@ -5,6 +6,7 @@ import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/providers/storage_provider.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/services/local_directory_resolver.dart';
+import 'package:mangayomi/utils/local_directory_access.dart';
 import 'package:mangayomi/utils/localized_message.dart';
 import 'package:path/path.dart' as p;
 import 'package:shiori/shiori.dart';
@@ -45,6 +47,15 @@ Future<List<LocalFolder>> getAllLocalFolders({
   if (!includeDefault) return folders;
   final defaultFolder = await getDefaultLocalFolder();
   return [?defaultFolder, ...folders];
+}
+
+/// Where new books go (Add new books to): the local folder named so, else
+/// the app's own.
+Future<LocalFolder?> getBooksFolder() async {
+  final folders = await getAllLocalFolders();
+  final name = settingsRepository.current.booksFolderName;
+  return folders.where((folder) => folder.name == name).firstOrNull ??
+      folders.firstOrNull;
 }
 
 Future<LocalFolder?> getDownloadLocalFolder() async {
@@ -127,6 +138,21 @@ String localVirtualPathFromStoredPath(
   }
 
   return normalized;
+}
+
+/// A file iCloud Drive (or another provider in Files) keeps off the device
+/// is downloaded before it is read, with a word when that takes a while;
+/// false when it cannot be.
+Future<bool> bringLocalFile(String path) async {
+  if (!Platform.isIOS) return true;
+  final slow = Timer(const Duration(milliseconds: 600), () {
+    botToast(localizedMessage((l10n) => l10n.downloading_file), second: 3);
+  });
+  try {
+    return await LocalDirectoryAccess.ensureDownloaded(path);
+  } finally {
+    slow.cancel();
+  }
 }
 
 Future<String> resolveLocalArchivePath(String archivePath) async {

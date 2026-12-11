@@ -545,6 +545,15 @@ class Settings {
   /// with no picture-in-picture; null is off.
   bool? keepAudioInBackground;
 
+  /// The books library's version on this device: below 1, the next scan
+  /// names the local EPUB books' sections again, by their contents, headings
+  /// or titles, and the Novel tab's Continue button is turned on, once.
+  int? booksLibraryVersion;
+
+  /// The local folder new books go into (Add new books to); null is the
+  /// app's own.
+  String? booksFolderName;
+
   bool? rememberPlayerBrightness;
 
   double? playerVolume;
@@ -713,7 +722,7 @@ class Settings {
     this.novelLibraryDownloadedChapters = false,
     this.novelLibraryShowLanguage = false,
     this.novelLibraryShowNumbersOfItems = false,
-    this.novelLibraryShowContinueReadingButton = false,
+    this.novelLibraryShowContinueReadingButton = true,
     this.novelLibraryLocalSource,
     this.sortLibraryNovel,
     this.novelDisplayType = DisplayType.comfortableGrid,
@@ -1233,6 +1242,8 @@ class Settings {
     rememberPlayerVolume = json['rememberPlayerVolume'];
     pipOnLeave = json['pipOnLeave'];
     keepAudioInBackground = json['keepAudioInBackground'];
+    booksLibraryVersion = json['booksLibraryVersion'];
+    booksFolderName = json['booksFolderName'];
     rememberPlayerBrightness = json['rememberPlayerBrightness'];
     playerVolume = (json['playerVolume'] as num?)?.toDouble();
     playerBrightness = (json['playerBrightness'] as num?)?.toDouble();
@@ -1523,6 +1534,8 @@ class Settings {
     'rememberPlayerVolume': rememberPlayerVolume,
     'pipOnLeave': pipOnLeave,
     'keepAudioInBackground': keepAudioInBackground,
+    'booksLibraryVersion': booksLibraryVersion,
+    'booksFolderName': booksFolderName,
     'rememberPlayerBrightness': rememberPlayerBrightness,
     'playerVolume': playerVolume,
     'playerBrightness': playerBrightness,

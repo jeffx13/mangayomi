@@ -1943,5 +1943,16 @@
   "danmaku_top": "上部",
   "danmaku_bottom": "下部",
   "danmaku_repeats": "重複",
-  "include_danmaku": "弾幕も保存"
+  "include_danmaku": "弾幕も保存",
+  "downloading_file": "ファイルをダウンロードしています…",
+  "file_not_downloaded": "ファイルをダウンロードできませんでした。接続を確認してもう一度お試しください。",
+  "book_file_missing": "この本のファイルが見つかりません。移動、名前の変更、削除されたか、フォルダにアクセスできなくなっています。",
+  "add_new_books_to": "新しい本の追加先",
+  "keep_books_downloaded_tip": "iCloud Drive の本は、容量を節約するためにこのデバイスから削除され、開いたときに再ダウンロードされることがあります。このデバイスに残すには、ファイルアプリでフォルダを長押しして「ダウンロードしたままにする」を選びます。",
+  "book_not_added": "本を追加できませんでした。フォルダにアクセスできません。",
+  "added_to_library": "ライブラリに追加しました",
+  "delete_file_everywhere": "すべてのデバイスからファイルを削除",
+  "remove_local_title_msg": "ライブラリから外します（フォルダを再度読み込んでも戻りません）。またはフォルダからファイルも削除します。削除したファイルは、そのフォルダを共有するすべてのデバイスから消えます。",
+  "local_files_deleted_everywhere": "ローカル作品は、そのファイルがフォルダから削除され、フォルダを共有するすべてのデバイスから消えます。",
+  "keep_on_this_device": "このデバイスに保持"
 }

@@ -9,6 +9,7 @@ import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/utils/constant.dart';
 import 'package:mangayomi/modules/manga/detail/manga_detail_view.dart';
 import 'package:mangayomi/modules/manga/detail/add_to_library.dart';
+import 'package:mangayomi/modules/library/widgets/library_dialogs.dart';
 
 class MangaDetailsView extends ConsumerStatefulWidget {
   final Manga manga;
@@ -115,6 +116,17 @@ class _MangaDetailsViewState extends ConsumerState<MangaDetailsView> {
                 active: true,
                 onPressed: () async {
                   final model = widget.manga;
+                  // a local book may go with its file
+                  if (model.source == 'local') {
+                    final deleteFile = await askRemoveLocalTitle(
+                      context,
+                      model,
+                    );
+                    if (deleteFile == null) return;
+                    await removeLocalTitle(model, deleteFile: deleteFile);
+                    if (deleteFile && context.mounted) Navigator.pop(context);
+                    return;
+                  }
                   model.favorite = false;
                   model.dateAdded = 0;
                   await mangaRepository.save(model);

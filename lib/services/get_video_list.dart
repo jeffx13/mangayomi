@@ -67,6 +67,10 @@ Future<(List<Video>, bool, List<String>, Directory?)> getVideoList(
     final resolvedArchivePath = episode.archivePath?.isNotEmpty ?? false
         ? await resolveLocalArchivePath(episode.archivePath!)
         : null;
+    // one iCloud Drive keeps off the device comes down before it plays
+    if (resolvedArchivePath != null && isLocalArchive) {
+      await bringLocalFile(resolvedArchivePath);
+    }
     List<String> infoHashes = [];
     if (downloadedDirectory != null || isLocalArchive) {
       final animeDir =
