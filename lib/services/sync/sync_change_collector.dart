@@ -58,6 +58,8 @@ const _deviceLocalSettingsKeys = {
   'chapterNumberDisplayMangaIds',
   'downloadNewChaptersCategories',
   'downloadNewChaptersExcludedCategories',
+  // window fullscreen on a computer, landscape on a phone
+  'fullScreenPlayer',
 };
 
 // Rows carry this device's clock and `since` the hub's, and an edit made

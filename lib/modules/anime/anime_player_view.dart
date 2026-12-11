@@ -23,7 +23,9 @@ import 'package:mangayomi/modules/anime/utils/playback_media.dart';
 import 'package:mangayomi/modules/anime/utils/video_filters.dart';
 import 'package:mangayomi/modules/anime/utils/video_prefs.dart';
 import 'package:mangayomi/modules/anime/providers/state_provider.dart';
+import 'package:mangayomi/modules/anime/utils/phone_orientation.dart';
 import 'package:mangayomi/modules/anime/utils/player_lifecycle.dart';
+import 'package:mangayomi/modules/reader_common/reader_chapter_navigation.dart';
 import 'package:mangayomi/modules/anime/widgets/anime_screenshot_sheet.dart';
 import 'package:mangayomi/modules/anime/widgets/aniskip_countdown_btn.dart';
 import 'package:mangayomi/modules/anime/widgets/gesture_hint_overlay.dart';
@@ -73,19 +75,33 @@ class _AnimePlayerViewState extends riv.ConsumerState<AnimePlayerView> {
   List<String> _infoHashList = [];
   bool desktopFullScreenPlayer = false;
   bool _episodeReplacementInProgress = false;
+
+  /// Opened by Next, autoplay or the episode list in place of another
+  /// episode's player, which is disposed only after this one has started.
+  bool _continuing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _continuing = ReaderChapterNavigation.isNavigatingToChapter;
+  }
+
   @override
   void dispose() {
+    // Replaced by another episode's player, which keeps the screen as it is.
+    final switching =
+        ReaderChapterNavigation.consume() || _episodeReplacementInProgress;
     if (shouldExitDesktopFullscreenOnDispose(
       isDesktop: isDesktop,
       isFullscreen: desktopFullScreenPlayer,
-      isEpisodeReplacement: _episodeReplacementInProgress,
+      isEpisodeReplacement: switching,
     )) {
       unawaited(setFullScreen(value: false));
     }
     for (var infoHash in _infoHashList) {
       MTorrentServer().removeTorrent(infoHash);
     }
-    restoreSystemUI();
+    if (!switching) restoreSystemUI();
     super.dispose();
   }
 
@@ -182,6 +198,7 @@ class _AnimePlayerViewState extends riv.ConsumerState<AnimePlayerView> {
           onEpisodeReplacement: () {
             _episodeReplacementInProgress = true;
           },
+          continuing: _continuing,
           mpvDirectory: mpvDirectory,
         );
       },
@@ -221,6 +238,9 @@ class AnimeStreamPage extends riv.ConsumerStatefulWidget {
   final Directory? mpvDirectory;
   final void Function(bool) desktopFullScreenPlayer;
   final VoidCallback onEpisodeReplacement;
+
+  /// Opened in place of the previous or next episode's player.
+  final bool continuing;
   const AnimeStreamPage({
     super.key,
     required this.defaultSubtitle,
@@ -231,6 +251,7 @@ class AnimeStreamPage extends riv.ConsumerStatefulWidget {
     this.infoHashList = const [],
     required this.desktopFullScreenPlayer,
     required this.onEpisodeReplacement,
+    this.continuing = false,
     required this.mpvDirectory,
   });
 
@@ -576,6 +597,7 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
     widget.onEpisodeReplacement();
     await _retireVideoTexture();
     if (context.mounted) {
+      ReaderChapterNavigation.markNavigatingToChapter();
       pushReplacementMangaReaderView(context: context, chapter: episode);
     }
   }
@@ -721,16 +743,22 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
       }
     }
     if (!isDesktop) {
-      final forceLandscape = ref.read(forceLandscapePlayerStateProvider);
-      // Preserve the player orientation across episode changes. Playing the next
-      // episode pushes a fresh player, and the old one's dispose() resets the
-      // orientation to portrait. So if the viewer is still in fullscreen — from
-      // the force-landscape setting or a manual toggle that persists across
-      // episodes (fullscreenProvider is global) — re-apply landscape here rather
-      // than stranding them in portrait with the fullscreen button still active.
-      if (forceLandscape || ref.read(fullscreenProvider)) {
-        _setLandscapeMode(true);
-      }
+      // Fullscreen on a phone is landscape only, which iOS's portrait lock
+      // cannot undo. Next and autoplay keep the mode the last episode was in
+      // (its player leaves the orientation alone when replaced); an episode
+      // opened from its page starts as the screen is, unless Force landscape
+      // or Use fullscreen asks for landscape.
+      final landscape =
+          ref.read(forceLandscapePlayerStateProvider) ||
+          (widget.continuing
+              ? ref.read(fullscreenProvider)
+              : ref.read(fullScreenPlayerStateProvider) || _screenIsLandscape);
+      _setOrientation(landscape);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) ref.read(fullscreenProvider.notifier).state = landscape;
+      });
+      if (Platform.isIOS) PhoneOrientation.listen(this, _onPhoneTurned);
+      _isLocked.addListener(_pinOrientationWhileLocked);
     }
     _currentPositionSub = _player.stream.position.listen(
       _unifiedPositionHandler,
@@ -912,7 +940,14 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
     _subDelayController.dispose();
     _audioDelayController.dispose();
     _subSpeedController.dispose();
-    if (!isDesktop) _setLandscapeMode(false);
+    if (!isDesktop) {
+      PhoneOrientation.cancel(this);
+      // Replaced by another episode's player, which owns the orientation by
+      // now; left for good, the app turns freely again.
+      if (!ReaderChapterNavigation.isNavigatingToChapter) {
+        SystemChrome.setPreferredOrientations(_anyOrientation);
+      }
+    }
     discordRpc?.showIdleText();
     discordRpc?.showOriginalTimestamp();
     _streamController.keepAliveLink?.close();
@@ -935,19 +970,80 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
     );
   }
 
-  void _setLandscapeMode(bool state) {
-    if (state) {
-      SystemChrome.setPreferredOrientations([
-        DeviceOrientation.landscapeLeft,
-        DeviceOrientation.landscapeRight,
-      ]);
+  static const _landscapeOnly = [
+    DeviceOrientation.landscapeLeft,
+    DeviceOrientation.landscapeRight,
+  ];
+  static const _anyOrientation = [
+    DeviceOrientation.portraitUp,
+    DeviceOrientation.portraitDown,
+    DeviceOrientation.landscapeLeft,
+    DeviceOrientation.landscapeRight,
+  ];
+
+  /// The last way iOS said the phone is held, true for sideways; null until
+  /// it says, so a first report that only describes how the phone already
+  /// was never takes the player out of landscape.
+  bool? _heldSideways;
+
+  /// After the fullscreen pill leaves landscape on iOS, the screen stays
+  /// upright until the phone is next turned, though it may be sideways.
+  bool _holdingPortrait = false;
+
+  bool get _screenIsLandscape {
+    final size =
+        WidgetsBinding.instance.platformDispatcher.implicitView?.physicalSize;
+    return size != null && size.width > size.height;
+  }
+
+  void _setOrientation(bool landscape) {
+    SystemChrome.setPreferredOrientations(
+      landscape
+          ? _landscapeOnly
+          : _holdingPortrait
+          ? const [DeviceOrientation.portraitUp]
+          : _anyOrientation,
+    );
+  }
+
+  void _setFullscreenOnPhone(bool fullscreen) {
+    ref.read(fullscreenProvider.notifier).state = fullscreen;
+    _setOrientation(fullscreen);
+  }
+
+  /// Turned sideways, the player goes into landscape-only fullscreen;
+  /// turned upright again, it comes out. Not while the controls are locked
+  /// or Force landscape holds it.
+  void _onPhoneTurned(bool sideways) {
+    final wasSideways = _heldSideways;
+    _heldSideways = sideways;
+    if (!mounted ||
+        _isLocked.value ||
+        ref.read(forceLandscapePlayerStateProvider)) {
+      return;
+    }
+    final fullscreen = ref.read(fullscreenProvider);
+    if (sideways) {
+      _holdingPortrait = false;
+      if (!fullscreen) _setFullscreenOnPhone(true);
+    } else if (_holdingPortrait || (fullscreen && wasSideways == true)) {
+      _holdingPortrait = false;
+      _setFullscreenOnPhone(false);
+    }
+  }
+
+  /// The padlock holds the screen the way it is: neither turning the phone
+  /// nor the system rotates it while the controls are locked.
+  void _pinOrientationWhileLocked() {
+    if (!mounted) return;
+    if (_isLocked.value) {
+      SystemChrome.setPreferredOrientations(
+        _screenIsLandscape
+            ? _landscapeOnly
+            : const [DeviceOrientation.portraitUp],
+      );
     } else {
-      SystemChrome.setPreferredOrientations([
-        DeviceOrientation.portraitUp,
-        DeviceOrientation.portraitDown,
-        DeviceOrientation.landscapeLeft,
-        DeviceOrientation.landscapeRight,
-      ]);
+      _setOrientation(ref.read(fullscreenProvider));
     }
   }
 
@@ -990,8 +1086,10 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
       ref.read(fullscreenProvider.notifier).state = isFullScreen;
       widget.desktopFullScreenPlayer.call(isFullScreen);
     } else {
-      _setLandscapeMode(!isFullscreen);
-      ref.read(fullscreenProvider.notifier).state = !isFullscreen;
+      // On iOS leaving fullscreen turns the screen upright even with the
+      // phone held sideways, until the phone is next turned.
+      _holdingPortrait = isFullscreen && Platform.isIOS;
+      _setFullscreenOnPhone(!isFullscreen);
       widget.desktopFullScreenPlayer.call(!isFullscreen);
     }
   }

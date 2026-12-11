@@ -443,5 +443,6 @@ Settings _preserveDeviceLocalSettings(Settings incoming, Settings current) {
     ..chapterNumberDisplayMangaIds = current.chapterNumberDisplayMangaIds
     ..downloadNewChaptersCategories = current.downloadNewChaptersCategories
     ..downloadNewChaptersExcludedCategories =
-        current.downloadNewChaptersExcludedCategories;
+        current.downloadNewChaptersExcludedCategories
+    ..fullScreenPlayer = current.fullScreenPlayer;
 }

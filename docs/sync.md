@@ -141,7 +141,9 @@ a device cannot store anything else, and refuses a request with more than
   keys (folders and the download location, proxy, Java and extension server
   paths, last library category, and every list keyed by its own title,
   chapter or category ids: chapter filters and sorts, page positions, reader
-  modes, the download queue) before sending, and keeps its own when applying.
+  modes, the download queue; and Use fullscreen, which is window fullscreen on
+  a computer but landscape on a phone) before sending, and keeps its own when
+  applying.
 
 ### Response
 
