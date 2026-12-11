@@ -44,7 +44,6 @@ import 'package:mangayomi/services/library_updater.dart';
 import 'package:mangayomi/services/sync_server.dart';
 import 'package:mangayomi/services/http/m_client.dart';
 import 'package:mangayomi/services/m_extension_server.dart';
-import 'package:mangayomi/services/download_manager/m_downloader.dart';
 import 'package:mangayomi/src/rust/frb_generated.dart';
 import 'package:mangayomi/utils/discord_rpc.dart';
 import 'package:mangayomi/services/crash_native.dart';
@@ -85,6 +84,7 @@ import 'package:mangayomi/providers/incognito_mode_state_provider.dart';
 import 'package:mangayomi/router/push_router.dart';
 import 'package:mangayomi/services/opened_files.dart';
 import 'package:mangayomi/utils/extensions/manga_extensions.dart';
+import 'package:mangayomi/services/download_manager/download_isolate_pool.dart';
 export 'package:mangayomi/services/discord_rpc.dart' show discordRpc;
 
 void main(List<String> args) async {
@@ -266,7 +266,9 @@ Future<void> _postLaunchInit(StorageProvider storage) async {
   // launch rather than gating on a version check - once caught up it's just
   // six empty indexed lookups, so there's no real cost to checking again.
   unawaited(backfillMissingClientIds());
-  unawaited(MDownloader.initializeIsolatePool(poolSize: 6));
+  // six workers, started by the first download: spawning them at every
+  // launch cost start-up for nothing
+  DownloadIsolatePool.configure(poolSize: 6);
   unawaited(_deleteLegacyHiveCache());
   if (isDesktop && !kDebugMode) {
     discordRpc = DiscordRPC(applicationId: "1395040506677039157");

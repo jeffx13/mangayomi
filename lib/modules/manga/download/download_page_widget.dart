@@ -13,8 +13,18 @@ import 'package:mangayomi/repositories/download_repository.dart';
 import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
 import 'package:mangayomi/utils/share.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:mangayomi/modules/library/providers/library_filter_provider.dart';
 
 class ChapterPageDownload extends ConsumerWidget {
+  /// What a finished download shows: its record holds nothing more.
+  static final _finished = Download(
+    succeeded: 0,
+    failed: 0,
+    total: 0,
+    isDownload: true,
+    isStartDownload: false,
+  );
+
   final Chapter chapter;
 
   const ChapterPageDownload({super.key, required this.chapter});
@@ -74,20 +84,23 @@ class ChapterPageDownload extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = l10nLocalizations(context)!;
-    final initialDownload = downloadRepository.getByChapterId(chapter.id);
+    final downloaded = ref.watch(
+      downloadedChapterIdsProvider.select(
+        (ids) => ids.asData?.value.contains(chapter.id) ?? false,
+      ),
+    );
+    final pending = ref.watch(
+      pendingDownloadsProvider.select((map) => map.asData?.value[chapter.id]),
+    );
     return SizedBox(
       height: 41,
       width: 35,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: ShioriSpace.s4),
-        child: StreamBuilder<List<Download>>(
-          initialData: initialDownload != null ? [initialDownload] : const [],
-          stream: downloadRepository.watchByChapterId(chapter.id),
-          builder: (context, snapshot) {
-            if (snapshot.hasData && snapshot.data!.isNotEmpty) {
-              final entries = snapshot.data!;
-              final download = entries.first;
-
+        child: Builder(
+          builder: (context) {
+            final download = downloaded ? _finished : pending;
+            if (download != null) {
               // 1. Completely downloaded
               if (download.isDownload == true) {
                 return _statusMenu(

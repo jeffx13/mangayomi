@@ -26,9 +26,7 @@ export 'package:mangayomi/modules/widgets/entry_badge_chip.dart';
 /// [coverProvider] so they decode at thumbnail resolution rather than the
 /// source resolution — see refs #609.
 ImageProvider resolveCoverImage(Manga entry, WidgetRef ref) {
-  if (entry.customCoverImage != null) {
-    return MemoryImage(entry.customCoverImage as Uint8List);
-  }
+  if (entry.customCoverImage != null) return _customCover(entry);
   // An orphaned/corrupted entry can have a null source or lang (e.g. its
   // source was uninstalled, or a legacy record). Skip source headers in that
   // case instead of force-unwrapping — otherwise the whole tile throws while
@@ -49,6 +47,27 @@ ImageProvider resolveCoverImage(Manga entry, WidgetRef ref) {
           )
         : null,
   );
+}
+
+/// Custom covers by title, decoded once at thumbnail size: each read of a
+/// title brings a new list of the same bytes, whose new key decoded the
+/// full picture again on every rebuild.
+// ponytail: keyed by length, so a new cover of the very same length shows
+// after a restart; hash the bytes if that is ever seen
+final _customCovers = <int, (int, ImageProvider)>{};
+
+ImageProvider _customCover(Manga entry) {
+  final bytes = entry.customCoverImage!;
+  final id = entry.id ?? -1;
+  final cached = _customCovers[id];
+  if (cached != null && cached.$1 == bytes.length) return cached.$2;
+  final provider = ResizeImage(
+    MemoryImage(bytes as Uint8List),
+    width: coverDecodeWidth,
+    policy: ResizeImagePolicy.fit,
+  );
+  _customCovers[id] = (bytes.length, provider);
+  return provider;
 }
 
 /// Handles a long-press or secondary tap on a library entry.

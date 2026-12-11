@@ -3,13 +3,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 import 'package:mangayomi/services/http/custom_extended_image_provider.dart';
 
-/// Default upper bound on the encoded byte size of a thumbnail-sized cover
-/// after `ExtendedResizeImage` resamples. 200 KB roughly maps to a 400x600
-/// JPEG / WebP — sharp enough at typical grid / list display sizes on
-/// high-DPR screens, while keeping the *decoded* RAM footprint small (the
-/// resampled image goes into Flutter's `imageCache` decoded, where every
-/// saved KB matters).
-const int _coverMaxBytes = 200 << 10;
+/// The width, in pixels, a thumbnail decodes at: a cover of 180 points on a
+/// 3x screen, or 250 on a 2x one. A smaller source keeps its own size.
+///
+/// The bound used to be the file's encoded size (200 KB), which most covers
+/// are under, so nearly all of them decoded at full size.
+const int coverDecodeWidth = 512;
 
 /// Returns an `ImageProvider` for a manga / anime cover URL that decodes at
 /// thumbnail resolution rather than the source resolution.
@@ -29,7 +28,6 @@ const int _coverMaxBytes = 200 << 10;
 ImageProvider coverProvider(
   String url, {
   Map<String, String>? headers,
-  int maxBytes = _coverMaxBytes,
   bool cache = true,
   Duration? cacheMaxAge,
 }) {
@@ -43,7 +41,9 @@ ImageProvider coverProvider(
       // title, rather than staying an empty tile for minutes.
       timeLimit: const Duration(seconds: 20),
     ),
-    maxBytes: maxBytes,
+    width: coverDecodeWidth,
+    maxBytes: null,
+    policy: ResizeImagePolicy.fit,
   );
 }
 
@@ -57,10 +57,16 @@ Widget cachedNetworkImage({
   bool useCustomNetworkImage = true,
   Widget errorWidget = const Icon(Symbols.error_rounded, fill: 1, size: 50),
 }) {
+  // its callers are all cards and thumbnails: decoded at thumbnail size
   return ExtendedImage(
-    image: useCustomNetworkImage
-        ? CustomExtendedNetworkImageProvider(imageUrl, headers: headers)
-        : ExtendedNetworkImageProvider(imageUrl, headers: headers),
+    image: ExtendedResizeImage(
+      useCustomNetworkImage
+          ? CustomExtendedNetworkImageProvider(imageUrl, headers: headers)
+          : ExtendedNetworkImageProvider(imageUrl, headers: headers),
+      width: coverDecodeWidth,
+      maxBytes: null,
+      policy: ResizeImagePolicy.fit,
+    ),
     width: width,
     height: height,
     fit: fit,
@@ -85,14 +91,17 @@ Widget cachedCompressedNetworkImage({
   AlignmentGeometry? alignment,
   bool useCustomNetworkImage = true,
   Widget errorWidget = const Icon(Symbols.error_rounded, fill: 1, size: 50),
-  int maxBytes = 5 << 10,
 }) {
+  // by width: a 5 KB bound decoded a cover as small as its file compressed,
+  // often blurred to a few dozen pixels
   return ExtendedImage(
     image: ExtendedResizeImage(
       useCustomNetworkImage
           ? CustomExtendedNetworkImageProvider(imageUrl, headers: headers)
           : ExtendedNetworkImageProvider(imageUrl, headers: headers),
-      maxBytes: maxBytes,
+      width: coverDecodeWidth,
+      maxBytes: null,
+      policy: ResizeImagePolicy.fit,
     ),
     width: width,
     height: height,

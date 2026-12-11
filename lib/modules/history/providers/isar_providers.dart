@@ -51,11 +51,16 @@ Stream<List<Update>> getAllUpdateStream(
         reads?.cancel();
         rows = updateRepository
             .watchByMangaIds(mangaIds)
-            .listen(controller.add, onError: controller.addError);
+            .listen(
+              (all) => controller.add(_newestUpdates(all)),
+              onError: controller.addError,
+            );
         reads = chapterRepository
             .watchReadChangesOf(mangaIds)
             .listen(
-              (_) => controller.add(updateRepository.getByMangaIds(mangaIds)),
+              (_) => controller.add(
+                _newestUpdates(updateRepository.getByMangaIds(mangaIds)),
+              ),
             );
       }, onError: controller.addError);
   ref.onDispose(() {
@@ -66,3 +71,16 @@ Stream<List<Update>> getAllUpdateStream(
   });
   return controller.stream;
 }
+
+/// The [updatesShown] newest of [all]: the tab loads each row's chapter as
+/// it builds, and rows are never pruned, so the whole feed grew without end.
+// ponytail: a cap, not a page; Load more when someone misses older rows
+List<Update> _newestUpdates(List<Update> all) {
+  if (all.length <= updatesShown) return all;
+  int date(Update u) => int.tryParse(u.date ?? '') ?? 0;
+  return (all.toList()..sort((a, b) => date(b).compareTo(date(a))))
+      .take(updatesShown)
+      .toList();
+}
+
+const updatesShown = 500;

@@ -51,6 +51,58 @@ final class DownloadedChapterIdsProvider
 String _$downloadedChapterIdsHash() =>
     r'65a652cb30e42b989e2e67eb9dae24992afe26f1';
 
+/// The downloads not finished yet, queued, running or failed, by chapter id:
+/// few, so one watch of them serves every chapter row, which used to query
+/// and watch its own.
+
+@ProviderFor(pendingDownloads)
+final pendingDownloadsProvider = PendingDownloadsProvider._();
+
+/// The downloads not finished yet, queued, running or failed, by chapter id:
+/// few, so one watch of them serves every chapter row, which used to query
+/// and watch its own.
+
+final class PendingDownloadsProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<Map<int, Download>>,
+          Map<int, Download>,
+          Stream<Map<int, Download>>
+        >
+    with
+        $FutureModifier<Map<int, Download>>,
+        $StreamProvider<Map<int, Download>> {
+  /// The downloads not finished yet, queued, running or failed, by chapter id:
+  /// few, so one watch of them serves every chapter row, which used to query
+  /// and watch its own.
+  PendingDownloadsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'pendingDownloadsProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$pendingDownloadsHash();
+
+  @$internal
+  @override
+  $StreamProviderElement<Map<int, Download>> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
+
+  @override
+  Stream<Map<int, Download>> create(Ref ref) {
+    return pendingDownloads(ref);
+  }
+}
+
+String _$pendingDownloadsHash() => r'b6c4e53a2a2d06ddf3c085809bb432f031d35474';
+
 /// Pre-fetches all manga IDs that have at least one tracking entry reactively.
 
 @ProviderFor(trackedMangaIds)

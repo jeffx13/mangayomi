@@ -217,7 +217,7 @@ final class GetAllUpdateStreamProvider
 }
 
 String _$getAllUpdateStreamHash() =>
-    r'f2e8f6bbd1f56771305e9f76c2879ed0cc0e1e36';
+    r'9bd66637e29f972d554ae6669867770bc06a1c27';
 
 /// The updates of the library's titles.
 

@@ -36,6 +36,8 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
 
   /// Header GlobalKeys so clicking a calendar day scrolls to that date.
   final Map<DateTime, GlobalKey> _headerKeys = {};
+  List<Manga>? _upcomingOf;
+  _UpcomingData? _upcoming;
 
   @override
   void initState() {
@@ -87,14 +89,23 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
       ),
       body: data.when(
         data: (mangaList) {
-          final upcomingData = _buildUpcomingData(mangaList);
+          // once per list: a month turned or a type picked rebuilds, and the
+          // dates used to be worked out again each time
+          if (!identical(mangaList, _upcomingOf)) {
+            _upcomingOf = mangaList;
+            _upcoming = _buildUpcomingData(mangaList);
+          }
+          final upcomingData = _upcoming!;
           final items = upcomingData.items;
           final events = upcomingData.events;
 
-          // Build header keys
-          _headerKeys.clear();
+          // Header keys kept across builds, so a scroll to a day still finds
+          // its heading.
+          _headerKeys.removeWhere(
+            (date, _) => !upcomingData.headerIndexes.containsKey(date),
+          );
           for (final date in upcomingData.headerIndexes.keys) {
-            _headerKeys[date] = GlobalKey();
+            _headerKeys.putIfAbsent(date, GlobalKey.new);
           }
 
           return _buildContent(items, events);
