@@ -1026,6 +1026,64 @@ class AppLocalizationsKo extends AppLocalizations {
   String get retry => '재시도';
 
   @override
+  String download_failed_for(String chapter, String reason) {
+    return '$chapter 다운로드 실패: $reason';
+  }
+
+  @override
+  String get waiting_for_wifi => 'Wi-Fi 대기 중';
+
+  @override
+  String get cancel_all_downloads => '모든 다운로드 취소';
+
+  @override
+  String get cancel_all_downloads_msg =>
+      '대기열의 모든 다운로드를 취소할까요? 지금까지 저장된 부분은 삭제됩니다.';
+
+  @override
+  String get clear_failed_downloads => '실패 항목 지우기';
+
+  @override
+  String get clear_failed_downloads_msg => '실패한 다운로드를 대기열에서 지울까요?';
+
+  @override
+  String update_check_failed(String reason) {
+    return '업데이트를 확인하지 못했습니다: $reason';
+  }
+
+  @override
+  String get retry_failed => '실패 항목 다시 시도';
+
+  @override
+  String get backup_created => '백업을 만들었습니다';
+
+  @override
+  String backup_failed(String reason) {
+    return '백업 실패: $reason';
+  }
+
+  @override
+  String get backup_unrecognized => '복원할 수 있는 백업 파일이 아닙니다.';
+
+  @override
+  String restore_failed(String reason) {
+    return '복원하지 못했습니다: $reason';
+  }
+
+  @override
+  String restore_sync_push_failed(String reason) {
+    return '백업을 복원했지만 동기화 서버로 보내지 못했습니다($reason). 다음 동기화가 성공할 때까지 서버에는 이전 데이터가 남습니다.';
+  }
+
+  @override
+  String get sync_sign_in_failed => '로그인하지 못했습니다';
+
+  @override
+  String sync_sign_in_failed_reason(String reason) {
+    return '로그인하지 못했습니다: $reason';
+  }
+
+  @override
   String get add_chapters => '화 추가';
 
   @override

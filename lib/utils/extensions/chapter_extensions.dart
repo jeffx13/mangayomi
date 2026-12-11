@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
@@ -53,7 +54,49 @@ extension ChapterExtension on Chapter {
     // Clean the map for compatibility
     isolateChapsSendPorts.remove('$id');
 
-    downloadRepository.deleteAll([id!, ?downloadId]);
+    final record = downloadRepository.getById(id!);
+    if (record == null || (record.isDownload ?? false)) {
+      downloadRepository.deleteAll([id!, ?downloadId]);
+      return;
+    }
+    // What a download left half done goes with it. Its files are named
+    // while its record is there, which tells them from a namesake's.
+    unawaited(() async {
+      final leftovers = [
+        for (final dir in await downloadedMangaDirectories(this))
+          ...await downloadedEntitiesIn(dir),
+      ];
+      await downloadRepository.deleteAll([id!, ?downloadId]);
+      // the stopped download may still be writing its last file
+      await Future<void>.delayed(const Duration(seconds: 1));
+      for (final entity in leftovers) {
+        try {
+          if (entity.existsSync()) entity.deleteSync(recursive: true);
+        } catch (_) {}
+      }
+    }());
+  }
+
+  /// Whether a download of this chapter is on disk: its archive, its video,
+  /// or its folder of pages or text.
+  Future<bool> hasDownloadedFiles() async {
+    for (final dir in await downloadedMangaDirectories(this)) {
+      for (final entity in await downloadedEntitiesIn(dir)) {
+        final name = p.basename(entity.path);
+        if (name.endsWith('.part') ||
+            name.endsWith('.danmaku.json') ||
+            name.endsWith('_subtitles')) {
+          continue;
+        }
+        if (entity is File && await entity.exists()) return true;
+        if (entity is Directory &&
+            await entity.exists() &&
+            !await entity.list().isEmpty) {
+          return true;
+        }
+      }
+    }
+    return false;
   }
 
   Future<void> deleteDownloadedFiles() async {

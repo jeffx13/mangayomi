@@ -1,3 +1,6 @@
+import 'package:mangayomi/utils/error_toast.dart';
+import 'package:mangayomi/repositories/settings_repository.dart';
+
 import 'dart:async';
 import 'dart:io';
 import 'dart:ui';
@@ -102,7 +105,14 @@ Future<void> downloadChapter(
         connectivity.contains(ConnectivityResult.wifi) ||
         connectivity.contains(ConnectivityResult.ethernet);
     if (onlyOnWifi && !isOnWifi) {
-      botToast(localizedMessage((l10n) => l10n.downloads_are_limited_to_wifi));
+      // It stays queued; the queue starts again on Wi-Fi. Said once, not per
+      // chapter.
+      if (!waitingForWifi.value) {
+        waitingForWifi.value = true;
+        botToast(
+          localizedMessage((l10n) => l10n.downloads_are_limited_to_wifi),
+        );
+      }
       keepAlive.close();
       return;
     }
@@ -597,7 +607,18 @@ Future<void> downloadChapter(
     if (e is! DownloadsPausedException && !downloadsPaused.value) {
       // Surface the failure instead of swallowing it — a silent catch here
       // is exactly how "downloads just don't start" stays invisible.
-      if (!isDownloadCancelled(chapter)) botToast("Download failed: $e");
+      if (!isDownloadCancelled(chapter)) {
+        toastError(
+          e,
+          source: 'download',
+          message: localizedMessage(
+            (l10n) => l10n.download_failed_for(
+              chapter.name ?? '',
+              errorToastMessage(e, maxLength: 120),
+            ),
+          ),
+        );
+      }
       await markDownloadFailed(chapter);
     }
     if (callback != null) callback();
@@ -612,10 +633,13 @@ Future<void> downloadChapter(
 
 /// Pauses the download queue: no download starts, and the running ones stop
 /// where they are and stay queued. Downloads asked for while it is paused
-/// join the queue and wait; only [resumeDownloads] starts it again.
-void pauseDownloads() {
+/// join the queue and wait; only [resumeDownloads] starts it again. The pause
+/// holds across launches, unless not to be [remember]ed, as one made for iOS
+/// suspending the app is not.
+void pauseDownloads({bool remember = true}) {
   if (downloadsPaused.value) return;
   downloadsPaused.value = true;
+  if (remember) settingsRepository.update((s) => s.downloadQueuePaused = true);
   DownloadGate.instance.pause();
   for (final id in scheduledDownloads.value) {
     DownloadIsolatePool.instance.cancelTask('$id');
@@ -627,6 +651,7 @@ void pauseDownloads() {
 /// again, from the top of the list.
 void resumeDownloads(WidgetRef ref) {
   downloadsPaused.value = false;
+  settingsRepository.update((s) => s.downloadQueuePaused = false);
   ref.invalidate(processDownloadsProvider());
   ref.read(processDownloadsProvider());
 }

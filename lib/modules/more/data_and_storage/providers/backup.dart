@@ -20,6 +20,7 @@ import 'package:mangayomi/repositories/track_repository.dart';
 import 'package:mangayomi/repositories/update_repository.dart';
 import 'package:mangayomi/services/backup_password_storage.dart';
 import 'package:mangayomi/utils/error_toast.dart';
+import 'package:mangayomi/utils/localized_message.dart';
 
 import 'package:mangayomi/utils/share.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -28,12 +29,29 @@ import 'package:path/path.dart' as p;
 import 'package:shiori/shiori.dart';
 part 'backup.g.dart';
 
+/// The backup files a scheduled backup leaves, by name: its own, so pruning
+/// them never touches a backup made by hand.
+const autoBackupPrefix = 'mangayomi_auto_';
+
+/// Of [fileNames], the scheduled backups past the newest [keep]: the ones to
+/// delete. Their names carry the time they were made, so they sort by it.
+List<String> autoBackupsToPrune(Iterable<String> fileNames, {int keep = 5}) {
+  final auto = [
+    for (final name in fileNames)
+      if (name.startsWith(autoBackupPrefix) && name.endsWith('.backup')) name,
+  ]..sort();
+  return auto.length <= keep ? const [] : auto.sublist(0, auto.length - keep);
+}
+
+/// [scheduled] for the automatic backup: named as one, and the older ones
+/// beyond the newest five deleted once it is written.
 @riverpod
 Future<void> doBackUp(
   Ref ref, {
   required List<int> list,
   required String path,
   required BuildContext? context,
+  bool scheduled = false,
 }) async {
   final compression = ref.read(backupCompressionLevelProvider);
   final compressionLevel = compression.clamp(0, 9).toInt();
@@ -42,7 +60,19 @@ Future<void> doBackUp(
       list: list,
       directory: path,
       compressionLevel: compressionLevel,
+      scheduled: scheduled,
     );
+    if (scheduled) {
+      final names = [
+        await for (final entity in Directory(path).list())
+          if (entity is File) p.basename(entity.path),
+      ];
+      for (final name in autoBackupsToPrune(names)) {
+        try {
+          await File(p.join(path, name)).delete();
+        } catch (_) {}
+      }
+    }
     if (context != null && context.mounted) {
       // The share button outlives the dialog this context belongs to, so
       // everything it needs is read before the dialog closes.
@@ -53,7 +83,7 @@ Future<void> doBackUp(
           : box.localToGlobal(Offset.zero) & box.size;
       Navigator.pop(context);
       botToast(
-        "Backup created!",
+        l10n.backup_created,
         tone: ShioriToastTone.success,
         second: 5,
         actions: [
@@ -75,12 +105,14 @@ Future<void> doBackUp(
     }
   } catch (e, stack) {
     // a scheduled backup has no context, and its failure went unseen
-    recordError(e, stack: stack, source: 'backup');
-    botToast(
-      "Backup failed: $e",
-      tone: ShioriToastTone.error,
-      second: 7,
-      maxLines: 3,
+    toastError(
+      e,
+      stack: stack,
+      source: 'backup',
+      seconds: 7,
+      message: localizedMessage(
+        (l10n) => l10n.backup_failed(errorToastMessage(e, maxLength: 120)),
+      ),
     );
   }
 }
@@ -89,6 +121,7 @@ Future<String> writeMangayomiBackupZip({
   required List<int> list,
   required String directory,
   int compressionLevel = 6,
+  bool scheduled = false,
   bool encrypt = true,
   bool everyTitle = false,
   @visibleForTesting
@@ -165,7 +198,7 @@ Future<String> writeMangayomiBackupZip({
   }
   final regExp = RegExp(r'[^a-zA-Z0-9 .()\-\s]');
   final name =
-      'mangayomi_${DateTime.now().toString().replaceAll(regExp, '_').replaceAll(' ', '_')}';
+      '${scheduled ? autoBackupPrefix : 'mangayomi_'}${DateTime.now().toString().replaceAll(regExp, '_').replaceAll(' ', '_')}';
   final backupFilePath = p.join(directory, "$name.backup.db");
   final file = File(backupFilePath);
   final zipPath = p.join(directory, "$name.backup");

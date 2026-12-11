@@ -1039,6 +1039,66 @@ class AppLocalizationsFa extends AppLocalizations {
   String get retry => 'تلاش مجدد';
 
   @override
+  String download_failed_for(String chapter, String reason) {
+    return 'Could not download $chapter: $reason';
+  }
+
+  @override
+  String get waiting_for_wifi => 'Waiting for Wi-Fi';
+
+  @override
+  String get cancel_all_downloads => 'Cancel all downloads';
+
+  @override
+  String get cancel_all_downloads_msg =>
+      'Cancel every download in the queue? What they saved so far is deleted.';
+
+  @override
+  String get clear_failed_downloads => 'Clear failed';
+
+  @override
+  String get clear_failed_downloads_msg =>
+      'Remove the failed downloads from the queue?';
+
+  @override
+  String update_check_failed(String reason) {
+    return 'Could not check for updates: $reason';
+  }
+
+  @override
+  String get retry_failed => 'Retry failed';
+
+  @override
+  String get backup_created => 'Backup created';
+
+  @override
+  String backup_failed(String reason) {
+    return 'Backup failed: $reason';
+  }
+
+  @override
+  String get backup_unrecognized =>
+      'This file is not a backup the app can restore.';
+
+  @override
+  String restore_failed(String reason) {
+    return 'Could not restore: $reason';
+  }
+
+  @override
+  String restore_sync_push_failed(String reason) {
+    return 'Backup restored, but not sent to your sync server ($reason). The server keeps the old data until the next sync succeeds.';
+  }
+
+  @override
+  String get sync_sign_in_failed => 'Could not sign in';
+
+  @override
+  String sync_sign_in_failed_reason(String reason) {
+    return 'Could not sign in: $reason';
+  }
+
+  @override
   String get add_chapters => 'افزودن فصل‌ها';
 
   @override

@@ -94,6 +94,7 @@ Future<void> checkAndBackup(Ref ref) async {
       list: ref.read(backupFrequencyOptionsStateProvider),
       path: backupDirectory.path,
       context: null,
+      scheduled: true,
     ),
   );
 }

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -74,7 +75,16 @@ abstract final class BackgroundWork {
   static bool get showsDetail =>
       !(settingsRepository.currentOrNull?.hideNotificationContent ?? false);
 
+  /// iOS's grant of time to finish after the app leaves the screen, asked for
+  /// as the first work begins and given back as the last ends.
+  static Future<String?>? _iosTask;
+
   static void begin(BackgroundWorkKind kind) {
+    if (Platform.isIOS) {
+      if (_work.isEmpty) _iosTask = beginIosBackgroundTask('Mangayomi');
+      _work[kind] = const BackgroundWorkProgress();
+      return;
+    }
     if (!ForegroundService.isSupported || _work.containsKey(kind)) return;
     final first = _work.isEmpty;
     _work[kind] = const BackgroundWorkProgress();
@@ -94,13 +104,17 @@ abstract final class BackgroundWork {
   }
 
   static void report(BackgroundWorkKind kind, BackgroundWorkProgress progress) {
-    if (!_work.containsKey(kind)) return;
+    if (!ForegroundService.isSupported || !_work.containsKey(kind)) return;
     _work[kind] = progress;
     _show();
   }
 
   static void end(BackgroundWorkKind kind) {
     if (_work.remove(kind) == null) return;
+    if (Platform.isIOS) {
+      if (_work.isEmpty) unawaited(_iosTask?.then(endIosBackgroundTask));
+      return;
+    }
     if (_work.isEmpty) {
       _lastUpdate = null;
       _lastShown = null;

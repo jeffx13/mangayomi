@@ -494,6 +494,12 @@ class Settings {
   /// Read-aloud goes on into the next chapter; null is on.
   bool? ttsReadOn;
 
+  /// The download queue was paused, and stays so at launch.
+  bool? downloadQueuePaused;
+
+  /// The app version put off with Later; launch offers none but a newer one.
+  String? skippedAppVersion;
+
   String? ttsLanguage;
 
   String? ttsVoice;
@@ -1189,6 +1195,8 @@ class Settings {
     ttsSpeechRate = json['ttsSpeechRate']?.toDouble();
     ttsPitch = json['ttsPitch']?.toDouble();
     ttsReadOn = json['ttsReadOn'];
+    downloadQueuePaused = json['downloadQueuePaused'];
+    skippedAppVersion = json['skippedAppVersion'];
     ttsLanguage = json['ttsLanguage'];
     ttsVoice = json['ttsVoice'];
     splitWidePages = json['splitWidePages'];
@@ -1476,6 +1484,8 @@ class Settings {
     'ttsSpeechRate': ttsSpeechRate,
     'ttsPitch': ttsPitch,
     'ttsReadOn': ttsReadOn,
+    'downloadQueuePaused': downloadQueuePaused,
+    'skippedAppVersion': skippedAppVersion,
     'ttsLanguage': ttsLanguage,
     'ttsVoice': ttsVoice,
     'splitWidePages': splitWidePages,

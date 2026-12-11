@@ -1917,6 +1917,96 @@ abstract class AppLocalizations {
   /// **'Retry'**
   String get retry;
 
+  /// No description provided for @download_failed_for.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not download {chapter}: {reason}'**
+  String download_failed_for(String chapter, String reason);
+
+  /// No description provided for @waiting_for_wifi.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for Wi-Fi'**
+  String get waiting_for_wifi;
+
+  /// No description provided for @cancel_all_downloads.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel all downloads'**
+  String get cancel_all_downloads;
+
+  /// No description provided for @cancel_all_downloads_msg.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel every download in the queue? What they saved so far is deleted.'**
+  String get cancel_all_downloads_msg;
+
+  /// No description provided for @clear_failed_downloads.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear failed'**
+  String get clear_failed_downloads;
+
+  /// No description provided for @clear_failed_downloads_msg.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the failed downloads from the queue?'**
+  String get clear_failed_downloads_msg;
+
+  /// No description provided for @update_check_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not check for updates: {reason}'**
+  String update_check_failed(String reason);
+
+  /// No description provided for @retry_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry failed'**
+  String get retry_failed;
+
+  /// No description provided for @backup_created.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup created'**
+  String get backup_created;
+
+  /// No description provided for @backup_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup failed: {reason}'**
+  String backup_failed(String reason);
+
+  /// No description provided for @backup_unrecognized.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is not a backup the app can restore.'**
+  String get backup_unrecognized;
+
+  /// No description provided for @restore_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not restore: {reason}'**
+  String restore_failed(String reason);
+
+  /// No description provided for @restore_sync_push_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup restored, but not sent to your sync server ({reason}). The server keeps the old data until the next sync succeeds.'**
+  String restore_sync_push_failed(String reason);
+
+  /// No description provided for @sync_sign_in_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not sign in'**
+  String get sync_sign_in_failed;
+
+  /// No description provided for @sync_sign_in_failed_reason.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not sign in: {reason}'**
+  String sync_sign_in_failed_reason(String reason);
+
   /// No description provided for @add_chapters.
   ///
   /// In en, this message translates to:

@@ -1,3 +1,5 @@
+import 'package:mangayomi/repositories/settings_repository.dart';
+
 import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
@@ -165,6 +167,11 @@ class _DownloadFileScreenState extends ConsumerState<DownloadFileScreen> {
                   source: 'download_file_screen',
                 );
               }
+            } else {
+              // launch offers it no more; About's check still does
+              settingsRepository.update(
+                (s) => s.skippedAppVersion = widget.updateAvailable.version,
+              );
             }
             if (context.mounted) {
               Navigator.pop(context);

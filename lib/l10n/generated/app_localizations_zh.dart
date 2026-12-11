@@ -1019,6 +1019,63 @@ class AppLocalizationsZh extends AppLocalizations {
   String get retry => '重试';
 
   @override
+  String download_failed_for(String chapter, String reason) {
+    return '无法下载 $chapter：$reason';
+  }
+
+  @override
+  String get waiting_for_wifi => '等待 Wi-Fi';
+
+  @override
+  String get cancel_all_downloads => '取消全部下载';
+
+  @override
+  String get cancel_all_downloads_msg => '取消队列中的全部下载？已保存的部分将被删除。';
+
+  @override
+  String get clear_failed_downloads => '清除失败项';
+
+  @override
+  String get clear_failed_downloads_msg => '从队列中移除失败的下载？';
+
+  @override
+  String update_check_failed(String reason) {
+    return '无法检查更新：$reason';
+  }
+
+  @override
+  String get retry_failed => '重试失败项';
+
+  @override
+  String get backup_created => '备份已创建';
+
+  @override
+  String backup_failed(String reason) {
+    return '备份失败：$reason';
+  }
+
+  @override
+  String get backup_unrecognized => '此文件不是可恢复的备份。';
+
+  @override
+  String restore_failed(String reason) {
+    return '无法恢复：$reason';
+  }
+
+  @override
+  String restore_sync_push_failed(String reason) {
+    return '备份已恢复，但未能发送到同步服务器（$reason）。在下次同步成功前，服务器保留旧数据。';
+  }
+
+  @override
+  String get sync_sign_in_failed => '无法登录';
+
+  @override
+  String sync_sign_in_failed_reason(String reason) {
+    return '无法登录：$reason';
+  }
+
+  @override
   String get add_chapters => '添加章节';
 
   @override

@@ -1,3 +1,6 @@
+import 'package:mangayomi/repositories/settings_repository.dart';
+import 'package:connectivity_plus/connectivity_plus.dart';
+
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -330,6 +333,8 @@ class _MyAppState extends ConsumerState<MyApp>
         if (!mounted) return;
         unawaited(_autoUpdateLibrary());
         unawaited(syncIfIdle(ref));
+        // what the queue held when the app last closed, unless paused
+        _startDownloadQueue();
       });
     });
 
@@ -350,6 +355,17 @@ class _MyAppState extends ConsumerState<MyApp>
 
   /// When the app last left the screen, for the lock delay.
   DateTime? _backgroundedAt;
+
+  /// Downloads paused before iOS suspends the app, to go on as it returns.
+  bool _downloadsPausedForBackground = false;
+  Timer? _backgroundPauseTimer;
+  StreamSubscription<List<ConnectivityResult>>? _connectivity;
+
+  void _startDownloadQueue() {
+    if (!mounted || downloadsPaused.value) return;
+    ref.invalidate(processDownloadsProvider());
+    ref.read(processDownloadsProvider());
+  }
 
   /// Whether the app is off screen or on its way, on iOS, where a secure
   /// screen is covered so the app switcher's preview shows nothing.
@@ -381,6 +397,19 @@ class _MyAppState extends ConsumerState<MyApp>
       // iOS suspends the app. Asked before the lock below, it goes even when
       // the app locks as it leaves, and not when it was locked all along.
       if (_backgroundedAt == null) unawaited(syncIfIdle(ref));
+      // iOS suspends the app some 30 seconds after it leaves, which fails the
+      // downloads under way: they stop before that, still queued, and go on
+      // as it comes back.
+      if (Platform.isIOS && _backgroundedAt == null) {
+        _backgroundPauseTimer?.cancel();
+        _backgroundPauseTimer = Timer(const Duration(seconds: 20), () {
+          if (downloadsPaused.value || scheduledDownloads.value.isEmpty) {
+            return;
+          }
+          pauseDownloads(remember: false);
+          _downloadsPausedForBackground = true;
+        });
+      }
       // Lock the app when going to background (if lock is enabled), or note
       // when it left for a lock delay to count from.
       _backgroundedAt ??= DateTime.now();
@@ -390,6 +419,11 @@ class _MyAppState extends ConsumerState<MyApp>
       }
     } else if (state == AppLifecycleState.resumed) {
       final wasAway = _backgroundedAt != null;
+      _backgroundPauseTimer?.cancel();
+      if (_downloadsPausedForBackground) {
+        _downloadsPausedForBackground = false;
+        resumeDownloads(ref);
+      }
       if (ref.read(appLockEnabledStateProvider) &&
           shouldLockOnResume(
             delayMinutes: ref.read(appLockDelayStateProvider),
@@ -532,6 +566,17 @@ class _MyAppState extends ConsumerState<MyApp>
   /// what its buttons do.
   void _initBackgroundWork() {
     DownloadWork.instance.start();
+    downloadsPaused.value =
+        settingsRepository.current.downloadQueuePaused ?? false;
+    // Downloads waiting for Wi-Fi start as it connects.
+    _connectivity = Connectivity().onConnectivityChanged.listen((results) {
+      if (!waitingForWifi.value) return;
+      if (results.contains(ConnectivityResult.wifi) ||
+          results.contains(ConnectivityResult.ethernet)) {
+        waitingForWifi.value = false;
+        _startDownloadQueue();
+      }
+    }, onError: (Object _) {});
     FlutterForegroundTask.addTaskDataCallback(BackgroundWork.handleAction);
     BackgroundWork.onAction = (action) {
       switch (action) {
@@ -548,6 +593,8 @@ class _MyAppState extends ConsumerState<MyApp>
   @override
   void dispose() {
     DownloadWork.instance.dispose();
+    _connectivity?.cancel();
+    _backgroundPauseTimer?.cancel();
     FlutterForegroundTask.removeTaskDataCallback(BackgroundWork.handleAction);
     WidgetsBinding.instance.removeObserver(this);
     if (!isMobile) {

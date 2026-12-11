@@ -124,6 +124,23 @@ class _DownloadQueueScreenState extends ConsumerState<DownloadQueueScreen> {
                   );
                 },
               ),
+              ShioriMenuButton(
+                tooltip: MaterialLocalizations.of(context).moreButtonTooltip,
+                items: [
+                  if (entries.any((e) => (e.failed ?? 0) > 0))
+                    ShioriMenuItem(
+                      label: l10n.clear_failed_downloads,
+                      icon: Symbols.clear_all_rounded,
+                      onSelected: () => _clearFailed(l10n, entries),
+                    ),
+                  ShioriMenuItem(
+                    label: l10n.cancel_all_downloads,
+                    icon: Symbols.cancel_rounded,
+                    destructive: true,
+                    onSelected: () => _cancelAll(l10n, entries),
+                  ),
+                ],
+              ),
             ],
           ),
           body: ReorderableListView.builder(
@@ -151,6 +168,48 @@ class _DownloadQueueScreenState extends ConsumerState<DownloadQueueScreen> {
         );
       },
     );
+  }
+
+  Future<void> _cancelAll(AppLocalizations l10n, List<Download> entries) async {
+    final confirmed = await showShioriConfirm(
+      context,
+      title: l10n.cancel_all_downloads,
+      message: l10n.cancel_all_downloads_msg,
+      confirmLabel: l10n.cancel_all_downloads,
+      cancelLabel: l10n.cancel,
+      destructive: true,
+    );
+    if (!confirmed) return;
+    for (final e in entries) {
+      final chapter = e.chapter.value;
+      if (chapter != null) {
+        chapter.cancelDownloads(e.id);
+      } else {
+        await downloadRepository.delete(e.id!);
+      }
+    }
+  }
+
+  Future<void> _clearFailed(
+    AppLocalizations l10n,
+    List<Download> entries,
+  ) async {
+    final confirmed = await showShioriConfirm(
+      context,
+      title: l10n.clear_failed_downloads,
+      message: l10n.clear_failed_downloads_msg,
+      confirmLabel: l10n.clear_failed_downloads,
+      cancelLabel: l10n.cancel,
+    );
+    if (!confirmed) return;
+    for (final e in entries.where((e) => (e.failed ?? 0) > 0)) {
+      final chapter = e.chapter.value;
+      if (chapter != null) {
+        chapter.cancelDownloads(e.id);
+      } else {
+        await downloadRepository.delete(e.id!);
+      }
+    }
   }
 
   Future<void> _resumeAll(List<Download> entries) async {
@@ -211,15 +270,23 @@ class _DownloadQueueScreenState extends ConsumerState<DownloadQueueScreen> {
                             ),
                           ),
                         ),
-                        Text(
-                          failed
-                              ? l10n.download_failed
-                              : '${(progress * 100).round()} %',
-                          style: tokens.text.meta.copyWith(
-                            color: failed
-                                ? tokens.color.error.foreground
-                                : tokens.color.fgMuted,
-                            fontFeatures: const [FontFeature.tabularFigures()],
+                        // a queued download not under way waits for Wi-Fi
+                        ValueListenableBuilder<bool>(
+                          valueListenable: waitingForWifi,
+                          builder: (context, waiting, _) => Text(
+                            failed
+                                ? l10n.download_failed
+                                : waiting && !isDownloadScheduled(element.id)
+                                ? l10n.waiting_for_wifi
+                                : '${(progress * 100).round()} %',
+                            style: tokens.text.meta.copyWith(
+                              color: failed
+                                  ? tokens.color.error.foreground
+                                  : tokens.color.fgMuted,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
                           ),
                         ),
                       ],

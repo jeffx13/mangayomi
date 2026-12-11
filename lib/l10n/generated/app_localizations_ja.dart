@@ -985,7 +985,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String page(Object page) {
-    return 'ページ';
+    return '$pageページ';
   }
 
   @override
@@ -1006,12 +1006,12 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String next(Object char) {
-    return '次へ';
+    return '次の$char';
   }
 
   @override
   String previous(Object char) {
-    return '前へ';
+    return '前の$char';
   }
 
   @override
@@ -1031,6 +1031,64 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get retry => '再試行';
+
+  @override
+  String download_failed_for(String chapter, String reason) {
+    return '$chapter をダウンロードできませんでした：$reason';
+  }
+
+  @override
+  String get waiting_for_wifi => 'Wi-Fi 待ち';
+
+  @override
+  String get cancel_all_downloads => 'すべてのダウンロードをキャンセル';
+
+  @override
+  String get cancel_all_downloads_msg =>
+      'キューのダウンロードをすべてキャンセルしますか？途中まで保存したものは削除されます。';
+
+  @override
+  String get clear_failed_downloads => '失敗分を消去';
+
+  @override
+  String get clear_failed_downloads_msg => '失敗したダウンロードをキューから削除しますか？';
+
+  @override
+  String update_check_failed(String reason) {
+    return 'アップデートを確認できませんでした：$reason';
+  }
+
+  @override
+  String get retry_failed => '失敗分を再試行';
+
+  @override
+  String get backup_created => 'バックアップを作成しました';
+
+  @override
+  String backup_failed(String reason) {
+    return 'バックアップに失敗しました：$reason';
+  }
+
+  @override
+  String get backup_unrecognized => 'このファイルは復元できるバックアップではありません。';
+
+  @override
+  String restore_failed(String reason) {
+    return '復元できませんでした：$reason';
+  }
+
+  @override
+  String restore_sync_push_failed(String reason) {
+    return 'バックアップは復元しましたが、同期サーバーに送れませんでした（$reason）。次の同期が成功するまで、サーバーには古いデータが残ります。';
+  }
+
+  @override
+  String get sync_sign_in_failed => 'サインインできませんでした';
+
+  @override
+  String sync_sign_in_failed_reason(String reason) {
+    return 'サインインできませんでした：$reason';
+  }
 
   @override
   String get add_chapters => 'チャプターを追加';
