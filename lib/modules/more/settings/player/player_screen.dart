@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -188,6 +190,15 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                   value: ref.watch(pipOnLeaveStateProvider),
                   onChanged: (v) =>
                       ref.read(pipOnLeaveStateProvider.notifier).set(v),
+                ),
+              if (Platform.isIOS)
+                ShioriSwitchRow(
+                  title: l10n.keep_audio_in_background,
+                  subtitle: l10n.keep_audio_in_background_info,
+                  value: ref.watch(keepAudioInBackgroundStateProvider),
+                  onChanged: (v) => ref
+                      .read(keepAudioInBackgroundStateProvider.notifier)
+                      .set(v),
                 ),
               if (!isDesktop)
                 ShioriSwitchRow(

@@ -2638,6 +2638,13 @@ class AppLocalizationsKo extends AppLocalizations {
       '홈 화면으로 가면 동영상이 작은 창에서 계속 재생됩니다. 끄면 돌아올 때까지 일시 정지됩니다.';
 
   @override
+  String get keep_audio_in_background => '백그라운드에서 소리 계속 재생';
+
+  @override
+  String get keep_audio_in_background_info =>
+      '휴대폰을 잠그거나 화면 속 화면 없이 앱을 나가도 소리가 계속 재생되고 잠금 화면에서 조작할 수 있습니다. 끄면 돌아올 때까지 일시 정지됩니다.';
+
+  @override
   String get remember_player_volume_subtitle =>
       '각 에피소드를 이전 에피소드가 끝났을 때의 음량으로 시작합니다.';
 

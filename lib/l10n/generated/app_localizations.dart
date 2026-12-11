@@ -4869,6 +4869,18 @@ abstract class AppLocalizations {
   /// **'Going to the home screen keeps the video playing in a small window. Off, the video pauses until you come back.'**
   String get pip_on_leave_info;
 
+  /// No description provided for @keep_audio_in_background.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep playing audio in the background'**
+  String get keep_audio_in_background;
+
+  /// No description provided for @keep_audio_in_background_info.
+  ///
+  /// In en, this message translates to:
+  /// **'When you lock the phone or leave the app without picture-in-picture, the sound goes on and the lock screen controls it. Off, the video pauses until you come back.'**
+  String get keep_audio_in_background_info;
+
   /// No description provided for @remember_player_volume_subtitle.
   ///
   /// In en, this message translates to:

@@ -2704,6 +2704,13 @@ class AppLocalizationsTr extends AppLocalizations {
       'Going to the home screen keeps the video playing in a small window. Off, the video pauses until you come back.';
 
   @override
+  String get keep_audio_in_background => 'Keep playing audio in the background';
+
+  @override
+  String get keep_audio_in_background_info =>
+      'When you lock the phone or leave the app without picture-in-picture, the sound goes on and the lock screen controls it. Off, the video pauses until you come back.';
+
+  @override
   String get remember_player_volume_subtitle =>
       'Her bölüm, bir önceki bölümün bittiği ses düzeyinde başlar.';
 

@@ -15,6 +15,7 @@ import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/models/video.dart' as vid;
 import 'package:mangayomi/modules/anime/mixins/anime_mpv_bridge_mixin.dart';
 import 'package:mangayomi/modules/anime/mixins/anime_player_controls_mixin.dart';
+import 'package:mangayomi/modules/anime/mixins/anime_player_background_mixin.dart';
 import 'package:mangayomi/modules/anime/mixins/anime_player_orientation_mixin.dart';
 import 'package:mangayomi/modules/anime/mixins/anime_player_settings_mixin.dart';
 import 'package:mangayomi/modules/anime/mixins/anime_track_selection_mixin.dart';
@@ -276,9 +277,25 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
         AnimeTrackSelectionMixin,
         AnimePlayerSettingsMixin,
         AnimePlayerControlsMixin,
-        AnimePlayerOrientationMixin {
+        AnimePlayerOrientationMixin,
+        AnimePlayerBackgroundMixin {
   @override
   ValueNotifier<bool> get orientationLocked => _isLocked;
+  @override
+  Player get backgroundPlayer => _player;
+  @override
+  Chapter get backgroundEpisode => widget.episode;
+  @override
+  bool get backgroundHasNext => hasNextEpisode;
+  @override
+  bool get backgroundInPip => _inPip;
+  @override
+  Stopwatch get backgroundWatchStopwatch => _watchStopwatch;
+  @override
+  void playNextEpisode() =>
+      pushToNewEpisode(context, _streamController.getNextEpisode());
+  @override
+  void saveProgressNow() => _setCurrentPosition(true);
   @override
   VideoController get controlsVideoController => _controller;
   @override
@@ -770,6 +787,7 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
       _unifiedPositionHandler,
     );
     _playerErrorSub = _player.stream.error.listen(reportPlaybackError);
+    startNowPlaying();
     _tracksSub = _player.stream.tracks.listen((_) {
       syncActiveAudioTrackFromMpv();
       syncActiveSubtitleTrackFromMpv();
@@ -817,38 +835,9 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
   /// Whether the picture-in-picture window shows, or is about to.
   bool _inPip = false;
 
-  /// Paused as the app left the screen without picture-in-picture, to play
-  /// on when it is back.
-  bool _pausedOnLeave = false;
-
   @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    AppLogger.log('[player] app ${state.name}');
-    if (state == AppLifecycleState.paused ||
-        state == AppLifecycleState.detached) {
-      _setCurrentPosition(true);
-      // Picture-in-picture starts as the app leaves the screen; without it,
-      // the video waits for the viewer to come back.
-      Future.delayed(const Duration(seconds: 1), () {
-        if (!mounted || _inPip) return;
-        if (WidgetsBinding.instance.lifecycleState ==
-            AppLifecycleState.resumed) {
-          return;
-        }
-        _watchStopwatch.stop();
-        if (_player.state.playing) {
-          _pausedOnLeave = true;
-          _player.pause();
-        }
-      });
-    } else if (state == AppLifecycleState.resumed) {
-      _watchStopwatch.start();
-      if (_pausedOnLeave) {
-        _pausedOnLeave = false;
-        _player.play();
-      }
-    }
-  }
+  void didChangeAppLifecycleState(AppLifecycleState state) =>
+      handleAppLifecycle(state);
 
   // The Video widget plays, pauses and seeks for the window's buttons, and
   // pauses when it is closed.
@@ -995,6 +984,7 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
     _audioDelayController.dispose();
     _subSpeedController.dispose();
     if (!isDesktop) stopOrientation();
+    stopNowPlaying();
     discordRpc?.showIdleText();
     discordRpc?.showOriginalTimestamp();
     _streamController.keepAliveLink?.close();

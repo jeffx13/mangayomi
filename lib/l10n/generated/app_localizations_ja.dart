@@ -2641,6 +2641,13 @@ class AppLocalizationsJa extends AppLocalizations {
       'ホーム画面に戻ると、ビデオが小さなウインドウで再生を続けます。オフにすると、戻るまで一時停止します。';
 
   @override
+  String get keep_audio_in_background => 'バックグラウンドで音声を再生し続ける';
+
+  @override
+  String get keep_audio_in_background_info =>
+      '画面をロックしたり、ピクチャ・イン・ピクチャなしでアプリを離れたりしても音声が続き、ロック画面で操作できます。オフにすると、戻るまで一時停止します。';
+
+  @override
   String get remember_player_volume_subtitle => '各エピソードを、前のエピソード終了時の音量で開始します。';
 
   @override

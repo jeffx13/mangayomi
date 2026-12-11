@@ -204,6 +204,19 @@ class PipOnLeaveState extends _$PipOnLeaveState {
 }
 
 @riverpod
+class KeepAudioInBackgroundState extends _$KeepAudioInBackgroundState {
+  @override
+  bool build() {
+    return settingsRepository.current.keepAudioInBackground ?? false;
+  }
+
+  void set(bool value) {
+    state = value;
+    settingsRepository.update((s) => s.keepAudioInBackground = value);
+  }
+}
+
+@riverpod
 class RememberPlayerBrightnessState extends _$RememberPlayerBrightnessState {
   @override
   bool build() {

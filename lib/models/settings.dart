@@ -541,6 +541,10 @@ class Settings {
   /// is on.
   bool? pipOnLeave;
 
+  /// The sound plays on, without the picture, when the app leaves the screen
+  /// with no picture-in-picture; null is off.
+  bool? keepAudioInBackground;
+
   bool? rememberPlayerBrightness;
 
   double? playerVolume;
@@ -826,6 +830,7 @@ class Settings {
     this.doublePageAuto = false,
     this.rememberPlayerVolume = false,
     this.pipOnLeave = true,
+    this.keepAudioInBackground = false,
     this.rememberPlayerBrightness = false,
     this.playerVolume,
     this.playerBrightness,
@@ -1227,6 +1232,7 @@ class Settings {
     doublePageAuto = json['doublePageAuto'];
     rememberPlayerVolume = json['rememberPlayerVolume'];
     pipOnLeave = json['pipOnLeave'];
+    keepAudioInBackground = json['keepAudioInBackground'];
     rememberPlayerBrightness = json['rememberPlayerBrightness'];
     playerVolume = (json['playerVolume'] as num?)?.toDouble();
     playerBrightness = (json['playerBrightness'] as num?)?.toDouble();
@@ -1516,6 +1522,7 @@ class Settings {
     'doublePageAuto': doublePageAuto,
     'rememberPlayerVolume': rememberPlayerVolume,
     'pipOnLeave': pipOnLeave,
+    'keepAudioInBackground': keepAudioInBackground,
     'rememberPlayerBrightness': rememberPlayerBrightness,
     'playerVolume': playerVolume,
     'playerBrightness': playerBrightness,

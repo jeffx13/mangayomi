@@ -28,6 +28,8 @@
   "picture_in_picture": "ピクチャ・イン・ピクチャ",
   "pip_on_leave": "アプリを離れるときにピクチャ・イン・ピクチャ",
   "pip_on_leave_info": "ホーム画面に戻ると、ビデオが小さなウインドウで再生を続けます。オフにすると、戻るまで一時停止します。",
+  "keep_audio_in_background": "バックグラウンドで音声を再生し続ける",
+  "keep_audio_in_background_info": "画面をロックしたり、ピクチャ・イン・ピクチャなしでアプリを離れたりしても音声が続き、ロック画面で操作できます。オフにすると、戻るまで一時停止します。",
   "remember_player_volume_subtitle": "各エピソードを、前のエピソード終了時の音量で開始します。",
   "remember_player_brightness": "明るさを記憶",
   "app_lock_delay": "ロックするまでの時間",

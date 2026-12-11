@@ -2605,6 +2605,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get pip_on_leave_info => '回到主屏幕时，视频在小窗中继续播放。关闭后，视频会暂停，直到你回来。';
 
   @override
+  String get keep_audio_in_background => '在后台继续播放声音';
+
+  @override
+  String get keep_audio_in_background_info =>
+      '锁屏或不开画中画离开应用时，声音继续播放，可在锁屏上控制。关闭后，视频会暂停，直到你回来。';
+
+  @override
   String get remember_player_volume_subtitle => '每集都以上一集结束时的音量开始播放。';
 
   @override
