@@ -170,6 +170,11 @@ jobs:
         with:
           persist-credentials: false
 
+      # flutter-action unpacks the SDK with unzip, which the Windows image
+      # lacks; it is needed whenever a new Flutter release misses the cache
+      - name: Install unzip
+        run: choco install unzip --no-progress -y
+
       - name: Setup Flutter
         uses: subosito/flutter-action@v2.23.0
         with:

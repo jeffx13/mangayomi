@@ -1183,7 +1183,10 @@ void main() {
         (extra.number, extra.isExtra, extra.isRead, extra.dateUpload),
         (2.0, true, false, '1800000000000'),
       );
-      expect(db.updates.countSync(), 0); // an extra is no new episode
+      // an extra is new as its episodes are, in Updates too
+      expect(db.updates.where().findAllSync().map((u) => u.chapterName), [
+        '第1期纯享',
+      ]);
     },
   );
 }

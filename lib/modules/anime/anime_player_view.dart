@@ -15,6 +15,7 @@ import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/models/video.dart' as vid;
 import 'package:mangayomi/modules/anime/mixins/anime_mpv_bridge_mixin.dart';
 import 'package:mangayomi/modules/anime/mixins/anime_player_controls_mixin.dart';
+import 'package:mangayomi/modules/anime/mixins/anime_player_orientation_mixin.dart';
 import 'package:mangayomi/modules/anime/mixins/anime_player_settings_mixin.dart';
 import 'package:mangayomi/modules/anime/mixins/anime_track_selection_mixin.dart';
 import 'package:mangayomi/modules/anime/providers/anime_player_controller_provider.dart';
@@ -23,7 +24,6 @@ import 'package:mangayomi/modules/anime/utils/playback_media.dart';
 import 'package:mangayomi/modules/anime/utils/video_filters.dart';
 import 'package:mangayomi/modules/anime/utils/video_prefs.dart';
 import 'package:mangayomi/modules/anime/providers/state_provider.dart';
-import 'package:mangayomi/modules/anime/utils/phone_orientation.dart';
 import 'package:mangayomi/modules/anime/utils/series_picks.dart';
 import 'package:mangayomi/modules/anime/utils/player_lifecycle.dart';
 import 'package:mangayomi/modules/reader_common/reader_chapter_navigation.dart';
@@ -274,7 +274,10 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
         AnimeMpvBridgeMixin,
         AnimeTrackSelectionMixin,
         AnimePlayerSettingsMixin,
-        AnimePlayerControlsMixin {
+        AnimePlayerControlsMixin,
+        AnimePlayerOrientationMixin {
+  @override
+  ValueNotifier<bool> get orientationLocked => _isLocked;
   @override
   VideoController get controlsVideoController => _controller;
   @override
@@ -755,13 +758,11 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
           ref.read(forceLandscapePlayerStateProvider) ||
           (widget.continuing
               ? ref.read(fullscreenProvider)
-              : ref.read(fullScreenPlayerStateProvider) || _screenIsLandscape);
-      _setOrientation(landscape);
+              : ref.read(fullScreenPlayerStateProvider) || screenIsLandscape);
+      startOrientation(landscape);
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) ref.read(fullscreenProvider.notifier).state = landscape;
       });
-      if (Platform.isIOS) PhoneOrientation.listen(this, _onPhoneTurned);
-      _isLocked.addListener(_pinOrientationWhileLocked);
     }
     _currentPositionSub = _player.stream.position.listen(
       _unifiedPositionHandler,
@@ -989,14 +990,7 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
     _subDelayController.dispose();
     _audioDelayController.dispose();
     _subSpeedController.dispose();
-    if (!isDesktop) {
-      PhoneOrientation.cancel(this);
-      // Replaced by another episode's player, which owns the orientation by
-      // now; left for good, the app turns freely again.
-      if (!ReaderChapterNavigation.isNavigatingToChapter) {
-        SystemChrome.setPreferredOrientations(_anyOrientation);
-      }
-    }
+    if (!isDesktop) stopOrientation();
     discordRpc?.showIdleText();
     discordRpc?.showOriginalTimestamp();
     _streamController.keepAliveLink?.close();
@@ -1019,99 +1013,6 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
     _streamController.setHistoryUpdate(
       elapsedSeconds: saveWatchTime ? _watchStopwatch.elapsed.inSeconds : 0,
     );
-  }
-
-  static const _landscapeOnly = [
-    DeviceOrientation.landscapeLeft,
-    DeviceOrientation.landscapeRight,
-  ];
-  static const _anyOrientation = [
-    DeviceOrientation.portraitUp,
-    DeviceOrientation.portraitDown,
-    DeviceOrientation.landscapeLeft,
-    DeviceOrientation.landscapeRight,
-  ];
-
-  /// The last way iOS said the phone is held, true for sideways; null until
-  /// it says, so a first report that only describes how the phone already
-  /// was never takes the player out of landscape.
-  bool? _heldSideways;
-
-  /// How the phone was held as the controls were locked.
-  bool? _sidewaysWhenLocked;
-
-  /// After the fullscreen pill leaves landscape on iOS, the screen stays
-  /// upright until the phone is next turned, though it may be sideways.
-  bool _holdingPortrait = false;
-
-  bool get _screenIsLandscape {
-    final size =
-        WidgetsBinding.instance.platformDispatcher.implicitView?.physicalSize;
-    return size != null && size.width > size.height;
-  }
-
-  void _setOrientation(bool landscape) {
-    SystemChrome.setPreferredOrientations(
-      landscape
-          ? _landscapeOnly
-          : _holdingPortrait
-          ? const [DeviceOrientation.portraitUp]
-          : _anyOrientation,
-    );
-  }
-
-  void _setFullscreenOnPhone(bool fullscreen) {
-    ref.read(fullscreenProvider.notifier).state = fullscreen;
-    _setOrientation(fullscreen);
-  }
-
-  /// Turned sideways, the player goes into landscape-only fullscreen;
-  /// turned upright again, it comes out. Not while the controls are locked
-  /// or Force landscape holds it.
-  void _onPhoneTurned(bool sideways) {
-    final wasSideways = _heldSideways;
-    _heldSideways = sideways;
-    if (!mounted ||
-        _isLocked.value ||
-        ref.read(forceLandscapePlayerStateProvider)) {
-      return;
-    }
-    final fullscreen = ref.read(fullscreenProvider);
-    if (sideways) {
-      _holdingPortrait = false;
-      if (!fullscreen) _setFullscreenOnPhone(true);
-    } else if (_holdingPortrait || (fullscreen && wasSideways == true)) {
-      _holdingPortrait = false;
-      _setFullscreenOnPhone(false);
-    }
-  }
-
-  /// The padlock holds the screen the way it is: neither turning the phone
-  /// nor the system rotates it while the controls are locked.
-  void _pinOrientationWhileLocked() {
-    if (!mounted) return;
-    if (_isLocked.value) {
-      _sidewaysWhenLocked = _heldSideways;
-      SystemChrome.setPreferredOrientations(
-        _screenIsLandscape
-            ? _landscapeOnly
-            : const [DeviceOrientation.portraitUp],
-      );
-      return;
-    }
-    // Turned while locked: unlocked, the player does as the turn would have,
-    // rather than let the screen rotate under controls of the other mode.
-    final sideways = _heldSideways;
-    final force = ref.read(forceLandscapePlayerStateProvider);
-    if (!force && sideways == true && _sidewaysWhenLocked != true) {
-      _holdingPortrait = false;
-      _setFullscreenOnPhone(true);
-    } else if (!force && sideways == false && _sidewaysWhenLocked == true) {
-      _holdingPortrait = false;
-      _setFullscreenOnPhone(false);
-    } else {
-      _setOrientation(ref.read(fullscreenProvider));
-    }
   }
 
   Future<void> _setPlaybackSpeed(double speed) async {
@@ -1153,10 +1054,7 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
       ref.read(fullscreenProvider.notifier).state = isFullScreen;
       widget.desktopFullScreenPlayer.call(isFullScreen);
     } else {
-      // On iOS leaving fullscreen turns the screen upright even with the
-      // phone held sideways, until the phone is next turned.
-      _holdingPortrait = isFullscreen && Platform.isIOS;
-      _setFullscreenOnPhone(!isFullscreen);
+      toggleFullscreenOnPhone(isFullscreen);
       widget.desktopFullScreenPlayer.call(!isFullscreen);
     }
   }
