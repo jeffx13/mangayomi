@@ -1850,5 +1850,11 @@
   "delete_file_everywhere": "모든 기기에서 파일 삭제",
   "remove_local_title_msg": "서재에서 빼거나(폴더를 다시 읽어도 돌아오지 않음) 폴더에서 파일까지 삭제합니다. 삭제한 파일은 폴더를 공유하는 모든 기기에서 사라집니다.",
   "local_files_deleted_everywhere": "로컬 작품은 파일이 폴더에서 삭제되어 폴더를 공유하는 모든 기기에서 사라집니다.",
-  "keep_on_this_device": "이 기기에 보관"
+  "keep_on_this_device": "이 기기에 보관",
+  "also_delete_downloads": "다운로드한 파일도 삭제",
+  "backup_restored": "백업을 복원했습니다",
+  "app_lock_turned_off_no_passcode": "앱 잠금이 해제되었습니다. 이 기기에 잠금 해제에 쓸 암호나 생체 인증이 더 이상 없습니다.",
+  "photos_access_denied": "Mangayomi가 사진에 추가할 수 없습니다. 설정 > 개인정보 보호 및 보안 > 사진에서 허용하세요.",
+  "picture_not_saved": "사진을 저장할 수 없습니다",
+  "downloads_stay_where_they_are": "지금까지 다운로드한 항목은 원래 폴더에 남으며, 앱은 더 이상 그곳에서 찾지 못합니다. 새 다운로드는 새 폴더에 저장됩니다."
 }

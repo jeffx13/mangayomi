@@ -59,10 +59,9 @@ Future<Map<String, dynamic>> decodeMangayomiBackup(
         }
       });
 
-      final embeddedPassword = backup['backupEncryptionPassword'] as String?;
-      if (embeddedPassword != null && context.mounted) {
-        await persistResolvedPassword(embeddedPassword, context);
-      }
+      // Its password ('backupEncryptionPassword') is kept only once the
+      // restore went through (doRestore): a preview or a cancel keeps this
+      // device's own.
       return backup;
     } catch (error) {
       if (!isBackupPasswordError(error, triedPassword: passwordToTry != null)) {

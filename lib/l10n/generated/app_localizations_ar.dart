@@ -5118,4 +5118,25 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get keep_on_this_device => 'Keep on this device';
+
+  @override
+  String get also_delete_downloads => 'Also delete their downloaded files';
+
+  @override
+  String get backup_restored => 'Backup restored';
+
+  @override
+  String get app_lock_turned_off_no_passcode =>
+      'App lock is off: this device no longer has a passcode or biometrics to unlock it with.';
+
+  @override
+  String get photos_access_denied =>
+      'Mangayomi may not add to Photos. Allow it in Settings > Privacy & Security > Photos.';
+
+  @override
+  String get picture_not_saved => 'The picture could not be saved';
+
+  @override
+  String get downloads_stay_where_they_are =>
+      'Downloads made so far stay in the folder they are in, and the app will no longer find them there. New downloads go to the new folder.';
 }

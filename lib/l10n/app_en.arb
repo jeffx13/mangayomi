@@ -1960,5 +1960,11 @@
   "delete_file_everywhere": "Delete file everywhere",
   "remove_local_title_msg": "Take it out of the library, where it stays when the folder is read again, or delete its file from the folder too. A deleted file is gone on every device that shares the folder.",
   "local_files_deleted_everywhere": "For local titles, their files are deleted from the folder, on every device that shares it.",
-  "keep_on_this_device": "Keep on this device"
+  "keep_on_this_device": "Keep on this device",
+  "also_delete_downloads": "Also delete their downloaded files",
+  "backup_restored": "Backup restored",
+  "app_lock_turned_off_no_passcode": "App lock is off: this device no longer has a passcode or biometrics to unlock it with.",
+  "photos_access_denied": "Mangayomi may not add to Photos. Allow it in Settings > Privacy & Security > Photos.",
+  "picture_not_saved": "The picture could not be saved",
+  "downloads_stay_where_they_are": "Downloads made so far stay in the folder they are in, and the app will no longer find them there. New downloads go to the new folder."
 }

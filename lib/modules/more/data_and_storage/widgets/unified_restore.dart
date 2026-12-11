@@ -69,8 +69,12 @@ Future<bool> performRestore(BuildContext context, WidgetRef ref) async {
         );
         if (!context.mounted) return false;
       }
+      final resultDescription = context.l10n.backup_restored;
       showBusyDialog(context, context.l10n.restoring_backup);
       try {
+        // as the other formats: the library as it was, to roll back to
+        safetyBackupPath = await _takeSafetyBackup(resultDescription);
+        if (!context.mounted) return false;
         await ref.watch(
           doRestoreProvider(
             path: path,
@@ -81,6 +85,9 @@ Future<bool> performRestore(BuildContext context, WidgetRef ref) async {
       } finally {
         if (context.mounted) hideBusyDialog(context);
       }
+      if (!context.mounted) return true;
+      ref.invalidate(lastLibrarySnapshotProvider);
+      _showImportResultToast(context, ref, resultDescription, safetyBackupPath);
       return true;
     }
 
@@ -144,24 +151,7 @@ Future<bool> performRestore(BuildContext context, WidgetRef ref) async {
     if (!context.mounted) return false;
     showBusyDialog(context, l10n.restoring_backup);
     try {
-      try {
-        safetyBackupPath = await createLibrarySafetyBackup();
-        await writeLastLibrarySnapshot(
-          LibrarySafetySnapshot(
-            backupPath: safetyBackupPath,
-            createdAt: DateTime.now().millisecondsSinceEpoch,
-            description: resultDescription,
-          ),
-        );
-      } catch (e, s) {
-        safetyBackupPath = null;
-        recordError(
-          e,
-          stack: s,
-          source: "safety_backup",
-          level: LogLevel.warning,
-        );
-      }
+      safetyBackupPath = await _takeSafetyBackup(resultDescription);
 
       // false, not a bare return: performRestore reports whether anything was
       // actually restored, so the first-run screen can tell a cancel from a
@@ -281,24 +271,7 @@ Future<bool> _performMangayomiRestore(
     if (!context.mounted) return false;
     showBusyDialog(context, l10n.restoring_backup);
     try {
-      try {
-        safetyBackupPath = await createLibrarySafetyBackup();
-        await writeLastLibrarySnapshot(
-          LibrarySafetySnapshot(
-            backupPath: safetyBackupPath,
-            createdAt: DateTime.now().millisecondsSinceEpoch,
-            description: resultDescription,
-          ),
-        );
-      } catch (e, s) {
-        safetyBackupPath = null;
-        recordError(
-          e,
-          stack: s,
-          source: "safety_backup",
-          level: LogLevel.warning,
-        );
-      }
+      safetyBackupPath = await _takeSafetyBackup(resultDescription);
 
       if (!context.mounted) return false;
       await ref.watch(
@@ -484,6 +457,25 @@ Future<bool?> _confirmReplaceSummary(
     confirmLabel: l10n.replace_summary_confirm,
     destructive: true,
   );
+}
+
+/// The library as it is, kept to roll back to after the restore described
+/// by [description]; null when it could not be kept, which holds nothing up.
+Future<String?> _takeSafetyBackup(String description) async {
+  try {
+    final path = await createLibrarySafetyBackup();
+    await writeLastLibrarySnapshot(
+      LibrarySafetySnapshot(
+        backupPath: path,
+        createdAt: DateTime.now().millisecondsSinceEpoch,
+        description: description,
+      ),
+    );
+    return path;
+  } catch (e, s) {
+    recordError(e, stack: s, source: "safety_backup", level: LogLevel.warning);
+    return null;
+  }
 }
 
 void _showImportResultToast(

@@ -9091,6 +9091,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Keep on this device'**
   String get keep_on_this_device;
+
+  /// No description provided for @also_delete_downloads.
+  ///
+  /// In en, this message translates to:
+  /// **'Also delete their downloaded files'**
+  String get also_delete_downloads;
+
+  /// No description provided for @backup_restored.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup restored'**
+  String get backup_restored;
+
+  /// No description provided for @app_lock_turned_off_no_passcode.
+  ///
+  /// In en, this message translates to:
+  /// **'App lock is off: this device no longer has a passcode or biometrics to unlock it with.'**
+  String get app_lock_turned_off_no_passcode;
+
+  /// No description provided for @photos_access_denied.
+  ///
+  /// In en, this message translates to:
+  /// **'Mangayomi may not add to Photos. Allow it in Settings > Privacy & Security > Photos.'**
+  String get photos_access_denied;
+
+  /// No description provided for @picture_not_saved.
+  ///
+  /// In en, this message translates to:
+  /// **'The picture could not be saved'**
+  String get picture_not_saved;
+
+  /// No description provided for @downloads_stay_where_they_are.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloads made so far stay in the folder they are in, and the app will no longer find them there. New downloads go to the new folder.'**
+  String get downloads_stay_where_they_are;
 }
 
 class _AppLocalizationsDelegate

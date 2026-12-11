@@ -15,6 +15,7 @@ import 'package:mangayomi/modules/more/data_and_storage/widgets/backup_encryptio
 import 'package:mangayomi/modules/more/data_and_storage/widgets/rollback_last_change_tile.dart';
 import 'package:mangayomi/modules/more/data_and_storage/widgets/source_management_tiles.dart';
 import 'package:mangayomi/modules/more/data_and_storage/widgets/unified_restore.dart';
+import 'package:mangayomi/modules/more/settings/downloads/download_location_picker.dart';
 import 'package:mangayomi/modules/more/settings/downloads/providers/downloads_state_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/services/backup_password_storage.dart';
@@ -51,8 +52,7 @@ class DataAndStorage extends ConsumerWidget {
                 icon: Symbols.folder_open_rounded,
                 title: l10n.download_location,
                 subtitle: downloadPath,
-                onTap: () =>
-                    _pickDownloadLocation(context, ref, downloadLocationState),
+                onTap: () => pickDownloadLocation(context, ref),
               ),
             ],
           ),
@@ -214,39 +214,6 @@ class DataAndStorage extends ConsumerWidget {
         ],
       ),
     );
-  }
-
-  /// The app's own folder, or one picked on the device.
-  Future<void> _pickDownloadLocation(
-    BuildContext context,
-    WidgetRef ref,
-    (String, String) location,
-  ) async {
-    final l10n = context.l10n;
-    final pickCustom = await showShioriChoice<bool>(
-      context,
-      title: l10n.download_location,
-      selected: location.$2.isNotEmpty,
-      options: [
-        ShioriChoice(false, l10n.default0, subtitle: location.$1),
-        ShioriChoice(
-          true,
-          l10n.custom_location,
-          subtitle: location.$2.isEmpty ? null : location.$2,
-        ),
-      ],
-    );
-    if (pickCustom == null) return;
-    if (!pickCustom) {
-      ref.read(downloadLocationStateProvider.notifier).set("");
-      return;
-    }
-    final result = await FilePicker.getDirectoryPath(
-      linuxOptions: const LinuxOptions(lockParentWindow: true),
-    );
-    if (result != null) {
-      ref.read(downloadLocationStateProvider.notifier).set(result);
-    }
   }
 }
 

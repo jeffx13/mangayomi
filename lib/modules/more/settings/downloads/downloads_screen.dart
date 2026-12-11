@@ -15,6 +15,7 @@ import 'package:mangayomi/utils/extensions/build_context_extensions.dart';
 import 'package:mangayomi/utils/local_directory_access.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:path/path.dart' as p;
+import 'package:mangayomi/modules/more/settings/downloads/download_location_picker.dart';
 
 class DownloadsScreen extends ConsumerStatefulWidget {
   const DownloadsScreen({super.key});
@@ -55,14 +56,7 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
                 subtitle: downloadLocation.$2.isEmpty
                     ? downloadLocation.$1
                     : downloadLocation.$2,
-                onTap: () async {
-                  final result = await _pickDirectory();
-                  if (result != null) {
-                    ref
-                        .read(downloadLocationStateProvider.notifier)
-                        .set(result);
-                  }
-                },
+                onTap: () => pickDownloadLocation(context, ref),
               ),
               ShioriSwitchRow(
                 title: l10n.only_on_wifi,
@@ -222,11 +216,12 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
     );
   }
 
-  Future<String?> _pickDirectory() async =>
-      await LocalDirectoryAccess.pickDirectory() ??
-      await FilePicker.getDirectoryPath(
-        linuxOptions: const LinuxOptions(lockParentWindow: true),
-      );
+  // iOS's own picker alone: cancelled, it opened a second one
+  Future<String?> _pickDirectory() async => Platform.isIOS
+      ? await LocalDirectoryAccess.pickDirectory()
+      : await FilePicker.getDirectoryPath(
+          linuxOptions: const LinuxOptions(lockParentWindow: true),
+        );
 
   Future<void> _addLocalFolder(List<LocalFolder> localFolders) async {
     final result = await _pickDirectory();

@@ -5011,4 +5011,25 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get keep_on_this_device => 'このデバイスに保持';
+
+  @override
+  String get also_delete_downloads => 'ダウンロードしたファイルも削除';
+
+  @override
+  String get backup_restored => 'バックアップを復元しました';
+
+  @override
+  String get app_lock_turned_off_no_passcode =>
+      'アプリのロックをオフにしました。このデバイスにはロック解除に使えるパスコードや生体認証がありません。';
+
+  @override
+  String get photos_access_denied =>
+      'Mangayomi は写真に追加できません。設定 > プライバシーとセキュリティ > 写真 で許可してください。';
+
+  @override
+  String get picture_not_saved => '画像を保存できませんでした';
+
+  @override
+  String get downloads_stay_where_they_are =>
+      'これまでのダウンロードは元のフォルダに残り、アプリはそこで見つけられなくなります。新しいダウンロードは新しいフォルダに保存されます。';
 }

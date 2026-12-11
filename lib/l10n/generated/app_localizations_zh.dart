@@ -4936,4 +4936,24 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get keep_on_this_device => '保留在此设备上';
+
+  @override
+  String get also_delete_downloads => '同时删除已下载的文件';
+
+  @override
+  String get backup_restored => '备份已恢复';
+
+  @override
+  String get app_lock_turned_off_no_passcode => '应用锁已关闭：此设备已没有可用于解锁的密码或生物识别。';
+
+  @override
+  String get photos_access_denied =>
+      'Mangayomi 无法添加到“照片”。请在“设置”>“隐私与安全性”>“照片”中允许。';
+
+  @override
+  String get picture_not_saved => '无法保存图片';
+
+  @override
+  String get downloads_stay_where_they_are =>
+      '已下载的内容会留在原来的文件夹中，应用将不再在那里找到它们。新的下载会保存到新文件夹。';
 }

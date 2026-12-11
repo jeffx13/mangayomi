@@ -76,10 +76,13 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
                     : l10n.biometric_or_device_credential_not_available,
                 value: appLockEnabled,
                 // Turning the lock either way asks for the device's own
-                // authentication first.
-                onChanged: _canCheckBiometrics
+                // authentication first; with none left on the device, it
+                // can still be turned off.
+                onChanged: _canCheckBiometrics || appLockEnabled
                     ? (value) async {
-                        if (!await _authenticate()) return;
+                        if (_canCheckBiometrics && !await _authenticate()) {
+                          return;
+                        }
                         ref
                             .read(appLockEnabledStateProvider.notifier)
                             .set(value);

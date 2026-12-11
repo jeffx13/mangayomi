@@ -4,6 +4,7 @@ import AVFoundation
 import MediaPlayer
 import Libmtorrentserver
 import UniformTypeIdentifiers
+import Photos
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate, UIDocumentPickerDelegate, UIAdaptivePresentationControllerDelegate {
@@ -204,6 +205,30 @@ import UniformTypeIdentifiers
       }
     })
     observeAudioSession()
+
+    // A page saved from the reader goes to Photos, asking only to add.
+    let photos = FlutterMethodChannel(
+      name: "com.kodjodevf.mangayomi.photos",
+      binaryMessenger: messenger
+    )
+    photos.setMethodCallHandler({ (call: FlutterMethodCall, result: @escaping FlutterResult) in
+      guard call.method == "save", let bytes = call.arguments as? FlutterStandardTypedData else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      PHPhotoLibrary.requestAuthorization(for: .addOnly) { status in
+        guard status == .authorized || status == .limited else {
+          DispatchQueue.main.async { result("denied") }
+          return
+        }
+        PHPhotoLibrary.shared().performChanges({
+          PHAssetCreationRequest.forAsset().addResource(with: .photo, data: bytes.data, options: nil)
+        }) { ok, error in
+          if let error { NSLog("[photos] save failed: %@", error.localizedDescription) }
+          DispatchQueue.main.async { result(ok ? "saved" : "failed") }
+        }
+      }
+    })
 
     let openedFiles = FlutterMethodChannel(
       name: "com.kodjodevf.mangayomi.opened_files",

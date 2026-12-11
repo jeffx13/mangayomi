@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:local_auth/local_auth.dart';
+import 'package:mangayomi/eval/model/m_bridge.dart';
 import 'package:mangayomi/modules/more/settings/security/providers/security_state_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/utils/error_toast.dart';
@@ -45,13 +46,27 @@ class _AppLockScreenState extends ConsumerState<AppLockScreen> {
     // the system's prompt takes the app off screen. Their success still
     // unlocks the app, rather than being dropped and asked for again.
     final unlocked = ref.read(appUnlockedStateProvider.notifier);
+    final lock = ref.read(appLockEnabledStateProvider.notifier);
     final onUnlocked = widget.onUnlocked;
     final authenticate = widget.authenticate ?? _deviceAuthenticate;
+    final turnedOff = l10n.app_lock_turned_off_no_passcode;
 
     try {
       if (await authenticate(l10n.auth_unlock_msg)) {
         unlocked.unlock();
         onUnlocked?.call();
+      }
+    } on LocalAuthException catch (error, stack) {
+      // With no passcode left on the device, nothing could unlock the app
+      // ever again: the lock goes, and says so. Taking the passcode away
+      // takes the passcode, so this opens nothing to anyone without it.
+      if (error.code == LocalAuthExceptionCode.noCredentialsSet) {
+        lock.set(false);
+        unlocked.unlock();
+        onUnlocked?.call();
+        botToast(turnedOff, tone: ShioriToastTone.warning, second: 6);
+      } else {
+        recordError(error, stack: stack, source: 'app_lock');
       }
     } catch (error, stack) {
       // No way to authenticate, or a prompt already up: the button stays

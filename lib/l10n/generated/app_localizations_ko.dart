@@ -5023,4 +5023,25 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get keep_on_this_device => '이 기기에 보관';
+
+  @override
+  String get also_delete_downloads => '다운로드한 파일도 삭제';
+
+  @override
+  String get backup_restored => '백업을 복원했습니다';
+
+  @override
+  String get app_lock_turned_off_no_passcode =>
+      '앱 잠금이 해제되었습니다. 이 기기에 잠금 해제에 쓸 암호나 생체 인증이 더 이상 없습니다.';
+
+  @override
+  String get photos_access_denied =>
+      'Mangayomi가 사진에 추가할 수 없습니다. 설정 > 개인정보 보호 및 보안 > 사진에서 허용하세요.';
+
+  @override
+  String get picture_not_saved => '사진을 저장할 수 없습니다';
+
+  @override
+  String get downloads_stay_where_they_are =>
+      '지금까지 다운로드한 항목은 원래 폴더에 남으며, 앱은 더 이상 그곳에서 찾지 못합니다. 새 다운로드는 새 폴더에 저장됩니다.';
 }
