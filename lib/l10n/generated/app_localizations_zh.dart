@@ -2505,6 +2505,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get remember_player_volume => '记住音量';
 
   @override
+  String get picture_in_picture => '画中画';
+
+  @override
+  String get pip_on_leave => '离开应用时画中画';
+
+  @override
+  String get pip_on_leave_info => '回到主屏幕时，视频在小窗中继续播放。关闭后，视频会暂停，直到你回来。';
+
+  @override
   String get remember_player_volume_subtitle => '每集都以上一集结束时的音量开始播放。';
 
   @override

@@ -2597,6 +2597,16 @@ class AppLocalizationsId extends AppLocalizations {
   String get remember_player_volume => 'Ingat volume';
 
   @override
+  String get picture_in_picture => 'Picture-in-picture';
+
+  @override
+  String get pip_on_leave => 'Picture-in-picture on leaving the app';
+
+  @override
+  String get pip_on_leave_info =>
+      'Going to the home screen keeps the video playing in a small window. Off, the video pauses until you come back.';
+
+  @override
   String get remember_player_volume_subtitle =>
       'Mulai setiap episode pada volume terakhir yang digunakan di episode sebelumnya.';
 

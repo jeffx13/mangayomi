@@ -4701,6 +4701,24 @@ abstract class AppLocalizations {
   /// **'Remember volume'**
   String get remember_player_volume;
 
+  /// No description provided for @picture_in_picture.
+  ///
+  /// In en, this message translates to:
+  /// **'Picture-in-picture'**
+  String get picture_in_picture;
+
+  /// No description provided for @pip_on_leave.
+  ///
+  /// In en, this message translates to:
+  /// **'Picture-in-picture on leaving the app'**
+  String get pip_on_leave;
+
+  /// No description provided for @pip_on_leave_info.
+  ///
+  /// In en, this message translates to:
+  /// **'Going to the home screen keeps the video playing in a small window. Off, the video pauses until you come back.'**
+  String get pip_on_leave_info;
+
   /// No description provided for @remember_player_volume_subtitle.
   ///
   /// In en, this message translates to:

@@ -528,6 +528,10 @@ class Settings {
 
   bool? rememberPlayerVolume;
 
+  /// Picture-in-picture as the app leaves the screen during a video; null
+  /// is on.
+  bool? pipOnLeave;
+
   bool? rememberPlayerBrightness;
 
   double? playerVolume;
@@ -811,6 +815,7 @@ class Settings {
     this.doublePageSingleFirstPage = false,
     this.doublePageAuto = false,
     this.rememberPlayerVolume = false,
+    this.pipOnLeave = true,
     this.rememberPlayerBrightness = false,
     this.playerVolume,
     this.playerBrightness,
@@ -1208,6 +1213,7 @@ class Settings {
     doublePageSingleFirstPage = json['doublePageSingleFirstPage'];
     doublePageAuto = json['doublePageAuto'];
     rememberPlayerVolume = json['rememberPlayerVolume'];
+    pipOnLeave = json['pipOnLeave'];
     rememberPlayerBrightness = json['rememberPlayerBrightness'];
     playerVolume = (json['playerVolume'] as num?)?.toDouble();
     playerBrightness = (json['playerBrightness'] as num?)?.toDouble();
@@ -1493,6 +1499,7 @@ class Settings {
     'doublePageSingleFirstPage': doublePageSingleFirstPage,
     'doublePageAuto': doublePageAuto,
     'rememberPlayerVolume': rememberPlayerVolume,
+    'pipOnLeave': pipOnLeave,
     'rememberPlayerBrightness': rememberPlayerBrightness,
     'playerVolume': playerVolume,
     'playerBrightness': playerBrightness,

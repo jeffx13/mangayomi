@@ -716,21 +716,6 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
             : "libmpv",
       ),
     );
-    // Picture-in-Picture is still off, but the reason has changed.
-    //
-    // It was disabled because the second UIScene PiP creates re-entered
-    // didFinishLaunchingWithOptions and re-ran plugin registration, which
-    // segfaulted connectivity_plus. That cause is now gone: the app is on the
-    // UIScene lifecycle and registration happens once per engine in
-    // didInitializeImplicitFlutterEngine.
-    //
-    // What blocks it now is the media_kit fork. The old call was
-    // `_controller.enableAutoPictureInPicture()`, and that method no longer
-    // exists: the fork moved PiP onto `VideoController.pictureInPicture`, a
-    // PictureInPictureController with `isSupported()` and
-    // `start(handle:, videoSize:, autoEnter:)` taking a native libmpv handle.
-    // Re-enabling means porting to that API and testing on a device, so it is
-    // deliberately left for its own change. See closed #757.
     // If player is being launched the first time,
     // use global "Use Fullscreen" setting.
     // Else (if user already watches an episode and just changes it),
@@ -826,14 +811,58 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
     WidgetsBinding.instance.addObserver(this);
   }
 
+  /// Whether the picture-in-picture window shows, or is about to.
+  bool _inPip = false;
+
+  /// Paused as the app left the screen without picture-in-picture, to play
+  /// on when it is back.
+  bool _pausedOnLeave = false;
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.detached) {
-      _watchStopwatch.stop();
       _setCurrentPosition(true);
+      // Picture-in-picture starts as the app leaves the screen; without it,
+      // the video waits for the viewer to come back.
+      Future.delayed(const Duration(seconds: 1), () {
+        if (!mounted || _inPip) return;
+        if (WidgetsBinding.instance.lifecycleState ==
+            AppLifecycleState.resumed) {
+          return;
+        }
+        _watchStopwatch.stop();
+        if (_player.state.playing) {
+          _pausedOnLeave = true;
+          _player.pause();
+        }
+      });
     } else if (state == AppLifecycleState.resumed) {
       _watchStopwatch.start();
+      if (_pausedOnLeave) {
+        _pausedOnLeave = false;
+        _player.play();
+      }
+    }
+  }
+
+  // The Video widget plays, pauses and seeks for the window's buttons, and
+  // pauses when it is closed.
+  void _onPipEvent(PipEvent event) {
+    switch (event) {
+      case PipWillStart() || PipDidStart():
+        _inPip = true;
+      case PipClosed():
+        _inPip = false;
+        // closed from outside the app: the viewer stopped watching
+        if (WidgetsBinding.instance.lifecycleState !=
+            AppLifecycleState.resumed) {
+          _watchStopwatch.stop();
+          _setCurrentPosition(true);
+        }
+      case PipDidStop() || PipFailed():
+        _inPip = false;
+      default:
     }
   }
 
@@ -1161,7 +1190,11 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
       children: [
         if (_videoTextureVisible)
           Video(
-            pip: const PipConfig(autoEnter: true),
+            // Picture-in-picture on leaving the app (a setting), or from the
+            // top bar's button; without it the app pauses on leaving.
+            pip: PipConfig(autoEnter: ref.read(pipOnLeaveStateProvider)),
+            onPipEvent: _onPipEvent,
+            pauseUponEnteringBackgroundMode: false,
             subtitleViewConfiguration: SubtitleViewConfiguration(
               visible: false,
               style: subtileTextStyle(ref),
@@ -1218,7 +1251,6 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
             // the Row gives us rather than forcing full-screen width.
             width: docked ? null : context.width(1),
             height: docked ? null : context.height(1),
-            resumeUponEnteringForegroundMode: true,
           )
         else
           const SizedBox.expand(),

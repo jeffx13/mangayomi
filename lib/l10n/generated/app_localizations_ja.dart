@@ -2539,6 +2539,16 @@ class AppLocalizationsJa extends AppLocalizations {
   String get remember_player_volume => '音量を記憶';
 
   @override
+  String get picture_in_picture => 'ピクチャ・イン・ピクチャ';
+
+  @override
+  String get pip_on_leave => 'アプリを離れるときにピクチャ・イン・ピクチャ';
+
+  @override
+  String get pip_on_leave_info =>
+      'ホーム画面に戻ると、ビデオが小さなウインドウで再生を続けます。オフにすると、戻るまで一時停止します。';
+
+  @override
   String get remember_player_volume_subtitle => '各エピソードを、前のエピソード終了時の音量で開始します。';
 
   @override

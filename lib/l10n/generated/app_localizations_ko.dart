@@ -2536,6 +2536,16 @@ class AppLocalizationsKo extends AppLocalizations {
   String get remember_player_volume => '음량 기억';
 
   @override
+  String get picture_in_picture => '화면 속 화면';
+
+  @override
+  String get pip_on_leave => '앱을 나갈 때 화면 속 화면';
+
+  @override
+  String get pip_on_leave_info =>
+      '홈 화면으로 가면 동영상이 작은 창에서 계속 재생됩니다. 끄면 돌아올 때까지 일시 정지됩니다.';
+
+  @override
   String get remember_player_volume_subtitle =>
       '각 에피소드를 이전 에피소드가 끝났을 때의 음량으로 시작합니다.';
 

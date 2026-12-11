@@ -2599,6 +2599,16 @@ class AppLocalizationsTr extends AppLocalizations {
   String get remember_player_volume => 'Ses düzeyini hatırla';
 
   @override
+  String get picture_in_picture => 'Picture-in-picture';
+
+  @override
+  String get pip_on_leave => 'Picture-in-picture on leaving the app';
+
+  @override
+  String get pip_on_leave_info =>
+      'Going to the home screen keeps the video playing in a small window. Off, the video pauses until you come back.';
+
+  @override
   String get remember_player_volume_subtitle =>
       'Her bölüm, bir önceki bölümün bittiği ses düzeyinde başlar.';
 

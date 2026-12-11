@@ -691,6 +691,12 @@ final settingsIndex = <SettingsEntry>[
     route: '/playerMode',
   ),
   SettingsEntry(
+    title: (l) => l.pip_on_leave,
+    subtitle: (l) => l.pip_on_leave_info,
+    section: (l) => l.player,
+    route: '/playerMode',
+  ),
+  SettingsEntry(
     title: (l) => l.remember_player_brightness,
     subtitle: null,
     section: (l) => l.player,
