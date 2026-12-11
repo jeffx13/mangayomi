@@ -230,6 +230,14 @@ class _TrackerWidgetState extends ConsumerState<TrackerWidget> {
                 maxLines: 1,
                 style: tokens.text.meta.copyWith(color: tokens.color.fgMuted),
               ),
+              if (_track.pendingSync ?? false)
+                Text(
+                  context.l10n.tracker_not_sent_yet,
+                  maxLines: 2,
+                  style: tokens.text.meta.copyWith(
+                    color: tokens.color.offline.foreground,
+                  ),
+                ),
             ],
           ),
         ),

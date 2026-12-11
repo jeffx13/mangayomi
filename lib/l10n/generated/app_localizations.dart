@@ -9169,6 +9169,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Pull down to ask the source again.'**
   String get pull_to_refresh_chapters;
+
+  /// No description provided for @sync_server_unreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reach the sync server, or it is not a Mangayomi sync server. Check its address and the connection.'**
+  String get sync_server_unreachable;
+
+  /// No description provided for @sync_sign_in_again.
+  ///
+  /// In en, this message translates to:
+  /// **'The sync session has ended. Sign in again in Settings > Sync.'**
+  String get sync_sign_in_again;
+
+  /// No description provided for @device_sync_invite_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open pairing. Make sure this device is the host, then try again.'**
+  String get device_sync_invite_failed;
+
+  /// No description provided for @tracker_update_pending.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not update {tracker}. It is sent again when the app opens or the network returns.'**
+  String tracker_update_pending(String tracker);
+
+  /// No description provided for @tracker_not_sent_yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Progress not sent yet: sent again when the app opens or the network returns'**
+  String get tracker_not_sent_yet;
+
+  /// No description provided for @tracker_login_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not sign in to {tracker}. Try again.'**
+  String tracker_login_failed(String tracker);
 }
 
 class _AppLocalizationsDelegate

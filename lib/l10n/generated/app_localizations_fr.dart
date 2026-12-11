@@ -5245,4 +5245,30 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get pull_to_refresh_chapters => 'Pull down to ask the source again.';
+
+  @override
+  String get sync_server_unreachable =>
+      'Could not reach the sync server, or it is not a Mangayomi sync server. Check its address and the connection.';
+
+  @override
+  String get sync_sign_in_again =>
+      'The sync session has ended. Sign in again in Settings > Sync.';
+
+  @override
+  String get device_sync_invite_failed =>
+      'Could not open pairing. Make sure this device is the host, then try again.';
+
+  @override
+  String tracker_update_pending(String tracker) {
+    return 'Could not update $tracker. It is sent again when the app opens or the network returns.';
+  }
+
+  @override
+  String get tracker_not_sent_yet =>
+      'Progress not sent yet: sent again when the app opens or the network returns';
+
+  @override
+  String tracker_login_failed(String tracker) {
+    return 'Could not sign in to $tracker. Try again.';
+  }
 }

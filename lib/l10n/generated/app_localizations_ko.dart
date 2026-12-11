@@ -5065,4 +5065,29 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get pull_to_refresh_chapters => '아래로 당겨 소스에서 다시 가져옵니다.';
+
+  @override
+  String get sync_server_unreachable =>
+      '동기화 서버에 연결할 수 없거나 Mangayomi 동기화 서버가 아닙니다. 주소와 연결을 확인하세요.';
+
+  @override
+  String get sync_sign_in_again => '동기화 세션이 종료되었습니다. 설정 > 동기화에서 다시 로그인하세요.';
+
+  @override
+  String get device_sync_invite_failed =>
+      '페어링을 열 수 없습니다. 이 기기가 호스트인지 확인한 후 다시 시도하세요.';
+
+  @override
+  String tracker_update_pending(String tracker) {
+    return '$tracker을(를) 업데이트할 수 없습니다. 앱을 열거나 네트워크가 돌아오면 다시 보냅니다.';
+  }
+
+  @override
+  String get tracker_not_sent_yet =>
+      '진행 상황을 아직 보내지 못했습니다. 앱을 열거나 네트워크가 돌아오면 다시 보냅니다';
+
+  @override
+  String tracker_login_failed(String tracker) {
+    return '$tracker에 로그인할 수 없습니다. 다시 시도하세요.';
+  }
 }

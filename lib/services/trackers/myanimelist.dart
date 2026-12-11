@@ -93,7 +93,14 @@ class MyAnimeList extends _$MyAnimeList
           'refresh_token': oldOAuth.refreshToken,
         },
       );
-      if (response.statusCode != 200) return null;
+      // refused: tried with the other client, then signed out; anything
+      // else is passing, and throws
+      if (response.statusCode == 400 || response.statusCode == 401) {
+        return null;
+      }
+      if (response.statusCode != 200) {
+        throw Exception('Token refresh: HTTP ${response.statusCode}');
+      }
       final body = jsonDecode(response.body) as Map<String, dynamic>;
       return buildExpiringOAuth(body, cid);
     }

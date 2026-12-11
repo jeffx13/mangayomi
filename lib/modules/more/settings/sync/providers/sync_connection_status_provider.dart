@@ -4,6 +4,7 @@ import 'package:mangayomi/services/http/m_client.dart';
 import 'package:mangayomi/services/sync/sync_transport.dart';
 import 'package:mangayomi/services/sync_host/sync_secrets.dart';
 import 'package:mangayomi/src/rust/api/sync_host.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'sync_connection_status_provider.g.dart';
@@ -20,7 +21,19 @@ enum SyncConnectionStatus {
 class SyncConnectionState extends _$SyncConnectionState {
   @override
   SyncConnectionStatus build({required int syncId}) {
-    final prefs = ref.watch(synchingProvider(syncId: syncId));
+    // Checked again when what it connects to changes, not on each sync's
+    // watermark: that turned the status to checking, and the buttons grey,
+    // after every sync. A host is itself whichever address answered.
+    ref.watch(
+      synchingProvider(syncId: syncId).select(
+        (p) => (
+          p.hostFingerprint,
+          p.hostFingerprint == null ? p.server : null,
+          p.authToken,
+        ),
+      ),
+    );
+    final prefs = ref.read(synchingProvider(syncId: syncId));
     final host = _hostStatus(prefs);
     if (host != null) return host;
     final server = prefs.server ?? '';

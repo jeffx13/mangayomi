@@ -4977,4 +4977,27 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get pull_to_refresh_chapters => '下拉以重新向来源获取。';
+
+  @override
+  String get sync_server_unreachable =>
+      '无法连接同步服务器，或它不是 Mangayomi 同步服务器。请检查地址和网络连接。';
+
+  @override
+  String get sync_sign_in_again => '同步会话已结束。请在“设置”>“同步”中重新登录。';
+
+  @override
+  String get device_sync_invite_failed => '无法开启配对。请确认此设备是主机，然后重试。';
+
+  @override
+  String tracker_update_pending(String tracker) {
+    return '无法更新 $tracker。会在应用打开或网络恢复时重新发送。';
+  }
+
+  @override
+  String get tracker_not_sent_yet => '进度尚未发送：会在应用打开或网络恢复时重新发送';
+
+  @override
+  String tracker_login_failed(String tracker) {
+    return '无法登录 $tracker。请重试。';
+  }
 }

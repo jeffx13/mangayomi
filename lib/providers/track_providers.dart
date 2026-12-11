@@ -14,7 +14,8 @@ class Tracks extends _$Tracks {
   }
 
   void setRefreshing(bool refreshing) {
-    if (state != null) {
+    // saved, a preference signed out meanwhile came back with its old token
+    if (state != null && trackRepository.getPreferenceById(syncId!) != null) {
       state!.refreshing = refreshing;
       trackRepository.savePreference(state!);
     }
@@ -26,6 +27,7 @@ class Tracks extends _$Tracks {
 
   void logout() {
     trackRepository.deletePreference(syncId!);
+    state = null;
   }
 
   void updateTrackManga(Track track, ItemType itemType) {

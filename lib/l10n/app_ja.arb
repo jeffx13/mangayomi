@@ -1966,5 +1966,11 @@
   "no_episodes": "エピソードがありません",
   "no_chapters_match_filters": "フィルターに一致するものがありません",
   "clear_filters": "フィルターをクリア",
-  "pull_to_refresh_chapters": "下に引いてソースに再度問い合わせます。"
+  "pull_to_refresh_chapters": "下に引いてソースに再度問い合わせます。",
+  "sync_server_unreachable": "同期サーバーに接続できないか、Mangayomi の同期サーバーではありません。アドレスと接続を確認してください。",
+  "sync_sign_in_again": "同期のセッションが終了しました。設定 > 同期 で再度サインインしてください。",
+  "device_sync_invite_failed": "ペアリングを開始できませんでした。このデバイスがホストであることを確認して、もう一度お試しください。",
+  "tracker_update_pending": "{tracker} を更新できませんでした。アプリを開いたときやネットワークが戻ったときに再送します。",
+  "tracker_not_sent_yet": "進捗はまだ送信されていません。アプリを開いたときやネットワークが戻ったときに再送します",
+  "tracker_login_failed": "{tracker} にサインインできませんでした。もう一度お試しください。"
 }

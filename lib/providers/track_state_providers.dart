@@ -1,3 +1,9 @@
+import 'package:mangayomi/eval/model/m_bridge.dart';
+import 'package:mangayomi/repositories/track_repository.dart';
+import 'package:mangayomi/utils/error_toast.dart';
+import 'package:mangayomi/utils/localized_message.dart';
+import 'package:mangayomi/utils/constant.dart';
+import 'package:mangayomi/utils/log/logger.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/track.dart';
 import 'package:mangayomi/models/track_search.dart';
@@ -17,20 +23,55 @@ part 'track_state_providers.g.dart';
 /// long as the app. A tracker answers over the network, by when the reader or
 /// player that asked may have closed: its Ref, which the answer used to be
 /// written through, was gone by then (#1079).
+///
+/// An update that fails is kept, with its progress, marked to send again
+/// (Track.pendingSync), and said once a run: it used to fail unseen.
 @Riverpod(keepAlive: true)
 class TrackerSync extends _$TrackerSync {
   @override
   void build() {}
 
-  Future<void> update(Track track, ItemType itemType) => ref
-      .read(
-        trackStateProvider(
-          track: track,
-          itemType: itemType,
-          widgetRef: ref,
-        ).notifier,
-      )
-      .updateManga();
+  bool _told = false;
+
+  Future<void> update(Track track, ItemType itemType) async {
+    try {
+      await ref
+          .read(
+            trackStateProvider(
+              track: track,
+              itemType: itemType,
+              widgetRef: ref,
+            ).notifier,
+          )
+          .updateManga();
+    } catch (e, stack) {
+      recordError(e, stack: stack, source: 'tracker', level: LogLevel.warning);
+      final syncId = track.syncId;
+      if (syncId == null ||
+          trackRepository.findPreferenceBySyncId(syncId) == null) {
+        return;
+      }
+      ref
+          .read(tracksProvider(syncId: syncId).notifier)
+          .updateTrackManga(track..pendingSync = true, itemType);
+      if (!_told) {
+        _told = true;
+        botToast(
+          localizedMessage(
+            (l10n) => l10n.tracker_update_pending(trackInfos(syncId).$2),
+          ),
+          second: 5,
+        );
+      }
+    }
+  }
+
+  /// Sends again what did not reach the trackers before.
+  Future<void> retryPending() async {
+    for (final track in trackRepository.getPendingSync()) {
+      await update(track..pendingSync = false, track.itemType);
+    }
+  }
 }
 
 @riverpod

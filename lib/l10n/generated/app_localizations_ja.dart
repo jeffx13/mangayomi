@@ -5053,4 +5053,29 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get pull_to_refresh_chapters => '下に引いてソースに再度問い合わせます。';
+
+  @override
+  String get sync_server_unreachable =>
+      '同期サーバーに接続できないか、Mangayomi の同期サーバーではありません。アドレスと接続を確認してください。';
+
+  @override
+  String get sync_sign_in_again => '同期のセッションが終了しました。設定 > 同期 で再度サインインしてください。';
+
+  @override
+  String get device_sync_invite_failed =>
+      'ペアリングを開始できませんでした。このデバイスがホストであることを確認して、もう一度お試しください。';
+
+  @override
+  String tracker_update_pending(String tracker) {
+    return '$tracker を更新できませんでした。アプリを開いたときやネットワークが戻ったときに再送します。';
+  }
+
+  @override
+  String get tracker_not_sent_yet =>
+      '進捗はまだ送信されていません。アプリを開いたときやネットワークが戻ったときに再送します';
+
+  @override
+  String tracker_login_failed(String tracker) {
+    return '$tracker にサインインできませんでした。もう一度お試しください。';
+  }
 }

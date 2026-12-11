@@ -1973,5 +1973,13 @@
   "no_episodes": "No episodes",
   "no_chapters_match_filters": "Nothing matches the filters",
   "clear_filters": "Clear filters",
-  "pull_to_refresh_chapters": "Pull down to ask the source again."
+  "pull_to_refresh_chapters": "Pull down to ask the source again.",
+  "sync_server_unreachable": "Could not reach the sync server, or it is not a Mangayomi sync server. Check its address and the connection.",
+  "sync_sign_in_again": "The sync session has ended. Sign in again in Settings > Sync.",
+  "device_sync_invite_failed": "Could not open pairing. Make sure this device is the host, then try again.",
+  "tracker_update_pending": "Could not update {tracker}. It is sent again when the app opens or the network returns.",
+  "@tracker_update_pending": {"placeholders": {"tracker": {"type": "String"}}},
+  "tracker_not_sent_yet": "Progress not sent yet: sent again when the app opens or the network returns",
+  "tracker_login_failed": "Could not sign in to {tracker}. Try again.",
+  "@tracker_login_failed": {"placeholders": {"tracker": {"type": "String"}}}
 }

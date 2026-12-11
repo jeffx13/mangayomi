@@ -1863,5 +1863,11 @@
   "no_episodes": "에피소드가 없습니다",
   "no_chapters_match_filters": "필터와 일치하는 항목이 없습니다",
   "clear_filters": "필터 지우기",
-  "pull_to_refresh_chapters": "아래로 당겨 소스에서 다시 가져옵니다."
+  "pull_to_refresh_chapters": "아래로 당겨 소스에서 다시 가져옵니다.",
+  "sync_server_unreachable": "동기화 서버에 연결할 수 없거나 Mangayomi 동기화 서버가 아닙니다. 주소와 연결을 확인하세요.",
+  "sync_sign_in_again": "동기화 세션이 종료되었습니다. 설정 > 동기화에서 다시 로그인하세요.",
+  "device_sync_invite_failed": "페어링을 열 수 없습니다. 이 기기가 호스트인지 확인한 후 다시 시도하세요.",
+  "tracker_update_pending": "{tracker}을(를) 업데이트할 수 없습니다. 앱을 열거나 네트워크가 돌아오면 다시 보냅니다.",
+  "tracker_not_sent_yet": "진행 상황을 아직 보내지 못했습니다. 앱을 열거나 네트워크가 돌아오면 다시 보냅니다",
+  "tracker_login_failed": "{tracker}에 로그인할 수 없습니다. 다시 시도하세요."
 }

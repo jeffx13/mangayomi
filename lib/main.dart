@@ -595,6 +595,10 @@ class _MyAppState extends ConsumerState<MyApp>
         settingsRepository.current.downloadQueuePaused ?? false;
     // Downloads waiting for Wi-Fi start as it connects.
     _connectivity = Connectivity().onConnectivityChanged.listen((results) {
+      // tracker updates that failed for want of a network
+      if (!results.contains(ConnectivityResult.none) && mounted) {
+        unawaited(ref.read(trackerSyncProvider.notifier).retryPending());
+      }
       if (!waitingForWifi.value) return;
       if (results.contains(ConnectivityResult.wifi) ||
           results.contains(ConnectivityResult.ethernet)) {
@@ -998,6 +1002,11 @@ class _MyAppState extends ConsumerState<MyApp>
             ).notifier,
           )
           .checkRefresh();
+    }
+    // what did not reach a tracker before, with tokens renewed meanwhile
+    await Future<void>.delayed(const Duration(seconds: 3));
+    if (mounted) {
+      unawaited(ref.read(trackerSyncProvider.notifier).retryPending());
     }
   }
 }
