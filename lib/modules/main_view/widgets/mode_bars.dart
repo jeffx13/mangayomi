@@ -1,4 +1,3 @@
-import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:shiori/shiori.dart';
@@ -60,11 +59,9 @@ class _ModeBar extends StatelessWidget {
     final onFill = ShioriColors.onFill(fill);
     final bar = Material(
       child: AnimatedContainer(
-        height: visible
-            ? isMobile
-                  ? MediaQuery.paddingOf(context).top * 2
-                  : 50
-            : 0,
+        // the status bar, then a line for the label; the page below drops
+        // the status bar's room, which the band takes
+        height: visible ? MediaQuery.paddingOf(context).top + 36 : 0,
         curve: Curves.easeIn,
         duration: ShioriMotion.fast,
         color: fill,

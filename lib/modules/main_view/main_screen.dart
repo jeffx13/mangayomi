@@ -36,7 +36,6 @@ class MainScreen extends ConsumerStatefulWidget {
 class _MainScreenState extends ConsumerState<MainScreen>
     with MainScreenLifecycleMixin {
   late final String _defaultLocation;
-  late final List<String> _navigationOrder;
 
   final NavDestinationBuilders _navBuilders = NavDestinationBuilders();
 
@@ -56,13 +55,13 @@ class _MainScreenState extends ConsumerState<MainScreen>
   void initState() {
     super.initState();
 
-    _navigationOrder = ref.read(navigationOrderStateProvider);
+    final navigationOrder = ref.read(navigationOrderStateProvider);
     final hiddenItems = ref.read(hideItemsStateProvider);
 
     // On the anime-only TV layout, never land on a hidden manga/novel library.
     final order = ref.read(animeOnlyTvModeProvider)
-        ? _navigationOrder.where(isNotHiddenLibOnTv).toList()
-        : _navigationOrder;
+        ? navigationOrder.where(isNotHiddenLibOnTv).toList()
+        : navigationOrder;
     final visible = order.where((e) => !hiddenItems.contains(e)).toList();
     _defaultLocation = visible.isNotEmpty ? visible.first : "/AnimeLibrary";
 
@@ -80,12 +79,14 @@ class _MainScreenState extends ConsumerState<MainScreen>
     super.dispose();
   }
 
-  /// The first library the user actually has visible, in their own nav order.
+  /// The first library the user actually has visible, in their own nav order
+  /// as it is now, not as it was at launch.
   String? _firstVisibleLibrary() {
     final hidden = ref.read(hideItemsStateProvider);
+    final navigationOrder = ref.read(navigationOrderStateProvider);
     final order = ref.read(animeOnlyTvModeProvider)
-        ? _navigationOrder.where(isNotHiddenLibOnTv)
-        : _navigationOrder;
+        ? navigationOrder.where(isNotHiddenLibOnTv)
+        : navigationOrder;
     for (final nav in order) {
       if (libLocationRegex.hasMatch(nav) && !hidden.contains(nav)) return nav;
     }
@@ -248,86 +249,99 @@ class _MainScreenState extends ConsumerState<MainScreen>
                         l10n: l10n,
                       ),
                     if (!isReadingScreen)
-                      IncognitoModeBar(
-                        incognitoMode: incognitoMode,
-                        l10n: l10n,
+                      // under the downloaded-only band, the status bar's
+                      // room is that band's
+                      MediaQuery.removePadding(
+                        context: context,
+                        removeTop: downloadedOnly,
+                        child: IncognitoModeBar(
+                          incognitoMode: incognitoMode,
+                          l10n: l10n,
+                        ),
                       ),
                     Flexible(
-                      child: Scaffold(
-                        extendBody: useFloatingNav,
-                        body: NotificationListener<ScrollNotification>(
-                          onNotification: (notification) => _onPageScroll(
-                            notification,
-                            useFloatingNav: useFloatingNav,
+                      child: MediaQuery.removePadding(
+                        context: context,
+                        // a band takes the status bar's room
+                        removeTop:
+                            !isReadingScreen &&
+                            (downloadedOnly || incognitoMode),
+                        child: Scaffold(
+                          extendBody: useFloatingNav,
+                          body: NotificationListener<ScrollNotification>(
+                            onNotification: (notification) => _onPageScroll(
+                              notification,
+                              useFloatingNav: useFloatingNav,
+                            ),
+                            child: prefersNavRail
+                                ? MainTabletLayout(
+                                    isLongPressed: isLongPressed,
+                                    location: location,
+                                    dest: dest,
+                                    currentIndex: currentIndex,
+                                    route: route,
+                                    ref: ref,
+                                    buildNavigationWidgetsDesktop: _navBuilders
+                                        .buildNavigationWidgetsDesktop,
+                                    child: widget.child,
+                                  )
+                                : widget.child,
                           ),
-                          child: prefersNavRail
-                              ? MainTabletLayout(
+                          bottomNavigationBar: prefersNavRail
+                              ? null
+                              : MainMobileBottomNavigation(
                                   isLongPressed: isLongPressed,
                                   location: location,
-                                  dest: dest,
                                   currentIndex: currentIndex,
+                                  dest: dest,
                                   route: route,
                                   ref: ref,
-                                  buildNavigationWidgetsDesktop: _navBuilders
-                                      .buildNavigationWidgetsDesktop,
-                                  child: widget.child,
-                                )
-                              : widget.child,
-                        ),
-                        bottomNavigationBar: prefersNavRail
-                            ? null
-                            : MainMobileBottomNavigation(
-                                isLongPressed: isLongPressed,
-                                location: location,
-                                currentIndex: currentIndex,
-                                dest: dest,
-                                route: route,
-                                ref: ref,
-                                useFloatingNav: useFloatingNav,
-                                shrink: _navShrink.shrunk ? 1.0 : 0.0,
-                                onWake: _wakeNav,
-                                buildNavigationWidgetsMobile:
-                                    _navBuilders.buildNavigationWidgetsMobile,
-                                onDestinationSelected: (destination) {
-                                  if (destination == "_enableLibSwitch") {
-                                    setState(() {
-                                      isLibSwitch = true;
-                                    });
-                                    if (!libLocationRegex.hasMatch(
-                                      location ?? "",
-                                    )) {
-                                      final target = _firstVisibleLibrary();
-                                      if (target != null) route.go(target);
-                                    }
-                                  } else if (destination ==
-                                      "_disableLibSwitch") {
-                                    setState(() {
-                                      isLibSwitch = false;
-                                    });
-                                  } else {
-                                    final now = DateTime.now();
-                                    final isDoubleTap = isNavDoubleTap(
-                                      destination,
-                                      _lastMobileNavDest,
-                                      _lastMobileNavTapTime,
-                                      now,
-                                    );
-                                    if (isDoubleTap) {
-                                      _lastMobileNavDest = null;
-                                      _lastMobileNavTapTime = null;
+                                  useFloatingNav: useFloatingNav,
+                                  shrink: _navShrink.shrunk ? 1.0 : 0.0,
+                                  onWake: _wakeNav,
+                                  buildNavigationWidgetsMobile:
+                                      _navBuilders.buildNavigationWidgetsMobile,
+                                  onDestinationSelected: (destination) {
+                                    if (destination == "_enableLibSwitch") {
+                                      setState(() {
+                                        isLibSwitch = true;
+                                      });
+                                      if (!libLocationRegex.hasMatch(
+                                        location ?? "",
+                                      )) {
+                                        final target = _firstVisibleLibrary();
+                                        if (target != null) route.go(target);
+                                      }
+                                    } else if (destination ==
+                                        "_disableLibSwitch") {
+                                      setState(() {
+                                        isLibSwitch = false;
+                                      });
                                     } else {
-                                      _lastMobileNavDest = destination;
-                                      _lastMobileNavTapTime = now;
+                                      final now = DateTime.now();
+                                      final isDoubleTap = isNavDoubleTap(
+                                        destination,
+                                        _lastMobileNavDest,
+                                        _lastMobileNavTapTime,
+                                        now,
+                                      );
+                                      if (isDoubleTap) {
+                                        _lastMobileNavDest = null;
+                                        _lastMobileNavTapTime = null;
+                                      } else {
+                                        _lastMobileNavDest = destination;
+                                        _lastMobileNavTapTime = now;
+                                      }
+                                      openNavDestination(
+                                        context,
+                                        ref,
+                                        destination,
+                                        isDoubleTap: isDoubleTap,
+                                      );
                                     }
-                                    openNavDestination(
-                                      context,
-                                      ref,
-                                      destination,
-                                      isDoubleTap: isDoubleTap,
-                                    );
-                                  }
-                                },
-                              ),
+                                  },
+                                ),
+                        ),
                       ),
                     ),
                   ],

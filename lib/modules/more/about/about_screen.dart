@@ -127,13 +127,6 @@ class AboutScreen extends ConsumerWidget {
                       ),
                       icon: const FaIcon(FontAwesomeIcons.github),
                     ),
-                    IconButton(
-                      tooltip: 'Discord',
-                      onPressed: () => _launchInBrowser(
-                        Uri.parse('https://discord.com/invite/EjfBuYahsP'),
-                      ),
-                      icon: const FaIcon(FontAwesomeIcons.discord),
-                    ),
                   ],
                 ),
                 const SizedBox(height: ShioriSpace.s24),

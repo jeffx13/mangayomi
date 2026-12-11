@@ -207,53 +207,56 @@ class _GeneralStateScreen extends ConsumerState<GeneralScreen> {
               ),
             ],
           ),
-          ShioriSettingsGroup(
-            title: l10n.group_discord,
-            children: [
-              ShioriSwitchRow(
-                title: l10n.enable_discord_rpc,
-                value: enableDiscordRpc,
-                onChanged: (value) {
-                  ref.read(enableDiscordRpcStateProvider.notifier).set(value);
-                  if (value) {
-                    discordRpc?.connect(ref);
-                  } else {
-                    discordRpc?.disconnect();
-                  }
-                },
-              ),
-              if (enableDiscordRpc) ...[
+          // Discord presence runs on desktop only.
+          if (isDesktop)
+            ShioriSettingsGroup(
+              title: l10n.group_discord,
+              children: [
                 ShioriSwitchRow(
-                  title: l10n.hide_discord_rpc_incognito,
-                  value: hideDiscordRpcInIncognito,
-                  onChanged: (v) => ref
-                      .read(hideDiscordRpcInIncognitoStateProvider.notifier)
-                      .set(v),
+                  title: l10n.enable_discord_rpc,
+                  value: enableDiscordRpc,
+                  onChanged: (value) {
+                    ref.read(enableDiscordRpcStateProvider.notifier).set(value);
+                    if (value) {
+                      discordRpc?.connect(ref);
+                    } else {
+                      discordRpc?.disconnect();
+                    }
+                  },
                 ),
-                ShioriSwitchRow(
-                  title: l10n.rpc_show_reading_watching_progress,
-                  value: rpcShowReadingWatchingProgress,
-                  onChanged: (v) => ref
-                      .read(
-                        rpcShowReadingWatchingProgressStateProvider.notifier,
-                      )
-                      .set(v),
-                ),
-                ShioriSwitchRow(
-                  title: l10n.rpc_show_title,
-                  value: rpcShowTitleState,
-                  onChanged: (v) =>
-                      ref.read(rpcShowTitleStateProvider.notifier).set(v),
-                ),
-                ShioriSwitchRow(
-                  title: l10n.rpc_show_cover_image,
-                  value: rpcShowCoverImage,
-                  onChanged: (v) =>
-                      ref.read(rpcShowCoverImageStateProvider.notifier).set(v),
-                ),
+                if (enableDiscordRpc) ...[
+                  ShioriSwitchRow(
+                    title: l10n.hide_discord_rpc_incognito,
+                    value: hideDiscordRpcInIncognito,
+                    onChanged: (v) => ref
+                        .read(hideDiscordRpcInIncognitoStateProvider.notifier)
+                        .set(v),
+                  ),
+                  ShioriSwitchRow(
+                    title: l10n.rpc_show_reading_watching_progress,
+                    value: rpcShowReadingWatchingProgress,
+                    onChanged: (v) => ref
+                        .read(
+                          rpcShowReadingWatchingProgressStateProvider.notifier,
+                        )
+                        .set(v),
+                  ),
+                  ShioriSwitchRow(
+                    title: l10n.rpc_show_title,
+                    value: rpcShowTitleState,
+                    onChanged: (v) =>
+                        ref.read(rpcShowTitleStateProvider.notifier).set(v),
+                  ),
+                  ShioriSwitchRow(
+                    title: l10n.rpc_show_cover_image,
+                    value: rpcShowCoverImage,
+                    onChanged: (v) => ref
+                        .read(rpcShowCoverImageStateProvider.notifier)
+                        .set(v),
+                  ),
+                ],
               ],
-            ],
-          ),
+            ),
           ShioriSettingsGroup(
             title: l10n.other,
             children: [
