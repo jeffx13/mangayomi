@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
@@ -13,6 +15,8 @@ import 'package:mangayomi/utils/extensions/build_context_extensions.dart';
 import 'package:mangayomi/utils/local_directory_access.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:path/path.dart' as p;
+import 'package:mangayomi/modules/more/settings/downloads/download_location_picker.dart';
+import 'package:mangayomi/eval/model/m_bridge.dart';
 
 class DownloadsScreen extends ConsumerStatefulWidget {
   const DownloadsScreen({super.key});
@@ -22,6 +26,23 @@ class DownloadsScreen extends ConsumerStatefulWidget {
 }
 
 class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
+  /// A read of the local folders under way, started here.
+  bool _scanning = false;
+
+  /// Reads the local folders again, saying when it is done; the row used to
+  /// give no sign at all.
+  Future<void> _rescan() async {
+    if (_scanning) return;
+    final l10n = context.l10n;
+    setState(() => _scanning = true);
+    try {
+      await ref.read(scanLocalLibraryProvider.future);
+      botToast(l10n.local_folders_read, second: 2);
+    } finally {
+      if (mounted) setState(() => _scanning = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final saveAsCBZArchiveState = ref.watch(saveAsCBZArchiveStateProvider);
@@ -53,14 +74,7 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
                 subtitle: downloadLocation.$2.isEmpty
                     ? downloadLocation.$1
                     : downloadLocation.$2,
-                onTap: () async {
-                  final result = await _pickDirectory();
-                  if (result != null) {
-                    ref
-                        .read(downloadLocationStateProvider.notifier)
-                        .set(result);
-                  }
-                },
+                onTap: () => pickDownloadLocation(context, ref),
               ),
               ShioriSwitchRow(
                 title: l10n.only_on_wifi,
@@ -182,6 +196,22 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
                   ],
                 ),
               ),
+              ShioriValueRow<String>(
+                icon: Symbols.menu_book_rounded,
+                title: l10n.add_new_books_to,
+                description: Platform.isIOS
+                    ? l10n.keep_books_downloaded_tip
+                    : null,
+                value: ref.watch(booksFolderNameStateProvider),
+                options: [
+                  const ShioriChoice('local', 'local'),
+                  for (final folder in localFolders)
+                    if (folder.name != null)
+                      ShioriChoice(folder.name!, folder.name!),
+                ],
+                onChanged: (v) =>
+                    ref.read(booksFolderNameStateProvider.notifier).set(v),
+              ),
               ShioriSettingRow(
                 icon: Symbols.create_new_folder_rounded,
                 title: l10n.add_local_folder,
@@ -190,7 +220,9 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
               ShioriSettingRow(
                 icon: Symbols.refresh_rounded,
                 title: l10n.rescan_local_folder,
-                onTap: () async => ref.read(scanLocalLibraryProvider.future),
+                enabled: !_scanning,
+                trailing: _scanning ? const ShioriLoading.inline() : null,
+                onTap: _rescan,
               ),
               ShioriSettingRow(
                 icon: Symbols.help_rounded,
@@ -204,15 +236,20 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
     );
   }
 
-  Future<String?> _pickDirectory() async =>
-      await LocalDirectoryAccess.pickDirectory() ??
-      await FilePicker.getDirectoryPath(
-        linuxOptions: const LinuxOptions(lockParentWindow: true),
-      );
+  // iOS's own picker alone: cancelled, it opened a second one
+  Future<String?> _pickDirectory() async => Platform.isIOS
+      ? await LocalDirectoryAccess.pickDirectory()
+      : await FilePicker.getDirectoryPath(
+          linuxOptions: const LinuxOptions(lockParentWindow: true),
+        );
 
   Future<void> _addLocalFolder(List<LocalFolder> localFolders) async {
     final result = await _pickDirectory();
     if (result == null || !mounted) return;
+    if (localFolders.any((f) => f.path == result)) {
+      botToast(context.l10n.local_folder_already_added, second: 3);
+      return;
+    }
     final name = await showShioriPrompt(
       context,
       title: context.l10n.name,
@@ -226,6 +263,8 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
       ...localFolders,
       LocalFolder(name: name.trim(), path: result),
     ]);
+    // its books show up now, not at the next start
+    await _rescan();
   }
 
   /// One folder the library is read from: the app's own, then the ones
@@ -252,7 +291,8 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
                 final confirmed = await showShioriConfirm(
                   context,
                   title: l10n.delete,
-                  message: '$folderName\n$folderPath',
+                  message:
+                      '$folderName\n$folderPath\n\n${l10n.remove_local_folder_detail}',
                   confirmLabel: l10n.delete,
                   destructive: true,
                 );

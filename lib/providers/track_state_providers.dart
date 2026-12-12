@@ -1,3 +1,9 @@
+import 'package:mangayomi/eval/model/m_bridge.dart';
+import 'package:mangayomi/repositories/track_repository.dart';
+import 'package:mangayomi/utils/error_toast.dart';
+import 'package:mangayomi/utils/localized_message.dart';
+import 'package:mangayomi/utils/constant.dart';
+import 'package:mangayomi/utils/log/logger.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/track.dart';
 import 'package:mangayomi/models/track_search.dart';
@@ -17,20 +23,82 @@ part 'track_state_providers.g.dart';
 /// long as the app. A tracker answers over the network, by when the reader or
 /// player that asked may have closed: its Ref, which the answer used to be
 /// written through, was gone by then (#1079).
+///
+/// An update that fails is kept, with its progress, marked to send again
+/// (Track.pendingSync), and said once a run: it used to fail unseen.
 @Riverpod(keepAlive: true)
 class TrackerSync extends _$TrackerSync {
   @override
   void build() {}
 
-  Future<void> update(Track track, ItemType itemType) => ref
-      .read(
-        trackStateProvider(
-          track: track,
-          itemType: itemType,
-          widgetRef: ref,
-        ).notifier,
-      )
-      .updateManga();
+  bool _told = false;
+
+  Future<void> update(Track track, ItemType itemType) async {
+    try {
+      await ref
+          .read(
+            trackStateProvider(
+              track: track,
+              itemType: itemType,
+              widgetRef: ref,
+            ).notifier,
+          )
+          .updateManga();
+    } catch (e, stack) {
+      recordError(e, stack: stack, source: 'tracker', level: LogLevel.warning);
+      final syncId = track.syncId;
+      if (syncId == null ||
+          trackRepository.findPreferenceBySyncId(syncId) == null) {
+        return;
+      }
+      // Turned down for good (an entry gone, a request it rejects): said,
+      // and not sent again at every start.
+      if (_refused(e)) {
+        toastError(e, stack: stack, source: 'tracker');
+        return;
+      }
+      ref
+          .read(tracksProvider(syncId: syncId).notifier)
+          .updateTrackManga(track..pendingSync = true, itemType);
+      if (!_told) {
+        _told = true;
+        botToast(
+          localizedMessage(
+            (l10n) => l10n.tracker_update_pending(trackInfos(syncId).$2),
+          ),
+          second: 5,
+        );
+      }
+    }
+  }
+
+  Future<void>? _retrying;
+
+  /// Sends again what did not reach the trackers before; one run at a time,
+  /// as the start and a network change can both ask at once.
+  Future<void> retryPending() => _retrying ??= () async {
+    try {
+      for (final track in trackRepository.getPendingSync()) {
+        await update(track, track.itemType);
+      }
+    } finally {
+      _retrying = null;
+    }
+  }();
+
+  /// An HTTP status the tracker gives for a request it will never take:
+  /// a 4xx other than sign-in (401), timeout (408) and rate limit (429).
+  static bool _refused(Object error) {
+    final status = int.tryParse(
+      RegExp(r'HTTP (\d{3})').firstMatch('$error')?.group(1) ?? '',
+    );
+    return status != null &&
+        status >= 400 &&
+        status < 500 &&
+        status != 401 &&
+        status != 408 &&
+        status != 429;
+  }
 }
 
 @riverpod
@@ -100,7 +168,9 @@ class TrackState extends _$TrackState {
 
   Future updateManga() async {
     final syncId = track!.syncId!;
-    Track updateTrack = await getNotifier(syncId).update(track!, _isManga);
+    // sent now: a later update that goes through is no longer "not sent"
+    Track updateTrack = await getNotifier(syncId)
+        .update(track!..pendingSync = false, _isManga);
     writeBack(updateTrack);
   }
 

@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:archive/archive_io.dart';
 import 'package:mangayomi/eval/model/m_bridge.dart';
@@ -199,47 +200,76 @@ Future<String> writeMangayomiBackupZip({
   final regExp = RegExp(r'[^a-zA-Z0-9 .()\-\s]');
   final name =
       '${scheduled ? autoBackupPrefix : 'mangayomi_'}${DateTime.now().toString().replaceAll(regExp, '_').replaceAll(' ', '_')}';
-  final backupFilePath = p.join(directory, "$name.backup.db");
-  final file = File(backupFilePath);
+  final zipPath = p.join(directory, "$name.backup");
+  if (zipEncoderFactory != null) {
+    await _writeBackupZip(
+      datas,
+      directory,
+      name,
+      compressionLevel,
+      encryptionPassword,
+      zipEncoderFactory(password: encryptionPassword),
+    );
+    return zipPath;
+  }
+  // Encoding and deflating a large library take seconds: away from the
+  // isolate that draws the app.
+  await Isolate.run(
+    () => _writeBackupZip(
+      datas,
+      directory,
+      name,
+      compressionLevel,
+      encryptionPassword,
+      null,
+    ),
+  );
+  return zipPath;
+}
+
+/// [datas] as JSON in the zip `<name>.backup` in [directory]; with no
+/// [zipEncoder], a new one, as on another isolate.
+Future<void> _writeBackupZip(
+  Map<String, dynamic> datas,
+  String directory,
+  String name,
+  int compressionLevel,
+  String? encryptionPassword,
+  ZipFileEncoder? zipEncoder,
+) async {
+  final file = File(p.join(directory, "$name.backup.db"));
   final zipPath = p.join(directory, "$name.backup");
   final zipFile = File(zipPath);
-  final zipEncoder = zipEncoderFactory != null
-      ? zipEncoderFactory(password: encryptionPassword)
-      : ZipFileEncoder(password: encryptionPassword);
+  final encoder = zipEncoder ?? ZipFileEncoder(password: encryptionPassword);
   var encoderOpened = false;
   var completed = false;
 
   try {
     await file.writeAsString(jsonEncode(datas));
-    zipEncoder.create(zipPath, level: compressionLevel);
+    encoder.create(zipPath, level: compressionLevel);
     encoderOpened = true;
-    await zipEncoder.addFile(file);
+    await encoder.addFile(file);
     try {
-      await zipEncoder.close();
+      await encoder.close();
     } finally {
       encoderOpened = false;
     }
     completed = true;
   } finally {
+    // ponytail: cleanup failures go unlogged here, as this runs on its
+    // own isolate, with no logger
     if (encoderOpened) {
       try {
-        await zipEncoder.close();
-      } catch (e, st) {
-        recordError(e, stack: st, source: 'backup cleanup');
-      }
+        await encoder.close();
+      } catch (_) {}
     }
     if (!completed) {
       try {
         if (await zipFile.exists()) await zipFile.delete();
-      } catch (e, st) {
-        recordError(e, stack: st, source: 'backup cleanup');
-      }
+      } catch (_) {}
     }
     try {
       if (await file.exists()) await file.delete();
-    } catch (e, st) {
-      recordError(e, stack: st, source: 'backup cleanup');
-    }
+    } catch (_) {}
   }
-  return zipPath;
 }

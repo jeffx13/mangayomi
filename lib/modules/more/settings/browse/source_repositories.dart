@@ -72,8 +72,13 @@ class _SourceRepositoriesState extends ConsumerState<SourceRepositories> {
       itemType: widget.itemType,
     );
     ref.invalidate(sources);
-    await ref.read(sources.future);
-    if (mounted) setState(() => isRefreshing = false);
+    try {
+      await ref.read(sources.future);
+    } catch (e, stack) {
+      toastError(e, stack: stack, source: 'source_repositories');
+    } finally {
+      if (mounted) setState(() => isRefreshing = false);
+    }
   }
 
   @override

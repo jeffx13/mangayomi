@@ -69,7 +69,7 @@ final class ImportArchivesFromFileProvider
 }
 
 String _$importArchivesFromFileHash() =>
-    r'f13d1aa84a229cf153bde34279d279099488d16e';
+    r'445ca86abb26068e6970a75783774997219b053e';
 
 final class ImportArchivesFromFileFamily extends $Family
     with
@@ -103,4 +103,87 @@ final class ImportArchivesFromFileFamily extends $Family
 
   @override
   String toString() => r'importArchivesFromFileProvider';
+}
+
+/// A file opened in Mangayomi from Files or another app, taken into the
+/// books folder.
+
+@ProviderFor(openedFile)
+final openedFileProvider = OpenedFileFamily._();
+
+/// A file opened in Mangayomi from Files or another app, taken into the
+/// books folder.
+
+final class OpenedFileProvider
+    extends $FunctionalProvider<AsyncValue<Manga?>, Manga?, FutureOr<Manga?>>
+    with $FutureModifier<Manga?>, $FutureProvider<Manga?> {
+  /// A file opened in Mangayomi from Files or another app, taken into the
+  /// books folder.
+  OpenedFileProvider._({
+    required OpenedFileFamily super.from,
+    required String super.argument,
+  }) : super(
+         retry: null,
+         name: r'openedFileProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$openedFileHash();
+
+  @override
+  String toString() {
+    return r'openedFileProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $FutureProviderElement<Manga?> $createElement($ProviderPointer pointer) =>
+      $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<Manga?> create(Ref ref) {
+    final argument = this.argument as String;
+    return openedFile(ref, argument);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is OpenedFileProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$openedFileHash() => r'82858ece393fd2d41e3133fcac641d52568e0b86';
+
+/// A file opened in Mangayomi from Files or another app, taken into the
+/// books folder.
+
+final class OpenedFileFamily extends $Family
+    with $FunctionalFamilyOverride<FutureOr<Manga?>, String> {
+  OpenedFileFamily._()
+    : super(
+        retry: null,
+        name: r'openedFileProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// A file opened in Mangayomi from Files or another app, taken into the
+  /// books folder.
+
+  OpenedFileProvider call(String path) =>
+      OpenedFileProvider._(argument: path, from: this);
+
+  @override
+  String toString() => r'openedFileProvider';
 }

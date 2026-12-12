@@ -2605,6 +2605,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get pip_on_leave_info => '回到主屏幕时，视频在小窗中继续播放。关闭后，视频会暂停，直到你回来。';
 
   @override
+  String get keep_audio_in_background => '在后台继续播放声音';
+
+  @override
+  String get keep_audio_in_background_info =>
+      '锁屏或不开画中画离开应用时，声音继续播放，可在锁屏上控制。关闭后，视频会暂停，直到你回来。';
+
+  @override
   String get remember_player_volume_subtitle => '每集都以上一集结束时的音量开始播放。';
 
   @override
@@ -4890,4 +4897,184 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get include_danmaku => '包含弹幕';
+
+  @override
+  String get downloading_file => '正在下载文件…';
+
+  @override
+  String get file_not_downloaded => '无法下载该文件。请检查网络连接后重试。';
+
+  @override
+  String get book_file_missing => '找不到这本书的文件：它被移动、重命名或删除了，或者它所在的文件夹无法访问。';
+
+  @override
+  String get add_new_books_to => '新书添加到';
+
+  @override
+  String get keep_books_downloaded_tip =>
+      'iCloud 云盘中的书可能会为节省空间从此设备移除，打开时再重新下载。要保留在此设备上，请在“文件”中按住该文件夹并选择“保持下载”。';
+
+  @override
+  String get book_not_added => '无法添加这本书：无法访问它的文件夹。';
+
+  @override
+  String get added_to_library => '已添加到书库';
+
+  @override
+  String get remove_from_library => '从书库移除';
+
+  @override
+  String get delete_file_everywhere => '在所有设备上删除文件';
+
+  @override
+  String get remove_local_title_msg =>
+      '将其移出书库（再次读取文件夹时也不会加回），或同时从文件夹中删除它的文件。删除的文件会在所有共享该文件夹的设备上消失。';
+
+  @override
+  String get local_files_deleted_everywhere =>
+      '本地作品的文件会从文件夹中删除，在所有共享该文件夹的设备上都会消失。';
+
+  @override
+  String get keep_on_this_device => '保留在此设备上';
+
+  @override
+  String get also_delete_downloads => '同时删除已下载的文件';
+
+  @override
+  String get backup_restored => '备份已恢复';
+
+  @override
+  String get app_lock_turned_off_no_passcode => '应用锁已关闭：此设备已没有可用于解锁的密码或生物识别。';
+
+  @override
+  String get photos_access_denied =>
+      'Mangayomi 无法添加到“照片”。请在“设置”>“隐私与安全性”>“照片”中允许。';
+
+  @override
+  String get picture_not_saved => '无法保存图片';
+
+  @override
+  String get downloads_stay_where_they_are =>
+      '已下载的内容会留在原来的文件夹中，应用将不再在那里找到它们。新的下载会保存到新文件夹。';
+
+  @override
+  String get mark_previous_as_read => '将之前的标记为已读';
+
+  @override
+  String get already_downloaded_or_queued => '已下载或已在队列中';
+
+  @override
+  String get no_chapters => '没有章节';
+
+  @override
+  String get no_episodes => '没有剧集';
+
+  @override
+  String get no_chapters_match_filters => '没有符合筛选条件的内容';
+
+  @override
+  String get clear_filters => '清除筛选';
+
+  @override
+  String get pull_to_refresh_chapters => '下拉以重新向来源获取。';
+
+  @override
+  String get sync_server_unreachable =>
+      '无法连接同步服务器，或它不是 Mangayomi 同步服务器。请检查地址和网络连接。';
+
+  @override
+  String get sync_sign_in_again => '同步会话已结束。请在“设置”>“同步”中重新登录。';
+
+  @override
+  String get device_sync_invite_failed => '无法开启配对。请确认此设备是主机，然后重试。';
+
+  @override
+  String tracker_update_pending(String tracker) {
+    return '无法更新 $tracker。会在应用打开或网络恢复时重新发送。';
+  }
+
+  @override
+  String get tracker_not_sent_yet => '进度尚未发送：会在应用打开或网络恢复时重新发送';
+
+  @override
+  String tracker_login_failed(String tracker) {
+    return '无法登录 $tracker。请重试。';
+  }
+
+  @override
+  String repositories_not_read(String names) {
+    return '无法读取：$names';
+  }
+
+  @override
+  String get pull_to_refresh_extensions => '下拉以重新读取仓库。';
+
+  @override
+  String get check_for_extension_updates_subtitle =>
+      '在应用打开时读取仓库。在“扩展”标签页下拉可立即读取。';
+
+  @override
+  String get mihon_runtime => 'Mihon 扩展运行环境';
+
+  @override
+  String get mihon_runtime_ios_description =>
+      '在此设备上运行 Mihon（Java）扩展。此版本中它并不完整，因此 Mihon 扩展可能无法使用。其他扩展不需要它。';
+
+  @override
+  String get android_proxy_description =>
+      '可选：运行 M-Extension-Server 的设备地址，用于在该设备上运行 Mihon 扩展。';
+
+  @override
+  String get delete_cookies_message => '这会让你在应用中退出此来源的网站。';
+
+  @override
+  String get uninstall_extension_detail => '其设置和登录信息将被删除。书库中的作品会保留。';
+
+  @override
+  String get needs_page_tap_zones => '开启页面点击区域后才能使用。';
+
+  @override
+  String get auto_library_update_when =>
+      '在应用打开或返回时，如果已超过所设时间，就检查书库中的新章节。应用关闭时不会运行。';
+
+  @override
+  String get user_agent_reset_hint => '留空即可恢复默认值。';
+
+  @override
+  String get paused => '已暂停';
+
+  @override
+  String get delete_all_downloads => '删除所有下载';
+
+  @override
+  String get delete_all_downloads_message =>
+      '此设备上所有已下载的章节和剧集都会被删除，下载队列也会清空。书库中的作品会保留。';
+
+  @override
+  String get downloads_deleted => '下载已删除';
+
+  @override
+  String get local_folders_read => '已重新读取本地文件夹';
+
+  @override
+  String get local_folder_already_added => '该文件夹已添加。';
+
+  @override
+  String get remove_local_folder_detail => '从中读取的作品会留在书库中，文件夹里的内容不会被删除。';
+
+  @override
+  String get resolve_challenge => '完成验证';
+
+  @override
+  String get resolve_cloudflare_challenge => '完成 Cloudflare 验证';
+
+  @override
+  String get details => '详情';
+
+  @override
+  String get sync_server_unsupported =>
+      '同步服务器有响应，但不是此版本应用可以同步的服务器。请检查地址，或更新服务器。';
+
+  @override
+  String get sync_pair_again => '主机已不再识别此设备。请在“设置”>“同步”中重新将此设备与主机配对。';
 }

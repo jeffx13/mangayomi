@@ -1,3 +1,4 @@
+import 'package:collection/collection.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
@@ -181,18 +182,18 @@ extension MangaExtensions on Manga {
           return (originalIndex[a.id] ?? 0).compareTo(originalIndex[b.id] ?? 0);
         });
         break;
-      case 2: // by upload date
+      case 2: // by upload date, none counting as the oldest
+      case 3: // by name, its numbers as numbers ("Chapter 2" before "10")
+        // Ties keep the order by number: List.sort is not stable, and a
+        // comparison answering 0 for a missing date broke its order.
+        final byNumber = {for (var i = 0; i < list.length; i++) list[i].id: i};
+        int date(Chapter c) => int.tryParse(c.dateUpload ?? '') ?? 0;
         list.sort((a, b) {
-          if (a.dateUpload == null || b.dateUpload == null) return 0;
-          return (int.tryParse(a.dateUpload!) ?? 0).compareTo(
-            int.tryParse(b.dateUpload!) ?? 0,
-          );
-        });
-        break;
-      case 3: // by name
-        list.sort((a, b) {
-          if (a.name == null || b.name == null) return 0;
-          return a.name!.compareTo(b.name!);
+          final cmp = sortIndex == 2
+              ? date(a).compareTo(date(b))
+              : compareNatural(a.name ?? '', b.name ?? '');
+          if (cmp != 0) return cmp;
+          return (byNumber[a.id] ?? 0).compareTo(byNumber[b.id] ?? 0);
         });
         break;
       case 1:

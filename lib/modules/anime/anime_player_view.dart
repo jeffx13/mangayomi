@@ -15,6 +15,7 @@ import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/models/video.dart' as vid;
 import 'package:mangayomi/modules/anime/mixins/anime_mpv_bridge_mixin.dart';
 import 'package:mangayomi/modules/anime/mixins/anime_player_controls_mixin.dart';
+import 'package:mangayomi/modules/anime/mixins/anime_player_background_mixin.dart';
 import 'package:mangayomi/modules/anime/mixins/anime_player_orientation_mixin.dart';
 import 'package:mangayomi/modules/anime/mixins/anime_player_settings_mixin.dart';
 import 'package:mangayomi/modules/anime/mixins/anime_track_selection_mixin.dart';
@@ -53,6 +54,7 @@ import 'package:mangayomi/services/get_video_list.dart';
 import 'package:mangayomi/services/torrent_server.dart';
 import 'package:mangayomi/utils/extensions/build_context_extensions.dart';
 import 'package:mangayomi/utils/language.dart';
+import 'package:mangayomi/utils/log/logger.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:mangayomi/utils/system_ui.dart';
 import 'package:media_kit/media_kit.dart';
@@ -275,9 +277,25 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
         AnimeTrackSelectionMixin,
         AnimePlayerSettingsMixin,
         AnimePlayerControlsMixin,
-        AnimePlayerOrientationMixin {
+        AnimePlayerOrientationMixin,
+        AnimePlayerBackgroundMixin {
   @override
   ValueNotifier<bool> get orientationLocked => _isLocked;
+  @override
+  Player get backgroundPlayer => _player;
+  @override
+  Chapter get backgroundEpisode => widget.episode;
+  @override
+  bool get backgroundHasNext => hasNextEpisode;
+  @override
+  bool get backgroundInPip => _inPip;
+  @override
+  Stopwatch get backgroundWatchStopwatch => _watchStopwatch;
+  @override
+  void playNextEpisode() =>
+      pushToNewEpisode(context, _streamController.getNextEpisode());
+  @override
+  void saveProgressNow() => _setCurrentPosition(true);
   @override
   VideoController get controlsVideoController => _controller;
   @override
@@ -419,6 +437,9 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
         if (enableAudioPitchCorrection) "audio-pitch-correction": "yes",
         "volume-max": "${volumeBoostCap + 100}",
         if (audioDelayMs != 0) "audio-delay": "${audioDelayMs / 1000}",
+        if ((_picks.subDelayMs ?? 0) != 0)
+          "sub-delay": "${_picks.subDelayMs! / 1000}",
+        if ((_picks.subSpeed ?? 1) != 1) "sub-speed": "${_picks.subSpeed}",
         ...videoFilterOptions(ref.read(videoFiltersStateProvider)),
         // On a desktop the volume is the player's own; a phone's is the
         // system's, which the mobile controls restore.
@@ -527,8 +548,12 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
   /// The opening, ending and recap, in milliseconds, for the timeline to mark.
   final ValueNotifier<List<(int, int)>> _skipRanges = ValueNotifier(const []);
   bool _includeSubtitles = false;
-  final _subDelayController = TextEditingController(text: "0");
-  final _subSpeedController = TextEditingController(text: "1.00");
+  late final _subDelayController = TextEditingController(
+    text: '${_picks.subDelayMs ?? 0}',
+  );
+  late final _subSpeedController = TextEditingController(
+    text: (_picks.subSpeed ?? 1).toStringAsFixed(2),
+  );
   late final _audioDelayController = TextEditingController(
     text: "${ref.read(audioDelayStateProvider)}",
   );
@@ -752,13 +777,14 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
       // Fullscreen on a phone is landscape only, which iOS's portrait lock
       // cannot undo. Next and autoplay keep the mode the last episode was in
       // (its player leaves the orientation alone when replaced); an episode
-      // opened from its page starts as the screen is, unless Force landscape
-      // or Use fullscreen asks for landscape.
+      // opened from its page starts as a phone's screen is, unless Force
+      // landscape or Use fullscreen asks for landscape.
       final landscape =
           ref.read(forceLandscapePlayerStateProvider) ||
           (widget.continuing
               ? ref.read(fullscreenProvider)
-              : ref.read(fullScreenPlayerStateProvider) || screenIsLandscape);
+              : ref.read(fullScreenPlayerStateProvider) ||
+                    (screenIsLandscape && !onIpad));
       startOrientation(landscape);
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) ref.read(fullscreenProvider.notifier).state = landscape;
@@ -768,6 +794,7 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
       _unifiedPositionHandler,
     );
     _playerErrorSub = _player.stream.error.listen(reportPlaybackError);
+    startBackground();
     _tracksSub = _player.stream.tracks.listen((_) {
       syncActiveAudioTrackFromMpv();
       syncActiveSubtitleTrackFromMpv();
@@ -815,41 +842,14 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
   /// Whether the picture-in-picture window shows, or is about to.
   bool _inPip = false;
 
-  /// Paused as the app left the screen without picture-in-picture, to play
-  /// on when it is back.
-  bool _pausedOnLeave = false;
-
   @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.paused ||
-        state == AppLifecycleState.detached) {
-      _setCurrentPosition(true);
-      // Picture-in-picture starts as the app leaves the screen; without it,
-      // the video waits for the viewer to come back.
-      Future.delayed(const Duration(seconds: 1), () {
-        if (!mounted || _inPip) return;
-        if (WidgetsBinding.instance.lifecycleState ==
-            AppLifecycleState.resumed) {
-          return;
-        }
-        _watchStopwatch.stop();
-        if (_player.state.playing) {
-          _pausedOnLeave = true;
-          _player.pause();
-        }
-      });
-    } else if (state == AppLifecycleState.resumed) {
-      _watchStopwatch.start();
-      if (_pausedOnLeave) {
-        _pausedOnLeave = false;
-        _player.play();
-      }
-    }
-  }
+  void didChangeAppLifecycleState(AppLifecycleState state) =>
+      handleAppLifecycle(state);
 
   // The Video widget plays, pauses and seeks for the window's buttons, and
   // pauses when it is closed.
   void _onPipEvent(PipEvent event) {
+    AppLogger.log('[pip] $event');
     switch (event) {
       case PipWillStart() || PipDidStart():
         _inPip = true;
@@ -991,6 +991,7 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
     _audioDelayController.dispose();
     _subSpeedController.dispose();
     if (!isDesktop) stopOrientation();
+    stopBackground();
     discordRpc?.showIdleText();
     discordRpc?.showOriginalTimestamp();
     _streamController.keepAliveLink?.close();
@@ -1081,11 +1082,20 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
 
   /// [controls] above the comments and, for a software output, the layer
   /// that adjusts its picture.
-  Widget _overVideoFilters(Widget controls, BoxFit fit) => Stack(
+  /// [docked] in the TV's split view, where the video is contained.
+  Widget _overVideoFilters(Widget controls, {required bool docked}) => Stack(
     fit: StackFit.expand,
     children: [
       if (softwareVideoOutput) const SoftwareVideoFilterLayer(),
-      DanmakuLayer(player: _player, episode: widget.episode, fit: fit),
+      // the fit pill changes it with no rebuild of the page
+      ValueListenableBuilder(
+        valueListenable: _fit,
+        builder: (_, fit, _) => DanmakuLayer(
+          player: _player,
+          episode: widget.episode,
+          fit: docked ? BoxFit.contain : fit,
+        ),
+      ),
       controls,
     ],
   );
@@ -1158,7 +1168,7 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
                       openEpisode: (episode) =>
                           pushToNewEpisode(context, episode),
                     ),
-              docked ? BoxFit.contain : fit,
+              docked: docked,
             ),
             controller: _controller,
             // When docked left for the settings panel, fill the (narrower) slot

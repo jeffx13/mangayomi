@@ -37,6 +37,7 @@ import 'package:xpath_selector_html_parser/xpath_selector_html_parser.dart';
 import 'package:encrypt/encrypt.dart' as encrypt;
 import 'package:convert/convert.dart' show hex;
 import 'package:mangayomi/services/anime_extractors/quarkuc_extractor.dart';
+import 'package:mangayomi/utils/localized_message.dart';
 
 class WordSet {
   final List<String> words;
@@ -919,6 +920,9 @@ void Function() botToast(
   ShioriToastTone? tone,
   List<ShioriToastAction> actions = const [],
 }) {
+  // No widget tree yet (before runApp, or a test without one): nothing can
+  // host a toast, and BotToast would throw into whoever asked for it.
+  if (WidgetsBinding.instance.rootElement == null) return () {};
   final context = navigatorKey.currentState?.context;
   return BotToast.showCustomNotification(
     onlyOne: onlyOne,
@@ -946,15 +950,20 @@ void Function() botToast(
           actions: [
             if (hasCloudFlare)
               ShioriToastAction(
-                'Resolve challenge',
+                localizedMessage((l10n) => l10n.resolve_challenge),
                 resolveChallenge,
-                semanticLabel: 'Resolve Cloudflare challenge',
+                semanticLabel: localizedMessage(
+                  (l10n) => l10n.resolve_cloudflare_challenge,
+                ),
               )
             else if (onDetails != null)
-              ShioriToastAction(detailsLabel ?? 'Details', () {
-                cancel();
-                onDetails();
-              }),
+              ShioriToastAction(
+                detailsLabel ?? localizedMessage((l10n) => l10n.details),
+                () {
+                  cancel();
+                  onDetails();
+                },
+              ),
             for (final action in actions)
               ShioriToastAction(action.label, () {
                 cancel();

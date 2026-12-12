@@ -9,6 +9,9 @@ class BottomTextWidget extends StatelessWidget {
   final int? maxLines;
   final Color? textColor;
   final bool? isTorrent;
+
+  /// Room kept at the end, over the cover, for a button there.
+  final double endInset;
   const BottomTextWidget({
     super.key,
     required this.text,
@@ -18,6 +21,7 @@ class BottomTextWidget extends StatelessWidget {
     this.maxLines = 2,
     this.textColor,
     this.isTorrent = false,
+    this.endInset = 0,
   });
 
   @override
@@ -52,9 +56,9 @@ class BottomTextWidget extends StatelessWidget {
     // Over the cover: the image is the ground, so the text is white on a
     // scrim, whatever the theme.
     final label = Padding(
-      padding: const EdgeInsetsDirectional.only(
+      padding: EdgeInsetsDirectional.only(
         start: ShioriSpace.s4,
-        end: ShioriSpace.s4,
+        end: ShioriSpace.s4 + endInset,
         bottom: ShioriSpace.s4,
       ),
       child: Text(

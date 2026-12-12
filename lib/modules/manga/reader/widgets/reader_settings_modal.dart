@@ -281,6 +281,7 @@ class _GeneralTab extends ConsumerWidget {
     final backgroundColor = ref.watch(backgroundColorStateProvider);
     final navigationLayout = ref.watch(readerNavigationLayoutStateProvider);
     final tappingInversion = ref.watch(tappingInversionStateProvider);
+    final tapZones = ref.watch(usePageTapZonesStateProvider);
     final flashOnPageChange = ref.watch(flashOnPageChangeStateProvider);
     final flashColor = ref.watch(flashColorStateProvider);
     final flashInterval = ref.watch(flashIntervalStateProvider);
@@ -366,9 +367,12 @@ class _GeneralTab extends ConsumerWidget {
                   for (var i = 0; i < 6; i++)
                     ShioriChoice(i, _navLayoutName(i, context)),
                 ],
-                onChanged: (v) => ref
-                    .read(readerNavigationLayoutStateProvider.notifier)
-                    .set(v),
+                description: tapZones ? null : l10n.needs_page_tap_zones,
+                onChanged: tapZones
+                    ? (v) => ref
+                          .read(readerNavigationLayoutStateProvider.notifier)
+                          .set(v)
+                    : null,
               ),
               ShioriValueRow<int>(
                 title: l10n.tapping_inversion,
@@ -379,8 +383,12 @@ class _GeneralTab extends ConsumerWidget {
                   ShioriChoice(2, l10n.tapping_inversion_vertical),
                   ShioriChoice(3, l10n.tapping_inversion_both),
                 ],
-                onChanged: (v) =>
-                    ref.read(tappingInversionStateProvider.notifier).set(v),
+                description: tapZones ? null : l10n.needs_page_tap_zones,
+                onChanged: tapZones
+                    ? (v) => ref
+                          .read(tappingInversionStateProvider.notifier)
+                          .set(v)
+                    : null,
               ),
               ShioriValueRow<int>(
                 title: l10n.reader_hide_threshold,

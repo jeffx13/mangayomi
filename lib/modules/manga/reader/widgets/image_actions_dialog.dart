@@ -15,6 +15,7 @@ import 'package:mangayomi/utils/extensions/others.dart';
 import 'package:mangayomi/utils/share.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:path/path.dart' as p;
+import 'package:mangayomi/services/saved_photos.dart';
 
 /// Bottom sheet dialog for long-press actions on manga images.
 ///
@@ -101,6 +102,17 @@ class _ImageActionsSheet extends StatelessWidget {
   }
 
   Future<void> _saveImage(BuildContext context) async {
+    // On iOS the page goes to Photos, where saved pictures are looked for.
+    if (Platform.isIOS) {
+      final l10n = context.l10n;
+      final saved = await SavedPhotos.save(imageBytes);
+      botToast(switch (saved) {
+        'saved' => l10n.picture_saved,
+        'denied' => l10n.photos_access_denied,
+        _ => l10n.picture_not_saved,
+      }, second: 3);
+      return;
+    }
     final dir = await StorageProvider().getGalleryDirectory();
     if (dir == null) return;
     final ext = detectImageExtension(imageBytes);

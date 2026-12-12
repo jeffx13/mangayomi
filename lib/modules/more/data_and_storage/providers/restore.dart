@@ -8,6 +8,7 @@ import 'package:mangayomi/services/background_work/background_work.dart';
 import 'package:mangayomi/eval/model/m_bridge.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/modules/more/data_and_storage/providers/backup_decoder.dart';
+import 'package:mangayomi/modules/more/data_and_storage/widgets/backup_encryption_password_dialog.dart';
 import 'package:mangayomi/modules/more/data_and_storage/providers/backup_format.dart';
 import 'package:mangayomi/modules/more/data_and_storage/providers/kotatsu_restore_service.dart';
 import 'package:mangayomi/modules/more/data_and_storage/providers/mangayomi_restore_service.dart';
@@ -90,6 +91,12 @@ Future<void> doRestore(
         // Listened to so the auto-dispose sub-provider lives until we're done.
         ref.listen(restoreProvider, (_, _) {}, onError: (_, _) {});
         await ref.read(restoreProvider.future);
+        // The backup's password comes with it, as its settings do, once it
+        // is restored.
+        final password = backup['backupEncryptionPassword'] as String?;
+        if (password != null && context.mounted) {
+          await persistResolvedPassword(password, context);
+        }
         break;
       case BackupType.kotatsu:
         final restoreProvider = restoreKotatsuBackupProvider(archive);
@@ -112,7 +119,8 @@ Future<void> doRestore(
       default:
     }
     if (backupType != BackupType.unknown) {
-      showBotToast("Backup restored!");
+      // Each caller says how it went (and offers the roll back), so no word
+      // of its own here.
       if (syncAfterRestore == false) {
         // User declined to push this restore to the server — turn sync off
         // rather than leave it running, since the next sync would otherwise
@@ -134,8 +142,8 @@ Future<void> doRestore(
           _uploadToSyncServerIfConnected(ref, l10n, keepAliveLink.close),
         );
       }
-    } else {
-      showBotToast("Backup Type not supported!");
+    } else if (l10n != null) {
+      showBotToast(l10n.backup_unrecognized);
     }
   } finally {
     BackgroundWork.end(BackgroundWorkKind.restore);

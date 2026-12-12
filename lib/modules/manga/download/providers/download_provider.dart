@@ -424,7 +424,7 @@ Future<void> downloadChapter(
 
     if (!isOk) {
       botToast(startFailure ?? "Couldn't start the download");
-      await markDownloadFailed(chapter);
+      await markDownloadFailed(chapter, reason: startFailure);
       if (callback != null) callback();
       keepAlive.close();
       return;
@@ -619,7 +619,10 @@ Future<void> downloadChapter(
           ),
         );
       }
-      await markDownloadFailed(chapter);
+      await markDownloadFailed(
+        chapter,
+        reason: errorToastMessage(e, maxLength: 120),
+      );
     }
     if (callback != null) callback();
     keepAlive.close();

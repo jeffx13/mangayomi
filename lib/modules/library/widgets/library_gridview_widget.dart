@@ -95,14 +95,29 @@ class _LibraryGridViewWidgetState extends State<LibraryGridViewWidget> {
                       Stack(
                         children: [
                           // ── Top-left: Local + download count + unread count ──
+                          // the source under them, clear of the title below
                           PositionedDirectional(
                             top: ShioriSpace.s4,
                             start: ShioriSpace.s4,
-                            child: LibraryBadgeWidget(
-                              entry: entry,
-                              showLocal: widget.localSource,
-                              showDownloaded: widget.downloadedChapter,
-                              settings: widget.settings,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              spacing: 2,
+                              children: [
+                                LibraryBadgeWidget(
+                                  entry: entry,
+                                  showLocal: widget.localSource,
+                                  showDownloaded: widget.downloadedChapter,
+                                  settings: widget.settings,
+                                ),
+                                if (widget.sourceBadge &&
+                                    (entry.source ?? '').isNotEmpty)
+                                  ConstrainedBox(
+                                    constraints: const BoxConstraints(
+                                      maxWidth: 96,
+                                    ),
+                                    child: EntryBadgeChip(label: entry.source!),
+                                  ),
+                              ],
                             ),
                           ),
 
@@ -120,26 +135,21 @@ class _LibraryGridViewWidgetState extends State<LibraryGridViewWidget> {
                       ),
 
                       if (!widget.isComfortableGrid && !widget.isCoverOnlyGrid)
-                        BottomTextWidget(text: entry.name!),
+                        BottomTextWidget(
+                          text: entry.name!,
+                          // the Continue button's place stays clear
+                          endInset: widget.continueReaderBtn ? 40 : 0,
+                        ),
 
+                      // its 44-point tap area around the 32-point button
+                      // drawn 8 points in
                       if (widget.continueReaderBtn)
                         PositionedDirectional(
-                          bottom: ShioriSpace.s8,
-                          end: ShioriSpace.s8,
+                          bottom: 2,
+                          end: 2,
                           child: ContinueReaderButton(
                             entry: entry,
                             settings: widget.settings,
-                          ),
-                        ),
-
-                      // ── Bottom-left: Source ──
-                      if (widget.sourceBadge && (entry.source ?? '').isNotEmpty)
-                        PositionedDirectional(
-                          bottom: ShioriSpace.s4,
-                          start: ShioriSpace.s4,
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 96),
-                            child: EntryBadgeChip(label: entry.source!),
                           ),
                         ),
                     ],

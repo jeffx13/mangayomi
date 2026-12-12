@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/modules/manga/detail/widgets/missing_chapters_label.dart';
 import 'package:mangayomi/modules/manga/detail/widgets/chapter_selection_reset_scope.dart';
@@ -36,6 +38,7 @@ import 'package:mangayomi/utils/riverpod.dart';
 import 'package:super_sliver_list/super_sliver_list.dart';
 import 'package:mangayomi/modules/manga/detail/widgets/read_action.dart';
 import 'package:mangayomi/modules/more/providers/incognito_mode_state_provider.dart';
+import 'package:mangayomi/modules/library/providers/file_scanner.dart';
 
 class MangaDetailView extends ConsumerStatefulWidget {
   final Widget? titleDescription;
@@ -70,6 +73,14 @@ class _MangaDetailViewState extends ConsumerState<MangaDetailView>
       ..addListener(() {
         ref.read(offetProvider.notifier).state = _scrollController.offset;
       });
+    // A local book with nothing read from it yet (iCloud Drive keeps it off
+    // the device, and it came in on cellular) comes down as it is opened.
+    final manga = widget.manga!;
+    if (manga.source == 'local' &&
+        manga.link != null &&
+        chapterRepository.countByMangaId(manga.id) == 0) {
+      unawaited(ref.read(downloadLocalTitleProvider(manga.link!).future));
+    }
   }
 
   @override
@@ -168,11 +179,18 @@ class _MangaDetailViewState extends ConsumerState<MangaDetailView>
     BuildContext context,
     List<Chapter> chapters,
   ) async {
+    // Already downloaded or on its way: not queued again, nor counted.
     final chaptersToDownload = chapters.where((chapter) {
       final entry = downloadRepository.getByChapterId(chapter.id);
-      return entry == null || !entry.isDownload!;
+      return entry == null ||
+          !((entry.isDownload ?? false) || (entry.isStartDownload ?? false));
     }).toList();
-    if (chaptersToDownload.isEmpty) return;
+    if (chaptersToDownload.isEmpty) {
+      if (context.mounted) {
+        botToast(context.l10n.already_downloaded_or_queued, second: 3);
+      }
+      return;
+    }
 
     for (final chapter in chaptersToDownload) {
       await downloadRepository.enqueue(chapter);
@@ -190,7 +208,6 @@ class _MangaDetailViewState extends ConsumerState<MangaDetailView>
   }
 
   Widget _buildWidget({required List<Chapter> chapters}) {
-    final chapterList = ref.watch(chaptersListStateProvider);
     final current = resumeChapterFor(
       widget.manga!,
       incognito: ref.watch(incognitoModeStateProvider),
@@ -199,7 +216,6 @@ class _MangaDetailViewState extends ConsumerState<MangaDetailView>
         current != null && chapters.any((c) => c.id == current.id)
         ? () => _jumpTo(chapters, current)
         : null;
-    final isLongPressed = ref.watch(isLongPressedStateProvider);
     return Stack(
       children: [
         DetailBanner(manga: widget.manga!, offsetProvider: offetProvider),
@@ -392,7 +408,6 @@ class _MangaDetailViewState extends ConsumerState<MangaDetailView>
                               return ChapterListTileWidget(
                                 chapter: chapters[finalIndex],
                                 manga: widget.manga!,
-                                chapterList: chapterList,
                                 allChapters: chapters,
                                 sourceExist: widget.sourceExist,
                               );
@@ -406,8 +421,11 @@ class _MangaDetailViewState extends ConsumerState<MangaDetailView>
               ],
             ),
           ),
-          bottomNavigationBar: Builder(
-            builder: (context) {
+          // Its own Consumer: selecting rebuilds the bar, not the page with
+          // its sorted chapters.
+          bottomNavigationBar: Consumer(
+            builder: (context, ref, _) {
+              final isLongPressed = ref.watch(isLongPressedStateProvider);
               final chap = ref.watch(chaptersListStateProvider);
               bool getLength1 = chap.length == 1;
               // what the buttons will do to the whole selection
@@ -436,7 +454,9 @@ class _MangaDetailViewState extends ConsumerState<MangaDetailView>
                           : Symbols.bookmark_add_rounded,
                     ),
                     onPressed: () {
-                      final chapters = ref.watch(chaptersListStateProvider);
+                      final chapters = ref
+                          .read(chaptersListStateProvider.notifier)
+                          .fresh(widget.manga);
                       final List<Chapter> updatedChapters = [];
                       final now = DateTime.now().millisecondsSinceEpoch;
                       for (var chapter in chapters) {
@@ -462,7 +482,9 @@ class _MangaDetailViewState extends ConsumerState<MangaDetailView>
                           : Symbols.done_all_rounded,
                     ),
                     onPressed: () {
-                      final chapters = ref.watch(chaptersListStateProvider);
+                      final chapters = ref
+                          .read(chaptersListStateProvider.notifier)
+                          .fresh(widget.manga);
                       final List<Chapter> updatedChapters = [];
                       final now = DateTime.now().millisecondsSinceEpoch;
                       for (var chapter in chapters) {
@@ -488,21 +510,19 @@ class _MangaDetailViewState extends ConsumerState<MangaDetailView>
                   ),
                   if (getLength1)
                     BottomSelectButton(
-                      tooltip: l10n.mark_below_as_read,
+                      tooltip: l10n.mark_previous_as_read,
                       icon: const Icon(Symbols.done_rounded),
                       onPressed: () {
-                        final index = chapters.indexWhere(
+                        // The chapters before it by number, as listed now
+                        // (filters apply), whichever way the list is sorted.
+                        final byNumber = widget.manga!.getFilteredChapters();
+                        final index = byNumber.indexWhere(
                           (c) => c.id == chap.first.id,
                         );
                         final List<Chapter> updatedChapters = [];
                         final now = DateTime.now().millisecondsSinceEpoch;
-                        // nothing is below the last row, or a row filtered away
-                        for (
-                          var i = index < 0 ? chapters.length : index + 1;
-                          i < chapters.length;
-                          i++
-                        ) {
-                          final chapter = chapters[i];
+                        for (var i = 0; i < index; i++) {
+                          final chapter = byNumber[i];
                           if (!(chapter.isRead ?? false)) {
                             chapter.isRead = true;
                             chapter.lastPageRead = "1";
@@ -536,7 +556,9 @@ class _MangaDetailViewState extends ConsumerState<MangaDetailView>
                       onPressed: () async {
                         await _downloadChaptersWithDestination(
                           context,
-                          ref.read(chaptersListStateProvider),
+                          ref
+                              .read(chaptersListStateProvider.notifier)
+                              .fresh(widget.manga),
                         );
                         ref
                             .read(isLongPressedStateProvider.notifier)

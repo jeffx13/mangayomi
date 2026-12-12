@@ -9,6 +9,8 @@ import 'package:mangayomi/providers/browse_state_provider.dart';
 import 'package:mangayomi/providers/storage_provider.dart';
 import 'package:mangayomi/utils/utils.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:mangayomi/utils/local_directory_access.dart';
+import 'package:mangayomi/utils/localized_message.dart';
 import 'package:mangayomi/utils/log/logger.dart';
 part 'get_html_content.g.dart';
 
@@ -25,7 +27,9 @@ Future<(String, EpubNovel?)> getHtmlContent(
     }
     if (chapter.archivePath != null && chapter.archivePath!.isNotEmpty) {
       final archivePath = await resolveLocalArchivePath(chapter.archivePath!);
+      final onDevice = await bringLocalFile(archivePath);
       try {
+        if (!onDevice) throw StateError('not on the device: $archivePath');
         final book = await parseEpubFromPath(
           epubPath: archivePath,
           fullData: true,
@@ -59,7 +63,21 @@ Future<(String, EpubNovel?)> getHtmlContent(
         );
       }
 
-      result ??= (_buildHtml("Local epub file not found!"), null);
+      // One iCloud Drive keeps off the device that did not come down says so;
+      // one gone says it is missing.
+      final placeholder = LocalDirectoryAccess.notDownloaded.contains(
+        archivePath,
+      );
+      result ??= (
+        _buildHtml(
+          localizedMessage(
+            (l10n) => !onDevice && placeholder
+                ? l10n.file_not_downloaded
+                : l10n.book_file_missing,
+          ),
+        ),
+        null,
+      );
     }
     if (result == null) {
       final storageProvider = StorageProvider();

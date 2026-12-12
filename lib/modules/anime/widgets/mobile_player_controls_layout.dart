@@ -178,9 +178,7 @@ class MobilePlayerUnlockControl extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SafeArea(
-      // Under the cutout, as the rest of the controls.
-      left: false,
-      right: false,
+      // Clear of the cutout, which sits at the middle of that edge.
       minimum: const EdgeInsets.symmetric(
         horizontal: ShioriSpace.s16,
         vertical: ShioriSpace.s24,

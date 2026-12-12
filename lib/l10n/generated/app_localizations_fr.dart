@@ -2729,6 +2729,13 @@ class AppLocalizationsFr extends AppLocalizations {
       'Going to the home screen keeps the video playing in a small window. Off, the video pauses until you come back.';
 
   @override
+  String get keep_audio_in_background => 'Keep playing audio in the background';
+
+  @override
+  String get keep_audio_in_background_info =>
+      'When you lock the phone or leave the app without picture-in-picture, the sound goes on and the lock screen controls it. Off, the video pauses until you come back.';
+
+  @override
   String get remember_player_volume_subtitle =>
       'Commence chaque épisode au volume de fin du précédent.';
 
@@ -5153,4 +5160,198 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get include_danmaku => 'Include danmaku';
+
+  @override
+  String get downloading_file => 'Downloading the file…';
+
+  @override
+  String get file_not_downloaded =>
+      'The file could not be downloaded. Check the connection and try again.';
+
+  @override
+  String get book_file_missing =>
+      'This book\'s file is missing: it was moved, renamed or deleted, or its folder can no longer be reached.';
+
+  @override
+  String get add_new_books_to => 'Add new books to';
+
+  @override
+  String get keep_books_downloaded_tip =>
+      'Books in iCloud Drive may be removed from this device to save space and download again when opened. To keep them here, in Files touch and hold the folder and choose Keep Downloaded.';
+
+  @override
+  String get book_not_added =>
+      'The book could not be added: its folder cannot be reached.';
+
+  @override
+  String get added_to_library => 'Added to the library';
+
+  @override
+  String get remove_from_library => 'Remove from library';
+
+  @override
+  String get delete_file_everywhere => 'Delete file everywhere';
+
+  @override
+  String get remove_local_title_msg =>
+      'Take it out of the library, where it stays when the folder is read again, or delete its file from the folder too. A deleted file is gone on every device that shares the folder.';
+
+  @override
+  String get local_files_deleted_everywhere =>
+      'For local titles, their files are deleted from the folder, on every device that shares it.';
+
+  @override
+  String get keep_on_this_device => 'Keep on this device';
+
+  @override
+  String get also_delete_downloads => 'Also delete their downloaded files';
+
+  @override
+  String get backup_restored => 'Backup restored';
+
+  @override
+  String get app_lock_turned_off_no_passcode =>
+      'App lock is off: this device no longer has a passcode or biometrics to unlock it with.';
+
+  @override
+  String get photos_access_denied =>
+      'Mangayomi may not add to Photos. Allow it in Settings > Privacy & Security > Photos.';
+
+  @override
+  String get picture_not_saved => 'The picture could not be saved';
+
+  @override
+  String get downloads_stay_where_they_are =>
+      'Downloads made so far stay in the folder they are in, and the app will no longer find them there. New downloads go to the new folder.';
+
+  @override
+  String get mark_previous_as_read => 'Mark previous as read';
+
+  @override
+  String get already_downloaded_or_queued =>
+      'Already downloaded or in the queue';
+
+  @override
+  String get no_chapters => 'No chapters';
+
+  @override
+  String get no_episodes => 'No episodes';
+
+  @override
+  String get no_chapters_match_filters => 'Nothing matches the filters';
+
+  @override
+  String get clear_filters => 'Clear filters';
+
+  @override
+  String get pull_to_refresh_chapters => 'Pull down to ask the source again.';
+
+  @override
+  String get sync_server_unreachable =>
+      'Could not reach the sync server, or it is not a Mangayomi sync server. Check its address and the connection.';
+
+  @override
+  String get sync_sign_in_again =>
+      'The sync session has ended. Sign in again in Settings > Sync.';
+
+  @override
+  String get device_sync_invite_failed =>
+      'Could not open pairing. Make sure this device is the host, then try again.';
+
+  @override
+  String tracker_update_pending(String tracker) {
+    return 'Could not update $tracker. It is sent again when the app opens or the network returns.';
+  }
+
+  @override
+  String get tracker_not_sent_yet =>
+      'Progress not sent yet: sent again when the app opens or the network returns';
+
+  @override
+  String tracker_login_failed(String tracker) {
+    return 'Could not sign in to $tracker. Try again.';
+  }
+
+  @override
+  String repositories_not_read(String names) {
+    return 'Could not read: $names';
+  }
+
+  @override
+  String get pull_to_refresh_extensions =>
+      'Pull down to read the repositories again.';
+
+  @override
+  String get check_for_extension_updates_subtitle =>
+      'Reads the repositories when the app opens. Pull down on the Extensions tab to read them now.';
+
+  @override
+  String get mihon_runtime => 'Mihon extension runtime';
+
+  @override
+  String get mihon_runtime_ios_description =>
+      'Runs Mihon (Java) extensions on this device. It is incomplete in this build, so Mihon extensions may not work. Other extensions don\'t need it.';
+
+  @override
+  String get android_proxy_description =>
+      'Optional: the address of a device running M-Extension-Server, to run Mihon extensions there.';
+
+  @override
+  String get delete_cookies_message =>
+      'This signs you out of this source\'s website in the app.';
+
+  @override
+  String get uninstall_extension_detail =>
+      'Its settings and sign-ins are removed. Titles in your library stay.';
+
+  @override
+  String get needs_page_tap_zones => 'Turn on page tap zones to use this.';
+
+  @override
+  String get auto_library_update_when =>
+      'Checks your library for new chapters when the app opens or comes back, once this much time has passed. It never runs while the app is closed.';
+
+  @override
+  String get user_agent_reset_hint =>
+      'Leave it empty to go back to the default.';
+
+  @override
+  String get paused => 'Paused';
+
+  @override
+  String get delete_all_downloads => 'Delete all downloads';
+
+  @override
+  String get delete_all_downloads_message =>
+      'Every downloaded chapter and episode is deleted from this device, and the download queue is emptied. Titles stay in your library.';
+
+  @override
+  String get downloads_deleted => 'Downloads deleted';
+
+  @override
+  String get local_folders_read => 'Local folders read again';
+
+  @override
+  String get local_folder_already_added => 'That folder is already added.';
+
+  @override
+  String get remove_local_folder_detail =>
+      'Titles read from it stay in your library, and nothing in the folder is deleted.';
+
+  @override
+  String get resolve_challenge => 'Resolve challenge';
+
+  @override
+  String get resolve_cloudflare_challenge => 'Resolve the Cloudflare challenge';
+
+  @override
+  String get details => 'Details';
+
+  @override
+  String get sync_server_unsupported =>
+      'The sync server answered, but not as a server this version of the app can sync with. Check its address, or update the server.';
+
+  @override
+  String get sync_pair_again =>
+      'The host no longer knows this device. Pair this device with the host again in Settings > Sync.';
 }

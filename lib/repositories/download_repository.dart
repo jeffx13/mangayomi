@@ -94,6 +94,7 @@ class DownloadRepository {
       download
         ..succeeded = 0
         ..failed = 0
+        ..error = null
         ..total = 100
         ..isDownload = false
         ..isStartDownload = true

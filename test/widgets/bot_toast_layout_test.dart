@@ -39,7 +39,7 @@ void main() {
     final accessibleAction = find.byWidgetPredicate(
       (widget) =>
           widget is Semantics &&
-          widget.properties.label == 'Resolve Cloudflare challenge',
+          widget.properties.label == 'Resolve the Cloudflare challenge',
     );
     expect(message, findsOneWidget);
     expect(action, findsOneWidget);

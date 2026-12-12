@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/modules/library/providers/library_filter_provider.dart';
 import 'package:mangayomi/modules/library/providers/library_state_provider.dart';
+import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/manga/detail/providers/state_providers.dart';
 import 'package:mangayomi/modules/manga/widgets/manga_image_card_widget.dart';
@@ -25,9 +26,7 @@ export 'package:mangayomi/modules/widgets/entry_badge_chip.dart';
 /// [coverProvider] so they decode at thumbnail resolution rather than the
 /// source resolution — see refs #609.
 ImageProvider resolveCoverImage(Manga entry, WidgetRef ref) {
-  if (entry.customCoverImage != null) {
-    return MemoryImage(entry.customCoverImage as Uint8List);
-  }
+  if (entry.customCoverImage != null) return _customCover(entry);
   // An orphaned/corrupted entry can have a null source or lang (e.g. its
   // source was uninstalled, or a legacy record). Skip source headers in that
   // case instead of force-unwrapping — otherwise the whole tile throws while
@@ -48,6 +47,27 @@ ImageProvider resolveCoverImage(Manga entry, WidgetRef ref) {
           )
         : null,
   );
+}
+
+/// Custom covers by title, decoded once at thumbnail size: each read of a
+/// title brings a new list of the same bytes, whose new key decoded the
+/// full picture again on every rebuild.
+// ponytail: keyed by length, so a new cover of the very same length shows
+// after a restart; hash the bytes if that is ever seen
+final _customCovers = <int, (int, ImageProvider)>{};
+
+ImageProvider _customCover(Manga entry) {
+  final bytes = entry.customCoverImage!;
+  final id = entry.id ?? -1;
+  final cached = _customCovers[id];
+  if (cached != null && cached.$1 == bytes.length) return cached.$2;
+  final provider = ResizeImage(
+    MemoryImage(bytes as Uint8List),
+    width: coverDecodeWidth,
+    policy: ResizeImagePolicy.fit,
+  );
+  _customCovers[id] = (bytes.length, provider);
+  return provider;
 }
 
 /// Handles a long-press or secondary tap on a library entry.
@@ -124,10 +144,17 @@ class LibraryBadgeWidget extends ConsumerWidget {
       }
     }
 
+    // A book says how far it is read; its sections are not chapters to count.
+    final percentRead = isLocalArchive && entry.itemType == ItemType.novel
+        ? bookPercentRead(entry.chapters)
+        : null;
     // Scanlator-aware: the badge count respects the per-manga scanlator filter.
-    final unreadCount = entry.unreadChaptersCount(settings);
+    final unreadCount = percentRead != null
+        ? 0
+        : entry.unreadChaptersCount(settings);
+    final reading = percentRead != null && percentRead > 0 && percentRead < 100;
 
-    if (!hasLocal && downloadCount == 0 && unreadCount == 0) {
+    if (!hasLocal && downloadCount == 0 && unreadCount == 0 && !reading) {
       return const SizedBox.shrink();
     }
 
@@ -141,7 +168,22 @@ class LibraryBadgeWidget extends ConsumerWidget {
           EntryBadgeChip(label: downloadCount.toString(), tone: c.downloaded),
         if (unreadCount > 0)
           EntryBadgeChip(label: unreadCount.toString(), tone: c.unread),
+        if (reading) EntryBadgeChip(label: '$percentRead%', tone: c.unread),
       ],
     );
   }
+}
+
+/// How much of a book is read, 0 to 100, from its [sections]: those read,
+/// and the part of each one begun; null with no sections.
+// ponytail: each section counts the same, whatever its length
+int? bookPercentRead(Iterable<Chapter> sections) {
+  if (sections.isEmpty) return null;
+  var read = 0.0;
+  for (final section in sections) {
+    read += (section.isRead ?? false)
+        ? 1
+        : (double.tryParse(section.lastPageRead ?? '') ?? 0).clamp(0.0, 1.0);
+  }
+  return (read / sections.length * 100).floor();
 }

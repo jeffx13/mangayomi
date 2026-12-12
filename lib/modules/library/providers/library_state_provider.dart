@@ -570,7 +570,7 @@ class LibraryShowContinueReadingButtonState
       case ItemType.anime:
         return settings.animeLibraryShowContinueReadingButton!;
       default:
-        return settings.novelLibraryShowContinueReadingButton ?? false;
+        return settings.novelLibraryShowContinueReadingButton ?? true;
     }
   }
 

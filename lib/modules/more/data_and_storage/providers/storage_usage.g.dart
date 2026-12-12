@@ -63,6 +63,44 @@ abstract class _$TotalChapterCacheSizeState extends $Notifier<String> {
   }
 }
 
+/// What the downloads take in the download folder, formatted.
+
+@ProviderFor(downloadsSize)
+final downloadsSizeProvider = DownloadsSizeProvider._();
+
+/// What the downloads take in the download folder, formatted.
+
+final class DownloadsSizeProvider
+    extends $FunctionalProvider<AsyncValue<String>, String, FutureOr<String>>
+    with $FutureModifier<String>, $FutureProvider<String> {
+  /// What the downloads take in the download folder, formatted.
+  DownloadsSizeProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'downloadsSizeProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$downloadsSizeHash();
+
+  @$internal
+  @override
+  $FutureProviderElement<String> $createElement($ProviderPointer pointer) =>
+      $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<String> create(Ref ref) {
+    return downloadsSize(ref);
+  }
+}
+
+String _$downloadsSizeHash() => r'e4780db28867f8ea0270f048653915a2e1364f6d';
+
 @ProviderFor(ClearChapterCacheOnAppLaunchState)
 final clearChapterCacheOnAppLaunchStateProvider =
     ClearChapterCacheOnAppLaunchStateProvider._();

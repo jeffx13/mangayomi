@@ -65,7 +65,17 @@ class AutoBackupLocationState extends _$AutoBackupLocationState {
 
 @riverpod
 Future<void> checkAndBackup(Ref ref) async {
-  ref.keepAlive();
+  // Kept while it runs, then let go: the timer reads it again on each tick,
+  // and one kept for good answered every tick with the first run's result.
+  final link = ref.keepAlive();
+  try {
+    await _checkAndBackup(ref);
+  } finally {
+    link.close();
+  }
+}
+
+Future<void> _checkAndBackup(Ref ref) async {
   final settings = settingsRepository.current;
   final backupFrequency = _duration(settings.backupFrequency);
   if (backupFrequency == null || settings.startDatebackup == null) return;

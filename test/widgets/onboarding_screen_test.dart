@@ -673,7 +673,7 @@ class _StubRepoState extends ExtensionsRepoState {
   // Without this the real one writes to Isar, throws, and the screen reports
   // the add as failed.
   @override
-  Future<void> set(List<Repo> value) async {
+  Future<void> set(List<Repo> value, {bool refresh = true}) async {
     saved[itemType] = value;
     state = value;
   }

@@ -16,6 +16,9 @@ import 'package:mangayomi/services/trackers/local_tracker.dart';
 import 'package:mangayomi/services/trackers/myanimelist.dart';
 import 'package:mangayomi/services/trackers/simkl.dart';
 import 'package:mangayomi/services/trackers/trakt_tv.dart';
+import 'package:mangayomi/eval/model/m_bridge.dart';
+import 'package:mangayomi/utils/localized_message.dart';
+import 'package:mangayomi/utils/constant.dart';
 
 class TrackScreen extends ConsumerWidget {
   const TrackScreen({super.key});
@@ -57,16 +60,17 @@ class TrackScreen extends ConsumerWidget {
                   footer: l10n.tracking_warning_info,
                   children: [
                     TrackListile(
-                      onTap: () async {
-                        await ref
+                      onTap: () => _signIn(
+                        TrackerProviders.anilist.syncId,
+                        () => ref
                             .read(
                               anilistProvider(
                                 syncId: TrackerProviders.anilist.syncId,
                                 widgetRef: ref,
                               ).notifier,
                             )
-                            .login();
-                      },
+                            .login(),
+                      ),
                       id: TrackerProviders.anilist.syncId,
                       entries: entries!,
                     ),
@@ -76,8 +80,9 @@ class TrackScreen extends ConsumerWidget {
                       entries: entries,
                     ),
                     TrackListile(
-                      onTap: () async {
-                        await ref
+                      onTap: () => _signIn(
+                        TrackerProviders.myAnimeList.syncId,
+                        () => ref
                             .read(
                               myAnimeListProvider(
                                 syncId: TrackerProviders.myAnimeList.syncId,
@@ -85,14 +90,15 @@ class TrackScreen extends ConsumerWidget {
                                 widgetRef: ref,
                               ).notifier,
                             )
-                            .login();
-                      },
+                            .login(),
+                      ),
                       id: TrackerProviders.myAnimeList.syncId,
                       entries: entries,
                     ),
                     TrackListile(
-                      onTap: () async {
-                        await ref
+                      onTap: () => _signIn(
+                        TrackerProviders.simkl.syncId,
+                        () => ref
                             .read(
                               simklProvider(
                                 syncId: TrackerProviders.simkl.syncId,
@@ -100,14 +106,15 @@ class TrackScreen extends ConsumerWidget {
                                 widgetRef: ref,
                               ).notifier,
                             )
-                            .login();
-                      },
+                            .login(),
+                      ),
                       id: TrackerProviders.simkl.syncId,
                       entries: entries,
                     ),
                     TrackListile(
-                      onTap: () async {
-                        await ref
+                      onTap: () => _signIn(
+                        TrackerProviders.trakt.syncId,
+                        () => ref
                             .read(
                               traktTvProvider(
                                 syncId: TrackerProviders.trakt.syncId,
@@ -115,8 +122,8 @@ class TrackScreen extends ConsumerWidget {
                                 widgetRef: ref,
                               ).notifier,
                             )
-                            .login();
-                      },
+                            .login(),
+                      ),
                       id: TrackerProviders.trakt.syncId,
                       entries: entries,
                     ),
@@ -291,4 +298,17 @@ Future<void> _showDialogLogin(BuildContext context, WidgetRef ref) async {
   passwordController.dispose();
   emailFocusNode.dispose();
   passwordFocusNode.dispose();
+}
+
+/// A sign in that failed says so; a cancelled one (null) says nothing.
+Future<void> _signIn(int syncId, Future<bool?> Function() login) async {
+  if (await login() == false) {
+    botToast(
+      localizedMessage(
+        (l10n) => l10n.tracker_login_failed(trackInfos(syncId).$2),
+      ),
+      tone: ShioriToastTone.error,
+      second: 5,
+    );
+  }
 }

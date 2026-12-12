@@ -66,11 +66,24 @@ class MoreScreenState extends ConsumerState<MoreScreen> {
             ShioriSettingsGroup(
               title: l10n.library,
               children: [
+                // A tab taken out of the bar stays reachable from here.
+                if (hiddenItems.contains("/updates"))
+                  ListTileWidget(
+                    onTap: () => context.push('/updates'),
+                    icon: Symbols.new_releases_rounded,
+                    title: l10n.updates,
+                  ),
                 if (hiddenItems.contains("/history"))
                   ListTileWidget(
                     onTap: () => context.push('/history'),
                     icon: Symbols.history_rounded,
                     title: l10n.history,
+                  ),
+                if (hiddenItems.contains("/trackerLibrary"))
+                  ListTileWidget(
+                    onTap: () => context.push('/trackerLibrary'),
+                    icon: Symbols.account_tree_rounded,
+                    title: l10n.tracking,
                   ),
                 // Downloads are hidden on TV: no offline use case, and the
                 // download buttons are hidden there too, so a queue entry

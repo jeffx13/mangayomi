@@ -57,7 +57,6 @@ class DetailBanner extends ConsumerWidget {
                         width: context.width(1),
                         height: 300,
                         fit: BoxFit.cover,
-                        maxBytes: 512 << 10,
                       ),
                 Stack(
                   children: [

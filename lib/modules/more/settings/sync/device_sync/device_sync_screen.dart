@@ -10,6 +10,7 @@ import 'package:mangayomi_sync/mangayomi_sync.dart';
 import 'package:mangayomi/utils/date.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:shiori/shiori.dart';
+import 'package:mangayomi/utils/error_toast.dart';
 
 /// Sync without a server: host it on this device, or join the device that
 /// does.
@@ -40,7 +41,9 @@ class _DeviceSyncScreenState extends ConsumerState<DeviceSyncScreen> {
     if (host.running) {
       hostStatus = l10n.device_sync_host_running('${host.port}');
     } else if (host.error != null) {
-      hostStatus = l10n.device_sync_host_failed('${host.error}');
+      hostStatus = l10n.device_sync_host_failed(
+        errorToastMessage(host.error!, maxLength: 100),
+      );
     } else {
       hostStatus = null;
     }

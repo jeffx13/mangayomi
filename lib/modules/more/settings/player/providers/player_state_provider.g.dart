@@ -753,6 +753,60 @@ abstract class _$PipOnLeaveState extends $Notifier<bool> {
   }
 }
 
+@ProviderFor(KeepAudioInBackgroundState)
+final keepAudioInBackgroundStateProvider =
+    KeepAudioInBackgroundStateProvider._();
+
+final class KeepAudioInBackgroundStateProvider
+    extends $NotifierProvider<KeepAudioInBackgroundState, bool> {
+  KeepAudioInBackgroundStateProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'keepAudioInBackgroundStateProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$keepAudioInBackgroundStateHash();
+
+  @$internal
+  @override
+  KeepAudioInBackgroundState create() => KeepAudioInBackgroundState();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
+}
+
+String _$keepAudioInBackgroundStateHash() =>
+    r'a39a8a3099758ad935b89c1683ff64a13f70bfba';
+
+abstract class _$KeepAudioInBackgroundState extends $Notifier<bool> {
+  bool build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<bool, bool>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<bool, bool>,
+              bool,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
 @ProviderFor(RememberPlayerBrightnessState)
 final rememberPlayerBrightnessStateProvider =
     RememberPlayerBrightnessStateProvider._();

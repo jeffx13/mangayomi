@@ -98,4 +98,14 @@ void main() {
     }
     expect(hwdecs['videotoolbox'], contains('macos'));
   });
+
+  test('NVIDIA and Crystal HD decoders are not offered on phones', () {
+    for (final mode in ['nvdec', 'nvdec-copy', 'crystalhd']) {
+      expect(
+        hwdecs[mode]!.where((p) => ['all', 'ios', 'android'].contains(p)),
+        isEmpty,
+        reason: mode,
+      );
+    }
+  });
 }

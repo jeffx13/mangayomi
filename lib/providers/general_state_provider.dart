@@ -3,19 +3,6 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 part 'general_state_provider.g.dart';
 
 @riverpod
-class CustomDnsState extends _$CustomDnsState {
-  @override
-  String build() {
-    return settingsRepository.current.customDns ?? "";
-  }
-
-  void set(String value) {
-    state = value;
-    settingsRepository.update((s) => s.customDns = value);
-  }
-}
-
-@riverpod
 class EnableDiscordRpcState extends _$EnableDiscordRpcState {
   @override
   bool build() {

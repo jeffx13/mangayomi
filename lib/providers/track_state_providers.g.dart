@@ -12,6 +12,9 @@ part of 'track_state_providers.dart';
 /// long as the app. A tracker answers over the network, by when the reader or
 /// player that asked may have closed: its Ref, which the answer used to be
 /// written through, was gone by then (#1079).
+///
+/// An update that fails is kept, with its progress, marked to send again
+/// (Track.pendingSync), and said once a run: it used to fail unseen.
 
 @ProviderFor(TrackerSync)
 final trackerSyncProvider = TrackerSyncProvider._();
@@ -20,11 +23,17 @@ final trackerSyncProvider = TrackerSyncProvider._();
 /// long as the app. A tracker answers over the network, by when the reader or
 /// player that asked may have closed: its Ref, which the answer used to be
 /// written through, was gone by then (#1079).
+///
+/// An update that fails is kept, with its progress, marked to send again
+/// (Track.pendingSync), and said once a run: it used to fail unseen.
 final class TrackerSyncProvider extends $NotifierProvider<TrackerSync, void> {
   /// Sends what was read or watched to the trackers, on a Ref that lives as
   /// long as the app. A tracker answers over the network, by when the reader or
   /// player that asked may have closed: its Ref, which the answer used to be
   /// written through, was gone by then (#1079).
+  ///
+  /// An update that fails is kept, with its progress, marked to send again
+  /// (Track.pendingSync), and said once a run: it used to fail unseen.
   TrackerSyncProvider._()
     : super(
         from: null,
@@ -52,12 +61,15 @@ final class TrackerSyncProvider extends $NotifierProvider<TrackerSync, void> {
   }
 }
 
-String _$trackerSyncHash() => r'b81f3abc4ac9a85dd96fcd2cccb495504c5c5ae5';
+String _$trackerSyncHash() => r'8e471afbcd0c05bb543fbfd0735b8007d7db9008';
 
 /// Sends what was read or watched to the trackers, on a Ref that lives as
 /// long as the app. A tracker answers over the network, by when the reader or
 /// player that asked may have closed: its Ref, which the answer used to be
 /// written through, was gone by then (#1079).
+///
+/// An update that fails is kept, with its progress, marked to send again
+/// (Track.pendingSync), and said once a run: it used to fail unseen.
 
 abstract class _$TrackerSync extends $Notifier<void> {
   void build();
@@ -126,7 +138,7 @@ final class TrackStateProvider extends $NotifierProvider<TrackState, Track> {
   }
 }
 
-String _$trackStateHash() => r'dc1855833de899f805d7df2537fe71a115c9bc25';
+String _$trackStateHash() => r'c7375e0d198ec70b203ea46ee18f938a0a5ba9b4';
 
 final class TrackStateFamily extends $Family
     with

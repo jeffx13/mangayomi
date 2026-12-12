@@ -33,6 +33,9 @@ mixin NovelPaginationAndTtsMixin<T extends ConsumerStatefulWidget>
   bool get scrollRestoreScheduled;
   set scrollRestoreScheduled(bool value);
 
+  /// Where the section opens when a book read straight on led here.
+  double? get openAt;
+
   /// The height of the page after a continuous chapter's text, which is no
   /// part of how far it is read.
   double endPageExtent = 0;
@@ -73,8 +76,13 @@ mixin NovelPaginationAndTtsMixin<T extends ConsumerStatefulWidget>
   StreamSubscription<TtsState>? _ttsStateSub;
   StreamSubscription<TtsWordProgress>? _ttsWordSub;
 
+  /// False while the voice reads another chapter than this one, which it
+  /// went on to unseen: its paragraphs are not this chapter's.
+  bool get readingAloudHere => true;
+
   void initTtsSubscriptions() {
     _ttsIndexSub = NovelTtsService.instance.paragraphIndexStream.listen((i) {
+      if (!readingAloudHere) return;
       ttsProgress.value = (paragraph: i, wordStart: -1, wordEnd: -1);
       scrollToTtsParagraph(i);
       // Pages turn with the voice, one page or two at a time.
@@ -101,6 +109,7 @@ mixin NovelPaginationAndTtsMixin<T extends ConsumerStatefulWidget>
       }
     });
     _ttsWordSub = NovelTtsService.instance.wordProgressStream.listen((wp) {
+      if (!readingAloudHere) return;
       ttsProgress.value = (
         paragraph: wp.paragraphIndex,
         wordStart: wp.startOffset,
@@ -113,6 +122,7 @@ mixin NovelPaginationAndTtsMixin<T extends ConsumerStatefulWidget>
   /// read, and for "1", which marking read or unread writes (a page number to
   /// the manga reader; this reader writes "1.0").
   double get savedProgress {
+    if (openAt case final at?) return at;
     final saved = chapter.lastPageRead ?? '';
     if ((chapter.isRead ?? false) || saved == '1') return 0;
     return double.tryParse(saved) ?? 0;
@@ -245,11 +255,12 @@ mixin NovelPaginationAndTtsMixin<T extends ConsumerStatefulWidget>
   }
 
   /// [htmlData] without read-aloud highlighting, which pages get as they
-  /// are built; [endPage] after the last, as the next chapter's door.
+  /// are built; [endPage] after the last, as the next chapter's door, or
+  /// none when the book reads straight on.
   Widget buildPaginatedSpreadView({
     required PageMode effectivePageMode,
     required String htmlData,
-    required Widget endPage,
+    required Widget? endPage,
     required int fontSize,
     required double lineHeight,
     required int padding,
@@ -354,7 +365,7 @@ mixin NovelPaginationAndTtsMixin<T extends ConsumerStatefulWidget>
           color: parsedBackgroundColor,
           child: PageView.builder(
             controller: spreadController,
-            itemCount: totalCount + 1,
+            itemCount: totalCount + (endPage == null ? 0 : 1),
             onPageChanged: (index) {
               // the end page counts as the last
               final int pageIndex = index.clamp(0, math.max(0, totalCount - 1));
@@ -368,7 +379,7 @@ mixin NovelPaginationAndTtsMixin<T extends ConsumerStatefulWidget>
               rebuildDetail.add(offset);
             },
             itemBuilder: (context, index) {
-              if (index >= totalCount) return endPage;
+              if (index >= totalCount) return endPage!;
               if (isDouble) {
                 final leftHtml = withTts(pagination.leftPageForSpread(index));
                 final rightHtml = switch (pagination.rightPageForSpread(

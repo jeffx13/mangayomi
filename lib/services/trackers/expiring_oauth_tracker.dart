@@ -9,8 +9,8 @@ import 'package:mangayomi/utils/localized_message.dart';
 /// Access token handling for trackers whose OAuth tokens expire and are
 /// renewed with a refresh token (MyAnimeList, Trakt).
 ///
-/// Only one refresh runs at a time: while one is in flight, other callers
-/// keep using the current token. A refresh that fails logs the account out.
+/// Only one refresh runs at a time, and callers wait for it. A refresh the
+/// tracker refuses logs the account out; one that fails otherwise does not.
 mixin ExpiringOAuthTracker {
   int get syncId;
   dynamic get widgetRef;
@@ -18,8 +18,8 @@ mixin ExpiringOAuthTracker {
   /// Shown in the "token expired" message.
   String get trackerName;
 
-  /// Trades [expired]'s refresh token for a new token, or null if the
-  /// tracker refused it.
+  /// Trades [expired]'s refresh token for a new token; null when the
+  /// tracker refused it (400 or 401), a throw for any other failure.
   @protected
   Future<OAuth?> refreshOAuth(OAuth expired);
 
@@ -38,6 +38,11 @@ mixin ExpiringOAuthTracker {
       ..clientId = clientId;
   }
 
+  /// Refreshes under way, by tracker: callers wait for the one running.
+  static final _refreshes = <int, Future<String>>{};
+
+  /// The access token, renewed first once it expired. [bypass] is kept for
+  /// the startup check; a refresh under way is shared either way.
   @protected
   Future<String> getAccessToken({bool bypass = false}) async {
     final track = widgetRef.read(tracksProvider(syncId: syncId));
@@ -46,24 +51,29 @@ mixin ExpiringOAuthTracker {
     );
     final expiresIn = DateTime.fromMillisecondsSinceEpoch(oAuth.expiresIn!);
     if (DateTime.now().isBefore(expiresIn)) return oAuth.accessToken!;
-    if (!bypass &&
-        (widgetRef.read(tracksProvider(syncId: syncId))?.refreshing ?? false)) {
-      return oAuth.accessToken!;
+    return _refreshes[syncId] ??= _refresh(oAuth)
+        .whenComplete(() => _refreshes.remove(syncId));
+  }
+
+  /// Signs out only when the tracker refused the refresh token: a server
+  /// or network failure throws, and the next call tries again. The
+  /// refreshing flag is cleared whatever happens.
+  Future<String> _refresh(OAuth expired) async {
+    final tracks = widgetRef.read(tracksProvider(syncId: syncId).notifier);
+    tracks.setRefreshing(true);
+    try {
+      final refreshed = await refreshOAuth(expired);
+      if (refreshed == null) {
+        tracks.logout();
+        botToast(
+          localizedMessage((l10n) => l10n.tracker_token_expired(trackerName)),
+        );
+        throw Exception("Token expired");
+      }
+      await saveRefreshedOAuth(refreshed);
+      return refreshed.accessToken!;
+    } finally {
+      tracks.setRefreshing(false);
     }
-    widgetRef.read(tracksProvider(syncId: syncId).notifier).setRefreshing(true);
-    final refreshed = await refreshOAuth(oAuth);
-    if (refreshed == null) {
-      widgetRef.read(tracksProvider(syncId: syncId).notifier).logout();
-      botToast(
-        localizedMessage((l10n) => l10n.tracker_token_expired(trackerName)),
-      );
-      throw Exception("Token expired");
-    }
-    await saveRefreshedOAuth(refreshed);
-    await Future.delayed(Duration(seconds: 3));
-    widgetRef
-        .read(tracksProvider(syncId: syncId).notifier)
-        .setRefreshing(false);
-    return refreshed.accessToken!;
   }
 }

@@ -17,12 +17,19 @@ final hwdecs = {
   "vaapi-copy": ["linux"],
   "vdpau": ["linux"],
   "vdpau-copy": ["linux"],
-  "nvdec": ["all"],
-  "nvdec-copy": ["all"],
+  "nvdec": ["windows", "linux"],
+  "nvdec-copy": ["windows", "linux"],
   "mediacodec": ["android"],
   "mediacodec-copy": ["android"],
-  "crystalhd": ["all"],
+  "crystalhd": ["linux"],
 };
+
+/// Whether the decoder [mode] can work on this platform.
+bool hwdecRunsHere(String mode) {
+  final platforms = hwdecs[mode] ?? const <String>[];
+  return platforms.contains("all") ||
+      platforms.contains(Platform.operatingSystem);
+}
 
 @riverpod
 class HwdecModeState extends _$HwdecModeState {
@@ -32,9 +39,7 @@ class HwdecModeState extends _$HwdecModeState {
     if (rawValue) {
       return hwdecMode;
     }
-    final hwdecSupport = hwdecs[hwdecMode] ?? [];
-    if (!hwdecSupport.contains("all") &&
-        !hwdecSupport.contains(Platform.operatingSystem)) {
+    if (!hwdecRunsHere(hwdecMode)) {
       return Platform.isAndroid ? "auto-safe" : "auto";
     }
     return hwdecMode;

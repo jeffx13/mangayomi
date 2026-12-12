@@ -18,6 +18,7 @@ class Synching extends _$Synching {
     final fromHost =
         state.hostFingerprint != null ||
         state.server == SyncPreference.thisDeviceHost;
+    final another = state.server != server || state.email != email;
     syncPreferenceRepository.save(
       state
         ..server = server
@@ -26,12 +27,16 @@ class Synching extends _$Synching {
         ..hostFingerprint = null
         ..hostAddresses = null,
     );
-    // What the host sent says nothing of what the server has.
-    if (fromHost) _startOver();
+    // What the host, another server or another account had says nothing of
+    // what this one has.
+    if (fromHost || another) _startOver();
     ref.invalidateSelf();
   }
 
+  /// Signs out, and the next sign in, to whichever account, starts over:
+  /// kept, the watermark skipped what that account had from before it.
   void logout() {
+    _startOver();
     syncPreferenceRepository.save(state..authToken = null);
     ref.invalidateSelf();
   }
@@ -75,8 +80,10 @@ class Synching extends _$Synching {
     ref.invalidateSelf();
   }
 
-  /// Stops syncing with a host, this device's or another's.
+  /// Stops syncing with a host, this device's or another's; what comes
+  /// next starts over.
   Future<void> leaveHost() async {
+    _startOver();
     await syncPreferenceRepository.save(
       state
         ..server = null

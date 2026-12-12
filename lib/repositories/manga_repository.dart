@@ -319,10 +319,12 @@ class MangaRepository {
         .watch(fireImmediately: true);
   }
 
-  // Local archives get fully wiped (via wipeManga); everything else just unfavorites.
+  // Imports get fully wiped (via wipeManga); everything else just
+  // unfavorites, a title of a local folder included: its record keeps it out
+  // of the library at the next scan, with what was read in it.
   Future<void> removeFromLibrary(Manga manga) => dbWriteQueue.run(() {
     isar.writeTxnSync(() {
-      if (manga.isLocalArchive ?? false) {
+      if ((manga.isLocalArchive ?? false) && manga.source != 'local') {
         wipeManga(manga);
       } else {
         manga.favorite = false;

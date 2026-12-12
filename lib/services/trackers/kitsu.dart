@@ -1,5 +1,4 @@
 import 'package:http_interceptor/http_interceptor.dart';
-import 'package:mangayomi/eval/model/m_bridge.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/track.dart';
 import 'package:mangayomi/models/track_preference.dart';
@@ -10,9 +9,9 @@ import 'package:mangayomi/models/track_search.dart';
 import 'package:mangayomi/models/oauth.dart';
 import 'package:mangayomi/providers/track_providers.dart';
 import 'package:mangayomi/services/http/m_client.dart';
-import 'package:mangayomi/utils/localized_message.dart';
 
 import 'base_tracker.dart';
+import 'expiring_oauth_tracker.dart';
 import 'tracker_account.dart';
 
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -20,7 +19,7 @@ import 'package:mangayomi/utils/error_toast.dart';
 part 'kitsu.g.dart';
 
 @riverpod
-class Kitsu extends _$Kitsu implements BaseTracker {
+class Kitsu extends _$Kitsu with ExpiringOAuthTracker implements BaseTracker {
   final http = MClient.init(reqcopyWith: {'useDartHttpClient': true});
   final String _clientId =
       'dd031b32d2f56c990b1425efe6c42ad847e7fe3ab46bf1299f05ecd856bdb7dd';
@@ -100,7 +99,7 @@ class Kitsu extends _$Kitsu implements BaseTracker {
     );
     final headers = {
       "Content-Type": "application/vnd.api+json",
-      'Authorization': 'Bearer ${_getAccessToken()}',
+      'Authorization': 'Bearer ${await getAccessToken()}',
     };
     final payload = jsonEncode({
       "data": {
@@ -137,14 +136,18 @@ class Kitsu extends _$Kitsu implements BaseTracker {
       final jsonData = jsonDecode(response.body) as Map<String, dynamic>;
       track.libraryId = int.parse(jsonData['data']['id']);
     } else {
-      await http.patch(url, headers: headers, body: payload);
+      // an update Kitsu turned down used to pass for done
+      final response = await http.patch(url, headers: headers, body: payload);
+      if (response.statusCode != 200) {
+        throw Exception('Kitsu update: HTTP ${response.statusCode}');
+      }
     }
     return track;
   }
 
   @override
   Future<List<TrackSearch>> search(String search, bool isManga) async {
-    final accessToken = _getAccessToken();
+    final accessToken = await getAccessToken();
 
     final url = Uri.parse(_algoliaKeyUrl);
     final algoliaKeyResponse = await _makeGetRequest(url, accessToken);
@@ -236,7 +239,7 @@ class Kitsu extends _$Kitsu implements BaseTracker {
   Future<List<TrackSearch>> fetchUserData({bool isManga = true}) async {
     final type = isManga ? "manga" : "anime";
     final userId = _getUserId();
-    final accessToken = _getAccessToken();
+    final accessToken = await getAccessToken();
     final response = await _makeGetRequest(
       Uri.parse("${_baseUrl}library-entries").replace(
         queryParameters: {
@@ -293,7 +296,7 @@ class Kitsu extends _$Kitsu implements BaseTracker {
   Future<Track?> findLibItem(Track track, bool isManga) async {
     final type = isManga ? "manga" : "anime";
     final userId = _getUserId();
-    final accessToken = _getAccessToken();
+    final accessToken = await getAccessToken();
 
     final url = Uri.parse(
       '${_baseUrl}library-entries?filter[${type}_id]=${track.mediaId}&filter[user_id]=$userId&include=$type',
@@ -317,7 +320,7 @@ class Kitsu extends _$Kitsu implements BaseTracker {
   }
 
   Future<Track?> getItem(Track track, String type) async {
-    final accessToken = _getAccessToken();
+    final accessToken = await getAccessToken();
     final url = Uri.parse(
       '${_baseUrl}library-entries?filter[id]=${track.mediaId}&include=$type',
     );
@@ -368,18 +371,39 @@ class Kitsu extends _$Kitsu implements BaseTracker {
     );
   }
 
-  String _getAccessToken() {
-    final track = widgetRef.read(tracksProvider(syncId: syncId));
-    final mAKOAuth = OAuth.fromJson(
-      jsonDecode(track!.oAuth!) as Map<String, dynamic>,
+  @override
+  String get trackerName => "Kitsu";
+
+  /// A new token for Kitsu's refresh token: it was stored and never used,
+  /// so the account was signed out as its token expired.
+  @override
+  Future<OAuth?> refreshOAuth(OAuth expired) async {
+    final response = await http.post(
+      Uri.parse(_loginUrl),
+      body: {
+        'grant_type': 'refresh_token',
+        'refresh_token': expired.refreshToken ?? '',
+        'client_id': _clientId,
+        'client_secret': _clientSecret,
+      },
     );
-    final expiresIn = DateTime.fromMillisecondsSinceEpoch(mAKOAuth.expiresIn!);
-    if (DateTime.now().isAfter(expiresIn)) {
-      widgetRef.read(tracksProvider(syncId: syncId).notifier).logout();
-      botToast(localizedMessage((l10n) => l10n.tracker_token_expired("Kitsu")));
-      throw Exception("Token expired");
+    if (response.statusCode == 400 || response.statusCode == 401) return null;
+    if (response.statusCode != 200) {
+      throw Exception('Token refresh: HTTP ${response.statusCode}');
     }
-    return mAKOAuth.accessToken!;
+    return buildExpiringOAuth(
+      jsonDecode(response.body) as Map<String, dynamic>,
+      _clientId,
+    );
+  }
+
+  @override
+  Future<void> saveRefreshedOAuth(OAuth oAuth) async {
+    final account = widgetRef.read(tracksProvider(syncId: syncId));
+    if (account == null) return;
+    widgetRef
+        .read(tracksProvider(syncId: syncId).notifier)
+        .login(account..oAuth = jsonEncode(oAuth.toJson()));
   }
 
   String _getUserId() {
@@ -445,9 +469,16 @@ class Kitsu extends _$Kitsu implements BaseTracker {
 
   @override
   Future<bool> checkRefresh() async {
-    widgetRef
-        .read(tracksProvider(syncId: syncId).notifier)
-        .setRefreshing(false);
-    return true;
+    try {
+      await getAccessToken(bypass: true);
+      return true;
+    } catch (e, stack) {
+      recordError(e, stack: stack, source: 'kitsu');
+      return false;
+    } finally {
+      widgetRef
+          .read(tracksProvider(syncId: syncId).notifier)
+          .setRefreshing(false);
+    }
   }
 }

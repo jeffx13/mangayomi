@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/providers/reader_state_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/services/screen_brightness.dart';
+import 'package:mangayomi/utils/rotation_lock.dart';
 import 'package:shiori/shiori.dart';
 
 /// Whether the screen can be held one way at all: phones and tablets.
@@ -15,7 +16,7 @@ bool get readerOrientationSupported => Platform.isAndroid || Platform.isIOS;
 /// device, 1 portrait, 2 landscape.
 void applyReaderOrientation(int value) {
   if (!readerOrientationSupported) return;
-  SystemChrome.setPreferredOrientations(switch (value) {
+  RotationLock.setOrientations(switch (value) {
     1 => const [DeviceOrientation.portraitUp, DeviceOrientation.portraitDown],
     2 => const [
       DeviceOrientation.landscapeLeft,

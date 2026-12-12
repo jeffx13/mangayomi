@@ -14,7 +14,6 @@ import 'package:mangayomi/services/discovery/media_lookup_context.dart';
 import 'package:mangayomi/services/discovery/western_watch_order.dart';
 import 'package:mangayomi/services/fetch_watch_order.dart';
 import 'package:mangayomi/utils/constant.dart';
-import 'package:marquee/marquee.dart';
 import 'package:photo_view/photo_view.dart';
 import 'package:photo_view/photo_view_gallery.dart';
 import 'package:super_sliver_list/super_sliver_list.dart';
@@ -660,47 +659,16 @@ class _WatchOrderScreenState extends State<WatchOrderScreen> {
     );
   }
 
-  Widget _buildTitle(String text, BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        // Make sure that (constraints.maxWidth - (35 + 5)) is strictly positive.
-        final double availableWidth = constraints.maxWidth - (35 + 5);
-        final textPainter = TextPainter(
-          text: TextSpan(text: text, style: context.shiori.text.row),
-          maxLines: 1,
-          textDirection: TextDirection.ltr,
-        )..layout(maxWidth: availableWidth > 0 ? availableWidth : 1.0); // - Download icon size (download_page_widget.dart, Widget Build SizedBox width: 35)
-
-        final isOverflowing = textPainter.didExceedMaxLines;
-
-        if (isOverflowing) {
-          return SizedBox(
-            height: 20,
-            child: Marquee(
-              text: text,
-              style: context.shiori.text.row.copyWith(
-                color: context.shiori.color.fg,
-                fontWeight: FontWeight.w700,
-              ),
-              blankSpace: 40.0,
-              velocity: 30.0,
-              pauseAfterRound: const Duration(seconds: 1),
-              startPadding: 10.0,
-            ),
-          );
-        } else {
-          return Text(
-            text,
-            style: context.shiori.text.row.copyWith(
-              color: context.shiori.color.fg,
-              fontWeight: FontWeight.w700,
-            ),
-            overflow: TextOverflow.ellipsis,
-          );
-        }
-      },
-    );
-  }
+  // two lines, then cut short, in place of a marquee
+  Widget _buildTitle(String text, BuildContext context) => Text(
+    text,
+    style: context.shiori.text.row.copyWith(
+      color: context.shiori.color.fg,
+      fontWeight: FontWeight.w700,
+    ),
+    maxLines: 2,
+    overflow: TextOverflow.ellipsis,
+  );
 
   Widget _thumbnailPreview(
     BuildContext context,

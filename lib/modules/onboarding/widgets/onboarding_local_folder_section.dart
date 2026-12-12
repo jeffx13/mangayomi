@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'dart:async';
 
 import 'package:file_picker/file_picker.dart';
@@ -79,11 +81,12 @@ class _OnboardingLocalFolderSectionState
 
   /// Adds a folder of the user's own files.
   Future<void> _addLocalFolder() async {
-    final path =
-        await LocalDirectoryAccess.pickDirectory() ??
-        await FilePicker.getDirectoryPath(
-          linuxOptions: const LinuxOptions(lockParentWindow: true),
-        );
+    // iOS's own picker alone: cancelled, it opened a second one
+    final path = Platform.isIOS
+        ? await LocalDirectoryAccess.pickDirectory()
+        : await FilePicker.getDirectoryPath(
+            linuxOptions: const LinuxOptions(lockParentWindow: true),
+          );
     if (path == null || !mounted) return;
     final folders = ref.read(localFoldersStateProvider).toList();
     if (!folders.any((folder) => folder.path == path)) {

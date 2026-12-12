@@ -2641,6 +2641,13 @@ class AppLocalizationsJa extends AppLocalizations {
       'ホーム画面に戻ると、ビデオが小さなウインドウで再生を続けます。オフにすると、戻るまで一時停止します。';
 
   @override
+  String get keep_audio_in_background => 'バックグラウンドで音声を再生し続ける';
+
+  @override
+  String get keep_audio_in_background_info =>
+      '画面をロックしたり、ピクチャ・イン・ピクチャなしでアプリを離れたりしても音声が続き、ロック画面で操作できます。オフにすると、戻るまで一時停止します。';
+
+  @override
   String get remember_player_volume_subtitle => '各エピソードを、前のエピソード終了時の音量で開始します。';
 
   @override
@@ -4964,4 +4971,190 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get include_danmaku => '弾幕も保存';
+
+  @override
+  String get downloading_file => 'ファイルをダウンロードしています…';
+
+  @override
+  String get file_not_downloaded => 'ファイルをダウンロードできませんでした。接続を確認してもう一度お試しください。';
+
+  @override
+  String get book_file_missing =>
+      'この本のファイルが見つかりません。移動、名前の変更、削除されたか、フォルダにアクセスできなくなっています。';
+
+  @override
+  String get add_new_books_to => '新しい本の追加先';
+
+  @override
+  String get keep_books_downloaded_tip =>
+      'iCloud Drive の本は、容量を節約するためにこのデバイスから削除され、開いたときに再ダウンロードされることがあります。このデバイスに残すには、ファイルアプリでフォルダを長押しして「ダウンロードしたままにする」を選びます。';
+
+  @override
+  String get book_not_added => '本を追加できませんでした。フォルダにアクセスできません。';
+
+  @override
+  String get added_to_library => 'ライブラリに追加しました';
+
+  @override
+  String get remove_from_library => 'ライブラリから削除';
+
+  @override
+  String get delete_file_everywhere => 'すべてのデバイスからファイルを削除';
+
+  @override
+  String get remove_local_title_msg =>
+      'ライブラリから外します（フォルダを再度読み込んでも戻りません）。またはフォルダからファイルも削除します。削除したファイルは、そのフォルダを共有するすべてのデバイスから消えます。';
+
+  @override
+  String get local_files_deleted_everywhere =>
+      'ローカル作品は、そのファイルがフォルダから削除され、フォルダを共有するすべてのデバイスから消えます。';
+
+  @override
+  String get keep_on_this_device => 'このデバイスに保持';
+
+  @override
+  String get also_delete_downloads => 'ダウンロードしたファイルも削除';
+
+  @override
+  String get backup_restored => 'バックアップを復元しました';
+
+  @override
+  String get app_lock_turned_off_no_passcode =>
+      'アプリのロックをオフにしました。このデバイスにはロック解除に使えるパスコードや生体認証がありません。';
+
+  @override
+  String get photos_access_denied =>
+      'Mangayomi は写真に追加できません。設定 > プライバシーとセキュリティ > 写真 で許可してください。';
+
+  @override
+  String get picture_not_saved => '画像を保存できませんでした';
+
+  @override
+  String get downloads_stay_where_they_are =>
+      'これまでのダウンロードは元のフォルダに残り、アプリはそこで見つけられなくなります。新しいダウンロードは新しいフォルダに保存されます。';
+
+  @override
+  String get mark_previous_as_read => '前を既読にする';
+
+  @override
+  String get already_downloaded_or_queued => 'ダウンロード済みかキューにあります';
+
+  @override
+  String get no_chapters => 'チャプターがありません';
+
+  @override
+  String get no_episodes => 'エピソードがありません';
+
+  @override
+  String get no_chapters_match_filters => 'フィルターに一致するものがありません';
+
+  @override
+  String get clear_filters => 'フィルターをクリア';
+
+  @override
+  String get pull_to_refresh_chapters => '下に引いてソースに再度問い合わせます。';
+
+  @override
+  String get sync_server_unreachable =>
+      '同期サーバーに接続できないか、Mangayomi の同期サーバーではありません。アドレスと接続を確認してください。';
+
+  @override
+  String get sync_sign_in_again => '同期のセッションが終了しました。設定 > 同期 で再度サインインしてください。';
+
+  @override
+  String get device_sync_invite_failed =>
+      'ペアリングを開始できませんでした。このデバイスがホストであることを確認して、もう一度お試しください。';
+
+  @override
+  String tracker_update_pending(String tracker) {
+    return '$tracker を更新できませんでした。アプリを開いたときやネットワークが戻ったときに再送します。';
+  }
+
+  @override
+  String get tracker_not_sent_yet =>
+      '進捗はまだ送信されていません。アプリを開いたときやネットワークが戻ったときに再送します';
+
+  @override
+  String tracker_login_failed(String tracker) {
+    return '$tracker にサインインできませんでした。もう一度お試しください。';
+  }
+
+  @override
+  String repositories_not_read(String names) {
+    return '読み込めませんでした: $names';
+  }
+
+  @override
+  String get pull_to_refresh_extensions => '下に引いてリポジトリを読み込み直します。';
+
+  @override
+  String get check_for_extension_updates_subtitle =>
+      'アプリを開いたときにリポジトリを読み込みます。拡張機能タブを下に引くと今すぐ読み込みます。';
+
+  @override
+  String get mihon_runtime => 'Mihon 拡張機能ランタイム';
+
+  @override
+  String get mihon_runtime_ios_description =>
+      'このデバイスで Mihon（Java）拡張機能を実行します。このビルドでは不完全なため、Mihon 拡張機能は動作しない場合があります。他の拡張機能には不要です。';
+
+  @override
+  String get android_proxy_description =>
+      '任意: M-Extension-Server を実行しているデバイスのアドレス。Mihon 拡張機能をそこで実行します。';
+
+  @override
+  String get delete_cookies_message => 'アプリ内でこのソースのウェブサイトからサインアウトされます。';
+
+  @override
+  String get uninstall_extension_detail => '設定とサインイン情報は削除されます。ライブラリの作品は残ります。';
+
+  @override
+  String get needs_page_tap_zones => 'ページのタップゾーンをオンにすると使えます。';
+
+  @override
+  String get auto_library_update_when =>
+      'アプリを開いたときや戻ったときに、この時間が過ぎていればライブラリの新しいチャプターを確認します。アプリを閉じている間は実行されません。';
+
+  @override
+  String get user_agent_reset_hint => '空にするとデフォルトに戻ります。';
+
+  @override
+  String get paused => '一時停止中';
+
+  @override
+  String get delete_all_downloads => 'すべてのダウンロードを削除';
+
+  @override
+  String get delete_all_downloads_message =>
+      'このデバイスにダウンロードしたすべてのチャプターとエピソードが削除され、ダウンロードキューも空になります。ライブラリの作品は残ります。';
+
+  @override
+  String get downloads_deleted => 'ダウンロードを削除しました';
+
+  @override
+  String get local_folders_read => 'ローカルフォルダーを読み込み直しました';
+
+  @override
+  String get local_folder_already_added => 'そのフォルダーはすでに追加されています。';
+
+  @override
+  String get remove_local_folder_detail =>
+      'このフォルダーから読み込んだ作品はライブラリに残り、フォルダー内のものは削除されません。';
+
+  @override
+  String get resolve_challenge => '認証を解決';
+
+  @override
+  String get resolve_cloudflare_challenge => 'Cloudflare の認証を解決';
+
+  @override
+  String get details => '詳細';
+
+  @override
+  String get sync_server_unsupported =>
+      '同期サーバーは応答しましたが、このバージョンのアプリが同期できるサーバーではありません。アドレスを確認するか、サーバーを更新してください。';
+
+  @override
+  String get sync_pair_again =>
+      'ホストはこのデバイスを認識しなくなりました。設定 > 同期 で、このデバイスをホストともう一度ペアリングしてください。';
 }

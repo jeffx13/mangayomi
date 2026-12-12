@@ -17,28 +17,29 @@ const DownloadSchema = CollectionSchema(
   name: r'Download',
   id: 5905484153212786579,
   properties: {
-    r'failed': PropertySchema(id: 0, name: r'failed', type: IsarType.long),
+    r'error': PropertySchema(id: 0, name: r'error', type: IsarType.string),
+    r'failed': PropertySchema(id: 1, name: r'failed', type: IsarType.long),
     r'isDownload': PropertySchema(
-      id: 1,
+      id: 2,
       name: r'isDownload',
       type: IsarType.bool,
     ),
     r'isStartDownload': PropertySchema(
-      id: 2,
+      id: 3,
       name: r'isStartDownload',
       type: IsarType.bool,
     ),
     r'namedById': PropertySchema(
-      id: 3,
+      id: 4,
       name: r'namedById',
       type: IsarType.bool,
     ),
     r'succeeded': PropertySchema(
-      id: 4,
+      id: 5,
       name: r'succeeded',
       type: IsarType.long,
     ),
-    r'total': PropertySchema(id: 5, name: r'total', type: IsarType.long),
+    r'total': PropertySchema(id: 6, name: r'total', type: IsarType.long),
   },
 
   estimateSize: _downloadEstimateSize,
@@ -83,6 +84,12 @@ int _downloadEstimateSize(
   Map<Type, List<int>> allOffsets,
 ) {
   var bytesCount = offsets.last;
+  {
+    final value = object.error;
+    if (value != null) {
+      bytesCount += 3 + value.length * 3;
+    }
+  }
   return bytesCount;
 }
 
@@ -92,12 +99,13 @@ void _downloadSerialize(
   List<int> offsets,
   Map<Type, List<int>> allOffsets,
 ) {
-  writer.writeLong(offsets[0], object.failed);
-  writer.writeBool(offsets[1], object.isDownload);
-  writer.writeBool(offsets[2], object.isStartDownload);
-  writer.writeBool(offsets[3], object.namedById);
-  writer.writeLong(offsets[4], object.succeeded);
-  writer.writeLong(offsets[5], object.total);
+  writer.writeString(offsets[0], object.error);
+  writer.writeLong(offsets[1], object.failed);
+  writer.writeBool(offsets[2], object.isDownload);
+  writer.writeBool(offsets[3], object.isStartDownload);
+  writer.writeBool(offsets[4], object.namedById);
+  writer.writeLong(offsets[5], object.succeeded);
+  writer.writeLong(offsets[6], object.total);
 }
 
 Download _downloadDeserialize(
@@ -107,14 +115,15 @@ Download _downloadDeserialize(
   Map<Type, List<int>> allOffsets,
 ) {
   final object = Download(
-    failed: reader.readLongOrNull(offsets[0]),
+    failed: reader.readLongOrNull(offsets[1]),
     id: id,
-    isDownload: reader.readBoolOrNull(offsets[1]),
-    isStartDownload: reader.readBoolOrNull(offsets[2]),
-    succeeded: reader.readLongOrNull(offsets[4]),
-    total: reader.readLongOrNull(offsets[5]),
+    isDownload: reader.readBoolOrNull(offsets[2]),
+    isStartDownload: reader.readBoolOrNull(offsets[3]),
+    succeeded: reader.readLongOrNull(offsets[5]),
+    total: reader.readLongOrNull(offsets[6]),
   );
-  object.namedById = reader.readBoolOrNull(offsets[3]);
+  object.error = reader.readStringOrNull(offsets[0]);
+  object.namedById = reader.readBoolOrNull(offsets[4]);
   return object;
 }
 
@@ -126,16 +135,18 @@ P _downloadDeserializeProp<P>(
 ) {
   switch (propertyId) {
     case 0:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 1:
-      return (reader.readBoolOrNull(offset)) as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 2:
       return (reader.readBoolOrNull(offset)) as P;
     case 3:
       return (reader.readBoolOrNull(offset)) as P;
     case 4:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readBoolOrNull(offset)) as P;
     case 5:
+      return (reader.readLongOrNull(offset)) as P;
+    case 6:
       return (reader.readLongOrNull(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -318,6 +329,168 @@ extension DownloadQueryWhere on QueryBuilder<Download, Download, QWhereClause> {
 
 extension DownloadQueryFilter
     on QueryBuilder<Download, Download, QFilterCondition> {
+  QueryBuilder<Download, Download, QAfterFilterCondition> errorIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'error'),
+      );
+    });
+  }
+
+  QueryBuilder<Download, Download, QAfterFilterCondition> errorIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'error'),
+      );
+    });
+  }
+
+  QueryBuilder<Download, Download, QAfterFilterCondition> errorEqualTo(
+    String? value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'error',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Download, Download, QAfterFilterCondition> errorGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'error',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Download, Download, QAfterFilterCondition> errorLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'error',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Download, Download, QAfterFilterCondition> errorBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'error',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Download, Download, QAfterFilterCondition> errorStartsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'error',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Download, Download, QAfterFilterCondition> errorEndsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'error',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Download, Download, QAfterFilterCondition> errorContains(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'error',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Download, Download, QAfterFilterCondition> errorMatches(
+    String pattern, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'error',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Download, Download, QAfterFilterCondition> errorIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'error', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<Download, Download, QAfterFilterCondition> errorIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'error', value: ''),
+      );
+    });
+  }
+
   QueryBuilder<Download, Download, QAfterFilterCondition> failedIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
@@ -718,6 +891,18 @@ extension DownloadQueryLinks
 }
 
 extension DownloadQuerySortBy on QueryBuilder<Download, Download, QSortBy> {
+  QueryBuilder<Download, Download, QAfterSortBy> sortByError() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'error', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Download, Download, QAfterSortBy> sortByErrorDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'error', Sort.desc);
+    });
+  }
+
   QueryBuilder<Download, Download, QAfterSortBy> sortByFailed() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'failed', Sort.asc);
@@ -793,6 +978,18 @@ extension DownloadQuerySortBy on QueryBuilder<Download, Download, QSortBy> {
 
 extension DownloadQuerySortThenBy
     on QueryBuilder<Download, Download, QSortThenBy> {
+  QueryBuilder<Download, Download, QAfterSortBy> thenByError() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'error', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Download, Download, QAfterSortBy> thenByErrorDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'error', Sort.desc);
+    });
+  }
+
   QueryBuilder<Download, Download, QAfterSortBy> thenByFailed() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'failed', Sort.asc);
@@ -880,6 +1077,14 @@ extension DownloadQuerySortThenBy
 
 extension DownloadQueryWhereDistinct
     on QueryBuilder<Download, Download, QDistinct> {
+  QueryBuilder<Download, Download, QDistinct> distinctByError({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'error', caseSensitive: caseSensitive);
+    });
+  }
+
   QueryBuilder<Download, Download, QDistinct> distinctByFailed() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'failed');
@@ -922,6 +1127,12 @@ extension DownloadQueryProperty
   QueryBuilder<Download, int, QQueryOperations> idProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'id');
+    });
+  }
+
+  QueryBuilder<Download, String?, QQueryOperations> errorProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'error');
     });
   }
 

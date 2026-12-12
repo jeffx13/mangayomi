@@ -4,6 +4,7 @@ import AVFoundation
 import MediaPlayer
 import Libmtorrentserver
 import UniformTypeIdentifiers
+import Photos
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate, UIDocumentPickerDelegate, UIAdaptivePresentationControllerDelegate {
@@ -20,18 +21,30 @@ import UniformTypeIdentifiers
   private var volumeObservation: NSKeyValueObservation?
   private var volumeView: MPVolumeView?
   private var volumeBeforeReading: Float = 0.5
-  private var audioCategoryBeforeReading: AVAudioSession.Category?
-  private var audioModeBeforeReading: AVAudioSession.Mode = .default
-  private var audioOptionsBeforeReading: AVAudioSession.CategoryOptions = []
-  private var settingVolume = false
+  /// The volume this app is setting: the change it causes is not a press.
+  private var volumeTarget: Float?
+  // Who has the sound (applyAudioSession): read-aloud, the volume buttons,
+  // and the session as it was before either took it.
+  private var spokenAudioOn = false
+  private var volumeKeysOn = false
+  private var sessionBefore: (AVAudioSession.Category, AVAudioSession.Mode, AVAudioSession.CategoryOptions)?
   // The screen's brightness before a reader set its own, given back on
   // "reset".
   private var brightnessBeforeReading: CGFloat?
-  // Which way the phone itself is held, for the video player to follow
-  // (PhoneOrientation on the Dart side). iOS posts nothing while the
-  // rotation lock is on, so a locked phone leaves the player as it is.
+  // Which way the phone itself is held, for the video player (PhoneOrientation
+  // on the Dart side). iOS posts these turns even while the rotation lock is
+  // on; the player weighs them against what it knows of the lock.
   private var deviceOrientationChannel: FlutterMethodChannel?
   private var orientationObserver: NSObjectProtocol?
+  // What plays, on the lock screen, in Control Center and on headphones, and
+  // their buttons (NowPlaying on the Dart side); also the interruptions (a
+  // call, Siri) and lost routes (headphones gone) that should pause it.
+  private var nowPlayingChannel: FlutterMethodChannel?
+  private var nowPlayingTargets: [(MPRemoteCommand, Any)] = []
+  private var nowPlayingCommandsKey = ""
+  private var nowPlayingArtworkKey: String?
+  private var nowPlayingArtwork: MPMediaItemArtwork?
+  private var audioSessionObservers: [NSObjectProtocol] = []
   override func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
@@ -170,6 +183,68 @@ import UniformTypeIdentifiers
       }
     })
 
+    let nowPlaying = FlutterMethodChannel(
+      name: "com.kodjodevf.mangayomi.now_playing",
+      binaryMessenger: messenger
+    )
+    nowPlayingChannel = nowPlaying
+    nowPlaying.setMethodCallHandler({
+      [weak self] (call: FlutterMethodCall, result: @escaping FlutterResult) -> Void in
+      switch call.method {
+      case "update":
+        self?.updateNowPlaying(call.arguments as? [String: Any] ?? [:])
+        result(nil)
+      case "clear":
+        self?.clearNowPlaying()
+        result(nil)
+      case "spokenAudio":
+        self?.spokenAudioOn = call.arguments as? Bool ?? false
+        self?.applyAudioSession()
+        result(nil)
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    })
+    observeAudioSession()
+
+    // A page saved from the reader goes to Photos, asking only to add.
+    let photos = FlutterMethodChannel(
+      name: "com.kodjodevf.mangayomi.photos",
+      binaryMessenger: messenger
+    )
+    photos.setMethodCallHandler({ (call: FlutterMethodCall, result: @escaping FlutterResult) in
+      guard call.method == "save", let bytes = call.arguments as? FlutterStandardTypedData else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      PHPhotoLibrary.requestAuthorization(for: .addOnly) { status in
+        guard status == .authorized || status == .limited else {
+          DispatchQueue.main.async { result("denied") }
+          return
+        }
+        PHPhotoLibrary.shared().performChanges({
+          PHAssetCreationRequest.forAsset().addResource(with: .photo, data: bytes.data, options: nil)
+        }) { ok, error in
+          if let error { NSLog("[photos] save failed: %@", error.localizedDescription) }
+          DispatchQueue.main.async { result(ok ? "saved" : "failed") }
+        }
+      }
+    })
+
+    let openedFiles = FlutterMethodChannel(
+      name: "com.kodjodevf.mangayomi.opened_files",
+      binaryMessenger: messenger
+    )
+    openedFiles.setMethodCallHandler({ (call: FlutterMethodCall, result: @escaping FlutterResult) in
+      if call.method == "take" {
+        result(OpenedFiles.pending)
+        OpenedFiles.pending.removeAll()
+      } else {
+        result(FlutterMethodNotImplemented)
+      }
+    })
+    OpenedFiles.channel = openedFiles
+
     let localDirectoryChannel = FlutterMethodChannel(
       name: "com.kodjodevf.mangayomi.local_directory_access",
       binaryMessenger: messenger
@@ -186,6 +261,13 @@ import UniformTypeIdentifiers
           return
         }
         result(self?.listLocalDirectory(path: path) ?? [])
+      case "ensureDownloaded":
+        guard let args = call.arguments as? Dictionary<String, Any>,
+              let path = args["path"] as? String else {
+          result(false)
+          return
+        }
+        self?.ensureDownloaded(path: path, result: result)
       default:
         result(FlutterMethodNotImplemented)
       }
@@ -195,15 +277,9 @@ import UniformTypeIdentifiers
   private func enableVolumeKeys() {
     guard volumeObservation == nil else { return }
     let session = AVAudioSession.sharedInstance()
-    // outputVolume only reports changes while the session is active. Ambient
-    // and mixing, so nothing another app is playing is interrupted; the
-    // session as it was is put back when the buttons are let go, so the
-    // video player keeps its own.
-    audioCategoryBeforeReading = session.category
-    audioModeBeforeReading = session.mode
-    audioOptionsBeforeReading = session.categoryOptions
-    try? session.setCategory(.ambient, options: [.mixWithOthers])
-    try? session.setActive(true)
+    // outputVolume only reports changes while the session is active.
+    volumeKeysOn = true
+    applyAudioSession()
     volumeBeforeReading = session.outputVolume
 
     // Off screen and nearly transparent: present, so the system shows no
@@ -217,9 +293,16 @@ import UniformTypeIdentifiers
     setSystemVolume(0.5)
     volumeObservation = session.observe(\.outputVolume, options: [.old, .new]) {
       [weak self] _, change in
-      guard let self, !self.settingVolume,
-            let new = change.newValue, let old = change.oldValue, new != old else { return }
+      guard let new = change.newValue, let old = change.oldValue, new != old else { return }
       DispatchQueue.main.async {
+        guard let self, self.volumeObservation != nil else { return }
+        // The change this app made is no press; any other is, however soon
+        // after the last: a timed window lost quick presses and left the
+        // volume where they took it.
+        if let target = self.volumeTarget, abs(new - target) < 0.01 {
+          self.volumeTarget = nil
+          return
+        }
         self.volumeKeysChannel?.invokeMethod("press", arguments: new > old ? "up" : "down")
         self.setSystemVolume(0.5)
       }
@@ -231,15 +314,14 @@ import UniformTypeIdentifiers
     volumeObservation?.invalidate()
     volumeObservation = nil
     setSystemVolume(volumeBeforeReading)
-    if let category = audioCategoryBeforeReading {
-      try? AVAudioSession.sharedInstance().setCategory(
-        category, mode: audioModeBeforeReading, options: audioOptionsBeforeReading)
-      audioCategoryBeforeReading = nil
-    }
-    // Let the slider apply the volume before the view goes.
+    volumeKeysOn = false
+    applyAudioSession()
+    // Let the slider apply the volume before the view goes: this view, not
+    // whichever is there by then, which an enable meanwhile made anew.
+    let old = volumeView
     DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
-      self?.volumeView?.removeFromSuperview()
-      self?.volumeView = nil
+      old?.removeFromSuperview()
+      if self?.volumeView === old { self?.volumeView = nil }
     }
   }
 
@@ -247,12 +329,9 @@ import UniformTypeIdentifiers
   /// change it causes is not taken for a press.
   private func setSystemVolume(_ value: Float) {
     guard let slider = volumeView?.subviews.compactMap({ $0 as? UISlider }).first else { return }
-    settingVolume = true
+    volumeTarget = value
     DispatchQueue.main.async {
       slider.value = value
-      DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { [weak self] in
-        self?.settingVolume = false
-      }
     }
   }
 
@@ -279,6 +358,160 @@ import UniformTypeIdentifiers
     NotificationCenter.default.removeObserver(observer)
     orientationObserver = nil
     UIDevice.current.endGeneratingDeviceOrientationNotifications()
+  }
+
+  /// The session for what has the sound. Read-aloud: spoken audio, which
+  /// plays on with the phone locked, another app open or the ring switch on
+  /// silent, and pauses what other apps play. Else the volume buttons:
+  /// ambient and mixing, so nothing another app plays is cut, and active, so
+  /// presses are heard. Else the session as it was before either, so the
+  /// video player keeps its own.
+  private func applyAudioSession() {
+    let session = AVAudioSession.sharedInstance()
+    guard spokenAudioOn || volumeKeysOn else {
+      if let (category, mode, options) = sessionBefore {
+        try? session.setCategory(category, mode: mode, options: options)
+        sessionBefore = nil
+      }
+      return
+    }
+    if sessionBefore == nil {
+      sessionBefore = (session.category, session.mode, session.categoryOptions)
+    }
+    if spokenAudioOn {
+      try? session.setCategory(.playback, mode: .spokenAudio, options: [])
+    } else {
+      // A mode left by the video player (movie playback) is no mode for
+      // ambient: the category would not change.
+      try? session.setCategory(.ambient, mode: .default, options: [.mixWithOthers])
+    }
+    try? session.setActive(true)
+  }
+
+  private func updateNowPlaying(_ args: [String: Any]) {
+    var info: [String: Any] = [
+      MPMediaItemPropertyTitle: args["title"] as? String ?? "",
+      MPNowPlayingInfoPropertyElapsedPlaybackTime: args["position"] as? Double ?? 0,
+      MPNowPlayingInfoPropertyPlaybackRate: args["rate"] as? Double ?? 0,
+      MPNowPlayingInfoPropertyMediaType: (args["video"] as? Bool ?? false)
+        ? MPNowPlayingInfoMediaType.video.rawValue
+        : MPNowPlayingInfoMediaType.audio.rawValue,
+    ]
+    if let artist = args["artist"] as? String {
+      info[MPMediaItemPropertyArtist] = artist
+    }
+    // No duration: a live stream, or speech, which has no timeline.
+    if let duration = args["duration"] as? Double, duration > 0 {
+      info[MPMediaItemPropertyPlaybackDuration] = duration
+    }
+    // The picture is sent once per key, decoded once.
+    let key = args["artworkKey"] as? String
+    if key != nowPlayingArtworkKey {
+      nowPlayingArtworkKey = key
+      nowPlayingArtwork = nil
+      if let data = (args["artwork"] as? FlutterStandardTypedData)?.data,
+         let image = UIImage(data: data) {
+        nowPlayingArtwork = MPMediaItemArtwork(boundsSize: image.size) { _ in image }
+      }
+    }
+    if let artwork = nowPlayingArtwork {
+      info[MPMediaItemPropertyArtwork] = artwork
+    }
+    MPNowPlayingInfoCenter.default().nowPlayingInfo = info
+    setNowPlayingCommands(
+      args["commands"] as? [String] ?? [],
+      skip: args["skip"] as? Double ?? 10
+    )
+  }
+
+  private func clearNowPlaying() {
+    MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
+    nowPlayingArtworkKey = nil
+    nowPlayingArtwork = nil
+    setNowPlayingCommands([], skip: 10)
+  }
+
+  /// Turns on the named buttons only: the lock screen shows skip buttons when
+  /// they are on, and headphones send next and previous.
+  private func setNowPlayingCommands(_ names: [String], skip: Double) {
+    let key = names.joined(separator: ",") + "|\(skip)"
+    guard key != nowPlayingCommandsKey else { return }
+    nowPlayingCommandsKey = key
+    let center = MPRemoteCommandCenter.shared()
+    for (command, target) in nowPlayingTargets {
+      command.removeTarget(target)
+    }
+    nowPlayingTargets.removeAll()
+    for command in [
+      center.playCommand, center.pauseCommand, center.togglePlayPauseCommand,
+      center.skipForwardCommand, center.skipBackwardCommand,
+      center.changePlaybackPositionCommand, center.nextTrackCommand,
+      center.previousTrackCommand,
+    ] {
+      command.isEnabled = false
+    }
+    func on(_ command: MPRemoteCommand, _ name: String, _ value: ((MPRemoteCommandEvent) -> Double?)? = nil) {
+      command.isEnabled = true
+      let target = command.addTarget { [weak self] event in
+        let argument: Any = value?(event) ?? NSNull()
+        self?.nowPlayingChannel?.invokeMethod("command", arguments: ["name": name, "value": argument])
+        return .success
+      }
+      nowPlayingTargets.append((command, target))
+    }
+    if names.contains("play") { on(center.playCommand, "play") }
+    if names.contains("pause") { on(center.pauseCommand, "pause") }
+    if names.contains("toggle") { on(center.togglePlayPauseCommand, "toggle") }
+    if names.contains("skip") {
+      center.skipForwardCommand.preferredIntervals = [NSNumber(value: skip)]
+      center.skipBackwardCommand.preferredIntervals = [NSNumber(value: skip)]
+      on(center.skipForwardCommand, "skipForward") { ($0 as? MPSkipIntervalCommandEvent)?.interval }
+      on(center.skipBackwardCommand, "skipBackward") { ($0 as? MPSkipIntervalCommandEvent)?.interval }
+    }
+    if names.contains("seek") {
+      on(center.changePlaybackPositionCommand, "seek") {
+        ($0 as? MPChangePlaybackPositionCommandEvent)?.positionTime
+      }
+    }
+    if names.contains("next") { on(center.nextTrackCommand, "next") }
+    if names.contains("previous") { on(center.previousTrackCommand, "previous") }
+  }
+
+  /// A call or Siri takes the sound ("interrupted"), and gives it back, with
+  /// iOS saying whether playback should go on ("resume"); headphones or a
+  /// speaker going away ("routeLost") should pause, as iOS players do.
+  private func observeAudioSession() {
+    let center = NotificationCenter.default
+    audioSessionObservers.append(center.addObserver(
+      forName: AVAudioSession.interruptionNotification, object: nil, queue: .main
+    ) { [weak self] note in
+      guard let info = note.userInfo,
+            let raw = info[AVAudioSessionInterruptionTypeKey] as? UInt,
+            let type = AVAudioSession.InterruptionType(rawValue: raw) else { return }
+      let name: String
+      if type == .began {
+        // Not a real interruption: iOS only suspended the app.
+        if #available(iOS 14.5, *),
+           let reason = info[AVAudioSessionInterruptionReasonKey] as? UInt,
+           AVAudioSession.InterruptionReason(rawValue: reason) == .appWasSuspended {
+          return
+        }
+        name = "interrupted"
+      } else {
+        let options = AVAudioSession.InterruptionOptions(
+          rawValue: info[AVAudioSessionInterruptionOptionKey] as? UInt ?? 0)
+        name = options.contains(.shouldResume) ? "resume" : "interruptionEnded"
+      }
+      self?.nowPlayingChannel?.invokeMethod("command", arguments: ["name": name, "value": NSNull()])
+    })
+    audioSessionObservers.append(center.addObserver(
+      forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main
+    ) { [weak self] note in
+      guard let raw = note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt,
+            AVAudioSession.RouteChangeReason(rawValue: raw) == .oldDeviceUnavailable
+      else { return }
+      self?.nowPlayingChannel?.invokeMethod("command", arguments: ["name": "routeLost", "value": NSNull()])
+    })
   }
 
   private func keyWindow() -> UIWindow? {
@@ -388,25 +621,69 @@ import UniformTypeIdentifiers
     }
 
     do {
+      let keys: [URLResourceKey] = [
+        .isDirectoryKey, .isRegularFileKey, .ubiquitousItemDownloadingStatusKey,
+      ]
       let children = try FileManager.default.contentsOfDirectory(
         at: url,
-        includingPropertiesForKeys: [.isDirectoryKey, .isRegularFileKey],
+        includingPropertiesForKeys: keys,
         options: []
       )
       return children.map { child in
+        // iCloud Drive keeps a file that is not on the device as
+        // ".Name.ext.icloud": listed as Name.ext, not downloaded.
+        let name = child.lastPathComponent
+        if name.hasPrefix("."), name.hasSuffix(".icloud"), name.count > 8 {
+          let real = String(name.dropFirst().dropLast(".icloud".count))
+          return [
+            "path": child.deletingLastPathComponent().appendingPathComponent(real).path,
+            "type": "file",
+            "downloaded": "no",
+          ]
+        }
         var type = "other"
-        if let values = try? child.resourceValues(forKeys: [.isDirectoryKey, .isRegularFileKey]) {
+        var downloaded = "yes"
+        if let values = try? child.resourceValues(forKeys: Set(keys)) {
           if values.isDirectory == true {
             type = "directory"
           } else if values.isRegularFile == true {
             type = "file"
           }
+          if values.ubiquitousItemDownloadingStatus == .notDownloaded {
+            downloaded = "no"
+          }
         }
-        return ["path": child.path, "type": type]
+        return ["path": child.path, "type": type, "downloaded": downloaded]
       }
     } catch {
       NSLog("[LocalDirectoryAccess] list failed path=%@ resolved=%@ error=%@", path, url.path, error.localizedDescription)
       return []
+    }
+  }
+
+  /// A file in iCloud Drive that is not on the device is downloaded by a
+  /// coordinated read, which waits for it, off the main thread; true once
+  /// it can be read.
+  private func ensureDownloaded(path: String, result: @escaping FlutterResult) {
+    let access = securityScopedUrl(for: path)
+    let file = access.url
+    DispatchQueue.global(qos: .userInitiated).async {
+      let accessed = file.startAccessingSecurityScopedResource()
+      defer {
+        if accessed && !access.keepAccessing {
+          file.stopAccessingSecurityScopedResource()
+        }
+      }
+      try? FileManager.default.startDownloadingUbiquitousItem(at: file)
+      var readable = false
+      var coordinationError: NSError?
+      NSFileCoordinator().coordinate(readingItemAt: file, options: [], error: &coordinationError) { url in
+        readable = FileManager.default.isReadableFile(atPath: url.path)
+      }
+      if let coordinationError {
+        NSLog("[LocalDirectoryAccess] download failed path=%@ error=%@", path, coordinationError.localizedDescription)
+      }
+      DispatchQueue.main.async { result(readable) }
     }
   }
 
@@ -472,3 +749,69 @@ import UniformTypeIdentifiers
 // scene:willConnectToSession:options: to it, so it picks up both cold-start and
 // warm links itself. The old AppLinks.shared.getLink(launchOptions:) block read
 // launch options that UIScene never populates.
+
+/// Files opened in Mangayomi from Files or another app (an EPUB book, a CBZ
+/// volume): copied into the app's temporary folder, off the main thread as
+/// one in iCloud Drive may have to download, for Dart to take into the books
+/// folder; it asks for them ("take") when told, and once it starts.
+enum OpenedFiles {
+  static var channel: FlutterMethodChannel?
+  static var pending: [String] = []
+
+  static func take(_ contexts: Set<UIOpenURLContext>) {
+    let files = contexts.filter { $0.url.isFileURL }
+    guard !files.isEmpty else { return }
+    DispatchQueue.global(qos: .userInitiated).async {
+      var copies: [String] = []
+      for context in files {
+        let url = context.url
+        let accessed = url.startAccessingSecurityScopedResource()
+        defer {
+          if accessed { url.stopAccessingSecurityScopedResource() }
+        }
+        // a folder of its own: two files of one name opened together both
+        // arrive, where the second used to replace the first
+        let dir = FileManager.default.temporaryDirectory
+          .appendingPathComponent("Opened", isDirectory: true)
+          .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let target = dir.appendingPathComponent(url.lastPathComponent)
+        var coordinationError: NSError?
+        NSFileCoordinator().coordinate(readingItemAt: url, options: [], error: &coordinationError) { readable in
+          if (try? FileManager.default.copyItem(at: readable, to: target)) != nil {
+            copies.append(target.path)
+          }
+        }
+        // a copy iOS made for the app (Documents/Inbox) is the app's to remove
+        if !context.options.openInPlace {
+          try? FileManager.default.removeItem(at: url)
+        }
+      }
+      DispatchQueue.main.async {
+        pending.append(contentsOf: copies)
+        if !copies.isEmpty { channel?.invokeMethod("opened", arguments: nil) }
+      }
+    }
+  }
+}
+
+/// The scene: Flutter's, plus the files opened in the app, which no plugin
+/// takes; links (mangayomi://) go on to the plugins as before.
+class SceneDelegate: FlutterSceneDelegate {
+  override func scene(
+    _ scene: UIScene,
+    willConnectTo session: UISceneSession,
+    options connectionOptions: UIScene.ConnectionOptions
+  ) {
+    super.scene(scene, willConnectTo: session, options: connectionOptions)
+    OpenedFiles.take(connectionOptions.urlContexts)
+  }
+
+  override func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
+    OpenedFiles.take(URLContexts)
+    let links = URLContexts.filter { !$0.url.isFileURL }
+    if !links.isEmpty {
+      super.scene(scene, openURLContexts: links)
+    }
+  }
+}

@@ -4,6 +4,7 @@ import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/repositories/download_repository.dart';
 import 'package:mangayomi/repositories/track_repository.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:mangayomi/models/download.dart';
 part 'library_filter_provider.g.dart';
 
 /// Sorts unread counts while keeping fully-read entries at the end.
@@ -35,6 +36,19 @@ List<T> sortByUnreadCount<T>(
 Stream<Set<int>> downloadedChapterIds(Ref ref) {
   return downloadRepository.watchDownloaded().map(
     (list) => list.map((d) => d.id).whereType<int>().toSet(),
+  );
+}
+
+/// The downloads not finished yet, queued, running or failed, by chapter id:
+/// few, so one watch of them serves every chapter row, which used to query
+/// and watch its own.
+@riverpod
+Stream<Map<int, Download>> pendingDownloads(Ref ref) {
+  return downloadRepository.watchPending().map(
+    (list) => {
+      for (final d in list)
+        if (d.id != null) d.id!: d,
+    },
   );
 }
 

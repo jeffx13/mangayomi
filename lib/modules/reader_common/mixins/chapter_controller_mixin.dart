@@ -87,6 +87,14 @@ mixin ChapterControllerMixin {
     return list[idx.$1];
   }
 
+  /// The chapter Next opens after [from], which need not be this one; null
+  /// after the last.
+  Chapter? chapterAfter(Chapter from) {
+    final list = getManga().getChapterListForReading(current: from);
+    final i = list.indexWhere((c) => c.id == from.id);
+    return i >= 0 && i + 1 < list.length ? list[i + 1] : null;
+  }
+
   int getChaptersLength(bool isInFilterList) => isInFilterList
       ? getManga().getChapterListForReading(current: chapter).length
       : getManga().chapters.length;
@@ -100,8 +108,11 @@ mixin ChapterControllerMixin {
   ///
   /// [elapsedSeconds] accumulates watch/reading time; pass 0 to skip that
   /// field (the caller is responsible for tracking wall-clock deltas).
-  Future<void> setHistoryUpdate({int elapsedSeconds = 0}) async {
+  /// [of] another chapter of the title than this one, as read-aloud reads on
+  /// unseen.
+  Future<void> setHistoryUpdate({int elapsedSeconds = 0, Chapter? of}) async {
     if (incognitoMode) return;
+    final chapter = of ?? this.chapter;
     // Final history saving may outlive provider disposal (it awaits two writes).
     final release = chapterRepository.retainForReading(chapter);
     try {
@@ -109,9 +120,7 @@ mixin ChapterControllerMixin {
 
       // The title as stored now: the copy loaded with the chapter may predate
       // a sync or a library update, which saving it whole would undo.
-      final m =
-          await mangaRepository.findByIdAsync(manga.id!) ??
-          chapter.manga.value!;
+      final m = await mangaRepository.findByIdAsync(manga.id!) ?? manga;
       m.lastRead = DateTime.now().millisecondsSinceEpoch;
       await mangaRepository.save(m);
 

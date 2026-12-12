@@ -243,6 +243,9 @@ class _MangaChapterPageGalleryState
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     final keepOn = ref.read(keepScreenOnReaderStateProvider);
+    // Control Center, a notification or a call: the volume set there is not
+    // a page turn, so the buttons are the system's until the reader is back.
+    if (state == AppLifecycleState.inactive) VolumeKeys.disable();
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.detached) {
       _readingStopwatch.stop();

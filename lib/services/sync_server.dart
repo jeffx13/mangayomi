@@ -30,6 +30,7 @@ import 'package:mangayomi/services/sync/sync_api_client.dart';
 import 'package:mangayomi/services/sync/sync_change_collector.dart';
 import 'package:mangayomi/services/sync/sync_entity_applier.dart';
 import 'package:mangayomi/services/sync/sync_transport.dart';
+import 'package:shiori/shiori.dart';
 import 'package:mangayomi/services/sync_host/sync_host_providers.dart';
 import 'package:mangayomi/services/sync_host/sync_secrets.dart';
 import 'package:mangayomi/models/sync_preference.dart';
@@ -227,7 +228,11 @@ class SyncServer extends _$SyncServer {
       _transport = await _openTransport();
       if (!await _transport.checkVersion()) {
         if (!silent && l10n != null) {
-          botToast(l10n.sync_failed, second: 5);
+          botToast(
+            l10n.sync_server_unsupported,
+            second: 6,
+            tone: ShioriToastTone.error,
+          );
         }
         return false;
       }
@@ -279,15 +284,26 @@ class SyncServer extends _$SyncServer {
       if (silent) {
         recordError(error, stack: stack, source: 'sync');
       } else {
+        final status = error is _SyncRefusedOf ? error.refused.status : null;
         toastError(
           error,
           stack: stack,
           source: 'sync',
-          message:
-              error is _SyncRefusedOf &&
-                  error.refused.invalidRequest &&
-                  l10n != null
+          // why, in words: a raw code or exception said nothing
+          message: l10n == null
+              ? null
+              : error is _SyncRefusedOf && error.refused.invalidRequest
               ? l10n.sync_refused(error.what)
+              : status == 401 || status == 403
+              // a host has no sign in: it forgot this device
+              ? (_transport is PeerSyncTransport
+                    ? l10n.sync_pair_again
+                    : l10n.sync_sign_in_again)
+              : error is SocketException ||
+                    error is TimeoutException ||
+                    error is HandshakeException ||
+                    error is HttpException
+              ? l10n.sync_server_unreachable
               : null,
         );
       }

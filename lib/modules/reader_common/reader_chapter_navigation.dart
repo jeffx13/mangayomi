@@ -27,4 +27,28 @@ abstract final class ReaderChapterNavigation {
     _isNavigatingToChapter = false;
     return value;
   }
+
+  static double? _openAt;
+  static bool _instant = false;
+
+  /// The chapter opened next comes in at once, with no animation, at [at]
+  /// (0 its start, 1 its end): a book read straight on.
+  static void openInstantly({required double at}) {
+    _openAt = at;
+    _instant = true;
+  }
+
+  /// Where the chapter being opened starts, once; null where it was left.
+  static double? consumeOpenAt() {
+    final value = _openAt;
+    _openAt = null;
+    return value;
+  }
+
+  /// Whether the reader's page being made comes in with no animation, once.
+  static bool consumeInstant() {
+    final value = _instant;
+    _instant = false;
+    return value;
+  }
 }

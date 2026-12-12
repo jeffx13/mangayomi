@@ -8,6 +8,7 @@
 // (server, token, body) into a decoded JSON response or a refusal, so it can be
 // exercised without a database or a widget tree.
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:http/http.dart' as http;
 import 'package:mangayomi/services/sync/sync_transport.dart';
@@ -23,17 +24,30 @@ class SyncApiClient {
   /// just checked against that list.
   static const supportedProtocolVersion = '1';
 
+  /// Whether [server] speaks this build's protocol: false when it answered
+  /// without it, a throw when it could not be reached, so the two are told
+  /// apart (an older server was said to be out of reach).
   Future<bool> checkVersion(String server) async {
+    final http.Response response;
     try {
-      final response = await _http
+      response = await _http
           .get(Uri.parse('$server/api/version'))
           .timeout(const Duration(seconds: 10));
-      if (response.statusCode != 200) return false;
+    } catch (error, stackTrace) {
+      recordError(error, stack: stackTrace, source: 'sync_api_client');
+      rethrow;
+    }
+    // a proxy in front of a server that is down
+    if (response.statusCode >= 500) {
+      throw HttpException('Sync server: HTTP ${response.statusCode}');
+    }
+    if (response.statusCode != 200) return false;
+    try {
       final body = jsonDecode(response.body) as Map<String, dynamic>;
       final supported = (body['supported'] as List?)?.cast<String>() ?? [];
       return supported.contains(supportedProtocolVersion);
-    } catch (error, stackTrace) {
-      recordError(error, stack: stackTrace, source: 'sync_api_client');
+    } catch (_) {
+      // an answer that is no version list: a page, not a sync server
       return false;
     }
   }

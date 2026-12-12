@@ -65,11 +65,11 @@ class BrowseSScreen extends ConsumerWidget {
               const ExtensionServerWarningBanner(),
               if (!Platform.isAndroid)
                 ShioriSettingRow(
-                  title: isMobile
-                      ? l10n.android_proxy_server
+                  title: Platform.isIOS
+                      ? l10n.mihon_runtime
                       : l10n.android_proxy_server_mihon,
-                  subtitle: isMobile
-                      ? l10n.m_extension_server_description
+                  subtitle: Platform.isIOS
+                      ? l10n.mihon_runtime_ios_description
                       : l10n.android_proxy_server_mihon_description,
                   trailing: const Icon(Symbols.chevron_forward_rounded),
                   onTap: () => context.push('/extensionServer'),
@@ -94,6 +94,7 @@ class BrowseSScreen extends ConsumerWidget {
                 ),
               ShioriSwitchRow(
                 title: l10n.check_for_extension_updates,
+                subtitle: l10n.check_for_extension_updates_subtitle,
                 value: checkForExtensionUpdates,
                 onChanged: (v) => ref
                     .read(checkForExtensionsUpdateStateProvider.notifier)

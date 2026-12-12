@@ -23,15 +23,14 @@ import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/repositories/custom_button_repository.dart';
 import 'package:mangayomi/repositories/db.dart';
+import 'package:mangayomi/utils/rotation_lock.dart';
 import 'package:mangayomi/repositories/track_repository.dart';
 export 'package:mangayomi/repositories/db.dart';
-export 'package:mangayomi/services/http/m_client.dart'
-    show webViewEnvironment, customDns;
+export 'package:mangayomi/services/http/m_client.dart' show webViewEnvironment;
 import 'package:mangayomi/models/track.dart' as track;
 import 'package:mangayomi/modules/manga/detail/providers/track_state_providers.dart';
 import 'package:mangayomi/modules/more/data_and_storage/providers/storage_usage.dart';
 import 'package:mangayomi/modules/more/settings/browse/providers/browse_state_provider.dart';
-import 'package:mangayomi/modules/more/settings/general/providers/general_state_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/modules/onboarding/onboarding_screen.dart';
 import 'package:mangayomi/modules/onboarding/providers/onboarding_state_provider.dart';
@@ -45,7 +44,6 @@ import 'package:mangayomi/services/library_updater.dart';
 import 'package:mangayomi/services/sync_server.dart';
 import 'package:mangayomi/services/http/m_client.dart';
 import 'package:mangayomi/services/m_extension_server.dart';
-import 'package:mangayomi/services/download_manager/m_downloader.dart';
 import 'package:mangayomi/src/rust/frb_generated.dart';
 import 'package:mangayomi/utils/discord_rpc.dart';
 import 'package:mangayomi/services/crash_native.dart';
@@ -80,6 +78,13 @@ import 'package:mangayomi/modules/widgets/app_ui_scale.dart';
 import 'package:mangayomi/modules/more/settings/appearance/providers/app_ui_scale_state_provider.dart';
 import 'package:mangayomi/utils/error_toast.dart';
 import 'package:mangayomi/utils/startup_error_hint.dart';
+import 'package:mangayomi/modules/library/providers/local_archive.dart';
+import 'package:mangayomi/modules/manga/detail/widgets/read_action.dart';
+import 'package:mangayomi/providers/incognito_mode_state_provider.dart';
+import 'package:mangayomi/router/push_router.dart';
+import 'package:mangayomi/services/opened_files.dart';
+import 'package:mangayomi/utils/extensions/manga_extensions.dart';
+import 'package:mangayomi/services/download_manager/download_isolate_pool.dart';
 export 'package:mangayomi/services/discord_rpc.dart' show discordRpc;
 
 void main(List<String> args) async {
@@ -87,6 +92,7 @@ void main(List<String> args) async {
   runZonedGuarded(
     () async {
       WidgetsFlutterBinding.ensureInitialized();
+      RotationLock.start();
 
       // Cap the decoded image cache so a large library grid can't fill the
       // default 100 MB ceiling with full-resolution covers and OOM constrained
@@ -260,7 +266,9 @@ Future<void> _postLaunchInit(StorageProvider storage) async {
   // launch rather than gating on a version check - once caught up it's just
   // six empty indexed lookups, so there's no real cost to checking again.
   unawaited(backfillMissingClientIds());
-  unawaited(MDownloader.initializeIsolatePool(poolSize: 6));
+  // six workers, started by the first download: spawning them at every
+  // launch cost start-up for nothing
+  DownloadIsolatePool.configure(poolSize: 6);
   unawaited(_deleteLegacyHiveCache());
   if (isDesktop && !kDebugMode) {
     discordRpc = DiscordRPC(applicationId: "1395040506677039157");
@@ -311,8 +319,13 @@ class _MyAppState extends ConsumerState<MyApp>
       fireImmediately: true,
     );
     _initBackgroundWork();
-    customDns = ref.read(customDnsStateProvider);
+    // The custom DNS row is gone: it sent every host to that one address.
+    if ((settingsRepository.current.customDns ?? '').isNotEmpty) {
+      unawaited(settingsRepository.update((s) => s.customDns = ''));
+    }
     _initDeepLinks();
+    OpenedFiles.listen(_openFiles);
+    unawaited(keepEarlierImports());
     _setupMpvConfig();
 
     // Tracker refresh and the local-library filesystem scan compete with the
@@ -321,7 +334,7 @@ class _MyAppState extends ConsumerState<MyApp>
       Future.delayed(const Duration(seconds: 2), () {
         if (!mounted) return;
         _checkTrackerRefresh();
-        unawaited(ref.read(scanLocalLibraryProvider.future));
+        _scanLocalFolders();
       });
     });
 
@@ -355,6 +368,19 @@ class _MyAppState extends ConsumerState<MyApp>
 
   /// When the app last left the screen, for the lock delay.
   DateTime? _backgroundedAt;
+  DateTime? _localScannedAt;
+
+  /// Reads the local folders again, at most every 5 minutes: books put in a
+  /// shared folder on another device show up as the app comes back.
+  void _scanLocalFolders() {
+    final now = DateTime.now();
+    final last = _localScannedAt;
+    if (last != null && now.difference(last) < const Duration(minutes: 5)) {
+      return;
+    }
+    _localScannedAt = now;
+    unawaited(ref.read(scanLocalLibraryProvider.future));
+  }
 
   /// Downloads paused before iOS suspends the app, to go on as it returns.
   bool _downloadsPausedForBackground = false;
@@ -443,6 +469,7 @@ class _MyAppState extends ConsumerState<MyApp>
       // unlocked, if the app locked); back from a call, the app switcher or
       // Face ID alone, the interval decides.
       unawaited(wasAway ? syncIfIdle(ref) : autoSyncIfDue(ref));
+      if (wasAway) _scanLocalFolders();
     }
   }
 
@@ -571,6 +598,10 @@ class _MyAppState extends ConsumerState<MyApp>
         settingsRepository.current.downloadQueuePaused ?? false;
     // Downloads waiting for Wi-Fi start as it connects.
     _connectivity = Connectivity().onConnectivityChanged.listen((results) {
+      // tracker updates that failed for want of a network
+      if (!results.contains(ConnectivityResult.none) && mounted) {
+        unawaited(ref.read(trackerSyncProvider.notifier).retryPending());
+      }
       if (!waitingForWifi.value) return;
       if (results.contains(ConnectivityResult.wifi) ||
           results.contains(ConnectivityResult.ethernet)) {
@@ -631,6 +662,37 @@ class _MyAppState extends ConsumerState<MyApp>
     await WindowGeometryStore.save();
     // Workaround for libepoxy error when closing app; caused by media-kit
     if (Platform.isLinux) exit(0);
+  }
+
+  /// A book or volume opened in Mangayomi from Files: into the books folder
+  /// and the library, then open where it was left.
+  Future<void> _openFiles(List<String> paths) async {
+    Manga? manga;
+    for (final path in paths) {
+      try {
+        manga = await ref.read(openedFileProvider(path).future) ?? manga;
+      } catch (e) {
+        AppLogger.log('[open in] $path: $e');
+      }
+    }
+    final context = navigatorKey.currentContext;
+    if (context == null || !context.mounted) return;
+    if (manga == null) {
+      botToast(context.l10n.book_not_added, tone: ShioriToastTone.error);
+      return;
+    }
+    final chapter =
+        resumeTargetFor(
+          manga,
+          incognito: ref.read(incognitoModeStateProvider),
+        ) ??
+        manga.getChapterListForReading().firstOrNull;
+    if (chapter == null) {
+      botToast(context.l10n.added_to_library);
+      return;
+    }
+    chapter.manga.value ??= manga;
+    await pushMangaReaderView(context: context, chapter: chapter);
   }
 
   Future<void> _initDeepLinks() async {
@@ -943,6 +1005,11 @@ class _MyAppState extends ConsumerState<MyApp>
             ).notifier,
           )
           .checkRefresh();
+    }
+    // what did not reach a tracker before, with tokens renewed meanwhile
+    await Future<void>.delayed(const Duration(seconds: 3));
+    if (mounted) {
+      unawaited(ref.read(trackerSyncProvider.notifier).retryPending());
     }
   }
 }

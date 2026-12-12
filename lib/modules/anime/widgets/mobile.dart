@@ -18,9 +18,11 @@ import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:volume_controller/volume_controller.dart';
 import 'package:mangayomi/services/screen_brightness.dart';
+import 'package:mangayomi/modules/reader_common/reader_chapter_navigation.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
+import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 import 'package:media_kit_video/media_kit_video_controls/src/controls/extensions/duration.dart';
 import 'package:mangayomi/modules/anime/widgets/temporary_playback_speed_selector.dart';
@@ -62,8 +64,8 @@ class MobileControllerWidget extends ConsumerStatefulWidget {
       _MobileControllerWidgetState();
 }
 
-class _MobileControllerWidgetState
-    extends ConsumerState<MobileControllerWidget> {
+class _MobileControllerWidgetState extends ConsumerState<MobileControllerWidget>
+    with WidgetsBindingObserver {
   static const double _gestureInset = 16;
 
   bool mount = true;
@@ -85,7 +87,11 @@ class _MobileControllerWidgetState
   final ValueNotifier<double> _brightnessValue = ValueNotifier(0.0);
   final ValueNotifier<bool> _brightnessIndicator = ValueNotifier(false);
   Timer? _brightnessTimer;
-  bool _brightnessChanged = false;
+
+  /// The screen is at the player's brightness, set by the gesture or
+  /// remembered: across episodes, as Next hands it to the next controls, until
+  /// the player closes and gives the system's back.
+  static bool _brightnessHeld = false;
 
   final ValueNotifier<double> _volumeValue = ValueNotifier(0.0);
   final ValueNotifier<bool> _volumeIndicator = ValueNotifier(false);
@@ -219,6 +225,7 @@ class _MobileControllerWidgetState
     _timer?.cancel();
     _volumeTimer?.cancel();
     _brightnessTimer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
     _rememberVolumeAndBrightness();
     _volumeValue.dispose();
     _volumeIndicator.dispose();
@@ -226,10 +233,24 @@ class _MobileControllerWidgetState
     _brightnessIndicator.dispose();
     _volumeController.removeListener();
 
-    // Only if the brightness gesture set one; a reader's own brightness
-    // is never left on.
-    if (_brightnessChanged) unawaited(ScreenBrightness.reset());
+    // Only if the player set one, a reader's own is never left on; the
+    // next episode keeps it.
+    if (_brightnessHeld && !ReaderChapterNavigation.isNavigatingToChapter) {
+      _brightnessHeld = false;
+      unawaited(ScreenBrightness.reset());
+    }
     super.dispose();
+  }
+
+  // The screen's brightness is the whole phone's: the system's while away.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (!_brightnessHeld) return;
+    if (state == AppLifecycleState.paused) {
+      unawaited(ScreenBrightness.reset());
+    } else if (state == AppLifecycleState.resumed) {
+      unawaited(ScreenBrightness.set(_brightnessValue.value));
+    }
   }
 
   void onTap() {
@@ -351,6 +372,7 @@ class _MobileControllerWidgetState
     super.initState();
     _rememberVolume = ref.read(rememberPlayerVolumeStateProvider);
     _rememberBrightness = ref.read(rememberPlayerBrightnessStateProvider);
+    WidgetsBinding.instance.addObserver(this);
     widget.revealControls.addListener(_onRevealRequest);
     widget.isLocked?.addListener(_onLockChanged);
     _volumeController = VolumeController.instance;
@@ -378,7 +400,7 @@ class _MobileControllerWidgetState
           ? settingsRepository.current.playerBrightness
           : null;
       if (remembered != null) {
-        _brightnessChanged = true;
+        _brightnessHeld = true;
         await ScreenBrightness.set(remembered.clamp(0.0, 1.0));
       }
       final current = await ScreenBrightness.current();
@@ -386,11 +408,11 @@ class _MobileControllerWidgetState
     });
   }
 
-  /// Keeps the volume and brightness the episode ended with, for the next
-  /// one, when asked to.
+  /// Keeps the volume and brightness set, for the next episode, when asked
+  /// to: as a gesture ends, before Next opens the next one.
   void _rememberVolumeAndBrightness() {
     final volume = _rememberVolume ? _volumeValue.value : null;
-    final brightness = _brightnessChanged && _rememberBrightness
+    final brightness = _brightnessHeld && _rememberBrightness
         ? _brightnessValue.value
         : null;
     if (volume == null && brightness == null) return;
@@ -412,12 +434,13 @@ class _MobileControllerWidgetState
       if (mounted) {
         _volumeIndicator.value = false;
         _volumeInterceptEventStream = false;
+        _rememberVolumeAndBrightness();
       }
     });
   }
 
   Future<void> setBrightness(double value) async {
-    _brightnessChanged = true;
+    _brightnessHeld = true;
     _brightnessValue.value = value;
     unawaited(ScreenBrightness.set(value));
     _brightnessIndicator.value = true;
@@ -425,6 +448,7 @@ class _MobileControllerWidgetState
     _brightnessTimer = Timer(const Duration(milliseconds: 200), () {
       if (mounted) {
         _brightnessIndicator.value = false;
+        _rememberVolumeAndBrightness();
       }
     });
   }
@@ -485,12 +509,36 @@ class _MobileControllerWidgetState
     }
   }
 
+  /// Subtitles risen clear of the timeline and pills, which show.
+  bool _subtitlesLifted = false;
+
+  /// How far they rise: past the timeline, the pills and the panel's
+  /// margins, as for the rest that floats over the video.
+  double get _subtitleLift => MediaQuery.viewPaddingOf(context).bottom + 128;
+
+  /// mpv draws them itself (libass): moved up by a share of the player's
+  /// height, as mpv counts.
+  void _liftMpvSubtitles() {
+    final player = widget.videoController.player.platform;
+    final height = context.size?.height ?? 0;
+    if (!mounted || player is! NativePlayer || height <= 0) return;
+    final lift = _subtitlesLifted ? _subtitleLift / height * 100 : 0.0;
+    unawaited(
+      player.setProperty('sub-pos', '${(100 - lift).clamp(0, 100).round()}'),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final compactPortrait = usesCompactPortraitPlayerControls(
       orientation: MediaQuery.orientationOf(context),
       width: MediaQuery.sizeOf(context).width,
     );
+    final lifted = visible && widget.isLocked?.value != true;
+    if (lifted != _subtitlesLifted) {
+      _subtitlesLifted = lifted;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _liftMpvSubtitles());
+    }
     return Stack(
       children: [
         Consumer(
@@ -501,6 +549,12 @@ class _MobileControllerWidgetState
                     controller: widget.videoController,
                     configuration: SubtitleViewConfiguration(
                       style: subtileTextStyle(ref),
+                      padding: EdgeInsets.fromLTRB(
+                        16,
+                        0,
+                        16,
+                        24 + (_subtitlesLifted ? _subtitleLift : 0),
+                      ),
                     ),
                   ),
                 ),

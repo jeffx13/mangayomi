@@ -4,13 +4,15 @@ import 'package:media_kit/media_kit.dart';
 
 /// What was picked by hand while watching a series, kept while the app runs:
 /// its other episodes (Next, Previous, autoplay, or opened again) start with
-/// the same quality, subtitles or none, audio and speed. A relaunch, or
-/// another series, starts from the settings.
+/// the same quality, subtitles or none, audio, speed, and subtitle delay and
+/// speed. A relaunch, or another series, starts from the settings.
 class SeriesPicks {
   String? quality;
   SubtitleTrack? subtitle;
   AudioTrack? audio;
   double? speed;
+  int? subDelayMs;
+  double? subSpeed;
 
   static final _bySeries = <int, SeriesPicks>{};
 

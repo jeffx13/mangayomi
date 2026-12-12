@@ -18,6 +18,7 @@ import 'package:mangayomi/modules/library/widgets/library_update_runner.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 import 'package:shiori/shiori.dart';
+import 'package:mangayomi/modules/library/providers/file_scanner.dart';
 
 /// Displays the library body content for a given category (or uncategorized).
 ///
@@ -81,24 +82,15 @@ class LibraryBody extends ConsumerWidget {
     final mangaIdsList = ref.watch(mangasListStateProvider);
     final sourceBadge = ref.watch(librarySourceBadgeProvider);
 
-    // Watch the global manga stream and filter by category in-memory,
-    // avoiding N+1 active Isar database stream connections.
-    final allMangaStream = ref.watch(
-      getAllMangaStreamProvider(categoryId: null, itemType: itemType),
+    // One stream of the whole library, filtered by category once per change
+    // rather than on every build.
+    final mangaStream = ref.watch(
+      libraryCategoryMangaProvider(
+        itemType: itemType,
+        categoryId: categoryId,
+        withoutCategories: withoutCategories,
+      ),
     );
-    final mangaStream = allMangaStream.whenData((allMangas) {
-      if (withoutCategories) {
-        return allMangas
-            .where((m) => m.categories == null || m.categories!.isEmpty)
-            .toList();
-      }
-      if (categoryId != null) {
-        return allMangas
-            .where((m) => m.categories?.contains(categoryId) ?? false)
-            .toList();
-      }
-      return allMangas;
-    });
 
     return mangaStream.when(
       data: (data) {
@@ -156,6 +148,9 @@ class LibraryBody extends ConsumerWidget {
             : entries;
         return RefreshIndicator(
           onRefresh: () async {
+            // what was put in a local folder, here or on another device
+            await ref.read(scanLocalLibraryProvider.future);
+            if (!context.mounted) return;
             await updateLibrary(
               ref: ref,
               context: context,
@@ -245,7 +240,11 @@ class CategoryBadge extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final mangas = ref.watch(
-      getAllMangaStreamProvider(categoryId: null, itemType: itemType),
+      libraryCategoryMangaProvider(
+        itemType: itemType,
+        categoryId: categoryId,
+        withoutCategories: false,
+      ),
     );
     final sortType = ref
         .watch(
@@ -254,10 +253,7 @@ class CategoryBadge extends ConsumerWidget {
         .index;
 
     return mangas.when(
-      data: (allMangas) {
-        final data = allMangas
-            .where((m) => m.categories?.contains(categoryId) ?? false)
-            .toList();
+      data: (data) {
         final filtered = ref.watch(
           filteredLibraryMangaProvider(
             data: data,

@@ -44,6 +44,11 @@ class Track {
 
   int? updatedAt;
 
+  /// Its last progress update did not reach the tracker: sent again as the
+  /// app opens and as the network comes back. This device's alone, so in
+  /// no backup and no sync.
+  bool? pendingSync;
+
   Track({
     this.id = Isar.autoIncrement,
     this.clientId,

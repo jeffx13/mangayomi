@@ -6,8 +6,84 @@ import 'package:mangayomi/l10n/generated/app_localizations_fr.dart';
 import 'package:mangayomi/modules/more/settings/settings_index.dart';
 import 'package:mangayomi/modules/more/settings/settings_search.dart';
 
+/// Rows that act or report rather than set something: nothing to look up.
+const _notIndexed = {
+  'reset',
+  'installed_version',
+  'latest_version',
+  'last_sync',
+  'get_sync_server',
+  'sync_button_sync',
+  'sync_button_upload',
+  'sync_button_download',
+  'device_sync_add_device',
+  'device_sync_host',
+  'device_sync_leave',
+  'device_sync_no_paired',
+  'device_sync_paste',
+  'device_sync_scan',
+  'speed',
+  'display',
+};
+
 void main() {
   final en = AppLocalizationsEn();
+
+  // A row left out of the index cannot be found by search (#search-2).
+  test('every settings row is in the index', () {
+    final indexed = RegExp(r'\(l\)\s*=>\s*l\.(\w+)')
+        .allMatches(
+          File('lib/modules/more/settings/settings_index.dart')
+              .readAsStringSync(),
+        )
+        .map((m) => m.group(1)!)
+        .toSet();
+    final files = [
+      ...Directory('lib/modules/more/settings')
+          .listSync(recursive: true)
+          .whereType<File>()
+          .where(
+            (f) => f.path.endsWith('.dart') && !f.path.endsWith('.g.dart'),
+          ),
+      File('lib/modules/novel/widgets/novel_reader_settings_sheet.dart'),
+      File('lib/modules/novel/widgets/novel_general_settings_tab.dart'),
+      File('lib/modules/novel/tts/tts_settings_tab.dart'),
+    ];
+    final row = RegExp(
+      r'Shiori(Switch|Setting|Value|Slider)Row|NovelSwitchSetting|NovelSettingSection',
+    );
+    final title = RegExp(r'^\s*title:\s*(?:context\.)?l10n!?\.(\w+),\s*$');
+    final missing = <String>{};
+    for (final file in files) {
+      final lines = file.readAsLinesSync();
+      for (var i = 0; i < lines.length; i++) {
+        final key = title.firstMatch(lines[i])?.group(1);
+        if (key == null || indexed.contains(key) || _notIndexed.contains(key)) {
+          continue;
+        }
+        if (lines.sublist(i < 4 ? 0 : i - 4, i).any(row.hasMatch)) {
+          missing.add('$key (${file.path})');
+        }
+      }
+    }
+    final switches = File(
+      'lib/modules/more/settings/reader/reader_switches.dart',
+    ).readAsStringSync();
+    for (final m in RegExp(
+      r'^\s*\w+ => l10n\.(\w+),',
+      multiLine: true,
+    ).allMatches(switches)) {
+      final key = m.group(1)!;
+      if (!indexed.contains(key) && !_notIndexed.contains(key)) {
+        missing.add('$key (reader_switches.dart)');
+      }
+    }
+    expect(
+      missing,
+      isEmpty,
+      reason: 'add them to settingsIndex, or to _notIndexed if they only act',
+    );
+  });
 
   test('every indexed route exists in the router', () {
     final router = File('lib/router/router.dart').readAsStringSync();

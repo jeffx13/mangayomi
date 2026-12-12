@@ -4869,6 +4869,18 @@ abstract class AppLocalizations {
   /// **'Going to the home screen keeps the video playing in a small window. Off, the video pauses until you come back.'**
   String get pip_on_leave_info;
 
+  /// No description provided for @keep_audio_in_background.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep playing audio in the background'**
+  String get keep_audio_in_background;
+
+  /// No description provided for @keep_audio_in_background_info.
+  ///
+  /// In en, this message translates to:
+  /// **'When you lock the phone or leave the app without picture-in-picture, the sound goes on and the lock screen controls it. Off, the video pauses until you come back.'**
+  String get keep_audio_in_background_info;
+
   /// No description provided for @remember_player_volume_subtitle.
   ///
   /// In en, this message translates to:
@@ -9007,6 +9019,330 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Include danmaku'**
   String get include_danmaku;
+
+  /// No description provided for @downloading_file.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading the file…'**
+  String get downloading_file;
+
+  /// No description provided for @file_not_downloaded.
+  ///
+  /// In en, this message translates to:
+  /// **'The file could not be downloaded. Check the connection and try again.'**
+  String get file_not_downloaded;
+
+  /// No description provided for @book_file_missing.
+  ///
+  /// In en, this message translates to:
+  /// **'This book\'s file is missing: it was moved, renamed or deleted, or its folder can no longer be reached.'**
+  String get book_file_missing;
+
+  /// No description provided for @add_new_books_to.
+  ///
+  /// In en, this message translates to:
+  /// **'Add new books to'**
+  String get add_new_books_to;
+
+  /// No description provided for @keep_books_downloaded_tip.
+  ///
+  /// In en, this message translates to:
+  /// **'Books in iCloud Drive may be removed from this device to save space and download again when opened. To keep them here, in Files touch and hold the folder and choose Keep Downloaded.'**
+  String get keep_books_downloaded_tip;
+
+  /// No description provided for @book_not_added.
+  ///
+  /// In en, this message translates to:
+  /// **'The book could not be added: its folder cannot be reached.'**
+  String get book_not_added;
+
+  /// No description provided for @added_to_library.
+  ///
+  /// In en, this message translates to:
+  /// **'Added to the library'**
+  String get added_to_library;
+
+  /// No description provided for @remove_from_library.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from library'**
+  String get remove_from_library;
+
+  /// No description provided for @delete_file_everywhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete file everywhere'**
+  String get delete_file_everywhere;
+
+  /// No description provided for @remove_local_title_msg.
+  ///
+  /// In en, this message translates to:
+  /// **'Take it out of the library, where it stays when the folder is read again, or delete its file from the folder too. A deleted file is gone on every device that shares the folder.'**
+  String get remove_local_title_msg;
+
+  /// No description provided for @local_files_deleted_everywhere.
+  ///
+  /// In en, this message translates to:
+  /// **'For local titles, their files are deleted from the folder, on every device that shares it.'**
+  String get local_files_deleted_everywhere;
+
+  /// No description provided for @keep_on_this_device.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep on this device'**
+  String get keep_on_this_device;
+
+  /// No description provided for @also_delete_downloads.
+  ///
+  /// In en, this message translates to:
+  /// **'Also delete their downloaded files'**
+  String get also_delete_downloads;
+
+  /// No description provided for @backup_restored.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup restored'**
+  String get backup_restored;
+
+  /// No description provided for @app_lock_turned_off_no_passcode.
+  ///
+  /// In en, this message translates to:
+  /// **'App lock is off: this device no longer has a passcode or biometrics to unlock it with.'**
+  String get app_lock_turned_off_no_passcode;
+
+  /// No description provided for @photos_access_denied.
+  ///
+  /// In en, this message translates to:
+  /// **'Mangayomi may not add to Photos. Allow it in Settings > Privacy & Security > Photos.'**
+  String get photos_access_denied;
+
+  /// No description provided for @picture_not_saved.
+  ///
+  /// In en, this message translates to:
+  /// **'The picture could not be saved'**
+  String get picture_not_saved;
+
+  /// No description provided for @downloads_stay_where_they_are.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloads made so far stay in the folder they are in, and the app will no longer find them there. New downloads go to the new folder.'**
+  String get downloads_stay_where_they_are;
+
+  /// No description provided for @mark_previous_as_read.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark previous as read'**
+  String get mark_previous_as_read;
+
+  /// No description provided for @already_downloaded_or_queued.
+  ///
+  /// In en, this message translates to:
+  /// **'Already downloaded or in the queue'**
+  String get already_downloaded_or_queued;
+
+  /// No description provided for @no_chapters.
+  ///
+  /// In en, this message translates to:
+  /// **'No chapters'**
+  String get no_chapters;
+
+  /// No description provided for @no_episodes.
+  ///
+  /// In en, this message translates to:
+  /// **'No episodes'**
+  String get no_episodes;
+
+  /// No description provided for @no_chapters_match_filters.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing matches the filters'**
+  String get no_chapters_match_filters;
+
+  /// No description provided for @clear_filters.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear filters'**
+  String get clear_filters;
+
+  /// No description provided for @pull_to_refresh_chapters.
+  ///
+  /// In en, this message translates to:
+  /// **'Pull down to ask the source again.'**
+  String get pull_to_refresh_chapters;
+
+  /// No description provided for @sync_server_unreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reach the sync server, or it is not a Mangayomi sync server. Check its address and the connection.'**
+  String get sync_server_unreachable;
+
+  /// No description provided for @sync_sign_in_again.
+  ///
+  /// In en, this message translates to:
+  /// **'The sync session has ended. Sign in again in Settings > Sync.'**
+  String get sync_sign_in_again;
+
+  /// No description provided for @device_sync_invite_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open pairing. Make sure this device is the host, then try again.'**
+  String get device_sync_invite_failed;
+
+  /// No description provided for @tracker_update_pending.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not update {tracker}. It is sent again when the app opens or the network returns.'**
+  String tracker_update_pending(String tracker);
+
+  /// No description provided for @tracker_not_sent_yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Progress not sent yet: sent again when the app opens or the network returns'**
+  String get tracker_not_sent_yet;
+
+  /// No description provided for @tracker_login_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not sign in to {tracker}. Try again.'**
+  String tracker_login_failed(String tracker);
+
+  /// No description provided for @repositories_not_read.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read: {names}'**
+  String repositories_not_read(String names);
+
+  /// No description provided for @pull_to_refresh_extensions.
+  ///
+  /// In en, this message translates to:
+  /// **'Pull down to read the repositories again.'**
+  String get pull_to_refresh_extensions;
+
+  /// No description provided for @check_for_extension_updates_subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reads the repositories when the app opens. Pull down on the Extensions tab to read them now.'**
+  String get check_for_extension_updates_subtitle;
+
+  /// No description provided for @mihon_runtime.
+  ///
+  /// In en, this message translates to:
+  /// **'Mihon extension runtime'**
+  String get mihon_runtime;
+
+  /// No description provided for @mihon_runtime_ios_description.
+  ///
+  /// In en, this message translates to:
+  /// **'Runs Mihon (Java) extensions on this device. It is incomplete in this build, so Mihon extensions may not work. Other extensions don\'t need it.'**
+  String get mihon_runtime_ios_description;
+
+  /// No description provided for @android_proxy_description.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional: the address of a device running M-Extension-Server, to run Mihon extensions there.'**
+  String get android_proxy_description;
+
+  /// No description provided for @delete_cookies_message.
+  ///
+  /// In en, this message translates to:
+  /// **'This signs you out of this source\'s website in the app.'**
+  String get delete_cookies_message;
+
+  /// No description provided for @uninstall_extension_detail.
+  ///
+  /// In en, this message translates to:
+  /// **'Its settings and sign-ins are removed. Titles in your library stay.'**
+  String get uninstall_extension_detail;
+
+  /// No description provided for @needs_page_tap_zones.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on page tap zones to use this.'**
+  String get needs_page_tap_zones;
+
+  /// No description provided for @auto_library_update_when.
+  ///
+  /// In en, this message translates to:
+  /// **'Checks your library for new chapters when the app opens or comes back, once this much time has passed. It never runs while the app is closed.'**
+  String get auto_library_update_when;
+
+  /// No description provided for @user_agent_reset_hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave it empty to go back to the default.'**
+  String get user_agent_reset_hint;
+
+  /// No description provided for @paused.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get paused;
+
+  /// No description provided for @delete_all_downloads.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete all downloads'**
+  String get delete_all_downloads;
+
+  /// No description provided for @delete_all_downloads_message.
+  ///
+  /// In en, this message translates to:
+  /// **'Every downloaded chapter and episode is deleted from this device, and the download queue is emptied. Titles stay in your library.'**
+  String get delete_all_downloads_message;
+
+  /// No description provided for @downloads_deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloads deleted'**
+  String get downloads_deleted;
+
+  /// No description provided for @local_folders_read.
+  ///
+  /// In en, this message translates to:
+  /// **'Local folders read again'**
+  String get local_folders_read;
+
+  /// No description provided for @local_folder_already_added.
+  ///
+  /// In en, this message translates to:
+  /// **'That folder is already added.'**
+  String get local_folder_already_added;
+
+  /// No description provided for @remove_local_folder_detail.
+  ///
+  /// In en, this message translates to:
+  /// **'Titles read from it stay in your library, and nothing in the folder is deleted.'**
+  String get remove_local_folder_detail;
+
+  /// No description provided for @resolve_challenge.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolve challenge'**
+  String get resolve_challenge;
+
+  /// No description provided for @resolve_cloudflare_challenge.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolve the Cloudflare challenge'**
+  String get resolve_cloudflare_challenge;
+
+  /// No description provided for @details.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get details;
+
+  /// No description provided for @sync_server_unsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'The sync server answered, but not as a server this version of the app can sync with. Check its address, or update the server.'**
+  String get sync_server_unsupported;
+
+  /// No description provided for @sync_pair_again.
+  ///
+  /// In en, this message translates to:
+  /// **'The host no longer knows this device. Pair this device with the host again in Settings > Sync.'**
+  String get sync_pair_again;
 }
 
 class _AppLocalizationsDelegate

@@ -42,32 +42,37 @@ const TrackSchema = CollectionSchema(
     ),
     r'mangaId': PropertySchema(id: 6, name: r'mangaId', type: IsarType.long),
     r'mediaId': PropertySchema(id: 7, name: r'mediaId', type: IsarType.long),
-    r'score': PropertySchema(id: 8, name: r'score', type: IsarType.long),
+    r'pendingSync': PropertySchema(
+      id: 8,
+      name: r'pendingSync',
+      type: IsarType.bool,
+    ),
+    r'score': PropertySchema(id: 9, name: r'score', type: IsarType.long),
     r'startedReadingDate': PropertySchema(
-      id: 9,
+      id: 10,
       name: r'startedReadingDate',
       type: IsarType.long,
     ),
     r'status': PropertySchema(
-      id: 10,
+      id: 11,
       name: r'status',
       type: IsarType.byte,
       enumMap: _TrackstatusEnumValueMap,
     ),
-    r'syncId': PropertySchema(id: 11, name: r'syncId', type: IsarType.long),
-    r'title': PropertySchema(id: 12, name: r'title', type: IsarType.string),
+    r'syncId': PropertySchema(id: 12, name: r'syncId', type: IsarType.long),
+    r'title': PropertySchema(id: 13, name: r'title', type: IsarType.string),
     r'totalChapter': PropertySchema(
-      id: 13,
+      id: 14,
       name: r'totalChapter',
       type: IsarType.long,
     ),
     r'trackingUrl': PropertySchema(
-      id: 14,
+      id: 15,
       name: r'trackingUrl',
       type: IsarType.string,
     ),
     r'updatedAt': PropertySchema(
-      id: 15,
+      id: 16,
       name: r'updatedAt',
       type: IsarType.long,
     ),
@@ -168,14 +173,15 @@ void _trackSerialize(
   writer.writeLong(offsets[5], object.libraryId);
   writer.writeLong(offsets[6], object.mangaId);
   writer.writeLong(offsets[7], object.mediaId);
-  writer.writeLong(offsets[8], object.score);
-  writer.writeLong(offsets[9], object.startedReadingDate);
-  writer.writeByte(offsets[10], object.status.index);
-  writer.writeLong(offsets[11], object.syncId);
-  writer.writeString(offsets[12], object.title);
-  writer.writeLong(offsets[13], object.totalChapter);
-  writer.writeString(offsets[14], object.trackingUrl);
-  writer.writeLong(offsets[15], object.updatedAt);
+  writer.writeBool(offsets[8], object.pendingSync);
+  writer.writeLong(offsets[9], object.score);
+  writer.writeLong(offsets[10], object.startedReadingDate);
+  writer.writeByte(offsets[11], object.status.index);
+  writer.writeLong(offsets[12], object.syncId);
+  writer.writeString(offsets[13], object.title);
+  writer.writeLong(offsets[14], object.totalChapter);
+  writer.writeString(offsets[15], object.trackingUrl);
+  writer.writeLong(offsets[16], object.updatedAt);
 }
 
 Track _trackDeserialize(
@@ -196,17 +202,18 @@ Track _trackDeserialize(
     libraryId: reader.readLongOrNull(offsets[5]),
     mangaId: reader.readLongOrNull(offsets[6]),
     mediaId: reader.readLongOrNull(offsets[7]),
-    score: reader.readLongOrNull(offsets[8]),
-    startedReadingDate: reader.readLongOrNull(offsets[9]),
+    score: reader.readLongOrNull(offsets[9]),
+    startedReadingDate: reader.readLongOrNull(offsets[10]),
     status:
-        _TrackstatusValueEnumMap[reader.readByteOrNull(offsets[10])] ??
+        _TrackstatusValueEnumMap[reader.readByteOrNull(offsets[11])] ??
         TrackStatus.reading,
-    syncId: reader.readLongOrNull(offsets[11]),
-    title: reader.readStringOrNull(offsets[12]),
-    totalChapter: reader.readLongOrNull(offsets[13]),
-    trackingUrl: reader.readStringOrNull(offsets[14]),
-    updatedAt: reader.readLongOrNull(offsets[15]),
+    syncId: reader.readLongOrNull(offsets[12]),
+    title: reader.readStringOrNull(offsets[13]),
+    totalChapter: reader.readLongOrNull(offsets[14]),
+    trackingUrl: reader.readStringOrNull(offsets[15]),
+    updatedAt: reader.readLongOrNull(offsets[16]),
   );
+  object.pendingSync = reader.readBoolOrNull(offsets[8]);
   return object;
 }
 
@@ -236,22 +243,24 @@ P _trackDeserializeProp<P>(
     case 7:
       return (reader.readLongOrNull(offset)) as P;
     case 8:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readBoolOrNull(offset)) as P;
     case 9:
       return (reader.readLongOrNull(offset)) as P;
     case 10:
+      return (reader.readLongOrNull(offset)) as P;
+    case 11:
       return (_TrackstatusValueEnumMap[reader.readByteOrNull(offset)] ??
               TrackStatus.reading)
           as P;
-    case 11:
-      return (reader.readLongOrNull(offset)) as P;
     case 12:
-      return (reader.readStringOrNull(offset)) as P;
-    case 13:
       return (reader.readLongOrNull(offset)) as P;
-    case 14:
+    case 13:
       return (reader.readStringOrNull(offset)) as P;
+    case 14:
+      return (reader.readLongOrNull(offset)) as P;
     case 15:
+      return (reader.readStringOrNull(offset)) as P;
+    case 16:
       return (reader.readLongOrNull(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -1493,6 +1502,32 @@ extension TrackQueryFilter on QueryBuilder<Track, Track, QFilterCondition> {
     });
   }
 
+  QueryBuilder<Track, Track, QAfterFilterCondition> pendingSyncIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'pendingSync'),
+      );
+    });
+  }
+
+  QueryBuilder<Track, Track, QAfterFilterCondition> pendingSyncIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'pendingSync'),
+      );
+    });
+  }
+
+  QueryBuilder<Track, Track, QAfterFilterCondition> pendingSyncEqualTo(
+    bool? value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'pendingSync', value: value),
+      );
+    });
+  }
+
   QueryBuilder<Track, Track, QAfterFilterCondition> scoreIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
@@ -2348,6 +2383,18 @@ extension TrackQuerySortBy on QueryBuilder<Track, Track, QSortBy> {
     });
   }
 
+  QueryBuilder<Track, Track, QAfterSortBy> sortByPendingSync() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'pendingSync', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Track, Track, QAfterSortBy> sortByPendingSyncDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'pendingSync', Sort.desc);
+    });
+  }
+
   QueryBuilder<Track, Track, QAfterSortBy> sortByScore() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'score', Sort.asc);
@@ -2554,6 +2601,18 @@ extension TrackQuerySortThenBy on QueryBuilder<Track, Track, QSortThenBy> {
     });
   }
 
+  QueryBuilder<Track, Track, QAfterSortBy> thenByPendingSync() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'pendingSync', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Track, Track, QAfterSortBy> thenByPendingSyncDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'pendingSync', Sort.desc);
+    });
+  }
+
   QueryBuilder<Track, Track, QAfterSortBy> thenByScore() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'score', Sort.asc);
@@ -2700,6 +2759,12 @@ extension TrackQueryWhereDistinct on QueryBuilder<Track, Track, QDistinct> {
     });
   }
 
+  QueryBuilder<Track, Track, QDistinct> distinctByPendingSync() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'pendingSync');
+    });
+  }
+
   QueryBuilder<Track, Track, QDistinct> distinctByScore() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'score');
@@ -2805,6 +2870,12 @@ extension TrackQueryProperty on QueryBuilder<Track, Track, QQueryProperty> {
   QueryBuilder<Track, int?, QQueryOperations> mediaIdProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'mediaId');
+    });
+  }
+
+  QueryBuilder<Track, bool?, QQueryOperations> pendingSyncProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'pendingSync');
     });
   }
 
