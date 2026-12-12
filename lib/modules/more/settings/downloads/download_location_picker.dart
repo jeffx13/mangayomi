@@ -29,11 +29,11 @@ Future<void> pickDownloadLocation(BuildContext context, WidgetRef ref) async {
       ),
     ],
   );
-  if (pickCustom == null) return;
+  if (pickCustom == null || !context.mounted) return;
   final String? chosen = !pickCustom
       ? ''
       : Platform.isIOS
-      ? await LocalDirectoryAccess.pickDirectory()
+      ? await LocalDirectoryAccess.pickDirectory(context)
       : await FilePicker.getDirectoryPath(
           linuxOptions: const LinuxOptions(lockParentWindow: true),
         );

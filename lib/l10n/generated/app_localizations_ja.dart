@@ -5009,6 +5009,17 @@ class AppLocalizationsJa extends AppLocalizations {
   String get pick_folder_hint => 'ピッカーで追加したいフォルダの中に入ってから、「開く」をタップします。';
 
   @override
+  String get folders_unavailable => 'このインストールではフォルダを選べません';
+
+  @override
+  String folders_unavailable_why(String signed, String bundle) {
+    return '署名サービスが Mangayomi を $signed として署名しましたが、アプリ本来の ID は $bundle です。iOS はこの 2 つが一致するときだけアプリにフォルダを開かせるため、ここではどのフォルダも拒否されます。代わりに本を Mangayomi 専用のフォルダ（ファイル › このiPhone内 › Mangayomi › local）に入れてください。Mangayomi が自動で読み込みます。「ファイル」から Mangayomi で本を開く操作と「インポート」も使えます。';
+  }
+
+  @override
+  String get show_in_files => '「ファイル」で表示';
+
+  @override
   String get remove_from_library => 'ライブラリから削除';
 
   @override

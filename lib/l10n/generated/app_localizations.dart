@@ -9080,6 +9080,24 @@ abstract class AppLocalizations {
   /// **'In the picker, go into the folder you want, then tap Open.'**
   String get pick_folder_hint;
 
+  /// No description provided for @folders_unavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Folders can\'t be picked on this install'**
+  String get folders_unavailable;
+
+  /// No description provided for @folders_unavailable_why.
+  ///
+  /// In en, this message translates to:
+  /// **'Your signing service signed Mangayomi as {signed}, while the app\'s own ID is {bundle}. iOS only lets an app open folders when the two match, so it refuses every folder here. Put your books in Mangayomi\'s own folder instead (Files › On My iPhone › Mangayomi › local): Mangayomi reads it by itself. Opening a book with Mangayomi from Files, and Import, work too.'**
+  String folders_unavailable_why(String signed, String bundle);
+
+  /// No description provided for @show_in_files.
+  ///
+  /// In en, this message translates to:
+  /// **'Show in Files'**
+  String get show_in_files;
+
   /// No description provided for @remove_from_library.
   ///
   /// In en, this message translates to:

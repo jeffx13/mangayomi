@@ -11,6 +11,35 @@ import os
 /// for an app not run from Xcode, and a Logger value shows only when public.
 let nativeLog = Logger(subsystem: "com.kodjodevf.mangayomi", category: "native")
 
+/// The App ID this install is signed for, when it is not the app's own
+/// bundle ID. Some signing services (Signulous) sign under an App ID of
+/// their own and keep the bundle ID; iOS then refuses the app every file
+/// or folder opened in place: the folder picker's Open does nothing, and
+/// fileproviderd turns Files' Open in away for its "surprising bundle
+/// identifier". Nil when they match, for a wildcard profile, and with no
+/// profile (App Store, simulator).
+enum Signing {
+  static let signedAsOtherApp: String? = {
+    guard let url = Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision"),
+          let data = try? Data(contentsOf: url),
+          // the profile is a signed plist: its XML sits in the clear
+          let text = String(data: data, encoding: .isoLatin1),
+          let start = text.range(of: "<?xml"),
+          let end = text.range(of: "</plist>", range: start.upperBound..<text.endIndex),
+          let xml = text[start.lowerBound..<end.upperBound].data(using: .isoLatin1),
+          let profile = try? PropertyListSerialization.propertyList(from: xml, format: nil) as? [String: Any],
+          let entitlements = profile["Entitlements"] as? [String: Any],
+          let appId = entitlements["application-identifier"] as? String,
+          let dot = appId.firstIndex(of: "."),
+          let bundleId = Bundle.main.bundleIdentifier
+    else { return nil }
+    let signed = String(appId[appId.index(after: dot)...]) // past the team ID
+    if signed == bundleId || signed == "*" { return nil }
+    if signed.hasSuffix(".*") && bundleId.hasPrefix(signed.dropLast()) { return nil }
+    return signed
+  }()
+}
+
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate, UIDocumentPickerDelegate, UIAdaptivePresentationControllerDelegate {
   private var activeBackgroundTasks: [String: UIBackgroundTaskIdentifier] = [:]
@@ -59,6 +88,7 @@ let nativeLog = Logger(subsystem: "com.kodjodevf.mangayomi", category: "native")
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    nativeLog.notice("[Signing] \(Bundle.main.bundleIdentifier ?? "", privacy: .public) signed as \(Signing.signedAsOtherApp ?? "itself", privacy: .public)")
     let messenger = engineBridge.applicationRegistrar.messenger()
 
     let mChannel = FlutterMethodChannel(
@@ -527,6 +557,18 @@ let nativeLog = Logger(subsystem: "com.kodjodevf.mangayomi", category: "native")
   }
 
   private func pickLocalDirectory(result: @escaping FlutterResult) {
+    // Signed under another App ID, the app is refused every folder: the
+    // picker's Open would do nothing (Signing). Dart says why instead.
+    if let signed = Signing.signedAsOtherApp {
+      let bundleId = Bundle.main.bundleIdentifier ?? ""
+      nativeLog.notice("[LocalDirectoryAccess] no picker: signed as \(signed, privacy: .public), not \(bundleId, privacy: .public)")
+      result(FlutterError(
+        code: "signed_as_other_app",
+        message: "Signed as \(signed), not \(bundleId)",
+        details: ["signed": signed, "bundle": bundleId]
+      ))
+      return
+    }
     if localDirectoryPickerResult != nil {
       result(FlutterError(code: "multiple_request", message: "A directory picker is already open", details: nil))
       return

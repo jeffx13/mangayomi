@@ -239,7 +239,7 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
 
   // iOS's own picker alone: cancelled, it opened a second one
   Future<String?> _pickDirectory() async => Platform.isIOS
-      ? await LocalDirectoryAccess.pickDirectory()
+      ? await LocalDirectoryAccess.pickDirectory(context)
       : await FilePicker.getDirectoryPath(
           linuxOptions: const LinuxOptions(lockParentWindow: true),
         );

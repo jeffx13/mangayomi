@@ -4934,6 +4934,17 @@ class AppLocalizationsZh extends AppLocalizations {
   String get pick_folder_hint => '在选择器中进入要添加的文件夹，然后轻点“打开”。';
 
   @override
+  String get folders_unavailable => '此安装无法选择文件夹';
+
+  @override
+  String folders_unavailable_why(String signed, String bundle) {
+    return '你的签名服务以 $signed 的身份签名了 Mangayomi，而应用自身的 ID 是 $bundle。只有两者一致时，iOS 才允许应用打开文件夹，因此这里的每个文件夹都会被拒绝。请改为把书放进 Mangayomi 自己的文件夹（文件 › 我的 iPhone › Mangayomi › local），Mangayomi 会自动读取。在“文件”中用 Mangayomi 打开书籍以及“导入”也都可用。';
+  }
+
+  @override
+  String get show_in_files => '在“文件”中显示';
+
+  @override
   String get remove_from_library => '从书库移除';
 
   @override
