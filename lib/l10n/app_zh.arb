@@ -1931,5 +1931,7 @@
   "remove_local_folder_detail": "从中读取的作品会留在书库中，文件夹里的内容不会被删除。",
   "resolve_challenge": "完成验证",
   "resolve_cloudflare_challenge": "完成 Cloudflare 验证",
-  "details": "详情"
+  "details": "详情",
+  "sync_server_unsupported": "同步服务器有响应，但不是此版本应用可以同步的服务器。请检查地址，或更新服务器。",
+  "sync_pair_again": "主机已不再识别此设备。请在“设置”>“同步”中重新将此设备与主机配对。"
 }

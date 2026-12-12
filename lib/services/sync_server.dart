@@ -229,7 +229,7 @@ class SyncServer extends _$SyncServer {
       if (!await _transport.checkVersion()) {
         if (!silent && l10n != null) {
           botToast(
-            l10n.sync_server_unreachable,
+            l10n.sync_server_unsupported,
             second: 6,
             tone: ShioriToastTone.error,
           );
@@ -295,10 +295,14 @@ class SyncServer extends _$SyncServer {
               : error is _SyncRefusedOf && error.refused.invalidRequest
               ? l10n.sync_refused(error.what)
               : status == 401 || status == 403
-              ? l10n.sync_sign_in_again
+              // a host has no sign in: it forgot this device
+              ? (_transport is PeerSyncTransport
+                    ? l10n.sync_pair_again
+                    : l10n.sync_sign_in_again)
               : error is SocketException ||
                     error is TimeoutException ||
-                    error is HandshakeException
+                    error is HandshakeException ||
+                    error is HttpException
               ? l10n.sync_server_unreachable
               : null,
         );

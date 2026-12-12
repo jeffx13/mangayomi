@@ -550,6 +550,11 @@ class Settings {
   /// or titles, and the Novel tab's Continue button is turned on, once.
   int? booksLibraryVersion;
 
+  /// Books whose sections are still to be named anew, by virtual path: in
+  /// iCloud Drive, off the device, when that was done for the rest. This
+  /// device's alone, so in no backup.
+  List<String>? booksToRename;
+
   /// The local folder new books go into (Add new books to); null is the
   /// app's own.
   String? booksFolderName;

@@ -61,7 +61,7 @@ final class TrackerSyncProvider extends $NotifierProvider<TrackerSync, void> {
   }
 }
 
-String _$trackerSyncHash() => r'9cadfde9c1199e14d2cb9d1f28679a3129d81144';
+String _$trackerSyncHash() => r'8e471afbcd0c05bb543fbfd0735b8007d7db9008';
 
 /// Sends what was read or watched to the trackers, on a Ref that lives as
 /// long as the app. A tracker answers over the network, by when the reader or
@@ -138,7 +138,7 @@ final class TrackStateProvider extends $NotifierProvider<TrackState, Track> {
   }
 }
 
-String _$trackStateHash() => r'dc1855833de899f805d7df2537fe71a115c9bc25';
+String _$trackStateHash() => r'c7375e0d198ec70b203ea46ee18f938a0a5ba9b4';
 
 final class TrackStateFamily extends $Family
     with

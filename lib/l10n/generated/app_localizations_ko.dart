@@ -5162,4 +5162,12 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get details => '자세히';
+
+  @override
+  String get sync_server_unsupported =>
+      '동기화 서버가 응답했지만 이 버전의 앱과 동기화할 수 있는 서버가 아닙니다. 주소를 확인하거나 서버를 업데이트하세요.';
+
+  @override
+  String get sync_pair_again =>
+      '호스트가 더 이상 이 기기를 인식하지 않습니다. 설정 > 동기화에서 이 기기를 호스트와 다시 페어링하세요.';
 }

@@ -21,7 +21,8 @@ import Photos
   private var volumeObservation: NSKeyValueObservation?
   private var volumeView: MPVolumeView?
   private var volumeBeforeReading: Float = 0.5
-  private var settingVolume = false
+  /// The volume this app is setting: the change it causes is not a press.
+  private var volumeTarget: Float?
   // Who has the sound (applyAudioSession): read-aloud, the volume buttons,
   // and the session as it was before either took it.
   private var spokenAudioOn = false
@@ -292,9 +293,16 @@ import Photos
     setSystemVolume(0.5)
     volumeObservation = session.observe(\.outputVolume, options: [.old, .new]) {
       [weak self] _, change in
-      guard let self, !self.settingVolume,
-            let new = change.newValue, let old = change.oldValue, new != old else { return }
+      guard let new = change.newValue, let old = change.oldValue, new != old else { return }
       DispatchQueue.main.async {
+        guard let self, self.volumeObservation != nil else { return }
+        // The change this app made is no press; any other is, however soon
+        // after the last: a timed window lost quick presses and left the
+        // volume where they took it.
+        if let target = self.volumeTarget, abs(new - target) < 0.01 {
+          self.volumeTarget = nil
+          return
+        }
         self.volumeKeysChannel?.invokeMethod("press", arguments: new > old ? "up" : "down")
         self.setSystemVolume(0.5)
       }
@@ -321,12 +329,9 @@ import Photos
   /// change it causes is not taken for a press.
   private func setSystemVolume(_ value: Float) {
     guard let slider = volumeView?.subviews.compactMap({ $0 as? UISlider }).first else { return }
-    settingVolume = true
+    volumeTarget = value
     DispatchQueue.main.async {
       slider.value = value
-      DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { [weak self] in
-        self?.settingVolume = false
-      }
     }
   }
 
@@ -764,11 +769,13 @@ enum OpenedFiles {
         defer {
           if accessed { url.stopAccessingSecurityScopedResource() }
         }
+        // a folder of its own: two files of one name opened together both
+        // arrive, where the second used to replace the first
         let dir = FileManager.default.temporaryDirectory
           .appendingPathComponent("Opened", isDirectory: true)
+          .appendingPathComponent(UUID().uuidString, isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let target = dir.appendingPathComponent(url.lastPathComponent)
-        try? FileManager.default.removeItem(at: target)
         var coordinationError: NSError?
         NSFileCoordinator().coordinate(readingItemAt: url, options: [], error: &coordinationError) { readable in
           if (try? FileManager.default.copyItem(at: readable, to: target)) != nil {

@@ -9331,6 +9331,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Details'**
   String get details;
+
+  /// No description provided for @sync_server_unsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'The sync server answered, but not as a server this version of the app can sync with. Check its address, or update the server.'**
+  String get sync_server_unsupported;
+
+  /// No description provided for @sync_pair_again.
+  ///
+  /// In en, this message translates to:
+  /// **'The host no longer knows this device. Pair this device with the host again in Settings > Sync.'**
+  String get sync_pair_again;
 }
 
 class _AppLocalizationsDelegate

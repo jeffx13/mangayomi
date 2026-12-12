@@ -136,17 +136,28 @@ Future<void> _scanAll(Ref ref) async {
     final defaultFolder = await getDefaultLocalFolder();
     final customFolders = ref.read(localFoldersStateProvider);
     final localFolders = [?defaultFolder, ...customFolders];
-    final renameSections =
-        (settingsRepository.current.booksLibraryVersion ?? 0) < 1;
+    final renameAll = (settingsRepository.current.booksLibraryVersion ?? 0) < 1;
+    final pending = {...?settingsRepository.current.booksToRename};
+    // books off the device this time, named when they come down
+    final stillPending = <String>[];
     for (final folder in localFolders) {
-      await _scanDirectory(ref, folder, localFolders, renameSections);
-    }
-    if (renameSections) {
-      settingsRepository.update(
-        (s) => s
-          ..booksLibraryVersion = 1
-          ..novelLibraryShowContinueReadingButton = true,
+      await _scanDirectory(
+        ref,
+        folder,
+        localFolders,
+        (virtualPath) => renameAll || pending.contains(virtualPath),
+        stillPending,
       );
+    }
+    if (renameAll || pending.isNotEmpty) {
+      settingsRepository.update((s) {
+        s.booksToRename = stillPending;
+        if (renameAll) {
+          s
+            ..booksLibraryVersion = 1
+            ..novelLibraryShowContinueReadingButton = true;
+        }
+      });
     }
   } catch (e, st) {
     AppLogger.log('[local] scan failed: $e\n$st', logLevel: LogLevel.error);
@@ -202,7 +213,8 @@ Future<void> _scanDirectory(
   Ref ref,
   LocalFolder localFolder,
   List<LocalFolder> localFolders,
-  bool renameSections,
+  bool Function(String virtualPath) renameSections,
+  List<String> stillPending,
 ) async {
   final folderName = localFolder.name?.trim();
   final dirPath = localFolder.path?.trim();
@@ -308,7 +320,7 @@ Future<void> _scanDirectory(
       if (!existingPaths.contains(relPath)) {
         newChapters.add([chapter.path, imageFolder, relPath, titlePath]);
         existingPaths.add(relPath);
-      } else if (renameSections && isEpubFile(chapter.path)) {
+      } else if (isEpubFile(chapter.path) && renameSections(relPath)) {
         booksToRename.add([chapter.path, relPath]);
       }
     }
@@ -678,7 +690,10 @@ Future<void> _scanDirectory(
   // Books already in, their sections named anew once (an update names
   // more of them); their progress stays, as the sections are the same.
   for (final [bookPath, virtualPath] in booksToRename) {
-    if (LocalDirectoryAccess.notDownloaded.contains(bookPath)) continue;
+    if (LocalDirectoryAccess.notDownloaded.contains(bookPath)) {
+      stillPending.add(virtualPath);
+      continue;
+    }
     try {
       final book = await parseEpubFromPath(epubPath: bookPath, fullData: true);
       final names = {for (final c in book.chapters) c.path: c.name};

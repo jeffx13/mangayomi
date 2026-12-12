@@ -51,6 +51,12 @@ class TrackerSync extends _$TrackerSync {
           trackRepository.findPreferenceBySyncId(syncId) == null) {
         return;
       }
+      // Turned down for good (an entry gone, a request it rejects): said,
+      // and not sent again at every start.
+      if (_refused(e)) {
+        toastError(e, stack: stack, source: 'tracker');
+        return;
+      }
       ref
           .read(tracksProvider(syncId: syncId).notifier)
           .updateTrackManga(track..pendingSync = true, itemType);
@@ -66,11 +72,32 @@ class TrackerSync extends _$TrackerSync {
     }
   }
 
-  /// Sends again what did not reach the trackers before.
-  Future<void> retryPending() async {
-    for (final track in trackRepository.getPendingSync()) {
-      await update(track..pendingSync = false, track.itemType);
+  Future<void>? _retrying;
+
+  /// Sends again what did not reach the trackers before; one run at a time,
+  /// as the start and a network change can both ask at once.
+  Future<void> retryPending() => _retrying ??= () async {
+    try {
+      for (final track in trackRepository.getPendingSync()) {
+        await update(track, track.itemType);
+      }
+    } finally {
+      _retrying = null;
     }
+  }();
+
+  /// An HTTP status the tracker gives for a request it will never take:
+  /// a 4xx other than sign-in (401), timeout (408) and rate limit (429).
+  static bool _refused(Object error) {
+    final status = int.tryParse(
+      RegExp(r'HTTP (\d{3})').firstMatch('$error')?.group(1) ?? '',
+    );
+    return status != null &&
+        status >= 400 &&
+        status < 500 &&
+        status != 401 &&
+        status != 408 &&
+        status != 429;
   }
 }
 
@@ -141,7 +168,9 @@ class TrackState extends _$TrackState {
 
   Future updateManga() async {
     final syncId = track!.syncId!;
-    Track updateTrack = await getNotifier(syncId).update(track!, _isManga);
+    // sent now: a later update that goes through is no longer "not sent"
+    Track updateTrack = await getNotifier(syncId)
+        .update(track!..pendingSync = false, _isManga);
     writeBack(updateTrack);
   }
 

@@ -25,7 +25,12 @@ class LibraryCleanupRows extends ConsumerWidget {
           title: l10n.clean_database,
           subtitle: l10n.clean_database_desc,
           destructive: true,
-          onTap: () => _wipe(context, ref, mangaRepository.getNonFavorites()),
+          // Local titles stay: a removed book's record keeps it off the
+          // shelf, and the next scan made any other back, progress lost.
+          onTap: () => _wipe(context, ref, [
+            for (final manga in mangaRepository.getNonFavorites())
+              if (manga.source != 'local') manga,
+          ]),
         ),
         ShioriSettingRow(
           icon: Symbols.delete_rounded,

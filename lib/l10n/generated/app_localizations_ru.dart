@@ -5325,4 +5325,12 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get details => 'Details';
+
+  @override
+  String get sync_server_unsupported =>
+      'The sync server answered, but not as a server this version of the app can sync with. Check its address, or update the server.';
+
+  @override
+  String get sync_pair_again =>
+      'The host no longer knows this device. Pair this device with the host again in Settings > Sync.';
 }

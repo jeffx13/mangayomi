@@ -5070,4 +5070,11 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get details => '详情';
+
+  @override
+  String get sync_server_unsupported =>
+      '同步服务器有响应，但不是此版本应用可以同步的服务器。请检查地址，或更新服务器。';
+
+  @override
+  String get sync_pair_again => '主机已不再识别此设备。请在“设置”>“同步”中重新将此设备与主机配对。';
 }

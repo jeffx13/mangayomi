@@ -84,14 +84,25 @@ class ChapterPageDownload extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = l10nLocalizations(context)!;
+    // null until the watch answers
     final downloaded = ref.watch(
       downloadedChapterIdsProvider.select(
-        (ids) => ids.asData?.value.contains(chapter.id) ?? false,
+        (ids) => ids.asData?.value.contains(chapter.id),
       ),
+    );
+    final pendingReady = ref.watch(
+      pendingDownloadsProvider.select((map) => map.hasValue),
     );
     final pending = ref.watch(
       pendingDownloadsProvider.select((map) => map.asData?.value[chapter.id]),
     );
+    // Before the shared watches answer, the row's own record, as it was read
+    // before: a downloaded chapter flashed as not downloaded for a frame.
+    final Download? download = downloaded == null || !pendingReady
+        ? downloadRepository.getByChapterId(chapter.id)
+        : downloaded
+        ? _finished
+        : pending;
     return SizedBox(
       height: 41,
       width: 35,
@@ -99,7 +110,6 @@ class ChapterPageDownload extends ConsumerWidget {
         padding: const EdgeInsets.symmetric(vertical: ShioriSpace.s4),
         child: Builder(
           builder: (context) {
-            final download = downloaded ? _finished : pending;
             if (download != null) {
               // 1. Completely downloaded
               if (download.isDownload == true) {

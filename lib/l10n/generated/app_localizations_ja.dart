@@ -5149,4 +5149,12 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get details => '詳細';
+
+  @override
+  String get sync_server_unsupported =>
+      '同期サーバーは応答しましたが、このバージョンのアプリが同期できるサーバーではありません。アドレスを確認するか、サーバーを更新してください。';
+
+  @override
+  String get sync_pair_again =>
+      'ホストはこのデバイスを認識しなくなりました。設定 > 同期 で、このデバイスをホストともう一度ペアリングしてください。';
 }

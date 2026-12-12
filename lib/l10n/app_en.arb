@@ -2003,5 +2003,7 @@
   "remove_local_folder_detail": "Titles read from it stay in your library, and nothing in the folder is deleted.",
   "resolve_challenge": "Resolve challenge",
   "resolve_cloudflare_challenge": "Resolve the Cloudflare challenge",
-  "details": "Details"
+  "details": "Details",
+  "sync_server_unsupported": "The sync server answered, but not as a server this version of the app can sync with. Check its address, or update the server.",
+  "sync_pair_again": "The host no longer knows this device. Pair this device with the host again in Settings > Sync."
 }
