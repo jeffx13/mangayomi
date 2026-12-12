@@ -10,7 +10,9 @@ void main() {
   ) async {
     final source = StreamController<int>();
     final seen = <int>[];
-    final sub = throttleLatest(
+    // Closing the source ends it. Awaiting a cancel would hang here: it
+    // completes outside the fake clock's zone.
+    throttleLatest(
       source.stream,
       const Duration(milliseconds: 500),
     ).listen(seen.add);
@@ -34,6 +36,5 @@ void main() {
     await source.close();
     await tester.pump();
     expect(seen, [1, 4, 5, 6]);
-    await sub.cancel();
   });
 }
