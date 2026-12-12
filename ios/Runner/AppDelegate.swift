@@ -5,6 +5,11 @@ import MediaPlayer
 import Libmtorrentserver
 import UniformTypeIdentifiers
 import Photos
+import os
+
+/// Native lines for the device log. NSLog no longer reaches it on iOS 26
+/// for an app not run from Xcode, and a Logger value shows only when public.
+let nativeLog = Logger(subsystem: "com.kodjodevf.mangayomi", category: "native")
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate, UIDocumentPickerDelegate, UIAdaptivePresentationControllerDelegate {
@@ -225,7 +230,7 @@ import Photos
         PHPhotoLibrary.shared().performChanges({
           PHAssetCreationRequest.forAsset().addResource(with: .photo, data: bytes.data, options: nil)
         }) { ok, error in
-          if let error { NSLog("[photos] save failed: %@", error.localizedDescription) }
+          if let error { nativeLog.error("[photos] save failed: \(error.localizedDescription, privacy: .public)") }
           DispatchQueue.main.async { result(ok ? "saved" : "failed") }
         }
       }
@@ -554,12 +559,13 @@ import Photos
       ))
       return
     }
-    NSLog("[LocalDirectoryAccess] picker shown over %@", String(describing: type(of: presenter)))
+    nativeLog.notice("[LocalDirectoryAccess] picker shown over \(String(describing: type(of: presenter)), privacy: .public)")
     presenter.present(picker, animated: true)
   }
 
   func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
-    NSLog("[LocalDirectoryAccess] picked %@", urls.map(\.path).joined(separator: ", "))
+    let picked = urls.map(\.path).joined(separator: ", ")
+    nativeLog.notice("[LocalDirectoryAccess] picked \(picked, privacy: .public)")
     guard controller === localDirectoryPickerController else { return }
     defer {
       localDirectoryPickerController = nil
@@ -574,7 +580,7 @@ import Photos
   }
 
   func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
-    NSLog("[LocalDirectoryAccess] picker cancelled")
+    nativeLog.notice("[LocalDirectoryAccess] picker cancelled")
     guard controller === localDirectoryPickerController else { return }
     localDirectoryPickerResult?(nil)
     localDirectoryPickerController = nil
@@ -582,7 +588,7 @@ import Photos
   }
 
   func presentationControllerDidDismiss(_ presentationController: UIPresentationController) {
-    NSLog("[LocalDirectoryAccess] picker swiped away")
+    nativeLog.notice("[LocalDirectoryAccess] picker swiped away")
     localDirectoryPickerResult?(nil)
     localDirectoryPickerController = nil
     localDirectoryPickerResult = nil
@@ -601,7 +607,7 @@ import Photos
 
     activeSecurityScopedUrls[url.standardizedFileURL.path] = url
     if !accessed {
-      NSLog("[LocalDirectoryAccess] selected directory did not grant security scope path=%@", url.path)
+      nativeLog.error("[LocalDirectoryAccess] selected directory did not grant security scope path=\(url.path, privacy: .public)")
     }
 
     do {
@@ -610,7 +616,7 @@ import Photos
       bookmarks[url.standardizedFileURL.path] = bookmark
       UserDefaults.standard.set(bookmarks, forKey: localDirectoryBookmarksKey)
     } catch {
-      NSLog("[LocalDirectoryAccess] bookmark save failed path=%@ error=%@", url.path, error.localizedDescription)
+      nativeLog.error("[LocalDirectoryAccess] bookmark save failed path=\(url.path, privacy: .public) error=\(error.localizedDescription, privacy: .public)")
     }
     return url.path
   }
@@ -661,7 +667,7 @@ import Photos
         return ["path": child.path, "type": type, "downloaded": downloaded]
       }
     } catch {
-      NSLog("[LocalDirectoryAccess] list failed path=%@ resolved=%@ error=%@", path, url.path, error.localizedDescription)
+      nativeLog.error("[LocalDirectoryAccess] list failed path=\(path, privacy: .public) resolved=\(url.path, privacy: .public) error=\(error.localizedDescription, privacy: .public)")
       return []
     }
   }
@@ -686,7 +692,7 @@ import Photos
         readable = FileManager.default.isReadableFile(atPath: url.path)
       }
       if let coordinationError {
-        NSLog("[LocalDirectoryAccess] download failed path=%@ error=%@", path, coordinationError.localizedDescription)
+        nativeLog.error("[LocalDirectoryAccess] download failed path=\(path, privacy: .public) error=\(coordinationError.localizedDescription, privacy: .public)")
       }
       DispatchQueue.main.async { result(readable) }
     }
@@ -705,7 +711,7 @@ import Photos
        let rootUrl = resolveBookmark(bookmark) {
       // opened once, for the app's life, as a folder just picked is
       if !rootUrl.startAccessingSecurityScopedResource() {
-        NSLog("[LocalDirectoryAccess] bookmark gave no access path=%@", key)
+        nativeLog.error("[LocalDirectoryAccess] bookmark gave no access path=\(key, privacy: .public)")
       }
       activeSecurityScopedUrls[key] = rootUrl
       return (appendSuffix(from: key, to: normalizedPath, rootUrl: rootUrl), true)
@@ -739,11 +745,11 @@ import Photos
         bookmarkDataIsStale: &stale
       )
       if stale {
-        NSLog("[LocalDirectoryAccess] bookmark is stale path=%@", url.path)
+        nativeLog.notice("[LocalDirectoryAccess] bookmark is stale path=\(url.path, privacy: .public)")
       }
       return url
     } catch {
-      NSLog("[LocalDirectoryAccess] bookmark resolve failed: %@", error.localizedDescription)
+      nativeLog.error("[LocalDirectoryAccess] bookmark resolve failed: \(error.localizedDescription, privacy: .public)")
       return nil
     }
   }
@@ -778,7 +784,8 @@ enum OpenedFiles {
     guard !files.isEmpty else { return }
     // The grant comes with the call: taken now, given back once copied.
     let accessed = files.map { $0.url.startAccessingSecurityScopedResource() }
-    NSLog("[OpenedFiles] opened %@", files.map { "\($0.url.path) inPlace=\($0.inPlace)" }.joined(separator: ", "))
+    let described = files.map { "\($0.url.path) inPlace=\($0.inPlace)" }.joined(separator: ", ")
+    nativeLog.notice("[OpenedFiles] opened \(described, privacy: .public)")
     DispatchQueue.global(qos: .userInitiated).async {
       var results: [[String: String]] = []
       for (file, scoped) in zip(files, accessed) {
@@ -819,14 +826,14 @@ enum OpenedFiles {
         }
       }
       if let refused {
-        NSLog("[OpenedFiles] coordination refused name=%@ error=%@", name, refused.localizedDescription)
+        nativeLog.error("[OpenedFiles] coordination refused name=\(name, privacy: .public) error=\(refused.localizedDescription, privacy: .public)")
         try FileManager.default.copyItem(at: url, to: target)
       }
     } catch {
       failure = error
     }
     if let failure {
-      NSLog("[OpenedFiles] copy failed name=%@ error=%@", name, String(describing: failure))
+      nativeLog.error("[OpenedFiles] copy failed name=\(name, privacy: .public) error=\(String(describing: failure), privacy: .public)")
       return ["name": name, "error": failure.localizedDescription]
     }
     return ["name": name, "path": target.path]
