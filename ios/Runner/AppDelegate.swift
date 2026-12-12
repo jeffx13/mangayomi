@@ -766,11 +766,14 @@ let nativeLog = Logger(subsystem: "com.kodjodevf.mangayomi", category: "native")
 // launch options that UIScene never populates.
 
 /// Files opened in Mangayomi from Files or another app (an EPUB book, a CBZ
-/// volume): copied into the app's temporary folder, off the main thread as
-/// one in iCloud Drive may have to download, for Dart to take into the books
-/// folder; it asks for them ("take") when told, and once it starts. Dart
-/// hears of every file: its copy ("path"), or why it could not be read
-/// ("error"), so an open never ends in silence.
+/// volume). iOS copies each into Documents/Inbox first
+/// (LSSupportsOpeningDocumentsInPlace is NO): an original opened in place
+/// reaches an install signed under another App ID only as a bookmark that
+/// fileproviderd will not resolve for it, and UIKit drops it unseen. Each
+/// is copied on into the app's temporary folder, off the main thread, for
+/// Dart to take into the books folder; it asks for them ("take") when told,
+/// and once it starts. Dart hears of every file: its copy ("path"), or why
+/// it could not be read ("error"), so an open never ends in silence.
 enum OpenedFiles {
   static var channel: FlutterMethodChannel?
   static var pending: [[String: String]] = []
