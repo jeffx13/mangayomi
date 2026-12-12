@@ -253,6 +253,9 @@ Future<bool> _isTemporary(String path) async {
   final temporary = plain((await getTemporaryDirectory()).path);
   final documents = plain((await getApplicationDocumentsDirectory()).path);
   return p.isWithin(temporary, file) ||
+      // iOS's tmp, where the pickers and Open in leave their copies:
+      // getTemporaryDirectory is Library/Caches there
+      (Platform.isIOS && p.isWithin(plain(Directory.systemTemp.path), file)) ||
       p.isWithin(p.join(documents, 'Inbox'), file);
 }
 
