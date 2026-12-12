@@ -58,17 +58,17 @@ dependencies:
     git:
       url: https://github.com/jeffx13/media-kit.git
       path: media_kit
-      ref: f46abb1d7bccfe179dff73d813caf551f3bd4a7d
+      ref: 5de3138ce49e1889b5f9f2d94adbfff5bd36391c
   media_kit_video:
     git:
       url: https://github.com/jeffx13/media-kit.git
       path: media_kit_video
-      ref: f46abb1d7bccfe179dff73d813caf551f3bd4a7d
+      ref: 5de3138ce49e1889b5f9f2d94adbfff5bd36391c
   media_kit_libs_video:
     git:
       url: https://github.com/jeffx13/media-kit.git
       path: libs/universal/media_kit_libs_video
-      ref: f46abb1d7bccfe179dff73d813caf551f3bd4a7d
+      ref: 5de3138ce49e1889b5f9f2d94adbfff5bd36391c
   crypto: ^3.0.7
   cupertino_icons: ^1.0.9
   window_manager: ^0.5.1
@@ -133,7 +133,7 @@ dependency_overrides:
     git:
       url: https://github.com/jeffx13/media-kit.git
       path: media_kit
-      ref: f46abb1d7bccfe179dff73d813caf551f3bd4a7d
+      ref: 5de3138ce49e1889b5f9f2d94adbfff5bd36391c
   protobuf: ^5.0.0
   ffi: ^2.1.3
   html: 0.15.6
