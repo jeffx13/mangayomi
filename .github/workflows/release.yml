@@ -92,3 +92,5 @@ jobs:
           artifacts: build/ios/iphoneos/Mangayomi-*.ipa
           generateReleaseNotes: true
           allowUpdates: true
+          # v0.9.107-test.1: a build to try, which the update check skips
+          prerelease: ${{ contains(github.ref_name, '-') }}
