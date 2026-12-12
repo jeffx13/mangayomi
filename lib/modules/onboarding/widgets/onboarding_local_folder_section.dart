@@ -210,6 +210,12 @@ class _OnboardingLocalFolderSectionState
           textAlign: TextAlign.center,
           style: context.shiori.caption,
         ),
+        if (Platform.isIOS)
+          Text(
+            l10n.pick_folder_hint,
+            textAlign: TextAlign.center,
+            style: context.shiori.caption,
+          ),
         if (_addedLocalFolder) ...[
           const SizedBox(height: ShioriSpace.s12),
           if (_scanningFolder)

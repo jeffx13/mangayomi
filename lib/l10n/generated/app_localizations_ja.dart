@@ -4996,6 +4996,19 @@ class AppLocalizationsJa extends AppLocalizations {
   String get added_to_library => 'ライブラリに追加しました';
 
   @override
+  String adding_book(String name) {
+    return '$name を追加しています…';
+  }
+
+  @override
+  String book_open_failed(String name, String reason) {
+    return '$name を開けませんでした: $reason';
+  }
+
+  @override
+  String get pick_folder_hint => 'ピッカーで追加したいフォルダの中に入ってから、「開く」をタップします。';
+
+  @override
   String get remove_from_library => 'ライブラリから削除';
 
   @override

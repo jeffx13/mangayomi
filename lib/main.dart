@@ -77,6 +77,7 @@ import 'package:mangayomi/core/app_layers.dart';
 import 'package:mangayomi/modules/widgets/app_ui_scale.dart';
 import 'package:mangayomi/modules/more/settings/appearance/providers/app_ui_scale_state_provider.dart';
 import 'package:mangayomi/utils/error_toast.dart';
+import 'package:mangayomi/utils/localized_message.dart';
 import 'package:mangayomi/utils/startup_error_hint.dart';
 import 'package:mangayomi/modules/library/providers/local_archive.dart';
 import 'package:mangayomi/modules/manga/detail/widgets/read_action.dart';
@@ -665,20 +666,68 @@ class _MyAppState extends ConsumerState<MyApp>
   }
 
   /// A book or volume opened in Mangayomi from Files: into the books folder
-  /// and the library, then open where it was left.
-  Future<void> _openFiles(List<String> paths) async {
+  /// and the library, then open where it was left. It says so as it comes
+  /// in, and says why when it cannot.
+  Future<void> _openFiles(List<OpenedFile> files) async {
+    // On a cold start the files can come before the app's first frame,
+    // which is what a toast needs.
+    await WidgetsBinding.instance.endOfFrame;
     Manga? manga;
-    for (final path in paths) {
+    void Function() hideAdding = () {};
+    // Said together once all are in: each toast replaces the one before.
+    final failures = <(Object, StackTrace?)>[];
+    final messages = <String>[];
+    void failed(String name, String reason, Object error, [StackTrace? s]) {
+      failures.add((error, s));
+      messages.add(
+        localizedMessage((l10n) => l10n.book_open_failed(name, reason)),
+      );
+    }
+
+    for (final file in files) {
+      final path = file.path;
+      if (path == null) {
+        failed(file.name, file.error ?? '', '${file.name}: ${file.error}');
+        continue;
+      }
+      hideAdding = botToast(
+        localizedMessage((l10n) => l10n.adding_book(file.name)),
+      );
       try {
-        manga = await ref.read(openedFileProvider(path).future) ?? manga;
-      } catch (e) {
-        AppLogger.log('[open in] $path: $e');
+        final added = await ref.read(openedFileProvider(path).future);
+        if (added == null) {
+          failures.add((
+            '${file.name}: the books folder cannot be reached',
+            null,
+          ));
+          messages.add(localizedMessage((l10n) => l10n.book_not_added));
+        }
+        manga = added ?? manga;
+      } catch (e, stack) {
+        failed(file.name, errorToastMessage(e), e, stack);
       }
     }
+    if (failures.isEmpty) {
+      hideAdding();
+    } else {
+      for (final (error, stack) in failures.skip(1)) {
+        recordError(error, stack: stack, source: 'open in');
+      }
+      final (error, stack) = failures.first;
+      toastError(
+        error,
+        stack: stack,
+        source: 'open in',
+        message: messages.join('\n'),
+      );
+    }
+    if (manga == null) return;
     final context = navigatorKey.currentContext;
-    if (context == null || !context.mounted) return;
-    if (manga == null) {
-      botToast(context.l10n.book_not_added, tone: ShioriToastTone.error);
+    // None while the first-run screens are up: the book waits in the library.
+    if (context == null || !context.mounted) {
+      if (failures.isEmpty) {
+        botToast(localizedMessage((l10n) => l10n.added_to_library));
+      }
       return;
     }
     final chapter =
@@ -688,7 +737,7 @@ class _MyAppState extends ConsumerState<MyApp>
         ) ??
         manga.getChapterListForReading().firstOrNull;
     if (chapter == null) {
-      botToast(context.l10n.added_to_library);
+      if (failures.isEmpty) botToast(context.l10n.added_to_library);
       return;
     }
     chapter.manga.value ??= manga;

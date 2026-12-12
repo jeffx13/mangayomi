@@ -9,6 +9,7 @@ import 'package:mangayomi/modules/library/providers/file_scanner.dart';
 import 'package:mangayomi/modules/manga/archive_reader/models/models.dart';
 import 'package:mangayomi/providers/storage_provider.dart';
 import 'package:mangayomi/services/local_directory_resolver.dart';
+import 'package:mangayomi/utils/epub_package.dart';
 import 'package:mangayomi/utils/local_directory_access.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -153,7 +154,8 @@ Future importArchivesFromFile(
 }
 
 /// A file opened in Mangayomi from Files or another app, taken into the
-/// books folder.
+/// books folder. [path] is the copy iOS's handover made in a folder of its
+/// own in tmp (ios/Runner/AppDelegate.swift, OpenedFiles), removed after.
 @riverpod
 Future<Manga?> openedFile(Ref ref, String path) async {
   final keepAlive = ref.keepAlive();
@@ -161,6 +163,12 @@ Future<Manga?> openedFile(Ref ref, String path) async {
     return await importIntoBooksFolder(ref, [path]);
   } finally {
     keepAlive.close();
+    final handover = p.dirname(path);
+    if (p.basename(p.dirname(handover)) == 'Opened') {
+      try {
+        await Directory(handover).delete(recursive: true);
+      } catch (_) {}
+    }
   }
 }
 
@@ -170,6 +178,12 @@ Future<Manga?> openedFile(Ref ref, String path) async {
 /// Null when the books folder cannot be reached.
 Future<Manga?> importIntoBooksFolder(Ref ref, List<String> paths) async {
   if (paths.isEmpty) return null;
+  paths = [
+    for (final path in paths)
+      await FileSystemEntity.isDirectory(path)
+          ? await packEpubFolder(path)
+          : path,
+  ];
   final folder = await getBooksFolder();
   final folderPath = folder?.path;
   if (folder == null || folderPath == null) return null;

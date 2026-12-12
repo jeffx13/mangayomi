@@ -538,12 +538,13 @@ import Photos
     picker.delegate = self
     picker.presentationController?.delegate = self
     localDirectoryPickerController = picker
-    let rootController = UIApplication.shared.connectedScenes
-      .compactMap { $0 as? UIWindowScene }
-      .flatMap(\.windows)
-      .first(where: \.isKeyWindow)?
-      .rootViewController
-    guard let rootController else {
+    // Over whatever is on screen: the root view controller cannot present
+    // while it already shows something.
+    var presenter = keyWindow()?.rootViewController
+    while let shown = presenter?.presentedViewController, !shown.isBeingDismissed {
+      presenter = shown
+    }
+    guard let presenter else {
       localDirectoryPickerResult = nil
       localDirectoryPickerController = nil
       result(FlutterError(
@@ -553,10 +554,12 @@ import Photos
       ))
       return
     }
-    rootController.present(picker, animated: true)
+    NSLog("[LocalDirectoryAccess] picker shown over %@", String(describing: type(of: presenter)))
+    presenter.present(picker, animated: true)
   }
 
   func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+    NSLog("[LocalDirectoryAccess] picked %@", urls.map(\.path).joined(separator: ", "))
     guard controller === localDirectoryPickerController else { return }
     defer {
       localDirectoryPickerController = nil
@@ -571,6 +574,7 @@ import Photos
   }
 
   func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+    NSLog("[LocalDirectoryAccess] picker cancelled")
     guard controller === localDirectoryPickerController else { return }
     localDirectoryPickerResult?(nil)
     localDirectoryPickerController = nil
@@ -578,6 +582,7 @@ import Photos
   }
 
   func presentationControllerDidDismiss(_ presentationController: UIPresentationController) {
+    NSLog("[LocalDirectoryAccess] picker swiped away")
     localDirectoryPickerResult?(nil)
     localDirectoryPickerController = nil
     localDirectoryPickerResult = nil
@@ -753,45 +758,74 @@ import Photos
 /// Files opened in Mangayomi from Files or another app (an EPUB book, a CBZ
 /// volume): copied into the app's temporary folder, off the main thread as
 /// one in iCloud Drive may have to download, for Dart to take into the books
-/// folder; it asks for them ("take") when told, and once it starts.
+/// folder; it asks for them ("take") when told, and once it starts. Dart
+/// hears of every file: its copy ("path"), or why it could not be read
+/// ("error"), so an open never ends in silence.
 enum OpenedFiles {
   static var channel: FlutterMethodChannel?
-  static var pending: [String] = []
+  static var pending: [[String: String]] = []
 
   static func take(_ contexts: Set<UIOpenURLContext>) {
-    let files = contexts.filter { $0.url.isFileURL }
+    take(contexts.map { (url: $0.url, inPlace: $0.options.openInPlace) })
+  }
+
+  static func take(_ opened: [(url: URL, inPlace: Bool)]) {
+    let files = opened.filter { $0.url.isFileURL }
     guard !files.isEmpty else { return }
+    // The grant comes with the call: taken now, given back once copied.
+    let accessed = files.map { $0.url.startAccessingSecurityScopedResource() }
+    NSLog("[OpenedFiles] opened %@", files.map { "\($0.url.path) inPlace=\($0.inPlace)" }.joined(separator: ", "))
     DispatchQueue.global(qos: .userInitiated).async {
-      var copies: [String] = []
-      for context in files {
-        let url = context.url
-        let accessed = url.startAccessingSecurityScopedResource()
-        defer {
-          if accessed { url.stopAccessingSecurityScopedResource() }
-        }
-        // a folder of its own: two files of one name opened together both
-        // arrive, where the second used to replace the first
-        let dir = FileManager.default.temporaryDirectory
-          .appendingPathComponent("Opened", isDirectory: true)
-          .appendingPathComponent(UUID().uuidString, isDirectory: true)
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        let target = dir.appendingPathComponent(url.lastPathComponent)
-        var coordinationError: NSError?
-        NSFileCoordinator().coordinate(readingItemAt: url, options: [], error: &coordinationError) { readable in
-          if (try? FileManager.default.copyItem(at: readable, to: target)) != nil {
-            copies.append(target.path)
-          }
-        }
+      var results: [[String: String]] = []
+      for (file, scoped) in zip(files, accessed) {
+        results.append(copyIn(file.url))
+        if scoped { file.url.stopAccessingSecurityScopedResource() }
         // a copy iOS made for the app (Documents/Inbox) is the app's to remove
-        if !context.options.openInPlace {
-          try? FileManager.default.removeItem(at: url)
+        if !file.inPlace {
+          try? FileManager.default.removeItem(at: file.url)
         }
       }
       DispatchQueue.main.async {
-        pending.append(contentsOf: copies)
-        if !copies.isEmpty { channel?.invokeMethod("opened", arguments: nil) }
+        pending.append(contentsOf: results)
+        channel?.invokeMethod("opened", arguments: nil)
       }
     }
+  }
+
+  /// [url] copied into a folder of its own (two files of one name opened
+  /// together both arrive). Read coordinated, which brings down a file
+  /// iCloud Drive keeps off the device, without first asking the apps that
+  /// have it open to save: that request is what fails for files opened from
+  /// Files, per Apple. Refused coordination still tries the file as it is.
+  private static func copyIn(_ url: URL) -> [String: String] {
+    let name = url.lastPathComponent
+    let dir = FileManager.default.temporaryDirectory
+      .appendingPathComponent("Opened", isDirectory: true)
+      .appendingPathComponent(UUID().uuidString, isDirectory: true)
+    let target = dir.appendingPathComponent(name)
+    var failure: Error?
+    do {
+      try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+      var refused: NSError?
+      NSFileCoordinator().coordinate(readingItemAt: url, options: .withoutChanges, error: &refused) { readable in
+        do {
+          try FileManager.default.copyItem(at: readable, to: target)
+        } catch {
+          failure = error
+        }
+      }
+      if let refused {
+        NSLog("[OpenedFiles] coordination refused name=%@ error=%@", name, refused.localizedDescription)
+        try FileManager.default.copyItem(at: url, to: target)
+      }
+    } catch {
+      failure = error
+    }
+    if let failure {
+      NSLog("[OpenedFiles] copy failed name=%@ error=%@", name, String(describing: failure))
+      return ["name": name, "error": failure.localizedDescription]
+    }
+    return ["name": name, "path": target.path]
   }
 }
 
@@ -805,6 +839,13 @@ class SceneDelegate: FlutterSceneDelegate {
   ) {
     super.scene(scene, willConnectTo: session, options: connectionOptions)
     OpenedFiles.take(connectionOptions.urlContexts)
+    #if targetEnvironment(simulator)
+    // CI's simulator run: a book opened in the app, as Files' Open in does.
+    // Not in a device build, so not in the IPA.
+    if let path = ProcessInfo.processInfo.environment["MANGAYOMI_OPEN_FILE"] {
+      OpenedFiles.take([(url: URL(fileURLWithPath: path), inPlace: true)])
+    }
+    #endif
   }
 
   override func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {

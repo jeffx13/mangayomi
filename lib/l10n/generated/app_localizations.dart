@@ -9062,6 +9062,24 @@ abstract class AppLocalizations {
   /// **'Added to the library'**
   String get added_to_library;
 
+  /// No description provided for @adding_book.
+  ///
+  /// In en, this message translates to:
+  /// **'Adding {name}…'**
+  String adding_book(String name);
+
+  /// No description provided for @book_open_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} could not be opened: {reason}'**
+  String book_open_failed(String name, String reason);
+
+  /// No description provided for @pick_folder_hint.
+  ///
+  /// In en, this message translates to:
+  /// **'In the picker, go into the folder you want, then tap Open.'**
+  String get pick_folder_hint;
+
   /// No description provided for @remove_from_library.
   ///
   /// In en, this message translates to:
