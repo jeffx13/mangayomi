@@ -38,6 +38,7 @@ import 'package:mangayomi/modules/more/settings/player/player_decoder_screen.dar
 import 'package:mangayomi/modules/more/settings/player/player_overview_screen.dart';
 import 'package:mangayomi/providers/reader_state_provider.dart';
 import 'package:mangayomi/modules/more/statistics/statistics_screen.dart';
+import 'package:mangayomi/modules/more/vocabulary/vocabulary_screen.dart';
 import 'package:mangayomi/modules/novel/novel_reader_view.dart';
 import 'package:mangayomi/modules/novel/book_reader/book_reader_view.dart';
 import 'package:mangayomi/services/http/m_client.dart' show webViewEnvironment;
@@ -297,6 +298,7 @@ class RouterNotifier extends ChangeNotifier {
       builder: (data) => CategoriesScreen(data: data),
     ),
     _genericRoute(name: "statistics", child: const StatisticsScreen()),
+    _genericRoute(name: "vocabulary", child: const VocabularyScreen()),
     _genericRoute(name: "general", child: const GeneralScreen()),
     _genericRoute(name: "readerMode", child: const ReaderScreen()),
     _genericRoute<int>(

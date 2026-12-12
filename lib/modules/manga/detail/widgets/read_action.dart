@@ -48,6 +48,12 @@ Chapter? firstUnreadChapterFor(Manga manga) {
   );
 }
 
+/// The title's history changing: the button follows it, as the history is
+/// written after the chapters and the title it would otherwise rebuild on.
+final _historyChanged = StreamProvider.autoDispose.family<void, int>(
+  (ref, mangaId) => historyRepository.watchLazyByMangaId(mangaId),
+);
+
 /// The page's one main action, under the header: resume where the reader
 /// stopped, or start the series. It replaces a floating button that covered
 /// the chapter list it was about.
@@ -59,6 +65,7 @@ class ReadActionButton extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (ref.watch(isLongPressedStateProvider)) return const SizedBox.shrink();
+    if (manga.id case final id?) ref.watch(_historyChanged(id));
     final chapters = manga.chapters.toList();
     if (chapters.isEmpty) return const SizedBox.shrink();
     final l10n = context.l10n;

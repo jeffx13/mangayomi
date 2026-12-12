@@ -16,6 +16,16 @@ class ChapterRecognition {
   static final _episodeKeyword = RegExp(
     r"\b(?:folge|episode|episodio|ep\.?)\s*([0-9]+(?:\.[0-9]+)?)",
   );
+  // 第2卷, 第3巻, 2권: a volume, which numbers like a season does. Its number
+  // was taken for the chapter's, so every chapter of a volume was one.
+  static final _cjkVolume = RegExp(r"第\s*([0-9]+)\s*[卷巻部]|([0-9]+)\s*권");
+  // 第5章, 第5话, 第5話, 第5回, 第5节, 5화, 5장: the chapter itself.
+  static final _cjkChapter = RegExp(
+    r"第\s*([0-9]+(?:\.[0-9]+)?)\s*[章话話回节節集]|([0-9]+(?:\.[0-9]+)?)\s*[화장]",
+  );
+  // Vol. 2: part of a chapter's identity, though not of its place in the
+  // list, where the newest chapters often have no volume yet.
+  static final _volume = RegExp(r"\bvol(?:ume)?\.?\s*([0-9]+)");
   // lookbehind for "ch." then zero or more spaces.
   static final _chNotation = RegExp(
     r"(?<=ch\.) *([0-9]+)(\.[0-9]+)?(\.?[a-z]+)?",
@@ -77,7 +87,19 @@ class ChapterRecognition {
   ]) {
     final (season, ep) = rawSeasonAndNumber(mangaTitle, chapterName);
     if (ep == null || ep <= 0 || ep >= largestChapterNumber) return null;
-    return '$season::$ep::${scanlator ?? ''}';
+    // as a number: Vol.01 is Vol.1
+    final volume = int.tryParse(
+      _volume
+              .firstMatch(
+                chapterName.toLowerCase().replaceAll(
+                  mangaTitle.toLowerCase(),
+                  '',
+                ),
+              )
+              ?.group(1) ??
+          '',
+    );
+    return '$season::$ep::${scanlator ?? ''}${volume == null ? '' : '::v$volume'}';
   }
 
   /// Raw (season, episode) pair, unbucketed — season is 0 if none matched.
@@ -96,16 +118,33 @@ class ChapterRecognition {
         .replaceAll('-', '.')
         .replaceAll(_unwantedWhiteSpace, '');
 
+    final volume = _cjkVolume.firstMatch(name);
+    final volumeNumber = int.tryParse(
+      volume?.group(1) ?? volume?.group(2) ?? '',
+    );
     final season =
-        int.tryParse(_seasonKeyword.firstMatch(name)?.group(1) ?? '') ?? 0;
+        int.tryParse(_seasonKeyword.firstMatch(name)?.group(1) ?? '') ??
+        volumeNumber ??
+        0;
 
     final epMatch = _episodeKeyword.firstMatch(name);
     if (epMatch != null) {
       return (season, double.parse(epMatch.group(1)!));
     }
+    // A CJK chapter marker names the chapter when no other number comes
+    // first: "Chapter 125 – 第5章" is chapter 125, the 5th of its volume.
+    final unvolumed = name.replaceAll(_cjkVolume, '');
+    final cjk = _cjkChapter.firstMatch(unvolumed);
+    if (cjk != null && _bareNumber.firstMatch(unvolumed)!.start >= cjk.start) {
+      return (season, double.parse(cjk.group(1) ?? cjk.group(2)!));
+    }
 
-    final stripped = name.replaceAll(_unwanted, '');
+    final stripped = unvolumed.replaceAll(_unwanted, '');
     final ep = _extractNumber(stripped);
+    // a name that is only a volume (第2巻) is numbered by it, as it was
+    if (ep == null && volumeNumber != null) {
+      return (0, volumeNumber.toDouble());
+    }
     if (ep == null && _loggedUnrecognized.add('$mangaTitle|$chapterName')) {
       AppLogger.log(
         'ChapterRecognition: no number detected in "$chapterName" (manga: "$mangaTitle")',

@@ -58,6 +58,11 @@ void main() {
     expect(bookPercentRead([_section(read: true, progress: '0.2')]), 100);
   });
 
+  test('a section marked unread starts over, counting nothing', () {
+    // marking unread writes "1", which is no section read through
+    expect(bookPercentRead([_section(progress: '1'), _section()]), 0);
+  });
+
   test('a saved page number, as marking writes, counts no more than whole', () {
     expect(bookPercentRead([_section(progress: '7'), _section()]), 50);
   });

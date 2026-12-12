@@ -110,6 +110,7 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
                 });
                 // Yield a frame so the empty state is rendered before re-querying
                 await WidgetsBinding.instance.endOfFrame;
+                if (!mounted) return;
                 setState(() {
                   _query = value;
                 });

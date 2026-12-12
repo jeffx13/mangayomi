@@ -563,8 +563,8 @@ packages:
     dependency: "direct main"
     description:
       path: flutter_inappwebview
-      ref: d4921f953ef75bdc21de6aed498a3badab696aa6
-      resolved-ref: d4921f953ef75bdc21de6aed498a3badab696aa6
+      ref: "4209d8c87772ba3d3c6cc913432568be7a04791b"
+      resolved-ref: "4209d8c87772ba3d3c6cc913432568be7a04791b"
       url: "https://github.com/jeffx13/flutter_inappwebview.git"
     source: git
     version: "6.2.0-beta.3"

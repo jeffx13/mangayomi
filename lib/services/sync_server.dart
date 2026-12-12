@@ -349,6 +349,8 @@ class SyncServer extends _$SyncServer {
     String? sessionToken;
     var chunkIndex = 0;
     final waiting = <String, List<Map<String, dynamic>>>{};
+    // a host before words (0.9.108) leaves them out of its answer
+    var tookWords = false;
 
     while (true) {
       if (!ref.mounted) return false;
@@ -369,6 +371,7 @@ class SyncServer extends _$SyncServer {
         Error.throwWithStackTrace(_SyncRefusedOf(refused, body), stack);
       }
       if (hasChunk) progress.addDone(1);
+      tookWords |= response.containsKey('words');
       _trackDownloadProgress(progress, response);
 
       await _applyPulledEntities(response, waiting);
@@ -384,6 +387,7 @@ class SyncServer extends _$SyncServer {
           await notifier.setSynced(
             since: syncedAt,
             lastSync: DateTime.now().millisecondsSinceEpoch,
+            wordsSince: changed != null && tookWords ? syncedAt : null,
           );
           await changed?.clearUploaded();
         }

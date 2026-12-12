@@ -152,7 +152,7 @@ class DetailAppBar extends ConsumerWidget implements PreferredSizeWidget {
                 Builder(
                   builder: (context) {
                     final entries = <(String, int)>[
-                      if (!isLocalArchive) (l10n.refresh, 0),
+                      (l10n.refresh, 0),
                       if (manga.favorite! && checkCategoryList)
                         (l10n.set_categories, 1),
                       if (!isLocalArchive) (l10n.share, 2),
@@ -184,12 +184,11 @@ class DetailAppBar extends ConsumerWidget implements PreferredSizeWidget {
                 ShioriMenuButton(
                   tooltip: MaterialLocalizations.of(context).moreButtonTooltip,
                   items: [
-                    if (!isLocalArchive)
-                      ShioriMenuItem(
-                        label: l10n.refresh,
-                        icon: Symbols.refresh_rounded,
-                        onSelected: () => onOverflowAction(0),
-                      ),
+                    ShioriMenuItem(
+                      label: l10n.refresh,
+                      icon: Symbols.refresh_rounded,
+                      onSelected: () => onOverflowAction(0),
+                    ),
                     if (manga.favorite! && checkCategoryList)
                       ShioriMenuItem(
                         label: l10n.set_categories,

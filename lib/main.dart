@@ -371,12 +371,13 @@ class _MyAppState extends ConsumerState<MyApp>
   DateTime? _backgroundedAt;
   DateTime? _localScannedAt;
 
-  /// Reads the local folders again, at most every 5 minutes: books put in a
-  /// shared folder on another device show up as the app comes back.
+  /// Reads the local folders again, at most every 30 seconds: books put in
+  /// a folder in Files, or on another device, show up as the app comes back.
+  /// An unchanged folder costs a listing.
   void _scanLocalFolders() {
     final now = DateTime.now();
     final last = _localScannedAt;
-    if (last != null && now.difference(last) < const Duration(minutes: 5)) {
+    if (last != null && now.difference(last) < const Duration(seconds: 30)) {
       return;
     }
     _localScannedAt = now;
@@ -558,12 +559,16 @@ class _MyAppState extends ConsumerState<MyApp>
         return AppLayers(
           app: withBackHandler,
           covers: [
-            // Nothing syncs behind the lock screen, so a launch or a return
-            // into the locked app syncs once it is unlocked.
+            // Nothing syncs or updates behind the lock screen, so a launch or
+            // a return into the locked app does both once it is unlocked: the
+            // scheduled library refresh otherwise never ran with a lock on.
             if (locked)
               AppLockScreen(
                 key: const ValueKey(AppLockScreen),
-                onUnlocked: () => unawaited(syncIfIdle(ref)),
+                onUnlocked: () {
+                  unawaited(syncIfIdle(ref));
+                  unawaited(_autoUpdateLibrary());
+                },
               ),
             // Above the lock screen, because a measurement is not worth
             // taking if navigating away ends it.

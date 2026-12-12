@@ -2,7 +2,7 @@ name: mangayomi
 description: Free and open source manga reader and anime streaming
   cross-plateform app inspired by Tachiyomi and Aniyomi.
 publish_to: "none"
-version: 0.9.108+141
+version: 0.9.109+142
 
 environment:
   sdk: ^3.14.0
@@ -40,7 +40,7 @@ dependencies:
     git:
       url: https://github.com/jeffx13/flutter_inappwebview.git
       path: flutter_inappwebview
-      ref: d4921f953ef75bdc21de6aed498a3badab696aa6
+      ref: 4209d8c87772ba3d3c6cc913432568be7a04791b
   isar_community: ^3.4.1
   isar_community_flutter_libs: ^3.4.1
   share_plus: ^13.0.0

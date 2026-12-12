@@ -14,6 +14,7 @@ import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/models/sync_preference.dart';
 import 'package:mangayomi/models/track.dart';
 import 'package:mangayomi/models/update.dart';
+import 'package:mangayomi/models/vocabulary_word.dart';
 import 'package:mangayomi/providers/sync_providers.dart';
 import 'package:mangayomi/repositories/category_repository.dart';
 import 'package:mangayomi/repositories/changed_part_repository.dart';
@@ -23,6 +24,7 @@ import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/repositories/track_repository.dart';
 import 'package:mangayomi/repositories/update_repository.dart';
+import 'package:mangayomi/repositories/vocabulary_repository.dart';
 import 'package:mangayomi/services/sync/sync_wire_types.dart';
 import 'package:mangayomi_sync/mangayomi_sync.dart';
 
@@ -78,6 +80,7 @@ class ChangedRows {
   final List<Map<String, dynamic>> tracks;
   final List<Map<String, dynamic>> histories;
   final List<Map<String, dynamic>> updates;
+  final List<Map<String, dynamic>> words;
   final Map<String, dynamic>? deleted;
   final Map<String, dynamic>? settings;
   final List<int> _uploadedChangeIds;
@@ -93,6 +96,7 @@ class ChangedRows {
     required this.tracks,
     required this.histories,
     required this.updates,
+    required this.words,
     required this.deleted,
     required this.settings,
     required this._uploadedChangeIds,
@@ -110,6 +114,7 @@ class ChangedRows {
     required List<Map<String, dynamic>> tracks,
     required List<Map<String, dynamic>> histories,
     required List<Map<String, dynamic>> updates,
+    List<Map<String, dynamic>> words = const [],
     required Map<String, dynamic>? deleted,
     required Map<String, dynamic>? settings,
     List<int> uploadedChangeIds = const [],
@@ -132,6 +137,7 @@ class ChangedRows {
       tracks: fit('tracks', tracks),
       histories: fit('histories', histories),
       updates: fit('updates', updates),
+      words: fit('words', words),
       deleted: deleted,
       settings: settings,
       uploadedChangeIds: uploadedChangeIds,
@@ -159,6 +165,11 @@ class ChangedRows {
     collectDeleted('tracks', ActionType.removeTrack);
     collectDeleted('histories', ActionType.removeHistory);
     collectDeleted('updates', ActionType.removeUpdate);
+    collectDeleted('words', ActionType.removeWord);
+    final wordsSince = max(
+      0,
+      (prefs.wordsSince ?? 0) - _resendWindow.inMilliseconds,
+    );
 
     Map<String, dynamic>? settingsWire;
     final current = settingsRepository.current;
@@ -194,6 +205,11 @@ class ChangedRows {
       updates: updateRepository
           .getChangedSince(since)
           .map((u) => _updateToWire(u))
+          .nonNulls
+          .toList(),
+      words: vocabularyRepository
+          .getChangedSince(wordsSince)
+          .map((w) => _wordToWire(w))
           .nonNulls
           .toList(),
       deleted: deleted.isEmpty ? null : deleted,
@@ -237,6 +253,11 @@ class ChangedRows {
           .map((u) => _updateToWire(u, forcedUpdatedAt: forcedUpdatedAt))
           .nonNulls
           .toList(),
+      words: vocabularyRepository
+          .getAll()
+          .map((w) => _wordToWire(w, forcedUpdatedAt: forcedUpdatedAt))
+          .nonNulls
+          .toList(),
       deleted: null,
       settings: settingsWire,
     );
@@ -267,6 +288,7 @@ class ChangedRows {
       ('tracks', tracks),
       ('updates', updates),
       ('histories', histories),
+      ('words', words),
     ]) {
       for (var i = 0; i * maxRows < rows.length; i++) {
         chunkAt(start + i)[key] = slice(rows, i);
@@ -323,6 +345,26 @@ Map<String, dynamic>? _noteUnsent(
   );
   return null;
 }
+
+Map<String, dynamic>? _wordToWire(VocabularyWord w, {int? forcedUpdatedAt}) =>
+    (w.clientId ?? 0) <= 0
+    ? null
+    : {
+        'clientId': w.clientId,
+        'word': w.word,
+        'base': w.base,
+        'lang': w.lang,
+        'reading': w.reading,
+        'meaning': w.meaning,
+        'sentence': w.sentence,
+        'bookTitle': w.bookTitle,
+        'source': w.source,
+        'link': w.link,
+        'chapterUrl': w.chapterUrl,
+        'cfi': w.cfi,
+        'createdAt': w.createdAt,
+        'updatedAt': forcedUpdatedAt ?? w.updatedAt ?? 0,
+      };
 
 Map<String, dynamic> _categoryToWire(Category c) => {
   'clientId': c.clientId,

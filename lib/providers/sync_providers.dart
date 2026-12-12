@@ -105,6 +105,7 @@ class Synching extends _$Synching {
   void _startOver() {
     state
       ..since = 0
+      ..wordsSince = null
       ..sessionToken = null
       ..lastSync = null;
   }
@@ -130,10 +131,15 @@ class Synching extends _$Synching {
   /// OLD since. That stale object is then saved with lastSync set, and its
   /// write lands after the first one, overwriting since with the old value.
   /// Net effect: since never advances and every sync is a full sync.
-  Future<void> setSynced({required int since, required int lastSync}) async {
+  Future<void> setSynced({
+    required int since,
+    required int lastSync,
+    int? wordsSince,
+  }) async {
     await syncPreferenceRepository.save(
       state
         ..since = since
+        ..wordsSince = wordsSince ?? state.wordsSince
         ..lastSync = lastSync,
     );
     ref.invalidateSelf();

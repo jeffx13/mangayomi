@@ -5434,6 +5434,171 @@ class AppLocalizationsTr extends AppLocalizations {
   String get book_system_translate => 'System Translate';
 
   @override
+  String get book_lookup => 'Look up';
+
+  @override
+  String get book_define_opens => 'Define opens';
+
+  @override
+  String get book_device_language => 'Device language';
+
+  @override
+  String get book_lookup_meaning => 'Meaning';
+
+  @override
+  String get book_lookup_speak => 'Say it';
+
+  @override
+  String get book_lookup_save => 'Save to Vocabulary';
+
+  @override
+  String get book_lookup_saved => 'Saved to Vocabulary';
+
+  @override
+  String get book_lookup_removed => 'Removed from Vocabulary';
+
+  @override
+  String book_lookup_no_entry(String word) {
+    return 'Wiktionary has no entry for “$word”.';
+  }
+
+  @override
+  String get book_lookup_try_part => 'Look up part of it:';
+
+  @override
+  String get book_lookup_translate_ios => 'Translate in iOS';
+
+  @override
+  String get book_lookup_in_browser =>
+      'Translations open in Google Translate in your browser.';
+
+  @override
+  String book_lookup_needs_download(String languages) {
+    return 'Translating $languages needs a one-time download, then works offline.';
+  }
+
+  @override
+  String get book_lookup_download => 'Download';
+
+  @override
+  String book_lookup_downloading(String languages) {
+    return 'Getting $languages ready to translate on this device';
+  }
+
+  @override
+  String get book_lookup_unsupported =>
+      'Apple can\'t translate between these languages on the device.';
+
+  @override
+  String book_lookup_same(String language) {
+    return 'This is already in $language. Pick another language above.';
+  }
+
+  @override
+  String get book_lookup_translate_failed => 'Couldn\'t translate this.';
+
+  @override
+  String get book_lookup_search_languages => 'Search languages';
+
+  @override
+  String get book_lookup_on_device => 'On this device';
+
+  @override
+  String get book_lookup_recent => 'Recent';
+
+  @override
+  String get book_lookup_all => 'All languages';
+
+  @override
+  String get vocabulary => 'Vocabulary';
+
+  @override
+  String get vocabulary_empty =>
+      'Words you save from a book\'s Define card show up here.';
+
+  @override
+  String get vocabulary_go_to_place => 'Go to place';
+
+  @override
+  String get vocabulary_book_gone =>
+      'That book isn\'t in your library anymore.';
+
+  @override
+  String get vocabulary_all_books => 'All books';
+
+  @override
+  String vocabulary_delete_words(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Delete these $count words?',
+      one: 'Delete this word?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get anki_add => 'Add to Anki';
+
+  @override
+  String get anki_export => 'Export for Anki';
+
+  @override
+  String get anki_added => 'Added to Anki';
+
+  @override
+  String get anki_connect_missing =>
+      'Open Anki with the AnkiConnect add-on to add cards.';
+
+  @override
+  String get anki_mobile_missing => 'Install AnkiMobile to add cards.';
+
+  @override
+  String anki_failed(String error) {
+    return 'Anki didn\'t take the card: $error';
+  }
+
+  @override
+  String get anki_settings => 'Anki cards';
+
+  @override
+  String get anki_deck => 'Deck';
+
+  @override
+  String get anki_note_type => 'Note type';
+
+  @override
+  String get anki_front_field => 'Front field';
+
+  @override
+  String get anki_back_field => 'Back field';
+
+  @override
+  String get anki_profile => 'AnkiMobile profile (optional)';
+
+  @override
+  String local_scan_failed(String error) {
+    return 'Couldn\'t read your books folder: $error';
+  }
+
+  @override
+  String local_icloud_waiting(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count books are still in iCloud: their chapters come in on Wi-Fi, or when you open them',
+      one: '1 book is still in iCloud: its chapters come in on Wi-Fi, or when you open it',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String local_books_unreadable(String names) {
+    return 'Couldn\'t read $names: damaged, or locked with DRM';
+  }
+
+  @override
   String get book_note_hint => 'Add a note';
 
   @override

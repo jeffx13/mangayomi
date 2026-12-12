@@ -588,6 +588,11 @@ const onTap = (e, doc) => {
     if (e.defaultPrevented) return
     if (e.target?.closest?.('a[href]')) return
     if (performance.now() - lastTapOnAnnotation < 400) return
+    if (lookup) {
+        // a second click picking another word comes within this
+        lookupEnding(400)
+        return
+    }
     if (!menu.hidden || performance.now() - selectionCleared < 350) {
         hideMenu()
         return
@@ -664,9 +669,17 @@ const zoomImage = async img => {
 
 let selectionTimer
 let menuFor = null // { doc, index, range } or { annotation }
+// While the app's lookup card is open: { doc, text }. The looked-up words
+// stay selected, a new selection goes to the card instead of the menu, and
+// a tap on the page closes the card.
+let lookup = null
+let lookupTimer
+let lookupDeadline = Infinity
 
 const onSelection = (doc, index) => {
     clearTimeout(selectionTimer)
+    // a word being picked keeps the card, before it settles
+    if (lookup && !doc.getSelection()?.isCollapsed) keepLookup()
     selectionTimer = setTimeout(() => {
         const sel = doc.getSelection()
         if (!sel || sel.isCollapsed || sel.rangeCount === 0 || !sel.toString().trim()) {
@@ -674,11 +687,65 @@ const onSelection = (doc, index) => {
                 hideMenu()
                 selectionCleared = performance.now()
             }
+            // a tap that clears the selection may send no click; picking
+            // another word clears it too, and selects that in time
+            if (lookup?.doc === doc) lookupEnding(1200)
             return
         }
         const range = sel.getRangeAt(0)
-        showSelectionMenu(doc, index, range)
-    }, 140)
+        if (lookup) lookUp('lookup', doc, index, range)
+        else showSelectionMenu(doc, index, range)
+    }, lookup ? 400 : 140)
+}
+
+/** Sends [range] to the app's lookup card as [type], keeping it selected. */
+const lookUp = (type, doc, index, range) => {
+    keepLookup()
+    hideMenu()
+    const text = selectionText(range)
+    if (type === 'lookup' && lookup?.doc === doc && lookup.text === text) return
+    lookup = { doc, text }
+    const rects = [...range.getClientRects()].filter(r => r.width || r.height)
+    const middle = rects.length
+        ? (outerRect(doc, rects[0]).top + outerRect(doc, rects.at(-1)).bottom) / 2
+        : innerHeight / 2
+    post(type, {
+        text,
+        lang: doc.documentElement.lang || view.language?.canonical || '',
+        context: sentenceOf(range),
+        // the card goes to the other half of the screen
+        lower: middle > innerHeight / 2,
+        // where a saved word was met, as highlights keep it
+        index, cfi: toStored(view.getCFI(index, range), index, range),
+    })
+}
+
+/** Closes the card in [ms] unless a new selection comes first; never later
+ * than a close already on its way. */
+const lookupEnding = ms => {
+    const at = performance.now() + ms
+    if (at >= lookupDeadline) return
+    clearTimeout(lookupTimer)
+    lookupDeadline = at
+    lookupTimer = setTimeout(() => {
+        lookupDeadline = Infinity
+        if (!lookup) return
+        endLookup()
+        post('lookupClose')
+    }, ms)
+}
+
+const keepLookup = () => {
+    clearTimeout(lookupTimer)
+    lookupDeadline = Infinity
+}
+
+const endLookup = () => {
+    keepLookup()
+    const doc = lookup?.doc
+    lookup = null
+    doc?.getSelection()?.removeAllRanges()
+    selectionCleared = performance.now()
 }
 
 const button = (label, action, cls) => {
@@ -726,13 +793,12 @@ const sentenceOf = range => {
 
 const showSelectionMenu = (doc, index, range) => {
     const l = options.labels
-    const lang = doc.documentElement.lang || view.language?.canonical || ''
     const text = selectionText(range)
     menuFor = { doc, index, range }
     menu.replaceChildren(
         button(l.copy, () => { post('copy', { text }); clearSelection(doc) }),
-        button(l.define, () => { post('define', { text, lang, context: sentenceOf(range) }); clearSelection(doc) }),
-        button(l.translate, () => { post('translate', { text, lang }); clearSelection(doc) }),
+        button(l.define, () => lookUp('define', doc, index, range)),
+        button(l.translate, () => lookUp('translate', doc, index, range)),
         button(l.highlight, () => {
             const a = highlight(doc, index, range)
             clearSelection(doc)
@@ -1085,6 +1151,8 @@ globalThis.reader = {
         return doc ? new XMLSerializer().serializeToString(doc) : ''
     },
     hideMenu: () => { hideMenu(); closeNote() },
+    // the app closed its lookup card
+    endLookup,
     // the web chapters on screen that failed, as the app comes back from
     // the source's page
     retry: () => Promise.all(view.renderer.getContents()

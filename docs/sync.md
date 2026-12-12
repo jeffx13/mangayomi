@@ -112,6 +112,12 @@ In the order they depend on each other:
 | `tracks` | a manga | |
 | `histories` | a manga and a chapter | |
 | `updates` | a manga | |
+| `words` (the book reader's saved words) | | |
+
+A saved word keeps its book by value (title, source, link, chapter url and
+place), so it outlives the book. A host or server from before `words`
+leaves the key out of its answer; a device then keeps its own marker for
+words and sends them again until a host answers with them.
 
 Plus one `settings` object. Every row has a `clientId` (an integer the device
 gave it, the same on every device once synced) and an `updatedAt` in
@@ -126,7 +132,7 @@ a device cannot store anything else, and refuses a request with more than
   "since": 1731571200000,
   "cursors": { "manga": "1731571300000", "tombstones": null },
   "categories": [], "manga": [{ "clientId": 12, "updatedAt": 1731571250000, "...": "..." }],
-  "chapters": [], "tracks": [], "histories": [], "updates": [],
+  "chapters": [], "tracks": [], "histories": [], "updates": [], "words": [],
   "deleted": { "chapters": [40, 41] },
   "settings": { "data": { "...": "..." }, "updatedAt": 1731571250000 }
 }
@@ -149,8 +155,8 @@ a device cannot store anything else, and refuses a request with more than
 
 ```json
 {
-  "categories": [], "manga": [], "chapters": [], "tracks": [], "histories": [], "updates": [],
-  "tombstones": { "categories": [], "manga": [3], "chapters": [], "tracks": [], "histories": [], "updates": [] },
+  "categories": [], "manga": [], "chapters": [], "tracks": [], "histories": [], "updates": [], "words": [],
+  "tombstones": { "categories": [], "manga": [3], "chapters": [], "tracks": [], "histories": [], "updates": [], "words": [] },
   "settings": null,
   "hasMore": false,
   "syncedAt": 1731571400000,

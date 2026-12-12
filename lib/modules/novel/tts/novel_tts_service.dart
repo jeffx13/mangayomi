@@ -455,6 +455,18 @@ class NovelTtsService {
     }
   }
 
+  /// [word] said once in [language], for the book reader's lookup card; not
+  /// while something is read aloud. Its completion is ignored: this is
+  /// stopped.
+  Future<void> speakWord(String word, String language) async {
+    if (!_isSupported || _state != TtsState.stopped || word.isEmpty) return;
+    await _ensureInitialized();
+    if (language.isNotEmpty) await _flutterTts!.setLanguage(language);
+    await _flutterTts!.speak(word);
+    // read-aloud sets its own language as it starts, when it has one
+    if (_language case final l?) await _flutterTts!.setLanguage(l);
+  }
+
   Future<void> stop() async {
     _setState(TtsState.stopped);
     _currentIndex = 0;

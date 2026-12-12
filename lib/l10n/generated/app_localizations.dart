@@ -9548,6 +9548,264 @@ abstract class AppLocalizations {
   /// **'System Translate'**
   String get book_system_translate;
 
+  /// No description provided for @book_lookup.
+  ///
+  /// In en, this message translates to:
+  /// **'Look up'**
+  String get book_lookup;
+
+  /// No description provided for @book_define_opens.
+  ///
+  /// In en, this message translates to:
+  /// **'Define opens'**
+  String get book_define_opens;
+
+  /// No description provided for @book_device_language.
+  ///
+  /// In en, this message translates to:
+  /// **'Device language'**
+  String get book_device_language;
+
+  /// No description provided for @book_lookup_meaning.
+  ///
+  /// In en, this message translates to:
+  /// **'Meaning'**
+  String get book_lookup_meaning;
+
+  /// No description provided for @book_lookup_speak.
+  ///
+  /// In en, this message translates to:
+  /// **'Say it'**
+  String get book_lookup_speak;
+
+  /// No description provided for @book_lookup_save.
+  ///
+  /// In en, this message translates to:
+  /// **'Save to Vocabulary'**
+  String get book_lookup_save;
+
+  /// No description provided for @book_lookup_saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved to Vocabulary'**
+  String get book_lookup_saved;
+
+  /// No description provided for @book_lookup_removed.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed from Vocabulary'**
+  String get book_lookup_removed;
+
+  /// No description provided for @book_lookup_no_entry.
+  ///
+  /// In en, this message translates to:
+  /// **'Wiktionary has no entry for “{word}”.'**
+  String book_lookup_no_entry(String word);
+
+  /// No description provided for @book_lookup_try_part.
+  ///
+  /// In en, this message translates to:
+  /// **'Look up part of it:'**
+  String get book_lookup_try_part;
+
+  /// No description provided for @book_lookup_translate_ios.
+  ///
+  /// In en, this message translates to:
+  /// **'Translate in iOS'**
+  String get book_lookup_translate_ios;
+
+  /// No description provided for @book_lookup_in_browser.
+  ///
+  /// In en, this message translates to:
+  /// **'Translations open in Google Translate in your browser.'**
+  String get book_lookup_in_browser;
+
+  /// No description provided for @book_lookup_needs_download.
+  ///
+  /// In en, this message translates to:
+  /// **'Translating {languages} needs a one-time download, then works offline.'**
+  String book_lookup_needs_download(String languages);
+
+  /// No description provided for @book_lookup_download.
+  ///
+  /// In en, this message translates to:
+  /// **'Download'**
+  String get book_lookup_download;
+
+  /// No description provided for @book_lookup_downloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Getting {languages} ready to translate on this device'**
+  String book_lookup_downloading(String languages);
+
+  /// No description provided for @book_lookup_unsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Apple can\'t translate between these languages on the device.'**
+  String get book_lookup_unsupported;
+
+  /// No description provided for @book_lookup_same.
+  ///
+  /// In en, this message translates to:
+  /// **'This is already in {language}. Pick another language above.'**
+  String book_lookup_same(String language);
+
+  /// No description provided for @book_lookup_translate_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t translate this.'**
+  String get book_lookup_translate_failed;
+
+  /// No description provided for @book_lookup_search_languages.
+  ///
+  /// In en, this message translates to:
+  /// **'Search languages'**
+  String get book_lookup_search_languages;
+
+  /// No description provided for @book_lookup_on_device.
+  ///
+  /// In en, this message translates to:
+  /// **'On this device'**
+  String get book_lookup_on_device;
+
+  /// No description provided for @book_lookup_recent.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent'**
+  String get book_lookup_recent;
+
+  /// No description provided for @book_lookup_all.
+  ///
+  /// In en, this message translates to:
+  /// **'All languages'**
+  String get book_lookup_all;
+
+  /// No description provided for @vocabulary.
+  ///
+  /// In en, this message translates to:
+  /// **'Vocabulary'**
+  String get vocabulary;
+
+  /// No description provided for @vocabulary_empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Words you save from a book\'s Define card show up here.'**
+  String get vocabulary_empty;
+
+  /// No description provided for @vocabulary_go_to_place.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to place'**
+  String get vocabulary_go_to_place;
+
+  /// No description provided for @vocabulary_book_gone.
+  ///
+  /// In en, this message translates to:
+  /// **'That book isn\'t in your library anymore.'**
+  String get vocabulary_book_gone;
+
+  /// No description provided for @vocabulary_all_books.
+  ///
+  /// In en, this message translates to:
+  /// **'All books'**
+  String get vocabulary_all_books;
+
+  /// No description provided for @vocabulary_delete_words.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Delete this word?} other{Delete these {count} words?}}'**
+  String vocabulary_delete_words(int count);
+
+  /// No description provided for @anki_add.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to Anki'**
+  String get anki_add;
+
+  /// No description provided for @anki_export.
+  ///
+  /// In en, this message translates to:
+  /// **'Export for Anki'**
+  String get anki_export;
+
+  /// No description provided for @anki_added.
+  ///
+  /// In en, this message translates to:
+  /// **'Added to Anki'**
+  String get anki_added;
+
+  /// No description provided for @anki_connect_missing.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Anki with the AnkiConnect add-on to add cards.'**
+  String get anki_connect_missing;
+
+  /// No description provided for @anki_mobile_missing.
+  ///
+  /// In en, this message translates to:
+  /// **'Install AnkiMobile to add cards.'**
+  String get anki_mobile_missing;
+
+  /// No description provided for @anki_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Anki didn\'t take the card: {error}'**
+  String anki_failed(String error);
+
+  /// No description provided for @anki_settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Anki cards'**
+  String get anki_settings;
+
+  /// No description provided for @anki_deck.
+  ///
+  /// In en, this message translates to:
+  /// **'Deck'**
+  String get anki_deck;
+
+  /// No description provided for @anki_note_type.
+  ///
+  /// In en, this message translates to:
+  /// **'Note type'**
+  String get anki_note_type;
+
+  /// No description provided for @anki_front_field.
+  ///
+  /// In en, this message translates to:
+  /// **'Front field'**
+  String get anki_front_field;
+
+  /// No description provided for @anki_back_field.
+  ///
+  /// In en, this message translates to:
+  /// **'Back field'**
+  String get anki_back_field;
+
+  /// No description provided for @anki_profile.
+  ///
+  /// In en, this message translates to:
+  /// **'AnkiMobile profile (optional)'**
+  String get anki_profile;
+
+  /// No description provided for @local_scan_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t read your books folder: {error}'**
+  String local_scan_failed(String error);
+
+  /// No description provided for @local_icloud_waiting.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 book is still in iCloud: its chapters come in on Wi-Fi, or when you open it} other{{count} books are still in iCloud: their chapters come in on Wi-Fi, or when you open them}}'**
+  String local_icloud_waiting(int count);
+
+  /// No description provided for @local_books_unreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t read {names}: damaged, or locked with DRM'**
+  String local_books_unreadable(String names);
+
   /// No description provided for @book_note_hint.
   ///
   /// In en, this message translates to:

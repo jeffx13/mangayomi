@@ -204,19 +204,17 @@ class _UpdateTabState extends ConsumerState<UpdateTab>
   @override
   bool get wantKeepAlive => true;
 
-  /// Queues every chapter of a day that is not downloaded yet, as the
-  /// detail page does for a selection, and says how many.
+  /// Queues every chapter of a day that is neither downloaded nor queued, as
+  /// the detail page does for a selection, and says how many.
   Future<void> _downloadDay(List<Chapter> chapters) async {
     final l10n = l10nLocalizations(context)!;
-    final pending = chapters.where((chapter) {
-      final entry = downloadRepository.getByChapterId(chapter.id);
-      return entry == null || !(entry.isDownload ?? false);
-    }).toList();
+    final pending = chapters.where(_notQueued).toList();
     if (pending.isEmpty) return;
     for (final chapter in pending) {
       await downloadRepository.enqueue(chapter);
     }
     if (!mounted) return;
+    setState(() {}); // its Download all goes: the day is queued
     ref.invalidate(processDownloadsProvider());
     ref.read(processDownloadsProvider());
     botToast(
@@ -225,6 +223,10 @@ class _UpdateTabState extends ConsumerState<UpdateTab>
       tone: ShioriToastTone.success,
     );
   }
+
+  /// Neither downloaded nor in the queue: a queued chapter showed Download
+  /// all again, and a second tap queued it twice.
+  bool _notQueued(Chapter c) => downloadRepository.getByChapterId(c.id) == null;
 
   @override
   Widget build(BuildContext context) {
@@ -330,15 +332,7 @@ class _UpdateTabState extends ConsumerState<UpdateTab>
                                 chapterByUpdateId[u.id]!,
                         ];
                         // Downloads are hidden on a TV, so is this.
-                        final canDownload =
-                            !isTv &&
-                            day.any((c) {
-                              final entry = downloadRepository.getByChapterId(
-                                c.id,
-                              );
-                              return entry == null ||
-                                  !(entry.isDownload ?? false);
-                            });
+                        final canDownload = !isTv && day.any(_notQueued);
                         return ShioriSectionHeader(
                           overline: true,
                           title: dateFormat(

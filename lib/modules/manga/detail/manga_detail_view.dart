@@ -66,6 +66,9 @@ class MangaDetailView extends ConsumerStatefulWidget {
 
 class _MangaDetailViewState extends ConsumerState<MangaDetailView>
     with TickerProviderStateMixin {
+  /// The chapter list the links were last loaded for.
+  List<Chapter>? _linksFrom;
+
   @override
   void initState() {
     super.initState();
@@ -159,7 +162,14 @@ class _MangaDetailViewState extends ConsumerState<MangaDetailView>
     );
     return ChapterSelectionResetScope(
       child: chapters.when(
-        data: (_) {
+        data: (fresh) {
+          // The title's chapter links load once; a chapter changed on its own
+          // (a mark, a sync, an update's new chapters landing after the
+          // title) showed only once the page was opened again.
+          if (!identical(fresh, _linksFrom)) {
+            _linksFrom = fresh;
+            widget.manga!.chapters.loadSync();
+          }
           List<Chapter> chapters = widget.manga!.getSortedFilteredChapters();
           ref.read(chaptersListttStateProvider.notifier).set(chapters);
           _notifyUnrecognizedChapterNumbers();
@@ -489,7 +499,11 @@ class _MangaDetailViewState extends ConsumerState<MangaDetailView>
                       final now = DateTime.now().millisecondsSinceEpoch;
                       for (var chapter in chapters) {
                         chapter.isRead = markAsRead;
-                        if (!markAsRead) chapter.lastPageRead = "1";
+                        // unread starts over, a book's place too
+                        if (!markAsRead) {
+                          chapter.lastPageRead = "1";
+                          chapter.position = null;
+                        }
                         chapter.updatedAt = now;
                         chapter.manga.value = widget.manga;
                         updatedChapters.add(chapter);

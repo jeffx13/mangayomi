@@ -125,7 +125,11 @@ Future<void> performChapterSwipeAction(
       await chapterRepository.save(chapter);
     case ChapterSwipeAction.toggleRead:
       chapter.isRead = !chapter.isRead!;
-      if (!chapter.isRead!) chapter.lastPageRead = "1";
+      // unread starts over, a book's place too
+      if (!chapter.isRead!) {
+        chapter.lastPageRead = "1";
+        chapter.position = null;
+      }
       await chapterRepository.save(chapter);
     case ChapterSwipeAction.download:
       if (_isDownloaded(chapter)) {

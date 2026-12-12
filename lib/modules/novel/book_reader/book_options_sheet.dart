@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mangayomi/modules/novel/book_reader/book_lookup_card.dart';
 import 'package:mangayomi/modules/novel/book_reader/book_reader_options.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:shiori/shiori.dart';
@@ -325,6 +326,8 @@ class _Options extends ConsumerWidget {
           o.showPercent,
           (v) => set((x) => x.showPercent = v),
         ),
+        heading(l10n.book_lookup),
+        const LookupSettings(),
         const SizedBox(height: 8),
         Center(
           child: TextButton(onPressed: notifier.reset, child: Text(l10n.reset)),

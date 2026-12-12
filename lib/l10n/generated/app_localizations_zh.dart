@@ -5201,6 +5201,164 @@ class AppLocalizationsZh extends AppLocalizations {
   String get book_system_translate => '系统翻译';
 
   @override
+  String get book_lookup => '查词';
+
+  @override
+  String get book_define_opens => '“释义”打开';
+
+  @override
+  String get book_device_language => '设备语言';
+
+  @override
+  String get book_lookup_meaning => '释义';
+
+  @override
+  String get book_lookup_speak => '朗读';
+
+  @override
+  String get book_lookup_save => '存入生词本';
+
+  @override
+  String get book_lookup_saved => '已存入生词本';
+
+  @override
+  String get book_lookup_removed => '已从生词本移除';
+
+  @override
+  String book_lookup_no_entry(String word) {
+    return '维基词典没有“$word”的词条。';
+  }
+
+  @override
+  String get book_lookup_try_part => '查其中一部分：';
+
+  @override
+  String get book_lookup_translate_ios => '用 iOS 翻译';
+
+  @override
+  String get book_lookup_in_browser => '翻译会在浏览器中用 Google 翻译打开。';
+
+  @override
+  String book_lookup_needs_download(String languages) {
+    return '翻译$languages需要先下载一次，之后可离线使用。';
+  }
+
+  @override
+  String get book_lookup_download => '下载';
+
+  @override
+  String book_lookup_downloading(String languages) {
+    return '正在准备在此设备上翻译$languages';
+  }
+
+  @override
+  String get book_lookup_unsupported => 'Apple 无法在设备上翻译这两种语言。';
+
+  @override
+  String book_lookup_same(String language) {
+    return '这已经是$language。可在上方选择其他语言。';
+  }
+
+  @override
+  String get book_lookup_translate_failed => '无法翻译。';
+
+  @override
+  String get book_lookup_search_languages => '搜索语言';
+
+  @override
+  String get book_lookup_on_device => '此设备上';
+
+  @override
+  String get book_lookup_recent => '最近';
+
+  @override
+  String get book_lookup_all => '所有语言';
+
+  @override
+  String get vocabulary => '生词本';
+
+  @override
+  String get vocabulary_empty => '在书中“释义”卡片里保存的单词会显示在这里。';
+
+  @override
+  String get vocabulary_go_to_place => '跳到原文';
+
+  @override
+  String get vocabulary_book_gone => '这本书已不在书库中。';
+
+  @override
+  String get vocabulary_all_books => '所有书';
+
+  @override
+  String vocabulary_delete_words(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '删除这 $count 个单词？',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get anki_add => '添加到 Anki';
+
+  @override
+  String get anki_export => '导出给 Anki';
+
+  @override
+  String get anki_added => '已添加到 Anki';
+
+  @override
+  String get anki_connect_missing => '请打开装有 AnkiConnect 插件的 Anki 再添加卡片。';
+
+  @override
+  String get anki_mobile_missing => '请先安装 AnkiMobile 再添加卡片。';
+
+  @override
+  String anki_failed(String error) {
+    return 'Anki 没有接受这张卡片：$error';
+  }
+
+  @override
+  String get anki_settings => 'Anki 卡片';
+
+  @override
+  String get anki_deck => '牌组';
+
+  @override
+  String get anki_note_type => '笔记类型';
+
+  @override
+  String get anki_front_field => '正面字段';
+
+  @override
+  String get anki_back_field => '背面字段';
+
+  @override
+  String get anki_profile => 'AnkiMobile 配置文件（可选）';
+
+  @override
+  String local_scan_failed(String error) {
+    return '无法读取书籍文件夹：$error';
+  }
+
+  @override
+  String local_icloud_waiting(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 本书还在 iCloud 中：连上 Wi-Fi 或打开时载入章节',
+      one: '1 本书还在 iCloud 中：连上 Wi-Fi 或打开时载入章节',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String local_books_unreadable(String names) {
+    return '无法读取 $names：文件已损坏或受 DRM 保护';
+  }
+
+  @override
   String get book_note_hint => '添加笔记';
 
   @override

@@ -67,9 +67,9 @@ class SyncEngine {
     final mangaRemap = <int, int>{};
     final chapterRemap = <int, int>{};
 
-    for (final row in request.rows['categories']!) {
-      if (_upsert('categories', row)) {
-        applied['categories']!.add(row['clientId']);
+    for (final entity in ['categories', 'words']) {
+      for (final row in request.rows[entity]!) {
+        if (_upsert(entity, row)) applied[entity]!.add(row['clientId']);
       }
     }
 

@@ -388,7 +388,9 @@ Future<void> downloadChapter(
         manga.source!,
         manga.sourceId,
         installedOnly: true,
-      )!;
+      );
+      // said as such, not as a null check that failed
+      if (source == null) throw localizedMessage((l) => l.source_not_added);
       final chapterUrl = "${source.baseUrl}${chapter.url!.getUrlWithoutDomain}";
       final cookie = MClient.getCookiesPref(chapterUrl);
       final headers = htmlHeader;

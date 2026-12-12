@@ -17,6 +17,7 @@ import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/models/track.dart';
 import 'package:mangayomi/models/update.dart';
+import 'package:mangayomi/models/vocabulary_word.dart';
 import 'package:mangayomi/repositories/category_repository.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/history_repository.dart';
@@ -24,6 +25,7 @@ import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/repositories/track_repository.dart';
 import 'package:mangayomi/repositories/update_repository.dart';
+import 'package:mangayomi/repositories/vocabulary_repository.dart';
 import 'package:mangayomi/services/sync/sync_wire_types.dart';
 
 class SyncEntityApplier {
@@ -85,6 +87,9 @@ class SyncEntityApplier {
       applyOrWait('tracks', _applyTrack);
       applyOrWait('histories', _applyHistory);
       applyOrWait('updates', _applyUpdate);
+      for (final row in (response['words'] as List? ?? [])) {
+        _applyWord(row as Map<String, dynamic>);
+      }
       if (response['settings'] != null) {
         settingsChanged = _applySettings(
           response['settings'] as Map<String, dynamic>,
@@ -390,6 +395,31 @@ class SyncEntityApplier {
     return true;
   }
 
+  void _applyWord(Map<String, dynamic> wire) {
+    final incoming = wire['updatedAt'] as int;
+    final existing = vocabularyRepository.getByClientId(
+      wire['clientId'] as int,
+    );
+    if (existing != null && (existing.updatedAt ?? 0) >= incoming) return;
+    vocabularyRepository.putSync(
+      (existing ?? VocabularyWord(word: ''))
+        ..clientId = wire['clientId'] as int
+        ..word = wire['word'] as String
+        ..base = wire['base'] as String?
+        ..lang = wire['lang'] as String? ?? ''
+        ..reading = wire['reading'] as String?
+        ..meaning = wire['meaning'] as String? ?? ''
+        ..sentence = wire['sentence'] as String? ?? ''
+        ..bookTitle = wire['bookTitle'] as String? ?? ''
+        ..source = wire['source'] as String?
+        ..link = wire['link'] as String?
+        ..chapterUrl = wire['chapterUrl'] as String?
+        ..cfi = wire['cfi'] as String?
+        ..createdAt = (wire['createdAt'] as num?)?.toInt() ?? incoming
+        ..updatedAt = incoming,
+    );
+  }
+
   /// Returns true if the incoming settings were newer than the local copy
   /// and therefore actually applied.
   bool _applySettings(Map<String, dynamic> wire) {
@@ -433,6 +463,10 @@ class SyncEntityApplier {
     for (final clientId in (tombstones['updates'] as List? ?? [])) {
       final row = updateRepository.getByClientId(clientId as int);
       if (row != null) updateRepository.deleteSync(row.id!);
+    }
+    for (final clientId in (tombstones['words'] as List? ?? [])) {
+      final row = vocabularyRepository.getByClientId(clientId as int);
+      if (row != null) vocabularyRepository.deleteSync(row.id!);
     }
   }
 }

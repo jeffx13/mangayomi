@@ -38,6 +38,8 @@ import 'package:mangayomi/modules/library/utils/last_category.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:shiori/shiori.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:mangayomi/eval/model/m_bridge.dart';
+import 'package:mangayomi/utils/error_toast.dart';
 
 /// Main library screen — refactored from 2309 lines to ~350 lines.
 ///
@@ -834,14 +836,19 @@ void addTorrent(BuildContext context, {Manga? manga}) {
           Future<void> add({required bool fromUrl}) async {
             setState(() => isLoading = true);
             try {
-              await ref.watch(
+              await ref.read(
                 addTorrentFromUrlOrFromFileProvider(
                   manga,
                   init: true,
                   url: fromUrl ? torrentUrl : null,
                 ).future,
               );
-            } catch (_) {}
+            } catch (e) {
+              // said, and the dialog stays to fix the link or pick again
+              botToast(errorToastMessage(e, maxLength: 120), second: 4);
+              if (context.mounted) setState(() => isLoading = false);
+              return;
+            }
             if (!context.mounted) return;
             setState(() => isLoading = false);
             Navigator.pop(context);

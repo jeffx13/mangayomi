@@ -39,6 +39,7 @@ import 'package:mangayomi/utils/item_type_localization.dart';
 import 'package:super_sliver_list/super_sliver_list.dart';
 import 'package:mangayomi/modules/widgets/tv_menu.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
+import 'package:mangayomi/modules/library/providers/file_scanner.dart';
 
 class MangaHomeScreen extends ConsumerStatefulWidget {
   final Source source;
@@ -91,6 +92,10 @@ class _MangaHomeScreenState extends ConsumerState<MangaHomeScreen> {
   final List<MManga> _mangaList = [];
   late StreamSubscription<List<Manga>> _mangaStreamSub;
   Map<String, Manga> _libraryIndex = {};
+
+  /// The local titles listed, and their names, to start the list over when a
+  /// scan changes them: the local source lists the library itself.
+  int? _localTitles;
   List<TypeMangaSelector> _types(BuildContext context) {
     final l10n = l10nLocalizations(context)!;
     return [
@@ -180,6 +185,7 @@ class _MangaHomeScreenState extends ConsumerState<MangaHomeScreen> {
         .watchBySourceAndLang(source.name, source.lang)
         .listen((mangas) {
           if (mounted) {
+            if (isLocal) _onLocalTitles(mangas);
             setState(() {
               _libraryIndex = {};
               for (final m in mangas.where(
@@ -196,6 +202,29 @@ class _MangaHomeScreenState extends ConsumerState<MangaHomeScreen> {
             });
           }
         });
+    // books put in the folder since the last scan
+    if (isLocal) unawaited(ref.read(scanLocalLibraryProvider.future));
+  }
+
+  void _onLocalTitles(List<Manga> mangas) {
+    final titles = Object.hashAllUnordered([
+      for (final m in mangas)
+        if (m.itemType == source.itemType) Object.hash(m.id, m.name),
+    ]);
+    final changed = _localTitles != null && titles != _localTitles;
+    _localTitles = titles;
+    if (!changed) return;
+    _restartList();
+    ref.invalidate(getPopularProvider(source: source, page: 1));
+    ref.invalidate(getLatestUpdatesProvider(source: source, page: 1));
+    ref.invalidate(
+      searchProvider(
+        source: source,
+        query: _query,
+        page: 1,
+        filterList: filters,
+      ),
+    );
   }
 
   @override
@@ -723,6 +752,10 @@ class _MangaHomeScreenState extends ConsumerState<MangaHomeScreen> {
                           icon: Symbols.search_off_rounded,
                           title: l10n.no_result,
                           compact: true,
+                          actionLabel: isLocal ? l10n.refresh : null,
+                          onAction: isLocal
+                              ? () => rescanLocalLibrary(ref)
+                              : null,
                         );
                       }
                       _length = source.isFullData!
@@ -733,7 +766,10 @@ class _MangaHomeScreenState extends ConsumerState<MangaHomeScreen> {
                           : _length);
                       final isComfortableGrid =
                           displayType == DisplayType.comfortableGrid;
-                      return Padding(
+                      final pull = isLocal
+                          ? const AlwaysScrollableScrollPhysics()
+                          : null;
+                      final list = Padding(
                         padding: const EdgeInsets.only(top: ShioriSpace.s12),
                         child: Column(
                           children: [
@@ -741,6 +777,7 @@ class _MangaHomeScreenState extends ConsumerState<MangaHomeScreen> {
                               child: displayType == DisplayType.list
                                   ? SuperListViewWidget(
                                       controller: _scrollController,
+                                      physics: pull,
                                       itemCount: _length + 1,
                                       itemBuilder: (context, index) {
                                         if (index == _length) {
@@ -767,6 +804,7 @@ class _MangaHomeScreenState extends ConsumerState<MangaHomeScreen> {
                                         return GridViewWidget(
                                           gridSize: gridSize,
                                           controller: _scrollController,
+                                          physics: pull,
                                           itemCount: _length + 1,
                                           childAspectRatio: isComfortableGrid
                                               ? 0.642
@@ -797,6 +835,13 @@ class _MangaHomeScreenState extends ConsumerState<MangaHomeScreen> {
                           ],
                         ),
                       );
+                      // the local folders read again
+                      return isLocal
+                          ? RefreshIndicator(
+                              onRefresh: () => rescanLocalLibrary(ref),
+                              child: list,
+                            )
+                          : list;
                     },
                     // Retry with the provider this view reads, or open the
                     // source in the browser, the way past a Cloudflare check.

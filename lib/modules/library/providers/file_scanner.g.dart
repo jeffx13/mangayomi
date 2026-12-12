@@ -269,6 +269,48 @@ final class ScanLocalLibraryProvider
 
 String _$scanLocalLibraryHash() => r'3e0d87f81daa32bae0ff00408972a8823d636fc2';
 
+/// The same, asked for (a pull to refresh): a failure, and books still
+/// coming down from iCloud Drive, are said.
+
+@ProviderFor(refreshLocalLibrary)
+final refreshLocalLibraryProvider = RefreshLocalLibraryProvider._();
+
+/// The same, asked for (a pull to refresh): a failure, and books still
+/// coming down from iCloud Drive, are said.
+
+final class RefreshLocalLibraryProvider
+    extends $FunctionalProvider<AsyncValue<void>, void, FutureOr<void>>
+    with $FutureModifier<void>, $FutureProvider<void> {
+  /// The same, asked for (a pull to refresh): a failure, and books still
+  /// coming down from iCloud Drive, are said.
+  RefreshLocalLibraryProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'refreshLocalLibraryProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$refreshLocalLibraryHash();
+
+  @$internal
+  @override
+  $FutureProviderElement<void> $createElement($ProviderPointer pointer) =>
+      $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<void> create(Ref ref) {
+    return refreshLocalLibrary(ref);
+  }
+}
+
+String _$refreshLocalLibraryHash() =>
+    r'84aeb13a9a160ee891c3d2cb9658a86b81aa940b';
+
 /// Downloads the files of the local title at [link] that iCloud Drive keeps
 /// off the device, on any network, and reads them in: opening a book that
 /// came in on cellular.

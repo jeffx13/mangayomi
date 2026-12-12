@@ -1277,6 +1277,25 @@ final settingsIndex = <SettingsEntry>[
     section: (l) => l.novel_reader,
     route: '/novelReaderMode',
   ),
+  SettingsEntry(
+    title: (l) => l.book_translate_into,
+    section: (l) => l.novel_reader,
+    group: (l) => l.book_lookup,
+    route: '/novelReaderMode',
+  ),
+  if (Platform.isIOS)
+    SettingsEntry(
+      title: (l) => l.book_define_opens,
+      section: (l) => l.novel_reader,
+      group: (l) => l.book_lookup,
+      route: '/novelReaderMode',
+    ),
+  SettingsEntry(
+    title: (l) => l.anki_settings,
+    section: (l) => l.novel_reader,
+    group: (l) => l.book_lookup,
+    route: '/novelReaderMode',
+  ),
   // read aloud, where the device can
   if (!Platform.isLinux) ...[
     SettingsEntry(

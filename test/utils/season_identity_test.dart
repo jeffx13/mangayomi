@@ -57,6 +57,57 @@ void main() {
     });
   });
 
+  group('a volume is part of a chapter identity', () {
+    // Web novels number chapters again in each volume. The volume's number
+    // was read as the chapter's ("第1卷 第5章" was chapter 1), so a volume
+    // kept one chapter, and Vol. 2's Chapter 1 was Vol. 1's.
+    (int, double?) parsed(String name) =>
+        recognition.rawSeasonAndNumber('Book', name);
+
+    test(
+      'a CJK volume numbers like a season, its chapter marker the chapter',
+      () {
+        expect(parsed('第1卷 第5章 风起'), (1, 5.0));
+        expect(parsed('第3巻 第12話'), (3, 12.0));
+        expect(parsed('1권 5화'), (1, 5.0));
+        expect(parsed('第5話'), (0, 5.0));
+      },
+    );
+
+    test('every chapter of two volumes survives', () {
+      final keys = <String?>{
+        for (var c = 1; c <= 10; c++) identity('Book', '第1卷 第$c章'),
+        for (var c = 1; c <= 10; c++) identity('Book', '第2卷 第$c章'),
+        for (var c = 1; c <= 3; c++) identity('Book', 'Vol.1 Ch.$c'),
+        for (var c = 1; c <= 3; c++) identity('Book', 'Vol.2 Ch.$c'),
+      };
+      expect(keys, hasLength(26));
+    });
+
+    test('a revised upload is still its chapter', () {
+      expect(identity('Book', 'Chapter 5 v2'), identity('Book', 'Chapter 5'));
+    });
+
+    test('a name that is only a volume keeps the volume as its number', () {
+      expect(parsed('第2巻'), (0, 2.0));
+      expect(parsed('3권'), (0, 3.0));
+    });
+
+    test('a number before a CJK chapter marker is the chapter', () {
+      // a translation keeping the original's per-volume marker after its
+      // own running number: two volumes' 第5章 are two chapters
+      expect(parsed('Chapter 125 – 第5章'), (0, 125.0));
+      expect(
+        identity('Book', 'Chapter 125 – 第5章'),
+        isNot(identity('Book', 'Chapter 5 – 第5章')),
+      );
+    });
+
+    test('a volume is a number: Vol.01 is Vol.1', () {
+      expect(identity('Book', 'Vol.01 Ch.3'), identity('Book', 'Vol.1 Ch.3'));
+    });
+  });
+
   group('Spanish season and episode names', () {
     // Cuevana names episodes "T1 - Episodio 3". Neither word was recognised,
     // so the first bare number, the season, became the episode: every

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:html/dom.dart' as dom;
@@ -8,6 +9,16 @@ import 'package:mangayomi/modules/novel/book_reader/book_reader_options.dart';
 import 'package:mangayomi/modules/novel/tts/novel_tts_service.dart';
 import 'package:mangayomi/modules/novel/tts/tts_settings_tab.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
+
+/// The paragraph of [paragraphs] that begins as [text] does: where read
+/// aloud starts from the text on screen.
+int paragraphOf(List<String> paragraphs, String text) {
+  String norm(String s) => s.replaceAll(RegExp(r'\s+'), ' ').trim();
+  final want = norm(text);
+  if (want.isEmpty) return 0;
+  final head = want.substring(0, min(want.length, 40));
+  return max(paragraphs.indexWhere((p) => norm(p).startsWith(head)), 0);
+}
 
 /// [html] as it should be read aloud: without note marks, the links back
 /// from notes, or print page numbers.

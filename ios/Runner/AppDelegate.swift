@@ -7,6 +7,7 @@ import UniformTypeIdentifiers
 import Photos
 import SwiftUI
 import Translation
+import NaturalLanguage
 import os
 
 /// Native lines for the device log. NSLog no longer reaches it on iOS 26
@@ -297,16 +298,35 @@ enum Signing {
         guard let term = call.arguments as? String, let top = Lookup.top() else { return result(nil) }
         top.present(UIReferenceLibraryViewController(term: term), animated: true)
         result(nil)
+      case "readings":
+        guard let args = call.arguments as? [String: Any],
+              let text = args["text"] as? String else { return result(nil) }
+        result(Lookup.reading(text, lang: args["lang"] as? String ?? ""))
       case "translate":
         guard #available(iOS 18.0, *),
               let args = call.arguments as? [String: Any],
-              let text = args["text"] as? String else { return result(nil) }
+              let text = args["text"] as? String,
+              let target = args["target"] as? String else { return result(["status": "unsupported"]) }
         Lookup.translate(
           text: text,
-          source: args["source"] as? String ?? "",
-          target: args["target"] as? String ?? "en",
+          lang: args["lang"] as? String ?? "",
+          target: target,
           result: result
         )
+      case "download":
+        guard #available(iOS 18.0, *),
+              let args = call.arguments as? [String: Any],
+              let source = args["source"] as? String,
+              let target = args["target"] as? String else { return result(false) }
+        Lookup.download(
+          source: source,
+          target: target,
+          title: args["title"] as? String ?? "",
+          result: result
+        )
+      case "languages":
+        guard #available(iOS 18.0, *) else { return result([]) }
+        Lookup.languages(source: call.arguments as? String ?? "", result: result)
       case "showTranslation":
         guard #available(iOS 17.4, *), let text = call.arguments as? String else { return result(nil) }
         Lookup.showTranslation(text: text)
@@ -852,9 +872,10 @@ enum Signing {
 /// Dart to take into the books folder; it asks for them ("take") when told,
 /// and once it starts. Dart hears of every file: its copy ("path"), or why
 /// it could not be read ("error"), so an open never ends in silence.
-/// Apple's dictionary and translation for the book reader. The Translation
-/// framework works only from SwiftUI before iOS 26, so a view too small to
-/// see hosts it on the screen in front while it works.
+/// Apple's dictionary, readings and translation for the book reader's
+/// lookup card. The Translation framework works only from SwiftUI before
+/// iOS 26, so a view too small to see hosts it while it translates; its
+/// download prompt needs one the reader sees ([download]).
 enum Lookup {
   static func top() -> UIViewController? {
     let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
@@ -886,28 +907,160 @@ enum Lookup {
     controller.didMove(toParent: top)
   }
 
+  /// [text]'s reading: pinyin for Chinese, hiragana for Japanese; nil when
+  /// it has no Chinese characters to read.
+  static func reading(_ text: String, lang: String) -> String? {
+    let han = text.unicodeScalars.contains {
+      (0x3400...0x9FFF).contains($0.value) || (0xF900...0xFAFF).contains($0.value)
+        || (0x20000...0x2FA1F).contains($0.value)
+    }
+    guard han else { return nil }
+    let kana = text.unicodeScalars.contains { (0x3040...0x30FF).contains($0.value) }
+    if lang.lowercased().hasPrefix("ja") || kana {
+      // ponytail: the tokenizer's romaji turned back into kana; a reading
+      // dictionary if its guesses at names fall short
+      let string = text as NSString
+      let tokenizer = CFStringTokenizerCreate(
+        nil, text as CFString, CFRange(location: 0, length: string.length),
+        kCFStringTokenizerUnitWordBoundary, Locale(identifier: "ja") as CFLocale
+      )
+      var out = ""
+      while CFStringTokenizerAdvanceToNextToken(tokenizer).rawValue != 0 {
+        let range = CFStringTokenizerGetCurrentTokenRange(tokenizer)
+        let token = string.substring(with: NSRange(location: range.location, length: range.length))
+        if let latin = CFStringTokenizerCopyCurrentTokenAttribute(
+             tokenizer, kCFStringTokenizerAttributeLatinTranscription) as? String,
+           let hiragana = latin.applyingTransform(.latinToHiragana, reverse: false) {
+          out += hiragana
+        } else {
+          out += token
+        }
+      }
+      return out.isEmpty || out == text ? nil : out
+    }
+    return text.applyingTransform(.mandarinToLatin, reverse: false)
+  }
+
+  /// [text]'s language: what NaturalLanguage hears, the book's [hint]
+  /// weighing in for a word too short to tell.
+  static func detect(_ text: String, hint: String) -> String? {
+    let recognizer = NLLanguageRecognizer()
+    let tag = hint.lowercased()
+    if tag.hasPrefix("zh") {
+      let traditional = ["hant", "tw", "hk", "mo"].contains { tag.contains($0) }
+      let chinese: NLLanguage = traditional ? .traditionalChinese : .simplifiedChinese
+      recognizer.languageHints = [chinese: 0.9]
+    } else if let base = tag.split(separator: "-").first {
+      recognizer.languageHints = [NLLanguage(rawValue: String(base)): 0.9]
+    }
+    recognizer.processString(text)
+    if let language = recognizer.dominantLanguage, language != .undetermined {
+      return language.rawValue
+    }
+    return hint.isEmpty ? nil : hint
+  }
+
+  /// One language in the form Dart keeps: `en`, `zh-Hans`.
+  @available(iOS 16.0, *)
+  static func code(of language: Locale.Language) -> String {
+    let full = Locale.Language(identifier: language.maximalIdentifier)
+    let base = full.languageCode?.identifier ?? language.minimalIdentifier
+    if base == "zh", let script = full.script?.identifier { return "zh-\(script)" }
+    return base
+  }
+
+  /// [text] translated on the device, answered as a map: `text`, or a
+  /// `status` of download (the pair is not on the device yet), unsupported,
+  /// same (already in that language), unknown or error; with the `source`
+  /// it was taken to be in. Never a download prompt: that is [download]'s.
   @available(iOS 18.0, *)
-  static func translate(text: String, source: String, target: String, result: @escaping FlutterResult) {
-    let configuration = TranslationSession.Configuration(
-      source: source.isEmpty ? nil : Locale.Language(identifier: source),
-      target: Locale.Language(identifier: target)
-    )
-    var answered = false
-    let answer: (String?) -> Void = { text in
-      DispatchQueue.main.async {
-        if answered { return }
-        answered = true
-        result(text)
+  static func translate(text: String, lang: String, target: String, result: @escaping FlutterResult) {
+    let answer = Once(result)
+    Task { @MainActor in
+      guard let source = detect(text, hint: lang) else { return answer(["status": "unknown"]) }
+      let from = Locale.Language(identifier: source)
+      let to = Locale.Language(identifier: target)
+      if code(of: from) == code(of: to) {
+        return answer(["status": "same", "source": source])
       }
-    }
-    host { remove in
-      TranslateTask(configuration: configuration, text: text) { translated in
-        answer(translated)
-        remove()
+      switch await LanguageAvailability().status(from: from, to: to) {
+      case .installed: break
+      case .supported: return answer(["status": "download", "source": source])
+      default: return answer(["status": "unsupported", "source": source])
       }
+      let done: (String?, String?) -> Void = { translated, failure in
+        if let translated {
+          answer(["text": translated, "source": source])
+        } else {
+          answer(["status": "error", "message": failure ?? "", "source": source])
+        }
+      }
+      if #available(iOS 26.0, *) {
+        do {
+          let session = TranslationSession(installedSource: from, target: to)
+          done(try await session.translate(text).targetText, nil)
+        } catch {
+          done(nil, error.localizedDescription)
+        }
+        return
+      }
+      // before iOS 26 a session comes only from SwiftUI; the languages are
+      // on the device, so it asks nothing
+      host { remove in
+        TranslateTask(configuration: .init(source: from, target: to), text: text) { translated, failure in
+          done(translated, failure)
+          remove()
+        }
+      }
+      DispatchQueue.main.asyncAfter(deadline: .now() + 10) { answer(["status": "error", "source": source]) }
     }
-    // a language download the reader declines never ends the task
-    DispatchQueue.main.asyncAfter(deadline: .now() + 60) { answer(nil) }
+  }
+
+  /// Asks to download the [source] to [target] pair, over a sheet the
+  /// reader sees, which waits for the languages; true once they are here.
+  @available(iOS 18.0, *)
+  static func download(source: String, target: String, title: String, result: @escaping FlutterResult) {
+    guard let top = top() else { return result(false) }
+    let answer = Once(result)
+    weak var controller: UIViewController?
+    let sheet = DownloadSheet(
+      source: Locale.Language(identifier: source),
+      target: Locale.Language(identifier: target),
+      title: title
+    ) { ready in
+      answer(ready)
+      DispatchQueue.main.async { controller?.dismiss(animated: true) }
+    }
+    let hosting = UIHostingController(rootView: sheet)
+    hosting.sheetPresentationController?.detents = [.medium()]
+    controller = hosting
+    top.present(hosting, animated: true)
+  }
+
+  /// The languages Apple translates into, each by its own name, `installed`
+  /// when the pair from [source] is on the device.
+  @available(iOS 18.0, *)
+  static func languages(source: String, result: @escaping FlutterResult) {
+    Task { @MainActor in
+      let availability = LanguageAvailability()
+      let from = source.isEmpty ? nil : Locale.Language(identifier: source)
+      var seen = Set<String>()
+      var out: [[String: Any]] = []
+      for language in await availability.supportedLanguages {
+        let id = code(of: language)
+        guard seen.insert(id).inserted else { continue }
+        var installed = false
+        if let from, id != code(of: from) {
+          installed = await availability.status(from: from, to: language) == .installed
+        }
+        out.append([
+          "code": id,
+          "name": Locale(identifier: id).localizedString(forIdentifier: id) ?? id,
+          "installed": installed,
+        ])
+      }
+      result(out)
+    }
   }
 
   @available(iOS 17.4, *)
@@ -916,21 +1069,68 @@ enum Lookup {
   }
 }
 
+/// A method call's result, answered once: the first answer wins.
+final class Once {
+  private var result: FlutterResult?
+  init(_ result: @escaping FlutterResult) { self.result = result }
+  func callAsFunction(_ value: Any?) {
+    DispatchQueue.main.async { [self] in
+      result?(value)
+      result = nil
+    }
+  }
+}
+
 @available(iOS 18.0, *)
 private struct TranslateTask: View {
   let configuration: TranslationSession.Configuration
   let text: String
-  let done: (String?) -> Void
+  let done: (String?, String?) -> Void
 
   var body: some View {
     Color.clear.translationTask(configuration) { session in
       do {
-        done(try await session.translate(text).targetText)
+        done(try await session.translate(text).targetText, nil)
       } catch {
         nativeLog.error("[lookup] translate failed: \(error.localizedDescription, privacy: .public)")
-        done(nil)
+        done(nil, error.localizedDescription)
       }
     }
+  }
+}
+
+/// The sheet over which iOS asks to download a language pair; it stays
+/// until the languages are on the device, or the reader closes it.
+@available(iOS 18.0, *)
+private struct DownloadSheet: View {
+  let source: Locale.Language
+  let target: Locale.Language
+  let title: String
+  let done: (Bool) -> Void
+
+  var body: some View {
+    VStack(spacing: 16) {
+      ProgressView()
+      Text(title).font(.headline).multilineTextAlignment(.center)
+    }
+    .padding(32)
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .translationTask(TranslationSession.Configuration(source: source, target: target)) { session in
+      do {
+        try await session.prepareTranslation()
+        // it returns once the reader says yes: wait for the languages
+        let availability = LanguageAvailability()
+        for _ in 0..<240 {
+          if await availability.status(from: source, to: target) == .installed { return done(true) }
+          try await Task.sleep(for: .milliseconds(500))
+        }
+        done(false)
+      } catch {
+        nativeLog.error("[lookup] download failed: \(error.localizedDescription, privacy: .public)")
+        done(false)
+      }
+    }
+    .onDisappear { done(false) }
   }
 }
 

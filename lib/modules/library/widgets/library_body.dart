@@ -149,7 +149,7 @@ class LibraryBody extends ConsumerWidget {
         return RefreshIndicator(
           onRefresh: () async {
             // what was put in a local folder, here or on another device
-            await ref.read(scanLocalLibraryProvider.future);
+            await rescanLocalLibrary(ref);
             if (!context.mounted) return;
             await updateLibrary(
               ref: ref,

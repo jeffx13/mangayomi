@@ -90,6 +90,7 @@ class _MigrationScreenScreenState extends ConsumerState<MigrationScreen> {
                 });
                 // Yield a frame so the empty state is rendered before re-querying
                 await WidgetsBinding.instance.endOfFrame;
+                if (!mounted) return;
                 setState(() {
                   _query = value;
                 });

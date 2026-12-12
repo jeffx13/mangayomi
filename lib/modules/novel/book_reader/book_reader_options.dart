@@ -125,6 +125,15 @@ class BookReaderOptions {
   bool showPercent = true;
   bool showTimeLeft = true;
   String translateTo = ''; // a language code; empty: the device's
+  List<String> recentTranslateTo = []; // the last few chosen
+  String dictionary = 'wiktionary'; // what Define opens first: or apple
+  // Anki cards made from saved words: AnkiMobile's add-note link on iOS,
+  // AnkiConnect elsewhere
+  String ankiDeck = 'Default';
+  String ankiNoteType = 'Basic';
+  String ankiFront = 'Front';
+  String ankiBack = 'Back';
+  String ankiProfile = ''; // AnkiMobile's; empty: the open one
   String voice =
       ''; // read-aloud's, as JSON name and locale; empty: the system's
 
@@ -164,6 +173,15 @@ class BookReaderOptions {
       ..showPercent = v('showPercent', o.showPercent)
       ..showTimeLeft = v('showTimeLeft', o.showTimeLeft)
       ..translateTo = v('translateTo', o.translateTo)
+      ..recentTranslateTo = [
+        ...?(j['recentTranslateTo'] as List?)?.whereType<String>(),
+      ]
+      ..dictionary = v('dictionary', o.dictionary)
+      ..ankiDeck = v('ankiDeck', o.ankiDeck)
+      ..ankiNoteType = v('ankiNoteType', o.ankiNoteType)
+      ..ankiFront = v('ankiFront', o.ankiFront)
+      ..ankiBack = v('ankiBack', o.ankiBack)
+      ..ankiProfile = v('ankiProfile', o.ankiProfile)
       ..voice = v('voice', o.voice)
       ..pace = n('pace', o.pace);
   }
@@ -197,6 +215,13 @@ class BookReaderOptions {
     'showPercent': showPercent,
     'showTimeLeft': showTimeLeft,
     'translateTo': translateTo,
+    'recentTranslateTo': recentTranslateTo,
+    'dictionary': dictionary,
+    'ankiDeck': ankiDeck,
+    'ankiNoteType': ankiNoteType,
+    'ankiFront': ankiFront,
+    'ankiBack': ankiBack,
+    'ankiProfile': ankiProfile,
     'voice': voice,
     'pace': pace,
   };
@@ -322,8 +347,8 @@ class BookReaderOptionsNotifier extends Notifier<BookReaderOptions> {
     _save(next);
   }
 
-  /// The defaults again, keeping each kind's view, the translation
-  /// language, the learnt pace and the custom colours.
+  /// The defaults again, keeping each kind's view, how words are looked up
+  /// and sent to Anki, the learnt pace and the custom colours.
   void reset() {
     final keep = state.toJson();
     _save(
@@ -333,6 +358,13 @@ class BookReaderOptionsNotifier extends Notifier<BookReaderOptions> {
           'bookView',
           'webView',
           'translateTo',
+          'recentTranslateTo',
+          'dictionary',
+          'ankiDeck',
+          'ankiNoteType',
+          'ankiFront',
+          'ankiBack',
+          'ankiProfile',
           'voice',
           'pace',
           'customBg',

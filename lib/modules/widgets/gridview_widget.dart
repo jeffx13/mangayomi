@@ -4,6 +4,9 @@ import 'package:mangayomi/utils/platform_utils.dart';
 
 class GridViewWidget extends StatelessWidget {
   final ScrollController? controller;
+
+  /// For a list that can be pulled to refresh however short it is.
+  final ScrollPhysics? physics;
   final int? itemCount;
   final bool reverse;
   final double? childAspectRatio;
@@ -12,6 +15,7 @@ class GridViewWidget extends StatelessWidget {
   const GridViewWidget({
     super.key,
     this.controller,
+    this.physics,
     required this.itemCount,
     required this.itemBuilder,
     this.reverse = false,
@@ -39,6 +43,7 @@ class GridViewWidget extends StatelessWidget {
                     : const EdgeInsets.only(top: ShioriSpace.s12))
                 .add(pageBottomInsets(context)),
         controller: controller,
+        physics: physics,
         gridDelegate: (gridSize == null || gridSize == 0)
             ? SliverGridDelegateWithMaxCrossAxisExtent(
                 childAspectRatio: childAspectRatio!,

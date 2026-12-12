@@ -130,13 +130,17 @@ class ChapterRepository {
     () => isar.writeTxnSync(() => isar.chapters.putAllSync(chapters)),
   );
 
-  // Same transaction as putAll, plus the parent Manga (e.g. bumping its
-  // updatedAt/read state alongside a batch of chapter changes).
+  // Same transaction as putAll, plus the parent Manga, so what watches titles
+  // (the library's unread counts) sees the change. The title as stored: the
+  // caller's copy may predate a sync or the reader, whose changes it undid.
   Future<void> putAllWithManga(List<Chapter> chapters, Manga manga) =>
       dbWriteQueue.run(() {
         isar.writeTxnSync(() {
           isar.chapters.putAllSync(chapters);
-          isar.mangas.putSync(manga);
+          final stored = manga.id == null
+              ? null
+              : isar.mangas.getSync(manga.id!);
+          isar.mangas.putSync(stored ?? manga);
         });
       });
 

@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mangayomi/modules/more/vocabulary/vocabulary_screen.dart';
+import 'package:mangayomi/modules/novel/book_reader/book_lookup_card.dart';
 import 'package:mangayomi/modules/novel/tts/novel_tts_service.dart';
 import 'package:mangayomi/modules/novel/tts/tts_settings_tab.dart';
 import 'package:mangayomi/modules/novel/widgets/novel_general_settings_tab.dart';
@@ -14,7 +16,7 @@ class NovelReaderScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final ttsSupported = NovelTtsService.instance.isSupported;
     return DefaultTabController(
-      length: ttsSupported ? 3 : 2,
+      length: ttsSupported ? 4 : 3,
       child: Scaffold(
         appBar: AppBar(
           title: Text(context.l10n.novel_reader),
@@ -23,6 +25,7 @@ class NovelReaderScreen extends ConsumerWidget {
               Tab(text: context.l10n.reader),
               Tab(text: context.l10n.general),
               if (ttsSupported) Tab(text: context.l10n.tts),
+              Tab(text: context.l10n.book_lookup),
             ],
           ),
         ),
@@ -41,6 +44,12 @@ class NovelReaderScreen extends ConsumerWidget {
                 padding: pageInsets(context),
                 child: const TtsSettingsTab(),
               ),
+            SingleChildScrollView(
+              padding: pageInsets(context),
+              child: const Column(
+                children: [LookupSettings(), Divider(), AnkiSettings()],
+              ),
+            ),
           ],
         ),
       ),

@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:math';
 
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
@@ -16,6 +15,7 @@ import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/novel/book_reader/book_contents_panel.dart';
 import 'package:mangayomi/modules/novel/book_reader/book_lookup.dart';
+import 'package:mangayomi/modules/novel/book_reader/book_lookup_card.dart';
 import 'package:mangayomi/modules/novel/book_reader/book_options_sheet.dart';
 import 'package:mangayomi/modules/novel/book_reader/book_reader_options.dart';
 import 'package:mangayomi/modules/novel/book_reader/book_scrubber.dart';
@@ -52,6 +52,10 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 /// WebView, its page served by [BookServer] (`assets/reader`). The page
 /// draws the book and what follows its text; this draws the rest. Linux has
 /// no WebView and keeps the old reader.
+/// Where the next reader opened on that chapter starts: a saved word's
+/// place, from the Vocabulary's Go to place.
+({int chapterId, String cfi})? pendingBookPlace;
+
 class BookReaderView extends ConsumerStatefulWidget {
   const BookReaderView({super.key, required this.chapterId});
 
@@ -110,6 +114,7 @@ class BookReaderState extends ConsumerState<BookReaderView>
   bool _ready = false;
   bool _chrome = false;
   BookInfo? _info;
+  BookLookup? _lookup;
 
   /// The row each section belongs to: its own, or the one before it.
   List<Chapter> _rowOfSection = const [];
@@ -210,6 +215,11 @@ class BookReaderState extends ConsumerState<BookReaderView>
   // The page
   // -------------------------------------------------------------------------
 
+  void _closeLookup() {
+    setState(() => _lookup = null);
+    unawaited(_call('endLookup'));
+  }
+
   Future<void> _call(String name, [List<Object?> args = const []]) async {
     final page = _page;
     if (page == null) return;
@@ -260,6 +270,11 @@ class BookReaderState extends ConsumerState<BookReaderView>
     }
     final row = _opened;
     final index = _rows.indexWhere((r) => r.id == row.id);
+    if (pendingBookPlace case (:final chapterId, :final cfi)
+        when chapterId == row.id) {
+      pendingBookPlace = null;
+      return {'cfi': cfi, 'index': index};
+    }
     final section = _web ? '$index' : row.url ?? '';
     final saved = _positionOf(row);
     if (saved?['cfi'] case final String cfi when cfi.isNotEmpty) {
@@ -328,7 +343,9 @@ class BookReaderState extends ConsumerState<BookReaderView>
       case 'chrome':
         setState(() => _chrome = !_chrome);
       case 'escape':
-        if (_chrome) {
+        if (_lookup != null) {
+          _closeLookup();
+        } else if (_chrome) {
           setState(() => _chrome = false);
         } else if (mounted) {
           context.pop();
@@ -351,24 +368,23 @@ class BookReaderState extends ConsumerState<BookReaderView>
       case 'copy':
         await Clipboard.setData(ClipboardData(text: '${m['text']}'));
         if (mounted) botToast(context.l10n.book_copied, second: 2);
-      case 'define':
-        if (mounted) {
-          showDefinition(
-            context,
-            word: '${m['text']}',
-            lang: '${m['lang'] ?? ''}',
-            sentence: '${m['context'] ?? ''}',
-          );
+      case 'define' || 'translate' || 'lookup':
+        final lookup = BookLookup.fromPage(
+          m,
+          manga: _manga,
+          row: _rowAt((m['index'] as num?)?.toInt()),
+          side: const {
+            'define': LookupSide.meaning,
+            'translate': LookupSide.translation,
+          }[m['type']],
+        );
+        if (m['type'] == 'define' && await appleDictionaryFirst(ref, lookup)) {
+          unawaited(_call('endLookup'));
+        } else if (mounted) {
+          setState(() => _lookup = lookup);
         }
-      case 'translate':
-        if (mounted) {
-          showTranslation(
-            context,
-            ref,
-            text: '${m['text']}',
-            lang: '${m['lang'] ?? ''}',
-          );
-        }
+      case 'lookupClose':
+        setState(() => _lookup = null);
       case 'note':
         await _editNote(Map<String, dynamic>.from(m['annotation'] as Map));
       case 'annotation':
@@ -493,6 +509,7 @@ class BookReaderState extends ConsumerState<BookReaderView>
     final row = _rowAt(index);
     final from = _row;
     final reading = _reading.contains(m['reason']);
+    if (from != null && row.id != from.id) _save(); // the place it leaves
     if (from != null && reading && row.id != from.id) {
       final i = _rows.indexWhere((r) => r.id == from.id);
       if (i >= 0 && i + 1 < _rows.length && _rows[i + 1].id == row.id) {
@@ -538,16 +555,26 @@ class BookReaderState extends ConsumerState<BookReaderView>
     row.updateTrackChapterRead(ref);
   }
 
+  /// Rows this reader wrote that the write queue has not stored yet.
+  final _queued = <int, Chapter>{};
+
   /// [change] made to [row] as stored now, which the reader's copy then
   /// takes: the library scan or a sync may have changed the row since the
   /// reader read it, or removed it, and then nothing is written.
   void _write(Chapter row, void Function(Chapter c) change) {
-    final stored = row.id == null
+    final id = row.id;
+    // a write still queued is built on: the store, read again, would undo it
+    final stored = id == null
         ? null
-        : chapterRepository.findByIdSync(row.id!);
+        : _queued[id] ?? chapterRepository.findByIdSync(id);
     if (stored == null) return;
     change(stored);
-    unawaited(chapterRepository.save(stored));
+    _queued[id!] = stored;
+    unawaited(
+      chapterRepository.save(stored).whenComplete(() {
+        if (identical(_queued[id], stored)) _queued.remove(id);
+      }),
+    );
     row
       ..isRead = stored.isRead
       ..isBookmarked = stored.isBookmarked
@@ -601,24 +628,10 @@ class BookReaderState extends ConsumerState<BookReaderView>
     if (!mounted) return;
     showBookEnd(
       context,
-      next: _web ? null : _nextBook(),
+      next: _web ? null : nextBookAfter(_rows, _opened, _manga.id),
       onNext: (next) =>
           context.pushReplacement('/novelReaderView', extra: next.id),
     );
-  }
-
-  /// The first chapter of the next book file in this title, if any.
-  Chapter? _nextBook() {
-    final end = _rows
-        .map((r) => r.number ?? 0)
-        .fold<double>(0, (a, b) => b > a ? b : a);
-    return chapterRepository
-        .getAllByMangaId(_manga.id)
-        .where(
-          (c) => c.archivePath != _opened.archivePath && (c.number ?? 0) > end,
-        )
-        .sorted((a, b) => (a.number ?? 0).compareTo(b.number ?? 0))
-        .firstOrNull;
   }
 
   Future<String> _sectionHtml(int index) async {
@@ -785,18 +798,8 @@ class BookReaderState extends ConsumerState<BookReaderView>
       _chrome = false;
       _speaking = index;
       _speechHtml = html;
-      _speechFrom = _paragraphOf(paragraphs, '${visible ?? ''}');
+      _speechFrom = paragraphOf(paragraphs, '${visible ?? ''}');
     });
-  }
-
-  static String _norm(String s) => s.replaceAll(RegExp(r'\s+'), ' ').trim();
-
-  int _paragraphOf(List<String> paragraphs, String text) {
-    final want = _norm(text);
-    if (want.isEmpty) return 0;
-    final head = want.substring(0, min(want.length, 40));
-    final i = paragraphs.indexWhere((p) => _norm(p).startsWith(head));
-    return max(i, 0);
   }
 
   /// A section's text to read: from the EPUB, the web chapter, or (for
@@ -963,9 +966,10 @@ class BookReaderState extends ConsumerState<BookReaderView>
   void dispose() {
     _stopwatch.stop();
     WidgetsBinding.instance.removeObserver(this);
+    final row = _row ?? _opened;
+    _historyRow = row; // one history write below: two at once made two rows
     _save();
     _saveOptions();
-    final row = _row ?? _opened;
     unawaited(
       _controller.setHistoryUpdate(
         elapsedSeconds: _stopwatch.elapsed.inSeconds,
@@ -1012,75 +1016,87 @@ class BookReaderState extends ConsumerState<BookReaderView>
       value: colors.dark
           ? SystemUiOverlayStyle.light
           : SystemUiOverlayStyle.dark,
-      child: Scaffold(
-        backgroundColor: colors.bg,
-        body: Stack(
-          children: [
-            if (server != null && _failure == null)
-              Positioned.fill(child: _webView(server)),
-            if (!_ready && _failure == null)
-              Center(child: CircularProgressIndicator(color: faint)),
-            if (_failure != null)
-              Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(32),
-                  child: Text(
-                    _failure!,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: colors.fg),
+      // Back closes the lookup card first
+      child: PopScope(
+        canPop: _lookup == null,
+        onPopInvokedWithResult: (didPop, _) => didPop ? null : _closeLookup(),
+        child: Scaffold(
+          backgroundColor: colors.bg,
+          body: Stack(
+            children: [
+              if (server != null && _failure == null)
+                Positioned.fill(child: _webView(server)),
+              if (!_ready && _failure == null)
+                Center(child: CircularProgressIndicator(color: faint)),
+              if (_failure != null)
+                Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(32),
+                    child: Text(
+                      _failure!,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: colors.fg),
+                    ),
                   ),
                 ),
-              ),
-            if (_ready && !_chrome)
-              Positioned(
-                top: pad.top,
-                left: pad.left + 24,
-                right: pad.right + 24,
-                height: _edge,
-                child: IgnorePointer(child: _runningHead(text)),
-              ),
-            if (_ready)
-              Positioned(
-                bottom: pad.bottom,
-                left: pad.left + 20,
-                right: pad.right + 20,
-                height: _edge,
-                child: IgnorePointer(child: _statusLine(options, text)),
-              ),
-            if (_speaking != null)
-              Positioned(
-                left: pad.left,
-                right: pad.right,
-                bottom: pad.bottom + _edge,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    BookSpeechControls(
-                      sleep: _sleep,
-                      onSleep: _setSleep,
-                      language: _manga.lang ?? '',
-                    ),
-                    TtsPlayerBar(
-                      key: ValueKey(_speaking),
-                      htmlContent: _speechHtml,
-                      startParagraph: () => _speechFrom,
-                      onParagraphChanged: (i) {
-                        final paragraphs = NovelTtsService.instance.paragraphs;
-                        if (i >= 0 && i < paragraphs.length) {
-                          unawaited(_call('ttsMark', [paragraphs[i]]));
-                        }
-                      },
-                      onClose: () {
-                        if (!_readingOn) _stopSpeech();
-                      },
-                    ),
-                  ],
+              if (_ready && !_chrome)
+                Positioned(
+                  top: pad.top,
+                  left: pad.left + 24,
+                  right: pad.right + 24,
+                  height: _edge,
+                  child: IgnorePointer(child: _runningHead(text)),
                 ),
-              ),
-            _topBar(colors, pad),
-            if (_ready) _bottomBar(colors, pad),
-            if (_backTo != null) _backChip(colors, pad),
-          ],
+              if (_ready)
+                Positioned(
+                  bottom: pad.bottom,
+                  left: pad.left + 20,
+                  right: pad.right + 20,
+                  height: _edge,
+                  child: IgnorePointer(child: _statusLine(options, text)),
+                ),
+              if (_speaking != null)
+                Positioned(
+                  left: pad.left,
+                  right: pad.right,
+                  bottom: pad.bottom + _edge,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      BookSpeechControls(
+                        sleep: _sleep,
+                        onSleep: _setSleep,
+                        language: _manga.lang ?? '',
+                      ),
+                      TtsPlayerBar(
+                        key: ValueKey(_speaking),
+                        htmlContent: _speechHtml,
+                        startParagraph: () => _speechFrom,
+                        onParagraphChanged: (i) {
+                          final paragraphs =
+                              NovelTtsService.instance.paragraphs;
+                          if (i >= 0 && i < paragraphs.length) {
+                            unawaited(_call('ttsMark', [paragraphs[i]]));
+                          }
+                        },
+                        onClose: () {
+                          if (!_readingOn) _stopSpeech();
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              _topBar(colors, pad),
+              if (_ready) _bottomBar(colors, pad),
+              if (_backTo != null) _backChip(colors, pad),
+              if (_lookup case final l?)
+                BookLookupCard(
+                  lookup: l,
+                  colors: colors,
+                  onClose: _closeLookup,
+                ),
+            ],
+          ),
         ),
       ),
     );

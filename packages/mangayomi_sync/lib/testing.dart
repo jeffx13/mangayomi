@@ -227,6 +227,40 @@ void syncStoreSuite({
     expect(ids(engine.handle({}), 'manga'), [1]);
   });
 
+  test('saved words reach the other devices, newest wins, deletes too', () {
+    Map<String, dynamic> word({required int updatedAt, String meaning = 'm'}) =>
+        {
+          'clientId': 7,
+          'word': 'walked',
+          'base': 'walk',
+          'lang': 'en',
+          'meaning': meaning,
+          'sentence': 'She walked home.',
+          'bookTitle': 'Book',
+          'createdAt': 5,
+          'updatedAt': updatedAt,
+        };
+    engine.handle({
+      'words': [word(updatedAt: 10)],
+    });
+    engine.handle({
+      'words': [word(updatedAt: 5, meaning: 'older')],
+    });
+    final pulled = engine.handle({'since': 0});
+    expect((pulled['words'] as List).single['meaning'], 'm');
+    expect((pulled['words'] as List).single['base'], 'walk');
+
+    now += 10;
+    engine.handle({
+      'deleted': {
+        'words': [7],
+      },
+    });
+    final after = engine.handle({'since': pulled['syncedAt']});
+    expect((after['tombstones'] as Map<String, dynamic>)['words'], [7]);
+    expect(engine.handle({})['words'], isEmpty);
+  });
+
   test('a large library comes in pages, then the watermark', () {
     engine = SyncEngine(store, clock: () => now, pageSize: 2);
     engine.handle({

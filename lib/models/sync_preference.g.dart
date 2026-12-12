@@ -52,6 +52,11 @@ const SyncPreferenceSchema = CollectionSchema(
     ),
     r'since': PropertySchema(id: 9, name: r'since', type: IsarType.long),
     r'syncOn': PropertySchema(id: 10, name: r'syncOn', type: IsarType.bool),
+    r'wordsSince': PropertySchema(
+      id: 11,
+      name: r'wordsSince',
+      type: IsarType.long,
+    ),
   },
 
   estimateSize: _syncPreferenceEstimateSize,
@@ -137,6 +142,7 @@ void _syncPreferenceSerialize(
   writer.writeString(offsets[8], object.sessionToken);
   writer.writeLong(offsets[9], object.since);
   writer.writeBool(offsets[10], object.syncOn);
+  writer.writeLong(offsets[11], object.wordsSince);
 }
 
 SyncPreference _syncPreferenceDeserialize(
@@ -159,6 +165,7 @@ SyncPreference _syncPreferenceDeserialize(
     syncId: id,
     syncOn: reader.readBoolOrNull(offsets[10]) ?? false,
   );
+  object.wordsSince = reader.readLongOrNull(offsets[11]);
   return object;
 }
 
@@ -191,6 +198,8 @@ P _syncPreferenceDeserializeProp<P>(
       return (reader.readLongOrNull(offset)) as P;
     case 10:
       return (reader.readBoolOrNull(offset) ?? false) as P;
+    case 11:
+      return (reader.readLongOrNull(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
   }
@@ -1593,6 +1602,79 @@ extension SyncPreferenceQueryFilter
       );
     });
   }
+
+  QueryBuilder<SyncPreference, SyncPreference, QAfterFilterCondition>
+  wordsSinceIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'wordsSince'),
+      );
+    });
+  }
+
+  QueryBuilder<SyncPreference, SyncPreference, QAfterFilterCondition>
+  wordsSinceIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'wordsSince'),
+      );
+    });
+  }
+
+  QueryBuilder<SyncPreference, SyncPreference, QAfterFilterCondition>
+  wordsSinceEqualTo(int? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'wordsSince', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<SyncPreference, SyncPreference, QAfterFilterCondition>
+  wordsSinceGreaterThan(int? value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'wordsSince',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<SyncPreference, SyncPreference, QAfterFilterCondition>
+  wordsSinceLessThan(int? value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'wordsSince',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<SyncPreference, SyncPreference, QAfterFilterCondition>
+  wordsSinceBetween(
+    int? lower,
+    int? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'wordsSince',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+        ),
+      );
+    });
+  }
 }
 
 extension SyncPreferenceQueryObject
@@ -1732,6 +1814,20 @@ extension SyncPreferenceQuerySortBy
   sortBySyncOnDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'syncOn', Sort.desc);
+    });
+  }
+
+  QueryBuilder<SyncPreference, SyncPreference, QAfterSortBy>
+  sortByWordsSince() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'wordsSince', Sort.asc);
+    });
+  }
+
+  QueryBuilder<SyncPreference, SyncPreference, QAfterSortBy>
+  sortByWordsSinceDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'wordsSince', Sort.desc);
     });
   }
 }
@@ -1882,6 +1978,20 @@ extension SyncPreferenceQuerySortThenBy
       return query.addSortBy(r'syncOn', Sort.desc);
     });
   }
+
+  QueryBuilder<SyncPreference, SyncPreference, QAfterSortBy>
+  thenByWordsSince() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'wordsSince', Sort.asc);
+    });
+  }
+
+  QueryBuilder<SyncPreference, SyncPreference, QAfterSortBy>
+  thenByWordsSinceDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'wordsSince', Sort.desc);
+    });
+  }
 }
 
 extension SyncPreferenceQueryWhereDistinct
@@ -1965,6 +2075,13 @@ extension SyncPreferenceQueryWhereDistinct
       return query.addDistinctBy(r'syncOn');
     });
   }
+
+  QueryBuilder<SyncPreference, SyncPreference, QDistinct>
+  distinctByWordsSince() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'wordsSince');
+    });
+  }
 }
 
 extension SyncPreferenceQueryProperty
@@ -2042,6 +2159,12 @@ extension SyncPreferenceQueryProperty
   QueryBuilder<SyncPreference, bool, QQueryOperations> syncOnProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'syncOn');
+    });
+  }
+
+  QueryBuilder<SyncPreference, int?, QQueryOperations> wordsSinceProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'wordsSince');
     });
   }
 }

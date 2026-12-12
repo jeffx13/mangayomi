@@ -127,9 +127,11 @@ Future<(String, EpubNovel?)> getHtmlContent(
           chapter.manga.value!.sourceId,
           installedOnly: true,
         );
+        // said as such, not as a null check that failed
+        if (source == null) throw localizedMessage((l) => l.source_not_added);
         final proxyServer = ref.read(androidProxyServerStateProvider);
         final html = await withExtensionService(
-          source!,
+          source,
           proxyServer,
           (service) async => await service.getHtmlContent(
             chapter.manga.value!.name!,
@@ -191,48 +193,9 @@ String _buildHtml(String input, {bool web = false}) {
         '${quote.attributes['style'] ?? ''} border-left: 4px solid #ccc; padding-left: 15px; margin: 10px 0; font-style: italic;';
   });
 
-  // Get cleaned HTML
-  String htmlContent = document.body?.innerHtml ?? cleaned;
-
-  // Decode HTML entities while keeping HTML tags
-  htmlContent = _decodeHtmlEntities(htmlContent);
-
+  // The parser's own markup: its entities are the page's to read. Decoded
+  // here, "&lt;Level Up&gt;" became a tag and vanished, and a quoted font in
+  // a style attribute ended the attribute.
+  final htmlContent = document.body?.innerHtml ?? cleaned;
   return '''<div id="readerViewContent">$htmlContent</div>''';
-}
-
-String _decodeHtmlEntities(String html) {
-  // Decode numeric HTML entities (&#8220;, &#8217;, etc.)
-  String decoded = html.replaceAllMapped(RegExp(r'&#(\d+);'), (match) {
-    final charCode = int.tryParse(match.group(1)!);
-    return charCode != null ? String.fromCharCode(charCode) : match.group(0)!;
-  });
-
-  // Decode hexadecimal HTML entities (&#x2019;, etc.)
-  decoded = decoded.replaceAllMapped(RegExp(r'&#x([0-9a-fA-F]+);'), (match) {
-    final charCode = int.tryParse(match.group(1)!, radix: 16);
-    return charCode != null ? String.fromCharCode(charCode) : match.group(0)!;
-  });
-
-  // Decode common named HTML entities
-  final entities = {
-    '&amp;': '&',
-    '&lt;': '<',
-    '&gt;': '>',
-    '&nbsp;': ' ',
-    '&quot;': '"',
-    '&apos;': "'",
-    '&ldquo;': '“',
-    '&rdquo;': '”',
-    '&lsquo;': '‘',
-    '&rsquo;': '’',
-    '&mdash;': '—',
-    '&ndash;': '–',
-    '&hellip;': '…',
-  };
-
-  entities.forEach((entity, replacement) {
-    decoded = decoded.replaceAll(entity, replacement);
-  });
-
-  return decoded;
 }

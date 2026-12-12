@@ -105,6 +105,11 @@ class MoreScreenState extends ConsumerState<MoreScreen> {
                   title: l10n.statistics,
                 ),
                 ListTileWidget(
+                  onTap: () => context.push('/vocabulary'),
+                  icon: Symbols.dictionary_rounded,
+                  title: l10n.vocabulary,
+                ),
+                ListTileWidget(
                   onTap: () => context.push('/calendarScreen'),
                   icon: Symbols.calendar_month_rounded,
                   title: l10n.calendar,

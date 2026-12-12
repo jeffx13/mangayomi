@@ -10,6 +10,7 @@ import 'package:mangayomi/models/history.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/track.dart';
 import 'package:mangayomi/models/update.dart';
+import 'package:mangayomi/models/vocabulary_word.dart';
 import 'package:mangayomi/services/sync/sync_entity_applier.dart';
 
 void main() {
@@ -46,6 +47,7 @@ void main() {
         HistorySchema,
         TrackSchema,
         UpdateSchema,
+        VocabularyWordSchema,
       ],
       directory: directory.path,
       name: 'sync_entity_applier_${directory.path.hashCode}',
@@ -172,6 +174,33 @@ void main() {
     chapter = isar.chapters.where().findFirstSync()!;
     expect(decodeAnnotations(chapter.annotations).single.id, 'a1');
     expect(chapter.updatedAt, greaterThan(9));
+  });
+
+  test('a saved word: the newest wins, and a tombstone removes it', () async {
+    const applier = SyncEntityApplier();
+    Map<String, dynamic> word(int at, String meaning) => {
+      'clientId': 7,
+      'word': 'walked',
+      'lang': 'en',
+      'meaning': meaning,
+      'sentence': 'She walked home.',
+      'bookTitle': 'Book',
+      'createdAt': 1,
+      'updatedAt': at,
+    };
+    await applier.apply({
+      'words': [word(5, 'new')],
+    });
+    await applier.apply({
+      'words': [word(3, 'old')],
+    });
+    expect(isar.vocabularyWords.where().findFirstSync()!.meaning, 'new');
+    await applier.apply({
+      'tombstones': {
+        'words': [7],
+      },
+    });
+    expect(isar.vocabularyWords.countSync(), 0);
   });
 
   // The hub pages each kind on its own, so a history can come a page before

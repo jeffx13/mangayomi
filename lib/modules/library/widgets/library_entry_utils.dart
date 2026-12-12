@@ -217,9 +217,13 @@ int? bookPercentRead(Iterable<Chapter> sections) {
   // ponytail: each section counts the same, whatever its length
   var read = 0.0;
   for (final section in sections) {
+    final at = section.lastPageRead;
     read += (section.isRead ?? false)
         ? 1
-        : (double.tryParse(section.lastPageRead ?? '') ?? 0).clamp(0.0, 1.0);
+        // "1" is an unread mark's start over, not a section read through
+        : at == '1'
+        ? 0
+        : (double.tryParse(at ?? '') ?? 0).clamp(0.0, 1.0);
   }
   return (read / sections.length * 100).floor();
 }

@@ -124,6 +124,7 @@ const _ChangedPartactionTypeEnumValueMap = {
   'removeUpdate': 4,
   'removeExtension': 5,
   'removeTrack': 6,
+  'removeWord': 7,
 };
 const _ChangedPartactionTypeValueEnumMap = {
   0: ActionType.removeItem,
@@ -133,6 +134,7 @@ const _ChangedPartactionTypeValueEnumMap = {
   4: ActionType.removeUpdate,
   5: ActionType.removeExtension,
   6: ActionType.removeTrack,
+  7: ActionType.removeWord,
 };
 
 Id _changedPartGetId(ChangedPart object) {

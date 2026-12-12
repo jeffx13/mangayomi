@@ -89,6 +89,41 @@ void main() {
     });
   });
 
+  group('words', () {
+    test(
+      'a saved word is kept, a long meaning shortened, a long link left out',
+      () {
+        final fitted = fitSyncRow('words', {
+          'clientId': 3,
+          'word': 'walk',
+          'meaning': 'x' * 5000,
+          'link': 'x' * 70000,
+          'updatedAt': 10,
+        });
+        expect(fitted.tooLong, isNull);
+        expect((fitted.row!['meaning'] as String).length, 4000);
+        expect(fitted.row!['link'], isNull);
+        final valid = validateSyncRequest({
+          'since': 0,
+          'words': [fitted.row!],
+        });
+        expect(valid.rows['words']!.single['word'], 'walk');
+      },
+    );
+
+    test('a word without its text is refused', () {
+      expect(
+        () => validateSyncRequest({
+          'since': 0,
+          'words': [
+            {'clientId': 3, 'updatedAt': 10},
+          ],
+        }),
+        throwsA(isA<SyncRequestInvalid>()),
+      );
+    });
+  });
+
   group('fitSyncRow', () {
     test('leaves a row that fits as it is', () {
       final row = manga(description: 'Short');

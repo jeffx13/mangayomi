@@ -20,6 +20,9 @@ const syncEntities = [
   'tracks',
   'histories',
   'updates',
+  // the book reader's saved words (0.9.109); a host before them leaves the
+  // key out of its answer, which the device reads as not taken
+  'words',
 ];
 
 /// Rows of one entity a request may carry, as on the sync server.
@@ -243,6 +246,30 @@ const _fields = <String, List<_Field>>{
     _mangaClientId,
     _Field('chapterName', _Kind.text, max: 500, fit: _Fit.clip),
     _Field('date', _Kind.number),
+    _updatedAt,
+  ],
+  'words': [
+    _clientId,
+    _Field(
+      'word',
+      _Kind.text,
+      required: true,
+      nullable: false,
+      max: 500,
+      fit: _Fit.clip,
+    ),
+    _Field('base', _Kind.text, max: 500, fit: _Fit.clip),
+    _Field('lang', _Kind.text, max: 35, fit: _Fit.clip),
+    _Field('reading', _Kind.text, max: 500, fit: _Fit.clip),
+    _Field('meaning', _Kind.text, max: 4000, fit: _Fit.clip),
+    _Field('sentence', _Kind.text, max: 2000, fit: _Fit.clip),
+    _Field('bookTitle', _Kind.text, max: 500, fit: _Fit.clip),
+    // where Go to place opens: left out rather than cut
+    _Field('source', _Kind.text, max: 200, fit: _Fit.drop),
+    _Field('link', _Kind.text, max: _maxLink, fit: _Fit.drop),
+    _Field('chapterUrl', _Kind.text, max: _maxLink, fit: _Fit.drop),
+    _Field('cfi', _Kind.text, max: _maxPosition, fit: _Fit.drop),
+    _Field('createdAt', _Kind.number),
     _updatedAt,
   ],
 };

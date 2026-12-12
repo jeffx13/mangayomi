@@ -11,7 +11,9 @@ import 'package:mangayomi/services/background_work/background_work.dart';
 import 'package:mangayomi/services/library_update_rules.dart';
 import 'package:mangayomi/services/update_errors_provider.dart';
 import 'package:mangayomi/services/update_manga_detail_providers.dart';
+import 'package:mangayomi/utils/localized_message.dart';
 import 'package:mangayomi/utils/log/logger.dart';
+import 'package:mangayomi/utils/utils.dart' show getSource;
 
 /// Tracks whether a library update is running and lets the UI request its
 /// cancellation. The update loop checks [LibraryUpdateState.cancelRequested]
@@ -108,6 +110,19 @@ class LibraryUpdateNotifier extends Notifier<LibraryUpdateState> {
                     chapter.id,
                 }
               : const <int?>{};
+          // one whose source is gone counted as updated, and never was
+          if (!(manga.isLocalArchive ?? false) &&
+              manga.lang != null &&
+              manga.source != null &&
+              getSource(
+                    manga.lang!,
+                    manga.source!,
+                    manga.sourceId,
+                    installedOnly: true,
+                  ) ==
+                  null) {
+            throw localizedMessage((l) => l.source_not_added);
+          }
           await ref.read(
             updateMangaDetailProvider(
               mangaId: manga.id,

@@ -27,6 +27,7 @@ import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:shiori/shiori.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart' show WidgetRef;
 import 'package:riverpod_annotation/riverpod_annotation.dart'; // Annotations for code generation
 export 'package:mangayomi/services/local_folders.dart';
 part 'file_scanner.g.dart';
@@ -123,17 +124,45 @@ Future<void> scanLocalLibrary(Ref ref) async {
   }
 }
 
+/// The same, asked for (a pull to refresh): a failure, and books still
+/// coming down from iCloud Drive, are said.
+@riverpod
+Future<void> refreshLocalLibrary(Ref ref) async {
+  final keepAlive = ref.keepAlive();
+  try {
+    await scanLocalFolders(ref, asked: true);
+  } finally {
+    keepAlive.close();
+  }
+}
+
+/// Reads the local folders again now, after any scan running: one that
+/// started before a book was added may have missed it.
+Future<void> rescanLocalLibrary(WidgetRef ref) {
+  ref.invalidate(refreshLocalLibraryProvider);
+  return ref.read(refreshLocalLibraryProvider.future);
+}
+
 Future<void> _lastScan = Future.value();
+
+/// Books left off the device by this scan: iCloud Drive brings them down on
+/// Wi-Fi, or when opened.
+int _waiting = 0;
+
+/// Books this scan could not read.
+final _unreadable = <String>[];
 
 /// Scans the local folders after any scan still running, so files just put
 /// there are read, and no title is made twice.
-Future<void> scanLocalFolders(Ref ref) {
-  final scan = _lastScan.then((_) => _scanAll(ref));
+Future<void> scanLocalFolders(Ref ref, {bool asked = false}) {
+  final scan = _lastScan.then((_) => _scanAll(ref, asked));
   _lastScan = scan.catchError((_) {});
   return scan;
 }
 
-Future<void> _scanAll(Ref ref) async {
+Future<void> _scanAll(Ref ref, bool asked) async {
+  _waiting = 0;
+  _unreadable.clear();
   try {
     // Get /local directory
     final defaultFolder = await getDefaultLocalFolder();
@@ -160,9 +189,17 @@ Future<void> _scanAll(Ref ref) async {
         if (version < 1) s.novelLibraryShowContinueReadingButton = true;
       });
     }
+    if (asked && _waiting > 0) {
+      botToast(localizedMessage((l) => l.local_icloud_waiting(_waiting)));
+    }
+    if (asked && _unreadable.isNotEmpty) {
+      final names = _unreadable.take(3).join(', ');
+      botToast(localizedMessage((l) => l.local_books_unreadable(names)));
+    }
   } catch (e, st) {
     AppLogger.log('[local] scan failed: $e\n$st', logLevel: LogLevel.error);
     debugPrint('[LocalLibraryScanner] scan failed: $e');
+    if (asked) botToast(localizedMessage((l) => l.local_scan_failed('$e')));
   }
 }
 
@@ -399,6 +436,7 @@ Future<void> _scanDirectory(
   // Iterate over each sub-directory (each representing a title, Manga or Anime)
   for (final folder in titleFolders) {
     final title = p.basename(folder.path); // Anime/Manga title
+    if (title.startsWith('.')) continue; // hidden: .Trash, .thumbnails
     String relativePath = getLocalVirtualPath(localFolder, folder.path);
 
     // List all folders and files inside a Manga/Anime title
@@ -507,15 +545,29 @@ Future<void> _scanDirectory(
       try {
         final str = await File(jsonFiles.first.path).readAsString();
         final data = jsonDecode(str) as Map<String, dynamic>?;
-        manga.name = data?["name"];
-        manga.description = data?["description"];
-        manga.artist = data?["artist"];
-        manga.author = data?["author"];
-        manga.genre = data?["genre"]?.cast<String>();
-        manga.status = data?["status"] != null
-            ? Status.values[data!["status"]]
+        final name = (data?["name"] ?? data?["title"] ?? manga.name) as String?;
+        final genre = (data?["genre"] as List?)?.cast<String>();
+        final index = int.tryParse('${data?["status"]}');
+        final status =
+            index != null && index >= 0 && index < Status.values.length
+            ? Status.values[index]
             : Status.unknown;
-        manga.lastUpdate = dateNow;
+        // read on every scan: only a change makes the title updated
+        if (manga.name != name ||
+            manga.description != data?["description"] ||
+            manga.artist != data?["artist"] ||
+            manga.author != data?["author"] ||
+            !listEquals(manga.genre, genre) ||
+            manga.status != status) {
+          manga
+            ..name = name
+            ..description = data?["description"]
+            ..artist = data?["artist"]
+            ..author = data?["author"]
+            ..genre = genre
+            ..status = status
+            ..lastUpdate = dateNow;
+        }
       } catch (e) {
         botToast(
           localizedMessage((l10n) => l10n.error_reading_metadata(e)),
@@ -597,7 +649,9 @@ Future<void> _scanDirectory(
   // A book's rows that are not chapters, with the chapter now covering them
   final notChapters = <(Chapter, Chapter)>[];
   final touchedBooks = <Manga>{};
-  int saveManga = 0; // Just to update the lastUpdate value of not new Mangas
+  // the titles this scan changed: only they are written back, as copies read
+  // when it started would undo what was done to the others meanwhile
+  final mangasToSave = <Manga>{};
   final mangaByPath = {
     for (var m in processedMangas)
       localVirtualPathFromStoredPath(m.link, localFolders): m,
@@ -616,7 +670,10 @@ Future<void> _scanDirectory(
       if (manga.itemType == ItemType.novel) {
         // Off the device on cellular: its name shows, its sections come on
         // Wi-Fi or when it is opened.
-        if (!await _onDevice(chapterPath, mangaPath)) continue;
+        if (!await _onDevice(chapterPath, mangaPath)) {
+          _waiting++;
+          continue;
+        }
         if (!isEpubFile(chapterPath)) {
           // Kindle and FB2: one chapter; the reader reads their contents
           chaptersToSave.add(
@@ -629,7 +686,7 @@ Future<void> _scanDirectory(
           touchedBooks.add(manga);
           if (manga.lastUpdate != dateNow) {
             manga.lastUpdate = dateNow;
-            saveManga++;
+            mangasToSave.add(manga);
           }
           continue;
         }
@@ -639,15 +696,16 @@ Future<void> _scanDirectory(
         } catch (e) {
           AppLogger.log('[local] cannot read the book $chapterPath: $e');
           debugPrint('[LocalLibraryScanner] cannot read the book: $e');
+          _unreadable.add(p.basename(chapterPath));
           continue;
         }
 
         if (book.cover?.getCoverImage case final cover?) {
           manga.customCoverImage = cover;
-          saveManga++;
+          mangasToSave.add(manga);
         }
         _takeBookDetails(manga, book, loose: mangaPath == virtualChapterPath);
-        saveManga++;
+        mangasToSave.add(manga);
         touchedBooks.add(manga);
         // Chapters that came by sync from another device, which knows the
         // book by the same sections: theirs, with their progress, read here.
@@ -697,7 +755,7 @@ Future<void> _scanDirectory(
       }
       if (manga.lastUpdate != dateNow) {
         manga.lastUpdate = dateNow;
-        saveManga++;
+        mangasToSave.add(manga);
       }
     }
   }
@@ -723,7 +781,7 @@ Future<void> _scanDirectory(
       if (book.chapterRows.isEmpty) continue;
       if (manga.customCoverImage == null && book.cover?.getCoverImage != null) {
         manga.customCoverImage = book.cover!.getCoverImage;
-        saveManga++;
+        mangasToSave.add(manga);
       }
       touchedBooks.add(manga);
       _followContents(
@@ -741,9 +799,8 @@ Future<void> _scanDirectory(
   }
 
   try {
-    if (saveManga > 0) {
-      // Just to update the lastUpdate value of not new Mangas
-      await mangaRepository.putAll(processedMangas);
+    if (mangasToSave.isNotEmpty) {
+      await mangaRepository.putAll(mangasToSave.toList());
     }
   } catch (e) {
     botToast(

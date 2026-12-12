@@ -46,6 +46,7 @@ class _ExtensionListTileWidgetState
         !await _confirmForeignUpdate()) {
       return;
     }
+    if (!mounted) return;
     setState(() => _isLoading = true);
 
     try {

@@ -12,6 +12,10 @@ class SyncPreference {
 
   int? since;
 
+  /// The `since` of the last sync whose host took words: one before them
+  /// (0.9.108) drops them, so they go again until a host takes them.
+  int? wordsSince;
+
   String? sessionToken;
 
   /// `https://ip:port` of a host on another device, the sync server's URL,

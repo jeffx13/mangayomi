@@ -5295,6 +5295,164 @@ class AppLocalizationsKo extends AppLocalizations {
   String get book_system_translate => '시스템 번역';
 
   @override
+  String get book_lookup => '찾아보기';
+
+  @override
+  String get book_define_opens => '‘정의’로 열기';
+
+  @override
+  String get book_device_language => '기기 언어';
+
+  @override
+  String get book_lookup_meaning => '뜻';
+
+  @override
+  String get book_lookup_speak => '읽어 주기';
+
+  @override
+  String get book_lookup_save => '단어장에 저장';
+
+  @override
+  String get book_lookup_saved => '단어장에 저장했습니다';
+
+  @override
+  String get book_lookup_removed => '단어장에서 삭제했습니다';
+
+  @override
+  String book_lookup_no_entry(String word) {
+    return '위키낱말사전에 “$word” 항목이 없습니다.';
+  }
+
+  @override
+  String get book_lookup_try_part => '일부를 찾아보기:';
+
+  @override
+  String get book_lookup_translate_ios => 'iOS에서 번역';
+
+  @override
+  String get book_lookup_in_browser => '번역은 브라우저의 Google 번역에서 열립니다.';
+
+  @override
+  String book_lookup_needs_download(String languages) {
+    return '$languages 번역에는 한 번 다운로드가 필요하며, 이후에는 오프라인으로 작동합니다.';
+  }
+
+  @override
+  String get book_lookup_download => '다운로드';
+
+  @override
+  String book_lookup_downloading(String languages) {
+    return '이 기기에서 $languages 번역을 준비하는 중';
+  }
+
+  @override
+  String get book_lookup_unsupported => 'Apple은 이 언어 조합을 기기에서 번역할 수 없습니다.';
+
+  @override
+  String book_lookup_same(String language) {
+    return '이미 $language입니다. 위에서 다른 언어를 고르세요.';
+  }
+
+  @override
+  String get book_lookup_translate_failed => '번역하지 못했습니다.';
+
+  @override
+  String get book_lookup_search_languages => '언어 검색';
+
+  @override
+  String get book_lookup_on_device => '이 기기';
+
+  @override
+  String get book_lookup_recent => '최근';
+
+  @override
+  String get book_lookup_all => '모든 언어';
+
+  @override
+  String get vocabulary => '단어장';
+
+  @override
+  String get vocabulary_empty => '책의 ‘정의’ 카드에서 저장한 단어가 여기에 표시됩니다.';
+
+  @override
+  String get vocabulary_go_to_place => '해당 위치로';
+
+  @override
+  String get vocabulary_book_gone => '그 책은 더 이상 라이브러리에 없습니다.';
+
+  @override
+  String get vocabulary_all_books => '모든 책';
+
+  @override
+  String vocabulary_delete_words(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '단어 $count개를 삭제할까요?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get anki_add => 'Anki에 추가';
+
+  @override
+  String get anki_export => 'Anki용으로 내보내기';
+
+  @override
+  String get anki_added => 'Anki에 추가했습니다';
+
+  @override
+  String get anki_connect_missing => 'AnkiConnect 애드온이 있는 Anki를 연 다음 추가하세요.';
+
+  @override
+  String get anki_mobile_missing => '카드를 추가하려면 AnkiMobile을 설치하세요.';
+
+  @override
+  String anki_failed(String error) {
+    return 'Anki가 카드를 받지 않았습니다: $error';
+  }
+
+  @override
+  String get anki_settings => 'Anki 카드';
+
+  @override
+  String get anki_deck => '덱';
+
+  @override
+  String get anki_note_type => '노트 유형';
+
+  @override
+  String get anki_front_field => '앞면 필드';
+
+  @override
+  String get anki_back_field => '뒷면 필드';
+
+  @override
+  String get anki_profile => 'AnkiMobile 프로필(선택)';
+
+  @override
+  String local_scan_failed(String error) {
+    return '책 폴더를 읽지 못했습니다: $error';
+  }
+
+  @override
+  String local_icloud_waiting(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '책 $count권이 아직 iCloud에 있습니다. Wi-Fi에 연결되거나 열 때 챕터를 불러옵니다',
+      one: '책 1권이 아직 iCloud에 있습니다. Wi-Fi에 연결되거나 열 때 챕터를 불러옵니다',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String local_books_unreadable(String names) {
+    return '$names을(를) 읽을 수 없습니다: 손상되었거나 DRM으로 보호되어 있습니다';
+  }
+
+  @override
   String get book_note_hint => '메모 추가';
 
   @override
