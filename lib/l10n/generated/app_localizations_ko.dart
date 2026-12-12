@@ -5008,6 +5008,19 @@ class AppLocalizationsKo extends AppLocalizations {
   String get added_to_library => '서재에 추가했습니다';
 
   @override
+  String adding_book(String name) {
+    return '$name 추가 중…';
+  }
+
+  @override
+  String book_open_failed(String name, String reason) {
+    return '$name을(를) 열 수 없습니다: $reason';
+  }
+
+  @override
+  String get pick_folder_hint => '선택 화면에서 원하는 폴더 안으로 들어간 다음 \'열기\'를 탭하세요.';
+
+  @override
   String get remove_from_library => '서재에서 제거';
 
   @override

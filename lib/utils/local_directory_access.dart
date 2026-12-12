@@ -1,15 +1,28 @@
 import 'dart:io';
 
 import 'package:flutter/services.dart';
+import 'package:mangayomi/utils/error_toast.dart';
 
 class LocalDirectoryAccess {
   static const _channel = MethodChannel(
     'com.kodjodevf.mangayomi.local_directory_access',
   );
 
+  /// The folder chosen in iOS's folder picker; null when it was closed.
+  /// One that cannot be used says why.
   static Future<String?> pickDirectory() async {
     if (!Platform.isIOS) return null;
-    return _channel.invokeMethod<String>('pickDirectory');
+    try {
+      return await _channel.invokeMethod<String>('pickDirectory');
+    } on PlatformException catch (e, stack) {
+      toastError(
+        e,
+        stack: stack,
+        source: 'folder picker',
+        message: e.message ?? e.code,
+      );
+      return null;
+    }
   }
 
   /// Files [listDirectory] found that iCloud Drive keeps off the device,

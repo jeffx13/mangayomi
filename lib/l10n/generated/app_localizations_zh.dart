@@ -4921,6 +4921,19 @@ class AppLocalizationsZh extends AppLocalizations {
   String get added_to_library => '已添加到书库';
 
   @override
+  String adding_book(String name) {
+    return '正在添加 $name…';
+  }
+
+  @override
+  String book_open_failed(String name, String reason) {
+    return '无法打开 $name：$reason';
+  }
+
+  @override
+  String get pick_folder_hint => '在选择器中进入要添加的文件夹，然后轻点“打开”。';
+
+  @override
   String get remove_from_library => '从书库移除';
 
   @override

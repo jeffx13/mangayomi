@@ -5103,6 +5103,20 @@ class AppLocalizationsAr extends AppLocalizations {
   String get added_to_library => 'Added to the library';
 
   @override
+  String adding_book(String name) {
+    return 'Adding $name…';
+  }
+
+  @override
+  String book_open_failed(String name, String reason) {
+    return '$name could not be opened: $reason';
+  }
+
+  @override
+  String get pick_folder_hint =>
+      'In the picker, go into the folder you want, then tap Open.';
+
+  @override
   String get remove_from_library => 'Remove from library';
 
   @override

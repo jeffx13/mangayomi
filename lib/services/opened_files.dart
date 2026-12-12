@@ -2,21 +2,33 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 
+/// A file opened in Mangayomi from Files or another app: [path] is its copy
+/// in the app's temporary folder, or [error] says why it could not be read.
+typedef OpenedFile = ({String name, String? path, String? error});
+
 /// Files opened in Mangayomi from Files or another app on iOS (EPUB books,
-/// CBZ volumes), as copies in the app's temporary folder, for the books
-/// folder (ios/Runner/AppDelegate.swift, OpenedFiles).
+/// CBZ volumes), for the books folder (ios/Runner/AppDelegate.swift,
+/// OpenedFiles).
 abstract final class OpenedFiles {
   static const _channel = MethodChannel('com.kodjodevf.mangayomi.opened_files');
 
   /// Calls [onFiles] with the files opened before the app was ready, then
   /// with each one opened later.
-  static void listen(void Function(List<String> paths) onFiles) {
+  static void listen(void Function(List<OpenedFile> files) onFiles) {
     if (!Platform.isIOS) return;
     Future<void> take() async {
       try {
-        final paths =
-            await _channel.invokeListMethod<String>('take') ?? const <String>[];
-        if (paths.isNotEmpty) onFiles(paths);
+        final taken =
+            await _channel.invokeListMethod<Map>('take') ?? const <Map>[];
+        final files = [
+          for (final file in taken)
+            (
+              name: file['name'] as String? ?? '',
+              path: file['path'] as String?,
+              error: file['error'] as String?,
+            ),
+        ];
+        if (files.isNotEmpty) onFiles(files);
       } catch (_) {}
     }
 

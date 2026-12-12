@@ -140,6 +140,7 @@ jobs:
       - name: Launch on an iPhone simulator
         run: |
           udid=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
+          echo "udid=$udid" >> "$GITHUB_ENV"
           xcrun simctl boot "$udid"
           xcrun simctl bootstatus "$udid" -b
           xcrun simctl install "$udid" build/ios/iphonesimulator/Runner.app
@@ -153,6 +154,79 @@ jobs:
           # a crash takes the process with it
           xcrun simctl spawn "$udid" launchctl list | grep -q com.kodjodevf.mangayomi \
             || { echo "the app is not running: it crashed or never started (see shots/log.txt)"; exit 1; }
+
+      # The app started anew with a book handed to it as Files' Open in does
+      # (MANGAYOMI_OPEN_FILE, read by simulator builds only): the book must
+      # reach the books folder (Documents/local) with no failure logged; the
+      # screenshots should show it open in the reader (a debug build skips
+      # the first-run screens).
+      - name: Open a book in the app
+        run: |
+          book="$RUNNER_TEMP/book"
+          mkdir -p "$book/META-INF" "$book/OEBPS"
+          printf 'application/epub+zip' > "$book/mimetype"
+          cat > "$book/META-INF/container.xml" <<'EOF'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">
+            <rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles>
+          </container>
+          EOF
+          cat > "$book/OEBPS/content.opf" <<'EOF'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id">
+            <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
+              <dc:identifier id="id">mangayomi-ci-sample</dc:identifier>
+              <dc:title>Sample Book</dc:title>
+              <dc:creator>Mangayomi CI</dc:creator>
+              <dc:language>en</dc:language>
+              <meta property="dcterms:modified">2026-01-01T00:00:00Z</meta>
+            </metadata>
+            <manifest>
+              <item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>
+              <item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/>
+              <item id="ch1" href="ch1.xhtml" media-type="application/xhtml+xml"/>
+            </manifest>
+            <spine toc="ncx"><itemref idref="ch1"/></spine>
+          </package>
+          EOF
+          cat > "$book/OEBPS/toc.ncx" <<'EOF'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1">
+            <head><meta name="dtb:uid" content="mangayomi-ci-sample"/></head>
+            <docTitle><text>Sample Book</text></docTitle>
+            <navMap><navPoint id="p1" playOrder="1"><navLabel><text>Chapter One</text></navLabel><content src="ch1.xhtml"/></navPoint></navMap>
+          </ncx>
+          EOF
+          cat > "$book/OEBPS/nav.xhtml" <<'EOF'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>Contents</title></head>
+          <body><nav epub:type="toc"><ol><li><a href="ch1.xhtml">Chapter One</a></li></ol></nav></body></html>
+          EOF
+          cat > "$book/OEBPS/ch1.xhtml" <<'EOF'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <html xmlns="http://www.w3.org/1999/xhtml"><head><title>Chapter One</title></head>
+          <body><h1>Chapter One</h1><p>This book was opened in Mangayomi from outside the app.</p></body></html>
+          EOF
+          (cd "$book" && zip -X0 "$RUNNER_TEMP/Sample.epub" mimetype && zip -rX9 "$RUNNER_TEMP/Sample.epub" META-INF OEBPS)
+          # inside the app's own container, which the simulator's app can read
+          data=$(xcrun simctl get_app_container "$udid" com.kodjodevf.mangayomi data)
+          mkdir -p "$data/tmp/ci"
+          cp "$RUNNER_TEMP/Sample.epub" "$data/tmp/ci/Sample.epub"
+          xcrun simctl terminate "$udid" com.kodjodevf.mangayomi || true
+          SIMCTL_CHILD_MANGAYOMI_OPEN_FILE="$data/tmp/ci/Sample.epub" xcrun simctl launch "$udid" com.kodjodevf.mangayomi
+          sleep 12
+          xcrun simctl io "$udid" screenshot shots/open-in-12s.png
+          sleep 18
+          xcrun simctl io "$udid" screenshot shots/open-in-30s.png
+          xcrun simctl spawn "$udid" log show --last 2m --predicate 'process == "Runner"' > shots/log-open-in.txt || true
+          grep -E "OpenedFiles|open in" shots/log-open-in.txt || true
+          ls -la "$data/Documents/local" || true
+          fail=""
+          grep -q "\[OpenedFiles\] opened" shots/log-open-in.txt || fail="the app was not handed the book"
+          grep -q "\[open in\]" shots/log-open-in.txt && fail="opening the book failed"
+          test -f "$data/Documents/local/Sample.epub" || fail="${fail:-the book did not reach the books folder}"
+          xcrun simctl spawn "$udid" launchctl list | grep -q com.kodjodevf.mangayomi || fail="the app crashed opening the book"
+          if [ -n "$fail" ]; then echo "$fail (see shots/log-open-in.txt and the screenshots)"; exit 1; fi
 
       - name: Upload the screenshots
         if: always()

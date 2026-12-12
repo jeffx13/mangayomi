@@ -215,6 +215,7 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
               ShioriSettingRow(
                 icon: Symbols.create_new_folder_rounded,
                 title: l10n.add_local_folder,
+                subtitle: Platform.isIOS ? l10n.pick_folder_hint : null,
                 onTap: () => _addLocalFolder(localFolders),
               ),
               ShioriSettingRow(
