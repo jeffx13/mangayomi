@@ -9313,6 +9313,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Titles read from it stay in your library, and nothing in the folder is deleted.'**
   String get remove_local_folder_detail;
+
+  /// No description provided for @resolve_challenge.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolve challenge'**
+  String get resolve_challenge;
+
+  /// No description provided for @resolve_cloudflare_challenge.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolve the Cloudflare challenge'**
+  String get resolve_cloudflare_challenge;
+
+  /// No description provided for @details.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get details;
 }
 
 class _AppLocalizationsDelegate

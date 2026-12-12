@@ -5153,4 +5153,13 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get remove_local_folder_detail =>
       '이 폴더에서 읽은 작품은 라이브러리에 남고, 폴더 안의 내용은 삭제되지 않습니다.';
+
+  @override
+  String get resolve_challenge => '인증 해결';
+
+  @override
+  String get resolve_cloudflare_challenge => 'Cloudflare 인증 해결';
+
+  @override
+  String get details => '자세히';
 }

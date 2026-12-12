@@ -5140,4 +5140,13 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get remove_local_folder_detail =>
       'このフォルダーから読み込んだ作品はライブラリに残り、フォルダー内のものは削除されません。';
+
+  @override
+  String get resolve_challenge => '認証を解決';
+
+  @override
+  String get resolve_cloudflare_challenge => 'Cloudflare の認証を解決';
+
+  @override
+  String get details => '詳細';
 }

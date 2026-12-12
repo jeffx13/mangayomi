@@ -216,14 +216,19 @@ class ReaderBottomBar extends ConsumerWidget {
               icon: const Icon(Symbols.skip_previous_rounded, fill: 1),
             ),
             unmirrored(
-              SizedBox(
-                width: 44,
+              // at least 44 wide, and a long label shrinks rather than wraps
+              ConstrainedBox(
+                constraints: const BoxConstraints(minWidth: 44),
                 child: Center(
                   child: ValueListenableBuilder<int>(
                     valueListenable: currentPageListenable,
-                    builder: (context, currentIndex, child) => Text(
-                      currentIndexLabel(currentIndex),
-                      style: _pageLabelStyle(context),
+                    builder: (context, currentIndex, child) => FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        currentIndexLabel(currentIndex),
+                        maxLines: 1,
+                        style: _pageLabelStyle(context),
+                      ),
                     ),
                   ),
                 ),
@@ -235,13 +240,17 @@ class ReaderBottomBar extends ConsumerWidget {
                   : const SizedBox.shrink(),
             ),
             unmirrored(
-              SizedBox(
-                width: 44,
+              ConstrainedBox(
+                constraints: const BoxConstraints(minWidth: 44),
                 child: Center(
-                  child: Text(
-                    "$totalPages",
-                    style: _pageLabelStyle(context)
-                        .copyWith(color: context.shiori.color.fgMuted),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      "$totalPages",
+                      maxLines: 1,
+                      style: _pageLabelStyle(context)
+                          .copyWith(color: context.shiori.color.fgMuted),
+                    ),
                   ),
                 ),
               ),
@@ -290,6 +299,9 @@ class ReaderBottomBar extends ConsumerWidget {
                 divisions: divisions,
                 value: currentValue,
                 label: currentIndexLabel(currentIndex),
+                // VoiceOver reads the page, not a percentage
+                semanticFormatterCallback: (v) =>
+                    '${currentIndexLabel(v.round())} / $totalPages',
                 min: 0,
                 max: maxValue,
               ),

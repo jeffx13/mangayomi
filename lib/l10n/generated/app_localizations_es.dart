@@ -5322,6 +5322,15 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get remove_local_folder_detail =>
       'Titles read from it stay in your library, and nothing in the folder is deleted.';
+
+  @override
+  String get resolve_challenge => 'Resolve challenge';
+
+  @override
+  String get resolve_cloudflare_challenge => 'Resolve the Cloudflare challenge';
+
+  @override
+  String get details => 'Details';
 }
 
 /// The translations for Spanish Castilian, as used in Latin America and the Caribbean (`es_419`).

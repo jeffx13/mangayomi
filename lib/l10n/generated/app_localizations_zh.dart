@@ -5061,4 +5061,13 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get remove_local_folder_detail => '从中读取的作品会留在书库中，文件夹里的内容不会被删除。';
+
+  @override
+  String get resolve_challenge => '完成验证';
+
+  @override
+  String get resolve_cloudflare_challenge => '完成 Cloudflare 验证';
+
+  @override
+  String get details => '详情';
 }

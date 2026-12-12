@@ -1928,5 +1928,8 @@
   "downloads_deleted": "下载已删除",
   "local_folders_read": "已重新读取本地文件夹",
   "local_folder_already_added": "该文件夹已添加。",
-  "remove_local_folder_detail": "从中读取的作品会留在书库中，文件夹里的内容不会被删除。"
+  "remove_local_folder_detail": "从中读取的作品会留在书库中，文件夹里的内容不会被删除。",
+  "resolve_challenge": "完成验证",
+  "resolve_cloudflare_challenge": "完成 Cloudflare 验证",
+  "details": "详情"
 }

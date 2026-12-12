@@ -2000,5 +2000,8 @@
   "downloads_deleted": "Downloads deleted",
   "local_folders_read": "Local folders read again",
   "local_folder_already_added": "That folder is already added.",
-  "remove_local_folder_detail": "Titles read from it stay in your library, and nothing in the folder is deleted."
+  "remove_local_folder_detail": "Titles read from it stay in your library, and nothing in the folder is deleted.",
+  "resolve_challenge": "Resolve challenge",
+  "resolve_cloudflare_challenge": "Resolve the Cloudflare challenge",
+  "details": "Details"
 }

@@ -308,10 +308,12 @@ import Photos
     setSystemVolume(volumeBeforeReading)
     volumeKeysOn = false
     applyAudioSession()
-    // Let the slider apply the volume before the view goes.
+    // Let the slider apply the volume before the view goes: this view, not
+    // whichever is there by then, which an enable meanwhile made anew.
+    let old = volumeView
     DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
-      self?.volumeView?.removeFromSuperview()
-      self?.volumeView = nil
+      old?.removeFromSuperview()
+      if self?.volumeView === old { self?.volumeView = nil }
     }
   }
 
