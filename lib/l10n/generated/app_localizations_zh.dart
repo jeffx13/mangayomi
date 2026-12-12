@@ -4934,6 +4934,17 @@ class AppLocalizationsZh extends AppLocalizations {
   String get pick_folder_hint => '在选择器中进入要添加的文件夹，然后轻点“打开”。';
 
   @override
+  String get folders_unavailable => '此安装无法选择文件夹';
+
+  @override
+  String folders_unavailable_why(String signed, String bundle) {
+    return '你的签名服务以 $signed 的身份签名了 Mangayomi，而应用自身的 ID 是 $bundle。只有两者一致时，iOS 才允许应用打开文件夹，因此这里的每个文件夹都会被拒绝。请改为把书放进 Mangayomi 自己的文件夹（文件 › 我的 iPhone › Mangayomi › local），Mangayomi 会自动读取。在“文件”中用 Mangayomi 打开书籍以及“导入”也都可用。';
+  }
+
+  @override
+  String get show_in_files => '在“文件”中显示';
+
+  @override
   String get remove_from_library => '从书库移除';
 
   @override
@@ -5090,4 +5101,265 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get sync_pair_again => '主机已不再识别此设备。请在“设置”>“同步”中重新将此设备与主机配对。';
+
+  @override
+  String get book_copy => '复制';
+
+  @override
+  String get book_define => '释义';
+
+  @override
+  String get book_translate => '翻译';
+
+  @override
+  String get book_highlight => '高亮';
+
+  @override
+  String get book_note => '笔记';
+
+  @override
+  String get book_go_to_note => '前往注释';
+
+  @override
+  String get book_copied => '已复制';
+
+  @override
+  String book_cannot_open(String message) {
+    return '无法打开此书：$message';
+  }
+
+  @override
+  String get book_back => '返回';
+
+  @override
+  String book_back_to_page(String page) {
+    return '返回第 $page 页';
+  }
+
+  @override
+  String get book_contents => '目录';
+
+  @override
+  String get book_bookmarks => '书签';
+
+  @override
+  String get book_highlights => '高亮与笔记';
+
+  @override
+  String get book_look => '主题与设置';
+
+  @override
+  String book_page_of(String current, String total) {
+    return '$current / $total';
+  }
+
+  @override
+  String book_minutes_left(int count) {
+    return '本章剩余 $count 分钟';
+  }
+
+  @override
+  String book_pages_left(int count) {
+    return '本章还剩 $count 页';
+  }
+
+  @override
+  String get book_export => '导出';
+
+  @override
+  String get book_no_bookmarks => '还没有书签。点按顶部的书签按钮来标记页面。';
+
+  @override
+  String get book_no_highlights => '还没有高亮。选择文字即可高亮或添加笔记。';
+
+  @override
+  String get book_search_hint => '在本书中搜索';
+
+  @override
+  String book_go_to_page(String page) {
+    return '前往第 $page 页';
+  }
+
+  @override
+  String book_search_count(int count) {
+    return '$count 个结果';
+  }
+
+  @override
+  String get book_ios_dictionary => 'iOS 词典';
+
+  @override
+  String get book_lookup_failed => '无法连接词典。请检查网络后重试。';
+
+  @override
+  String get book_no_definition => '未找到释义。';
+
+  @override
+  String get book_translate_into => '翻译为';
+
+  @override
+  String get book_system_translate => '系统翻译';
+
+  @override
+  String get book_note_hint => '添加笔记';
+
+  @override
+  String get book_finished => '已读到结尾';
+
+  @override
+  String book_next(String name) {
+    return '下一本：$name';
+  }
+
+  @override
+  String get book_theme_auto => '自动';
+
+  @override
+  String get book_theme_white => '白色';
+
+  @override
+  String get book_theme_paper => '纸张';
+
+  @override
+  String get book_theme_calm => '柔和';
+
+  @override
+  String get book_theme_focus => '专注';
+
+  @override
+  String get book_theme_quiet => '静谧';
+
+  @override
+  String get book_theme_night => '夜间';
+
+  @override
+  String get book_theme_custom => '自定义';
+
+  @override
+  String get book_font => '字体';
+
+  @override
+  String get book_font_original => '原书字体';
+
+  @override
+  String get book_view => '阅读方式';
+
+  @override
+  String get book_view_pages => '翻页';
+
+  @override
+  String get book_view_scroll => '滚动';
+
+  @override
+  String get book_stop_at_chapter_ends => '在章节末尾停下';
+
+  @override
+  String get book_page_turn => '翻页效果';
+
+  @override
+  String get book_turn_slide => '滑动';
+
+  @override
+  String get book_turn_fade => '淡入';
+
+  @override
+  String get book_turn_none => '无';
+
+  @override
+  String get book_two_pages => '宽屏时双页并排';
+
+  @override
+  String get book_taps => '点按';
+
+  @override
+  String get book_taps_margins => '两侧翻页';
+
+  @override
+  String get book_taps_forward => '两侧都向后';
+
+  @override
+  String get book_taps_none => '仅显示控件';
+
+  @override
+  String get book_layout => '排版';
+
+  @override
+  String get book_line_spacing => '行距';
+
+  @override
+  String get book_as_book => '原书';
+
+  @override
+  String get book_margins => '页边距';
+
+  @override
+  String get book_line_length => '行宽';
+
+  @override
+  String get book_character_spacing => '字间距';
+
+  @override
+  String get book_word_spacing => '词间距';
+
+  @override
+  String get book_paragraphs => '段落';
+
+  @override
+  String get book_paragraphs_indent => '首行缩进';
+
+  @override
+  String get book_paragraphs_spaced => '段间空行';
+
+  @override
+  String get book_justify => '两端对齐';
+
+  @override
+  String get book_hyphenate => '自动断词';
+
+  @override
+  String get book_bold => '粗体文字';
+
+  @override
+  String get book_publisher_styles => '保留原书样式';
+
+  @override
+  String get book_horizontal_text => '横排文字';
+
+  @override
+  String get book_line_guide => '阅读标尺';
+
+  @override
+  String get book_status_line => '状态栏';
+
+  @override
+  String get book_show_page => '页码';
+
+  @override
+  String get book_show_pages_left => '本章剩余页数';
+
+  @override
+  String get book_show_time_left => '本章剩余时间';
+
+  @override
+  String get book_show_percent => '全书进度';
+
+  @override
+  String get book_read_aloud => '朗读';
+
+  @override
+  String get book_sleep_timer => '睡眠定时';
+
+  @override
+  String get book_sleep_off => '关闭';
+
+  @override
+  String book_sleep_in(int minutes) {
+    return '$minutes 分钟';
+  }
+
+  @override
+  String get book_sleep_chapter_end => '本章结束时';
+
+  @override
+  String get book_voice => '语音';
 }

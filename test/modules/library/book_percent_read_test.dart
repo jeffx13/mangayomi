@@ -2,12 +2,44 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/modules/library/widgets/library_entry_utils.dart';
 
-Chapter _section({bool read = false, String progress = ''}) =>
-    Chapter(mangaId: 1, name: 's', isRead: read, lastPageRead: progress);
+Chapter _section({
+  bool read = false,
+  String progress = '',
+  String? position,
+  int updatedAt = 0,
+}) => Chapter(
+  mangaId: 1,
+  name: 's',
+  isRead: read,
+  lastPageRead: progress,
+  updatedAt: updatedAt,
+)..position = position;
 
 void main() {
   test('a book with no sections has no percent', () {
     expect(bookPercentRead(const []), isNull);
+  });
+
+  test('the book reader\'s last saved place gives the share of the book', () {
+    expect(
+      bookPercentRead([
+        _section(read: true),
+        _section(position: '{"cfi":"x","f":0.42}', updatedAt: 9),
+        _section(position: '{"cfi":"y","f":0.10}', updatedAt: 5),
+        _section(progress: '0.9'),
+      ]),
+      42,
+    );
+  });
+
+  test('every chapter read is the whole book', () {
+    expect(
+      bookPercentRead([
+        _section(read: true, position: '{"f":0.97}'),
+        _section(read: true),
+      ]),
+      100,
+    );
   });
 
   test('sections read and the part of one begun make the percent', () {

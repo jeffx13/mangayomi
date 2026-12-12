@@ -155,3 +155,13 @@ bool isEpubFile(String path) {
   final ext = p.extension(path).toLowerCase();
   return ext == '.epub';
 }
+
+/// The book files the reader opens: EPUB, Kindle (MOBI, AZW3) and FB2.
+const bookExtensions = ['epub', 'mobi', 'azw3', 'azw', 'fb2', 'fbz'];
+
+bool isBookFile(String path) {
+  if (isHiddenSystemFile(path)) return false;
+  return bookExtensions.contains(
+    p.extension(path).toLowerCase().replaceFirst('.', ''),
+  );
+}

@@ -546,8 +546,11 @@ class Settings {
   bool? keepAudioInBackground;
 
   /// The books library's version on this device: below 1, the next scan
-  /// names the local EPUB books' sections again, by their contents, headings
-  /// or titles, and the Novel tab's Continue button is turned on, once.
+  /// names the local EPUB books' sections again and the Novel tab's
+  /// Continue button is turned on, once; below 2, each book's chapters are
+  /// made again from its contents (in the book's order, nested, footnote
+  /// files and unlisted pages left out), once. This device's own: sync
+  /// leaves it.
   int? booksLibraryVersion;
 
   /// Books whose sections are still to be named anew, by virtual path: in
@@ -606,6 +609,10 @@ class Settings {
 
   /// DanmakuOptions as JSON; null until the viewer changes one.
   String? danmakuOptions;
+
+  /// The book reader's options (BookReaderOptions) as JSON; null until the
+  /// reader changes one. This device's own: sync leaves it.
+  String? bookReaderOptions;
 
   Settings({
     this.id = 227,
@@ -1274,6 +1281,7 @@ class Settings {
     libraryUpdateSkipNotStarted = json['libraryUpdateSkipNotStarted'];
     hideNotificationContent = json['hideNotificationContent'];
     danmakuOptions = json['danmakuOptions'];
+    bookReaderOptions = json['bookReaderOptions'];
   }
 
   Map<String, dynamic> toJson() => {
@@ -1565,6 +1573,7 @@ class Settings {
     'libraryUpdateSkipNotStarted': libraryUpdateSkipNotStarted,
     'hideNotificationContent': hideNotificationContent,
     'danmakuOptions': danmakuOptions,
+    'bookReaderOptions': bookReaderOptions,
   };
 }
 

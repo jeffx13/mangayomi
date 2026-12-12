@@ -5009,6 +5009,17 @@ class AppLocalizationsJa extends AppLocalizations {
   String get pick_folder_hint => 'ピッカーで追加したいフォルダの中に入ってから、「開く」をタップします。';
 
   @override
+  String get folders_unavailable => 'このインストールではフォルダを選べません';
+
+  @override
+  String folders_unavailable_why(String signed, String bundle) {
+    return '署名サービスが Mangayomi を $signed として署名しましたが、アプリ本来の ID は $bundle です。iOS はこの 2 つが一致するときだけアプリにフォルダを開かせるため、ここではどのフォルダも拒否されます。代わりに本を Mangayomi 専用のフォルダ（ファイル › このiPhone内 › Mangayomi › local）に入れてください。Mangayomi が自動で読み込みます。「ファイル」から Mangayomi で本を開く操作と「インポート」も使えます。';
+  }
+
+  @override
+  String get show_in_files => '「ファイル」で表示';
+
+  @override
   String get remove_from_library => 'ライブラリから削除';
 
   @override
@@ -5170,4 +5181,265 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get sync_pair_again =>
       'ホストはこのデバイスを認識しなくなりました。設定 > 同期 で、このデバイスをホストともう一度ペアリングしてください。';
+
+  @override
+  String get book_copy => 'コピー';
+
+  @override
+  String get book_define => '辞書';
+
+  @override
+  String get book_translate => '翻訳';
+
+  @override
+  String get book_highlight => 'ハイライト';
+
+  @override
+  String get book_note => 'メモ';
+
+  @override
+  String get book_go_to_note => '注へ移動';
+
+  @override
+  String get book_copied => 'コピーしました';
+
+  @override
+  String book_cannot_open(String message) {
+    return 'この本を開けません: $message';
+  }
+
+  @override
+  String get book_back => '戻る';
+
+  @override
+  String book_back_to_page(String page) {
+    return '$pageページに戻る';
+  }
+
+  @override
+  String get book_contents => '目次';
+
+  @override
+  String get book_bookmarks => 'ブックマーク';
+
+  @override
+  String get book_highlights => 'ハイライト';
+
+  @override
+  String get book_look => 'テーマと設定';
+
+  @override
+  String book_page_of(String current, String total) {
+    return '$current / $total';
+  }
+
+  @override
+  String book_minutes_left(int count) {
+    return 'この章の残り$count分';
+  }
+
+  @override
+  String book_pages_left(int count) {
+    return 'この章の残り$countページ';
+  }
+
+  @override
+  String get book_export => '書き出す';
+
+  @override
+  String get book_no_bookmarks => 'ブックマークはまだありません。上部のブックマークをタップするとページに付けられます。';
+
+  @override
+  String get book_no_highlights => 'ハイライトはまだありません。テキストを選択してハイライトやメモを追加できます。';
+
+  @override
+  String get book_search_hint => 'この本を検索';
+
+  @override
+  String book_go_to_page(String page) {
+    return '$pageページへ移動';
+  }
+
+  @override
+  String book_search_count(int count) {
+    return '$count件';
+  }
+
+  @override
+  String get book_ios_dictionary => 'iOS 辞書';
+
+  @override
+  String get book_lookup_failed => '辞書に接続できませんでした。接続を確認してもう一度お試しください。';
+
+  @override
+  String get book_no_definition => '定義が見つかりません。';
+
+  @override
+  String get book_translate_into => '翻訳先';
+
+  @override
+  String get book_system_translate => 'システム翻訳';
+
+  @override
+  String get book_note_hint => 'メモを追加';
+
+  @override
+  String get book_finished => '最後まで読みました';
+
+  @override
+  String book_next(String name) {
+    return '次: $name';
+  }
+
+  @override
+  String get book_theme_auto => '自動';
+
+  @override
+  String get book_theme_white => 'ホワイト';
+
+  @override
+  String get book_theme_paper => 'ペーパー';
+
+  @override
+  String get book_theme_calm => 'カーム';
+
+  @override
+  String get book_theme_focus => 'フォーカス';
+
+  @override
+  String get book_theme_quiet => 'クワイエット';
+
+  @override
+  String get book_theme_night => 'ナイト';
+
+  @override
+  String get book_theme_custom => 'カスタム';
+
+  @override
+  String get book_font => 'フォント';
+
+  @override
+  String get book_font_original => 'オリジナル';
+
+  @override
+  String get book_view => '表示';
+
+  @override
+  String get book_view_pages => 'ページ';
+
+  @override
+  String get book_view_scroll => 'スクロール';
+
+  @override
+  String get book_stop_at_chapter_ends => '章の終わりで止める';
+
+  @override
+  String get book_page_turn => 'ページめくり';
+
+  @override
+  String get book_turn_slide => 'スライド';
+
+  @override
+  String get book_turn_fade => 'フェード';
+
+  @override
+  String get book_turn_none => 'なし';
+
+  @override
+  String get book_two_pages => '横長の画面では見開き';
+
+  @override
+  String get book_taps => 'タップ';
+
+  @override
+  String get book_taps_margins => '左右でめくる';
+
+  @override
+  String get book_taps_forward => '両側で次へ';
+
+  @override
+  String get book_taps_none => '操作表示のみ';
+
+  @override
+  String get book_layout => 'レイアウト';
+
+  @override
+  String get book_line_spacing => '行間';
+
+  @override
+  String get book_as_book => '本のまま';
+
+  @override
+  String get book_margins => '余白';
+
+  @override
+  String get book_line_length => '行の長さ';
+
+  @override
+  String get book_character_spacing => '文字間隔';
+
+  @override
+  String get book_word_spacing => '単語間隔';
+
+  @override
+  String get book_paragraphs => '段落';
+
+  @override
+  String get book_paragraphs_indent => '字下げ';
+
+  @override
+  String get book_paragraphs_spaced => '段落間を空ける';
+
+  @override
+  String get book_justify => '両端揃え';
+
+  @override
+  String get book_hyphenate => 'ハイフネーション';
+
+  @override
+  String get book_bold => '文字を太く';
+
+  @override
+  String get book_publisher_styles => '本のデザイン';
+
+  @override
+  String get book_horizontal_text => '横書き';
+
+  @override
+  String get book_line_guide => 'ラインガイド';
+
+  @override
+  String get book_status_line => 'ステータス行';
+
+  @override
+  String get book_show_page => 'ページ番号';
+
+  @override
+  String get book_show_pages_left => '章の残りページ';
+
+  @override
+  String get book_show_time_left => '章の残り時間';
+
+  @override
+  String get book_show_percent => '本全体の割合';
+
+  @override
+  String get book_read_aloud => '読み上げ';
+
+  @override
+  String get book_sleep_timer => 'スリープタイマー';
+
+  @override
+  String get book_sleep_off => 'オフ';
+
+  @override
+  String book_sleep_in(int minutes) {
+    return '$minutes分';
+  }
+
+  @override
+  String get book_sleep_chapter_end => '章の終わり';
+
+  @override
+  String get book_voice => '音声';
 }

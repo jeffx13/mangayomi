@@ -5,6 +5,42 @@ import MediaPlayer
 import Libmtorrentserver
 import UniformTypeIdentifiers
 import Photos
+import SwiftUI
+import Translation
+import os
+
+/// Native lines for the device log. NSLog no longer reaches it on iOS 26
+/// for an app not run from Xcode, and a Logger value shows only when public.
+let nativeLog = Logger(subsystem: "com.kodjodevf.mangayomi", category: "native")
+
+/// The App ID this install is signed for, when it is not the app's own
+/// bundle ID. Some signing services (Signulous) sign under an App ID of
+/// their own and keep the bundle ID; iOS then refuses the app every file
+/// or folder opened in place: the folder picker's Open does nothing, and
+/// fileproviderd turns Files' Open in away for its "surprising bundle
+/// identifier". Nil when they match, for a wildcard profile, and with no
+/// profile (App Store, simulator).
+enum Signing {
+  static let signedAsOtherApp: String? = {
+    guard let url = Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision"),
+          let data = try? Data(contentsOf: url),
+          // the profile is a signed plist: its XML sits in the clear
+          let text = String(data: data, encoding: .isoLatin1),
+          let start = text.range(of: "<?xml"),
+          let end = text.range(of: "</plist>", range: start.upperBound..<text.endIndex),
+          let xml = text[start.lowerBound..<end.upperBound].data(using: .isoLatin1),
+          let profile = try? PropertyListSerialization.propertyList(from: xml, format: nil) as? [String: Any],
+          let entitlements = profile["Entitlements"] as? [String: Any],
+          let appId = entitlements["application-identifier"] as? String,
+          let dot = appId.firstIndex(of: "."),
+          let bundleId = Bundle.main.bundleIdentifier
+    else { return nil }
+    let signed = String(appId[appId.index(after: dot)...]) // past the team ID
+    if signed == bundleId || signed == "*" { return nil }
+    if signed.hasSuffix(".*") && bundleId.hasPrefix(signed.dropLast()) { return nil }
+    return signed
+  }()
+}
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate, UIDocumentPickerDelegate, UIAdaptivePresentationControllerDelegate {
@@ -54,6 +90,7 @@ import Photos
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    nativeLog.notice("[Signing] \(Bundle.main.bundleIdentifier ?? "", privacy: .public) signed as \(Signing.signedAsOtherApp ?? "itself", privacy: .public)")
     let messenger = engineBridge.applicationRegistrar.messenger()
 
     let mChannel = FlutterMethodChannel(
@@ -225,7 +262,7 @@ import Photos
         PHPhotoLibrary.shared().performChanges({
           PHAssetCreationRequest.forAsset().addResource(with: .photo, data: bytes.data, options: nil)
         }) { ok, error in
-          if let error { NSLog("[photos] save failed: %@", error.localizedDescription) }
+          if let error { nativeLog.error("[photos] save failed: \(error.localizedDescription, privacy: .public)") }
           DispatchQueue.main.async { result(ok ? "saved" : "failed") }
         }
       }
@@ -244,6 +281,40 @@ import Photos
       }
     })
     OpenedFiles.channel = openedFiles
+
+    // The book reader's Define and Translate: Apple's dictionary, and its
+    // translation on the device (iOS 18 and later) or in its sheet (17.4).
+    let lookup = FlutterMethodChannel(
+      name: "com.kodjodevf.mangayomi.lookup",
+      binaryMessenger: messenger
+    )
+    lookup.setMethodCallHandler({ (call: FlutterMethodCall, result: @escaping FlutterResult) in
+      switch call.method {
+      case "hasDefinition":
+        guard let term = call.arguments as? String else { return result(false) }
+        result(UIReferenceLibraryViewController.dictionaryHasDefinition(forTerm: term))
+      case "showDefinition":
+        guard let term = call.arguments as? String, let top = Lookup.top() else { return result(nil) }
+        top.present(UIReferenceLibraryViewController(term: term), animated: true)
+        result(nil)
+      case "translate":
+        guard #available(iOS 18.0, *),
+              let args = call.arguments as? [String: Any],
+              let text = args["text"] as? String else { return result(nil) }
+        Lookup.translate(
+          text: text,
+          source: args["source"] as? String ?? "",
+          target: args["target"] as? String ?? "en",
+          result: result
+        )
+      case "showTranslation":
+        guard #available(iOS 17.4, *), let text = call.arguments as? String else { return result(nil) }
+        Lookup.showTranslation(text: text)
+        result(nil)
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    })
 
     let localDirectoryChannel = FlutterMethodChannel(
       name: "com.kodjodevf.mangayomi.local_directory_access",
@@ -522,6 +593,18 @@ import Photos
   }
 
   private func pickLocalDirectory(result: @escaping FlutterResult) {
+    // Signed under another App ID, the app is refused every folder: the
+    // picker's Open would do nothing (Signing). Dart says why instead.
+    if let signed = Signing.signedAsOtherApp {
+      let bundleId = Bundle.main.bundleIdentifier ?? ""
+      nativeLog.notice("[LocalDirectoryAccess] no picker: signed as \(signed, privacy: .public), not \(bundleId, privacy: .public)")
+      result(FlutterError(
+        code: "signed_as_other_app",
+        message: "Signed as \(signed), not \(bundleId)",
+        details: ["signed": signed, "bundle": bundleId]
+      ))
+      return
+    }
     if localDirectoryPickerResult != nil {
       result(FlutterError(code: "multiple_request", message: "A directory picker is already open", details: nil))
       return
@@ -554,12 +637,13 @@ import Photos
       ))
       return
     }
-    NSLog("[LocalDirectoryAccess] picker shown over %@", String(describing: type(of: presenter)))
+    nativeLog.notice("[LocalDirectoryAccess] picker shown over \(String(describing: type(of: presenter)), privacy: .public)")
     presenter.present(picker, animated: true)
   }
 
   func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
-    NSLog("[LocalDirectoryAccess] picked %@", urls.map(\.path).joined(separator: ", "))
+    let picked = urls.map(\.path).joined(separator: ", ")
+    nativeLog.notice("[LocalDirectoryAccess] picked \(picked, privacy: .public)")
     guard controller === localDirectoryPickerController else { return }
     defer {
       localDirectoryPickerController = nil
@@ -574,7 +658,7 @@ import Photos
   }
 
   func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
-    NSLog("[LocalDirectoryAccess] picker cancelled")
+    nativeLog.notice("[LocalDirectoryAccess] picker cancelled")
     guard controller === localDirectoryPickerController else { return }
     localDirectoryPickerResult?(nil)
     localDirectoryPickerController = nil
@@ -582,7 +666,7 @@ import Photos
   }
 
   func presentationControllerDidDismiss(_ presentationController: UIPresentationController) {
-    NSLog("[LocalDirectoryAccess] picker swiped away")
+    nativeLog.notice("[LocalDirectoryAccess] picker swiped away")
     localDirectoryPickerResult?(nil)
     localDirectoryPickerController = nil
     localDirectoryPickerResult = nil
@@ -601,7 +685,7 @@ import Photos
 
     activeSecurityScopedUrls[url.standardizedFileURL.path] = url
     if !accessed {
-      NSLog("[LocalDirectoryAccess] selected directory did not grant security scope path=%@", url.path)
+      nativeLog.error("[LocalDirectoryAccess] selected directory did not grant security scope path=\(url.path, privacy: .public)")
     }
 
     do {
@@ -610,7 +694,7 @@ import Photos
       bookmarks[url.standardizedFileURL.path] = bookmark
       UserDefaults.standard.set(bookmarks, forKey: localDirectoryBookmarksKey)
     } catch {
-      NSLog("[LocalDirectoryAccess] bookmark save failed path=%@ error=%@", url.path, error.localizedDescription)
+      nativeLog.error("[LocalDirectoryAccess] bookmark save failed path=\(url.path, privacy: .public) error=\(error.localizedDescription, privacy: .public)")
     }
     return url.path
   }
@@ -661,7 +745,7 @@ import Photos
         return ["path": child.path, "type": type, "downloaded": downloaded]
       }
     } catch {
-      NSLog("[LocalDirectoryAccess] list failed path=%@ resolved=%@ error=%@", path, url.path, error.localizedDescription)
+      nativeLog.error("[LocalDirectoryAccess] list failed path=\(path, privacy: .public) resolved=\(url.path, privacy: .public) error=\(error.localizedDescription, privacy: .public)")
       return []
     }
   }
@@ -686,7 +770,7 @@ import Photos
         readable = FileManager.default.isReadableFile(atPath: url.path)
       }
       if let coordinationError {
-        NSLog("[LocalDirectoryAccess] download failed path=%@ error=%@", path, coordinationError.localizedDescription)
+        nativeLog.error("[LocalDirectoryAccess] download failed path=\(path, privacy: .public) error=\(coordinationError.localizedDescription, privacy: .public)")
       }
       DispatchQueue.main.async { result(readable) }
     }
@@ -705,7 +789,7 @@ import Photos
        let rootUrl = resolveBookmark(bookmark) {
       // opened once, for the app's life, as a folder just picked is
       if !rootUrl.startAccessingSecurityScopedResource() {
-        NSLog("[LocalDirectoryAccess] bookmark gave no access path=%@", key)
+        nativeLog.error("[LocalDirectoryAccess] bookmark gave no access path=\(key, privacy: .public)")
       }
       activeSecurityScopedUrls[key] = rootUrl
       return (appendSuffix(from: key, to: normalizedPath, rootUrl: rootUrl), true)
@@ -739,11 +823,11 @@ import Photos
         bookmarkDataIsStale: &stale
       )
       if stale {
-        NSLog("[LocalDirectoryAccess] bookmark is stale path=%@", url.path)
+        nativeLog.notice("[LocalDirectoryAccess] bookmark is stale path=\(url.path, privacy: .public)")
       }
       return url
     } catch {
-      NSLog("[LocalDirectoryAccess] bookmark resolve failed: %@", error.localizedDescription)
+      nativeLog.error("[LocalDirectoryAccess] bookmark resolve failed: \(error.localizedDescription, privacy: .public)")
       return nil
     }
   }
@@ -760,11 +844,112 @@ import Photos
 // launch options that UIScene never populates.
 
 /// Files opened in Mangayomi from Files or another app (an EPUB book, a CBZ
-/// volume): copied into the app's temporary folder, off the main thread as
-/// one in iCloud Drive may have to download, for Dart to take into the books
-/// folder; it asks for them ("take") when told, and once it starts. Dart
-/// hears of every file: its copy ("path"), or why it could not be read
-/// ("error"), so an open never ends in silence.
+/// volume). iOS copies each into Documents/Inbox first
+/// (LSSupportsOpeningDocumentsInPlace is NO): an original opened in place
+/// reaches an install signed under another App ID only as a bookmark that
+/// fileproviderd will not resolve for it, and UIKit drops it unseen. Each
+/// is copied on into the app's temporary folder, off the main thread, for
+/// Dart to take into the books folder; it asks for them ("take") when told,
+/// and once it starts. Dart hears of every file: its copy ("path"), or why
+/// it could not be read ("error"), so an open never ends in silence.
+/// Apple's dictionary and translation for the book reader. The Translation
+/// framework works only from SwiftUI before iOS 26, so a view too small to
+/// see hosts it on the screen in front while it works.
+enum Lookup {
+  static func top() -> UIViewController? {
+    let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+    let scene = scenes.first { $0.activationState == .foregroundActive } ?? scenes.first
+    var top = scene?.windows.first { $0.isKeyWindow }?.rootViewController
+    while let presented = top?.presentedViewController { top = presented }
+    return top
+  }
+
+  /// Puts [view] under the front screen, out of sight; [remove] takes it away.
+  static func host<V: View>(_ view: (@escaping () -> Void) -> V) {
+    guard let top = top() else { return }
+    var hosting: UIViewController?
+    let remove = {
+      DispatchQueue.main.async {
+        hosting?.willMove(toParent: nil)
+        hosting?.view.removeFromSuperview()
+        hosting?.removeFromParent()
+        hosting = nil
+      }
+    }
+    let controller = UIHostingController(rootView: view(remove))
+    hosting = controller
+    controller.view.backgroundColor = .clear
+    controller.view.frame = CGRect(x: 0, y: 0, width: 1, height: 1)
+    controller.view.alpha = 0.011
+    top.addChild(controller)
+    top.view.addSubview(controller.view)
+    controller.didMove(toParent: top)
+  }
+
+  @available(iOS 18.0, *)
+  static func translate(text: String, source: String, target: String, result: @escaping FlutterResult) {
+    let configuration = TranslationSession.Configuration(
+      source: source.isEmpty ? nil : Locale.Language(identifier: source),
+      target: Locale.Language(identifier: target)
+    )
+    var answered = false
+    let answer: (String?) -> Void = { text in
+      DispatchQueue.main.async {
+        if answered { return }
+        answered = true
+        result(text)
+      }
+    }
+    host { remove in
+      TranslateTask(configuration: configuration, text: text) { translated in
+        answer(translated)
+        remove()
+      }
+    }
+    // a language download the reader declines never ends the task
+    DispatchQueue.main.asyncAfter(deadline: .now() + 60) { answer(nil) }
+  }
+
+  @available(iOS 17.4, *)
+  static func showTranslation(text: String) {
+    host { remove in TranslateSheet(text: text, dismissed: remove) }
+  }
+}
+
+@available(iOS 18.0, *)
+private struct TranslateTask: View {
+  let configuration: TranslationSession.Configuration
+  let text: String
+  let done: (String?) -> Void
+
+  var body: some View {
+    Color.clear.translationTask(configuration) { session in
+      do {
+        done(try await session.translate(text).targetText)
+      } catch {
+        nativeLog.error("[lookup] translate failed: \(error.localizedDescription, privacy: .public)")
+        done(nil)
+      }
+    }
+  }
+}
+
+@available(iOS 17.4, *)
+private struct TranslateSheet: View {
+  let text: String
+  let dismissed: () -> Void
+  @State private var shown = false
+
+  var body: some View {
+    Color.clear
+      .translationPresentation(isPresented: $shown, text: text)
+      .onAppear { shown = true }
+      .onChange(of: shown) { _, now in
+        if !now { dismissed() }
+      }
+  }
+}
+
 enum OpenedFiles {
   static var channel: FlutterMethodChannel?
   static var pending: [[String: String]] = []
@@ -778,7 +963,8 @@ enum OpenedFiles {
     guard !files.isEmpty else { return }
     // The grant comes with the call: taken now, given back once copied.
     let accessed = files.map { $0.url.startAccessingSecurityScopedResource() }
-    NSLog("[OpenedFiles] opened %@", files.map { "\($0.url.path) inPlace=\($0.inPlace)" }.joined(separator: ", "))
+    let described = files.map { "\($0.url.path) inPlace=\($0.inPlace)" }.joined(separator: ", ")
+    nativeLog.notice("[OpenedFiles] opened \(described, privacy: .public)")
     DispatchQueue.global(qos: .userInitiated).async {
       var results: [[String: String]] = []
       for (file, scoped) in zip(files, accessed) {
@@ -819,14 +1005,14 @@ enum OpenedFiles {
         }
       }
       if let refused {
-        NSLog("[OpenedFiles] coordination refused name=%@ error=%@", name, refused.localizedDescription)
+        nativeLog.error("[OpenedFiles] coordination refused name=\(name, privacy: .public) error=\(refused.localizedDescription, privacy: .public)")
         try FileManager.default.copyItem(at: url, to: target)
       }
     } catch {
       failure = error
     }
     if let failure {
-      NSLog("[OpenedFiles] copy failed name=%@ error=%@", name, String(describing: failure))
+      nativeLog.error("[OpenedFiles] copy failed name=\(name, privacy: .public) error=\(String(describing: failure), privacy: .public)")
       return ["name": name, "error": failure.localizedDescription]
     }
     return ["name": name, "path": target.path]

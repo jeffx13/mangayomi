@@ -6,6 +6,7 @@ import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/modules/library/providers/file_scanner.dart';
+import 'package:mangayomi/modules/library/providers/local_file_classifier.dart';
 import 'package:mangayomi/modules/manga/archive_reader/models/models.dart';
 import 'package:mangayomi/providers/storage_provider.dart';
 import 'package:mangayomi/services/local_directory_resolver.dart';
@@ -16,7 +17,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/modules/manga/archive_reader/providers/archive_reader_providers.dart';
-import 'package:mangayomi/src/rust/api/epub.dart';
+import 'package:mangayomi/utils/epub_structure.dart';
 import 'package:mangayomi/utils/manga_cover_actions.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 export 'package:mangayomi/utils/manga_cover_actions.dart'
@@ -38,7 +39,7 @@ Future importArchivesFromFile(
       allowedExtensions: switch (itemType) {
         ItemType.manga => ['cbz', 'zip'],
         ItemType.anime => ['mp4', 'mov', 'avi', 'flv', 'wmv', 'mpeg', 'mkv'],
-        ItemType.novel => ['epub'],
+        ItemType.novel => bookExtensions,
       },
       linuxOptions: const LinuxOptions(lockParentWindow: true),
     );
@@ -88,41 +89,39 @@ Future importArchivesFromFile(
             manga.customCoverImage = data!.$3.getCoverImage;
           }
         }
+        final book = itemType == ItemType.novel && isEpubFile(path)
+            ? await readEpubStructureInIsolate(path)
+            : null;
         await mangaRepository.writeTransactionAsync(() async {
           await mangaRepository.putAsync(manga);
           final List<Chapter> chapters = [];
-          if (itemType == ItemType.novel) {
-            final book = await parseEpubFromPath(
-              epubPath: path,
-              fullData: splitChapters,
-            );
-
-            if (book.cover != null) {
-              await mangaRepository.putAsync(
-                manga..customCoverImage = book.cover!.getCoverImage,
+          if (book != null) {
+            if (book.cover?.getCoverImage case final cover?) {
+              await mangaRepository.putAsync(manga..customCoverImage = cover);
+            }
+            final rows = splitChapters
+                ? book.chapterRows
+                : const <EpubChapterRow>[];
+            for (final (i, row) in rows.indexed) {
+              chapters.add(
+                Chapter(
+                    mangaId: mangaId,
+                    name: row.name,
+                    archivePath: path,
+                    url: row.id,
+                    number: i + 1,
+                    updatedAt: DateTime.now().millisecondsSinceEpoch,
+                  )
+                  ..depth = row.depth
+                  ..manga.value = manga,
               );
             }
-            final chaps = book.chapters;
-
-            if (splitChapters && chaps.isNotEmpty) {
-              for (int i = 0; i < chaps.length; i++) {
-                final epubChapter = chaps[i];
-                chapters.add(
-                  Chapter(
-                    mangaId: mangaId,
-                    name: epubChapter.name,
-                    archivePath: path,
-                    url: epubChapter.path,
-                    updatedAt: DateTime.now().millisecondsSinceEpoch,
-                  )..manga.value = manga,
-                );
-              }
-            } else {
-              // Fallback: single chapter if no spine chapters found
+            if (rows.isEmpty) {
+              // the whole book as one
               chapters.add(
                 Chapter(
                   mangaId: mangaId,
-                  name: book.name,
+                  name: book.title.isEmpty ? name : book.title,
                   archivePath: path,
                   updatedAt: DateTime.now().millisecondsSinceEpoch,
                 )..manga.value = manga,
@@ -143,6 +142,9 @@ Future importArchivesFromFile(
             await chapter.manga.save();
           }
         });
+      }
+      if (itemType == ItemType.novel) {
+        await numberBookFilesAsOne(manga, await getAllLocalFolders());
       }
     }
     keepAlile.close();
@@ -307,7 +309,9 @@ String _getName(String path) {
       .split("\\")
       .last
       .replaceAll(
-        RegExp(r'\.(mp4|mov|avi|flv|wmv|mpeg|mkv|cbz|zip|cbt|tar|epub)'),
+        RegExp(
+          r'\.(mp4|mov|avi|flv|wmv|mpeg|mkv|cbz|zip|cbt|tar|epub|mobi|azw3|azw|fb2|fbz)$',
+        ),
         '',
       );
 }

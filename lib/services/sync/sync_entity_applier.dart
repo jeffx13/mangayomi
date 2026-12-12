@@ -9,6 +9,7 @@
 // can arrive even when the local copy is already newer) and leaves it to
 // the caller - which already deals in Riverpod state - to decide what to
 // invalidate.
+import 'package:mangayomi/models/book_annotation.dart';
 import 'package:mangayomi/models/category.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/history.dart';
@@ -212,11 +213,34 @@ class SyncEntityApplier {
       (wire['url'] as String?) ?? '',
       mangaLocal.id!,
     );
-    if (existing != null && (existing.updatedAt ?? 0) >= incoming) return true;
+    // Highlights made on either device both stay, whichever row is newer.
+    // A row without the field (a host or server before 0.9.108, or a list
+    // too long to send) says nothing about them: ours stay as they are.
+    final hasNotes = wire.containsKey('annotations');
+    final remoteNotes = wire['annotations'] as String?;
+    if (existing != null && (existing.updatedAt ?? 0) >= incoming) {
+      final merged = mergeAnnotations(existing.annotations, remoteNotes);
+      if (!identical(merged, existing.annotations)) {
+        // newer than both, so the merged list goes back up
+        chapterRepository.putSync(
+          existing
+            ..annotations = merged
+            ..updatedAt = DateTime.now().millisecondsSinceEpoch,
+        );
+      }
+      return true;
+    }
 
     final chapter =
         existing ??
         Chapter(mangaId: mangaLocal.id, name: wire['name'] as String?);
+    // A row from an app before 0.9.108 has neither: keep ours.
+    final position = wire.containsKey('position')
+        ? wire['position'] as String?
+        : chapter.position;
+    final annotations = hasNotes
+        ? mergeAnnotations(remoteNotes, chapter.annotations)
+        : chapter.annotations;
     chapter
       ..clientId = clientId
       ..mangaId = mangaLocal.id
@@ -232,8 +256,13 @@ class SyncEntityApplier {
       ..isRead = wire['isRead'] as bool? ?? false
       ..isBookmarked = wire['isBookmarked'] as bool? ?? false
       ..lastPageRead = wire['lastPageRead'] as String? ?? ''
+      ..position = position
+      ..annotations = annotations
       ..manga.value = mangaLocal
-      ..updatedAt = incoming;
+      // ours added to theirs: newer than both, so it goes back up
+      ..updatedAt = !hasNotes || identical(annotations, remoteNotes)
+          ? incoming
+          : DateTime.now().millisecondsSinceEpoch;
     chapterRepository.putSync(chapter);
     chapter.manga.saveSync();
     return true;
@@ -444,5 +473,8 @@ Settings _preserveDeviceLocalSettings(Settings incoming, Settings current) {
     ..downloadNewChaptersCategories = current.downloadNewChaptersCategories
     ..downloadNewChaptersExcludedCategories =
         current.downloadNewChaptersExcludedCategories
-    ..fullScreenPlayer = current.fullScreenPlayer;
+    ..fullScreenPlayer = current.fullScreenPlayer
+    ..booksLibraryVersion = current.booksLibraryVersion
+    ..booksToRename = current.booksToRename
+    ..bookReaderOptions = current.bookReaderOptions;
 }

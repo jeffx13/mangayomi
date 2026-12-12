@@ -9080,6 +9080,24 @@ abstract class AppLocalizations {
   /// **'In the picker, go into the folder you want, then tap Open.'**
   String get pick_folder_hint;
 
+  /// No description provided for @folders_unavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Folders can\'t be picked on this install'**
+  String get folders_unavailable;
+
+  /// No description provided for @folders_unavailable_why.
+  ///
+  /// In en, this message translates to:
+  /// **'Your signing service signed Mangayomi as {signed}, while the app\'s own ID is {bundle}. iOS only lets an app open folders when the two match, so it refuses every folder here. Put your books in Mangayomi\'s own folder instead (Files › On My iPhone › Mangayomi › local): Mangayomi reads it by itself. Opening a book with Mangayomi from Files, and Import, work too.'**
+  String folders_unavailable_why(String signed, String bundle);
+
+  /// No description provided for @show_in_files.
+  ///
+  /// In en, this message translates to:
+  /// **'Show in Files'**
+  String get show_in_files;
+
   /// No description provided for @remove_from_library.
   ///
   /// In en, this message translates to:
@@ -9361,6 +9379,492 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The host no longer knows this device. Pair this device with the host again in Settings > Sync.'**
   String get sync_pair_again;
+
+  /// No description provided for @book_copy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get book_copy;
+
+  /// No description provided for @book_define.
+  ///
+  /// In en, this message translates to:
+  /// **'Define'**
+  String get book_define;
+
+  /// No description provided for @book_translate.
+  ///
+  /// In en, this message translates to:
+  /// **'Translate'**
+  String get book_translate;
+
+  /// No description provided for @book_highlight.
+  ///
+  /// In en, this message translates to:
+  /// **'Highlight'**
+  String get book_highlight;
+
+  /// No description provided for @book_note.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get book_note;
+
+  /// No description provided for @book_go_to_note.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to note'**
+  String get book_go_to_note;
+
+  /// No description provided for @book_copied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied'**
+  String get book_copied;
+
+  /// No description provided for @book_cannot_open.
+  ///
+  /// In en, this message translates to:
+  /// **'This book can\'t be opened: {message}'**
+  String book_cannot_open(String message);
+
+  /// No description provided for @book_back.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get book_back;
+
+  /// No description provided for @book_back_to_page.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to page {page}'**
+  String book_back_to_page(String page);
+
+  /// No description provided for @book_contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Contents'**
+  String get book_contents;
+
+  /// No description provided for @book_bookmarks.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmarks'**
+  String get book_bookmarks;
+
+  /// No description provided for @book_highlights.
+  ///
+  /// In en, this message translates to:
+  /// **'Highlights'**
+  String get book_highlights;
+
+  /// No description provided for @book_look.
+  ///
+  /// In en, this message translates to:
+  /// **'Themes & Settings'**
+  String get book_look;
+
+  /// No description provided for @book_page_of.
+  ///
+  /// In en, this message translates to:
+  /// **'{current} of {total}'**
+  String book_page_of(String current, String total);
+
+  /// No description provided for @book_minutes_left.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} min left in chapter'**
+  String book_minutes_left(int count);
+
+  /// No description provided for @book_pages_left.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 page left in chapter} other{{count} pages left in chapter}}'**
+  String book_pages_left(int count);
+
+  /// No description provided for @book_export.
+  ///
+  /// In en, this message translates to:
+  /// **'Export'**
+  String get book_export;
+
+  /// No description provided for @book_no_bookmarks.
+  ///
+  /// In en, this message translates to:
+  /// **'No bookmarks yet. Tap the bookmark at the top to mark a page.'**
+  String get book_no_bookmarks;
+
+  /// No description provided for @book_no_highlights.
+  ///
+  /// In en, this message translates to:
+  /// **'No highlights yet. Select text to highlight it or add a note.'**
+  String get book_no_highlights;
+
+  /// No description provided for @book_search_hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search this book'**
+  String get book_search_hint;
+
+  /// No description provided for @book_go_to_page.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to page {page}'**
+  String book_go_to_page(String page);
+
+  /// No description provided for @book_search_count.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No results} =1{1 result} other{{count} results}}'**
+  String book_search_count(int count);
+
+  /// No description provided for @book_ios_dictionary.
+  ///
+  /// In en, this message translates to:
+  /// **'iOS Dictionary'**
+  String get book_ios_dictionary;
+
+  /// No description provided for @book_lookup_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'The dictionary couldn\'t be reached. Check your connection and try again.'**
+  String get book_lookup_failed;
+
+  /// No description provided for @book_no_definition.
+  ///
+  /// In en, this message translates to:
+  /// **'No definition found.'**
+  String get book_no_definition;
+
+  /// No description provided for @book_translate_into.
+  ///
+  /// In en, this message translates to:
+  /// **'Translate into'**
+  String get book_translate_into;
+
+  /// No description provided for @book_system_translate.
+  ///
+  /// In en, this message translates to:
+  /// **'System Translate'**
+  String get book_system_translate;
+
+  /// No description provided for @book_note_hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a note'**
+  String get book_note_hint;
+
+  /// No description provided for @book_finished.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ve reached the end'**
+  String get book_finished;
+
+  /// No description provided for @book_next.
+  ///
+  /// In en, this message translates to:
+  /// **'Next: {name}'**
+  String book_next(String name);
+
+  /// No description provided for @book_theme_auto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto'**
+  String get book_theme_auto;
+
+  /// No description provided for @book_theme_white.
+  ///
+  /// In en, this message translates to:
+  /// **'White'**
+  String get book_theme_white;
+
+  /// No description provided for @book_theme_paper.
+  ///
+  /// In en, this message translates to:
+  /// **'Paper'**
+  String get book_theme_paper;
+
+  /// No description provided for @book_theme_calm.
+  ///
+  /// In en, this message translates to:
+  /// **'Calm'**
+  String get book_theme_calm;
+
+  /// No description provided for @book_theme_focus.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus'**
+  String get book_theme_focus;
+
+  /// No description provided for @book_theme_quiet.
+  ///
+  /// In en, this message translates to:
+  /// **'Quiet'**
+  String get book_theme_quiet;
+
+  /// No description provided for @book_theme_night.
+  ///
+  /// In en, this message translates to:
+  /// **'Night'**
+  String get book_theme_night;
+
+  /// No description provided for @book_theme_custom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get book_theme_custom;
+
+  /// No description provided for @book_font.
+  ///
+  /// In en, this message translates to:
+  /// **'Font'**
+  String get book_font;
+
+  /// No description provided for @book_font_original.
+  ///
+  /// In en, this message translates to:
+  /// **'Original'**
+  String get book_font_original;
+
+  /// No description provided for @book_view.
+  ///
+  /// In en, this message translates to:
+  /// **'View'**
+  String get book_view;
+
+  /// No description provided for @book_view_pages.
+  ///
+  /// In en, this message translates to:
+  /// **'Pages'**
+  String get book_view_pages;
+
+  /// No description provided for @book_view_scroll.
+  ///
+  /// In en, this message translates to:
+  /// **'Scroll'**
+  String get book_view_scroll;
+
+  /// No description provided for @book_stop_at_chapter_ends.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop at chapter ends'**
+  String get book_stop_at_chapter_ends;
+
+  /// No description provided for @book_page_turn.
+  ///
+  /// In en, this message translates to:
+  /// **'Page turn'**
+  String get book_page_turn;
+
+  /// No description provided for @book_turn_slide.
+  ///
+  /// In en, this message translates to:
+  /// **'Slide'**
+  String get book_turn_slide;
+
+  /// No description provided for @book_turn_fade.
+  ///
+  /// In en, this message translates to:
+  /// **'Fade'**
+  String get book_turn_fade;
+
+  /// No description provided for @book_turn_none.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get book_turn_none;
+
+  /// No description provided for @book_two_pages.
+  ///
+  /// In en, this message translates to:
+  /// **'Two pages side by side when wide'**
+  String get book_two_pages;
+
+  /// No description provided for @book_taps.
+  ///
+  /// In en, this message translates to:
+  /// **'Taps'**
+  String get book_taps;
+
+  /// No description provided for @book_taps_margins.
+  ///
+  /// In en, this message translates to:
+  /// **'Margins turn'**
+  String get book_taps_margins;
+
+  /// No description provided for @book_taps_forward.
+  ///
+  /// In en, this message translates to:
+  /// **'Both forward'**
+  String get book_taps_forward;
+
+  /// No description provided for @book_taps_none.
+  ///
+  /// In en, this message translates to:
+  /// **'Controls only'**
+  String get book_taps_none;
+
+  /// No description provided for @book_layout.
+  ///
+  /// In en, this message translates to:
+  /// **'Layout'**
+  String get book_layout;
+
+  /// No description provided for @book_line_spacing.
+  ///
+  /// In en, this message translates to:
+  /// **'Line spacing'**
+  String get book_line_spacing;
+
+  /// No description provided for @book_as_book.
+  ///
+  /// In en, this message translates to:
+  /// **'Book\'s'**
+  String get book_as_book;
+
+  /// No description provided for @book_margins.
+  ///
+  /// In en, this message translates to:
+  /// **'Margins'**
+  String get book_margins;
+
+  /// No description provided for @book_line_length.
+  ///
+  /// In en, this message translates to:
+  /// **'Line length'**
+  String get book_line_length;
+
+  /// No description provided for @book_character_spacing.
+  ///
+  /// In en, this message translates to:
+  /// **'Character spacing'**
+  String get book_character_spacing;
+
+  /// No description provided for @book_word_spacing.
+  ///
+  /// In en, this message translates to:
+  /// **'Word spacing'**
+  String get book_word_spacing;
+
+  /// No description provided for @book_paragraphs.
+  ///
+  /// In en, this message translates to:
+  /// **'Paragraphs'**
+  String get book_paragraphs;
+
+  /// No description provided for @book_paragraphs_indent.
+  ///
+  /// In en, this message translates to:
+  /// **'Indented'**
+  String get book_paragraphs_indent;
+
+  /// No description provided for @book_paragraphs_spaced.
+  ///
+  /// In en, this message translates to:
+  /// **'Spaced'**
+  String get book_paragraphs_spaced;
+
+  /// No description provided for @book_justify.
+  ///
+  /// In en, this message translates to:
+  /// **'Justify text'**
+  String get book_justify;
+
+  /// No description provided for @book_hyphenate.
+  ///
+  /// In en, this message translates to:
+  /// **'Hyphenation'**
+  String get book_hyphenate;
+
+  /// No description provided for @book_bold.
+  ///
+  /// In en, this message translates to:
+  /// **'Bold text'**
+  String get book_bold;
+
+  /// No description provided for @book_publisher_styles.
+  ///
+  /// In en, this message translates to:
+  /// **'Book\'s design'**
+  String get book_publisher_styles;
+
+  /// No description provided for @book_horizontal_text.
+  ///
+  /// In en, this message translates to:
+  /// **'Horizontal text'**
+  String get book_horizontal_text;
+
+  /// No description provided for @book_line_guide.
+  ///
+  /// In en, this message translates to:
+  /// **'Line guide'**
+  String get book_line_guide;
+
+  /// No description provided for @book_status_line.
+  ///
+  /// In en, this message translates to:
+  /// **'Status line'**
+  String get book_status_line;
+
+  /// No description provided for @book_show_page.
+  ///
+  /// In en, this message translates to:
+  /// **'Page number'**
+  String get book_show_page;
+
+  /// No description provided for @book_show_pages_left.
+  ///
+  /// In en, this message translates to:
+  /// **'Pages left in chapter'**
+  String get book_show_pages_left;
+
+  /// No description provided for @book_show_time_left.
+  ///
+  /// In en, this message translates to:
+  /// **'Time left in chapter'**
+  String get book_show_time_left;
+
+  /// No description provided for @book_show_percent.
+  ///
+  /// In en, this message translates to:
+  /// **'Percentage of book'**
+  String get book_show_percent;
+
+  /// No description provided for @book_read_aloud.
+  ///
+  /// In en, this message translates to:
+  /// **'Read aloud'**
+  String get book_read_aloud;
+
+  /// No description provided for @book_sleep_timer.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleep timer'**
+  String get book_sleep_timer;
+
+  /// No description provided for @book_sleep_off.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get book_sleep_off;
+
+  /// No description provided for @book_sleep_in.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min'**
+  String book_sleep_in(int minutes);
+
+  /// No description provided for @book_sleep_chapter_end.
+  ///
+  /// In en, this message translates to:
+  /// **'End of chapter'**
+  String get book_sleep_chapter_end;
+
+  /// No description provided for @book_voice.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice'**
+  String get book_voice;
 }
 
 class _AppLocalizationsDelegate

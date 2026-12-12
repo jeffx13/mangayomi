@@ -34,6 +34,12 @@ const _maxCategoriesPerManga = 200;
 /// a whole request is limited apart.
 const _maxLink = 65536;
 
+/// A book reader's exact place in a chapter: a CFI and two numbers.
+const _maxPosition = 4096;
+
+/// A chapter's highlights, notes and bookmarks, as JSON.
+const _maxAnnotations = 262144;
+
 const _itemTypes = {'MANGA', 'ANIME', 'NOVEL'};
 const _statuses = {
   'ONGOING',
@@ -80,6 +86,10 @@ enum _Fit {
 
   /// Leaves it out. For an optional address, such as a cover.
   drop,
+
+  /// Leaves the field out of the row, which a device reads as nothing known
+  /// rather than as empty, keeping its own. For a value it merges.
+  omit,
 }
 
 class _Field {
@@ -196,6 +206,10 @@ const _fields = <String, List<_Field>>{
     _Field('isRead', _Kind.boolean, nullable: false),
     _Field('isBookmarked', _Kind.boolean, nullable: false),
     _Field('lastPageRead', _Kind.text, max: 50),
+    // The book reader's (0.9.108): a host or server before it leaves them
+    // out, as it does any field it does not list.
+    _Field('position', _Kind.text, max: _maxPosition, fit: _Fit.omit),
+    _Field('annotations', _Kind.text, max: _maxAnnotations, fit: _Fit.omit),
     _updatedAt,
   ],
   'tracks': [
@@ -433,6 +447,8 @@ Object _value(Object value, _Field field, String at) {
             edit()[field.name] = _clip(text, field.max);
           case _Fit.drop:
             edit()[field.name] = null;
+          case _Fit.omit:
+            edit().remove(field.name);
         }
       case (_Kind.texts, final List texts)
           when texts.any((e) => e is String && e.length > field.max):

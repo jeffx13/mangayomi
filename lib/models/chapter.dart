@@ -54,6 +54,19 @@ class Chapter {
   /// unread count and Updates leave out.
   bool? isExtra;
 
+  /// A book chapter's nesting in the book's contents, 0 at the top.
+  int? depth;
+
+  /// Where the book reader was in this chapter, as JSON: `cfi` (the exact
+  /// place), `f` (the fraction of the whole book read), `page` (the print
+  /// page, when the book has them). Beside [lastPageRead], the fraction of
+  /// this chapter, which older versions and the Linux reader read.
+  String? position;
+
+  /// Highlights, notes and place bookmarks in this chapter: a JSON list of
+  /// `BookAnnotation` (lib/models/book_annotation.dart), tombstones kept.
+  String? annotations;
+
   final manga = IsarLink<Manga>();
 
   Chapter({
@@ -99,6 +112,9 @@ class Chapter {
     updatedAt = json['updatedAt'] ?? 0;
     number = (json['number'] as num?)?.toDouble();
     isExtra = json['isExtra'] ?? false;
+    depth = json['depth'];
+    position = json['position'];
+    annotations = json['annotations'];
   }
 
   Map<String, dynamic> toJson() => {
@@ -121,5 +137,8 @@ class Chapter {
     'updatedAt': updatedAt ?? 0,
     'number': number,
     'isExtra': isExtra ?? false,
+    'depth': depth,
+    'position': position,
+    'annotations': annotations,
   };
 }

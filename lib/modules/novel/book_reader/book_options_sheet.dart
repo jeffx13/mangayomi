@@ -1,0 +1,404 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:mangayomi/modules/novel/book_reader/book_reader_options.dart';
+import 'package:mangayomi/providers/l10n_providers.dart';
+import 'package:shiori/shiori.dart';
+
+/// The Aa panel: theme, size, font, layout and what the status line shows.
+/// Every change shows on the page at once.
+void showBookOptions(BuildContext context, {required bool web}) {
+  unawaited(
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      barrierColor: Colors.transparent,
+      constraints: const BoxConstraints(maxWidth: 640),
+      builder: (context) => DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: 0.5,
+        minChildSize: 0.3,
+        maxChildSize: 0.92,
+        builder: (context, scroll) => _Options(scroll: scroll, web: web),
+      ),
+    ),
+  );
+}
+
+class _Options extends ConsumerWidget {
+  const _Options({required this.scroll, required this.web});
+  final ScrollController scroll;
+  final bool web;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final o = ref.watch(bookReaderOptionsProvider);
+    final notifier = ref.read(bookReaderOptionsProvider.notifier);
+    void set(void Function(BookReaderOptions o) change) => notifier.set(change);
+    final l10n = context.l10n;
+    final paged = o.view(web) == 'paged';
+    final themeNames = {
+      'auto': l10n.book_theme_auto,
+      'white': l10n.book_theme_white,
+      'paper': l10n.book_theme_paper,
+      'calm': l10n.book_theme_calm,
+      'focus': l10n.book_theme_focus,
+      'quiet': l10n.book_theme_quiet,
+      'night': l10n.book_theme_night,
+      'custom': l10n.book_theme_custom,
+    };
+    final scheme = Theme.of(context).colorScheme;
+
+    Widget heading(String text) => Padding(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 6),
+      child: Text(
+        text,
+        style: TextStyle(color: scheme.primary, fontWeight: FontWeight.w600),
+      ),
+    );
+
+    Widget choice<T>(
+      T value,
+      Map<T, String> labels,
+      void Function(T) onSelected,
+    ) => Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      child: SegmentedButton<T>(
+        showSelectedIcon: false,
+        segments: [
+          for (final e in labels.entries)
+            ButtonSegment(value: e.key, label: Text(e.value, maxLines: 1)),
+        ],
+        selected: {value},
+        onSelectionChanged: (s) => onSelected(s.first),
+      ),
+    );
+
+    Widget toggle(String title, bool value, void Function(bool) onChanged) =>
+        SwitchListTile(
+          dense: true,
+          title: Text(title),
+          value: value,
+          onChanged: onChanged,
+        );
+
+    Widget slider(
+      String title,
+      double value,
+      double min,
+      double max,
+      int divisions,
+      String label,
+      void Function(double) onChanged,
+    ) => ListTile(
+      dense: true,
+      title: Text(title),
+      trailing: Text(label),
+      subtitle: Slider(
+        value: value.clamp(min, max),
+        min: min,
+        max: max,
+        divisions: divisions,
+        onChanged: onChanged,
+      ),
+    );
+
+    return ListView(
+      controller: scroll,
+      padding: const EdgeInsets.only(bottom: 24),
+      children: [
+        // Themes, each drawn in its colours
+        SizedBox(
+          height: 84,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            children: [
+              for (final id in themeNames.keys)
+                if (id != 'custom' ||
+                    o.theme == 'custom' ||
+                    o.customBg != BookReaderOptions().customBg)
+                  _ThemeSwatch(
+                    label: themeNames[id]!,
+                    colors: (o.copy()..theme = id).colors,
+                    auto: id == 'auto',
+                    selected: o.theme == id,
+                    onTap: () => set((x) => x.theme = id),
+                  ),
+            ],
+          ),
+        ),
+        // Size
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Row(
+            children: [
+              IconButton.filledTonal(
+                tooltip: l10n.decrease,
+                // shiori: a small and a large A stand for the text size
+                icon: const Text('A', style: TextStyle(fontSize: 14)),
+                onPressed: o.fontSize <= 50
+                    ? null
+                    : () => set((x) => x.fontSize -= 10),
+              ),
+              Expanded(
+                child: TextButton(
+                  onPressed: () => set((x) => x.fontSize = 100),
+                  child: Text('${o.fontSize}%'),
+                ),
+              ),
+              IconButton.filledTonal(
+                tooltip: l10n.increase,
+                // shiori: a small and a large A stand for the text size
+                icon: const Text('A', style: TextStyle(fontSize: 22)),
+                onPressed: o.fontSize >= 300
+                    ? null
+                    : () => set((x) => x.fontSize += 10),
+              ),
+            ],
+          ),
+        ),
+        // Fonts, each name in its own face
+        heading(l10n.book_font),
+        SizedBox(
+          height: 48,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            children: [
+              for (final f in bookFonts)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: ChoiceChip(
+                    label: Text(
+                      f.css == 'original' ? l10n.book_font_original : f.label,
+                      style: TextStyle(fontFamily: f.family),
+                    ),
+                    selected: o.font == f.css,
+                    onSelected: (_) => set((x) => x.font = f.css),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        // Views and movement
+        heading(l10n.book_view),
+        choice(
+          o.view(web),
+          {'paged': l10n.book_view_pages, 'scrolled': l10n.book_view_scroll},
+          (v) {
+            set((x) => web ? x.webView = v : x.bookView = v);
+          },
+        ),
+        if (!paged)
+          toggle(
+            l10n.book_stop_at_chapter_ends,
+            o.stopAtChapterEnds,
+            (v) => set((x) => x.stopAtChapterEnds = v),
+          ),
+        if (paged) ...[
+          heading(l10n.book_page_turn),
+          choice(o.pageTurn, {
+            'slide': l10n.book_turn_slide,
+            'fade': l10n.book_turn_fade,
+            'none': l10n.book_turn_none,
+          }, (v) => set((x) => x.pageTurn = v)),
+          toggle(
+            l10n.book_two_pages,
+            o.spread == 'auto',
+            (v) => set((x) => x.spread = v ? 'auto' : 'off'),
+          ),
+        ],
+        heading(l10n.book_taps),
+        choice(o.taps, {
+          'margins': l10n.book_taps_margins,
+          'forward': l10n.book_taps_forward,
+          'none': l10n.book_taps_none,
+        }, (v) => set((x) => x.taps = v)),
+        // Text
+        heading(l10n.book_layout),
+        slider(
+          l10n.book_line_spacing,
+          o.lineHeight == 0 ? 1.0 : o.lineHeight,
+          1.0,
+          2.4,
+          14,
+          o.lineHeight == 0
+              ? l10n.book_as_book
+              : o.lineHeight.toStringAsFixed(1),
+          (v) => set(
+            (x) => x.lineHeight = v <= 1.0
+                ? 0
+                : double.parse(v.toStringAsFixed(1)),
+          ),
+        ),
+        slider(
+          l10n.book_margins,
+          o.margin.toDouble(),
+          0,
+          20,
+          20,
+          '${o.margin}%',
+          (v) {
+            set((x) => x.margin = v.round());
+          },
+        ),
+        slider(
+          l10n.book_line_length,
+          o.maxWidth == 0 ? 1300 : o.maxWidth.toDouble(),
+          400,
+          1300,
+          18,
+          o.maxWidth == 0 ? '∞' : '${o.maxWidth}',
+          (v) => set((x) => x.maxWidth = v >= 1300 ? 0 : v.round()),
+        ),
+        slider(
+          l10n.book_character_spacing,
+          o.letterSpacing,
+          -0.05,
+          0.2,
+          25,
+          o.letterSpacing.toStringAsFixed(2),
+          (v) =>
+              set((x) => x.letterSpacing = double.parse(v.toStringAsFixed(2))),
+        ),
+        slider(
+          l10n.book_word_spacing,
+          o.wordSpacing,
+          -0.1,
+          0.5,
+          30,
+          o.wordSpacing.toStringAsFixed(2),
+          (v) => set((x) => x.wordSpacing = double.parse(v.toStringAsFixed(2))),
+        ),
+        heading(l10n.book_paragraphs),
+        choice(o.paragraphs, {
+          'book': l10n.book_as_book,
+          'indent': l10n.book_paragraphs_indent,
+          'spaced': l10n.book_paragraphs_spaced,
+        }, (v) => set((x) => x.paragraphs = v)),
+        toggle(l10n.book_justify, o.justify, (v) => set((x) => x.justify = v)),
+        toggle(
+          l10n.book_hyphenate,
+          o.hyphenate,
+          (v) => set((x) => x.hyphenate = v),
+        ),
+        toggle(l10n.book_bold, o.bold, (v) => set((x) => x.bold = v)),
+        if (!web)
+          toggle(
+            l10n.book_publisher_styles,
+            o.publisherStyles,
+            (v) => set((x) => x.publisherStyles = v),
+          ),
+        toggle(
+          l10n.book_horizontal_text,
+          o.horizontal,
+          (v) => set((x) => x.horizontal = v),
+        ),
+        toggle(
+          l10n.book_line_guide,
+          o.lineGuide,
+          (v) => set((x) => x.lineGuide = v),
+        ),
+        // Status line
+        heading(l10n.book_status_line),
+        toggle(
+          l10n.book_show_page,
+          o.showPage,
+          (v) => set((x) => x.showPage = v),
+        ),
+        toggle(
+          l10n.book_show_pages_left,
+          o.showPagesLeft,
+          (v) => set((x) => x.showPagesLeft = v),
+        ),
+        toggle(
+          l10n.book_show_time_left,
+          o.showTimeLeft,
+          (v) => set((x) => x.showTimeLeft = v),
+        ),
+        toggle(
+          l10n.book_show_percent,
+          o.showPercent,
+          (v) => set((x) => x.showPercent = v),
+        ),
+        const SizedBox(height: 8),
+        Center(
+          child: TextButton(onPressed: notifier.reset, child: Text(l10n.reset)),
+        ),
+      ],
+    );
+  }
+}
+
+class _ThemeSwatch extends StatelessWidget {
+  const _ThemeSwatch({
+    required this.label,
+    required this.colors,
+    required this.auto,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final BookTheme colors;
+  final bool auto;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(ShioriShape.card),
+        onTap: onTap,
+        child: Column(
+          children: [
+            Container(
+              width: 52,
+              height: 52,
+              decoration: BoxDecoration(
+                color: colors.bg,
+                gradient: auto
+                    ? const LinearGradient(
+                        colors: [
+                          Colors.white,
+                          Colors.white,
+                          Colors.black,
+                          Colors.black,
+                        ],
+                        stops: [0, 0.5, 0.5, 1],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      )
+                    : null,
+                borderRadius: BorderRadius.circular(ShioriShape.card),
+                border: Border.all(
+                  color: selected ? scheme.primary : scheme.outlineVariant,
+                  width: selected ? 3 : 1,
+                ),
+              ),
+              alignment: Alignment.center,
+              child: auto
+                  ? null
+                  : Text(
+                      'Aa',
+                      style: context.shiori.text.section.copyWith(
+                        color: colors.fg,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+            ),
+            const SizedBox(height: 4),
+            Text(label, style: context.shiori.text.meta),
+          ],
+        ),
+      ),
+    );
+  }
+}

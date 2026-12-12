@@ -1,7 +1,12 @@
 import 'dart:io';
 
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:mangayomi/providers/l10n_providers.dart';
+import 'package:mangayomi/services/local_folders.dart';
 import 'package:mangayomi/utils/error_toast.dart';
+import 'package:shiori/shiori.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class LocalDirectoryAccess {
   static const _channel = MethodChannel(
@@ -9,12 +14,18 @@ class LocalDirectoryAccess {
   );
 
   /// The folder chosen in iOS's folder picker; null when it was closed.
-  /// One that cannot be used says why.
-  static Future<String?> pickDirectory() async {
+  /// One that cannot be used says why, and so does an install that cannot
+  /// pick folders at all.
+  static Future<String?> pickDirectory(BuildContext context) async {
     if (!Platform.isIOS) return null;
     try {
       return await _channel.invokeMethod<String>('pickDirectory');
     } on PlatformException catch (e, stack) {
+      if (e.code == 'signed_as_other_app' && context.mounted) {
+        final ids = (e.details as Map?) ?? const {};
+        await _explainSigning(context, '${ids['signed']}', '${ids['bundle']}');
+        return null;
+      }
       toastError(
         e,
         stack: stack,
@@ -23,6 +34,28 @@ class LocalDirectoryAccess {
       );
       return null;
     }
+  }
+
+  /// Signed under another app's ID (ios/Runner/AppDelegate.swift, Signing),
+  /// the app is refused every folder: says so, and offers its own folder in
+  /// Files, which it reads by itself.
+  static Future<void> _explainSigning(
+    BuildContext context,
+    String signed,
+    String bundle,
+  ) async {
+    final l10n = context.l10n;
+    final show = await showShioriConfirm(
+      context,
+      title: l10n.folders_unavailable,
+      message: l10n.folders_unavailable_why(signed, bundle),
+      confirmLabel: l10n.show_in_files,
+      cancelLabel: l10n.ok,
+    );
+    final own = show ? await getLocalLibrary() : null;
+    if (own == null) return;
+    await own.create(recursive: true);
+    await launchUrl(Uri.parse('shareddocuments://${own.path}'));
   }
 
   /// Files [listDirectory] found that iCloud Drive keeps off the device,

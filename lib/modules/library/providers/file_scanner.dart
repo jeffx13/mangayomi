@@ -4,14 +4,17 @@ import 'dart:ui' as ui;
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart';
-import 'package:html/parser.dart' as html_parser;
+import 'package:mangayomi/models/changed.dart';
 import 'package:mangayomi/models/settings.dart';
+import 'package:mangayomi/repositories/changed_part_repository.dart';
+import 'package:mangayomi/repositories/history_repository.dart';
+import 'package:mangayomi/utils/book_chapters.dart';
+import 'package:mangayomi/utils/epub_structure.dart';
 import 'package:mangayomi/modules/library/providers/local_archive.dart';
 import 'package:mangayomi/services/local_directory_resolver.dart';
 import 'package:mangayomi/services/local_folders.dart';
 import 'package:mangayomi/modules/library/providers/local_file_classifier.dart';
 import 'package:mangayomi/services/archive_reader/providers/archive_reader_providers.dart';
-import 'package:mangayomi/src/rust/api/epub.dart';
 import 'package:mangayomi/utils/extensions/others.dart';
 import 'package:mangayomi/utils/local_directory_access.dart';
 import 'package:mangayomi/utils/localized_message.dart';
@@ -136,7 +139,8 @@ Future<void> _scanAll(Ref ref) async {
     final defaultFolder = await getDefaultLocalFolder();
     final customFolders = ref.read(localFoldersStateProvider);
     final localFolders = [?defaultFolder, ...customFolders];
-    final renameAll = (settingsRepository.current.booksLibraryVersion ?? 0) < 1;
+    final version = settingsRepository.current.booksLibraryVersion ?? 0;
+    final renameAll = version < 2;
     final pending = {...?settingsRepository.current.booksToRename};
     // books off the device this time, named when they come down
     final stillPending = <String>[];
@@ -152,15 +156,13 @@ Future<void> _scanAll(Ref ref) async {
     if (renameAll || pending.isNotEmpty) {
       settingsRepository.update((s) {
         s.booksToRename = stillPending;
-        if (renameAll) {
-          s
-            ..booksLibraryVersion = 1
-            ..novelLibraryShowContinueReadingButton = true;
-        }
+        if (renameAll) s.booksLibraryVersion = 2;
+        if (version < 1) s.novelLibraryShowContinueReadingButton = true;
       });
     }
   } catch (e, st) {
     AppLogger.log('[local] scan failed: $e\n$st', logLevel: LogLevel.error);
+    debugPrint('[LocalLibraryScanner] scan failed: $e');
   }
 }
 
@@ -186,7 +188,7 @@ Future<void> downloadLocalTitle(Ref ref, String link) async {
 /// A file at a folder's top level that is a title of its own.
 bool _isLooseTitle(String path) =>
     !p.basename(path).startsWith('.') &&
-    (isEpubFile(path) || isArchiveFile(path) || isVideoFile(path));
+    (isBookFile(path) || isArchiveFile(path) || isVideoFile(path));
 
 /// A book iCloud Drive keeps off the device comes down on Wi-Fi, or when
 /// asked for.
@@ -371,7 +373,7 @@ Future<void> _scanDirectory(
   )).where((f) => _isLooseTitle(f.path)).toList();
   for (final file in looseFiles) {
     final relativePath = getLocalVirtualPath(localFolder, file.path);
-    final itemType = isEpubFile(file.path)
+    final itemType = isBookFile(file.path)
         ? ItemType.novel
         : isVideoFile(file.path)
         ? ItemType.anime
@@ -425,7 +427,7 @@ Future<void> _scanDirectory(
     final hasImagesFolders = imageChapterDirs.isNotEmpty;
     final hasArchives = files.any((f) => isArchiveFile(f.path));
     final hasVideos = files.any((f) => isVideoFile(f.path));
-    final hasEpubs = files.any((f) => isEpubFile(f.path));
+    final hasEpubs = files.any((f) => isBookFile(f.path));
     debugPrint(
       '[LocalLibraryScanner] _scanDirectory title scan: '
       'title=$title, relativePath=$relativePath, children=${children.length}, '
@@ -493,9 +495,10 @@ Future<void> _scanDirectory(
         manga.customCoverImage = coverImage;
         manga.lastUpdate = dateNow;
       }
-    } else if (itemType != ItemType.manga &&
+    } else if (itemType == ItemType.anime &&
         imageFiles.isEmpty &&
         manga.customCoverImage != null) {
+      // its cover image was taken away; a book's comes from the book
       manga.customCoverImage = null;
     }
 
@@ -541,7 +544,7 @@ Future<void> _scanDirectory(
     }
     if (hasEpubs) {
       // Each .epub
-      final epubs = files.where((f) => isEpubFile(f.path)).toList();
+      final epubs = files.where((f) => isBookFile(f.path)).toList();
       addNewChapters(epubs, false, relativePath);
     }
   }
@@ -591,6 +594,9 @@ Future<void> _scanDirectory(
   }
 
   final chaptersToSave = <Chapter>[];
+  // A book's rows that are not chapters, with the chapter now covering them
+  final notChapters = <(Chapter, Chapter)>[];
+  final touchedBooks = <Manga>{};
   int saveManga = 0; // Just to update the lastUpdate value of not new Mangas
   final mangaByPath = {
     for (var m in processedMangas)
@@ -611,55 +617,63 @@ Future<void> _scanDirectory(
         // Off the device on cellular: its name shows, its sections come on
         // Wi-Fi or when it is opened.
         if (!await _onDevice(chapterPath, mangaPath)) continue;
-        final EpubNovel book;
+        if (!isEpubFile(chapterPath)) {
+          // Kindle and FB2: one chapter; the reader reads their contents
+          chaptersToSave.add(
+            Chapter(
+              mangaId: manga.id,
+              name: p.basenameWithoutExtension(chapterPath),
+              archivePath: virtualChapterPath,
+            )..manga.value = manga,
+          );
+          touchedBooks.add(manga);
+          if (manga.lastUpdate != dateNow) {
+            manga.lastUpdate = dateNow;
+            saveManga++;
+          }
+          continue;
+        }
+        final EpubStructure book;
         try {
-          book = await parseEpubFromPath(epubPath: chapterPath, fullData: true);
+          book = await readEpubStructureInIsolate(chapterPath);
         } catch (e) {
           AppLogger.log('[local] cannot read the book $chapterPath: $e');
+          debugPrint('[LocalLibraryScanner] cannot read the book: $e');
           continue;
         }
 
-        if (book.cover != null) {
-          manga.customCoverImage = book.cover!.getCoverImage;
+        if (book.cover?.getCoverImage case final cover?) {
+          manga.customCoverImage = cover;
           saveManga++;
         }
         _takeBookDetails(manga, book, loose: mangaPath == virtualChapterPath);
         saveManga++;
-        // Sections that came by sync from another device, which knows the
+        touchedBooks.add(manga);
+        // Chapters that came by sync from another device, which knows the
         // book by the same sections: theirs, with their progress, read here.
-        final synced = {
+        // Only this file's (a title's other volumes keep theirs), and none
+        // dropped: rows matched by url alone may be another device's.
+        final sections = {for (final c in book.chapterRows) c.id};
+        final synced = [
           for (final c in chaptersByManga[manga.id] ?? const <Chapter>[])
-            if ((c.archivePath ?? '').isEmpty && (c.url ?? '').isNotEmpty)
-              c.url!: c,
-        };
-        final chaps = book.chapters;
-        if (chaps.isNotEmpty) {
-          for (int i = 0; i < chaps.length; i++) {
-            final epubChapter = chaps[i];
-            final known = synced[epubChapter.path];
-            if (known != null) {
-              chaptersToSave.add(
-                known
-                  ..archivePath = virtualChapterPath
-                  ..name = epubChapter.name,
-              );
-              continue;
-            }
-            chaptersToSave.add(
-              Chapter(
-                mangaId: manga.id,
-                name: epubChapter.name,
-                archivePath: virtualChapterPath,
-                url: epubChapter.path,
-                downloadSize: null,
-              )..manga.value = manga,
-            );
-          }
+            if ((c.archivePath ?? '').isEmpty && sections.contains(c.url)) c,
+        ];
+        if (book.chapterRows.isNotEmpty) {
+          _followContents(
+            book,
+            synced,
+            manga,
+            virtualChapterPath,
+            chaptersToSave,
+            [],
+          );
         } else {
           chaptersToSave.add(
             Chapter(
               mangaId: manga.id,
-              name: book.name,
+              name: book.title.isEmpty
+                  ? p.basenameWithoutExtension(chapterPath)
+                  : book.title,
               archivePath: virtualChapterPath,
               downloadSize: null,
             )..manga.value = manga,
@@ -687,27 +701,42 @@ Future<void> _scanDirectory(
       }
     }
   }
-  // Books already in, their sections named anew once (an update names
-  // more of them); their progress stays, as the sections are the same.
+  // Books already in, their chapters made again from their contents once
+  // (an update reads books better); a chapter's progress stays with it.
   for (final [bookPath, virtualPath] in booksToRename) {
     if (LocalDirectoryAccess.notDownloaded.contains(bookPath)) {
       stillPending.add(virtualPath);
       continue;
     }
+    final rows = [
+      for (final chap in existingChapters)
+        if (localVirtualPathFromStoredPath(chap.archivePath, localFolders) ==
+            virtualPath)
+          chap,
+    ];
+    final manga = processedMangas
+        .where((m) => m.id == rows.firstOrNull?.mangaId)
+        .firstOrNull;
+    if (manga == null) continue;
     try {
-      final book = await parseEpubFromPath(epubPath: bookPath, fullData: true);
-      final names = {for (final c in book.chapters) c.path: c.name};
-      for (final chap in existingChapters) {
-        final name = names[chap.url];
-        if (name == null || name == chap.name) continue;
-        if (localVirtualPathFromStoredPath(chap.archivePath, localFolders) !=
-            virtualPath) {
-          continue;
-        }
-        chaptersToSave.add(chap..name = name);
+      final book = await readEpubStructureInIsolate(bookPath);
+      if (book.chapterRows.isEmpty) continue;
+      if (manga.customCoverImage == null && book.cover?.getCoverImage != null) {
+        manga.customCoverImage = book.cover!.getCoverImage;
+        saveManga++;
       }
+      touchedBooks.add(manga);
+      _followContents(
+        book,
+        rows,
+        manga,
+        rows.first.archivePath!,
+        chaptersToSave,
+        notChapters,
+      );
     } catch (e) {
-      AppLogger.log('[local] cannot name the sections of $bookPath: $e');
+      AppLogger.log('[local] cannot index the chapters of $bookPath: $e');
+      debugPrint('[LocalLibraryScanner] cannot index a book: $e');
     }
   }
 
@@ -744,6 +773,10 @@ Future<void> _scanDirectory(
         }
       });
     }
+    if (notChapters.isNotEmpty) await _dropNotChapters(notChapters);
+    for (final manga in touchedBooks) {
+      await numberBookFilesAsOne(manga, localFolders);
+    }
   } catch (e) {
     botToast(
       "Database write error. Manga/Anime couldn't be saved: $e",
@@ -753,19 +786,131 @@ Future<void> _scanDirectory(
   }
 }
 
-/// A book's author and description from the book itself, where no
+/// [existing] rows of [book] made to follow its contents, into [save]: one
+/// per chapter, in the book's order, nested, keeping each one's id and
+/// progress; the rest into [drop], with the chapter now covering them.
+void _followContents(
+  EpubStructure book,
+  List<Chapter> existing,
+  Manga manga,
+  String archivePath,
+  List<Chapter> save,
+  List<(Chapter, Chapter)> drop,
+) {
+  final byId = {for (final c in existing) c.id!: c};
+  final plan = planBookRows(book, [
+    for (final c in existing) (id: c.id!, url: c.url ?? ''),
+  ]);
+  final byUrl = <String, Chapter>{};
+  for (final row in plan.rows) {
+    final chapter =
+        byId[row.id] ??
+        Chapter(
+          mangaId: manga.id,
+          name: row.chapter.name,
+          archivePath: archivePath,
+          url: row.chapter.id,
+          downloadSize: null,
+        );
+    save.add(
+      chapter
+        ..archivePath = archivePath
+        ..name = row.chapter.name
+        ..number = row.number.toDouble()
+        ..depth = row.chapter.depth
+        ..manga.value = manga,
+    );
+    byUrl[row.chapter.id] = chapter;
+  }
+  for (final MapEntry(key: id, value: url) in plan.removed.entries) {
+    drop.add((byId[id]!, byUrl[url]!));
+  }
+}
+
+/// Rows that are not chapters (footnote files, unlisted pages, a section
+/// the old index named on its own) go, on every device. What was on one
+/// moves to the chapter now covering it: the history, with the place in the
+/// book it marked, and a bookmark.
+Future<void> _dropNotChapters(List<(Chapter, Chapter)> rows) =>
+    chapterRepository.writeTransaction(() {
+      final now = DateTime.now().millisecondsSinceEpoch;
+      for (final (row, covering) in rows) {
+        var moved = false;
+        if (row.isBookmarked == true && covering.isBookmarked != true) {
+          covering.isBookmarked = true;
+          moved = true;
+        }
+        for (final history in historyRepository.getAllByMangaId(row.mangaId)) {
+          if (history.chapterId != row.id) continue;
+          // the reader opens the covering chapter in this section, where
+          // the history left off (its own place, once saved, replaces it)
+          if (covering.position == null && (row.url ?? '').isNotEmpty) {
+            final at = double.tryParse(row.lastPageRead ?? '') ?? 0;
+            covering.position = jsonEncode({
+              'section': row.url,
+              'at': at.clamp(0, 1),
+            });
+            moved = true;
+          }
+          historyRepository.putSync(
+            history
+              ..chapterId = covering.id
+              ..updatedAt = now,
+          );
+          history.chapter
+            ..value = covering
+            ..saveSync();
+        }
+        if (moved) chapterRepository.putSync(covering..updatedAt = now);
+        chapterRepository.deleteSync(row.id!);
+        changedPartRepository.recordIfSyncOn(
+          ActionType.removeChapter,
+          row.id,
+          '{}',
+          false,
+          clientId: row.clientId,
+        );
+      }
+    });
+
+/// A title of several book files numbered as one: the files in natural
+/// name order, each one's chapters in the book's order.
+Future<void> numberBookFilesAsOne(
+  Manga manga,
+  List<LocalFolder> localFolders,
+) async {
+  final rows = chapterRepository
+      .getAllByMangaId(manga.id)
+      .where((c) => (c.archivePath ?? '').isNotEmpty)
+      .toList();
+  final numbers = renumberAcrossFiles([
+    for (final c in rows)
+      (
+        id: c.id!,
+        file: localVirtualPathFromStoredPath(c.archivePath, localFolders),
+        number: c.number,
+      ),
+  ]);
+  if (numbers.isEmpty) return;
+  await chapterRepository.putAll([
+    for (final c in rows)
+      if (numbers[c.id] case final n?) c..number = n,
+  ]);
+}
+
+/// A book's authors and description from the book itself, where no
 /// details.json gave them; a book on its own takes its title too.
-void _takeBookDetails(Manga manga, EpubNovel book, {required bool loose}) {
-  final author = book.author?.trim() ?? '';
+void _takeBookDetails(Manga manga, EpubStructure book, {required bool loose}) {
+  final author = book.authors.join(', ');
   if ((manga.author ?? '').isEmpty && author.isNotEmpty) {
     manga.author = author;
   }
-  final summary = book.summary?.trim() ?? '';
-  if ((manga.description ?? '').isEmpty && summary.isNotEmpty) {
-    manga.description = html_parser.parse(summary).body?.text.trim();
+  if ((manga.description ?? '').isEmpty && book.description.isNotEmpty) {
+    manga.description = book.description;
   }
-  final title = book.name.trim();
-  if (loose && title.isNotEmpty && title != 'Untitled') manga.name = title;
+  if (loose && book.title.isNotEmpty && book.title != 'Untitled') {
+    manga.name = book.title;
+  }
 }
 
 File? _findCoverFile(List<File> imageFiles) {

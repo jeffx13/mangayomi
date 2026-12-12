@@ -1,0 +1,107 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:mangayomi/modules/novel/book_reader/book_reader_options.dart';
+import 'package:shiori/shiori.dart';
+
+/// The whole book along a slider, each chapter marked on it: dragging shows
+/// the share of the book, letting go goes there.
+class BookScrubber extends StatefulWidget {
+  const BookScrubber({
+    super.key,
+    required this.at,
+    required this.ticks,
+    required this.rtl,
+    required this.colors,
+    required this.onJump,
+  });
+
+  /// The place the page last reported.
+  final Map<String, dynamic>? at;
+
+  /// Where each chapter starts, as a share of the book, with its depth.
+  final List<(double, int)> ticks;
+  final bool rtl;
+  final BookTheme colors;
+  final ValueChanged<double> onJump;
+
+  @override
+  State<BookScrubber> createState() => _BookScrubberState();
+}
+
+class _BookScrubberState extends State<BookScrubber> {
+  /// Where the thumb is held, until the page reports a place again.
+  double? _held;
+
+  @override
+  void didUpdateWidget(BookScrubber old) {
+    super.didUpdateWidget(old);
+    if (!identical(old.at, widget.at)) _held = null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = widget.colors;
+    final f = _held ?? ((widget.at?['fraction'] as num?)?.toDouble() ?? 0);
+    final label = (widget.at?['toc'] as Map?)?['label'] as String? ?? '';
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          _held == null ? label : '${(f * 100).floor()}%',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: context.shiori.text.meta.copyWith(
+            color: colors.fg.withValues(alpha: 0.75),
+          ),
+        ),
+        SizedBox(
+          height: 40,
+          child: CustomPaint(
+            painter: _Ticks(
+              widget.ticks,
+              colors.fg.withValues(alpha: 0.35),
+              widget.rtl,
+            ),
+            child: Directionality(
+              textDirection: widget.rtl ? TextDirection.rtl : TextDirection.ltr,
+              child: Slider(
+                value: f.clamp(0, 1),
+                activeColor: colors.link,
+                inactiveColor: colors.fg.withValues(alpha: 0.15),
+                onChanged: (v) => setState(() => _held = v),
+                onChangeEnd: widget.onJump,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Where each chapter starts, along the scrubber.
+class _Ticks extends CustomPainter {
+  _Ticks(this.ticks, this.color, this.rtl);
+  final List<(double, int)> ticks;
+  final Color color;
+  final bool rtl;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    // the slider's track runs between its 24 px end pads
+    const pad = 24.0;
+    final width = size.width - pad * 2;
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 1;
+    final mid = size.height / 2;
+    for (final (f, depth) in ticks) {
+      if (f <= 0 || f >= 1) continue;
+      final x = pad + (rtl ? 1 - f : f) * width;
+      final h = depth == 0 ? 7.0 : 4.0;
+      canvas.drawLine(Offset(x, mid - h), Offset(x, mid + h), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Ticks old) => old.ticks != ticks || old.color != color;
+}

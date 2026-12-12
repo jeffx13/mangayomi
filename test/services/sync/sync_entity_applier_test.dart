@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:isar_community/isar.dart';
 import 'package:mangayomi/main.dart';
+import 'package:mangayomi/models/book_annotation.dart';
 import 'package:mangayomi/models/category.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/history.dart';
@@ -134,6 +135,43 @@ void main() {
     expect(rows.single.clientId, 5);
     expect(rows.single.date, '20');
     expect(rows.single.chapterId, chapterId('/show/2'));
+  });
+
+  // A host or server before 0.9.108 leaves out the fields it does not list.
+  // Taking that as "no highlights" sent the row back up with ours, and two
+  // devices with highlights in one chapter sent it to each other for ever.
+  test('a row without highlights keeps ours and is not sent back', () async {
+    const applier = SyncEntityApplier();
+    Map<String, dynamic> row(int at, {Object? notes = #absent}) => {
+      'clientId': 2,
+      'mangaClientId': 1,
+      'updatedAt': at,
+      'name': 'Chapter 1',
+      'url': 'ch1',
+      if (notes != #absent) 'annotations': notes,
+    };
+    final mine = encodeAnnotations([
+      BookAnnotation(id: 'a1', cfi: 'epubcfi(/6/2)', created: 1, updated: 1),
+    ]);
+    await applier.apply({
+      'manga': [show()],
+      'chapters': [row(1, notes: mine)],
+    });
+
+    await applier.apply({
+      'chapters': [row(5)],
+    });
+    var chapter = isar.chapters.where().findFirstSync()!;
+    expect(chapter.annotations, mine);
+    expect(chapter.updatedAt, 5);
+
+    // a newer row from a device that has none: ours go back up to it
+    await applier.apply({
+      'chapters': [row(9, notes: null)],
+    });
+    chapter = isar.chapters.where().findFirstSync()!;
+    expect(decodeAnnotations(chapter.annotations).single.id, 'a1');
+    expect(chapter.updatedAt, greaterThan(9));
   });
 
   // The hub pages each kind on its own, so a history can come a page before

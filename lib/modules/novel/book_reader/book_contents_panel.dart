@@ -1,0 +1,478 @@
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+import 'package:mangayomi/models/book_annotation.dart';
+import 'package:mangayomi/modules/novel/book_reader/book_reader_options.dart';
+import 'package:mangayomi/modules/novel/book_reader/book_reader_view.dart';
+import 'package:mangayomi/providers/l10n_providers.dart';
+import 'package:mangayomi/utils/share.dart';
+import 'package:share_plus/share_plus.dart';
+
+enum BookPanelTab { contents, bookmarks, highlights, search }
+
+/// A whole-book search as its results come in.
+class BookSearch {
+  const BookSearch({
+    this.query = '',
+    this.progress = 0,
+    this.done = false,
+    this.sections = const [],
+  });
+
+  final String query;
+  final double progress;
+  final bool done;
+  final List<({String label, List<BookSearchHit> hits})> sections;
+
+  BookSearch copyWith({double? progress, bool? done}) => BookSearch(
+    query: query,
+    progress: progress ?? this.progress,
+    done: done ?? this.done,
+    sections: sections,
+  );
+
+  /// A section's results, from the page's `searchResults` message.
+  BookSearch add(Map<String, dynamic> m) {
+    if (m['query'] != query) return this;
+    final hits = [
+      for (final item in (m['items'] as List? ?? const []).cast<Map>())
+        BookSearchHit(
+          '${item['cfi']}',
+          '${(item['excerpt'] as Map?)?['pre'] ?? ''}',
+          '${(item['excerpt'] as Map?)?['match'] ?? ''}',
+          '${(item['excerpt'] as Map?)?['post'] ?? ''}',
+        ),
+    ];
+    return BookSearch(
+      query: query,
+      progress: progress,
+      done: done,
+      sections: [...sections, (label: '${m['label'] ?? ''}', hits: hits)],
+    );
+  }
+
+  int get count => sections.fold(0, (n, s) => n + s.hits.length);
+}
+
+class BookSearchHit {
+  const BookSearchHit(this.cfi, this.pre, this.match, this.post);
+  final String cfi;
+  final String pre;
+  final String match;
+  final String post;
+}
+
+/// The contents, bookmarks, highlights and search of the open book.
+void showBookContents(
+  BuildContext context, {
+  required BookPanelTab tab,
+  required BookReaderState reader,
+  required BookInfo info,
+  String? currentHref,
+}) {
+  showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    showDragHandle: true,
+    constraints: const BoxConstraints(maxWidth: 640),
+    builder: (context) => FractionallySizedBox(
+      heightFactor: 0.88,
+      child: DefaultTabController(
+        length: BookPanelTab.values.length,
+        initialIndex: tab.index,
+        child: Column(
+          children: [
+            TabBar(
+              isScrollable: true,
+              tabAlignment: TabAlignment.center,
+              tabs: [
+                Tab(text: context.l10n.book_contents),
+                Tab(text: context.l10n.book_bookmarks),
+                Tab(text: context.l10n.book_highlights),
+                Tab(text: context.l10n.search),
+              ],
+            ),
+            Expanded(
+              child: TabBarView(
+                children: [
+                  _Contents(
+                    reader: reader,
+                    info: info,
+                    currentHref: currentHref,
+                  ),
+                  _Notes(reader: reader, bookmarks: true),
+                  _Notes(reader: reader, bookmarks: false),
+                  _Search(
+                    reader: reader,
+                    autofocus: tab == BookPanelTab.search,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// The contents, nested, with the chapter being read marked.
+class _Contents extends StatefulWidget {
+  const _Contents({required this.reader, required this.info, this.currentHref});
+  final BookReaderState reader;
+  final BookInfo info;
+  final String? currentHref;
+
+  @override
+  State<_Contents> createState() => _ContentsState();
+}
+
+class _ContentsState extends State<_Contents> {
+  final _collapsed = <String>{};
+  static const _height = 52.0;
+
+  List<(Map item, int depth, String key)> get _rows {
+    final rows = <(Map, int, String)>[];
+    void walk(List<Map> items, int depth, String prefix) {
+      for (final (i, item) in items.indexed) {
+        final key = '$prefix$i';
+        rows.add((item, depth, key));
+        final sub = (item['subitems'] as List?)?.cast<Map>();
+        if (sub != null && !_collapsed.contains(key)) {
+          walk(sub, depth + 1, '$key.');
+        }
+      }
+    }
+
+    walk(widget.info.toc, 0, '');
+    return rows;
+  }
+
+  late final ScrollController _scroll = ScrollController(
+    initialScrollOffset: () {
+      final i = _rows.indexWhere((r) => r.$1['href'] == widget.currentHref);
+      return i > 3 ? (i - 3) * _height : 0.0;
+    }(),
+  );
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = _rows;
+    final scheme = Theme.of(context).colorScheme;
+    return ListView.builder(
+      controller: _scroll,
+      itemExtent: _height,
+      itemCount: rows.length,
+      itemBuilder: (context, i) {
+        final (item, depth, key) = rows[i];
+        final current = item['href'] == widget.currentHref;
+        final hasSub = (item['subitems'] as List?)?.isNotEmpty == true;
+        return ListTile(
+          contentPadding: EdgeInsetsDirectional.only(
+            start: 16.0 + depth * 20,
+            end: 8,
+          ),
+          selected: current,
+          title: Text(
+            '${item['label']}',
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontWeight: depth == 0 || current
+                  ? FontWeight.w600
+                  : FontWeight.normal,
+              fontSize: depth == 0 ? 15 : 14,
+            ),
+          ),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (item['page'] != null)
+                Text(
+                  '${item['page']}',
+                  style: TextStyle(color: scheme.onSurfaceVariant),
+                ),
+              if (hasSub)
+                IconButton(
+                  tooltip: _collapsed.contains(key)
+                      ? MaterialLocalizations.of(context).collapsedIconTapHint
+                      : MaterialLocalizations.of(context).expandedIconTapHint,
+                  icon: Icon(
+                    _collapsed.contains(key)
+                        ? Icons.expand_more
+                        : Icons.expand_less,
+                  ),
+                  onPressed: () => setState(() {
+                    if (!_collapsed.remove(key)) _collapsed.add(key);
+                  }),
+                ),
+            ],
+          ),
+          onTap: () {
+            Navigator.pop(context);
+            unawaited(widget.reader.jump('goTo', [item['href']]));
+          },
+        );
+      },
+    );
+  }
+}
+
+/// Bookmarks or highlights, in book order; highlights export as Markdown.
+class _Notes extends StatefulWidget {
+  const _Notes({required this.reader, required this.bookmarks});
+  final BookReaderState reader;
+  final bool bookmarks;
+
+  @override
+  State<_Notes> createState() => _NotesState();
+}
+
+class _NotesState extends State<_Notes> {
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final reader = widget.reader;
+    final notes =
+        [
+          for (final n in reader.annotations)
+            if (n.$1.isBookmark == widget.bookmarks) n,
+        ]..sort(
+          (a, b) => a.$2 != b.$2
+              ? a.$2.compareTo(b.$2)
+              : a.$1.created.compareTo(b.$1.created),
+        );
+    if (notes.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Text(
+            widget.bookmarks ? l10n.book_no_bookmarks : l10n.book_no_highlights,
+            textAlign: TextAlign.center,
+          ),
+        ),
+      );
+    }
+    final scheme = Theme.of(context).colorScheme;
+    return Column(
+      children: [
+        if (!widget.bookmarks)
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: Builder(
+              builder: (context) => TextButton.icon(
+                icon: const Icon(Icons.ios_share),
+                label: Text(l10n.book_export),
+                onPressed: () => _export(context, notes),
+              ),
+            ),
+          ),
+        Expanded(
+          child: ListView.separated(
+            itemCount: notes.length,
+            separatorBuilder: (_, _) => const Divider(height: 1),
+            itemBuilder: (context, i) {
+              final (note, index) = notes[i];
+              return ListTile(
+                leading: widget.bookmarks
+                    ? const Icon(Icons.bookmark)
+                    : Container(
+                        width: 4,
+                        height: 40,
+                        color: _color(note.color),
+                      ),
+                title: Text(
+                  note.text.isEmpty ? '…' : note.text,
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                subtitle: Text(
+                  [
+                    if (note.note.isNotEmpty) note.note,
+                    reader.rowName(index),
+                  ].join('\n'),
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: scheme.onSurfaceVariant),
+                ),
+                trailing: IconButton(
+                  tooltip: l10n.delete,
+                  icon: const Icon(Icons.delete_outline),
+                  onPressed: () =>
+                      setState(() => reader.removeAnnotation(note, index)),
+                ),
+                onTap: () {
+                  Navigator.pop(context);
+                  unawaited(reader.goToAnnotation(note, index));
+                },
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _export(
+    BuildContext context,
+    List<(BookAnnotation, int)> notes,
+  ) async {
+    final reader = widget.reader;
+    final title = reader.bookTitle;
+    final out = StringBuffer('# $title\n');
+    int? last;
+    for (final (note, index) in notes) {
+      if (index != last) out.write('\n## ${reader.rowName(index)}\n');
+      last = index;
+      out.write('\n> ${note.text.replaceAll('\n', '\n> ')}\n');
+      if (note.note.isNotEmpty) out.write('\n${note.note}\n');
+    }
+    final box = context.findRenderObject() as RenderBox?;
+    await shareOrCopy(
+      ShareParams(
+        text: out.toString(),
+        subject: title,
+        sharePositionOrigin: box == null
+            ? null
+            : box.localToGlobal(Offset.zero) & box.size,
+      ),
+    );
+  }
+}
+
+Color _color(String name) =>
+    highlightColors[name] ?? highlightColors['yellow']!;
+
+/// The whole book searched, results with their context as they come, and a
+/// page number gone to.
+class _Search extends StatefulWidget {
+  const _Search({required this.reader, required this.autofocus});
+  final BookReaderState reader;
+  final bool autofocus;
+
+  @override
+  State<_Search> createState() => _SearchState();
+}
+
+class _SearchState extends State<_Search> {
+  late final _field = TextEditingController(
+    text: widget.reader.searchResults.value.query,
+  );
+
+  @override
+  void dispose() {
+    _field.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final reader = widget.reader;
+    final scheme = Theme.of(context).colorScheme;
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+          child: TextField(
+            controller: _field,
+            autofocus: widget.autofocus,
+            textInputAction: TextInputAction.search,
+            decoration: InputDecoration(
+              hintText: l10n.book_search_hint,
+              prefixIcon: const Icon(Icons.search),
+              suffixIcon: IconButton(
+                tooltip: MaterialLocalizations.of(context).clearButtonTooltip,
+                icon: const Icon(Icons.clear),
+                onPressed: () {
+                  _field.clear();
+                  reader.clearSearch();
+                  setState(() {});
+                },
+              ),
+              border: const OutlineInputBorder(),
+              isDense: true,
+            ),
+            onChanged: (_) => setState(() {}),
+            onSubmitted: (q) {
+              if (q.trim().isNotEmpty) reader.search(q.trim());
+            },
+          ),
+        ),
+        if (RegExp(
+          r'^\s*[0-9ivxlcdm]+\s*$',
+          caseSensitive: false,
+        ).hasMatch(_field.text))
+          ListTile(
+            leading: const Icon(Icons.find_in_page_outlined),
+            title: Text(l10n.book_go_to_page(_field.text.trim())),
+            onTap: () {
+              Navigator.pop(context);
+              unawaited(reader.jump('goToPage', [_field.text.trim()]));
+            },
+          ),
+        Expanded(
+          child: ValueListenableBuilder<BookSearch>(
+            valueListenable: reader.searchResults,
+            builder: (context, search, _) {
+              if (search.query.isEmpty) return const SizedBox.shrink();
+              final rows = <Widget>[
+                if (!search.done)
+                  LinearProgressIndicator(value: search.progress),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                  child: Text(
+                    l10n.book_search_count(search.count),
+                    style: TextStyle(color: scheme.onSurfaceVariant),
+                  ),
+                ),
+                for (final section in search.sections) ...[
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                    child: Text(
+                      section.label,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                  for (final hit in section.hits)
+                    ListTile(
+                      dense: true,
+                      title: Text.rich(
+                        TextSpan(
+                          children: [
+                            TextSpan(text: hit.pre),
+                            TextSpan(
+                              text: hit.match,
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                color: scheme.primary,
+                              ),
+                            ),
+                            TextSpan(text: hit.post),
+                          ],
+                        ),
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      onTap: () {
+                        Navigator.pop(context);
+                        unawaited(reader.jump('goTo', [hit.cfi]));
+                      },
+                    ),
+                ],
+              ];
+              return ListView(children: rows);
+            },
+          ),
+        ),
+      ],
+    );
+  }
+}

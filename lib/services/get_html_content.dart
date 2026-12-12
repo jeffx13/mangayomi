@@ -118,7 +118,7 @@ Future<(String, EpubNovel?)> getHtmlContent(
             raw.length >= 2 && raw.startsWith('"') && raw.endsWith('"')
             ? raw.substring(1, raw.length - 1)
             : raw;
-        result = (_buildHtml(stripped), null);
+        result = (_buildHtml(stripped, web: true), null);
       } else {
         // Not downloaded: fetch from the source (needs network).
         final source = getSource(
@@ -140,7 +140,7 @@ Future<(String, EpubNovel?)> getHtmlContent(
             html.length >= 2 && html.startsWith('"') && html.endsWith('"')
             ? html.substring(1, html.length - 1)
             : html;
-        result = (_buildHtml(stripped), null);
+        result = (_buildHtml(stripped, web: true), null);
       }
     }
 
@@ -152,15 +152,19 @@ Future<(String, EpubNovel?)> getHtmlContent(
   }
 }
 
-String _buildHtml(String input) {
+/// [web] text comes from a source as an escaped string, its escapes left
+/// in; a book's text is markup as it is, its backslashes and quotes real.
+String _buildHtml(String input, {bool web = false}) {
   // Decode basic escapes
-  String cleaned = input
-      .replaceAll("\\n", "")
-      .replaceAll("\\t", "")
-      .replaceAll("\\\"", "\"")
-      .replaceAll("\\'", "'")
-      .replaceAll("\\&quot;", "\"")
-      .replaceAll("&quot;", "\"");
+  String cleaned = !web
+      ? input
+      : input
+            .replaceAll("\\n", "")
+            .replaceAll("\\t", "")
+            .replaceAll("\\\"", "\"")
+            .replaceAll("\\'", "'")
+            .replaceAll("\\&quot;", "\"")
+            .replaceAll("&quot;", "\"");
 
   // Parse HTML to clean it
   final document = parse(cleaned);
@@ -217,10 +221,10 @@ String _decodeHtmlEntities(String html) {
     '&nbsp;': ' ',
     '&quot;': '"',
     '&apos;': "'",
-    '&ldquo;': '"',
-    '&rdquo;': '"',
-    '&lsquo;': ''',
-    '&rsquo;': ''',
+    '&ldquo;': '“',
+    '&rdquo;': '”',
+    '&lsquo;': '‘',
+    '&rsquo;': '’',
     '&mdash;': '—',
     '&ndash;': '–',
     '&hellip;': '…',

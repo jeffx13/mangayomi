@@ -1,0 +1,152 @@
+import 'dart:convert';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:html/dom.dart' as dom;
+import 'package:html/parser.dart' as html_parser;
+import 'package:material_ui/material_ui.dart';
+import 'package:mangayomi/modules/novel/book_reader/book_reader_options.dart';
+import 'package:mangayomi/modules/novel/tts/novel_tts_service.dart';
+import 'package:mangayomi/modules/novel/tts/tts_settings_tab.dart';
+import 'package:mangayomi/providers/l10n_providers.dart';
+
+/// [html] as it should be read aloud: without note marks, the links back
+/// from notes, or print page numbers.
+String speakableHtml(String html) {
+  final doc = html_parser.parse(html);
+  bool marked(dom.Element e, String what) =>
+      (e.attributes['epub:type'] ?? '').split(' ').contains(what) ||
+      e.attributes['role'] == 'doc-$what';
+  for (final e in doc.querySelectorAll('*').toList()) {
+    if (marked(e, 'noteref') ||
+        marked(e, 'backlink') ||
+        marked(e, 'pagebreak') ||
+        (e.localName == 'sup' && e.querySelector('a') != null)) {
+      e.remove();
+    }
+  }
+  return doc.outerHtml;
+}
+
+/// The sleep timer's choice for stopping at the end of the chapter; other
+/// values are minutes, 0 none.
+const sleepAtChapterEnd = -1;
+
+/// The sleep timer and the voice, beside the read-aloud bar.
+class BookSpeechControls extends ConsumerWidget {
+  const BookSpeechControls({
+    super.key,
+    required this.sleep,
+    required this.onSleep,
+    required this.language,
+  });
+
+  /// Minutes, 0 or [sleepAtChapterEnd].
+  final int sleep;
+  final void Function(int) onSleep;
+
+  /// The book's language, for the voices offered first.
+  final String language;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final label = switch (sleep) {
+      0 => l10n.book_sleep_timer,
+      sleepAtChapterEnd => l10n.book_sleep_chapter_end,
+      _ => l10n.book_sleep_in(sleep),
+    };
+    return Wrap(
+      spacing: 8,
+      alignment: WrapAlignment.center,
+      children: [
+        PopupMenuButton<int>(
+          onSelected: onSleep,
+          itemBuilder: (context) => [
+            PopupMenuItem(value: 0, child: Text(l10n.book_sleep_off)),
+            for (final m in const [15, 30, 45, 60])
+              PopupMenuItem(value: m, child: Text(l10n.book_sleep_in(m))),
+            PopupMenuItem(
+              value: sleepAtChapterEnd,
+              child: Text(l10n.book_sleep_chapter_end),
+            ),
+          ],
+          child: Chip(
+            avatar: const Icon(Icons.bedtime_outlined, size: 18),
+            label: Text(label),
+          ),
+        ),
+        ActionChip(
+          avatar: const Icon(Icons.record_voice_over_outlined, size: 18),
+          label: Text(l10n.book_voice),
+          onPressed: () => showVoicePicker(context, ref, language),
+        ),
+      ],
+    );
+  }
+}
+
+/// The speech settings and the voices of [language] (others after), one
+/// kept for next time.
+void showVoicePicker(BuildContext context, WidgetRef ref, String language) {
+  final want = language.toLowerCase().split(RegExp('[-_]')).first;
+  final voices = NovelTtsService.instance.getVoices().then((all) {
+    final list = [
+      for (final v in all)
+        if (v is Map) {for (final e in v.entries) '${e.key}': '${e.value}'},
+    ];
+    int rank(Map<String, String> v) =>
+        (v['locale'] ?? '').toLowerCase().startsWith(want) ? 0 : 1;
+    return list..sort((a, b) {
+      final r = rank(a).compareTo(rank(b));
+      return r != 0 ? r : '${a['name']}'.compareTo('${b['name']}');
+    });
+  });
+  showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    showDragHandle: true,
+    constraints: const BoxConstraints(maxWidth: 640),
+    builder: (context) => DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.6,
+      maxChildSize: 0.92,
+      builder: (context, scroll) => Consumer(
+        builder: (context, ref, _) {
+          final chosen = ref.watch(bookReaderOptionsProvider).voice;
+          return FutureBuilder<List<Map<String, String>>>(
+            future: voices,
+            builder: (context, result) => ListView(
+              controller: scroll,
+              children: [
+                const TtsSettingsTab(),
+                const Divider(),
+                for (final v in result.data ?? const <Map<String, String>>[])
+                  ListTile(
+                    dense: true,
+                    title: Text('${v['name']}'),
+                    subtitle: Text('${v['locale']}'),
+                    trailing: chosen == _key(v)
+                        ? const Icon(Icons.check)
+                        : null,
+                    onTap: () {
+                      ref
+                          .read(bookReaderOptionsProvider.notifier)
+                          .set((o) => o.voice = _key(v));
+                      NovelTtsService.instance.setVoice({
+                        'name': '${v['name']}',
+                        'locale': '${v['locale']}',
+                      });
+                    },
+                  ),
+              ],
+            ),
+          );
+        },
+      ),
+    ),
+  );
+}
+
+String _key(Map<String, String> v) =>
+    jsonEncode({'name': v['name'], 'locale': v['locale']});

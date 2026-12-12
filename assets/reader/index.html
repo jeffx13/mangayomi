@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<!-- A book's own scripts never run: only this page's, from here. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' blob: data:; img-src 'self' blob: data: https: http:; media-src 'self' blob: data: https:; font-src 'self' blob: data:; connect-src 'self' blob: data:; frame-src 'self' blob: data:; object-src 'none'; base-uri 'self'">
+<link rel="stylesheet" href="reader.css">
+<script type="module" src="reader.js"></script>
+</head>
+<body>
+<div id="book"></div>
+<div id="guide" hidden><div class="band"></div></div>
+<div id="menu" hidden></div>
+<div id="note" hidden><div class="card"><div class="body"></div><div class="actions"></div></div></div>
+</body>
+</html>

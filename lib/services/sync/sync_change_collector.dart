@@ -60,6 +60,10 @@ const _deviceLocalSettingsKeys = {
   'downloadNewChaptersExcludedCategories',
   // window fullscreen on a computer, landscape on a phone
   'fullScreenPlayer',
+  // each device indexes its own book files
+  'booksLibraryVersion',
+  // a phone and a computer read with different settings
+  'bookReaderOptions',
 };
 
 // Rows carry this device's clock and `since` the hub's, and an edit made
@@ -384,6 +388,10 @@ Map<String, dynamic>? _chapterToWire(Chapter c, {int? forcedUpdatedAt}) {
     'isRead': c.isRead ?? false,
     'isBookmarked': c.isBookmarked ?? false,
     'lastPageRead': c.lastPageRead,
+    // The book reader's exact place and highlights: apps before 0.9.108
+    // ignore them, and a host or server before it leaves them out.
+    'position': c.position,
+    'annotations': c.annotations,
     'updatedAt': forcedUpdatedAt ?? c.updatedAt ?? 0,
   };
 }

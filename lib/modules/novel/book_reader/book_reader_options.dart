@@ -1,0 +1,352 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:ui' show Brightness;
+
+import 'package:flutter/painting.dart';
+import 'package:flutter/scheduler.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mangayomi/models/settings.dart';
+import 'package:mangayomi/repositories/settings_repository.dart';
+
+// shiori-file: the page's themes and highlight colours, palettes the reader
+// picks from and the page paints with
+
+/// The highlight colours, as the page draws them (reader.js).
+const highlightColors = {
+  'yellow': Color(0xFFFFD60A),
+  'green': Color(0xFF30D158),
+  'blue': Color(0xFF64B5FF),
+  'pink': Color(0xFFFF6FAE),
+  'purple': Color(0xFFBF8CFF),
+};
+
+/// A page colour scheme of the book reader.
+class BookTheme {
+  const BookTheme(this.id, this.bg, this.fg, this.link, {this.dark = false});
+  final String id;
+  final Color bg;
+  final Color fg;
+  final Color link;
+  final bool dark;
+}
+
+const bookThemes = [
+  BookTheme('white', Color(0xFFFFFFFF), Color(0xFF1C1C1E), Color(0xFF1A64C8)),
+  BookTheme('paper', Color(0xFFF8F1E3), Color(0xFF4F321C), Color(0xFF8A5A2B)),
+  BookTheme('calm', Color(0xFFF1E5C9), Color(0xFF3B3026), Color(0xFF7A4E1D)),
+  BookTheme('focus', Color(0xFFFFFCF0), Color(0xFF262626), Color(0xFF2B5D9E)),
+  BookTheme(
+    'quiet',
+    Color(0xFF4A4A4D),
+    Color(0xFFE8E8E8),
+    Color(0xFF9CCAFF),
+    dark: true,
+  ),
+  BookTheme(
+    'night',
+    Color(0xFF000000),
+    Color(0xFFD0D0D0),
+    Color(0xFF64B5FF),
+    dark: true,
+  ),
+];
+
+/// A typeface: [css] is what the page sets, `original` the book's own.
+class BookFont {
+  const BookFont(this.label, this.css);
+  final String label;
+  final String css;
+
+  /// The first family named, for drawing the font's own name in the app.
+  String? get family => css == 'original'
+      ? null
+      : css.split(',').first.replaceAll('"', '').trim();
+}
+
+/// The book's own fonts, this system's reading faces, then the bundled ones.
+final List<BookFont> bookFonts = [
+  const BookFont('Original', 'original'),
+  if (Platform.isIOS || Platform.isMacOS) ...const [
+    BookFont('New York', 'ui-serif, "New York", Georgia, serif'),
+    BookFont('Georgia', 'Georgia, serif'),
+    BookFont('Palatino', 'Palatino, "Palatino Linotype", serif'),
+    BookFont('Charter', 'Charter, "Bitstream Charter", serif'),
+    BookFont('Iowan Old Style', '"Iowan Old Style", serif'),
+    BookFont('San Francisco', 'system-ui, -apple-system, sans-serif'),
+    BookFont('Avenir Next', '"Avenir Next", Avenir, sans-serif'),
+    BookFont('Helvetica Neue', '"Helvetica Neue", Helvetica, sans-serif'),
+  ] else if (Platform.isWindows) ...const [
+    BookFont('Georgia', 'Georgia, serif'),
+    BookFont('Cambria', 'Cambria, serif'),
+    BookFont('Palatino Linotype', '"Palatino Linotype", Palatino, serif'),
+    BookFont('Segoe UI', '"Segoe UI", system-ui, sans-serif'),
+  ] else ...const [
+    BookFont('Noto Serif', '"Noto Serif", serif'),
+    BookFont('Roboto', 'Roboto, system-ui, sans-serif'),
+  ],
+  const BookFont('Literata', '"Literata", serif'),
+  const BookFont('Lexend', '"Lexend", sans-serif'),
+  const BookFont(
+    'Atkinson Hyperlegible',
+    '"Atkinson Hyperlegible", sans-serif',
+  ),
+  const BookFont('OpenDyslexic', '"OpenDyslexic", sans-serif'),
+];
+
+/// How the book reader lays out and shows text; kept on this device only.
+class BookReaderOptions {
+  BookReaderOptions();
+
+  String theme = 'auto'; // a [bookThemes] id, auto or custom
+  int customBg = 0xFF292832;
+  int customFg = 0xFFCCCCCC;
+  String font = 'original';
+  int fontSize = 100; // percent of the book's
+  double lineHeight = 0; // 0: the book's
+  int margin = 6; // percent of the width, each side
+  int maxWidth = 680; // px of a line; 0: no limit
+  bool justify = true;
+  bool hyphenate = true;
+  double letterSpacing = 0; // em
+  double wordSpacing = 0; // em
+  String paragraphs = 'book'; // book, indent, spaced
+  bool bold = false;
+  bool publisherStyles = true;
+  String bookView = 'paged'; // paged or scrolled, for book files
+  String webView = 'scrolled'; // the same, for web novels
+  bool stopAtChapterEnds = false;
+  String pageTurn = 'slide'; // slide, fade, none
+  String taps = 'margins'; // margins, forward, none
+  String spread = 'auto'; // auto, off
+  bool horizontal = false; // lay vertical books out across
+  bool lineGuide = false;
+  bool showPage = true;
+  bool showPagesLeft = true;
+  bool showPercent = true;
+  bool showTimeLeft = true;
+  String translateTo = ''; // a language code; empty: the device's
+  String voice =
+      ''; // read-aloud's, as JSON name and locale; empty: the system's
+
+  /// Reading pace in characters a minute, learnt as pages are read.
+  double pace = 0;
+
+  factory BookReaderOptions.fromJson(Map<String, dynamic> j) {
+    final o = BookReaderOptions();
+    T v<T>(String k, T d) => j[k] is T ? j[k] as T : d;
+    double n(String k, double d) => (j[k] as num?)?.toDouble() ?? d;
+    return o
+      ..theme = v('theme', o.theme)
+      ..customBg = v('customBg', o.customBg)
+      ..customFg = v('customFg', o.customFg)
+      ..font = v('font', o.font)
+      ..fontSize = v('fontSize', o.fontSize)
+      ..lineHeight = n('lineHeight', o.lineHeight)
+      ..margin = v('margin', o.margin)
+      ..maxWidth = v('maxWidth', o.maxWidth)
+      ..justify = v('justify', o.justify)
+      ..hyphenate = v('hyphenate', o.hyphenate)
+      ..letterSpacing = n('letterSpacing', o.letterSpacing)
+      ..wordSpacing = n('wordSpacing', o.wordSpacing)
+      ..paragraphs = v('paragraphs', o.paragraphs)
+      ..bold = v('bold', o.bold)
+      ..publisherStyles = v('publisherStyles', o.publisherStyles)
+      ..bookView = v('bookView', o.bookView)
+      ..webView = v('webView', o.webView)
+      ..stopAtChapterEnds = v('stopAtChapterEnds', o.stopAtChapterEnds)
+      ..pageTurn = v('pageTurn', o.pageTurn)
+      ..taps = v('taps', o.taps)
+      ..spread = v('spread', o.spread)
+      ..horizontal = v('horizontal', o.horizontal)
+      ..lineGuide = v('lineGuide', o.lineGuide)
+      ..showPage = v('showPage', o.showPage)
+      ..showPagesLeft = v('showPagesLeft', o.showPagesLeft)
+      ..showPercent = v('showPercent', o.showPercent)
+      ..showTimeLeft = v('showTimeLeft', o.showTimeLeft)
+      ..translateTo = v('translateTo', o.translateTo)
+      ..voice = v('voice', o.voice)
+      ..pace = n('pace', o.pace);
+  }
+
+  Map<String, dynamic> toJson() => {
+    'theme': theme,
+    'customBg': customBg,
+    'customFg': customFg,
+    'font': font,
+    'fontSize': fontSize,
+    'lineHeight': lineHeight,
+    'margin': margin,
+    'maxWidth': maxWidth,
+    'justify': justify,
+    'hyphenate': hyphenate,
+    'letterSpacing': letterSpacing,
+    'wordSpacing': wordSpacing,
+    'paragraphs': paragraphs,
+    'bold': bold,
+    'publisherStyles': publisherStyles,
+    'bookView': bookView,
+    'webView': webView,
+    'stopAtChapterEnds': stopAtChapterEnds,
+    'pageTurn': pageTurn,
+    'taps': taps,
+    'spread': spread,
+    'horizontal': horizontal,
+    'lineGuide': lineGuide,
+    'showPage': showPage,
+    'showPagesLeft': showPagesLeft,
+    'showPercent': showPercent,
+    'showTimeLeft': showTimeLeft,
+    'translateTo': translateTo,
+    'voice': voice,
+    'pace': pace,
+  };
+
+  BookReaderOptions copy() => BookReaderOptions.fromJson(toJson());
+
+  /// The colours in use: [theme], with Auto following the system.
+  BookTheme get colors {
+    if (theme == 'custom') {
+      final bg = Color(customBg);
+      return BookTheme(
+        'custom',
+        bg,
+        Color(customFg),
+        bg.computeLuminance() < 0.4
+            ? const Color(0xFF64B5FF)
+            : const Color(0xFF1A64C8),
+        dark: bg.computeLuminance() < 0.4,
+      );
+    }
+    final id = theme == 'auto'
+        ? (SchedulerBinding.instance.platformDispatcher.platformBrightness ==
+                  Brightness.dark
+              ? 'night'
+              : 'white')
+        : theme;
+    return bookThemes.firstWhere(
+      (t) => t.id == id,
+      orElse: () => bookThemes.first,
+    );
+  }
+
+  String view(bool web) => web ? webView : bookView;
+
+  /// What the page applies: see `defaults` in assets/reader/reader.js.
+  Map<String, dynamic> forPage({required bool web}) {
+    final c = colors;
+    String hex(Color x) =>
+        '#${(x.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';
+    return {
+      'theme': {
+        'bg': hex(c.bg),
+        'fg': hex(c.fg),
+        'link': hex(c.link),
+        'dark': c.dark,
+      },
+      'font': font,
+      'fontSize': fontSize,
+      'lineHeight': lineHeight,
+      'margin': margin,
+      'maxWidth': maxWidth,
+      'justify': justify,
+      'hyphenate': hyphenate,
+      'letterSpacing': letterSpacing,
+      'wordSpacing': wordSpacing,
+      'paragraphs': paragraphs,
+      'bold': bold,
+      'publisherStyles': publisherStyles,
+      'view': view(web),
+      'continuous': !stopAtChapterEnds,
+      'pageTurn': pageTurn,
+      'taps': taps,
+      'spread': spread,
+      'horizontal': horizontal,
+      'lineGuide': lineGuide,
+    };
+  }
+
+  /// The old reader's choices, where they differ from its defaults.
+  factory BookReaderOptions.fromNovelSettings(Settings s) {
+    final o = BookReaderOptions();
+    final size = s.novelFontSize ?? 14;
+    if (size != 14) o.fontSize = (size / 14 * 100).round().clamp(50, 300);
+    final bg = s.novelReaderTheme ?? '#292832';
+    final fg = s.novelReaderTextColor ?? '#CCCCCC';
+    if (bg.toUpperCase() != '#292832' || fg.toUpperCase() != '#CCCCCC') {
+      final b = int.tryParse(bg.replaceFirst('#', ''), radix: 16);
+      final f = int.tryParse(fg.replaceFirst('#', ''), radix: 16);
+      if (b != null && f != null) {
+        o
+          ..theme = 'custom'
+          ..customBg = 0xFF000000 | (b & 0xFFFFFF)
+          ..customFg = 0xFF000000 | (f & 0xFFFFFF);
+      }
+    }
+    final line = s.novelReaderLineHeight ?? 1.5;
+    if (line != 1.5) o.lineHeight = line;
+    final padding = s.novelReaderPadding ?? 16;
+    if (padding != 16) o.margin = (padding / 3.9).round().clamp(0, 20);
+    o.justify = s.novelTextAlign != NovelTextAlign.left;
+    o.font = switch (s.novelFontFamily) {
+      'OpenDyslexic' => '"OpenDyslexic", sans-serif',
+      'Lexend' => '"Lexend", sans-serif',
+      'AtkinsonHyperlegible' => '"Atkinson Hyperlegible", sans-serif',
+      _ => o.font,
+    };
+    return o;
+  }
+}
+
+final bookReaderOptionsProvider =
+    NotifierProvider<BookReaderOptionsNotifier, BookReaderOptions>(
+      BookReaderOptionsNotifier.new,
+    );
+
+class BookReaderOptionsNotifier extends Notifier<BookReaderOptions> {
+  @override
+  BookReaderOptions build() {
+    final saved = settingsRepository.current.bookReaderOptions;
+    if (saved != null) {
+      try {
+        return BookReaderOptions.fromJson(
+          jsonDecode(saved) as Map<String, dynamic>,
+        );
+      } catch (_) {}
+    }
+    return BookReaderOptions.fromNovelSettings(settingsRepository.current);
+  }
+
+  void set(void Function(BookReaderOptions o) change) {
+    final next = state.copy();
+    change(next);
+    _save(next);
+  }
+
+  /// The defaults again, keeping each kind's view, the translation
+  /// language, the learnt pace and the custom colours.
+  void reset() {
+    final keep = state.toJson();
+    _save(
+      BookReaderOptions.fromJson({
+        ...BookReaderOptions().toJson(),
+        for (final k in const [
+          'bookView',
+          'webView',
+          'translateTo',
+          'voice',
+          'pace',
+          'customBg',
+          'customFg',
+        ])
+          k: keep[k],
+      }),
+    );
+  }
+
+  void _save(BookReaderOptions next) {
+    state = next;
+    settingsRepository.update(
+      (s) => s.bookReaderOptions = jsonEncode(next.toJson()),
+    );
+  }
+}

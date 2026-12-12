@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:mangayomi/modules/more/settings/keyboard_shortcuts/keyboard_shortcuts_screen.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:bot_toast/bot_toast.dart';
@@ -37,6 +39,8 @@ import 'package:mangayomi/modules/more/settings/player/player_overview_screen.da
 import 'package:mangayomi/providers/reader_state_provider.dart';
 import 'package:mangayomi/modules/more/statistics/statistics_screen.dart';
 import 'package:mangayomi/modules/novel/novel_reader_view.dart';
+import 'package:mangayomi/modules/novel/book_reader/book_reader_view.dart';
+import 'package:mangayomi/services/http/m_client.dart' show webViewEnvironment;
 import 'package:mangayomi/modules/tracker_library/tracker_library_screen.dart';
 import 'package:mangayomi/modules/updates/updates_screen.dart';
 import 'package:mangayomi/modules/more/categories/categories_screen.dart';
@@ -252,8 +256,11 @@ class RouterNotifier extends ChangeNotifier {
     ),
     _genericRoute<int>(
       name: "novelReaderView",
+      // Linux has no WebView; Windows without WebView2 neither
       builder: (id) =>
-          NovelReaderView(key: ValueKey('novelReader-$id'), chapterId: id),
+          Platform.isLinux || (Platform.isWindows && webViewEnvironment == null)
+          ? NovelReaderView(key: ValueKey('novelReader-$id'), chapterId: id)
+          : BookReaderView(key: ValueKey('bookReader-$id'), chapterId: id),
       reader: true,
     ),
     _genericRoute<ItemType>(

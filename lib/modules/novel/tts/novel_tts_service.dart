@@ -302,12 +302,22 @@ class NovelTtsService {
 
   Future<void> setLanguage(String language) async {
     _language = language;
+    // a voice of another language would read this one wrongly
+    final voice = _voice?['locale']?.toLowerCase().replaceAll('_', '-');
+    if (voice != null &&
+        !voice.startsWith(language.toLowerCase().split(RegExp('[-_]')).first)) {
+      _voice = null;
+    }
     if (!_isSupported) return;
     await _ensureInitialized();
     await _flutterTts!.setLanguage(language);
   }
 
+  /// The voice chosen, set again whenever the language is.
+  Map<String, String>? _voice;
+
   Future<void> setVoice(Map<String, String> voice) async {
+    _voice = voice;
     if (!_isSupported) return;
     await _ensureInitialized();
     await _flutterTts!.setVoice(voice);
@@ -353,6 +363,8 @@ class NovelTtsService {
     if (_language != null) {
       await _flutterTts!.setLanguage(_language!);
     }
+    final voice = _voice;
+    if (voice != null) await _flutterTts!.setVoice(voice);
     await NowPlaying.spokenAudio(true);
 
     _setState(TtsState.playing);

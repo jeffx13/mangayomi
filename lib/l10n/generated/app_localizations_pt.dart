@@ -5172,6 +5172,17 @@ class AppLocalizationsPt extends AppLocalizations {
       'In the picker, go into the folder you want, then tap Open.';
 
   @override
+  String get folders_unavailable => 'Folders can\'t be picked on this install';
+
+  @override
+  String folders_unavailable_why(String signed, String bundle) {
+    return 'Your signing service signed Mangayomi as $signed, while the app\'s own ID is $bundle. iOS only lets an app open folders when the two match, so it refuses every folder here. Put your books in Mangayomi\'s own folder instead (Files › On My iPhone › Mangayomi › local): Mangayomi reads it by itself. Opening a book with Mangayomi from Files, and Import, work too.';
+  }
+
+  @override
+  String get show_in_files => 'Show in Files';
+
+  @override
   String get remove_from_library => 'Remove from library';
 
   @override
@@ -5339,6 +5350,283 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get sync_pair_again =>
       'The host no longer knows this device. Pair this device with the host again in Settings > Sync.';
+
+  @override
+  String get book_copy => 'Copy';
+
+  @override
+  String get book_define => 'Define';
+
+  @override
+  String get book_translate => 'Translate';
+
+  @override
+  String get book_highlight => 'Highlight';
+
+  @override
+  String get book_note => 'Note';
+
+  @override
+  String get book_go_to_note => 'Go to note';
+
+  @override
+  String get book_copied => 'Copied';
+
+  @override
+  String book_cannot_open(String message) {
+    return 'This book can\'t be opened: $message';
+  }
+
+  @override
+  String get book_back => 'Back';
+
+  @override
+  String book_back_to_page(String page) {
+    return 'Back to page $page';
+  }
+
+  @override
+  String get book_contents => 'Contents';
+
+  @override
+  String get book_bookmarks => 'Bookmarks';
+
+  @override
+  String get book_highlights => 'Highlights';
+
+  @override
+  String get book_look => 'Themes & Settings';
+
+  @override
+  String book_page_of(String current, String total) {
+    return '$current of $total';
+  }
+
+  @override
+  String book_minutes_left(int count) {
+    return '$count min left in chapter';
+  }
+
+  @override
+  String book_pages_left(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pages left in chapter',
+      one: '1 page left in chapter',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get book_export => 'Export';
+
+  @override
+  String get book_no_bookmarks =>
+      'No bookmarks yet. Tap the bookmark at the top to mark a page.';
+
+  @override
+  String get book_no_highlights =>
+      'No highlights yet. Select text to highlight it or add a note.';
+
+  @override
+  String get book_search_hint => 'Search this book';
+
+  @override
+  String book_go_to_page(String page) {
+    return 'Go to page $page';
+  }
+
+  @override
+  String book_search_count(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count results',
+      one: '1 result',
+      zero: 'No results',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get book_ios_dictionary => 'iOS Dictionary';
+
+  @override
+  String get book_lookup_failed =>
+      'The dictionary couldn\'t be reached. Check your connection and try again.';
+
+  @override
+  String get book_no_definition => 'No definition found.';
+
+  @override
+  String get book_translate_into => 'Translate into';
+
+  @override
+  String get book_system_translate => 'System Translate';
+
+  @override
+  String get book_note_hint => 'Add a note';
+
+  @override
+  String get book_finished => 'You\'ve reached the end';
+
+  @override
+  String book_next(String name) {
+    return 'Next: $name';
+  }
+
+  @override
+  String get book_theme_auto => 'Auto';
+
+  @override
+  String get book_theme_white => 'White';
+
+  @override
+  String get book_theme_paper => 'Paper';
+
+  @override
+  String get book_theme_calm => 'Calm';
+
+  @override
+  String get book_theme_focus => 'Focus';
+
+  @override
+  String get book_theme_quiet => 'Quiet';
+
+  @override
+  String get book_theme_night => 'Night';
+
+  @override
+  String get book_theme_custom => 'Custom';
+
+  @override
+  String get book_font => 'Font';
+
+  @override
+  String get book_font_original => 'Original';
+
+  @override
+  String get book_view => 'View';
+
+  @override
+  String get book_view_pages => 'Pages';
+
+  @override
+  String get book_view_scroll => 'Scroll';
+
+  @override
+  String get book_stop_at_chapter_ends => 'Stop at chapter ends';
+
+  @override
+  String get book_page_turn => 'Page turn';
+
+  @override
+  String get book_turn_slide => 'Slide';
+
+  @override
+  String get book_turn_fade => 'Fade';
+
+  @override
+  String get book_turn_none => 'None';
+
+  @override
+  String get book_two_pages => 'Two pages side by side when wide';
+
+  @override
+  String get book_taps => 'Taps';
+
+  @override
+  String get book_taps_margins => 'Margins turn';
+
+  @override
+  String get book_taps_forward => 'Both forward';
+
+  @override
+  String get book_taps_none => 'Controls only';
+
+  @override
+  String get book_layout => 'Layout';
+
+  @override
+  String get book_line_spacing => 'Line spacing';
+
+  @override
+  String get book_as_book => 'Book\'s';
+
+  @override
+  String get book_margins => 'Margins';
+
+  @override
+  String get book_line_length => 'Line length';
+
+  @override
+  String get book_character_spacing => 'Character spacing';
+
+  @override
+  String get book_word_spacing => 'Word spacing';
+
+  @override
+  String get book_paragraphs => 'Paragraphs';
+
+  @override
+  String get book_paragraphs_indent => 'Indented';
+
+  @override
+  String get book_paragraphs_spaced => 'Spaced';
+
+  @override
+  String get book_justify => 'Justify text';
+
+  @override
+  String get book_hyphenate => 'Hyphenation';
+
+  @override
+  String get book_bold => 'Bold text';
+
+  @override
+  String get book_publisher_styles => 'Book\'s design';
+
+  @override
+  String get book_horizontal_text => 'Horizontal text';
+
+  @override
+  String get book_line_guide => 'Line guide';
+
+  @override
+  String get book_status_line => 'Status line';
+
+  @override
+  String get book_show_page => 'Page number';
+
+  @override
+  String get book_show_pages_left => 'Pages left in chapter';
+
+  @override
+  String get book_show_time_left => 'Time left in chapter';
+
+  @override
+  String get book_show_percent => 'Percentage of book';
+
+  @override
+  String get book_read_aloud => 'Read aloud';
+
+  @override
+  String get book_sleep_timer => 'Sleep timer';
+
+  @override
+  String get book_sleep_off => 'Off';
+
+  @override
+  String book_sleep_in(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String get book_sleep_chapter_end => 'End of chapter';
+
+  @override
+  String get book_voice => 'Voice';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).

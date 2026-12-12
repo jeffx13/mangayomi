@@ -82,9 +82,13 @@ class ChapterListTileWidget extends ConsumerWidget {
               onLongPress: () => _handleInteraction(ref),
               onSecondaryTap: () => _handleInteraction(ref),
               child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: ShioriSpace.s16,
-                  vertical: ShioriSpace.s12,
+                // a book's chapters sit under their part
+                padding: EdgeInsetsDirectional.only(
+                  start:
+                      ShioriSpace.s16 * (1 + (chapter.depth ?? 0).clamp(0, 4)),
+                  end: ShioriSpace.s16,
+                  top: ShioriSpace.s12,
+                  bottom: ShioriSpace.s12,
                 ),
                 child: Row(
                   children: [
@@ -232,11 +236,10 @@ class ChapterListTileWidget extends ConsumerWidget {
                     .toString()
                     .substringBefore("."),
               )
-            : l10n.page(
-                manga.itemType == ItemType.manga
-                    ? progress
-                    : "${((double.tryParse(progress) ?? 0) * 100).toStringAsFixed(0)} %",
-              ),
+            : manga.itemType == ItemType.manga
+            ? l10n.page(progress)
+            // a novel's place is a share of the chapter, not a page
+            : '${((double.tryParse(progress) ?? 0).clamp(0, 1) * 100).round()}%',
       if (chapter.scanlator?.isNotEmpty ?? false) chapter.scanlator!,
       ?chapter.downloadSize,
     ];

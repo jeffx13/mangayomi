@@ -1,5 +1,7 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/utils/haptics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +11,9 @@ import 'package:mangayomi/modules/library/providers/library_state_provider.dart'
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/manga/detail/providers/state_providers.dart';
+import 'package:mangayomi/modules/manga/detail/widgets/read_action.dart';
+import 'package:mangayomi/providers/incognito_mode_state_provider.dart';
+import 'package:mangayomi/router/push_router.dart';
 import 'package:mangayomi/modules/manga/widgets/manga_image_card_widget.dart';
 import 'package:mangayomi/utils/cached_network.dart';
 import 'package:mangayomi/utils/constant.dart';
@@ -98,6 +103,21 @@ Future<void> onTapEntry({
   }
 
   final isLocalArchive = entry.isLocalArchive ?? false;
+  // A book of one's own opens where it was left, as a reader's shelf does;
+  // its details are a tap away in the reader.
+  if (isLocalArchive && entry.itemType == ItemType.novel) {
+    final chapter =
+        resumeTargetFor(
+          entry,
+          incognito: ref.read(incognitoModeStateProvider),
+        ) ??
+        entry.getChapterListForReading().firstOrNull;
+    if (chapter != null) {
+      chapter.manga.value ??= entry;
+      await pushMangaReaderView(context: context, chapter: chapter);
+      return;
+    }
+  }
   await pushToMangaReaderDetail(
     ref: ref,
     archiveId: isLocalArchive ? entry.id : null,
@@ -174,11 +194,27 @@ class LibraryBadgeWidget extends ConsumerWidget {
   }
 }
 
-/// How much of a book is read, 0 to 100, from its [sections]: those read,
-/// and the part of each one begun; null with no sections.
-// ponytail: each section counts the same, whatever its length
+/// How much of a book is read, 0 to 100: all of it once every chapter is
+/// read, else the share of the whole book before the place last saved by the
+/// book reader; for a book read only before that, the chapters read and the
+/// part of each one begun. Null with no sections.
 int? bookPercentRead(Iterable<Chapter> sections) {
   if (sections.isEmpty) return null;
+  if (sections.every((s) => s.isRead ?? false)) return 100;
+  final latest = sections
+      .where((s) => (s.position ?? '').isNotEmpty)
+      .sortedBy<num>((s) => s.updatedAt ?? 0)
+      .lastOrNull;
+  if (latest != null) {
+    try {
+      if (jsonDecode(latest.position!) case {'f': final num f}) {
+        return (f.clamp(0, 1) * 100).floor();
+      }
+    } on FormatException {
+      // not one the reader wrote
+    }
+  }
+  // ponytail: each section counts the same, whatever its length
   var read = 0.0;
   for (final section in sections) {
     read += (section.isRead ?? false)

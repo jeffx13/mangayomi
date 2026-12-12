@@ -54,6 +54,41 @@ void main() {
     });
   });
 
+  group('chapters', () {
+    Map<String, dynamic> chapter({String? annotations}) => {
+      'clientId': 2,
+      'mangaClientId': 1,
+      'url': 'ch1',
+      'isRead': false,
+      'isBookmarked': false,
+      'position': '{"cfi":"epubcfi(/6/2!/4/2/1:0)","f":0.1}',
+      'annotations': annotations,
+      'updatedAt': 10,
+    };
+
+    test('carry the book reader\'s place and highlights', () {
+      final valid = validateSyncRequest({
+        'since': 0,
+        'chapters': [chapter(annotations: '[]')],
+      });
+      final row = valid.rows['chapters']!.single;
+      expect(row['position'], contains('epubcfi'));
+      expect(row['annotations'], '[]');
+    });
+
+    test('leave out highlights too long to send, rather than empty them', () {
+      final fitted = fitSyncRow('chapters', chapter(annotations: 'x' * 300000));
+      expect(fitted.tooLong, isNull);
+      expect(fitted.row!.containsKey('annotations'), isFalse);
+      expect(fitted.row!['position'], isNotNull);
+      final valid = validateSyncRequest({
+        'since': 0,
+        'chapters': [fitted.row!],
+      });
+      expect(valid.rows['chapters']!.single.containsKey('annotations'), false);
+    });
+  });
+
   group('fitSyncRow', () {
     test('leaves a row that fits as it is', () {
       final row = manga(description: 'Short');

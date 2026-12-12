@@ -83,7 +83,7 @@ class _OnboardingLocalFolderSectionState
   Future<void> _addLocalFolder() async {
     // iOS's own picker alone: cancelled, it opened a second one
     final path = Platform.isIOS
-        ? await LocalDirectoryAccess.pickDirectory()
+        ? await LocalDirectoryAccess.pickDirectory(context)
         : await FilePicker.getDirectoryPath(
             linuxOptions: const LinuxOptions(lockParentWindow: true),
           );

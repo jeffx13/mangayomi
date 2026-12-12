@@ -5021,6 +5021,17 @@ class AppLocalizationsKo extends AppLocalizations {
   String get pick_folder_hint => '선택 화면에서 원하는 폴더 안으로 들어간 다음 \'열기\'를 탭하세요.';
 
   @override
+  String get folders_unavailable => '이 설치에서는 폴더를 선택할 수 없습니다';
+
+  @override
+  String folders_unavailable_why(String signed, String bundle) {
+    return '서명 서비스가 Mangayomi를 $signed(으)로 서명했지만 앱 자체의 ID는 $bundle입니다. iOS는 두 ID가 일치할 때만 앱이 폴더를 열 수 있게 하므로 여기서는 모든 폴더가 거부됩니다. 대신 책을 Mangayomi 전용 폴더(파일 › 나의 iPhone › Mangayomi › local)에 넣으세요. Mangayomi가 알아서 읽습니다. 파일 앱에서 Mangayomi로 책 열기와 가져오기도 사용할 수 있습니다.';
+  }
+
+  @override
+  String get show_in_files => '파일 앱에서 보기';
+
+  @override
   String get remove_from_library => '서재에서 제거';
 
   @override
@@ -5183,4 +5194,266 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get sync_pair_again =>
       '호스트가 더 이상 이 기기를 인식하지 않습니다. 설정 > 동기화에서 이 기기를 호스트와 다시 페어링하세요.';
+
+  @override
+  String get book_copy => '복사';
+
+  @override
+  String get book_define => '사전';
+
+  @override
+  String get book_translate => '번역';
+
+  @override
+  String get book_highlight => '하이라이트';
+
+  @override
+  String get book_note => '메모';
+
+  @override
+  String get book_go_to_note => '주석으로 이동';
+
+  @override
+  String get book_copied => '복사됨';
+
+  @override
+  String book_cannot_open(String message) {
+    return '이 책을 열 수 없습니다: $message';
+  }
+
+  @override
+  String get book_back => '돌아가기';
+
+  @override
+  String book_back_to_page(String page) {
+    return '$page쪽으로 돌아가기';
+  }
+
+  @override
+  String get book_contents => '목차';
+
+  @override
+  String get book_bookmarks => '책갈피';
+
+  @override
+  String get book_highlights => '하이라이트';
+
+  @override
+  String get book_look => '테마 및 설정';
+
+  @override
+  String book_page_of(String current, String total) {
+    return '$current / $total';
+  }
+
+  @override
+  String book_minutes_left(int count) {
+    return '이 장 $count분 남음';
+  }
+
+  @override
+  String book_pages_left(int count) {
+    return '이 장 $count쪽 남음';
+  }
+
+  @override
+  String get book_export => '내보내기';
+
+  @override
+  String get book_no_bookmarks => '아직 책갈피가 없습니다. 위쪽의 책갈피를 탭해 페이지를 표시하세요.';
+
+  @override
+  String get book_no_highlights =>
+      '아직 하이라이트가 없습니다. 텍스트를 선택해 하이라이트하거나 메모를 추가하세요.';
+
+  @override
+  String get book_search_hint => '이 책에서 검색';
+
+  @override
+  String book_go_to_page(String page) {
+    return '$page쪽으로 이동';
+  }
+
+  @override
+  String book_search_count(int count) {
+    return '결과 $count개';
+  }
+
+  @override
+  String get book_ios_dictionary => 'iOS 사전';
+
+  @override
+  String get book_lookup_failed => '사전에 연결할 수 없습니다. 연결을 확인한 뒤 다시 시도하세요.';
+
+  @override
+  String get book_no_definition => '정의를 찾을 수 없습니다.';
+
+  @override
+  String get book_translate_into => '번역할 언어';
+
+  @override
+  String get book_system_translate => '시스템 번역';
+
+  @override
+  String get book_note_hint => '메모 추가';
+
+  @override
+  String get book_finished => '끝까지 읽었습니다';
+
+  @override
+  String book_next(String name) {
+    return '다음: $name';
+  }
+
+  @override
+  String get book_theme_auto => '자동';
+
+  @override
+  String get book_theme_white => '화이트';
+
+  @override
+  String get book_theme_paper => '종이';
+
+  @override
+  String get book_theme_calm => '차분함';
+
+  @override
+  String get book_theme_focus => '집중';
+
+  @override
+  String get book_theme_quiet => '조용함';
+
+  @override
+  String get book_theme_night => '야간';
+
+  @override
+  String get book_theme_custom => '사용자 지정';
+
+  @override
+  String get book_font => '글꼴';
+
+  @override
+  String get book_font_original => '원본';
+
+  @override
+  String get book_view => '보기';
+
+  @override
+  String get book_view_pages => '페이지';
+
+  @override
+  String get book_view_scroll => '스크롤';
+
+  @override
+  String get book_stop_at_chapter_ends => '장 끝에서 멈추기';
+
+  @override
+  String get book_page_turn => '페이지 넘김';
+
+  @override
+  String get book_turn_slide => '슬라이드';
+
+  @override
+  String get book_turn_fade => '페이드';
+
+  @override
+  String get book_turn_none => '없음';
+
+  @override
+  String get book_two_pages => '넓은 화면에서 두 쪽 보기';
+
+  @override
+  String get book_taps => '탭';
+
+  @override
+  String get book_taps_margins => '양옆으로 넘김';
+
+  @override
+  String get book_taps_forward => '양쪽 다음 쪽';
+
+  @override
+  String get book_taps_none => '컨트롤만';
+
+  @override
+  String get book_layout => '레이아웃';
+
+  @override
+  String get book_line_spacing => '줄 간격';
+
+  @override
+  String get book_as_book => '원본';
+
+  @override
+  String get book_margins => '여백';
+
+  @override
+  String get book_line_length => '줄 길이';
+
+  @override
+  String get book_character_spacing => '자간';
+
+  @override
+  String get book_word_spacing => '단어 간격';
+
+  @override
+  String get book_paragraphs => '문단';
+
+  @override
+  String get book_paragraphs_indent => '들여쓰기';
+
+  @override
+  String get book_paragraphs_spaced => '문단 간격';
+
+  @override
+  String get book_justify => '양쪽 정렬';
+
+  @override
+  String get book_hyphenate => '하이픈 넣기';
+
+  @override
+  String get book_bold => '굵은 텍스트';
+
+  @override
+  String get book_publisher_styles => '책 디자인';
+
+  @override
+  String get book_horizontal_text => '가로쓰기';
+
+  @override
+  String get book_line_guide => '줄 안내선';
+
+  @override
+  String get book_status_line => '상태 표시줄';
+
+  @override
+  String get book_show_page => '쪽 번호';
+
+  @override
+  String get book_show_pages_left => '장의 남은 쪽';
+
+  @override
+  String get book_show_time_left => '장의 남은 시간';
+
+  @override
+  String get book_show_percent => '책 진행률';
+
+  @override
+  String get book_read_aloud => '소리 내어 읽기';
+
+  @override
+  String get book_sleep_timer => '취침 타이머';
+
+  @override
+  String get book_sleep_off => '끔';
+
+  @override
+  String book_sleep_in(int minutes) {
+    return '$minutes분';
+  }
+
+  @override
+  String get book_sleep_chapter_end => '장 끝까지';
+
+  @override
+  String get book_voice => '음성';
 }

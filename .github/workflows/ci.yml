@@ -184,9 +184,15 @@ jobs:
             <manifest>
               <item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>
               <item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/>
+              <item id="css" href="style.css" media-type="text/css"/>
+              <item id="cover" href="cover.png" media-type="image/png" properties="cover-image"/>
               <item id="ch1" href="ch1.xhtml" media-type="application/xhtml+xml"/>
+              <item id="ch2" href="ch2.xhtml" media-type="application/xhtml+xml"/>
+              <item id="notes" href="notes.xhtml" media-type="application/xhtml+xml"/>
             </manifest>
-            <spine toc="ncx"><itemref idref="ch1"/></spine>
+            <spine toc="ncx">
+              <itemref idref="ch1"/><itemref idref="ch2"/><itemref idref="notes" linear="no"/>
+            </spine>
           </package>
           EOF
           cat > "$book/OEBPS/toc.ncx" <<'EOF'
@@ -197,15 +203,43 @@ jobs:
             <navMap><navPoint id="p1" playOrder="1"><navLabel><text>Chapter One</text></navLabel><content src="ch1.xhtml"/></navPoint></navMap>
           </ncx>
           EOF
+          # nested contents, print pages, and where the text starts
           cat > "$book/OEBPS/nav.xhtml" <<'EOF'
           <?xml version="1.0" encoding="UTF-8"?>
           <html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>Contents</title></head>
-          <body><nav epub:type="toc"><ol><li><a href="ch1.xhtml">Chapter One</a></li></ol></nav></body></html>
+          <body>
+          <nav epub:type="toc"><ol><li><a href="ch1.xhtml">Part One</a><ol>
+            <li><a href="ch1.xhtml#start">Chapter One</a></li><li><a href="ch2.xhtml">Chapter Two</a></li></ol></li></ol></nav>
+          <nav epub:type="page-list"><ol><li><a href="ch1.xhtml#page1">1</a></li><li><a href="ch2.xhtml#page2">2</a></li></ol></nav>
+          <nav epub:type="landmarks"><ol><li><a epub:type="bodymatter" href="ch1.xhtml">Start</a></li></ol></nav>
+          </body></html>
           EOF
+          cat > "$book/OEBPS/style.css" <<'EOF'
+          h1 { text-align: center; font-variant: small-caps; }
+          p { text-indent: 1.5em; margin: 0; }
+          table { border-collapse: collapse; margin: 1em auto; }
+          td { border: 1px solid #888; padding: .3em .6em; }
+          EOF
+          printf '%s' 'iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAEElEQVR4nGOQSzkBRwzEcQAN8hShLrTBdwAAAABJRU5ErkJggg==' | base64 -d > "$book/OEBPS/cover.png"
           cat > "$book/OEBPS/ch1.xhtml" <<'EOF'
           <?xml version="1.0" encoding="UTF-8"?>
-          <html xmlns="http://www.w3.org/1999/xhtml"><head><title>Chapter One</title></head>
-          <body><h1>Chapter One</h1><p>This book was opened in Mangayomi from outside the app.</p></body></html>
+          <html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>Chapter One</title>
+          <link rel="stylesheet" href="style.css" type="text/css"/></head>
+          <body><span epub:type="pagebreak" id="page1" title="1"/><h1 id="start">Chapter One</h1>
+          <p>This book was opened in Mangayomi from outside the app.<a epub:type="noteref" href="notes.xhtml#n1">1</a></p>
+          <p><img src="cover.png" alt="A picture" style="width: 4em"/></p>
+          <table><tr><td>Left</td><td>Right</td></tr></table></body></html>
+          EOF
+          cat > "$book/OEBPS/ch2.xhtml" <<'EOF'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>Chapter Two</title>
+          <link rel="stylesheet" href="style.css" type="text/css"/></head>
+          <body><span epub:type="pagebreak" id="page2" title="2"/><h1>Chapter Two</h1><p>The second chapter.</p></body></html>
+          EOF
+          cat > "$book/OEBPS/notes.xhtml" <<'EOF'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>Notes</title></head>
+          <body><aside epub:type="footnote" id="n1"><p>A note, not a chapter.</p></aside></body></html>
           EOF
           (cd "$book" && zip -X0 "$RUNNER_TEMP/Sample.epub" mimetype && zip -rX9 "$RUNNER_TEMP/Sample.epub" META-INF OEBPS)
           # inside the app's own container, which the simulator's app can read
@@ -216,15 +250,22 @@ jobs:
           SIMCTL_CHILD_MANGAYOMI_OPEN_FILE="$data/tmp/ci/Sample.epub" xcrun simctl launch "$udid" com.kodjodevf.mangayomi
           sleep 12
           xcrun simctl io "$udid" screenshot shots/open-in-12s.png
-          sleep 18
-          xcrun simctl io "$udid" screenshot shots/open-in-30s.png
-          xcrun simctl spawn "$udid" log show --last 2m --predicate 'process == "Runner"' > shots/log-open-in.txt || true
+          # until the reader says it opened the book, for up to 3 minutes:
+          # WebKit's own processes have taken 22 s to start on a runner
+          SECONDS=0
+          until grep -q "\[book reader\] opened" shots/log-open-in.txt 2>/dev/null || [ "$SECONDS" -ge 180 ]; do
+            sleep 10
+            xcrun simctl spawn "$udid" log show --last 6m --predicate 'process == "Runner"' > shots/log-open-in.txt || true
+          done
+          xcrun simctl io "$udid" screenshot shots/open-in-reader.png
           grep -E "OpenedFiles|open in" shots/log-open-in.txt || true
           ls -la "$data/Documents/local" || true
           fail=""
           grep -q "\[OpenedFiles\] opened" shots/log-open-in.txt || fail="the app was not handed the book"
           grep -q "\[open in\]" shots/log-open-in.txt && fail="opening the book failed"
           test -f "$data/Documents/local/Sample.epub" || fail="${fail:-the book did not reach the books folder}"
+          # the reader logs what it opened (debug builds)
+          grep "\[book reader\] opened" shots/log-open-in.txt || fail="${fail:-the reader did not open the book}"
           xcrun simctl spawn "$udid" launchctl list | grep -q com.kodjodevf.mangayomi || fail="the app crashed opening the book"
           if [ -n "$fail" ]; then echo "$fail (see shots/log-open-in.txt and the screenshots)"; exit 1; fi
 
