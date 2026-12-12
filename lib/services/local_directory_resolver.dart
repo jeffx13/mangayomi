@@ -12,6 +12,7 @@ import 'dart:io';
 import 'package:external_path/external_path.dart';
 import 'package:flutter/foundation.dart';
 import 'package:mangayomi/providers/storage_provider.dart';
+import 'package:mangayomi/utils/local_directory_access.dart';
 import 'package:path/path.dart' as p;
 
 String normalizePath(String path) {
@@ -56,6 +57,15 @@ Future<ResolvedLocalDirectory> resolveLocalDirectoryPath(
   required String logContext,
 }) async {
   var probe = await _probeLocalDirectory(dirPath);
+  // A folder picked outside the app (iCloud Drive) is closed to dart:io
+  // after a restart until the app opens it through its bookmark again, as
+  // listing it does, once per launch.
+  if (!probe.exists && Platform.isIOS) {
+    try {
+      await LocalDirectoryAccess.listDirectory(dirPath);
+    } catch (_) {}
+    probe = await _probeLocalDirectory(dirPath);
+  }
   _logDirectoryProbe(logContext, 'initial', probe);
   if (probe.exists) {
     return ResolvedLocalDirectory(path: dirPath, probe: probe);

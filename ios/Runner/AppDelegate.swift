@@ -618,11 +618,11 @@ import Photos
   private func listLocalDirectory(path: String) -> [[String: String]] {
     let access = securityScopedUrl(for: path)
     let url = access.url
-    let accessed = url.startAccessingSecurityScopedResource()
+    // A picked folder is open for the app's life already: starting it
+    // again on each call would leak a grant each time.
+    let accessed = !access.keepAccessing && url.startAccessingSecurityScopedResource()
     defer {
-      if accessed && !access.keepAccessing {
-        url.stopAccessingSecurityScopedResource()
-      }
+      if accessed { url.stopAccessingSecurityScopedResource() }
     }
 
     do {
@@ -673,16 +673,16 @@ import Photos
     let access = securityScopedUrl(for: path)
     let file = access.url
     DispatchQueue.global(qos: .userInitiated).async {
-      let accessed = file.startAccessingSecurityScopedResource()
+      let accessed = !access.keepAccessing && file.startAccessingSecurityScopedResource()
       defer {
-        if accessed && !access.keepAccessing {
-          file.stopAccessingSecurityScopedResource()
-        }
+        if accessed { file.stopAccessingSecurityScopedResource() }
       }
       try? FileManager.default.startDownloadingUbiquitousItem(at: file)
       var readable = false
       var coordinationError: NSError?
-      NSFileCoordinator().coordinate(readingItemAt: file, options: [], error: &coordinationError) { url in
+      // without first asking the apps that have it open to save, as
+      // OpenedFiles reads
+      NSFileCoordinator().coordinate(readingItemAt: file, options: .withoutChanges, error: &coordinationError) { url in
         readable = FileManager.default.isReadableFile(atPath: url.path)
       }
       if let coordinationError {
@@ -703,6 +703,10 @@ import Photos
     if let key = longestMatchingPrefix(normalizedPath, in: bookmarks.keys),
        let bookmark = bookmarks[key],
        let rootUrl = resolveBookmark(bookmark) {
+      // opened once, for the app's life, as a folder just picked is
+      if !rootUrl.startAccessingSecurityScopedResource() {
+        NSLog("[LocalDirectoryAccess] bookmark gave no access path=%@", key)
+      }
       activeSecurityScopedUrls[key] = rootUrl
       return (appendSuffix(from: key, to: normalizedPath, rootUrl: rootUrl), true)
     }
