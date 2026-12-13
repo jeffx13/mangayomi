@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:mangayomi/eval/interface.dart';
 import 'package:mangayomi/models/source.dart';
 
@@ -28,6 +29,15 @@ ExtensionService getExtensionService(Source source, String androidProxyServer) {
 const _cachedServiceLimit = 6;
 final _serviceCache = <String, ExtensionService>{};
 
+/// Builds the services; a test hands in its own.
+@visibleForTesting
+ExtensionService Function(Source source, String androidProxyServer)
+createExtensionService = getExtensionService;
+
+/// Calls still running on a cached service, which eviction must not cut off.
+final _callsRunning = <ExtensionService, int>{};
+final _evictedWhileRunning = <ExtensionService>{};
+
 ExtensionService getCachedExtensionService(
   Source source,
   String androidProxyServer,
@@ -44,10 +54,15 @@ ExtensionService getCachedExtensionService(
     _serviceCache[key] = cached; // re-insert as most recently used
     return cached;
   }
-  final service = getExtensionService(source, androidProxyServer);
+  final service = createExtensionService(source, androidProxyServer);
   _serviceCache[key] = service;
   if (_serviceCache.length > _cachedServiceLimit) {
-    _serviceCache.remove(_serviceCache.keys.first)?.dispose();
+    final evicted = _serviceCache.remove(_serviceCache.keys.first)!;
+    if (_callsRunning.containsKey(evicted)) {
+      _evictedWhileRunning.add(evicted);
+    } else {
+      evicted.dispose();
+    }
   }
   return service;
 }
@@ -62,10 +77,16 @@ Future<T> withExtensionService<T>(
   final shared = source.sourceCodeLanguage == SourceCodeLanguage.aidoku;
   final service = shared
       ? getCachedExtensionService(source, proxyServer)
-      : getExtensionService(source, proxyServer);
+      : createExtensionService(source, proxyServer);
+  if (shared) _callsRunning.update(service, (n) => n + 1, ifAbsent: () => 1);
   try {
     return await action(service);
   } finally {
-    if (!shared) service.dispose();
+    if (!shared) {
+      service.dispose();
+    } else if (_callsRunning.update(service, (n) => n - 1) == 0) {
+      _callsRunning.remove(service);
+      if (_evictedWhileRunning.remove(service)) service.dispose();
+    }
   }
 }
