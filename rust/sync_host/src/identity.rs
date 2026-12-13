@@ -13,13 +13,22 @@ use rustls::pki_types::{CertificateDer, PrivateKeyDer};
 
 /// A device's key pair and certificate, PEM-encoded so the app can keep them
 /// in the platform's secure storage between runs.
-#[derive(Clone, Debug)]
+#[derive(Clone)]
 pub struct Identity {
     /// The private key, PKCS#8.
     pub private_key_pem: String,
     pub certificate_pem: String,
     /// The SHA-256 of the certificate in DER form, uppercase hex.
     pub fingerprint: String,
+}
+
+impl std::fmt::Debug for Identity {
+    // Never the private key: a log line or a panic message would keep it.
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Identity")
+            .field("fingerprint", &self.fingerprint)
+            .finish_non_exhaustive()
+    }
 }
 
 impl Identity {
@@ -110,6 +119,16 @@ mod tests {
             identity.fingerprint,
             Identity::generate().unwrap().fingerprint
         );
+    }
+
+    #[test]
+    fn debug_output_leaves_out_the_private_key() {
+        let identity = Identity::generate().unwrap();
+        let shown = format!("{identity:?}");
+
+        assert!(shown.contains(&identity.fingerprint));
+        assert!(!shown.contains("PRIVATE KEY"));
+        assert!(!shown.contains(&identity.private_key_pem));
     }
 
     #[test]

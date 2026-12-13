@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -255,22 +256,36 @@ String fingerprintOf(Object error) {
 ///
 /// URLs keep their host and lose their path, which is what makes a source
 /// recognisable without naming a title. Home directories become `~`, which
-/// also removes the account name from every file path in a stack.
+/// also removes the account name from every file path in a stack. Paths in
+/// the app's storage (downloads, local library, containers) go whole, as
+/// their folders are titles.
 String redact(String text) {
   var out = text.replaceAllMapped(
-    RegExp(r'https?://([^\s/"\)]+)(/[^\s"\)]*)?'),
+    RegExp(r'https?://(?:[^\s/@"\)]*@)?([^\s/"\)]+)(/[^\s"\)]*)?'),
     (m) => 'https://${m.group(1)}/...',
   );
   out = out.replaceAll(RegExp(r'/(?:Users|home)/[^/\s]+'), '~');
   out = out.replaceAll(
-    RegExp(r'C:\\Users\\[^\\\s]+', caseSensitive: false),
+    RegExp(r'[A-Z]:\\Users\\[^\\\s]+', caseSensitive: false),
     '~',
   );
-  // Anything that looks like a credential, in a header dump or a query.
+  out = out.replaceAll(
+    RegExp(
+      r'/(?:storage|sdcard|mnt|data/user|data/data|var/mobile|var/containers'
+      r'|private/var)\b[^\n"\x27\)]*',
+    ),
+    '~',
+  );
+  // A cookie header carries several `;`-separated pairs.
+  out = out.replaceAllMapped(
+    RegExp(r'''(cookie)(["']?\s*[:=]\s*)([^\n"'}]+)''', caseSensitive: false),
+    (m) => '${m.group(1)}${m.group(2)}<removed>',
+  );
+  // Anything else that looks like a credential, in a header dump or a query.
   out = out.replaceAllMapped(
     RegExp(
-      r'(authorization|cookie|token|api[_-]?key|password|secret)'
-      r'''(["']?\s*[:=]\s*["']?)([^\s,;"'}\)]+)''',
+      r'(authorization|token|api[_-]?key|password|secret)'
+      r'''(["']?\s*[:=]\s*["']?)((?:(?:bearer|basic)\s+)?[^\s,;"'}\)]+)''',
       caseSensitive: false,
     ),
     (m) => '${m.group(1)}${m.group(2)}<removed>',
@@ -302,10 +317,9 @@ class CrashReports {
   static final List<CrashReport> _pending = [];
   static File? _file;
   static String? _screen;
-  static bool _seen = false;
   static bool _loaded = false;
 
-  /// The route the app is on, fed by [CrashRouteObserver].
+  /// The route the app is on, fed by [recordCrashScreen].
   static set screen(String? value) => _screen = value;
 
   /// Everything kept, newest last.
@@ -313,9 +327,6 @@ class CrashReports {
 
   /// The most recent error, or null when nothing has gone wrong.
   static CrashReport? get latest => _reports.isEmpty ? null : _reports.last;
-
-  /// Whether there is something the reader has not been shown yet.
-  static bool get hasUnseen => _reports.isNotEmpty && !_seen;
 
   /// Loads what earlier runs recorded. Anything recorded before this runs is
   /// kept in memory and written out here, so an error during startup is not
@@ -335,7 +346,7 @@ class CrashReports {
   static Future<void> _init(Directory? directory) async {
     if (directory == null) return;
     _file = File(p.join(directory.path, _fileName));
-    _reports.clear();
+    final loaded = <CrashReport>[];
     try {
       if (await _file!.exists()) {
         final decoded = jsonDecode(await _file!.readAsString());
@@ -347,7 +358,7 @@ class CrashReports {
         for (final entry in entries) {
           if (entry is! Map) continue;
           final report = CrashReport.fromJson(Map<String, dynamic>.from(entry));
-          if (report != null) _recordOccurrence(_reports, report);
+          if (report != null) _recordOccurrence(loaded, report);
         }
         if (decoded is Map) {
           for (final f in (decoded['reported'] as List?) ?? const []) {
@@ -357,9 +368,13 @@ class CrashReports {
       }
     } catch (_) {
       // A corrupt file is not worth a crash inside the crash reporter.
-      _reports.clear();
+      loaded.clear();
     }
-    _seen = _reports.isEmpty;
+    // Errors raised while the file was read are already in _reports; they
+    // are newer than the file, so they go after it.
+    _reports
+      ..clear()
+      ..addAll(loaded);
     final hadPending = _pending.isNotEmpty;
     for (final report in _pending) {
       _recordOccurrence(_reports, report);
@@ -391,13 +406,13 @@ class CrashReports {
         // has to say where it was rather than where we are now.
         screen: screen ?? _screen,
       );
-      _recordOccurrence(_reports, report);
+      final isNew = _recordOccurrence(_reports, report);
       if (!_loaded) _recordOccurrence(_pending, report);
-      // Kept for diagnostics, but only an app failure can raise a future
-      // notice or be offered to the app's issue tracker.
-      if (isReportableFailure(report)) _seen = false;
       _trim();
-      _flush();
+      // A new error is written at once, in case it is the last thing the
+      // process does; a repeat only moves a count, which can wait.
+      if (!_loaded) return;
+      isNew ? _flush() : _flushSoon();
     } catch (_) {}
   }
 
@@ -411,16 +426,10 @@ class CrashReports {
     _flush();
   }
 
-  /// Marks what is kept as shown, so the banner stops offering it.
-  static void markSeen() {
-    _seen = true;
-  }
-
   /// Throws everything away, at the reader's request.
   static void clear() {
     _reports.clear();
     _pending.clear();
-    _seen = true;
     _flush();
   }
 
@@ -431,9 +440,10 @@ class CrashReports {
     _reports.clear();
     _pending.clear();
     _reported.clear();
+    _flushTimer?.cancel();
+    _flushTimer = null;
     _file = null;
     _screen = null;
-    _seen = false;
     _loaded = false;
     _ready = null;
   }
@@ -446,7 +456,8 @@ class CrashReports {
 
   /// Keeps the newest context for a repeated error without letting one noisy
   /// image or callback occupy the whole ten-entry history.
-  static void _recordOccurrence(List<CrashReport> reports, CrashReport report) {
+  /// Returns whether [report] is a new entry rather than a repeat.
+  static bool _recordOccurrence(List<CrashReport> reports, CrashReport report) {
     final existingIndex = reports.indexWhere(
       (existing) =>
           existing.source == report.source &&
@@ -455,7 +466,7 @@ class CrashReports {
     );
     if (existingIndex == -1) {
       reports.add(report);
-      return;
+      return true;
     }
 
     final existing = reports.removeAt(existingIndex);
@@ -469,9 +480,20 @@ class CrashReports {
         occurrences: existing.occurrences + report.occurrences,
       ),
     );
+    return false;
+  }
+
+  static Timer? _flushTimer;
+
+  /// Coalesces a burst of repeats (failing covers, a retry loop) into one
+  /// write instead of a synced write on the UI isolate for each.
+  static void _flushSoon() {
+    _flushTimer ??= Timer(const Duration(seconds: 2), _flush);
   }
 
   static void _flush() {
+    _flushTimer?.cancel();
+    _flushTimer = null;
     final file = _file;
     if (file == null) return;
     try {

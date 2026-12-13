@@ -1220,7 +1220,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get syncing_subtitle =>
-      'Sinkronkan kemajuan Anda di beberapa perangkat melalui \nserver yang dihosting sendiri. Lihat server discord kami untuk info lebih lanjut!';
+      'Sinkronkan kemajuan Anda di beberapa perangkat melalui server yang dihosting sendiri.';
 
   @override
   String get last_sync => 'Sinkronisasi terakhir pada: ';
@@ -3592,9 +3592,6 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get error_reports_report => 'Laporkan di GitHub';
-
-  @override
-  String get error_reports_banner => 'Mangayomi mengalami kesalahan';
 
   @override
   String get error_reports_banner_action => 'Lihat';

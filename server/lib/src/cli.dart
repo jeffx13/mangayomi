@@ -5,6 +5,7 @@ import 'dart:io';
 
 import 'package:args/command_runner.dart';
 import 'package:path/path.dart' as p;
+import 'package:sqlite3/sqlite3.dart' show SqliteException;
 import 'package:mangayomi_sync/mangayomi_sync.dart';
 
 import 'admin.dart';
@@ -62,7 +63,25 @@ Future<int> runCli(List<String> args) async {
     // The running server refused a command: its reason, not a stack.
     stderr.writeln('Error: the server answered: $error');
     return 1;
+  } on StateError catch (error, stack) {
+    return _fail(error.message, stack, args);
+  } on FileSystemException catch (error, stack) {
+    return _fail(error, stack, args);
+  } on SqliteException catch (error, stack) {
+    return _fail(error, stack, args);
+  } on SocketException catch (error, stack) {
+    return _fail(error, stack, args);
+  } on FormatException catch (error, stack) {
+    return _fail(error, stack, args);
   }
+}
+
+// A failure of the data or the machine, told like the others instead of as
+// an unhandled exception; the stack stays behind --verbose.
+int _fail(Object message, StackTrace stack, List<String> args) {
+  stderr.writeln('Error: $message');
+  if (args.contains('--verbose')) stderr.writeln(stack);
+  return 1;
 }
 
 class CliError implements Exception {
@@ -80,6 +99,11 @@ abstract class _Command extends Command<int> {
   Future<AdminClient?> runningServer() async {
     final access = AdminAccess.read(dataDir);
     if (access == null) return null;
+    // A kill leaves admin.json behind: ask nothing of a port no server holds.
+    if (!dataDir.serverRunning()) {
+      File(dataDir.adminPath).deleteSync();
+      return null;
+    }
     final client = AdminClient(access);
     if (await client.reachable()) return client;
     client.close();
@@ -161,7 +185,8 @@ class _Serve extends _Command {
     final port = _port(args.option('port')!, 'port');
     final adminPort = _port(args.option('admin-port')!, 'admin-port');
     final advertise = [
-      for (final address in args.multiOption('advertise')) _advertised(address),
+      for (final address in args.multiOption('advertise'))
+        advertisedAddress(address),
     ];
     final log = Log(
       level: args.flag('verbose') ? LogLevel.fine : LogLevel.info,
@@ -169,7 +194,7 @@ class _Serve extends _Command {
 
     final dir = dataDir..create();
     // One server per data directory: two would each think they own it.
-    final lock = File('${dir.path}/server.lock').openSync(mode: FileMode.write);
+    final lock = File(dir.lockPath).openSync(mode: FileMode.write);
     try {
       lock.lockSync(FileLock.exclusive);
     } on FileSystemException {
@@ -196,17 +221,8 @@ class _Serve extends _Command {
 
     AdminServer? admin;
     if (args.flag('admin')) {
-      try {
-        admin = await AdminServer.start(
-          server: server,
-          database: database,
-          port: adminPort,
-          log: log,
-        );
-        admin.access.write(dir);
-      } on SocketException catch (error) {
-        log.error('No admin API: port $adminPort is taken ($error)');
-      }
+      admin = await _startAdmin(server, database, adminPort, log);
+      admin.access.write(dir);
     }
 
     server.events.listen((event) {
@@ -245,6 +261,32 @@ class _Serve extends _Command {
     return 0;
   }
 
+  /// On [port], or on a free one when another program has it, so the
+  /// commands still find the server.
+  static Future<AdminServer> _startAdmin(
+    SyncServer server,
+    ServerDatabase database,
+    int port,
+    Log log,
+  ) async {
+    try {
+      return await AdminServer.start(
+        server: server,
+        database: database,
+        port: port,
+        log: log,
+      );
+    } on SocketException {
+      log.info('Admin port $port is taken; using another');
+      return AdminServer.start(
+        server: server,
+        database: database,
+        port: 0,
+        log: log,
+      );
+    }
+  }
+
   static int _port(String value, String option) {
     final port = int.tryParse(value);
     if (port == null || port < 0 || port > 65535) {
@@ -252,22 +294,25 @@ class _Serve extends _Command {
     }
     return port;
   }
+}
 
-  static String _advertised(String address) {
-    final uri = Uri.tryParse(address);
-    if (uri == null ||
-        uri.scheme != 'https' ||
-        uri.host.isEmpty ||
-        !uri.hasPort ||
-        (uri.path.isNotEmpty && uri.path != '/')) {
-      throw UsageException(
-        '--advertise takes https://host:port, such as '
-            'https://sync.example.com:53319; got "$address".',
-        '',
-      );
-    }
-    return 'https://${uri.host}:${uri.port}';
+/// [address] as devices should get it, or a UsageException when it is not
+/// https://host:port.
+String advertisedAddress(String address) {
+  final uri = Uri.tryParse(address);
+  if (uri == null ||
+      uri.scheme != 'https' ||
+      uri.host.isEmpty ||
+      !uri.hasPort ||
+      (uri.path.isNotEmpty && uri.path != '/')) {
+    throw UsageException(
+      '--advertise takes https://host:port, such as '
+          'https://sync.example.com:53319; got "$address".',
+      '',
+    );
   }
+  final host = uri.host.contains(':') ? '[${uri.host}]' : uri.host;
+  return 'https://$host:${uri.port}';
 }
 
 class _Pair extends _Command {
@@ -291,8 +336,17 @@ class _Pair extends _Command {
 
   @override
   Future<int> run() async {
+    final minutes = int.tryParse(argResults!.option('minutes')!);
+    if (minutes == null ||
+        minutes < 1 ||
+        minutes > AdminServer.maxPairingMinutes) {
+      throw UsageException(
+        '--minutes takes a whole number from 1 to '
+            '${AdminServer.maxPairingMinutes}.',
+        '',
+      );
+    }
     final client = await requireRunningServer();
-    final minutes = int.tryParse(argResults!.option('minutes')!) ?? 5;
     final opened = await client.post(
       '/pairing',
       query: {'minutes': '$minutes'},
@@ -305,6 +359,9 @@ class _Pair extends _Command {
       exit(130);
     });
     try {
+      if (opened['warning'] case final String warning) {
+        stdout.writeln('Warning: $warning');
+      }
       if (stdout.hasTerminal) stdout.write(qrForTerminal(link));
       stdout
         ..writeln()
@@ -317,8 +374,14 @@ class _Pair extends _Command {
         ..writeln('Code: ${opened['code']}')
         ..writeln('Addresses: ${(opened['addresses'] as List).join(', ')}')
         ..writeln()
-        ..writeln('Waiting for a device… (Ctrl+C to stop)');
+        ..writeln(
+          'Works until ${_time(opened['expiresAt'] as int?, clock: true)}. '
+          'Waiting for a device… (Ctrl+C to stop)',
+        );
       return await _wait(client);
+    } on IOException {
+      stderr.writeln('The server stopped.');
+      return 1;
     } finally {
       await interrupted.cancel();
       client.close();
@@ -346,7 +409,13 @@ class _Pair extends _Command {
         if (!asked.add(id)) continue;
         final accept = argResults!.flag('yes') || _ask(request as Map);
         await client.post('/pairing/$id/${accept ? 'accept' : 'refuse'}');
-        if (!accept) stdout.writeln('Denied. Still waiting for a device…');
+        if (!accept) {
+          stdout.writeln(
+            'Denied. The code is used up: run `pair` again for another '
+            'device.',
+          );
+          return 0;
+        }
       }
       if (status['pairing'] == null && (status['pending'] as List).isEmpty) {
         stderr.writeln(
@@ -479,6 +548,12 @@ class _Status extends _Command {
   Future<int> run() async {
     final client = await runningServer();
     if (client == null) {
+      if (dataDir.serverRunning()) {
+        stdout.writeln(
+          'Running without an admin API (data in ${dataDir.path}).',
+        );
+        return 0;
+      }
       stdout.writeln('Not running (data in ${dataDir.path}).');
       return 3;
     }
@@ -643,8 +718,9 @@ class _Service extends _Command {
             '  $again > ~/Library/LaunchAgents/$launchdLabel.plist\n'
             '  launchctl load -w ~/Library/LaunchAgents/$launchdLabel.plist',
       ServiceKind.windows =>
-        '\nRun the command above in a terminal to start the server at '
-            'each sign-in.',
+        '\nTo install it, paste the script above into PowerShell, or save it '
+            'as a .ps1 file and run it. Its log is server.log in the data '
+            'directory.',
     });
     return 0;
   }
@@ -654,9 +730,9 @@ String _shellQuote(String arg) => RegExp(r'^[\w./:@=+-]+$').hasMatch(arg)
     ? arg
     : "'${arg.replaceAll("'", "'\\''")}'";
 
-String _time(int? ms) => ms == null
+String _time(int? ms, {bool clock = false}) => ms == null
     ? 'never'
     : DateTime.fromMillisecondsSinceEpoch(ms)
           .toLocal()
           .toString()
-          .substring(0, 19);
+          .substring(clock ? 11 : 0, 19);

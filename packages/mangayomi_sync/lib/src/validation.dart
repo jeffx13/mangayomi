@@ -1,6 +1,7 @@
 // The checks a sync request goes through before the host stores anything
 // from it, field for field those of the sync server's request schema. A
 // row keeps only the fields named here, so a device can store nothing else.
+import 'dart:convert';
 
 /// Thrown for a request the host refuses outright, answered with 400.
 class SyncRequestInvalid implements Exception {
@@ -30,6 +31,10 @@ const maxRowsPerEntity = 5000;
 
 const _maxSafeInteger = 9007199254740991;
 const _maxCategoriesPerManga = 200;
+const _maxGenres = 200;
+
+/// Most the settings a device syncs may take as JSON.
+const _maxSettingsLength = 1048576;
 
 /// Longest link or address. A source may put a lot in a manga's link (JSON
 /// of its own, say), and that link is how it finds the manga again: it can
@@ -110,7 +115,8 @@ class _Field {
   final bool required;
   final bool nullable;
 
-  /// Longest text, or most entries in a list.
+  /// Longest text, the longest entry of a list of texts, or most ids in a
+  /// list of ids.
   final int max;
 
   final _Fit fit;
@@ -213,6 +219,8 @@ const _fields = <String, List<_Field>>{
     // they do any field they don't list.
     _Field('position', _Kind.text, max: _maxPosition, fit: _Fit.omit),
     _Field('annotations', _Kind.text, max: _maxAnnotations, fit: _Fit.omit),
+    _Field('number', _Kind.number),
+    _Field('isExtra', _Kind.boolean, nullable: false),
     _updatedAt,
   ],
   'tracks': [
@@ -359,13 +367,15 @@ ValidSyncRequest validateSyncRequest(Object? raw) {
   final rawSettings = json['settings'];
   if (rawSettings != null) {
     final data = rawSettings is Map ? _object(rawSettings['data']) : null;
-    if (data == null || rawSettings['updatedAt'] is! num) {
+    final updatedAt = rawSettings is Map ? rawSettings['updatedAt'] : null;
+    if (data == null ||
+        updatedAt is! num ||
+        !updatedAt.isFinite ||
+        updatedAt.abs() > _maxSafeInteger ||
+        jsonEncode(data).length > _maxSettingsLength) {
       throw SyncRequestInvalid('settings');
     }
-    settings = {
-      'data': data,
-      'updatedAt': (rawSettings['updatedAt'] as num).toInt(),
-    };
+    settings = {'data': data, 'updatedAt': updatedAt.toInt()};
   }
 
   return ValidSyncRequest(
@@ -420,8 +430,9 @@ Object _value(Object value, _Field field, String at) {
       if (value is int && value.abs() <= _maxSafeInteger) return value;
     case _Kind.number:
       if (value is num && value.isFinite) {
+        if (field.name != 'updatedAt') return value;
         // Milliseconds, never fractions of them.
-        return field.name == 'updatedAt' ? value.toInt() : value;
+        if (value.abs() <= _maxSafeInteger) return value.toInt();
       }
     case _Kind.boolean:
       if (value is bool) return value;
@@ -436,7 +447,9 @@ Object _value(Object value, _Field field, String at) {
     case _Kind.trackStatus:
       if (_trackStatuses.contains(value)) return value;
     case _Kind.texts:
-      if (value is List && value.every((e) => e is String && fits(e))) {
+      if (value is List &&
+          value.length <= _maxGenres &&
+          value.every((e) => e is String && fits(e))) {
         return List<String>.from(value);
       }
     case _Kind.clientIds:
@@ -478,9 +491,11 @@ Object _value(Object value, _Field field, String at) {
             edit().remove(field.name);
         }
       case (_Kind.texts, final List texts)
-          when texts.any((e) => e is String && e.length > field.max):
+          when texts.length > _maxGenres ||
+              texts.any((e) => e is String && e.length > field.max):
         edit()[field.name] = [
-          for (final e in texts) e is String ? _clip(e, field.max) : e,
+          for (final e in texts.take(_maxGenres))
+            e is String ? _clip(e, field.max) : e,
         ];
       case (_Kind.clientIds, final List ids) when ids.length > field.max:
         edit()[field.name] = ids.sublist(0, field.max);

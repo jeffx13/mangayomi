@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:mangayomi_sync/mangayomi_sync.dart';
@@ -66,4 +67,40 @@ void main() {
       );
     }
   });
+
+  test(
+    'addresses come home ranges first, virtual adapters and Tailscale last',
+    () {
+      final ordered = orderAddresses([
+        ('vEthernet (WSL)', '172.20.0.1', [172, 20, 0, 1]),
+        ('docker0', '192.168.99.1', [192, 168, 99, 1]),
+        ('Ethernet', '172.16.5.9', [172, 16, 5, 9]),
+        ('tailscale0', '100.101.1.2', [100, 101, 1, 2]),
+        ('eth1', '10.0.0.4', [10, 0, 0, 4]),
+        ('Wi-Fi', '192.168.1.20', [192, 168, 1, 20]),
+        ('lo', '127.0.0.1', [127, 0, 0, 1]),
+      ]);
+      expect(ordered, [
+        '192.168.1.20',
+        '10.0.0.4',
+        '172.16.5.9',
+        '172.20.0.1',
+        '192.168.99.1',
+        '100.101.1.2',
+      ]);
+    },
+  );
+
+  test(
+    'a device name is trimmed and cut to the host\'s limit between characters',
+    () {
+      expect(fitDeviceName('  Pixel 8  '), 'Pixel 8');
+      expect(fitDeviceName('   '), isNull);
+      final long = fitDeviceName('x' * 150 + '😀' * 20)!;
+      expect(long, 'x' * 150 + '😀' * 12);
+      expect(utf8.encode(long).length, lessThanOrEqualTo(maxDeviceNameBytes));
+      final cjk = fitDeviceName('电' * 100)!;
+      expect(cjk, '电' * 66);
+    },
+  );
 }

@@ -84,7 +84,9 @@ class AboutScreen extends ConsumerWidget {
                       icon: Symbols.bug_report_rounded,
                       title: l10n.error_reports,
                       subtitle: l10n.error_reports_subtitle,
-                      trailing: ShioriBadge(CrashReports.reports.length),
+                      trailing: ShioriBadge(
+                        CrashReports.reports.where(isReportableFailure).length,
+                      ),
                       onTap: () => context.push('/errorReports'),
                     ),
                     ShioriSwitchRow(

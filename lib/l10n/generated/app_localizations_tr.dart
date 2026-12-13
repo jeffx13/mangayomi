@@ -1217,7 +1217,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get syncing_subtitle =>
-      'İlerlemenizi kendi barındırdığınız bir \nserver aracılığıyla birden fazla cihaz arasında senkronize edin. Daha fazla bilgi için discord sunucumuza göz atın!';
+      'İlerlemenizi kendi barındırdığınız bir sunucu aracılığıyla birden fazla cihaz arasında senkronize edin.';
 
   @override
   String get last_sync => 'Son senkronizasyon: ';
@@ -3596,9 +3596,6 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get error_reports_report => 'GitHub\'da Bildir';
-
-  @override
-  String get error_reports_banner => 'Mangayomi bir hatayla karşılaştı';
 
   @override
   String get error_reports_banner_action => 'Görüntüle';

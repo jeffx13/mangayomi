@@ -228,7 +228,7 @@ class LibraryUpdateNotifier extends Notifier<LibraryUpdateState> {
       // Stamped before the run rather than after: a run cut short by the app
       // closing shouldn't make every following launch start over. Nothing above
       // stamps, so a run that never starts stays due.
-      await settingsRepository.update(
+      await settingsRepository.updateLocalState(
         (s) => s.lastAutoLibraryUpdate = DateTime.now().millisecondsSinceEpoch,
       );
 

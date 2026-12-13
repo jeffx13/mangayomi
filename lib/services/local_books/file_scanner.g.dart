@@ -41,7 +41,7 @@ final class LocalFoldersStateProvider
   }
 }
 
-String _$localFoldersStateHash() => r'4003b77da41abced5a2187a5dd291e52c6a209e8';
+String _$localFoldersStateHash() => r'820a5ae8dbc1cce38d49b8d69a950d92697c1139';
 
 abstract class _$LocalFoldersState extends $Notifier<List<LocalFolder>> {
   List<LocalFolder> build();

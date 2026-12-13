@@ -14,10 +14,19 @@ Future<void> showPairingInvite(BuildContext context, WidgetRef ref) async {
   final controller = ref.read(syncHostControllerProvider.notifier);
   await showDialog<void>(
     context: context,
+    // A stray tap on the barrier must not turn a waiting device away.
+    barrierDismissible: false,
     builder: (_) => const _PairingInviteDialog(),
   );
   controller.closePairing();
 }
+
+/// The start of [fingerprint] in groups, enough to compare with the other
+/// device.
+String shortFingerprint(String fingerprint) => [
+  for (var i = 0; i < 16 && i < fingerprint.length; i += 4)
+    fingerprint.substring(i, (i + 4).clamp(0, fingerprint.length)),
+].join(' ');
 
 class _PairingInviteDialog extends ConsumerStatefulWidget {
   const _PairingInviteDialog();
@@ -55,27 +64,34 @@ class _PairingInviteDialogState extends ConsumerState<_PairingInviteDialog> {
     });
 
     if (pending != null) {
-      return ShioriDialog(
-        title: l10n.device_sync_allow_title,
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: ShioriSpace.s8,
-          children: [
-            Text(l10n.device_sync_allow_message(pending.request.deviceName)),
-            Text(pending.request.address, style: context.shiori.caption),
+      return PopScope(
+        canPop: false,
+        child: ShioriDialog(
+          title: l10n.device_sync_allow_title,
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: ShioriSpace.s8,
+            children: [
+              Text(l10n.device_sync_allow_message(pending.request.deviceName)),
+              Text(pending.request.address, style: context.shiori.caption),
+              Text(
+                shortFingerprint(pending.request.fingerprint),
+                style: context.shiori.caption,
+              ),
+            ],
+          ),
+          actions: [
+            ShioriButton.quiet(
+              label: l10n.device_sync_deny,
+              onPressed: () => pending.answer(false),
+            ),
+            ShioriButton(
+              label: l10n.device_sync_allow,
+              onPressed: () => pending.answer(true),
+            ),
           ],
         ),
-        actions: [
-          ShioriButton.quiet(
-            label: l10n.device_sync_deny,
-            onPressed: () => pending.answer(false),
-          ),
-          ShioriButton(
-            label: l10n.device_sync_allow,
-            onPressed: () => pending.answer(true),
-          ),
-        ],
       );
     }
 

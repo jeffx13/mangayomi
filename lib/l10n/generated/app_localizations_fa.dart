@@ -1217,7 +1217,7 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get syncing_subtitle =>
-      'پیشرفت خود را از طریق یک سرور خودمیزبان در چندین دستگاه همگام‌سازی کنید.\nبرای اطلاعات بیشتر به سرور Discord ما سر بزنید!';
+      'پیشرفت خود را از طریق یک سرور خودمیزبان در چندین دستگاه همگام‌سازی کنید.';
 
   @override
   String get last_sync => 'آخرین همگام‌سازی در: ';
@@ -3598,9 +3598,6 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get error_reports_report => 'گزارش در GitHub';
-
-  @override
-  String get error_reports_banner => 'برنامه Mangayomi با خطایی مواجه شد';
 
   @override
   String get error_reports_banner_action => 'مشاهده';

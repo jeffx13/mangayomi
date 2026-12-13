@@ -19,12 +19,6 @@ class ErrorReportsScreen extends ConsumerStatefulWidget {
 
 class _ErrorReportsScreenState extends ConsumerState<ErrorReportsScreen> {
   @override
-  void initState() {
-    super.initState();
-    CrashReports.markSeen();
-  }
-
-  @override
   Widget build(BuildContext context) {
     final l10n = l10nLocalizations(context)!;
     final reports = CrashReports.reports.reversed.toList();

@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:isar_community/isar.dart';
 import 'package:mangayomi/repositories/db.dart';
 import 'package:mangayomi/models/category.dart';
+import 'package:mangayomi/models/changed.dart';
 import 'package:mangayomi/models/manga.dart';
+import 'package:mangayomi/repositories/changed_part_repository.dart';
 import 'package:mangayomi/repositories/db_write_queue.dart';
 
 class CategoryRepository {
@@ -62,8 +64,9 @@ class CategoryRepository {
     () => isar.writeTxn(() => isar.categorys.putAll(categories)),
   );
 
-  // Uncategorizes every manga that had this category, then deletes it. The
-  // manga are stamped so other devices receive the corrected category list.
+  // Uncategorizes every manga that had this category and deletes it, with
+  // the record for sync, in one transaction. The manga are stamped so other
+  // devices receive the corrected category list.
   Future<void> remove(Category category) => dbWriteQueue.run(
     () => isar.writeTxnSync(() {
       unassignSync(
@@ -71,6 +74,13 @@ class CategoryRepository {
         updatedAt: DateTime.now().millisecondsSinceEpoch,
       );
       isar.categorys.deleteSync(category.id!);
+      changedPartRepository.recordIfConnected(
+        ActionType.removeCategory,
+        category.id,
+        '{}',
+        false,
+        clientId: category.clientId,
+      );
     }),
   );
 

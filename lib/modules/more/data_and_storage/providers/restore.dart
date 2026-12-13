@@ -201,7 +201,6 @@ void showBotToast(String text) {
 Future<void> restoreBackup(
   Ref ref,
   Map<String, dynamic> backup, {
-  bool full = true,
   bool merge = false,
   Map<String, bool> categoryDecisions = const {},
   Map<String, int> sourceDecisions = const {},
@@ -209,7 +208,6 @@ Future<void> restoreBackup(
   await MangayomiRestoreService.restore(
     ref,
     backup,
-    full: full,
     merge: merge,
     categoryDecisions: categoryDecisions,
     sourceDecisions: sourceDecisions,

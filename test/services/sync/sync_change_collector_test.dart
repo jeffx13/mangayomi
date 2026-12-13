@@ -24,6 +24,17 @@ void main() {
     settings: null,
   );
 
+  test(
+    'uploads are chosen on this device clock, the host one only as a start',
+    () {
+      const window = 10 * 60 * 1000;
+      // The host's clock runs 15 minutes ahead of this device's.
+      expect(uploadFloor(1000000, 1900000), 1000000 - window);
+      expect(uploadFloor(null, 1900000), 1900000 - window);
+      expect(uploadFloor(null, null), 0);
+    },
+  );
+
   test('a row too long to send is left out, and the rest still goes', () {
     final changed = rows([
       manga(1, 'Fits', '/fits'),

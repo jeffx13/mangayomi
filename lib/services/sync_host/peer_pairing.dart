@@ -62,20 +62,28 @@ Future<({PeerPairingOutcome outcome, String? server})> pairWithHost(
   return (outcome: PeerPairingOutcome.unreachable, server: null);
 }
 
-/// What the host's user sees when this device asks to pair.
+/// What the host's user sees when this device asks to pair, in a form the
+/// host takes: never blank, never over its length limit.
 Future<String> thisDeviceName() async {
+  String? name;
   try {
     final info = DeviceInfoPlugin();
     if (Platform.isAndroid) {
       final android = await info.androidInfo;
-      return '${android.manufacturer} ${android.model}';
+      name = '${android.manufacturer} ${android.model}';
+    } else if (Platform.isIOS) {
+      name = (await info.iosInfo).name;
+    } else if (Platform.isMacOS) {
+      name = (await info.macOsInfo).computerName;
+    } else if (Platform.isWindows) {
+      name = (await info.windowsInfo).computerName;
+    } else if (Platform.isLinux) {
+      name = (await info.linuxInfo).prettyName;
     }
-    if (Platform.isIOS) return (await info.iosInfo).name;
-    if (Platform.isMacOS) return (await info.macOsInfo).computerName;
-    if (Platform.isWindows) return (await info.windowsInfo).computerName;
-    if (Platform.isLinux) return (await info.linuxInfo).prettyName;
   } catch (error, stack) {
     recordError(error, stack: stack, source: 'sync_pairing');
   }
-  return Platform.localHostname;
+  return fitDeviceName(name ?? '') ??
+      fitDeviceName(Platform.localHostname) ??
+      'Mangayomi';
 }

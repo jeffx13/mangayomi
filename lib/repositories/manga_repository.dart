@@ -85,6 +85,22 @@ class MangaRepository {
       .itemTypeEqualTo(itemType)
       .findFirstSync();
 
+  Manga? findBySourceLinkAndItemType(
+    String? source,
+    String? lang,
+    String link,
+    ItemType itemType,
+  ) => isar.mangas
+      .filter()
+      .sourceEqualTo(source)
+      .and()
+      .langEqualTo(lang)
+      .and()
+      .linkEqualTo(link)
+      .and()
+      .itemTypeEqualTo(itemType)
+      .findFirstSync();
+
   Future<List<Manga>> getAllLocal() => isar.mangas
       .filter()
       .sourceEqualTo("local")
@@ -431,6 +447,20 @@ class MangaRepository {
     _recordRemoval(ActionType.removeItem, manga.id, manga.clientId);
   }
 
+  // Deletes a manga and what hangs on it, recording nothing: for a removal
+  // made on another device. Must run inside an open write transaction.
+  void deleteWithChildrenSync(int id) {
+    isar.historys.where().mangaIdEqualTo(id).deleteAllSync();
+    isar.updates.where().mangaIdEqualTo(id).deleteAllSync();
+    final chapterIds = chapterRepository
+        .getAllByMangaId(id)
+        .map((c) => c.id!)
+        .toList();
+    isar.downloads.deleteAllSync(chapterIds);
+    isar.chapters.deleteAllSync(chapterIds);
+    isar.mangas.deleteSync(id);
+  }
+
   // Bulk-drops every manga in mangaList along with their chapters, and
   // (unless kept) history/downloads too, then optionally removes the source
   // itself. Downloaded files are deleted by the caller first, since that's
@@ -599,7 +629,7 @@ class MangaRepository {
 }
 
 void _recordRemoval(ActionType action, int? id, int? clientId) =>
-    changedPartRepository.recordIfSyncOn(
+    changedPartRepository.recordIfConnected(
       action,
       id,
       '{}',

@@ -1228,7 +1228,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get syncing_subtitle =>
-      'Synchronisez votre progression sur plusieurs appareils via un serveur auto-hébergé. Consultez notre serveur discord pour plus d\'informations !';
+      'Synchronisez votre progression sur plusieurs appareils via un serveur auto-hébergé.';
 
   @override
   String get last_sync => 'Dernière synchronisation à : ';
@@ -3632,9 +3632,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get error_reports_report => 'Signaler sur GitHub';
-
-  @override
-  String get error_reports_banner => 'Mangayomi a rencontré une erreur';
 
   @override
   String get error_reports_banner_action => 'Voir';

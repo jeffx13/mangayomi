@@ -1,0 +1,109 @@
+import 'package:mangayomi/models/settings.dart';
+
+// Settings that describe this device (its folders, hardware, screen and
+// engines) and so are neither uploaded, nor replaced by a pulled blob, nor
+// replaced by a restore. Reading and playback preferences are not here: they
+// describe the reader and follow them across devices.
+const deviceLocalSettingsKeys = {
+  // Folders and paths.
+  'localFolders',
+  'namedLocalFolders',
+  'downloadLocalFolderName',
+  'downloadLocation',
+  'askDownloadDestination',
+  'autoBackupLocation',
+  'booksFolderName',
+  'lastTrackerLibraryLocation',
+  'extensionServerPath',
+  // Engines, and the browser identity that Cloudflare cookies are tied to.
+  'androidProxyServer',
+  'jrePath',
+  'autoStartExtensionServerOnLaunch',
+  'userAgent',
+  'externalBrowser',
+  'enableDiscordRpc',
+  // The lock guards this device; another one must not switch it off or on.
+  'appLockEnabled',
+  'appLockDelayMinutes',
+  'secureScreen',
+  'hideNotificationContent',
+  // The password is in this device's secure storage, and the schedule runs
+  // here.
+  'backupEncryptionEnabled',
+  'startDatebackup',
+  'backupFrequency',
+  // What scheduled backups on this device contain.
+  'backupListOptions',
+  // Decoder, hardware and screen.
+  'hwdecMode',
+  'enableHardwareAcceleration',
+  'enableGpuNext',
+  'useYUV420P',
+  'useMpvConfig',
+  'pipOnLeave',
+  'keepAudioInBackground',
+  'readerOrientation',
+  'readerScreenBrightness',
+  'volumeKeysPaging',
+  'volumeKeysInverted',
+  'forceLandscapePlayer',
+  // Window fullscreen on a computer, landscape on a phone.
+  'fullScreenPlayer',
+  // A phone and a computer read with different settings.
+  'bookReaderOptions',
+  // Each device indexes its own book files.
+  'booksLibraryVersion',
+  // Device state.
+  'appUiScale',
+  'downloadQueuePaused',
+  'incognitoMode',
+  'skippedAppVersion',
+  'checkForAppUpdates',
+  'onboardingCompleted',
+  'updatesLastSeenAt',
+  // Each device runs its own schedule.
+  'lastAutoLibraryUpdate',
+};
+
+// Lists keyed by this device's own title, chapter or category ids. A restore
+// brings its own titles with these ids, so only sync keeps them local.
+const titleKeyedSettingsKeys = {
+  'libraryLastCategoryIdMangas',
+  'libraryLastCategoryIdAnime',
+  'libraryLastCategoryIdNovel',
+  'sortChapterList',
+  'chapterFilterDownloadedList',
+  'chapterFilterUnreadList',
+  'chapterFilterBookmarkedList',
+  'chapterPageIndexList',
+  'updateErrorsList',
+  'personalReaderModeList',
+  'downloadQueueOrder',
+  'filterScanlatorList',
+  'personalPageModeList',
+  'autoScrollPages',
+  'chapterNumberDisplayMangaIds',
+  'downloadNewChaptersCategories',
+  'downloadNewChaptersExcludedCategories',
+};
+
+const syncLocalSettingsKeys = {
+  ...deviceLocalSettingsKeys,
+  ...titleKeyedSettingsKeys,
+};
+
+/// [incoming] with this device's values for [keys] and its row id kept.
+Settings keepLocalSettings(
+  Settings incoming,
+  Settings current,
+  Set<String> keys,
+) {
+  final merged = incoming.toJson();
+  final local = current.toJson();
+  for (final key in keys) {
+    merged[key] = local[key];
+  }
+  return Settings.fromJson(merged)
+    ..id = current.id
+    ..booksToRename = current.booksToRename;
+}

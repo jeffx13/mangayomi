@@ -77,7 +77,7 @@ import 'package:mangayomi/modules/more/settings/settings_screen.dart';
 import 'package:mangayomi/modules/more/settings/security/security_screen.dart';
 import 'package:mangayomi/core/navigation/app_navigator.dart';
 import 'package:mangayomi/router/missing_extra_page.dart';
-import 'package:mangayomi/services/crash_route_observer.dart';
+import 'package:mangayomi/services/crash_screen.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:mangayomi/modules/reader_common/reader_chapter_navigation.dart';
 export 'package:mangayomi/core/navigation/app_navigator.dart' show navigatorKey;
@@ -104,7 +104,7 @@ GoRouter router(Ref ref) {
   );
 
   return GoRouter(
-    observers: [BotToastNavigatorObserver(), CrashRouteObserver()],
+    observers: [BotToastNavigatorObserver()],
     initialLocation: initLocation,
     debugLogDiagnostics: kDebugMode,
     refreshListenable: router,
@@ -138,17 +138,20 @@ class RouterCurrentLocationState extends _$RouterCurrentLocationState {
 
   void _listener() {
     final router = ref.read(routerProvider);
-    router.routerDelegate.addListener(() {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        final RouteMatchList matches =
-            router.routerDelegate.currentConfiguration;
-        final RouteMatch lastMatch = matches.last;
-        final RouteMatchList matchList = lastMatch is ImperativeRouteMatch
-            ? lastMatch.matches
-            : matches;
-        state = matchList.uri.toString();
-      });
-    });
+    void publish() {
+      final RouteMatchList matches = router.routerDelegate.currentConfiguration;
+      final RouteMatch lastMatch = matches.last;
+      final RouteMatchList matchList = lastMatch is ImperativeRouteMatch
+          ? lastMatch.matches
+          : matches;
+      state = matchList.uri.toString();
+      recordCrashScreen(matchList.uri.path);
+    }
+
+    router.routerDelegate.addListener(
+      () => WidgetsBinding.instance.addPostFrameCallback((_) => publish()),
+    );
+    publish();
   }
 
   void refresh() {

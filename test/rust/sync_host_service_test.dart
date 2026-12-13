@@ -83,6 +83,35 @@ void main() {
         code: invite.code,
       );
 
+  test('a status probe does not count as a sync on the host', () async {
+    var synced = 0;
+    final secrets = SyncSecrets(_MemoryStore()..values['sync_host_port'] = '0');
+    final host = await SyncHostService.start(
+      engine: SyncEngine(IsarSyncStore(db)),
+      secrets: secrets,
+      approve: (_) async => true,
+      onSynced: () => synced++,
+    );
+    addTearDown(host.stop);
+
+    final deviceSecrets = SyncSecrets(_MemoryStore());
+    final invite = onLoopback(host, await host.openPairing());
+    final paired = await pairWithHost(invite, secrets: deviceSecrets);
+    final transport = PeerSyncTransport(
+      SyncPeerClient(
+        identity: await deviceSecrets.identity(),
+        baseUrl: paired.server!,
+        hostFingerprint: invite.fingerprint,
+        timeoutSeconds: 10,
+      ),
+    );
+
+    await transport.postSync({'since': 9007199254740991, 'probe': true});
+    expect(synced, 0);
+    await transport.postSync({'since': 0});
+    expect(synced, 1);
+  }, skip: skip);
+
   test('a device pairs from the invite, syncs, then is forgotten', () async {
     PairingRequest? asked;
     final (host, hostSecrets) = await startHost((request) async {

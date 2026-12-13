@@ -103,7 +103,7 @@ class UpdateRepository {
       for (final id in ids) {
         final clientId = isar.updates.getSync(id)?.clientId;
         isar.updates.deleteSync(id);
-        changedPartRepository.recordIfSyncOn(
+        changedPartRepository.recordIfConnected(
           ActionType.removeUpdate,
           id,
           "{}",

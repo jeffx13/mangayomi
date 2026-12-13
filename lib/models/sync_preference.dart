@@ -14,11 +14,14 @@ class SyncPreference {
 
   int? since;
 
-  /// The `since` of the last sync whose host accepted words. Hosts before
+  /// This device's clock when the last sync that uploaded started: rows it
+  /// changed since then are the ones to send. [since] is the host's clock,
+  /// which may differ from this device's.
+  int? uploadedFrom;
+
+  /// [uploadedFrom] of the last sync whose host accepted words. Hosts before
   /// 0.9.108 drop them, so they are sent again until a host accepts them.
   int? wordsSince;
-
-  String? sessionToken;
 
   /// `https://ip:port` of a host on another device, the sync server's URL,
   /// or [thisDeviceHost].
@@ -47,7 +50,6 @@ class SyncPreference {
     this.email,
     this.signedIn = false,
     this.since,
-    this.sessionToken,
     this.server,
     this.hostFingerprint,
     this.hostAddresses,
@@ -62,7 +64,6 @@ class SyncPreference {
     email = json['email'];
     signedIn = json['signedIn'] ?? false;
     since = json['since'];
-    sessionToken = json['sessionToken'];
     server = json['server'];
     hostFingerprint = json['hostFingerprint'];
     hostAddresses = (json['hostAddresses'] as List?)?.cast<String>();
@@ -77,7 +78,6 @@ class SyncPreference {
     'email': email,
     'signedIn': signedIn,
     'since': since,
-    'sessionToken': sessionToken,
     'server': server,
     'hostFingerprint': hostFingerprint,
     'hostAddresses': hostAddresses,

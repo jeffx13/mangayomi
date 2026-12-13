@@ -87,7 +87,8 @@ class SyncConnectionState extends _$SyncConnectionState {
           hostFingerprint: fingerprint,
           timeoutSeconds: 6,
         ),
-      ).postSync({'since': _maxSafeInteger});
+        // `since` keeps a host that predates `probe` from sending everything.
+      ).postSync({'since': _maxSafeInteger, 'probe': true});
       result = SyncConnectionStatus.connected;
     } on SyncRefused {
       result = SyncConnectionStatus.unauthorized;

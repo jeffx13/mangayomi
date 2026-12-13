@@ -175,6 +175,15 @@ class SyncHostService {
     } on FormatException {
       return _plain(400);
     }
+    // A status probe: answered without touching the store or the host's own
+    // sync.
+    if (json is Map && json['probe'] == true) {
+      return SyncHostResponse(
+        status: 200,
+        body: utf8.encode('{}'),
+        approvePeer: false,
+      );
+    }
     try {
       final response = _engine.handle(json);
       onSynced?.call();

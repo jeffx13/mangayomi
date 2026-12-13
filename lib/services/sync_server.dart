@@ -13,18 +13,10 @@ import 'package:crypto/crypto.dart';
 import 'package:mangayomi/services/external_browser.dart';
 import 'package:mangayomi/services/background_work/background_work.dart';
 import 'package:mangayomi/eval/model/m_bridge.dart';
-import 'package:mangayomi/models/manga.dart';
-import 'package:mangayomi/providers/blend_level_state_provider.dart';
-import 'package:mangayomi/providers/flex_scheme_color_state_provider.dart';
-import 'package:mangayomi/providers/floating_navigation_bar_state_provider.dart';
-import 'package:mangayomi/providers/show_updates_badge_state_provider.dart';
-import 'package:mangayomi/providers/pure_black_dark_mode_state_provider.dart';
-import 'package:mangayomi/providers/theme_mode_state_provider.dart';
-import 'package:mangayomi/providers/browse_state_provider.dart';
 import 'package:mangayomi/providers/security_state_provider.dart';
+import 'package:mangayomi/providers/settings_invalidation.dart';
 import 'package:mangayomi/providers/sync_progress_provider.dart';
 import 'package:mangayomi/providers/sync_providers.dart';
-import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/services/http/m_client.dart';
 import 'package:mangayomi/services/sync/sync_api_client.dart';
 import 'package:mangayomi/services/sync/sync_change_collector.dart';
@@ -39,7 +31,6 @@ import 'package:mangayomi/utils/client_id.dart';
 
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
-import 'package:mangayomi/providers/tint_surfaces_state_provider.dart';
 import 'package:mangayomi/utils/error_toast.dart';
 import 'package:mangayomi/utils/log/logger.dart';
 part 'sync_server.g.dart';
@@ -327,10 +318,12 @@ class SyncServer extends _$SyncServer {
 
   Future<bool> _incrementalSync(Synching notifier) {
     final prefs = ref.read(synchingProvider(syncId: syncId));
+    final startedAt = DateTime.now().millisecondsSinceEpoch;
     return _syncLoop(
       notifier,
       since: prefs.since ?? 0,
       changed: ChangedRows.collect(prefs, notifier),
+      startedAt: startedAt,
     );
   }
 
@@ -341,6 +334,7 @@ class SyncServer extends _$SyncServer {
     Synching notifier, {
     required int since,
     ChangedRows? changed,
+    int? startedAt,
   }) async {
     final chunks = changed?.chunked(_maxRowsPerEntity) ?? const [];
     final progress = ref.read(syncProgressProvider(syncId: syncId).notifier);
@@ -388,7 +382,8 @@ class SyncServer extends _$SyncServer {
           await notifier.setSynced(
             since: syncedAt,
             lastSync: DateTime.now().millisecondsSinceEpoch,
-            wordsSince: changed != null && tookWords ? syncedAt : null,
+            uploadedFrom: startedAt,
+            wordsSince: startedAt != null && tookWords ? startedAt : null,
           );
           await changed?.clearUploaded();
         }
@@ -441,6 +436,7 @@ class SyncServer extends _$SyncServer {
       notifier,
       since: prefs.since ?? 0,
       changed: ChangedRows.collectAll(forcedUpdatedAt: now),
+      startedAt: now,
     );
   }
 
@@ -516,23 +512,7 @@ class SyncServer extends _$SyncServer {
       response,
       waiting: waiting,
     );
-    if (settingsChanged) _invalidateSettingsDerivedProviders();
-  }
-
-  void _invalidateSettingsDerivedProviders() {
-    if (!ref.mounted) return;
-    ref.invalidate(followSystemThemeStateProvider);
-    ref.invalidate(themeModeStateProvider);
-    ref.invalidate(blendLevelStateProvider);
-    ref.invalidate(flexSchemeColorStateProvider);
-    ref.invalidate(pureBlackDarkModeStateProvider);
-    ref.invalidate(tintSurfacesStateProvider);
-    ref.invalidate(floatingNavigationBarStateProvider);
-    ref.invalidate(showUpdatesBadgeStateProvider);
-    ref.invalidate(l10nLocaleStateProvider);
-    ref.invalidate(extensionsRepoStateProvider(ItemType.manga));
-    ref.invalidate(extensionsRepoStateProvider(ItemType.anime));
-    ref.invalidate(extensionsRepoStateProvider(ItemType.novel));
+    if (settingsChanged && ref.mounted) invalidateSettingsDerivedProviders(ref);
   }
 }
 

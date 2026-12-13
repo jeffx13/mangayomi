@@ -1221,7 +1221,7 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String get syncing_subtitle =>
-      'স্ব-হোষ্ট কৰা চাৰ্ভাৰৰ জৰিয়তে একাধিক ডিভাইচত আপোনাৰ প্ৰগতি সমন্বয় কৰক। অধিক তথ্যৰ বাবে আমাৰ ডিস্ক\'ৰ্ড চাৰ্ভাৰ চাওক!';
+      'স্ব-হোষ্ট কৰা চাৰ্ভাৰৰ জৰিয়তে আপোনাৰ ডিভাইচসমূহত আপোনাৰ প্ৰগতি সমন্বয় কৰক।';
 
   @override
   String get last_sync => 'সৰ্বশেষ সমন্বয়: ';
@@ -3585,9 +3585,6 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String get error_reports_report => 'GitHub ত ৰিপ\'ৰ্ট কৰক';
-
-  @override
-  String get error_reports_banner => 'Mangayomi ত এটা ত্ৰুটি হ\'ল';
 
   @override
   String get error_reports_banner_action => 'চাওক';

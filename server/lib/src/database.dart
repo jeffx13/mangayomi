@@ -1,13 +1,23 @@
 // The server's one SQLite file: the synced rows, the paired devices, and the
 // schema version. WAL, so a backup or a read never waits on a sync.
+import 'dart:io';
+
 import 'package:mangayomi_sync/mangayomi_sync.dart';
 import 'package:sqlite3/sqlite3.dart';
+
+import 'data_dir.dart';
 
 class ServerDatabase {
   ServerDatabase._(this._db) : store = SqliteSyncStore._(_db);
 
   /// Opens or creates the database at [path]; `:memory:` for tests.
   factory ServerDatabase.open(String path) {
+    // The WAL files take the database's mode.
+    if (path != ':memory:') {
+      final file = File(path);
+      if (!file.existsSync()) file.createSync();
+      restrict(path);
+    }
     final db = sqlite3.open(path);
     try {
       db.execute('PRAGMA journal_mode = WAL');
@@ -112,7 +122,10 @@ class ServerDatabase {
 
   /// A consistent copy of the whole database at [path], taken while the
   /// server keeps running.
-  void backupTo(String path) => _db.execute('VACUUM INTO ?', [path]);
+  void backupTo(String path) {
+    _db.execute('VACUUM INTO ?', [path]);
+    restrict(path);
+  }
 
   /// Rows and tombstones kept, for the status page.
   ({int rows, int tombstones}) counts() {

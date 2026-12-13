@@ -5,12 +5,10 @@ import 'package:shiori/shiori.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/repositories/category_repository.dart';
 import 'package:mangayomi/models/category.dart';
-import 'package:mangayomi/models/changed.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/providers/category_providers.dart';
 import 'package:mangayomi/modules/more/categories/widgets/custom_textfield.dart';
 import 'package:mangayomi/providers/reader_state_provider.dart';
-import 'package:mangayomi/providers/sync_providers.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/utils/item_type_filters.dart';
 import 'package:mangayomi/utils/item_type_localization.dart';
@@ -238,7 +236,7 @@ class _CategoriesTabState extends ConsumerState<CategoriesTab> {
                     cancelLabel: l10n.cancel,
                     destructive: true,
                   );
-                  if (confirmed) await _removeCategory(category);
+                  if (confirmed) await categoryRepository.remove(category);
                 },
               ),
             ],
@@ -246,20 +244,6 @@ class _CategoriesTabState extends ConsumerState<CategoriesTab> {
         ],
       ),
     );
-  }
-
-  Future<void> _removeCategory(Category category) async {
-    await categoryRepository.remove(category);
-
-    await ref
-        .read(synchingProvider(syncId: 1).notifier)
-        .addChangedPartAsync(
-          ActionType.removeCategory,
-          category.id,
-          "{}",
-          true,
-          clientId: category.clientId,
-        );
   }
 
   Future<void> _addCategory() async {

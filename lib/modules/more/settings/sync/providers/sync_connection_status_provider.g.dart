@@ -59,7 +59,7 @@ final class SyncConnectionStateProvider
 }
 
 String _$syncConnectionStateHash() =>
-    r'd341a550eccf16e302cf0c9c0b11f17cc70851cd';
+    r'90da758a4f2a921cb351848d71d31791f0d4769a';
 
 final class SyncConnectionStateFamily extends $Family
     with

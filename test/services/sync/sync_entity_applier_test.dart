@@ -6,6 +6,7 @@ import 'package:mangayomi/main.dart';
 import 'package:mangayomi/models/book_annotation.dart';
 import 'package:mangayomi/models/category.dart';
 import 'package:mangayomi/models/chapter.dart';
+import 'package:mangayomi/models/download.dart';
 import 'package:mangayomi/models/history.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/track.dart';
@@ -44,6 +45,7 @@ void main() {
         MangaSchema,
         ChapterSchema,
         CategorySchema,
+        DownloadSchema,
         HistorySchema,
         TrackSchema,
         UpdateSchema,
@@ -139,6 +141,107 @@ void main() {
     expect(rows.single.chapterId, chapterId('/show/2'));
   });
 
+  test('chapters of a local title without urls stay separate', () async {
+    Map<String, dynamic> volume(int id, String name) => {
+      'clientId': id,
+      'mangaClientId': 1,
+      'updatedAt': 1,
+      'name': name,
+      'url': '',
+    };
+    await const SyncEntityApplier().apply({
+      'manga': [show()],
+      'chapters': [volume(2, 'Vol 1'), volume(3, 'Vol 2'), volume(4, 'Vol 3')],
+    });
+
+    final names = isar.chapters.where().findAllSync().map((c) => c.name);
+    expect(names, unorderedEquals(['Vol 1', 'Vol 2', 'Vol 3']));
+  });
+
+  test(
+    'the same folder scanned on two devices stays one set of rows',
+    () async {
+      Map<String, dynamic> volume(int id, String name, int at) => {
+        'clientId': id,
+        'mangaClientId': 1,
+        'updatedAt': at,
+        'name': name,
+        'url': '',
+      };
+      const applier = SyncEntityApplier();
+      await applier.apply({
+        'manga': [show()],
+        'chapters': [volume(2, 'Vol 1', 1), volume(3, 'Vol 2', 1)],
+      });
+
+      await applier.apply({
+        'chapters': [volume(12, 'Vol 1', 2), volume(13, 'Vol 2', 2)],
+      });
+
+      final rows = isar.chapters.where().findAllSync();
+      expect(rows.map((c) => c.name), unorderedEquals(['Vol 1', 'Vol 2']));
+      expect(rows.map((c) => c.clientId), unorderedEquals([12, 13]));
+    },
+  );
+
+  test('a deleted category leaves no dead id on its titles', () async {
+    const applier = SyncEntityApplier();
+    await applier.apply({
+      'categories': [
+        {
+          'clientId': 20,
+          'updatedAt': 1,
+          'name': 'Reading',
+          'forItemType': 'ANIME',
+        },
+      ],
+      'manga': [
+        {
+          ...show(),
+          'favorite': true,
+          'categoryClientIds': [20],
+        },
+      ],
+    });
+    expect(isar.mangas.where().findFirstSync()!.categories, hasLength(1));
+
+    await applier.apply({
+      'tombstones': {
+        'categories': [20],
+      },
+    });
+
+    expect(isar.categorys.countSync(), 0);
+    expect(isar.mangas.where().findFirstSync()!.categories, isEmpty);
+  });
+
+  // Source ids are per device: a pulled id could name another extension here.
+  test('a pulled title keeps this device\'s source binding', () async {
+    const applier = SyncEntityApplier();
+    await applier.apply({
+      'manga': [
+        {...show(), 'sourceId': 99},
+      ],
+    });
+    expect(isar.mangas.where().findFirstSync()!.sourceId, isNull);
+
+    final local = isar.mangas.where().findFirstSync()!;
+    isar.writeTxnSync(() => isar.mangas.putSync(local..sourceId = 5));
+    await applier.apply({
+      'manga': [
+        {...show(), 'updatedAt': 2, 'sourceId': 99},
+      ],
+    });
+    expect(isar.mangas.where().findFirstSync()!.sourceId, 5);
+
+    await applier.apply({
+      'manga': [
+        {...show(), 'updatedAt': 3, 'source': 'Other', 'sourceId': 99},
+      ],
+    });
+    expect(isar.mangas.where().findFirstSync()!.sourceId, isNull);
+  });
+
   // A host or server before 0.9.108 leaves out the fields it doesn't list.
   // Taking that as "no highlights" sent the row back up with ours, and two
   // devices with highlights in one chapter sent it to each other forever.
@@ -176,6 +279,49 @@ void main() {
     expect(chapter.updatedAt, greaterThan(9));
   });
 
+  test('a pulled chapter keeps its list number and extra mark', () async {
+    const applier = SyncEntityApplier();
+    await applier.apply({
+      'manga': [show()],
+      'chapters': [
+        {
+          'clientId': 2,
+          'mangaClientId': 1,
+          'updatedAt': 1,
+          'name': 'Behind the scenes',
+          'url': 'ch1',
+          'number': 4.0,
+          'isExtra': true,
+        },
+      ],
+    });
+    final chapter = isar.chapters.where().findFirstSync()!;
+    expect(chapter.number, 4.0);
+    expect(chapter.isExtra, true);
+  });
+
+  test('a pulled category adopts the same-named one made here', () async {
+    const applier = SyncEntityApplier();
+    isar.writeTxnSync(
+      () => isar.categorys.putSync(
+        Category(name: 'Reading', forItemType: ItemType.manga)..clientId = 5,
+      ),
+    );
+    await applier.apply({
+      'categories': [
+        {
+          'clientId': 9,
+          'updatedAt': 3,
+          'name': 'Reading',
+          'forItemType': 'MANGA',
+        },
+      ],
+    });
+    final all = isar.categorys.where().findAllSync();
+    expect(all, hasLength(1));
+    expect(all.single.clientId, 9);
+  });
+
   test('a saved word: the newest wins, and a tombstone removes it', () async {
     const applier = SyncEntityApplier();
     Map<String, dynamic> word(int at, String meaning) => {
@@ -202,6 +348,87 @@ void main() {
     });
     expect(isar.vocabularyWords.countSync(), 0);
   });
+
+  test(
+    'a deleted title takes its chapters, history and updates with it',
+    () async {
+      const applier = SyncEntityApplier();
+      await applier.apply({
+        'manga': [show()],
+        'chapters': [
+          {
+            'clientId': 2,
+            'mangaClientId': 1,
+            'updatedAt': 1,
+            'name': 'Episode 1',
+            'url': '/show/1',
+          },
+        ],
+        'histories': [
+          {
+            'clientId': 3,
+            'mangaClientId': 1,
+            'chapterClientId': 2,
+            'itemType': 'ANIME',
+            'date': 5,
+            'updatedAt': 5,
+          },
+        ],
+      });
+      expect(isar.historys.countSync(), 1);
+
+      await applier.apply({
+        'tombstones': {
+          'manga': [1],
+        },
+      });
+
+      expect(isar.mangas.countSync(), 0);
+      expect(isar.chapters.countSync(), 0);
+      expect(isar.historys.countSync(), 0);
+    },
+  );
+
+  test(
+    'a download whose files cannot be reached does not stop a delete',
+    () async {
+      const applier = SyncEntityApplier();
+      await applier.apply({
+        'manga': [show()],
+        'chapters': [
+          {
+            'clientId': 2,
+            'mangaClientId': 1,
+            'updatedAt': 1,
+            'name': 'Episode 1',
+            'url': '/show/1',
+          },
+        ],
+      });
+      final chapterId = isar.chapters.where().findFirstSync()!.id!;
+      isar.writeTxnSync(
+        () => isar.downloads.putSync(
+          Download(
+            id: chapterId,
+            succeeded: 1,
+            failed: 0,
+            total: 1,
+            isDownload: true,
+            isStartDownload: true,
+          ),
+        ),
+      );
+
+      await applier.apply({
+        'tombstones': {
+          'chapters': [2],
+        },
+      });
+
+      expect(isar.chapters.countSync(), 0);
+      expect(isar.downloads.countSync(), 0);
+    },
+  );
 
   // The hub pages each kind separately, so a history can arrive a page
   // before its episode, and an episode before its title.

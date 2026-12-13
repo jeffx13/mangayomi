@@ -2232,7 +2232,7 @@ abstract class AppLocalizations {
   /// No description provided for @syncing_subtitle.
   ///
   /// In en, this message translates to:
-  /// **'Sync your progress across multiple devices via a self-hosted \nserver. Check out our discord server for more info!'**
+  /// **'Sync your progress across your devices through a self-hosted server.'**
   String get syncing_subtitle;
 
   /// No description provided for @last_sync.
@@ -6410,12 +6410,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Report on GitHub'**
   String get error_reports_report;
-
-  /// No description provided for @error_reports_banner.
-  ///
-  /// In en, this message translates to:
-  /// **'Mangayomi ran into an error'**
-  String get error_reports_banner;
 
   /// No description provided for @error_reports_banner_action.
   ///

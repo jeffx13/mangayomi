@@ -1205,8 +1205,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get sync_logged => 'ログイン成功';
 
   @override
-  String get syncing_subtitle =>
-      'セルフホストサーバーを通じて複数デバイス間で進行状況を同期します。詳細はDiscordサーバーをご覧ください！';
+  String get syncing_subtitle => 'セルフホストサーバーを通じて複数デバイス間で進行状況を同期します。';
 
   @override
   String get last_sync => '最終同期日時: ';
@@ -3513,9 +3512,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get error_reports_report => 'GitHubで報告';
-
-  @override
-  String get error_reports_banner => 'エラーが発生しました';
 
   @override
   String get error_reports_banner_action => '表示';

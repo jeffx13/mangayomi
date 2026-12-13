@@ -112,6 +112,19 @@ void main() {
     expect(server.devices(), isEmpty);
   });
 
+  test('a device that hung up before the answer is not kept', () async {
+    final invite = await server.openPairing();
+    final device = await peer();
+    final asked = requested();
+    unawaited(statusOrRefused(device.pair(invite.code, 'Gone')));
+    final pairing = (await asked).pairing;
+    device.close();
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    server.answer(pairing.id, accept: true);
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    expect(server.devices(), isEmpty);
+  });
+
   test('a wrong code does not pair', () async {
     await server.openPairing();
     final device = await peer();
@@ -136,6 +149,17 @@ void main() {
       isNot(200),
     );
     expect(server.devices().single.name, 'First');
+  });
+
+  test('the invite is gone while a request waits for an answer', () async {
+    final invite = await server.openPairing();
+    final device = await peer();
+    final asked = requested();
+    final pairing = device.pair(invite.code, 'Phone');
+    final event = await asked;
+    expect(server.invite, isNull);
+    server.answer(event.pairing.id, accept: false);
+    expect((await pairing).$1, 403);
   });
 
   test('a forgotten device is cut off at once', () async {

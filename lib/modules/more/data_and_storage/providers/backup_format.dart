@@ -215,6 +215,17 @@ List<Source> installedSourcesFor(ItemType itemType) => sourceRepository
     .where((s) => s.itemType == itemType && (s.isAdded ?? false))
     .toList();
 
+/// What makes a title the same one in a backup and in the library: links are
+/// paths that different sources share, so the source counts too. Null for a
+/// title without a link, which matches nothing.
+String? mangaIdentity(Manga m) => (m.link ?? '').isEmpty
+    ? null
+    : '${m.itemType.index}|${m.source}|${m.lang}|${m.link}';
+
+Map<String, Manga> existingMangaByIdentity() => {
+  for (final m in mangaRepository.getAll()) ?mangaIdentity(m): m,
+};
+
 /// Same preview shape as previewTachiBkImport, but for the native
 /// mangayomi backup format - already-decoded (and, for encrypted backups,
 /// already-decrypted) JSON rather than a path to re-read from disk.
@@ -248,10 +259,7 @@ TachiBkImportPreview previewMangayomiBackup(Map<String, dynamic> backup) {
       .toSet();
   final unmatchedSources = <String, ItemType>{};
 
-  final existingMangaByKey = {
-    for (final m in mangaRepository.getAll())
-      if (m.link != null) '${m.itemType.index}|${m.link}': m,
-  };
+  final existingMangaByKey = existingMangaByIdentity();
   final chaptersByMangaId = <int, List<Chapter>>{};
   for (final c in chapterList ?? <Chapter>[]) {
     if (c.mangaId == null) continue;
@@ -264,8 +272,8 @@ TachiBkImportPreview previewMangayomiBackup(Map<String, dynamic> backup) {
     if (!installedSourceNames.contains((m.itemType, srcName.toLowerCase()))) {
       unmatchedSources[srcName] = m.itemType;
     }
-    final key = '${m.itemType.index}|${m.link}';
-    final existing = m.link != null ? existingMangaByKey[key] : null;
+    final key = mangaIdentity(m);
+    final existing = key != null ? existingMangaByKey[key] : null;
     final mangaChapters = m.id != null
         ? chaptersByMangaId[m.id!] ?? const <Chapter>[]
         : const <Chapter>[];

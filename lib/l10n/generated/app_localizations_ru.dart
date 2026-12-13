@@ -1236,7 +1236,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get syncing_subtitle =>
-      'Синхронизируйте свой прогресс на нескольких устройствах через собственный \nserver. Загляните на наш сервер discord для получения дополнительной информации!';
+      'Синхронизируйте свой прогресс на нескольких устройствах через собственный сервер.';
 
   @override
   String get last_sync => 'Последняя синхронизация: ';
@@ -3630,9 +3630,6 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get error_reports_report => 'Сообщить на GitHub';
-
-  @override
-  String get error_reports_banner => 'Mangayomi столкнулся с ошибкой';
 
   @override
   String get error_reports_banner_action => 'Посмотреть';

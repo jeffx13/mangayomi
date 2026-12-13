@@ -187,7 +187,9 @@ class SyncEngine {
   }
 
   /// Stores [row] unless the stored version is as new or newer. A newer
-  /// version brings a deleted row back.
+  /// version brings a deleted row back, except a manga: its chapters, tracks
+  /// and history were deleted with it and cannot come back with it, so a
+  /// device that edited the title offline is told to delete it too.
   bool _upsert(
     String entity,
     Map<String, dynamic> row, {
@@ -202,6 +204,7 @@ class SyncEngine {
     final clientId = row['clientId'] as int;
     final stored = _store.get(entity, clientId);
     if (stored != null && updatedAt <= stored.updatedAt) return false;
+    if (stored?.deleted == true && entity == 'manga') return false;
 
     _store.put(
       StoredRow(
@@ -286,7 +289,10 @@ class SyncEngine {
       final more = rows.length > pageSize;
       final page = more ? rows.sublist(0, pageSize) : rows;
       hasMore |= more;
-      cursors[entity] = more ? '${page.last.receivedAt}' : null;
+      // A finished entity keeps a cursor at the time it finished: the next
+      // page asks only for what arrived since, and a null would mean "not
+      // started" and send it all again.
+      cursors[entity] = more ? '${page.last.receivedAt}' : '${_stamp()}';
       if (cursor == null) {
         totalCounts[entity] = _store.countChanges(
           entity: entity,
@@ -313,7 +319,7 @@ class SyncEngine {
     hasMore |= moreDeleted;
     cursors['tombstones'] = moreDeleted
         ? '${deletedPage.last.receivedAt}'
-        : null;
+        : '${_stamp()}';
     if (tombstoneCursor == null) {
       totalCounts['tombstones'] = _store.countChanges(
         deleted: true,

@@ -40,6 +40,28 @@ void main() {
       expect(out, contains('<removed>'));
     });
 
+    test('a bearer token, every cookie pair and url userinfo are removed', () {
+      final out = redact(
+        'Authorization: Bearer eyJabc.def.ghi\nCookie: sid=abc; cf_clearance=xyz\n'
+        'https://user:pass@example.test/x',
+      );
+      expect(out, isNot(contains('eyJabc')));
+      expect(out, isNot(contains('cf_clearance')));
+      expect(out, isNot(contains('pass')));
+      expect(out, contains('https://example.test/...'));
+    });
+
+    test('paths in app storage and on any drive go, titles with them', () {
+      for (final path in [
+        '/storage/emulated/0/Mangayomi/downloads/Secret Title/1.cbz',
+        '/var/mobile/Containers/Data/Application/ID/Documents/local/Secret Title.epub',
+      ]) {
+        final out = redact('FileSystemException: Cannot open $path');
+        expect(out, isNot(contains('Secret')), reason: path);
+      }
+      expect(redact(r'D:\Users\somebody\x.epub'), isNot(contains('somebody')));
+    });
+
     test('an ordinary message is left alone', () {
       expect(
         redact('RangeError: index out of range'),
@@ -129,8 +151,20 @@ void main() {
 
       expect(CrashReports.reports, hasLength(1));
       expect(CrashReports.latest!.occurrences, 3);
-      final stored = jsonDecode(file().readAsStringSync()) as Map;
-      expect((stored['reports'] as List).single['occurrences'], 3);
+    });
+
+    testWidgets('a burst of repeats is written once, shortly after', (
+      tester,
+    ) async {
+      for (var i = 0; i < 3; i++) {
+        CrashReports.record(source: 'test', error: 'same');
+      }
+      Map stored() => jsonDecode(file().readAsStringSync()) as Map;
+      expect((stored()['reports'] as List).single['occurrences'], isNull);
+
+      await tester.pump(const Duration(seconds: 3));
+
+      expect((stored()['reports'] as List).single['occurrences'], 3);
     });
 
     test('the same generic message on different screens stays separate', () {
@@ -146,17 +180,6 @@ void main() {
       );
 
       expect(CrashReports.reports, hasLength(2));
-    });
-
-    test('an error is offered once, then stays quiet', () {
-      CrashReports.record(source: 'test', error: 'once');
-
-      expect(CrashReports.hasUnseen, true);
-      CrashReports.markSeen();
-      expect(CrashReports.hasUnseen, false);
-
-      CrashReports.record(source: 'test', error: 'again');
-      expect(CrashReports.hasUnseen, true, reason: 'a new one is new');
     });
 
     test('a corrupt file loses the history rather than the launch', () async {
@@ -272,21 +295,6 @@ void main() {
       );
 
       expect(CrashReports.reports, hasLength(1), reason: 'still recorded');
-      expect(CrashReports.hasUnseen, false, reason: 'but no banner');
-    });
-
-    test('a real bug alongside one still interrupts', () async {
-      final directory = Directory.systemTemp.createTempSync('mixed');
-      addTearDown(() => directory.deleteSync(recursive: true));
-      await CrashReports.init(directory);
-
-      CrashReports.record(
-        source: 'FlutterError',
-        error: 'Bad state: Failed to load https://example.test/...',
-      );
-      CrashReports.record(source: 'FlutterError', error: 'Null check operator');
-
-      expect(CrashReports.hasUnseen, true);
     });
 
     test(
@@ -302,7 +310,6 @@ void main() {
         );
 
         expect(CrashReports.reports, hasLength(1));
-        expect(CrashReports.hasUnseen, false);
       },
     );
   });
@@ -563,6 +570,23 @@ void main() {
 
       expect(CrashReports.wasReported(CrashReports.latest!), true);
     });
+
+    test(
+      'an error raised while the file loads counts once, after it',
+      () async {
+        File(p.join(directory.path, 'crash_reports.json')).writeAsStringSync(
+          '[{"time":"2026-08-25T10:00:00.000","source":"test","error":"old"}]',
+        );
+        CrashReports.resetForTest();
+
+        final loading = CrashReports.init(directory);
+        CrashReports.record(source: 'test', error: 'startup');
+        await loading;
+
+        expect(CrashReports.reports.map((r) => r.error), ['old', 'startup']);
+        expect(CrashReports.latest!.occurrences, 1);
+      },
+    );
 
     test('a file written by an older build is still read', () async {
       // That build stored a bare list rather than an object.

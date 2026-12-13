@@ -1189,8 +1189,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get sync_logged => '登录成功';
 
   @override
-  String get syncing_subtitle =>
-      '通过自托管的 \n服务器在多个设备上同步你的进度。查看我们的 discord 服务器，了解更多信息！';
+  String get syncing_subtitle => '通过自托管的服务器在多个设备上同步你的进度。';
 
   @override
   String get last_sync => '上次同步时间：';
@@ -3458,9 +3457,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get error_reports_report => '在 GitHub 上反馈';
-
-  @override
-  String get error_reports_banner => 'Mangayomi 遇到了一个错误';
 
   @override
   String get error_reports_banner_action => '查看';

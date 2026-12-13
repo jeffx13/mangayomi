@@ -170,7 +170,7 @@ class ChapterRepository {
   }
 
   void _recordRemoval(int id, int? clientId) =>
-      changedPartRepository.recordIfSyncOn(
+      changedPartRepository.recordIfConnected(
         ActionType.removeChapter,
         id,
         '{}',

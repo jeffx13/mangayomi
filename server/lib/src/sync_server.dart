@@ -146,6 +146,11 @@ class SyncServer {
 
   List<PendingPairing> get pending => List.unmodifiable(_pending.values);
 
+  /// Shown when an invite carries no address a device could use.
+  static const noAddressWarning =
+      'No address devices can reach: start the server with '
+      '--advertise https://host:port';
+
   /// The invite while pairing is open.
   PairingInvite? get invite {
     final expires = _inviteExpires;
@@ -160,11 +165,13 @@ class SyncServer {
   /// Lets one new device pair for [lasting], with the invite to show it. A
   /// new invite replaces the previous one.
   Future<PairingInvite> openPairing({Duration lasting = pairingWindow}) async {
-    final code = newPairingCode();
-    _host.openPairing(code: code, lastingSeconds: lasting.inSeconds);
+    // Awaited first, so opening the window and setting the invite are one
+    // step and overlapping calls cannot leave a code the host does not hold.
     final local = [
       for (final address in await localAddresses()) 'https://$address:$port',
     ];
+    final code = newPairingCode();
+    _host.openPairing(code: code, lastingSeconds: lasting.inSeconds);
     _invite = PairingInvite(
       addresses: [
         ..._advertise,
@@ -176,6 +183,7 @@ class SyncServer {
     );
     _inviteExpires = DateTime.now().add(lasting);
     _log.info('Pairing open for ${lasting.inMinutes} min');
+    if (_invite!.addresses.isEmpty) _log.info(noAddressWarning);
     return _invite!;
   }
 
@@ -224,8 +232,15 @@ class SyncServer {
       _log.error('Request from ${request.peerAddress} failed', error, stack);
       response = _plain(500);
     }
-    // False when the device gave up waiting: nothing left to do.
-    _host.respond(id: request.id, answer: response);
+    final delivered = _host.respond(id: request.id, answer: response);
+    if (!delivered && response.approvePeer) {
+      // The device hung up before it heard yes, so it never finished pairing.
+      _database.removeDevice(request.peerFingerprint);
+      _log.info(
+        'Dropped the pairing from ${request.peerAddress}: it left before '
+        'hearing the answer',
+      );
+    }
   }
 
   Answer _sync(IncomingRequest request) {
@@ -273,6 +288,8 @@ class SyncServer {
       request.peerAddress,
     );
     _pending[pairing.id] = pairing;
+    // The host used the code up when it let this request through.
+    _invite = _inviteExpires = null;
     _log.info(
       'Pairing request from "${pairing.deviceName}" at ${pairing.address}',
     );
@@ -288,8 +305,6 @@ class SyncServer {
           },
         );
     if (!accepted) {
-      // The host closed pairing when the code was sent, so it's used up.
-      _invite = _inviteExpires = null;
       _log.info('Pairing with "${pairing.deviceName}" refused');
       _events.add(PairingRefused(pairing));
       return _plain(403);
@@ -302,9 +317,9 @@ class SyncServer {
       pairedAt: _clock(),
     );
     _database.addDevice(device);
-    // The code was used: no one else pairs with it.
-    _host.closePairing();
-    _invite = _inviteExpires = null;
+    // Unless the admin has opened a newer window meanwhile, which is not ours
+    // to close.
+    if (_invite == null) _host.closePairing();
     _log.info('Paired "${device.name}" (${device.fingerprint})');
     _events.add(DevicePaired(device));
     return Answer(status: 200, body: _empty, approvePeer: true);

@@ -134,7 +134,8 @@ class _DeviceSyncScreenState extends ConsumerState<DeviceSyncScreen> {
     return ShioriSettingRow(
       icon: Symbols.smartphone_rounded,
       title: device.name,
-      subtitle: l10n.device_sync_paired_on(date),
+      subtitle:
+          '${l10n.device_sync_paired_on(date)} · ${shortFingerprint(device.fingerprint)}',
       trailing: IconButton(
         tooltip: l10n.remove,
         icon: const Icon(Symbols.delete_rounded),

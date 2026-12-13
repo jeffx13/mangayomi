@@ -48,7 +48,7 @@ final class RouterProvider
   }
 }
 
-String _$routerHash() => r'6daf693ca79d1b1e8e8c4dbd65ee7c19f9d1fbc9';
+String _$routerHash() => r'06450bb01ec0c1d146371be537df11ff24a7a07e';
 
 @ProviderFor(RouterCurrentLocationState)
 final routerCurrentLocationStateProvider =
@@ -84,7 +84,7 @@ final class RouterCurrentLocationStateProvider
 }
 
 String _$routerCurrentLocationStateHash() =>
-    r'6c20e95ab83af48f3fa42b33a27db7d2835ddd94';
+    r'82f02e47bb92b67622039d0add56cd584134ea17';
 
 abstract class _$RouterCurrentLocationState extends $Notifier<String?> {
   String? build();

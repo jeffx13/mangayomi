@@ -1219,7 +1219,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get syncing_subtitle =>
-      'स्व-होस्ट किए गए सर्वर के माध्यम से कई उपकरणों में अपनी प्रगति को समन्वयित करें। अधिक जानकारी के लिए हमारे डिस्कॉर्ड सर्वर देखें!';
+      'स्व-होस्ट किए गए सर्वर के माध्यम से कई उपकरणों में अपनी प्रगति को समन्वयित करें।';
 
   @override
   String get last_sync => 'अंतिम सिंक समय: ';
@@ -3587,9 +3587,6 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get error_reports_report => 'GitHub पर रिपोर्ट करें';
-
-  @override
-  String get error_reports_banner => 'Mangayomi में त्रुटि आई';
 
   @override
   String get error_reports_banner_action => 'देखें';

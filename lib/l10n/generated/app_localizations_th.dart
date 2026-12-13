@@ -1217,7 +1217,7 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get syncing_subtitle =>
-      'ซิงค์ความคืบหน้าของคุณระหว่างอุปกรณ์ต่างๆ ผ่านเซิร์ฟเวอร์ที่โฮสต์ด้วยตนเอง ดูข้อมูลเพิ่มเติมได้ที่เซิร์ฟเวอร์ Discord ของเรา';
+      'ซิงค์ความคืบหน้าของคุณระหว่างอุปกรณ์ต่างๆ ผ่านเซิร์ฟเวอร์ที่โฮสต์ด้วยตนเอง';
 
   @override
   String get last_sync => 'การซิงค์ล่าสุดเมื่อ: ';
@@ -3574,9 +3574,6 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get error_reports_report => 'รายงานบน GitHub';
-
-  @override
-  String get error_reports_banner => 'Mangayomi พบข้อผิดพลาด';
 
   @override
   String get error_reports_banner_action => 'ดู';

@@ -33,7 +33,7 @@ class ChangedPartRepository {
     return query.findAllSync();
   }
 
-  void recordIfSyncOn(
+  void recordIfConnected(
     ActionType action,
     int? isarId,
     Object data,
@@ -41,7 +41,9 @@ class ChangedPartRepository {
     int? clientId,
     int syncId = 1,
   }) {
-    if (!(syncPreferenceRepository.getById(syncId)?.syncOn ?? false)) return;
+    if (!(syncPreferenceRepository.getById(syncId)?.isConnected ?? false)) {
+      return;
+    }
     add(action, isarId, data, writeTxn, clientId: clientId);
   }
 

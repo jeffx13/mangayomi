@@ -209,7 +209,6 @@ final class RestoreBackupProvider
     required RestoreBackupFamily super.from,
     required (
       Map<String, dynamic>, {
-      bool full,
       bool merge,
       Map<String, bool> categoryDecisions,
       Map<String, int> sourceDecisions,
@@ -244,7 +243,6 @@ final class RestoreBackupProvider
         this.argument
             as (
               Map<String, dynamic>, {
-              bool full,
               bool merge,
               Map<String, bool> categoryDecisions,
               Map<String, int> sourceDecisions,
@@ -252,7 +250,6 @@ final class RestoreBackupProvider
     return restoreBackup(
       ref,
       argument.$1,
-      full: argument.full,
       merge: argument.merge,
       categoryDecisions: argument.categoryDecisions,
       sourceDecisions: argument.sourceDecisions,
@@ -270,7 +267,7 @@ final class RestoreBackupProvider
   }
 }
 
-String _$restoreBackupHash() => r'565b754bb5c6e56283aff9c3db768b56becab631';
+String _$restoreBackupHash() => r'a368f207e25537d2a62a85dc41580a19f8d41f9d';
 
 final class RestoreBackupFamily extends $Family
     with
@@ -278,7 +275,6 @@ final class RestoreBackupFamily extends $Family
           FutureOr<void>,
           (
             Map<String, dynamic>, {
-            bool full,
             bool merge,
             Map<String, bool> categoryDecisions,
             Map<String, int> sourceDecisions,
@@ -295,14 +291,12 @@ final class RestoreBackupFamily extends $Family
 
   RestoreBackupProvider call(
     Map<String, dynamic> backup, {
-    bool full = true,
     bool merge = false,
     Map<String, bool> categoryDecisions = const {},
     Map<String, int> sourceDecisions = const {},
   }) => RestoreBackupProvider._(
     argument: (
       backup,
-      full: full,
       merge: merge,
       categoryDecisions: categoryDecisions,
       sourceDecisions: sourceDecisions,

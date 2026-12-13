@@ -48,19 +48,25 @@ class LocalFoldersState extends _$LocalFoldersState {
   }
 
   void set(List<LocalFolder> value) {
-    final currentDownloadFolderName =
-        settingsRepository.current.downloadLocalFolderName;
+    final current = settingsRepository.current;
     state = normalizeLocalFolders(value);
+    final folders = [LocalFolder(name: 'local'), ...state];
     final downloadFolderName = resolveDownloadFolderName(
-      currentDownloadFolderName,
-      [LocalFolder(name: 'local'), ...state],
+      current.downloadLocalFolderName,
+      folders,
+    );
+    final booksFolderName = resolveDownloadFolderName(
+      current.booksFolderName,
+      folders,
     );
     settingsRepository.update((s) {
       s
         ..localFolders = state.map((e) => e.path ?? '').toList()
         ..namedLocalFolders = state
-        ..downloadLocalFolderName = downloadFolderName;
+        ..downloadLocalFolderName = downloadFolderName
+        ..booksFolderName = booksFolderName;
     });
+    ref.invalidate(booksFolderNameStateProvider);
   }
 }
 
@@ -942,7 +948,7 @@ Future<void> _dropNotChapters(List<(Chapter, Chapter)> rows) =>
         }
         if (moved) chapterRepository.putSync(covering..updatedAt = now);
         chapterRepository.deleteSync(row.id!);
-        changedPartRepository.recordIfSyncOn(
+        changedPartRepository.recordIfConnected(
           ActionType.removeChapter,
           row.id,
           '{}',

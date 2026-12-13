@@ -76,6 +76,18 @@ void main() {
       expect(row['annotations'], '[]');
     });
 
+    test('carry the list number and the extra mark', () {
+      final valid = validateSyncRequest({
+        'since': 0,
+        'chapters': [
+          {...chapter(), 'number': 3.5, 'isExtra': true},
+        ],
+      });
+      final row = valid.rows['chapters']!.single;
+      expect(row['number'], 3.5);
+      expect(row['isExtra'], true);
+    });
+
     test('leave out highlights too long to send, rather than empty them', () {
       final fitted = fitSyncRow('chapters', chapter(annotations: 'x' * 300000));
       expect(fitted.tooLong, isNull);
@@ -121,6 +133,164 @@ void main() {
         }),
         throwsA(isA<SyncRequestInvalid>()),
       );
+    });
+  });
+
+  group('the request schema', () {
+    Map<String, dynamic> base() => {
+      'since': 0,
+      'categories': [
+        {
+          'clientId': 1,
+          'name': 'Reading',
+          'forItemType': 'MANGA',
+          'updatedAt': 10,
+        },
+      ],
+      'manga': [manga()],
+      'chapters': [
+        {
+          'clientId': 2,
+          'mangaClientId': 1,
+          'url': 'ch1',
+          'isRead': false,
+          'updatedAt': 10,
+        },
+      ],
+      'deleted': {
+        'manga': [5],
+      },
+      'settings': {
+        'data': {'a': 1},
+        'updatedAt': 10,
+      },
+    };
+
+    final mutations = <String, (void Function(Map<String, dynamic>), String)>{
+      'a negative since': ((r) => r['since'] = -1, 'since'),
+      'a fractional since': ((r) => r['since'] = 1.5, 'since'),
+      'a string since': ((r) => r['since'] = '0', 'since'),
+      'rows past the cap': (
+        (r) => r['chapters'] = List.filled(5001, <String, dynamic>{}),
+        'chapters',
+      ),
+      'a list that is not a list': ((r) => r['manga'] = {}, 'manga'),
+      'deleted ids past the cap': (
+        (r) => r['deleted'] = {'manga': List.filled(5001, 1)},
+        'deleted.manga',
+      ),
+      'a deleted id of zero': (
+        (r) => r['deleted'] = {
+          'manga': [0],
+        },
+        'deleted.manga',
+      ),
+      'a string deleted id': (
+        (r) => r['deleted'] = {
+          'manga': ['1'],
+        },
+        'deleted.manga',
+      ),
+      'deleted that is not an object': ((r) => r['deleted'] = [], 'deleted'),
+      'a client id past the safe integer': (
+        (r) => r['categories'][0]['clientId'] = 9007199254740992,
+        'categories[0].clientId',
+      ),
+      'a client id given as 1.0': (
+        (r) => r['categories'][0]['clientId'] = 1.0,
+        'categories[0].clientId',
+      ),
+      'a missing required field': (
+        (r) => r['categories'][0].remove('name'),
+        'categories[0].name',
+      ),
+      'a null in a field that is not nullable': (
+        (r) => r['manga'][0]['status'] = null,
+        'manga[0].status',
+      ),
+      'a string for a boolean': (
+        (r) => r['chapters'][0]['isRead'] = 'false',
+        'chapters[0].isRead',
+      ),
+      'a NaN time': (
+        (r) => r['manga'][0]['updatedAt'] = double.nan,
+        'manga[0].updatedAt',
+      ),
+      'a time past the safe integer': (
+        (r) => r['manga'][0]['updatedAt'] = 1e19,
+        'manga[0].updatedAt',
+      ),
+      'an unknown item type': (
+        (r) => r['manga'][0]['itemType'] = 'COMIC',
+        'manga[0].itemType',
+      ),
+      'an unknown status': (
+        (r) => r['manga'][0]['status'] = 'LOST',
+        'manga[0].status',
+      ),
+      'more genres than the cap': (
+        (r) => r['manga'][0]['genre'] = List.filled(201, 'g'),
+        'manga[0].genre',
+      ),
+      'a genre over its length': (
+        (r) => r['manga'][0]['genre'] = ['g' * 101],
+        'manga[0].genre',
+      ),
+      'more category ids than the cap': (
+        (r) => r['manga'][0]['categoryClientIds'] = List.filled(201, 1),
+        'manga[0].categoryClientIds',
+      ),
+      'a row that is not an object': ((r) => r['manga'] = [1], 'manga[0]'),
+      'settings that are not an object': (
+        (r) => r['settings'] = {'data': 1, 'updatedAt': 10},
+        'settings',
+      ),
+      'settings without a time': (
+        (r) => r['settings'] = {'data': {}},
+        'settings',
+      ),
+      'settings over their size': (
+        (r) => r['settings'] = {
+          'data': {'x': 'x' * 1048576},
+          'updatedAt': 10,
+        },
+        'settings',
+      ),
+    };
+
+    for (final MapEntry(key: name, value: (mutate, at)) in mutations.entries) {
+      test('refuses $name', () {
+        final request = base();
+        mutate(request);
+        expect(
+          () => validateSyncRequest(request),
+          throwsA(
+            isA<SyncRequestInvalid>().having(
+              (e) => e.message,
+              'message',
+              startsWith(at),
+            ),
+          ),
+        );
+      });
+    }
+
+    test('a request that is not an object', () {
+      expect(() => validateSyncRequest([]), throwsA(isA<SyncRequestInvalid>()));
+    });
+
+    test('takes the base request, and drops fields it does not know', () {
+      final request = base();
+      request['manga'][0]['surprise'] = 'x';
+      final valid = validateSyncRequest(request);
+      expect(valid.rows['manga']!.single.containsKey('surprise'), isFalse);
+      expect(valid.settings!['updatedAt'], 10);
+    });
+
+    test('fitSyncRow shortens a genre list to the cap', () {
+      final fitted = fitSyncRow('manga', manga(genre: List.filled(300, 'g')));
+      expect(fitted.row!['genre'], hasLength(200));
+      expect(() => validateSyncRequest(request(fitted.row!)), returnsNormally);
     });
   });
 

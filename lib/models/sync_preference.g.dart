@@ -40,14 +40,14 @@ const SyncPreferenceSchema = CollectionSchema(
     ),
     r'lastSync': PropertySchema(id: 5, name: r'lastSync', type: IsarType.long),
     r'server': PropertySchema(id: 6, name: r'server', type: IsarType.string),
-    r'sessionToken': PropertySchema(
-      id: 7,
-      name: r'sessionToken',
-      type: IsarType.string,
+    r'signedIn': PropertySchema(id: 7, name: r'signedIn', type: IsarType.bool),
+    r'since': PropertySchema(id: 8, name: r'since', type: IsarType.long),
+    r'syncOn': PropertySchema(id: 9, name: r'syncOn', type: IsarType.bool),
+    r'uploadedFrom': PropertySchema(
+      id: 10,
+      name: r'uploadedFrom',
+      type: IsarType.long,
     ),
-    r'signedIn': PropertySchema(id: 8, name: r'signedIn', type: IsarType.bool),
-    r'since': PropertySchema(id: 9, name: r'since', type: IsarType.long),
-    r'syncOn': PropertySchema(id: 10, name: r'syncOn', type: IsarType.bool),
     r'wordsSince': PropertySchema(
       id: 11,
       name: r'wordsSince',
@@ -106,12 +106,6 @@ int _syncPreferenceEstimateSize(
       bytesCount += 3 + value.length * 3;
     }
   }
-  {
-    final value = object.sessionToken;
-    if (value != null) {
-      bytesCount += 3 + value.length * 3;
-    }
-  }
   return bytesCount;
 }
 
@@ -128,10 +122,10 @@ void _syncPreferenceSerialize(
   writer.writeString(offsets[4], object.hostFingerprint);
   writer.writeLong(offsets[5], object.lastSync);
   writer.writeString(offsets[6], object.server);
-  writer.writeString(offsets[7], object.sessionToken);
-  writer.writeBool(offsets[8], object.signedIn);
-  writer.writeLong(offsets[9], object.since);
-  writer.writeBool(offsets[10], object.syncOn);
+  writer.writeBool(offsets[7], object.signedIn);
+  writer.writeLong(offsets[8], object.since);
+  writer.writeBool(offsets[9], object.syncOn);
+  writer.writeLong(offsets[10], object.uploadedFrom);
   writer.writeLong(offsets[11], object.wordsSince);
 }
 
@@ -149,12 +143,12 @@ SyncPreference _syncPreferenceDeserialize(
     hostFingerprint: reader.readStringOrNull(offsets[4]),
     lastSync: reader.readLongOrNull(offsets[5]),
     server: reader.readStringOrNull(offsets[6]),
-    sessionToken: reader.readStringOrNull(offsets[7]),
-    signedIn: reader.readBoolOrNull(offsets[8]) ?? false,
-    since: reader.readLongOrNull(offsets[9]),
+    signedIn: reader.readBoolOrNull(offsets[7]) ?? false,
+    since: reader.readLongOrNull(offsets[8]),
     syncId: id,
-    syncOn: reader.readBoolOrNull(offsets[10]) ?? false,
+    syncOn: reader.readBoolOrNull(offsets[9]) ?? false,
   );
+  object.uploadedFrom = reader.readLongOrNull(offsets[10]);
   object.wordsSince = reader.readLongOrNull(offsets[11]);
   return object;
 }
@@ -181,13 +175,13 @@ P _syncPreferenceDeserializeProp<P>(
     case 6:
       return (reader.readStringOrNull(offset)) as P;
     case 7:
-      return (reader.readStringOrNull(offset)) as P;
+      return (reader.readBoolOrNull(offset) ?? false) as P;
     case 8:
-      return (reader.readBoolOrNull(offset) ?? false) as P;
-    case 9:
       return (reader.readLongOrNull(offset)) as P;
-    case 10:
+    case 9:
       return (reader.readBoolOrNull(offset) ?? false) as P;
+    case 10:
+      return (reader.readLongOrNull(offset)) as P;
     case 11:
       return (reader.readLongOrNull(offset)) as P;
     default:
@@ -1121,165 +1115,6 @@ extension SyncPreferenceQueryFilter
   }
 
   QueryBuilder<SyncPreference, SyncPreference, QAfterFilterCondition>
-  sessionTokenIsNull() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        const FilterCondition.isNull(property: r'sessionToken'),
-      );
-    });
-  }
-
-  QueryBuilder<SyncPreference, SyncPreference, QAfterFilterCondition>
-  sessionTokenIsNotNull() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        const FilterCondition.isNotNull(property: r'sessionToken'),
-      );
-    });
-  }
-
-  QueryBuilder<SyncPreference, SyncPreference, QAfterFilterCondition>
-  sessionTokenEqualTo(String? value, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.equalTo(
-          property: r'sessionToken',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<SyncPreference, SyncPreference, QAfterFilterCondition>
-  sessionTokenGreaterThan(
-    String? value, {
-    bool include = false,
-    bool caseSensitive = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.greaterThan(
-          include: include,
-          property: r'sessionToken',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<SyncPreference, SyncPreference, QAfterFilterCondition>
-  sessionTokenLessThan(
-    String? value, {
-    bool include = false,
-    bool caseSensitive = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.lessThan(
-          include: include,
-          property: r'sessionToken',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<SyncPreference, SyncPreference, QAfterFilterCondition>
-  sessionTokenBetween(
-    String? lower,
-    String? upper, {
-    bool includeLower = true,
-    bool includeUpper = true,
-    bool caseSensitive = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.between(
-          property: r'sessionToken',
-          lower: lower,
-          includeLower: includeLower,
-          upper: upper,
-          includeUpper: includeUpper,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<SyncPreference, SyncPreference, QAfterFilterCondition>
-  sessionTokenStartsWith(String value, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.startsWith(
-          property: r'sessionToken',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<SyncPreference, SyncPreference, QAfterFilterCondition>
-  sessionTokenEndsWith(String value, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.endsWith(
-          property: r'sessionToken',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<SyncPreference, SyncPreference, QAfterFilterCondition>
-  sessionTokenContains(String value, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.contains(
-          property: r'sessionToken',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<SyncPreference, SyncPreference, QAfterFilterCondition>
-  sessionTokenMatches(String pattern, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.matches(
-          property: r'sessionToken',
-          wildcard: pattern,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<SyncPreference, SyncPreference, QAfterFilterCondition>
-  sessionTokenIsEmpty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.equalTo(property: r'sessionToken', value: ''),
-      );
-    });
-  }
-
-  QueryBuilder<SyncPreference, SyncPreference, QAfterFilterCondition>
-  sessionTokenIsNotEmpty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.greaterThan(property: r'sessionToken', value: ''),
-      );
-    });
-  }
-
-  QueryBuilder<SyncPreference, SyncPreference, QAfterFilterCondition>
   signedInEqualTo(bool value) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
@@ -1439,6 +1274,79 @@ extension SyncPreferenceQueryFilter
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.equalTo(property: r'syncOn', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<SyncPreference, SyncPreference, QAfterFilterCondition>
+  uploadedFromIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'uploadedFrom'),
+      );
+    });
+  }
+
+  QueryBuilder<SyncPreference, SyncPreference, QAfterFilterCondition>
+  uploadedFromIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'uploadedFrom'),
+      );
+    });
+  }
+
+  QueryBuilder<SyncPreference, SyncPreference, QAfterFilterCondition>
+  uploadedFromEqualTo(int? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'uploadedFrom', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<SyncPreference, SyncPreference, QAfterFilterCondition>
+  uploadedFromGreaterThan(int? value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'uploadedFrom',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<SyncPreference, SyncPreference, QAfterFilterCondition>
+  uploadedFromLessThan(int? value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'uploadedFrom',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<SyncPreference, SyncPreference, QAfterFilterCondition>
+  uploadedFromBetween(
+    int? lower,
+    int? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'uploadedFrom',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+        ),
       );
     });
   }
@@ -1605,20 +1513,6 @@ extension SyncPreferenceQuerySortBy
     });
   }
 
-  QueryBuilder<SyncPreference, SyncPreference, QAfterSortBy>
-  sortBySessionToken() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'sessionToken', Sort.asc);
-    });
-  }
-
-  QueryBuilder<SyncPreference, SyncPreference, QAfterSortBy>
-  sortBySessionTokenDesc() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'sessionToken', Sort.desc);
-    });
-  }
-
   QueryBuilder<SyncPreference, SyncPreference, QAfterSortBy> sortBySignedIn() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'signedIn', Sort.asc);
@@ -1654,6 +1548,20 @@ extension SyncPreferenceQuerySortBy
   sortBySyncOnDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'syncOn', Sort.desc);
+    });
+  }
+
+  QueryBuilder<SyncPreference, SyncPreference, QAfterSortBy>
+  sortByUploadedFrom() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'uploadedFrom', Sort.asc);
+    });
+  }
+
+  QueryBuilder<SyncPreference, SyncPreference, QAfterSortBy>
+  sortByUploadedFromDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'uploadedFrom', Sort.desc);
     });
   }
 
@@ -1754,20 +1662,6 @@ extension SyncPreferenceQuerySortThenBy
     });
   }
 
-  QueryBuilder<SyncPreference, SyncPreference, QAfterSortBy>
-  thenBySessionToken() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'sessionToken', Sort.asc);
-    });
-  }
-
-  QueryBuilder<SyncPreference, SyncPreference, QAfterSortBy>
-  thenBySessionTokenDesc() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'sessionToken', Sort.desc);
-    });
-  }
-
   QueryBuilder<SyncPreference, SyncPreference, QAfterSortBy> thenBySignedIn() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'signedIn', Sort.asc);
@@ -1816,6 +1710,20 @@ extension SyncPreferenceQuerySortThenBy
   thenBySyncOnDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'syncOn', Sort.desc);
+    });
+  }
+
+  QueryBuilder<SyncPreference, SyncPreference, QAfterSortBy>
+  thenByUploadedFrom() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'uploadedFrom', Sort.asc);
+    });
+  }
+
+  QueryBuilder<SyncPreference, SyncPreference, QAfterSortBy>
+  thenByUploadedFromDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'uploadedFrom', Sort.desc);
     });
   }
 
@@ -1889,13 +1797,6 @@ extension SyncPreferenceQueryWhereDistinct
     });
   }
 
-  QueryBuilder<SyncPreference, SyncPreference, QDistinct>
-  distinctBySessionToken({bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addDistinctBy(r'sessionToken', caseSensitive: caseSensitive);
-    });
-  }
-
   QueryBuilder<SyncPreference, SyncPreference, QDistinct> distinctBySignedIn() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'signedIn');
@@ -1911,6 +1812,13 @@ extension SyncPreferenceQueryWhereDistinct
   QueryBuilder<SyncPreference, SyncPreference, QDistinct> distinctBySyncOn() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'syncOn');
+    });
+  }
+
+  QueryBuilder<SyncPreference, SyncPreference, QDistinct>
+  distinctByUploadedFrom() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'uploadedFrom');
     });
   }
 
@@ -1975,13 +1883,6 @@ extension SyncPreferenceQueryProperty
     });
   }
 
-  QueryBuilder<SyncPreference, String?, QQueryOperations>
-  sessionTokenProperty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addPropertyName(r'sessionToken');
-    });
-  }
-
   QueryBuilder<SyncPreference, bool, QQueryOperations> signedInProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'signedIn');
@@ -1997,6 +1898,12 @@ extension SyncPreferenceQueryProperty
   QueryBuilder<SyncPreference, bool, QQueryOperations> syncOnProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'syncOn');
+    });
+  }
+
+  QueryBuilder<SyncPreference, int?, QQueryOperations> uploadedFromProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'uploadedFrom');
     });
   }
 

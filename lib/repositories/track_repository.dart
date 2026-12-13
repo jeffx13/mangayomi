@@ -176,7 +176,7 @@ class TrackRepository {
   Future<void> delete(Track track) => dbWriteQueue.run(() {
     isar.writeTxnSync(() {
       isar.tracks.deleteSync(track.id!);
-      changedPartRepository.recordIfSyncOn(
+      changedPartRepository.recordIfConnected(
         ActionType.removeTrack,
         track.id,
         "{}",

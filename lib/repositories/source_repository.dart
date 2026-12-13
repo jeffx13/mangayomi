@@ -2,7 +2,9 @@ import 'dart:async';
 
 import 'package:isar_community/isar.dart';
 import 'package:mangayomi/eval/model/source_preference.dart';
+import 'package:mangayomi/repositories/changed_part_repository.dart';
 import 'package:mangayomi/repositories/db.dart';
+import 'package:mangayomi/models/changed.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/models/source.dart';
@@ -250,6 +252,12 @@ class SourceRepository {
     isar.writeTxnSync(() {
       if ((source.isObsolete ?? false) || (source.isLocal ?? false)) {
         isar.sources.deleteSync(source.id!);
+        changedPartRepository.recordIfConnected(
+          ActionType.removeExtension,
+          source.id,
+          "{}",
+          false,
+        );
       } else {
         isar.sources.putSync(
           source

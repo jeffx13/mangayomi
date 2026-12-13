@@ -29,6 +29,7 @@ import 'package:mangayomi/repositories/source_repository.dart';
 import 'package:mangayomi/repositories/track_repository.dart';
 import 'package:mangayomi/repositories/update_repository.dart';
 import 'package:mangayomi/repositories/vocabulary_repository.dart';
+import 'package:mangayomi/services/sync/device_local_settings.dart';
 import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
 
 /// Service responsible for restoring Mangayomi native JSON backups.
@@ -38,7 +39,6 @@ class MangayomiRestoreService {
   static Future<void> restore(
     Ref ref,
     Map<String, dynamic> backup, {
-    bool full = true,
     bool merge = false,
     Map<String, bool> categoryDecisions = const {},
     Map<String, int> sourceDecisions = const {},
@@ -150,7 +150,7 @@ class MangayomiRestoreService {
 
       final chapterMap = {for (var c in chapterRepository.getAll()) c.id!: c};
 
-      if (full && downloads != null) {
+      if (downloads != null) {
         downloadRepository.clearSync();
         final downloadsToPut = <Download>[];
         for (var download in downloads) {
@@ -255,42 +255,38 @@ class MangayomiRestoreService {
         }
       }
 
-      if (full) {
-        if (trackPreferences != null) {
-          trackRepository.clearPreferencesSync();
-          trackRepository.putAllPreferencesSync(trackPreferences);
-        }
-        if (extensions != null) {
-          sourceRepository.clearSync();
-          sourceRepository.putAllSync(extensions);
-        }
-        if (sourcesPrefs != null) {
-          sourcePreferenceRepository.clearSync();
-          sourcePreferenceRepository.putAllSync(sourcesPrefs);
-        }
-        if (settings != null) {
-          settingsRepository.clearSync();
-          settingsRepository.putAllSync(
-            settings
-                .map(
-                  (settings) => currentSettings == null
-                      ? settings
-                      : _preserveDeviceLocalSettings(settings, currentSettings),
-                )
-                .toList(),
-          );
-        }
-        if (customButtons != null) {
-          customButtonRepository.clearSync();
-          customButtonRepository.putAllSync(customButtons);
-        }
+      if (trackPreferences != null) {
+        trackRepository.clearPreferencesSync();
+        trackRepository.putAllPreferencesSync(trackPreferences);
+      }
+      if (extensions != null) {
+        sourceRepository.clearSync();
+        sourceRepository.putAllSync(extensions);
+      }
+      if (sourcesPrefs != null) {
+        sourcePreferenceRepository.clearSync();
+        sourcePreferenceRepository.putAllSync(sourcesPrefs);
+      }
+      if (settings != null) {
+        settingsRepository.clearSync();
+        settingsRepository.putAllSync(
+          settings
+              .map(
+                (settings) => currentSettings == null
+                    ? settings
+                    : _keepDeviceSettings(settings, currentSettings),
+              )
+              .toList(),
+        );
+      }
+      if (customButtons != null) {
+        customButtonRepository.clearSync();
+        customButtonRepository.putAllSync(customButtons);
       }
     });
     // A download mark without its files here (a backup from another device)
     // showed a downloaded chapter that couldn't be opened.
-    if (full &&
-        !merge &&
-        (downloads != null || manga != null || chapters != null)) {
+    if (!merge && (downloads != null || manga != null || chapters != null)) {
       final missing = <int>[];
       for (final download in downloadRepository.getAll()) {
         if (!(download.isDownload ?? false)) continue;
@@ -303,9 +299,17 @@ class MangayomiRestoreService {
       }
       if (missing.isNotEmpty) await downloadRepository.deleteAll(missing);
     }
-    if (full) {
-      invalidateCommonRestoreState(ref, clearPendingChanges: !merge);
+    invalidateCommonRestoreState(ref, clearPendingChanges: !merge);
+  }
+
+  // This device's settings stay, and so do its cookies when the backup was
+  // made without them.
+  static Settings _keepDeviceSettings(Settings incoming, Settings current) {
+    final kept = keepLocalSettings(incoming, current, deviceLocalSettingsKeys);
+    if ((incoming.cookiesList ?? []).isEmpty) {
+      kept.cookiesList = current.cookiesList;
     }
+    return kept;
   }
 
   static void _mergeWords(List<VocabularyWord> words) {
@@ -361,16 +365,11 @@ class MangayomiRestoreService {
 
     final oldToNewMangaId = <int, int>{};
     if (manga != null) {
-      final existingMangaByKey = {
-        for (final m in mangaRepository.getAll())
-          if (m.link != null) '${m.itemType.index}|${m.link}': m,
-      };
+      final existingMangaByKey = existingMangaByIdentity();
       for (final tempManga in manga) {
         final oldId = tempManga.id;
-        final key = '${tempManga.itemType.index}|${tempManga.link}';
-        final existing = tempManga.link != null
-            ? existingMangaByKey[key]
-            : null;
+        final key = mangaIdentity(tempManga);
+        final existing = key != null ? existingMangaByKey[key] : null;
         final remappedCategories = (tempManga.categories ?? [])
             .map((id) => oldToNewCategoryId[id])
             .whereType<int>()
@@ -695,25 +694,6 @@ class MangayomiRestoreService {
     }
     return (int.tryParse(incomingDate ?? '') ?? 0) >
         (int.tryParse(existingDate ?? '') ?? 0);
-  }
-
-  static Settings _preserveDeviceLocalSettings(
-    Settings incoming,
-    Settings current,
-  ) {
-    return incoming
-      ..id = current.id
-      ..localFolders = current.localFolders
-      ..namedLocalFolders = current.namedLocalFolders
-      ..downloadLocalFolderName = current.downloadLocalFolderName
-      ..downloadLocation = current.downloadLocation
-      ..askDownloadDestination = current.askDownloadDestination
-      ..androidProxyServer = current.androidProxyServer
-      ..jrePath = current.jrePath
-      ..extensionServerPath = current.extensionServerPath
-      ..cookiesList = (incoming.cookiesList ?? []).isEmpty
-          ? current.cookiesList
-          : incoming.cookiesList;
   }
 }
 

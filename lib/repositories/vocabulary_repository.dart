@@ -45,7 +45,7 @@ class VocabularyRepository {
     isar.writeTxnSync(() {
       for (final word in words) {
         isar.vocabularyWords.deleteSync(word.id!);
-        changedPartRepository.recordIfSyncOn(
+        changedPartRepository.recordIfConnected(
           ActionType.removeWord,
           word.id,
           '{}',

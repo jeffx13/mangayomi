@@ -6,6 +6,7 @@
 //! library is up to the app, through the host's handler.
 
 pub mod client;
+mod events;
 pub mod identity;
 mod limits;
 mod pairing;
@@ -207,6 +208,36 @@ mod tests {
         assert!(late.is_err() || late.unwrap().status == 403);
         assert!(!s.host.paired_peers().contains(&s.stranger.fingerprint));
         assert_eq!(s.handled(), 0);
+    }
+
+    #[tokio::test]
+    async fn a_name_the_host_cannot_take_does_not_spend_the_code() {
+        let s = setup().await;
+        s.host.open_pairing(CODE, Duration::from_secs(60)).unwrap();
+        let client = s.client(&s.stranger);
+
+        assert_eq!(client.pair(CODE, " \u{1b}\n ").await.unwrap().status, 400);
+        assert_eq!(client.pair(CODE, &"x".repeat(201)).await.unwrap().status, 413);
+        assert_eq!(client.pair(CODE, "Phone").await.unwrap().status, 200);
+        assert!(s.host.paired_peers().contains(&s.stranger.fingerprint));
+    }
+
+    #[tokio::test]
+    async fn the_name_the_app_sees_has_no_control_characters() {
+        let s = setup().await;
+        s.host.open_pairing(CODE, Duration::from_secs(60)).unwrap();
+
+        s.client(&s.stranger)
+            .pair(CODE, "Pixel\u{1b}[2K\r\u{202E}Phone")
+            .await
+            .unwrap();
+
+        assert_eq!(
+            s.handled.lock().unwrap()[0].kind,
+            RequestKind::Pair {
+                device_name: "Pixel[2KPhone".into()
+            }
+        );
     }
 
     #[tokio::test]

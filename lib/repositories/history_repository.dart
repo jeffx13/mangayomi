@@ -129,7 +129,7 @@ class HistoryRepository {
       for (final id in ids) {
         final clientId = isar.historys.getSync(id)?.clientId;
         isar.historys.deleteSync(id);
-        changedPartRepository.recordIfSyncOn(
+        changedPartRepository.recordIfConnected(
           ActionType.removeHistory,
           id,
           "{}",
@@ -144,7 +144,7 @@ class HistoryRepository {
     isar.writeTxnSync(() {
       final clientId = isar.historys.getSync(id)?.clientId;
       isar.historys.deleteSync(id);
-      changedPartRepository.recordIfSyncOn(
+      changedPartRepository.recordIfConnected(
         ActionType.removeHistory,
         id,
         "{}",

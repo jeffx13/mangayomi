@@ -54,6 +54,7 @@ class AdminServer {
   );
 
   static const defaultPort = 53320;
+  static const maxPairingMinutes = 30;
 
   final HttpServer _http;
   final AdminAccess access;
@@ -152,7 +153,9 @@ class AdminServer {
           request.uri.queryParameters['minutes'] ?? '',
         );
         await _server.openPairing(
-          lasting: Duration(minutes: (minutes ?? 5).clamp(1, 30)),
+          lasting: Duration(
+            minutes: (minutes ?? 5).clamp(1, maxPairingMinutes),
+          ),
         );
         return _send(response, 200, _pairing()!);
       case ('DELETE', ['pairing']):
@@ -204,6 +207,7 @@ class AdminServer {
       'link': invite.toLink(),
       'code': invite.code,
       'addresses': invite.addresses,
+      if (invite.addresses.isEmpty) 'warning': SyncServer.noAddressWarning,
       'expiresAt': _server.inviteExpires?.millisecondsSinceEpoch,
     };
   }

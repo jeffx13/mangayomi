@@ -144,12 +144,14 @@ a device cannot store anything else, and refuses a request with more than
   this same sync stopped.
 - `deleted`: the `clientId`s the device deleted, per entity.
 - `settings`: only when they changed. The device strips its device-local
-  keys (folders and the download location, proxy, Java and extension server
-  paths, last library category, and every list keyed by its own title,
-  chapter or category ids: chapter filters and sorts, page positions, reader
-  modes, the download queue; and Use fullscreen, which is window fullscreen on
-  a computer but landscape on a phone) before sending, and keeps its own when
-  applying.
+  keys before sending, and keeps its own when applying: folders and paths,
+  decoder, hardware, screen and orientation, app lock and notification
+  privacy, backup setup, engines, the browser identity, device state such as
+  the paused download queue and the skipped update, and every list keyed by
+  its own title, chapter or category ids (chapter filters and sorts, page
+  positions, reader modes, the download queue). The list is
+  `deviceLocalSettingsKeys` and `titleKeyedSettingsKeys` in
+  `lib/services/sync/device_local_settings.dart`.
 
 ### Response
 
@@ -160,7 +162,7 @@ a device cannot store anything else, and refuses a request with more than
   "settings": null,
   "hasMore": false,
   "syncedAt": 1731571400000,
-  "cursors": { "manga": null, "tombstones": null },
+  "cursors": { "manga": "1731571399000", "tombstones": "1731571399001" },
   "totalCounts": { "manga": 1, "tombstones": 1 },
   "mangaClientIdRemap": { "12": 7 },
   "chapterClientIdRemap": {}
@@ -170,6 +172,8 @@ a device cannot store anything else, and refuses a request with more than
 - Up to 2000 rows per entity per page, and 2000 tombstones. A row this same
   request stored is not sent back.
 - `hasMore`: send again with the returned `cursors` and the same `since`.
+  An entity with nothing more to send gets a cursor at the time it finished,
+  so the next page sends only what arrived since.
 - `syncedAt`: set once nothing is left. It becomes the device's next
   `since`.
 - `totalCounts`: on the first page, how many changes there are in all, for

@@ -20,13 +20,17 @@ import 'package:mangayomi/models/update.dart';
 import 'package:mangayomi/models/vocabulary_word.dart';
 import 'package:mangayomi/repositories/category_repository.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
+import 'package:mangayomi/repositories/download_repository.dart';
 import 'package:mangayomi/repositories/history_repository.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/repositories/track_repository.dart';
 import 'package:mangayomi/repositories/update_repository.dart';
 import 'package:mangayomi/repositories/vocabulary_repository.dart';
+import 'package:mangayomi/services/sync/device_local_settings.dart';
 import 'package:mangayomi/services/sync/sync_wire_types.dart';
+import 'package:mangayomi/utils/error_toast.dart';
+import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
 
 class SyncEntityApplier {
   const SyncEntityApplier();
@@ -55,6 +59,8 @@ class SyncEntityApplier {
       }
     }
 
+    final tombstoned = response['tombstones'] as Map<String, dynamic>?;
+    if (tombstoned != null) await _deleteDownloadedFilesOf(tombstoned);
     // One synchronous transaction per page, queued behind other writes: no
     // event-loop turn lets anything overlap it.
     await mangaRepository.writeTransaction(() {
@@ -94,6 +100,31 @@ class SyncEntityApplier {
     return settingsChanged;
   }
 
+  // The files of downloads whose chapter, or whole title, another device
+  // deleted; the rows go in the same apply, and the files cannot.
+  Future<void> _deleteDownloadedFilesOf(Map<String, dynamic> tombstones) async {
+    final chapters = <Chapter>[
+      for (final id in (tombstones['chapters'] as List? ?? []))
+        ?chapterRepository.getByClientId(id as int),
+    ];
+    for (final id in (tombstones['manga'] as List? ?? [])) {
+      final manga = mangaRepository.getByClientId(id as int);
+      if (manga != null) {
+        chapters.addAll(chapterRepository.getAllByMangaId(manga.id));
+      }
+    }
+    for (final chapter in chapters) {
+      if (downloadRepository.getById(chapter.id!) == null) continue;
+      chapter.manga.value = mangaRepository.findById(chapter.mangaId!);
+      // Files that cannot be reached must not hold back the rows' deletion.
+      try {
+        await chapter.deleteDownloadedFiles();
+      } catch (error, stack) {
+        recordError(error, stack: stack, source: 'sync_apply');
+      }
+    }
+  }
+
   // A manga upload matched a title another device already established under
   // a different clientId. Adopt the server's canonical id locally so this
   // device stops uploading it as a new duplicate every sync from now on.
@@ -119,14 +150,22 @@ class SyncEntityApplier {
 
   void _applyCategory(Map<String, dynamic> wire) {
     final incoming = wire['updatedAt'] as int;
-    final existing = categoryRepository.getByClientId(wire['clientId'] as int);
+    final name = wire['name'] as String;
+    final forItemType = itemTypeFromWire(wire['forItemType'] as String);
+    // A category of that name made here before the first sync is the same one.
+    final existing =
+        categoryRepository.getByClientId(wire['clientId'] as int) ??
+        categoryRepository
+            .getByItemType(forItemType)
+            .where((c) => c.name == name)
+            .firstOrNull;
     if (existing != null && (existing.updatedAt ?? 0) >= incoming) return;
     final category =
         existing ?? Category(name: '', forItemType: ItemType.manga);
     category
       ..clientId = wire['clientId'] as int
-      ..name = wire['name'] as String
-      ..forItemType = itemTypeFromWire(wire['forItemType'] as String)
+      ..name = name
+      ..forItemType = forItemType
       ..pos = wire['pos'] as int?
       ..hide = wire['hide'] as bool?
       ..shouldUpdate = wire['shouldUpdate'] as bool?
@@ -140,11 +179,17 @@ class SyncEntityApplier {
     var existing = mangaRepository.getByClientId(clientId);
     // Not known by clientId yet: this device may have added the same title
     // on its own before ever syncing. Fall back to a natural-key match so it
-    // adopts that row instead of creating a duplicate.
-    existing ??= mangaRepository.findByLinkAndItemType(
-      (wire['link'] as String?) ?? '',
-      itemTypeFromWire(wire['itemType'] as String),
-    );
+    // adopts that row instead of creating a duplicate. Links are paths that
+    // different sources share, so the source counts too.
+    final link = wire['link'] as String? ?? '';
+    if (existing == null && link.isNotEmpty) {
+      existing = mangaRepository.findBySourceLinkAndItemType(
+        wire['source'] as String?,
+        wire['lang'] as String?,
+        link,
+        itemTypeFromWire(wire['itemType'] as String),
+      );
+    }
     if (existing != null && (existing.updatedAt ?? 0) >= incoming) return;
 
     final categoryClientIds = (wire['categoryClientIds'] as List?)?.cast<int>();
@@ -168,12 +213,16 @@ class SyncEntityApplier {
           description: null,
           sourceId: null,
         );
+    // The wire carries no sourceId: ids differ per device, so a pulled title
+    // is bound by name and lang (getSource), and a changed source unbinds.
+    if (manga.source != wire['source'] || manga.lang != wire['lang']) {
+      manga.sourceId = null;
+    }
     // A missing field takes the model's default, since screens read some of
     // them without checks (another app may send only the fields it knows).
     manga
       ..clientId = clientId
       ..source = wire['source'] as String?
-      ..sourceId = wire['sourceId'] as int?
       ..link = wire['link'] as String?
       ..itemType = itemTypeFromWire(wire['itemType'] as String)
       ..name = wire['name'] as String?
@@ -206,10 +255,18 @@ class SyncEntityApplier {
     if (mangaLocal == null) return false;
 
     var existing = chapterRepository.getByClientId(clientId);
-    existing ??= chapterRepository.findByUrlAndMangaId(
-      (wire['url'] as String?) ?? '',
-      mangaLocal.id!,
-    );
+    final url = wire['url'] as String? ?? '';
+    if (url.isNotEmpty) {
+      existing ??= chapterRepository.findByUrlAndMangaId(url, mangaLocal.id!);
+    } else {
+      // Chapters of a local folder have no url, and two devices that scan
+      // the same folder each made their own rows: adopt the one of that name.
+      existing ??= uniqueChapterNamed(
+        chapterRepository.getAllByMangaId(mangaLocal.id),
+        wire['name'] as String?,
+        urlless: true,
+      );
+    }
     // Highlights made on either device are both kept, whichever row is newer.
     // A row without the field (from a host or server before 0.9.108, or a
     // list too long to send) says nothing about them, so ours stay as they
@@ -256,6 +313,10 @@ class SyncEntityApplier {
       ..lastPageRead = wire['lastPageRead'] as String? ?? ''
       ..position = position
       ..annotations = annotations
+      ..number = wire.containsKey('number')
+          ? (wire['number'] as num?)?.toDouble()
+          : chapter.number
+      ..isExtra = wire['isExtra'] as bool? ?? chapter.isExtra ?? false
       ..manga.value = mangaLocal
       // Ours added to theirs: newer than both, so it's uploaded again.
       ..updatedAt = !hasNotes || identical(annotations, remoteNotes)
@@ -423,7 +484,7 @@ class SyncEntityApplier {
     data['updatedAt'] = incomingUpdatedAt;
     final settings = Settings.fromJson(data);
     settingsRepository.putSync(
-      _preserveDeviceLocalSettings(settings, oldSettings)
+      keepLocalSettings(settings, oldSettings, syncLocalSettingsKeys)
         ..cookiesList = oldSettings.cookiesList,
     );
     return true;
@@ -436,16 +497,19 @@ class SyncEntityApplier {
     for (final clientId in (tombstones['categories'] as List? ?? [])) {
       final row = categoryRepository.getByClientId(clientId as int);
       if (row == null) continue;
+      // Not this device's own change, so no stamp: nothing goes back up.
       categoryRepository.unassignSync(row.id!);
       categoryRepository.deleteSync(row.id!);
     }
     for (final clientId in (tombstones['manga'] as List? ?? [])) {
       final row = mangaRepository.getByClientId(clientId as int);
-      if (row != null) mangaRepository.deleteSync(row.id!);
+      if (row != null) mangaRepository.deleteWithChildrenSync(row.id!);
     }
     for (final clientId in (tombstones['chapters'] as List? ?? [])) {
       final row = chapterRepository.getByClientId(clientId as int);
-      if (row != null) chapterRepository.deleteSync(row.id!);
+      if (row == null) continue;
+      downloadRepository.deleteSync(row.id!);
+      chapterRepository.deleteSync(row.id!);
     }
     for (final clientId in (tombstones['tracks'] as List? ?? [])) {
       final row = trackRepository.getByClientId(clientId as int);
@@ -472,39 +536,17 @@ class _MangaChapterRemaps {
   _MangaChapterRemaps({this.manga, this.chapter});
 }
 
-Settings _preserveDeviceLocalSettings(Settings incoming, Settings current) {
-  return incoming
-    ..id = current.id
-    ..localFolders = current.localFolders
-    ..namedLocalFolders = current.namedLocalFolders
-    ..downloadLocalFolderName = current.downloadLocalFolderName
-    ..downloadLocation = current.downloadLocation
-    ..askDownloadDestination = current.askDownloadDestination
-    ..androidProxyServer = current.androidProxyServer
-    ..jrePath = current.jrePath
-    ..extensionServerPath = current.extensionServerPath
-    ..updatesLastSeenAt = current.updatesLastSeenAt
-    ..libraryLastCategoryIdMangas = current.libraryLastCategoryIdMangas
-    ..libraryLastCategoryIdAnime = current.libraryLastCategoryIdAnime
-    ..libraryLastCategoryIdNovel = current.libraryLastCategoryIdNovel
-    ..sortChapterList = current.sortChapterList
-    ..chapterFilterDownloadedList = current.chapterFilterDownloadedList
-    ..chapterFilterUnreadList = current.chapterFilterUnreadList
-    ..chapterFilterBookmarkedList = current.chapterFilterBookmarkedList
-    ..chapterPageIndexList = current.chapterPageIndexList
-    ..updateErrorsList = current.updateErrorsList
-    ..personalReaderModeList = current.personalReaderModeList
-    ..downloadQueueOrder = current.downloadQueueOrder
-    ..filterScanlatorList = current.filterScanlatorList
-    ..personalPageModeList = current.personalPageModeList
-    ..autoScrollPages = current.autoScrollPages
-    ..chapterNumberDisplayMangaIds = current.chapterNumberDisplayMangaIds
-    ..downloadNewChaptersCategories = current.downloadNewChaptersCategories
-    ..downloadNewChaptersExcludedCategories =
-        current.downloadNewChaptersExcludedCategories
-    ..fullScreenPlayer = current.fullScreenPlayer
-    ..booksLibraryVersion = current.booksLibraryVersion
-    ..booksToRename = current.booksToRename
-    ..bookReaderOptions = current.bookReaderOptions
-    ..backupListOptions = current.backupListOptions;
+/// The only chapter of [chapters] called [name], or null when none or several
+/// are. With [urlless] only chapters without a url count.
+Chapter? uniqueChapterNamed(
+  Iterable<Chapter> chapters,
+  String? name, {
+  bool urlless = false,
+}) {
+  if (name == null || name.isEmpty) return null;
+  final named = chapters
+      .where((c) => c.name == name && (!urlless || (c.url ?? '').isEmpty))
+      .take(2)
+      .toList();
+  return named.length == 1 ? named.single : null;
 }

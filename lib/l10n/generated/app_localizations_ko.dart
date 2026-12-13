@@ -1198,8 +1198,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get sync_logged => '로그인 성공';
 
   @override
-  String get syncing_subtitle =>
-      '셀프 호스팅 서버를 통해 여러 기기 간에 진행 상황을 동기화합니다. 자세한 내용은 디스코드 서버를 확인하세요!';
+  String get syncing_subtitle => '셀프 호스팅 서버를 통해 여러 기기 간에 진행 상황을 동기화합니다.';
 
   @override
   String get last_sync => '마지막 동기화: ';
@@ -3514,9 +3513,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get error_reports_report => 'GitHub에 보고하기';
-
-  @override
-  String get error_reports_banner => 'Mangayomi에서 오류가 발생했습니다';
 
   @override
   String get error_reports_banner_action => '확인';

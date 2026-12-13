@@ -110,48 +110,27 @@ class Synching extends _$Synching {
   void _startOver() {
     state
       ..since = 0
+      ..uploadedFrom = null
       ..wordsSince = null
-      ..sessionToken = null
       ..lastSync = null;
   }
 
-  void setSince(int timestamp) {
-    syncPreferenceRepository.save(state..since = timestamp);
-    ref.invalidateSelf();
-  }
-
-  void setLastSync(int timestamp) {
-    syncPreferenceRepository.save(state..lastSync = timestamp);
-    ref.invalidateSelf();
-  }
-
   /// Records a finished sync: `since` (the server's syncedAt watermark) and
-  /// `lastSync` in ONE write, awaited before the provider is invalidated.
-  ///
-  /// Calling setSince() then setLastSync() back to back loses `since`:
-  /// save() only queues the Isar write (DbWriteQueue runs it on a later
-  /// microtask), and invalidateSelf() marks the provider dirty, so the very
-  /// next `state` read in setLastSync() rebuilds synchronously from Isar
-  /// (Riverpod flush()) and gets the row as it still is on disk - with the
-  /// OLD since. That stale object is then saved with lastSync set, and its
-  /// write lands after the first one, overwriting since with the old value.
-  /// Net effect: since never advances and every sync is a full sync.
+  /// `lastSync` in ONE write: a second save of a row read back before the
+  /// first lands would overwrite `since` with its old value.
   Future<void> setSynced({
     required int since,
     required int lastSync,
+    int? uploadedFrom,
     int? wordsSince,
   }) async {
     await syncPreferenceRepository.save(
       state
         ..since = since
+        ..uploadedFrom = uploadedFrom ?? state.uploadedFrom
         ..wordsSince = wordsSince ?? state.wordsSince
         ..lastSync = lastSync,
     );
-    ref.invalidateSelf();
-  }
-
-  void setServer(String? server) {
-    syncPreferenceRepository.save(state..server = server);
     ref.invalidateSelf();
   }
 
@@ -177,7 +156,7 @@ class Synching extends _$Synching {
     bool writeTxn, {
     int? clientId,
   }) {
-    if (!state.syncOn) return;
+    if (!state.isConnected) return;
     changedPartRepository.add(
       action,
       isarId,
@@ -194,7 +173,7 @@ class Synching extends _$Synching {
     bool writeTxn, {
     int? clientId,
   }) async {
-    if (!state.syncOn) return;
+    if (!state.isConnected) return;
     await changedPartRepository.addAsync(
       action,
       isarId,

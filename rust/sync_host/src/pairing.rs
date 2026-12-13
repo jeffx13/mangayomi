@@ -17,9 +17,11 @@ pub(crate) const MIN_CODE_LENGTH: usize = 6;
 
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum CodeCheck {
-    /// The code was right; the window is now closed.
+    /// The code was right.
     Accepted,
     Wrong,
+    /// Wrong, and the window closed with it: too many wrong codes.
+    WrongAndClosed,
     /// No window is open, or it ran out.
     Closed,
 }
@@ -59,7 +61,10 @@ impl Pairing {
         window.is_some()
     }
 
-    pub(crate) fn check(&self, code: &[u8]) -> CodeCheck {
+    /// Checks [code]. A right one closes the window only when [spend] is
+    /// set, so a request can be checked for other faults before the code
+    /// is used up.
+    pub(crate) fn check(&self, code: &[u8], spend: bool) -> CodeCheck {
         let mut guard = self.window.lock().unwrap();
         Self::expire(&mut guard);
         let Some(window) = guard.as_mut() else {
@@ -67,12 +72,15 @@ impl Pairing {
         };
         // Compared in constant time, so timing tells nothing of the code.
         if verify_slices_are_equal(&window.code, code).is_ok() {
-            *guard = None;
+            if spend {
+                *guard = None;
+            }
             return CodeCheck::Accepted;
         }
         window.wrong_codes += 1;
         if window.wrong_codes >= MAX_WRONG_CODES {
             *guard = None;
+            return CodeCheck::WrongAndClosed;
         }
         CodeCheck::Wrong
     }
@@ -102,19 +110,31 @@ mod tests {
     #[test]
     fn the_code_works_once() {
         let pairing = opened();
-        assert_eq!(pairing.check(CODE.as_bytes()), CodeCheck::Accepted);
+        assert_eq!(pairing.check(CODE.as_bytes(), true), CodeCheck::Accepted);
         assert!(!pairing.is_open());
-        assert_eq!(pairing.check(CODE.as_bytes()), CodeCheck::Closed);
+        assert_eq!(pairing.check(CODE.as_bytes(), true), CodeCheck::Closed);
+    }
+
+    #[test]
+    fn checking_without_spending_leaves_the_code_for_later() {
+        let pairing = opened();
+        assert_eq!(pairing.check(CODE.as_bytes(), false), CodeCheck::Accepted);
+        assert!(pairing.is_open());
+        assert_eq!(pairing.check(CODE.as_bytes(), true), CodeCheck::Accepted);
     }
 
     #[test]
     fn too_many_wrong_codes_close_the_window() {
         let pairing = opened();
-        for _ in 0..MAX_WRONG_CODES {
-            assert_eq!(pairing.check(b"wrong-code"), CodeCheck::Wrong);
+        for _ in 1..MAX_WRONG_CODES {
+            assert_eq!(pairing.check(b"wrong-code", true), CodeCheck::Wrong);
         }
+        assert_eq!(
+            pairing.check(b"wrong-code", true),
+            CodeCheck::WrongAndClosed
+        );
         assert!(!pairing.is_open());
-        assert_eq!(pairing.check(CODE.as_bytes()), CodeCheck::Closed);
+        assert_eq!(pairing.check(CODE.as_bytes(), true), CodeCheck::Closed);
     }
 
     #[test]
@@ -122,7 +142,7 @@ mod tests {
         let pairing = Pairing::default();
         pairing.open(CODE, Duration::ZERO).unwrap();
         assert!(!pairing.is_open());
-        assert_eq!(pairing.check(CODE.as_bytes()), CodeCheck::Closed);
+        assert_eq!(pairing.check(CODE.as_bytes(), true), CodeCheck::Closed);
     }
 
     #[test]
@@ -136,6 +156,6 @@ mod tests {
     fn nothing_pairs_while_closed() {
         let pairing = opened();
         pairing.close();
-        assert_eq!(pairing.check(CODE.as_bytes()), CodeCheck::Closed);
+        assert_eq!(pairing.check(CODE.as_bytes(), true), CodeCheck::Closed);
     }
 }

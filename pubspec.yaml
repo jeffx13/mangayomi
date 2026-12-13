@@ -216,9 +216,9 @@ inno_bundle:
   id: 6CB26FFA-E72B-42C3-91E8-594940031CA2
   publisher: kodjodevf
   name: Mangayomi
-  url: https://github.com/kodjodevf/mangayomi/
-  support_url: https://github.com/kodjodevf/mangayomi/
-  updates_url: https://github.com/kodjodevf/mangayomi/releases/
+  url: https://github.com/jeffx13/mangayomi/
+  support_url: https://github.com/jeffx13/mangayomi/
+  updates_url: https://github.com/jeffx13/mangayomi/releases/
   # The app's own icon: without it the installer showed inno_bundle's.
   installer_icon: windows/runner/resources/app_icon.ico
   languages:

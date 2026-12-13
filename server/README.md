@@ -12,7 +12,7 @@ accepted, and a device only trusts this server.
 ## Run it
 
 Download the archive for your system from the
-[latest release](https://github.com/kodjodevf/mangayomi/releases/tag/sync-server),
+[latest release](https://github.com/jeffx13/mangayomi/releases/tag/sync-server),
 unpack it, and run:
 
 ```sh
@@ -133,7 +133,9 @@ and how to install it. Add any `serve` options after `--`.
 - **Linux:** a systemd unit that runs the server as your user.
 - **macOS:** a launchd agent, which logs to `server.log` in the data
   directory.
-- **Windows:** a scheduled task that starts the server when you sign in.
+- **Windows:** a PowerShell script that registers a scheduled task. It starts
+  the server when you sign in, keeps it running on battery and past 72 hours,
+  restarts it if it stops, and logs to `server.log` in the data directory.
 
 ## Commands
 
@@ -243,7 +245,7 @@ without its token. Run `admin` again and open the new link.
 **Where are the logs?**
 `serve` logs to the terminal; add `--verbose` to see every sync. As a service:
 `journalctl -u mangayomi-sync-server` on Linux, `server.log` in the data
-directory on macOS.
+directory on macOS and Windows.
 
 
 ## Build from source

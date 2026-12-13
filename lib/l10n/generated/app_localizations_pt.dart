@@ -1223,7 +1223,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get syncing_subtitle =>
-      'Sincroniza o teu progresso em vários dispositivos através de um \nserver auto-hospedado. Consulta o nosso servidor discord para mais informações!';
+      'Sincroniza o teu progresso em vários dispositivos através de um servidor auto-hospedado.';
 
   @override
   String get last_sync => 'Última sincronização às: ';
@@ -3616,9 +3616,6 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get error_reports_report => 'Reportar no GitHub';
-
-  @override
-  String get error_reports_banner => 'Mangayomi encontrou um erro';
 
   @override
   String get error_reports_banner_action => 'Ver';
@@ -7356,7 +7353,7 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get syncing_subtitle =>
-      'Sincronize seu progresso em vários dispositivos por meio de um \nservidor auto-hospedado. Confira nosso servidor discord para obter mais informações!';
+      'Sincronize seu progresso em vários dispositivos por meio de um servidor auto-hospedado.';
 
   @override
   String get last_sync => 'Última sincronização às: ';
@@ -9631,9 +9628,6 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get error_reports_report => 'Reportar no GitHub';
-
-  @override
-  String get error_reports_banner => 'Mangayomi encontrou um erro';
 
   @override
   String get error_reports_banner_action => 'Ver';

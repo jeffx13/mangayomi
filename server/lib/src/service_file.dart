@@ -70,10 +70,7 @@ ${command.map((arg) => '    <string>${_xml(arg)}</string>').join('\n')}
 </dict>
 </plist>
 ''',
-    ServiceKind.windows =>
-      'schtasks /Create /F /SC ONLOGON /RL LIMITED '
-          '/TN "Mangayomi sync server" '
-          '/TR "${command.map(_windowsQuote).join(' ').replaceAll('"', r'\"')}"\n',
+    ServiceKind.windows => _windowsTask(command, '$dataDir\\server.log'),
   };
 }
 
@@ -83,6 +80,20 @@ String _systemdQuote(String arg) => RegExp(r'^[\w./:@=+-]+$').hasMatch(arg)
 
 String _windowsQuote(String arg) =>
     arg.contains(' ') || arg.isEmpty ? '"$arg"' : arg;
+
+// Task Scheduler's defaults stop a task on battery and after 72 hours, so the
+// settings are explicit; cmd carries stderr into [log], which a task has none.
+// The executable and log are always quoted so cmd strips just the outer pair.
+String _windowsTask(List<String> command, String log) {
+  final args = command.skip(1).map(_windowsQuote).join(' ');
+  final line = '/c ""${command.first}" $args 2>>"$log""';
+  return '''
+\$action = New-ScheduledTaskAction -Execute 'cmd.exe' -Argument '${line.replaceAll("'", "''")}'
+\$trigger = New-ScheduledTaskTrigger -AtLogOn -User \$env:USERNAME
+\$settings = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1)
+Register-ScheduledTask -TaskName 'Mangayomi sync server' -Action \$action -Trigger \$trigger -Settings \$settings -Force
+''';
+}
 
 String _xml(String text) => text
     .replaceAll('&', '&amp;')

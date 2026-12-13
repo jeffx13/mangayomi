@@ -84,7 +84,13 @@ Future<bool?> confirmSyncAfterRestore(
   );
 }
 
-void showBusyDialog(BuildContext context, String message) {
+/// A spinner and [message] nobody can dismiss; with [onCancel], a Cancel
+/// button that calls it (the caller closes the dialog).
+void showBusyDialog(
+  BuildContext context,
+  String message, {
+  VoidCallback? onCancel,
+}) {
   showDialog(
     context: context,
     barrierDismissible: false,
@@ -112,6 +118,13 @@ void showBusyDialog(BuildContext context, String message) {
             ),
           ],
         ),
+        actions: [
+          if (onCancel != null)
+            ShioriButton.quiet(
+              label: dialogContext.l10n.cancel,
+              onPressed: onCancel,
+            ),
+        ],
       ),
     ),
   );

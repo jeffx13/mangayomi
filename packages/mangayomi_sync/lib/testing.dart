@@ -213,18 +213,29 @@ void syncStoreSuite({
     expect(engine.handle({})['manga'], isEmpty);
   });
 
-  test('a newer upload brings a deleted title back', () {
+  test('a title edited offline after its deletion stays deleted', () {
     engine.handle({
       'manga': [manga(1)],
+      'chapters': [chapter(11, 1)],
+    });
+    final before = engine.handle({});
+    now += 10;
+    engine.handle({
       'deleted': {
         'manga': [1],
       },
     });
     now += 10;
-    engine.handle({
+    final late = engine.handle({
+      'since': before['syncedAt'],
       'manga': [manga(1, updatedAt: now)],
+      'chapters': [chapter(11, 1, updatedAt: now, isRead: true)],
     });
-    expect(ids(engine.handle({}), 'manga'), [1]);
+    expect(engine.handle({})['manga'], isEmpty);
+    expect(engine.handle({})['chapters'], isEmpty);
+    final tombstones = late['tombstones'] as Map<String, dynamic>;
+    expect(tombstones['manga'], [1]);
+    expect(tombstones['chapters'], [11]);
   });
 
   test('saved words reach the other devices, newest wins, deletes too', () {
@@ -264,15 +275,20 @@ void syncStoreSuite({
   test('a large library comes in pages, then the watermark', () {
     engine = SyncEngine(store, clock: () => now, pageSize: 2);
     engine.handle({
+      'categories': [
+        {'clientId': 1, 'name': 'c', 'forItemType': 'MANGA', 'updatedAt': 1},
+      ],
       'manga': [for (var i = 1; i <= 5; i++) manga(i, link: '/t$i')],
     });
 
     final seen = <int>[];
+    final seenCategories = <int>[];
     Map<String, dynamic>? cursors;
     for (var page = 0; ; page++) {
       final response = engine.handle({'since': 0, 'cursors': ?cursors});
       seen.addAll(ids(response, 'manga'));
-      if (page == 0) expect(response['totalCounts'], containsPair('manga', 5));
+      seenCategories.addAll(ids(response, 'categories'));
+      expect((response['totalCounts'] as Map).containsKey('manga'), page == 0);
       if (response['hasMore'] != true) {
         expect(response['syncedAt'], isA<int>());
         break;
@@ -281,6 +297,7 @@ void syncStoreSuite({
       cursors = Map<String, dynamic>.from(response['cursors'] as Map);
     }
     expect(seen, [1, 2, 3, 4, 5]);
+    expect(seenCategories, [1]);
   });
 
   test('settings: the newest wins and reaches the other devices', () {

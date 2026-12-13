@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -7,6 +8,7 @@ import 'package:mangayomi/models/sync_preference.dart';
 import 'package:mangayomi/modules/more/settings/sync/device_sync/pairing_scanner_screen.dart';
 import 'package:mangayomi/modules/more/widgets/dialog_actions.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
+import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:mangayomi/providers/sync_providers.dart';
 import 'package:mangayomi/services/sync_host/peer_pairing.dart';
 import 'package:mangayomi/services/sync_server.dart';
@@ -15,9 +17,11 @@ import 'package:mangayomi_sync/mangayomi_sync.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 
-/// Whether this device has a camera to scan an invite with.
+/// Whether this device has a camera to scan an invite with (a TV has none).
 bool get canScanInvites =>
-    !kIsWeb && (Platform.isAndroid || Platform.isIOS || Platform.isMacOS);
+    !kIsWeb &&
+    !isTv &&
+    (Platform.isAndroid || Platform.isIOS || Platform.isMacOS);
 
 /// What this device syncs with now, for the user: the server, or a host.
 String syncTargetLabel(BuildContext context, SyncPreference prefs) {
@@ -131,10 +135,16 @@ Future<void> joinHost(
     return;
   }
 
-  showBusyDialog(context, l10n.device_sync_pairing);
-  final ({PeerPairingOutcome outcome, String? server}) result;
+  final cancelled = Completer<void>();
+  showBusyDialog(
+    context,
+    l10n.device_sync_pairing,
+    onCancel: cancelled.complete,
+  );
+  final ({PeerPairingOutcome outcome, String? server})? result;
   try {
-    result = await pairWithHost(invite);
+    final pairing = pairWithHost(invite)..ignore();
+    result = await Future.any([pairing, cancelled.future.then((_) => null)]);
   } catch (error, stack) {
     // This device's identity could not be read or made (no secure storage,
     // say): close the busy dialog rather than leave it up for good.
@@ -144,6 +154,7 @@ Future<void> joinHost(
   }
   if (!context.mounted) return;
   Navigator.of(context, rootNavigator: true).pop();
+  if (result == null) return;
 
   switch (result.outcome) {
     case PeerPairingOutcome.paired:

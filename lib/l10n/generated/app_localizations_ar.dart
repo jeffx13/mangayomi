@@ -1231,7 +1231,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get syncing_subtitle =>
-      'قم بمزامنة تقدمك عبر أجهزة متعددة عبر خادم مستضاف ذاتيًا. اطّلع على خادم الخلاف الخاص بنا لمزيد من المعلومات!';
+      'قم بمزامنة تقدمك عبر أجهزتك من خلال خادم مستضاف ذاتيًا.';
 
   @override
   String get last_sync => 'آخر مزامنة في: ';
@@ -3586,9 +3586,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get error_reports_report => 'إبلاغ على GitHub';
-
-  @override
-  String get error_reports_banner => 'واجه Mangayomi خطأ';
 
   @override
   String get error_reports_banner_action => 'عرض';

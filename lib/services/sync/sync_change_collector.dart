@@ -25,55 +25,19 @@ import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/repositories/track_repository.dart';
 import 'package:mangayomi/repositories/update_repository.dart';
 import 'package:mangayomi/repositories/vocabulary_repository.dart';
+import 'package:mangayomi/services/sync/device_local_settings.dart';
 import 'package:mangayomi/services/sync/sync_wire_types.dart';
 import 'package:mangayomi_sync/mangayomi_sync.dart';
 
-// Local reader-only settings that make no sense on another device (paths,
-// device-specific proxy/JRE locations, and lists keyed by this device's own
-// title, chapter or category ids). Stripped before upload, and preserved (not
-// overwritten) when applying a pulled settings blob - see
-// SyncEntityApplier._preserveDeviceLocalSettings.
-const _deviceLocalSettingsKeys = {
-  'localFolders',
-  'namedLocalFolders',
-  'downloadLocalFolderName',
-  'downloadLocation',
-  'askDownloadDestination',
-  'androidProxyServer',
-  'jrePath',
-  'extensionServerPath',
-  'updatesLastSeenAt',
-  'libraryLastCategoryIdMangas',
-  'libraryLastCategoryIdAnime',
-  'libraryLastCategoryIdNovel',
-  'sortChapterList',
-  'chapterFilterDownloadedList',
-  'chapterFilterUnreadList',
-  'chapterFilterBookmarkedList',
-  'chapterPageIndexList',
-  'updateErrorsList',
-  'personalReaderModeList',
-  'downloadQueueOrder',
-  'filterScanlatorList',
-  'personalPageModeList',
-  'autoScrollPages',
-  'chapterNumberDisplayMangaIds',
-  'downloadNewChaptersCategories',
-  'downloadNewChaptersExcludedCategories',
-  // Window fullscreen on a computer, landscape on a phone.
-  'fullScreenPlayer',
-  // Each device indexes its own book files.
-  'booksLibraryVersion',
-  // A phone and a computer read with different settings.
-  'bookReaderOptions',
-  // What scheduled backups on this device contain.
-  'backupListOptions',
-};
-
-// Rows carry this device's clock and `since` the hub's, and an edit made
-// during the last sync is older than its `since`: rows changed this long
-// before it are sent again (the hub ignores rows it already has).
+// Rows changed this long before the last upload began are sent again (the hub
+// ignores rows it already has), for an edit that landed while it ran.
 const _resendWindow = Duration(minutes: 10);
+
+/// Where to look for rows to upload, on this device's clock. Before the
+/// device recorded where its last upload began, the hub's `since` stands in.
+@visibleForTesting
+int uploadFloor(int? uploadedFrom, int? hubSince) =>
+    max(0, (uploadedFrom ?? hubSince ?? 0) - _resendWindow.inMilliseconds);
 
 class ChangedRows {
   final List<Map<String, dynamic>> categories;
@@ -150,7 +114,7 @@ class ChangedRows {
   /// Normal incremental sync: rows changed since `since`, every entity,
   /// plus pending local deletions.
   factory ChangedRows.collect(SyncPreference prefs, Synching notifier) {
-    final since = max(0, (prefs.since ?? 0) - _resendWindow.inMilliseconds);
+    final since = uploadFloor(prefs.uploadedFrom, prefs.since);
 
     final deleted = <String, List<int>>{};
     final changeIds = <int>[];
@@ -168,10 +132,7 @@ class ChangedRows {
     collectDeleted('histories', ActionType.removeHistory);
     collectDeleted('updates', ActionType.removeUpdate);
     collectDeleted('words', ActionType.removeWord);
-    final wordsSince = max(
-      0,
-      (prefs.wordsSince ?? 0) - _resendWindow.inMilliseconds,
-    );
+    final wordsSince = uploadFloor(prefs.wordsSince, null);
 
     Map<String, dynamic>? settingsWire;
     final current = settingsRepository.current;
@@ -387,7 +348,6 @@ Map<String, dynamic>? _mangaToWire(Manga m, {int? forcedUpdatedAt}) {
   return {
     'clientId': m.clientId,
     'source': m.source,
-    'sourceId': m.sourceId,
     'link': m.link,
     'itemType': wireItemTypes[m.itemType.index],
     'name': m.name,
@@ -437,6 +397,9 @@ Map<String, dynamic>? _chapterToWire(Chapter c, {int? forcedUpdatedAt}) {
     // ignore them, and older hosts and servers leave them out.
     'position': c.position,
     'annotations': c.annotations,
+    // Older apps ignore these, and older hosts and servers leave them out.
+    'number': c.number,
+    'isExtra': c.isExtra ?? false,
     'updatedAt': forcedUpdatedAt ?? c.updatedAt ?? 0,
   };
 }
@@ -508,7 +471,7 @@ Map<String, dynamic> _settingsToWire(
   json['updatedAt'] = forcedUpdatedAt ?? json['updatedAt'] ?? 0;
   // Session cookies are device/login-specific, never worth syncing.
   json['cookiesList'] = [];
-  for (final key in _deviceLocalSettingsKeys) {
+  for (final key in syncLocalSettingsKeys) {
     json.remove(key);
   }
   return {'data': json, 'updatedAt': json['updatedAt']};

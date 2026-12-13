@@ -644,7 +644,9 @@ Future<void> downloadChapter(
 void pauseDownloads({bool remember = true}) {
   if (downloadsPaused.value) return;
   downloadsPaused.value = true;
-  if (remember) settingsRepository.update((s) => s.downloadQueuePaused = true);
+  if (remember) {
+    settingsRepository.updateLocalState((s) => s.downloadQueuePaused = true);
+  }
   DownloadGate.instance.pause();
   for (final id in scheduledDownloads.value) {
     DownloadIsolatePool.instance.cancelTask('$id');
@@ -656,7 +658,7 @@ void pauseDownloads({bool remember = true}) {
 /// again, from the top of the list.
 void resumeDownloads(WidgetRef ref) {
   downloadsPaused.value = false;
-  settingsRepository.update((s) => s.downloadQueuePaused = false);
+  settingsRepository.updateLocalState((s) => s.downloadQueuePaused = false);
   ref.invalidate(processDownloadsProvider());
   ref.read(processDownloadsProvider());
 }
