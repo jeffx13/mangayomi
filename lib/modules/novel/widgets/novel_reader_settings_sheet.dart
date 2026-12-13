@@ -30,7 +30,7 @@ class ReaderSettingsTab extends ConsumerStatefulWidget {
 }
 
 class _ReaderSettingsTabState extends ConsumerState<ReaderSettingsTab> {
-  late ReaderMode? _readerMode;
+  late ReaderMode _readerMode;
   late PageMode? _pageMode;
 
   // Held while a slider is dragged; the setting is saved when it lets go.
@@ -41,15 +41,33 @@ class _ReaderSettingsTabState extends ConsumerState<ReaderSettingsTab> {
   @override
   void initState() {
     super.initState();
-    _readerMode = widget.currentReaderMode;
+    _readerMode = widget.currentReaderMode ?? _defaultReaderMode();
     _pageMode = widget.currentPageMode;
+  }
+
+  /// Without a title: the mode a novel opens in until it gets its own.
+  ReaderMode _defaultReaderMode() => ref.read(novelPagedByDefaultStateProvider)
+      ? ReaderMode.ltr
+      : ReaderMode.verticalContinuous;
+
+  void _chooseReaderMode(ReaderMode mode) {
+    setState(() => _readerMode = mode);
+    final controller = widget.readerController;
+    if (controller == null) {
+      ref
+          .read(novelPagedByDefaultStateProvider.notifier)
+          .set(!mode.isContinuous);
+      return;
+    }
+    controller.setReaderMode(mode);
+    widget.onReaderModeChanged?.call(mode);
   }
 
   @override
   void didUpdateWidget(covariant ReaderSettingsTab oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.currentReaderMode != oldWidget.currentReaderMode) {
-      _readerMode = widget.currentReaderMode;
+      _readerMode = widget.currentReaderMode ?? _defaultReaderMode();
     }
     if (widget.currentPageMode != oldWidget.currentPageMode) {
       _pageMode = widget.currentPageMode;
@@ -339,53 +357,38 @@ class _ReaderSettingsTabState extends ConsumerState<ReaderSettingsTab> {
               ],
             ),
           ),
-          if (_readerMode != null) ...[
-            NovelSettingSection(
-              title: context.l10n.reading_mode,
-              child: Row(
-                children: [
-                  Expanded(
-                    child: NovelModeChipButton(
-                      icon: Symbols.swap_vert_rounded,
-                      label: context.l10n.reading_mode_vertical_continuous,
-                      isSelected: _readerMode!.isContinuous,
-                      onTap: () {
-                        setState(() {
-                          _readerMode = ReaderMode.verticalContinuous;
-                        });
-                        widget.readerController?.setReaderMode(
-                          ReaderMode.verticalContinuous,
-                        );
-                        widget.onReaderModeChanged?.call(
-                          ReaderMode.verticalContinuous,
-                        );
-                      },
-                    ),
+          NovelSettingSection(
+            title: context.l10n.reading_mode,
+            child: Row(
+              children: [
+                Expanded(
+                  child: NovelModeChipButton(
+                    icon: Symbols.swap_vert_rounded,
+                    label: context.l10n.reading_mode_vertical_continuous,
+                    isSelected: _readerMode.isContinuous,
+                    onTap: () =>
+                        _chooseReaderMode(ReaderMode.verticalContinuous),
                   ),
-                  const SizedBox(width: ShioriSpace.s8),
-                  Expanded(
-                    child: NovelModeChipButton(
-                      icon: Symbols.auto_stories_rounded,
-                      label: context.l10n.reading_mode_left_to_right,
-                      isSelected: !_readerMode!.isContinuous,
-                      onTap: () {
-                        setState(() {
-                          _readerMode = ReaderMode.ltr;
-                        });
-                        widget.readerController?.setReaderMode(ReaderMode.ltr);
-                        widget.onReaderModeChanged?.call(ReaderMode.ltr);
-                      },
-                    ),
+                ),
+                const SizedBox(width: ShioriSpace.s8),
+                Expanded(
+                  child: NovelModeChipButton(
+                    icon: Symbols.auto_stories_rounded,
+                    label: context.l10n.reading_mode_left_to_right,
+                    isSelected: !_readerMode.isContinuous,
+                    onTap: () => _chooseReaderMode(ReaderMode.ltr),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-          ],
+          ),
 
-          if (_readerMode == null || !_readerMode!.isContinuous) ...[
+          if (!_readerMode.isContinuous) ...[
             Builder(
               builder: (context) {
-                final doublePageAuto = ref.watch(doublePageAutoStateProvider);
+                final doublePageAuto = ref.watch(
+                  novelDoublePageAutoStateProvider,
+                );
                 final orientation = MediaQuery.orientationOf(context);
                 final effectivePageMode = doublePageAuto
                     ? (orientation == Orientation.landscape
@@ -399,74 +402,77 @@ class _ReaderSettingsTabState extends ConsumerState<ReaderSettingsTab> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(
-                          ShioriSpace.s16,
-                          0,
-                          ShioriSpace.s16,
-                          ShioriSpace.s8,
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: NovelModeChipButton(
-                                icon: Symbols.article_rounded,
-                                label: context.l10n.single_page,
-                                isSelected:
-                                    effectivePageMode == PageMode.onePage,
-                                onTap: () {
-                                  setState(() {
-                                    _pageMode = PageMode.onePage;
-                                  });
-                                  ref
-                                      .read(
-                                        doublePageAutoStateProvider.notifier,
-                                      )
-                                      .set(false);
-                                  widget.readerController?.setPageMode(
-                                    PageMode.onePage,
-                                  );
-                                  widget.onPageModeChanged?.call(
-                                    PageMode.onePage,
-                                  );
-                                },
+                      if (widget.readerController != null)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(
+                            ShioriSpace.s16,
+                            0,
+                            ShioriSpace.s16,
+                            ShioriSpace.s8,
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: NovelModeChipButton(
+                                  icon: Symbols.article_rounded,
+                                  label: context.l10n.single_page,
+                                  isSelected:
+                                      effectivePageMode == PageMode.onePage,
+                                  onTap: () {
+                                    setState(() {
+                                      _pageMode = PageMode.onePage;
+                                    });
+                                    ref
+                                        .read(
+                                          novelDoublePageAutoStateProvider
+                                              .notifier,
+                                        )
+                                        .set(false);
+                                    widget.readerController?.setPageMode(
+                                      PageMode.onePage,
+                                    );
+                                    widget.onPageModeChanged?.call(
+                                      PageMode.onePage,
+                                    );
+                                  },
+                                ),
                               ),
-                            ),
-                            const SizedBox(width: ShioriSpace.s8),
-                            Expanded(
-                              child: NovelModeChipButton(
-                                icon: Symbols.auto_stories_rounded,
-                                label: context.l10n.double_page,
-                                isSelected:
-                                    effectivePageMode == PageMode.doublePage,
-                                onTap: () {
-                                  setState(() {
-                                    _pageMode = PageMode.doublePage;
-                                  });
-                                  ref
-                                      .read(
-                                        doublePageAutoStateProvider.notifier,
-                                      )
-                                      .set(false);
-                                  widget.readerController?.setPageMode(
-                                    PageMode.doublePage,
-                                  );
-                                  widget.onPageModeChanged?.call(
-                                    PageMode.doublePage,
-                                  );
-                                },
+                              const SizedBox(width: ShioriSpace.s8),
+                              Expanded(
+                                child: NovelModeChipButton(
+                                  icon: Symbols.auto_stories_rounded,
+                                  label: context.l10n.double_page,
+                                  isSelected:
+                                      effectivePageMode == PageMode.doublePage,
+                                  onTap: () {
+                                    setState(() {
+                                      _pageMode = PageMode.doublePage;
+                                    });
+                                    ref
+                                        .read(
+                                          novelDoublePageAutoStateProvider
+                                              .notifier,
+                                        )
+                                        .set(false);
+                                    widget.readerController?.setPageMode(
+                                      PageMode.doublePage,
+                                    );
+                                    widget.onPageModeChanged?.call(
+                                      PageMode.doublePage,
+                                    );
+                                  },
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
                       NovelSwitchSetting(
                         title: context.l10n.double_page_auto,
                         icon: Symbols.screen_rotation_rounded,
                         value: doublePageAuto,
                         onChanged: (value) {
                           ref
-                              .read(doublePageAutoStateProvider.notifier)
+                              .read(novelDoublePageAutoStateProvider.notifier)
                               .set(value);
                         },
                       ),

@@ -2,6 +2,7 @@ import 'package:mangayomi/utils/error_toast.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:ui';
 
@@ -30,6 +31,9 @@ import 'package:mangayomi/services/download_manager/m_downloader.dart';
 import 'package:mangayomi/services/get_video_list.dart';
 import 'package:mangayomi/services/chapter_cache.dart';
 import 'package:mangayomi/services/get_chapter_pages.dart';
+import 'package:mangayomi/services/get_html_content.dart';
+import 'package:mangayomi/services/web_chapter_files.dart';
+import 'package:mangayomi/services/web_chapter_html.dart';
 import 'package:mangayomi/services/http/m_client.dart';
 import 'package:mangayomi/services/download_manager/m3u8/m3u8_downloader.dart';
 import 'package:mangayomi/services/download_manager/m3u8/models/download.dart';
@@ -519,16 +523,31 @@ Future<void> downloadChapter(
           manga.sourceId,
           installedOnly: true,
         )!;
-        final html = await withExtensionService(
+        final fetched = await withExtensionService(
           source,
           ref.read(androidProxyServerStateProvider),
-          (service) =>
-              service.getHtmlContent(chapter.manga.value!.name!, chapter.url!),
+          (service) => fetchWebChapter(service, manga.name!, chapter.url!),
         );
         // Marked failed, so it can be retried, rather than queued forever.
-        if (html.isEmpty) {
+        if (fetched.trim().isEmpty) {
           throw localizedMessage((l10n) => l10n.download_empty_chapter);
         }
+        final html = jsonEncode(
+          await keepChapterImages(
+            await resolveImageSources(
+              fetched,
+              chapterPageUrl(source.baseUrl, chapter.url),
+            ),
+            chapterDirectory,
+            (url) async {
+              final response = await MClient.init().get(
+                url,
+                headers: metadataHeaders,
+              );
+              return response.statusCode < 400 ? response.bodyBytes : null;
+            },
+          ),
+        );
         // Moved into place whole, so a truncated write never counts as done.
         final part = File('${file.path}.part');
         await part.writeAsString(html, flush: true);

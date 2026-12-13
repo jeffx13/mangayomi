@@ -1714,6 +1714,14 @@ class AppLocalizationsHi extends AppLocalizations {
   String get auto_scroll => 'स्वचालित स्क्रॉल';
 
   @override
+  String get auto_scroll_continuous_only =>
+      'Only while reading in continuous mode';
+
+  @override
+  String get chapter_load_offline_hint =>
+      'Can\'t reach the source. Downloaded chapters can be read offline.';
+
+  @override
   String get video_audio => 'ऑडियो';
 
   @override
@@ -5425,6 +5433,10 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get book_cannot_open_now => 'This book can\'t be opened right now.';
+
+  @override
+  String get book_format_not_supported =>
+      'This device\'s reader can only open EPUB books. Convert this book to EPUB to read it here.';
 
   @override
   String get book_back => 'Back';

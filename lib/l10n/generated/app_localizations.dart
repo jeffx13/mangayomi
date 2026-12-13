@@ -3153,6 +3153,18 @@ abstract class AppLocalizations {
   /// **'Auto scroll'**
   String get auto_scroll;
 
+  /// No description provided for @auto_scroll_continuous_only.
+  ///
+  /// In en, this message translates to:
+  /// **'Only while reading in continuous mode'**
+  String get auto_scroll_continuous_only;
+
+  /// No description provided for @chapter_load_offline_hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t reach the source. Downloaded chapters can be read offline.'**
+  String get chapter_load_offline_hint;
+
   /// No description provided for @video_audio.
   ///
   /// In en, this message translates to:
@@ -9595,6 +9607,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This book can\'t be opened right now.'**
   String get book_cannot_open_now;
+
+  /// No description provided for @book_format_not_supported.
+  ///
+  /// In en, this message translates to:
+  /// **'This device\'s reader can only open EPUB books. Convert this book to EPUB to read it here.'**
+  String get book_format_not_supported;
 
   /// No description provided for @book_back.
   ///

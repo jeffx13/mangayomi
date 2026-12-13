@@ -1,9 +1,11 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_inappwebview/flutter_inappwebview.dart' show WebUri;
+import 'package:mangayomi/utils/downloaded_page_file.dart';
 import 'package:path/path.dart' as p;
 
 /// Serves the book reader's page (`assets/reader`) and the open books on
@@ -29,6 +31,7 @@ class BookServer {
   final int _port; // read once: a closed server's may throw
   final String _token;
   final _books = <String, File>{};
+  final _pictures = <String, Future<Uint8List?> Function(String url)>{};
 
   String get _base => 'http://127.0.0.1:$_port/$_token';
 
@@ -44,7 +47,21 @@ class BookServer {
     return '$_base/book/$id/${Uri.encodeComponent(p.basename(file.path))}';
   }
 
-  void unregister(String id) => _books.remove(id);
+  /// Serves the web pictures [fetch] gets, as [id], until [unregister]. The
+  /// result is a prefix: the picture's address, encoded, goes after it. The
+  /// page cannot send a source's headers itself.
+  String registerPictures(
+    String id,
+    Future<Uint8List?> Function(String url) fetch,
+  ) {
+    _pictures[id] = fetch;
+    return '$_base/picture/$id?u=';
+  }
+
+  void unregister(String id) {
+    _books.remove(id);
+    _pictures.remove(id);
+  }
 
   static Future<BookServer> _start() async {
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
@@ -90,6 +107,20 @@ class BookServer {
             ..contentLength = await file.length()
             ..set(HttpHeaders.cacheControlHeader, 'no-store');
           await response.addStream(file.openRead());
+        }
+      } else if (path[1] == 'picture') {
+        final url = request.uri.queryParameters['u'] ?? '';
+        final scheme = Uri.tryParse(url)?.scheme;
+        final bytes = scheme == 'http' || scheme == 'https'
+            ? await _pictures[path[2]]?.call(url)
+            : null;
+        if (bytes == null) {
+          response.statusCode = HttpStatus.notFound;
+        } else {
+          response.headers.contentType = ContentType.parse(
+            imageMimeType(bytes),
+          );
+          response.add(bytes);
         }
       } else if (path[1] == 'reader' &&
           // Segments are decoded, so `..%2F` becomes a `../` inside one.

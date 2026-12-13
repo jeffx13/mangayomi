@@ -22,6 +22,7 @@ mixin NovelPaginationAndTtsMixin<T extends ConsumerStatefulWidget>
   // ── Host State Contract ───────────────────────────────────────────────────
   Chapter get chapter;
   EpubNovel? get epubBook;
+  Map<String, String>? get imageHeaders;
   NovelReaderController get readerController;
   ScrollController get scrollController;
   StreamController<double> get rebuildDetail;
@@ -409,6 +410,7 @@ mixin NovelPaginationAndTtsMixin<T extends ConsumerStatefulWidget>
                             showTts: showTts,
                             tts: tts,
                             epubBook: epubBook,
+                            imageHeaders: imageHeaders,
                           ),
                         ),
                       ),
@@ -436,6 +438,7 @@ mixin NovelPaginationAndTtsMixin<T extends ConsumerStatefulWidget>
                                   showTts: showTts,
                                   tts: tts,
                                   epubBook: epubBook,
+                                  imageHeaders: imageHeaders,
                                 ),
                               ),
                             )
@@ -461,6 +464,7 @@ mixin NovelPaginationAndTtsMixin<T extends ConsumerStatefulWidget>
                       showTts: showTts,
                       tts: tts,
                       epubBook: epubBook,
+                      imageHeaders: imageHeaders,
                     ),
                   ),
                 );

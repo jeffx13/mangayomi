@@ -2,6 +2,7 @@
 // its access rules are checked against a real server, with the reader's
 // pure helpers beside them.
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/modules/novel/book_reader/book_reader_options.dart';
@@ -75,6 +76,40 @@ void main() {
       server.unregister('t1');
       expect(await status(url), 404);
     });
+
+    test(
+      'a web picture is fetched by the app, only while registered',
+      () async {
+        final asked = <String>[];
+        final prefix = server.registerPictures('t2', (url) async {
+          asked.add(url);
+          return Uint8List.fromList([
+            0x89,
+            0x50,
+            0x4E,
+            0x47,
+            0x0D,
+            0x0A,
+            0x1A,
+            0x0A,
+          ]);
+        });
+        Uri picture(String src) =>
+            Uri.parse('$prefix${Uri.encodeQueryComponent(src)}');
+
+        final ok = await get(picture('https://img.test/a.png?x=1&y=2'));
+        await ok.drain<void>();
+        expect(ok.statusCode, 200);
+        expect(ok.headers.contentType?.mimeType, 'image/png');
+        expect(asked, ['https://img.test/a.png?x=1&y=2']);
+
+        expect(await status(picture('file:///etc/hosts')), 404);
+        expect(asked, hasLength(1));
+
+        server.unregister('t2');
+        expect(await status(picture('https://img.test/a.png')), 404);
+      },
+    );
 
     test('the page without ?web may not load images from the web', () async {
       final app = await get(pageUri.replace(query: 'app'));

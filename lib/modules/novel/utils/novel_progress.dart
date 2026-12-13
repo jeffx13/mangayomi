@@ -10,6 +10,15 @@ double savedFraction(String? saved) {
   return (double.tryParse(saved ?? '') ?? 0).clamp(0.0, 1.0);
 }
 
+/// The position to store for a chapter shown up to [offset] of [maxOffset]:
+/// "1", no place, while it is still at the top, so its row shows no 0%.
+String savedPosition(double offset, double maxOffset) {
+  final fraction = offset / maxOffset;
+  return fraction.isFinite && (fraction * 100).round() > 0
+      ? fraction.toString()
+      : '1';
+}
+
 // A paragraph's height is about its length in characters, plus the gap and
 // the last short line.
 double _weight(String paragraph) => paragraph.length + 40.0;

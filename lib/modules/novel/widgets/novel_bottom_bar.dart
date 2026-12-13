@@ -512,7 +512,8 @@ class NovelBottomBar extends ConsumerWidget {
                                     );
                                     ref
                                         .read(
-                                          doublePageAutoStateProvider.notifier,
+                                          novelDoublePageAutoStateProvider
+                                              .notifier,
                                         )
                                         .set(false);
                                     onLayoutModeCycled(
@@ -526,7 +527,8 @@ class NovelBottomBar extends ConsumerWidget {
                                     );
                                     ref
                                         .read(
-                                          doublePageAutoStateProvider.notifier,
+                                          novelDoublePageAutoStateProvider
+                                              .notifier,
                                         )
                                         .set(false);
                                     onLayoutModeCycled(

@@ -47,13 +47,17 @@ class NovelSettingSection extends StatelessWidget {
 /// A switch in the novel reader's settings.
 class NovelSwitchSetting extends StatelessWidget {
   final String title;
+  final String? subtitle;
   final bool value;
   final IconData? icon;
-  final ValueChanged<bool> onChanged;
+
+  /// Null disables the row.
+  final ValueChanged<bool>? onChanged;
 
   const NovelSwitchSetting({
     super.key,
     required this.title,
+    this.subtitle,
     required this.value,
     required this.onChanged,
     this.icon,
@@ -63,6 +67,7 @@ class NovelSwitchSetting extends StatelessWidget {
   Widget build(BuildContext context) => ShioriSwitchRow(
     icon: icon,
     title: title,
+    subtitle: subtitle,
     value: value,
     onChanged: onChanged,
   );

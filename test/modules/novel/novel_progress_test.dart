@@ -16,6 +16,14 @@ void main() {
     expect(savedFraction(null), 0);
   });
 
+  test('a chapter still at the top stores no place, so no 0% shows', () {
+    expect(savedPosition(0, 1000), '1');
+    expect(savedPosition(3, 1000), '1');
+    expect(savedPosition(10, 1000), '0.01');
+    expect(savedPosition(500, 1000), '0.5');
+    expect(savedFraction(savedPosition(2, 1000)), 0);
+  });
+
   group('paragraph positions weigh a paragraph by its length', () {
     final text = ['short', 'x' * 400, 'short', 'short'];
 

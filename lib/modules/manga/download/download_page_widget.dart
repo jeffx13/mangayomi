@@ -5,6 +5,7 @@ import 'package:shiori/shiori.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/download.dart';
+import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/providers/storage_provider.dart';
 import 'package:mangayomi/services/download_manager/download_gate.dart';
@@ -12,7 +13,9 @@ import 'package:mangayomi/modules/manga/download/providers/download_provider.dar
 import 'package:mangayomi/repositories/download_repository.dart';
 import 'package:mangayomi/utils/error_toast.dart';
 import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
+import 'package:mangayomi/services/web_chapter_files.dart';
 import 'package:mangayomi/utils/share.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:mangayomi/modules/library/providers/library_filter_provider.dart';
 
@@ -53,8 +56,29 @@ class ChapterPageDownload extends ConsumerWidget {
     }
   }
 
+  /// A novel chapter goes as one readable page; the rest as the files
+  /// downloaded.
+  Future<List<XFile>> _filesToSend() async {
+    final manga = chapter.manga.value;
+    final mangaDir = await StorageProvider().getMangaMainDirectory(chapter);
+    if (manga?.itemType == ItemType.novel && mangaDir != null) {
+      final directory = await StorageProvider().getMangaChapterDirectory(
+        chapter,
+        mangaMainDirectory: mangaDir,
+      );
+      final page = directory == null
+          ? null
+          : await exportDownloadedChapter(
+              directory,
+              await getTemporaryDirectory(),
+            );
+      if (page != null) return [XFile(page.path)];
+    }
+    return (await _downloadedFiles()).map((e) => XFile(e.path)).toList();
+  }
+
   void _sendFile(BuildContext context) async {
-    final files = (await _downloadedFiles()).map((e) => XFile(e.path)).toList();
+    final files = await _filesToSend();
     if (files.isNotEmpty && context.mounted) {
       final box = context.mounted
           ? context.findRenderObject() as RenderBox?

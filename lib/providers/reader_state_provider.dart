@@ -639,6 +639,33 @@ class DoublePageAutoState extends _$DoublePageAutoState {
 }
 
 @riverpod
+class NovelDoublePageAutoState extends _$NovelDoublePageAutoState {
+  @override
+  bool build() {
+    final s = settingsRepository.current;
+    return s.novelDoublePageAuto ?? s.doublePageAuto ?? false;
+  }
+
+  void set(bool value) {
+    state = value;
+    settingsRepository.update((s) => s.novelDoublePageAuto = value);
+  }
+}
+
+@riverpod
+class NovelPagedByDefaultState extends _$NovelPagedByDefaultState {
+  @override
+  bool build() {
+    return settingsRepository.current.novelPagedByDefault ?? false;
+  }
+
+  void set(bool value) {
+    state = value;
+    settingsRepository.update((s) => s.novelPagedByDefault = value);
+  }
+}
+
+@riverpod
 class LandscapeZoomState extends _$LandscapeZoomState {
   @override
   bool build() {

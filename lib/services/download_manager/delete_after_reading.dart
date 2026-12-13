@@ -1,5 +1,7 @@
 import 'package:mangayomi/models/chapter.dart';
+import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
+import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 import 'package:mangayomi/utils/log/logger.dart';
 
 /// The chapter whose download goes once [current] is read: the one [slot]
@@ -25,6 +27,21 @@ Chapter? chapterToDeleteAfterReading(
   }
   if (!deleteBookmarked && (target.isBookmarked ?? false)) return null;
   return target;
+}
+
+/// Queues the download Delete after reading asks for, once [finished] is
+/// read, when that setting is on.
+void queueDeleteAfterReading(Chapter finished) {
+  final settings = settingsRepository.current;
+  final manga = finished.manga.value;
+  if (settings.deleteDownloadAfterReading != true || manga == null) return;
+  final target = chapterToDeleteAfterReading(
+    manga.getChapterListForReading(),
+    finished,
+    slot: settings.deleteAfterReadingSlot ?? 0,
+    deleteBookmarked: settings.deleteBookmarkedAfterReading ?? false,
+  );
+  if (target != null) PendingDownloadDeletions.add(target);
 }
 
 /// Downloads read in the open reader, deleted once it closes.

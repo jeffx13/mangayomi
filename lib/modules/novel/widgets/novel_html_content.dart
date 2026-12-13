@@ -10,6 +10,7 @@ import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/modules/novel/utils/epub_image_path.dart';
 import 'package:mangayomi/modules/novel/utils/novel_paginator.dart';
 import 'package:mangayomi/services/external_browser.dart';
+import 'package:mangayomi/services/http/custom_extended_image_provider.dart';
 import 'package:mangayomi/services/http/m_client.dart' show hasWebView;
 import 'package:mangayomi/src/rust/api/epub.dart';
 import 'package:mangayomi/utils/extensions/dom_extensions.dart';
@@ -57,6 +58,9 @@ class NovelHtmlContent extends StatelessWidget {
   final ({int paragraph, int wordStart, int wordEnd}) tts;
   final EpubNovel? epubBook;
 
+  /// The source's headers for a web chapter's pictures.
+  final Map<String, String>? imageHeaders;
+
   const NovelHtmlContent({
     super.key,
     required this.htmlData,
@@ -71,6 +75,7 @@ class NovelHtmlContent extends StatelessWidget {
     required this.showTts,
     required this.tts,
     required this.epubBook,
+    this.imageHeaders,
   });
 
   @override
@@ -169,16 +174,14 @@ class NovelHtmlContent extends StatelessWidget {
           ),
       },
       extensions: [
-        // A web chapter's pictures are left to flutter_html.
-        if (epubBook != null)
-          TagExtension(
-            tagsToExtend: {"img", "source"},
-            builder: (extensionContext) {
-              final element = extensionContext.node as dom.Element;
-              return _buildCustomWidgets(context, element) ??
-                  const SizedBox.shrink();
-            },
-          ),
+        TagExtension(
+          tagsToExtend: epubBook != null ? {"img", "source"} : {"img"},
+          builder: (extensionContext) {
+            final element = extensionContext.node as dom.Element;
+            return _buildCustomWidgets(context, element) ??
+                const SizedBox.shrink();
+          },
+        ),
       ],
       onLinkTap: (url, attributes, element) {
         // A relative or anchor link points inside the book, not at a page.
@@ -193,14 +196,18 @@ class NovelHtmlContent extends StatelessWidget {
   }
 
   Widget? _buildCustomWidgets(BuildContext context, dom.Element element) {
-    final book = epubBook;
-    if (book == null || element.localName != "img" || element.getSrc == null) {
-      return null;
-    }
+    if (element.localName != "img" || element.getSrc == null) return null;
     final src = element.getSrc!;
     final fileName = src.split("/").last;
-    final name = matchEpubImage([for (final i in book.images) i.name], src);
-    final image = book.images.where((i) => i.name == name).firstOrNull;
+    final book = epubBook;
+    final ImageProvider? provider;
+    if (book == null) {
+      provider = CustomExtendedNetworkImageProvider(src, headers: imageHeaders);
+    } else {
+      final name = matchEpubImage([for (final i in book.images) i.name], src);
+      final image = book.images.where((i) => i.name == name).firstOrNull;
+      provider = image == null ? null : MemoryImage(image.content);
+    }
     Widget missing(BuildContext context) => Container(
       padding: const EdgeInsets.all(ShioriSpace.s8),
       color: context.shiori.color.error.background,
@@ -223,12 +230,12 @@ class NovelHtmlContent extends StatelessWidget {
     );
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: ShioriSpace.s8),
-      child: image == null
+      child: provider == null
           ? missing(context)
           : widgets.Image(
               errorBuilder: (context, error, stackTrace) => missing(context),
               fit: BoxFit.contain,
-              image: MemoryImage(image.content),
+              image: provider,
             ),
     );
   }

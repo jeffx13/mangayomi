@@ -1683,6 +1683,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get auto_scroll => '자동 스크롤';
 
   @override
+  String get auto_scroll_continuous_only => '연속 읽기 모드에서만 사용할 수 있습니다';
+
+  @override
+  String get chapter_load_offline_hint =>
+      '소스에 연결할 수 없습니다. 다운로드한 챕터는 오프라인으로 읽을 수 있습니다.';
+
+  @override
   String get video_audio => '오디오';
 
   @override
@@ -5317,6 +5324,10 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get book_cannot_open_now => '지금은 이 책을 열 수 없습니다.';
+
+  @override
+  String get book_format_not_supported =>
+      '이 기기의 리더는 EPUB 책만 열 수 있습니다. 이 책을 EPUB으로 변환한 뒤 읽어 주세요.';
 
   @override
   String get book_back => '돌아가기';

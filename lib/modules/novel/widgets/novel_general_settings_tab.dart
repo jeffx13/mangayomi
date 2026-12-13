@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mangayomi/models/settings.dart';
 import 'package:shiori/shiori.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/providers/reader_state_provider.dart';
@@ -14,11 +16,13 @@ class GeneralSettingsTab extends ConsumerWidget {
   final ValueNotifier<bool>? autoScroll;
   final NovelReaderController? readerController;
   final ValueNotifier<double>? pageOffset;
+  final ValueListenable<ReaderMode>? readerMode;
   const GeneralSettingsTab({
     this.autoScrollPage,
     this.autoScroll,
     this.readerController,
     this.pageOffset,
+    this.readerMode,
     super.key,
   });
 
@@ -28,11 +32,13 @@ class GeneralSettingsTab extends ConsumerWidget {
     final autoScrollNotifier = autoScroll;
     final controller = readerController;
     final offsetNotifier = pageOffset;
+    final modeNotifier = readerMode;
     final hasActiveSession =
         autoScrollPageNotifier != null &&
         autoScrollNotifier != null &&
         controller != null &&
-        offsetNotifier != null;
+        offsetNotifier != null &&
+        modeNotifier != null;
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: ShioriSpace.s8),
@@ -57,39 +63,54 @@ class GeneralSettingsTab extends ConsumerWidget {
             },
           ),
           if (hasActiveSession)
-            ValueListenableBuilder(
-              valueListenable: autoScrollPageNotifier,
-              builder: (context, enabled, child) => Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  NovelSwitchSetting(
-                    icon: Symbols.timer_rounded,
-                    value: enabled,
-                    title: context.l10n.auto_scroll,
-                    onChanged: (val) {
-                      controller.setAutoScroll(val, offsetNotifier.value);
-                      autoScrollPageNotifier.value = val;
-                      autoScrollNotifier.value = val;
-                    },
-                  ),
-                  if (enabled)
-                    ValueListenableBuilder<double>(
-                      valueListenable: offsetNotifier,
-                      builder: (context, speed, _) => ShioriSliderRow(
-                        icon: Symbols.speed_rounded,
-                        title: context.l10n.speed,
-                        value: speed.clamp(2.0, 30.0),
-                        min: 2,
-                        max: 30,
-                        divisions: 28,
-                        valueLabel: (v) => '${v.toStringAsFixed(1)}×',
-                        onChanged: (val) => offsetNotifier.value = val,
-                        onChangeEnd: (val) =>
-                            controller.setAutoScroll(enabled, val),
-                      ),
+            ListenableBuilder(
+              listenable: Listenable.merge([
+                autoScrollPageNotifier,
+                modeNotifier,
+              ]),
+              builder: (context, child) {
+                final enabled = autoScrollPageNotifier.value;
+                final continuous = modeNotifier.value.isContinuous;
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    NovelSwitchSetting(
+                      icon: Symbols.timer_rounded,
+                      value: enabled && continuous,
+                      title: context.l10n.auto_scroll,
+                      subtitle: continuous
+                          ? null
+                          : context.l10n.auto_scroll_continuous_only,
+                      onChanged: !continuous
+                          ? null
+                          : (val) {
+                              controller.setAutoScroll(
+                                val,
+                                offsetNotifier.value,
+                              );
+                              autoScrollPageNotifier.value = val;
+                              autoScrollNotifier.value = val;
+                            },
                     ),
-                ],
-              ),
+                    if (enabled && continuous)
+                      ValueListenableBuilder<double>(
+                        valueListenable: offsetNotifier,
+                        builder: (context, speed, _) => ShioriSliderRow(
+                          icon: Symbols.speed_rounded,
+                          title: context.l10n.speed,
+                          value: speed.clamp(2.0, 30.0),
+                          min: 2,
+                          max: 30,
+                          divisions: 28,
+                          valueLabel: (v) => '${v.toStringAsFixed(1)}×',
+                          onChanged: (val) => offsetNotifier.value = val,
+                          onChangeEnd: (val) =>
+                              controller.setAutoScroll(enabled, val),
+                        ),
+                      ),
+                  ],
+                );
+              },
             ),
           NovelSwitchSetting(
             title: context.l10n.remove_extra_paragraph_spacing,

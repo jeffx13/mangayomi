@@ -1664,6 +1664,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get auto_scroll => '自动滚动';
 
   @override
+  String get auto_scroll_continuous_only => '仅在连续阅读模式下可用';
+
+  @override
+  String get chapter_load_offline_hint => '无法连接到来源。已下载的章节可离线阅读。';
+
+  @override
   String get video_audio => '音频';
 
   @override
@@ -5228,6 +5234,10 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get book_cannot_open_now => '暂时无法打开这本书。';
+
+  @override
+  String get book_format_not_supported =>
+      '此设备的阅读器只能打开 EPUB 图书。请将这本书转换为 EPUB 后再阅读。';
 
   @override
   String get book_back => '返回';

@@ -42,6 +42,11 @@ import 'package:mangayomi/eval/model/m_bridge.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/services/background_work/background_work.dart';
 import 'package:mangayomi/services/get_html_content.dart';
+import 'package:mangayomi/services/discovery/service_availability.dart'
+    show isNetworkFailure;
+import 'package:mangayomi/utils/error_toast.dart';
+import 'package:mangayomi/modules/more/download_queue/download_ahead.dart';
+import 'package:mangayomi/services/download_manager/delete_after_reading.dart';
 import 'package:mangayomi/services/now_playing.dart';
 import 'package:mangayomi/utils/headers.dart';
 import 'package:mangayomi/utils/log/logger.dart';
@@ -114,7 +119,11 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
     keepScrollOffset: true,
   );
   late PageMode _pageMode = readerController.getPageMode();
-  late ReaderMode _readerMode = readerController.getReaderMode();
+  late final _readerModeNotifier = ValueNotifier<ReaderMode>(
+    readerController.getReaderMode(),
+  );
+  ReaderMode get _readerMode => _readerModeNotifier.value;
+  set _readerMode(ReaderMode mode) => _readerModeNotifier.value = mode;
 
   @override
   bool scrolled = false;
@@ -176,6 +185,8 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
     }
     _saveProgress();
     _saveHistory();
+    // After the save above, which may be what marks this chapter read.
+    unawaited(PendingDownloadDeletions.flush());
     scrollController.removeListener(onScroll);
     scrollController.dispose();
     rebuildDetail.close();
@@ -184,6 +195,7 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
     _autoScroll.value = false;
     _autoScroll.dispose();
     _autoScrollPage.dispose();
+    _readerModeNotifier.dispose();
     _keyboardFocusNode.dispose();
     _ttsDoneSub?.cancel();
     disposePaginationAndTts(stopSpeech: !_handingOffSpeech);
@@ -312,6 +324,7 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
         applyReaderScreenBrightness(
           ref.read(readerScreenBrightnessStateProvider),
         );
+        downloadAhead(ref, chapter);
       }
       scrollController.addListener(onScroll);
       final initFontSize = ref.read(novelFontSizeStateProvider);
@@ -337,6 +350,19 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
     _describeSpeech(_spoken);
   }
 
+  /// The source's headers, for its pictures and its cover.
+  @override
+  late final Map<String, String>? imageHeaders =
+      readerController.getManga().isLocalArchive != true
+      ? ref.read(
+          headersProvider(
+            source: readerController.getManga().source!,
+            lang: readerController.getManga().lang!,
+            sourceId: readerController.getManga().sourceId,
+          ),
+        )
+      : null;
+
   /// Sets the lock screen's Now Playing info while reading aloud: [ch], the
   /// book and its cover.
   void _describeSpeech(Chapter ch) {
@@ -345,18 +371,8 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
       title: ch.name ?? '',
       artist: manga.name,
       artworkKey: 'title-${manga.id}',
-      artwork: () => NowPlaying.coverOf(
-        manga,
-        headers: mounted && manga.isLocalArchive != true
-            ? ref.read(
-                headersProvider(
-                  source: manga.source!,
-                  lang: manga.lang!,
-                  sourceId: manga.sourceId,
-                ),
-              )
-            : null,
-      ),
+      artwork: () =>
+          NowPlaying.coverOf(manga, headers: mounted ? imageHeaders : null),
     );
   }
 
@@ -538,7 +554,7 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
     });
     final backgroundColor = ref.watch(backgroundColorStateProvider);
     final fullScreenReader = ref.watch(fullScreenReaderStateProvider);
-    final doublePageAuto = ref.watch(doublePageAutoStateProvider);
+    final doublePageAuto = ref.watch(novelDoublePageAutoStateProvider);
     final orientation = MediaQuery.orientationOf(context);
     final effectivePageMode = doublePageAuto
         ? (orientation == Orientation.landscape
@@ -761,6 +777,7 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
                                                   showTts: showTts,
                                                   tts: tts,
                                                   epubBook: epubBook,
+                                                  imageHeaders: imageHeaders,
                                                 ),
                                               ),
                                               if (!straightOnAtEnd)
@@ -848,7 +865,10 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
                 return scaffoldWith(
                   context,
                   ErrorState(
-                    detail: err.toString(),
+                    message: isNetworkFailure(err)
+                        ? context.l10n.chapter_load_offline_hint
+                        : null,
+                    detail: errorToastMessage(err),
                     onRetry: () => ref.invalidate(
                       getHtmlContentProvider(chapter: widget.chapter),
                     ),
@@ -1045,6 +1065,7 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
               autoScroll: _autoScroll,
               readerController: readerController,
               pageOffset: _pageOffset,
+              readerMode: _readerModeNotifier,
             ),
             if (ttsSupported) const TtsSettingsTab(),
           ],

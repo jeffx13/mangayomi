@@ -28,7 +28,9 @@ import 'package:mangayomi/modules/novel/book_reader/book_links.dart';
 import 'package:mangayomi/modules/novel/book_reader/book_place.dart';
 import 'package:mangayomi/modules/novel/book_reader/book_server.dart';
 import 'package:mangayomi/modules/novel/book_reader/book_speech.dart';
+import 'package:mangayomi/modules/more/download_queue/download_ahead.dart';
 import 'package:mangayomi/modules/novel/novel_reader_controller_provider.dart';
+import 'package:mangayomi/modules/novel/utils/chapter_finished.dart';
 import 'package:mangayomi/modules/novel/tts/novel_tts_service.dart';
 import 'package:mangayomi/modules/novel/tts/tts_player_bar.dart';
 import 'package:mangayomi/modules/reader_common/reader_chapter_navigation.dart';
@@ -38,11 +40,14 @@ import 'package:mangayomi/providers/reader_state_provider.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/services/discord_rpc.dart';
+import 'package:mangayomi/services/download_manager/delete_after_reading.dart';
 import 'package:mangayomi/services/get_html_content.dart';
 import 'package:mangayomi/services/http/m_client.dart' show webViewEnvironment;
 import 'package:mangayomi/services/local_books/local_folders.dart';
 import 'package:mangayomi/services/now_playing.dart';
 import 'package:mangayomi/services/volume_keys.dart';
+import 'package:mangayomi/services/web_chapter_html.dart'
+    show rewriteImageSources;
 import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
 import 'package:mangayomi/services/local_books/epub_structure.dart';
 import 'package:mangayomi/utils/extensions/manga_extensions.dart';
@@ -128,6 +133,9 @@ class BookReaderState extends ConsumerState<BookReaderView>
   /// than a book file.
   late final bool _web = (_opened.archivePath ?? '').isEmpty;
   late final String _bookId = '${_opened.id}-${identityHashCode(this)}';
+
+  /// Where a web chapter's pictures are fetched, once the server is up.
+  String? _picturesAt;
 
   /// The book's rows in reading order: a book file's chapters, or every
   /// chapter of a web novel.
@@ -219,6 +227,7 @@ class BookReaderState extends ConsumerState<BookReaderView>
       applyReaderScreenBrightness(
         ref.read(readerScreenBrightnessStateProvider),
       );
+      downloadAhead(ref, _opened);
     });
     if (!isDesktop && ref.read(fullScreenReaderStateProvider)) {
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersive);
@@ -296,6 +305,7 @@ class BookReaderState extends ConsumerState<BookReaderView>
         _bookUrl = server.register(_bookId, File(path));
         if (path.toLowerCase().endsWith('.epub')) _epubPath = path;
       }
+      if (_web) _picturesAt = server.registerPictures(_bookId, _picture);
       if (_rows.isEmpty) _rows = [_opened];
       if (mounted) setState(() => _server = server);
     } catch (e, st) {
@@ -824,6 +834,7 @@ class BookReaderState extends ConsumerState<BookReaderView>
         ..position = null,
     );
     if (!wasRead) row.updateTrackChapterRead(ref);
+    if (_web) afterWebChapterFinished(row);
   }
 
   /// Chapters this reader wrote that the write queue hasn't stored yet.
@@ -946,9 +957,20 @@ class BookReaderState extends ConsumerState<BookReaderView>
 
   Future<String> _sectionHtml(int index) async {
     final row = _rows[index];
-    final (html, _) = await ref.read(
+    final (text, _) = await ref.read(
       getHtmlContentProvider(chapter: row).future,
     );
+    final pictures = _picturesAt;
+    // Through the app, which sends the source's headers; a downloaded
+    // chapter's pictures are inline already.
+    final html = pictures == null
+        ? text
+        : await rewriteImageSources(text, (src) async {
+            final scheme = Uri.tryParse(src)?.scheme;
+            return scheme == 'http' || scheme == 'https'
+                ? '$pictures${Uri.encodeQueryComponent(src)}'
+                : null;
+          });
     final title = const HtmlEscape().convert(row.name ?? '');
     return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>$title</title></head><body>$html</body></html>';
   }
@@ -1171,6 +1193,8 @@ class BookReaderState extends ConsumerState<BookReaderView>
     _addReadingTime(always: true);
     _save();
     _saveOptions();
+    // After the save above, which may be what marks this chapter read.
+    unawaited(PendingDownloadDeletions.flush());
     _server?.unregister(_bookId);
     searchResults.dispose();
     _speechDone?.cancel();

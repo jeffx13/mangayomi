@@ -1679,6 +1679,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get auto_scroll => '自動スクロール';
 
   @override
+  String get auto_scroll_continuous_only => '連続スクロールの読書モードでのみ使えます';
+
+  @override
+  String get chapter_load_offline_hint => 'ソースに接続できません。ダウンロード済みの章はオフラインで読めます。';
+
+  @override
   String get video_audio => 'オーディオ';
 
   @override
@@ -5293,6 +5299,10 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get book_cannot_open_now => '今はこの本を開けません。';
+
+  @override
+  String get book_format_not_supported =>
+      'この端末のリーダーで開けるのは EPUB の本だけです。この本を EPUB に変換してから読んでください。';
 
   @override
   String get book_back => '戻る';

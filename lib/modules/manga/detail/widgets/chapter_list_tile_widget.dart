@@ -236,11 +236,17 @@ class ChapterListTileWidget extends ConsumerWidget {
   List<String> _meta(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final progress = chapter.lastPageRead ?? '';
+    final novelPercent = ((double.tryParse(progress) ?? 0).clamp(0, 1) * 100)
+        .round();
     return [
       if (!(manga.isLocalArchive ?? false) &&
           (chapter.dateUpload ?? '').isNotEmpty)
         dateFormat(chapter.dateUpload!, ref: ref, context: context),
-      if (!chapter.isRead! && progress.isNotEmpty && progress != "1")
+      if (!chapter.isRead! &&
+          progress.isNotEmpty &&
+          progress != "1" &&
+          // Still at the top: nothing to show.
+          !(manga.itemType == ItemType.novel && novelPercent == 0))
         manga.itemType == ItemType.anime
             ? l10n.episode_progress(
                 Duration(milliseconds: int.tryParse(progress) ?? 0)
@@ -250,7 +256,7 @@ class ChapterListTileWidget extends ConsumerWidget {
             : manga.itemType == ItemType.manga
             ? l10n.page(progress)
             // A novel's progress is a fraction of the chapter, not a page.
-            : '${((double.tryParse(progress) ?? 0).clamp(0, 1) * 100).round()}%',
+            : '$novelPercent%',
       if (chapter.scanlator?.isNotEmpty ?? false) chapter.scanlator!,
       ?chapter.downloadSize,
     ];

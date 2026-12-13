@@ -49,6 +49,15 @@ String detectImageExtension(Uint8List bytes) {
   return knownPageImageExtensions[0];
 }
 
+/// The media type of [bytes], by the same sniffing as [detectImageExtension].
+String imageMimeType(Uint8List bytes) => switch (detectImageExtension(bytes)) {
+  '.png' => 'image/png',
+  '.webp' => 'image/webp',
+  '.gif' => 'image/gif',
+  '.avif' => 'image/avif',
+  _ => 'image/jpeg',
+};
+
 /// Whether [bytes] start like one of the formats in
 /// [knownPageImageExtensions], unlike an error page or a cut-off body.
 bool isKnownImage(Uint8List bytes) =>

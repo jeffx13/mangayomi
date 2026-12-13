@@ -518,6 +518,12 @@ class Settings {
   bool? doublePageSingleFirstPage;
   bool? doublePageAuto;
 
+  /// The novel reader's own double page auto; unset follows [doublePageAuto].
+  bool? novelDoublePageAuto;
+
+  /// Whether a novel without its own reading mode opens paged.
+  bool? novelPagedByDefault;
+
   bool? rememberPlayerVolume;
 
   /// Whether to enter picture-in-picture when the app leaves the screen
@@ -823,6 +829,8 @@ class Settings {
     this.tvHomeGenreRows,
     this.doublePageSingleFirstPage = false,
     this.doublePageAuto = false,
+    this.novelDoublePageAuto,
+    this.novelPagedByDefault,
     this.rememberPlayerVolume = false,
     this.pipOnLeave = true,
     this.keepAudioInBackground = false,
@@ -1215,6 +1223,8 @@ class Settings {
     tvHomeGenreRows = json['tvHomeGenreRows'];
     doublePageSingleFirstPage = json['doublePageSingleFirstPage'];
     doublePageAuto = json['doublePageAuto'];
+    novelDoublePageAuto = json['novelDoublePageAuto'];
+    novelPagedByDefault = json['novelPagedByDefault'];
     rememberPlayerVolume = json['rememberPlayerVolume'];
     pipOnLeave = json['pipOnLeave'];
     keepAudioInBackground = json['keepAudioInBackground'];
@@ -1499,6 +1509,8 @@ class Settings {
     'tvHomeGenreRows': tvHomeGenreRows,
     'doublePageSingleFirstPage': doublePageSingleFirstPage,
     'doublePageAuto': doublePageAuto,
+    'novelDoublePageAuto': novelDoublePageAuto,
+    'novelPagedByDefault': novelPagedByDefault,
     'rememberPlayerVolume': rememberPlayerVolume,
     'pipOnLeave': pipOnLeave,
     'keepAudioInBackground': keepAudioInBackground,

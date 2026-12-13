@@ -2,9 +2,11 @@ import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/settings.dart';
+import 'package:mangayomi/modules/novel/utils/chapter_finished.dart';
 import 'package:mangayomi/modules/novel/utils/novel_progress.dart';
 import 'package:mangayomi/modules/reader_common/mixins/chapter_reader_settings_mixin.dart';
 import 'package:mangayomi/modules/reader_common/mixins/chapter_controller_mixin.dart';
+import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 part 'novel_reader_controller_provider.g.dart';
 
@@ -39,7 +41,9 @@ class NovelReaderController extends _$NovelReaderController
     if (personalReaderMode.isNotEmpty) {
       return personalReaderMode.first.readerMode;
     }
-    return ReaderMode.verticalContinuous;
+    return settingsRepository.current.novelPagedByDefault == true
+        ? ReaderMode.ltr
+        : ReaderMode.verticalContinuous;
   }
 
   void setReaderMode(ReaderMode newReaderMode) {
@@ -77,6 +81,7 @@ class NovelReaderController extends _$NovelReaderController
     final finished = readToEnd(newOffset, maxOffset);
     if (!finished && !save) return;
     final ch = of ?? chapter;
+    final wasRead = ch.isRead == true;
     if (finished) {
       // Read to its end: it reopens at the start, and this viewing stops
       // saving places.
@@ -84,8 +89,11 @@ class NovelReaderController extends _$NovelReaderController
       ch.isRead = true;
       ch.lastPageRead = '0';
     } else {
-      ch.lastPageRead = (newOffset / maxOffset).toString();
+      ch.lastPageRead = savedPosition(newOffset, maxOffset);
     }
     chapterRepository.save(ch);
+    if (!finished) return;
+    if (!wasRead) ch.updateTrackChapterRead(ref);
+    afterWebChapterFinished(ch);
   }
 }
