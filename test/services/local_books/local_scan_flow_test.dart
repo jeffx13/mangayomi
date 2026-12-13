@@ -1,0 +1,241 @@
+// ignore_for_file: depend_on_referenced_packages
+
+import 'dart:io';
+
+import 'package:archive/archive.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:isar_community/isar.dart';
+import 'package:mangayomi/main.dart' as app;
+import 'package:mangayomi/models/chapter.dart';
+import 'package:mangayomi/models/manga.dart';
+import 'package:mangayomi/models/settings.dart';
+import 'package:mangayomi/providers/storage_provider.dart';
+import 'package:mangayomi/services/local_books/file_scanner.dart';
+import 'package:mangayomi/services/local_books/local_archive.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
+
+/// The scanner against a real database and real folders: what Jeff saw on
+/// his iPhone (books gone "missing" after a folder came back, titles joining
+/// the library on their own) and what the iOS simulator's Open in checks.
+
+class _Paths extends PathProviderPlatform {
+  _Paths(this.root);
+  final String root;
+  @override
+  Future<String?> getApplicationDocumentsPath() async => p.join(root, 'docs');
+  @override
+  Future<String?> getTemporaryPath() async => p.join(root, 'tmp');
+  @override
+  Future<String?> getApplicationSupportPath() async => p.join(root, 'support');
+  @override
+  Future<String?> getApplicationCachePath() async => p.join(root, 'cache');
+}
+
+/// A two-chapter EPUB titled [title] at [path].
+File writeEpub(String path, String title) {
+  const chapters = [1, 2];
+  final archive = Archive()
+    ..addFile(ArchiveFile.string('mimetype', 'application/epub+zip'))
+    ..addFile(
+      ArchiveFile.string('META-INF/container.xml', '''
+<?xml version="1.0"?>
+<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">
+<rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles>
+</container>'''),
+    )
+    ..addFile(
+      ArchiveFile.string('OEBPS/content.opf', '''
+<?xml version="1.0" encoding="UTF-8"?>
+<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id">
+<metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
+<dc:identifier id="id">$title</dc:identifier><dc:title>$title</dc:title><dc:language>en</dc:language>
+</metadata>
+<manifest>
+<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>
+${chapters.map((i) => '<item id="c$i" href="c$i.xhtml" media-type="application/xhtml+xml"/>').join()}
+</manifest>
+<spine>${chapters.map((i) => '<itemref idref="c$i"/>').join()}</spine>
+</package>'''),
+    )
+    ..addFile(
+      ArchiveFile.string('OEBPS/nav.xhtml', '''
+<?xml version="1.0" encoding="UTF-8"?>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>Contents</title></head>
+<body><nav epub:type="toc"><ol>
+${chapters.map((i) => '<li><a href="c$i.xhtml">Chapter $i</a></li>').join()}
+</ol></nav></body></html>'''),
+    );
+  for (final i in chapters) {
+    archive.addFile(
+      ArchiveFile.string('OEBPS/c$i.xhtml', '''
+<?xml version="1.0" encoding="UTF-8"?>
+<html xmlns="http://www.w3.org/1999/xhtml"><head><title>Chapter $i</title></head>
+<body><h1>Chapter $i</h1><p>Text of chapter $i.</p></body></html>'''),
+    );
+  }
+  return File(path)
+    ..createSync(recursive: true)
+    ..writeAsBytesSync(ZipEncoder().encode(archive));
+}
+
+void main() {
+  late Directory root;
+  late Isar db;
+  late ProviderContainer container;
+  late Ref ref;
+  final refProvider = Provider<Ref>((ref) => ref);
+
+  setUpAll(() async {
+    await Isar.initializeIsarCore(download: true);
+  });
+
+  setUp(() async {
+    root = Directory.systemTemp.createTempSync('local-scan-');
+    PathProviderPlatform.instance = _Paths(root.path);
+    final dbDir = Directory(p.join(root.path, 'db'))..createSync();
+    db = await StorageProvider().initDB(dbDir.path);
+    app.isar = db;
+    container = ProviderContainer();
+    // Kept alive as the folder settings screen keeps it.
+    container.listen(localFoldersStateProvider, (_, _) {});
+    ref = container.read(refProvider);
+  });
+
+  tearDown(() async {
+    container.dispose();
+    await db.close(deleteFromDisk: true);
+    root.deleteSync(recursive: true);
+  });
+
+  /// A folder of the user's at `root/<dir>`, added as Settings does.
+  String addFolder(String dir) {
+    final path = Directory(p.join(root.path, dir))..createSync(recursive: true);
+    return container.read(localFoldersStateProvider.notifier).add(path.path);
+  }
+
+  List<Manga> titles() =>
+      db.mangas.filter().isLocalArchiveEqualTo(true).findAllSync();
+
+  List<Chapter> chaptersOf(Manga manga) =>
+      db.chapters.filter().mangaIdEqualTo(manga.id).findAllSync();
+
+  test('a book is listed, not added, and a second scan adds nothing', () async {
+    final folder = addFolder('Shelf');
+    writeEpub(p.join(root.path, 'Shelf', 'Alpha.epub'), 'Alpha');
+
+    await scanLocalFolders(ref);
+
+    final found = titles();
+    expect(found, hasLength(1), reason: 'the scan saves the title it finds');
+    final alpha = found.single;
+    expect(alpha.favorite, isNot(true), reason: 'it joins only when added');
+    expect(alpha.itemType, ItemType.novel);
+    expect(alpha.link, startsWith('$folder/'));
+    final chapters = chaptersOf(alpha);
+    expect(chapters, isNotEmpty);
+
+    await scanLocalFolders(ref);
+
+    expect(titles().map((m) => m.id), [alpha.id]);
+    expect(chaptersOf(alpha), hasLength(chapters.length));
+  });
+
+  test('a folder removed and added back under another name keeps its '
+      'books, their place in the library and their progress', () async {
+    final folder = addFolder('Books');
+    writeEpub(p.join(root.path, 'Books', 'Beta.epub'), 'Beta');
+    await scanLocalFolders(ref);
+    final beta = titles().single;
+    final first = chaptersOf(beta).first;
+    db.writeTxnSync(() {
+      db.mangas.putSync(beta..favorite = true);
+      db.chapters.putSync(
+        first
+          ..isRead = true
+          ..lastPageRead = '0.5',
+      );
+    });
+
+    final folders = container.read(localFoldersStateProvider.notifier);
+    folders.remove(folder);
+    await scanLocalFolders(ref);
+
+    expect(titles().map((m) => m.id), [beta.id], reason: 'its rows stay');
+
+    // Picked again: it comes back under its own name, as it left.
+    expect(folders.add(p.join(root.path, 'Books')), folder);
+    await scanLocalFolders(ref);
+
+    expect(titles().map((m) => m.id), [beta.id], reason: 'the same title');
+    expect(titles().single.link, startsWith('$folder/'));
+
+    // Known here under another name (renamed in Files, or on another
+    // device): the scan moves the title over instead of making a new one.
+    folders.set([
+      LocalFolder(name: 'Novels', path: p.join(root.path, 'Books')),
+    ]);
+    await scanLocalFolders(ref);
+
+    final kept = titles();
+    expect(kept.map((m) => m.id), [beta.id], reason: 're-attached, not new');
+    expect(kept.single.link, startsWith('Novels/'));
+    expect(kept.single.favorite, isTrue);
+    final read = db.chapters.getSync(first.id!)!;
+    expect(read.isRead, isTrue);
+    expect(read.lastPageRead, '0.5');
+    expect(read.archivePath, startsWith('Novels/'));
+  });
+
+  test('a library book whose file is gone stays, reported missing', () async {
+    addFolder('Library');
+    final file = writeEpub(p.join(root.path, 'Library', 'Gamma.epub'), 'Gamma');
+    await scanLocalFolders(ref);
+    final gamma = titles().single;
+    db.writeTxnSync(() => db.mangas.putSync(gamma..favorite = true));
+
+    file.deleteSync();
+    await scanLocalFolders(ref);
+    await scanLocalFolders(ref);
+
+    expect(titles().map((m) => m.id), [gamma.id]);
+    expect(chaptersOf(gamma), isNotEmpty, reason: 'progress is kept');
+    expect(
+      container.read(localScanReportStateProvider).missingIds,
+      contains(gamma.id),
+    );
+  });
+
+  test('a book outside the library that two scans miss leaves', () async {
+    addFolder('Pile');
+    final file = writeEpub(p.join(root.path, 'Pile', 'Delta.epub'), 'Delta');
+    await scanLocalFolders(ref);
+    expect(titles(), hasLength(1));
+
+    file.deleteSync();
+    await scanLocalFolders(ref);
+    expect(titles(), hasLength(1), reason: 'one miss is not enough');
+    await scanLocalFolders(ref);
+    expect(titles(), isEmpty);
+  });
+
+  test('Open in puts the book in the books folder and adds it', () async {
+    // What iOS hands over: a copy in the app's temporary folder.
+    final opened = writeEpub(
+      p.join(root.path, 'tmp', 'Opened', 'x', 'Epsilon.epub'),
+      'Epsilon',
+    );
+
+    final result = await importIntoBooksFolder(ref, [opened.path]);
+
+    expect(result.unreadable, isEmpty);
+    expect(result.titles, hasLength(1));
+    final title = result.titles.single;
+    expect(title.favorite, isTrue);
+    final books = (await getDefaultLocalFolder())!.path!;
+    expect(File(p.join(books, 'Epsilon.epub')).existsSync(), isTrue);
+    expect(titles().map((m) => m.id), [title.id]);
+    expect(chaptersOf(title), isNotEmpty);
+  });
+}
