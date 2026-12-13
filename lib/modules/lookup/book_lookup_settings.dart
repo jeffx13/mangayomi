@@ -697,7 +697,7 @@ class _OfflineDictionaryTileState extends State<_OfflineDictionaryTile> {
       context,
       title: l10n.book_offline_dictionary,
       message: l10n.book_offline_delete_msg(
-        OfflineDictionaryFiles.downloadBytes.formattedFileSize(base1024: false),
+        OfflineDictionaryFiles.downloadBytes.formattedFileSize(),
       ),
       confirmLabel: l10n.delete,
       cancelLabel: l10n.cancel,
@@ -733,17 +733,13 @@ class _OfflineDictionaryTileState extends State<_OfflineDictionaryTile> {
             ),
             (_, final s?) => TextButton(
               onPressed: _delete,
-              child: Text(
-                '${l10n.delete} · ${s.formattedFileSize(base1024: false)}',
-              ),
+              child: Text('${l10n.delete} · ${s.formattedFileSize()}'),
             ),
             _ => TextButton(
               onPressed: _download,
               child: Text(
                 l10n.book_offline_download(
-                  OfflineDictionaryFiles.downloadBytes.formattedFileSize(
-                    base1024: false,
-                  ),
+                  OfflineDictionaryFiles.downloadBytes.formattedFileSize(),
                 ),
               ),
             ),

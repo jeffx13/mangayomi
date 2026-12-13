@@ -20,17 +20,12 @@ import 'package:mangayomi/utils/reg_exp_matcher.dart';
 import 'package:path/path.dart' as p;
 
 extension FileFormatter on num {
-  String formattedFileSize({bool base1024 = true}) {
-    if (this <= 0) return "0.00 B";
-    final base = base1024 ? 1024 : 1000;
-    final units = base1024
-        ? ["B", "KiB", "MiB", "GiB", "TiB"]
-        : ["B", "kB", "MB", "GB", "TB"];
-    int digitGroups = (log(this) / log(base)).floor().clamp(
-      0,
-      units.length - 1,
-    );
-    return "${NumberFormat("#,##0.#").format(this / pow(base, digitGroups))} ${units[digitGroups]}";
+  /// This many bytes as iOS and macOS write a size: 1000-based kB, MB, GB.
+  String formattedFileSize() {
+    const units = ['B', 'kB', 'MB', 'GB', 'TB'];
+    if (this <= 0) return '0 B';
+    final group = (log(this) / log(1000)).floor().clamp(0, units.length - 1);
+    return '${NumberFormat('#,##0.#').format(this / pow(1000, group))} ${units[group]}';
   }
 }
 

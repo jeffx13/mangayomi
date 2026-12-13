@@ -8,7 +8,7 @@ import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/utils/localized_message.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 
-const _maxCoverBytes = 5 * 1024 * 1024;
+const _maxCoverBytes = 5000000;
 
 extension Uint8ListExtensions on Uint8List {
   /// This image as a cover, or null (silently) when it is 5 MB or more.
@@ -17,10 +17,10 @@ extension Uint8ListExtensions on Uint8List {
   Uint8List? get getCoverImage {
     final cover = coverIfSmall;
     if (cover == null) {
-      final size = lengthInBytes / (1024 * 1024);
+      final size = lengthInBytes / 1000000;
       botToast(
         localizedMessage(
-          (l10n) => l10n.cover_too_large(size.toStringAsFixed(2)),
+          (l10n) => l10n.cover_too_large(size.toStringAsFixed(1)),
         ),
       );
     }

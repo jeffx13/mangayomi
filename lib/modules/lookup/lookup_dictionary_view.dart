@@ -571,9 +571,7 @@ class _OfflineDownload extends StatelessWidget {
               icon: const Icon(Icons.download, size: 18),
               label: Text(
                 l10n.book_offline_download(
-                  OfflineDictionaryFiles.downloadBytes.formattedFileSize(
-                    base1024: false,
-                  ),
+                  OfflineDictionaryFiles.downloadBytes.formattedFileSize(),
                 ),
               ),
               onPressed: () async {
