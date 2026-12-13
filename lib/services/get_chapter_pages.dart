@@ -51,18 +51,44 @@ class GetChapterPagesModel {
   });
 }
 
-Future<Directory> _archivePagesRoot() async =>
-    Directory(p.join((await getTemporaryDirectory()).path, 'archive_pages'));
+/// Where readers unpack archive pages; [clearArchivePages] leaves it alone.
+Future<Directory> _archivePagesRoot() async => Directory(
+  p.join((await getTemporaryDirectory()).path, 'archive_pages', 'live'),
+);
 
-/// Deletes every archive's unpacked pages. Windows never purges its temp
-/// folder, so this runs once at startup, before a reader can be using them.
+/// Moves the last run's unpacked pages out of the readers' way, at once.
+/// Called before the app starts, so no reader is using them yet.
+Future<void> setAsideArchivePages() async {
+  try {
+    final live = await _archivePagesRoot();
+    if (await live.exists()) {
+      await live.rename(
+        p.join(
+          live.parent.path,
+          'old-${DateTime.now().microsecondsSinceEpoch}',
+        ),
+      );
+    }
+  } catch (_) {
+    // Cleared on a later start.
+  }
+}
+
+/// Deletes the unpacked pages set aside, which Windows never purges from its
+/// temp folder. A reader opening an archive meanwhile is left alone.
 Future<void> clearArchivePages() async {
   try {
-    final root = await _archivePagesRoot();
-    if (await root.exists()) await root.delete(recursive: true);
-  } catch (_) {
-    // A file still held open is deleted on a later start.
-  }
+    final all = (await _archivePagesRoot()).parent;
+    if (!await all.exists()) return;
+    await for (final entry in all.list()) {
+      if (p.basename(entry.path) == 'live') continue;
+      try {
+        await entry.delete(recursive: true);
+      } catch (_) {
+        // A file still held open goes on a later start.
+      }
+    }
+  } catch (_) {}
 }
 
 /// A folder for the pages of one archive, named for the file and its state so
