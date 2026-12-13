@@ -125,7 +125,6 @@ class ChapterCache {
 
       final file = await _getCacheFile(chapter);
       final data = {
-        'timestamp': DateTime.now().millisecondsSinceEpoch,
         'chapterUrl': chapter.url,
         'pages': pages
             .map(
@@ -162,7 +161,7 @@ class ChapterCache {
     }
   }
 
-  /// Trims the cache directory using an LRU policy (deleting least-recently modified files)
+  /// Trims the cache directory oldest-written first
   /// until the total size is below [maxBytes].
   Future<void> trimCache({int maxBytes = maxCacheSizeBytes}) async {
     try {

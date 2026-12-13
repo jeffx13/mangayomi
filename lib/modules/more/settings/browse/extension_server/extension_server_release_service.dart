@@ -115,6 +115,28 @@ class ExtensionServerReleaseService {
     });
   }
 
+  /// Fills a staging folder with [populate], then swaps it in for the install
+  /// folder inside [chosen]. A failure leaves the old install and anything
+  /// else in [chosen] untouched. Returns the install folder.
+  static Future<Directory> replaceInstall(
+    Directory chosen,
+    Future<void> Function(Directory staging) populate,
+  ) async {
+    final target = extensionServerInstallDirectory(chosen);
+    final staging = Directory('${target.path}.new');
+    try {
+      if (await staging.exists()) await deleteDirectoryWithRetry(staging);
+      await staging.create(recursive: true);
+      await populate(staging);
+      if (await target.exists()) await deleteDirectoryWithRetry(target);
+      await staging.rename(target.path);
+    } catch (_) {
+      if (await staging.exists()) await deleteDirectoryWithRetry(staging);
+      rethrow;
+    }
+    return target;
+  }
+
   /// Recursively deletes a directory, with retries on Windows to prevent lock collisions.
   static Future<void> deleteDirectoryWithRetry(Directory directory) async {
     const retryCount = 5;

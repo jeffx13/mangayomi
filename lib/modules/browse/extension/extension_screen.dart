@@ -4,6 +4,7 @@ import 'package:shiori/shiori.dart';
 import 'package:flutter_qjs/quickjs/ffi.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/providers/browse_state_provider.dart';
+import 'package:mangayomi/repositories/source_repository.dart';
 import 'package:mangayomi/modules/widgets/custom_sliver_grouped_list_view.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/source.dart';
@@ -61,6 +62,22 @@ class _ExtensionScreenState extends ConsumerState<ExtensionScreen> {
     return ref.read(provider.future);
   }
 
+  /// Like [_updateSource] for an installed extension, reading each
+  /// repository's index through [indexes].
+  Future<void> _updateInstalled(Source source, RepoIndexCache indexes) async {
+    final installed = await sourceRepository.findByIdAsync(source.id!);
+    if (installed == null || !(installed.isAdded ?? false)) {
+      return _updateSource(source);
+    }
+    await installExtensionUpdate(
+      installed: installed,
+      repos: ref.read(extensionsRepoStateProvider(source.itemType)),
+      androidProxyServer: ref.read(androidProxyServerStateProvider),
+      itemType: source.itemType,
+      fetchSources: indexes.call,
+    );
+  }
+
   /// Updates [entries], asking first, once for all of them, about those
   /// whose update comes from another repository. One that fails doesn't stop
   /// the others, and says so.
@@ -82,10 +99,11 @@ class _ExtensionScreenState extends ConsumerState<ExtensionScreen> {
       }
     }
     setRowState(() => isUpdating = true);
+    final indexes = RepoIndexCache();
     try {
       for (final source in toUpdate) {
         try {
-          await _updateSource(source);
+          await _updateInstalled(source, indexes);
         } catch (e, stack) {
           toastError(e, stack: stack, source: 'extension update all');
         }
@@ -127,9 +145,10 @@ class _ExtensionScreenState extends ConsumerState<ExtensionScreen> {
         ),
         child: streamExtensions.when(
           data: (data) {
+            final runnable = data.where(sourceRunsHere);
             final filteredData = widget.query.isEmpty
-                ? data
-                : data
+                ? runnable.toList()
+                : runnable
                       .where(
                         (element) =>
                             element.name?.toLowerCase().contains(

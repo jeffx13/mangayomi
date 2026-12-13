@@ -131,9 +131,6 @@ class UpdateRepository {
 
   // Sync primitive below is for callers already inside a write transaction
   // opened by transaction()/writeTransaction() — it doesn't queue on its own.
-  void deleteAllByMangaIdSync(int? mangaId) =>
-      isar.updates.where().mangaIdEqualTo(mangaId).deleteAllSync();
-
   void putSync(Update update) => isar.updates.putSync(update);
 
   void deleteSync(int id) => isar.updates.deleteSync(id);

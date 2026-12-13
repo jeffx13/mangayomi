@@ -41,4 +41,20 @@ void main() {
     expect(started, [0, 1, 2, 3, 4]);
     expect(mostActive, 2);
   });
+
+  test(
+    'a new acquire cannot take the slot a release handed to a waiter',
+    () async {
+      final gate = FetchGate(1);
+      await gate.acquire();
+      var waiterIn = false;
+      gate.acquire().then((_) => waiterIn = true);
+      gate.release();
+      var newcomerIn = false;
+      gate.acquire().then((_) => newcomerIn = true);
+      await pumpEventQueue();
+      expect(waiterIn, isTrue);
+      expect(newcomerIn, isFalse);
+    },
+  );
 }

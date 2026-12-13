@@ -41,10 +41,10 @@ class MigrationScreen extends ConsumerStatefulWidget {
 class _MigrationScreenScreenState extends ConsumerState<MigrationScreen> {
   String _query = "";
   final _textEditingController = TextEditingController();
-  late final List<Source> sourceList =
-      ref.read(onlyIncludePinnedSourceStateProvider)
-      ? sourceRepository.getPinnedByItemType(widget.manga.itemType)
-      : sourceRepository.getAddedByItemType(widget.manga.itemType);
+  late final List<Source> sourceList = sourceRepository.getUsableByItemType(
+    widget.manga.itemType,
+    pinnedOnly: ref.read(onlyIncludePinnedSourceStateProvider),
+  );
   // A few sources search at a time, as in the global search: searching all of
   // them at once flooded the isolate pool and froze slower devices.
   final _fetchGate = FetchGate(3);
@@ -401,17 +401,20 @@ class _MigrationMangaGlobalImageCardState
               ShioriButton(
                 label: widget.trackSearch == null ? l10n.migrate : l10n.add,
                 onPressed: switch (preview) {
-                  AsyncData(value: final preview) => () async {
-                    if (widget.trackSearch == null) {
-                      await _migrateManga(preview);
-                      if (ctx.mounted) {
-                        Navigator.pop(ctx);
-                        Navigator.pop(ctx);
+                  AsyncData(value: final preview)
+                      when widget.trackSearch != null ||
+                          (preview.chapters?.isNotEmpty ?? false) =>
+                    () async {
+                      if (widget.trackSearch == null) {
+                        await _migrateManga(preview);
+                        if (ctx.mounted) {
+                          Navigator.pop(ctx);
+                          Navigator.pop(ctx);
+                        }
+                      } else {
+                        await _addTrackManga(context);
                       }
-                    } else {
-                      await _addTrackManga(context);
-                    }
-                  },
+                    },
                   _ => null,
                 },
               ),

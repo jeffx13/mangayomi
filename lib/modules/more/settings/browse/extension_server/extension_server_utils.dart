@@ -7,9 +7,16 @@ import 'package:path/path.dart' as path;
 const extensionServerFallbackVersion = '1.0.0';
 const extensionServerJarPrefix = 'MExtensionServer-';
 const extensionServerReleaseApiUrl =
-    'https://api.github.com/repos/kodjodevf/M-Extension-Server/releases?page=1&per_page=10';
-const mExtensionServerReleaseUrl =
-    'https://github.com/kodjodevf/M-Extension-Server/releases/latest';
+    'https://api.github.com/repos/codychen98/M-Extension-Server/releases?page=1&per_page=10';
+
+const extensionServerInstallFolderName = 'extension_server';
+
+/// The folder an install owns inside [chosen]: the only one an update may
+/// replace. [chosen] itself when it already is that folder.
+Directory extensionServerInstallDirectory(Directory chosen) =>
+    path.basename(chosen.path) == extensionServerInstallFolderName
+    ? chosen
+    : Directory(path.join(chosen.path, extensionServerInstallFolderName));
 
 String? extensionServerDirectoryFromPaths({
   required String jrePath,

@@ -233,7 +233,13 @@ class GetIsolateService {
           default:
             throw Exception('Unknown service type: $serviceType');
         }
-      });
+      }).timeout(
+        const Duration(seconds: 60),
+        onTimeout: () => throw TimeoutException(
+          'No response from ${source.name}',
+          const Duration(seconds: 60),
+        ),
+      );
     }
     if (!_isRunning) {
       await start();
@@ -246,10 +252,12 @@ class GetIsolateService {
 
     final timer = Timer(const Duration(seconds: 40), () {
       if (!completer.isCompleted) {
-        sub.cancel();
-        responsePort.close();
-        _releaseWorker(worker);
-        completer.completeError('Isolate response timeout');
+        completer.completeError(
+          TimeoutException(
+            'No response from ${source?.name ?? 'the source'}',
+            const Duration(seconds: 40),
+          ),
+        );
       }
     });
 
@@ -258,6 +266,7 @@ class GetIsolateService {
       sub.cancel();
       responsePort.close();
       _releaseWorker(worker);
+      if (completer.isCompleted) return;
       if (response is Map<String, dynamic>) {
         if (response['success'] == true) {
           completer.complete(response['data'] as T);

@@ -10,7 +10,6 @@ import 'package:mangayomi/repositories/source_repository.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/providers/reader_state_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
-import 'package:mangayomi/providers/storage_provider.dart';
 import 'package:mangayomi/modules/browse/extension/extension_screen.dart';
 import 'package:mangayomi/modules/browse/sources/sources_screen.dart';
 import 'package:mangayomi/modules/widgets/entry_badge_chip.dart';
@@ -149,15 +148,10 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen>
       final kind = _tabList[_tabBarController.index].kind.index;
       if (_kindController.index != kind) _kindController.index = kind;
     }
-    _chekPermission();
     setState(() {
       _textEditingController.clear();
       _isSearch = false;
     });
-  }
-
-  Future<void> _chekPermission() async {
-    await StorageProvider().requestPermission();
   }
 
   @override

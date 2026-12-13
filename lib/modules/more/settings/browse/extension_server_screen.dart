@@ -57,15 +57,13 @@ class _ExtensionServerScreenState extends ConsumerState<ExtensionServerScreen> {
     });
   }
 
-  bool get _requiresJre => !Platform.isIOS;
-
   bool get _showExtensionServerSection => !isMobile;
 
   bool get _showAndroidProxyServerSection => isMobile;
 
   bool get _showDesktopAdvancedMExtensionServerSection => isDesktop;
 
-  bool get _isInstalled => _serverExists && (!_requiresJre || _jreExists);
+  bool get _isInstalled => _serverExists && _jreExists;
 
   bool get _hasUpdateAvailable =>
       _isInstalled &&
@@ -76,9 +74,6 @@ class _ExtensionServerScreenState extends ConsumerState<ExtensionServerScreen> {
       !_isDownloading &&
       _latestRelease != null &&
       (!_isInstalled || _hasUpdateAvailable);
-
-  bool get _canDetectFilesInSelectedFolder =>
-      !_requiresJre || _selectedInstallDirectory.isNotEmpty;
 
   @override
   Widget build(BuildContext context) {
@@ -114,11 +109,7 @@ class _ExtensionServerScreenState extends ConsumerState<ExtensionServerScreen> {
             .add(pageInsets(context)),
         children: [
           if (_showExtensionServerSection) ...[
-            _intro(
-              _requiresJre
-                  ? l10n.extension_server_intro_with_jre
-                  : l10n.extension_server_intro_ios,
-            ),
+            _intro(l10n.extension_server_intro_with_jre),
             ExtensionServerActionsGroup(
               isChecking: _isChecking,
               isInstalled: _isInstalled,
@@ -133,13 +124,12 @@ class _ExtensionServerScreenState extends ConsumerState<ExtensionServerScreen> {
               totalBytes: _totalBytes,
               receivedBytes: _receivedBytes,
               selectedInstallDirectory: _selectedInstallDirectory,
-              requiresJre: _requiresJre,
               onChooseInstallDirectory: _chooseInstallDirectory,
-              canDetectFilesInSelectedFolder: _canDetectFilesInSelectedFolder,
+              canDetectFilesInSelectedFolder:
+                  _selectedInstallDirectory.isNotEmpty,
               onUseExistingLocation: _useExistingLocation,
             ),
             ExtensionServerStatusGroup(
-              requiresJre: _requiresJre,
               jrePath: _jrePath,
               jreExists: _jreExists,
               extensionServerPath: _extensionServerPath,
@@ -235,18 +225,38 @@ class _ExtensionServerScreenState extends ConsumerState<ExtensionServerScreen> {
 
   Future<void> _toggleRuntime() async {
     setState(() => _runtimeBusy = true);
-    final server = MExtensionServerPlatform(ref);
-    if (_runtimeRunning) {
-      await server.stopServer();
-    } else {
-      await server.startServer(forceLocal: true);
+    var running = _runtimeRunning;
+    try {
+      final server = MExtensionServerPlatform(ref);
+      if (_runtimeRunning) {
+        await server.stopServer();
+      } else {
+        await server.startServer(forceLocal: true);
+      }
+      running = await server.checkLocalServer();
+    } catch (error, stack) {
+      _reportFailure(error, stack);
+    } finally {
+      if (mounted) {
+        setState(() {
+          _runtimeRunning = running;
+          _runtimeBusy = false;
+        });
+      }
     }
-    final running = await server.checkLocalServer();
+  }
+
+  void _reportFailure(Object error, StackTrace stack) {
+    CrashReports.record(
+      source: 'ExtensionServerScreen',
+      error: error,
+      stack: stack,
+    );
     if (mounted) {
-      setState(() {
-        _runtimeRunning = running;
-        _runtimeBusy = false;
-      });
+      botToast(
+        l10nLocalizations(context)!.extension_server_action_failed,
+        second: 5,
+      );
     }
   }
 
@@ -255,10 +265,11 @@ class _ExtensionServerScreenState extends ConsumerState<ExtensionServerScreen> {
     final release = _validateDownloadAction(l10n);
     if (release == null) return;
     _setDownloadState(isDownloading: true, receivedBytes: 0, totalBytes: 0);
-    final tempDir = await Directory.systemTemp.createTemp('extension-server-');
-    final bundleZip = File(path.join(tempDir.path, release.assetName));
     final wasInstalled = _isInstalled;
+    Directory? tempDir;
     try {
+      tempDir = await Directory.systemTemp.createTemp('extension-server-');
+      final bundleZip = File(path.join(tempDir.path, release.assetName));
       await ExtensionServerReleaseService.downloadBundle(
         release: release,
         destinationZip: bundleZip,
@@ -275,15 +286,15 @@ class _ExtensionServerScreenState extends ConsumerState<ExtensionServerScreen> {
       await _installDownloadedBundle(bundleZip, installDir, l10n);
       await _startServerAndRefresh();
       botToast(l10n.extension_server_files_ready);
-    } catch (e) {
+    } catch (error, stack) {
+      _reportFailure(error, stack);
       if (wasInstalled) {
         await _startServerAndRefresh();
       } else {
         await _refreshStatus();
       }
-      botToast(e.toString(), second: 5);
     } finally {
-      if (await tempDir.exists()) {
+      if (tempDir != null && await tempDir.exists()) {
         await tempDir.delete(recursive: true);
       }
       _setDownloadState(isDownloading: false);
@@ -292,10 +303,6 @@ class _ExtensionServerScreenState extends ConsumerState<ExtensionServerScreen> {
 
   Future<void> _chooseInstallDirectory() async {
     final l10n = l10nLocalizations(context)!;
-    if (!_requiresJre) {
-      botToast(l10n.ios_extension_server_import_hint, second: 5);
-      return;
-    }
     final initialDirectory = _selectedInstallDirectory.isNotEmpty
         ? _selectedInstallDirectory
         : (await _defaultInstallDirectory()).path;
@@ -314,10 +321,6 @@ class _ExtensionServerScreenState extends ConsumerState<ExtensionServerScreen> {
 
   Future<void> _useExistingLocation() async {
     final l10n = l10nLocalizations(context)!;
-    if (Platform.isIOS) {
-      await _importExistingIosJar();
-      return;
-    }
     final installDir = await _selectedInstallDirectoryOrNull();
     if (installDir == null || !await installDir.exists()) {
       botToast(l10n.selected_folder_does_not_exist, second: 5);
@@ -334,29 +337,6 @@ class _ExtensionServerScreenState extends ConsumerState<ExtensionServerScreen> {
     await _persistResolvedPaths(resolvedPaths, installDir.path);
     await _restartServerAndRefresh();
     botToast(l10n.extension_server_files_linked);
-  }
-
-  Future<void> _importExistingIosJar() async {
-    final l10n = l10nLocalizations(context)!;
-    final sourceFile = await _pickIosJarFile(l10n);
-    if (sourceFile == null) return;
-    if (!await sourceFile.exists()) {
-      botToast(l10n.selected_file_could_not_be_accessed, second: 5);
-      return;
-    }
-    final installDir = await _defaultInstallDirectory();
-    await installDir.create(recursive: true);
-    final targetFile = File(
-      path.join(installDir.path, path.basename(sourceFile.path)),
-    );
-    await sourceFile.copy(targetFile.path);
-    await _saveResolvedPaths(
-      jrePath: '',
-      extensionServerPath: targetFile.path,
-      installDirectory: installDir.path,
-    );
-    await _restartServerAndRefresh();
-    botToast(l10n.extension_server_jar_imported);
   }
 
   Future<void> _saveResolvedPaths({
@@ -379,9 +359,6 @@ class _ExtensionServerScreenState extends ConsumerState<ExtensionServerScreen> {
   }
 
   Future<Directory> _resolveInstallDirectory() async {
-    if (Platform.isIOS) {
-      return _defaultInstallDirectory();
-    }
     if (_selectedInstallDirectory.isNotEmpty) {
       return Directory(_selectedInstallDirectory);
     }
@@ -426,13 +403,12 @@ class _ExtensionServerScreenState extends ConsumerState<ExtensionServerScreen> {
   }
 
   Future<_ResolvedFileState> _resolveFileState(_ConfiguredPaths paths) async {
-    final jreExists = !_requiresJre
-        ? true
-        : (paths.jrePath.isNotEmpty && await File(paths.jrePath).exists());
+    final jreExists =
+        paths.jrePath.isNotEmpty && await File(paths.jrePath).exists();
     final serverExists =
         paths.extensionServerPath.isNotEmpty &&
         await File(paths.extensionServerPath).exists();
-    final isInstalled = serverExists && (!_requiresJre || jreExists);
+    final isInstalled = serverExists && jreExists;
     return _ResolvedFileState(
       jreExists: jreExists,
       serverExists: serverExists,
@@ -480,9 +456,6 @@ class _ExtensionServerScreenState extends ConsumerState<ExtensionServerScreen> {
   Future<String> _resolveSelectedInstallDirectory(
     _ConfiguredPaths paths,
   ) async {
-    if (Platform.isIOS) {
-      return (await _defaultInstallDirectory()).path;
-    }
     return extensionServerDirectoryFromPaths(
           jrePath: paths.jrePath,
           extensionServerPath: paths.extensionServerPath,
@@ -528,20 +501,19 @@ class _ExtensionServerScreenState extends ConsumerState<ExtensionServerScreen> {
     Directory installDir,
     dynamic l10n,
   ) async {
-    await _prepareInstallDirectory(installDir);
-    await ExtensionServerReleaseService.extractArchive(bundleZip, installDir);
-    final resolvedPaths = await _resolvePathsInDirectory(installDir);
-    if (!_hasResolvedPaths(resolvedPaths)) {
-      throw Exception(l10n.downloaded_bundle_missing_expected_files);
-    }
-    await _persistResolvedPaths(resolvedPaths, installDir.path);
-  }
-
-  Future<void> _prepareInstallDirectory(Directory installDir) async {
-    if (await installDir.exists()) {
-      await ExtensionServerReleaseService.deleteDirectoryWithRetry(installDir);
-    }
-    await installDir.create(recursive: true);
+    final target = await ExtensionServerReleaseService.replaceInstall(
+      installDir,
+      (staging) async {
+        await ExtensionServerReleaseService.extractArchive(bundleZip, staging);
+        if (!_hasResolvedPaths(await _resolvePathsInDirectory(staging))) {
+          throw Exception(l10n.downloaded_bundle_missing_expected_files);
+        }
+      },
+    );
+    await _persistResolvedPaths(
+      await _resolvePathsInDirectory(target),
+      target.path,
+    );
   }
 
   Future<_ResolvedPaths> _resolvePathsInDirectory(Directory installDir) async {
@@ -552,19 +524,18 @@ class _ExtensionServerScreenState extends ConsumerState<ExtensionServerScreen> {
   }
 
   bool _hasResolvedPaths(_ResolvedPaths paths) {
-    return (!_requiresJre || paths.jrePath != null) &&
-        paths.extensionServerPath != null;
+    return paths.jrePath != null && paths.extensionServerPath != null;
   }
 
   Future<void> _persistResolvedPaths(
     _ResolvedPaths paths,
     String installDirectory,
   ) async {
-    if (_requiresJre && !Platform.isWindows) {
+    if (!Platform.isWindows) {
       await Process.run('chmod', ['+x', paths.jrePath!]);
     }
     await _saveResolvedPaths(
-      jrePath: _requiresJre ? paths.jrePath : '',
+      jrePath: paths.jrePath,
       extensionServerPath: paths.extensionServerPath!,
       installDirectory: installDirectory,
     );
@@ -585,19 +556,6 @@ class _ExtensionServerScreenState extends ConsumerState<ExtensionServerScreen> {
       return null;
     }
     return Directory(_selectedInstallDirectory);
-  }
-
-  Future<File?> _pickIosJarFile(dynamic l10n) async {
-    final file = await FilePicker.pickFile(
-      dialogTitle: l10n.select_extension_server_jar,
-      type: FileType.custom,
-      allowedExtensions: const ['jar'],
-    );
-    final filePath = file?.path;
-    if (filePath == null || filePath.isEmpty) {
-      return null;
-    }
-    return File(filePath);
   }
 }
 

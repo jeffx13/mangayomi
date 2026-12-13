@@ -42,7 +42,7 @@ final class AndroidProxyServerStateProvider
 }
 
 String _$androidProxyServerStateHash() =>
-    r'5af5a18f670cfcb8860a589ead27e1d63ec2b84e';
+    r'002386c66504690134b91f40337a5ee0b82817f1';
 
 abstract class _$AndroidProxyServerState extends $Notifier<String> {
   String build();

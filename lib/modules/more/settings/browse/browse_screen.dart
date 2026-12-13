@@ -63,14 +63,10 @@ class BrowseSScreen extends ConsumerWidget {
             title: l10n.extensions,
             children: [
               const ExtensionServerWarningBanner(),
-              if (!Platform.isAndroid)
+              if (!Platform.isAndroid && mihonRuntimeAvailable)
                 ShioriSettingRow(
-                  title: Platform.isIOS
-                      ? l10n.mihon_runtime
-                      : l10n.android_proxy_server_mihon,
-                  subtitle: Platform.isIOS
-                      ? l10n.mihon_runtime_ios_description
-                      : l10n.android_proxy_server_mihon_description,
+                  title: l10n.android_proxy_server_mihon,
+                  subtitle: l10n.android_proxy_server_mihon_description,
                   trailing: const Icon(Symbols.chevron_forward_rounded),
                   onTap: () => context.push('/extensionServer'),
                 ),
@@ -167,11 +163,11 @@ Future<void> _clearAllSources(BuildContext context) async {
   final confirmed = await showShioriConfirm(
     context,
     title: l10n.clear_all_sources,
-    message: l10n.clear_all_sources_msg,
+    message: l10n.clear_all_sources_confirm,
     confirmLabel: l10n.remove,
     destructive: true,
   );
   if (!confirmed) return;
-  sourceRepository.clearAll();
+  await sourceRepository.clearAll();
   botToast(l10n.sources_cleared);
 }

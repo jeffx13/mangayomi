@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/modules/browse/browse_screen.dart';
+import 'package:mangayomi/modules/browse/global_search/global_search_screen.dart';
 import 'package:mangayomi/modules/widgets/custom_sliver_grouped_list_view.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/source.dart';
@@ -96,29 +97,40 @@ class _SourcesScreenState extends ConsumerState<SourcesScreen> {
       child: sourcesStream.when(
         data: (snapshotData) {
           final showNSFW = ref.watch(showNSFWStateProvider);
-          List<Source> sources = snapshotData
+          final runnable = snapshotData.where(sourceRunsHere).toList();
+          final sources = runnable
               .where((e) => showNSFW || !(e.isNsfw ?? false))
               .toList();
           if (sources.isEmpty) {
-            return Column(
-              mainAxisAlignment: MainAxisAlignment.center,
+            final allNsfw =
+                noSourcesReason(
+                  installed: runnable.length,
+                  pinnedOnly: false,
+                ) ==
+                NoSourcesReason.allNsfw;
+            return ListView(
               children: [
                 const ExtensionServerWarningBanner(),
                 ShioriEmptyState(
                   icon: Symbols.extension_rounded,
-                  title: context.l10n.no_sources_installed,
+                  title: allNsfw
+                      ? l10n.global_search_all_nsfw
+                      : l10n.no_sources_installed,
+                  message: allNsfw ? l10n.global_search_all_nsfw_hint : null,
                   compact: true,
-                  actionLabel: context.l10n.show_extensions,
-                  onAction: () {
-                    final extensionIndex = widget.tabs.indexWhere(
-                      (t) =>
-                          t.type == widget.itemType &&
-                          t.kind == BrowseTabKind.extensions,
-                    );
-                    if (extensionIndex != -1) {
-                      widget.tabIndex(extensionIndex);
-                    }
-                  },
+                  actionLabel: allNsfw ? null : l10n.show_extensions,
+                  onAction: allNsfw
+                      ? null
+                      : () {
+                          final extensionIndex = widget.tabs.indexWhere(
+                            (t) =>
+                                t.type == widget.itemType &&
+                                t.kind == BrowseTabKind.extensions,
+                          );
+                          if (extensionIndex != -1) {
+                            widget.tabIndex(extensionIndex);
+                          }
+                        },
                 ),
                 ShioriSectionHeader(title: l10n.other, overline: true),
                 SourceListTile(

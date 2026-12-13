@@ -131,6 +131,8 @@ class DownloadRepository {
   void putAllSync(List<Download> downloads) =>
       isar.downloads.putAllSync(downloads);
 
+  void deleteSync(int id) => isar.downloads.deleteSync(id);
+
   void clearSync() => isar.downloads.clearSync();
 }
 

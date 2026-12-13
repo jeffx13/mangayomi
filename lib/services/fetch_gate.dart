@@ -21,11 +21,13 @@ class FetchGate {
     final completer = Completer<void>();
     _waiting.add(completer);
     await completer.future;
-    _active++;
   }
 
   void release() {
-    _active--;
-    if (_waiting.isNotEmpty) _waiting.removeAt(0).complete();
+    if (_waiting.isNotEmpty) {
+      _waiting.removeAt(0).complete();
+    } else {
+      _active--;
+    }
   }
 }

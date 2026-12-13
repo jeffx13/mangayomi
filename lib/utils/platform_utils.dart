@@ -33,6 +33,13 @@ bool get isApple => switch (_platformOverride) {
   final p => p == TargetPlatform.macOS || p == TargetPlatform.iOS,
 };
 
+/// Whether this device can run Mihon (Java) extensions. The iOS build ships
+/// without the runtime's jar, so its Mihon entries are hidden there.
+bool get mihonRuntimeAvailable => switch (_platformOverride) {
+  null => !Platform.isIOS,
+  final p => p != TargetPlatform.iOS,
+};
+
 /// Linux with GTK talking to a Wayland compositor, XWayland excluded.
 final bool isLinuxWayland =
     Platform.isLinux && isWaylandSession(Platform.environment);

@@ -4,6 +4,8 @@ import 'package:mangayomi/src/rust/api/epub.dart';
 import 'package:html/parser.dart';
 import 'package:mangayomi/eval/lib.dart';
 import 'package:mangayomi/models/chapter.dart';
+import 'package:mangayomi/services/epub_images.dart';
+import 'package:mangayomi/services/web_chapter_html.dart';
 import 'package:mangayomi/services/local_books/local_folders.dart';
 import 'package:mangayomi/providers/browse_state_provider.dart';
 import 'package:mangayomi/providers/storage_provider.dart';
@@ -30,25 +32,31 @@ Future<(String, EpubNovel?)> getHtmlContent(
       final onDevice = await bringLocalFile(archivePath);
       try {
         if (!onDevice) throw StateError('not on the device: $archivePath');
-        final book = await parseEpubFromPath(
-          epubPath: archivePath,
-          fullData: true,
-        );
+        EpubNovel book;
         String htmlContent = "";
         if (chapter.url != null && chapter.url!.isNotEmpty) {
-          // Load specific chapter by its spine idref
-          final matches = book.chapters.where((c) => c.path == chapter.url);
-          if (matches.isNotEmpty) {
-            htmlContent = matches.first.content;
-          } else {
-            // Fallback: try via Rust direct access
-            htmlContent = await getChapterContent(
-              epubPath: archivePath,
-              chapterPath: chapter.url!,
-            );
-          }
+          // One section, by its spine idref, and only the images it uses.
+          htmlContent = await getChapterContent(
+            epubPath: archivePath,
+            chapterPath: chapter.url!,
+          );
+          final meta = await parseEpubFromPath(
+            epubPath: archivePath,
+            fullData: false,
+          );
+          book = EpubNovel(
+            name: meta.name,
+            cover: meta.cover,
+            summary: meta.summary,
+            author: meta.author,
+            artist: meta.artist,
+            chapters: const [],
+            images: epubImagesUsedBy(archivePath, htmlContent),
+            stylesheets: const [],
+          );
         } else {
           // Legacy: no chapter url, concatenate all (old single-chapter imports)
+          book = await parseEpubFromPath(epubPath: archivePath, fullData: true);
           for (var subChapter in book.chapters) {
             htmlContent += "\n<hr/>\n${subChapter.content}";
           }
@@ -111,14 +119,10 @@ Future<(String, EpubNovel?)> getHtmlContent(
         // Downloaded: render straight from disk, so it works fully offline with
         // no extension service or network. The file holds the raw getHtmlContent
         // output (quote-wrapped, like the network path); routing it back through
-        // cleanHtmlContent renders a blank page, so strip the outer quotes and
-        // hand it to _buildHtml directly.
+        // cleanHtmlContent renders a blank page, so hand it to _buildHtml
+        // directly.
         final raw = await localFile.readAsString();
-        final stripped =
-            raw.length >= 2 && raw.startsWith('"') && raw.endsWith('"')
-            ? raw.substring(1, raw.length - 1)
-            : raw;
-        result = (_buildHtml(stripped, web: true), null);
+        result = (_buildHtml(raw, web: true), null);
       } else {
         // Not downloaded: fetch from the source (needs network).
         final source = getSource(
@@ -138,11 +142,7 @@ Future<(String, EpubNovel?)> getHtmlContent(
             chapter.url!,
           ),
         );
-        final stripped =
-            html.length >= 2 && html.startsWith('"') && html.endsWith('"')
-            ? html.substring(1, html.length - 1)
-            : html;
-        result = (_buildHtml(stripped, web: true), null);
+        result = (_buildHtml(html, web: true), null);
       }
     }
 
@@ -154,28 +154,19 @@ Future<(String, EpubNovel?)> getHtmlContent(
   }
 }
 
-/// [web] text comes from a source as an escaped string, with its escapes
-/// left in; a book's text is markup as is, with real backslashes and
-/// quotes.
+/// [web] text comes from a source as a JSON-encoded string; a book's text is
+/// markup as is, with real backslashes and quotes.
 String _buildHtml(String input, {bool web = false}) {
-  // Decode basic escapes
-  String cleaned = !web
-      ? input
-      : input
-            .replaceAll("\\n", "")
-            .replaceAll("\\t", "")
-            .replaceAll("\\\"", "\"")
-            .replaceAll("\\'", "'")
-            .replaceAll("\\&quot;", "\"")
-            .replaceAll("&quot;", "\"");
+  String cleaned = web ? decodeWebChapterHtml(input) : input;
 
   // Parse HTML to clean it
   final document = parse(cleaned);
 
   // Remove unwanted elements (ads, tracking, etc.)
-  document.querySelectorAll('iframe').forEach((el) => el.remove());
-  document.querySelectorAll('script').forEach((el) => el.remove());
-  document.querySelectorAll('[data-aa]').forEach((el) => el.remove());
+  stripUnsafeMarkup(document);
+  if (web && !hasReadableContent(document)) {
+    throw localizedMessage((l) => l.chapter_has_no_text);
+  }
 
   // Improve styles for EPUB tables
   document.querySelectorAll('table').forEach((table) {

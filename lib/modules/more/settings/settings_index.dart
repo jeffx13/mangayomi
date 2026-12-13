@@ -1129,22 +1129,26 @@ final settingsIndex = <SettingsEntry>[
     group: (l) => l.theme,
     route: '/appearance',
   ),
-  if (Platform.isIOS) ...[
+  if (!Platform.isAndroid && mihonRuntimeAvailable) ...[
     SettingsEntry(
-      title: (l) => l.mihon_runtime,
-      subtitle: (l) => l.mihon_runtime_ios_description,
+      title: (l) => l.android_proxy_server_mihon,
+      subtitle: (l) => l.android_proxy_server_mihon_description,
+      section: (l) => l.browse,
+      group: (l) => l.extensions,
+      route: '/browseS',
+    ),
+    SettingsEntry(
+      title: (l) => l.install_location,
       section: (l) => l.browse,
       group: (l) => l.extensions,
       route: '/extensionServer',
     ),
     SettingsEntry(
-      title: (l) => l.start_server_on_launch,
+      title: (l) => l.detect_files_in_selected_folder,
       section: (l) => l.browse,
-      group: (l) => l.mihon_runtime,
+      group: (l) => l.extensions,
       route: '/extensionServer',
     ),
-  ],
-  if (!Platform.isAndroid)
     SettingsEntry(
       title: (l) => l.set_proxy_address,
       subtitle: (l) => l.android_proxy_description,
@@ -1152,6 +1156,7 @@ final settingsIndex = <SettingsEntry>[
       group: (l) => l.extensions,
       route: '/extensionServer',
     ),
+  ],
   SettingsEntry(
     title: (l) => l.include_danmaku,
     section: (l) => l.downloads,

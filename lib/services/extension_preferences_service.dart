@@ -18,7 +18,9 @@ void setPreferenceSetting(SourcePreference sourcePreference, Source source) {
   unawaited(
     sourcePreferenceRepository
         .save(sourcePreference, source, sourcePref)
-        .catchError((_) {}),
+        .catchError(
+          (Object e, StackTrace st) => _logSaveFailure(source.id, e, st),
+        ),
   );
 
   if ((source.sourceCodeLanguage == SourceCodeLanguage.aidoku ||
@@ -49,18 +51,23 @@ void setPreferenceSetting(SourcePreference sourcePreference, Source source) {
       } else if (source.sourceCodeLanguage == SourceCodeLanguage.lnreader &&
           source.id != null) {
         final str = val is String ? val : jsonEncode(val);
-        final existing = sourcePreferenceRepository.findStringValueByKey(
-          source.id,
-          key,
-        );
         unawaited(
           sourcePreferenceRepository
-              .saveStringValue(source.id!, key, str, existing)
-              .catchError((_) {}),
+              .saveStringValue(source.id!, key, str)
+              .catchError(
+                (Object e, StackTrace st) => _logSaveFailure(source.id, e, st),
+              ),
         );
       }
     }
   }
+}
+
+void _logSaveFailure(int? sourceId, Object error, StackTrace stack) {
+  AppLogger.log(
+    'saving a preference of source $sourceId failed: $error\n$stack',
+    logLevel: LogLevel.error,
+  );
 }
 
 dynamic getPreferenceValue(int sourceId, String key, {Source? source}) {
@@ -71,8 +78,7 @@ dynamic getPreferenceValue(int sourceId, String key, {Source? source}) {
   );
 
   if (sourcePreference.listPreference != null) {
-    final pref = sourcePreference.listPreference!;
-    return pref.entryValues![pref.valueIndex!];
+    return _listValue(sourcePreference.listPreference);
   } else if (sourcePreference.checkBoxPreference != null) {
     return sourcePreference.checkBoxPreference!.value;
   } else if (sourcePreference.switchPreferenceCompat != null) {
@@ -80,7 +86,7 @@ dynamic getPreferenceValue(int sourceId, String key, {Source? source}) {
   } else if (sourcePreference.editTextPreference != null) {
     return sourcePreference.editTextPreference!.value;
   }
-  return sourcePreference.multiSelectListPreference!.values;
+  return sourcePreference.multiSelectListPreference?.values;
 }
 
 /// [source], when given, is the source asking for its own setting. Its
@@ -228,13 +234,11 @@ String getSourcePreferenceStringValue(
 }
 
 void setSourcePreferenceStringValue(int sourceId, String key, String value) {
-  final sourcePref = sourcePreferenceRepository.findStringValueByKey(
-    sourceId,
-    key,
-  );
   unawaited(
     sourcePreferenceRepository
-        .saveStringValue(sourceId, key, value, sourcePref)
-        .catchError((_) {}),
+        .saveStringValue(sourceId, key, value)
+        .catchError(
+          (Object e, StackTrace st) => _logSaveFailure(sourceId, e, st),
+        ),
   );
 }

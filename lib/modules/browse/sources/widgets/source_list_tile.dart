@@ -12,6 +12,18 @@ import 'package:mangayomi/utils/cached_network.dart';
 import 'package:mangayomi/utils/item_type_localization.dart';
 import 'package:mangayomi/utils/language.dart';
 
+/// Opens [source]'s Popular page, or its Latest, and marks it the last used.
+void openSource(
+  BuildContext context,
+  Source source,
+  ItemType itemType, {
+  required bool latest,
+}) {
+  final isLocal = source.name == "local" && source.lang == "";
+  if (!isLocal) sourceRepository.markLastUsed(itemType, source.id);
+  context.push('/mangaHome', extra: (source, latest));
+}
+
 class SourceListTile extends StatelessWidget {
   final ItemType itemType;
   final Source source;
@@ -28,12 +40,7 @@ class SourceListTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return Consumer(
       builder: (context, ref, child) => ListTile(
-        onTap: () {
-          if (!isLocal) {
-            sourceRepository.markLastUsed(itemType, source.id);
-          }
-          context.push('/mangaHome', extra: (source, false));
-        },
+        onTap: () => openSource(context, source, itemType, latest: false),
         leading: SourceIcon(iconUrl: source.iconUrl),
         subtitle: SourceMeta(source: source),
         title: Text(
@@ -50,7 +57,7 @@ class SourceListTile extends StatelessWidget {
             ShioriButton.quiet(
               label: context.l10n.latest,
               onPressed: () =>
-                  context.push('/mangaHome', extra: (source, true)),
+                  openSource(context, source, itemType, latest: true),
             ),
             if (!isLocal)
               IconButton(
@@ -58,7 +65,9 @@ class SourceListTile extends StatelessWidget {
                 onPressed: () {
                   sourceRepository.save(source..isPinned = !source.isPinned!);
                 },
-                tooltip: context.l10n.pin,
+                tooltip: source.isPinned!
+                    ? context.l10n.unpin
+                    : context.l10n.pin,
                 icon: Icon(
                   Symbols.push_pin_rounded,
                   fill: source.isPinned! ? 1 : 0,
@@ -98,20 +107,6 @@ class TvSourceRow extends StatelessWidget {
 
   bool get isLocal => source.name == "local" && source.lang == "";
 
-  void _openPopular(BuildContext context) {
-    if (!isLocal) {
-      final sources = sourceRepository.getByItemType(itemType);
-      final now = DateTime.now().millisecondsSinceEpoch;
-      for (var src in sources) {
-        src
-          ..lastUsed = src.id == source.id
-          ..updatedAt = now;
-      }
-      sourceRepository.putAll(sources);
-    }
-    context.push('/mangaHome', extra: (source, false));
-  }
-
   @override
   Widget build(BuildContext context) {
     return Consumer(
@@ -120,7 +115,7 @@ class TvSourceRow extends StatelessWidget {
           Expanded(
             child: TvRowButton(
               focusNode: sourceNode,
-              onTap: () => _openPopular(context),
+              onTap: () => openSource(context, source, itemType, latest: false),
               child: Padding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: ShioriSpace.s12,
@@ -155,7 +150,7 @@ class TvSourceRow extends StatelessWidget {
           const SizedBox(width: ShioriSpace.s8),
           TvRowButton(
             focusNode: latestNode,
-            onTap: () => context.push('/mangaHome', extra: (source, true)),
+            onTap: () => openSource(context, source, itemType, latest: true),
             child: Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: ShioriSpace.s12,
@@ -178,6 +173,9 @@ class TvSourceRow extends StatelessWidget {
                 padding: const EdgeInsets.all(ShioriSpace.s12),
                 child: Icon(
                   Symbols.push_pin_rounded,
+                  semanticLabel: source.isPinned!
+                      ? context.l10n.unpin
+                      : context.l10n.pin,
                   fill: source.isPinned! ? 1 : 0,
                   color: source.isPinned!
                       ? context.shiori.color.accentInk

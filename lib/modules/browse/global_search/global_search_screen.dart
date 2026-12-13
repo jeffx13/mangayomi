@@ -54,13 +54,13 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
   /// installed, none pinned, or all of them hidden as NSFW. They need
   /// different things done about them.
   late final List<Source> _installedSources = sourceRepository
-      .getAddedByItemType(widget.itemType);
+      .getUsableByItemType(widget.itemType);
 
   late final List<Source> sourceList = () {
     final sources = ref.read(onlyIncludePinnedSourceStateProvider)
-        ? sourceRepository.getPinnedByItemType(widget.itemType)
-        : sourceRepository.getAddedByItemType(widget.itemType);
-    if (_showNSFW) return sources;
+        ? _installedSources.where((e) => e.isPinned ?? false)
+        : _installedSources;
+    if (_showNSFW) return sources.toList();
     return sources.where((e) => !(e.isNsfw ?? false)).toList();
   }();
 
@@ -101,20 +101,19 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
               Navigator.pop(context);
             },
             onFieldSubmitted: (value) async {
-              if (!(_query == _textEditingController.text)) {
-                // A new query: sources with no results for the last one may
-                // have some now.
-                setState(() {
-                  _query = "";
-                  _nothingToShow.clear();
-                });
-                // Yield a frame so the empty state is rendered before re-querying
-                await WidgetsBinding.instance.endOfFrame;
-                if (!mounted) return;
-                setState(() {
-                  _query = value;
-                });
-              }
+              // The same query again runs afresh too: it is how a source that
+              // timed out or went offline is tried again. Sources with no
+              // results for the last query may have some now.
+              setState(() {
+                _query = "";
+                _nothingToShow.clear();
+              });
+              // Yield a frame so the empty state is rendered before re-querying
+              await WidgetsBinding.instance.endOfFrame;
+              if (!mounted) return;
+              setState(() {
+                _query = value;
+              });
             },
             onSuffixPressed: () {
               _textEditingController.clear();
@@ -481,6 +480,23 @@ class _MangaGlobalImageCardState extends ConsumerState<MangaGlobalImageCard>
     with AutomaticKeepAliveClientMixin<MangaGlobalImageCard> {
   bool _focused = false;
 
+  late Stream<List<Manga>> _favorites = _watchFavorites();
+
+  Stream<List<Manga>> _watchFavorites() =>
+      mangaRepository.watchFavoritesByItemTypeAndName(
+        widget.source.itemType,
+        widget.manga.name,
+      );
+
+  @override
+  void didUpdateWidget(MangaGlobalImageCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.manga.name != widget.manga.name ||
+        oldWidget.source.itemType != widget.source.itemType) {
+      _favorites = _watchFavorites();
+    }
+  }
+
   void _open() {
     pushToMangaReaderDetail(
       ref: ref,
@@ -574,10 +590,7 @@ class _MangaGlobalImageCardState extends ConsumerState<MangaGlobalImageCard>
             onTap: _open,
             onLongPress: _quickAddToLibrary,
             child: StreamBuilder(
-              stream: mangaRepository.watchFavoritesByItemTypeAndName(
-                widget.source.itemType,
-                getMangaDetail.name,
-              ),
+              stream: _favorites,
               builder: (context, snapshot) {
                 final favorites = snapshot.data ?? const <Manga>[];
                 final sameSource = favorites.where(

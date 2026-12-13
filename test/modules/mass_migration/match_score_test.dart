@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/eval/model/m_manga.dart';
+import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/mass_migration/services/mass_migration_service.dart';
 
@@ -38,4 +39,26 @@ void main() {
       lessThan(massMigrationPreselectScore),
     );
   });
+
+  test(
+    'old chapters sharing a number keep the read, bookmark and furthest page',
+    () {
+      Chapter old({bool read = false, bool mark = false, String page = ''}) =>
+          Chapter(
+            mangaId: 1,
+            name: 'Chapter 5',
+            isRead: read,
+            isBookmarked: mark,
+            lastPageRead: page,
+          );
+      final merged = Chapter(mangaId: 1, name: 'Chapter 5');
+      mergeChapterProgress(merged, [
+        old(read: true, mark: true, page: '12'),
+        old(page: '3'),
+      ]);
+      expect(merged.isRead, isTrue);
+      expect(merged.isBookmarked, isTrue);
+      expect(merged.lastPageRead, '12');
+    },
+  );
 }

@@ -401,6 +401,10 @@ class AppLocalizationsTr extends AppLocalizations {
       'Hedef eşleşmesi bulunamadı';
 
   @override
+  String get mass_migration_no_destination_chapters =>
+      'The destination lists no chapters, so this title can\'t be migrated.';
+
+  @override
   String mass_migration_query(Object query) {
     return 'Sorgu: $query';
   }
@@ -2155,9 +2159,6 @@ class AppLocalizationsTr extends AppLocalizations {
       'Android Proxy Sunucusu (M-Extension-Server)';
 
   @override
-  String get get_m_extension_server => 'M-Extension-Server\'i edinin';
-
-  @override
   String get get_sync_server => 'Senkronizasyon Sunucusunu buradan alın';
 
   @override
@@ -2186,14 +2187,16 @@ class AppLocalizationsTr extends AppLocalizations {
   String get url_cannot_be_empty => 'URL boş olamaz';
 
   @override
-  String get url_must_end_with_dot_json_or_dot_pb =>
-      'URL .json / .pb ile bitmelidir';
-
-  @override
   String get repo_url => 'Depo URL\'si';
 
   @override
   String get invalid_url_format => 'Geçersiz URL formatı';
+
+  @override
+  String get repo_url_hint => 'A repository index or its site address';
+
+  @override
+  String get invalid_repo_source => 'Invalid source - remove it';
 
   @override
   String get clear_all_sources => 'Tüm kaynakları temizle';
@@ -2201,6 +2204,10 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get clear_all_sources_msg =>
       'Bu, uygulamadaki tüm kaynakları tamamen temizleyecektir. Devam etmek istediğinizden emin misiniz?';
+
+  @override
+  String get clear_all_sources_confirm =>
+      'This erases every source, including installed extensions and any you wrote in the code editor. This cannot be undone. Continue?';
 
   @override
   String get sources_cleared => 'Kaynaklar temizlendi!';
@@ -2231,6 +2238,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get source_not_added => 'Kaynak yüklenmedi!';
 
   @override
+  String get chapter_has_no_text => 'This chapter has no text.';
+
+  @override
   String get load_own_subtitles => 'Kendi altyazılarınızı yükleyin...';
 
   @override
@@ -2243,7 +2253,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get unsupported_repo =>
-      'Desteklenmeyen bir depo eklemeye çalıştınız. Lütfen destek için discord sunucusunu kontrol edin!';
+      'Bu depo desteklenen bir eklenti dizini değil.';
 
   @override
   String get end_of_chapter => 'Bölüm sonu';
@@ -2935,10 +2945,6 @@ class AppLocalizationsTr extends AppLocalizations {
       'Mihon eklentilerini kullanmadan önce proxy sunucu paketini indirin. Paket, JRE ve eklenti sunucusu JAR dosyasını içerir.';
 
   @override
-  String get extension_server_intro_ios =>
-      'Mihon eklentilerini kullanmadan önce proxy sunucusu JAR dosyasını indirin. iOS için sadece eklenti sunucusu JAR dosyası gereklidir.';
-
-  @override
   String get checking_files => 'Dosyalar kontrol ediliyor';
 
   @override
@@ -2957,17 +2963,11 @@ class AppLocalizationsTr extends AppLocalizations {
   String get choose_location => 'Konum seç';
 
   @override
-  String get import_existing_jar => 'Mevcut JAR dosyasını içe aktar';
-
-  @override
   String get detect_files_in_selected_folder =>
       'Seçilen klasördeki dosyaları algıla';
 
   @override
   String get preparing_download => 'İndirme hazırlanıyor...';
-
-  @override
-  String get app_install_location => 'Uygulama yükleme konumu';
 
   @override
   String get install_location => 'Yükleme konumu';
@@ -2983,10 +2983,6 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get latest_version => 'Son sürüm';
-
-  @override
-  String get m_extension_server_description =>
-      'Ayrı bir Android cihaz proxy\'sine ihtiyacınız olduğunda M-Extension-Server kullanın. Proxy adresini buradan ayarlayın ve APK\'yı GitHub\'dan indirin.';
 
   @override
   String get set_proxy_address => 'Proxy adresini ayarla';
@@ -3017,10 +3013,6 @@ class AppLocalizationsTr extends AppLocalizations {
       'Eklenti sunucusu dosyaları hazır.';
 
   @override
-  String get ios_extension_server_import_hint =>
-      'iOS\'ta sunucu uygulama sandbox\'ı içine yüklenir. İndirilen bir dosyayı getirmek için \"Mevcut JAR dosyasını içe aktar\" seçeneğini kullanın.';
-
-  @override
   String get select_extension_server_folder =>
       'Eklenti sunucusu klasörünü seçin';
 
@@ -3036,20 +3028,8 @@ class AppLocalizationsTr extends AppLocalizations {
       'Eklenti sunucusu dosyaları bağlandı.';
 
   @override
-  String get select_extension_server_jar =>
-      'Eklenti sunucusu JAR dosyasını seçin';
-
-  @override
-  String get selected_file_could_not_be_accessed =>
-      'Seçilen dosyaya erişilemedi.';
-
-  @override
-  String get extension_server_jar_imported =>
-      'Eklenti sunucusu JAR\'ı içe aktarıldı.';
-
-  @override
-  String get could_not_launch_apk_bridge_page =>
-      'M-Extension-Server sayfası başlatılamadı.';
+  String get extension_server_action_failed =>
+      'That did not work. Check your connection and that the folder is writable, then try again.';
 
   @override
   String get proxy_server_ip_hint =>
@@ -3973,6 +3953,9 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get pin => 'Sabitle';
+
+  @override
+  String get unpin => 'Unpin';
 
   @override
   String get go_forward => 'İleri';

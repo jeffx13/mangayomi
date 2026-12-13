@@ -1,8 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
+import 'package:mangayomi/utils/android_proxy_address.dart';
 
-/// Asks for the Android proxy's address; a trailing slash is dropped.
+/// Asks for the Android proxy's address; an empty one unsets it.
 Future<void> showAndroidProxyServerDialog(
   BuildContext context, {
   required String proxyServer,
@@ -17,9 +18,8 @@ Future<void> showAndroidProxyServerDialog(
     hint: l10n.proxy_server_ip_hint,
     keyboardType: TextInputType.url,
     allowEmpty: true,
+    validator: (text) =>
+        isValidAndroidProxyAddress(text) ? null : l10n.invalid_url_format,
   );
-  if (server == null) return;
-  final segments = server.split('/');
-  if (segments.isNotEmpty && segments.last.isEmpty) segments.removeLast();
-  onConfirm(segments.join('/'));
+  if (server != null) onConfirm(server);
 }

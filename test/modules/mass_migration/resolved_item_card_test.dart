@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mangayomi/eval/model/m_chapter.dart';
 import 'package:mangayomi/eval/model/m_manga.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/l10n/l10n_delegates.dart';
@@ -61,7 +62,9 @@ void main() {
                       usedQuery: 'Swordmaster',
                     ),
                     selectedCandidate: match,
-                    destinationPreview: MManga(chapters: []),
+                    destinationPreview: MManga(
+                      chapters: [MChapter(name: 'Chapter 1', url: '/1')],
+                    ),
                     shouldMigrate: true,
                   ),
                   index: 0,

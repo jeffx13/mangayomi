@@ -406,6 +406,10 @@ class AppLocalizationsAr extends AppLocalizations {
       'لم يتم العثور على تطابق في الوجهة';
 
   @override
+  String get mass_migration_no_destination_chapters =>
+      'The destination lists no chapters, so this title can\'t be migrated.';
+
+  @override
   String mass_migration_query(Object query) {
     return 'الاستعلام: $query';
   }
@@ -2159,9 +2163,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get android_proxy_server => 'خادم بروكسي Android (M-Extension-Server)';
 
   @override
-  String get get_m_extension_server => 'احصل على M-Extension-Server';
-
-  @override
   String get get_sync_server => 'احصل على خادم المزامنة من هنا';
 
   @override
@@ -2190,14 +2191,16 @@ class AppLocalizationsAr extends AppLocalizations {
   String get url_cannot_be_empty => 'لا يمكن أن يكون عنوان URL فارغًا';
 
   @override
-  String get url_must_end_with_dot_json_or_dot_pb =>
-      'يجب أن ينتهي عنوان URL بـ .json / .pb';
-
-  @override
   String get repo_url => 'عنوان URL للمستودع';
 
   @override
   String get invalid_url_format => 'تنسيق عنوان URL غير صالح';
+
+  @override
+  String get repo_url_hint => 'A repository index or its site address';
+
+  @override
+  String get invalid_repo_source => 'Invalid source - remove it';
 
   @override
   String get clear_all_sources => 'مسح جميع المصادر';
@@ -2207,7 +2210,11 @@ class AppLocalizationsAr extends AppLocalizations {
       'سيؤدي هذا إلى مسح جميع مصادر التطبيق تمامًا. هل أنت متأكد أنك تريد المتابعة؟';
 
   @override
-  String get sources_cleared => 'تم مسح المصادر!!!';
+  String get clear_all_sources_confirm =>
+      'This erases every source, including installed extensions and any you wrote in the code editor. This cannot be undone. Continue?';
+
+  @override
+  String get sources_cleared => 'تم مسح المصادر!';
 
   @override
   String get repo_added => 'تمت إضافة مستودع المصدر!';
@@ -2235,6 +2242,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get source_not_added => 'المصدر غير مثبت!';
 
   @override
+  String get chapter_has_no_text => 'This chapter has no text.';
+
+  @override
   String get load_own_subtitles => 'تحميل الترجمة الخاصة بك...';
 
   @override
@@ -2246,8 +2256,7 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get unsupported_repo =>
-      'لقد حاولت إضافة مستودع غير مدعوم. يرجى التحقق من خادم الخلاف للحصول على الدعم!';
+  String get unsupported_repo => 'هذا المستودع ليس فهرس إضافات مدعوماً.';
 
   @override
   String get end_of_chapter => 'نهاية الفصل';
@@ -2933,10 +2942,6 @@ class AppLocalizationsAr extends AppLocalizations {
       'قم بتحميل حزمة خادم الوكيل قبل استخدام إضافات Mihon. تتضمن الحزمة JRE ومعلف JAR الخاص بخادم الإضافات.';
 
   @override
-  String get extension_server_intro_ios =>
-      'قم بتحميل ملف JAR الخاص بخادم الوكيل قبل استخدام إضافات Mihon. يحتاج نظام iOS فقط إلى ملف JAR الخاص بخادم الإضافات.';
-
-  @override
   String get checking_files => 'جاري فحص الملفات';
 
   @override
@@ -2955,16 +2960,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get choose_location => 'اختر الموقع';
 
   @override
-  String get import_existing_jar => 'استيراد ملف JAR موجود';
-
-  @override
   String get detect_files_in_selected_folder => 'كشف الملفات في المجلد المختار';
 
   @override
   String get preparing_download => 'جاري تحضير التحميل...';
-
-  @override
-  String get app_install_location => 'موقع تثبيت التطبيق';
 
   @override
   String get install_location => 'موقع التثبيت';
@@ -2980,10 +2979,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get latest_version => 'أحدث إصدار';
-
-  @override
-  String get m_extension_server_description =>
-      'استخدم M-Extension-Server عندما تحتاج إلى وكيل جهاز أندرويد منفصل. اضبط عنوان الوكيل هنا وقم بتحميل APK من GitHub.';
 
   @override
   String get set_proxy_address => 'ضبط عنوان الوكيل';
@@ -3013,10 +3008,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get extension_server_files_ready => 'ملفات خادم الإضافات جاهزة.';
 
   @override
-  String get ios_extension_server_import_hint =>
-      'في نظام iOS يتم تثبيت الخادم داخل صندوق رمال التطبيق. استخدم \"استيراد ملف JAR موجود\" لجلب ملف محمل.';
-
-  @override
   String get select_extension_server_folder => 'اختر مجلد خادم الإضافات';
 
   @override
@@ -3030,19 +3021,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get extension_server_files_linked => 'تم ربط ملفات خادم الإضافات.';
 
   @override
-  String get select_extension_server_jar => 'اختر ملف JAR لخادم الامتداد';
-
-  @override
-  String get selected_file_could_not_be_accessed =>
-      'تعذر الوصول إلى الملف المختار.';
-
-  @override
-  String get extension_server_jar_imported =>
-      'تم استيراد ملف JAR لخادم الإضافات.';
-
-  @override
-  String get could_not_launch_apk_bridge_page =>
-      'تعذر تشغيل صفحة M-Extension-Server.';
+  String get extension_server_action_failed =>
+      'That did not work. Check your connection and that the folder is writable, then try again.';
 
   @override
   String get proxy_server_ip_hint =>
@@ -3963,6 +3943,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get pin => 'تثبيت';
+
+  @override
+  String get unpin => 'Unpin';
 
   @override
   String get go_forward => 'التقدم';

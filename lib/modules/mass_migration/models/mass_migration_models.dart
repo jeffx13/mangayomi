@@ -62,9 +62,11 @@ class MassMigrationResolvedItem {
   final bool shouldMigrate;
 
   bool get hasMatch => selectedCandidate != null;
+  bool get destinationHasChapters =>
+      destinationPreview?.chapters?.isNotEmpty ?? false;
   bool get canMigrate =>
       selectedCandidate != null &&
-      destinationPreview != null &&
+      destinationHasChapters &&
       (errorMessage == null || errorMessage!.isEmpty);
 
   MassMigrationResolvedItem copyWith({
@@ -151,7 +153,7 @@ List<Source> buildMassMigrationDestinationSources({
   required bool showNSFW,
 }) {
   final sources = sourceRepository
-      .getInstalledByItemType(sourceGroup.itemType)
+      .getUsableByItemType(sourceGroup.itemType)
       .where(
         (source) =>
             source.sourceCode != null &&

@@ -8,7 +8,7 @@ import 'package:mangayomi/services/fetch_sources_list.dart';
 
 void main() {
   group('Dalvik network safety tests', () {
-    test('fetchFilterListDalvik gracefully handles 500 and Map error response without throwing', () async {
+    test('fetchFilterListDalvik throws on a 500 so an install cannot save empty metadata', () async {
       final mockClient = MockClient((request) async {
         return http.Response(
           '{"error": "Internal Server Error", "status": 500}',
@@ -27,15 +27,13 @@ void main() {
         ..sourceCode = 'dummy'
         ..lang = 'fr';
 
-      final filterList = await fetchFilterListDalvik(
-        intercepted,
-        source,
-        'http://127.0.0.1:57467',
+      await expectLater(
+        fetchFilterListDalvik(intercepted, source, 'http://127.0.0.1:57467'),
+        throwsException,
       );
-      expect(filterList, isNull);
     });
 
-    test('fetchHeadersDalvik gracefully handles 500 error response without throwing', () async {
+    test('fetchHeadersDalvik throws on a 500', () async {
       final mockClient = MockClient((request) async {
         return http.Response(
           '{"error": "Failed to get headers", "status": 500}',
@@ -54,15 +52,13 @@ void main() {
         ..sourceCode = 'dummy'
         ..lang = 'fr';
 
-      final headers = await fetchHeadersDalvik(
-        intercepted,
-        source,
-        'http://127.0.0.1:57467',
+      await expectLater(
+        fetchHeadersDalvik(intercepted, source, 'http://127.0.0.1:57467'),
+        throwsException,
       );
-      expect(headers, isEmpty);
     });
 
-    test('fetchPreferencesDalvik gracefully handles 500 error response without throwing', () async {
+    test('fetchPreferencesDalvik throws on a 500', () async {
       final mockClient = MockClient((request) async {
         return http.Response(
           '{"error": "Failed to get preferences", "status": 500}',
@@ -81,12 +77,10 @@ void main() {
         ..sourceCode = 'dummy'
         ..lang = 'fr';
 
-      final prefs = await fetchPreferencesDalvik(
-        intercepted,
-        source,
-        'http://127.0.0.1:57467',
+      await expectLater(
+        fetchPreferencesDalvik(intercepted, source, 'http://127.0.0.1:57467'),
+        throwsException,
       );
-      expect(prefs, isNull);
     });
   });
 }

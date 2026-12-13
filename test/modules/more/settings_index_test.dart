@@ -24,6 +24,7 @@ const _notIndexed = {
   'device_sync_paste',
   'device_sync_scan',
   'speed',
+  'start_server_on_launch',
   'display',
 };
 

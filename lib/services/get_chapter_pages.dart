@@ -6,6 +6,11 @@ import 'package:mangayomi/providers/browse_state_provider.dart';
 import 'package:mangayomi/services/isolate_service.dart';
 import 'package:mangayomi/services/chapter_cache.dart';
 import 'package:mangayomi/utils/downloaded_page_file.dart';
+import 'package:mangayomi/utils/extensions/others.dart';
+import 'package:mangayomi/utils/localized_message.dart';
+import 'package:mangayomi/utils/reg_exp_matcher.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/page.dart';
 import 'package:mangayomi/services/local_books/local_folders.dart';
@@ -38,11 +43,27 @@ class GetChapterPagesModel {
   });
 }
 
+/// A folder for the pages of one archive, named for the file and its state so
+/// a replaced archive never reads the old pages.
+Future<Directory> _archivePagesDirectory(String archivePath) async {
+  final stat = await FileStat.stat(archivePath);
+  final key =
+      '$archivePath|${stat.size}|${stat.modified.millisecondsSinceEpoch}';
+  final directory = Directory(
+    p.join(
+      (await getTemporaryDirectory()).path,
+      'archive_pages',
+      keyToMd5(key),
+    ),
+  );
+  await directory.create(recursive: true);
+  return directory;
+}
+
 @riverpod
 Future<GetChapterPagesModel> getChapterPages(
   Ref ref, {
   required Chapter chapter,
-  bool forceRefresh = false,
 }) async {
   final keepAlive = ref.keepAlive();
   try {
@@ -79,7 +100,7 @@ Future<GetChapterPagesModel> getChapterPages(
 
     if (!chapter.manga.value!.isLocalArchive!) {
       final chapterCache = ChapterCache();
-      final cachedPages = (!forceRefresh && downloaded == null)
+      final cachedPages = downloaded == null
           ? await chapterCache.getPageListFromCache(chapter)
           : null;
 
@@ -95,7 +116,8 @@ Future<GetChapterPagesModel> getChapterPages(
           chapter.manga.value!.source!,
           chapter.manga.value!.sourceId,
           installedOnly: true,
-        )!;
+        );
+        if (source == null) throw localizedMessage((l) => l.source_not_added);
         pageUrls = await getIsolateService.get<List<PageUrl>>(
           url: chapter.url!,
           source: source,
@@ -123,13 +145,25 @@ Future<GetChapterPagesModel> getChapterPages(
         final local = await ref.read(
           getArchiveDataFromFileProvider(archivePath).future,
         );
-        for (var image in local.images!) {
-          // Folder pages carry a real path instead of pre-read bytes (see
-          // LocalImage.path) - keep archiveImages/localImagePaths parallel
-          // to isLocaleList so index i always refers to the same page across
-          // all three lists.
-          archiveImages.add(image.image);
-          chapterModel.localImagePaths.add(image.path);
+        // Archive entries are written to files once, so the extracted bytes
+        // are not held for the whole reading session; archiveImages and
+        // localImagePaths stay parallel to isLocaleList, so index i always
+        // refers to the same page across all three lists.
+        final pagesDirectory = await _archivePagesDirectory(archivePath);
+        final images = local.images!;
+        for (var i = 0; i < images.length; i++) {
+          final image = images[i];
+          final bytes = image.image;
+          final file = bytes == null
+              ? null
+              : await cacheImageBytesToTempFile(
+                  tempDir: pagesDirectory,
+                  baseName: padIndex(i),
+                  extension: detectImageExtension(bytes),
+                  bytesProvider: () => bytes,
+                );
+          archiveImages.add(null);
+          chapterModel.localImagePaths.add(image.path ?? file?.path);
           isLocaleList.add(true);
         }
       } else {

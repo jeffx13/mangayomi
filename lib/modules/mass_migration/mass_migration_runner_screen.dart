@@ -352,7 +352,10 @@ class _MassMigrationRunnerScreenState
         setState(() {
           _migratedCount += 1;
         });
-      } catch (error) {
+      } catch (error, stackTrace) {
+        debugPrint(
+          'Migrating ${item.sourceItem.name} failed: $error\n$stackTrace',
+        );
         if (!mounted) return;
         setState(() {
           _failedItems.add(

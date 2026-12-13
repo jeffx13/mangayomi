@@ -130,6 +130,7 @@ Future<bool> _migrateExistingToThisSource(
   final preview = await ref.read(
     getDetailProvider(url: newManga.link!, source: destinationSource).future,
   );
+  if (preview.chapters?.isEmpty ?? true) return false;
   await migrateLibraryItem(
     ref: ref,
     oldManga: oldManga,

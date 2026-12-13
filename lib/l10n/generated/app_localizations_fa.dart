@@ -400,6 +400,10 @@ class AppLocalizationsFa extends AppLocalizations {
       'هیچ تطابقی در مقصد یافت نشد';
 
   @override
+  String get mass_migration_no_destination_chapters =>
+      'The destination lists no chapters, so this title can\'t be migrated.';
+
+  @override
   String mass_migration_query(Object query) {
     return 'پرس‌وجو: $query';
   }
@@ -2158,9 +2162,6 @@ class AppLocalizationsFa extends AppLocalizations {
   String get android_proxy_server => 'سرور پروکسی اندروید (M-Extension-Server)';
 
   @override
-  String get get_m_extension_server => 'دریافت M-Extension-Server';
-
-  @override
   String get get_sync_server => 'دریافت سرور همگام‌سازی از اینجا';
 
   @override
@@ -2189,14 +2190,16 @@ class AppLocalizationsFa extends AppLocalizations {
   String get url_cannot_be_empty => 'نشانی URL نمی‌تواند خالی باشد';
 
   @override
-  String get url_must_end_with_dot_json_or_dot_pb =>
-      'نشانی URL باید با .json / .pb پایان یابد';
-
-  @override
   String get repo_url => 'نشانی URL مخزن';
 
   @override
   String get invalid_url_format => 'قالب نامعتبر نشانی URL';
+
+  @override
+  String get repo_url_hint => 'A repository index or its site address';
+
+  @override
+  String get invalid_repo_source => 'Invalid source - remove it';
 
   @override
   String get clear_all_sources => 'پاک کردن همه منابع';
@@ -2206,7 +2209,11 @@ class AppLocalizationsFa extends AppLocalizations {
       'با این کار تمام منابع برنامه به‌طور کامل پاک خواهند شد. آیا مطمئن هستید که می‌خواهید ادامه دهید؟';
 
   @override
-  String get sources_cleared => 'منابع پاک شدند!!!';
+  String get clear_all_sources_confirm =>
+      'This erases every source, including installed extensions and any you wrote in the code editor. This cannot be undone. Continue?';
+
+  @override
+  String get sources_cleared => 'منابع پاک شدند!';
 
   @override
   String get repo_added => 'مخزن منبع اضافه شد!';
@@ -2235,6 +2242,9 @@ class AppLocalizationsFa extends AppLocalizations {
   String get source_not_added => 'منبع نصب نشده است!';
 
   @override
+  String get chapter_has_no_text => 'This chapter has no text.';
+
+  @override
   String get load_own_subtitles => 'بارگذاری زیرنویس‌های خودتان...';
 
   @override
@@ -2246,8 +2256,7 @@ class AppLocalizationsFa extends AppLocalizations {
   }
 
   @override
-  String get unsupported_repo =>
-      'شما برای افزودن یک مخزن پشتیبانی‌نشده تلاش کردید. لطفاً برای پشتیبانی به سرور Discord مراجعه کنید!';
+  String get unsupported_repo => 'این مخزن یک فهرست افزونه پشتیبانی‌شده نیست.';
 
   @override
   String get end_of_chapter => 'پایان فصل';
@@ -2936,10 +2945,6 @@ class AppLocalizationsFa extends AppLocalizations {
       'پیش از استفاده از افزونه‌های Mihon، بسته سرور پروکسی را دانلود کنید. این بسته شامل JRE و فایل JAR سرور افزونه است.';
 
   @override
-  String get extension_server_intro_ios =>
-      'پیش از استفاده از افزونه‌های Mihon، فایل JAR سرور پروکسی را دانلود کنید. سیستم‌عامل iOS فقط به فایل JAR سرور افزونه نیاز دارد.';
-
-  @override
   String get checking_files => 'در حال بررسی فایل‌ها';
 
   @override
@@ -2958,17 +2963,11 @@ class AppLocalizationsFa extends AppLocalizations {
   String get choose_location => 'انتخاب مکان';
 
   @override
-  String get import_existing_jar => 'درون‌ریزی JAR موجود';
-
-  @override
   String get detect_files_in_selected_folder =>
       'شناسایی فایل‌ها در پوشه انتخاب‌شده';
 
   @override
   String get preparing_download => 'آماده‌سازی دانلود...';
-
-  @override
-  String get app_install_location => 'محل نصب برنامه';
 
   @override
   String get install_location => 'محل نصب';
@@ -2984,10 +2983,6 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get latest_version => 'آخرین نسخه';
-
-  @override
-  String get m_extension_server_description =>
-      'هنگامی که به پروکسی دستگاه اندرویدی جداگانه نیاز دارید، از M-Extension-Server استفاده کنید. آدرس پروکسی را اینجا تنظیم کنید و APK را از GitHub دانلود کنید.';
 
   @override
   String get set_proxy_address => 'تنظیم آدرس پروکسی';
@@ -3018,10 +3013,6 @@ class AppLocalizationsFa extends AppLocalizations {
       'فایل‌های سرور افزونه آماده هستند.';
 
   @override
-  String get ios_extension_server_import_hint =>
-      'در iOS سرور درون سندباکس برنامه نصب می‌شود. برای وارد کردن فایل دانلودشده از «درون‌ریزی JAR موجود» استفاده کنید.';
-
-  @override
   String get select_extension_server_folder => 'انتخاب پوشه سرور افزونه';
 
   @override
@@ -3036,19 +3027,8 @@ class AppLocalizationsFa extends AppLocalizations {
       'فایل‌های سرور افزونه پیوند داده شدند.';
 
   @override
-  String get select_extension_server_jar => 'انتخاب فایل JAR سرور افزونه';
-
-  @override
-  String get selected_file_could_not_be_accessed =>
-      'دسترسی به فایل انتخاب‌شده امکان‌پذیر نبود.';
-
-  @override
-  String get extension_server_jar_imported =>
-      'فایل JAR سرور افزونه درون‌ریزی شد.';
-
-  @override
-  String get could_not_launch_apk_bridge_page =>
-      'باز کردن صفحه M-Extension-Server ممکن نشد.';
+  String get extension_server_action_failed =>
+      'That did not work. Check your connection and that the folder is writable, then try again.';
 
   @override
   String get proxy_server_ip_hint =>
@@ -3983,6 +3963,9 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get pin => 'سنجاق کردن';
+
+  @override
+  String get unpin => 'Unpin';
 
   @override
   String get go_forward => 'رفتن به جلو';

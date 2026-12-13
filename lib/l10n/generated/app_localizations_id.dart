@@ -403,6 +403,10 @@ class AppLocalizationsId extends AppLocalizations {
       'Tidak ditemukan kecocokan tujuan';
 
   @override
+  String get mass_migration_no_destination_chapters =>
+      'The destination lists no chapters, so this title can\'t be migrated.';
+
+  @override
   String mass_migration_query(Object query) {
     return 'Kueri: $query';
   }
@@ -2149,9 +2153,6 @@ class AppLocalizationsId extends AppLocalizations {
       'Server Proxy Android (M-Extension-Server)';
 
   @override
-  String get get_m_extension_server => 'Dapatkan M-Extension-Server';
-
-  @override
   String get get_sync_server => 'Dapatkan Server Sinkronisasi di sini';
 
   @override
@@ -2180,14 +2181,16 @@ class AppLocalizationsId extends AppLocalizations {
   String get url_cannot_be_empty => 'URL tidak boleh kosong';
 
   @override
-  String get url_must_end_with_dot_json_or_dot_pb =>
-      'URL harus diakhiri dengan .json / .pb';
-
-  @override
   String get repo_url => 'URL repositori';
 
   @override
   String get invalid_url_format => 'Format URL tidak valid';
+
+  @override
+  String get repo_url_hint => 'A repository index or its site address';
+
+  @override
+  String get invalid_repo_source => 'Invalid source - remove it';
 
   @override
   String get clear_all_sources => 'Hapus semua sumber';
@@ -2195,6 +2198,10 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get clear_all_sources_msg =>
       'Ini akan sepenuhnya menghapus semua sumber dari aplikasi. Apakah Anda yakin ingin melanjutkan?';
+
+  @override
+  String get clear_all_sources_confirm =>
+      'This erases every source, including installed extensions and any you wrote in the code editor. This cannot be undone. Continue?';
 
   @override
   String get sources_cleared => 'Sumber dihapus!';
@@ -2226,6 +2233,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get source_not_added => 'Sumber tidak diinstal!';
 
   @override
+  String get chapter_has_no_text => 'This chapter has no text.';
+
+  @override
   String get load_own_subtitles => 'Muat subtitle Anda sendiri...';
 
   @override
@@ -2238,7 +2248,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get unsupported_repo =>
-      'Anda telah mencoba menambahkan repositori yang tidak didukung. Silakan periksa server discord untuk mendapatkan dukungan!';
+      'Repositori ini bukan indeks ekstensi yang didukung.';
 
   @override
   String get end_of_chapter => 'Akhir bab';
@@ -2930,10 +2940,6 @@ class AppLocalizationsId extends AppLocalizations {
       'Unduh bundel server proxy sebelum menggunakan ekstensi Mihon. Bundel tersebut mencakup JRE dan JAR server ekstensi.';
 
   @override
-  String get extension_server_intro_ios =>
-      'Unduh JAR server proxy sebelum menggunakan ekstensi Mihon. iOS hanya memerlukan JAR server ekstensi.';
-
-  @override
   String get checking_files => 'Memeriksa file';
 
   @override
@@ -2952,17 +2958,11 @@ class AppLocalizationsId extends AppLocalizations {
   String get choose_location => 'Pilih lokasi';
 
   @override
-  String get import_existing_jar => 'Impor JAR yang ada';
-
-  @override
   String get detect_files_in_selected_folder =>
       'Deteksi file di folder yang dipilih';
 
   @override
   String get preparing_download => 'Menyiapkan unduhan...';
-
-  @override
-  String get app_install_location => 'Lokasi pemasangan aplikasi';
 
   @override
   String get install_location => 'Lokasi pemasangan';
@@ -2978,10 +2978,6 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get latest_version => 'Versi terbaru';
-
-  @override
-  String get m_extension_server_description =>
-      'Gunakan M-Extension-Server saat Anda memerlukan proxy perangkat Android terpisah. Atur alamat proxy di sini dan unduh APK dari GitHub.';
 
   @override
   String get set_proxy_address => 'Atur alamat proxy';
@@ -3011,10 +3007,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get extension_server_files_ready => 'File server ekstensi sudah siap.';
 
   @override
-  String get ios_extension_server_import_hint =>
-      'Di iOS, server dipasang di dalam sandbox aplikasi. Gunakan \"Impor JAR yang ada\" untuk memasukkan file yang diunduh.';
-
-  @override
   String get select_extension_server_folder => 'Pilih folder server ekstensi';
 
   @override
@@ -3029,19 +3021,8 @@ class AppLocalizationsId extends AppLocalizations {
       'File server ekstensi telah ditautkan.';
 
   @override
-  String get select_extension_server_jar => 'Pilih JAR server ekstensi';
-
-  @override
-  String get selected_file_could_not_be_accessed =>
-      'File yang dipilih tidak dapat diakses.';
-
-  @override
-  String get extension_server_jar_imported =>
-      'JAR server ekstensi berhasil diimpor.';
-
-  @override
-  String get could_not_launch_apk_bridge_page =>
-      'Tidak dapat meluncurkan halaman M-Extension-Server.';
+  String get extension_server_action_failed =>
+      'That did not work. Check your connection and that the folder is writable, then try again.';
 
   @override
   String get proxy_server_ip_hint =>
@@ -3971,6 +3952,9 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get pin => 'Sematkan';
+
+  @override
+  String get unpin => 'Unpin';
 
   @override
   String get go_forward => 'Maju';

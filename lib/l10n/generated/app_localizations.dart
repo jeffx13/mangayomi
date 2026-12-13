@@ -777,6 +777,12 @@ abstract class AppLocalizations {
   /// **'No destination match found'**
   String get mass_migration_no_destination_match;
 
+  /// No description provided for @mass_migration_no_destination_chapters.
+  ///
+  /// In en, this message translates to:
+  /// **'The destination lists no chapters, so this title can\'t be migrated.'**
+  String get mass_migration_no_destination_chapters;
+
   /// No description provided for @mass_migration_query.
   ///
   /// In en, this message translates to:
@@ -3927,12 +3933,6 @@ abstract class AppLocalizations {
   /// **'Android Proxy Server (M-Extension-Server)'**
   String get android_proxy_server;
 
-  /// No description provided for @get_m_extension_server.
-  ///
-  /// In en, this message translates to:
-  /// **'Get M-Extension-Server'**
-  String get get_m_extension_server;
-
   /// No description provided for @get_sync_server.
   ///
   /// In en, this message translates to:
@@ -3987,12 +3987,6 @@ abstract class AppLocalizations {
   /// **'URL cannot be empty'**
   String get url_cannot_be_empty;
 
-  /// No description provided for @url_must_end_with_dot_json_or_dot_pb.
-  ///
-  /// In en, this message translates to:
-  /// **'URL must end with .json / .pb'**
-  String get url_must_end_with_dot_json_or_dot_pb;
-
   /// No description provided for @repo_url.
   ///
   /// In en, this message translates to:
@@ -4004,6 +3998,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Invalid URL format'**
   String get invalid_url_format;
+
+  /// No description provided for @repo_url_hint.
+  ///
+  /// In en, this message translates to:
+  /// **'A repository index or its site address'**
+  String get repo_url_hint;
+
+  /// No description provided for @invalid_repo_source.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid source - remove it'**
+  String get invalid_repo_source;
 
   /// No description provided for @clear_all_sources.
   ///
@@ -4017,10 +4023,16 @@ abstract class AppLocalizations {
   /// **'This will completely erase all sources of the application. Are you sure you want to continue?'**
   String get clear_all_sources_msg;
 
+  /// No description provided for @clear_all_sources_confirm.
+  ///
+  /// In en, this message translates to:
+  /// **'This erases every source, including installed extensions and any you wrote in the code editor. This cannot be undone. Continue?'**
+  String get clear_all_sources_confirm;
+
   /// No description provided for @sources_cleared.
   ///
   /// In en, this message translates to:
-  /// **'Sources cleared!!!'**
+  /// **'Sources cleared!'**
   String get sources_cleared;
 
   /// No description provided for @repo_added.
@@ -4071,6 +4083,12 @@ abstract class AppLocalizations {
   /// **'Source is not installed!'**
   String get source_not_added;
 
+  /// No description provided for @chapter_has_no_text.
+  ///
+  /// In en, this message translates to:
+  /// **'This chapter has no text.'**
+  String get chapter_has_no_text;
+
   /// No description provided for @load_own_subtitles.
   ///
   /// In en, this message translates to:
@@ -4092,7 +4110,7 @@ abstract class AppLocalizations {
   /// No description provided for @unsupported_repo.
   ///
   /// In en, this message translates to:
-  /// **'You\'ve tried to add an unsupported repository. Please check the discord server for support!'**
+  /// **'This repository is not a supported extension index.'**
   String get unsupported_repo;
 
   /// No description provided for @end_of_chapter.
@@ -5301,12 +5319,6 @@ abstract class AppLocalizations {
   /// **'Download the proxy server bundle before using Mihon extensions. The bundle includes the JRE and extension server JAR.'**
   String get extension_server_intro_with_jre;
 
-  /// No description provided for @extension_server_intro_ios.
-  ///
-  /// In en, this message translates to:
-  /// **'Download the proxy server JAR before using Mihon extensions. iOS only needs the extension server JAR.'**
-  String get extension_server_intro_ios;
-
   /// No description provided for @checking_files.
   ///
   /// In en, this message translates to:
@@ -5343,12 +5355,6 @@ abstract class AppLocalizations {
   /// **'Choose location'**
   String get choose_location;
 
-  /// No description provided for @import_existing_jar.
-  ///
-  /// In en, this message translates to:
-  /// **'Import existing JAR'**
-  String get import_existing_jar;
-
   /// No description provided for @detect_files_in_selected_folder.
   ///
   /// In en, this message translates to:
@@ -5360,12 +5366,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Preparing download...'**
   String get preparing_download;
-
-  /// No description provided for @app_install_location.
-  ///
-  /// In en, this message translates to:
-  /// **'App install location'**
-  String get app_install_location;
 
   /// No description provided for @install_location.
   ///
@@ -5396,12 +5396,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Latest version'**
   String get latest_version;
-
-  /// No description provided for @m_extension_server_description.
-  ///
-  /// In en, this message translates to:
-  /// **'Use M-Extension-Server when you need a separate Android device proxy. Set the proxy address here and download the APK from GitHub.'**
-  String get m_extension_server_description;
 
   /// No description provided for @set_proxy_address.
   ///
@@ -5445,12 +5439,6 @@ abstract class AppLocalizations {
   /// **'Extension server files are ready.'**
   String get extension_server_files_ready;
 
-  /// No description provided for @ios_extension_server_import_hint.
-  ///
-  /// In en, this message translates to:
-  /// **'On iOS the server is installed inside the app sandbox. Use \"Import existing JAR\" to bring in a downloaded file.'**
-  String get ios_extension_server_import_hint;
-
   /// No description provided for @select_extension_server_folder.
   ///
   /// In en, this message translates to:
@@ -5475,29 +5463,11 @@ abstract class AppLocalizations {
   /// **'Extension server files were linked.'**
   String get extension_server_files_linked;
 
-  /// No description provided for @select_extension_server_jar.
+  /// No description provided for @extension_server_action_failed.
   ///
   /// In en, this message translates to:
-  /// **'Select extension server JAR'**
-  String get select_extension_server_jar;
-
-  /// No description provided for @selected_file_could_not_be_accessed.
-  ///
-  /// In en, this message translates to:
-  /// **'The selected file could not be accessed.'**
-  String get selected_file_could_not_be_accessed;
-
-  /// No description provided for @extension_server_jar_imported.
-  ///
-  /// In en, this message translates to:
-  /// **'Extension server JAR was imported.'**
-  String get extension_server_jar_imported;
-
-  /// No description provided for @could_not_launch_apk_bridge_page.
-  ///
-  /// In en, this message translates to:
-  /// **'Could not launch the M-Extension-Server page.'**
-  String get could_not_launch_apk_bridge_page;
+  /// **'That did not work. Check your connection and that the folder is writable, then try again.'**
+  String get extension_server_action_failed;
 
   /// No description provided for @proxy_server_ip_hint.
   ///
@@ -7106,6 +7076,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Pin'**
   String get pin;
+
+  /// No description provided for @unpin.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpin'**
+  String get unpin;
 
   /// No description provided for @go_forward.
   ///

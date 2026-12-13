@@ -115,6 +115,15 @@ class MassMigrationResolvedItemCard extends StatelessWidget {
                   color: context.shiori.color.error.foreground,
                 ),
               ),
+            ] else if (item.destinationPreview != null &&
+                !item.destinationHasChapters) ...[
+              const SizedBox(height: ShioriSpace.s8),
+              Text(
+                l10n.mass_migration_no_destination_chapters,
+                style: context.shiori.text.meta.copyWith(
+                  color: context.shiori.color.error.foreground,
+                ),
+              ),
             ],
             const SizedBox(height: ShioriSpace.s12),
             // The choice gets a line of its own: sharing one with a spacer and

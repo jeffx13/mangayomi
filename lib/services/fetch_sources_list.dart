@@ -17,6 +17,26 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:mangayomi/utils/log/logger.dart';
 import 'package:mangayomi/utils/error_toast.dart';
 
+typedef RepoSourcesFetcher = Future<List<Source>> Function({
+  required Repo repo,
+  required ItemType itemType,
+});
+
+/// Reads each repository's index once for as long as it lives: a batch of
+/// updates from one repository shares a single download.
+class RepoIndexCache {
+  RepoIndexCache([this._fetch = fetchRepoSources]);
+
+  final RepoSourcesFetcher _fetch;
+  final _indexes = <String, Future<List<Source>>>{};
+
+  Future<List<Source>> call({required Repo repo, required ItemType itemType}) =>
+      _indexes.putIfAbsent(
+        '${itemType.name}\n${repo.jsonUrl}',
+        () => _fetch(repo: repo, itemType: itemType),
+      );
+}
+
 /// The extensions [repo] lists for [itemType] that this version of the app
 /// can run.
 Future<List<Source>> fetchRepoSources({
@@ -62,11 +82,17 @@ Future<List<Source>> fetchRepoSources({
     // format). An index that can't be fetched or parsed throws rather than
     // reading as empty: as empty, an unreachable repository (a PC serving its
     // own extensions, switched off) had its updates withdrawn.
-    final req = await http.get(Uri.parse(url));
+    final req = await http
+        .get(Uri.parse(url))
+        .timeout(_extensionRequestTimeout);
     if (req.statusCode != 200) {
       throw Exception('The repository answered HTTP ${req.statusCode}: $url');
     }
-    final decoded = jsonDecode(req.body);
+    final decoded = req.body.trimLeft().startsWith('[')
+        ? jsonDecode(req.body)
+        : throw FormatException(
+            'Not a recognized extension index: ${repo.name ?? url}',
+          );
     if (decoded is List) {
       sourceList = decoded
           .expand((e) sync* {
@@ -210,8 +236,11 @@ Future<void> applyExtensionUpdates({
   required String androidProxyServer,
   required ItemType itemType,
 }) async {
-  for (final installed in sourceRepository.getAddedByItemType(itemType)) {
-    if (installed.isLocal ?? false) continue;
+  for (final listed in sourceRepository.getAddedByItemType(itemType)) {
+    // Earlier installs took a while: work from the row as it is now.
+    final installed = await _stillInstalled(listed);
+    if (installed == null) continue;
+    if ((installed.isLocal ?? false) || !sourceRunsHere(installed)) continue;
     final offer = chooseUpdate(installed, offers[installed.id] ?? const []);
     if (offer == null) {
       final from = (installed.updateRepo ?? installed.repo)?.jsonUrl;
@@ -240,6 +269,7 @@ Future<void> applyExtensionUpdates({
           androidProxyServer,
           offer.repo,
           itemType,
+          onlyIfInstalled: true,
         );
         continue;
       } catch (e, st) {
@@ -251,16 +281,23 @@ Future<void> applyExtensionUpdates({
         );
       }
     }
-    if (installed.versionLast == offer.listing.version &&
-        isSameRepo(installed.updateRepo, offer.repo)) {
+    final current = await _stillInstalled(installed);
+    if (current == null) continue;
+    if (current.versionLast == offer.listing.version &&
+        isSameRepo(current.updateRepo, offer.repo)) {
       continue;
     }
     await sourceRepository.save(
-      installed
+      current
         ..versionLast = offer.listing.version
         ..updateRepo = offer.repo,
     );
   }
+}
+
+Future<Source?> _stillInstalled(Source source) async {
+  final current = await sourceRepository.findByIdAsync(source.id!);
+  return current != null && (current.isAdded ?? false) ? current : null;
 }
 
 /// Updates or reinstalls the installed [installed] from the repository its
@@ -272,6 +309,7 @@ Future<bool> installExtensionUpdate({
   required List<Repo> repos,
   required String androidProxyServer,
   required ItemType itemType,
+  RepoSourcesFetcher fetchSources = fetchRepoSources,
 }) async {
   final anyVersion = (installed.sourceCode ?? '').isEmpty;
   final toAsk = reposForUpdate(repos, installed, anyVersion: anyVersion);
@@ -280,7 +318,7 @@ Future<bool> installExtensionUpdate({
   for (final repo in toAsk) {
     final List<Source> listed;
     try {
-      listed = await fetchRepoSources(repo: repo, itemType: itemType);
+      listed = await fetchSources(repo: repo, itemType: itemType);
     } catch (e, st) {
       failure = e;
       failureStack = st;
@@ -307,14 +345,19 @@ Future<bool> installExtensionUpdate({
   return false;
 }
 
+const _extensionRequestTimeout = Duration(seconds: 60);
+
 Future<void> updateSource(
   Source source,
   String androidProxyServer,
   Repo? repo,
-  ItemType itemType,
-) async {
+  ItemType itemType, {
+  bool onlyIfInstalled = false,
+}) async {
   final http = MClient.init(reqcopyWith: {'useDartHttpClient': true});
-  final req = await http.get(Uri.parse(source.sourceCodeUrl!));
+  final req = await http
+      .get(Uri.parse(source.sourceCodeUrl!))
+      .timeout(_extensionRequestTimeout);
   // An error page installed as the code would break the extension.
   if (req.statusCode != 200) {
     throw Exception(
@@ -364,6 +407,8 @@ Future<void> updateSource(
   final existing = source.id != null
       ? sourceRepository.getById(source.id!)
       : null;
+  // Uninstalled while this was downloading: leave it uninstalled.
+  if (onlyIfInstalled && !(existing?.isAdded ?? false)) return;
   final updatedSource = Source()
     ..headers = jsonEncode(headers)
     ..supportLatest = supportLatest
@@ -544,30 +589,30 @@ int _comparePreReleases(String preRelease1, String preRelease2) {
   return v1Parts.length.compareTo(v2Parts.length);
 }
 
-Future<Map<String, String>> fetchHeadersDalvik(
+/// Asks the extension server to run [method] ("headers", "filters", ...) for
+/// [source]; throws when it cannot answer, so an install never saves empty
+/// metadata over good.
+Future<String> _dalvik(
   InterceptedClient client,
   Source source,
   String androidProxyServer,
+  String method,
 ) async {
+  final name = source.itemType == ItemType.anime ? "Anime" : "Manga";
   try {
-    final name = source.itemType == ItemType.anime ? "Anime" : "Manga";
     final res = await client.post(
       Uri.parse("$androidProxyServer/dalvik"),
       body: jsonEncode({
-        "method": "headers$name",
+        "method": "$method$name",
         "data": source.sourceCode,
         "lang": source.lang,
         "sourceId": source.id?.toString(),
       }),
     );
-    if (res.statusCode != 200) return {};
-    final data = jsonDecode(res.body);
-    if (data is! List) return {};
-    final Map<String, String> headers = {};
-    for (var i = 0; i + 1 < data.length; i += 2) {
-      headers[data[i].toString()] = data[i + 1].toString();
+    if (res.statusCode != 200) {
+      throw Exception('the extension server answered HTTP ${res.statusCode}');
     }
-    return headers;
+    return res.body;
   } catch (error, stackTrace) {
     recordError(
       error,
@@ -575,70 +620,73 @@ Future<Map<String, String>> fetchHeadersDalvik(
       source: 'fetch_sources_list',
       detail: _describeSource(source),
     );
-    return {};
+    throw Exception('${source.name}: $error');
   }
+}
+
+Future<List> _dalvikList(
+  InterceptedClient client,
+  Source source,
+  String androidProxyServer,
+  String method,
+) async {
+  final data = jsonDecode(
+    await _dalvik(client, source, androidProxyServer, method),
+  );
+  if (data is! List) {
+    throw FormatException('${source.name}: unexpected $method answer');
+  }
+  return data;
+}
+
+Future<Map<String, String>> fetchHeadersDalvik(
+  InterceptedClient client,
+  Source source,
+  String androidProxyServer,
+) async {
+  final data = await _dalvikList(client, source, androidProxyServer, 'headers');
+  return {
+    for (var i = 0; i + 1 < data.length; i += 2)
+      data[i].toString(): data[i + 1].toString(),
+  };
 }
 
 Future<bool> fetchSupportLatestDalvik(
   InterceptedClient client,
   Source source,
   String androidProxyServer,
-) async {
-  try {
-    final name = source.itemType == ItemType.anime ? "Anime" : "Manga";
-    final res = await client.post(
-      Uri.parse("$androidProxyServer/dalvik"),
-      body: jsonEncode({
-        "method": "supportLatest$name",
-        "data": source.sourceCode,
-        "lang": source.lang,
-        "sourceId": source.id?.toString(),
-      }),
-    );
-    if (res.statusCode != 200) return false;
-    return res.body.trim() == "true";
-  } catch (error, stackTrace) {
-    recordError(
-      error,
-      stack: stackTrace,
-      source: 'fetch_sources_list',
-      detail: _describeSource(source),
-    );
-    return false;
-  }
-}
+) async =>
+    (await _dalvik(
+      client,
+      source,
+      androidProxyServer,
+      'supportLatest',
+    )).trim() ==
+    "true";
 
-Future<FilterList?> fetchFilterListDalvik(
+Future<FilterList> fetchFilterListDalvik(
   InterceptedClient client,
   Source source,
   String androidProxyServer,
-) async {
-  try {
-    final name = source.itemType == ItemType.anime ? "Anime" : "Manga";
-    final res = await client.post(
-      Uri.parse("$androidProxyServer/dalvik"),
-      body: jsonEncode({
-        "method": "filters$name",
-        "data": source.sourceCode,
-        "lang": source.lang,
-        "sourceId": source.id?.toString(),
-      }),
-    );
-    if (res.statusCode != 200) return null;
-    final data = jsonDecode(res.body);
-    if (data is! List) return null;
+) async => FilterList(
+  filtersFromJson(
+    await _dalvikList(client, source, androidProxyServer, 'filters'),
+  ),
+);
 
-    return FilterList(filtersFromJson(data));
-  } catch (error, stackTrace) {
-    recordError(
-      error,
-      stack: stackTrace,
-      source: 'fetch_sources_list',
-      detail: _describeSource(source),
-    );
-    return null;
-  }
-}
+Future<List<SourcePreference>> fetchPreferencesDalvik(
+  InterceptedClient client,
+  Source source,
+  String androidProxyServer,
+) async =>
+    (await _dalvikList(client, source, androidProxyServer, 'preferences'))
+        .whereType<Map<String, dynamic>>()
+        .map(
+          (e) => SourcePreference.fromJson(e)
+            ..id = null
+            ..sourceId = source.id,
+        )
+        .toList();
 
 String _describeSource(Source source) =>
     'Source: ${source.name} (${source.lang}, ${source.sourceCodeLanguage.name})';
@@ -734,44 +782,6 @@ List<dynamic> filtersFromJson(List<dynamic> json) {
       yield HeaderFilter(e['name'], "${e['name']}Filter");
     }
   }).toList();
-}
-
-Future<List<SourcePreference>?> fetchPreferencesDalvik(
-  InterceptedClient client,
-  Source source,
-  String androidProxyServer,
-) async {
-  try {
-    final name = source.itemType == ItemType.anime ? "Anime" : "Manga";
-    final res = await client.post(
-      Uri.parse("$androidProxyServer/dalvik"),
-      body: jsonEncode({
-        "method": "preferences$name",
-        "data": source.sourceCode,
-        "lang": source.lang,
-        "sourceId": source.id?.toString(),
-      }),
-    );
-    if (res.statusCode != 200) return null;
-    final data = jsonDecode(res.body);
-    if (data is! List) return null;
-    return data
-        .whereType<Map<String, dynamic>>()
-        .map(
-          (e) => SourcePreference.fromJson(e)
-            ..id = null
-            ..sourceId = source.id,
-        )
-        .toList();
-  } catch (error, stackTrace) {
-    recordError(
-      error,
-      stack: stackTrace,
-      source: 'fetch_sources_list',
-      detail: _describeSource(source),
-    );
-    return null;
-  }
 }
 
 String _convertLang(dynamic e) {

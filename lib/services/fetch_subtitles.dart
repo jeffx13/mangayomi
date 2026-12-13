@@ -22,7 +22,7 @@ Future<List<ImdbTitle>> fetchImdbTitles(String query) async {
         [];
   } catch (error, stackTrace) {
     recordError(error, stack: stackTrace, source: 'fetch_subtitles');
-    return [];
+    rethrow;
   }
 }
 
@@ -43,7 +43,7 @@ Future<List<ImdbEpisode>?> fetchImdbEpisodes(String imdbId) async {
         .toList();
   } catch (error, stackTrace) {
     recordError(error, stack: stackTrace, source: 'fetch_subtitles');
-    return null;
+    rethrow;
   }
 }
 
@@ -65,7 +65,7 @@ Future<List<ImdbSubtitle>?> fetchImdbSubtitles(String imdbId) async {
         .toList();
   } catch (error, stackTrace) {
     recordError(error, stack: stackTrace, source: 'fetch_subtitles');
-    return null;
+    rethrow;
   }
 }
 

@@ -390,6 +390,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mass_migration_no_destination_match => '未找到目标匹配项';
 
   @override
+  String get mass_migration_no_destination_chapters => '目标源没有列出任何章节，无法迁移此作品。';
+
+  @override
   String mass_migration_query(Object query) {
     return '查询条件: $query';
   }
@@ -2082,9 +2085,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get android_proxy_server => 'Android 代理服务器（M-Extension-Server）';
 
   @override
-  String get get_m_extension_server => '获取 M-Extension-Server';
-
-  @override
   String get get_sync_server => '在此获取同步服务器';
 
   @override
@@ -2112,19 +2112,26 @@ class AppLocalizationsZh extends AppLocalizations {
   String get url_cannot_be_empty => 'URL不能为空';
 
   @override
-  String get url_must_end_with_dot_json_or_dot_pb => 'URL必须以.json结尾';
-
-  @override
   String get repo_url => '库URL';
 
   @override
   String get invalid_url_format => '无效的URL格式';
 
   @override
+  String get repo_url_hint => '仓库索引或其网站地址';
+
+  @override
+  String get invalid_repo_source => '无效的源，请移除';
+
+  @override
   String get clear_all_sources => '清除所有来源';
 
   @override
   String get clear_all_sources_msg => '你确定吗？所有来源将被清除';
+
+  @override
+  String get clear_all_sources_confirm =>
+      '这会清除所有来源，包括已安装的扩展和你在代码编辑器中编写的扩展，且无法撤销。要继续吗？';
 
   @override
   String get sources_cleared => '来源已清除';
@@ -2154,6 +2161,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get source_not_added => '来源未添加';
 
   @override
+  String get chapter_has_no_text => '这一章没有文字。';
+
+  @override
   String get load_own_subtitles => '加载自定义字幕';
 
   @override
@@ -2165,7 +2175,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get unsupported_repo => '您试图添加不支持的版本库。请查看 discord 服务器以获得支持！';
+  String get unsupported_repo => '此版本库不是受支持的扩展索引。';
 
   @override
   String get end_of_chapter => '章节结束';
@@ -2828,10 +2838,6 @@ class AppLocalizationsZh extends AppLocalizations {
       '在使用 Mihon 扩展前请先下载代理服务器包。该包内含 JRE 和扩展服务器 JAR。';
 
   @override
-  String get extension_server_intro_ios =>
-      '在使用 Mihon 扩展前请先下载代理服务器 JAR。iOS 仅需扩展服务器 JAR。';
-
-  @override
   String get checking_files => '正在检查文件';
 
   @override
@@ -2850,16 +2856,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get choose_location => '选择路径';
 
   @override
-  String get import_existing_jar => '导入现有 JAR';
-
-  @override
   String get detect_files_in_selected_folder => '在选定文件夹中检测文件';
 
   @override
   String get preparing_download => '正在准备下载...';
-
-  @override
-  String get app_install_location => '应用安装路径';
 
   @override
   String get install_location => '安装位置';
@@ -2875,10 +2875,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get latest_version => '最新版本';
-
-  @override
-  String get m_extension_server_description =>
-      '当您需要独立的 Android 设备代理时，请使用 M-Extension-Server。在此设置代理地址，并从 GitHub 下载 APK。';
 
   @override
   String get set_proxy_address => '设置代理地址';
@@ -2905,10 +2901,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get extension_server_files_ready => '扩展服务器文件已就绪。';
 
   @override
-  String get ios_extension_server_import_hint =>
-      '在 iOS 上，服务器安装在应用沙盒内。请使用“导入现有 JAR”来导入已下载的文件。';
-
-  @override
   String get select_extension_server_folder => '选择扩展服务器文件夹';
 
   @override
@@ -2922,16 +2914,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get extension_server_files_linked => '扩展服务器文件已链接。';
 
   @override
-  String get select_extension_server_jar => '选择扩展服务器 JAR';
-
-  @override
-  String get selected_file_could_not_be_accessed => '选定文件无法访问。';
-
-  @override
-  String get extension_server_jar_imported => '扩展服务器 JAR 已导入。';
-
-  @override
-  String get could_not_launch_apk_bridge_page => '无法启动 M-Extension-Server 页面。';
+  String get extension_server_action_failed => '操作失败。请检查网络连接以及文件夹是否可写，然后重试。';
 
   @override
   String get proxy_server_ip_hint =>
@@ -3815,6 +3798,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get pin => '固定';
+
+  @override
+  String get unpin => '取消固定';
 
   @override
   String get go_forward => '前进';

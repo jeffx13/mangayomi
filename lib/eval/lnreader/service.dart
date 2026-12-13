@@ -609,16 +609,7 @@ const extension = exports.default;
         sourcePreferenceRepository.save(pref, source, pref);
       } else {
         final str = val is String ? val : jsonEncode(val);
-        final existing = sourcePreferenceRepository.findStringValueByKey(
-          source.id,
-          key,
-        );
-        sourcePreferenceRepository.saveStringValue(
-          source.id!,
-          key,
-          str,
-          existing,
-        );
+        sourcePreferenceRepository.saveStringValue(source.id!, key, str);
       }
     } catch (_) {}
   }
@@ -631,12 +622,7 @@ const extension = exports.default;
         key,
       );
       if (existing != null) {
-        sourcePreferenceRepository.saveStringValue(
-          source.id!,
-          key,
-          '',
-          existing,
-        );
+        sourcePreferenceRepository.saveStringValue(source.id!, key, '');
       }
     } catch (_) {}
   }

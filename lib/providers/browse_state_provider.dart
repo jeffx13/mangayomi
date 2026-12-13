@@ -11,6 +11,7 @@ import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/services/fetch_item_sources.dart';
 import 'package:mangayomi/services/http/m_client.dart';
 import 'package:mangayomi/services/extension_store_service.dart';
+import 'package:mangayomi/utils/android_proxy_address.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:mangayomi/utils/error_toast.dart';
@@ -19,27 +20,14 @@ part 'browse_state_provider.g.dart';
 @riverpod
 class AndroidProxyServerState extends _$AndroidProxyServerState {
   @override
-  String build() {
-    String proxyServer =
-        settingsRepository.currentOrNull?.androidProxyServer ??
-        "http://127.0.0.1:8080";
-    if (!proxyServer.startsWith("http")) {
-      proxyServer = "http://$proxyServer";
-    }
-    final parts = proxyServer.replaceAll("://", ":").split(":");
-    if (parts.length >= 2 &&
-        (proxyServer.contains("localhost") ||
-            RegExp(r'^((25[0-5]|(2[0-4]|1[0-9]|[1-9]|)[0-9])(\.(?!$)|$)){4}$')
-                .hasMatch(parts[1])) &&
-        proxyServer.split(":").length < 3) {
-      proxyServer = "$proxyServer:8080";
-    }
-    return proxyServer;
-  }
+  String build() => normalizeAndroidProxyAddress(
+    settingsRepository.currentOrNull?.androidProxyServer ??
+        'http://127.0.0.1:8080',
+  );
 
   void set(String value) {
-    state = value;
-    settingsRepository.update((s) => s.androidProxyServer = value);
+    state = normalizeAndroidProxyAddress(value);
+    settingsRepository.update((s) => s.androidProxyServer = state);
   }
 }
 

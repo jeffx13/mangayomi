@@ -392,6 +392,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get mass_migration_no_destination_match => '일치하는 대상을 찾을 수 없음';
 
   @override
+  String get mass_migration_no_destination_chapters =>
+      '대상에 챕터가 없어 이 작품을 이전할 수 없습니다.';
+
+  @override
   String mass_migration_query(Object query) {
     return '검색어: $query';
   }
@@ -2104,9 +2108,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get android_proxy_server => 'Android 프록시 서버 (M-Extension-Server)';
 
   @override
-  String get get_m_extension_server => 'M-Extension-Server 받기';
-
-  @override
   String get get_sync_server => '여기에서 동기화 서버 받기';
 
   @override
@@ -2134,14 +2135,16 @@ class AppLocalizationsKo extends AppLocalizations {
   String get url_cannot_be_empty => 'URL은 비워둘 수 없습니다.';
 
   @override
-  String get url_must_end_with_dot_json_or_dot_pb =>
-      'URL은 .json / .pb로 끝나야 합니다.';
-
-  @override
   String get repo_url => '저장소 URL';
 
   @override
   String get invalid_url_format => '잘못된 URL 형식';
+
+  @override
+  String get repo_url_hint => '저장소 색인 또는 해당 사이트 주소';
+
+  @override
+  String get invalid_repo_source => '잘못된 소스입니다. 삭제하세요';
 
   @override
   String get clear_all_sources => '모든 소스 지우기';
@@ -2150,7 +2153,11 @@ class AppLocalizationsKo extends AppLocalizations {
   String get clear_all_sources_msg => '애플리케이션의 모든 소스가 완전히 삭제됩니다. 계속하시겠습니까?';
 
   @override
-  String get sources_cleared => '소스가 모두 지워졌습니다!!!';
+  String get clear_all_sources_confirm =>
+      '설치된 확장 프로그램과 코드 편집기에서 직접 작성한 확장 프로그램을 포함해 모든 소스가 삭제됩니다. 되돌릴 수 없습니다. 계속하시겠습니까?';
+
+  @override
+  String get sources_cleared => '소스가 모두 지워졌습니다!';
 
   @override
   String get repo_added => '소스 저장소가 추가되었습니다!';
@@ -2178,6 +2185,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get source_not_added => '소스가 설치되지 않았습니다!';
 
   @override
+  String get chapter_has_no_text => '이 챕터에 텍스트가 없습니다.';
+
+  @override
   String get load_own_subtitles => '내 자막 불러오기...';
 
   @override
@@ -2189,8 +2199,7 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get unsupported_repo =>
-      '지원되지 않는 저장소를 추가하려고 했습니다. 도움이 필요하면 디스코드 서버를 확인하세요!';
+  String get unsupported_repo => '이 저장소는 지원되는 확장 프로그램 인덱스가 아닙니다.';
 
   @override
   String get end_of_chapter => '이번 화 끝';
@@ -2867,10 +2876,6 @@ class AppLocalizationsKo extends AppLocalizations {
       'Mihon 확장 프로그램을 사용하기 전에 프록시 서버 번들을 다운로드하세요. 번들에는 JRE 및 확장 프로그램 서버 JAR이 포함되어 있습니다.';
 
   @override
-  String get extension_server_intro_ios =>
-      'Mihon 확장 프로그램을 사용하기 전에 프록시 서버 JAR을 다운로드하세요. iOS는 확장 프로그램 서버 JAR만 필요합니다.';
-
-  @override
   String get checking_files => '파일 확인 중';
 
   @override
@@ -2889,16 +2894,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get choose_location => '위치 선택';
 
   @override
-  String get import_existing_jar => '기존 JAR 가져오기';
-
-  @override
   String get detect_files_in_selected_folder => '선택한 폴더에서 파일 감지';
 
   @override
   String get preparing_download => '다운로드 준비 중...';
-
-  @override
-  String get app_install_location => '앱 설치 위치';
 
   @override
   String get install_location => '설치 위치';
@@ -2914,10 +2913,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get latest_version => '최신 버전';
-
-  @override
-  String get m_extension_server_description =>
-      '별도의 Android 기기 프록시가 필요한 경우 M-Extension-Server를 사용하세요. 여기에 프록시 주소를 설정하고 GitHub에서 APK를 다운로드하세요.';
 
   @override
   String get set_proxy_address => '프록시 주소 설정';
@@ -2946,10 +2941,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get extension_server_files_ready => '확장 프로그램 서버 파일이 준비되었습니다.';
 
   @override
-  String get ios_extension_server_import_hint =>
-      'iOS에서는 서버가 앱 샌드박스 내에 설치됩니다. 다운로드한 파일을 가져오려면 \"기존 JAR 가져오기\"를 사용하세요.';
-
-  @override
   String get select_extension_server_folder => '확장 프로그램 서버 폴더 선택';
 
   @override
@@ -2963,17 +2954,8 @@ class AppLocalizationsKo extends AppLocalizations {
   String get extension_server_files_linked => '확장 프로그램 서버 파일이 연결되었습니다.';
 
   @override
-  String get select_extension_server_jar => '확장 프로그램 서버 JAR 선택';
-
-  @override
-  String get selected_file_could_not_be_accessed => '선택한 파일에 접근할 수 없습니다.';
-
-  @override
-  String get extension_server_jar_imported => '확장 프로그램 서버 JAR을 가져왔습니다.';
-
-  @override
-  String get could_not_launch_apk_bridge_page =>
-      'M-Extension-Server 페이지를 시작할 수 없습니다.';
+  String get extension_server_action_failed =>
+      '실패했습니다. 연결 상태와 폴더 쓰기 권한을 확인한 뒤 다시 시도하세요.';
 
   @override
   String get proxy_server_ip_hint =>
@@ -3888,6 +3870,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get pin => '고정';
+
+  @override
+  String get unpin => '고정 해제';
 
   @override
   String get go_forward => '앞으로';

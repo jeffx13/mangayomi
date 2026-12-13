@@ -9,6 +9,13 @@ import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/repositories/db_write_queue.dart';
+import 'package:mangayomi/utils/platform_utils.dart';
+
+/// Whether this device can run [source]: a Mihon entry cannot where the
+/// runtime is missing.
+bool sourceRunsHere(Source source) =>
+    source.sourceCodeLanguage != SourceCodeLanguage.mihon ||
+    mihonRuntimeAvailable;
 
 class SourceRepository {
   Source? getById(int id) => isar.sources.getSync(id);
@@ -35,12 +42,6 @@ class SourceRepository {
 
   Source? findByNameAndLang(String? name, String? lang) =>
       isar.sources.filter().nameEqualTo(name).langEqualTo(lang).findFirstSync();
-
-  List<Source> getInstalledByItemType(ItemType itemType) => isar.sources
-      .filter()
-      .isAddedEqualTo(true)
-      .itemTypeEqualTo(itemType)
-      .findAllSync();
 
   // Use composite index (itemType, isAdded) via where() for an index scan,
   // then narrow to isActive=true with a secondary filter on the small result set.
@@ -118,12 +119,19 @@ class SourceRepository {
       .optional(hideNovel, (q) => q.not().itemTypeEqualTo(ItemType.novel))
       .watch(fireImmediately: true);
 
-  List<Source> getPinnedByItemType(ItemType itemType) => isar.sources
-      .filter()
-      .isPinnedEqualTo(true)
-      .and()
-      .itemTypeEqualTo(itemType)
-      .findAllSync();
+  /// The installed sources of [itemType] to search or migrate through: those
+  /// their language switch leaves on and this device can run.
+  List<Source> getUsableByItemType(
+    ItemType itemType, {
+    bool pinnedOnly = false,
+  }) => getAddedByItemType(itemType)
+      .where(
+        (s) =>
+            (s.isActive ?? true) &&
+            (!pinnedOnly || (s.isPinned ?? false)) &&
+            sourceRunsHere(s),
+      )
+      .toList();
 
   List<Source> getAddedByItemType(ItemType itemType) =>
       isar.sources.where().itemTypeIsAddedEqualTo(itemType, true).findAllSync();

@@ -110,25 +110,28 @@ class SourcePreferenceRepository {
     }),
   );
 
-  Future<void> saveStringValue(
-    int sourceId,
-    String key,
-    String value,
-    SourcePreferenceStringValue? existing,
-  ) => dbWriteQueue.run(
-    () => isar.writeTxn(() async {
-      if (existing != null) {
-        await isar.sourcePreferenceStringValues.put(existing..value = value);
-      } else {
-        await isar.sourcePreferenceStringValues.put(
-          SourcePreferenceStringValue()
-            ..key = key
-            ..sourceId = sourceId
-            ..value = value,
-        );
-      }
-    }),
-  );
+  Future<void> saveStringValue(int sourceId, String key, String value) =>
+      dbWriteQueue.run(
+        () => isar.writeTxn(() async {
+          final existing = await isar.sourcePreferenceStringValues
+              .filter()
+              .sourceIdEqualTo(sourceId)
+              .keyEqualTo(key)
+              .findFirst();
+          if (existing != null) {
+            await isar.sourcePreferenceStringValues.put(
+              existing..value = value,
+            );
+          } else {
+            await isar.sourcePreferenceStringValues.put(
+              SourcePreferenceStringValue()
+                ..key = key
+                ..sourceId = sourceId
+                ..value = value,
+            );
+          }
+        }),
+      );
 
   Future<T> transaction<T>(FutureOr<T> Function() body) =>
       dbWriteQueue.run(body);

@@ -43,9 +43,16 @@ class _SourceRepositoriesState extends ConsumerState<SourceRepositories> {
   bool isRefreshing = false;
 
   Future<void> _launchInBrowser(Uri url) async {
-    if (!await ExternalBrowser.open(url.toString())) {
-      throw 'Could not launch $url';
+    if (!await ExternalBrowser.open(url.toString()) && mounted) {
+      botToast(context.l10n.could_not_launch_url(url.toString()));
     }
+  }
+
+  static bool _isWebUrl(String text) {
+    final uri = Uri.tryParse(text);
+    return uri != null &&
+        uri.isAbsolute &&
+        (uri.scheme == 'http' || uri.scheme == 'https');
   }
 
   /// The repository's name, or the last part of its URL when it has none.
@@ -55,7 +62,7 @@ class _SourceRepositoriesState extends ConsumerState<SourceRepositories> {
         !repo.name!.endsWith('.json')) {
       return repo.name!;
     }
-    if (repo.jsonUrl == null) return "Invalid source - remove it";
+    if (repo.jsonUrl == null) return context.l10n.invalid_repo_source;
     return repo.jsonUrl!
             .replaceAll(RegExp(r'/[^/]+\.json$'), '')
             .split('/')
@@ -267,32 +274,23 @@ class _SourceRepositoriesState extends ConsumerState<SourceRepositories> {
                     if (value == null || value.trim().isEmpty) {
                       return l10n.url_cannot_be_empty;
                     }
-                    try {
-                      final uri = Uri.parse(value.trim());
-                      if (!uri.isAbsolute ||
-                          (uri.scheme != 'http' && uri.scheme != 'https')) {
-                        return l10n.invalid_url_format;
-                      }
-                      final clean = value.trim().toLowerCase();
-                      final alreadyExists = _entries.any((r) {
-                        final rUrl = r.jsonUrl?.trim().toLowerCase();
-                        if (rUrl == null) return false;
-                        return rUrl == clean ||
-                            rUrl == '$clean/' ||
-                            '$rUrl/' == clean;
-                      });
-                      if (alreadyExists) {
-                        return l10n.repo_already_exists;
-                      }
-                      return null;
-                    } catch (e) {
+                    if (!_isWebUrl(value.trim())) {
                       return l10n.invalid_url_format;
                     }
+                    final clean = value.trim().toLowerCase();
+                    final alreadyExists = _entries.any((r) {
+                      final rUrl = r.jsonUrl?.trim().toLowerCase();
+                      if (rUrl == null) return false;
+                      return rUrl == clean ||
+                          rUrl == '$clean/' ||
+                          '$rUrl/' == clean;
+                    });
+                    return alreadyExists ? l10n.repo_already_exists : null;
                   },
                   autovalidateMode: AutovalidateMode.onUserInteraction,
                   decoration: InputDecoration(
                     labelText: l10n.url,
-                    hintText: l10n.url_must_end_with_dot_json_or_dot_pb,
+                    hintText: l10n.repo_url_hint,
                   ),
                 ),
                 actions: [
@@ -312,9 +310,7 @@ class _SourceRepositoriesState extends ConsumerState<SourceRepositories> {
                             '$rUrl/' == clean;
                       });
                       final isValid =
-                          text.isNotEmpty &&
-                          !alreadyExists &&
-                          Uri.tryParse(text)?.isAbsolute == true;
+                          text.isNotEmpty && !alreadyExists && _isWebUrl(text);
                       if (isLoading) {
                         return const Padding(
                           padding: EdgeInsets.all(ShioriSpace.s8),
