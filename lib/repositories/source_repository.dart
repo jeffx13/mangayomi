@@ -26,9 +26,9 @@ class SourceRepository {
 
   List<Source> getAllOrInstalled({bool installedOnly = false}) {
     var sourcesFilter = isar.sources.filter().idIsNotNull();
-    if (installedOnly) {
-      sourcesFilter = sourcesFilter.isActiveEqualTo(true).isAddedEqualTo(true);
-    }
+    // A source hidden in Browse, or in a language switched off, still opens
+    // its titles.
+    if (installedOnly) sourcesFilter = sourcesFilter.isAddedEqualTo(true);
     return sourcesFilter.findAllSync();
   }
 
@@ -151,14 +151,12 @@ class SourceRepository {
       .itemTypeEqualTo(itemType)
       .watch(fireImmediately: true);
 
-  // where().isActiveEqualTo() uses the isActive index for an efficient primary
-  // scan; itemType and repo-visibility are secondary filters on the smaller set.
-  Stream<List<Source>> watchActiveVisibleByItemType(ItemType itemType) => isar
-      .sources
-      .where()
-      .isActiveEqualTo(true)
+  /// What the Extensions tab lists: every installed source, hidden or not, so
+  /// it can be updated or removed, and the offers of the languages left on.
+  Stream<List<Source>> watchListedByItemType(ItemType itemType) => isar.sources
       .filter()
       .itemTypeEqualTo(itemType)
+      .group((q) => q.isActiveEqualTo(true).or().isAddedEqualTo(true))
       .group(
         (q) => q.repoIsNull().or().repo(
           (q) => q.hiddenIsNull().or().hiddenEqualTo(false),

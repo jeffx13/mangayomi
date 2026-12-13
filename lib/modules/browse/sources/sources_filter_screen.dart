@@ -78,10 +78,14 @@ class SourcesFilterScreen extends ConsumerWidget {
                       }
                       return CheckboxListTile(
                         secondary: SourceIcon(iconUrl: element.iconUrl),
+                        // Hides the source from Browse and search; it stays
+                        // installed, updated and able to open its titles.
                         onChanged: (bool? value) {
-                          sourceRepository.save(element..isAdded = value);
+                          sourceRepository.save(
+                            element..isActive = value ?? false,
+                          );
                         },
-                        value: element.isAdded!,
+                        value: element.isActive ?? true,
                         title: Text(element.name!),
                       );
                     },
