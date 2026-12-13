@@ -103,7 +103,7 @@ void main() {
     final saved = await database.chapters.get(episode.id!);
     final history = await database.historys.where().findFirst();
     expect(saved?.isRead, isTrue);
-    expect(saved?.lastPageRead, '1440000');
+    expect(saved?.lastPageRead, '0', reason: 'a finished episode starts over');
     expect(saved?.duration, '1440000');
     expect(history?.mangaId, manga.id);
     expect(history?.chapterId, episode.id);

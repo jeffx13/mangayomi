@@ -1863,6 +1863,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get picture_saved => '图片已保存';
 
   @override
+  String get picture_saved_to_photos => '图片已保存到“照片”';
+
+  @override
   String get cover_updated => '封面已更新';
 
   @override
@@ -2295,6 +2298,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get enable_mpv => '启用 mpv 着色器/脚本';
 
   @override
+  String get custom_buttons_need_mpv => '仅在此项开启时，自定义按钮才会运行。点按打开高级设置。';
+
+  @override
   String get mpv_info => '支持 mpv/scripts/ 下的 .js 脚本';
 
   @override
@@ -2310,7 +2316,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get custom_buttons => '自定义按钮';
 
   @override
-  String get custom_buttons_info => '使用自定义按钮执行 lua 代码';
+  String get custom_buttons_info => '使用自定义按钮执行 lua 代码，请只添加可信的代码';
 
   @override
   String get custom_buttons_edit => '编辑自定义按钮';
@@ -2420,6 +2426,17 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get shaders => '着色器';
+
+  @override
+  String get stats_toggle => '切换统计信息';
+
+  @override
+  String stats_page(int page) {
+    return '统计信息第 $page 页';
+  }
+
+  @override
+  String get clear_shaders => '清除着色器';
 
   @override
   String get video_fit => '画面适配';

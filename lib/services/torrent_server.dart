@@ -131,6 +131,23 @@ class MTorrentServer {
   }
 
   final http = MClient.init(reqcopyWith: {'useDartHttpClient': true});
+
+  // Torrents of a player that the next episode's player replaced; they are
+  // removed once the new player knows which ones it still uses.
+  static final Set<String> _handedOver = {};
+
+  static void handOver(Iterable<String> hashes) =>
+      _handedOver.addAll(hashes.map(normalizeInfoHash));
+
+  void settleHandOver(Iterable<String> inUse) {
+    final used = inUse.map(normalizeInfoHash).toSet();
+    final stale = _handedOver.difference(used).toList();
+    _handedOver.clear();
+    for (final hash in stale) {
+      removeTorrent(hash);
+    }
+  }
+
   Future<bool> removeTorrent(String? inforHash) async {
     if (inforHash == null || inforHash.isEmpty) return false;
     final cleanHash = normalizeInfoHash(inforHash);

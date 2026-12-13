@@ -1934,6 +1934,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get picture_saved => 'الصورة المحفوظة';
 
   @override
+  String get picture_saved_to_photos => 'Picture saved to Photos';
+
+  @override
   String get cover_updated => 'تم تحديث الغلاف';
 
   @override
@@ -2382,6 +2385,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get enable_mpv => 'تمكين تظليل / سكريبتات mpv';
 
   @override
+  String get custom_buttons_need_mpv =>
+      'Custom buttons run only while this is on. Tap to open Advanced.';
+
+  @override
   String get mpv_info => 'يدعم سكريبتات .js تحت mpv/scripts/';
 
   @override
@@ -2510,6 +2517,17 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get shaders => 'المظللات (Shaders)';
+
+  @override
+  String get stats_toggle => 'Toggle statistics';
+
+  @override
+  String stats_page(int page) {
+    return 'Statistics page $page';
+  }
+
+  @override
+  String get clear_shaders => 'Clear shaders';
 
   @override
   String get video_fit => 'ملاءمة';

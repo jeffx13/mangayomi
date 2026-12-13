@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
@@ -192,7 +194,7 @@ class _SettingsHomeRow extends StatelessWidget {
   }
 }
 
-/// The settings home: the featured entries as tiles, two or four across,
+/// The settings home: the featured entries as tiles, two across,
 /// then the others in their groups.
 class _SettingsHome extends StatelessWidget {
   const _SettingsHome({required this.entries, required this.onOpen});
@@ -536,8 +538,15 @@ class _SettingsDrilldownState extends State<SettingsDrilldown> {
         ? const ValueKey('home')
         : ValueKey('section-$active');
 
-    final screenHeight = MediaQuery.of(context).size.height;
-    final maxBodyHeight = widget.maxBodyHeight ?? screenHeight * 0.72;
+    final media = MediaQuery.of(context);
+    // What is left above the keyboard, under the sheet's handle and header.
+    final room =
+        media.size.height -
+        media.viewInsets.bottom -
+        media.padding.vertical -
+        (ShioriSpace.s24 + ShioriSpace.s48 + ShioriSpace.s16);
+    final maxBodyHeight =
+        widget.maxBodyHeight ?? math.min(media.size.height * 0.72, room);
 
     return SettingsDrilldownScope(
       goHome: _goHome,

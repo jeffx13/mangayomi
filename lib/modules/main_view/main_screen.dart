@@ -244,20 +244,14 @@ class _MainScreenState extends ConsumerState<MainScreen>
                 child: Column(
                   children: [
                     if (!isReadingScreen)
-                      DownloadedOnlyBar(
-                        downloadedOnly: downloadedOnly,
-                        l10n: l10n,
-                      ),
+                      DownloadedOnlyBar(downloadedOnly: downloadedOnly),
                     if (!isReadingScreen)
                       // Under the downloaded-only band, the band takes the
                       // status bar's space.
                       MediaQuery.removePadding(
                         context: context,
                         removeTop: downloadedOnly,
-                        child: IncognitoModeBar(
-                          incognitoMode: incognitoMode,
-                          l10n: l10n,
-                        ),
+                        child: IncognitoModeBar(incognitoMode: incognitoMode),
                       ),
                     Flexible(
                       child: MediaQuery.removePadding(

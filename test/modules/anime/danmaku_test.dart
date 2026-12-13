@@ -73,4 +73,75 @@ void main() {
     final low = shown.where((d) => d.weight == 4).toList();
     expect(low.first.time < 100 && low.last.time > 11800, isTrue);
   });
+
+  group('DanmakuCursor', () {
+    Danmaku at(double t) => Danmaku(t, '$t');
+
+    (DanmakuCursor, List<String>, int Function(double, {int cap, int onScreen}))
+    rig(List<double> times) {
+      final cursor = DanmakuCursor()..setShown([for (final t in times) at(t)]);
+      final added = <String>[];
+      int run(double now, {int cap = 0, int onScreen = 0}) {
+        var cleared = 0;
+        cursor.advance(
+          now,
+          cap: cap,
+          onScreen: () => onScreen,
+          clear: () => cleared++,
+          add: (d) => added.add(d.text),
+        );
+        return cleared;
+      }
+
+      return (cursor, added, run);
+    }
+
+    test('hands over each comment once as the clock passes it', () {
+      final (_, added, run) = rig([1, 2, 3]);
+      run(0);
+      run(0.5);
+      run(1.5);
+      run(1.8);
+      run(2.5);
+      expect(added, ['1.0', '2.0']);
+    });
+
+    test('a seek back or a long gap resyncs from the new time', () {
+      final (_, added, run) = rig([1, 2, 10, 11]);
+      run(0);
+      run(1.5);
+      expect(run(0.5), 1, reason: 'backwards');
+      run(1.5);
+      expect(added, ['1.0', '1.0'], reason: 'the one at 1 shows again');
+      expect(run(10.5), 1, reason: 'forward past 2 s');
+      expect(added.length, 2, reason: 'the skipped ones are not replayed');
+      run(11.2);
+      expect(added.last, '11.0');
+    });
+
+    test('a comment due while the screen is full is dropped, not delayed', () {
+      final (_, added, run) = rig([1, 2]);
+      run(0);
+      run(1.5, cap: 1, onScreen: 1);
+      run(2.5, cap: 1, onScreen: 0);
+      expect(added, ['2.0']);
+    });
+
+    test('unsync makes the next event a resync', () {
+      final (cursor, added, run) = rig([1, 2]);
+      run(0);
+      cursor.unsync();
+      expect(run(1.5), 1);
+      expect(added, isEmpty);
+    });
+
+    test('a new list keeps the clock\'s place', () {
+      final (cursor, added, run) = rig([1, 2]);
+      run(0);
+      run(1.5);
+      cursor.setShown([at(1), at(1.2), at(1.8)]);
+      run(1.9);
+      expect(added, ['1.0', '1.8']);
+    });
+  });
 }

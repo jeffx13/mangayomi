@@ -32,21 +32,20 @@ class DanmakuLayer extends ConsumerStatefulWidget {
   ConsumerState<DanmakuLayer> createState() => _DanmakuLayerState();
 }
 
-class _DanmakuLayerState extends ConsumerState<DanmakuLayer> {
-  static const _unsynced = -1e9;
-
+class _DanmakuLayerState extends ConsumerState<DanmakuLayer>
+    with WidgetsBindingObserver {
   DanmakuController? _controller;
   List<Danmaku>? _all;
   Object? _filterKey;
-  List<Danmaku> _shown = const [];
-  int _next = 0;
-  double _last = _unsynced;
+  final _cursor = DanmakuCursor();
+  bool _visible = true;
   Object? _optionKey;
   late final List<StreamSubscription> _subscriptions;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     final stream = widget.player.stream;
     void rebuild(_) {
       if (mounted) setState(() {});
@@ -64,6 +63,7 @@ class _DanmakuLayerState extends ConsumerState<DanmakuLayer> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     for (final subscription in _subscriptions) {
       subscription.cancel();
     }
@@ -79,50 +79,42 @@ class _DanmakuLayerState extends ConsumerState<DanmakuLayer> {
     }
   }
 
-  int _firstAfter(double seconds) {
-    var lo = 0, hi = _shown.length;
-    while (lo < hi) {
-      final mid = (lo + hi) >> 1;
-      if (_shown[mid].time <= seconds) {
-        lo = mid + 1;
-      } else {
-        hi = mid;
-      }
-    }
-    return lo;
-  }
-
   void _onPosition(Duration position) {
     final controller = _controller;
-    if (controller == null) return;
-    final now = position.inMilliseconds / 1000;
-    if (now < _last || now - _last > 2) {
-      controller.clear();
-      _next = _firstAfter(now);
-    } else {
-      final cap = ref.read(danmakuOptionsStateProvider).maxOnScreen;
-      for (; _next < _shown.length && _shown[_next].time <= now; _next++) {
-        if (cap > 0 &&
-            controller.scrollDanmaku.length + controller.staticDanmaku.length >=
-                cap) {
-          continue;
-        }
-        final d = _shown[_next];
-        controller.addDanmaku(
-          DanmakuContentItem(
-            d.text,
-            color: Color(0xFF000000 | d.color),
-            type: switch (d.mode) {
-              4 => DanmakuItemType.bottom,
-              5 => DanmakuItemType.top,
-              _ => DanmakuItemType.scroll,
-            },
-            isColorful: d.colorful,
-          ),
-        );
-      }
-    }
-    _last = now;
+    if (controller == null || !_visible) return;
+    _cursor.advance(
+      position.inMilliseconds / 1000,
+      cap: ref.read(danmakuOptionsStateProvider).maxOnScreen,
+      onScreen: () =>
+          controller.scrollDanmaku.length + controller.staticDanmaku.length,
+      clear: controller.clear,
+      add: (d) => controller.addDanmaku(
+        DanmakuContentItem(
+          d.text,
+          color: Color(0xFF000000 | d.color),
+          type: switch (d.mode) {
+            4 => DanmakuItemType.bottom,
+            5 => DanmakuItemType.top,
+            _ => DanmakuItemType.scroll,
+          },
+          isColorful: d.colorful,
+        ),
+      ),
+    );
+  }
+
+  // Frames stop while the app is hidden but the clock goes on; coming back
+  // resyncs instead of replaying what was skipped. A window that merely lost
+  // focus keeps drawing.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final visible =
+        state != AppLifecycleState.hidden &&
+        state != AppLifecycleState.paused &&
+        state != AppLifecycleState.detached;
+    if (visible == _visible) return;
+    _visible = visible;
+    if (!visible) _cursor.unsync();
   }
 
   DanmakuOption _option(DanmakuOptions o, double videoHeight, double rate) {
@@ -152,7 +144,7 @@ class _DanmakuLayerState extends ConsumerState<DanmakuLayer> {
         const <Danmaku>[];
     if (!options.enabled || all.isEmpty) {
       _controller = null;
-      _last = _unsynced;
+      _cursor.unsync();
       return const SizedBox.shrink();
     }
     final filterKey = (
@@ -166,8 +158,7 @@ class _DanmakuLayerState extends ConsumerState<DanmakuLayer> {
     if (!identical(all, _all) || filterKey != _filterKey) {
       _all = all;
       _filterKey = filterKey;
-      _shown = filterDanmaku(all, options);
-      _next = _firstAfter(_last);
+      _cursor.setShown(filterDanmaku(all, options));
     }
     final state = widget.player.state;
     final rate = state.rate > 0 ? state.rate : 1.0;
@@ -201,7 +192,7 @@ class _DanmakuLayerState extends ConsumerState<DanmakuLayer> {
               child: DanmakuScreen(
                 createdController: (controller) {
                   _controller = controller;
-                  _last = _unsynced;
+                  _cursor.unsync();
                   _syncRunning();
                 },
                 option: option,

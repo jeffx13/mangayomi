@@ -206,8 +206,8 @@ class ShadersSectionWidget extends StatelessWidget {
     ("Luma Upscaling", "set_luma"),
     ("Qualcomm Snapdragon GSR", "set_snapdragon"),
     ("NVIDIA Image Scaling", "set_nvidia"),
-    ("Clear GLSL shaders", "clear_anime"),
   ];
+  static const _clearShaders = "clear_anime";
 
   final ValueListenable<String> selectedShader;
   final void Function(String scriptMessageArg) onSelect;
@@ -227,16 +227,25 @@ class ShadersSectionWidget extends StatelessWidget {
       builder: (context, selected, _) => Padding(
         padding: const EdgeInsets.symmetric(vertical: ShioriSpace.s8),
         child: Column(
-          children: shaderModes.map((mode) {
-            return SettingsOptionRow(
-              label: mode.$1,
-              selected: selected == mode.$1,
+          children: [
+            for (final mode in shaderModes)
+              SettingsOptionRow(
+                label: mode.$1,
+                selected: selected == mode.$1,
+                onTap: () {
+                  onSelect(mode.$2);
+                  onDone();
+                },
+              ),
+            SettingsOptionRow(
+              label: context.l10n.clear_shaders,
+              selected: false,
               onTap: () {
-                onSelect(mode.$2);
+                onSelect(_clearShaders);
                 onDone();
               },
-            );
-          }).toList(),
+            ),
+          ],
         ),
       ),
     );
@@ -247,14 +256,7 @@ class ShadersSectionWidget extends StatelessWidget {
 /// pages). Not really selectable state - each row just fires an mpv
 /// script-binding - so unlike the others, no row is ever shown checked.
 class StatsSectionWidget extends StatelessWidget {
-  static const statsModes = [
-    ("Stats Toggle", "stats/display-stats-toggle"),
-    ("Stats Page 1", "stats/display-page-1"),
-    ("Stats Page 2", "stats/display-page-2"),
-    ("Stats Page 3", "stats/display-page-3"),
-    ("Stats Page 4", "stats/display-page-4"),
-    ("Stats Page 5", "stats/display-page-5"),
-  ];
+  static const statsPages = 5;
 
   final void Function(String scriptBindingArg) onSelect;
   final VoidCallback onDone;
@@ -270,16 +272,23 @@ class StatsSectionWidget extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: ShioriSpace.s8),
       child: Column(
-        children: statsModes.map((mode) {
-          return SettingsOptionRow(
-            label: mode.$1,
-            selected: false,
-            onTap: () {
-              onSelect(mode.$2);
-              onDone();
-            },
-          );
-        }).toList(),
+        children: [
+          for (var page = 0; page <= statsPages; page++)
+            SettingsOptionRow(
+              label: page == 0
+                  ? context.l10n.stats_toggle
+                  : context.l10n.stats_page(page),
+              selected: false,
+              onTap: () {
+                onSelect(
+                  page == 0
+                      ? 'stats/display-stats-toggle'
+                      : 'stats/display-page-$page',
+                );
+                onDone();
+              },
+            ),
+        ],
       ),
     );
   }
@@ -340,53 +349,44 @@ class AppearanceSectionWidget extends ConsumerWidget {
     // With libass, the style below only applies while the switch is on.
     final styleInUse =
         !useLibass || ref.watch(overrideAssSubtitlesStateProvider);
-    // FontSettingWidget/ColorSettingWidget style themselves from the ambient
-    // Theme - they used to open inside their own draggable menu.
-    // Forced dark here so they stay legible against this sheet's dark ground
-    // even when the app itself runs in light mode.
-    return Theme(
-      data: ThemeData.dark(useMaterial3: true),
-      child: Column(
-        children: [
-          if (useLibass) ...[
-            Consumer(
-              builder: (context, ref, _) {
-                final overrideAss = ref.watch(
-                  overrideAssSubtitlesStateProvider,
-                );
-                return Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: ShioriSpace.s16,
-                  ),
-                  child: ShioriSwitchRow(
-                    value: overrideAss,
-                    title: context.l10n.override_ass_subtitles,
-                    subtitle: context.l10n.override_ass_subtitles_info,
-                    onChanged: (val) {
-                      ref
-                          .read(subtitleSettingsStateProvider.notifier)
-                          .setOverrideAss(val);
-                    },
-                  ),
-                );
-              },
-            ),
-            Divider(height: 1, color: context.shiori.color.hairline),
-          ],
-          ExcludeFocus(
-            excluding: !styleInUse,
-            child: IgnorePointer(
-              ignoring: !styleInUse,
-              child: Opacity(
-                opacity: styleInUse ? 1 : Alphas.disabled,
-                child: SubtitleAppearanceWidget(
-                  hasSubtitleTrack: hasSubtitleTrack,
+    return Column(
+      children: [
+        if (useLibass) ...[
+          Consumer(
+            builder: (context, ref, _) {
+              final overrideAss = ref.watch(overrideAssSubtitlesStateProvider);
+              return Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: ShioriSpace.s16,
                 ),
+                child: ShioriSwitchRow(
+                  value: overrideAss,
+                  title: context.l10n.override_ass_subtitles,
+                  subtitle: context.l10n.override_ass_subtitles_info,
+                  onChanged: (val) {
+                    ref
+                        .read(subtitleSettingsStateProvider.notifier)
+                        .setOverrideAss(val);
+                  },
+                ),
+              );
+            },
+          ),
+          Divider(height: 1, color: context.shiori.color.hairline),
+        ],
+        ExcludeFocus(
+          excluding: !styleInUse,
+          child: IgnorePointer(
+            ignoring: !styleInUse,
+            child: Opacity(
+              opacity: styleInUse ? 1 : Alphas.disabled,
+              child: SubtitleAppearanceWidget(
+                hasSubtitleTrack: hasSubtitleTrack,
               ),
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

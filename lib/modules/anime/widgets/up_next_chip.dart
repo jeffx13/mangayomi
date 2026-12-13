@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:shiori/shiori.dart';
@@ -8,7 +11,7 @@ const upNextWindow = Duration(seconds: 20);
 /// "Next episode in 12 s", over the last seconds of an episode: a tap plays
 /// it now, the cross keeps this episode from rolling on. Playing on used to
 /// happen with no warning and no way to stay.
-class UpNextChip extends StatelessWidget {
+class UpNextChip extends StatefulWidget {
   const UpNextChip({
     super.key,
     required this.secondsLeft,
@@ -21,12 +24,33 @@ class UpNextChip extends StatelessWidget {
   final VoidCallback onCancel;
 
   @override
+  State<UpNextChip> createState() => _UpNextChipState();
+}
+
+class _UpNextChipState extends State<UpNextChip> {
+  bool _announced = false;
+
+  // Once, as it appears: a live region would read every tick of the count.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_announced) return;
+    _announced = true;
+    unawaited(
+      SemanticsService.sendAnnouncement(
+        View.of(context),
+        context.l10n.next_episode_in(widget.secondsLeft),
+        Directionality.of(context),
+      ),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final tokens = context.shiori;
-    final label = l10n.next_episode_in(secondsLeft);
+    final label = l10n.next_episode_in(widget.secondsLeft);
     return Semantics(
-      liveRegion: true,
       container: true,
       child: Material(
         // Over the video, so on the scrim, whatever the theme.
@@ -37,7 +61,7 @@ class UpNextChip extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             InkWell(
-              onTap: onPlayNow,
+              onTap: widget.onPlayNow,
               child: ConstrainedBox(
                 constraints: BoxConstraints(
                   minHeight: tokens.density.minTarget,
@@ -71,7 +95,7 @@ class UpNextChip extends StatelessWidget {
             ),
             IconButton(
               tooltip: l10n.stay_on_this_episode,
-              onPressed: onCancel,
+              onPressed: widget.onCancel,
               color: Colors.white,
               icon: const Icon(Symbols.close_rounded),
             ),

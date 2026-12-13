@@ -32,6 +32,7 @@ class CustomPlayOrPauseButtonState extends State<CustomPlayOrPauseButton>
   );
 
   StreamSubscription<bool>? subscription;
+  late bool _playing = widget.controller.player.state.playing;
 
   @override
   void setState(VoidCallback fn) {
@@ -44,6 +45,7 @@ class CustomPlayOrPauseButtonState extends State<CustomPlayOrPauseButton>
   void didChangeDependencies() {
     super.didChangeDependencies();
     subscription ??= widget.controller.player.stream.playing.listen((event) {
+      setState(() => _playing = event);
       if (event) {
         animation.forward();
       } else {
@@ -64,7 +66,7 @@ class CustomPlayOrPauseButtonState extends State<CustomPlayOrPauseButton>
     // The screen's one main control: the accent disc, as Shiori draws it
     // over a picture; smaller in desktop's bar than in a phone's middle.
     return ShioriOverlayIconButton(
-      tooltip: '${context.l10n.play} / ${context.l10n.pause}',
+      tooltip: _playing ? context.l10n.pause : context.l10n.play,
       focusNode: widget.focusNode,
       onPressed: widget.controller.player.playOrPause,
       emphasized: true,

@@ -91,7 +91,7 @@ class Results {
       interval: Interval.fromJson(json['interval']),
       skipType: json['skipType'],
       skipId: json['skipId'],
-      episodeLength: json['episodeLength'],
+      episodeLength: (json['episodeLength'] as num?)?.toDouble(),
     );
   }
 }

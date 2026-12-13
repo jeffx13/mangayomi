@@ -6,7 +6,6 @@ import 'package:mangayomi/services/aniskip.dart';
 import 'package:media_kit/media_kit.dart';
 
 class AniSkipCountDownButton extends ConsumerStatefulWidget {
-  final bool active;
   final bool autoSkip;
   final int timeoutLength;
   final String skipTypeText;
@@ -17,7 +16,6 @@ class AniSkipCountDownButton extends ConsumerStatefulWidget {
     required this.skipTypeText,
     required this.aniSkipResult,
     required this.player,
-    required this.active,
     required this.autoSkip,
     required this.timeoutLength,
   });
@@ -37,19 +35,17 @@ class _AniSkipCountDownButtonState extends ConsumerState<AniSkipCountDownButton>
       duration: Duration(seconds: widget.timeoutLength),
     )..forward();
     super.initState();
-    if (widget.active) {
-      if (widget.autoSkip) {
-        _seekTo();
-      } else {
-        _controller.addListener(() {
-          if (_controller.isCompleted) {
-            setState(() {
-              _isCompleted = true;
-            });
-            _controller.reset();
-          }
-        });
-      }
+    if (widget.autoSkip) {
+      _seekTo();
+    } else {
+      _controller.addListener(() {
+        if (_controller.isCompleted) {
+          setState(() {
+            _isCompleted = true;
+          });
+          _controller.reset();
+        }
+      });
     }
   }
 
@@ -72,7 +68,7 @@ class _AniSkipCountDownButtonState extends ConsumerState<AniSkipCountDownButton>
 
   @override
   Widget build(BuildContext context) {
-    if (!widget.active || widget.autoSkip || _isCompleted) {
+    if (widget.autoSkip || _isCompleted) {
       return const SizedBox.shrink();
     }
     final tokens = context.shiori;

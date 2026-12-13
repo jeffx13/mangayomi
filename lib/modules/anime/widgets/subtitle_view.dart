@@ -29,12 +29,6 @@ class CustomSubtitleView extends ConsumerStatefulWidget {
 }
 
 class _CustomSubtitleViewState extends ConsumerState<CustomSubtitleView> {
-  late List<String> subtitle = widget.controller.player.state.subtitle;
-  late TextStyle style = widget.configuration.style;
-  late TextAlign textAlign = widget.configuration.textAlign;
-  late EdgeInsets padding = widget.configuration.padding;
-  late Duration duration = ShioriMotion.fast;
-
   StreamSubscription<List<String>>? subscription;
 
   static const kTextScaleFactorReferenceWidth = 1920.0;
@@ -43,11 +37,9 @@ class _CustomSubtitleViewState extends ConsumerState<CustomSubtitleView> {
   @override
   void initState() {
     super.initState();
-    subscription = widget.controller.player.stream.subtitle.listen((value) {
-      setState(() {
-        subtitle = value;
-      });
-    });
+    subscription = widget.controller.player.stream.subtitle.listen(
+      (_) => setState(() {}),
+    );
   }
 
   @override
@@ -56,23 +48,9 @@ class _CustomSubtitleViewState extends ConsumerState<CustomSubtitleView> {
     super.dispose();
   }
 
-  void setPadding(EdgeInsets padding, {Duration duration = ShioriMotion.fast}) {
-    if (this.duration != duration) {
-      setState(() {
-        this.duration = duration;
-      });
-    }
-    setState(() {
-      this.padding = padding;
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
-    subtitle = widget.controller.player.state.subtitle;
-    style = widget.configuration.style;
-    textAlign = widget.configuration.textAlign;
-    padding = widget.configuration.padding;
+    final subtitle = widget.controller.player.state.subtitle;
     return LayoutBuilder(
       builder: (context, constraints) {
         final nr = (constraints.maxWidth * constraints.maxHeight);
@@ -86,16 +64,16 @@ class _CustomSubtitleViewState extends ConsumerState<CustomSubtitleView> {
         return Material(
           color: Colors.transparent,
           child: AnimatedContainer(
-            padding: padding,
-            duration: duration,
+            padding: widget.configuration.padding,
+            duration: ShioriMotion.fast,
             alignment: Alignment.bottomCenter,
             child: Text(
               [
                 for (final line in subtitle)
                   if (line.trim().isNotEmpty) line.trim(),
               ].join('\n'),
-              style: subtileTextStyle(ref),
-              textAlign: textAlign,
+              style: subtitleTextStyle(ref),
+              textAlign: widget.configuration.textAlign,
               textScaler: textScaler,
             ),
           ),
@@ -105,7 +83,7 @@ class _CustomSubtitleViewState extends ConsumerState<CustomSubtitleView> {
   }
 }
 
-TextStyle subtileTextStyle(WidgetRef ref) {
+TextStyle subtitleTextStyle(WidgetRef ref) {
   final subSets = ref.watch(subtitleSettingsStateProvider);
   final borderColor = Color.fromARGB(
     subSets.borderColorA ?? 255,

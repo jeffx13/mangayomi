@@ -42,7 +42,7 @@ final class SubtitleSettingsStateProvider
 }
 
 String _$subtitleSettingsStateHash() =>
-    r'8d1cd1cceeaa0133bb83e01a7a02294156290033';
+    r'c7543fb6b4a2e83cfefa770890ca644cc1cdd65b';
 
 abstract class _$SubtitleSettingsState
     extends $Notifier<PlayerSubtitleSettings> {
@@ -100,7 +100,7 @@ final class VideoFiltersStateProvider
   }
 }
 
-String _$videoFiltersStateHash() => r'60884e50d009d208b3a555d9516e90d70363f622';
+String _$videoFiltersStateHash() => r'7117b28787c6c2862c41ece6572083002c7ece90';
 
 /// The player's picture adjustments, kept from one episode to the next.
 

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' as riv;
 import 'package:mangayomi/eval/model/m_bridge.dart';
+import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/video.dart' as vid;
 import 'package:mangayomi/modules/anime/utils/audio_track_fallback.dart';
 import 'package:mangayomi/modules/anime/utils/audio_track_label.dart';
@@ -12,6 +13,7 @@ import 'package:mangayomi/modules/anime/utils/track_list_builder.dart';
 import 'package:mangayomi/modules/anime/utils/video_prefs.dart';
 import 'package:mangayomi/modules/anime/widgets/tv_player_pills.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
+import 'package:mangayomi/services/get_video_list.dart';
 import 'package:mangayomi/utils/log/logger.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:shiori/shiori.dart';
@@ -22,6 +24,7 @@ import 'package:shiori/shiori.dart';
 mixin AnimeTrackSelectionMixin<T extends riv.ConsumerStatefulWidget>
     on riv.ConsumerState<T> {
   Player get trackPlayer;
+  Chapter get trackEpisode;
   List<vid.Video> get trackVideos;
   vid.Video get firstVideoForTracks;
   bool get isLocalForTracks;
@@ -624,7 +627,7 @@ mixin AnimeTrackSelectionMixin<T extends riv.ConsumerStatefulWidget>
       actions: [
         if (next != null)
           ShioriToastAction(next.quality, () => _playInstead(_prefsOf(next))),
-        ShioriToastAction(l10n.retry, () => _playInstead(failed)),
+        ShioriToastAction(l10n.retry, () => _retry(failed)),
       ],
     );
   }
@@ -644,6 +647,27 @@ mixin AnimeTrackSelectionMixin<T extends riv.ConsumerStatefulWidget>
     headers: video.headers,
     isLocal: false,
   );
+
+  /// A remote episode asks its source for the videos again, since a signed
+  /// link may have expired; the player reopens at the saved position.
+  void _retry(VideoPrefs failed) {
+    if (!mounted) return;
+    if (isLocalForTracks) return _playInstead(failed);
+    ref.invalidate(getVideoListProvider(episode: trackEpisode));
+  }
+
+  /// Plays the quality picked from a list. A local file switches its track
+  /// in place: a stop unloads it, and the position 0 it leaves is saved.
+  void switchVideo(VideoPrefs quality) {
+    selectedVideoPrefs.value = quality;
+    if (quality.isLocal && isLocalForTracks) {
+      trackPlayer.setVideoTrack(quality.videoTrack!);
+    } else {
+      trackPlayer.stop();
+      openMediaFromTrackSelection(quality);
+    }
+    initSubtitleAndAudio = true;
+  }
 
   /// Plays another video; when [picked] from the TV's quality list it is
   /// kept for the series' next episodes, but a way out of a failure isn't.
@@ -679,18 +703,7 @@ mixin AnimeTrackSelectionMixin<T extends riv.ConsumerStatefulWidget>
               quality.videoTrack?.id) {
             return;
           }
-          selectedVideoPrefs.value = quality;
-          trackPlayer.stop();
-          if (quality.isLocal) {
-            if (isLocalForTracks) {
-              trackPlayer.setVideoTrack(quality.videoTrack!);
-            } else {
-              openMediaFromTrackSelection(quality);
-            }
-          } else {
-            openMediaFromTrackSelection(quality);
-          }
-          initSubtitleAndAudio = true;
+          switchVideo(quality);
         },
       );
     }).toList();

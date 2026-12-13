@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 import 'package:flutter/services.dart';
 import 'package:media_kit/media_kit.dart';
+import 'package:mangayomi/modules/anime/utils/seek_clamp.dart';
 import 'package:mangayomi/modules/anime/widgets/tv_player_focusable.dart';
 
 /// A focusable seek bar: Left/Right seek a small fixed amount; Up/Down escape.
@@ -59,11 +60,7 @@ class _TvSeekBarState extends State<TvSeekBar> {
   }
 
   void _seek(Duration delta) {
-    var target = widget.player.state.position + delta;
-    if (target < Duration.zero) target = Duration.zero;
-    final dur = widget.player.state.duration;
-    if (dur > Duration.zero && target > dur) target = dur;
-    widget.player.seek(target);
+    widget.player.seekClamped(delta);
   }
 
   // Mouse tap / drag on the bar seeks to that fraction of the duration.

@@ -1,40 +1,31 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:shiori/shiori.dart';
 
 class DownloadedOnlyBar extends StatelessWidget {
-  const DownloadedOnlyBar({
-    super.key,
-    required this.downloadedOnly,
-    required this.l10n,
-  });
+  const DownloadedOnlyBar({super.key, required this.downloadedOnly});
 
   final bool downloadedOnly;
-  final dynamic l10n;
 
   @override
   Widget build(BuildContext context) => _ModeBar(
     visible: downloadedOnly,
     fill: context.shiori.color.fgMuted,
-    label: l10n.downloaded_only,
+    label: context.l10n.downloaded_only,
   );
 }
 
 class IncognitoModeBar extends StatelessWidget {
-  const IncognitoModeBar({
-    super.key,
-    required this.incognitoMode,
-    required this.l10n,
-  });
+  const IncognitoModeBar({super.key, required this.incognitoMode});
 
   final bool incognitoMode;
-  final dynamic l10n;
 
   @override
   Widget build(BuildContext context) => _ModeBar(
     visible: incognitoMode,
     fill: context.shiori.color.accentInk,
-    label: l10n.incognito_mode,
+    label: context.l10n.incognito_mode,
   );
 }
 

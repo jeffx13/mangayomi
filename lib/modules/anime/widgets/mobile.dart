@@ -64,6 +64,14 @@ class MobileControllerWidget extends ConsumerStatefulWidget {
       _MobileControllerWidgetState();
 }
 
+/// Restores the system's brightness that a replaced player handed on, when
+/// the player that was to take it over never started.
+void releaseHandedOverBrightness() {
+  if (!_MobileControllerWidgetState._brightnessHeld) return;
+  _MobileControllerWidgetState._brightnessHeld = false;
+  unawaited(ScreenBrightness.reset());
+}
+
 class _MobileControllerWidgetState extends ConsumerState<MobileControllerWidget>
     with WidgetsBindingObserver {
   static const double _gestureInset = 16;
@@ -322,6 +330,7 @@ class _MobileControllerWidgetState extends ConsumerState<MobileControllerWidget>
   void onHorizontalDragUpdate(DragUpdateDetails details) {
     if (_dragInitialDelta == Offset.zero) {
       _dragInitialDelta = details.localPosition;
+      swipeDuration = 0;
       return;
     }
 
@@ -344,8 +353,8 @@ class _MobileControllerWidgetState extends ConsumerState<MobileControllerWidget>
     }
   }
 
-  void onHorizontalDragEnd() {
-    if (swipeDuration != 0) {
+  void onHorizontalDragEnd({bool seek = true}) {
+    if (seek && swipeDuration != 0) {
       Duration newPosition =
           widget.videoController.player.state.position +
           Duration(seconds: swipeDuration);
@@ -358,6 +367,7 @@ class _MobileControllerWidgetState extends ConsumerState<MobileControllerWidget>
 
     setState(() {
       _dragInitialDelta = Offset.zero;
+      swipeDuration = 0;
       showSwipeDuration = false;
       _seekBarDeltaValueNotifier = null;
     });
@@ -417,7 +427,7 @@ class _MobileControllerWidgetState extends ConsumerState<MobileControllerWidget>
         ? _brightnessValue.value
         : null;
     if (volume == null && brightness == null) return;
-    settingsRepository.update((s) {
+    settingsRepository.updateLocalState((s) {
       if (volume != null) s.playerVolume = volume;
       if (brightness != null) s.playerBrightness = brightness;
     });
@@ -549,7 +559,7 @@ class _MobileControllerWidgetState extends ConsumerState<MobileControllerWidget>
                   child: CustomSubtitleView(
                     controller: widget.videoController,
                     configuration: SubtitleViewConfiguration(
-                      style: subtileTextStyle(ref),
+                      style: subtitleTextStyle(ref),
                       padding: EdgeInsets.fromLTRB(
                         16,
                         0,
@@ -666,6 +676,8 @@ class _MobileControllerWidgetState extends ConsumerState<MobileControllerWidget>
                           if (widget.isLocked?.value == true) return;
                           onHorizontalDragEnd();
                         },
+                        onHorizontalDragCancel: () =>
+                            onHorizontalDragEnd(seek: false),
                         onVerticalDragUpdate: (e) async {
                           if (widget.isLocked?.value == true) return;
                           final delta = e.delta.dy;
@@ -792,6 +804,7 @@ class _MobileControllerWidgetState extends ConsumerState<MobileControllerWidget>
                                               },
                                             );
                                             setState(() {
+                                              swipeDuration = 0;
                                               showSwipeDuration = false;
                                             });
                                           },

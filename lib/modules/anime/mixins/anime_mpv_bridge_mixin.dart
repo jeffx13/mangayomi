@@ -342,9 +342,7 @@ mixin AnimeMpvBridgeMixin<T extends riv.ConsumerStatefulWidget>
               .map(
                 (e) => (
                   e["title"] as String,
-                  e["timestamp"] is double
-                      ? (e["timestamp"] as double).toInt() * 1000
-                      : (e["timestamp"] as int) * 1000,
+                  ((e["timestamp"] as num) * 1000).round(),
                 ),
               )
               .toList();

@@ -345,6 +345,7 @@ class _SubtitlesWidgetSearchState extends ConsumerState<SubtitlesWidgetSearch> {
         AppLogger.log(
           'Warning: Failed to download subtitle file: ${subtitle.language}',
         );
+        if (mounted) botToast(context.l10n.failed);
         return;
       }
       AppLogger.log('Subtitle file downloaded: ${subtitle.language}');
@@ -353,7 +354,7 @@ class _SubtitlesWidgetSearchState extends ConsumerState<SubtitlesWidgetSearch> {
       await subtitleFile.parent.create(recursive: true);
       await subtitleFile.writeAsBytes(response.bodyBytes);
       if (mounted) {
-        botToast(context.l10n.finished(""));
+        botToast(context.l10n.finished(path.basename(subtitleFile.path)));
       }
     } catch (e) {
       AppLogger.log("Failed to download subtitle:", logLevel: LogLevel.error);

@@ -26,23 +26,6 @@ void main() {
     );
   });
 
-  test('Windows allows configurable hardware accelerated video output', () {
-    expect(
-      shouldUseHardwareAcceleratedVideoOutput(
-        userEnabled: true,
-        isWindows: true,
-      ),
-      isTrue,
-    );
-    expect(
-      shouldUseHardwareAcceleratedVideoOutput(
-        userEnabled: false,
-        isWindows: true,
-      ),
-      isFalse,
-    );
-  });
-
   test('surface is hidden before waiting for the raster thread', () async {
     final events = <String>[];
     await retirePlaybackSurface(

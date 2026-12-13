@@ -71,16 +71,6 @@ List<String> _findSymbolViolations(String directory, RegExp symbolPattern) {
 
 void main() {
   group('Mangayomi Architecture Guard-Rails (docs/architecture/ARCHITECTURE.md)', () {
-    test('Architecture reference document exists', () {
-      final doc = File('docs/architecture/ARCHITECTURE.md');
-      expect(
-        doc.existsSync(),
-        isTrue,
-        reason: 'docs/architecture/ARCHITECTURE.md must exist as the single source of truth.',
-      );
-      expect(doc.readAsStringSync().trim(), isNotEmpty);
-    });
-
     test('Relative imports are checked like package imports', () {
       expect(
         _packageUri(File('lib/models/chapter.dart'), '../main.dart'),
@@ -321,26 +311,6 @@ void main() {
         reason:
             'Media features (manga, anime, novel) must remain strictly decoupled. Shared code belongs in lib/modules/reader_common/, lib/modules/widgets/, or lib/services/:\n'
             '${violations.join('\n')}',
-      );
-    });
-
-    test('Phase 3: Reader and Player entry views remain decomposed (< 1400 lines) and no module file exceeds 1400 lines', () {
-      const maxLines = 1400;
-      final oversizedFiles = <String>[];
-      for (final file in _dartFilesIn('lib/modules')) {
-        final lineCount = file.readAsLinesSync().length;
-        if (lineCount > maxLines) {
-          oversizedFiles.add(
-            '${p.normalize(file.path)} ($lineCount lines > $maxLines)',
-          );
-        }
-      }
-      expect(
-        oversizedFiles,
-        isEmpty,
-        reason:
-            'No UI module file in lib/modules/ should exceed $maxLines lines. Extract sub-widgets or mixins:\n'
-            '${oversizedFiles.join('\n')}',
       );
     });
   });

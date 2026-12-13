@@ -1921,6 +1921,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String get picture_saved => 'तस्वीर सहेजी गई';
 
   @override
+  String get picture_saved_to_photos => 'Picture saved to Photos';
+
+  @override
   String get cover_updated => 'कवर अपडेट किया गया';
 
   @override
@@ -2374,6 +2377,10 @@ class AppLocalizationsHi extends AppLocalizations {
   String get enable_mpv => 'mpv शेडर्स / स्क्रिप्ट सक्षम करें';
 
   @override
+  String get custom_buttons_need_mpv =>
+      'Custom buttons run only while this is on. Tap to open Advanced.';
+
+  @override
   String get mpv_info => 'mpv/scripts/ के तहत .js स्क्रिप्ट का समर्थन करता है';
 
   @override
@@ -2504,6 +2511,17 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get shaders => 'शेडर्स';
+
+  @override
+  String get stats_toggle => 'Toggle statistics';
+
+  @override
+  String stats_page(int page) {
+    return 'Statistics page $page';
+  }
+
+  @override
+  String get clear_shaders => 'Clear shaders';
 
   @override
   String get video_fit => 'फ़िट';

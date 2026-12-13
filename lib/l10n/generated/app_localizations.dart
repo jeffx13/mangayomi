@@ -3519,6 +3519,12 @@ abstract class AppLocalizations {
   /// **'Picture saved'**
   String get picture_saved;
 
+  /// No description provided for @picture_saved_to_photos.
+  ///
+  /// In en, this message translates to:
+  /// **'Picture saved to Photos'**
+  String get picture_saved_to_photos;
+
   /// No description provided for @cover_updated.
   ///
   /// In en, this message translates to:
@@ -4335,6 +4341,12 @@ abstract class AppLocalizations {
   /// **'Enable mpv shaders / scripts'**
   String get enable_mpv;
 
+  /// No description provided for @custom_buttons_need_mpv.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom buttons run only while this is on. Tap to open Advanced.'**
+  String get custom_buttons_need_mpv;
+
   /// No description provided for @mpv_info.
   ///
   /// In en, this message translates to:
@@ -4368,7 +4380,7 @@ abstract class AppLocalizations {
   /// No description provided for @custom_buttons_info.
   ///
   /// In en, this message translates to:
-  /// **'Execute lua code with custom buttons'**
+  /// **'Execute lua code with custom buttons. Only add code you trust'**
   String get custom_buttons_info;
 
   /// No description provided for @custom_buttons_edit.
@@ -4580,6 +4592,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Shaders'**
   String get shaders;
+
+  /// No description provided for @stats_toggle.
+  ///
+  /// In en, this message translates to:
+  /// **'Toggle statistics'**
+  String get stats_toggle;
+
+  /// No description provided for @stats_page.
+  ///
+  /// In en, this message translates to:
+  /// **'Statistics page {page}'**
+  String stats_page(int page);
+
+  /// No description provided for @clear_shaders.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear shaders'**
+  String get clear_shaders;
 
   /// No description provided for @video_fit.
   ///

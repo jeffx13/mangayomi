@@ -24,7 +24,7 @@ mixin AnimePlayerBackgroundMixin<T extends riv.ConsumerStatefulWidget>
   bool get backgroundInPip;
   Stopwatch get backgroundWatchStopwatch;
   void playNextEpisode();
-  void saveProgressNow();
+  void saveProgressNow({bool history = false});
 
   /// Paused when the app left the screen, to resume when it returns.
   bool _pausedOnLeave = false;
@@ -45,9 +45,10 @@ mixin AnimePlayerBackgroundMixin<T extends riv.ConsumerStatefulWidget>
 
   void handleAppLifecycle(AppLifecycleState state) {
     AppLogger.log('[player] app ${state.name}');
+    _pushNowPlaying();
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.detached) {
-      saveProgressNow();
+      saveProgressNow(history: true);
       // Picture-in-picture starts when the app leaves the screen; without it,
       // audio keeps playing alone if enabled, otherwise the video waits for the
       // viewer to return.
@@ -166,7 +167,8 @@ mixin AnimePlayerBackgroundMixin<T extends riv.ConsumerStatefulWidget>
         'toggle',
         'skip',
         'seek',
-        if (backgroundHasNext) 'next',
+        // The next episode is another screen, drawn only in the foreground.
+        if (backgroundHasNext && !_away) 'next',
       },
       skip: Duration(
         seconds: ref.read(defaultDoubleTapToSkipLengthStateProvider),
@@ -215,8 +217,6 @@ mixin AnimePlayerBackgroundMixin<T extends riv.ConsumerStatefulWidget>
       case NowPlayingCommand.seek:
         if (value != null) player.seek(seconds(value));
       case NowPlayingCommand.next:
-        // The next episode is another screen, which iOS only draws with the app
-        // in the foreground.
         if (!_away && backgroundHasNext) playNextEpisode();
       case NowPlayingCommand.previous:
         break;

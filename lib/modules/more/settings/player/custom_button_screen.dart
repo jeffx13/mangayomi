@@ -6,6 +6,8 @@ import 'package:mangayomi/repositories/custom_button_repository.dart';
 import 'package:mangayomi/models/custom_button.dart';
 import 'package:mangayomi/modules/more/settings/player/providers/custom_buttons_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
+import 'package:mangayomi/providers/player_state_provider.dart';
+import 'package:go_router/go_router.dart';
 
 class CustomButtonScreen extends ConsumerStatefulWidget {
   const CustomButtonScreen({super.key});
@@ -19,98 +21,110 @@ class _CustomButtonScreenState extends ConsumerState<CustomButtonScreen> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final customButtons = ref.watch(getCustomButtonsStreamProvider);
+    final mpvOff = !ref.watch(useMpvConfigStateProvider);
+    final content = customButtons.when(
+      data: (data) {
+        if (data.isEmpty) {
+          return ShioriEmptyState(
+            icon: Symbols.terminal_rounded,
+            title: l10n.custom_buttons,
+            message: l10n.custom_buttons_info,
+            actionLabel: l10n.custom_buttons_add,
+            onAction: () => _edit(null),
+          );
+        }
+        return ReorderableListView.builder(
+          buildDefaultDragHandles: false,
+          padding: const EdgeInsets.only(bottom: ShioriSpace.s48 * 2),
+          itemCount: data.length,
+          itemBuilder: (context, index) {
+            final button = data[index];
+            final favourite = button.isFavourite ?? false;
+            return ShioriListRow(
+              key: ValueKey('custom_btn_${button.id}'),
+              leading: ReorderableDragStartListener(
+                index: index,
+                child: const Icon(Symbols.drag_handle_rounded),
+              ),
+              title: button.title ?? '',
+              subtitle: button.codePress,
+              onTap: () => _edit(button),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    tooltip: l10n.set_as_default,
+                    isSelected: favourite,
+                    onPressed: () async {
+                      for (final other in data) {
+                        other.isFavourite = other.id == button.id;
+                      }
+                      await customButtonRepository.putAll(data);
+                    },
+                    icon: Icon(
+                      Symbols.star_rounded,
+                      fill: favourite ? 1 : 0,
+                      color: favourite ? context.shiori.color.accentInk : null,
+                    ),
+                  ),
+                  ShioriMenuButton(
+                    tooltip: MaterialLocalizations.of(context)
+                        .moreButtonTooltip,
+                    items: [
+                      ShioriMenuItem(
+                        label: l10n.edit,
+                        icon: Symbols.edit_rounded,
+                        onSelected: () => _edit(button),
+                      ),
+                      ShioriMenuItem(
+                        label: MaterialLocalizations.of(context)
+                            .deleteButtonTooltip,
+                        icon: Symbols.delete_rounded,
+                        destructive: true,
+                        onSelected: () => _delete(button),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            );
+          },
+          onReorderItem: (oldIndex, newIndex) async {
+            if (oldIndex < newIndex) {
+              final draggedItemPos = data[oldIndex].pos;
+              for (var i = oldIndex; i < newIndex - 1; i++) {
+                data[i].pos = data[i + 1].pos;
+              }
+              data[newIndex - 1].pos = draggedItemPos;
+            } else {
+              final draggedItemPos = data[oldIndex].pos;
+              for (var i = oldIndex; i > newIndex; i--) {
+                data[i].pos = data[i - 1].pos;
+              }
+              data[newIndex].pos = draggedItemPos;
+            }
+            await customButtonRepository.putAll(data);
+          },
+        );
+      },
+      error: (error, stackTrace) => ErrorState(detail: '$error'),
+      loading: () => const ShioriLoading(),
+    );
     return Scaffold(
       appBar: AppBar(title: Text(l10n.custom_buttons_edit)),
-      body: customButtons.when(
-        data: (data) {
-          if (data.isEmpty) {
-            return ShioriEmptyState(
-              icon: Symbols.terminal_rounded,
-              title: l10n.custom_buttons,
-              message: l10n.custom_buttons_info,
-              actionLabel: l10n.custom_buttons_add,
-              onAction: () => _edit(null),
-            );
-          }
-          return ReorderableListView.builder(
-            buildDefaultDragHandles: false,
-            padding: const EdgeInsets.only(bottom: ShioriSpace.s48 * 2),
-            itemCount: data.length,
-            itemBuilder: (context, index) {
-              final button = data[index];
-              final favourite = button.isFavourite ?? false;
-              return ShioriListRow(
-                key: ValueKey('custom_btn_${button.id}'),
-                leading: ReorderableDragStartListener(
-                  index: index,
-                  child: const Icon(Symbols.drag_handle_rounded),
+      body: mpvOff
+          ? Column(
+              children: [
+                ShioriSettingRow(
+                  icon: Symbols.info_rounded,
+                  title: l10n.enable_mpv,
+                  subtitle: l10n.custom_buttons_need_mpv,
+                  onTap: () => context.push('/playerAdvancedScreen'),
                 ),
-                title: button.title ?? '',
-                subtitle: button.codePress,
-                onTap: () => _edit(button),
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    IconButton(
-                      tooltip: l10n.set_as_default,
-                      isSelected: favourite,
-                      onPressed: () async {
-                        for (final other in data) {
-                          other.isFavourite = other.id == button.id;
-                        }
-                        await customButtonRepository.putAll(data);
-                      },
-                      icon: Icon(
-                        Symbols.star_rounded,
-                        fill: favourite ? 1 : 0,
-                        color: favourite
-                            ? context.shiori.color.accentInk
-                            : null,
-                      ),
-                    ),
-                    ShioriMenuButton(
-                      tooltip: MaterialLocalizations.of(context)
-                          .moreButtonTooltip,
-                      items: [
-                        ShioriMenuItem(
-                          label: l10n.edit,
-                          icon: Symbols.edit_rounded,
-                          onSelected: () => _edit(button),
-                        ),
-                        ShioriMenuItem(
-                          label: MaterialLocalizations.of(context)
-                              .deleteButtonTooltip,
-                          icon: Symbols.delete_rounded,
-                          destructive: true,
-                          onSelected: () => _delete(button),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              );
-            },
-            onReorderItem: (oldIndex, newIndex) async {
-              if (oldIndex < newIndex) {
-                final draggedItemPos = data[oldIndex].pos;
-                for (var i = oldIndex; i < newIndex - 1; i++) {
-                  data[i].pos = data[i + 1].pos;
-                }
-                data[newIndex - 1].pos = draggedItemPos;
-              } else {
-                final draggedItemPos = data[oldIndex].pos;
-                for (var i = oldIndex; i > newIndex; i--) {
-                  data[i].pos = data[i - 1].pos;
-                }
-                data[newIndex].pos = draggedItemPos;
-              }
-              await customButtonRepository.putAll(data);
-            },
-          );
-        },
-        error: (error, stackTrace) => ErrorState(detail: '$error'),
-        loading: () => const ShioriLoading(),
-      ),
+                Expanded(child: content),
+              ],
+            )
+          : content,
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _edit(null),
         icon: const Icon(Symbols.add_rounded),

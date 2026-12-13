@@ -1923,6 +1923,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get picture_saved => 'Picture saved';
 
   @override
+  String get picture_saved_to_photos => 'Picture saved to Photos';
+
+  @override
   String get cover_updated => 'Cover updated';
 
   @override
@@ -2374,6 +2377,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get enable_mpv => 'Enable mpv shaders / scripts';
 
   @override
+  String get custom_buttons_need_mpv =>
+      'Custom buttons run only while this is on. Tap to open Advanced.';
+
+  @override
   String get mpv_info => 'Supports .js scripts under mpv/scripts/';
 
   @override
@@ -2389,7 +2396,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get custom_buttons => 'Custom buttons';
 
   @override
-  String get custom_buttons_info => 'Execute lua code with custom buttons';
+  String get custom_buttons_info =>
+      'Execute lua code with custom buttons. Only add code you trust';
 
   @override
   String get custom_buttons_edit => 'Edit custom buttons';
@@ -2502,6 +2510,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get shaders => 'Shaders';
+
+  @override
+  String get stats_toggle => 'Toggle statistics';
+
+  @override
+  String stats_page(int page) {
+    return 'Statistics page $page';
+  }
+
+  @override
+  String get clear_shaders => 'Clear shaders';
 
   @override
   String get video_fit => 'Fit';

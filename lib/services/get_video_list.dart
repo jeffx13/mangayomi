@@ -23,6 +23,7 @@ import 'package:path/path.dart' as p;
 import '../models/source.dart';
 
 import 'package:mangayomi/utils/error_toast.dart';
+import 'package:mangayomi/utils/localized_message.dart';
 part 'get_video_list.g.dart';
 
 @riverpod
@@ -68,8 +69,10 @@ Future<(List<Video>, bool, List<String>, Directory?)> getVideoList(
         ? await resolveLocalArchivePath(episode.archivePath!)
         : null;
     // A file iCloud Drive keeps off the device is downloaded before it plays.
-    if (resolvedArchivePath != null && isLocalArchive) {
-      await bringLocalFile(resolvedArchivePath);
+    if (isLocalArchive &&
+        (resolvedArchivePath == null ||
+            !await bringLocalFile(resolvedArchivePath))) {
+      throw Exception(localizedMessage((l10n) => l10n.file_not_downloaded));
     }
     List<String> infoHashes = [];
     if (downloadedDirectory != null || isLocalArchive) {
@@ -249,12 +252,13 @@ Future<List<Danmaku>> loadDanmaku(
           in name == null
               ? <Directory>[]
               : await downloadedMangaDirectories(episode)) {
-        final file = File(p.join(dir.path, danmakuFileName(name!)));
-        if (!await file.exists()) continue;
-        return [
-          for (final e in jsonDecode(await file.readAsString()) as List)
-            Danmaku.fromJson(e as Map),
-        ];
+        try {
+          final comments = await readSavedDanmaku(dir, name!);
+          if (comments != null) return comments;
+        } catch (e, stack) {
+          // A truncated or unreadable copy is skipped: the source is asked.
+          recordError(e, stack: stack, source: 'saved_danmaku');
+        }
       }
     }
     final manga = episode.manga.value!;
@@ -287,8 +291,26 @@ Future<void> saveDanmaku(
   String name,
   String proxyServer,
 ) async {
-  final comments = await loadDanmaku(episode, proxyServer, saved: false);
-  if (comments.isEmpty) return;
-  await File(p.join(dir.path, danmakuFileName(name)))
-      .writeAsString(jsonEncode(comments));
+  try {
+    final comments = await loadDanmaku(episode, proxyServer, saved: false);
+    if (comments.isEmpty) return;
+    final file = File(p.join(dir.path, danmakuFileName(name)));
+    // Renamed into place, so a kill mid-write leaves no half file.
+    final partial = File('${file.path}.part');
+    await partial.writeAsString(jsonEncode(comments));
+    await partial.rename(file.path);
+  } catch (e, stack) {
+    recordError(e, stack: stack, source: 'save_danmaku');
+  }
+}
+
+/// The comments saved in [dir] under [name], or null when there are none
+/// there; a file that cannot be read throws.
+Future<List<Danmaku>?> readSavedDanmaku(Directory dir, String name) async {
+  final file = File(p.join(dir.path, danmakuFileName(name)));
+  if (!await file.exists()) return null;
+  return [
+    for (final e in jsonDecode(await file.readAsString()) as List)
+      Danmaku.fromJson(e as Map),
+  ];
 }

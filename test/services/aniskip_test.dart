@@ -4,6 +4,31 @@ import 'package:mangayomi/services/aniskip.dart';
 import 'package:mangayomi/services/http/m_client.dart';
 
 void main() {
+  test('skip results read whole-second and fractional lengths', () {
+    final response = AniSkipResponse.fromJson({
+      'found': true,
+      'results': [
+        {
+          'interval': {'startTime': 10, 'endTime': 95.5},
+          'skipType': 'op',
+          'skipId': 'a',
+          'episodeLength': 1420,
+        },
+        {
+          'interval': {'startTime': '1300.25', 'endTime': 1420},
+          'skipType': 'ed',
+          'skipId': 'b',
+          'episodeLength': 1420.5,
+        },
+      ],
+    });
+    final results = response.results!;
+    expect(results[0].interval!.endTime, 95.5);
+    expect(results[0].episodeLength, 1420.0);
+    expect(results[1].interval!.startTime, 1300.25);
+    expect(results[1].episodeLength, 1420.5);
+  });
+
   test('optional AniSkip requests do not show Cloudflare prompts', () {
     final container = ProviderContainer();
     addTearDown(container.dispose);

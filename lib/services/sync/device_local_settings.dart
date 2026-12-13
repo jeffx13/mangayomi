@@ -46,6 +46,11 @@ const deviceLocalSettingsKeys = {
   'volumeKeysPaging',
   'volumeKeysInverted',
   'forceLandscapePlayer',
+  // What the player last used here.
+  'playerVolume',
+  'playerBrightness',
+  'playerVideoFit',
+  'playerVideoFilters',
   // Window fullscreen on a computer, landscape on a phone.
   'fullScreenPlayer',
   // A phone and a computer read with different settings.

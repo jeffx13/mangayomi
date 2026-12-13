@@ -33,6 +33,16 @@ Map<String, String> videoFilterOptions(Map<VideoFilter, int> filters) => {
     if (value != 0) filter.mpvProperty: '$value',
 };
 
+/// mpv's `vf` option for the CPU debanding and YUV420P settings: both are
+/// filters, and one `vf` value carries both.
+String? videoFilterChain({required bool cpuDeband, required bool yuv420p}) {
+  final filters = [
+    if (cpuDeband) 'gradfun=radius=12',
+    if (yuv420p) 'format=yuv420p',
+  ];
+  return filters.isEmpty ? null : filters.join(',');
+}
+
 /// Whether the video reaches the screen through mpv's software renderer,
 /// which leaves out every one of the mpv properties above.
 bool isSoftwareVideoOutput({

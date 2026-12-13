@@ -33,19 +33,9 @@ class ReadMoreWidgetState extends State<ReadMoreWidget>
             padding: const EdgeInsets.symmetric(horizontal: ShioriSpace.s8),
             child: ExpandableText(
               widget.text.trim(),
-              expandText: '',
               maxLines: 3,
               expanded: expanded,
-              linkColor: Colors.transparent,
-              animation: true,
               animationDuration: ShioriMotion.exitSlow,
-              expandOnTextTap: true,
-              collapseOnTextTap: true,
-              prefixText: '',
-              showGradientOverlay: false,
-              showExpandCollapseIcon: true,
-              expandIcon: Symbols.keyboard_arrow_down_rounded,
-              collapseIcon: Symbols.keyboard_arrow_up_rounded,
               onExpandedChanged: (value) {
                 setState(() => expanded = value);
                 widget.onChanged(value);

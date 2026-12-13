@@ -60,7 +60,7 @@ class AnimeStreamController extends _$AnimeStreamController
   // ---------------------------------------------------------------------------
 
   Duration getCurrentPosition() {
-    if (incognitoMode || (episode.isRead ?? false)) return Duration.zero;
+    if (incognitoMode) return Duration.zero;
     final position = int.tryParse(episode.lastPageRead ?? '') ?? 0;
     final total = int.tryParse(episode.duration ?? '') ?? 0;
     // An episode marked unread after it ended resumed at its end, ended at
@@ -69,13 +69,15 @@ class AnimeStreamController extends _$AnimeStreamController
     return Duration(milliseconds: position);
   }
 
+  // A finished viewing keeps its start as the position and saves no more.
+  bool _viewingFinished = false;
+
   void setCurrentPosition(
     Duration duration,
     Duration? totalDuration, {
     bool save = false,
   }) {
-    if (episode.isRead ?? false) return;
-    if (incognitoMode) return;
+    if (_viewingFinished || incognitoMode) return;
     final markEpisodeAsSeenType = ref.read(markEpisodeAsSeenTypeStateProvider);
     final isWatch =
         totalDuration != null &&
@@ -86,14 +88,16 @@ class AnimeStreamController extends _$AnimeStreamController
         : false;
     if (isWatch || save) {
       final ep = episode;
-      ep.isRead = isWatch;
-      ep.lastPageRead = (duration.inMilliseconds).toString();
+      final wasRead = ep.isRead ?? false;
+      _viewingFinished = isWatch;
+      ep.isRead = wasRead || isWatch;
+      ep.lastPageRead = isWatch ? '0' : duration.inMilliseconds.toString();
       if (totalDuration != null && totalDuration > Duration.zero) {
         ep.duration = totalDuration.inMilliseconds.toString();
       }
       ep.updatedAt = DateTime.now().millisecondsSinceEpoch;
       chapterRepository.save(ep);
-      if (isWatch) {
+      if (isWatch && !wasRead) {
         episode.updateTrackChapterRead(ref);
       }
     }
@@ -150,8 +154,10 @@ class AnimeStreamController extends _$AnimeStreamController
   }
 
   Future<List<Results>?> getAniSkipResults(
-    Function(List<Results>) result,
-  ) async {
+    Function(List<Results>) result, {
+    Duration episodeDuration = Duration.zero,
+  }) async {
+    final episodeLength = episodeDuration.inSeconds.toDouble();
     await Future.delayed(const Duration(milliseconds: 300));
     final id = _getTrackId();
     if (id != null) {
@@ -163,7 +169,7 @@ class AnimeStreamController extends _$AnimeStreamController
               episode.manga.value!.name!,
               episode,
             ),
-            0,
+            episodeLength,
           );
       result.call(res ?? []);
       return res;

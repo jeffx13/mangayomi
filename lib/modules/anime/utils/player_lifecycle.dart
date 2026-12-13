@@ -35,11 +35,3 @@ bool shouldExitDesktopFullscreenOnDispose({
   required bool isFullscreen,
   required bool isEpisodeReplacement,
 }) => isDesktop && isFullscreen && !isEpisodeReplacement;
-
-/// Allows hardware-accelerated video output if enabled by user settings.
-/// On Windows, users can toggle this in Settings > Decoder (falls back to
-/// pixel-buffer output if turned off or to resolve driver crashes).
-bool shouldUseHardwareAcceleratedVideoOutput({
-  required bool userEnabled,
-  bool isWindows = false,
-}) => userEnabled;

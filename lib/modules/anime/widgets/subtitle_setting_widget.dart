@@ -72,6 +72,11 @@ class _SubtitleAppearanceWidgetState
     _fontSizeController = TextEditingController(
       text: '${settings.fontSize ?? 45}',
     );
+    _fontSizeFocusNode.addListener(() {
+      if (mounted && !_fontSizeFocusNode.hasFocus) {
+        _commitFontSize(_fontSizeController.text);
+      }
+    });
   }
 
   @override
@@ -82,6 +87,13 @@ class _SubtitleAppearanceWidgetState
   }
 
   int _clampColor(int? v, int def) => (v ?? def).clamp(0, 255);
+
+  // A number pad has no Return key, so leaving the field commits it.
+  void _commitFontSize(String text) {
+    final val = int.tryParse(text);
+    final current = ref.read(subtitleSettingsStateProvider).fontSize ?? 45;
+    _updateFontSize(val ?? current);
+  }
 
   void _updateFontSize(int value) {
     final clamped = value.clamp(10, 120);
@@ -117,6 +129,10 @@ class _SubtitleAppearanceWidgetState
     };
     ref.read(subtitleSettingsStateProvider.notifier).set(updated, end);
   }
+
+  void _saveSubtitleSettings() => ref
+      .read(subtitleSettingsStateProvider.notifier)
+      .set(ref.read(subtitleSettingsStateProvider), true);
 
   void _applyPresetColor(int r, int g, int b) {
     final current = ref.read(subtitleSettingsStateProvider);
@@ -237,7 +253,7 @@ class _SubtitleAppearanceWidgetState
             child: Center(
               child: Text(
                 context.l10n.subtitle_preview_sample,
-                style: subtileTextStyle(ref).copyWith(
+                style: subtitleTextStyle(ref).copyWith(
                   fontSize: ((subSets.fontSize ?? 45) * 0.45).clamp(14.0, 24.0),
                 ),
                 textAlign: TextAlign.center,
@@ -250,6 +266,7 @@ class _SubtitleAppearanceWidgetState
           SettingsStepperRow(
             label: context.l10n.font_size,
             controller: _fontSizeController,
+            focusNode: _fontSizeFocusNode,
             suffix: ' pt',
             keyboardType: TextInputType.number,
             onDecrement: () {
@@ -259,14 +276,6 @@ class _SubtitleAppearanceWidgetState
             onIncrement: () {
               final current = subSets.fontSize ?? 45;
               _updateFontSize(current + 1);
-            },
-            onSubmitted: (text) {
-              final val = int.tryParse(text);
-              if (val != null) {
-                _updateFontSize(val);
-              } else {
-                _fontSizeController.text = '${subSets.fontSize ?? 45}';
-              }
             },
           ),
           Padding(
@@ -443,28 +452,32 @@ class _SubtitleAppearanceWidgetState
             value: activeR,
             // shiori: a subtitle colour the viewer picks; it styles the video, not the interface
             channelColor: Colors.redAccent,
-            onChanged: (v) => _updateColorChannel('r', v, true),
+            onChanged: (v) => _updateColorChannel('r', v, false),
+            onChangeEnd: _saveSubtitleSettings,
           ),
           _ColorChannelSlider(
             label: 'G',
             value: activeG,
             // shiori: a subtitle colour the viewer picks; it styles the video, not the interface
             channelColor: Colors.greenAccent,
-            onChanged: (v) => _updateColorChannel('g', v, true),
+            onChanged: (v) => _updateColorChannel('g', v, false),
+            onChangeEnd: _saveSubtitleSettings,
           ),
           _ColorChannelSlider(
             label: 'B',
             value: activeB,
             // shiori: a subtitle colour the viewer picks; it styles the video, not the interface
             channelColor: Colors.lightBlueAccent,
-            onChanged: (v) => _updateColorChannel('b', v, true),
+            onChanged: (v) => _updateColorChannel('b', v, false),
+            onChangeEnd: _saveSubtitleSettings,
           ),
           _ColorChannelSlider(
             label: 'A',
             value: activeA,
             // shiori: a subtitle colour the viewer picks; it styles the video, not the interface
             channelColor: Colors.grey.shade400,
-            onChanged: (v) => _updateColorChannel('a', v, true),
+            onChanged: (v) => _updateColorChannel('a', v, false),
+            onChangeEnd: _saveSubtitleSettings,
           ),
 
           // Reset button
@@ -604,12 +617,14 @@ class _ColorChannelSlider extends StatelessWidget {
   final int value;
   final Color channelColor;
   final ValueChanged<int> onChanged;
+  final VoidCallback onChangeEnd;
 
   const _ColorChannelSlider({
     required this.label,
     required this.value,
     required this.channelColor,
     required this.onChanged,
+    required this.onChangeEnd,
   });
 
   @override
@@ -643,6 +658,7 @@ class _ColorChannelSlider extends StatelessWidget {
                 max: 255,
                 divisions: 255,
                 onChanged: (v) => onChanged(v.round().clamp(0, 255)),
+                onChangeEnd: (_) => onChangeEnd(),
               ),
             ),
           ),
@@ -659,27 +675,5 @@ class _ColorChannelSlider extends StatelessWidget {
         ],
       ),
     );
-  }
-}
-
-/// Backward compatibility alias for [SubtitleAppearanceWidget].
-class FontSettingWidget extends StatelessWidget {
-  final bool hasSubtitleTrack;
-  const FontSettingWidget({super.key, required this.hasSubtitleTrack});
-
-  @override
-  Widget build(BuildContext context) {
-    return SubtitleAppearanceWidget(hasSubtitleTrack: hasSubtitleTrack);
-  }
-}
-
-/// Backward compatibility alias.
-class ColorSettingWidget extends StatelessWidget {
-  final bool hasSubtitleTrack;
-  const ColorSettingWidget({super.key, required this.hasSubtitleTrack});
-
-  @override
-  Widget build(BuildContext context) {
-    return const SizedBox.shrink();
   }
 }

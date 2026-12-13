@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
@@ -11,6 +9,7 @@ import 'package:mangayomi/modules/anime/utils/track_list_builder.dart';
 import 'package:mangayomi/modules/anime/widgets/search_subtitles.dart';
 import 'package:mangayomi/modules/anime/widgets/unified_settings_sheet.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
+import 'package:mangayomi/utils/error_toast.dart';
 import 'package:media_kit/media_kit.dart';
 
 /// The player settings sheet's "subtitle" section: delay/speed steppers plus
@@ -52,8 +51,33 @@ class SubtitleSectionWidget extends StatefulWidget {
 }
 
 class _SubtitleSectionWidgetState extends State<SubtitleSectionWidget> {
-  late int _subDelay = int.tryParse(widget.subDelayController.text) ?? 0;
-  late double _subSpeed = double.tryParse(widget.subSpeedController.text) ?? 1;
+  // The text fields are the source of truth: a typed value steps from itself.
+  int get _subDelay => int.tryParse(widget.subDelayController.text) ?? 0;
+  double get _subSpeed =>
+      (double.tryParse(widget.subSpeedController.text) ?? 1).clamp(0.1, 10.0);
+
+  void _setText(TextEditingController controller, String text) =>
+      controller.value = TextEditingValue(
+        text: text,
+        selection: TextSelection.collapsed(offset: text.length),
+      );
+
+  Future<void> _pick(SubtitleTrack track) async {
+    try {
+      await widget.onSetSubtitleTrack(track);
+    } catch (e, stack) {
+      toastError(e, stack: stack, source: 'subtitle track');
+      return;
+    }
+    if (mounted) widget.onDone();
+  }
+
+  void _setDelay(int value) => _setText(widget.subDelayController, '$value');
+
+  void _setSpeed(double value) => _setText(
+    widget.subSpeedController,
+    value.clamp(0.1, 10.0).toStringAsFixed(2),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -78,23 +102,13 @@ class _SubtitleSectionWidgetState extends State<SubtitleSectionWidget> {
                   ),
                 ),
                 IconButton(
-                  tooltip: context.l10n.refresh,
+                  tooltip: context.l10n.reset,
                   onPressed: () {
-                    setState(() {
-                      _subDelay = 0;
-                      widget.subDelayController.value = const TextEditingValue(
-                        text: "0",
-                        selection: TextSelection.collapsed(offset: 1),
-                      );
-                      _subSpeed = 1;
-                      widget.subSpeedController.value = const TextEditingValue(
-                        text: "1.00",
-                        selection: TextSelection.collapsed(offset: 4),
-                      );
-                    });
+                    _setDelay(0);
+                    _setSpeed(1);
                   },
                   icon: Icon(
-                    Symbols.refresh_rounded,
+                    Symbols.restart_alt_rounded,
                     fill: 1,
                     color: context.shiori.color.fg,
                     size: 18,
@@ -108,82 +122,19 @@ class _SubtitleSectionWidgetState extends State<SubtitleSectionWidget> {
             controller: widget.subDelayController,
             suffix: ' ms',
             keyboardType: const TextInputType.numberWithOptions(signed: true),
-            onDecrement: () => setState(() {
-              _subDelay -= 50;
-              final text = "$_subDelay";
-              widget.subDelayController.value = TextEditingValue(
-                text: text,
-                selection: TextSelection.collapsed(offset: text.length),
-              );
-            }),
-            onIncrement: () => setState(() {
-              _subDelay += 50;
-              final text = "$_subDelay";
-              widget.subDelayController.value = TextEditingValue(
-                text: text,
-                selection: TextSelection.collapsed(offset: text.length),
-              );
-            }),
-            onSubmitted: (text) {
-              final val = int.tryParse(text);
-              if (val != null) {
-                setState(() {
-                  _subDelay = val;
-                  final str = "$val";
-                  widget.subDelayController.value = TextEditingValue(
-                    text: str,
-                    selection: TextSelection.collapsed(offset: str.length),
-                  );
-                });
-              } else {
-                final str = "$_subDelay";
-                widget.subDelayController.value = TextEditingValue(
-                  text: str,
-                  selection: TextSelection.collapsed(offset: str.length),
-                );
-              }
-            },
+            onDecrement: () => _setDelay(_subDelay - 50),
+            onIncrement: () => _setDelay(_subDelay + 50),
+            onSubmitted: (text) => _setDelay(int.tryParse(text) ?? _subDelay),
           ),
           SettingsStepperRow(
             label: context.l10n.subtitle_speed,
             controller: widget.subSpeedController,
             suffix: 'x',
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            onDecrement: () => setState(() {
-              _subSpeed = (_subSpeed - 0.01).clamp(0.1, 10.0);
-              final text = _subSpeed.toStringAsFixed(2);
-              widget.subSpeedController.value = TextEditingValue(
-                text: text,
-                selection: TextSelection.collapsed(offset: text.length),
-              );
-            }),
-            onIncrement: () => setState(() {
-              _subSpeed = (_subSpeed + 0.01).clamp(0.1, 10.0);
-              final text = _subSpeed.toStringAsFixed(2);
-              widget.subSpeedController.value = TextEditingValue(
-                text: text,
-                selection: TextSelection.collapsed(offset: text.length),
-              );
-            }),
-            onSubmitted: (text) {
-              final val = double.tryParse(text);
-              if (val != null) {
-                setState(() {
-                  _subSpeed = val.clamp(0.1, 10.0);
-                  final str = _subSpeed.toStringAsFixed(2);
-                  widget.subSpeedController.value = TextEditingValue(
-                    text: str,
-                    selection: TextSelection.collapsed(offset: str.length),
-                  );
-                });
-              } else {
-                final str = _subSpeed.toStringAsFixed(2);
-                widget.subSpeedController.value = TextEditingValue(
-                  text: str,
-                  selection: TextSelection.collapsed(offset: str.length),
-                );
-              }
-            },
+            onDecrement: () => _setSpeed(_subSpeed - 0.01),
+            onIncrement: () => _setSpeed(_subSpeed + 0.01),
+            onSubmitted: (text) =>
+                _setSpeed(double.tryParse(text) ?? _subSpeed),
           ),
           SettingsSectionLabel(context.l10n.tracks),
           ...uniqueSubtitle.map((sub) {
@@ -197,12 +148,7 @@ class _SubtitleSectionWidgetState extends State<SubtitleSectionWidget> {
             return SettingsOptionRow(
               label: title,
               selected: selected,
-              onTap: () {
-                widget.onDone();
-                try {
-                  unawaited(widget.onSetSubtitleTrack(sub.subtitle!));
-                } catch (_) {}
-              },
+              onTap: () => _pick(sub.subtitle!),
             );
           }),
           SettingsActionRow(
@@ -214,13 +160,10 @@ class _SubtitleSectionWidgetState extends State<SubtitleSectionWidget> {
                   linuxOptions: const LinuxOptions(lockParentWindow: true),
                 );
 
-                if (file != null && context.mounted) {
-                  final track = SubtitleTrack.uri(file.path!);
-                  unawaited(widget.onSetSubtitleTrack(track));
-                }
-                if (!context.mounted) return;
-                widget.onDone();
+                if (file == null || !context.mounted) return;
+                await _pick(SubtitleTrack.uri(file.path!));
               } catch (e) {
+                if (!context.mounted) return;
                 botToast(context.l10n.error_with_message(e));
                 widget.onDone();
               }
@@ -236,17 +179,16 @@ class _SubtitleSectionWidgetState extends State<SubtitleSectionWidget> {
                   chapter: widget.episode,
                   isLocal: widget.isLocal,
                 );
-                if (subtitle != null && context.mounted) {
-                  final track = SubtitleTrack.uri(
+                if (subtitle == null || !context.mounted) return;
+                await _pick(
+                  SubtitleTrack.uri(
                     subtitle.url!,
                     title: subtitle.language,
                     language: subtitle.language,
-                  );
-                  unawaited(widget.onSetSubtitleTrack(track));
-                }
-                if (!context.mounted) return;
-                widget.onDone();
+                  ),
+                );
               } catch (_) {
+                if (!context.mounted) return;
                 botToast(context.l10n.error);
                 widget.onDone();
               }

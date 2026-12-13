@@ -63,6 +63,24 @@ void main() {
     expect(result.chapterNumberDisplayMangaIds, [7]);
   });
 
+  test("what the player remembers stays this device's", () {
+    final pulled = Settings()
+      ..playerVolume = 80
+      ..playerBrightness = 80
+      ..playerVideoFit = 'cover'
+      ..playerVideoFilters = [80];
+    final here = Settings()
+      ..playerVolume = 20
+      ..playerBrightness = 20
+      ..playerVideoFit = 'contain'
+      ..playerVideoFilters = [20];
+    final result = keepLocalSettings(pulled, here, deviceLocalSettingsKeys);
+    expect(result.playerVolume, 20);
+    expect(result.playerBrightness, 20);
+    expect(result.playerVideoFit, 'contain');
+    expect(result.playerVideoFilters, [20]);
+  });
+
   test('every key names a serialized setting', () {
     final json = Settings().toJson();
     for (final key in syncLocalSettingsKeys) {

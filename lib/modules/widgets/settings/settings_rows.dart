@@ -152,6 +152,7 @@ class SettingsStepperRow extends StatelessWidget {
   final String label;
   final String? value;
   final TextEditingController? controller;
+  final FocusNode? focusNode;
   final String? suffix;
   final TextInputType? keyboardType;
   final VoidCallback onDecrement;
@@ -164,6 +165,7 @@ class SettingsStepperRow extends StatelessWidget {
     required this.label,
     this.value,
     this.controller,
+    this.focusNode,
     this.suffix,
     this.keyboardType,
     required this.onDecrement,
@@ -213,6 +215,7 @@ class SettingsStepperRow extends StatelessWidget {
                     width: 78,
                     child: TextField(
                       controller: controller,
+                      focusNode: focusNode,
                       keyboardType: keyboardType,
                       textAlign: TextAlign.center,
                       cursorHeight: 14,
@@ -234,6 +237,7 @@ class SettingsStepperRow extends StatelessWidget {
                           fontWeight: FontWeight.w500,
                         ),
                       ),
+                      onTapOutside: (_) => FocusScope.of(context).unfocus(),
                       onChanged: onChanged,
                       onSubmitted: onSubmitted,
                     ),
@@ -296,6 +300,9 @@ class PlayerPillButton extends StatelessWidget {
   final bool isCompact;
   final bool showLabel;
 
+  /// Read out as the pill's value in place of its label.
+  final String? semanticsValue;
+
   const PlayerPillButton({
     super.key,
     required this.onTap,
@@ -306,6 +313,7 @@ class PlayerPillButton extends StatelessWidget {
     this.active = false,
     this.isCompact = false,
     this.showLabel = true,
+    this.semanticsValue,
   }) : assert(
          icon != null || (showLabel && label != null),
          'Must provide a visible icon or label',
@@ -318,7 +326,9 @@ class PlayerPillButton extends StatelessWidget {
       icon: icon,
       label: visibleLabel,
       tooltip: tooltip ?? (visibleLabel == null ? label : null),
-      semanticsValue: visibleLabel == null && tooltip != null ? label : null,
+      semanticsValue:
+          semanticsValue ??
+          (visibleLabel == null && tooltip != null ? label : null),
       emphasized: active,
       compact: isCompact,
       onTap: onTap,

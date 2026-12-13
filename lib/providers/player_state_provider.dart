@@ -244,7 +244,7 @@ class PlayerVideoFitState extends _$PlayerVideoFitState {
   void set(BoxFit value) {
     if (value == state) return;
     state = value;
-    settingsRepository.update((s) => s.playerVideoFit = value.name);
+    settingsRepository.updateLocalState((s) => s.playerVideoFit = value.name);
   }
 }
 

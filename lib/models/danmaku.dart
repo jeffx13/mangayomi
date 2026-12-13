@@ -198,3 +198,57 @@ List<Danmaku> _capByWeight(List<Danmaku> sorted) {
   }
   return out;
 }
+
+/// Walks a time-sorted comment list along the video's clock: each call to
+/// [advance] hands over the comments that came due, and a seek, or a gap in
+/// the clock's events, starts over from where the video now is.
+class DanmakuCursor {
+  static const _unsynced = -1e9;
+
+  List<Danmaku> _shown = const [];
+  int _next = 0;
+  double _last = _unsynced;
+
+  /// Swaps the list, keeping the place the clock is at.
+  void setShown(List<Danmaku> shown) {
+    _shown = shown;
+    _next = _firstAfter(_last);
+  }
+
+  /// The next [advance] resyncs, whatever the clock says.
+  void unsync() => _last = _unsynced;
+
+  /// [clear] runs on a resync; [add] runs for each due comment unless
+  /// [cap] is above 0 and [onScreen] is at it.
+  void advance(
+    double now, {
+    required int cap,
+    required int Function() onScreen,
+    required void Function() clear,
+    required void Function(Danmaku d) add,
+  }) {
+    if (now < _last || now - _last > 2) {
+      clear();
+      _next = _firstAfter(now);
+    } else {
+      for (; _next < _shown.length && _shown[_next].time <= now; _next++) {
+        if (cap > 0 && onScreen() >= cap) continue;
+        add(_shown[_next]);
+      }
+    }
+    _last = now;
+  }
+
+  int _firstAfter(double seconds) {
+    var lo = 0, hi = _shown.length;
+    while (lo < hi) {
+      final mid = (lo + hi) >> 1;
+      if (_shown[mid].time <= seconds) {
+        lo = mid + 1;
+      } else {
+        hi = mid;
+      }
+    }
+    return lo;
+  }
+}

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:shiori/shiori.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/l10n/l10n_delegates.dart';
@@ -26,14 +27,7 @@ void main() {
                     12,
                     'A description line that should remain readable.',
                   ).join(' '),
-                  expandText: '',
                   maxLines: 3,
-                  expandOnTextTap: true,
-                  collapseOnTextTap: true,
-                  showGradientOverlay: false,
-                  showExpandCollapseIcon: true,
-                  expandIcon: Icons.keyboard_arrow_down_sharp,
-                  collapseIcon: Icons.keyboard_arrow_up_sharp,
                   onExpandedChanged: changes.add,
                 ),
               ),
@@ -44,7 +38,7 @@ void main() {
     );
 
     final text = find.byType(SelectableText);
-    final expand = find.byIcon(Icons.keyboard_arrow_down_sharp);
+    final expand = find.byIcon(Symbols.keyboard_arrow_down_rounded);
     expect(text, findsOneWidget);
     expect(expand, findsOneWidget);
     expect(
@@ -56,11 +50,16 @@ void main() {
     semantics.dispose();
 
     await tester.tap(expand);
-    await tester.pump();
+    await tester.pumpAndSettle();
 
-    final collapse = find.byIcon(Icons.keyboard_arrow_up_sharp);
+    final collapse = find.byIcon(Symbols.keyboard_arrow_up_rounded);
     expect(changes, [true]);
     expect(collapse, findsOneWidget);
+    expect(
+      tester.widget<SelectableText>(text).textSpan!.toPlainText(),
+      endsWith('readable.'),
+      reason: 'the hidden ellipsis is only for the collapsed text',
+    );
     expect(
       tester.getTopLeft(collapse).dy,
       greaterThanOrEqualTo(tester.getBottomLeft(text).dy),

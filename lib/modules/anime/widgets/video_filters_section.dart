@@ -64,6 +64,7 @@ class VideoFiltersSection extends ConsumerWidget {
                         notifier.set(filter, v.round());
                         onApply(filter, v.round());
                       },
+                      onChangeEnd: (_) => notifier.save(),
                     ),
                   ),
                   SizedBox(

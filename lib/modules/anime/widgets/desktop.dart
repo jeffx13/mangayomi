@@ -14,6 +14,7 @@ import 'package:mangayomi/modules/anime/widgets/seek_indicator_text.dart';
 import 'package:mangayomi/modules/anime/providers/anime_player_controller_provider.dart';
 import 'package:mangayomi/modules/anime/utils/player_focus.dart';
 import 'package:mangayomi/modules/anime/utils/player_shortcuts.dart';
+import 'package:mangayomi/modules/anime/utils/seek_clamp.dart';
 import 'package:mangayomi/modules/anime/widgets/custom_seekbar.dart';
 import 'package:mangayomi/modules/anime/widgets/desktop_fullscreen_button.dart';
 import 'package:mangayomi/modules/anime/widgets/indicator_builder.dart';
@@ -23,7 +24,7 @@ export 'package:mangayomi/modules/anime/widgets/desktop_position_indicator.dart'
 export 'package:mangayomi/modules/anime/widgets/desktop_volume_button.dart';
 import 'package:mangayomi/modules/anime/widgets/player_overlay_surface.dart';
 import 'package:mangayomi/modules/anime/widgets/subtitle_view.dart';
-import 'package:mangayomi/router/push_router.dart';
+import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/providers/player_state_provider.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
@@ -47,6 +48,7 @@ class DesktopControllerWidget extends ConsumerStatefulWidget {
   // Bumped by the player on each d-pad key so the desktop controls can reveal on
   // a TV remote — they otherwise only appear on mouse hover. Null off-TV.
   final ValueNotifier<int>? revealControls;
+  final void Function(Chapter episode) openEpisode;
   const DesktopControllerWidget({
     super.key,
     required this.videoController,
@@ -62,6 +64,7 @@ class DesktopControllerWidget extends ConsumerStatefulWidget {
     required this.desktopFullScreenPlayer,
     required this.chapterMarks,
     this.revealControls,
+    required this.openEpisode,
   });
 
   @override
@@ -93,8 +96,6 @@ class _DesktopControllerWidgetState
   );
 
   final List<StreamSubscription> subscriptions = [];
-  DateTime last = DateTime.now();
-  Timer? _tapTimer;
 
   final ValueNotifier<double> _volumeValue = ValueNotifier(0.0);
   final ValueNotifier<bool> _volumeIndicator = ValueNotifier(false);
@@ -151,9 +152,11 @@ class _DesktopControllerWidgetState
   void _seekByKey(int seconds) {
     final player = widget.videoController.player;
     final duration = player.state.duration;
-    var target = player.state.position + Duration(seconds: seconds);
-    if (target < Duration.zero) target = Duration.zero;
-    if (duration > Duration.zero && target > duration) target = duration;
+    final target = clampedSeekTarget(
+      player.state.position,
+      Duration(seconds: seconds),
+      duration,
+    );
     player.seek(target);
 
     _keySeekTotal += seconds;
@@ -247,7 +250,6 @@ class _DesktopControllerWidgetState
     }
     subscriptions.clear();
     _timer?.cancel();
-    _tapTimer?.cancel();
     _playerFocusNode.dispose();
     _volumeTimer?.cancel();
     _volumeValue.dispose();
@@ -328,19 +330,13 @@ class _DesktopControllerWidgetState
     final player = widget.videoController.player;
     void nextEpisode() {
       if (widget.streamController.hasNextEpisode) {
-        pushReplacementMangaReaderView(
-          context: context,
-          chapter: widget.streamController.getNextEpisode(),
-        );
+        widget.openEpisode(widget.streamController.getNextEpisode());
       }
     }
 
     void previousEpisode() {
       if (widget.streamController.hasPreviousEpisode) {
-        pushReplacementMangaReaderView(
-          context: context,
-          chapter: widget.streamController.getPrevEpisode(),
-        );
+        widget.openEpisode(widget.streamController.getPrevEpisode());
       }
     }
 
@@ -435,7 +431,7 @@ class _DesktopControllerWidgetState
                     child: CustomSubtitleView(
                       controller: widget.videoController,
                       configuration: SubtitleViewConfiguration(
-                        style: subtileTextStyle(ref),
+                        style: subtitleTextStyle(ref),
                       ),
                     ),
                   ),
@@ -454,12 +450,7 @@ class _DesktopControllerWidgetState
                 }
               },
               child: GestureDetector(
-                onTap: () {
-                  _tapTimer?.cancel();
-                  _tapTimer = Timer(const Duration(milliseconds: 250), () {
-                    widget.videoController.player.playOrPause();
-                  });
-                },
+                onTap: widget.videoController.player.playOrPause,
                 onLongPressStart: (e) {
                   previousPlaybackSpeed =
                       widget.videoController.player.state.rate;
@@ -477,17 +468,8 @@ class _DesktopControllerWidgetState
                     widget.doubleSpeed(false);
                   }
                 },
-                onTapUp: (e) async {
-                  final now = DateTime.now();
-                  final difference = now.difference(last);
-                  last = now;
-                  if (difference < const Duration(milliseconds: 350)) {
-                    _tapTimer?.cancel();
-                    _tapTimer = null;
-                    final fullScreen = widget.desktopFullScreenPlayer;
-                    await _changeFullScreen(ref, fullScreen);
-                  }
-                },
+                onDoubleTap: () =>
+                    _changeFullScreen(ref, widget.desktopFullScreenPlayer),
                 child: MouseRegion(
                   onHover: (_) => onHover(),
                   onEnter: (_) => onEnter(),

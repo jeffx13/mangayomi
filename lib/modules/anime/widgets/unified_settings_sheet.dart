@@ -94,30 +94,36 @@ Future<T?> showUnifiedPlayerSettings<T>(
       ),
       pageBuilder: (dialogContext, _, _) => Align(
         alignment: AlignmentDirectional.centerEnd,
-        child: SizedBox(
-          width: width,
-          height: double.infinity,
-          child: Material(
-            color: dialogContext.shiori.color.ink1.withValues(
-              alpha: Alphas.chrome,
-            ),
-            borderRadius: const BorderRadiusDirectional.horizontal(
-              start: Radius.circular(ShioriShape.sheet),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: SafeArea(
-              left: false,
-              child: SettingsDrilldown(
-                title: title,
-                entries: entries,
-                initialIndex: initialIndex,
-                // The header's height off the panel's.
-                maxBodyHeight:
-                    MediaQuery.sizeOf(dialogContext).height -
-                    MediaQuery.paddingOf(dialogContext).vertical -
-                    ShioriSpace.s48 -
-                    ShioriSpace.s16,
-                onClose: () => Navigator.pop(dialogContext),
+        child: Padding(
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.viewInsetsOf(dialogContext).bottom,
+          ),
+          child: SizedBox(
+            width: width,
+            height: double.infinity,
+            child: Material(
+              color: dialogContext.shiori.color.ink1.withValues(
+                alpha: Alphas.chrome,
+              ),
+              borderRadius: const BorderRadiusDirectional.horizontal(
+                start: Radius.circular(ShioriShape.sheet),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: SafeArea(
+                left: false,
+                child: SettingsDrilldown(
+                  title: title,
+                  entries: entries,
+                  initialIndex: initialIndex,
+                  // The header's height off the panel's.
+                  maxBodyHeight:
+                      MediaQuery.sizeOf(dialogContext).height -
+                      MediaQuery.paddingOf(dialogContext).vertical -
+                      MediaQuery.viewInsetsOf(dialogContext).bottom -
+                      ShioriSpace.s48 -
+                      ShioriSpace.s16,
+                  onClose: () => Navigator.pop(dialogContext),
+                ),
               ),
             ),
           ),

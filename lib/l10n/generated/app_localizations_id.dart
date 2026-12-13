@@ -1922,6 +1922,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get picture_saved => 'Gambar disimpan';
 
   @override
+  String get picture_saved_to_photos => 'Picture saved to Photos';
+
+  @override
   String get cover_updated => 'Penutup diperbarui';
 
   @override
@@ -2377,6 +2380,10 @@ class AppLocalizationsId extends AppLocalizations {
   String get enable_mpv => 'Aktifkan shader / skrip mpv';
 
   @override
+  String get custom_buttons_need_mpv =>
+      'Custom buttons run only while this is on. Tap to open Advanced.';
+
+  @override
   String get mpv_info => 'Mendukung skrip .js di bawah mpv/scripts/';
 
   @override
@@ -2508,6 +2515,17 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get shaders => 'Shader';
+
+  @override
+  String get stats_toggle => 'Toggle statistics';
+
+  @override
+  String stats_page(int page) {
+    return 'Statistics page $page';
+  }
+
+  @override
+  String get clear_shaders => 'Clear shaders';
 
   @override
   String get video_fit => 'Kesesuaian';

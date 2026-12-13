@@ -11,6 +11,7 @@ import 'package:mangayomi/modules/anime/mixins/anime_player_settings_mixin.dart'
 import 'package:mangayomi/modules/anime/mixins/anime_track_selection_mixin.dart';
 import 'package:mangayomi/modules/anime/utils/always_on_top.dart';
 import 'package:mangayomi/modules/anime/utils/player_shortcuts.dart';
+import 'package:mangayomi/modules/anime/utils/seek_clamp.dart';
 import 'package:mangayomi/modules/anime/widgets/desktop.dart';
 import 'package:mangayomi/modules/anime/widgets/mobile_player_controls_layout.dart';
 import 'package:mangayomi/modules/anime/widgets/play_or_pause_button.dart';
@@ -159,6 +160,7 @@ mixin AnimePlayerControlsMixin<T extends riv.ConsumerStatefulWidget>
             icon: Symbols.refresh_rounded,
             label: '弹',
             tooltip: context.l10n.danmaku_failed,
+            semanticsValue: context.l10n.off,
             isCompact: iconOnly,
             onTap: () => ref.invalidate(provider),
           ),
@@ -174,6 +176,7 @@ mixin AnimePlayerControlsMixin<T extends riv.ConsumerStatefulWidget>
           label: '弹',
           tooltip: context.l10n.danmaku,
           active: on,
+          semanticsValue: on ? context.l10n.on : context.l10n.off,
           isCompact: iconOnly,
           onTap: () => ref
               .read(danmakuOptionsStateProvider.notifier)
@@ -547,9 +550,7 @@ mixin AnimePlayerControlsMixin<T extends riv.ConsumerStatefulWidget>
   /// touch input. Reuses the existing player + episode-navigation methods.
   Widget wrapWithPlayerShortcuts(Widget child) {
     void seekBy(int seconds) {
-      mpvBridgePlayer.seek(
-        mpvBridgePlayer.state.position + Duration(seconds: seconds),
-      );
+      mpvBridgePlayer.seekClamped(Duration(seconds: seconds));
     }
 
     final bindings = ref.watch(keyBindingsStateProvider);

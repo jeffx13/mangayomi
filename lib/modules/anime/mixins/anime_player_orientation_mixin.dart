@@ -10,6 +10,11 @@ import 'package:mangayomi/modules/reader_common/reader_chapter_navigation.dart';
 import 'package:mangayomi/utils/log/logger.dart';
 import 'package:mangayomi/utils/rotation_lock.dart';
 
+/// Frees the rotation a replaced player handed on, when the player that was
+/// to take it over never started.
+void releaseHandedOverOrientation() =>
+    RotationLock.setOrientations(AnimePlayerOrientationMixin._anyOrientation);
+
 /// How the player's screen rotates on a phone. Fullscreen there is
 /// landscape only, which iOS's rotation lock can't undo. On an iPhone the
 /// player enters fullscreen when iOS rotates the screen sideways by itself,

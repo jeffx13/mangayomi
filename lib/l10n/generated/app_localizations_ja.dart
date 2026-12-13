@@ -1890,6 +1890,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get picture_saved => '画像を保存しました';
 
   @override
+  String get picture_saved_to_photos => '画像を写真に保存しました';
+
+  @override
   String get cover_updated => 'カバーを更新しました';
 
   @override
@@ -2327,6 +2330,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get enable_mpv => 'mpvシェーダー/スクリプトを有効化';
 
   @override
+  String get custom_buttons_need_mpv =>
+      'この設定がオンの間だけカスタムボタンが動作します。タップして詳細設定を開きます。';
+
+  @override
   String get mpv_info => 'mpv/scripts/配下の.jsスクリプトをサポート';
 
   @override
@@ -2342,7 +2349,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get custom_buttons => 'カスタムボタン';
 
   @override
-  String get custom_buttons_info => 'カスタムボタンでluaコードを実行';
+  String get custom_buttons_info => 'カスタムボタンでluaコードを実行。信頼できるコードのみ追加してください';
 
   @override
   String get custom_buttons_edit => 'カスタムボタンを編集';
@@ -2455,6 +2462,17 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get shaders => 'シェーダー';
+
+  @override
+  String get stats_toggle => '統計の表示切替';
+
+  @override
+  String stats_page(int page) {
+    return '統計 $page ページ目';
+  }
+
+  @override
+  String get clear_shaders => 'シェーダーを解除';
 
   @override
   String get video_fit => '画面サイズに合わせる';

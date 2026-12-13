@@ -4,6 +4,7 @@ import 'package:mangayomi/modules/anime/utils/audio_track_label.dart';
 import 'package:mangayomi/modules/anime/utils/video_prefs.dart';
 import 'package:mangayomi/modules/anime/widgets/unified_settings_sheet.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
+import 'package:mangayomi/utils/error_toast.dart';
 import 'package:media_kit/media_kit.dart';
 
 /// The player settings sheet's "audio" section: the audio delay, then one row
@@ -14,7 +15,7 @@ class AudioSectionWidget extends StatelessWidget {
   final AudioTrack? effectiveAudioTrack;
   final bool Function(AudioTrack? candidate, AudioTrack? effective)
   isTrackSelected;
-  final void Function(AudioTrack track) onSelect;
+  final Future<void> Function(AudioTrack track) onSelect;
   final VoidCallback onDone;
 
   /// The audio delay in milliseconds, as text.
@@ -64,11 +65,14 @@ class AudioSectionWidget extends StatelessWidget {
             return SettingsOptionRow(
               label: title,
               selected: selected,
-              onTap: () {
-                onDone();
+              onTap: () async {
                 try {
-                  onSelect(aud.audio!);
-                } catch (_) {}
+                  await onSelect(aud.audio!);
+                } catch (e, stack) {
+                  toastError(e, stack: stack, source: 'audio track');
+                  return;
+                }
+                if (context.mounted) onDone();
               },
             );
           }),

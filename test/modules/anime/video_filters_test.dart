@@ -22,6 +22,19 @@ void main() {
     });
   });
 
+  test('CPU debanding and YUV420P share one vf chain', () {
+    expect(videoFilterChain(cpuDeband: false, yuv420p: false), isNull);
+    expect(
+      videoFilterChain(cpuDeband: true, yuv420p: false),
+      'gradfun=radius=12',
+    );
+    expect(videoFilterChain(cpuDeband: false, yuv420p: true), 'format=yuv420p');
+    expect(
+      videoFilterChain(cpuDeband: true, yuv420p: true),
+      'gradfun=radius=12,format=yuv420p',
+    );
+  });
+
   group('software output', () {
     Map<VideoFilter, int> set(VideoFilter filter, int value) => {
       ...videoFiltersFrom(null),

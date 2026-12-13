@@ -211,6 +211,8 @@ class CustomSeekBarState extends State<CustomSeekBar> {
                       child: Slider(
                         max: maxValue,
                         value: clampedValue,
+                        semanticFormatterCallback: (v) =>
+                            '${Duration(milliseconds: v.round()).label(reference: duration)} / ${duration.label(reference: duration)}',
                         secondaryTrackValue: max(
                           buffer.inMilliseconds.toDouble(),
                           0,

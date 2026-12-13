@@ -89,16 +89,7 @@ mixin AnimePlayerSettingsMixin<T extends riv.ConsumerStatefulWidget>
       localQualityLabel: firstVideoForTracks.quality,
       currentVideo: selectedVideoPrefs.value,
       onSelect: (quality) {
-        selectedVideoPrefs.value = quality;
-        // A local file switches its track in place: a stop unloaded it, and the
-        // position 0 it left behind was saved.
-        if (quality.isLocal && isLocalForTracks) {
-          trackPlayer.setVideoTrack(quality.videoTrack!);
-        } else {
-          trackPlayer.stop();
-          openMediaFromTrackSelection(quality);
-        }
-        initSubtitleAndAudio = true;
+        switchVideo(quality);
       },
       onDone: () => _popSettings(context),
     );
@@ -452,7 +443,7 @@ mixin AnimePlayerSettingsMixin<T extends riv.ConsumerStatefulWidget>
       ),
       effectiveAudioTrack: effectiveAudioTrack,
       isTrackSelected: isAudioTrackSelected,
-      onSelect: (track) => unawaited(pickAudioTrack(track)),
+      onSelect: pickAudioTrack,
       onDone: () => _popSettings(context),
       audioDelayController: mpvAudioDelayController,
     );

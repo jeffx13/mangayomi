@@ -1883,6 +1883,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get picture_saved => '사진 저장됨';
 
   @override
+  String get picture_saved_to_photos => '사진 앱에 저장했습니다';
+
+  @override
   String get cover_updated => '표지 업데이트됨';
 
   @override
@@ -2320,6 +2323,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get enable_mpv => 'mpv 셰이더 / 스크립트 활성화';
 
   @override
+  String get custom_buttons_need_mpv =>
+      '이 설정이 켜져 있어야 사용자 정의 버튼이 동작합니다. 눌러서 고급 설정을 엽니다.';
+
+  @override
   String get mpv_info => 'mpv/scripts/ 아래의 .js 스크립트를 지원합니다.';
 
   @override
@@ -2335,7 +2342,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get custom_buttons => '사용자 정의 버튼';
 
   @override
-  String get custom_buttons_info => '사용자 정의 버튼으로 lua 코드 실행';
+  String get custom_buttons_info => '사용자 정의 버튼으로 lua 코드 실행. 신뢰하는 코드만 추가하세요';
 
   @override
   String get custom_buttons_edit => '사용자 정의 버튼 편집';
@@ -2448,6 +2455,17 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get shaders => '셰이더';
+
+  @override
+  String get stats_toggle => '통계 표시 전환';
+
+  @override
+  String stats_page(int page) {
+    return '통계 $page페이지';
+  }
+
+  @override
+  String get clear_shaders => '셰이더 해제';
 
   @override
   String get video_fit => '맞춤';

@@ -1919,6 +1919,9 @@ class AppLocalizationsAs extends AppLocalizations {
   String get picture_saved => 'ছবি সংৰক্ষিত';
 
   @override
+  String get picture_saved_to_photos => 'Picture saved to Photos';
+
+  @override
   String get cover_updated => 'কভাৰ আপডেট কৰা হ\'ল';
 
   @override
@@ -2371,6 +2374,10 @@ class AppLocalizationsAs extends AppLocalizations {
   String get enable_mpv => 'mpv ছেডাৰ / স্ক্ৰিপ্ট সক্ষম কৰক';
 
   @override
+  String get custom_buttons_need_mpv =>
+      'Custom buttons run only while this is on. Tap to open Advanced.';
+
+  @override
   String get mpv_info => 'mpv/scripts/ৰ অধীনত .js স্ক্ৰিপ্ট সমৰ্থন কৰে';
 
   @override
@@ -2501,6 +2508,17 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String get shaders => 'শ্বেডাৰসমূহ';
+
+  @override
+  String get stats_toggle => 'Toggle statistics';
+
+  @override
+  String stats_page(int page) {
+    return 'Statistics page $page';
+  }
+
+  @override
+  String get clear_shaders => 'Clear shaders';
 
   @override
   String get video_fit => 'ফিট';
