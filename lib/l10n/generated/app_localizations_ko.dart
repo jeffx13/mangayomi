@@ -3193,7 +3193,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get allow_concurrent_downloads_subtitle =>
-      '여러 소스에서 동시에 다운로드합니다. 소스에 과부하가 걸리지 않도록 단일 소스는 한 번에 하나의 화만 다운로드합니다. 모든 곳에서 한 번에 하나씩 다운로드하려면 끄세요.';
+      '여러 소스에서 동시에 다운로드합니다. 소스마다 한 번에 한 화씩 받습니다.';
 
   @override
   String get download_delay => '다운로드 지연';

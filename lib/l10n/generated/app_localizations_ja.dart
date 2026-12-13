@@ -3190,7 +3190,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get allow_concurrent_downloads_subtitle =>
-      '異なるソースから同時にダウンロードします。1つのソースは依然として一度に1つの章をダウンロードするため、過負荷になりません。すべての場所で1つずつダウンロードするには、オフにしてください。';
+      '複数のソースから同時にダウンロードします。各ソースは一度に1章ずつです。';
 
   @override
   String get download_delay => 'ダウンロード遅延';

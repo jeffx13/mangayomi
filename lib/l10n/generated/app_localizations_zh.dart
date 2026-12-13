@@ -3150,8 +3150,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get allow_concurrent_downloads => '允许并发下载';
 
   @override
-  String get allow_concurrent_downloads_subtitle =>
-      '同时从不同来源下载。单个来源仍然一次下载一个章节，因此不会过载。关闭后，可在任何地方一次下载一个。';
+  String get allow_concurrent_downloads_subtitle => '同时从多个来源下载，每个来源仍一次下载一个章节。';
 
   @override
   String get download_delay => '下载延迟';

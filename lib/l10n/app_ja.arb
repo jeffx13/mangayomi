@@ -970,7 +970,7 @@
   "app_ui_scale": "インターフェーススケール",
   "app_ui_scale_subtitle": "インターフェースをお使いのスクリーンと視聴距離に合わせて大きくまたは小さくします。",
   "allow_concurrent_downloads": "同時ダウンロードを許可",
-  "allow_concurrent_downloads_subtitle": "異なるソースから同時にダウンロードします。1つのソースは依然として一度に1つの章をダウンロードするため、過負荷になりません。すべての場所で1つずつダウンロードするには、オフにしてください。",
+  "allow_concurrent_downloads_subtitle": "複数のソースから同時にダウンロードします。各ソースは一度に1章ずつです。",
   "download_delay": "ダウンロード遅延",
   "download_delay_subtitle": "オフ。ソースに優しくするために、章間にランダムジッターを伴う待機を追加します。",
   "save_search": "検索を保存",

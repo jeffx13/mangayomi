@@ -1019,7 +1019,7 @@
   "app_ui_scale": "界面缩放",
   "app_ui_scale_subtitle": "根据你的屏幕和观看距离，使界面更大或更小。",
   "allow_concurrent_downloads": "允许并发下载",
-  "allow_concurrent_downloads_subtitle": "同时从不同来源下载。单个来源仍然一次下载一个章节，因此不会过载。关闭后，可在任何地方一次下载一个。",
+  "allow_concurrent_downloads_subtitle": "同时从多个来源下载，每个来源仍一次下载一个章节。",
   "download_delay": "下载延迟",
   "download_delay_subtitle": "关闭。在章节之间添加随机抖动的等待，以便更温柔地对待来源。",
   "save_search": "保存搜索",

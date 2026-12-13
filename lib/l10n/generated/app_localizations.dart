@@ -5910,7 +5910,7 @@ abstract class AppLocalizations {
   /// No description provided for @allow_concurrent_downloads_subtitle.
   ///
   /// In en, this message translates to:
-  /// **'Download from different sources at the same time. A single source still downloads one chapter at a time so it isn\'t overloaded. Turn off to download one at a time everywhere.'**
+  /// **'Download from several sources at once. Each source still gets one chapter at a time.'**
   String get allow_concurrent_downloads_subtitle;
 
   /// No description provided for @download_delay.
