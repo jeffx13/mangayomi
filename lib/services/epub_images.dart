@@ -22,6 +22,6 @@ List<EpubResource> epubImagesUsedBy(String epubPath, String html) {
     }
     return images;
   } finally {
-    input.close();
+    input.closeSync();
   }
 }

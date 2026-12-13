@@ -43,7 +43,7 @@ class TachiyomiRestoreService {
       try {
         return GZipDecoder().decodeBytes(inputStream.toUint8List());
       } finally {
-        inputStream.close();
+        inputStream.closeSync();
       }
     });
     final backup = BackupMihon.create();

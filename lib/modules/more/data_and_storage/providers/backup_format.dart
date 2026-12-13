@@ -61,7 +61,7 @@ BackupType peekBackupType(String path) {
     final archive = ZipDecoder().decodeStream(inputStream);
     return checkBackupType(path, archive);
   } finally {
-    inputStream.close();
+    inputStream.closeSync();
   }
 }
 
@@ -95,7 +95,7 @@ Future<TachiBkImportPreview?> previewTachiBkImport(String path) async {
     try {
       return GZipDecoder().decodeBytes(inputStream.toUint8List());
     } finally {
-      inputStream.close();
+      inputStream.closeSync();
     }
   });
   final backup = BackupMihon.create();

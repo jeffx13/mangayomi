@@ -55,7 +55,7 @@ Future<Map<String, dynamic>> decodeMangayomiBackup(
           final bytes = jsonFile.content as List<int>;
           return jsonDecode(utf8.decode(bytes)) as Map<String, dynamic>;
         } finally {
-          stream.close();
+          stream.closeSync();
         }
       });
 

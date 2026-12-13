@@ -323,7 +323,7 @@ LocalArchive _extractFromArchiveFile(String path) {
 
     return localArchive;
   } finally {
-    inputStream?.close();
+    inputStream?.closeSync();
   }
 }
 
@@ -412,7 +412,7 @@ _extractMetadataFromImageFolder(String path) async {
     final coverImage = coverFile.content;
     return (name, extensionType, coverImage, path);
   } finally {
-    inputStream?.close();
+    inputStream?.closeSync();
   }
 }
 
