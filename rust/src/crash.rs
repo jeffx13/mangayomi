@@ -252,6 +252,19 @@ mod tests {
             let pid = libc::fork();
             assert!(pid >= 0, "fork failed");
             if pid == 0 {
+                // The handler hands the signal on to the one it replaced.
+                // The test harness's own SIGSEGV handler returns for a raised
+                // signal, so start from the default action, as a process
+                // without a crash reporter would.
+                for sig in [
+                    libc::SIGSEGV,
+                    libc::SIGBUS,
+                    libc::SIGILL,
+                    libc::SIGFPE,
+                    libc::SIGABRT,
+                ] {
+                    libc::signal(sig, libc::SIG_DFL);
+                }
                 mangayomi_install_crash_handler(c_path.as_ptr());
                 if let Some(context) = context {
                     let c_ctx = CString::new(context).unwrap();
@@ -321,8 +334,54 @@ mod tests {
 
     #[test]
     fn installing_twice_is_harmless() {
-        assert!(imp::install("/tmp/mangayomi_crash_twice"));
-        assert!(imp::install("/tmp/mangayomi_crash_twice"));
+        let path = temp_path("twice");
+        // In a child: handlers installed in the test process would be
+        // inherited by every child the other tests fork.
+        unsafe {
+            let pid = libc::fork();
+            assert!(pid >= 0, "fork failed");
+            if pid == 0 {
+                let ok = imp::install(&path) && imp::install(&path);
+                libc::_exit(if ok { 0 } else { 1 });
+            }
+            let mut status = 0;
+            libc::waitpid(pid, &mut status, 0);
+            assert!(libc::WIFEXITED(status), "the child crashed");
+            assert_eq!(libc::WEXITSTATUS(status), 0, "an install failed");
+        }
+    }
+
+    /// Stands in for the platform's crash reporter.
+    extern "C" fn earlier_handler(_sig: c_int) {
+        unsafe { libc::_exit(42) };
+    }
+
+    #[test]
+    fn hands_the_signal_to_the_handler_it_replaced() {
+        let path = temp_path("chain");
+        let c_path = CString::new(path.as_str()).unwrap();
+        unsafe {
+            let pid = libc::fork();
+            assert!(pid >= 0, "fork failed");
+            if pid == 0 {
+                libc::signal(
+                    libc::SIGSEGV,
+                    earlier_handler as *const () as libc::sighandler_t,
+                );
+                mangayomi_install_crash_handler(c_path.as_ptr());
+                libc::raise(libc::SIGSEGV);
+                libc::_exit(0);
+            }
+            let mut status = 0;
+            libc::waitpid(pid, &mut status, 0);
+            assert!(
+                libc::WIFEXITED(status) && libc::WEXITSTATUS(status) == 42,
+                "the earlier handler never ran"
+            );
+        }
+        let written = std::fs::read_to_string(&path).unwrap_or_default();
+        assert!(written.contains("SIGSEGV"), "got: {written:?}");
+        let _ = std::fs::remove_file(&path);
     }
 
     #[test]
