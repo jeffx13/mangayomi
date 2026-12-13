@@ -63,18 +63,14 @@ Future<void> doRestore(
   ref.read(restoreSyncGuardProvider.notifier).start();
   BackgroundWork.begin(BackgroundWorkKind.restore);
   var uploadStarted = false;
+  InputFileStream? zip;
   try {
     // Zip filenames aren't encrypted even when file content is, so this
     // initial pass (no password) is always enough to list files and
     // determine backup type. Password resolution only happens below, and
     // only for the mangayomi format, right before reading file *content*.
-    final probeStream = InputFileStream(path);
-    final Archive archive;
-    try {
-      archive = ZipDecoder().decodeStream(probeStream);
-    } finally {
-      probeStream.close();
-    }
+    zip = InputFileStream(path);
+    final archive = ZipDecoder().decodeStream(zip);
     final backupType = checkBackupType(path, archive);
     switch (backupType) {
       case BackupType.mangayomi:
@@ -142,6 +138,9 @@ Future<void> doRestore(
       showBotToast(l10n.backup_unrecognized);
     }
   } finally {
+    // Closed only now: reading an entry reopens a closed stream, and the
+    // Kotatsu restore reads its entries from this archive.
+    zip?.closeSync();
     BackgroundWork.end(BackgroundWorkKind.restore);
     if (!uploadStarted) {
       ref.read(restoreSyncGuardProvider.notifier).finish();
