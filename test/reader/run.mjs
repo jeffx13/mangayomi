@@ -99,7 +99,7 @@ const xhtml = (title, body) => `<?xml version="1.0" encoding="utf-8"?>
 <head><title>${title}</title></head>
 <body>${body}</body></html>`
 
-const epub = zip([
+const makeEpub = (fixed, mergedContents) => zip([
     { name: 'mimetype', text: 'application/epub+zip' },
     {
         name: 'META-INF/container.xml',
@@ -112,7 +112,7 @@ const epub = zip([
 <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
 <dc:identifier id="id">urn:uuid:5f0c7c1e-0000-4000-8000-000000000001</dc:identifier>
 <dc:title>Reader Test</dc:title><dc:language>en</dc:language><dc:creator>Test</dc:creator>
-<meta property="dcterms:modified">2026-01-01T00:00:00Z</meta>
+<meta property="dcterms:modified">2026-01-01T00:00:00Z</meta>${fixed ? '\n<meta property="rendition:layout">pre-paginated</meta>' : ''}
 </metadata>
 <manifest>
 <item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>
@@ -126,7 +126,7 @@ const epub = zip([
     {
         name: 'OEBPS/nav.xhtml',
         text: xhtml('Contents', `<nav epub:type="toc"><ol>
-<li><a href="c1.xhtml">One</a></li><li><a href="c2.xhtml">Two</a></li><li><a href="c3.xhtml">Three</a></li>
+<li><a href="c1.xhtml">One</a></li>${mergedContents ? '' : '<li><a href="c2.xhtml">Two</a></li>'}<li><a href="c3.xhtml">Three</a></li>
 </ol></nav>`),
     },
     {
@@ -148,6 +148,11 @@ ${filler(30)}
     },
 ])
 
+const epub = makeEpub(false)
+const fixedEpub = makeEpub(true)
+// Chapter one runs over two files.
+const mergedEpub = makeEpub(false, true)
+
 // ---------------------------------------------------------------------------
 // The page's server, and Chrome
 // ---------------------------------------------------------------------------
@@ -162,6 +167,8 @@ const server = createServer((req, res) => {
     let body = null
     let type = '.epub'
     if (path === '/book/test.epub') body = epub
+    else if (path === '/book/fixed.epub') body = fixedEpub
+    else if (path === '/book/merged.epub') body = mergedEpub
     else if (path.startsWith('/reader/')) {
         const file = resolve(pageRoot, path.slice('/reader/'.length))
         if (file.startsWith(pageRoot + sep) && existsSync(file)) {
@@ -306,6 +313,13 @@ const helpers = () => {
     t.contents = () => t.view().renderer.getContents()
     t.doc = (index = 0) => t.contents().find(c => c.index === index)?.doc
     t.at = () => __messages.length
+    t.goToSection = (id, fraction = 0) => {
+        const sections = t.view().book.sections
+        const href = t.view().book.resources?.getItemByID?.(id)?.href ?? id
+        const found = sections.findIndex(s => s.id === href)
+        const index = found >= 0 ? found : Number(id)
+        return t.view().renderer.goTo({ index, anchor: () => fraction })
+    }
     t.since = (at, type) => __messages.slice(at).filter(m => !type || m.type === type)
     /** Selects [text] in [doc] (its [nth] occurrence), as a long press would. */
     t.select = (doc, text, nth = 0) => {

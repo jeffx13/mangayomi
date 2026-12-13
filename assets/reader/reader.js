@@ -127,9 +127,9 @@ const fontFaces = () => {
                 `atkinson-hyperlegible-${sub}-${weight}-${style}.woff2`, weight, style, range))
     }
     faces.push(`@font-face { font-family: "OpenDyslexic"; font-weight: 400;
-        src: url("${new URL('fonts/OpenDyslexic-Regular.otf', import.meta.url)}"); }`)
+        src: url("${fontsBase}OpenDyslexic-Regular.otf"); }`)
     faces.push(`@font-face { font-family: "OpenDyslexic"; font-weight: 700;
-        src: url("${new URL('fonts/OpenDyslexic-Bold.otf', import.meta.url)}"); }`)
+        src: url("${fontsBase}OpenDyslexic-Bold.otf"); }`)
     return faces.join('\n')
 }
 
@@ -139,7 +139,8 @@ const isCJK = lang => /^(zh|ja|ko)\b/i.test(lang ?? '')
 const bookStyles = () => {
     const o = options
     const web = kind === 'web'
-    const own = web || !o.publisherStyles
+    const plain = !web && !o.publisherStyles
+    const own = web || plain
     const t = o.theme
     const text = ':where(p, li, dd, dt, blockquote, td, th, figcaption, div, span)'
     const block = ':where(p, li, dd, blockquote)'
@@ -170,6 +171,8 @@ const bookStyles = () => {
             samp, font, sub, sup, u, q, abbr, dfn, label, caption, section, article,
             aside, header, footer, nav, figure) { color: inherit !important; }
         a:any-link, a:any-link * { color: ${t.link} !important; }
+        ${t.dark ? '' : `body [data-mg-dark] { color: #f2f2f2 !important; }
+        body [data-mg-dark] a:any-link, body [data-mg-dark] a:any-link * { color: #8ab4ff !important; }`}
         ${t.dark ? `body :where(div, p, span, section, article, aside, table, tr, td, th,
             blockquote, pre, code, ul, ol, li, dl, dd, dt, header, footer, figure, figcaption)
             { background-color: transparent !important; border-color: color-mix(in srgb,
@@ -179,6 +182,10 @@ const bookStyles = () => {
             body img { background-color: #f2f2f2; }`
             : ''}
         ${o.horizontal ? 'body, body * { writing-mode: horizontal-tb !important; }' : ''}
+        ${plain ? `html, body, body :not(code, pre, kbd, samp, code *, pre *)
+            { font-family: Georgia, "Iowan Old Style", "Times New Roman", serif !important; }
+            body ${text} { line-height: 1.55 !important; }
+            body ${block} { text-indent: 0 !important; }` : ''}
         ${o.font !== 'original' ? `html, body, body :not(code, pre, kbd, samp, code *, pre *)
             { font-family: ${o.font} !important; }` : ''}
         ${o.lineHeight > 0 ? `body ${text} { line-height: ${o.lineHeight} !important; }` : ''}
@@ -186,14 +193,14 @@ const bookStyles = () => {
         ${o.wordSpacing ? `body { word-spacing: ${o.wordSpacing}em !important; }` : ''}
         ${o.bold ? `body ${text} { font-weight: 600 !important; }
             body :where(b, strong, h1, h2, h3, h4, h5, h6) { font-weight: 800 !important; }` : ''}
-        body ${block}:not([data-mg-align]) {
+        body ${block}${plain ? '' : ':not([data-mg-align])'} {
             text-align: ${o.justify ? 'justify' : 'start'} !important;
             hyphens: ${o.hyphenate && !isCJK(lang) ? 'auto' : 'manual'} !important;
             -webkit-hyphens: ${o.hyphenate && !isCJK(lang) ? 'auto' : 'manual'} !important;
         }
-        body [data-mg-align="center"] { text-align: center !important; }
+        ${plain ? '' : `body [data-mg-align="center"] { text-align: center !important; }
         body [data-mg-align="right"] { text-align: right !important; }
-        body [data-mg-align="end"] { text-align: end !important; }
+        body [data-mg-align="end"] { text-align: end !important; }`}
         ${o.paragraphs === 'indent' ? `body p { text-indent: 1.4em !important;
             margin-top: 0 !important; margin-bottom: 0 !important; }
             body :is(h1, h2, h3, h4, h5, h6, hr, blockquote, figure, div:not(:has(p))) + p,
@@ -205,8 +212,15 @@ const bookStyles = () => {
     return [before, after]
 }
 
+/** Whether [color], a computed CSS color, is a mostly opaque dark one. */
+const isDark = color => {
+    const [r, g, b, a = 1] = color.match(/[\d.]+/g)?.map(Number) ?? []
+    return b != null && a >= 0.5 && 0.299 * r + 0.587 * g + 0.114 * b < 128
+}
+
 /** Marks the lines a book centers or right-aligns, so our justify or start
- * alignment does not override them. */
+ * alignment does not override them, and the boxes it paints dark, whose
+ * text must not take a light theme's dark colour. */
 const markAlignment = doc => {
     const ours = [...doc.querySelectorAll('style')]
         .filter(s => s.textContent.startsWith('/* mangayomi */'))
@@ -217,6 +231,10 @@ const markAlignment = doc => {
             if (align === 'center' || align === 'right' || align === 'end'
                 || (align === '-webkit-center'))
                 el.setAttribute('data-mg-align', align === '-webkit-center' ? 'center' : align)
+        }
+        for (const el of doc.body?.querySelectorAll('*') ?? []) {
+            if (isDark(doc.defaultView.getComputedStyle(el).backgroundColor))
+                el.setAttribute('data-mg-dark', '')
         }
     } finally {
         for (const s of ours) s.media = ''
@@ -267,7 +285,7 @@ const appCurl = () => options.nativeCurl && options.pageTurn === 'curl'
 let appliedStyles = null
 const applyStyles = () => {
     const r = view?.renderer
-    if (!r) return
+    if (typeof r?.setStyles !== 'function') return
     const styles = bookStyles()
     const key = styles.join('\n')
     if (key === appliedStyles) return
@@ -309,13 +327,11 @@ const setOptions = (next = {}) => {
 
 let view
 let kind = 'book' // or 'web'
-let webSections = []
 const footnotes = new FootnoteHandler()
 const annotations = new Map() // full CFI -> annotation
 // Never, not the page's first moment: a tap then would be swallowed.
 let lastTapOnAnnotation = -Infinity
 let selectionCleared = -Infinity
-let lastJumpPage = null
 
 // While set, a web novel's search only covers the chapters already loaded.
 let searchingLoaded = false
@@ -325,23 +341,25 @@ let searchingLoaded = false
  * ones ahead. */
 const makeWebBook = ({ sections, title, language }) => {
     const cache = new Map()
+    const fetchHtml = (index, forget) => {
+        // Time out: a source that never answers would block every page turn.
+        let timer
+        const late = new Promise((_, reject) => {
+            timer = setTimeout(() => reject(new Error(options.labels.slow)), 45000)
+        })
+        return Promise.race([post('section', { index }), late]).then(page => {
+            if (typeof page !== 'string') throw new Error('no text')
+            return page
+        }).catch(e => {
+            forget?.()
+            const text = s => String(s).replace(/[<&]/g, '')
+            return `<!DOCTYPE html><html><body><p class="mg-error">${
+                text(e?.message ?? e)}</p><p><a href="#mg-retry-${index}">${
+                text(options.labels.retry)}</a></p></body></html>`
+        }).finally(() => clearTimeout(timer))
+    }
     const html = index => {
-        if (!cache.has(index)) {
-            // Time out: a source that never answers would block every page turn.
-            const late = new Promise((_, reject) =>
-                setTimeout(() => reject(new Error(options.labels.slow)), 45000))
-            const p = Promise.race([post('section', { index }), late]).then(page => {
-                if (typeof page !== 'string') throw new Error('no text')
-                return page
-            }).catch(e => {
-                cache.delete(index)
-                const text = s => String(s).replace(/[<&]/g, '')
-                return `<!DOCTYPE html><html><body><p class="mg-error">${
-                    text(e?.message ?? e)}</p><p><a href="#mg-retry-${index}">${
-                    text(options.labels.retry)}</a></p></body></html>`
-            })
-            cache.set(index, p)
-        }
+        if (!cache.has(index)) cache.set(index, fetchHtml(index, () => cache.delete(index)))
         return cache.get(index)
     }
     const urls = new Map()
@@ -366,7 +384,9 @@ const makeWebBook = ({ sections, title, language }) => {
             },
             // Searching loaded chapters only gives the others an empty document.
             createDocument: async () => new DOMParser().parseFromString(
-                searchingLoaded && !cache.has(i) ? '<!DOCTYPE html><html><body></body></html>' : await html(i),
+                searchingLoaded && !cache.has(i) ? '<!DOCTYPE html><html><body></body></html>'
+                    // A search reads every chapter once and keeps none of them.
+                    : await (cache.get(i) ?? fetchHtml(i)),
                 'text/html'),
             // Resolve in-chapter links ("#note1") against this chapter.
             resolveHref: href => String(href).startsWith('#') ? `${i}${href}` : href,
@@ -414,10 +434,17 @@ const firstPages = () => {
     return out
 }
 
-const open = async ({ url, sections, title, language, position, textStart,
+const open = async book => {
+    try {
+        await openBook(book)
+    } catch (e) {
+        post('failed', { message: String(e?.message ?? e), name: e?.name ?? '' })
+    }
+}
+
+const openBook = async ({ url, sections, title, language, position, textStart,
     annotations: list, options: next } = {}) => {
     kind = sections ? 'web' : 'book'
-    webSections = sections ?? []
     if (view) { view.close(); view.remove() }
     appliedStyles = null
     view = document.createElement('foliate-view')
@@ -431,14 +458,10 @@ const open = async ({ url, sections, title, language, position, textStart,
     })
     view.addEventListener('draw-annotation', onDrawAnnotation)
     view.addEventListener('show-annotation', onShowAnnotation)
+    view.addEventListener('create-overlay', e => drawSection(e.detail.index))
     setOptions(next)
-    try {
-        await view.open(kind === 'web'
-            ? makeWebBook({ sections, title, language }) : url)
-    } catch (e) {
-        post('failed', { message: String(e?.message ?? e), name: e?.name ?? '' })
-        return
-    }
+    await view.open(kind === 'web'
+        ? makeWebBook({ sections, title, language }) : url)
     // The view's relocate event lacks the reason and the section fraction.
     view.renderer.addEventListener('relocate', e => {
         sectionFraction = e.detail.fraction ?? 0
@@ -448,35 +471,8 @@ const open = async ({ url, sections, title, language, position, textStart,
     applyLayout()
     applyStyles()
 
-    // Where to open: an exact position, else a section and the fraction read in
-    // it (as stored before 0.9.108), else the start of the text or the book.
-    let lastLocation = null
-    let placed = false
-    if (position?.cfi) lastLocation = toFull(position.cfi, position.index)
-    else if (position?.section != null) {
-        const index = sectionIndex(position.section)
-        if (index >= 0) {
-            const f = Math.min(Math.max(position.fraction ?? 0, 0), 1)
-            await view.renderer.goTo({ index, anchor: () => f })
-            view.history.pushState(view.lastLocation?.cfi ?? index)
-            placed = true
-        }
-    }
-    if (!placed) await view.init({ lastLocation, showTextStart: !!textStart })
-    for (const a of list ?? []) addAnnotation(a)
-
     const { book } = view
     const fractions = view.getSectionFractions()
-    const pages = firstPages()
-    const withPages = items => items.map(item => {
-        let page
-        try {
-            const index = book.resolveHref?.(item.href)?.index
-            page = index == null ? undefined : pages.get(index)
-        } catch {}
-        return { ...item, ...(page ? { page } : {}),
-            ...(item.subitems ? { subitems: withPages(item.subitems) } : {}) }
-    })
     const ticks = []
     const tick = (items, depth) => {
         for (const item of items ?? []) {
@@ -489,6 +485,42 @@ const open = async ({ url, sections, title, language, position, textStart,
         }
     }
     tick(book.toc, 0)
+    tickFractions = ticks.map(x => x.f).sort((a, b) => a - b)
+
+    // Where to open: an exact position, else a section and the fraction read in
+    // it (as stored before 0.9.108), else the start of the text or the book.
+    // A place that no longer resolves opens the start instead.
+    try {
+        let lastLocation = null
+        let placed = false
+        if (position?.cfi) lastLocation = toFull(position.cfi, position.index)
+        else if (position?.section != null) {
+            const index = sectionIndex(position.section)
+            if (index >= 0) {
+                const f = Math.min(Math.max(position.fraction ?? 0, 0), 1)
+                await view.renderer.goTo({ index, anchor: () => f })
+                placed = true
+            }
+        }
+        if (!placed) await view.init({ lastLocation, showTextStart: !!textStart })
+    } catch (e) {
+        report('position', e)
+        await view.init({ showTextStart: true })
+    }
+    for (const a of list ?? []) {
+        try { addAnnotation(a) } catch (e) { report('annotation', e) }
+    }
+
+    const pages = firstPages()
+    const withPages = items => items.map(item => {
+        let page
+        try {
+            const index = book.resolveHref?.(item.href)?.index
+            page = index == null ? undefined : pages.get(index)
+        } catch {}
+        return { ...item, ...(page ? { page } : {}),
+            ...(item.subitems ? { subitems: withPages(item.subitems) } : {}) }
+    })
     const metadata = book.metadata ?? {}
     const author = Array.isArray(metadata.author)
         ? metadata.author.map(a => a?.name ?? a).join(', ')
@@ -555,7 +587,7 @@ const onRelocate = e => {
     const d = e.detail
     hideMenu()
     // The looked-up words' section is gone: so is their card.
-    if (lookup && !view.renderer.getContents().some(c => c.doc === lookup.doc)) closeLookup()
+    if (lookup && !inNote(lookup.doc) && !view.renderer.getContents().some(c => c.doc === lookup.doc)) closeLookup()
     if (options.pageTurn === 'fade' && d.reason === 'page') {
         bookEl.classList.remove('fade')
         void bookEl.offsetWidth
@@ -565,11 +597,45 @@ const onRelocate = e => {
     queueMicrotask(() => sendRelocate(d))
 }
 
+/** Minutes left in a web chapter at 1600 characters a minute, from the text
+ * on screen; the rest of the book is unknown. */
+const webTime = index => {
+    const text = view.renderer.getContents().find(c => c.index === index)?.doc.body?.textContent
+    return text ? { section: text.length * (1 - sectionFraction) / 1600, total: null } : null
+}
+
+// Where the book's contents items start, as fractions of the book.
+let tickFractions = []
+
+/** The book's chapter figures at [d]: the time and pages left up to the next
+ * contents item, which is not the section's end when a file holds several
+ * chapters or a chapter spans files. Without a contents list, the section's
+ * own. */
+const chapterLeft = (d, index, pages, page) => {
+    const pagesLeft = pages ? Math.max(0, pages - page - 1) : null
+    const sections = view.getSectionFractions()
+    const start = sections[index], after = sections[index + 1]
+    const total = d.time?.total
+    const fraction = d.fraction ?? 0
+    if (start == null || after == null || typeof total !== 'number') {
+        return { time: d.time ?? null, pagesLeft }
+    }
+    const end = tickFractions.length ? tickFractions.find(x => x > start + 1e-9) ?? 1 : after
+    const left = Math.max(0, end - fraction)
+    const size = after - start
+    const beyond = pagesLeft == null || size <= 0 ? 0 : Math.max(0, end - after) * pages / size
+    return {
+        time: { ...d.time, section: fraction < 1 ? total * left / (1 - fraction) : 0 },
+        pagesLeft: pagesLeft == null ? null : pagesLeft + Math.round(beyond),
+    }
+}
+
 const sendRelocate = d => {
     const index = d.section?.current ?? sectionOf(d.cfi)
     const r = view.renderer
     const pages = r?.scrolled ? 0 : r?.pages ?? 0
     const page = r?.scrolled ? 0 : r?.page ?? 0
+    const chapter = kind === 'web' ? null : chapterLeft(d, index, pages, page)
     post('relocate', {
         cfi: d.cfi,
         stored: toStored(d.cfi, index, d.range),
@@ -577,11 +643,12 @@ const sendRelocate = d => {
         sectionId: sectionIdOf(index),
         fraction: d.fraction ?? 0,
         sectionFraction,
-        location: d.location ?? null,
-        time: d.time ?? null,
+        // A web novel's chapter sizes are unknown, so foliate's counts are made up.
+        location: kind === 'web' ? null : d.location ?? null,
+        time: chapter ? chapter.time : webTime(index),
         toc: d.tocItem ? { label: d.tocItem.label?.trim() ?? '', href: d.tocItem.href ?? '' } : null,
         printPage: d.pageItem?.label ?? null,
-        pagesLeft: pages ? Math.max(0, pages - page - 1) : null,
+        pagesLeft: chapter?.pagesLeft ?? (pages ? Math.max(0, pages - page - 1) : null),
         atEnd: !!r?.atEnd,
         atStart: !!r?.atStart,
         reason: lastReason,
@@ -589,8 +656,9 @@ const sendRelocate = d => {
     })
 }
 
-const bookmarkHere = (range, index) => {
-    if (!range) return null
+const bookmarksHere = (range, index) => {
+    const found = []
+    if (!range) return found
     for (const a of annotations.values()) {
         if (a.kind !== 'bookmark') continue
         try {
@@ -601,11 +669,13 @@ const bookmarkHere = (range, index) => {
             if (!at) continue
             // On this page: at or after its start and before its end.
             if (range.compareBoundaryPoints(Range.START_TO_START, at) <= 0
-                && range.compareBoundaryPoints(Range.START_TO_END, at) > 0) return a.id
+                && range.compareBoundaryPoints(Range.START_TO_END, at) > 0) found.push(a.id)
         } catch {}
     }
-    return null
+    return found
 }
+
+const bookmarkHere = (range, index) => bookmarksHere(range, index)[0] ?? null
 
 // ---------------------------------------------------------------------------
 // A section as it loads: taps, keys, the selection
@@ -613,17 +683,23 @@ const bookmarkHere = (range, index) => {
 
 const onLoad = ({ detail: { doc, index } }) => {
     markAlignment(doc)
-    doc.addEventListener('click', e => setTimeout(() => onTap(e, doc), 0))
+    bindTouches(doc, doc)
     doc.addEventListener('keydown', onKey)
     doc.addEventListener('selectionchange', () => onSelection(doc, index))
     doc.addEventListener('touchstart', () => { touchDownAt = performance.now() }, { passive: true })
     doc.addEventListener('touchend', () => { touchUpAt = performance.now() }, { passive: true })
-    doc.addEventListener('touchstart', e => onCurlStart(e, doc), { passive: true })
-    doc.addEventListener('touchmove', e => onCurlMove(e, doc), { passive: false })
-    doc.addEventListener('touchend', () => onCurlEnd(doc, false), { passive: true })
-    doc.addEventListener('touchcancel', () => onCurlEnd(doc, true), { passive: true })
     doc.addEventListener('contextmenu', e => e.preventDefault())
     bindRetry(doc, index)
+}
+
+/** Sends the taps and drags that land on [target] to the tap zones and the
+ * app's curl, as [doc] sees them. */
+const bindTouches = (target, doc) => {
+    target.addEventListener('click', e => setTimeout(() => onTap(e, doc), 0))
+    target.addEventListener('touchstart', e => onCurlStart(e, doc), { passive: true })
+    target.addEventListener('touchmove', e => onCurlMove(e, doc), { passive: false })
+    target.addEventListener('touchend', () => onCurlEnd(doc, false), { passive: true })
+    target.addEventListener('touchcancel', () => onCurlEnd(doc, true), { passive: true })
 }
 
 const bindRetry = (doc, index) => {
@@ -646,9 +722,7 @@ const refill = async (doc, index) => {
     doc.body.replaceChildren(...[...page.body.childNodes].map(n => doc.importNode(n, true)))
     markAlignment(doc)
     bindRetry(doc, index)
-    for (const [key, a] of annotations) {
-        if (a.index === index && a.kind === 'highlight') view.addAnnotation({ value: key })
-    }
+    drawSection(index)
 }
 
 const frameOf = doc => doc.defaultView?.frameElement
@@ -723,6 +797,8 @@ const pagePoint = (doc, touch) => {
 }
 
 const onCurlStart = (e, doc) => {
+    // A second finger ends the drag the app has been told about.
+    if (curlDrag?.on) post('curl', { phase: 'cancel', ...curlDrag.last })
     curlDrag = null
     if (!appCurl() || e.touches.length !== 1 || lookup || !menu.hidden) return
     const p = pagePoint(doc, e.touches[0])
@@ -733,7 +809,7 @@ const onCurlMove = (e, doc) => {
     const d = curlDrag
     if (!d || d.doc !== doc) return
     const sel = doc.getSelection()
-    if (e.touches.length !== 1 || (sel && !sel.isCollapsed)) {
+    if (sel && !sel.isCollapsed) {
         if (d.on) post('curl', { phase: 'cancel', ...d.last })
         curlDrag = null
         return
@@ -854,8 +930,13 @@ let touchDownAt = -Infinity
 let touchUpAt = -Infinity
 const LOOKUP_MARK = 'mg-lookup'
 
-/** Whether [text] is a single word, which opens the card without the menu. */
-const isWord = text => text.length <= 24 && /^[\p{L}\p{M}\p{N}'’-]+$/u.test(text)
+const CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u
+
+/** Whether [text] is a single word, which opens the card without the menu.
+ * Chinese and Japanese have no spaces, so a run of them counts as one word
+ * only up to the dictionary's length. */
+const isWord = text => /^[\p{L}\p{M}\p{N}'’-]+$/u.test(text)
+    && (CJK.test(text) ? [...text].length <= 8 : text.length <= 24)
 
 /** Whether [text] has a letter or digit: punctuation alone has nothing to
  * look up or translate. */
@@ -863,7 +944,7 @@ const hasWords = text => /[\p{L}\p{N}]/u.test(text)
 
 /** Whether [text] is short enough for a dictionary, as the app decides:
  * three words at most, or eight characters of Chinese, Japanese or Korean. */
-const isShort = text => /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u.test(text)
+const isShort = text => CJK.test(text)
     ? [...text].length <= 8
     : text.length <= 60 && text.split(/\s+/).length <= 3
 
@@ -938,7 +1019,8 @@ const lookUp = (doc, index, range, side) => {
     const rects = tryOr(() => [...range.getClientRects()]
         .filter(r => r.width || r.height).map(r => outerRect(doc, r)), [])
     const context = tryOr(() => sentenceOf(range), text)
-    const cfi = tryOr(() => toStored(view.getCFI(index, range), index, range), null)
+    // A note's words have no place in the book to come back to.
+    const cfi = inNote(doc) ? null : tryOr(() => toStored(view.getCFI(index, range), index, range), null)
     unmarkLookup()
     lookup = { doc, text, range, marked: null }
     const top = rects[0]?.top, bottom = rects.at(-1)?.bottom
@@ -1019,6 +1101,9 @@ const button = (label, action, cls) => {
 
 const place = rects => {
     menu.hidden = false
+    // A fixed menu shrinks to the room right of its old left edge.
+    menu.style.left = '0'
+    menu.style.top = '0'
     const m = menu.getBoundingClientRect()
     const first = rects[0], last = rects.at(-1)
     const top = options.insets.top + 4
@@ -1032,7 +1117,32 @@ const place = rects => {
     menu.style.top = `${Math.round(y)}px`
 }
 
-const selectionText = range => range.toString().replace(/\s+/g, ' ').trim()
+/** [text] without soft hyphens and zero-width characters, whitespace
+ * collapsed. */
+const squash = text => text.replace(/[\u00AD\u200B\u2060\uFEFF]/g, '').replace(/\s+/g, ' ')
+
+const selectionText = range => squash(range.toString()).trim()
+
+const BLOCKS = new Set(['P', 'DIV', 'LI', 'DD', 'DT', 'BLOCKQUOTE', 'PRE', 'TR', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6'])
+
+/** The text of [range] to copy: spaces collapsed, a line break between
+ * paragraphs. */
+const copyText = range => {
+    let out = ''
+    const walk = node => {
+        if (node.nodeType === 3) out += node.data.replace(/\s+/g, ' ')
+        else if (node.nodeName === 'BR') out += '\n'
+        else {
+            const block = BLOCKS.has(node.nodeName)
+            if (block) out += '\n'
+            node.childNodes.forEach(walk)
+            if (block) out += '\n'
+        }
+    }
+    walk(range.cloneContents())
+    return out.replace(/[\u00AD\u200B\u2060\uFEFF]/g, '').replace(/[^\S\n]+/g, ' ')
+        .replace(/ ?\n[\s]*/g, '\n').trim()
+}
 
 const sentenceStops = ['.', '!', '?', '。', '！', '？']
 
@@ -1051,12 +1161,12 @@ const sentenceOf = range => {
     const word = selectionText(range)
     const block = range.startContainer.parentElement?.closest('p, li, dd, blockquote, h1, h2, h3, h4, h5, h6, div')
     if (!block) return word
-    const text = block.textContent.replace(/\s+/g, ' ')
+    const text = squash(block.textContent)
     // The offset of this selection, not of the word's first occurrence.
     const before = range.cloneRange()
     before.setStart(block, 0)
     before.setEnd(range.startContainer, range.startOffset)
-    const at = before.toString().replace(/\s+/g, ' ').length
+    const at = squash(before.toString()).length
     const from = Math.max(0, at - 200)
     const to = Math.min(text.length, at + word.length + 200)
     let start = at
@@ -1080,25 +1190,26 @@ const blockText = node => {
 const showSelectionMenu = (doc, index, range) => {
     const l = options.labels
     const text = selectionText(range)
+    const noted = inNote(doc)
     menuFor = { doc, index, range }
     menu.classList.remove('stack')
     menu.replaceChildren(...[
         button(l.copy, () => {
-            post('copy', { text })
+            post('copy', { text: copyText(range) })
             closeLookup()
             clearSelection(doc)
         }),
         // A passage is for translating; punctuation, for neither.
         hasWords(text) && isShort(text) && button(l.lookup, () => lookUp(doc, index, range, 'dictionary')),
         hasWords(text) && button(l.translate, () => lookUp(doc, index, range, 'translate')),
-        button(l.highlight, () => {
+        !noted && button(l.highlight, () => {
             const a = highlight(doc, index, range)
             closeLookup()
             clearSelection(doc)
             if (a) showAnnotationMenu(a)
         }),
         // Nothing is drawn until the app saves a note for it.
-        button(l.note, () => {
+        !noted && button(l.note, () => {
             const a = newHighlight(index, range)
             const there = sameHighlight(a)
             closeLookup()
@@ -1139,7 +1250,7 @@ const newHighlight = (index, range) => {
     return {
         id: newId(), kind: 'highlight', cfi: toStored(cfi, index, range), index,
         sectionId: sectionIdOf(index),
-        text: selectionText(range).slice(0, 1000),
+        text: selectionText(range),
         color: options.highlightColor, underline: options.highlightUnderline,
         note: '', created: now, updated: now,
     }
@@ -1172,6 +1283,14 @@ const addAnnotation = a => {
     }
     annotations.set(full, a)
     if (a.kind === 'highlight') view.addAnnotation({ value: full })
+}
+
+/** Draws the highlights of section [index]: foliate keeps none for a section
+ * that is not on screen, and each load makes a new overlay. */
+const drawSection = index => {
+    for (const [key, a] of annotations) {
+        if (a.kind === 'highlight' && sectionOf(key) === index) view.addAnnotation({ value: key })
+    }
 }
 
 const removeAnnotation = id => {
@@ -1215,6 +1334,13 @@ const onShowAnnotation = e => {
     showAnnotationMenu(a, e.detail)
 }
 
+/** The range of [a]'s words, or null while its chapter is not loaded. */
+const annotationRange = a => {
+    const { index, anchor } = view.resolveCFI(toFull(a.cfi, a.index))
+    const doc = view.renderer.getContents().find(c => c.index === index)?.doc
+    return doc ? anchor(doc) : null
+}
+
 const showAnnotationMenu = (a, { range } = {}) => {
     const l = options.labels
     const update = change => {
@@ -1256,7 +1382,12 @@ const showAnnotationMenu = (a, { range } = {}) => {
         ),
         row(
             button(l.note, editNote),
-            button(l.copy, () => { hideMenu(); post('copy', { text: a.text }) }),
+            button(l.copy, () => {
+                hideMenu()
+                let r = range
+                try { r ??= annotationRange(a) } catch {}
+                post('copy', { text: r ? copyText(r) : a.text })
+            }),
             button(l.delete, () => {
                 hideMenu()
                 removeAnnotation(a.id)
@@ -1267,11 +1398,7 @@ const showAnnotationMenu = (a, { range } = {}) => {
     menu.classList.add('stack')
     let rects
     try {
-        const r = range ?? (() => {
-            const { index, anchor } = view.resolveCFI(toFull(a.cfi, a.index))
-            const doc = view.renderer.getContents().find(c => c.index === index)?.doc
-            return doc ? anchor(doc) : null
-        })()
+        const r = range ?? annotationRange(a)
         const doc = r?.startContainer?.ownerDocument
         if (doc) rects = [...r.getClientRects()].filter(x => x.width).map(x => outerRect(doc, x))
     } catch {}
@@ -1284,11 +1411,13 @@ const toggleBookmark = () => {
     const loc = view.lastLocation
     if (!loc) return
     const index = loc.section?.current ?? sectionOf(loc.cfi)
-    const here = bookmarkHere(loc.range, index)
-    if (here) {
-        const a = [...annotations.values()].find(x => x.id === here)
-        removeAnnotation(here)
-        post('annotation', { op: 'delete', annotation: { ...a, deleted: true, updated: Date.now() } })
+    const here = bookmarksHere(loc.range, index)
+    if (here.length) {
+        for (const id of here) {
+            const a = [...annotations.values()].find(x => x.id === id)
+            removeAnnotation(id)
+            post('annotation', { op: 'delete', annotation: { ...a, deleted: true, updated: Date.now() } })
+        }
     } else {
         const range = loc.range
         const start = range?.cloneRange?.()
@@ -1313,7 +1442,6 @@ const toggleBookmark = () => {
 
 const onLink = e => {
     const { href } = e.detail
-    if (String(href).startsWith(`${location.origin}`) && String(href).includes('#mg-retry-')) return
     const from = view.lastLocation
     // Footnote references open the note in a card.
     const handled = footnotes.handle(view.book, e)
@@ -1332,10 +1460,14 @@ const onLink = e => {
     jumpTo(href, from)
 }
 
+/** Follows [href], then tells the app where [from] was, to go back to. */
 const jumpTo = async (href, from) => {
-    lastJumpPage = from?.pageItem?.label ?? (from?.location ? from.location.current + 1 : null)
-    await view.goTo(href, { focus: true })
-    post('jumped', { page: lastJumpPage })
+    // A link that goes nowhere leaves the Back chip alone.
+    if (!await view.goTo(href, { focus: true })) return
+    post('jumped', {
+        cfi: from?.cfi ?? null,
+        page: from?.pageItem?.label ?? (from?.location && kind !== 'web' ? from.location.current + 1 : null),
+    })
 }
 
 let noteView = null
@@ -1346,6 +1478,13 @@ footnotes.addEventListener('before-render', e => {
     const { view: nv } = e.detail
     closeNote()
     noteView = nv
+    nv.addEventListener('load', ({ detail: { doc } }) => {
+        markAlignment(doc)
+        doc.addEventListener('selectionchange', () => onSelection(doc, null))
+        doc.addEventListener('touchstart', () => { touchDownAt = performance.now() }, { passive: true })
+        doc.addEventListener('touchend', () => { touchUpAt = performance.now() }, { passive: true })
+        doc.addEventListener('contextmenu', e => e.preventDefault())
+    })
     nv.addEventListener('link', ev => {
         ev.preventDefault()
         closeNote()
@@ -1365,7 +1504,7 @@ footnotes.addEventListener('before-render', e => {
     nv.renderer.setAttribute('margin-top', '12px')
     nv.renderer.setAttribute('margin-bottom', '12px')
     nv.renderer.setAttribute('gap', '8%')
-    nv.renderer.setStyles(bookStyles())
+    nv.renderer.setStyles?.(bookStyles())
 })
 footnotes.addEventListener('render', e => {
     const { view: nv, href } = e.detail
@@ -1384,8 +1523,12 @@ footnotes.addEventListener('render', e => {
     post('footnote', { open: true })
 })
 note.addEventListener('click', e => { if (e.target === note) closeNote() })
+/** Whether [doc] is the open footnote's. */
+const inNote = doc => !!doc && !!noteView?.renderer?.getContents?.().some(c => c.doc === doc)
+
 const closeNote = () => {
     if (note.hidden) return
+    if (lookup && inNote(lookup.doc)) closeLookup()
     note.hidden = true
     noteView?.close?.()
     note.querySelector('.body').replaceChildren()
@@ -1457,7 +1600,8 @@ const search = async (query, all = false) => {
     if (!stop.signal.aborted) post('searchDone', { query, all: kind !== 'web' || all })
 }
 
-const blocks = doc => [...doc.body?.querySelectorAll('p, li, h1, h2, h3, h4, h5, h6, blockquote, dd, dt, pre, td') ?? []]
+const BLOCK_SELECTOR = 'p, li, h1, h2, h3, h4, h5, h6, blockquote, dd, dt, pre, td'
+const blocks = doc => [...doc.body?.querySelectorAll(BLOCK_SELECTOR) ?? []]
     .filter(el => !el.querySelector('p, li, blockquote, h1, h2, h3, h4, h5, h6'))
 const norm = s => (s ?? '').replace(/\s+/g, ' ').trim()
 
@@ -1486,7 +1630,6 @@ const ttsMark = text => {
 const ttsClear = () => {
     for (const { overlayer } of view.renderer.getContents()) overlayer?.remove(TTS_MARK)
 }
-const BLOCKS = 'p, li, h1, h2, h3, h4, h5, h6, blockquote, dd, dt, pre, td'
 /** The text of the first visible block, to start reading aloud from, and how
  * many blocks that start the same come before it in the chapter. */
 const visibleText = () => {
@@ -1494,7 +1637,7 @@ const visibleText = () => {
     if (!range) return { text: '', before: 0 }
     const text = blockText(range.startContainer) || norm(range.toString())
     const node = range.startContainer
-    const own = (node.nodeType === 1 ? node : node.parentElement)?.closest(BLOCKS)
+    const own = (node.nodeType === 1 ? node : node.parentElement)?.closest(BLOCK_SELECTOR)
     const head = text.slice(0, 40)
     let before = 0
     if (own && head) {
@@ -1513,32 +1656,33 @@ const visibleText = () => {
 globalThis.reader = {
     open,
     setOptions,
-    next, prev, goLeft, goRight, turnNow,
+    next, prev, turnNow,
     goTo: target => view.goTo(target, { focus: true }),
-    goToSection: (id, fraction) => {
-        const index = sectionIndex(id)
-        if (index >= 0) return view.renderer.goTo({ index, anchor: () => fraction ?? 0 })
-    },
     goToStored: (cfi, index) => view.goTo(toFull(cfi, index), { focus: true }),
     goToFraction: f => view.goToFraction(Math.min(Math.max(f, 0), 1)),
-    goToTextStart: () => view.goToTextStart(),
     // A print page by its label, or else the nth location.
     goToPage: label => {
         const want = String(label).trim().toLowerCase()
         const item = (view.book.pageList ?? []).find(p => String(p.label).trim().toLowerCase() === want)
         if (item) return view.goTo(item.href)
-        const n = Number(want), total = view.lastLocation?.location?.total
+        const n = Number(want), total = kind === 'web' ? 0 : view.lastLocation?.location?.total
         if (n > 0 && total) return view.goToFraction(Math.min((n - 1) / total, 1))
     },
-    back: () => view.history.back(),
-    canGoBack: () => view.history.canGoBack,
     search,
     clearSearch: () => {
         searchStop?.abort()
         view.clearSearch()
     },
-    addAnnotation: a => addAnnotation(a),
-    removeAnnotation: id => removeAnnotation(id),
+    // The app changing a bookmark (Contents, Undo) changes this page's ribbon.
+    addAnnotation: a => {
+        addAnnotation(a)
+        if (a.kind === 'bookmark' && view.lastLocation) sendRelocate(view.lastLocation)
+    },
+    removeAnnotation: id => {
+        const kind = [...annotations.values()].find(a => a.id === id)?.kind
+        removeAnnotation(id)
+        if (kind === 'bookmark' && view.lastLocation) sendRelocate(view.lastLocation)
+    },
     toggleBookmark,
     details,
     ttsMark, ttsClear, visibleText,
@@ -1562,6 +1706,8 @@ for (const [name, fn] of Object.entries(globalThis.reader)) {
         return fn(...args)
     }
 }
+
+bindTouches(bookEl, document)
 
 await platformReady
 post('ready', {})

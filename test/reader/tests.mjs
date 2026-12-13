@@ -30,9 +30,26 @@ test('an option that changes nothing lays nothing out again', async (page, asser
     assert.equal(r.font.styles, 1)
 })
 
-// ---------------------------------------------------------------------------
-// Looking words up
-// ---------------------------------------------------------------------------
+test('a place or annotation that no longer resolves still opens the book', async (page, assert) => {
+    const r = await page.evaluate(async () => {
+        globalThis.__answer = m => m.type === 'section' ? '<!DOCTYPE html><html><body><p>Hi</p></body></html>' : null
+        const types = async (position, annotations) => {
+            const at = t.at()
+            await reader.open({ sections: [{ title: 'One' }, { title: 'Two' }], title: 'Web', language: 'en',
+                position, annotations })
+            return t.since(at).map(m => m.type)
+        }
+        const stale = { id: 'bad', kind: 'highlight', cfi: '/4/2', index: 99 }
+        return {
+            place: await types({ cfi: '/4/2', index: 99 }, []),
+            annotation: await types({ cfi: '/4/2/1:3', index: 0 }, [stale]),
+        }
+    })
+    for (const m of [r.place, r.annotation]) {
+        assert.ok(m.includes('opened'), m.join())
+        assert.ok(!m.includes('failed'), m.join())
+    }
+})
 
 test('a long-pressed word opens its card at once, and the menu shows', async (page, assert) => {
     const r = await page.evaluate(async () => {
@@ -59,6 +76,25 @@ test('a phrase gets the menu, and is looked up ahead, without the card', async (
         return t.since(at).map(m => `${m.type}:${m.text ?? ''}`)
     })
     assert.deepEqual(r.filter(m => !m.startsWith('relocate')), ['prefetch:left London at', 'menu:'])
+})
+
+test('a long run of Chinese gets the menu, a short one the card', async (page, assert) => {
+    const r = await page.evaluate(async () => {
+        const doc = t.doc(0)
+        const p = doc.createElement('p')
+        p.textContent = '天下大势分久必合合久必分周末七国分争并入于秦'
+        doc.body.prepend(p)
+        const at = t.at()
+        t.select(doc, '天下大势分久必合合久必分周末七国分争')
+        await t.until(() => !t.menu().hidden, 'the menu')
+        await t.sleep(200)
+        const long = t.since(at, 'lookup').length
+        t.select(doc, '天下大势')
+        const card = await t.until(() => t.since(at, 'lookup')[0], 'the card')
+        return { long, text: card.text }
+    })
+    assert.equal(r.long, 0)
+    assert.equal(r.text, '天下大势')
 })
 
 test('with instant lookup off, a word gets the menu only', async (page, assert) => {
@@ -217,6 +253,33 @@ test('an edge tap tells the app, which hides its bars, and turns the page', asyn
     assert.deepEqual(r, ['edgeTap'])
 })
 
+test('a link jump says where it left, for the Back chip', async (page, assert) => {
+    const r = await page.evaluate(async () => {
+        await t.goToSection('2', 0)
+        const doc = await t.until(() => t.doc(2), 'chapter three')
+        await t.until(() => t.view().lastLocation?.section?.current === 2, 'its first page')
+        const from = t.view().lastLocation
+        const at = t.at()
+        doc.querySelector('a[href]').click()
+        const jumped = await t.until(() => t.since(at, 'jumped')[0], 'the jump')
+        return { jumped, from: from.cfi, now: t.view().lastLocation.cfi }
+    })
+    assert.equal(r.jumped.cfi, r.from)
+    assert.notEqual(r.now, r.from, 'the jump went somewhere')
+})
+
+test('a tap beside a narrow text column turns the page', async (page, assert) => {
+    const r = await page.evaluate(async () => {
+        reader.setOptions({ view: 'scrolled', maxWidth: 200 })
+        await t.until(() => t.doc(0)?.defaultView.frameElement.getBoundingClientRect().left > 100, 'the narrow column')
+        const at = t.at()
+        document.getElementById('book').dispatchEvent(new MouseEvent('click',
+            { bubbles: true, cancelable: true, clientX: 8, clientY: 400 }))
+        return t.until(() => t.since(at, 'edgeTap')[0], 'the tap')
+    })
+    assert.equal(r.type, 'edgeTap')
+})
+
 test('Copy ends the lookup and the selection', async (page, assert) => {
     const r = await page.evaluate(async () => {
         const doc = t.doc(0)
@@ -236,6 +299,110 @@ test('Copy ends the lookup and the selection', async (page, assert) => {
     assert.equal(r.menu, false)
 })
 
+test('Copy keeps the paragraph breaks of a selection', async (page, assert) => {
+    const r = await page.evaluate(async () => {
+        const doc = t.doc(0)
+        const from = t.select(doc, 'travellers')
+        const to = t.select(doc, 'Nobody')
+        const range = doc.createRange()
+        range.setStart(from.startContainer, from.startOffset)
+        range.setEnd(to.endContainer, to.endOffset)
+        doc.getSelection().removeAllRanges()
+        doc.getSelection().addRange(range)
+        await t.until(() => !t.menu().hidden, 'the menu')
+        const at = t.at()
+        t.press('Copy')
+        return t.since(at, 'copy')[0].text
+    })
+    assert.equal(r, 'travellers had reached Bath.\nNobody')
+})
+
+test('Copy joins the lines a paragraph is wrapped over in the source', async (page, assert) => {
+    const r = await page.evaluate(async () => {
+        const doc = t.doc(0)
+        const dawn = doc.getElementById('dawn')
+        dawn.textContent = 'The coaches left\n    London at dawn,\n    and by noon.'
+        const range = doc.createRange()
+        range.selectNodeContents(dawn)
+        doc.getSelection().removeAllRanges()
+        doc.getSelection().addRange(range)
+        await t.until(() => !t.menu().hidden, 'the menu')
+        const at = t.at()
+        t.press('Copy')
+        return t.since(at, 'copy')[0].text
+    })
+    assert.equal(r, 'The coaches left London at dawn, and by noon.')
+})
+
+test('a highlight longer than a thousand characters is kept whole', async (page, assert) => {
+    const r = await page.evaluate(async () => {
+        reader.setOptions({ instantLookup: false })
+        const doc = t.doc(0)
+        const first = doc.getElementById('long'), last = doc.getElementById('runon')
+        const range = doc.createRange()
+        range.setStartBefore(first)
+        range.setEndAfter(last)
+        doc.getSelection().removeAllRanges()
+        doc.getSelection().addRange(range)
+        await t.until(() => !t.menu().hidden, 'the menu')
+        const at = t.at()
+        t.press('Highlight')
+        const a = await t.until(() => t.since(at, 'annotation')[0]?.annotation, 'the highlight')
+        return { stored: a.text.length, whole: range.toString().replace(/\s+/g, ' ').trim().length }
+    })
+    assert.ok(r.whole > 1000, 'the test paragraph is long')
+    assert.equal(r.stored, r.whole)
+})
+
+test('a word with soft hyphens is looked up without them', async (page, assert) => {
+    const r = await page.evaluate(async () => {
+        const doc = t.doc(0)
+        const dawn = doc.getElementById('dawn')
+        dawn.textContent = dawn.textContent.replace('coaches', 'co­a​ches')
+        const at = t.at()
+        t.select(doc, 'co­a​ches')
+        const lookup = await t.until(() => t.since(at, 'lookup')[0], 'the card')
+        return { text: lookup.text, context: lookup.context }
+    })
+    assert.equal(r.text, 'coaches')
+    assert.match(r.context, /^The coaches left London at dawn/)
+})
+
+test('a second finger ends the app curl drag, and lifting the first does nothing more', async (page, assert) => {
+    const r = await page.evaluate(async () => {
+        reader.setOptions({ pageTurn: 'curl', nativeCurl: true })
+        const doc = t.doc(0)
+        const touch = (id, x, y) => new Touch({ identifier: id, target: doc.body, clientX: x, clientY: y })
+        const send = (type, touches, changed) => doc.dispatchEvent(new TouchEvent(type, {
+            bubbles: true, cancelable: true, touches, changedTouches: changed ?? touches,
+        }))
+        const at = t.at()
+        send('touchstart', [touch(1, 300, 400)])
+        for (const x of [290, 250, 200]) {
+            send('touchmove', [touch(1, x, 405)])
+            await t.sleep(16)
+        }
+        send('touchstart', [touch(1, 200, 405), touch(2, 100, 300)], [touch(2, 100, 300)])
+        send('touchmove', [touch(1, 150, 405), touch(2, 100, 300)])
+        send('touchend', [], [touch(1, 150, 405)])
+        await t.sleep(100)
+        return t.since(at, 'curl').map(m => m.phase)
+    })
+    assert.deepEqual(r, ['start', 'move', 'move', 'cancel'])
+})
+
+test('a link that goes nowhere does not set the Back chip', async (page, assert) => {
+    const r = await page.evaluate(async () => {
+        const doc = t.doc(0)
+        doc.body.insertAdjacentHTML('beforeend', '<a id="dead" href="missing.xhtml">Nowhere</a>')
+        const at = t.at()
+        doc.getElementById('dead').click()
+        await t.sleep(400)
+        return t.since(at).map(m => m.type)
+    })
+    assert.ok(!r.includes('jumped'), r.join())
+})
+
 // ---------------------------------------------------------------------------
 // Web chapters, and a page that stalls
 // ---------------------------------------------------------------------------
@@ -253,7 +420,7 @@ test("a web chapter that never comes gives up in the app's words, and Retry brin
             title: 'Web', language: 'en',
             options: { labels: { retry: 'Réessayer', slow: 'Trop lent.' } },
         })
-        await reader.goToSection('1', 0)
+        await t.goToSection('1', 0)
         const failed = await t.until(() => t.doc(1)?.querySelector('.mg-error'), 'the error')
         globalThis.setTimeout = realTimeout
         const shown = t.doc(1).body.textContent
@@ -264,6 +431,141 @@ test("a web chapter that never comes gives up in the app's words, and Retry brin
     })
     assert.equal(r.shown, 'Trop lent.Réessayer')
     assert.equal(r.after, 'Chapter 1 text.')
+})
+
+test('a web chapter fetched for a search is not kept, and no timer is left', async (page, assert) => {
+    const r = await page.evaluate(async () => {
+        const realSet = globalThis.setTimeout, realClear = globalThis.clearTimeout
+        const pending = new Set()
+        globalThis.setTimeout = (fn, ms, ...a) => {
+            const id = realSet(fn, ms, ...a)
+            if (ms === 45000) pending.add(id)
+            return id
+        }
+        globalThis.clearTimeout = id => { pending.delete(id); realClear(id) }
+        globalThis.__answer = m => m.type === 'section'
+            ? `<!DOCTYPE html><html><body><p>Chapter ${m.index}.</p></body></html>` : null
+        await reader.open({
+            sections: [{ title: 'A' }, { title: 'B' }, { title: 'C' }, { title: 'D' }, { title: 'E' }],
+            title: 'Web', language: 'en',
+        })
+        await t.until(() => t.doc(0), 'chapter one')
+        const book = t.view().book
+        const at = t.at()
+        await book.sections[4].createDocument()
+        await book.sections[4].createDocument()
+        const fetched = t.since(at, 'section').filter(m => m.index === 4).length
+        await t.sleep(50)
+        globalThis.setTimeout = realSet
+        globalThis.clearTimeout = realClear
+        return { fetched, timers: pending.size }
+    })
+    assert.equal(r.fetched, 2)
+    assert.equal(r.timers, 0)
+})
+
+test('a word in a footnote card can be looked up, but not highlighted', async (page, assert) => {
+    const r = await page.evaluate(async () => {
+        t.doc(0).querySelector('#r1').click()
+        const noteDoc = () => document.querySelector('#note foliate-view')?.renderer?.getContents()[0]?.doc
+        await t.until(() => __messages.some(m => m.type === 'footnote' && m.open) && noteDoc(), 'the note')
+        // The note's own scroll to its anchor sets a selection of its own.
+        await t.sleep(300)
+        const at = t.at()
+        t.select(noteDoc(), 'ended')
+        const lookup = await t.until(() => t.since(at, 'lookup')[0], 'the card')
+        await t.until(() => !t.menu().hidden, 'the menu')
+        return { lookup, buttons: t.buttons() }
+    })
+    assert.equal(r.lookup.text, 'ended')
+    assert.match(r.lookup.context, /^The war had ended a year before/)
+    assert.equal(r.lookup.cfi, null)
+    assert.deepEqual(r.buttons, ['Copy', 'Look up', 'Translate'])
+})
+
+test('time left in the chapter runs to the next contents item, not the file', async (page, assert) => {
+    const r = await page.evaluate(async () => {
+        const at = t.at()
+        await reader.open({ url: '/book/merged.epub' })
+        await t.until(() => t.since(at, 'opened')[0], 'the book')
+        const here = await t.until(() => t.since(at, 'relocate').at(-1), 'the page')
+        const sections = t.view().getSectionFractions()
+        const want = here.time.total * (sections[2] - here.fraction) / (1 - here.fraction)
+        return { chapter: here.time.section, want, ofSection: here.time.total * (sections[1] - here.fraction) / (1 - here.fraction) }
+    })
+    assert.ok(Math.abs(r.chapter - r.want) < 1e-6, `${r.chapter} is not ${r.want}`)
+    assert.ok(r.chapter > r.ofSection, 'longer than the file')
+})
+
+test("a highlight the app takes back is erased, and drawn again when it returns", async (page, assert) => {
+    const a = await highlightIn(page, 'coaches')
+    const r = await page.evaluate(async a => {
+        const overlay = () => t.contents().find(c => c.index === 0).overlayer.element
+        const drawn = () => !!overlay().querySelector('g[fill="#ffd60a"]')
+        await t.until(drawn, 'the highlight')
+        reader.removeAnnotation(a.id)
+        const erased = await t.until(() => !drawn(), 'the highlight to go').then(() => true)
+        reader.addAnnotation(a)
+        await t.until(drawn, 'the highlight back')
+        return { erased, back: true }
+    }, a)
+    assert.deepEqual(r, { erased: true, back: true })
+})
+
+test('a search sends each chapter its hits, then says it is done', async (page, assert) => {
+    const r = await page.evaluate(async () => {
+        const at = t.at()
+        await reader.search('coaches')
+        const hits = t.since(at, 'searchResults')
+        return { hits: hits.map(m => [m.index, m.items.length]), done: t.since(at, 'searchDone').map(m => m.query) }
+    })
+    assert.deepEqual(r.hits, [[0, 3]])
+    assert.deepEqual(r.done, ['coaches'])
+})
+
+test('a web novel opens at the chapter stored for it', async (page, assert) => {
+    const r = await page.evaluate(async () => {
+        globalThis.__answer = m => m.type === 'section'
+            ? `<!DOCTYPE html><html><body><p>Chapter ${m.index}.</p></body></html>` : null
+        const at = t.at()
+        await reader.open({
+            sections: [{ title: 'One' }, { title: 'Two' }, { title: 'Three' }],
+            title: 'Web', language: 'en', position: { section: '2', fraction: 0 },
+        })
+        const here = await t.until(() => t.since(at, 'relocate').at(-1), 'the page')
+        return here.index
+    })
+    assert.equal(r, 2)
+})
+
+test("a book's dark box keeps readable text in a light theme", async (page, assert) => {
+    const r = await page.evaluate(async () => {
+        const chapter = `<!DOCTYPE html><html><body><p id="plain">Plain.</p>
+            <div style="background:#222;color:#eee"><p id="boxed">Boxed <a href="http://x.test/">link</a>.</p></div>
+            </body></html>`
+        globalThis.__answer = m => m.type === 'section' ? chapter : null
+        await reader.open({ sections: [{ title: 'One' }], title: 'Web', language: 'en' })
+        const doc = await t.until(() => t.doc(0)?.getElementById('boxed') && t.doc(0), 'the chapter')
+        const color = id => doc.defaultView.getComputedStyle(doc.querySelector(id)).color
+        return { plain: color('#plain'), boxed: color('#boxed'), link: color('#boxed a') }
+    })
+    assert.equal(r.plain, 'rgb(28, 28, 30)')
+    assert.equal(r.boxed, 'rgb(242, 242, 242)')
+    assert.equal(r.link, 'rgb(138, 180, 255)')
+})
+
+test("a web novel's counts are not made up", async (page, assert) => {
+    const r = await page.evaluate(async () => {
+        const chapter = `<!DOCTYPE html><html><body><p>${'word '.repeat(800)}</p></body></html>`
+        globalThis.__answer = m => m.type === 'section' ? chapter : null
+        const at = t.at()
+        await reader.open({ sections: [{ title: 'One' }, { title: 'Two' }], title: 'Web', language: 'en' })
+        await t.until(() => t.since(at, 'relocate')[0], 'the first page')
+        return t.since(at, 'relocate')[0]
+    })
+    assert.equal(r.location, null)
+    assert.equal(r.time.total, null)
+    assert.ok(r.time.section > 1 && r.time.section <= 2.5, `${r.time.section} min`)
 })
 
 test('a page busy for seconds is reported as a stall', async (page, assert) => {
@@ -373,6 +675,56 @@ test('a bookmark anywhere on the page marks the page', async (page, assert) => {
     assert.equal(r, 'b1')
 })
 
+test('a bookmark removed or restored by the app updates the page at once', async (page, assert) => {
+    const r = await page.evaluate(async () => {
+        const doc = t.doc(0)
+        const point = doc.createRange()
+        point.setStart(doc.querySelector('#dawn').firstChild, 5)
+        const mark = { id: 'b1', kind: 'bookmark', cfi: t.view().getCFI(0, point), index: 0, text: '', created: 1, updated: 1 }
+        const shown = () => __messages.filter(m => m.type === 'relocate').at(-1)?.bookmark
+        reader.addAnnotation(mark)
+        const added = shown()
+        reader.removeAnnotation('b1')
+        const removed = shown()
+        reader.addAnnotation(mark)
+        return { added, removed, restored: shown() }
+    })
+    assert.deepEqual(r, { added: 'b1', removed: null, restored: 'b1' })
+})
+
+test('two bookmarks on one page are both removed by the ribbon', async (page, assert) => {
+    const r = await page.evaluate(async () => {
+        const doc = t.doc(0)
+        for (const [id, at] of [['b1', 5], ['b2', 9]]) {
+            const point = doc.createRange()
+            point.setStart(doc.querySelector('#war').firstChild, at)
+            reader.addAnnotation({ id, kind: 'bookmark', cfi: t.view().getCFI(0, point), index: 0, text: '', created: 1, updated: 1 })
+        }
+        const mark = () => __messages.filter(m => m.type === 'relocate').at(-1)?.bookmark
+        const before = mark()
+        reader.toggleBookmark()
+        const deleted = __messages.filter(m => m.type === 'annotation' && m.op === 'delete').map(m => m.annotation.id)
+        return { before: !!before, deleted: deleted.sort(), after: mark() }
+    })
+    assert.deepEqual(r, { before: true, deleted: ['b1', 'b2'], after: null })
+})
+
+test('the selection menu is placed the same wherever the last one was', async (page, assert) => {
+    const r = await page.evaluate(async () => {
+        const spot = async () => {
+            t.select(t.doc(0), 'coaches')
+            await t.until(() => !t.menu().hidden, 'the menu')
+            const { left, top } = t.menu().style
+            reader.hideMenu()
+            return { left, top }
+        }
+        const fresh = await spot()
+        t.menu().style.left = '280px'
+        return { fresh, again: await spot() }
+    })
+    assert.deepEqual(r.again, r.fresh)
+})
+
 test("a word's sentence is the one it was picked in", async (page, assert) => {
     const r = await page.evaluate(async () => {
         const at = t.at()
@@ -424,7 +776,7 @@ test("a web chapter's link to its own note stays in that chapter", async (page, 
             sections: [{ title: 'One' }, { title: 'Two' }, { title: 'Three' }],
             title: 'Web', language: 'en',
         })
-        await reader.goToSection('2', 0)
+        await t.goToSection('2', 0)
         await t.until(() => t.doc(2)?.querySelector('a'), 'chapter three')
         const book = t.view().book
         return book.resolveHref(book.sections[2].resolveHref('#n2'))?.index
@@ -525,4 +877,60 @@ test("with the app's curl, an edge tap asks the app to turn", async (page, asser
             .map(m => m.type === 'curl' ? `${m.phase}:${m.forward}` : m.type)
     })
     assert.deepEqual(r, ['edgeTap', 'tap:true'])
+})
+
+test('a highlight in a chapter not yet loaded is drawn when the chapter loads', async (page, assert) => {
+    const r = await page.evaluate(async () => {
+        const rects = index => t.contents().find(c => c.index === index)?.overlayer?.element
+            .querySelectorAll('g[fill="#ffd60a"]').length
+        // Chapter three's first words, by a CFI built against the open book.
+        const cfi = 'epubcfi(/6/6!/4/4,/1:0,/1:4)'
+        reader.addAnnotation({ id: 'h3', kind: 'highlight', cfi, index: 2, sectionId: 'c3',
+            text: 'Back', color: 'yellow', underline: false, note: '', created: 1, updated: 1 })
+        const before = rects(2)
+        await t.goToSection('c3', 0)
+        const drawn = await t.until(() => rects(2), 'the highlight', 3000).catch(() => 0)
+        return { before, drawn }
+    })
+    assert.equal(r.before, undefined, 'chapter three was not loaded yet')
+    assert.ok(r.drawn > 0, 'the highlight is drawn')
+})
+
+test("turning \"Book's design\" off replaces the book's font, line height and indent", async (page, assert) => {
+    const r = await page.evaluate(async () => {
+        const doc = t.doc(0)
+        const style = doc.createElement('style')
+        style.textContent = 'body { font-family: Courier; line-height: 1.1 } p { text-indent: 3em }'
+        doc.head.append(style)
+        const p = doc.getElementById('dawn')
+        const look = () => {
+            const s = doc.defaultView.getComputedStyle(p)
+            return { font: s.fontFamily, line: s.lineHeight, indent: s.textIndent }
+        }
+        const book = look()
+        reader.setOptions({ publisherStyles: false })
+        await t.sleep(100)
+        return { book, plain: look() }
+    })
+    assert.match(r.book.font, /Courier/)
+    assert.match(r.plain.font, /Georgia/)
+    assert.notEqual(r.plain.line, r.book.line)
+    assert.equal(r.plain.indent, '0px')
+})
+
+test('a fixed-layout book opens, and a selection in it can be highlighted', async (page, assert) => {
+    const r = await page.evaluate(async () => {
+        const at = t.at()
+        await reader.open({ url: '/book/fixed.epub', options: { publisherStyles: false } })
+        reader.setOptions({ fontSize: 120 })
+        const opened = await t.until(() => t.since(at, 'opened')[0], 'the book')
+        const page = await t.until(() => t.contents().find(c => c.index === 0), 'the page')
+        t.select(page.doc, 'travellers')
+        await t.until(() => !t.menu().hidden, 'the menu')
+        t.press('Highlight')
+        const drawn = await t.until(() => page.overlayer.element.querySelector('g[fill="#ffd60a"]'),
+            'the highlight', 2000).catch(() => null)
+        return { fixed: opened.fixedLayout, failed: t.since(at, 'failed'), drawn: !!drawn }
+    })
+    assert.deepEqual(r, { fixed: true, failed: [], drawn: true })
 })

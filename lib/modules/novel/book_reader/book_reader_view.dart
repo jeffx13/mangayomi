@@ -559,8 +559,10 @@ class BookReaderState extends ConsumerState<BookReaderView>
           unawaited(launchUrl(uri, mode: LaunchMode.externalApplication));
         }
       case 'jumped':
-        final at = _at;
-        if (at != null) _setBack(at);
+        _setBack({
+          'cfi': m['cfi'],
+          if (m['page'] != null) 'printPage': '${m['page']}',
+        });
       case 'image':
         final url = m['url'] as String?;
         // Only a web chapter's pictures are fetched; a book file's stay inside it.
@@ -986,9 +988,8 @@ class BookReaderState extends ConsumerState<BookReaderView>
   // -------------------------------------------------------------------------
 
   String _hereLabel(Map<String, dynamic> at) {
-    final page =
-        at['printPage'] ??
-        ((at['location'] as Map?)?['current'] as num?)?.toInt();
+    final current = ((at['location'] as Map?)?['current'] as num?)?.toInt();
+    final page = at['printPage'] ?? (current == null ? null : current + 1);
     return page == null
         ? context.l10n.book_back
         : context.l10n.book_back_to_page('$page');

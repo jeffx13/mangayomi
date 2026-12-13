@@ -80,7 +80,7 @@ html, body {
 }
 #menu .swatch.on::before { box-shadow: 0 0 0 2px var(--menu-bg), 0 0 0 4px currentColor; }
 #menu .underline { text-decoration: underline 2px; text-underline-offset: 3px; }
-#menu .underline.on { color: var(--accent); }
+#menu .underline.on { background: color-mix(in srgb, currentColor 24%, transparent); box-shadow: inset 0 0 0 2px currentColor; }
 /* A highlight's menu: its note, its style and its actions */
 #menu.stack { flex-direction: column; }
 #menu .row { display: flex; }
