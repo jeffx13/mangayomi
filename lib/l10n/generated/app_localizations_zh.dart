@@ -5579,6 +5579,16 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String book_lookup_blocked(String dictionary) {
+    return '$dictionary拒绝了请求。';
+  }
+
+  @override
+  String book_lookup_unreadable(String dictionary) {
+    return '$dictionary已响应，但无法解析其内容。';
+  }
+
+  @override
   String get book_offline_missing => '离线词典尚未下载到此设备。';
 
   @override
@@ -5716,6 +5726,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get book_translator_hide_key => '隐藏密钥';
 
   @override
+  String get book_translator_key_failed => '无法将密钥存入此设备，关闭应用前仍可使用。';
+
+  @override
   String get book_form_plural => '复数';
 
   @override
@@ -5757,6 +5770,14 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get book_offline_dictionary => '离线词典';
+
+  @override
+  String book_offline_delete_msg(String size) {
+    return '删除离线词典？再次使用需要重新下载（$size）。';
+  }
+
+  @override
+  String get book_offline_delete_failed => '无法删除词典。';
 
   @override
   String book_offline_download(String size) {

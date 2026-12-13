@@ -13,6 +13,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:bot_toast/bot_toast.dart';
 import 'package:flex_color_scheme/flex_color_scheme.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -32,7 +33,7 @@ import 'package:mangayomi/modules/lookup/book_lookup_settings.dart';
 import 'package:mangayomi/modules/novel/book_reader/book_reader_options.dart';
 import 'package:mangayomi/modules/lookup/lookup_dictionary_view.dart';
 import 'package:mangayomi/modules/lookup/lookup_sources.dart';
-import 'package:mangayomi/modules/lookup/wiktionary.dart';
+import 'package:mangayomi/modules/lookup/lookup_http.dart';
 import 'package:mangayomi/repositories/vocabulary_repository.dart';
 import 'package:shiori/shiori.dart';
 
@@ -254,10 +255,12 @@ const _apple = {
 };
 
 class _Words extends VocabularyRepository {
+  final saved = <VocabularyWord>[];
+
   @override
   VocabularyWord? find(String word, String sentence) => null;
   @override
-  Future<void> save(VocabularyWord word) async {}
+  Future<void> save(VocabularyWord word) async => saved.add(word);
   @override
   Future<void> delete(List<VocabularyWord> words) async {}
 }
@@ -580,22 +583,24 @@ Future<void> _settle(WidgetTester tester, {int times = 12}) async {
 }
 
 /// The app around [child], in its theme with Chinese glyphs.
-Widget _app(Widget child) => MaterialApp(
-  debugShowCheckedModeBanner: false,
-  theme: _withChinese(
-    buildShioriTheme(
-      brightness: Brightness.light,
-      colors: FlexColor.schemesList[2].light,
-      tintSurfaces: false,
-      blendLevel: 10,
-      density: ShioriDensity.phone,
-    ),
-  ),
-  locale: const Locale('en'),
-  localizationsDelegates: appLocalizationsDelegates,
-  supportedLocales: AppLocalizations.supportedLocales,
-  home: child,
-);
+Widget _app(Widget child, {ShioriDensity density = ShioriDensity.phone}) =>
+    MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: _withChinese(
+        buildShioriTheme(
+          brightness: Brightness.light,
+          colors: FlexColor.schemesList[2].light,
+          tintSurfaces: false,
+          blendLevel: 10,
+          density: density,
+        ),
+      ),
+      locale: const Locale('en'),
+      localizationsDelegates: appLocalizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      builder: BotToastInit(),
+      home: child,
+    );
 
 /// [frames] side by side, each under its name, on grey.
 Widget _grid(Key key, List<(String, Widget)> frames) => RepaintBoundary(
@@ -665,9 +670,11 @@ Widget _settingsFrame(Key key, Shot s, String open) => RepaintBoundary(
   ),
 );
 
+final words = _Words();
+
 void main() {
   setUpAll(() async {
-    vocabularyRepository = _Words();
+    vocabularyRepository = words;
     // No keys saved, and no offline dictionary downloaded.
     FlutterSecureStorage.setMockInitialValues({});
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -740,11 +747,12 @@ void main() {
     }
     if (!live) {
       Rect rect(String name, Finder f) => tester.getRect(inFrame(name, f));
-      // The sense the sentence uses comes first.
+      // The sense the sentence uses is checked where it is, not moved.
       expect(
-        rect('youdao', find.textContaining('n. 四轮大马车')).top,
-        lessThan(rect('youdao', find.textContaining('n. 长途大巴')).top),
+        rect('youdao', find.textContaining('n. 长途大巴')).top,
+        lessThan(rect('youdao', find.textContaining('n. 四轮大马车')).top),
       );
+      expect(inFrame('youdao', find.byIcon(Icons.check)), findsOneWidget);
       // Each card keeps to the half away from its words.
       final card = find.byType(BookLookupCard);
       expect(
@@ -825,11 +833,33 @@ void main() {
         inFrame('unreachable', find.textContaining("couldn't be reached")),
         findsOneWidget,
       );
+      // Saving a word the dictionary can't answer keeps its translation.
+      await tester.tap(
+        inFrame('unreachable', find.byTooltip('Save to Vocabulary')),
+      );
+      await _settle(tester, times: 6);
+      await tester.pump(const Duration(seconds: 5));
+      expect(words.saved.map((w) => (w.word, w.meaning)), [
+        ('xyzzy', '[xyzzy]'),
+      ]);
     }
     // Live answers leave keep-alive connections, whose timers outlive the
     // test.
     if (live) lookupClient.close();
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+  testWidgets('the card builds at desktop density', (tester) async {
+    tester.view.physicalSize = phone;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    const key = ValueKey('desktop');
+    await tester.pumpWidget(
+      _app(_frame(cases.first, key), density: ShioriDensity.desktop),
+    );
+    await _settle(tester, times: 4);
+    expect(tester.takeException(), isNull);
+    expect(find.byType(BookLookupCard), findsOneWidget);
+  });
 
   testWidgets('the lookup settings and their pickers build on a phone', (
     tester,

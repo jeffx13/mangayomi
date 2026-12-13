@@ -11,6 +11,7 @@ import 'package:mangayomi/modules/lookup/lookup_dictionary_view.dart';
 import 'package:mangayomi/modules/lookup/lookup_sources.dart';
 import 'package:mangayomi/modules/lookup/translations.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
+import 'package:shiori/shiori.dart';
 
 /// The translation side of the card.
 class LookupTranslationView extends StatelessWidget {
@@ -321,7 +322,7 @@ class LookupTranslationView extends StatelessWidget {
     );
     // Flush with the line above.
     final small = TextButton.styleFrom(
-      minimumSize: const Size(44, 44),
+      minimumSize: Size.square(context.shiori.density.minTarget),
       padding: EdgeInsets.zero,
     );
     final other = fallback;

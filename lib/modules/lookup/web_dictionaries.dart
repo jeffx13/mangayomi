@@ -8,6 +8,7 @@ import 'dart:isolate';
 import 'package:html/dom.dart';
 import 'package:html/parser.dart' show parse;
 import 'package:mangayomi/modules/lookup/dictionary.dart';
+import 'package:mangayomi/modules/lookup/lookup_http.dart';
 import 'package:mangayomi/modules/lookup/wiktionary.dart';
 
 String _t(Element? e) => squeeze(e?.text ?? '');
@@ -488,6 +489,13 @@ Future<String?> _page(Uri uri, {String? within}) async {
   }
 }
 
+/// Throws [LookupPageChanged] when [body] lacks the dictionary's [marker]
+/// class: a real miss is a 404, so a page without it means the site changed
+/// and the next dictionary should answer.
+void _expectMarkup(String body, String marker, String host) {
+  if (!body.contains(marker)) throw LookupPageChanged(host);
+}
+
 /// [word]'s entry from the web dictionary [source]; [basesOf] gives the
 /// words an inflected form may come from. Null when the dictionary has no
 /// entry.
@@ -507,6 +515,7 @@ Future<WordEntry?> webEntry(
         within: dict,
       );
       if (body == null) return null;
+      _expectMarkup(body, 'entry-body__el', 'dictionary.cambridge.org');
       return Isolate.run(() => parseCambridge(body, w, chinese: chinese));
     case 'oxford':
       final body = await _page(
@@ -533,6 +542,7 @@ Future<WordEntry?> webEntry(
           within: '/dictionary/',
         );
         if (body == null) return null;
+        _expectMarkup(body, 'ldoceEntry', 'www.ldoceonline.com');
         return Isolate.run(() => parseLongman(body, w));
       }
       final own = await get(w);

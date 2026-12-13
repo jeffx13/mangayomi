@@ -100,6 +100,7 @@ class _Answers {
     required this.target,
     required this.o,
     required this.translator,
+    required this.dictionary,
   });
 
   final String term;
@@ -114,10 +115,16 @@ class _Answers {
   final BookReaderOptions o;
   final String translator;
 
+  /// The dictionary asked: the chosen one, or the one tried instead.
+  final String dictionary;
+
   late final bool short = lookupIsShort(term);
 
+  /// Whether another dictionary than the chosen one answers for the term.
+  late final bool otherLanguage = short && !isEnglish(lang, term);
+
   late final Future<WordEntry?> entry = short
-      ? lookUpEntry(term, lang, o)
+      ? lookUpEntry(term, lang, o, dictionary: dictionary)
       : Future.value();
 
   late final Future<PhraseEntry?> phrase = short && sentence.isNotEmpty
@@ -136,26 +143,32 @@ class _Answers {
   );
 
   /// The sentence translated: a model's comes with its word.
-  late final Future<Translated>? sentenceT = !short || sentence.isEmpty
-      ? null
-      : translator == 'ai'
-      ? word.then(
-          (t) => Translated(
-            text:
-                t.sentence ??
-                (throw const TranslateFailure('ai', 'error', detail: 'empty')),
-            by: 'ai',
-            word: t.word,
-          ),
-        )
-      : translateWith(
-          translator,
-          sentence,
-          lang: lang,
-          target: target,
-          o: o,
-          focus: term,
-        );
+  late final Future<Translated>? sentenceT =
+      (!short || sentence.isEmpty
+            ? null
+            : translator == 'ai'
+            ? word.then(
+                (t) => Translated(
+                  text:
+                      t.sentence ??
+                      (throw const TranslateFailure(
+                        'ai',
+                        'error',
+                        detail: 'empty',
+                      )),
+                  by: 'ai',
+                  word: t.word,
+                ),
+              )
+            : translateWith(
+                translator,
+                sentence,
+                lang: lang,
+                target: target,
+                o: o,
+                focus: term,
+              ))
+        ?..ignore();
 
   late final Future<String?> here = short && sentence.isNotEmpty
       ? meaningHere(term, sentence, lang, target, o)
@@ -188,7 +201,7 @@ class BookLookupCard extends ConsumerStatefulWidget {
 class _BookLookupCardState extends ConsumerState<BookLookupCard>
     with TickerProviderStateMixin {
   late _Answers _a;
-  late Future<LookupView> _view;
+  late Future<WordEntry?> _view;
 
   /// The word's sound under it: the dictionary's IPA, or Apple's pinyin or
   /// kana for Chinese and Japanese.
@@ -201,7 +214,8 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
   /// Counts lookups, so a late answer or a save touches only its own.
   int _gen = 0;
   VocabularyWord? _saved;
-  bool _saving = false;
+  // Saves waiting for their meaning; a tap on a saved word drops its own.
+  final _pending = <VocabularyWord>{};
   bool _expanded = false;
   String _side = 'dictionary';
 
@@ -212,8 +226,9 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
   /// The words looked up before this one in the card, for Back.
   final _back = <({String term, bool fromBook, String side})>[];
 
-  /// The translator this card tried instead of the chosen one.
-  String? _translator;
+  /// The translator and dictionary this card tried instead of the chosen
+  /// ones.
+  String? _translator, _dictionary;
 
   /// The card's offset toward its edge: dragging moves it every frame
   /// without a rebuild.
@@ -249,7 +264,7 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
       (_, _) {
         if (!mounted) return;
         setState(() {
-          _translator = null;
+          _translator = _dictionary = null;
           _start(_a.term, fromBook: _fromBook);
         });
       },
@@ -276,7 +291,7 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
         l.book.cfi != was.book.cfi ||
         l.side != was.side) {
       _back.clear();
-      _translator = null;
+      _translator = _dictionary = null;
       _side = l.side ?? ref.read(bookReaderOptionsProvider).lookupSide;
       _start(l.term);
     }
@@ -302,14 +317,17 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
         !fromBook || l.sentence.isEmpty || lookupTerm(l.sentence) == term
         ? ''
         : l.sentence;
+    // A word tapped in the card's own text is English.
+    final lang = fromBook ? l.lang : 'en';
     final a = _a = _Answers(
       term: term,
       text: fromBook && term == l.term ? l.text : term,
       sentence: sentence,
-      lang: l.lang,
+      lang: lang,
       target: translateTarget(o),
       o: o,
       translator: _translator ?? o.translator,
+      dictionary: _dictionary ?? o.dictionary,
     );
     if (!a.short) _side = 'translate';
     final us = o.accent == 'us';
@@ -321,38 +339,26 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
                     ? '/$ipa/'
                     : await lookupChannel<String>('readings', {
                         'text': term,
-                        'lang': l.lang,
+                        'lang': lang,
                       }).then((r) => r, onError: (Object _) => null),
               )
         : Future.value();
     _saved = fromBook ? vocabularyRepository.find(term, l.sentence) : null;
-    // The sentence's translation says which sense it uses: asked for at
-    // once where a bilingual dictionary can use it, else when it shows.
-    final sentenceT = bilingualDictionaries.contains(o.dictionary)
+    // The sentence's translation marks the sense it uses once it arrives.
+    // Only a free translator is asked for it here: a keyed one's quota is
+    // not spent until the translation side opens.
+    final sentenceT =
+        bilingualDictionaries.contains(a.dictionary) &&
+            !const {'deepl', 'azure', 'ai'}.contains(a.translator)
         ? a.sentenceT
         : null;
-    final view = _view = a.entry.then((e) async {
-      if (e == null ||
-          sentenceT == null ||
-          !e.bilingual ||
-          e.senses.length < 2) {
-        return (entry: e, match: null);
-      }
-      // Wait briefly, so its sense can come first without the list
-      // reordering under the reader's eyes.
-      final t = await sentenceT
-          .timeout(const Duration(milliseconds: 1500))
-          .then<String?>((t) => t.text, onError: (Object _) => null);
-      return (entry: e, match: t == null ? null : senseInContext(e.senses, t));
-    });
-    // A translation that comes later only checks its sense.
+    final view = _view = a.entry;
     sentenceT?.then((t) async {
-      final v = await view.then<LookupView?>(
-        (v) => v,
+      final entry = await view.then<WordEntry?>(
+        (e) => e,
         onError: (Object _) => null,
       );
-      final entry = v?.entry;
-      if (entry == null || v?.match != null || !entry.bilingual) return;
+      if (entry == null || !entry.bilingual) return;
       final m = senseInContext(entry.senses, t.text);
       if (m != null && mounted && gen == _gen && _lateMatch == null) {
         setState(() => _lateMatch = m);
@@ -401,7 +407,9 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
     });
   }
 
-  void _retry() => setState(() => _start(_a.term, fromBook: _fromBook));
+  void _retry() {
+    if (mounted) setState(() => _start(_a.term, fromBook: _fromBook));
+  }
 
   void _setSide(String side) {
     if (side == _side) return;
@@ -412,17 +420,12 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
   }
 
   Future<void> _toggleSave() async {
-    if (_saving) return;
     final l10n = context.l10n;
     final saved = _saved;
     if (saved != null) {
       setState(() => _saved = null);
-      _saving = true;
-      try {
-        await vocabularyRepository.delete([saved]);
-      } finally {
-        _saving = false;
-      }
+      if (_pending.remove(saved)) return;
+      await vocabularyRepository.delete([saved]);
       botToast(l10n.book_lookup_removed, second: 2);
       return;
     }
@@ -441,20 +444,19 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
     );
     // Show it saved at once; it is kept once its meaning is known.
     setState(() => _saved = draft);
-    _saving = true;
+    _pending.add(draft);
     try {
       Future<String?> meaning() async {
         if (!a.short) return a.word.then((t) => t.text);
-        final v = await view;
-        final entry = v.entry;
+        // A dictionary that is down or slow leaves the translation.
+        final entry = await view
+            .timeout(const Duration(seconds: 10))
+            .then<WordEntry?>((e) => e, onError: (Object _) => null);
         if (entry != null && entry.senses.isNotEmpty) {
           draft
             ..base = entry.base
             ..reading = entry.phonetic(us: us) ?? await sound;
-          return vocabularyMeaning(
-            entry,
-            v.match ?? (gen == _gen ? _lateMatch : null),
-          );
+          return vocabularyMeaning(entry, gen == _gen ? _lateMatch : null);
         }
         if (entry != null && entry.sections.isNotEmpty) {
           return appleMeaning(entry);
@@ -464,17 +466,20 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
       }
 
       final text = await meaning()
-          .timeout(const Duration(seconds: 15))
+          .timeout(const Duration(seconds: 20))
           .then<String?>((m) => m, onError: (Object _) => null);
       if (text == null || text.trim().isEmpty) {
-        if (mounted && gen == _gen) setState(() => _saved = null);
-        botToast(l10n.book_lookup_not_saved, second: 3);
+        if (mounted && identical(_saved, draft)) setState(() => _saved = null);
+        if (_pending.remove(draft)) {
+          botToast(l10n.book_lookup_not_saved, second: 3);
+        }
         return;
       }
+      if (!_pending.remove(draft)) return;
       draft.meaning = text.trim();
       await vocabularyRepository.save(draft);
     } finally {
-      _saving = false;
+      _pending.remove(draft);
     }
     botToast(l10n.book_lookup_saved, second: 2);
   }
@@ -699,7 +704,10 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
       lateMatch: _lateMatch,
       phrase: _a.phrase,
       translation: () => _a.word,
-      dictionary: o.dictionary,
+      dictionary: _a.otherLanguage
+          ? dictionaryUsed(_a.dictionary, _a.lang, _a.term)
+          : _a.dictionary,
+      fallback: _a.otherLanguage ? null : fallbackDictionary(_a.dictionary),
       dictionaryName: (id) => dictionaryLabel(context, id),
       translatorName: translatorLabel(context, _a.translator, o),
       expanded: _expanded,
@@ -708,6 +716,10 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
       footer: ({bool more = false}) => _footer(context, more: more),
       onLookUp: _open,
       onRetry: _retry,
+      onTry: (id) => setState(() {
+        _dictionary = id;
+        _start(_a.term, fromBook: _fromBook);
+      }),
     );
   }
 
@@ -780,7 +792,10 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
     iconSize: 22,
     padding: EdgeInsets.zero,
     isSelected: selected,
-    constraints: const BoxConstraints.tightFor(width: 44, height: 44),
+    constraints: BoxConstraints.tightFor(
+      width: context.shiori.density.minTarget,
+      height: context.shiori.density.minTarget,
+    ),
     icon: Icon(icon, color: color),
     onPressed: onPressed,
   );
@@ -874,14 +889,25 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
   Widget _sideSwitch(BuildContext context) {
     final l10n = context.l10n;
     final scheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 2),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(ShioriShape.pill),
-          border: Border.all(color: scheme.outlineVariant),
+    final target = context.shiori.density.minTarget;
+    return Stack(
+      alignment: Alignment.center,
+      children: [
+        // The pill hugs the 36 dp segments; each segment's tap area is a
+        // full target.
+        Padding(
+          padding: EdgeInsets.symmetric(
+            vertical: math.max(0, (target - 38) / 2),
+          ),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(ShioriShape.pill),
+              border: Border.all(color: scheme.outlineVariant),
+            ),
+            child: SizedBox(width: target * 2 - 4, height: 38),
+          ),
         ),
-        child: Row(
+        Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             for (final (side, icon, tip) in [
@@ -898,20 +924,29 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
                   child: InkWell(
                     borderRadius: BorderRadius.circular(ShioriShape.pill),
                     onTap: () => _setSide(side),
-                    child: AnimatedContainer(
-                      duration: ShioriMotion.of(context, ShioriMotion.fast),
-                      width: 40,
-                      height: 36,
-                      decoration: BoxDecoration(
-                        color: side == _side ? scheme.primaryContainer : null,
-                        borderRadius: BorderRadius.circular(ShioriShape.pill),
-                      ),
-                      child: Icon(
-                        icon,
-                        size: 18,
-                        color: side == _side
-                            ? scheme.onPrimaryContainer
-                            : scheme.onSurfaceVariant,
+                    child: SizedBox.square(
+                      dimension: target,
+                      child: Center(
+                        child: AnimatedContainer(
+                          duration: ShioriMotion.of(context, ShioriMotion.fast),
+                          width: target - 6,
+                          height: 36,
+                          decoration: BoxDecoration(
+                            color: side == _side
+                                ? scheme.primaryContainer
+                                : null,
+                            borderRadius: BorderRadius.circular(
+                              ShioriShape.pill,
+                            ),
+                          ),
+                          child: Icon(
+                            icon,
+                            size: 18,
+                            color: side == _side
+                                ? scheme.onPrimaryContainer
+                                : scheme.onSurfaceVariant,
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -919,7 +954,7 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
               ),
           ],
         ),
-      ),
+      ],
     );
   }
 
@@ -954,7 +989,7 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
     final small = TextButton.styleFrom(
       visualDensity: VisualDensity.compact,
       padding: const EdgeInsets.symmetric(horizontal: 8),
-      minimumSize: const Size(44, 44),
+      minimumSize: Size.square(context.shiori.density.minTarget),
     );
     return Padding(
       padding: const EdgeInsetsDirectional.fromSTEB(12, 0, 6, 2),
@@ -966,16 +1001,25 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
                 Flexible(
                   child: TextButton(
                     style: small,
-                    onPressed: () => dictionary
-                        ? pickDictionary(context, ref)
-                        : pickTranslator(context, ref),
+                    onPressed: dictionary && _a.otherLanguage
+                        ? null
+                        : () => dictionary
+                              ? pickDictionary(context, ref)
+                              : pickTranslator(context, ref),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Flexible(
                           child: Text(
                             dictionary
-                                ? dictionaryLabel(context, o.dictionary)
+                                ? dictionaryLabel(
+                                    context,
+                                    dictionaryUsed(
+                                      _a.dictionary,
+                                      _a.lang,
+                                      _a.term,
+                                    ),
+                                  )
                                 : translatorLabel(context, _a.translator, o),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -986,10 +1030,16 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
                     ),
                   ),
                 ),
-                TextButton(
-                  style: small,
-                  onPressed: _pickLanguage,
-                  child: Text('→ ${languageName(_a.target)}'),
+                Flexible(
+                  child: TextButton(
+                    style: small,
+                    onPressed: _pickLanguage,
+                    child: Text(
+                      '→ ${languageName(_a.target)}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
                 ),
               ],
             ),

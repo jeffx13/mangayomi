@@ -1,5 +1,9 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/modules/lookup/translations.dart';
+import 'package:mangayomi/modules/lookup/lookup_http.dart';
 
 /// Google's answer for "coaches" into Chinese, as it came on 2026-12-13
 /// (debug fields left out).
@@ -85,6 +89,35 @@ void main() {
       expect(t.parts, isEmpty);
     });
 
+    test('a long passage goes in pieces cut at sentence ends', () {
+      final text = List.generate(
+        120,
+        (i) => 'Sentence number $i goes here.',
+      ).join(' ');
+      final pieces = googlePieces(text);
+      expect(pieces.length, greaterThan(1));
+      expect(pieces.join(), text);
+      for (final p in pieces) {
+        expect(p.length, lessThanOrEqualTo(1500));
+        expect(p.trimRight(), endsWith('.'));
+      }
+      expect(googlePieces('short'), ['short']);
+    });
+
+    test('a piece never ends inside a character or over the address limit', () {
+      final emoji = '\u{1F600}' * 2000;
+      final pieces = googlePieces(emoji);
+      expect(pieces.join(), emoji);
+      for (final p in pieces) {
+        expect(Uri.encodeQueryComponent(p).length, lessThanOrEqualTo(6000));
+        expect(p.codeUnitAt(p.length - 1) & 0xFC00, isNot(0xD800));
+      }
+      final chinese = '你好吗' * 1000;
+      for (final p in googlePieces(chinese)) {
+        expect(Uri.encodeQueryComponent(p).length, lessThanOrEqualTo(6000));
+      }
+    });
+
     test('Chinese is asked for by script', () {
       expect(googleLanguage('zh-Hans'), 'zh-CN');
       expect(googleLanguage('zh-Hant'), 'zh-TW');
@@ -113,6 +146,11 @@ void main() {
           'context': 'The plane took off.',
         },
       );
+    });
+
+    test('Norwegian is Bokmål', () {
+      expect(deeplLanguage('no'), 'NB');
+      expect(deeplLanguage('sv'), 'SV');
     });
 
     test('its answer, and an empty one', () {
@@ -193,6 +231,31 @@ void main() {
       expect(body['model'], 'gpt-x');
       expect('${body['messages']}', contains('Simplified Chinese'));
       expect('${body['messages']}', contains('"It took off."'));
+      expect(body.containsKey('temperature'), isFalse);
+    });
+
+    test('every target language has its English name for the model', () {
+      for (final code in translateLanguages.keys) {
+        expect(languageForModel(code), isNot(code), reason: code);
+      }
+    });
+
+    test('a reply with think blocks or content parts still parses', () {
+      Translated parse(Object? content) => parseAi({
+        'choices': [
+          {
+            'message': {'content': content},
+          },
+        ],
+      }, word: false);
+      expect(parse('<think>maybe {"a"} hmm</think>\n{"text":"你好"}').text, '你好');
+      expect(
+        parse([
+          {'type': 'text', 'text': 'Here: {"text":'},
+          {'type': 'text', 'text': '"你好"}'},
+        ]).text,
+        '你好',
+      );
     });
 
     test('one reply gives the word, its meanings, the sentence and its sense', () {
@@ -224,6 +287,16 @@ void main() {
         isA<TranslateFailure>(),
       );
     });
+  });
+
+  test('a dictionary failure is told by what it was', () {
+    expect(dictionaryFailureKind(LookupStatusException(403, 'x')), 'blocked');
+    expect(dictionaryFailureKind(LookupStatusException(429, 'x')), 'blocked');
+    expect(dictionaryFailureKind(LookupStatusException(500, 'x')), 'network');
+    expect(dictionaryFailureKind(const SocketException('down')), 'network');
+    expect(dictionaryFailureKind(TimeoutException('slow')), 'timeout');
+    expect(dictionaryFailureKind(const FormatException('page')), 'unreadable');
+    expect(dictionaryFailureKind(LookupPageChanged('x')), 'unreadable');
   });
 
   test('a refusal says why: no key, a used-up quota, or the error', () {

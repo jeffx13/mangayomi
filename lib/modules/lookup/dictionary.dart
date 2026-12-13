@@ -8,6 +8,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:mangayomi/modules/lookup/translations.dart';
+import 'package:mangayomi/modules/lookup/lookup_http.dart';
 import 'package:mangayomi/modules/lookup/wiktionary.dart';
 
 /// One meaning of a word: [meaning] in the reader's language (empty in an
@@ -615,30 +616,14 @@ int? senseInContext(List<DictSense> senses, String translation) {
 // Words, phrases and where an entry comes from
 // ---------------------------------------------------------------------------
 
-/// Whether [lang] and [word] look English: the book says so, or it doesn't
-/// say and the word is in Latin letters.
+/// Whether [lang] and [word] look English. Books often mislabel, so a CJK
+/// word is never English and a Latin word in a CJK book is; an untagged
+/// book is English when the word is in Latin letters.
 bool isEnglish(String lang, String word) {
   final base = bookLanguage(lang);
-  if (base.isNotEmpty) return base == 'en';
-  return RegExp(r"^[A-Za-zÀ-ɏ][A-Za-zÀ-ɏ '’\-]*$").hasMatch(word.trim());
-}
-
-/// Google's candidates as an entry: one sense per part of speech.
-WordEntry? googleEntry(String word, MachineTranslation g) {
-  final senses = [
-    for (final p in g.parts)
-      DictSense(
-        shortPart(p.part),
-        p.terms.take(6).map((t) => t.term).join('；'),
-      ),
-  ];
-  if (senses.isEmpty) return null;
-  return WordEntry(
-    word: word,
-    source: 'google-translate',
-    base: g.base == null || g.base == word ? null : g.base,
-    senses: senses,
-  );
+  final latin = RegExp(r"^[A-Za-zÀ-ɏ][A-Za-zÀ-ɏ '’\-]*$").hasMatch(word.trim());
+  if (base.isEmpty || const {'zh', 'ja', 'ko'}.contains(base)) return latin;
+  return base == 'en' && !hasCjk(word);
 }
 
 /// The iOS dictionaries' entries for [word] as AppDelegate.swift sends

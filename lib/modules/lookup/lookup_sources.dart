@@ -53,7 +53,7 @@ bool availableHere(String id) =>
 
 /// Strips the punctuation around [text].
 String lookupTerm(String text) => text.trim().replaceAll(
-  RegExp(r'^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$', unicode: true),
+  RegExp(r'^[^\p{L}\p{M}\p{N}]+|[^\p{L}\p{M}\p{N}]+$', unicode: true),
   '',
 );
 
@@ -87,18 +87,27 @@ abstract final class LookupKeys {
   /// Reads them once; a device without secure storage has none.
   static Future<void> load() async {
     if (_loaded) return;
+    var ok = true;
     await Future.wait([
       for (final k in const [deepl, azure, ai])
         secureStorage
             .read(key: k)
-            .then((v) => _values[k] ??= v ?? '', onError: (Object _) => ''),
+            .then(
+              (v) => _values[k] ??= v ?? '',
+              onError: (Object _) {
+                ok = false;
+                return '';
+              },
+            ),
     ]);
-    _loaded = true;
+    _loaded = ok;
   }
 
   static String get(String key) => _values[key] ?? '';
 
-  static Future<void> set(String key, String value) async {
+  /// Stores [value]; false when the keychain refused it (kept for this
+  /// session).
+  static Future<bool> set(String key, String value) async {
     final v = value.trim();
     _values[key] = v;
     try {
@@ -107,8 +116,9 @@ abstract final class LookupKeys {
       } else {
         await secureStorage.write(key: key, value: v);
       }
+      return true;
     } catch (_) {
-      // Kept for this session.
+      return false;
     }
   }
 }
@@ -135,6 +145,15 @@ String? fallbackTranslator(String failed, BookReaderOptions o) {
 // ---------------------------------------------------------------------------
 // Dictionaries
 // ---------------------------------------------------------------------------
+
+/// The dictionary to offer when [failed] gives no entry.
+String? fallbackDictionary(String failed) =>
+    failed == 'youdao' ? null : 'youdao';
+
+/// The dictionary that answers for [word]: [chosen] for English, else the
+/// iOS dictionaries or Wiktionary (see [lookUpEntry]).
+String dictionaryUsed(String chosen, String lang, String word) =>
+    isEnglish(lang, word) ? chosen : (onIOS ? 'apple' : 'wiktionary');
 
 /// The offline dictionary is chosen but isn't on this device.
 class OfflineMissing implements Exception {
@@ -315,7 +334,18 @@ Future<Translated> translateWith(
   bool word = false,
   String focus = '',
 }) {
-  final key = [by, target, lang, word, sentence, focus, text].join('\u0001');
+  final key = [
+    by,
+    target,
+    lang,
+    word,
+    sentence,
+    focus,
+    // The model, address and region answer differently.
+    if (by == 'ai') ...[o.aiUrl, o.aiModel],
+    if (by == 'azure') o.azureRegion,
+    text,
+  ].join('\u0001');
   return _translations[key] ??=
       () async {
         await LookupKeys.load();

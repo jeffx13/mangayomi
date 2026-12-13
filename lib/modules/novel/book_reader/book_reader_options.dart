@@ -217,7 +217,11 @@ class BookReaderOptions {
       ..recentTranslateTo = [
         ...?(j['recentTranslateTo'] as List?)?.whereType<String>(),
       ]
-      ..dictionary = v('dictionary', o.dictionary)
+      ..dictionary = switch (v('dictionary', o.dictionary)) {
+        // Dictionaries the card doesn't offer (Oxford answers 403).
+        'wiktionary' || 'oxford' => 'youdao',
+        final d => d,
+      }
       ..translator = v('translator', o.translator)
       ..accent = v('accent', o.accent)
       ..lookupSide = v('lookupSide', o.lookupSide)

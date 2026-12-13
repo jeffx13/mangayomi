@@ -318,6 +318,13 @@ enum Signing {
         }
         top.present(controller, animated: true)
         result(nil)
+      case "excludeFromBackup":
+        // The offline dictionary can be downloaded again, so iCloud and device backups skip it.
+        guard let path = call.arguments as? String else { return result(false) }
+        var url = URL(fileURLWithPath: path)
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        result((try? url.setResourceValues(values)) != nil)
       case "readings":
         guard let args = call.arguments as? [String: Any],
               let text = args["text"] as? String else { return result(nil) }

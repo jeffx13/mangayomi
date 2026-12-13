@@ -1,39 +1,18 @@
+import 'dart:io';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/eval/model/m_bridge.dart' show botToast;
+import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/modules/lookup/lookup_sources.dart';
+import 'package:mangayomi/modules/lookup/translations.dart';
 import 'package:mangayomi/modules/novel/book_reader/book_reader_options.dart';
 import 'package:mangayomi/modules/lookup/offline_dictionary.dart';
 import 'package:mangayomi/modules/lookup/wiktionary.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
+import 'package:shiori/shiori.dart';
 
 // The languages a lookup translates into, and its settings.
-
-/// Languages to translate into, by their own names: on iOS those Apple
-/// lists, elsewhere those Google supports. English, Chinese, Japanese and
-/// Korean come first.
-const translateLanguages = {
-  'en': 'English',
-  'zh-Hans': '简体中文',
-  'zh-Hant': '繁體中文',
-  'ja': '日本語',
-  'ko': '한국어',
-  'ar': 'العربية',
-  'de': 'Deutsch',
-  'es': 'Español',
-  'fr': 'Français',
-  'hi': 'हिन्दी',
-  'id': 'Bahasa Indonesia',
-  'it': 'Italiano',
-  'nl': 'Nederlands',
-  'pl': 'Polski',
-  'pt': 'Português',
-  'ru': 'Русский',
-  'th': 'ไทย',
-  'tr': 'Türkçe',
-  'uk': 'Українська',
-  'vi': 'Tiếng Việt',
-};
 
 const _leading = ['en', 'zh-Hans', 'zh-Hant', 'ja', 'ko'];
 
@@ -429,15 +408,17 @@ class _TranslatorSheet extends ConsumerWidget {
     BookReaderOptions o,
   ) {
     final l10n = context.l10n;
+    // Kept apart from `ref`: a field commits as the sheet closes.
+    final options = ref.read(bookReaderOptionsProvider.notifier);
     void option(void Function(BookReaderOptions x) change) =>
-        ref.read(bookReaderOptionsProvider.notifier).set(change);
+        options.set(change);
     final fields = switch (id) {
       'deepl' => [
         _KeyField(
           label: l10n.book_translator_key,
           initial: LookupKeys.get(LookupKeys.deepl),
           secret: true,
-          onChanged: (v) => LookupKeys.set(LookupKeys.deepl, v),
+          onChanged: (v) => _storeKey(l10n, LookupKeys.deepl, v),
         ),
       ],
       'azure' => [
@@ -445,7 +426,7 @@ class _TranslatorSheet extends ConsumerWidget {
           label: l10n.book_translator_key,
           initial: LookupKeys.get(LookupKeys.azure),
           secret: true,
-          onChanged: (v) => LookupKeys.set(LookupKeys.azure, v),
+          onChanged: (v) => _storeKey(l10n, LookupKeys.azure, v),
         ),
         _KeyField(
           label: l10n.book_translator_region,
@@ -470,7 +451,7 @@ class _TranslatorSheet extends ConsumerWidget {
           label: l10n.book_translator_key,
           initial: LookupKeys.get(LookupKeys.ai),
           secret: true,
-          onChanged: (v) => LookupKeys.set(LookupKeys.ai, v),
+          onChanged: (v) => _storeKey(l10n, LookupKeys.ai, v),
         ),
       ],
       _ => null,
@@ -494,7 +475,12 @@ class _TranslatorSheet extends ConsumerWidget {
   }
 }
 
-/// A key or address for a translator, saved as it is typed.
+/// A key or address for a translator, saved when the field is left or the
+/// sheet closes: every save restarts the open card's lookup.
+Future<void> _storeKey(AppLocalizations l10n, String key, String v) async {
+  if (!await LookupKeys.set(key, v)) botToast(l10n.book_translator_key_failed);
+}
+
 class _KeyField extends StatefulWidget {
   const _KeyField({
     required this.label,
@@ -515,10 +501,24 @@ class _KeyField extends StatefulWidget {
 
 class _KeyFieldState extends State<_KeyField> {
   late final _field = TextEditingController(text: widget.initial);
+  late final _focus = FocusNode()..addListener(_onFocus);
   late bool _hidden = widget.secret;
+  late String _saved = widget.initial;
+
+  void _commit() {
+    if (_field.text == _saved) return;
+    _saved = _field.text;
+    widget.onChanged(_saved);
+  }
+
+  void _onFocus() {
+    if (!_focus.hasFocus) _commit();
+  }
 
   @override
   void dispose() {
+    _commit();
+    _focus.dispose();
     _field.dispose();
     super.dispose();
   }
@@ -528,10 +528,11 @@ class _KeyFieldState extends State<_KeyField> {
     padding: const EdgeInsets.only(bottom: 8),
     child: TextField(
       controller: _field,
+      focusNode: _focus,
       obscureText: _hidden,
       autocorrect: false,
       enableSuggestions: false,
-      onChanged: widget.onChanged,
+      onSubmitted: (_) => _commit(),
       decoration: InputDecoration(
         isDense: true,
         labelText: widget.label,
@@ -683,8 +684,29 @@ class _OfflineDictionaryTileState extends State<_OfflineDictionaryTile> {
   Future<void> _download() async {
     try {
       await _files.download();
-    } catch (_) {
+    } catch (e) {
+      debugPrint('offline dictionary download: $e');
       if (mounted) botToast(context.l10n.book_offline_failed);
+    }
+  }
+
+  Future<void> _delete() async {
+    final l10n = context.l10n;
+    final confirmed = await showShioriConfirm(
+      context,
+      title: l10n.book_offline_dictionary,
+      message: l10n.book_offline_delete_msg(
+        OfflineDictionaryFiles.downloadSize,
+      ),
+      confirmLabel: l10n.delete,
+      cancelLabel: l10n.cancel,
+      destructive: true,
+    );
+    if (!confirmed) return;
+    try {
+      await _files.delete();
+    } on FileSystemException {
+      if (mounted) botToast(l10n.book_offline_delete_failed);
     }
   }
 
@@ -709,7 +731,7 @@ class _OfflineDictionaryTileState extends State<_OfflineDictionaryTile> {
               ),
             ),
             (_, final s?) => TextButton(
-              onPressed: _files.delete,
+              onPressed: _delete,
               child: Text(
                 '${l10n.delete} · ${(s / 1e6).toStringAsFixed(1)} MB',
               ),

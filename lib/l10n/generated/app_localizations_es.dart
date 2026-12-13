@@ -5857,6 +5857,16 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String book_lookup_blocked(String dictionary) {
+    return '$dictionary refused the request.';
+  }
+
+  @override
+  String book_lookup_unreadable(String dictionary) {
+    return '$dictionary answered, but its reply couldn\'t be read.';
+  }
+
+  @override
   String get book_offline_missing =>
       'The offline dictionary isn\'t on this device yet.';
 
@@ -6009,6 +6019,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get book_translator_hide_key => 'Hide key';
 
   @override
+  String get book_translator_key_failed =>
+      'Couldn\'t store the key on this device. It works until the app closes.';
+
+  @override
   String get book_form_plural => 'plural';
 
   @override
@@ -6050,6 +6064,14 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get book_offline_dictionary => 'Offline dictionary';
+
+  @override
+  String book_offline_delete_msg(String size) {
+    return 'Delete the offline dictionary? It must be downloaded again to use it ($size).';
+  }
+
+  @override
+  String get book_offline_delete_failed => 'Couldn\'t delete the dictionary.';
 
   @override
   String book_offline_download(String size) {

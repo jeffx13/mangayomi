@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:mangayomi/modules/lookup/dictionary.dart';
 import 'package:path_provider/path_provider.dart';
@@ -19,6 +20,9 @@ class OfflineDictionaryFiles {
     'https://github.com/jeffx13/mangayomi/releases/download/ecdict-1/ecdict.bin.gz',
   );
 
+  /// How long the download may stall before it fails.
+  static const _idle = Duration(seconds: 30);
+
   /// What [source] weighs, for the download button.
   static const downloadSize = '8.4 MB';
 
@@ -31,6 +35,19 @@ class OfflineDictionaryFiles {
   Future<OfflineDictionary?>? _opening;
   Future<File>? _file;
 
+  static const _channel = MethodChannel('com.kodjodevf.mangayomi.lookup');
+
+  /// Keeps a downloaded copy out of iOS's backups, which count it against
+  /// the user's iCloud space.
+  Future<void> _excludeFromBackup(File f) async {
+    if (!Platform.isIOS) return;
+    try {
+      await _channel.invokeMethod<bool>('excludeFromBackup', f.path);
+    } on PlatformException {
+      // Backed up, which only costs space.
+    }
+  }
+
   Future<File> get file => _file ??= getApplicationSupportDirectory().then(
     (d) => File('${d.path}/dictionaries/ecdict.bin'),
   );
@@ -40,7 +57,9 @@ class OfflineDictionaryFiles {
   Future<OfflineDictionary?> get dictionary => _opening ??= () async {
     try {
       final f = await file;
-      return f.existsSync() ? OfflineDictionary.open(f.path) : null;
+      if (!f.existsSync()) return null;
+      await _excludeFromBackup(f);
+      return OfflineDictionary.open(f.path);
     } catch (_) {
       return null;
     }
@@ -67,7 +86,9 @@ class OfflineDictionaryFiles {
     final part = File('${f.path}.part');
     final client = http.Client();
     try {
-      final response = await client.send(http.Request('GET', source));
+      final response = await client
+          .send(http.Request('GET', source))
+          .timeout(_idle);
       if (response.statusCode != 200) {
         throw HttpException('${source.host}: ${response.statusCode}');
       }
@@ -78,6 +99,7 @@ class OfflineDictionaryFiles {
       try {
         await sink.addStream(
           response.stream
+              .timeout(_idle)
               .map((chunk) {
                 received += chunk.length;
                 if (total > 0) progress.value = received / total;
@@ -94,6 +116,7 @@ class OfflineDictionaryFiles {
       check.close();
       await _close();
       part.renameSync(f.path);
+      await _excludeFromBackup(f);
       changed.value++;
     } finally {
       client.close();

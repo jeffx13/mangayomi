@@ -5660,6 +5660,16 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String book_lookup_blocked(String dictionary) {
+    return '$dictionaryがリクエストを拒否しました。';
+  }
+
+  @override
+  String book_lookup_unreadable(String dictionary) {
+    return '$dictionaryは応答しましたが、内容を読み取れませんでした。';
+  }
+
+  @override
   String get book_offline_missing => 'オフライン辞書はまだこのデバイスにありません。';
 
   @override
@@ -5798,6 +5808,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get book_translator_hide_key => 'キーを隠す';
 
   @override
+  String get book_translator_key_failed => 'キーをこの端末に保存できませんでした。アプリを閉じるまでは使えます。';
+
+  @override
   String get book_form_plural => '複数形';
 
   @override
@@ -5839,6 +5852,14 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get book_offline_dictionary => 'オフライン辞書';
+
+  @override
+  String book_offline_delete_msg(String size) {
+    return 'オフライン辞書を削除しますか？使うには再ダウンロードが必要です（$size）。';
+  }
+
+  @override
+  String get book_offline_delete_failed => '辞書を削除できませんでした。';
 
   @override
   String book_offline_download(String size) {

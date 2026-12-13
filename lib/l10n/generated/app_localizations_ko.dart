@@ -5673,6 +5673,16 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String book_lookup_blocked(String dictionary) {
+    return '$dictionary에서 요청을 거부했습니다.';
+  }
+
+  @override
+  String book_lookup_unreadable(String dictionary) {
+    return '$dictionary에서 응답했지만 내용을 읽을 수 없습니다.';
+  }
+
+  @override
   String get book_offline_missing => '오프라인 사전이 아직 이 기기에 없습니다.';
 
   @override
@@ -5812,6 +5822,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get book_translator_hide_key => '키 숨기기';
 
   @override
+  String get book_translator_key_failed =>
+      '키를 이 기기에 저장하지 못했습니다. 앱을 닫기 전까지는 사용할 수 있습니다.';
+
+  @override
   String get book_form_plural => '복수형';
 
   @override
@@ -5853,6 +5867,14 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get book_offline_dictionary => '오프라인 사전';
+
+  @override
+  String book_offline_delete_msg(String size) {
+    return '오프라인 사전을 삭제할까요? 다시 쓰려면 다운로드해야 합니다($size).';
+  }
+
+  @override
+  String get book_offline_delete_failed => '사전을 삭제하지 못했습니다.';
 
   @override
   String book_offline_download(String size) {

@@ -314,5 +314,7 @@ void main() {
     expect(isEnglish('', 'took off'), isTrue);
     expect(isEnglish('', '猫'), isFalse);
     expect(isEnglish('fr', 'chat'), isFalse);
+    expect(isEnglish('en', '你好'), isFalse);
+    expect(isEnglish('zh', 'apple'), isTrue);
   });
 }

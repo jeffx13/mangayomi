@@ -17,7 +17,7 @@ import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/novel/book_reader/book_contents_panel.dart';
 import 'package:mangayomi/modules/novel/book_reader/book_curl.dart';
-import 'package:mangayomi/modules/lookup/book_lookup.dart';
+import 'package:mangayomi/modules/lookup/book_extras.dart';
 import 'package:mangayomi/modules/lookup/book_lookup_card.dart';
 import 'package:mangayomi/modules/lookup/book_lookup_settings.dart';
 import 'package:mangayomi/modules/lookup/lookup_sources.dart';

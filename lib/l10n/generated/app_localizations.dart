@@ -10214,6 +10214,18 @@ abstract class AppLocalizations {
   /// **'{dictionary} couldn\'t be reached. Check your connection.'**
   String book_lookup_unreachable(String dictionary);
 
+  /// No description provided for @book_lookup_blocked.
+  ///
+  /// In en, this message translates to:
+  /// **'{dictionary} refused the request.'**
+  String book_lookup_blocked(String dictionary);
+
+  /// No description provided for @book_lookup_unreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'{dictionary} answered, but its reply couldn\'t be read.'**
+  String book_lookup_unreadable(String dictionary);
+
   /// No description provided for @book_offline_missing.
   ///
   /// In en, this message translates to:
@@ -10448,6 +10460,12 @@ abstract class AppLocalizations {
   /// **'Hide key'**
   String get book_translator_hide_key;
 
+  /// No description provided for @book_translator_key_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t store the key on this device. It works until the app closes.'**
+  String get book_translator_key_failed;
+
   /// No description provided for @book_form_plural.
   ///
   /// In en, this message translates to:
@@ -10525,6 +10543,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Offline dictionary'**
   String get book_offline_dictionary;
+
+  /// No description provided for @book_offline_delete_msg.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the offline dictionary? It must be downloaded again to use it ({size}).'**
+  String book_offline_delete_msg(String size);
+
+  /// No description provided for @book_offline_delete_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t delete the dictionary.'**
+  String get book_offline_delete_failed;
 
   /// No description provided for @book_offline_download.
   ///

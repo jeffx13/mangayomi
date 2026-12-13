@@ -7,7 +7,53 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:http/http.dart' as http;
+import 'package:mangayomi/modules/lookup/lookup_http.dart';
 import 'package:mangayomi/modules/lookup/wiktionary.dart';
+
+/// Languages to translate into, by their own names: the common ones that
+/// Google supports. On iOS the picker lists those Apple does instead. A
+/// device language outside it still works as the automatic default.
+const translateLanguages = {
+  'en': 'English',
+  'zh-Hans': '简体中文',
+  'zh-Hant': '繁體中文',
+  'ja': '日本語',
+  'ko': '한국어',
+  'ar': 'العربية',
+  'de': 'Deutsch',
+  'es': 'Español',
+  'fr': 'Français',
+  'hi': 'हिन्दी',
+  'id': 'Bahasa Indonesia',
+  'it': 'Italiano',
+  'nl': 'Nederlands',
+  'pl': 'Polski',
+  'pt': 'Português',
+  'ru': 'Русский',
+  'th': 'ไทย',
+  'tr': 'Türkçe',
+  'uk': 'Українська',
+  'vi': 'Tiếng Việt',
+  'bg': 'Български',
+  'bn': 'বাংলা',
+  'ca': 'Català',
+  'cs': 'Čeština',
+  'da': 'Dansk',
+  'el': 'Ελληνικά',
+  'fa': 'فارسی',
+  'fi': 'Suomi',
+  'he': 'עברית',
+  'hr': 'Hrvatski',
+  'hu': 'Magyar',
+  'ms': 'Bahasa Melayu',
+  'no': 'Norsk',
+  'ro': 'Română',
+  'sk': 'Slovenčina',
+  'sr': 'Српски',
+  'sv': 'Svenska',
+  'ta': 'தமிழ்',
+  'ur': 'اردو',
+};
 
 /// One translation of a word: [back] are its meanings in the source
 /// language.
@@ -89,6 +135,22 @@ TranslateFailure failureOf(String by, Object e) => switch (e) {
   _ => TranslateFailure(by, 'error', detail: '$e'),
 };
 
+/// What went wrong with a dictionary's request: blocked (the site refused
+/// the app), timeout, unreadable (it answered with something unexpected) or
+/// network.
+String dictionaryFailureKind(Object? e) => switch (e) {
+  LookupStatusException(:final status)
+      when const {401, 403, 429}.contains(status) =>
+    'blocked',
+  TimeoutException() => 'timeout',
+  LookupPageChanged() => 'unreadable',
+  LookupStatusException() ||
+  SocketException() ||
+  HttpException() ||
+  http.ClientException() => 'network',
+  _ => 'unreadable',
+};
+
 /// The failure an HTTP [status] from [by] stands for.
 TranslateFailure failureOfStatus(String by, int status, [String body = '']) {
   final detail = 'HTTP $status';
@@ -118,18 +180,20 @@ TranslateFailure failureOfStatus(String by, int status, [String body = '']) {
 String sourceLanguage(String lang, String text) {
   final code = bookLanguage(lang);
   if (code.isEmpty) return '';
-  final cjk = RegExp(
-    r'[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]',
-    unicode: true,
-  ).hasMatch(text);
-  return cjk == const {'zh', 'ja', 'ko'}.contains(code) ? code : '';
+  return hasCjk(text) == const {'zh', 'ja', 'ko'}.contains(code) ? code : '';
 }
+
+/// Whether [text] has Han, kana or Hangul.
+bool hasCjk(String text) => RegExp(
+  r'[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]',
+  unicode: true,
+).hasMatch(text);
 
 // ---------------------------------------------------------------------------
 // Google
 // ---------------------------------------------------------------------------
 
-/// Google's code for a [translateLanguages] code (book_lookup_settings.dart).
+/// Google's code for a [translateLanguages] code.
 String googleLanguage(String code) => switch (code) {
   'zh-Hans' => 'zh-CN',
   'zh-Hant' => 'zh-TW',
@@ -202,40 +266,79 @@ Future<MachineTranslation> googleTranslate(
       });
 }
 
+/// [text] cut into pieces Google takes in one request, at sentence ends
+/// where it can: it reads the text from the address, so it is kept well
+/// under its limit, which Chinese reaches at a few hundred characters.
+List<String> googlePieces(String text) {
+  if (text.isEmpty) return [text];
+  const chars = 1500, encoded = 6000;
+  final ends = RegExp(r'[.!?。！？…\n]["”’)」』]*\s*');
+  final spaces = RegExp(r'\s+');
+  final pieces = <String>[];
+  var rest = text;
+  while (rest.isNotEmpty) {
+    var end = rest.length > chars ? chars : rest.length;
+    while (Uri.encodeQueryComponent(rest.substring(0, end)).length > encoded) {
+      end = end * 3 ~/ 4;
+    }
+    if (end < rest.length) {
+      final head = rest.substring(0, end);
+      var at = 0;
+      for (final pattern in [ends, spaces]) {
+        for (final m in pattern.allMatches(head)) {
+          if (m.end > end ~/ 2) at = m.end;
+        }
+        if (at > 0) break;
+      }
+      if (at > 0) {
+        end = at;
+      } else if (rest.codeUnitAt(end - 1) & 0xFC00 == 0xD800) {
+        end--;
+      }
+    }
+    pieces.add(rest.substring(0, end));
+    rest = rest.substring(end);
+  }
+  return pieces;
+}
+
 /// [text] from [source] (empty to detect it) into [target] with Google,
-/// with a word's candidates when [word].
+/// with a word's candidates when [word]. A long passage goes in pieces.
 Future<Translated> google(
   String text,
   String target, {
   String source = '',
   bool word = false,
 }) async {
-  // Google takes the text in the address: keep it well under its limit,
-  // which Chinese reaches at a few hundred characters.
-  var cut = text.length > 1500 ? text.substring(0, 1500) : text;
-  while (Uri.encodeQueryComponent(cut).length > 6000) {
-    cut = cut.substring(0, cut.length * 3 ~/ 4);
+  final pieces = googlePieces(text);
+  final done = <MachineTranslation>[];
+  var from = source.isEmpty ? 'auto' : googleLanguage(source);
+  for (final piece in pieces) {
+    final MachineTranslation g;
+    try {
+      g = await googleTranslate(piece, target, dictionary: word, source: from);
+    } catch (e) {
+      throw failureOf('google', e);
+    }
+    if (baseLanguage(g.source) == baseLanguage(target)) {
+      throw TranslateFailure('google', 'same', source: g.source);
+    }
+    // Later pieces follow the language the first one was detected as.
+    if (from == 'auto' && g.source.isNotEmpty) from = g.source;
+    done.add(g);
   }
-  final MachineTranslation g;
-  try {
-    g = await googleTranslate(
-      cut,
-      target,
-      dictionary: word,
-      source: source.isEmpty ? 'auto' : googleLanguage(source),
-    );
-  } catch (e) {
-    throw failureOf('google', e);
-  }
-  if (baseLanguage(g.source) == baseLanguage(target)) {
-    throw TranslateFailure('google', 'same', source: g.source);
-  }
+  final first = done.first;
   return Translated(
-    text: g.text,
+    text: done.length == 1
+        ? first.text
+        : [
+            for (var i = 0; i < done.length; i++)
+              done[i].text + (pieces[i].trimRight() == pieces[i] ? '' : ' '),
+          ].join().trim(),
     by: 'google',
-    reading: g.reading,
-    source: g.source,
-    parts: g.parts,
+    reading: first.reading,
+    source: first.source,
+    parts: first.parts,
   );
 }
 
@@ -280,6 +383,7 @@ String deeplLanguage(String code) => switch (code) {
   'zh-Hant' => 'ZH-HANT',
   'en' => 'EN-US',
   'pt' => 'PT-BR',
+  'no' => 'NB',
   _ => baseLanguage(code).toUpperCase(),
 };
 
@@ -455,17 +559,50 @@ Future<Translated> azure(
   );
 }
 
-/// The English name of a target language, for a model's instructions.
-String _languageForModel(String code) => switch (code) {
-  'zh-Hans' => 'Simplified Chinese',
-  'zh-Hant' => 'Traditional Chinese',
-  'en' => 'English',
-  'ja' => 'Japanese',
-  'ko' => 'Korean',
-  'fr' => 'French',
-  'de' => 'German',
-  'es' => 'Spanish',
-  _ => code,
+/// The English name of a target language, for a model's instructions; the
+/// code itself for one not listed.
+String languageForModel(String code) => _modelLanguages[code] ?? code;
+
+const _modelLanguages = {
+  'en': 'English',
+  'zh-Hans': 'Simplified Chinese',
+  'zh-Hant': 'Traditional Chinese',
+  'ja': 'Japanese',
+  'ko': 'Korean',
+  'ar': 'Arabic',
+  'de': 'German',
+  'es': 'Spanish',
+  'fr': 'French',
+  'hi': 'Hindi',
+  'id': 'Indonesian',
+  'it': 'Italian',
+  'nl': 'Dutch',
+  'pl': 'Polish',
+  'pt': 'Portuguese',
+  'ru': 'Russian',
+  'th': 'Thai',
+  'tr': 'Turkish',
+  'uk': 'Ukrainian',
+  'vi': 'Vietnamese',
+  'bg': 'Bulgarian',
+  'bn': 'Bengali',
+  'ca': 'Catalan',
+  'cs': 'Czech',
+  'da': 'Danish',
+  'el': 'Greek',
+  'fa': 'Persian',
+  'fi': 'Finnish',
+  'he': 'Hebrew',
+  'hr': 'Croatian',
+  'hu': 'Hungarian',
+  'ms': 'Malay',
+  'no': 'Norwegian',
+  'ro': 'Romanian',
+  'sk': 'Slovak',
+  'sr': 'Serbian',
+  'sv': 'Swedish',
+  'ta': 'Tamil',
+  'ur': 'Urdu',
 };
 
 /// The chat completions address under an OpenAI-compatible [base] URL.
@@ -482,11 +619,10 @@ Map<String, Object?> aiRequest(
   String target, {
   String sentence = '',
 }) {
-  final language = _languageForModel(target);
+  final language = languageForModel(target);
   final word = sentence.isNotEmpty;
   return {
     'model': model.trim(),
-    'temperature': 0.2,
     'messages': [
       {
         'role': 'system',
@@ -512,6 +648,34 @@ Map<String, Object?> aiRequest(
   };
 }
 
+/// A reply's text: a string, or the text parts of a list of content parts,
+/// without a reasoning model's <think> blocks.
+String _replyText(Object? content) {
+  final text = content is List
+      ? content
+            .map((p) => p is Map ? '${p['text'] ?? ''}' : '${p ?? ''}')
+            .join()
+      : '${content ?? ''}';
+  return text.replaceAll(RegExp(r'<think>.*?</think>', dotAll: true), '');
+}
+
+/// The first JSON object in [text], whatever prose or code fence surrounds
+/// it.
+Map<String, dynamic>? _jsonObjectIn(String text) {
+  final end = text.lastIndexOf('}');
+  for (
+    var start = text.indexOf('{');
+    start >= 0 && start < end;
+    start = text.indexOf('{', start + 1)
+  ) {
+    try {
+      final o = jsonDecode(text.substring(start, end + 1));
+      if (o is Map<String, dynamic>) return o;
+    } catch (_) {}
+  }
+  return null;
+}
+
 /// The model's answer: the JSON object in its message, which some models
 /// wrap in a code fence.
 Translated parseAi(Object? json, {required bool word}) {
@@ -520,15 +684,8 @@ Translated parseAi(Object? json, {required bool word}) {
               ?.whereType<Map>()
               .firstOrNull?['message']
           as Map?)?['content'];
-  final content = '${message ?? ''}';
-  final start = content.indexOf('{'), end = content.lastIndexOf('}');
-  if (start < 0 || end <= start) {
-    throw const TranslateFailure('ai', 'error', detail: 'no JSON in the reply');
-  }
-  final Map<String, dynamic> o;
-  try {
-    o = jsonDecode(content.substring(start, end + 1)) as Map<String, dynamic>;
-  } catch (_) {
+  final o = _jsonObjectIn(_replyText(message));
+  if (o == null) {
     throw const TranslateFailure('ai', 'error', detail: 'no JSON in the reply');
   }
   String? text(Object? v) {

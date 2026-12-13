@@ -14,9 +14,6 @@ import 'package:mangayomi/modules/lookup/wiktionary.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:shiori/shiori.dart';
 
-/// A word's entry, and which of its senses the sentence uses.
-typedef LookupView = ({WordEntry? entry, int? match});
-
 /// Looks [word] up in the card: [fromBook] when it is the book's text (a
 /// phrase or a part of the selection), which can be saved.
 typedef LookUpWord = void Function(String word, {required bool fromBook});
@@ -31,6 +28,7 @@ class LookupDictionaryView extends StatelessWidget {
     required this.phrase,
     required this.translation,
     required this.dictionary,
+    required this.fallback,
     required this.dictionaryName,
     required this.translatorName,
     required this.expanded,
@@ -39,10 +37,11 @@ class LookupDictionaryView extends StatelessWidget {
     required this.footer,
     required this.onLookUp,
     required this.onRetry,
+    required this.onTry,
   });
 
   final String term;
-  final Future<LookupView> view;
+  final Future<WordEntry?> view;
 
   /// A sense the sentence's translation points at after the card is up:
   /// checked where it is, not moved.
@@ -54,6 +53,9 @@ class LookupDictionaryView extends StatelessWidget {
 
   /// The dictionary chosen.
   final String dictionary;
+
+  /// Another dictionary to offer when this one fails.
+  final String? fallback;
   final String Function(String id) dictionaryName;
   final String translatorName;
   final bool expanded;
@@ -65,18 +67,19 @@ class LookupDictionaryView extends StatelessWidget {
   final Widget Function({bool more}) footer;
   final LookUpWord onLookUp;
   final VoidCallback onRetry;
+  final void Function(String dictionary) onTry;
 
   @override
-  Widget build(BuildContext context) => FutureBuilder<LookupView>(
+  Widget build(BuildContext context) => FutureBuilder<WordEntry?>(
     future: view,
     builder: (context, r) {
       if (r.connectionState != ConnectionState.done) {
         return _framed(LookupSkeleton(bilingual: true));
       }
       if (r.hasError) return _framed(_unreachable(context, r.error));
-      final entry = r.data!.entry;
+      final entry = r.data;
       if (entry == null || entry.isEmpty) return _framed(_noEntry(context));
-      return _entry(context, entry, r.data!.match);
+      return _entry(context, entry);
     },
   );
 
@@ -89,9 +92,9 @@ class LookupDictionaryView extends StatelessWidget {
     ],
   );
 
-  Widget _entry(BuildContext context, WordEntry entry, int? match) {
-    final mark = match ?? lateMatch;
-    final rows = _rowsOf(entry.senses, match);
+  Widget _entry(BuildContext context, WordEntry entry) {
+    final mark = lateMatch;
+    final rows = _rowsOf(entry.senses);
     final limit = withSentence ? 2 : 3;
     final shown = [
       for (final (n, row) in rows.indexed)
@@ -183,7 +186,7 @@ class LookupDictionaryView extends StatelessWidget {
   /// The senses as rows of their indexes: each with an English definition
   /// on its own row, Chinese-only ones of a part of speech together. The
   /// row with [first] comes first.
-  static List<List<int>> _rowsOf(List<DictSense> senses, int? first) {
+  static List<List<int>> _rowsOf(List<DictSense> senses) {
     final rows = <List<int>>[];
     for (final (i, s) in senses.indexed) {
       final last = rows.lastOrNull;
@@ -195,10 +198,6 @@ class LookupDictionaryView extends StatelessWidget {
       } else {
         rows.add([i]);
       }
-    }
-    if (first != null) {
-      final at = rows.indexWhere((r) => r.contains(first));
-      if (at > 0) rows.insert(0, rows.removeAt(at));
     }
     return rows;
   }
@@ -486,10 +485,27 @@ class LookupDictionaryView extends StatelessWidget {
   Widget _unreachable(BuildContext context, Object? error) {
     final l10n = context.l10n;
     if (error is OfflineMissing) return _OfflineDownload(onDone: onRetry);
-    return _Note(
-      l10n.book_lookup_unreachable(dictionaryName(dictionary)),
-      action: l10n.retry,
-      onAction: onRetry,
+    final name = dictionaryName(dictionary);
+    final other = fallback;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _Note(
+          switch (dictionaryFailureKind(error)) {
+            'blocked' => l10n.book_lookup_blocked(name),
+            'timeout' => l10n.book_lookup_timeout(name),
+            'unreadable' => l10n.book_lookup_unreadable(name),
+            _ => l10n.book_lookup_unreachable(name),
+          },
+          action: l10n.retry,
+          onAction: onRetry,
+        ),
+        if (other != null)
+          TextButton(
+            onPressed: () => onTry(other),
+            child: Text(l10n.book_lookup_try(dictionaryName(other))),
+          ),
+      ],
     );
   }
 }
@@ -519,7 +535,9 @@ class _Note extends StatelessWidget {
           ),
           if (action case final a?)
             TextButton(
-              style: TextButton.styleFrom(minimumSize: const Size(44, 44)),
+              style: TextButton.styleFrom(
+                minimumSize: Size.square(context.shiori.density.minTarget),
+              ),
               onPressed: onAction,
               child: Text(a),
             ),
@@ -557,7 +575,8 @@ class _OfflineDownload extends StatelessWidget {
                 try {
                   await files.download();
                   onDone();
-                } catch (_) {
+                } catch (e) {
+                  debugPrint('offline dictionary download: $e');
                   botToast(l10n.book_offline_failed);
                 }
               },
