@@ -182,7 +182,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String remove_history_msg(String tab) {
-    return '这将移除此章节的阅读日期。你确定吗？';
+    return '清除「$tab」标签页的历史记录？其他标签页不受影响。';
   }
 
   @override

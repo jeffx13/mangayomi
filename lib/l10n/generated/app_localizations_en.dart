@@ -184,7 +184,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String remove_history_msg(String tab) {
-    return 'This will remove the read date of this chapter. Are you sure?';
+    return 'Remove the history of the $tab tab? The other tabs keep theirs.';
   }
 
   @override

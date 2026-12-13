@@ -450,7 +450,7 @@ abstract class AppLocalizations {
   /// No description provided for @remove_history_msg.
   ///
   /// In en, this message translates to:
-  /// **'This will remove the read date of this chapter. Are you sure?'**
+  /// **'Remove the history of the {tab} tab? The other tabs keep theirs.'**
   String remove_history_msg(String tab);
 
   /// No description provided for @remove_updates_msg.

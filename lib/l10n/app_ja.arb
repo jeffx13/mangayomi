@@ -639,7 +639,6 @@
   "watch_again": "もう一度見る",
   "remove_history_msg": "「{tab}」タブの履歴を削除しますか？他のタブはそのままです。",
   "remove_updates_msg": "「{tab}」タブの更新を削除しますか？他のタブはそのままです。",
-  "remove_history_msg": "このチャプターの読取日を削除します。よろしいですか？",
   "pinned": "ピン留め済み",
   "extensions": "拡張機能",
   "no_extension_repositories": "拡張機能のリポジトリがまだありません",

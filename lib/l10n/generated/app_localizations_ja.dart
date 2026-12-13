@@ -182,7 +182,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String remove_history_msg(String tab) {
-    return 'このチャプターの読取日を削除します。よろしいですか？';
+    return '「$tab」タブの履歴を削除しますか？他のタブはそのままです。';
   }
 
   @override

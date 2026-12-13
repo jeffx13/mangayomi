@@ -182,7 +182,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String remove_history_msg(String tab) {
-    return '이 화의 읽은 날짜가 삭제됩니다. 정말 삭제하시겠습니까?';
+    return '\'$tab\' 탭의 기록을 지울까요? 다른 탭은 그대로입니다.';
   }
 
   @override
