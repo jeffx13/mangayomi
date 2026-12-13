@@ -33,14 +33,10 @@ flowchart TD
     DATA --> CORE
 ```
 
-### Layer 1: Core & Models (`lib/models/`, `lib/utils/`, `lib/l10n/`)
-- **Responsibility:** Pure data structures, Isar collection schemas, serialization (`fromJson`/`toJson`), pure formatting/parsing utilities, and localization strings.
-- **Allowed Imports:** Dart/Flutter SDK primitives, third-party data packages (`isar_community`, `collection`, `path`).
-- **Forbidden Imports:**
-  - `package:mangayomi/modules/...`
-  - `package:mangayomi/services/...`
-  - `package:mangayomi/providers/...`
-  - `package:mangayomi/main.dart`
+### Layer 1: Core & Models (`lib/models/`, `lib/utils/`, `lib/core/`, `lib/l10n/`)
+- **Responsibility:** Data structures, Isar collection schemas, serialization (`fromJson`/`toJson`) and localization strings in `lib/models/` and `lib/l10n/`; formatting, parsing and UI-adjacent helpers in `lib/utils/` and `lib/core/`.
+- **`lib/models/`** stays pure: it never imports `package:mangayomi/modules/...`, `services/...`, `providers/...` or `main.dart`.
+- **`lib/utils/` and `lib/core/`** may use providers and services (toasts, dates in the user's format), but never import `package:mangayomi/modules/...`, `router/router.dart` or `main.dart`.
 
 ### Layer 2: Data & Domain Services (`lib/repositories/`, `lib/services/`, `lib/eval/`)
 
@@ -94,7 +90,7 @@ flowchart TD
 ### Rule 1: Never Import `lib/main.dart`
 `lib/main.dart` is the application bootstrap entrypoint. Importing `main.dart` from lower layers creates circular dependencies and breaks automated testing.
 - Database instance (`isar`) lives strictly in [`lib/repositories/db.dart`](../../lib/repositories/db.dart).
-- HTTP / WebView globals (`webViewEnvironment`, `customDns`) live in [`lib/services/http/m_client.dart`](../../lib/services/http/m_client.dart).
+- The WebView environment global (`webViewEnvironment`) lives in [`lib/services/http/m_client.dart`](../../lib/services/http/m_client.dart).
 
 ### Rule 2: Zero `lib/modules/` Imports in Lower Layers
 If a class, enum, model, or provider is needed by `lib/services/` or `lib/repositories/`, **it does not belong in `lib/modules/`**:
@@ -108,8 +104,7 @@ If a class, enum, model, or provider is needed by `lib/services/` or `lib/reposi
 - Services must either take plain Dart parameters or operate inside a Riverpod provider/notifier using `Ref`.
 
 ### Rule 4: Lean Views & File Size Limits
-- **Target size:** Widget files should stay under **350 lines**; Screen/View files under **500 lines**.
-- **Absolute ceiling:** No file in `lib/modules/` may exceed **1,400 lines** (enforced by automated CI tests).
+- **Target size:** widget files aim for under 350 lines and screens or views under 500. No test enforces it: a fix that would grow a large view moves its logic into a plain Dart helper instead.
 - **No direct Isar queries in `build()`:** Widgets must never call `isar.<collection>.filter()...` directly inside `build()`. All database reads go through a Repository and are exposed via Riverpod.
 - **Decompose Interactive Views:** Complex interactive screens (Manga Reader, Anime Player, Novel Reader) must separate:
   1. **Viewport rendering** (pure widget tree)
@@ -135,11 +130,10 @@ flutter test test/core/architecture/architecture_test.dart
 ```
 
 This test suite statically inspects all `.dart` files under `lib/` and fails immediately if:
-1. Any file in `lib/repositories/` imports `lib/modules/`, `lib/services/`, `lib/providers/`, `lib/main.dart`, or `flutter_riverpod`.
-2. Any file in `lib/services/`, `lib/models/`, `lib/eval/`, or `lib/utils/` imports `lib/modules/` or `lib/main.dart`.
-3. Any file in `lib/repositories/` or `lib/services/` declares a dependency on `WidgetRef`.
+1. Any file in `lib/repositories/` imports `lib/modules/`, `lib/services/`, `lib/providers/`, `lib/main.dart`, or `flutter_riverpod`, or takes a `WidgetRef` or `BuildContext`.
+2. Any file in `lib/models/` imports `lib/modules/`, `lib/services/`, `lib/providers/` or `lib/main.dart`; any file in `lib/utils/` or `lib/core/` imports `lib/modules/`, `lib/router/router.dart` or `lib/main.dart`.
+3. Any file in `lib/services/` or `lib/eval/` imports `lib/modules/` or `lib/main.dart`, or uses `WidgetRef`; any file in `lib/providers/` imports `lib/modules/` or `lib/main.dart`.
 4. Any file in `lib/modules/widgets/` imports feature-specific modules (`lib/modules/manga`, `anime`, `novel`, etc.).
 5. Any file in `lib/modules/reader_common/` imports a concrete reader implementation or `lib/modules/more/`.
 6. Sibling media modules (`manga`, `anime`, `novel`) import each other directly.
 7. Direct Isar database access (`db.dart`) is imported outside `lib/repositories/` and bootstrap.
-8. Any module file in `lib/modules/` exceeds the 1,400-line ceiling.

@@ -260,8 +260,8 @@ and the density without being told.
 | `ShioriSettingsGroup` | long flat settings lists; a quiet label over a group of rows, an optional note under it |
 | `ShioriSettingRow` | a `ListTile` that opens a screen or runs an action; `destructive` for resets and deletions |
 | `ShioriSwitchRow` | `SwitchListTile` |
-| `ShioriValueRow`, `showShioriChoice`, `ShioriChoice` | a `ListTile` opening an `AlertDialog` of `RadioListTile`s and a Cancel button |
-| `showShioriMultiChoice` | a dialog of `CheckboxListTile`s |
+| `ShioriValueRow`, `showShioriChoice`, `ShioriChoice` | a `ListTile` opening a sheet of choices: the current one checked and in view, picking one closes it, dismissing cancels |
+| `showShioriMultiChoice` | a sheet of `CheckboxListTile`s |
 | `ShioriSliderRow` | a bare `Slider` under a title; shows the value, offers a reset away from the default |
 | `showShioriPrompt` | an `AlertDialog` around a `TextField` (rename, add a URL, a password) |
 | `ShioriMenuButton`, `ShioriMenuItem`, `ShioriMenuEntry` | `PopupMenuButton`; built on `MenuAnchor` |
