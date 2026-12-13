@@ -140,6 +140,8 @@ class RouterCurrentLocationState extends _$RouterCurrentLocationState {
     final router = ref.read(routerProvider);
     void publish() {
       final RouteMatchList matches = router.routerDelegate.currentConfiguration;
+      // Nothing to publish before the router has a location.
+      if (matches.isEmpty) return;
       final RouteMatch lastMatch = matches.last;
       final RouteMatchList matchList = lastMatch is ImperativeRouteMatch
           ? lastMatch.matches
