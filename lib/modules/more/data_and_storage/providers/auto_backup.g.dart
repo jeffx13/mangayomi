@@ -62,60 +62,6 @@ abstract class _$BackupFrequencyState extends $Notifier<int> {
   }
 }
 
-@ProviderFor(BackupFrequencyOptionsState)
-final backupFrequencyOptionsStateProvider =
-    BackupFrequencyOptionsStateProvider._();
-
-final class BackupFrequencyOptionsStateProvider
-    extends $NotifierProvider<BackupFrequencyOptionsState, List<int>> {
-  BackupFrequencyOptionsStateProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: null,
-        name: r'backupFrequencyOptionsStateProvider',
-        isAutoDispose: true,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
-
-  @override
-  String debugGetCreateSourceHash() => _$backupFrequencyOptionsStateHash();
-
-  @$internal
-  @override
-  BackupFrequencyOptionsState create() => BackupFrequencyOptionsState();
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(List<int> value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<List<int>>(value),
-    );
-  }
-}
-
-String _$backupFrequencyOptionsStateHash() =>
-    r'c9a28dd811c7d884b4c857c6f12688efbcf6a25f';
-
-abstract class _$BackupFrequencyOptionsState extends $Notifier<List<int>> {
-  List<int> build();
-  @$mustCallSuper
-  @override
-  WhenComplete runBuild() {
-    final ref = this.ref as $Ref<List<int>, List<int>>;
-    final element =
-        ref.element
-            as $ClassProviderElement<
-              AnyNotifier<List<int>, List<int>>,
-              List<int>,
-              Object?,
-              Object?
-            >;
-    return element.handleCreate(ref, build);
-  }
-}
-
 @ProviderFor(AutoBackupLocationState)
 final autoBackupLocationStateProvider = AutoBackupLocationStateProvider._();
 

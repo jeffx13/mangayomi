@@ -30,8 +30,6 @@ const deviceLocalSettingsKeys = {
   'backupEncryptionEnabled',
   'startDatebackup',
   'backupFrequency',
-  // What scheduled backups on this device contain.
-  'backupListOptions',
   // Decoder, hardware and screen.
   'hwdecMode',
   'enableHardwareAcceleration',

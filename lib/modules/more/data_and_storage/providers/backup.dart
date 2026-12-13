@@ -151,6 +151,10 @@ Future<bool> doBackUp(
   }
 }
 
+/// What a backup holds unless the reader picks otherwise, and all a
+/// scheduled one holds: every part but the sensitive settings (8).
+const defaultBackupParts = [0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11];
+
 Future<String> writeMangayomiBackupZip({
   required List<int> list,
   required String directory,

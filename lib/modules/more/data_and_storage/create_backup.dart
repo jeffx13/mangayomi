@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
-import 'package:mangayomi/modules/more/data_and_storage/providers/auto_backup.dart';
 import 'package:mangayomi/modules/more/data_and_storage/providers/backup.dart';
 import 'package:mangayomi/modules/more/data_and_storage/providers/backup_encryption.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
@@ -23,10 +22,7 @@ class _CreateBackupState extends ConsumerState<CreateBackup> {
   late final List<(String, int)> _settingsList = _getSettingsList(context);
   late final List<(String, int)> _extensionList = _getExtensionsList(context);
 
-  // This backup's own choice: scheduled backups keep theirs.
-  late final List<int> _selected = [
-    ...ref.read(backupFrequencyOptionsStateProvider),
-  ];
+  late final List<int> _selected = [...defaultBackupParts];
 
   void _toggle(int index) => setState(() {
     if (!_selected.remove(index)) _selected.add(index);

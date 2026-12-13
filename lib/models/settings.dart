@@ -184,8 +184,6 @@ class Settings {
 
   int? backupFrequency;
 
-  List<int>? backupListOptions;
-
   String? autoBackupLocation;
 
   bool? usePageTapZones;
@@ -673,7 +671,6 @@ class Settings {
     this.backgroundColor = BackgroundColor.black,
     this.personalPageModeList,
     this.backupFrequency,
-    this.backupListOptions,
     this.autoBackupLocation,
     this.startDatebackup,
     this.usePageTapZones = true,
@@ -1005,7 +1002,6 @@ class Settings {
     followSystemTheme = json['followSystemTheme'];
     userAgent = json['userAgent'];
     backupFrequency = json['backupFrequency'];
-    backupListOptions = json['backupListOptions']?.cast<int>();
     autoBackupLocation = json['autoBackupLocation'];
     startDatebackup = json['startDatebackup'];
     usePageTapZones = json['usePageTapZones'];
@@ -1347,7 +1343,6 @@ class Settings {
     'followSystemTheme': followSystemTheme,
     'userAgent': userAgent,
     'backupFrequency': backupFrequency,
-    'backupListOptions': backupListOptions,
     'autoBackupLocation': autoBackupLocation,
     'startDatebackup': startDatebackup,
     'usePageTapZones': usePageTapZones,

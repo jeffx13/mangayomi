@@ -23,15 +23,6 @@ class BackupFrequencyState extends _$BackupFrequencyState {
 }
 
 @riverpod
-class BackupFrequencyOptionsState extends _$BackupFrequencyOptionsState {
-  @override
-  List<int> build() {
-    return settingsRepository.current.backupListOptions ??
-        [0, 1, 2, 3, 4, 5, 6, 7, 10, 11];
-  }
-}
-
-@riverpod
 class AutoBackupLocationState extends _$AutoBackupLocationState {
   @override
   (String, String) build() {
@@ -98,7 +89,7 @@ Future<void> _checkAndBackup(Ref ref) async {
     await storageProvider.createDirectorySafely(backupDirectory!.path);
     final done = await ref.read(
       doBackUpProvider(
-        list: ref.read(backupFrequencyOptionsStateProvider),
+        list: defaultBackupParts,
         path: backupDirectory.path,
         context: null,
         scheduled: true,
