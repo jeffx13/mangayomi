@@ -1,4 +1,4 @@
-import 'package:mangayomi/modules/more/settings/sync/providers/sync_providers.dart';
+import 'package:mangayomi/providers/sync_providers.dart';
 import 'package:mangayomi/models/sync_preference.dart';
 import 'package:mangayomi/services/http/m_client.dart';
 import 'package:mangayomi/services/sync/sync_transport.dart';

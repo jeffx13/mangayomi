@@ -8,7 +8,7 @@ import 'package:mangayomi/main.dart' as app;
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/models/source.dart';
-import 'package:mangayomi/modules/more/settings/browse/providers/browse_state_provider.dart';
+import 'package:mangayomi/providers/browse_state_provider.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 
 void main() {

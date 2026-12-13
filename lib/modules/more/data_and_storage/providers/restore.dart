@@ -13,7 +13,7 @@ import 'package:mangayomi/modules/more/data_and_storage/providers/backup_format.
 import 'package:mangayomi/modules/more/data_and_storage/providers/kotatsu_restore_service.dart';
 import 'package:mangayomi/modules/more/data_and_storage/providers/mangayomi_restore_service.dart';
 import 'package:mangayomi/modules/more/data_and_storage/providers/tachiyomi_restore_service.dart';
-import 'package:mangayomi/modules/more/settings/sync/providers/sync_providers.dart';
+import 'package:mangayomi/providers/sync_providers.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/services/sync_server.dart';
 import 'package:mangayomi/utils/error_toast.dart';
