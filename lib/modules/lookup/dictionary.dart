@@ -424,7 +424,7 @@ Uri pronunciation(String word, {bool us = false}) => Uri.https(
 // The offline dictionary
 // ---------------------------------------------------------------------------
 
-/// ECDICT's English-Chinese dictionary as dev/ecdict.py packs it, read in
+/// ECDICT's English-Chinese dictionary as tool/ecdict.py packs it, read in
 /// place with a binary search: a lookup reads a few hundred bytes.
 class OfflineDictionary {
   OfflineDictionary._(this._file, this._offsets, this._data);

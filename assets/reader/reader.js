@@ -3,7 +3,7 @@
 // footnote card and the line guide. It sends messages to the app with
 // flutter_inappwebview's callHandler('reader', message), and the app calls
 // back through window.reader. Opened in a normal browser
-// (dev/reader_serve.py), it logs its messages to the console and
+// (tool/reader_serve.py), it logs its messages to the console and
 // window.__messages, and opens the book given by ?book=.
 import './foliate/view.js'
 import { Overlayer } from './foliate/overlayer.js'

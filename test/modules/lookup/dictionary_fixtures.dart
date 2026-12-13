@@ -150,7 +150,7 @@ final perceived = <String, dynamic>{
   },
 };
 
-/// The offline dictionary dev/ecdict.py writes, for [records] (key, then
+/// The offline dictionary tool/ecdict.py writes, for [records] (key, then
 /// the record's fields).
 Uint8List pack(List<List<String>> records) {
   records.sort((a, b) {

@@ -1,5 +1,5 @@
 // The web dictionaries' parsers, on their own pages trimmed to what the
-// parsers read (dev/trim_page.py), as the sites served them in 2026-12.
+// parsers read (tool/trim_page.py), as the sites served them in 2026-12.
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';

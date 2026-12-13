@@ -8,7 +8,7 @@ import 'package:mangayomi/modules/lookup/dictionary.dart';
 import 'package:path_provider/path_provider.dart';
 
 /// The offline English-Chinese dictionary on this device: ECDICT (MIT, by
-/// skywind3000), packed by dev/ecdict.py and published as an asset of this
+/// skywind3000), packed by tool/ecdict.py and published as an asset of this
 /// fork's `ecdict-1` pre-release, which the update check never offers.
 /// Settings downloads it; the lookup card reads it when Youdao can't answer.
 class OfflineDictionaryFiles {

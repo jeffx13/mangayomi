@@ -189,7 +189,7 @@ void main() {
             ],
           },
         },
-        // As Youdao gave it on 2026-12-13 (dev/research/raw/yd-quay.json).
+        // As Youdao gave it on 2026-12-13.
         'collins': {
           'collins_entries': [
             {
