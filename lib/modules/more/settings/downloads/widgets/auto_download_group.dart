@@ -5,6 +5,7 @@ import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/providers/downloads_state_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/repositories/category_repository.dart';
+import 'package:mangayomi/services/library_update_rules.dart';
 import 'package:shiori/shiori.dart';
 
 /// Downloads that start on their own: the new chapters a library update
@@ -16,7 +17,6 @@ class AutoDownloadGroup extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final downloadNew = ref.watch(downloadNewChaptersStateProvider);
-    final included = ref.watch(downloadNewChaptersCategoriesStateProvider);
     final excluded = ref.watch(
       downloadNewChaptersExcludedCategoriesStateProvider,
     );
@@ -26,6 +26,10 @@ class AutoDownloadGroup extends ConsumerWidget {
         final byType = a.forItemType.index.compareTo(b.forItemType.index);
         return byType != 0 ? byType : (a.pos ?? 0).compareTo(b.pos ?? 0);
       });
+    final included = existingCategoryIds(
+      ref.watch(downloadNewChaptersCategoriesStateProvider),
+      [for (final category in categories) category.id!],
+    );
     return ShioriSettingsGroup(
       title: l10n.auto_download,
       children: [

@@ -307,7 +307,7 @@ final class PagePreloadAmountStateProvider
 }
 
 String _$pagePreloadAmountStateHash() =>
-    r'd6d99a681ea3e499ea911040321ebd39bbf117a2';
+    r'60744821f6125de3fb9811a9a32803b7c6d89dc0';
 
 abstract class _$PagePreloadAmountState extends $Notifier<int> {
   int build();
@@ -2199,58 +2199,6 @@ final class TtsLanguageStateProvider
 String _$ttsLanguageStateHash() => r'b5b9a9919fdef04f1f1c8f8c5dd568739bacb5a0';
 
 abstract class _$TtsLanguageState extends $Notifier<String?> {
-  String? build();
-  @$mustCallSuper
-  @override
-  WhenComplete runBuild() {
-    final ref = this.ref as $Ref<String?, String?>;
-    final element =
-        ref.element
-            as $ClassProviderElement<
-              AnyNotifier<String?, String?>,
-              String?,
-              Object?,
-              Object?
-            >;
-    return element.handleCreate(ref, build);
-  }
-}
-
-@ProviderFor(TtsVoiceState)
-final ttsVoiceStateProvider = TtsVoiceStateProvider._();
-
-final class TtsVoiceStateProvider
-    extends $NotifierProvider<TtsVoiceState, String?> {
-  TtsVoiceStateProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: null,
-        name: r'ttsVoiceStateProvider',
-        isAutoDispose: true,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
-
-  @override
-  String debugGetCreateSourceHash() => _$ttsVoiceStateHash();
-
-  @$internal
-  @override
-  TtsVoiceState create() => TtsVoiceState();
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(String? value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<String?>(value),
-    );
-  }
-}
-
-String _$ttsVoiceStateHash() => r'199b43c16e823e0b1197038e25b8b131e1fcd221';
-
-abstract class _$TtsVoiceState extends $Notifier<String?> {
   String? build();
   @$mustCallSuper
   @override

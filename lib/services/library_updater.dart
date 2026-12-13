@@ -1,6 +1,7 @@
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/models/manga.dart';
+import 'package:mangayomi/utils/connectivity.dart';
 import 'package:mangayomi/providers/security_state_provider.dart';
 import 'package:mangayomi/repositories/category_repository.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
@@ -85,6 +86,10 @@ class LibraryUpdateNotifier extends Notifier<LibraryUpdateState> {
     mangaList = filterForUpdate(mangaList, wholeLibrary: wholeLibrary);
     final settings = settingsRepository.current;
     final downloadNew = settings.downloadNewChapters ?? false;
+    final includedCategories = existingCategoryIds(
+      settings.downloadNewChaptersCategories ?? const [],
+      [for (final category in categoryRepository.getAll()) category.id!],
+    );
     final failures = <UpdateError>[];
     final attempted = <int>[];
     var queued = 0;
@@ -102,8 +107,7 @@ class LibraryUpdateNotifier extends Notifier<LibraryUpdateState> {
               downloadNew &&
                   downloadsNewChaptersOf(
                     manga,
-                    included:
-                        settings.downloadNewChaptersCategories ?? const [],
+                    included: includedCategories,
                     excluded:
                         settings.downloadNewChaptersExcludedCategories ??
                         const [],
@@ -208,10 +212,7 @@ class LibraryUpdateNotifier extends Notifier<LibraryUpdateState> {
     try {
       if (settings.autoLibraryUpdateWifiOnly ?? true) {
         final connectivity = await Connectivity().checkConnectivity();
-        final unmetered =
-            connectivity.contains(ConnectivityResult.wifi) ||
-            connectivity.contains(ConnectivityResult.ethernet);
-        if (!unmetered) {
+        if (!isUnmetered(connectivity)) {
           AppLogger.log(
             "Scheduled library update skipped: metered connection.",
           );

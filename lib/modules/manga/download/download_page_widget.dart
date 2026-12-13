@@ -10,10 +10,17 @@ import 'package:mangayomi/providers/storage_provider.dart';
 import 'package:mangayomi/services/download_manager/download_gate.dart';
 import 'package:mangayomi/modules/manga/download/providers/download_provider.dart';
 import 'package:mangayomi/repositories/download_repository.dart';
+import 'package:mangayomi/utils/error_toast.dart';
 import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
 import 'package:mangayomi/utils/share.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:mangayomi/modules/library/providers/library_filter_provider.dart';
+
+const _targetSize = 44.0;
+const _targetConstraints = BoxConstraints.tightFor(
+  width: _targetSize,
+  height: _targetSize,
+);
 
 class ChapterPageDownload extends ConsumerWidget {
   /// Shown for a finished download, whose record has nothing more to show.
@@ -29,11 +36,21 @@ class ChapterPageDownload extends ConsumerWidget {
 
   const ChapterPageDownload({super.key, required this.chapter});
 
-  void _startDownload(WidgetRef ref, {bool? useWifi}) async {
+  Future<void> _startDownload(WidgetRef ref, {bool? useWifi}) async {
     if (isDownloadScheduled(chapter.id)) return;
-    await downloadRepository.enqueue(chapter);
-    ref.invalidate(downloadChapterProvider(chapter: chapter, useWifi: useWifi));
-    ref.read(downloadChapterProvider(chapter: chapter, useWifi: useWifi));
+    // The row may be gone once the write finishes; the container is not.
+    final container = ProviderScope.containerOf(ref.context);
+    try {
+      await downloadRepository.enqueue(chapter);
+      final provider = downloadChapterProvider(
+        chapter: chapter,
+        useWifi: useWifi,
+      );
+      container.invalidate(provider);
+      container.read(provider);
+    } catch (error, stack) {
+      toastError(error, stack: stack, source: 'download');
+    }
   }
 
   void _sendFile(BuildContext context) async {
@@ -104,10 +121,9 @@ class ChapterPageDownload extends ConsumerWidget {
         ? _finished
         : pending;
     return SizedBox(
-      height: 41,
-      width: 35,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: ShioriSpace.s4),
+      height: _targetSize,
+      width: _targetSize,
+      child: Center(
         child: Builder(
           builder: (context) {
             if (download != null) {
@@ -226,21 +242,26 @@ class ChapterPageDownload extends ConsumerWidget {
               }
 
               // 4. Queued / paused but not started
-              return IconButton(
-                tooltip: context.l10n.download,
-                splashRadius: 5,
-                iconSize: 17,
-                onPressed: () {
-                  _downloadChapter(context, ref);
-                },
-                icon: const _DownloadProgressIcon(isLoading: false),
+              return _statusMenu(
+                context,
+                tooltip: l10n.queued,
+                icon: Icon(
+                  Symbols.schedule_rounded,
+                  color: context.shiori.color.fgMuted,
+                ),
+                items: _activeItems(
+                  context,
+                  ref,
+                  download,
+                  l10n.start_downloading,
+                ),
               );
             }
 
             // 5. Not downloaded
             return IconButton(
               tooltip: context.l10n.download,
-              splashRadius: 5,
+              constraints: _targetConstraints,
               iconSize: 17,
               onPressed: () {
                 _downloadChapter(context, ref);
@@ -290,6 +311,7 @@ Widget _statusMenu(
   builder: (context, controller, _) => IconButton(
     tooltip: tooltip,
     padding: EdgeInsets.zero,
+    constraints: _targetConstraints,
     onPressed: () => controller.isOpen ? controller.close() : controller.open(),
     icon: icon,
   ),

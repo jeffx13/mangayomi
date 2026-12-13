@@ -59,6 +59,16 @@ class LibraryUpdateRules {
   }
 }
 
+/// [ids] without the categories that [existing] no longer has: a deleted
+/// category stays in the settings' lists, and must not count as picked.
+List<int> existingCategoryIds(Iterable<int> ids, Iterable<int> existing) {
+  final live = existing.toSet();
+  return [
+    for (final id in ids)
+      if (live.contains(id)) id,
+  ];
+}
+
 /// Whether the new chapters a library update finds for [manga] are
 /// downloaded, given the categories [included] (none meaning every one) and
 /// [excluded]. An excluded category wins over an included one.

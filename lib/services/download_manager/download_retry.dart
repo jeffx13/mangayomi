@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 
@@ -62,4 +63,33 @@ Duration retryDelay(int attempt, {Duration? retryAfter}) {
   }
   final ms = 500 * pow(2, max(0, attempt - 1)).toInt();
   return Duration(milliseconds: min(ms, 16000));
+}
+
+/// Runs [operation] until it succeeds, waiting longer after each failure, and
+/// gives up after [maxRetries] attempts (more when the server asks to slow
+/// down) with the error [exhausted] makes. Each attempt is cut off after
+/// [timeout], when given.
+Future<T> withRetry<T>(
+  Future<T> Function() operation,
+  int maxRetries,
+  Object Function(int attempts, Object error) exhausted, {
+  Duration? timeout,
+}) async {
+  var attempts = 0;
+  while (true) {
+    try {
+      attempts++;
+      final attempt = operation();
+      return await (timeout == null ? attempt : attempt.timeout(timeout));
+    } catch (e) {
+      final limited = e is RateLimitedException ? e : null;
+      final allowed = limited != null
+          ? max(maxRetries, rateLimitedAttempts)
+          : maxRetries;
+      if (attempts >= allowed) throw exhausted(attempts, e);
+      await Future.delayed(
+        retryDelay(attempts, retryAfter: limited?.retryAfter),
+      );
+    }
+  }
 }

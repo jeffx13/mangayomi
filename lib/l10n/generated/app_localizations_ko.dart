@@ -1071,6 +1071,19 @@ class AppLocalizationsKo extends AppLocalizations {
   String get waiting_for_wifi => 'Wi-Fi 대기 중';
 
   @override
+  String get waiting_for_network => '네트워크 대기 중';
+
+  @override
+  String get downloads_wait_for_network =>
+      '연결되어 있지 않습니다. 연결이 돌아오면 다운로드를 이어갑니다.';
+
+  @override
+  String get download_no_video => '소스가 다운로드할 수 있는 영상을 반환하지 않았습니다';
+
+  @override
+  String get download_source_timeout => '소스가 제때 응답하지 않았습니다';
+
+  @override
   String get cancel_all_downloads => '모든 다운로드 취소';
 
   @override
@@ -5368,6 +5381,15 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get paused => '일시 정지됨';
+
+  @override
+  String get queued => '대기 중';
+
+  @override
+  String get download_empty_chapter => '소스가 빈 챕터를 보냈습니다';
+
+  @override
+  String get drag_to_reorder => '끌어서 순서 변경';
 
   @override
   String get delete_all_downloads => '모든 다운로드 삭제';

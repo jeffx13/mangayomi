@@ -9,7 +9,6 @@ const deviceLocalSettingsKeys = {
   'localFolders',
   'namedLocalFolders',
   'downloadLocation',
-  'askDownloadDestination',
   'autoBackupLocation',
   'booksFolderName',
   'lastTrackerLibraryLocation',

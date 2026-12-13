@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:mangayomi/providers/storage_provider.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -54,20 +52,22 @@ class DownloadLocationState extends _$DownloadLocationState {
     return ("", settingsRepository.current.downloadLocation ?? "");
   }
 
-  void set(String location) {
-    state = (path.join(_storageProvider!.path, 'downloads'), location);
+  Future<void> set(String location) async {
     settingsRepository.update((s) => s.downloadLocation = location);
+    final defaultPath = await _defaultPath();
+    if (ref.mounted) state = (defaultPath, location);
   }
 
-  Directory? _storageProvider;
-
-  Future _refresh() async {
-    _storageProvider = await StorageProvider().getDefaultDirectory();
-    state = (
-      path.join(_storageProvider!.path, 'downloads'),
-      settingsRepository.current.downloadLocation ?? "",
-    );
+  Future<void> _refresh() async {
+    final defaultPath = await _defaultPath();
+    if (!ref.mounted) return;
+    state = (defaultPath, settingsRepository.current.downloadLocation ?? "");
   }
+
+  Future<String> _defaultPath() async => path.join(
+    (await StorageProvider().getDefaultDirectory())!.path,
+    'downloads',
+  );
 }
 
 @riverpod
@@ -77,9 +77,10 @@ class ConcurrentDownloadsState extends _$ConcurrentDownloadsState {
     return settingsRepository.current.concurrentDownloads ?? 2;
   }
 
-  void set(int value) {
+  /// [end] saves it; while a slider moves, only the screen follows.
+  void set(int value, {bool end = true}) {
     state = value;
-    settingsRepository.update((s) => s.concurrentDownloads = value);
+    if (end) settingsRepository.update((s) => s.concurrentDownloads = value);
   }
 }
 
@@ -97,28 +98,16 @@ class AllowConcurrentDownloadsState extends _$AllowConcurrentDownloadsState {
 }
 
 @riverpod
-class AskDownloadDestinationState extends _$AskDownloadDestinationState {
-  @override
-  bool build() {
-    return settingsRepository.current.askDownloadDestination ?? true;
-  }
-
-  void set(bool value) {
-    state = value;
-    settingsRepository.update((s) => s.askDownloadDestination = value);
-  }
-}
-
-@riverpod
 class DownloadDelaySecondsState extends _$DownloadDelaySecondsState {
   @override
   int build() {
     return settingsRepository.current.downloadDelaySeconds ?? 0;
   }
 
-  void set(int value) {
+  /// [end] saves it; while a slider moves, only the screen follows.
+  void set(int value, {bool end = true}) {
     state = value;
-    settingsRepository.update((s) => s.downloadDelaySeconds = value);
+    if (end) settingsRepository.update((s) => s.downloadDelaySeconds = value);
   }
 }
 

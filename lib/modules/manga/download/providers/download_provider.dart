@@ -15,17 +15,15 @@ import 'package:mangayomi/repositories/download_repository.dart';
 import 'package:mangayomi/services/downloaded_chapter.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/video.dart';
-import 'package:mangayomi/services/local_books/file_scanner.dart';
 import 'package:mangayomi/modules/manga/detail/providers/export_metadata.dart';
 import 'package:mangayomi/modules/manga/download/providers/convert_to_cbz.dart';
+import 'package:mangayomi/services/download_manager/download_failure.dart';
 import 'package:mangayomi/services/download_manager/download_gate.dart';
 import 'package:mangayomi/providers/browse_state_provider.dart';
 import 'package:mangayomi/providers/player_state_provider.dart';
 import 'package:mangayomi/providers/downloads_state_provider.dart';
 import 'package:mangayomi/providers/general_state_provider.dart';
-import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/providers/storage_provider.dart';
-import 'package:mangayomi/router/router.dart';
 import 'package:mangayomi/services/download_manager/download_isolate_pool.dart';
 import 'package:mangayomi/services/download_manager/download_queue_order.dart';
 import 'package:mangayomi/services/download_manager/m_downloader.dart';
@@ -47,9 +45,26 @@ import 'package:flutter_riverpod/flutter_riverpod.dart' show WidgetRef;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 part 'download_provider.g.dart';
 
-@riverpod
-Future<void> addDownloadToQueue(Ref ref, {required Chapter chapter}) async {
-  await downloadRepository.enqueue(chapter);
+/// Holds the queue when the device cannot download now: reports it once and
+/// returns true, so the caller leaves the chapter queued. The queue restarts
+/// when the connection comes back.
+Future<bool> _holdForConnection(bool onlyOnWifi) async {
+  final wait = downloadWaitFor(
+    await Connectivity().checkConnectivity(),
+    onlyOnWifi: onlyOnWifi,
+  );
+  if (wait == null) return false;
+  if (downloadWait.value != wait) {
+    downloadWait.value = wait;
+    botToast(
+      localizedMessage(
+        (l10n) => wait == DownloadWait.wifi
+            ? l10n.downloads_are_limited_to_wifi
+            : l10n.downloads_wait_for_network,
+      ),
+    );
+  }
+  return true;
 }
 
 @riverpod
@@ -86,6 +101,13 @@ Future<void> downloadChapter(
         : 1;
     final delaySeconds = ref.read(downloadDelaySecondsStateProvider);
     if (downloadRepository.getById(chapter.id!)?.isDownload == true) return;
+    final onlyOnWifi = useWifi ?? ref.read(onlyOnWifiStateProvider) ?? false;
+    // Before the gate, so a queue that cannot run leaves at once instead of
+    // taking a slot and the start delay for each chapter.
+    if (await _holdForConnection(onlyOnWifi)) {
+      keepAlive.close();
+      return;
+    }
     await DownloadGate.instance.acquire(
       id: chapter.id!,
       sourceKey: sourceKey,
@@ -95,33 +117,17 @@ Future<void> downloadChapter(
     acquired = true;
     // Cancelled while it waited for a slot in the gate? Its record was deleted,
     // so don't resurrect it. Paused in the meantime? It stays queued.
-    if (isDownloadCancelled(chapter) || downloadsPaused.value) {
+    if (isDownloadCancelled(chapter) || isDownloadPausedFor(chapter.id)) {
       keepAlive.close();
       return;
     }
-    bool onlyOnWifi = useWifi ?? ref.read(onlyOnWifiStateProvider);
-    final connectivity = await Connectivity().checkConnectivity();
-    final isOnWifi =
-        connectivity.contains(ConnectivityResult.wifi) ||
-        connectivity.contains(ConnectivityResult.ethernet);
-    if (onlyOnWifi && !isOnWifi) {
-      // It stays queued, and the queue restarts on Wi-Fi. Reported once, not
-      // per chapter.
-      if (!waitingForWifi.value) {
-        waitingForWifi.value = true;
-        botToast(
-          localizedMessage((l10n) => l10n.downloads_are_limited_to_wifi),
-        );
-      }
+    // The connection may have gone while it waited for its slot.
+    if (await _holdForConnection(onlyOnWifi)) {
       keepAlive.close();
       return;
     }
-    final http = MClient.init(
-      reqcopyWith: {'useDartHttpClient': true, 'followRedirects': false},
-    );
 
     List<PageUrl> pageUrls = [];
-    PageUrl? novelPage;
     List<PageUrl> pages = [];
     final StorageProvider storageProvider = StorageProvider();
     await storageProvider.requestPermission();
@@ -150,10 +156,6 @@ Future<void> downloadChapter(
       fetchCover: false,
     );
     List<Track>? subtitles;
-    bool isOk = false;
-    // Reason the download couldn't be prepared, if any — used to fail loudly
-    // instead of hanging in the wait-loop below.
-    String? startFailure;
     // Decided once and stored on the record, so a retry or resume keeps the
     // name: when a same-named chapter's download has the plain name, this one
     // takes its id. Downloads finished before this stay plain.
@@ -178,10 +180,6 @@ Future<void> downloadChapter(
         ? p.join(mangaMainDirectory.path, chapterName)
         : chapterDirectory.path;
     Map<String, String> videoHeader = {};
-    Map<String, String> htmlHeader = {
-      "Priority": "u=0, i",
-      "User-Agent": ref.read(userAgentStateProvider),
-    };
     bool hasM3U8File = false;
     bool nonM3U8File = false;
     M3u8Downloader? m3u8Downloader;
@@ -305,157 +303,111 @@ Future<void> downloadChapter(
       ChapterCache().putPageListToCache(chapter, pageUrls);
     }
 
-    if (itemType == ItemType.manga) {
-      ref
-          .read(getChapterPagesProvider(chapter: chapter).future)
-          .then((value) {
-            if (value.pageUrls.isNotEmpty) {
-              pageUrls = value.pageUrls;
-              isOk = true;
-            } else {
-              startFailure = "No pages returned by the source";
-            }
-          })
-          .catchError((Object e) {
-            startFailure = "Failed to load chapter pages: $e";
-          });
-    } else if (itemType == ItemType.anime) {
-      ref
-          .read(getVideoListProvider(episode: chapter).future)
-          .then((value) async {
-            final m3u8Urls = value.$1
-                .where(
-                  (element) =>
-                      element.originalUrl.endsWith(".m3u8") ||
-                      element.originalUrl.endsWith(".m3u") ||
-                      element.url.endsWith(".m3u8") ||
-                      element.url.endsWith(".m3u"),
-                )
-                .toList();
-            final nonM3u8Urls = value.$1
-                .where(
-                  (element) =>
-                      element.originalUrl.isMediaVideo() ||
-                      element.url.isMediaVideo(),
-                )
-                .toList();
-            nonM3U8File = nonM3u8Urls.isNotEmpty;
-            hasM3U8File = nonM3U8File ? false : m3u8Urls.isNotEmpty;
-            final videosUrls = nonM3U8File ? nonM3u8Urls : m3u8Urls;
-            if (videosUrls.isNotEmpty) {
-              subtitles = videosUrls.first.subtitles;
-              if (ref.read(danmakuOptionsStateProvider).download) {
-                unawaited(
-                  saveDanmaku(
-                    chapter,
-                    mangaMainDirectory,
-                    chapterName,
-                    ref.read(androidProxyServerStateProvider),
-                  ),
-                );
-              }
-              if (hasM3U8File) {
-                m3u8Downloader = M3u8Downloader(
-                  m3u8Url: videosUrls.first.url,
-                  downloadDir: chapterDirectory.path,
-                  headers: videosUrls.first.headers ?? {},
-                  subtitles: subtitles,
-                  subDownloadDir: subtitleDirectoryBase,
-                  fileName: p.join(mangaMainDirectory.path, "$chapterName.mp4"),
-                  chapter: chapter,
-                );
-              } else {
-                pageUrls = [PageUrl(videosUrls.first.url)];
-              }
-              videoHeader.addAll(videosUrls.first.headers ?? {});
-              isOk = true;
-            } else {
-              // Got a video list but nothing matched .m3u8/.m3u or a known video
-              // extension — record why instead of spinning forever below.
-              startFailure = value.$1.isEmpty
-                  ? "No videos returned by the source"
-                  : "No downloadable URL among ${value.$1.length} video(s) "
-                        "(none matched .m3u8/.m3u or a known extension)";
-            }
-          })
-          .catchError((Object e) {
-            startFailure = "Failed to load the video list: $e";
-          });
-    } else if (itemType == ItemType.novel && chapter.url != null) {
-      final manga = chapter.manga.value!;
-      final source = getSource(
-        manga.lang!,
-        manga.source!,
-        manga.sourceId,
-        installedOnly: true,
-      );
-      // Reported as such, not as a failed null check.
-      if (source == null) throw localizedMessage((l) => l.source_not_added);
-      final chapterUrl = "${source.baseUrl}${chapter.url!.getUrlWithoutDomain}";
-      final cookie = MClient.getCookiesPref(chapterUrl);
-      final headers = htmlHeader;
-      if (cookie.isNotEmpty) {
-        final userAgent = ref.read(userAgentStateProvider);
-        headers.addAll(cookie);
-        headers[HttpHeaders.userAgentHeader] = userAgent;
+    Future<void> prepare() async {
+      if (itemType == ItemType.manga) {
+        final value = await ref.read(
+          getChapterPagesProvider(chapter: chapter).future,
+        );
+        if (value.pageUrls.isEmpty) {
+          throw localizedMessage((l10n) => l10n.no_pages_available);
+        }
+        pageUrls = value.pageUrls;
+      } else if (itemType == ItemType.anime) {
+        final value = await ref.read(
+          getVideoListProvider(episode: chapter).future,
+        );
+        final m3u8Urls = value.$1
+            .where(
+              (element) =>
+                  element.originalUrl.endsWith(".m3u8") ||
+                  element.originalUrl.endsWith(".m3u") ||
+                  element.url.endsWith(".m3u8") ||
+                  element.url.endsWith(".m3u"),
+            )
+            .toList();
+        final nonM3u8Urls = value.$1
+            .where(
+              (element) =>
+                  element.originalUrl.isMediaVideo() ||
+                  element.url.isMediaVideo(),
+            )
+            .toList();
+        nonM3U8File = nonM3u8Urls.isNotEmpty;
+        hasM3U8File = nonM3U8File ? false : m3u8Urls.isNotEmpty;
+        final videosUrls = nonM3U8File ? nonM3u8Urls : m3u8Urls;
+        if (videosUrls.isEmpty) {
+          throw localizedMessage((l10n) => l10n.download_no_video);
+        }
+        subtitles = videosUrls.first.subtitles;
+        if (ref.read(danmakuOptionsStateProvider).download) {
+          unawaited(
+            saveDanmaku(
+              chapter,
+              mangaMainDirectory,
+              chapterName,
+              ref.read(androidProxyServerStateProvider),
+            ),
+          );
+        }
+        if (hasM3U8File) {
+          m3u8Downloader = M3u8Downloader(
+            m3u8Url: videosUrls.first.url,
+            downloadDir: chapterDirectory.path,
+            headers: videosUrls.first.headers ?? {},
+            subtitles: subtitles,
+            subDownloadDir: subtitleDirectoryBase,
+            fileName: p.join(mangaMainDirectory.path, "$chapterName.mp4"),
+            chapter: chapter,
+            shouldStop: () =>
+                isDownloadPausedFor(chapter.id) || isDownloadCancelled(chapter),
+          );
+        } else {
+          pageUrls = [PageUrl(videosUrls.first.url)];
+        }
+        videoHeader.addAll(videosUrls.first.headers ?? {});
+      } else if (chapter.url == null) {
+        throw localizedMessage((l10n) => l10n.no_pages_available);
+      } else if (getSource(
+            manga.lang!,
+            manga.source!,
+            manga.sourceId,
+            installedOnly: true,
+          ) ==
+          null) {
+        // Reported as such, not as a failed null check.
+        throw localizedMessage((l10n) => l10n.source_not_added);
       }
-      final res = await http.get(Uri.parse(chapterUrl), headers: headers);
-      if (res.headers.containsKey("Location")) {
-        novelPage = PageUrl(res.headers["Location"]!);
-      } else {
-        novelPage = PageUrl(chapterUrl);
-      }
-      isOk = true;
     }
 
-    // Wait for the source to resolve pages/video — but never forever. Bail on
-    // a recorded failure or after a timeout so a bad/unmatched URL surfaces an
-    // error instead of a silent, endless stall.
-    final startDeadline = DateTime.now().add(const Duration(seconds: 45));
-    await Future.doWhile(() async {
-      await Future.delayed(const Duration(seconds: 1));
-      if (isOk == true || startFailure != null) {
-        return false;
-      }
-      if (DateTime.now().isAfter(startDeadline)) {
-        startFailure = "Timed out preparing the download";
-        return false;
-      }
-      return true;
-    });
-
-    if (!isOk) {
-      botToast(startFailure ?? "Couldn't start the download");
-      await markDownloadFailed(chapter, reason: startFailure);
-      if (callback != null) callback();
-      keepAlive.close();
-      return;
-    }
+    // A source that never answers must not stall the queue forever.
+    await prepare().timeout(
+      const Duration(seconds: 45),
+      onTimeout: () =>
+          throw localizedMessage((l10n) => l10n.download_source_timeout),
+    );
 
     // Cancelled or paused during the (up to 45s) prep wait? Bail before
     // writing files.
-    if (isDownloadCancelled(chapter) || downloadsPaused.value) {
+    if (isDownloadCancelled(chapter) || isDownloadPausedFor(chapter.id)) {
       keepAlive.close();
       return;
     }
 
     if (pageUrls.isNotEmpty) {
-      // A stalled or failed attempt can leave a partial single-file download
-      // (anime .mp4, novel .html) on disk. The existence check below would then
-      // treat it as already downloaded and mark it complete — a truncated but
-      // "finished" file. If this chapter's download record is not actually
-      // complete, delete any such leftover first so it re-downloads fresh.
+      // A stalled or failed attempt can leave a partial anime .mp4 on disk.
+      // The existence check below would then treat it as already downloaded
+      // and mark it complete — a truncated but "finished" file. If this
+      // chapter's download record is not actually complete, delete it first so
+      // it re-downloads fresh.
       final downloadRecord = downloadRepository.getById(chapter.id!);
       if (!(downloadRecord?.isDownload ?? false)) {
-        for (final leftover in [
-          File(p.join(mangaMainDirectory.path, "$chapterName.mp4")),
-          File(p.join(mangaMainDirectory.path, "$chapterName.html")),
-        ]) {
-          if (leftover.existsSync()) {
-            try {
-              leftover.deleteSync();
-            } catch (_) {}
-          }
+        final leftover = File(
+          p.join(mangaMainDirectory.path, "$chapterName.mp4"),
+        );
+        if (leftover.existsSync()) {
+          try {
+            leftover.deleteSync();
+          } catch (_) {}
         }
       }
       bool cbzFileExist =
@@ -469,12 +421,8 @@ Future<void> downloadChapter(
       bool mp4FileExist = await File(
         p.join(mangaMainDirectory.path, "$chapterName.mp4"),
       ).exists();
-      bool htmlFileExist = await File(
-        p.join(mangaMainDirectory.path, "$chapterName.html"),
-      ).exists();
       if (!cbzFileExist && itemType == ItemType.manga ||
-          !mp4FileExist && itemType == ItemType.anime ||
-          !htmlFileExist && itemType == ItemType.novel) {
+          !mp4FileExist && itemType == ItemType.anime) {
         final mainDirectory = (await storageProvider.getDirectory())!;
         await storageProvider.createDirectorySafely(mainDirectory.path);
         for (var index = 0; index < pageUrls.length; index++) {
@@ -486,27 +434,33 @@ Future<void> downloadChapter(
           }
           final page = pageUrls[index];
           final cookie = MClient.getCookiesPref(page.url);
-          final headers = itemType == ItemType.manga
-              ? ref.read(
-                  headersProvider(
-                    source: manga.source!,
-                    lang: manga.lang!,
-                    sourceId: manga.sourceId,
-                  ),
-                )
-              : itemType == ItemType.anime
-              ? videoHeader
-              : htmlHeader;
+          // headersProvider's map is the source's shared cache: copy it.
+          final pageHeaders = Map<String, String>.of(
+            itemType == ItemType.manga
+                ? ref.read(
+                    headersProvider(
+                      source: manga.source!,
+                      lang: manga.lang!,
+                      sourceId: manga.sourceId,
+                    ),
+                  )
+                : videoHeader,
+          );
           if (cookie.isNotEmpty) {
-            final userAgent = ref.read(userAgentStateProvider);
-            headers.addAll(cookie);
-            headers[HttpHeaders.userAgentHeader] = userAgent;
+            pageHeaders.addAll(cookie);
+            pageHeaders[HttpHeaders.userAgentHeader] = ref.read(
+              userAgentStateProvider,
+            );
           }
-          Map<String, String> pageHeaders = headers;
           pageHeaders.addAll(page.headers ?? {});
 
           if (itemType == ItemType.manga) {
-            final existing = findDownloadedPageFile(chapterDirectory, index);
+            var existing = findDownloadedPageFile(chapterDirectory, index);
+            // An empty file is a page that never arrived.
+            if (existing != null && existing.lengthSync() == 0) {
+              existing.deleteSync();
+              existing = null;
+            }
             if (existing == null) {
               pages.add(
                 PageUrl(
@@ -558,7 +512,7 @@ Future<void> downloadChapter(
       }
     } else if (itemType == ItemType.novel) {
       final file = File(p.join(chapterDirectory.path, "$chapterName.html"));
-      if (!file.existsSync() && novelPage != null) {
+      if (!file.existsSync()) {
         final source = getSource(
           manga.lang!,
           manga.source!,
@@ -572,7 +526,9 @@ Future<void> downloadChapter(
               service.getHtmlContent(chapter.manga.value!.name!, chapter.url!),
         );
         // Marked failed, so it can be retried, rather than queued forever.
-        if (html.isEmpty) throw Exception('The source sent an empty chapter');
+        if (html.isEmpty) {
+          throw localizedMessage((l10n) => l10n.download_empty_chapter);
+        }
         // Moved into place whole, so a truncated write never counts as done.
         final part = File('${file.path}.part');
         await part.writeAsString(html, flush: true);
@@ -600,13 +556,15 @@ Future<void> downloadChapter(
         headers: metadataHeaders,
       ),
     );
-    await ref.read(scanLocalLibraryProvider.future);
     keepAlive.close();
   } catch (e) {
     await progressWrites.catchError((Object _) {});
     // Stopped by a pause: not a failure. The record stays queued, so the
-    // download starts again when the queue is resumed.
-    if (e is! DownloadsPausedException && !downloadsPaused.value) {
+    // download starts again when the queue is resumed. Cancelled while it
+    // waited for a slot: nothing to report.
+    if (e is! DownloadsPausedException &&
+        e is! DownloadCancelledException &&
+        !isDownloadPausedFor(chapter.id)) {
       // Surface the failure instead of swallowing it — a silent catch here
       // is exactly how "downloads just don't start" stays invisible.
       if (!isDownloadCancelled(chapter)) {
@@ -616,14 +574,14 @@ Future<void> downloadChapter(
           message: localizedMessage(
             (l10n) => l10n.download_failed_for(
               chapter.name ?? '',
-              errorToastMessage(e, maxLength: 120),
+              errorToastMessage(downloadFailureReason(e), maxLength: 120),
             ),
           ),
         );
       }
       await markDownloadFailed(
         chapter,
-        reason: errorToastMessage(e, maxLength: 120),
+        reason: errorToastMessage(downloadFailureReason(e), maxLength: 120),
       );
     }
     if (callback != null) callback();
@@ -654,10 +612,21 @@ void pauseDownloads({bool remember = true}) {
   }
 }
 
+/// Starts a queue that was waiting for Wi-Fi, once Downloads only on Wi-Fi is
+/// turned off.
+void releaseWifiWait(WidgetRef ref) {
+  if (downloadWait.value != DownloadWait.wifi) return;
+  downloadWait.value = null;
+  if (downloadsPaused.value) return;
+  ref.invalidate(processDownloadsProvider());
+  ref.read(processDownloadsProvider());
+}
+
 /// Resumes the queue after [pauseDownloads]: every queued download starts
 /// again, from the top of the list.
 void resumeDownloads(WidgetRef ref) {
   downloadsPaused.value = false;
+  clearStartedDespitePause();
   settingsRepository.updateLocalState((s) => s.downloadQueuePaused = false);
   ref.invalidate(processDownloadsProvider());
   ref.read(processDownloadsProvider());
@@ -696,13 +665,8 @@ Future<void> processDownloads(Ref ref, {bool? useWifi}) async {
       ref.read(provider);
     }
   } catch (error) {
-    final context = navigatorKey.currentContext;
-    final l10n = context == null || !context.mounted
-        ? null
-        : l10nLocalizations(context);
     botToast(
-      l10n?.download_queue_start_failed('$error') ??
-          'Could not start the download queue: $error',
+      localizedMessage((l10n) => l10n.download_queue_start_failed('$error')),
     );
   } finally {
     keepAlive.close();

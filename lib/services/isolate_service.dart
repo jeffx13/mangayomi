@@ -4,12 +4,45 @@ import 'dart:isolate';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:mangayomi/eval/interface.dart';
 import 'package:mangayomi/eval/lib.dart';
 import 'package:mangayomi/repositories/db.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/providers/storage_provider.dart';
 import 'package:mangayomi/services/http/m_client.dart';
 import 'package:mangayomi/utils/log/log.dart';
+
+Future<dynamic> _callService(
+  ExtensionService service,
+  String? serviceType, {
+  String? url,
+  int? page,
+  String? query,
+  List<dynamic>? filterList,
+}) async {
+  switch (serviceType) {
+    case 'getDetail':
+      return await service.getDetail(url!);
+    case 'getPopular':
+      return await service.getPopular(page!);
+    case 'getLatestUpdates':
+      return await service.getLatestUpdates(page!);
+    case 'search':
+      return await service.search(query!, page!, filterList!);
+    case 'getVideoList':
+      return await service.getVideoList(url!);
+    case 'getDanmaku':
+      return await service.getDanmaku(url!);
+    case 'getPageList':
+      return await service.getPageList(url!);
+    case 'getHtmlContent':
+      return await service.getHtmlContent(query ?? '', url!);
+    case 'getHeaders':
+      return service.getHeaders();
+    default:
+      throw Exception('Unknown service type: $serviceType');
+  }
+}
 
 class _IsolateData {
   final SendPort sendPort;
@@ -135,30 +168,14 @@ class GetIsolateService {
                 final result = await withExtensionService(
                   source!,
                   proxyServer ?? '',
-                  (service) async {
-                    switch (serviceType) {
-                      case 'getDetail':
-                        return await service.getDetail(url!);
-                      case 'getPopular':
-                        return await service.getPopular(page!);
-                      case 'getLatestUpdates':
-                        return await service.getLatestUpdates(page!);
-                      case 'search':
-                        return await service.search(query!, page!, filterList!);
-                      case 'getVideoList':
-                        return await service.getVideoList(url!);
-                      case 'getDanmaku':
-                        return await service.getDanmaku(url!);
-                      case 'getPageList':
-                        return await service.getPageList(url!);
-                      case 'getHtmlContent':
-                        return await service.getHtmlContent(query ?? '', url!);
-                      case 'getHeaders':
-                        return Future.value(service.getHeaders());
-                      default:
-                        throw Exception('Unknown service type: $serviceType');
-                    }
-                  },
+                  (service) => _callService(
+                    service,
+                    serviceType,
+                    url: url,
+                    page: page,
+                    query: query,
+                    filterList: filterList,
+                  ),
                 );
                 responsePort.send({'success': true, 'data': result});
               } catch (e) {
@@ -205,35 +222,21 @@ class GetIsolateService {
     Source? source,
     String? serviceType,
     String? proxyServer,
-    bool? autoUpdateExtensions,
-    String? androidProxyServer,
     bool? useLogger,
   }) async {
     if (source?.sourceCodeLanguage != SourceCodeLanguage.lnreader) {
-      return withExtensionService(source!, proxyServer ?? '', (service) async {
-        switch (serviceType) {
-          case 'getDetail':
-            return (await service.getDetail(url!)) as T;
-          case 'getPopular':
-            return (await service.getPopular(page!)) as T;
-          case 'getLatestUpdates':
-            return (await service.getLatestUpdates(page!)) as T;
-          case 'search':
-            return (await service.search(query!, page!, filterList!)) as T;
-          case 'getVideoList':
-            return (await service.getVideoList(url!)) as T;
-          case 'getDanmaku':
-            return (await service.getDanmaku(url!)) as T;
-          case 'getPageList':
-            return (await service.getPageList(url!)) as T;
-          case 'getHtmlContent':
-            return (await service.getHtmlContent(query ?? '', url!)) as T;
-          case 'getHeaders':
-            return (service.getHeaders()) as T;
-          default:
-            throw Exception('Unknown service type: $serviceType');
-        }
-      }).timeout(
+      return withExtensionService(
+        source!,
+        proxyServer ?? '',
+        (service) async => await _callService(
+          service,
+          serviceType,
+          url: url,
+          page: page,
+          query: query,
+          filterList: filterList,
+        ) as T,
+      ).timeout(
         const Duration(seconds: 60),
         onTimeout: () => throw TimeoutException(
           'No response from ${source.name}',

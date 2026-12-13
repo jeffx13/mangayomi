@@ -159,6 +159,9 @@ class ReaderScreen extends ConsumerWidget {
               resetTooltip: l10n.reset,
               onChanged: (v) => ref
                   .read(pagePreloadAmountStateProvider.notifier)
+                  .set(v.round(), end: false),
+              onChangeEnd: (v) => ref
+                  .read(pagePreloadAmountStateProvider.notifier)
                   .set(v.round()),
             ),
             const ReaderSwitchRow(ReaderSwitch.cropBorders),

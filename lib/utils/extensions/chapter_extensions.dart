@@ -14,8 +14,9 @@ import 'package:mangayomi/router/push_router.dart';
 import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 import 'package:mangayomi/providers/track_providers.dart';
 import 'package:mangayomi/providers/storage_provider.dart';
+import 'package:mangayomi/services/download_manager/download_gate.dart';
 import 'package:mangayomi/services/download_manager/download_isolate_pool.dart';
-import 'package:mangayomi/services/download_manager/m_downloader.dart';
+import 'package:mangayomi/services/download_manager/m3u8/m3u8_downloader.dart';
 import 'package:mangayomi/utils/chapter_recognition.dart';
 import 'package:path/path.dart' as p;
 
@@ -47,12 +48,10 @@ extension ChapterExtension on Chapter {
   }
 
   void cancelDownloads(int? downloadId) {
+    DownloadGate.instance.cancel(id!);
     // Cancel via the Isolate pool (new system)
     DownloadIsolatePool.instance.cancelTask('$id');
     DownloadIsolatePool.instance.cancelTask('m3u8_$id');
-
-    // Clean the map for compatibility
-    isolateChapsSendPorts.remove('$id');
 
     final record = downloadRepository.getById(id!);
     if (record == null || (record.isDownload ?? false)) {
@@ -86,6 +85,8 @@ extension ChapterExtension on Chapter {
       for (final entity in await downloadedEntitiesIn(dir)) {
         final name = p.basename(entity.path);
         if (name.endsWith('.part') ||
+            name.endsWith('.part.meta') ||
+            name.startsWith('.tmp_hls_') ||
             name.endsWith('.danmaku.json') ||
             name.endsWith('_subtitles')) {
           continue;
@@ -123,8 +124,10 @@ extension ChapterExtension on Chapter {
   Future<List<FileSystemEntity>> downloadedEntitiesIn(
     Directory mangaDir,
   ) async {
+    // Named by chapter id, so they are this chapter's even under a namesake.
+    final segments = await m3u8TempDirectoriesOf(mangaDir, id);
     final n = ownDownloadName(this);
-    if (n == null) return const [];
+    if (n == null) return segments;
     final chapterDir = await StorageProvider().getMangaChapterDirectory(
       this,
       mangaMainDirectory: mangaDir,
@@ -133,6 +136,7 @@ extension ChapterExtension on Chapter {
       File(p.join(mangaDir.path, "$n.cbz")),
       File(p.join(mangaDir.path, "$n.mp4")),
       File(p.join(mangaDir.path, "$n.mp4.part")),
+      File(p.join(mangaDir.path, "$n.mp4.part.meta")),
       File(p.join(mangaDir.path, "$n.danmaku.json")),
       Directory(p.join(mangaDir.path, "${n}_subtitles")),
       // The raw name older builds saved plain-named downloads under.
@@ -141,6 +145,7 @@ extension ChapterExtension on Chapter {
         File(p.join(mangaDir.path, "$name.html")),
       ],
       ?chapterDir,
+      ...segments,
     ].where((e) {
       // Windows drops trailing dots and spaces, so "..." matched the folder
       // itself.

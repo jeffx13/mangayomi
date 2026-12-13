@@ -2001,6 +2001,30 @@ abstract class AppLocalizations {
   /// **'Waiting for Wi-Fi'**
   String get waiting_for_wifi;
 
+  /// No description provided for @waiting_for_network.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for network'**
+  String get waiting_for_network;
+
+  /// No description provided for @downloads_wait_for_network.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection. Downloads continue when it returns.'**
+  String get downloads_wait_for_network;
+
+  /// No description provided for @download_no_video.
+  ///
+  /// In en, this message translates to:
+  /// **'The source returned no downloadable video'**
+  String get download_no_video;
+
+  /// No description provided for @download_source_timeout.
+  ///
+  /// In en, this message translates to:
+  /// **'The source didn\'t answer in time'**
+  String get download_source_timeout;
+
   /// No description provided for @cancel_all_downloads.
   ///
   /// In en, this message translates to:
@@ -9685,6 +9709,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Paused'**
   String get paused;
+
+  /// No description provided for @queued.
+  ///
+  /// In en, this message translates to:
+  /// **'Queued'**
+  String get queued;
+
+  /// No description provided for @download_empty_chapter.
+  ///
+  /// In en, this message translates to:
+  /// **'The source sent an empty chapter'**
+  String get download_empty_chapter;
+
+  /// No description provided for @drag_to_reorder.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag to reorder'**
+  String get drag_to_reorder;
 
   /// No description provided for @delete_all_downloads.
   ///

@@ -5,7 +5,9 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart';
+import 'package:mangayomi/utils/connectivity.dart';
 
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/repositories/download_repository.dart';
@@ -24,6 +26,19 @@ final scheduledDownloads = ValueNotifier<Set<int>>(const {});
 /// queue on resume.
 final downloadsPaused = ValueNotifier<bool>(false);
 
+final _startedDespitePause = <int>{};
+
+/// Lets download [id] run although the queue is paused, until the queue is
+/// resumed or the download ends.
+void startDespitePause(int id) => _startedDespitePause.add(id);
+
+/// Whether the pause of the queue stops download [id].
+bool isDownloadPausedFor(int? id) =>
+    downloadsPaused.value && !_startedDespitePause.contains(id);
+
+/// Ends every [startDespitePause]: the queue as a whole runs again.
+void clearStartedDespitePause() => _startedDespitePause.clear();
+
 /// Thrown by [DownloadGate.acquire] while the queue is paused.
 class DownloadsPausedException implements Exception {
   const DownloadsPausedException();
@@ -32,10 +47,33 @@ class DownloadsPausedException implements Exception {
   String toString() => 'Downloads are paused';
 }
 
-/// Whether downloads are waiting for Wi-Fi: set when a download finds the
-/// device off Wi-Fi with Downloads only on Wi-Fi on, and cleared when Wi-Fi
-/// returns and the queue restarts.
-final waitingForWifi = ValueNotifier<bool>(false);
+/// Thrown by [DownloadGate.acquire] when the download is cancelled while it
+/// waits for a slot.
+class DownloadCancelledException implements Exception {
+  const DownloadCancelledException();
+
+  @override
+  String toString() => 'Download cancelled';
+}
+
+/// What queued downloads are waiting for.
+enum DownloadWait { network, wifi }
+
+/// Whether downloads are waiting for the connection: set when a download finds
+/// the device offline, or off Wi-Fi with Downloads only on Wi-Fi on, and
+/// cleared when the connection returns and the queue restarts.
+final downloadWait = ValueNotifier<DownloadWait?>(null);
+
+/// What a download must wait for given [connectivity], or null to go ahead.
+DownloadWait? downloadWaitFor(
+  List<ConnectivityResult> connectivity, {
+  required bool onlyOnWifi,
+}) {
+  if (connectivity.contains(ConnectivityResult.none)) {
+    return DownloadWait.network;
+  }
+  return onlyOnWifi && !isUnmetered(connectivity) ? DownloadWait.wifi : null;
+}
 
 bool isDownloadScheduled(int? id) => _scheduledDownloadIds.contains(id);
 
@@ -49,6 +87,7 @@ bool scheduleDownload(int id) {
 }
 
 void unscheduleDownload(int? id) {
+  _startedDespitePause.remove(id);
   if (_scheduledDownloadIds.remove(id)) {
     scheduledDownloads.value = Set.unmodifiable(_scheduledDownloadIds);
   }
@@ -136,7 +175,7 @@ class DownloadGate {
     required int maxConcurrent,
     required int delaySeconds,
   }) {
-    if (downloadsPaused.value) {
+    if (isDownloadPausedFor(id)) {
       return Future.error(const DownloadsPausedException());
     }
     _maxConcurrent = maxConcurrent < 1 ? 1 : maxConcurrent;
@@ -162,6 +201,16 @@ class DownloadGate {
       if (!waiter.completer.isCompleted) {
         waiter.completer.completeError(const DownloadsPausedException());
       }
+    }
+  }
+
+  /// Drops the download [id] from the waiting list at once, so a cancelled
+  /// chapter neither takes a slot nor waits out the start delay.
+  void cancel(int id) {
+    final cancelled = _waiters.where((w) => w.id == id).toList();
+    _waiters.removeWhere((w) => w.id == id);
+    for (final waiter in cancelled) {
+      waiter.completer.completeError(const DownloadCancelledException());
     }
   }
 

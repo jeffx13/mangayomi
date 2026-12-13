@@ -201,7 +201,7 @@ final class DownloadLocationStateProvider
 }
 
 String _$downloadLocationStateHash() =>
-    r'1210f9a6a3da5d29742ea22f2a7acd0a859d370b';
+    r'57fcf64aacbd5a5ce46bb117f213aea0119209c3';
 
 abstract class _$DownloadLocationState extends $Notifier<(String, String)> {
   (String, String) build();
@@ -254,7 +254,7 @@ final class ConcurrentDownloadsStateProvider
 }
 
 String _$concurrentDownloadsStateHash() =>
-    r'bce1e52c3d8b9194c88f3b3b5af29d2475e85609';
+    r'1e2f6a02bcc2c2d5785c89c894983c4c3ccd7d6e';
 
 abstract class _$ConcurrentDownloadsState extends $Notifier<int> {
   int build();
@@ -328,60 +328,6 @@ abstract class _$AllowConcurrentDownloadsState extends $Notifier<bool> {
   }
 }
 
-@ProviderFor(AskDownloadDestinationState)
-final askDownloadDestinationStateProvider =
-    AskDownloadDestinationStateProvider._();
-
-final class AskDownloadDestinationStateProvider
-    extends $NotifierProvider<AskDownloadDestinationState, bool> {
-  AskDownloadDestinationStateProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: null,
-        name: r'askDownloadDestinationStateProvider',
-        isAutoDispose: true,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
-
-  @override
-  String debugGetCreateSourceHash() => _$askDownloadDestinationStateHash();
-
-  @$internal
-  @override
-  AskDownloadDestinationState create() => AskDownloadDestinationState();
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(bool value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<bool>(value),
-    );
-  }
-}
-
-String _$askDownloadDestinationStateHash() =>
-    r'123c974bbb0701c5f2550cf099137c9986b86d47';
-
-abstract class _$AskDownloadDestinationState extends $Notifier<bool> {
-  bool build();
-  @$mustCallSuper
-  @override
-  WhenComplete runBuild() {
-    final ref = this.ref as $Ref<bool, bool>;
-    final element =
-        ref.element
-            as $ClassProviderElement<
-              AnyNotifier<bool, bool>,
-              bool,
-              Object?,
-              Object?
-            >;
-    return element.handleCreate(ref, build);
-  }
-}
-
 @ProviderFor(DownloadDelaySecondsState)
 final downloadDelaySecondsStateProvider = DownloadDelaySecondsStateProvider._();
 
@@ -415,7 +361,7 @@ final class DownloadDelaySecondsStateProvider
 }
 
 String _$downloadDelaySecondsStateHash() =>
-    r'b7ac759dfb05e52600b1e432425995dcb1517ec3';
+    r'1689ffa455e828607043cbef13c8181db4db6640';
 
 abstract class _$DownloadDelaySecondsState extends $Notifier<int> {
   int build();

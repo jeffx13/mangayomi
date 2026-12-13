@@ -51,9 +51,10 @@ class VolumeBoostCapState extends _$VolumeBoostCapState {
     return settingsRepository.current.volumeBoostCap ?? 30;
   }
 
-  void set(int value) {
+  /// [end] saves it; while a slider moves, only the screen follows.
+  void set(int value, {bool end = true}) {
     state = value;
-    settingsRepository.update((s) => s.volumeBoostCap = value);
+    if (end) settingsRepository.update((s) => s.volumeBoostCap = value);
   }
 }
 
@@ -64,8 +65,9 @@ class AudioDelayState extends _$AudioDelayState {
     return settingsRepository.current.audioDelayMs ?? 0;
   }
 
-  void set(int value) {
+  /// [end] saves it; while a slider moves, only the screen follows.
+  void set(int value, {bool end = true}) {
     state = value;
-    settingsRepository.update((s) => s.audioDelayMs = value);
+    if (end) settingsRepository.update((s) => s.audioDelayMs = value);
   }
 }

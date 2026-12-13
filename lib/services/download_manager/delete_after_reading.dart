@@ -1,5 +1,6 @@
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
+import 'package:mangayomi/utils/log/logger.dart';
 
 /// The chapter whose download goes once [current] is read: the one [slot]
 /// chapters before it in [readingOrder], 0 being [current] itself. Keeping a
@@ -54,8 +55,12 @@ class PendingDownloadDeletions {
     for (final chapter in chapters) {
       try {
         await (delete ?? (c) => c.deleteDownloadedFiles())(chapter);
-      } catch (_) {
+      } catch (error) {
         // One chapter failing must not keep the others on disk.
+        AppLogger.log(
+          'Deleting the download of chapter ${chapter.id} failed: $error',
+          logLevel: LogLevel.warning,
+        );
       }
     }
   }

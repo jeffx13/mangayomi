@@ -16,6 +16,12 @@ void fakeWorker(SendPort mainPort) {
   });
 }
 
+/// Answers like [fakeWorker] but exits on its own shortly after starting.
+void mortalWorker(SendPort mainPort) {
+  fakeWorker(mainPort);
+  Future<void>.delayed(const Duration(milliseconds: 100), () => Isolate.exit());
+}
+
 void brokenWorker(SendPort mainPort) =>
     throw StateError('Test startup failure');
 
@@ -93,6 +99,32 @@ void main() {
         );
         await pool.submitFileDownload(
           taskId: 'next',
+          pageUrls: [],
+          concurrentDownloads: 1,
+          itemType: ItemType.anime,
+          onProgress: (_) {},
+          onComplete: completed.complete,
+          onError: completed.completeError,
+        );
+        await completed.future.timeout(const Duration(seconds: 5));
+      } finally {
+        pool.dispose();
+      }
+    },
+  );
+
+  test(
+    'a worker that died while idle is replaced before its next task',
+    () async {
+      final pool = DownloadIsolatePool.forTesting(
+        workerEntryPoint: mortalWorker,
+      );
+      try {
+        await pool.initialize();
+        await Future<void>.delayed(const Duration(milliseconds: 600));
+        final completed = Completer<void>();
+        await pool.submitFileDownload(
+          taskId: 'after-death',
           pageUrls: [],
           concurrentDownloads: 1,
           itemType: ItemType.anime,

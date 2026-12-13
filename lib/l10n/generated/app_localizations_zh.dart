@@ -1063,6 +1063,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get waiting_for_wifi => '等待 Wi-Fi';
 
   @override
+  String get waiting_for_network => '等待网络';
+
+  @override
+  String get downloads_wait_for_network => '没有网络连接，恢复后将继续下载。';
+
+  @override
+  String get download_no_video => '来源没有返回可下载的视频';
+
+  @override
+  String get download_source_timeout => '来源未能及时响应';
+
+  @override
   String get cancel_all_downloads => '取消全部下载';
 
   @override
@@ -5277,6 +5289,15 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get paused => '已暂停';
+
+  @override
+  String get queued => '排队中';
+
+  @override
+  String get download_empty_chapter => '来源返回了空章节';
+
+  @override
+  String get drag_to_reorder => '拖动以排序';
 
   @override
   String get delete_all_downloads => '删除所有下载';

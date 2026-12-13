@@ -2,6 +2,7 @@ import 'dart:io'; // For I/O-operations
 import 'dart:ui' as ui;
 
 import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:mangayomi/utils/connectivity.dart';
 import 'package:flutter/foundation.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/services/local_books/book_chapters.dart';
@@ -267,8 +268,7 @@ bool _isLooseTitle(String path) =>
 Future<bool> _onWifi() async {
   try {
     final links = await Connectivity().checkConnectivity();
-    return links.contains(ConnectivityResult.wifi) ||
-        links.contains(ConnectivityResult.ethernet);
+    return isUnmetered(links);
   } catch (_) {
     return false;
   }

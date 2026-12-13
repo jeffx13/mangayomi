@@ -4,6 +4,7 @@ import 'dart:isolate';
 
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/services/download_manager/download_isolate_pool.dart';
 import 'package:mangayomi/services/download_manager/m3u8/models/ts_info.dart';
@@ -13,11 +14,30 @@ import 'package:mangayomi/services/download_manager/m3u8/m3u8_downloader.dart';
 void main() {
   test('temporary paths stay short and distinguish stream variants', () {
     final url = 'https://example.com/${List.filled(300, 'episode').join()}';
-    expect(m3u8TempDirectoryName(url).length, lessThan(32));
-    expect(m3u8TempDirectoryName(url), m3u8TempDirectoryName(url));
+    expect(m3u8TempDirectoryName(7, url).length, lessThan(32));
+    expect(m3u8TempDirectoryName(7, url), m3u8TempDirectoryName(7, url));
     expect(
-      m3u8TempDirectoryName('$url/other'),
-      isNot(m3u8TempDirectoryName(url)),
+      m3u8TempDirectoryName(7, '$url/other'),
+      isNot(m3u8TempDirectoryName(7, url)),
+    );
+  });
+
+  test('a chapter finds its segment folders whatever URL named them', () async {
+    final dir = await Directory.systemTemp.createTemp('hls_test');
+    addTearDown(() => dir.delete(recursive: true));
+    final names = [
+      m3u8TempDirectoryName(7, 'https://a/1.m3u8'),
+      m3u8TempDirectoryName(7, 'https://a/1.m3u8?sig=2'),
+      m3u8TempDirectoryName(70, 'https://a/1.m3u8'),
+      'Episode 7',
+    ];
+    for (final name in names) {
+      await Directory('${dir.path}/$name').create();
+    }
+    final found = await m3u8TempDirectoriesOf(dir, 7);
+    expect(
+      found.map((d) => d.uri.pathSegments[d.uri.pathSegments.length - 2]),
+      {names[0], names[1]},
     );
   });
 
@@ -124,6 +144,72 @@ void main() {
       await download;
     }
   });
+
+  test('a key is read whatever the order of its attributes', () {
+    final encryption = m3u8EncryptionOf(
+      '#EXTM3U\n#EXT-X-KEY:IV=0x000102030405060708090A0B0C0D0E0F,'
+      'METHOD=AES-128,URI="https://k/key.bin"\n#EXTINF:4,\na.ts\n',
+    );
+    expect(encryption?.uri, 'https://k/key.bin');
+    expect(encryption?.iv, List.generate(16, (i) => i));
+    expect(m3u8EncryptionOf('#EXT-X-KEY:METHOD=NONE\na.ts'), isNull);
+    expect(m3u8EncryptionOf('#EXTM3U\na.ts'), isNull);
+  });
+
+  test('a playlist that cannot be saved correctly is refused', () {
+    expect(
+      () => m3u8EncryptionOf('#EXT-X-KEY:METHOD=SAMPLE-AES,URI="k"'),
+      throwsA(isA<M3u8DownloaderException>()),
+    );
+    expect(
+      () => m3u8EncryptionOf('#EXT-X-KEY:METHOD=AES-128'),
+      throwsA(isA<M3u8DownloaderException>()),
+    );
+    expect(
+      () => m3u8EncryptionOf(
+        '#EXT-X-KEY:METHOD=AES-128,URI="a"\na.ts\n'
+        '#EXT-X-KEY:METHOD=AES-128,URI="b"\nb.ts',
+      ),
+      throwsA(isA<M3u8DownloaderException>()),
+    );
+    expect(
+      () =>
+          requireSupportedM3u8('#EXT-X-MAP:URI="init.mp4"\n#EXTINF:4,\na.m4s'),
+      throwsA(isA<M3u8DownloaderException>()),
+    );
+    requireSupportedM3u8('#EXTM3U\n#EXTINF:4,\na.ts');
+  });
+
+  test(
+    'a stop asked for during the playlist fetch ends the download',
+    () async {
+      final dir = await Directory.systemTemp.createTemp('hls_test');
+      addTearDown(() => dir.delete(recursive: true));
+      final original = M3u8Downloader.httpClient;
+      addTearDown(() => M3u8Downloader.httpClient = original);
+      var stop = false;
+      final requested = <Uri>[];
+      M3u8Downloader.httpClient = MockClient((request) async {
+        requested.add(request.url);
+        stop = true;
+        return http.Response('#EXTM3U\n#EXTINF:4,\na.ts\n', 200);
+      });
+      final downloader = M3u8Downloader(
+        m3u8Url: 'https://example.com/index.m3u8',
+        downloadDir: dir.path,
+        fileName: '${dir.path}/episode.mp4',
+        chapter: Chapter(mangaId: 1, name: 'episode'),
+        subtitles: null,
+        shouldStop: () => stop,
+      );
+      await expectLater(
+        downloader.download((_) {}),
+        throwsA(isA<M3u8DownloaderException>()),
+      );
+      expect(requested, hasLength(1));
+      expect(downloadTaskCancellation, isEmpty);
+    },
+  );
 
   test('resolves ordinary playlist references relative to the playlist', () {
     expect(

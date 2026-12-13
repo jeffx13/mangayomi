@@ -113,36 +113,39 @@ List<String> _convertToCBZ(
 
   if (imagesPaths.isEmpty) return imagesPaths;
 
-  final archive = Archive();
   final cbzPath = path.join(mangaDir, "$chapterName.cbz");
   final List<String> missingFiles = [];
   final List<String> includedFiles = [];
 
-  for (var imagePath in imagesPaths) {
-    final file = File(imagePath);
-    if (!file.existsSync()) {
-      missingFiles.add(imagePath);
-      continue;
-    }
-    final bytes = file.readAsBytesSync();
-    final fileName = path.basename(imagePath);
-    archive.add(ArchiveFile.bytes(fileName, bytes));
-    includedFiles.add(imagePath);
-  }
-
-  // Add ComicInfo.xml if metadata is provided
-  if (comicInfo != null) {
-    final xml = _buildComicInfoXml(comicInfo, includedFiles.length);
-    archive.add(ArchiveFile.bytes('ComicInfo.xml', utf8.encode(xml)));
-  }
-
   // Moved into place whole: a truncated archive counted as downloaded.
+  // Pages are already compressed images, so they are stored as they are and
+  // written one at a time instead of held in memory together.
   final part = File('$cbzPath.part');
+  final zip = ZipFileEncoder();
   try {
-    final cbzData = ZipEncoder().encode(archive);
-    part.writeAsBytesSync(cbzData, flush: true);
+    zip.create(part.path);
+    for (var imagePath in imagesPaths) {
+      if (!File(imagePath).existsSync()) {
+        missingFiles.add(imagePath);
+        continue;
+      }
+      final bytes = File(imagePath).readAsBytesSync();
+      zip.addArchiveFile(
+        ArchiveFile.noCompress(path.basename(imagePath), bytes.length, bytes),
+      );
+      includedFiles.add(imagePath);
+    }
+    if (comicInfo != null) {
+      final xml = _buildComicInfoXml(comicInfo, includedFiles.length);
+      zip.addArchiveFile(ArchiveFile.bytes('ComicInfo.xml', utf8.encode(xml)));
+    }
+    zip.closeSync();
     part.renameSync(cbzPath);
   } catch (e) {
+    // Windows cannot delete a file that is still open.
+    try {
+      zip.closeSync();
+    } catch (_) {}
     if (part.existsSync()) part.deleteSync();
     if (File(cbzPath).existsSync()) File(cbzPath).deleteSync();
     throw FileSystemException("Failed to create/write CBZ file: $e", cbzPath);

@@ -265,9 +265,6 @@ class Settings {
   String? extensionServerPath;
   bool? autoStartExtensionServerOnLaunch;
 
-  @enumerated
-  late SectionType disableSectionType;
-
   bool? useLibass;
 
   String? hwdecMode;
@@ -436,8 +433,6 @@ class Settings {
 
   List<LocalFolder>? namedLocalFolders;
 
-  bool? askDownloadDestination;
-
   bool? appLockEnabled;
 
   int? libraryFilterMangasCompletedType;
@@ -496,8 +491,6 @@ class Settings {
 
   String? ttsLanguage;
 
-  String? ttsVoice;
-
   bool? splitWidePages;
 
   bool? dualPageInvert;
@@ -505,7 +498,6 @@ class Settings {
   bool? dualPageRotateToFitInvert;
   bool? landscapeZoom;
   int? zoomStartPosition;
-  bool? automaticBackground;
   bool? navigateToPan;
   int? tappingInversion;
   bool? flashOnPageChange;
@@ -715,7 +707,6 @@ class Settings {
     this.mangaGridSize,
     this.animeGridSize,
     this.novelGridSize,
-    this.disableSectionType = SectionType.all,
     this.useLibass = true,
     this.hwdecMode = "auto",
     this.enableHardwareAcceleration,
@@ -788,7 +779,6 @@ class Settings {
     this.algorithmWeights,
     this.localFolders,
     this.namedLocalFolders,
-    this.askDownloadDestination = true,
     this.appLockEnabled = false,
     this.libraryFilterMangasCompletedType = 0,
     this.libraryFilterAnimeCompletedType = 0,
@@ -814,14 +804,12 @@ class Settings {
     this.ttsPitch = 1.0,
     this.ttsReadOn = true,
     this.ttsLanguage,
-    this.ttsVoice,
     this.splitWidePages = false,
     this.dualPageInvert = false,
     this.dualPageRotateToFit = false,
     this.dualPageRotateToFitInvert = false,
     this.landscapeZoom = false,
     this.zoomStartPosition = 1,
-    this.automaticBackground = false,
     this.navigateToPan = true,
     this.tappingInversion = 0,
     this.flashOnPageChange = false,
@@ -1061,8 +1049,6 @@ class Settings {
     mangaGridSize = json['mangaGridSize'];
     animeGridSize = json['animeGridSize'];
     novelGridSize = json['novelGridSize'];
-    disableSectionType =
-        SectionType.values[json['disableSectionType'] ?? SectionType.all.index];
     useLibass = json['useLibass'];
     hwdecMode = json['hwdecMode'];
     enableHardwareAcceleration = json['enableHardwareAcceleration'];
@@ -1188,7 +1174,6 @@ class Settings {
     namedLocalFolders ??= localFolders
         ?.map((e) => LocalFolder.fromPath(path: e))
         .toList();
-    askDownloadDestination = json['askDownloadDestination'];
     appLockEnabled = json['appLockEnabled'];
     libraryFilterMangasCompletedType = json['libraryFilterMangasCompletedType'];
     libraryFilterAnimeCompletedType = json['libraryFilterAnimeCompletedType'];
@@ -1216,14 +1201,12 @@ class Settings {
     downloadQueuePaused = json['downloadQueuePaused'];
     skippedAppVersion = json['skippedAppVersion'];
     ttsLanguage = json['ttsLanguage'];
-    ttsVoice = json['ttsVoice'];
     splitWidePages = json['splitWidePages'];
     dualPageInvert = json['dualPageInvert'];
     dualPageRotateToFit = json['dualPageRotateToFit'];
     dualPageRotateToFitInvert = json['dualPageRotateToFitInvert'];
     landscapeZoom = json['landscapeZoom'];
     zoomStartPosition = json['zoomStartPosition'];
-    automaticBackground = json['automaticBackground'];
     navigateToPan = json['navigateToPan'];
     tappingInversion = json['tappingInversion'];
     flashOnPageChange = json['flashOnPageChange'];
@@ -1405,7 +1388,6 @@ class Settings {
     'mangaGridSize': mangaGridSize,
     'animeGridSize': animeGridSize,
     'novelGridSize': novelGridSize,
-    'disableSectionType': disableSectionType.index,
     'useLibass': useLibass,
     'hwdecMode': hwdecMode,
     'enableHardwareAcceleration': enableHardwareAcceleration,
@@ -1480,7 +1462,6 @@ class Settings {
       'algorithmWeights': algorithmWeights!.toJson(),
     'localFolders': localFolders,
     'namedLocalFolders': namedLocalFolders?.map((e) => e.toJson()).toList(),
-    'askDownloadDestination': askDownloadDestination,
     'appLockEnabled': appLockEnabled,
     'libraryFilterMangasCompletedType': libraryFilterMangasCompletedType,
     'libraryFilterAnimeCompletedType': libraryFilterAnimeCompletedType,
@@ -1508,14 +1489,12 @@ class Settings {
     'downloadQueuePaused': downloadQueuePaused,
     'skippedAppVersion': skippedAppVersion,
     'ttsLanguage': ttsLanguage,
-    'ttsVoice': ttsVoice,
     'splitWidePages': splitWidePages,
     'dualPageInvert': dualPageInvert,
     'dualPageRotateToFit': dualPageRotateToFit,
     'dualPageRotateToFitInvert': dualPageRotateToFitInvert,
     'landscapeZoom': landscapeZoom,
     'zoomStartPosition': zoomStartPosition,
-    'automaticBackground': automaticBackground,
     'navigateToPan': navigateToPan,
     'tappingInversion': tappingInversion,
     'flashOnPageChange': flashOnPageChange,

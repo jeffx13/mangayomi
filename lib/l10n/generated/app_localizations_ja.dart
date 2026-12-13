@@ -1078,6 +1078,18 @@ class AppLocalizationsJa extends AppLocalizations {
   String get waiting_for_wifi => 'Wi-Fi 待ち';
 
   @override
+  String get waiting_for_network => 'ネットワーク待ち';
+
+  @override
+  String get downloads_wait_for_network => '接続がありません。接続が戻るとダウンロードを再開します。';
+
+  @override
+  String get download_no_video => 'ソースがダウンロードできる動画を返しませんでした';
+
+  @override
+  String get download_source_timeout => 'ソースが時間内に応答しませんでした';
+
+  @override
   String get cancel_all_downloads => 'すべてのダウンロードをキャンセル';
 
   @override
@@ -5356,6 +5368,15 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get paused => '一時停止中';
+
+  @override
+  String get queued => '待機中';
+
+  @override
+  String get download_empty_chapter => 'ソースが空のチャプターを返しました';
+
+  @override
+  String get drag_to_reorder => 'ドラッグして並べ替え';
 
   @override
   String get delete_all_downloads => 'すべてのダウンロードを削除';

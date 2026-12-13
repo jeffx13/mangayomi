@@ -104,4 +104,9 @@ void main() {
       );
     });
   });
+
+  test('a deleted category is not among the included ones', () {
+    expect(existingCategoryIds([1, 2, 3], [1, 3, 4]), [1, 3]);
+    expect(existingCategoryIds([2], [1]), isEmpty);
+  });
 }

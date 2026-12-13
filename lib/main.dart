@@ -608,16 +608,17 @@ class _MyAppState extends ConsumerState<MyApp>
     DownloadWork.instance.start();
     downloadsPaused.value =
         settingsRepository.current.downloadQueuePaused ?? false;
-    // Downloads waiting for Wi-Fi start as it connects.
+    // Downloads waiting for the network or Wi-Fi start as it connects.
     _connectivity = Connectivity().onConnectivityChanged.listen((results) {
       // Retry tracker updates that failed for lack of a network.
       if (!results.contains(ConnectivityResult.none) && mounted) {
         unawaited(ref.read(trackerSyncProvider.notifier).retryPending());
       }
-      if (!waitingForWifi.value) return;
-      if (results.contains(ConnectivityResult.wifi) ||
-          results.contains(ConnectivityResult.ethernet)) {
-        waitingForWifi.value = false;
+      final wait = downloadWait.value;
+      if (wait == null) return;
+      if (downloadWaitFor(results, onlyOnWifi: wait == DownloadWait.wifi) ==
+          null) {
+        downloadWait.value = null;
         _startDownloadQueue();
       }
     }, onError: (Object _) {});

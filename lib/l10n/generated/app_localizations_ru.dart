@@ -1105,6 +1105,19 @@ class AppLocalizationsRu extends AppLocalizations {
   String get waiting_for_wifi => 'Waiting for Wi-Fi';
 
   @override
+  String get waiting_for_network => 'Waiting for network';
+
+  @override
+  String get downloads_wait_for_network =>
+      'No connection. Downloads continue when it returns.';
+
+  @override
+  String get download_no_video => 'The source returned no downloadable video';
+
+  @override
+  String get download_source_timeout => 'The source didn\'t answer in time';
+
+  @override
   String get cancel_all_downloads => 'Cancel all downloads';
 
   @override
@@ -5532,6 +5545,15 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get paused => 'Paused';
+
+  @override
+  String get queued => 'Queued';
+
+  @override
+  String get download_empty_chapter => 'The source sent an empty chapter';
+
+  @override
+  String get drag_to_reorder => 'Drag to reorder';
 
   @override
   String get delete_all_downloads => 'Delete all downloads';

@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/services/local_books/file_scanner.dart';
+import 'package:mangayomi/modules/manga/download/providers/download_provider.dart';
 import 'package:mangayomi/providers/downloads_state_provider.dart';
 import 'package:mangayomi/modules/more/settings/downloads/widgets/auto_download_group.dart';
 import 'package:mangayomi/providers/player_state_provider.dart';
@@ -29,6 +30,8 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
   /// Whether a rescan of the local folders started here is in progress.
   bool _scanning = false;
 
+  late final Future<LocalFolder?> _defaultFolder = getDefaultLocalFolder();
+
   /// Rescans the local folders and reports when done; the row used to give
   /// no feedback at all.
   Future<void> _rescan() async {
@@ -36,7 +39,9 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
     final l10n = context.l10n;
     setState(() => _scanning = true);
     try {
-      await ref.read(scanLocalLibraryProvider.future);
+      // After any scan already running, which may have missed a new folder.
+      ref.invalidate(refreshLocalLibraryProvider);
+      await ref.read(refreshLocalLibraryProvider.future);
       botToast(l10n.local_folders_read, second: 2);
     } finally {
       if (mounted) setState(() => _scanning = false);
@@ -79,8 +84,10 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
               ShioriSwitchRow(
                 title: l10n.only_on_wifi,
                 value: onlyOnWifiState,
-                onChanged: (v) =>
-                    ref.read(onlyOnWifiStateProvider.notifier).set(v),
+                onChanged: (v) {
+                  ref.read(onlyOnWifiStateProvider.notifier).set(v);
+                  if (!v) releaseWifiWait(ref);
+                },
               ),
               ShioriSwitchRow(
                 title: l10n.save_as_cbz_archive,
@@ -154,6 +161,9 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
                       : 19,
                   onChanged: (v) => ref
                       .read(concurrentDownloadsStateProvider.notifier)
+                      .set(v.round(), end: false),
+                  onChangeEnd: (v) => ref
+                      .read(concurrentDownloadsStateProvider.notifier)
                       .set(v.round()),
                 ),
               ShioriSliderRow(
@@ -172,6 +182,9 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
                 resetTooltip: l10n.reset,
                 onChanged: (v) => ref
                     .read(downloadDelaySecondsStateProvider.notifier)
+                    .set(v.round(), end: false),
+                onChangeEnd: (v) => ref
+                    .read(downloadDelaySecondsStateProvider.notifier)
                     .set(v.round()),
               ),
             ],
@@ -180,7 +193,7 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
             title: l10n.local_folder,
             children: [
               FutureBuilder<LocalFolder?>(
-                future: getDefaultLocalFolder(),
+                future: _defaultFolder,
                 builder: (context, snapshot) => Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [

@@ -23,51 +23,48 @@ class DownloadQueueScreen extends ConsumerStatefulWidget {
 }
 
 class _DownloadQueueScreenState extends ConsumerState<DownloadQueueScreen> {
+  /// Series and chapter names by download id, loaded once: progress ticks
+  /// rebuild the list many times a second, and each load reads two links.
+  final _names = <int, ({String manga, String chapter})>{};
+
+  // No explicit sort: the natural (insertion) id order is the stable base the
+  // manual queue order is applied on top of, so rows don't reshuffle as
+  // download progress ticks.
+  late final Stream<List<Download>> _queue = downloadRepository
+      .watchPending()
+      .map(_withoutOrphans);
+
+  /// [pending] without the downloads whose chapter or series is gone, whose
+  /// records are deleted.
+  List<Download> _withoutOrphans(List<Download> pending) {
+    final orphanIds = <int>[];
+    final valid = <Download>[];
+    for (final d in pending) {
+      if (_names.containsKey(d.id)) {
+        valid.add(d);
+        continue;
+      }
+      final chapter = d.chapter.value;
+      final manga = chapter?.manga.value;
+      if (chapter == null || manga == null) {
+        if (d.id != null) orphanIds.add(d.id!);
+      } else {
+        _names[d.id!] = (manga: manga.name ?? '', chapter: chapter.name ?? '');
+        valid.add(d);
+      }
+    }
+    if (orphanIds.isNotEmpty) downloadRepository.deleteAll(orphanIds);
+    return valid;
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = l10nLocalizations(context)!;
     return StreamBuilder(
-      // No explicit sort: the natural (insertion) id order is the stable base
-      // the manual queue order is applied on top of, so rows don't reshuffle as
-      // download progress ticks.
-      stream: downloadRepository.watchPending(),
+      stream: _queue,
       builder: (context, snapshot) {
-        if (!snapshot.hasData || snapshot.data!.isEmpty) {
-          return Scaffold(
-            appBar: AppBar(
-              title: Text(l10n.download_queue),
-              leading: isTv
-                  ? IconButton(
-                      tooltip: MaterialLocalizations.of(context)
-                          .backButtonTooltip,
-                      autofocus: true,
-                      icon: const BackButtonIcon(),
-                      onPressed: () => Navigator.of(context).pop(),
-                    )
-                  : null,
-            ),
-            body: ShioriEmptyState(
-              icon: Symbols.download_done_rounded,
-              title: l10n.no_downloads,
-              compact: true,
-            ),
-          );
-        }
-        // Filter out orphaned downloads (chapter or manga deleted) and auto-
-        // clean their records.
-        final orphanIds = <int>[];
-        final valid = <Download>[];
-        for (final d in snapshot.data!) {
-          if (d.chapter.value == null || d.chapter.value?.manga.value == null) {
-            if (d.id != null) orphanIds.add(d.id!);
-          } else {
-            valid.add(d);
-          }
-        }
-        if (orphanIds.isNotEmpty) {
-          downloadRepository.deleteAll(orphanIds);
-        }
-        if (valid.isEmpty) {
+        final valid = snapshot.data;
+        if (valid == null || valid.isEmpty) {
           return Scaffold(
             appBar: AppBar(
               title: Text(l10n.download_queue),
@@ -230,17 +227,23 @@ class _DownloadQueueScreenState extends ConsumerState<DownloadQueueScreen> {
     Download element,
     int index,
   ) {
-    return SizedBox(
+    return ConstrainedBox(
       key: ValueKey(element.id),
-      height: context.shiori.density.rowHeight + ShioriSpace.s16,
+      constraints: BoxConstraints(
+        minHeight: context.shiori.density.rowHeight + ShioriSpace.s16,
+      ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           ReorderableDragStartListener(
             index: index,
-            child: const Padding(
-              padding: EdgeInsets.all(ShioriSpace.s8),
-              child: Icon(Symbols.drag_handle_rounded, fill: 1),
+            child: Semantics(
+              label: l10n.drag_to_reorder,
+              child: const SizedBox(
+                width: 48,
+                height: 48,
+                child: Icon(Symbols.drag_handle_rounded, fill: 1),
+              ),
             ),
           ),
           Expanded(
@@ -262,7 +265,7 @@ class _DownloadQueueScreenState extends ConsumerState<DownloadQueueScreen> {
                       children: [
                         Expanded(
                           child: Text(
-                            element.chapter.value?.manga.value?.name ?? "",
+                            _names[element.id]?.manga ?? '',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: tokens.text.row.copyWith(
@@ -271,21 +274,26 @@ class _DownloadQueueScreenState extends ConsumerState<DownloadQueueScreen> {
                           ),
                         ),
                         // A queued download that isn't running is waiting for
-                        // Wi-Fi or for the paused queue.
+                        // the connection or for the paused queue.
                         ListenableBuilder(
                           listenable: Listenable.merge([
-                            waitingForWifi,
+                            downloadWait,
                             downloadsPaused,
+                            scheduledDownloads,
                           ]),
                           builder: (context, _) => Text(
                             failed
                                 ? l10n.download_failed
-                                : downloadsPaused.value
+                                : isDownloadPausedFor(element.id)
                                 ? l10n.paused
-                                : waitingForWifi.value &&
+                                : downloadWait.value != null &&
                                       !isDownloadScheduled(element.id)
-                                ? l10n.waiting_for_wifi
-                                : '${(progress * 100).round()} %',
+                                ? downloadWait.value == DownloadWait.wifi
+                                      ? l10n.waiting_for_wifi
+                                      : l10n.waiting_for_network
+                                : progress > 0
+                                ? '${(progress * 100).round()} %'
+                                : l10n.queued,
                             style: tokens.text.meta.copyWith(
                               color: failed
                                   ? tokens.color.error.foreground
@@ -299,7 +307,7 @@ class _DownloadQueueScreenState extends ConsumerState<DownloadQueueScreen> {
                       ],
                     ),
                     Text(
-                      element.chapter.value?.name ?? "",
+                      _names[element.id]?.chapter ?? '',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: tokens.caption,
@@ -348,7 +356,7 @@ class _DownloadQueueScreenState extends ConsumerState<DownloadQueueScreen> {
                     onPressed: () async {
                       final picked = await showTvMenu(
                         context,
-                        title: element.chapter.value?.manga.value?.name ?? '',
+                        title: _names[element.id]?.manga ?? '',
                         options: [
                           for (final action in _actionsFor(element))
                             TvMenuOption(action.label(l10n)),
@@ -404,11 +412,13 @@ class _DownloadQueueScreenState extends ConsumerState<DownloadQueueScreen> {
         mangaId != null && e.chapter.value?.mangaId == mangaId;
     switch (action) {
       case _QueueAction.retry:
+        // Only this chapter starts; a paused queue stays paused.
         final chapter = element.chapter.value;
         if (chapter == null) return;
-        downloadRepository.enqueue(chapter).then((_) {
-          if (mounted) resumeDownloads(ref);
-        });
+        if (downloadsPaused.value) startDespitePause(chapter.id!);
+        final provider = downloadChapterProvider(chapter: chapter);
+        ref.invalidate(provider);
+        ref.read(provider);
       case _QueueAction.moveToTop:
       case _QueueAction.moveToBottom:
       case _QueueAction.moveSeriesToTop:

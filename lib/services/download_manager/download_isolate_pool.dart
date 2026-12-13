@@ -2,7 +2,6 @@ import 'dart:collection';
 import 'dart:isolate';
 import 'dart:async';
 import 'dart:io';
-import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart';
@@ -10,6 +9,7 @@ import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/page.dart';
 import 'package:mangayomi/services/http/m_client.dart';
 import 'package:mangayomi/services/http/rhttp/src/model/settings.dart';
+import 'package:mangayomi/services/download_manager/download_failure.dart';
 import 'package:mangayomi/services/download_manager/download_retry.dart';
 import 'package:mangayomi/services/download_manager/m3u8/models/download.dart';
 import 'package:mangayomi/services/download_manager/m3u8/models/ts_info.dart';
@@ -235,31 +235,49 @@ class DownloadIsolatePool {
       final task = _taskQueue.removeFirst();
       final workerIndex = _availableWorkers.first;
       _availableWorkers.remove(workerIndex);
-      final worker = _workers[workerIndex];
-
       if (kDebugMode) {
         print(
           '[DownloadPool] Worker $workerIndex starting task ${task.taskId}',
         );
       }
 
-      _runningTasks[task.taskId] = worker;
-      worker.executeTask(task).then((_) async {
-        _runningTasks.remove(task.taskId);
-        if (worker.terminated) {
-          _workers[workerIndex] = await _PoolWorker.create(
-            workerIndex,
-            entryPoint: _testWorkerEntryPoint,
-          );
-        }
-        _availableWorkers.add(workerIndex); // Worker is free again
+      unawaited(_runTask(task, workerIndex));
+    }
+  }
+
+  /// Runs [task] on worker [workerIndex], first replacing the worker if its
+  /// isolate was killed or died while idle. The slot always comes back, so a
+  /// failed respawn costs that task, not the pool.
+  Future<void> _runTask(_DownloadTask task, int workerIndex) async {
+    try {
+      if (_workers[workerIndex].terminated) {
+        _workers[workerIndex] = await _PoolWorker.create(
+          workerIndex,
+          entryPoint: _testWorkerEntryPoint,
+        );
+      }
+      final worker = _workers[workerIndex];
+      if (downloadTaskCancellation[task.taskId] == true) {
+        task.sendPort.send(Exception('Download cancelled'));
+      } else {
+        _runningTasks[task.taskId] = worker;
+        await worker.executeTask(task);
+      }
+    } catch (e) {
+      task.sendPort.send(
+        DownloadPoolException('Download worker could not start', e),
+      );
+    } finally {
+      _runningTasks.remove(task.taskId);
+      if (workerIndex < _workers.length) {
+        _availableWorkers.add(workerIndex);
         if (kDebugMode) {
           print(
             '[DownloadPool] Worker $workerIndex finished task ${task.taskId}, available workers: ${_availableWorkers.length}',
           );
         }
-        _processQueue(); // Process the next task
-      });
+        _processQueue();
+      }
     }
   }
 
@@ -384,8 +402,12 @@ class _PoolWorker {
         );
         if (!completer.isCompleted) {
           completer.completeError(error);
+        } else if (_cancelCurrent != null) {
+          _cancelCurrent!(error);
         } else {
-          _cancelCurrent?.call(error);
+          // Died idle: the pool replaces it before its next task.
+          terminated = true;
+          _receivePort.close();
         }
       }
     });
@@ -497,7 +519,7 @@ Future<void> _runWorker(SendPort mainPort, Client httpClient) async {
     if (message is _WorkerTask) {
       try {
         if (message.type == _TaskType.fileDownload) {
-          await _processFileDownload(
+          await processFileDownload(
             message.params as FileDownloadParams,
             message.replyPort,
             httpClient,
@@ -516,8 +538,9 @@ Future<void> _runWorker(SendPort mainPort, Client httpClient) async {
   }
 }
 
-/// Process a file download
-Future<void> _processFileDownload(
+/// Process a file download: up to `concurrentDownloads` files at once, each
+/// slot refilled as it frees. Every writer has settled before the reply.
+Future<void> processFileDownload(
   FileDownloadParams params,
   SendPort replyPort,
   Client client,
@@ -525,49 +548,40 @@ Future<void> _processFileDownload(
   int completed = 0;
   final total = params.pageUrls.length;
   final queue = Queue<PageUrl>.from(params.pageUrls);
-  final List<Future<void>> activeTasks = [];
-
-  try {
-    while (queue.isNotEmpty || activeTasks.isNotEmpty) {
-      while (queue.isNotEmpty &&
-          activeTasks.length < params.concurrentDownloads) {
-        final pageUrl = queue.removeFirst();
-        final task = _downloadFile(pageUrl, client, params.itemType, replyPort)
-            .then((_) {
-              if (params.itemType != ItemType.anime) {
-                completed++;
-                replyPort.send(
-                  DownloadProgress(
-                    pageUrl: pageUrl,
-                    completed,
-                    total,
-                    params.itemType,
-                  ),
-                );
-              }
-            })
-            .catchError((error) {
-              replyPort.send(
-                DownloadPoolException(
-                  'Error downloading ${pageUrl.fileName}',
-                  error,
-                ),
-              );
-              throw error;
-            });
-
-        activeTasks.add(task);
-      }
-
-      if (activeTasks.isNotEmpty) {
-        await Future.wait(activeTasks.toList(), eagerError: true);
-        activeTasks.clear();
+  Exception? failure;
+  Future<void> worker() async {
+    while (queue.isNotEmpty && failure == null) {
+      final pageUrl = queue.removeFirst();
+      try {
+        await _downloadFile(pageUrl, client, params.itemType, replyPort);
+        if (params.itemType != ItemType.anime) {
+          completed++;
+          replyPort.send(
+            DownloadProgress(
+              pageUrl: pageUrl,
+              completed,
+              total,
+              params.itemType,
+            ),
+          );
+        }
+      } catch (error) {
+        failure ??= DownloadPoolException(
+          'Error downloading ${pageUrl.fileName}',
+          error,
+        );
       }
     }
+  }
 
+  await Future.wait(
+    List.generate(params.concurrentDownloads.clamp(1, 8), (_) => worker()),
+  );
+  final failed = failure;
+  if (failed != null) {
+    replyPort.send(failed);
+  } else {
     replyPort.send(DownloadComplete());
-  } catch (e) {
-    replyPort.send(DownloadPoolException('Download failed', e));
   }
 }
 
@@ -589,11 +603,17 @@ Future<void> _downloadFile(
           response.headers['retry-after'],
         );
         if (limited != null) throw limited;
+        if (response.statusCode == 200 && isNotPageImage(response.bodyBytes)) {
+          throw DownloadPoolException(
+            'Not an image: ${path.basename(pageUrl.fileName!)}',
+          );
+        }
         return response;
       }, 3);
       if (response.statusCode != 200) {
         throw DownloadPoolException(
-          'Failed to download file: ${pageUrl.fileName!}',
+          'Failed to download file: ${path.basename(pageUrl.fileName!)} '
+          '(status ${response.statusCode})',
         );
       }
 
@@ -608,9 +628,37 @@ Future<void> _downloadFile(
       await part.rename(targetFile.path);
     } else {
       // Streaming for videos (saves RAM)
+      final file = File(pageUrl.fileName!);
+      // Moved into place whole: a cancelled run left a short video that
+      // played as the download.
+      final part = File('${file.path}.part');
+      final meta = File('${part.path}.meta');
       await _withRetry(() async {
+        // A pause or a failed attempt leaves the bytes received so far; the
+        // download goes on from there if the server still has the same file.
+        final saved = await _readPartMeta(meta);
+        final held = saved != null && await part.exists()
+            ? await part.length()
+            : 0;
+        if (saved != null && held == saved.total) {
+          await part.rename(file.path);
+          await _deleteQuietly(meta);
+          return;
+        }
+        final resumeFrom = saved != null && held > 0 && held < saved.total
+            ? held
+            : 0;
         var request = Request('GET', Uri.parse(pageUrl.url));
         request.headers.addAll(pageUrl.headers ?? {});
+        if (resumeFrom > 0) {
+          request.headers.removeWhere(
+            (name, _) => name.toLowerCase() == HttpHeaders.rangeHeader,
+          );
+          request.headers[HttpHeaders.rangeHeader] = 'bytes=$resumeFrom-';
+          if (saved!.validator.isNotEmpty) {
+            request.headers[HttpHeaders.ifRangeHeader] = saved.validator;
+          }
+        }
         // Connection/response-headers timeout. Without it, a wifi drop after
         // streaming has begun makes the stream idle-timeout fire, retry, and
         // then hang forever on this send with no network — the download stalls
@@ -625,6 +673,10 @@ Future<void> _downloadFile(
         // retries → silent stall.
         if (response.statusCode < 200 || response.statusCode >= 300) {
           await response.stream.listen((_) {}).cancel();
+          // The saved bytes do not fit the file any more: start over.
+          if (resumeFrom > 0 && response.statusCode == 416) {
+            await _discardPart(part, meta);
+          }
           final limited = RateLimitedException.fromResponse(
             response.statusCode,
             response.headers['retry-after'],
@@ -635,8 +687,27 @@ Future<void> _downloadFile(
             '(status ${response.statusCode})',
           );
         }
-        int total = response.contentLength ?? 0;
-        int received = 0;
+        final range = parseContentRange(response.headers['content-range']);
+        var append = false;
+        if (resumeFrom > 0 && response.statusCode == 206) {
+          if (range?.start != resumeFrom || range?.total != saved!.total) {
+            await response.stream.listen((_) {}).cancel();
+            await _discardPart(part, meta);
+            throw DownloadPoolException(
+              'The server did not continue from byte $resumeFrom',
+            );
+          }
+          append = true;
+        }
+        int total = append
+            ? saved!.total
+            : response.statusCode == 206
+            ? range?.total ?? 0
+            : response.contentLength ?? 0;
+        int received = append ? resumeFrom : 0;
+        if (!append) {
+          await _writePartMeta(meta, response, total);
+        }
         // Throttle progress. Emitting on every chunk floods the main isolate
         // with synchronous DB writes (setProgress) and freezes the whole UI
         // while a download runs — worst with large single files (anime .mp4).
@@ -645,11 +716,9 @@ Future<void> _downloadFile(
         int lastPercent = -1;
         final progressWatch = Stopwatch()..start();
 
-        final file = File(pageUrl.fileName!);
-        // Moved into place whole: a cancelled run left a short video that
-        // played as the download.
-        final part = File('${file.path}.part');
-        final sink = part.openWrite();
+        final sink = part.openWrite(
+          mode: append ? FileMode.append : FileMode.write,
+        );
         try {
           // Idle timeout: if no bytes arrive for 30s the connection has
           // stalled, so fail (and retry) instead of hanging the whole
@@ -686,6 +755,7 @@ Future<void> _downloadFile(
           await sink.close();
         }
         await part.rename(file.path);
+        await _deleteQuietly(meta);
       }, 3);
     }
   } catch (e) {
@@ -694,6 +764,58 @@ Future<void> _downloadFile(
       e,
     );
   }
+}
+
+/// A `Content-Range: bytes start-end/total` header; null when it is missing,
+/// unreadable or has no total.
+({int start, int total})? parseContentRange(String? header) {
+  final match = RegExp(
+    r'^bytes\s+(\d+)-\d+/(\d+)$',
+    caseSensitive: false,
+  ).firstMatch(header?.trim() ?? '');
+  if (match == null) return null;
+  return (start: int.parse(match.group(1)!), total: int.parse(match.group(2)!));
+}
+
+/// What a partly downloaded video's `.part` file belongs to: the whole file's
+/// length and, when the server gave one, the validator (ETag or
+/// Last-Modified) for `If-Range`.
+typedef _PartMeta = ({int total, String validator});
+
+Future<_PartMeta?> _readPartMeta(File meta) async {
+  try {
+    final lines = (await meta.readAsString()).split('\n');
+    final total = int.tryParse(lines[0]);
+    return total == null || total <= 0
+        ? null
+        : (total: total, validator: lines.length > 1 ? lines[1] : '');
+  } catch (_) {
+    return null;
+  }
+}
+
+/// Records what the `.part` file being written is, so a later attempt may
+/// continue it. A body of unknown or encoded length cannot be continued.
+Future<void> _writePartMeta(File meta, StreamedResponse response, int total) {
+  if (total <= 0 || response.headers['content-encoding'] != null) {
+    return _deleteQuietly(meta);
+  }
+  final etag = response.headers['etag'];
+  final validator = etag != null && !etag.startsWith('W/')
+      ? etag
+      : response.headers['last-modified'] ?? '';
+  return meta.writeAsString('$total\n$validator');
+}
+
+Future<void> _discardPart(File part, File meta) async {
+  await _deleteQuietly(part);
+  await _deleteQuietly(meta);
+}
+
+Future<void> _deleteQuietly(File file) async {
+  try {
+    if (await file.exists()) await file.delete();
+  } catch (_) {}
 }
 
 /// Process an M3U8 download
@@ -826,40 +948,19 @@ Uint8List _aesDecrypt(
   }
 }
 
-/// Helper for retry
-/// Runs [operation] until it succeeds, waiting longer after each failure.
-///
-/// The attempts used to follow each other at once, so a server answering
-/// 429 got all three within a second and the download failed (#1087). A
-/// server asking to slow down gets [rateLimitedAttempts] and the wait it
-/// asked for.
-Future<T> _withRetry<T>(Future<T> Function() operation, int maxRetries) async {
-  int attempts = 0;
-  while (true) {
-    try {
-      attempts++;
-      return await operation();
-    } catch (e) {
-      final limited = e is RateLimitedException ? e : null;
-      final allowed = limited != null
-          ? max(maxRetries, rateLimitedAttempts)
-          : maxRetries;
-      if (attempts >= allowed) {
-        throw DownloadPoolException(
-          'Operation failed after $attempts attempts',
-          e,
-        );
-      }
-      await Future.delayed(
-        retryDelay(attempts, retryAfter: limited?.retryAfter),
-      );
-    }
-  }
-}
+Future<T> _withRetry<T>(Future<T> Function() operation, int maxRetries) =>
+    withRetry(
+      operation,
+      maxRetries,
+      (attempts, e) =>
+          DownloadPoolException('Operation failed after $attempts attempts', e),
+    );
 
 /// Pool exception
-class DownloadPoolException implements Exception {
+class DownloadPoolException implements WrappedFailure {
+  @override
   final String message;
+  @override
   final dynamic originalError;
 
   DownloadPoolException(this.message, [this.originalError]);

@@ -83,6 +83,23 @@ Future<bool> isValidImageCacheFile(File file) async {
   return false;
 }
 
+/// Whether a 200 response's [bytes] are certainly not a page: empty, or
+/// plain text (an HTML challenge or error page) rather than any image. Other
+/// unknown binary formats pass, to be saved as they are.
+bool isNotPageImage(Uint8List bytes) {
+  if (bytes.isEmpty) return true;
+  if (isJpegImage(bytes) ||
+      isPngImage(bytes) ||
+      isWebpImage(bytes) ||
+      isGifImage(bytes) ||
+      isAvifImage(bytes)) {
+    return false;
+  }
+  return bytes
+      .take(256)
+      .every((b) => b == 9 || b == 10 || b == 13 || (b >= 32 && b < 127));
+}
+
 /// The mime type for an extension from [detectImageExtension]/
 /// [knownPageImageExtensions]. Falls back to 'image/jpeg' for anything else,
 /// matching detectImageExtension's own jpg fallback.

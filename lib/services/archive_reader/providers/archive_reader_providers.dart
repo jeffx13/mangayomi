@@ -27,14 +27,6 @@ getArchivesDataFromDirectory(Ref ref, String path) async {
 }
 
 @riverpod
-Future<List<LocalArchive>> getArchiveDataFromDirectory(
-  Ref ref,
-  String path,
-) async {
-  return _extractArchivesFromDirectory(path);
-}
-
-@riverpod
 Future<(String, LocalExtensionType, Uint8List, String)> getArchivesDataFromFile(
   Ref ref,
   String path,
@@ -45,47 +37,6 @@ Future<(String, LocalExtensionType, Uint8List, String)> getArchivesDataFromFile(
 @riverpod
 Future<LocalArchive> getArchiveDataFromFile(Ref ref, String path) async {
   return _extractArchive(path);
-}
-
-/// Extract full archive data from all archives in a directory (recursive)
-Future<List<LocalArchive>> _extractArchivesFromDirectory(
-  String directoryPath,
-) async {
-  final archives = <LocalArchive>[];
-
-  try {
-    final dir = Directory(directoryPath);
-    if (!await dir.exists()) {
-      return archives;
-    }
-
-    await _scanDirectoryRecursive(
-      dir,
-      onArchiveFound: (path) async {
-        try {
-          final archive = await _extractArchive(path);
-          archives.add(archive);
-        } catch (error, stack) {
-          // The other archives of the folder are still listed.
-          recordError(
-            error,
-            stack: stack,
-            source: 'archive_reader',
-            detail: path,
-          );
-        }
-      },
-    );
-  } catch (error, stack) {
-    recordError(
-      error,
-      stack: stack,
-      source: 'archive_reader',
-      detail: directoryPath,
-    );
-  }
-
-  return archives;
 }
 
 /// Extract only metadata (cover) from all archives in a directory (recursive)
@@ -484,10 +435,6 @@ Archive _decodeArchive(InputFileStream stream, LocalExtensionType type) {
 LocalExtensionType _getArchiveType(String path) {
   final extension = p.extension(path).toLowerCase().replaceFirst('.', '');
   return setTypeExtension(extension);
-}
-
-String getTypeExtension(LocalExtensionType type) {
-  return type.name;
 }
 
 LocalExtensionType setTypeExtension(String extension) {

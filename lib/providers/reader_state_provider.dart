@@ -75,9 +75,10 @@ class PagePreloadAmountState extends _$PagePreloadAmountState {
     return settingsRepository.current.pagePreloadAmount ?? 6;
   }
 
-  void set(int value) {
+  /// [end] saves it; while a slider moves, only the screen follows.
+  void set(int value, {bool end = true}) {
     state = value;
-    settingsRepository.update((s) => s.pagePreloadAmount = value);
+    if (end) settingsRepository.update((s) => s.pagePreloadAmount = value);
   }
 }
 
@@ -569,19 +570,6 @@ class TtsLanguageState extends _$TtsLanguageState {
   void set(String? value) {
     state = value;
     settingsRepository.update((s) => s.ttsLanguage = value);
-  }
-}
-
-@riverpod
-class TtsVoiceState extends _$TtsVoiceState {
-  @override
-  String? build() {
-    return settingsRepository.current.ttsVoice;
-  }
-
-  void set(String? value) {
-    state = value;
-    settingsRepository.update((s) => s.ttsVoice = value);
   }
 }
 
