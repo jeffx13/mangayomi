@@ -4,15 +4,34 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter/services.dart';
 
+/// Set by [debugPlatformOverride]; wins over the host when non-null.
+TargetPlatform? _platformOverride;
+
+/// Lays the app out as [value]'s, so a test on any host can render the
+/// iPhone's screens. Native calls still go to the host; null goes back to it.
+@visibleForTesting
+set debugPlatformOverride(TargetPlatform? value) => _platformOverride = value;
+
 /// macOS, Linux or Windows
-final bool isDesktop =
-    Platform.isMacOS || Platform.isLinux || Platform.isWindows;
+bool get isDesktop => switch (_platformOverride) {
+  null => Platform.isMacOS || Platform.isLinux || Platform.isWindows,
+  final p =>
+    p == TargetPlatform.macOS ||
+        p == TargetPlatform.linux ||
+        p == TargetPlatform.windows,
+};
 
 /// Android or iOS
-final bool isMobile = Platform.isAndroid || Platform.isIOS;
+bool get isMobile => switch (_platformOverride) {
+  null => Platform.isAndroid || Platform.isIOS,
+  final p => p == TargetPlatform.android || p == TargetPlatform.iOS,
+};
 
 /// macOS or iOS
-final bool isApple = Platform.isMacOS || Platform.isIOS;
+bool get isApple => switch (_platformOverride) {
+  null => Platform.isMacOS || Platform.isIOS,
+  final p => p == TargetPlatform.macOS || p == TargetPlatform.iOS,
+};
 
 /// Linux with GTK talking to a Wayland compositor, XWayland excluded.
 final bool isLinuxWayland =
