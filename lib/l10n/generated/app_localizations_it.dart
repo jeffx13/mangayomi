@@ -2865,7 +2865,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get app_lock_description =>
-      'Quando il blocco dell\'app è abilitato, ti verrà richiesto di autenticarti\ndevice ogni volta che apri l\'app o torni ad essa dallo sfondo.';
+      'Quando il blocco dell\'app è abilitato, ti verrà richiesto di autenticarti ogni volta che apri l\'app o torni ad essa dallo sfondo.';
 
   @override
   String get keep_screen_on => 'Mantieni lo schermo acceso';

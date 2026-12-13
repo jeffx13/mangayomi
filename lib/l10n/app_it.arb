@@ -600,7 +600,7 @@
   "app_lock": "Blocco app",
   "require_biometric_or_device_credential": "Richiede l'autenticazione biometrica o le credenziali del dispositivo per aprire l'app",
   "biometric_or_device_credential_not_available": "L'autenticazione biometrica non è disponibile su questo dispositivo",
-  "app_lock_description": "Quando il blocco dell'app è abilitato, ti verrà richiesto di autenticarti\ndevice ogni volta che apri l'app o torni ad essa dallo sfondo.",
+  "app_lock_description": "Quando il blocco dell'app è abilitato, ti verrà richiesto di autenticarti ogni volta che apri l'app o torni ad essa dallo sfondo.",
   "keep_screen_on": "Mantieni lo schermo acceso",
   "webtoon_side_padding": "Spaziatura laterale Webtoon",
   "show_page_gaps": "Mostra spazi tra pagine",
