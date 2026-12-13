@@ -9,7 +9,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/eval/model/m_bridge.dart' show botToast;
 import 'package:mangayomi/models/book_annotation.dart';
@@ -42,6 +41,7 @@ import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/services/discord_rpc.dart';
 import 'package:mangayomi/services/download_manager/delete_after_reading.dart';
 import 'package:mangayomi/services/get_html_content.dart';
+import 'package:mangayomi/services/http/custom_extended_image_provider.dart';
 import 'package:mangayomi/services/http/m_client.dart' show webViewEnvironment;
 import 'package:mangayomi/services/local_books/local_folders.dart';
 import 'package:mangayomi/services/now_playing.dart';
@@ -926,33 +926,29 @@ class BookReaderState extends ConsumerState<BookReaderView>
     );
   }
 
-  /// Downloads a web chapter's image, which the page can't fetch itself.
+  /// A web chapter's image, which the page can't fetch itself: through the
+  /// app's image cache and client, with the source's headers.
   Future<Uint8List?> _picture(String url) async {
     final manga = _manga;
     try {
-      final response = await http
-          .get(
-            Uri.parse(url),
-            headers: _web
-                ? ref.read(
-                    headersProvider(
-                      source: manga.source!,
-                      lang: manga.lang!,
-                      sourceId: manga.sourceId,
-                    ),
-                  )
-                : null,
-          )
-          .timeout(const Duration(seconds: 20));
-      if (response.statusCode == 200) return response.bodyBytes;
-      AppLogger.log(
-        'book reader: picture ${response.statusCode}: $url',
-        logLevel: LogLevel.warning,
-      );
+      return await CustomExtendedNetworkImageProvider(
+        url,
+        headers: _web
+            ? ref.read(
+                headersProvider(
+                  source: manga.source!,
+                  lang: manga.lang!,
+                  sourceId: manga.sourceId,
+                ),
+              )
+            : null,
+        timeLimit: const Duration(seconds: 20),
+        printError: false,
+      ).getNetworkImageData();
     } catch (e) {
       AppLogger.log('book reader: picture: $e', logLevel: LogLevel.warning);
+      return null;
     }
-    return null;
   }
 
   Future<String> _sectionHtml(int index) async {
