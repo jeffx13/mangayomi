@@ -61,4 +61,5 @@ class VocabularyRepository {
   void deleteSync(int id) => isar.vocabularyWords.deleteSync(id);
 }
 
-final vocabularyRepository = VocabularyRepository();
+/// Replaced in widget tests, which run without a database.
+VocabularyRepository vocabularyRepository = VocabularyRepository();

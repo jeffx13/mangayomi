@@ -45,7 +45,9 @@ test('a long-pressed word opens its card at once, and the menu shows', async (pa
     await page.shot('selection-menu')
     assert.equal(r.lookup.text, 'coaches')
     assert.match(r.lookup.context, /^The coaches left London at dawn, and by noon/)
-    assert.deepEqual(r.buttons, ['Copy', 'Define', 'Translate', 'Highlight', 'Note'])
+    assert.deepEqual(r.buttons, ['Copy', 'Look up', 'Speak', 'Highlight', 'Note'])
+    assert.equal(r.lookup.chosen, false)
+    assert.ok(r.lookup.top < r.lookup.bottom, 'where the words are')
 })
 
 test('a phrase gets the menu, and is looked up ahead, without the card', async (page, assert) => {
@@ -56,7 +58,7 @@ test('a phrase gets the menu, and is looked up ahead, without the card', async (
         await t.sleep(200)
         return t.since(at).map(m => `${m.type}:${m.text ?? ''}`)
     })
-    assert.deepEqual(r.filter(m => !m.startsWith('relocate')), ['prefetch:left London at'])
+    assert.deepEqual(r.filter(m => !m.startsWith('relocate')), ['prefetch:left London at', 'menu:'])
 })
 
 test('with instant lookup off, a word gets the menu only', async (page, assert) => {
@@ -68,7 +70,7 @@ test('with instant lookup off, a word gets the menu only', async (page, assert) 
         await t.sleep(200)
         return t.since(at).map(m => m.type).filter(m => m !== 'relocate')
     })
-    assert.deepEqual(r, ['prefetch'])
+    assert.deepEqual(r, ['prefetch', 'menu'])
 })
 
 test("the menu's own tap keeps the card, and marks the word once the selection goes", async (page, assert) => {
@@ -79,13 +81,16 @@ test("the menu's own tap keeps the card, and marks the word once the selection g
         await t.until(() => !t.menu().hidden, 'the menu')
         const before = marks()
         const at = t.at()
-        t.press('Define')
+        t.press('Look up')
         // As on iOS: tapping the menu clears the book's selection.
         doc.getSelection().removeAllRanges()
         await t.sleep(1700)
-        return { sent: t.since(at).map(m => m.type), added: marks() - before }
+        return {
+            sent: t.since(at).map(m => `${m.type}:${m.chosen}`),
+            added: marks() - before,
+        }
     })
-    assert.deepEqual(r.sent, ['define'])
+    assert.deepEqual(r.sent, ['lookup:true'])
     assert.equal(r.added, 1, 'the looked-up word is marked')
 })
 
@@ -103,6 +108,81 @@ test('a tap on the page closes the card within a moment', async (page, assert) =
         return Math.round(performance.now() - t0)
     })
     assert.ok(r < 800, `closed after ${r} ms`)
+})
+
+test('Speak reads aloud from the paragraph picked, and ends the lookup', async (page, assert) => {
+    const r = await page.evaluate(async () => {
+        const doc = t.doc(0)
+        t.select(doc, 'travellers')
+        await t.until(() => !t.menu().hidden, 'the menu')
+        const at = t.at()
+        t.press('Speak')
+        await t.sleep(300)
+        return {
+            sent: t.since(at).map(m => `${m.type}:${m.index ?? ''}:${m.text ?? ''}`),
+            selected: doc.getSelection().toString(),
+        }
+    })
+    assert.deepEqual(r.sent, [
+        'speak:0:The coaches left London at dawn, and by noon the travellers had reached Bath.',
+        'lookupClose::',
+    ])
+    assert.equal(r.selected, '')
+})
+
+test('a page-turn key closes the card instead of turning the page', async (page, assert) => {
+    const r = await page.evaluate(async () => {
+        t.select(t.doc(0), 'coaches')
+        await t.until(() => __messages.some(m => m.type === 'lookup'), 'the card')
+        const before = t.view().renderer.page
+        const at = t.at()
+        dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }))
+        await t.sleep(300)
+        return {
+            sent: t.since(at).map(m => m.type).filter(m => m !== 'relocate'),
+            same: t.view().renderer.page === before,
+        }
+    })
+    assert.deepEqual(r.sent, ['lookupClose'])
+    assert.ok(r.same, 'the page stayed')
+})
+
+test("a word whose place can't be worked out still gets its card", async (page, assert) => {
+    const r = await page.evaluate(async () => {
+        const view = t.view()
+        const getCFI = view.getCFI
+        // Only for the word: the viewer's own calls keep working.
+        view.getCFI = (index, range) => {
+            if (range?.toString() === 'travellers') throw new Error('the section is gone')
+            return getCFI.call(view, index, range)
+        }
+        try {
+            const at = t.at()
+            t.select(t.doc(0), 'travellers')
+            const lookup = await t.until(() => t.since(at, 'lookup')[0], 'the card')
+            await t.sleep(300)
+            return { text: lookup.text, cfi: lookup.cfi, errors: t.since(at, 'error').map(m => m.message) }
+        } finally {
+            view.getCFI = getCFI
+        }
+    })
+    assert.equal(r.text, 'travellers')
+    assert.equal(r.cfi, null)
+    assert.deepEqual(r.errors, ['lookup: the section is gone'], 'reported')
+})
+
+test('an edge tap tells the app, which hides its bars, and turns the page', async (page, assert) => {
+    const r = await page.evaluate(async () => {
+        const doc = t.doc(0)
+        const frame = doc.defaultView.frameElement.getBoundingClientRect()
+        const before = t.view().renderer.page
+        const at = t.at()
+        // At once: the page's first moment takes taps too.
+        await t.tap(doc, innerWidth - 10 - frame.left, innerHeight / 2 - frame.top)
+        await t.until(() => t.view().renderer.page !== before, 'the next page')
+        return t.since(at).map(m => m.type).filter(m => m !== 'relocate' && m !== 'jumped')
+    })
+    assert.deepEqual(r, ['edgeTap'])
 })
 
 test('Copy ends the lookup and the selection', async (page, assert) => {
@@ -268,6 +348,23 @@ test("a word's sentence is the one it was picked in", async (page, assert) => {
         return (await t.until(() => t.since(at, 'lookup')[0], 'the card')).context
     })
     assert.equal(r, 'The coaches were empty.')
+})
+
+test("a word's sentence keeps past abbreviations and numbers, and near the word", async (page, assert) => {
+    const r = await page.evaluate(async () => {
+        const context = async word => {
+            const at = t.at()
+            t.select(t.doc(0), word)
+            return (await t.until(() => t.since(at, 'lookup')[0], 'the card')).context
+        }
+        const quay = await context('quay')
+        reader.hideMenu()
+        const zephyr = await context('zephyr')
+        return { quay, zephyr, runOn: t.doc(0).getElementById('runon').textContent }
+    })
+    assert.equal(r.quay, 'Then Mr. Pickwick saw the lanterns by the quay, e.g. three of them, glowing 3.5 miles off.')
+    assert.ok(r.zephyr.includes('zephyr') && r.zephyr.length <= 406, r.zephyr)
+    assert.ok(r.runOn.includes(` ${r.zephyr} `), 'whole words from the paragraph')
 })
 
 test('the same words keep one highlight', async (page, assert) => {

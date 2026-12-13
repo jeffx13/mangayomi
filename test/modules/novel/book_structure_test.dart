@@ -239,6 +239,25 @@ void main() {
   });
 
   group('annotations', () {
+    test('sort by where they are in the book, not by when they were made', () {
+      final cfis = [
+        'epubcfi(/6/4!/4/10/3:5)',
+        'epubcfi(/6/4[c1]!/4[body]/2,/1:40,/1:52)',
+        'epubcfi(/6/4!/4/2/1:7)',
+        'epubcfi(/6/12!/4/2/1:0)',
+        'epubcfi(/6/4!/4/10/3:12)',
+      ]..sort(compareCfi);
+      expect(cfis, [
+        'epubcfi(/6/4!/4/2/1:7)',
+        'epubcfi(/6/4[c1]!/4[body]/2,/1:40,/1:52)',
+        'epubcfi(/6/4!/4/10/3:5)',
+        'epubcfi(/6/4!/4/10/3:12)',
+        'epubcfi(/6/12!/4/2/1:0)',
+      ]);
+      // A web chapter's own CFIs, without the book's steps.
+      expect(compareCfi('/4/2/1:30', '/4/10/1:2'), lessThan(0));
+    });
+
     String list(List<BookAnnotation> a) => encodeAnnotations(a)!;
     BookAnnotation note(String id, int updated, {bool deleted = false}) =>
         BookAnnotation(

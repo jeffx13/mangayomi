@@ -49,6 +49,7 @@ import 'package:shiori/shiori.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
+part 'book_reader_chrome.dart';
 part 'book_reader_speech.dart';
 
 /// Where the next reader opened on that chapter should start: a saved
@@ -74,7 +75,11 @@ class BookInfo {
     : toc = (m['toc'] as List? ?? const []).cast<Map>(),
       ticks = [
         for (final t in (m['ticks'] as List? ?? const []).cast<Map>())
-          ((t['f'] as num).toDouble(), (t['depth'] as num?)?.toInt() ?? 0),
+          (
+            (t['f'] as num).toDouble(),
+            (t['depth'] as num?)?.toInt() ?? 0,
+            '${t['label'] ?? ''}',
+          ),
       ],
       sectionIds = (m['sectionIds'] as List? ?? const []).cast<String>(),
       sectionHrefs = (m['sectionHrefs'] as List? ?? const []).cast<String>(),
@@ -84,7 +89,10 @@ class BookInfo {
       rtl = m['dir'] == 'rtl';
 
   final List<Map> toc;
-  final List<(double, int)> ticks;
+
+  /// Where each chapter starts, as a fraction of the book, with its depth
+  /// and name.
+  final List<(double, int, String)> ticks;
   final List<String> sectionIds;
 
   /// Each section's path in the book file.
@@ -120,6 +128,10 @@ class BookReaderState extends ConsumerState<BookReaderView>
   BookInfo? _info;
   BookLookup? _lookup;
 
+  /// Counts lookups and closes, so a slow answer about Apple's dictionary
+  /// can't act on a lookup that has ended.
+  int _lookupSeq = 0;
+
   /// The chapter each section belongs to: its own, or the previous one.
   List<Chapter> _rowOfSection = const [];
 
@@ -128,8 +140,24 @@ class BookReaderState extends ConsumerState<BookReaderView>
   Chapter? _row;
   Chapter? _historyRow;
 
-  /// Where a jump (contents, search, a link, the scrubber) came from.
+  /// Where a jump (contents, search, a link, the scrubber) came from, and
+  /// the pages turned since, which retire it after a few.
   (String cfi, String label)? _backTo;
+  int _backMoves = 0;
+
+  /// The search result the search bar is on, while it shows.
+  int? _searchAt;
+
+  /// Whether a footnote's card is open in the page.
+  bool _footnote = false;
+  bool _toldIncognito = false;
+
+  /// Read aloud's panel and its height, which the page keeps its text above.
+  final _speechKey = GlobalKey();
+  double _speechHeight = 0;
+
+  /// The Undo for a deleted highlight, closed with the reader.
+  ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? _undoBar;
   Timer? _saveTimer;
   final _stopwatch = Stopwatch();
   int? _discordSession;
@@ -220,7 +248,12 @@ class BookReaderState extends ConsumerState<BookReaderView>
   // The page
   // -------------------------------------------------------------------------
 
+  void _hideChrome() {
+    if (_chrome) setState(() => _chrome = false);
+  }
+
   void _closeLookup() {
+    _lookupSeq++;
     setState(() => _lookup = null);
     unawaited(_call('endLookup'));
   }
@@ -266,14 +299,14 @@ class BookReaderState extends ConsumerState<BookReaderView>
               .round(),
       'insets': {
         'top': pad.top + _edge,
-        'bottom': pad.bottom + _edge,
+        'bottom': pad.bottom + _edge + _speechHeight,
         'left': pad.left,
         'right': pad.right,
       },
       'labels': {
         'copy': l10n.book_copy,
-        'define': l10n.book_define,
-        'translate': l10n.book_translate,
+        'lookup': l10n.book_lookup,
+        'speak': l10n.book_speak,
         'highlight': l10n.book_highlight,
         'note': l10n.book_note,
         'delete': l10n.delete,
@@ -281,6 +314,14 @@ class BookReaderState extends ConsumerState<BookReaderView>
         'retry': l10n.retry,
         'slow': l10n.book_chapter_slow,
         'close': l10n.close,
+        'underline': l10n.book_underline,
+        'colors': {
+          'yellow': l10n.book_color_yellow,
+          'green': l10n.book_color_green,
+          'blue': l10n.book_color_blue,
+          'pink': l10n.book_color_pink,
+          'purple': l10n.book_color_purple,
+        },
       },
     };
   }
@@ -368,6 +409,11 @@ class BookReaderState extends ConsumerState<BookReaderView>
         _onRelocate(m);
       case 'chrome':
         setState(() => _chrome = !_chrome);
+      case 'menu' || 'edgeTap':
+        _hideChrome();
+      case 'footnote':
+        _footnote = m['open'] == true;
+        setState(() {});
       case 'escape':
         if (_lookup != null) {
           _closeLookup();
@@ -397,26 +443,39 @@ class BookReaderState extends ConsumerState<BookReaderView>
       case 'copy':
         await Clipboard.setData(ClipboardData(text: '${m['text']}'));
         if (mounted) botToast(context.l10n.book_copied, second: 2);
-      case 'define' || 'translate' || 'lookup':
+      case 'lookup':
+        final seq = ++_lookupSeq;
         final lookup = BookLookup.fromPage(
           m,
           manga: _manga,
           row: _rowAt((m['index'] as num?)?.toInt()),
-          side: const {
-            'define': LookupSide.meaning,
-            'translate': LookupSide.translation,
-          }[m['type']],
         );
-        if (m['type'] == 'define' && await appleDictionaryFirst(ref, lookup)) {
-          unawaited(_call('endLookup'));
-        } else if (mounted) {
+        // Look up in the menu, not a long-pressed word, may open Apple's.
+        if (m['chosen'] == true && await appleDictionaryFirst(ref, lookup)) {
+          if (seq == _lookupSeq && mounted) {
+            setState(() => _lookup = null);
+            unawaited(_call('endLookup'));
+            unawaited(lookupChannel<void>('showDefinition', lookup.term));
+          }
+        } else if (seq == _lookupSeq && mounted) {
           setState(() => _lookup = lookup);
         }
+      case 'speak':
+        // A new bar, so it starts at the paragraph picked.
+        _stopSpeech();
+        unawaited(
+          _readAloud(
+            section: (m['index'] as num?)?.toInt(),
+            from: '${m['text'] ?? ''}',
+          ),
+        );
       case 'lookupClose':
+        _lookupSeq++;
         setState(() => _lookup = null);
       case 'prefetch':
         prefetchLookup(
           '${m['text'] ?? ''}',
+          '${m['context'] ?? ''}',
           '${m['lang'] ?? ''}',
           ref.read(bookReaderOptionsProvider),
         );
@@ -434,7 +493,9 @@ class BookReaderState extends ConsumerState<BookReaderView>
                 ..highlightUnderline = m['underline'] == true,
             );
       case 'annotation':
-        _storeAnnotation(Map<String, dynamic>.from(m['annotation'] as Map));
+        final a = Map<String, dynamic>.from(m['annotation'] as Map);
+        _storeAnnotation(a);
+        if (m['op'] == 'delete' && a['kind'] == 'highlight') _offerUndo(a);
       case 'searchProgress':
         searchResults.value = searchResults.value.copyWith(
           progress: (m['progress'] as num?)?.toDouble(),
@@ -574,6 +635,8 @@ class BookReaderState extends ConsumerState<BookReaderView>
     setState(() {
       _at = m;
       _row = row;
+      // Read on a few pages and the way back is no longer wanted.
+      if (_backTo != null && ++_backMoves > 3) _backTo = null;
     });
     _saveTimer?.cancel();
     _saveTimer = Timer(const Duration(seconds: 1), _save);
@@ -738,7 +801,13 @@ class BookReaderState extends ConsumerState<BookReaderView>
   // -------------------------------------------------------------------------
 
   void _storeAnnotation(Map<String, dynamic> a) {
-    if (_controller.incognitoMode) return;
+    if (_controller.incognitoMode) {
+      if (!_toldIncognito && a['deleted'] != true) {
+        _toldIncognito = true;
+        botToast(context.l10n.book_incognito_not_saved, second: 3);
+      }
+      return;
+    }
     final note = BookAnnotation.fromJson(a);
     // Changes stay with the chapter that holds the annotation: the index sent
     // with it is a section, or the panel's row, and a book's chapters are not
@@ -754,6 +823,36 @@ class BookReaderState extends ConsumerState<BookReaderView>
       c.annotations = encodeAnnotations([...list, note]);
     });
     setState(() {});
+  }
+
+  /// A highlight deleted in the page can be put back for a few seconds.
+  void _offerUndo(Map<String, dynamic> a) {
+    final l10n = context.l10n;
+    final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
+    // A snackbar with an action stays until dismissed unless told not to.
+    _undoBar = messenger.showSnackBar(
+      SnackBar(
+        persist: false,
+        content: Text(l10n.book_highlight_deleted),
+        action: SnackBarAction(
+          label: l10n.undo,
+          onPressed: () => restoreAnnotation(a),
+        ),
+      ),
+    );
+  }
+
+  /// Puts back a deleted annotation, in the chapter (or section) at
+  /// [a]'s index.
+  void restoreAnnotation(Map<String, dynamic> a) {
+    if (!mounted) return;
+    final back = {
+      ...a,
+      'deleted': false,
+      'updated': DateTime.now().millisecondsSinceEpoch,
+    };
+    _storeAnnotation(back);
+    unawaited(_call('addAnnotation', [back]));
   }
 
   /// Edits [a]'s note. A [draft] is a highlight created for a note: it is
@@ -803,7 +902,12 @@ class BookReaderState extends ConsumerState<BookReaderView>
 
   void _setBack(Map<String, dynamic> from) {
     final cfi = from['cfi'];
-    if (cfi is String) setState(() => _backTo = (cfi, _hereLabel(from)));
+    if (cfi is String) {
+      setState(() {
+        _backTo = (cfi, _hereLabel(from));
+        _backMoves = 0;
+      });
+    }
   }
 
   /// Jumps (contents, search, bookmarks, the scrubber) remember where they
@@ -832,12 +936,27 @@ class BookReaderState extends ConsumerState<BookReaderView>
   /// each.
   void search(String query, {bool all = false}) {
     searchResults.value = BookSearch(query: query);
+    setState(() => _searchAt = null);
     unawaited(_call('search', [query, all]));
   }
 
   void clearSearch() {
     searchResults.value = const BookSearch();
+    setState(() => _searchAt = null);
     unawaited(_call('clearSearch'));
+  }
+
+  /// Goes to search result [i] and shows the search bar; the [first] from
+  /// the results remembers the way back.
+  void showHit(int i, {bool first = false}) {
+    final hits = [for (final s in searchResults.value.sections) ...s.hits];
+    if (i < 0 || i >= hits.length) return;
+    setState(() {
+      _searchAt = i;
+      _chrome = false;
+    });
+    final cfi = hits[i].cfi;
+    unawaited(first ? jump('goTo', [cfi]) : _call('goTo', [cfi]));
   }
 
   void removeAnnotation(BookAnnotation a, int index) {
@@ -943,6 +1062,7 @@ class BookReaderState extends ConsumerState<BookReaderView>
     searchResults.dispose();
     _speechDone?.cancel();
     _sleepTimer?.cancel();
+    _undoBar?.close();
     if (_speaking != null) unawaited(NovelTtsService.instance.stop());
     VolumeKeys.disable();
     releaseReaderOrientation();
@@ -968,19 +1088,34 @@ class BookReaderState extends ConsumerState<BookReaderView>
   Widget build(BuildContext context) {
     final options = ref.watch(bookReaderOptionsProvider);
     ref.listen(bookReaderOptionsProvider, (_, _) => _sendOptions());
+    // The Aa panel's brightness, as it is dragged.
+    ref.listen(
+      readerScreenBrightnessStateProvider,
+      (_, v) => applyReaderScreenBrightness(v),
+    );
     final colors = options.colors;
     final pad = MediaQuery.viewPaddingOf(context);
     final server = _server;
-    final faint = colors.fg.withValues(alpha: 0.55);
+    final faint = colors.faint;
     final text = context.shiori.text.meta.copyWith(color: faint, height: 1.2);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _measureSpeech());
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: colors.dark
           ? SystemUiOverlayStyle.light
           : SystemUiOverlayStyle.dark,
-      // Back closes the lookup card first
+      // Back closes the lookup card, a footnote and the search bar first.
       child: PopScope(
-        canPop: _lookup == null,
-        onPopInvokedWithResult: (didPop, _) => didPop ? null : _closeLookup(),
+        canPop: _lookup == null && !_footnote && _searchAt == null,
+        onPopInvokedWithResult: (didPop, _) {
+          if (didPop) return;
+          if (_lookup != null) return _closeLookup();
+          if (_footnote) {
+            setState(() => _footnote = false);
+            unawaited(_call('hideMenu'));
+            return;
+          }
+          clearSearch();
+        },
         child: Scaffold(
           backgroundColor: colors.bg,
           body: Stack(
@@ -1003,53 +1138,24 @@ class BookReaderState extends ConsumerState<BookReaderView>
               if (_ready && !_chrome)
                 Positioned(
                   top: pad.top,
-                  left: pad.left + 24,
-                  right: pad.right + 24,
+                  left: pad.left + 44,
+                  right: pad.right + 44,
                   height: _edge,
                   child: IgnorePointer(child: _runningHead(text)),
                 ),
+              if (_ready && !_chrome && _at?['bookmark'] != null)
+                _ribbon(colors, pad),
               if (_ready)
                 Positioned(
                   bottom: pad.bottom,
                   left: pad.left + 20,
                   right: pad.right + 20,
                   height: _edge,
-                  child: IgnorePointer(child: _statusLine(options, text)),
-                ),
-              if (_speaking != null)
-                Positioned(
-                  left: pad.left,
-                  right: pad.right,
-                  bottom: pad.bottom + _edge,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      BookSpeechControls(
-                        sleep: _sleep,
-                        onSleep: _setSleep,
-                        language: _manga.lang ?? '',
-                      ),
-                      TtsPlayerBar(
-                        key: ValueKey(_speaking),
-                        htmlContent: _speechHtml,
-                        startParagraph: () => _speechFrom,
-                        onParagraphChanged: (i) {
-                          final paragraphs =
-                              NovelTtsService.instance.paragraphs;
-                          if (i >= 0 && i < paragraphs.length) {
-                            unawaited(_call('ttsMark', [paragraphs[i]]));
-                          }
-                        },
-                        onClose: () {
-                          if (!_readingOn) _stopSpeech();
-                        },
-                      ),
-                    ],
-                  ),
+                  child: _statusLine(options, text),
                 ),
               _topBar(colors, pad),
               if (_ready) _bottomBar(colors, pad),
-              if (_backTo != null) _backChip(colors, pad),
+              _bottomStack(colors, pad),
               if (_lookup case final l?)
                 BookLookupCard(
                   lookup: l,
@@ -1122,238 +1228,4 @@ class BookReaderState extends ConsumerState<BookReaderView>
     onWebContentProcessDidTerminate: (controller) => controller.reload(),
     onRenderProcessGone: (controller, detail) => controller.reload(),
   );
-
-  Widget _runningHead(TextStyle style) {
-    final label =
-        (_at?['toc'] as Map?)?['label'] as String? ?? _info?.title ?? '';
-    return Center(
-      child: Text(
-        label,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: style,
-      ),
-    );
-  }
-
-  /// The status line: page x of y, pages and time left in the chapter, and
-  /// progress through the book.
-  Widget _statusLine(BookReaderOptions options, TextStyle style) {
-    final at = _at;
-    if (at == null) return const SizedBox.shrink();
-    final l10n = context.l10n;
-    final location = at['location'] as Map?;
-    final print = at['printPage'] as String?;
-    final last = _info?.lastPage;
-    final page = print != null && last != null
-        ? l10n.book_page_of(print, last)
-        : location == null
-        ? ''
-        : l10n.book_page_of(
-            '${(location['current'] as num).toInt() + 1}',
-            '${location['total']}',
-          );
-    final left = (at['pagesLeft'] as num?)?.toInt();
-    final minutes = _minutesLeft(at, options);
-    final right = [
-      if (options.showTimeLeft && minutes != null)
-        l10n.book_minutes_left(minutes),
-      if (options.showPagesLeft && left != null && left > 0)
-        l10n.book_pages_left(left),
-      if (options.showPercent)
-        '${(((at['fraction'] as num?) ?? 0) * 100).floor()}%',
-    ].join(' · ');
-    return Row(
-      children: [
-        if (options.showPage)
-          Flexible(
-            child: Text(
-              page,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: style,
-            ),
-          ),
-        const Spacer(),
-        Flexible(
-          flex: 3,
-          child: Text(
-            right,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.end,
-            style: style,
-          ),
-        ),
-      ],
-    );
-  }
-
-  /// Minutes left in the chapter at the reader's pace, once known.
-  int? _minutesLeft(Map<String, dynamic> at, BookReaderOptions options) {
-    final section = ((at['time'] as Map?)?['section'] as num?)?.toDouble();
-    if (section == null) return null;
-    // foliate's default: 1600 characters a minute.
-    final pace = options.pace > 0 ? options.pace : 1600;
-    final minutes = (section * 1600 / pace).ceil();
-    return minutes > 0 ? minutes : null;
-  }
-
-  Widget _topBar(BookTheme colors, EdgeInsets pad) {
-    final shown = _chrome || !_ready;
-    final l10n = context.l10n;
-    final bookmark = _at?['bookmark'] != null;
-    return AnimatedPositioned(
-      duration: ShioriMotion.of(context, ShioriMotion.enter),
-      curve: shown ? ShioriMotion.enterCurve : ShioriMotion.exitCurve,
-      top: shown ? 0 : -(pad.top + 56),
-      left: 0,
-      right: 0,
-      child: Material(
-        color: colors.bg,
-        elevation: _chrome ? 2 : 0,
-        child: Padding(
-          padding: EdgeInsets.only(
-            top: pad.top,
-            left: pad.left,
-            right: pad.right,
-          ),
-          child: SizedBox(
-            height: 56,
-            child: IconTheme(
-              data: IconThemeData(color: colors.fg),
-              child: Row(
-                children: [
-                  IconButton(
-                    tooltip: MaterialLocalizations.of(context)
-                        .backButtonTooltip,
-                    icon: const Icon(Icons.arrow_back),
-                    onPressed: () => context.pop(),
-                  ),
-                  Expanded(
-                    child: Text(
-                      bookTitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.shiori.text.section.copyWith(
-                        color: colors.fg,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                  if (_ready) ...[
-                    IconButton(
-                      tooltip: l10n.book_contents,
-                      icon: const Icon(Icons.format_list_bulleted),
-                      onPressed: () => _openContents(BookPanelTab.contents),
-                    ),
-                    IconButton(
-                      tooltip: l10n.search,
-                      icon: const Icon(Icons.search),
-                      onPressed: () => _openContents(BookPanelTab.search),
-                    ),
-                    if (NovelTtsService.instance.isSupported)
-                      IconButton(
-                        tooltip: l10n.book_read_aloud,
-                        icon: const Icon(Icons.headphones_outlined),
-                        onPressed: () {
-                          setState(() => _chrome = false);
-                          unawaited(_readAloud());
-                        },
-                      ),
-                    IconButton(
-                      tooltip: l10n.book_look,
-                      icon: const Icon(Icons.text_format),
-                      onPressed: () {
-                        setState(() => _chrome = false);
-                        showBookOptions(context, web: _web);
-                      },
-                    ),
-                    IconButton(
-                      tooltip: l10n.bookmark,
-                      icon: Icon(
-                        bookmark ? Icons.bookmark : Icons.bookmark_border,
-                      ),
-                      onPressed: () => unawaited(_call('toggleBookmark')),
-                    ),
-                  ],
-                  if (isDesktop)
-                    IconButton(
-                      tooltip: l10n.fullscreen,
-                      icon: const Icon(Icons.fullscreen),
-                      onPressed: () => unawaited(setFullScreen()),
-                    ),
-                  if (_web)
-                    IconButton(
-                      tooltip: l10n.webview,
-                      icon: const Icon(Icons.public),
-                      onPressed: _openWebView,
-                    ),
-                  if (!_web)
-                    IconButton(
-                      tooltip: l10n.details,
-                      icon: const Icon(Icons.info_outline),
-                      onPressed: () => context.push(
-                        '/manga-reader/detail',
-                        extra: _manga.id,
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _bottomBar(BookTheme colors, EdgeInsets pad) => AnimatedPositioned(
-    duration: ShioriMotion.of(context, ShioriMotion.enter),
-    curve: _chrome ? ShioriMotion.enterCurve : ShioriMotion.exitCurve,
-    bottom: _chrome ? 0 : -(pad.bottom + 96),
-    left: 0,
-    right: 0,
-    child: Material(
-      color: colors.bg,
-      elevation: 2,
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          pad.left + 16,
-          8,
-          pad.right + 16,
-          pad.bottom + 8,
-        ),
-        child: BookScrubber(
-          at: _at,
-          ticks: _info?.ticks ?? const [],
-          rtl: _info?.rtl ?? false,
-          colors: colors,
-          onJump: (v) => unawaited(jump('goToFraction', [v])),
-        ),
-      ),
-    ),
-  );
-
-  Widget _backChip(BookTheme colors, EdgeInsets pad) {
-    final (cfi, label) = _backTo!;
-    return Positioned(
-      bottom: pad.bottom + (_chrome ? 112 : _edge + 12),
-      left: 0,
-      right: 0,
-      child: Center(
-        child: ActionChip(
-          avatar: Icon(Icons.undo, size: 18, color: colors.fg),
-          label: Text(label, style: TextStyle(color: colors.fg)),
-          backgroundColor: Color.alphaBlend(
-            colors.fg.withValues(alpha: 0.08),
-            colors.bg,
-          ),
-          onPressed: () {
-            setState(() => _backTo = null);
-            unawaited(_call('goTo', [cfi]));
-          },
-        ),
-      ),
-    );
-  }
 }

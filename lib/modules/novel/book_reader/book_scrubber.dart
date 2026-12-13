@@ -1,9 +1,10 @@
+import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/modules/novel/book_reader/book_reader_options.dart';
 import 'package:shiori/shiori.dart';
 
 /// A slider over the whole book with each chapter marked: dragging shows
-/// the progress, and releasing goes there.
+/// the chapter and progress there, and releasing goes there.
 class BookScrubber extends StatefulWidget {
   const BookScrubber({
     super.key,
@@ -17,8 +18,9 @@ class BookScrubber extends StatefulWidget {
   /// The position the page last reported.
   final Map<String, dynamic>? at;
 
-  /// Where each chapter starts, as a fraction of the book, with its depth.
-  final List<(double, int)> ticks;
+  /// Where each chapter starts, as a fraction of the book, with its depth
+  /// and name.
+  final List<(double, int, String)> ticks;
   final bool rtl;
   final BookTheme colors;
   final ValueChanged<double> onJump;
@@ -42,11 +44,20 @@ class _BookScrubberState extends State<BookScrubber> {
     final colors = widget.colors;
     final f = _held ?? ((widget.at?['fraction'] as num?)?.toDouble() ?? 0);
     final label = (widget.at?['toc'] as Map?)?['label'] as String? ?? '';
+    // The chapter the thumb is over, deepest first.
+    final over = _held == null
+        ? null
+        : widget.ticks.lastWhereOrNull((t) => t.$1 <= f + 1e-6)?.$3;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
-          _held == null ? label : '${(f * 100).floor()}%',
+          _held == null
+              ? label
+              : [
+                  if (over != null && over.isNotEmpty) over,
+                  '${(f * 100).floor()}%',
+                ].join(' · '),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: context.shiori.text.meta.copyWith(
@@ -81,7 +92,7 @@ class _BookScrubberState extends State<BookScrubber> {
 /// Where each chapter starts, along the scrubber.
 class _Ticks extends CustomPainter {
   _Ticks(this.ticks, this.color, this.rtl);
-  final List<(double, int)> ticks;
+  final List<(double, int, String)> ticks;
   final Color color;
   final bool rtl;
 
@@ -94,7 +105,7 @@ class _Ticks extends CustomPainter {
       ..color = color
       ..strokeWidth = 1;
     final mid = size.height / 2;
-    for (final (f, depth) in ticks) {
+    for (final (f, depth, _) in ticks) {
       if (f <= 0 || f >= 1) continue;
       final x = pad + (rtl ? 1 - f : f) * width;
       final h = depth == 0 ? 7.0 : 4.0;

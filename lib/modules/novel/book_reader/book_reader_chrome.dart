@@ -1,0 +1,497 @@
+part of 'book_reader_view.dart';
+
+/// The bars over the page, the status line, the search bar and the marks on
+/// the page, split out of book_reader_view.dart for length.
+extension _Chrome on BookReaderState {
+  /// The bottom bar's height above the safe area, and a little more.
+  static const double _bar = 100;
+
+  Widget _runningHead(TextStyle style) {
+    final label =
+        (_at?['toc'] as Map?)?['label'] as String? ?? _info?.title ?? '';
+    return Center(
+      child: Text(
+        label,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: style,
+      ),
+    );
+  }
+
+  /// A ribbon in the corner while the page is bookmarked.
+  Widget _ribbon(BookTheme colors, EdgeInsets pad) => Positioned(
+    top: pad.top + 4,
+    right: pad.right + 14,
+    child: IgnorePointer(
+      child: Icon(
+        Icons.bookmark,
+        size: 22,
+        color: colors.link,
+        semanticLabel: context.l10n.bookmark,
+      ),
+    ),
+  );
+
+  /// Minutes left at the reader's pace, from foliate's [minutes] at its
+  /// default 1600 characters a minute; null until known.
+  int? _minutes(Object? minutes, BookReaderOptions options) {
+    if (minutes is! num) return null;
+    final pace = options.pace > 0 ? options.pace : 1600;
+    final m = (minutes * 1600 / pace).ceil();
+    return m > 0 ? m : null;
+  }
+
+  /// What the status line's right side can show, as the Aa panel allows,
+  /// each with what it says now.
+  List<(String, String)> _progress(BookReaderOptions options) {
+    final at = _at;
+    if (at == null) return const [];
+    final l10n = context.l10n;
+    final time = at['time'] as Map?;
+    final chapter = _minutes(time?['section'], options);
+    final book = _minutes(time?['total'], options);
+    final left = (at['pagesLeft'] as num?)?.toInt();
+    return [
+      if (options.showTimeLeft && chapter != null)
+        ('chapter', l10n.book_minutes_left(chapter)),
+      if (options.showTimeLeft && book != null)
+        (
+          'book',
+          l10n.book_time_left_book(
+            book < 60
+                ? l10n.book_sleep_in(book)
+                : l10n.book_hours_minutes(book ~/ 60, book % 60),
+          ),
+        ),
+      if (options.showPagesLeft && left != null && left > 0)
+        ('pages', l10n.book_pages_left(left)),
+      if (options.showPercent)
+        ('percent', '${(((at['fraction'] as num?) ?? 0) * 100).floor()}%'),
+    ];
+  }
+
+  /// The status line: the page on the left; on the right the progress the
+  /// reader picked, which a tap moves on to the next.
+  Widget _statusLine(BookReaderOptions options, TextStyle style) {
+    final at = _at;
+    if (at == null) return const SizedBox.shrink();
+    final l10n = context.l10n;
+    final location = at['location'] as Map?;
+    final print = at['printPage'] as String?;
+    final last = _info?.lastPage;
+    final page = print != null && last != null
+        ? l10n.book_page_of(print, last)
+        : location == null
+        ? ''
+        : l10n.book_page_of(
+            '${(location['current'] as num).toInt() + 1}',
+            '${location['total']}',
+          );
+    final shown = _progress(options);
+    final i = shown.indexWhere((p) => p.$1 == options.statusShows);
+    final current = shown.isEmpty ? null : shown[i < 0 ? 0 : i];
+    // Both sides take their share, so the right one ends at the edge.
+    return Row(
+      children: [
+        if (options.showPage)
+          Expanded(
+            flex: 2,
+            child: IgnorePointer(
+              child: Text(
+                page,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: style,
+              ),
+            ),
+          ),
+        if (current != null)
+          Expanded(
+            flex: 3,
+            child: Align(
+              alignment: AlignmentDirectional.centerEnd,
+              // Nothing to cycle: taps go on to the page.
+              child: IgnorePointer(
+                ignoring: shown.length < 2,
+                child: Semantics(
+                  button: shown.length > 1,
+                  hint: shown.length > 1 ? l10n.book_status_cycle : null,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () {
+                      final next =
+                          shown[(shown.indexOf(current) + 1) % shown.length];
+                      ref
+                          .read(bookReaderOptionsProvider.notifier)
+                          .set((o) => o.statusShows = next.$1);
+                    },
+                    // The text and a margin before it, so the rest of the
+                    // line still turns the page.
+                    child: Padding(
+                      padding: const EdgeInsetsDirectional.only(start: 24),
+                      child: SizedBox(
+                        height: BookReaderState._edge,
+                        child: Align(
+                          widthFactor: 1,
+                          child: Text(
+                            current.$2,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: style,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _topBar(BookTheme colors, EdgeInsets pad) {
+    final shown = _chrome || !_ready;
+    final l10n = context.l10n;
+    final bookmark = _at?['bookmark'] != null;
+    PopupMenuItem<VoidCallback> item(
+      IconData icon,
+      String label,
+      VoidCallback action,
+    ) => PopupMenuItem(
+      value: action,
+      child: ListTile(
+        contentPadding: EdgeInsets.zero,
+        leading: Icon(icon),
+        title: Text(label),
+      ),
+    );
+    return AnimatedPositioned(
+      duration: ShioriMotion.of(context, ShioriMotion.enter),
+      curve: shown ? ShioriMotion.enterCurve : ShioriMotion.exitCurve,
+      top: shown ? 0 : -(pad.top + 56),
+      left: 0,
+      right: 0,
+      child: Material(
+        color: colors.bg,
+        elevation: _chrome ? 2 : 0,
+        child: Padding(
+          padding: EdgeInsets.only(
+            top: pad.top,
+            left: pad.left,
+            right: pad.right,
+          ),
+          child: SizedBox(
+            height: 56,
+            child: IconTheme(
+              data: IconThemeData(color: colors.fg),
+              child: Row(
+                children: [
+                  IconButton(
+                    tooltip: MaterialLocalizations.of(context)
+                        .backButtonTooltip,
+                    icon: const Icon(Icons.arrow_back),
+                    onPressed: () => context.pop(),
+                  ),
+                  Expanded(
+                    child: Text(
+                      bookTitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.shiori.text.section.copyWith(
+                        color: colors.fg,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  if (_ready) ...[
+                    IconButton(
+                      tooltip: l10n.book_contents,
+                      icon: const Icon(Icons.format_list_bulleted),
+                      onPressed: () => _openContents(BookPanelTab.contents),
+                    ),
+                    IconButton(
+                      tooltip: l10n.book_look,
+                      icon: const Icon(Icons.text_format),
+                      onPressed: () {
+                        _setState(() => _chrome = false);
+                        showBookOptions(context, web: _web);
+                      },
+                    ),
+                    IconButton(
+                      tooltip: l10n.bookmark,
+                      icon: Icon(
+                        bookmark ? Icons.bookmark : Icons.bookmark_border,
+                      ),
+                      onPressed: () => unawaited(_call('toggleBookmark')),
+                    ),
+                  ],
+                  // Search, read aloud and the rest, so the title fits.
+                  PopupMenuButton<VoidCallback>(
+                    tooltip: MaterialLocalizations.of(context)
+                        .moreButtonTooltip,
+                    icon: const Icon(Icons.more_horiz),
+                    onSelected: (action) => action(),
+                    itemBuilder: (context) => [
+                      if (_ready) ...[
+                        item(
+                          Icons.search,
+                          l10n.search,
+                          () => _openContents(BookPanelTab.search),
+                        ),
+                        if (NovelTtsService.instance.isSupported)
+                          item(
+                            Icons.headphones_outlined,
+                            l10n.book_read_aloud,
+                            () {
+                              _setState(() => _chrome = false);
+                              unawaited(_readAloud());
+                            },
+                          ),
+                      ],
+                      if (_web)
+                        item(Icons.public, l10n.webview, _openWebView)
+                      else
+                        item(
+                          Icons.info_outline,
+                          l10n.details,
+                          () => context.push(
+                            '/manga-reader/detail',
+                            extra: _manga.id,
+                          ),
+                        ),
+                      if (isDesktop)
+                        item(
+                          Icons.fullscreen,
+                          l10n.fullscreen,
+                          () => unawaited(setFullScreen()),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// The start of the chapter [step] chapters away, as a fraction of the
+  /// book: back from inside a chapter goes to its start first.
+  double? _chapterStart(int step) {
+    final f = (_at?['fraction'] as num?)?.toDouble();
+    final starts = {
+      0.0,
+      for (final t in _info?.ticks ?? const []) t.$1,
+    }.toList()..sort();
+    if (f == null) return null;
+    var i = starts.lastIndexWhere((s) => s <= f + 1e-4);
+    if (step > 0) {
+      i += step;
+    } else if (f - starts[i] < 1e-3) {
+      i += step;
+    }
+    return i >= 0 && i < starts.length ? starts[i] : null;
+  }
+
+  Widget _bottomBar(BookTheme colors, EdgeInsets pad) {
+    final l10n = context.l10n;
+    final rtl = _info?.rtl ?? false;
+    final back = _chapterStart(-1), on = _chapterStart(1);
+    return AnimatedPositioned(
+      duration: ShioriMotion.of(context, ShioriMotion.enter),
+      curve: _chrome ? ShioriMotion.enterCurve : ShioriMotion.exitCurve,
+      bottom: _chrome ? 0 : -(pad.bottom + 96),
+      left: 0,
+      right: 0,
+      child: Material(
+        color: colors.bg,
+        elevation: 2,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+            pad.left + 4,
+            8,
+            pad.right + 4,
+            pad.bottom + 8,
+          ),
+          child: IconTheme(
+            data: IconThemeData(color: colors.fg),
+            // A right-to-left book goes back on the right.
+            child: Directionality(
+              textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
+              child: Row(
+                children: [
+                  IconButton(
+                    tooltip: l10n.previous_chapter,
+                    icon: Icon(rtl ? Icons.skip_next : Icons.skip_previous),
+                    onPressed: back == null
+                        ? null
+                        : () => unawaited(jump('goToFraction', [back])),
+                  ),
+                  Expanded(
+                    child: BookScrubber(
+                      at: _at,
+                      ticks: _info?.ticks ?? const [],
+                      rtl: rtl,
+                      colors: colors,
+                      onJump: (v) => unawaited(jump('goToFraction', [v])),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: l10n.next_chapter,
+                    icon: Icon(rtl ? Icons.skip_previous : Icons.skip_next),
+                    onPressed: on == null
+                        ? null
+                        : () => unawaited(jump('goToFraction', [on])),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Above the status line, or the bottom bar while it shows: the way back
+  /// from a jump, the search bar and read aloud, one above the other.
+  Widget _bottomStack(BookTheme colors, EdgeInsets pad) {
+    final up = _chrome && _ready;
+    return AnimatedPositioned(
+      duration: ShioriMotion.of(context, ShioriMotion.enter),
+      curve: up ? ShioriMotion.enterCurve : ShioriMotion.exitCurve,
+      left: pad.left,
+      right: pad.right,
+      bottom: pad.bottom + (up ? _bar : BookReaderState._edge),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (_backTo != null) _backChip(colors),
+          if (_searchAt != null)
+            ValueListenableBuilder<BookSearch>(
+              valueListenable: searchResults,
+              builder: (context, search, _) => _searchBar(colors, search),
+            ),
+          if (_speaking != null)
+            KeyedSubtree(key: _speechKey, child: _speechPanel()),
+        ],
+      ),
+    );
+  }
+
+  Widget _backChip(BookTheme colors) {
+    final (cfi, label) = _backTo!;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: InputChip(
+        avatar: Icon(Icons.undo, size: 18, color: colors.fg),
+        label: Text(label, style: TextStyle(color: colors.fg)),
+        backgroundColor: Color.alphaBlend(
+          colors.fg.withValues(alpha: 0.08),
+          colors.bg,
+        ),
+        deleteIconColor: colors.fg,
+        onPressed: () {
+          _setState(() => _backTo = null);
+          unawaited(_call('goTo', [cfi]));
+        },
+        onDeleted: () => _setState(() => _backTo = null),
+      ),
+    );
+  }
+
+  /// The result shown, a step to the ones before and after it, and the
+  /// query, which opens the results.
+  Widget _searchBar(BookTheme colors, BookSearch search) {
+    final at = _searchAt ?? 0;
+    final total = search.count;
+    final l10n = context.l10n;
+    if (total == 0) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+      child: Material(
+        color: Color.alphaBlend(colors.fg.withValues(alpha: 0.08), colors.bg),
+        shape: const StadiumBorder(),
+        child: IconTheme(
+          data: IconThemeData(color: colors.fg),
+          child: Row(
+            children: [
+              IconButton(
+                tooltip: l10n.book_search_previous,
+                icon: const Icon(Icons.keyboard_arrow_up),
+                onPressed: at > 0 ? () => showHit(at - 1) : null,
+              ),
+              Text(
+                l10n.book_search_position(at + 1, total),
+                style: TextStyle(color: colors.fg),
+              ),
+              IconButton(
+                tooltip: l10n.book_search_next,
+                icon: const Icon(Icons.keyboard_arrow_down),
+                onPressed: at + 1 < total ? () => showHit(at + 1) : null,
+              ),
+              Expanded(
+                child: InkWell(
+                  onTap: () => _openContents(BookPanelTab.search),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Text(
+                      '“${search.query}”',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: colors.fg),
+                    ),
+                  ),
+                ),
+              ),
+              IconButton(
+                tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+                icon: const Icon(Icons.close),
+                onPressed: clearSearch,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _speechPanel() => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      BookSpeechControls(
+        sleep: _sleep,
+        onSleep: _setSleep,
+        language: _manga.lang ?? '',
+      ),
+      TtsPlayerBar(
+        key: ValueKey(_speaking),
+        htmlContent: _speechHtml,
+        startParagraph: () => _speechFrom,
+        onParagraphChanged: (i) {
+          final paragraphs = NovelTtsService.instance.paragraphs;
+          if (i >= 0 && i < paragraphs.length) {
+            unawaited(_call('ttsMark', [paragraphs[i]]));
+          }
+        },
+        onClose: () {
+          if (!_readingOn) _stopSpeech();
+        },
+      ),
+    ],
+  );
+
+  /// Measures read aloud's panel, which the page then keeps its text above.
+  void _measureSpeech() {
+    if (!mounted) return;
+    final h = _speaking == null
+        ? 0.0
+        : _speechKey.currentContext?.size?.height ?? 0.0;
+    if ((h - _speechHeight).abs() < 1) return;
+    _speechHeight = h;
+    _sendOptions();
+  }
+}

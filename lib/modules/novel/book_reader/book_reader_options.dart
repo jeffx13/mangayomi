@@ -28,6 +28,21 @@ class BookTheme {
   final Color fg;
   final Color link;
   final bool dark;
+
+  /// The text color faded for the running head and status line, only as far
+  /// as it stays readable on [bg] (a 4.5:1 contrast).
+  Color get faint {
+    double contrast(Color c) {
+      final a = c.computeLuminance(), b = bg.computeLuminance();
+      return (a > b ? a + 0.05 : b + 0.05) / (a > b ? b + 0.05 : a + 0.05);
+    }
+
+    for (var alpha = 0.55; alpha < 1; alpha += 0.05) {
+      final c = Color.alphaBlend(fg.withValues(alpha: alpha), bg);
+      if (contrast(c) >= 4.5) return c;
+    }
+    return fg;
+  }
 }
 
 const bookThemes = [
@@ -125,12 +140,13 @@ class BookReaderOptions {
   bool showPagesLeft = true;
   bool showPercent = true;
   bool showTimeLeft = true;
+  String statusShows =
+      'chapter'; // tapped through: chapter, book, pages, percent
   String translateTo = ''; // a language code; empty: the device's
   List<String> recentTranslateTo = []; // the last few chosen
-  String dictionary = 'wiktionary'; // what Define opens first: or apple
+  String dictionary = 'wiktionary'; // what Look up opens: the card, or apple
   bool instantLookup = true; // a long-pressed word opens its card at once
   String lookupEdge = 'auto'; // the card's edge: auto, top or bottom
-  String lookupSide = 'meaning'; // what a card opens on: or translation
   String highlightColor = 'yellow'; // a new highlight's: the last chosen
   bool highlightUnderline = false;
   // Anki cards from saved words: AnkiMobile's add-note link on iOS,
@@ -178,6 +194,7 @@ class BookReaderOptions {
       ..showPagesLeft = v('showPagesLeft', o.showPagesLeft)
       ..showPercent = v('showPercent', o.showPercent)
       ..showTimeLeft = v('showTimeLeft', o.showTimeLeft)
+      ..statusShows = v('statusShows', o.statusShows)
       ..translateTo = v('translateTo', o.translateTo)
       ..recentTranslateTo = [
         ...?(j['recentTranslateTo'] as List?)?.whereType<String>(),
@@ -185,7 +202,6 @@ class BookReaderOptions {
       ..dictionary = v('dictionary', o.dictionary)
       ..instantLookup = v('instantLookup', o.instantLookup)
       ..lookupEdge = v('lookupEdge', o.lookupEdge)
-      ..lookupSide = v('lookupSide', o.lookupSide)
       ..highlightColor = v('highlightColor', o.highlightColor)
       ..highlightUnderline = v('highlightUnderline', o.highlightUnderline)
       ..ankiDeck = v('ankiDeck', o.ankiDeck)
@@ -225,12 +241,12 @@ class BookReaderOptions {
     'showPagesLeft': showPagesLeft,
     'showPercent': showPercent,
     'showTimeLeft': showTimeLeft,
+    'statusShows': statusShows,
     'translateTo': translateTo,
     'recentTranslateTo': recentTranslateTo,
     'dictionary': dictionary,
     'instantLookup': instantLookup,
     'lookupEdge': lookupEdge,
-    'lookupSide': lookupSide,
     'highlightColor': highlightColor,
     'highlightUnderline': highlightUnderline,
     'ankiDeck': ankiDeck,
@@ -368,8 +384,10 @@ class BookReaderOptionsNotifier extends Notifier<BookReaderOptions> {
   }
 
   /// Restores the defaults, keeping each kind's view, the lookup and Anki
-  /// settings, the learned pace and custom colors.
-  void reset() {
+  /// settings, the learned pace and custom colors. Returns the options it
+  /// replaced, for [restore].
+  BookReaderOptions reset() {
+    final before = state;
     final keep = state.toJson();
     _save(
       BookReaderOptions.fromJson({
@@ -382,7 +400,6 @@ class BookReaderOptionsNotifier extends Notifier<BookReaderOptions> {
           'dictionary',
           'instantLookup',
           'lookupEdge',
-          'lookupSide',
           'highlightColor',
           'highlightUnderline',
           'ankiDeck',
@@ -398,7 +415,11 @@ class BookReaderOptionsNotifier extends Notifier<BookReaderOptions> {
           k: keep[k],
       }),
     );
+    return before;
   }
+
+  /// Puts back the options [reset] replaced.
+  void restore(BookReaderOptions before) => _save(before.copy());
 
   /// Saves the options without a new state: the reading pace is updated in
   /// place as pages turn.

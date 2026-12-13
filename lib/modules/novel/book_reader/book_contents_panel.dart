@@ -86,39 +86,46 @@ void showBookContents(
     constraints: const BoxConstraints(maxWidth: 640),
     builder: (context) => FractionallySizedBox(
       heightFactor: 0.88,
-      child: DefaultTabController(
-        length: BookPanelTab.values.length,
-        initialIndex: tab.index,
-        child: Column(
-          children: [
-            TabBar(
-              isScrollable: true,
-              tabAlignment: TabAlignment.center,
-              tabs: [
-                Tab(text: context.l10n.book_contents),
-                Tab(text: context.l10n.book_bookmarks),
-                Tab(text: context.l10n.book_highlights),
-                Tab(text: context.l10n.search),
-              ],
-            ),
-            Expanded(
-              child: TabBarView(
-                children: [
-                  _Contents(
-                    reader: reader,
-                    info: info,
-                    currentHref: currentHref,
-                  ),
-                  _Notes(reader: reader, bookmarks: true),
-                  _Notes(reader: reader, bookmarks: false),
-                  _Search(
-                    reader: reader,
-                    autofocus: tab == BookPanelTab.search,
-                  ),
+      // The keyboard covers the sheet's foot: keep the results above it.
+      child: Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: DefaultTabController(
+          length: BookPanelTab.values.length,
+          initialIndex: tab.index,
+          child: Column(
+            children: [
+              TabBar(
+                isScrollable: true,
+                tabAlignment: TabAlignment.center,
+                tabs: [
+                  Tab(text: context.l10n.book_contents),
+                  Tab(text: context.l10n.book_bookmarks),
+                  Tab(text: context.l10n.book_highlights),
+                  Tab(text: context.l10n.search),
                 ],
               ),
-            ),
-          ],
+              Expanded(
+                child: TabBarView(
+                  children: [
+                    _Contents(
+                      reader: reader,
+                      info: info,
+                      currentHref: currentHref,
+                    ),
+                    _Notes(reader: reader, bookmarks: true),
+                    _Notes(reader: reader, bookmarks: false),
+                    _Search(
+                      reader: reader,
+                      autofocus: tab == BookPanelTab.search,
+                      pages: info.lastPage != null,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     ),
@@ -255,18 +262,23 @@ class _Notes extends StatefulWidget {
 }
 
 class _NotesState extends State<_Notes> {
+  /// Deleted while the panel is open, so each can be put back.
+  final _removed = <String, (BookAnnotation, int)>{};
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final reader = widget.reader;
+    // In book order: by chapter, then by place in it.
     final notes =
         [
           for (final n in reader.annotations)
             if (n.$1.isBookmark == widget.bookmarks) n,
+          ..._removed.values,
         ]..sort(
           (a, b) => a.$2 != b.$2
               ? a.$2.compareTo(b.$2)
-              : a.$1.created.compareTo(b.$1.created),
+              : compareCfi(a.$1.cfi, b.$1.cfi),
         );
     if (notes.isEmpty) {
       return Center(
@@ -289,7 +301,10 @@ class _NotesState extends State<_Notes> {
               builder: (context) => TextButton.icon(
                 icon: const Icon(Icons.ios_share),
                 label: Text(l10n.book_export),
-                onPressed: () => _export(context, notes),
+                onPressed: () => _export(context, [
+                  for (final n in notes)
+                    if (!_removed.containsKey(n.$1.id)) n,
+                ]),
               ),
             ),
           ),
@@ -299,6 +314,26 @@ class _NotesState extends State<_Notes> {
             separatorBuilder: (_, _) => const Divider(height: 1),
             itemBuilder: (context, i) {
               final (note, index) = notes[i];
+              if (_removed.containsKey(note.id)) {
+                return ListTile(
+                  title: Text(
+                    widget.bookmarks
+                        ? l10n.book_bookmark_removed
+                        : l10n.book_highlight_deleted,
+                    style: TextStyle(color: scheme.onSurfaceVariant),
+                  ),
+                  trailing: TextButton(
+                    onPressed: () => setState(() {
+                      _removed.remove(note.id);
+                      reader.restoreAnnotation({
+                        ...note.toJson(),
+                        'index': index,
+                      });
+                    }),
+                    child: Text(l10n.undo),
+                  ),
+                );
+              }
               return ListTile(
                 leading: widget.bookmarks
                     ? const Icon(Icons.bookmark)
@@ -324,8 +359,10 @@ class _NotesState extends State<_Notes> {
                 trailing: IconButton(
                   tooltip: l10n.delete,
                   icon: const Icon(Icons.delete_outline),
-                  onPressed: () =>
-                      setState(() => reader.removeAnnotation(note, index)),
+                  onPressed: () => setState(() {
+                    reader.removeAnnotation(note, index);
+                    _removed[note.id] = (note, index);
+                  }),
                 ),
                 onTap: () {
                   Navigator.pop(context);
@@ -372,9 +409,16 @@ Color _color(String name) =>
 /// Whole-book search, with results in context as they arrive, and going to
 /// a page number.
 class _Search extends StatefulWidget {
-  const _Search({required this.reader, required this.autofocus});
+  const _Search({
+    required this.reader,
+    required this.autofocus,
+    required this.pages,
+  });
   final BookReaderState reader;
   final bool autofocus;
+
+  /// Whether the book has print page numbers, which a roman numeral can be.
+  final bool pages;
 
   @override
   State<_Search> createState() => _SearchState();
@@ -425,10 +469,13 @@ class _SearchState extends State<_Search> {
             },
           ),
         ),
-        if (RegExp(
-          r'^\s*[0-9ivxlcdm]+\s*$',
-          caseSensitive: false,
-        ).hasMatch(_field.text))
+        // A page number: a location's, or else a print page's numeral.
+        if (RegExp(r'^\s*\d+\s*$').hasMatch(_field.text) ||
+            (widget.pages &&
+                RegExp(
+                  r'^\s*(?=[mdclxvi])m*(cm|cd|d?c{0,3})(xc|xl|l?x{0,3})(ix|iv|v?i{0,3})\s*$',
+                  caseSensitive: false,
+                ).hasMatch(_field.text)))
           ListTile(
             leading: const Icon(Icons.find_in_page_outlined),
             title: Text(l10n.book_go_to_page(_field.text.trim())),
@@ -443,10 +490,12 @@ class _SearchState extends State<_Search> {
             builder: (context, search, _) {
               if (search.query.isEmpty) return const SizedBox.shrink();
               // Built lazily: a common word can match thousands of times.
+              // Each hit goes with its number, for the search bar.
+              var n = 0;
               final entries = <Object>[
                 for (final section in search.sections) ...[
                   section.label,
-                  ...section.hits,
+                  for (final hit in section.hits) (hit, n++),
                 ],
               ];
               final head = <Widget>[
@@ -468,6 +517,8 @@ class _SearchState extends State<_Search> {
                   ),
               ];
               return ListView.builder(
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
                 itemCount: head.length + entries.length,
                 itemBuilder: (context, i) {
                   if (i < head.length) return head[i];
@@ -481,7 +532,7 @@ class _SearchState extends State<_Search> {
                       ),
                     );
                   }
-                  final hit = entry as BookSearchHit;
+                  final (hit, number) = entry as (BookSearchHit, int);
                   return ListTile(
                     dense: true,
                     title: Text.rich(
@@ -503,7 +554,7 @@ class _SearchState extends State<_Search> {
                     ),
                     onTap: () {
                       Navigator.pop(context);
-                      unawaited(reader.jump('goTo', [hit.cfi]));
+                      reader.showHit(number, first: true);
                     },
                   );
                 },

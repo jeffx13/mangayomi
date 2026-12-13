@@ -2,8 +2,10 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mangayomi/eval/model/m_bridge.dart' show botToast;
 import 'package:mangayomi/modules/novel/book_reader/book_lookup_card.dart';
 import 'package:mangayomi/modules/novel/book_reader/book_reader_options.dart';
+import 'package:mangayomi/modules/novel/book_reader/offline_dictionary.dart';
 import 'package:mangayomi/modules/novel/book_reader/wiktionary.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 
@@ -221,8 +223,9 @@ class _LanguageSheetState extends State<_LanguageSheet> {
   }
 }
 
-/// Lookup settings, in the Aa panel and in Settings: whether Define opens
-/// Wiktionary or Apple's dictionary first, and the translation language.
+/// Lookup settings, in the Aa panel and in Settings: whether Look up opens
+/// the card or Apple's dictionary, the card's edge, the translation
+/// language and, for Chinese, the offline dictionary.
 class LookupSettings extends ConsumerWidget {
   const LookupSettings({super.key});
 
@@ -242,9 +245,9 @@ class LookupSettings extends ConsumerWidget {
               child: SegmentedButton<String>(
                 showSelectedIcon: false,
                 segments: [
-                  const ButtonSegment(
+                  ButtonSegment(
                     value: 'wiktionary',
-                    label: Text('Wiktionary'),
+                    label: Text(l10n.book_lookup_card_choice),
                   ),
                   ButtonSegment(
                     value: 'apple',
@@ -301,7 +304,87 @@ class LookupSettings extends ConsumerWidget {
           ),
           onTap: () => pickTranslateLanguage(context, ref),
         ),
+        if (baseLanguage(translateTarget(o)) == 'zh')
+          const _OfflineDictionaryTile(),
       ],
+    );
+  }
+}
+
+/// Downloads or deletes the offline English-Chinese dictionary.
+class _OfflineDictionaryTile extends StatefulWidget {
+  const _OfflineDictionaryTile();
+
+  @override
+  State<_OfflineDictionaryTile> createState() => _OfflineDictionaryTileState();
+}
+
+class _OfflineDictionaryTileState extends State<_OfflineDictionaryTile> {
+  static final _files = OfflineDictionaryFiles.instance;
+  int? _size;
+
+  @override
+  void initState() {
+    super.initState();
+    _files.changed.addListener(_refresh);
+    _refresh();
+  }
+
+  @override
+  void dispose() {
+    _files.changed.removeListener(_refresh);
+    super.dispose();
+  }
+
+  Future<void> _refresh() async {
+    final size = await _files.size();
+    if (mounted) setState(() => _size = size);
+  }
+
+  Future<void> _download() async {
+    try {
+      await _files.download();
+    } catch (_) {
+      if (mounted) botToast(context.l10n.book_offline_failed);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final size = _size;
+    return ValueListenableBuilder<double?>(
+      valueListenable: _files.progress,
+      builder: (context, progress, _) => ListTile(
+        dense: true,
+        title: Text(l10n.book_offline_dictionary),
+        subtitle: Text(switch ((progress, size)) {
+          (final p?, _) => l10n.book_offline_downloading((p * 100).round()),
+          (_, final s?) => l10n.book_offline_on_device(
+            '${(s / 1e6).toStringAsFixed(1)} MB',
+          ),
+          _ => l10n.book_offline_about,
+        }),
+        trailing: switch ((progress, size)) {
+          (final p?, _) => SizedBox.square(
+            dimension: 24,
+            child: CircularProgressIndicator(
+              value: p == 0 ? null : p,
+              strokeWidth: 2.5,
+            ),
+          ),
+          (_, _?) => TextButton(
+            onPressed: _files.delete,
+            child: Text(l10n.delete),
+          ),
+          _ => TextButton(
+            onPressed: _download,
+            child: Text(
+              l10n.book_offline_download(OfflineDictionaryFiles.downloadSize),
+            ),
+          ),
+        },
+      ),
     );
   }
 }

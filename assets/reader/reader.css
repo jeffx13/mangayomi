@@ -45,6 +45,9 @@ html, body {
   box-shadow: 0 4px 18px rgba(0, 0, 0, 0.28);
   overflow: hidden;
   touch-action: manipulation;
+  /* Five labels, or longer ones, take two rows on a narrow phone */
+  flex-wrap: wrap;
+  justify-content: center;
 }
 #menu[hidden] { display: none; }
 #menu button {
@@ -168,7 +171,25 @@ html, body {
   top: var(--y, 40%);
   background: color-mix(in srgb, var(--accent) 14%, transparent);
   border-block: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+}
+#guide .grip {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  width: 36px;
+  height: 44px;
+  transform: translateY(-50%);
   pointer-events: auto;
   touch-action: none;
   cursor: ns-resize;
+}
+#guide .grip::after {
+  content: "";
+  position: absolute;
+  right: 10px;
+  top: 12px;
+  width: 6px;
+  height: 20px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--accent) 55%, transparent);
 }

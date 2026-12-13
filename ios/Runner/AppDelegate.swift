@@ -9,6 +9,9 @@ import SwiftUI
 import Translation
 import NaturalLanguage
 import os
+#if canImport(FoundationModels)
+import FoundationModels
+#endif
 
 /// Logger for native messages in the device log. On iOS 26, NSLog output no
 /// longer reaches it unless the app runs from Xcode, and Logger values only
@@ -284,8 +287,9 @@ enum Signing {
     })
     OpenedFiles.channel = openedFiles
 
-    // The book reader's Define and Translate: Apple's dictionary, and on-device
-    // translation (iOS 18+) or the translation sheet (iOS 17.4).
+    // The book reader's lookup card: Apple's dictionary, on-device translation
+    // (iOS 18+) or the translation sheet (iOS 17.4), the word's recording, and
+    // the on-device model's meaning in the sentence (iOS 26).
     let lookup = FlutterMethodChannel(
       name: "com.kodjodevf.mangayomi.lookup",
       binaryMessenger: messenger
@@ -332,6 +336,14 @@ enum Signing {
         guard #available(iOS 17.4, *), let text = call.arguments as? String else { return result(nil) }
         Lookup.showTranslation(text: text)
         result(nil)
+      case "play":
+        guard let url = (call.arguments as? String).flatMap(URL.init(string:)) else { return result(false) }
+        Lookup.play(url, result: result)
+      case "explain":
+        guard let args = call.arguments as? [String: Any],
+              let word = args["word"] as? String,
+              let sentence = args["sentence"] as? String else { return result(nil) }
+        Lookup.explain(word: word, sentence: sentence, target: args["target"] as? String ?? "", result: result)
       case "log":
         nativeLog.notice("\(call.arguments as? String ?? "", privacy: .public)")
         result(nil)
@@ -1088,6 +1100,106 @@ enum Lookup {
   @available(iOS 17.4, *)
   static func showTranslation(text: String) {
     host { remove in TranslateSheet(text: text, dismissed: remove) }
+  }
+
+  private static var player: AVPlayer?
+  private static var status: NSKeyValueObservation?
+  private static var ended: NSObjectProtocol?
+  private static var sessionBefore: (AVAudioSession.Category, AVAudioSession.Mode, AVAudioSession.CategoryOptions)?
+  /// The call still waiting for its recording to start.
+  private static var pending: Once?
+
+  /// Plays the recording at [url] as spoken audio, which the ring switch
+  /// doesn't silence; answers true once it plays, false when it can't load
+  /// within 3 seconds, so the device voice can say the word instead.
+  static func play(_ url: URL, result: @escaping FlutterResult) {
+    // A newer tap replaces a call still waiting: it was handled, so the card
+    // must not fall back to the device's voice over this recording.
+    pending?(true)
+    let answer = Once(result)
+    pending = answer
+    stopPlaying()
+    let item = AVPlayerItem(url: url)
+    let current = AVPlayer(playerItem: item)
+    player = current
+    status = item.observe(\.status, options: [.initial, .new]) { item, _ in
+      DispatchQueue.main.async {
+        guard player === current else { return }
+        switch item.status {
+        case .readyToPlay:
+          let session = AVAudioSession.sharedInstance()
+          if sessionBefore == nil {
+            sessionBefore = (session.category, session.mode, session.categoryOptions)
+          }
+          try? session.setCategory(.playback, mode: .spokenAudio, options: [.duckOthers])
+          try? session.setActive(true)
+          current.play()
+          answer(true)
+        case .failed:
+          stopPlaying()
+          answer(false)
+        default:
+          break
+        }
+      }
+    }
+    ended = NotificationCenter.default.addObserver(
+      forName: .AVPlayerItemDidPlayToEndTime, object: item, queue: .main
+    ) { _ in
+      if player === current { stopPlaying() }
+    }
+    DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+      if player === current, item.status != .readyToPlay {
+        stopPlaying()
+        answer(false)
+      }
+    }
+  }
+
+  /// Stops the recording and gives the audio session back as it was.
+  private static func stopPlaying() {
+    player?.pause()
+    player = nil
+    status = nil
+    if let observer = ended { NotificationCenter.default.removeObserver(observer) }
+    ended = nil
+    if let (category, mode, options) = sessionBefore {
+      let session = AVAudioSession.sharedInstance()
+      // Ducked apps get their volume back only when the session ends.
+      try? session.setActive(false, options: .notifyOthersOnDeactivation)
+      try? session.setCategory(category, mode: mode, options: options)
+      sessionBefore = nil
+    }
+  }
+
+  /// What [word] means in [sentence], in a few words of the [target]
+  /// language, from Apple's on-device model (iOS 26 with Apple Intelligence
+  /// on); nil where it isn't available or fails.
+  static func explain(word: String, sentence: String, target: String, result: @escaping FlutterResult) {
+    #if canImport(FoundationModels)
+    if #available(iOS 26.0, *) {
+      Task { @MainActor in
+        guard case .available = SystemLanguageModel.default.availability else { return result(nil) }
+        let language = Locale(identifier: "en").localizedString(forIdentifier: target) ?? target
+        let instructions = "You help someone reading a book in English. Given a sentence and one word or phrase from it, "
+          + "answer with what that word means in that sentence, in \(language), in a few words. "
+          + "Answer with the meaning only: no explanation, no quotes, no other language."
+        let session = LanguageModelSession(instructions: instructions)
+        do {
+          let answer = try await session.respond(
+            to: "Sentence: \(sentence)\nWord: \(word)",
+            options: GenerationOptions(temperature: 0.2, maximumResponseTokens: 40)
+          )
+          result(answer.content)
+        } catch {
+          nativeLog.error("[lookup] explain failed: \(error.localizedDescription, privacy: .public)")
+          result(nil)
+        }
+      }
+      return
+    }
+    #endif
+    result(nil)
   }
 }
 

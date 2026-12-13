@@ -96,7 +96,7 @@ const defaults = {
     highlightUnderline: false,
     insets: { top: 44, bottom: 40, left: 0, right: 0 },
     labels: {
-        copy: 'Copy', define: 'Define', translate: 'Translate',
+        copy: 'Copy', lookup: 'Look up', speak: 'Speak',
         highlight: 'Highlight', note: 'Note', delete: 'Delete',
         goToNote: 'Go to note', close: 'Close', retry: 'Retry',
         slow: 'This chapter is taking too long to load.',
@@ -302,8 +302,9 @@ let kind = 'book' // or 'web'
 let webSections = []
 const footnotes = new FootnoteHandler()
 const annotations = new Map() // full CFI -> annotation
-let lastTapOnAnnotation = 0
-let selectionCleared = 0
+// Never, not the page's first moment: a tap then would be swallowed.
+let lastTapOnAnnotation = -Infinity
+let selectionCleared = -Infinity
 let lastJumpPage = null
 
 // While set, a web novel's search only covers the chapters already loaded.
@@ -542,6 +543,8 @@ let lastReason = null
 const onRelocate = e => {
     const d = e.detail
     hideMenu()
+    // The looked-up words' section is gone: so is their card.
+    if (lookup && !view.renderer.getContents().some(c => c.doc === lookup.doc)) closeLookup()
     if (options.pageTurn === 'fade' && d.reason === 'page') {
         bookEl.classList.remove('fade')
         void bookEl.offsetWidth
@@ -676,6 +679,8 @@ const onTap = (e, doc) => {
         post('chrome')
         return
     }
+    // A page turned from an edge hides the app's bars.
+    post('edgeTap')
     if (options.taps === 'forward') return next()
     return zone === 'left' ? goLeft() : goRight()
 }
@@ -698,6 +703,9 @@ const onKey = e => {
     const scrolled = options.view === 'scrolled'
     if (mod && e.key === 'f') { e.preventDefault(); post('search'); return }
     if (mod) return
+    // Like a tap, the first page-turn key closes the card.
+    const turns = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', ' ']
+    if (lookup && turns.includes(e.key)) { e.preventDefault(); closeLookup(); return }
     switch (e.key) {
         case 'ArrowLeft': e.preventDefault(); goLeft(); break
         case 'ArrowRight': e.preventDefault(); goRight(); break
@@ -729,7 +737,7 @@ const zoomImage = async img => {
 }
 
 // ---------------------------------------------------------------------------
-// The menu by a selection: Copy, Define, Translate, Highlight, Note
+// The menu by a selection: Copy, Look up, Speak, Highlight, Note
 // ---------------------------------------------------------------------------
 
 let selectionTimer
@@ -777,35 +785,51 @@ const onSelection = (doc, index) => {
         const range = sel.getRangeAt(0).cloneRange()
         const text = selectionText(range)
         const words = text.split(' ').length
-        if (lookup || (options.instantLookup && isWord(text))) lookUp('lookup', doc, index, range)
-        else if (words <= 3 && text.length <= 60) post('prefetch', { text, lang: langOf(doc) })
+        if (lookup || (options.instantLookup && isWord(text))) lookUp(doc, index, range, false)
+        else if (words <= 3 && text.length <= 60) {
+            post('prefetch', { text, lang: langOf(doc), context: tryOr(() => sentenceOf(range), text) })
+        }
         showSelectionMenu(doc, index, range)
     }, lookup ? 400 : 140)
 }
 
 const langOf = doc => doc.documentElement.lang || view.language?.canonical || ''
 
-/** Opens the app's lookup card for [range] as [type], keeping it selected. */
-const lookUp = (type, doc, index, range) => {
+/** [f]'s answer, or [fallback] when it throws. */
+const tryOr = (f, fallback) => {
+    try {
+        return f()
+    } catch (e) {
+        report('lookup', e)
+        return fallback
+    }
+}
+
+/** Opens the app's lookup card for [range], keeping it selected; [chosen]
+ * when Look up in the menu asked for it. */
+const lookUp = (doc, index, range, chosen) => {
     keepLookup()
     hideMenu()
     const text = selectionText(range)
     if (!text) return
-    if (type === 'lookup' && lookup?.doc === doc && lookup.text === text) return
+    if (!chosen && lookup?.doc === doc && lookup.text === text) return
+    // All of it before the lookup starts: a section that has just unloaded
+    // throws, which must not leave a lookup without a card.
+    const rects = tryOr(() => [...range.getClientRects()]
+        .filter(r => r.width || r.height).map(r => outerRect(doc, r)), [])
+    const context = tryOr(() => sentenceOf(range), text)
+    const cfi = tryOr(() => toStored(view.getCFI(index, range), index, range), null)
     unmarkLookup()
     lookup = { doc, text, range, marked: null }
-    const rects = [...range.getClientRects()].filter(r => r.width || r.height)
-    const middle = rects.length
-        ? (outerRect(doc, rects[0]).top + outerRect(doc, rects.at(-1)).bottom) / 2
-        : innerHeight / 2
-    post(type, {
-        text,
+    const top = rects[0]?.top, bottom = rects.at(-1)?.bottom
+    post('lookup', {
+        text, chosen, context,
         lang: langOf(doc),
-        context: sentenceOf(range),
-        // Show the card on the other half of the screen.
-        lower: middle > innerHeight / 2,
+        // Show the card on the other half of the screen, clear of the words.
+        lower: rects.length > 0 && (top + bottom) / 2 > innerHeight / 2,
+        top, bottom,
         // Where the word was found, stored like a highlight's position.
-        index, cfi: toStored(view.getCFI(index, range), index, range),
+        index, cfi,
     })
 }
 
@@ -892,7 +916,17 @@ const selectionText = range => range.toString().replace(/\s+/g, ' ').trim()
 
 const sentenceStops = ['.', '!', '?', '。', '！', '？']
 
-/** Returns the sentence containing [range], for the dictionary card. */
+/** Whether text[i] ends a sentence: not the dot of "Mr.", "e.g. this" or
+ * "3.5". */
+const endsSentence = (text, i) => {
+    if (!sentenceStops.includes(text[i])) return false
+    if (text[i] !== '.') return true
+    if (/^\s*[\p{Ll}\d]/u.test(text.slice(i + 1, i + 4))) return false
+    return !/(^|\s)(Mr|Mrs|Ms|Dr|St|Jr|Sr|vs)$/.test(text.slice(Math.max(0, i - 4), i))
+}
+
+/** Returns the sentence containing [range], at most 200 characters either
+ * side of the words, for the lookup card. */
 const sentenceOf = range => {
     const word = selectionText(range)
     const block = range.startContainer.parentElement?.closest('p, li, dd, blockquote, h1, h2, h3, h4, h5, h6, div')
@@ -903,10 +937,24 @@ const sentenceOf = range => {
     before.setStart(block, 0)
     before.setEnd(range.startContainer, range.startOffset)
     const at = before.toString().replace(/\s+/g, ' ').length
-    const start = Math.max(...sentenceStops.map(c => text.lastIndexOf(c, at - 1))) + 1
-    const ends = sentenceStops.map(c => text.indexOf(c, at + word.length)).filter(i => i >= 0)
-    const end = ends.length ? Math.min(...ends) + 1 : text.length
-    return text.slice(start, end).trim().slice(0, 400)
+    const from = Math.max(0, at - 200)
+    const to = Math.min(text.length, at + word.length + 200)
+    let start = at
+    while (start > from && !endsSentence(text, start - 1)) start--
+    let end = at + word.length
+    while (end < to && !endsSentence(text, end)) end++
+    if (end < text.length && endsSentence(text, end)) end++
+    let sentence = text.slice(start, end)
+    // A sentence cut short starts and ends with whole words.
+    if (start === from && from > 0) sentence = sentence.replace(/^\S*\s/, '')
+    if (end === to && to < text.length) sentence = sentence.replace(/\s\S*$/, '')
+    return sentence.trim()
+}
+
+/** The text of the block holding [node], where reading aloud starts. */
+const blockText = node => {
+    const el = node.nodeType === 1 ? node : node.parentElement
+    return norm(el?.closest('p, li, h1, h2, h3, h4, h5, h6, blockquote, dd, dt, pre, td')?.textContent ?? '')
 }
 
 const showSelectionMenu = (doc, index, range) => {
@@ -920,8 +968,12 @@ const showSelectionMenu = (doc, index, range) => {
             closeLookup()
             clearSelection(doc)
         }),
-        button(l.define, () => lookUp('define', doc, index, range)),
-        button(l.translate, () => lookUp('translate', doc, index, range)),
+        button(l.lookup, () => lookUp(doc, index, range, true)),
+        button(l.speak, () => {
+            post('speak', { index, text: blockText(range.startContainer) })
+            closeLookup()
+            clearSelection(doc)
+        }),
         button(l.highlight, () => {
             const a = highlight(doc, index, range)
             closeLookup()
@@ -940,6 +992,8 @@ const showSelectionMenu = (doc, index, range) => {
     const rects = [...range.getClientRects()]
         .filter(r => r.width || r.height).map(r => outerRect(doc, r))
     if (rects.length) place([rects[0], rects.at(-1)])
+    // The app's bars would cover it.
+    post('menu')
 }
 
 const clearSelection = doc => {
@@ -1072,10 +1126,16 @@ const showAnnotationMenu = (a, { range } = {}) => {
                 const b = button('', () => update({ color: name, underline: false }),
                     `swatch${a.color === name && !a.underline ? ' on' : ''}`)
                 b.style.setProperty('--c', colors[name])
-                b.setAttribute('aria-label', name)
+                b.setAttribute('aria-label', l.colors?.[name] ?? name)
+                b.setAttribute('aria-pressed', String(a.color === name && !a.underline))
                 return b
             }),
-            button('U', () => update({ underline: !a.underline }), `underline${a.underline ? ' on' : ''}`),
+            (() => {
+                const b = button('U', () => update({ underline: !a.underline }), `underline${a.underline ? ' on' : ''}`)
+                b.setAttribute('aria-label', l.underline)
+                b.setAttribute('aria-pressed', String(!!a.underline))
+                return b
+            })(),
         ),
         row(
             button(l.note, editNote),
@@ -1203,6 +1263,8 @@ footnotes.addEventListener('render', e => {
     const h = nv.renderer.getContents()[0]?.doc?.documentElement?.getBoundingClientRect().height
     if (h) body.style.height = `${Math.min(Math.ceil(h) + 28, innerHeight * 0.55)}px`
     note.classList.remove('loading')
+    // So the app's back gesture closes it first.
+    post('footnote', { open: true })
 })
 note.addEventListener('click', e => { if (e.target === note) closeNote() })
 const closeNote = () => {
@@ -1211,25 +1273,37 @@ const closeNote = () => {
     noteView?.close?.()
     note.querySelector('.body').replaceChildren()
     noteView = null
+    post('footnote', { open: false })
 }
 
 // ---------------------------------------------------------------------------
 // The line guide
 // ---------------------------------------------------------------------------
 
+// Only its grip takes touches: the words under the band can still be
+// selected, and the page turned.
 {
     const band = guide.querySelector('.band')
+    const grip = guide.querySelector('.grip')
     let start = null
-    band.addEventListener('pointerdown', e => {
+    const moveTo = top => {
+        const min = options.insets.top
+        const max = innerHeight - options.insets.bottom - band.offsetHeight
+        guide.style.setProperty('--y', `${Math.min(Math.max(min, top), Math.max(min, max))}px`)
+    }
+    grip.addEventListener('pointerdown', e => {
         start = { y: e.clientY, top: band.getBoundingClientRect().top }
-        band.setPointerCapture(e.pointerId)
+        grip.setPointerCapture(e.pointerId)
     })
-    band.addEventListener('pointermove', e => {
-        if (!start) return
-        const top = Math.min(Math.max(0, start.top + e.clientY - start.y), innerHeight - band.offsetHeight)
-        guide.style.setProperty('--y', `${top}px`)
+    grip.addEventListener('pointermove', e => {
+        if (start) moveTo(start.top + e.clientY - start.y)
     })
-    band.addEventListener('pointerup', () => { start = null })
+    grip.addEventListener('pointerup', () => { start = null })
+    grip.addEventListener('pointercancel', () => { start = null })
+    // A turned phone keeps the band on the screen.
+    addEventListener('resize', () => {
+        if (!guide.hidden) moveTo(band.getBoundingClientRect().top)
+    })
 }
 
 // ---------------------------------------------------------------------------
@@ -1299,8 +1373,7 @@ const ttsClear = () => {
 const visibleText = () => {
     const range = view.lastLocation?.range
     if (!range) return ''
-    const el = range.startContainer.nodeType === 1 ? range.startContainer : range.startContainer.parentElement
-    return norm(el?.closest('p, li, h1, h2, h3, h4, h5, h6, blockquote, dd, dt, pre, td')?.textContent ?? range.toString())
+    return blockText(range.startContainer) || norm(range.toString())
 }
 
 // ---------------------------------------------------------------------------

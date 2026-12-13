@@ -89,6 +89,11 @@ const filler = count => Array.from({ length: count }, (_, i) => {
     return `<p>${sentence[0].toUpperCase()}${sentence.slice(1)}.</p>`
 }).join('\n')
 
+// A sentence of over 200 characters, and a paragraph with no full stop at
+// all, with "zephyr" deep inside.
+const longSentence = `The ${Array.from({ length: 45 }, (_, i) => words[i % words.length]).join(' ')}.`
+const runOn = Array.from({ length: 140 }, (_, i) => i === 80 ? 'zephyr' : words[(i * 7) % words.length]).join(' ')
+
 const xhtml = (title, body) => `<?xml version="1.0" encoding="utf-8"?>
 <html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="en" xml:lang="en">
 <head><title>${title}</title></head>
@@ -131,6 +136,8 @@ const epub = zip([
 <p id="war">Nobody on the road spoke of the war<a epub:type="noteref" href="#fn1" id="r1">1</a>, though everyone thought of it.</p>
 <p id="again">The coaches came back at dusk. The coaches were empty.</p>
 ${filler(30)}
+<p id="long">${longSentence} Then Mr. Pickwick saw the lanterns by the quay, e.g. three of them, glowing 3.5 miles off. ${longSentence}</p>
+<p id="runon">${runOn}</p>
 <aside epub:type="footnote" id="fn1"><p>The war had ended a year before.</p></aside>`),
     },
     { name: 'OEBPS/c2.xhtml', text: xhtml('Two', `<h1>Chapter Two</h1>\n${filler(60)}`) },

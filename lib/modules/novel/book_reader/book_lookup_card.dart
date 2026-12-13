@@ -10,6 +10,8 @@ import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/vocabulary_word.dart';
 import 'package:mangayomi/modules/novel/book_reader/book_lookup_settings.dart';
 import 'package:mangayomi/modules/novel/book_reader/book_reader_options.dart';
+import 'package:mangayomi/modules/novel/book_reader/dictionary.dart';
+import 'package:mangayomi/modules/novel/book_reader/offline_dictionary.dart';
 import 'package:mangayomi/modules/novel/book_reader/translations.dart';
 import 'package:mangayomi/modules/novel/book_reader/wiktionary.dart';
 import 'package:mangayomi/modules/novel/tts/novel_tts_service.dart';
@@ -18,7 +20,8 @@ import 'package:mangayomi/repositories/vocabulary_repository.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:shiori/shiori.dart';
 
-/// Apple's dictionary, readings and translation, on iOS (`AppDelegate.swift`).
+/// Apple's dictionary, translation, on-device model and audio, on iOS
+/// (`AppDelegate.swift`).
 const _lookup = MethodChannel('com.kodjodevf.mangayomi.lookup');
 
 Future<T?> lookupChannel<T>(String method, [Object? args]) async {
@@ -30,19 +33,18 @@ Future<T?> lookupChannel<T>(String method, [Object? args]) async {
   }
 }
 
-enum LookupSide { meaning, translation }
-
 /// What the page asked to look up, and where it was selected.
 class BookLookup {
   BookLookup.fromPage(
     Map<String, dynamic> m, {
     required Manga manga,
     required Chapter row,
-    required this.side,
   }) : text = '${m['text'] ?? ''}',
        lang = '${m['lang'] ?? ''}',
        sentence = '${m['context'] ?? ''}',
        lower = m['lower'] == true,
+       top = (m['top'] as num?)?.toDouble(),
+       bottom = (m['bottom'] as num?)?.toDouble(),
        book = (
          title: manga.name ?? '',
          source: manga.source,
@@ -61,8 +63,8 @@ class BookLookup {
   /// the card at the top.
   final bool lower;
 
-  /// The side to show; null keeps the card's current side.
-  final LookupSide? side;
+  /// The selection's top and bottom on the screen, in logical pixels.
+  final double? top, bottom;
 
   /// Where a saved word was found.
   final ({
@@ -84,27 +86,30 @@ String lookupTerm(String text) => text.trim().replaceAll(
   '',
 );
 
-/// For Define when iOS Dictionary is chosen first: opens Apple's dictionary
-/// instead of the card when it has the word. Returns whether it opened.
+/// Whether Look up should open Apple's dictionary instead of the card: iOS
+/// Dictionary is chosen first and has [lookup]'s word. Opening it is the
+/// caller's, which knows whether the lookup is still current.
 Future<bool> appleDictionaryFirst(WidgetRef ref, BookLookup lookup) async {
   if (!Platform.isIOS ||
-      ref.read(bookReaderOptionsProvider).dictionary != 'apple') {
+      ref.read(bookReaderOptionsProvider).dictionary != 'apple' ||
+      !lookupIsShort(lookup.text)) {
     return false;
   }
-  if (await lookupChannel<bool>('hasDefinition', lookup.term) != true) {
-    return false;
-  }
-  await lookupChannel<void>('showDefinition', lookup.term);
-  return true;
+  return await lookupChannel<bool>('hasDefinition', lookup.term) == true;
 }
 
-// ---------------------------------------------------------------------------
-// The card
-// ---------------------------------------------------------------------------
+final _cjk = RegExp(
+  r'[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]',
+  unicode: true,
+);
 
-/// Whether [text] is short enough for a dictionary: three words at most.
-bool lookupIsShort(String text) =>
-    text.length <= 60 && text.trim().split(RegExp(r'\s+')).length <= 3;
+/// Whether [text] is short enough for a dictionary: three words at most,
+/// or eight characters of Chinese, Japanese or Korean, which have no spaces.
+bool lookupIsShort(String text) {
+  final t = text.trim();
+  if (_cjk.hasMatch(t)) return t.runes.length <= 8;
+  return t.length <= 60 && t.split(RegExp(r'\s+')).length <= 3;
+}
 
 /// A translated passage: Apple's on-device translation, with [status]
 /// saying why there is no [text] (download, unsupported, same, error), or
@@ -116,98 +121,119 @@ typedef TextTranslation = ({
   String? status,
 });
 
+final _passages = <String, Future<TextTranslation>>{};
+
 /// Translates [text] into [target]: on iOS with Apple's on-device
 /// translation, which keeps the book's text on the phone; elsewhere with
-/// Google.
-Future<TextTranslation> translateText(
-  String text,
-  String lang,
-  String target,
-) async {
-  if (Platform.isIOS) {
-    final r =
-        await lookupChannel<Map<Object?, Object?>>('translate', {
-          'text': text,
-          'lang': lang,
-          'target': target,
-        }) ??
-        const {};
-    final translated = r['text'] as String?;
-    return (
-      text: translated,
-      reading: null,
-      source: '${r['source'] ?? lang}',
-      status: translated == null ? '${r['status'] ?? 'error'}' : null,
+/// Google. Answers are cached; failures are retried next time.
+Future<TextTranslation> translateText(String text, String lang, String target) {
+  final key = '$target|$lang|$text';
+  return _passages[key] ??=
+      () async {
+            if (Platform.isIOS) {
+              final r =
+                  await lookupChannel<Map<Object?, Object?>>('translate', {
+                    'text': text,
+                    'lang': lang,
+                    'target': target,
+                  }) ??
+                  const {};
+              final translated = r['text'] as String?;
+              return (
+                text: translated,
+                reading: null,
+                source: '${r['source'] ?? lang}',
+                status: translated == null ? '${r['status'] ?? 'error'}' : null,
+              );
+            }
+            // Google takes the text in the address: keep it well under its limit,
+            // which Chinese reaches at a few hundred characters.
+            var cut = text.length > 1500 ? text.substring(0, 1500) : text;
+            while (Uri.encodeQueryComponent(cut).length > 6000) {
+              cut = cut.substring(0, cut.length * 3 ~/ 4);
+            }
+            final g = await googleTranslate(cut, target);
+            final same = baseLanguage(g.source) == baseLanguage(target);
+            return (
+              text: same ? null : g.text,
+              reading: g.reading,
+              source: g.source,
+              status: same ? 'same' : null,
+            );
+          }()
+          .whenComplete(() => trimCache(_passages))
+          .then(
+            (t) {
+              if (t.status == 'error') _passages.remove(key);
+              return t;
+            },
+            onError: (Object e) {
+              _passages.remove(key);
+              throw e;
+            },
+          );
+}
+
+/// [word]'s entry, with the offline dictionary when it is downloaded.
+Future<WordEntry?> lookUpEntry(String word, String lang, String target) async =>
+    lookUpWord(
+      word,
+      lang,
+      target,
+      offline: await OfflineDictionaryFiles.instance.dictionary,
     );
-  }
-  final g = await googleTranslate(
-    text.length > 1500 ? text.substring(0, 1500) : text,
-    target,
-  );
-  final same = baseLanguage(g.source) == baseLanguage(target);
-  return (
-    text: same ? null : g.text,
-    reading: g.reading,
-    source: g.source,
-    status: same ? 'same' : null,
-  );
+
+final _meanings = <String, Future<String?>>{};
+
+/// What [word] means in [sentence], in a few words of [target], from
+/// Apple's on-device model (iOS 26 with Apple Intelligence); null where
+/// it isn't available.
+Future<String?> meaningHere(String word, String sentence, String target) {
+  if (!Platform.isIOS || sentence.isEmpty) return Future.value();
+  final key = '$target|$word|$sentence';
+  return _meanings[key] ??=
+      lookupChannel<String>('explain', {
+            'word': word,
+            'sentence': sentence,
+            'target': target,
+          })
+          .then(
+            (s) => s?.trim().isEmpty ?? true ? null : s!.trim(),
+            onError: (_) => null,
+          )
+          .whenComplete(() => trimCache(_meanings));
 }
 
-/// Translates the word in [text] into [target] with Google's dictionary,
-/// with readings for Chinese and Japanese candidates on iOS.
-Future<MachineTranslation> translateWord(String text, String target) async {
-  final g = await googleTranslate(text, target, dictionary: true);
-  final script = baseLanguage(target);
-  if (!Platform.isIOS || (script != 'zh' && script != 'ja')) return g;
-  Future<Candidate> read(Candidate c) async => (
-    term: c.term,
-    back: c.back,
-    reading:
-        c.reading ??
-        await lookupChannel<String>('readings', {
-          'text': c.term,
-          'lang': target,
-        }),
-  );
-  return (
-    text: g.text,
-    reading: g.reading,
-    source: g.source,
-    base: g.base,
-    parts: [
-      for (final p in g.parts)
-        (
-          part: p.part,
-          gloss: p.gloss,
-          terms: await Future.wait(p.terms.map(read)),
-        ),
-    ],
-  );
-}
-
-/// Starts looking up a short selection while the menu shows, so Define,
-/// and Translate if it was the last side used, open with the answer ready.
-void prefetchLookup(String text, String lang, BookReaderOptions o) {
+/// Starts looking up a short selection while the menu shows, so Look up
+/// opens with the answer ready.
+void prefetchLookup(
+  String text,
+  String sentence,
+  String lang,
+  BookReaderOptions o,
+) {
   final term = lookupTerm(text);
   if (term.isEmpty || !lookupIsShort(term)) return;
+  final target = translateTarget(o);
   void ignore(Object _) {}
-  unawaited(define(term, lang).then((_) {}, onError: ignore));
-  if (o.lookupSide == 'translation') {
+  unawaited(lookUpEntry(term, lang, target).then((_) {}, onError: ignore));
+  if (sentence.isNotEmpty) {
     unawaited(
-      googleTranslate(
-        term,
-        translateTarget(o),
-        dictionary: true,
-      ).then((_) {}, onError: ignore),
+      translateText(sentence, lang, target).then((_) {}, onError: ignore),
     );
   }
 }
 
-/// The lookup card: docked at the bottom or the top (where the reader put
-/// it, or away from the looked-up words), over a page that stays live.
-/// Swipe it away from anywhere on it, or tap X; drag its header to expand.
-/// Its two sides are meaning and translation; swiping sideways moves
-/// between the word's entries.
+/// The card's answer for a word: the entry, and which of its senses the
+/// sentence uses.
+typedef _View = ({WordEntry? entry, int? match});
+
+/// The lookup card: docked at the bottom or the top of a page that stays
+/// live, as tall as its content up to 40% of the screen. For a word it
+/// shows each sense in the target language with a one-line English
+/// definition, the sense the sentence uses first, and the sentence
+/// translated; for a longer selection, its translation. Swipe it away from
+/// anywhere on it, or tap X; drag its header up or tap More for more.
 class BookLookupCard extends ConsumerStatefulWidget {
   const BookLookupCard({
     super.key,
@@ -226,211 +252,182 @@ class BookLookupCard extends ConsumerStatefulWidget {
 
 class _BookLookupCardState extends ConsumerState<BookLookupCard>
     with TickerProviderStateMixin {
-  late LookupSide _side;
   late String _term;
-  Future<Definitions>? _definitions;
-  Future<MachineTranslation>? _word;
-  Future<List<CandidateGroup>>? _meanings;
-  Future<TextTranslation>? _text;
+  Future<WordEntry?> _entry = Future.value();
+  late Future<_View> _view;
   Future<TextTranslation>? _sentence;
-  Future<String?> _reading = Future.value();
+  Future<TextTranslation>? _passage;
+  Future<String?> _here = Future.value();
   Future<bool?> _apple = Future.value();
-  VocabularyWord? _saved;
-  final _pages = PageController();
-  int _page = 0;
 
-  /// The card's height (without the safe area) and its offset toward its
-  /// edge: dragging changes both every frame without a rebuild.
-  late final _size = AnimationController.unbounded(vsync: this);
+  /// The word's sound under it: Youdao's IPA, or Apple's pinyin or kana for
+  /// Chinese and Japanese.
+  Future<String?> _sound = Future.value();
+
+  /// A sense the sentence or Apple's model points at after the card is up:
+  /// marked where it is, not moved.
+  int? _lateMatch;
+
+  /// Counts lookups, so a late answer or a save touches only its own.
+  int _gen = 0;
+  VocabularyWord? _saved;
+  bool _saving = false;
+  bool _expanded = false;
+
+  /// The card's offset toward its edge: dragging moves it every frame
+  /// without a rebuild.
   late final _offset = AnimationController.unbounded(vsync: this);
   bool _top = false;
-  double _edge = 0;
-  double _min = 0;
-  double _max = 0;
-  bool _placed = false;
+
+  /// Set when a lookup arrives: the next build picks its edge.
+  bool _place = true;
+  bool _shown = false;
+  bool _closing = false;
+  double _hidden = 0;
+  double _drag = 0;
 
   @override
   void initState() {
     super.initState();
-    _side =
-        widget.lookup.side ??
-        (ref.read(bookReaderOptionsProvider).lookupSide == 'translation'
-            ? LookupSide.translation
-            : LookupSide.meaning);
     _start(widget.lookup.term);
   }
 
   @override
   void didUpdateWidget(BookLookupCard old) {
     super.didUpdateWidget(old);
-    // Only a new message from the page resets the card; a rebuild keeps the
-    // side.
-    if (identical(widget.lookup, old.lookup)) return;
-    if (widget.lookup.side case final side?) _setSide(side);
-    if (widget.lookup.text != old.lookup.text) _start(widget.lookup.term);
+    // Only a new message from the page resets the card.
+    final l = widget.lookup, was = old.lookup;
+    if (identical(l, was)) return;
+    if (_closing) {
+      _closing = false;
+      _offset.stop();
+      unawaited(_slide(0));
+    }
+    if (l.text != was.text ||
+        l.sentence != was.sentence ||
+        l.book.cfi != was.book.cfi) {
+      _start(l.term);
+    }
+    _place = true;
   }
 
   @override
   void dispose() {
-    _pages.dispose();
-    _size.dispose();
     _offset.dispose();
     super.dispose();
   }
 
-  void _start(String term) {
-    final lang = widget.lookup.lang;
-    _term = term;
-    _definitions = null;
-    _word = null;
-    _meanings = null;
-    _text = null;
-    _sentence = null;
-    _reading = lookupChannel<String>('readings', {'text': term, 'lang': lang});
-    _apple = lookupChannel<bool>('hasDefinition', term);
-    _saved = vocabularyRepository.find(term, widget.lookup.sentence);
-    _page = 0;
-    if (_pages.hasClients) _pages.jumpToPage(0);
-  }
-
-  /// Shows [side], and remembers it for the next card.
-  void _setSide(LookupSide side) {
-    setState(() => _side = side);
-    final name = side == LookupSide.translation ? 'translation' : 'meaning';
-    if (ref.read(bookReaderOptionsProvider).lookupSide == name) return;
-    // After the frame: this can run while the reader is building.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      ref
-          .read(bookReaderOptionsProvider.notifier)
-          .set((o) => o.lookupSide = name);
-    });
-  }
-
-  Future<Definitions> _define() {
-    final known = _definitions;
-    if (known != null) return known;
-    final term = _term;
-    return _definitions = define(term, widget.lookup.lang).catchError((
-      Object e,
-    ) async {
-      // Offline: Apple's dictionary needs no connection.
-      if (e is! HttpException &&
-          mounted &&
-          _term == term &&
-          _side == LookupSide.meaning &&
-          await _apple == true &&
-          mounted &&
-          _term == term) {
-        unawaited(lookupChannel<void>('showDefinition', term));
-        widget.onClose();
-      }
-      throw e;
-    });
-  }
-
   String get _target => translateTarget(ref.read(bookReaderOptionsProvider));
 
-  bool get _short => lookupIsShort(widget.lookup.text);
+  bool get _short => lookupIsShort(_term);
 
-  Future<MachineTranslation> _translateWord() =>
-      _word ??= translateWord(_term, _target);
+  void _start(String term) {
+    final l = widget.lookup, target = _target, gen = ++_gen;
+    _term = term;
+    _expanded = false;
+    _lateMatch = null;
+    final short = lookupIsShort(term);
+    final sentence = l.sentence.isEmpty || lookupTerm(l.sentence) == term
+        ? null
+        : l.sentence;
+    _sentence = short && sentence != null
+        ? translateText(sentence, l.lang, target)
+        : null;
+    _passage = short ? null : translateText(l.text, l.lang, target);
+    _entry = short ? lookUpEntry(term, l.lang, target) : Future.value();
+    _here = short && sentence != null
+        ? meaningHere(term, sentence, target)
+        : Future.value();
+    _apple = short
+        ? lookupChannel<bool>('hasDefinition', term)
+        : Future.value(false);
+    _sound = short
+        ? _entry
+              .then((e) => e?.phonetic, onError: (Object _) => null)
+              .then(
+                (ipa) async => ipa != null
+                    ? '/$ipa/'
+                    : await lookupChannel<String>('readings', {
+                        'text': term,
+                        'lang': l.lang,
+                      }).then((r) => r, onError: (Object _) => null),
+              )
+        : Future.value();
+    _saved = vocabularyRepository.find(term, l.sentence);
+    final sentenceFuture = _sentence;
+    final hereFuture = _here;
+    // Wait briefly for the sentence, so its sense can come first without
+    // the list reordering under the reader's eyes.
+    final view = _view = _entry.then((e) async {
+      if (e == null) return (entry: null, match: null);
+      final t = await sentenceFuture
+          ?.timeout(const Duration(milliseconds: 1500))
+          .then((t) => t.text, onError: (Object _) => null);
+      return (entry: e, match: t == null ? null : senseInContext(e.senses, t));
+    });
+    // Answers that come later only mark their sense.
+    void mark(String? text) async {
+      final v = await view.then<_View?>((v) => v, onError: (Object _) => null);
+      final entry = v?.entry;
+      if (text == null || entry == null || v?.match != null) return;
+      final m = senseInContext(entry.senses, text);
+      if (m != null && mounted && gen == _gen && _lateMatch == null) {
+        setState(() => _lateMatch = m);
+      }
+    }
 
-  /// Wiktionary's translations by meaning, for English words only, since its
-  /// translation tables are for English entries.
-  Future<List<CandidateGroup>> _translateMeanings() => _meanings ??= () async {
-    final lang = widget.lookup.lang;
-    final english = lang.isEmpty
-        ? await _translateWord().then(
-            (g) => baseLanguage(g.source) == 'en',
-            onError: (Object _) => false,
-          )
-        : baseLanguage(lang) == 'en';
-    if (!english) return const <CandidateGroup>[];
-    final base = await _translateWord().then(
-      (g) => g.base,
-      onError: (Object _) => null,
-    );
-    return wiktionaryTranslations(_term, _target, base: base);
-  }();
+    sentenceFuture?.then((t) => mark(t.text), onError: (Object _) {});
+    hereFuture.then(mark, onError: (Object _) {});
+  }
 
-  /// The selection translated as a passage: for a long selection, or on iOS
-  /// when Google can't be reached.
-  Future<TextTranslation> _translateText() => _text ??= translateText(
-    _short ? _term : widget.lookup.text,
-    widget.lookup.lang,
-    _target,
-  );
-
-  Future<TextTranslation> _translateSentence() => _sentence ??= translateText(
-    widget.lookup.sentence,
-    widget.lookup.lang,
-    _target,
-  );
-
-  /// The source language the translation detected, for the language picker.
-  Future<String> _source() async {
-    final fromWord = _word?.then((g) => g.source, onError: (Object _) => '');
-    final fromText = _text?.then((t) => t.source, onError: (Object _) => '');
-    final source = await (fromWord ?? fromText ?? Future.value(''));
-    return source.isEmpty ? widget.lookup.lang : source;
+  /// Which edge the card takes for [l]: the one chosen (or the half away
+  /// from the words), unless the card would cover the words there and not
+  /// at the other edge.
+  bool _edgeFor(BookLookup l, Size size, EdgeInsets pad) {
+    final top = switch (ref.read(bookReaderOptionsProvider).lookupEdge) {
+      'top' => true,
+      'bottom' => false,
+      _ => l.lower,
+    };
+    final from = l.top, to = l.bottom;
+    if (from == null || to == null) return top;
+    bool covers(bool atTop) => atTop
+        ? from < size.height * 0.4 + pad.top
+        : to > size.height * 0.6 - pad.bottom;
+    return covers(top) && !covers(!top) ? !top : top;
   }
 
   // -------------------------------------------------------------------------
   // Actions
   // -------------------------------------------------------------------------
 
-  /// The save or removal in progress and the word it is for, so a second
-  /// tap on the same word waits for it.
-  (String, Future<void>)? _saving;
-
-  Future<void> _toggleSave() {
-    final saving = _saving;
-    if (saving != null && saving.$1 == _term) return saving.$2;
-    final future = _saveOrRemove();
-    final mine = (_term, future);
-    _saving = mine;
-    return future.whenComplete(() {
-      if (identical(_saving, mine)) _saving = null;
-    });
-  }
-
-  Future<void> _saveOrRemove() async {
+  Future<void> _toggleSave() async {
+    if (_saving) return;
     final l10n = context.l10n;
     final saved = _saved;
     if (saved != null) {
-      await vocabularyRepository.delete([saved]);
-      if (mounted) setState(() => _saved = null);
+      setState(() => _saved = null);
+      _saving = true;
+      try {
+        await vocabularyRepository.delete([saved]);
+      } finally {
+        _saving = false;
+      }
       botToast(l10n.book_lookup_removed, second: 2);
       return;
     }
-    // Capture these now: another word may be looked up while they wait.
-    final (term, l, definitions, word, text, reading) = (
+    final (term, l, view, passage, sound, gen) = (
       _term,
       widget.lookup,
-      _define(),
-      _word,
-      _text,
-      _reading,
+      _view,
+      _passage,
+      _sound,
+      _gen,
     );
-    Future<T?> settle<T>(Future<T>? f) => f == null
-        ? Future.value()
-        : f
-              .timeout(const Duration(seconds: 8))
-              .then<T?>((v) => v, onError: (Object _) => null);
-    final defs = await settle(definitions);
-    final translated = (await settle(word))?.text ?? (await settle(text))?.text;
-    final entry = VocabularyWord(
+    final draft = VocabularyWord(
       word: term,
-      base: defs?.forms.firstOrNull?.base,
       lang: l.lang,
-      reading: await reading,
-      meaning: [
-        if (defs != null)
-          for (final s in defs.senses.take(3))
-            '${s.part}: ${s.meanings.take(2).join('; ')}',
-        if (translated != null && translated.isNotEmpty) translated,
-      ].join('\n'),
+      meaning: '',
       sentence: l.sentence,
       bookTitle: l.book.title,
       source: l.book.source,
@@ -438,67 +435,111 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
       chapterUrl: l.book.chapterUrl,
       cfi: l.book.cfi,
     );
-    await vocabularyRepository.save(entry);
-    if (mounted && _term == term) setState(() => _saved = entry);
+    // Show it saved at once; the meaning follows when it is known.
+    setState(() => _saved = draft);
+    _saving = true;
+    try {
+      final v = await view
+          .timeout(const Duration(seconds: 6))
+          .then<_View?>((v) => v, onError: (Object _) => null);
+      final entry = v?.entry;
+      if (entry != null) {
+        draft
+          ..base = entry.base
+          ..reading = entry.phonetic ?? await sound
+          ..meaning = vocabularyMeaning(
+            entry,
+            v?.match ?? (gen == _gen ? _lateMatch : null),
+          );
+      } else if (passage != null) {
+        draft.meaning =
+            (await passage
+                .timeout(const Duration(seconds: 6))
+                .then((t) => t.text, onError: (Object _) => null)) ??
+            '';
+      }
+      await vocabularyRepository.save(draft);
+    } finally {
+      _saving = false;
+    }
     botToast(l10n.book_lookup_saved, second: 2);
   }
 
-  void _speak() =>
-      unawaited(NovelTtsService.instance.speakWord(_term, widget.lookup.lang));
+  Future<void> _speak() async {
+    final term = _term;
+    // Not over read aloud.
+    if (NovelTtsService.instance.state != TtsState.stopped) return;
+    final entry = await _entry.then((e) => e, onError: (Object _) => null);
+    // Youdao's recording when Youdao answered, so it is reachable.
+    if (entry?.source == 'youdao' &&
+        await lookupChannel<bool>('play', pronunciation(term).toString()) ==
+            true) {
+      return;
+    }
+    await NovelTtsService.instance.speakWord(term, widget.lookup.lang);
+  }
 
   /// Moves the card to the other edge, where the next cards open too.
-  void _flip() => ref
-      .read(bookReaderOptionsProvider.notifier)
-      .set((o) => o.lookupEdge = _top ? 'bottom' : 'top');
+  void _flip() {
+    final top = !_top;
+    ref
+        .read(bookReaderOptionsProvider.notifier)
+        .set((o) => o.lookupEdge = top ? 'top' : 'bottom');
+    setState(() => _top = top);
+    _offset.value = _hidden;
+    unawaited(_slide(0));
+  }
 
   Duration get _motion => ShioriMotion.of(context, ShioriMotion.standard);
 
   TickerFuture _slide(double to, {Curve curve = Curves.easeOutCubic}) =>
       _offset.animateTo(to, duration: _motion, curve: curve);
 
-  /// Slides the card off its edge, then closes it.
+  /// Slides the card off its edge, then closes it, unless a new lookup
+  /// arrives first.
   void _dismiss() {
-    _slide(
-      _size.value + _edge,
-      curve: Curves.easeInCubic,
-    ).then((_) => widget.onClose());
+    if (_closing) return;
+    _closing = true;
+    _slide(_hidden, curve: Curves.easeInCubic).then((_) {
+      if (_closing && mounted) widget.onClose();
+    });
   }
 
-  /// Handles a drag of [dy] on the header: toward the edge it shrinks the
-  /// card, then pushes it off; away from it, it brings the card back, then
-  /// makes it taller.
+  /// A drag of [dy] on the header: toward the card's edge it collapses an
+  /// expanded card, then moves it toward closing; away from the edge it
+  /// expands it.
   void _onDrag(double dy) {
     final toward = _top ? -dy : dy;
-    if (toward > 0) {
-      final room = _size.value - _min;
-      final shrink = toward < room ? toward : room;
-      _size.value -= shrink;
-      _offset.value += toward - shrink;
-    } else {
-      final back = -toward < _offset.value ? -toward : _offset.value;
-      _offset.value -= back;
-      _size.value = (_size.value - toward - back).clamp(_min, _max);
+    if (toward > 0 && _expanded && _offset.value == 0) {
+      _drag += toward;
+      if (_drag > 24) setState(() => _expanded = false);
+      return;
     }
+    if (toward > 0 || _offset.value > 0) {
+      _offset.value = (_offset.value + toward).clamp(0.0, _hidden);
+      return;
+    }
+    _drag -= toward;
+    if (!_expanded && _drag > 24) setState(() => _expanded = true);
   }
 
-  /// Handles the end of a drag, with [velocity] toward the card's edge.
+  /// The end of a drag, at [velocity] toward the card's edge.
   void _onDragEnd(double velocity) {
+    _drag = 0;
     if (velocity > 700 || _offset.value > 72) return _dismiss();
+    if (velocity < -700 && !_expanded) setState(() => _expanded = true);
     unawaited(_slide(0));
-    if (velocity < -700) {
-      unawaited(
-        _size.animateTo(_max, duration: _motion, curve: Curves.easeOutCubic),
-      );
-    }
   }
 
   /// A list overscrolled toward the card's edge moves the card, so it can be
-  /// swiped away from anywhere.
+  /// swiped away from anywhere; ignored while the card slides in.
   bool _onScroll(ScrollNotification n) {
-    if (n.metrics.axis != Axis.vertical) return false;
+    if (n.metrics.axis != Axis.vertical || _offset.isAnimating) return false;
     if (n is OverscrollNotification && n.dragDetails != null) {
       final toward = _top ? n.overscroll : -n.overscroll;
-      if (toward > 0) _offset.value += toward;
+      if (toward > 0) {
+        _offset.value = (_offset.value + toward).clamp(0.0, _hidden);
+      }
     } else if (n is ScrollEndNotification && _offset.value > 0) {
       final v = n.dragDetails?.velocity.pixelsPerSecond.dy ?? 0;
       _onDragEnd(_top ? -v : v);
@@ -518,84 +559,42 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
   Widget build(BuildContext context) {
     final c = widget.colors;
     final base = Theme.of(context);
-    final brightness = c.dark ? Brightness.dark : Brightness.light;
     final scheme =
         ColorScheme.fromSeed(
           seedColor: c.link,
-          brightness: brightness,
+          brightness: c.dark ? Brightness.dark : Brightness.light,
         ).copyWith(
           surface: Color.lerp(c.bg, c.fg, c.dark ? 0.1 : 0.05),
           onSurface: c.fg,
-          onSurfaceVariant: c.fg.withValues(alpha: 0.7),
+          onSurfaceVariant: c.fg.withValues(alpha: 0.68),
           primary: c.link,
         );
     final size = MediaQuery.sizeOf(context);
     final pad = MediaQuery.viewPaddingOf(context);
-    final edge = ref.watch(
-      bookReaderOptionsProvider.select((o) => o.lookupEdge),
-    );
-    final top = switch (edge) {
-      'top' => true,
-      'bottom' => false,
-      _ => widget.lookup.lower,
-    };
-    _max = size.height * 0.85;
-    _min = _max < 160 ? _max : 160;
-    _edge = top ? pad.top : pad.bottom;
-    if (!_placed || top != _top) {
+    var slideIn = false;
+    if (_place) {
+      _place = false;
+      final top = _edgeFor(widget.lookup, size, pad);
+      slideIn = !_shown || top != _top;
+      _top = top;
+      _shown = true;
+    }
+    final edge = _top ? pad.top : pad.bottom;
+    // As much of the screen as the reader sees, the inset under it included.
+    final max = size.height * (_expanded ? 0.85 : 0.4);
+    _hidden = size.height * 0.85 + edge + 24;
+    if (slideIn) {
       // Start off screen and slide in.
-      if (!_placed) {
-        _size.value = (size.height * 0.36).clamp(_max < 220 ? _max : 220, _max);
-      }
-      _offset.value = _size.value + _edge;
-      _placed = true;
+      _offset.value = _hidden;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) unawaited(_slide(0));
       });
     }
-    _top = top;
-    final radius = const Radius.circular(20); // shiori: the card's corners
-    final card = DecoratedBox(
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        borderRadius: top
-            ? BorderRadius.vertical(bottom: radius)
-            : BorderRadius.vertical(top: radius),
-        boxShadow: const [BoxShadow(blurRadius: 10, color: ShioriScrim.shadow)],
-      ),
-      child: Padding(
-        padding: EdgeInsets.only(
-          top: top ? pad.top : 0,
-          bottom: top ? 0 : pad.bottom,
-        ),
-        child: Material(
-          type: MaterialType.transparency,
-          child: Column(
-            children: [
-              if (!top) _head(scheme),
-              Expanded(
-                child: ScrollConfiguration(
-                  behavior: ScrollConfiguration.of(context)
-                      .copyWith(overscroll: false),
-                  child: NotificationListener<ScrollNotification>(
-                    onNotification: _onScroll,
-                    child: _side == LookupSide.meaning
-                        ? _meaning(context)
-                        : _translationSide(context),
-                  ),
-                ),
-              ),
-              if (top) _head(scheme),
-            ],
-          ),
-        ),
-      ),
-    );
     return Positioned(
       left: 0,
       right: 0,
-      top: top ? 0 : null,
-      bottom: top ? null : 0,
+      top: _top ? 0 : null,
+      bottom: _top ? null : 0,
       child: Center(
         heightFactor: 1,
         child: ConstrainedBox(
@@ -612,18 +611,12 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
             child: AnimatedBuilder(
               animation: _offset,
               builder: (context, child) => Transform.translate(
-                offset: Offset(0, top ? -_offset.value : _offset.value),
+                offset: Offset(0, _top ? -_offset.value : _offset.value),
                 child: child,
               ),
+              // Below the Theme, so everything reads the card's colors.
               child: RepaintBoundary(
-                child: AnimatedBuilder(
-                  animation: _size,
-                  builder: (context, child) => SizedBox(
-                    height: _size.value.clamp(_min, _max) + _edge,
-                    child: child,
-                  ),
-                  child: card,
-                ),
+                child: Builder(builder: (context) => _card(context, max, edge)),
               ),
             ),
           ),
@@ -632,318 +625,544 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
     );
   }
 
-  /// The grabber and header, which drag the card.
-  Widget _head(ColorScheme scheme) => GestureDetector(
-    behavior: HitTestBehavior.translucent,
+  Widget _card(BuildContext context, double max, double edge) {
+    final scheme = Theme.of(context).colorScheme;
+    const radius = Radius.circular(20); // shiori: the card's corners
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        borderRadius: _top
+            ? const BorderRadius.vertical(bottom: radius)
+            : const BorderRadius.vertical(top: radius),
+        boxShadow: const [BoxShadow(blurRadius: 10, color: ShioriScrim.shadow)],
+      ),
+      child: Material(
+        type: MaterialType.transparency,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: max),
+          child: AnimatedSize(
+            duration: _motion,
+            curve: Curves.easeOutCubic,
+            alignment: _top ? Alignment.topCenter : Alignment.bottomCenter,
+            child: Padding(
+              padding: EdgeInsets.only(
+                top: _top ? edge : 0,
+                bottom: _top ? 0 : edge,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (!_top) _grabber(context),
+                  _header(context),
+                  Flexible(
+                    child: _short
+                        ? _word(context)
+                        : _scroll(_passageView(context)),
+                  ),
+                  if (_top) _grabber(context),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// The handle on the card's inner edge, which drags it like the header.
+  Widget _grabber(BuildContext context) => GestureDetector(
+    behavior: HitTestBehavior.opaque,
     onVerticalDragUpdate: (d) => _onDrag(d.delta.dy),
     onVerticalDragEnd: (d) {
       final v = d.velocity.pixelsPerSecond.dy;
       _onDragEnd(_top ? -v : v);
     },
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (_top) _header(context),
-        _grabber(scheme),
-        if (!_top) _header(context),
-      ],
+    child: SizedBox(
+      height: 16,
+      child: Center(
+        child: Container(
+          width: 36,
+          height: 4,
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.onSurfaceVariant
+                .withValues(alpha: 0.35),
+            borderRadius: BorderRadius.circular(ShioriShape.pill),
+          ),
+        ),
+      ),
     ),
   );
 
-  Widget _grabber(ColorScheme scheme) {
-    final l10n = context.l10n;
-    return SizedBox(
-      height: 32,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Container(
-            width: 36,
-            height: 4,
-            decoration: BoxDecoration(
-              color: scheme.onSurfaceVariant.withValues(alpha: 0.4),
-              borderRadius: BorderRadius.circular(ShioriShape.pill),
-            ),
-          ),
-          PositionedDirectional(
-            end: 4,
-            child: IconButton(
-              tooltip: _top
-                  ? l10n.book_lookup_to_bottom
-                  : l10n.book_lookup_to_top,
-              iconSize: 18,
-              padding: EdgeInsets.zero,
-              constraints: const BoxConstraints.tightFor(width: 44, height: 32),
-              icon: Icon(
-                _top ? Icons.vertical_align_bottom : Icons.vertical_align_top,
-              ),
-              onPressed: _flip,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
+  /// The word, its pronunciation and the card's buttons, which drag the
+  /// card too.
   Widget _header(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final tts = NovelTtsService.instance;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(20, _top ? 8 : 0, 8, 4),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  _term,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.titleLarge,
-                ),
-                FutureBuilder<String?>(
-                  future: _reading,
-                  builder: (context, r) => r.data?.isNotEmpty == true
-                      ? Text(r.data!, style: TextStyle(color: scheme.primary))
-                      : const SizedBox.shrink(),
-                ),
-                FutureBuilder<Definitions>(
-                  future: _side == LookupSide.meaning ? _define() : null,
-                  builder: (context, r) => r.data?.forms.isNotEmpty == true
-                      ? Text(
-                          r.data!.forms.map((f) => f.note).join('; '),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                            fontStyle: FontStyle.italic,
-                          ),
-                        )
-                      : const SizedBox.shrink(),
-                ),
-              ],
-            ),
-          ),
-          if (tts.isSupported)
-            IconButton(
-              tooltip: l10n.book_lookup_speak,
-              visualDensity: VisualDensity.compact,
-              icon: const Icon(Icons.volume_up_outlined),
-              onPressed: tts.state == TtsState.stopped ? _speak : null,
-            ),
-          IconButton(
-            tooltip: _saved == null
-                ? l10n.book_lookup_save
-                : l10n.book_lookup_saved,
-            visualDensity: VisualDensity.compact,
-            isSelected: _saved != null,
-            icon: const Icon(Icons.bookmark_add_outlined),
-            selectedIcon: Icon(Icons.bookmark_added, color: scheme.primary),
-            onPressed: _toggleSave,
-          ),
-          _sideToggle(scheme),
-          IconButton(
-            tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
-            visualDensity: VisualDensity.compact,
-            icon: const Icon(Icons.close),
-            onPressed: _dismiss,
-          ),
-        ],
-      ),
+    Widget button(
+      IconData icon,
+      String tip,
+      VoidCallback? onPressed, {
+      Color? color,
+    }) => IconButton(
+      tooltip: tip,
+      iconSize: 22,
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints.tightFor(width: 44, height: 44),
+      icon: Icon(icon, color: color),
+      onPressed: onPressed,
     );
-  }
-
-  /// The toggle between the two sides; each half is a full-size tap target.
-  Widget _sideToggle(ColorScheme scheme) {
-    final l10n = context.l10n;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(ShioriShape.pill),
-          border: Border.all(color: scheme.outlineVariant),
-        ),
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onVerticalDragUpdate: (d) => _onDrag(d.delta.dy),
+      onVerticalDragEnd: (d) {
+        final v = d.velocity.pixelsPerSecond.dy;
+        _onDragEnd(_top ? -v : v);
+      },
+      child: Padding(
+        padding: EdgeInsetsDirectional.fromSTEB(20, _top ? 6 : 0, 6, 0),
         child: Row(
-          mainAxisSize: MainAxisSize.min,
           children: [
-            for (final (side, icon, tip) in [
-              (
-                LookupSide.meaning,
-                Icons.menu_book_outlined,
-                l10n.book_lookup_meaning,
-              ),
-              (LookupSide.translation, Icons.translate, l10n.book_translate),
-            ])
-              Semantics(
-                button: true,
-                selected: side == _side,
-                label: tip,
-                excludeSemantics: true,
-                child: Tooltip(
-                  message: tip,
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(ShioriShape.pill),
-                    onTap: () => _setSide(side),
-                    child: AnimatedContainer(
-                      duration: ShioriMotion.of(context, ShioriMotion.fast),
-                      width: 44,
-                      height: 36,
-                      decoration: BoxDecoration(
-                        color: side == _side ? scheme.primaryContainer : null,
-                        borderRadius: BorderRadius.circular(ShioriShape.pill),
-                      ),
-                      child: Icon(
-                        icon,
-                        size: 18,
-                        color: side == _side
-                            ? scheme.onPrimaryContainer
-                            : scheme.onSurfaceVariant,
-                      ),
+            Expanded(
+              child: FutureBuilder<String?>(
+                future: _sound,
+                builder: (context, r) {
+                  final sound = r.data;
+                  return Text.rich(
+                    TextSpan(
+                      children: [
+                        TextSpan(
+                          text: _term,
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        if (sound != null && sound.isNotEmpty)
+                          TextSpan(
+                            text: '  $sound',
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                      ],
                     ),
-                  ),
-                ),
+                    maxLines: _short ? 2 : 1,
+                    overflow: TextOverflow.ellipsis,
+                  );
+                },
               ),
+            ),
+            if (_short && (tts.isSupported || Platform.isIOS))
+              button(Icons.volume_up_outlined, l10n.book_lookup_speak, _speak),
+            button(
+              _saved == null
+                  ? Icons.bookmark_add_outlined
+                  : Icons.bookmark_added,
+              _saved == null ? l10n.book_lookup_save : l10n.book_lookup_remove,
+              _toggleSave,
+              color: _saved == null ? null : scheme.primary,
+            ),
+            button(
+              Icons.swap_vert,
+              _top ? l10n.book_lookup_to_bottom : l10n.book_lookup_to_top,
+              _flip,
+            ),
+            button(
+              Icons.close,
+              MaterialLocalizations.of(context).closeButtonTooltip,
+              _dismiss,
+            ),
           ],
         ),
       ),
     );
   }
 
-  Widget _spinner() => const Padding(
-    padding: EdgeInsets.all(16),
-    child: Center(
-      child: SizedBox(
-        width: 24,
-        height: 24,
-        child: CircularProgressIndicator(strokeWidth: 2.5),
+  /// Grey bars the size of a short answer, so the card doesn't jump.
+  Widget _skeleton(BuildContext context) {
+    final color = Theme.of(context).colorScheme.onSurfaceVariant
+        .withValues(alpha: 0.12);
+    Widget bar(double width) => Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: FractionallySizedBox(
+        alignment: AlignmentDirectional.centerStart,
+        widthFactor: width,
+        child: Container(
+          height: 14,
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(ShioriShape.pill),
+          ),
+        ),
+      ),
+    );
+    return Column(children: [bar(0.55), bar(0.85), bar(0.7)]);
+  }
+
+  // -------------------------------------------------------------------------
+  // A word
+  // -------------------------------------------------------------------------
+
+  /// What the card shows under its header, scrolled when it is taller than
+  /// the card; a pull past either end drags the card. Its foot fades: over
+  /// empty padding when it all fits, over the text when there is more.
+  Widget _scroll(Widget child) => ShaderMask(
+    blendMode: BlendMode.dstIn,
+    shaderCallback: (r) => LinearGradient(
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      colors: const [Colors.black, Colors.black, Colors.transparent],
+      stops: [0, r.height > 24 ? 1 - 12 / r.height : 0.5, 1],
+    ).createShader(Offset.zero & r.size),
+    child: NotificationListener<ScrollNotification>(
+      onNotification: _onScroll,
+      child: SingleChildScrollView(
+        primary: false,
+        physics: _physics,
+        padding: const EdgeInsetsDirectional.fromSTEB(20, 2, 16, 12),
+        child: child,
       ),
     ),
   );
 
-  Widget _meaning(BuildContext context) {
-    final l10n = context.l10n;
-    return FutureBuilder<Definitions>(
-      future: _define(),
+  Widget _word(BuildContext context) {
+    return FutureBuilder<_View>(
+      future: _view,
       builder: (context, r) {
         if (r.connectionState != ConnectionState.done) {
-          return _list([_spinner()]);
+          return _scroll(_skeleton(context));
         }
-        if (r.hasError) {
-          return _message(
-            l10n.book_lookup_failed,
-            action: TextButton(
-              onPressed: () => setState(() => _definitions = null),
-              child: Text(l10n.retry),
-            ),
-          );
-        }
-        final senses = r.data!.senses;
-        if (senses.isEmpty) return _noEntry(context);
+        if (r.hasError) return _scroll(_unreachable(context));
+        final entry = r.data!.entry;
+        if (entry == null) return _scroll(_noEntry(context));
+        final match = r.data!.match, mark = match ?? _lateMatch;
+        final rows = _rowsOf(entry.senses, match);
+        // Until More: two senses when the sentence's translation follows,
+        // so it stays in view in 40% of the screen, else three; a sense
+        // marked later shows too.
+        final limit = widget.lookup.sentence.trim().isEmpty ? 3 : 2;
+        final shown = [
+          for (final (n, row) in rows.indexed)
+            if (_expanded || n < limit || row.contains(mark)) (n, row),
+        ];
+        final more =
+            shown.length < rows.length ||
+            entry.senses.any((s) => s.example != null) ||
+            entry.english.join().length > 80;
+        // The footer stays in view, so More is always at hand.
         return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Expanded(
-              child: PageView.builder(
-                controller: _pages,
-                itemCount: senses.length,
-                onPageChanged: (i) => setState(() => _page = i),
-                itemBuilder: (context, i) => _sense(context, senses[i]),
+            Flexible(
+              child: _scroll(
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    ?_formNote(context, entry),
+                    ..._senses(context, entry.senses, shown, rows.length, mark),
+                    if (entry.english.isNotEmpty)
+                      _english(context, entry.english),
+                    _sentenceBlock(context),
+                    _hereLine(context),
+                  ],
+                ),
               ),
             ),
-            _meaningFooter(context, senses.length),
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(20, 0, 16, 8),
+              child: _footer(context, entry, more: more),
+            ),
           ],
         );
       },
     );
   }
 
-  /// A scrolling list that moves the card when overscrolled.
-  Widget _list(List<Widget> children, {EdgeInsets? padding}) => ListView(
-    primary: false,
-    physics: _physics,
-    padding: padding ?? const EdgeInsets.fromLTRB(20, 4, 20, 8),
-    children: children,
-  );
-
-  Widget _sense(BuildContext context, Sense s) {
+  /// "plural of coach": what the word is a form of.
+  Widget? _formNote(BuildContext context, WordEntry entry) {
+    final base = entry.base;
+    if (base == null) return null;
+    final l10n = context.l10n;
+    final kinds = [
+      for (final c in entry.form.split('').toSet())
+        switch (c) {
+          's' => l10n.book_form_plural,
+          'p' => l10n.book_form_past,
+          'd' => l10n.book_form_past_participle,
+          'i' => l10n.book_form_ing,
+          '3' => l10n.book_form_third,
+          'r' => l10n.book_form_comparative,
+          't' => l10n.book_form_superlative,
+          _ => null,
+        },
+    ].nonNulls.toList();
     final scheme = Theme.of(context).colorScheme;
-    final book = baseLanguage(widget.lookup.lang);
-    return _list([
-      Text(
-        [
-          if (s.word != _term) s.word,
-          s.part,
-          if (s.lang != book) s.language,
-        ].where((x) => x.isNotEmpty).join(' · '),
-        style: TextStyle(color: scheme.primary, fontWeight: FontWeight.w600),
-      ),
-      const SizedBox(height: 6),
-      for (final (i, m) in s.meanings.indexed)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 6),
-          child: Text(s.meanings.length == 1 ? m : '${i + 1}. $m'),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Text(
+        kinds.isEmpty
+            ? l10n.book_form_of_unknown(base)
+            : l10n.book_form_of(kinds.join(' · '), base),
+        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+          color: scheme.onSurfaceVariant,
+          fontStyle: FontStyle.italic,
         ),
-    ]);
+      ),
+    );
   }
 
-  Widget _meaningFooter(BuildContext context, int pages) {
-    final scheme = Theme.of(context).colorScheme;
+  /// The senses as rows of their indexes: each with an English definition
+  /// on its own row, Chinese-only ones of a part of speech together. The
+  /// row with [first] comes first.
+  static List<List<int>> _rowsOf(List<DictSense> senses, int? first) {
+    final rows = <List<int>>[];
+    for (final (i, s) in senses.indexed) {
+      final last = rows.lastOrNull;
+      if (last != null &&
+          s.definition.isEmpty &&
+          senses[last.last].definition.isEmpty &&
+          senses[last.last].part == s.part) {
+        last.add(i);
+      } else {
+        rows.add([i]);
+      }
+    }
+    if (first != null) {
+      final at = rows.indexWhere((r) => r.contains(first));
+      if (at > 0) rows.insert(0, rows.removeAt(at));
+    }
+    return rows;
+  }
+
+  /// The [rows] of [senses], each with its number among [total] rows; the
+  /// row with [mark] gets a check instead.
+  List<Widget> _senses(
+    BuildContext context,
+    List<DictSense> senses,
+    List<(int, List<int>)> rows,
+    int total,
+    int? mark,
+  ) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final faint = scheme.onSurfaceVariant;
+    final partStyle = theme.textTheme.bodyMedium?.copyWith(
+      color: scheme.primary,
+      fontWeight: FontWeight.w600,
+    );
+    return [
+      for (final (n, row) in rows)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                width: total > 1 || row.contains(mark) ? 22 : 0,
+                child: row.contains(mark)
+                    ? Padding(
+                        padding: const EdgeInsets.only(top: 3),
+                        child: Icon(
+                          Icons.check,
+                          size: 16,
+                          color: scheme.primary,
+                          semanticLabel: context.l10n.book_lookup_in_sentence,
+                        ),
+                      )
+                    : Text(
+                        '${n + 1}',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: faint,
+                        ),
+                      ),
+              ),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text.rich(
+                      TextSpan(
+                        children: [
+                          if (senses[row.first].part.isNotEmpty)
+                            TextSpan(
+                              text: '${senses[row.first].part} ',
+                              style: partStyle,
+                            ),
+                          for (final (k, i) in row.indexed) ...[
+                            if (k > 0) const TextSpan(text: '；'),
+                            TextSpan(
+                              text: senses[i].meaning,
+                              style: i == mark && row.length > 1
+                                  ? TextStyle(
+                                      color: scheme.primary,
+                                      fontWeight: FontWeight.w600,
+                                    )
+                                  : null,
+                            ),
+                          ],
+                        ],
+                      ),
+                      style: theme.textTheme.bodyLarge,
+                    ),
+                    if (senses[row.first].definition case final d
+                        when d.isNotEmpty)
+                      Text(
+                        d,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: faint,
+                        ),
+                      ),
+                    if (_expanded)
+                      if (senses[row.first].example case final ex?)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2),
+                          child: Text(
+                            [ex, ?senses[row.first].exampleMeaning].join('\n'),
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: faint,
+                              fontStyle: FontStyle.italic,
+                            ),
+                          ),
+                        ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+    ];
+  }
+
+  Widget _english(BuildContext context, List<String> english) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Text(
+        english.join('  ·  '),
+        maxLines: _expanded ? null : 2,
+        overflow: _expanded ? null : TextOverflow.ellipsis,
+        style: theme.textTheme.bodyMedium?.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
+      ),
+    );
+  }
+
+  /// The sentence, translated: it shows which sense the word has there.
+  Widget _sentenceBlock(BuildContext context) {
+    final sentence = _sentence;
+    if (sentence == null) return const SizedBox.shrink();
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final faint = theme.colorScheme.onSurfaceVariant;
+    return FutureBuilder<TextTranslation>(
+      future: sentence,
+      builder: (context, r) {
+        final t = r.data;
+        // Mention a language download; other failures are not shown.
+        if (t != null && t.status == 'download') return _status(context, t);
+        final text = t?.text;
+        if (text == null) return const SizedBox.shrink();
+        return Container(
+          margin: const EdgeInsets.only(top: 2, bottom: 6),
+          padding: const EdgeInsetsDirectional.only(start: 10),
+          decoration: BoxDecoration(
+            border: BorderDirectional(
+              start: BorderSide(color: faint.withValues(alpha: 0.35), width: 2),
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                l10n.book_lookup_in_sentence,
+                style: theme.textTheme.labelSmall?.copyWith(color: faint),
+              ),
+              SelectableText(text, style: theme.textTheme.bodyMedium),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  /// Apple's on-device model's reading of the word in its sentence.
+  Widget _hereLine(BuildContext context) => FutureBuilder<String?>(
+    future: _here,
+    builder: (context, r) {
+      final text = r.data;
+      if (text == null) return const SizedBox.shrink();
+      final theme = Theme.of(context);
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 6),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsetsDirectional.only(top: 2, end: 6),
+              child: Icon(
+                Icons.auto_awesome,
+                size: 15,
+                color: theme.colorScheme.primary,
+                semanticLabel: context.l10n.book_lookup_apple_model,
+              ),
+            ),
+            Expanded(child: Text(text, style: theme.textTheme.bodyMedium)),
+          ],
+        ),
+      );
+    },
+  );
+
+  /// Apple's dictionary, the target language, where the answer came from
+  /// and, when there is [more] to see, More.
+  Widget _footer(BuildContext context, WordEntry? entry, {bool more = false}) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final faint = theme.colorScheme.onSurfaceVariant;
     final small = TextButton.styleFrom(
       visualDensity: VisualDensity.compact,
       padding: const EdgeInsets.symmetric(horizontal: 8),
+      minimumSize: const Size(44, 36),
     );
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 8, 4),
-      child: Row(
+      padding: const EdgeInsets.only(top: 2),
+      child: Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 2,
         children: [
-          Expanded(
-            child: pages > 6
-                ? Text(
-                    '${_page + 1} / $pages',
-                    style: TextStyle(color: scheme.onSurfaceVariant),
-                  )
-                : Row(
-                    children: [
-                      if (pages > 1)
-                        for (var i = 0; i < pages; i++)
-                          Container(
-                            width: 6,
-                            height: 6,
-                            margin: const EdgeInsets.only(right: 6),
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: i == _page
-                                  ? scheme.primary
-                                  : scheme.onSurfaceVariant.withValues(
-                                      alpha: 0.3,
-                                    ),
-                            ),
-                          ),
-                    ],
-                  ),
-          ),
-          _appleButton(context, style: small),
+          _appleButton(context, small),
           TextButton(
             style: small,
-            onPressed: () => launchUrl(
-              Uri.https(
-                'en.wiktionary.org',
-                '/wiki/${Uri.encodeComponent(_term)}',
-              ),
-              mode: LaunchMode.externalApplication,
-            ),
-            child: const Text('Wiktionary'),
+            onPressed: _pickLanguage,
+            child: Text('→ ${languageName(_target)}'),
           ),
+          if (entry != null)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Text(switch (entry.source) {
+                'youdao' => l10n.book_lookup_source_youdao,
+                'offline' => l10n.book_offline_dictionary,
+                _ => 'Google',
+              }, style: theme.textTheme.labelSmall?.copyWith(color: faint)),
+            ),
+          if (more || _expanded)
+            TextButton(
+              style: small,
+              onPressed: () => setState(() => _expanded = !_expanded),
+              child: Text(
+                _expanded ? l10n.book_lookup_less : l10n.book_lookup_more,
+              ),
+            ),
         ],
       ),
     );
   }
 
-  Widget _appleButton(BuildContext context, {ButtonStyle? style}) =>
+  Widget _appleButton(BuildContext context, ButtonStyle style) =>
       FutureBuilder<bool?>(
         future: _apple,
         builder: (context, has) => has.data == true
@@ -956,199 +1175,148 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
             : const SizedBox.shrink(),
       );
 
+  Future<void> _pickLanguage() async {
+    final source = await _entry
+        .then((_) => widget.lookup.lang, onError: (Object _) => '')
+        .timeout(
+          const Duration(milliseconds: 300),
+          onTimeout: () => widget.lookup.lang,
+        );
+    if (!mounted) return;
+    await pickTranslateLanguage(context, ref, source: source);
+    if (mounted) setState(() => _start(_term));
+  }
+
   Widget _noEntry(BuildContext context) {
     final l10n = context.l10n;
     final parts = partsToLookUp(_term);
-    return _list([
-      Text(l10n.book_lookup_no_entry(_term)),
-      if (parts.isNotEmpty) ...[
-        const SizedBox(height: 12),
-        Text(l10n.book_lookup_try_part),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(l10n.book_lookup_no_entry(_term)),
+        if (parts.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          Text(l10n.book_lookup_try_part),
+          const SizedBox(height: 4),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              for (final p in parts)
+                ActionChip(
+                  label: Text(p),
+                  onPressed: () => setState(() => _start(p)),
+                ),
+            ],
+          ),
+        ],
         const SizedBox(height: 6),
+        _sentenceBlock(context),
+        _footer(context, null),
+      ],
+    );
+  }
+
+  /// No connection and no offline dictionary: say so, keep the card.
+  Widget _unreachable(BuildContext context) {
+    final l10n = context.l10n;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(l10n.book_lookup_failed),
         Wrap(
-          spacing: 8,
-          runSpacing: 4,
           children: [
-            for (final p in parts)
-              ActionChip(
-                label: Text(p),
-                onPressed: () => setState(() => _start(p)),
+            TextButton(
+              onPressed: () => setState(() => _start(_term)),
+              child: Text(l10n.retry),
+            ),
+            _appleButton(context, TextButton.styleFrom()),
+          ],
+        ),
+        _sentenceBlock(context),
+      ],
+    );
+  }
+
+  // -------------------------------------------------------------------------
+  // A longer selection
+  // -------------------------------------------------------------------------
+
+  Widget _passageView(BuildContext context) {
+    final theme = Theme.of(context);
+    final l10n = context.l10n;
+    final text = widget.lookup.text;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        FutureBuilder<TextTranslation>(
+          future: _passage,
+          builder: (context, r) {
+            if (r.connectionState != ConnectionState.done) {
+              return _skeleton(context);
+            }
+            final t = r.data;
+            if (t == null) return _failed(context);
+            if (t.text case final translated?) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SelectableText(translated, style: theme.textTheme.bodyLarge),
+                  if (t.reading case final reading?)
+                    Text(
+                      reading,
+                      style: TextStyle(color: theme.colorScheme.primary),
+                    ),
+                ],
+              );
+            }
+            return _status(context, t);
+          },
+        ),
+        Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            TextButton(
+              onPressed: _pickLanguage,
+              child: Text('→ ${languageName(_target)}'),
+            ),
+            if (Platform.isIOS)
+              TextButton.icon(
+                icon: const Icon(Icons.translate, size: 18),
+                label: Text(l10n.book_lookup_translate_ios),
+                onPressed: () => lookupChannel<void>('showTranslation', text),
+              )
+            else
+              TextButton.icon(
+                icon: const Icon(Icons.open_in_new, size: 18),
+                label: Text(l10n.book_lookup_google_translate),
+                onPressed: () => launchUrl(
+                  Uri.https('translate.google.com', '/', {
+                    'sl': 'auto',
+                    'tl': googleLanguage(_target),
+                    'op': 'translate',
+                    'text': text,
+                  }),
+                  mode: LaunchMode.externalApplication,
+                ),
               ),
           ],
         ),
       ],
-      Align(alignment: Alignment.centerLeft, child: _appleButton(context)),
-    ]);
-  }
-
-  Widget _message(String text, {Widget? action}) => _list([
-    Text(text),
-    if (action != null) Align(alignment: Alignment.centerLeft, child: action),
-  ]);
-
-  // -------------------------------------------------------------------------
-  // The translation side
-  // -------------------------------------------------------------------------
-
-  Widget _translationSide(BuildContext context) {
-    final l10n = context.l10n;
-    final target = translateTarget(ref.watch(bookReaderOptionsProvider));
-    final text = widget.lookup.text;
-    final sentence = widget.lookup.sentence;
-    final short = _short;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: ActionChip(
-            avatar: const Icon(Icons.arrow_forward, size: 16),
-            label: Text(languageName(target)),
-            visualDensity: VisualDensity.compact,
-            onPressed: () async {
-              // The language detected so far; the picker doesn't wait for it.
-              final source = await _source().timeout(
-                const Duration(milliseconds: 300),
-                onTimeout: () => widget.lookup.lang,
-              );
-              if (!context.mounted) return;
-              await pickTranslateLanguage(context, ref, source: source);
-              if (mounted) {
-                setState(() {
-                  _word = null;
-                  _meanings = null;
-                  _text = null;
-                  _sentence = null;
-                });
-              }
-            },
-          ),
-        ),
-        Expanded(
-          child: _list([
-            if (short) _wordTranslation(context) else _passage(context, null),
-            if (short &&
-                sentence.isNotEmpty &&
-                lookupTerm(sentence) != _term) ...[
-              const SizedBox(height: 12),
-              _sentenceTranslation(context),
-            ],
-            if (short) ...[_meaningGroups(context), _partGroups(context)],
-          ], padding: const EdgeInsets.fromLTRB(20, 8, 20, 8)),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(8, 0, 8, 4),
-          child: Row(
-            children: [
-              Expanded(
-                child: Platform.isIOS
-                    ? Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: TextButton.icon(
-                          icon: const Icon(Icons.translate, size: 18),
-                          label: Text(l10n.book_lookup_translate_ios),
-                          onPressed: () =>
-                              lookupChannel<void>('showTranslation', text),
-                        ),
-                      )
-                    : Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: TextButton.icon(
-                          icon: const Icon(Icons.open_in_new, size: 18),
-                          label: const Text('Google Translate'),
-                          onPressed: () => launchUrl(
-                            Uri.https('translate.google.com', '/', {
-                              'sl': 'auto',
-                              'tl': googleLanguage(target),
-                              'op': 'translate',
-                              'text': text,
-                            }),
-                            mode: LaunchMode.externalApplication,
-                          ),
-                        ),
-                      ),
-              ),
-              if (short)
-                FutureBuilder<List<CandidateGroup>>(
-                  future: _translateMeanings(),
-                  builder: (context, r) => r.data?.isNotEmpty == true
-                      ? TextButton(
-                          onPressed: () => launchUrl(
-                            Uri.https(
-                              'en.wiktionary.org',
-                              '/wiki/${Uri.encodeComponent(_term)}',
-                            ),
-                            mode: LaunchMode.externalApplication,
-                          ),
-                          child: Text(l10n.book_lookup_wiktionary_credit),
-                        )
-                      : const SizedBox.shrink(),
-                ),
-            ],
-          ),
-        ),
-      ],
     );
   }
 
-  /// A word's translation: Google's, or Apple's on iOS as a fallback.
-  Widget _wordTranslation(BuildContext context) {
-    final l10n = context.l10n;
-    return FutureBuilder<MachineTranslation>(
-      future: _translateWord(),
-      builder: (context, r) {
-        if (r.connectionState != ConnectionState.done) return _spinner();
-        final g = r.data;
-        if (g == null) {
-          // Google unreachable: use Apple's on-device translation.
-          if (Platform.isIOS) return _passage(context, _term);
-          return _failed(() => setState(() => _word = null));
-        }
-        if (baseLanguage(g.source) == baseLanguage(_target)) {
-          return Text(l10n.book_lookup_same(languageName(_target)));
-        }
-        return _big(context, g.text, g.reading);
-      },
-    );
-  }
-
-  /// A translation in large type, with its reading.
-  Widget _big(BuildContext context, String text, String? reading) {
-    final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SelectableText(text, style: theme.textTheme.titleMedium),
-        if (reading != null)
-          Text(reading, style: TextStyle(color: theme.colorScheme.primary)),
-      ],
-    );
-  }
-
-  Widget _failed(VoidCallback retry) {
+  Widget _failed(BuildContext context) {
     final l10n = context.l10n;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(l10n.book_lookup_translate_failed),
-        TextButton(onPressed: retry, child: Text(l10n.retry)),
+        TextButton(
+          onPressed: () => setState(() => _start(_term)),
+          child: Text(l10n.retry),
+        ),
       ],
-    );
-  }
-
-  /// A translated passage: the selection, or [word] on iOS without Google.
-  Widget _passage(BuildContext context, String? word) {
-    return FutureBuilder<TextTranslation>(
-      future: word == null
-          ? _translateText()
-          : (_text ??= translateText(word, widget.lookup.lang, _target)),
-      builder: (context, r) {
-        if (r.connectionState != ConnectionState.done) return _spinner();
-        final t = r.data;
-        if (t == null) return _failed(() => setState(() => _text = null));
-        if (t.text case final text?) return _big(context, text, t.reading);
-        return _status(context, t);
-      },
     );
   }
 
@@ -1172,10 +1340,8 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
                 'title': l10n.book_lookup_downloading(pair),
               });
               if (ready == true && mounted) {
-                setState(() {
-                  _text = null;
-                  _sentence = null;
-                });
+                _passages.clear();
+                setState(() => _start(_term));
               }
             },
           ),
@@ -1183,125 +1349,21 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
       ),
       'unsupported' => Text(l10n.book_lookup_unsupported),
       'same' => Text(l10n.book_lookup_same(languageName(target))),
-      _ => _failed(
-        () => setState(() {
-          _text = null;
-          _sentence = null;
-        }),
-      ),
+      _ => _failed(context),
     };
   }
+}
 
-  /// The sentence containing the word, translated, which shows the meaning
-  /// the word has there.
-  Widget _sentenceTranslation(BuildContext context) {
-    final l10n = context.l10n;
-    final theme = Theme.of(context);
-    final faint = theme.colorScheme.onSurfaceVariant;
-    return FutureBuilder<TextTranslation>(
-      future: _translateSentence(),
-      builder: (context, r) {
-        final t = r.data;
-        final text = t?.text;
-        // Mention a language download; other failures are not shown.
-        if (t != null && t.status == 'download') return _status(context, t);
-        if (text == null) return const SizedBox.shrink();
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              l10n.book_lookup_in_sentence,
-              style: theme.textTheme.labelMedium?.copyWith(color: faint),
-            ),
-            const SizedBox(height: 2),
-            SelectableText(text),
-          ],
-        );
-      },
-    );
-  }
-
-  /// Wiktionary's translations, by meaning.
-  Widget _meaningGroups(BuildContext context) =>
-      FutureBuilder<List<CandidateGroup>>(
-        future: _translateMeanings(),
-        builder: (context, r) => _groups(
-          context,
-          r.data ?? const [],
-          heading: context.l10n.book_lookup_by_meaning,
-        ),
-      );
-
-  /// Google's candidates by part of speech, with their back-translations.
-  Widget _partGroups(BuildContext context) => FutureBuilder<MachineTranslation>(
-    future: _translateWord(),
-    builder: (context, r) => _groups(
-      context,
-      r.data?.parts ?? const [],
-      heading: context.l10n.book_lookup_by_part,
-    ),
-  );
-
-  Widget _groups(
-    BuildContext context,
-    List<CandidateGroup> groups, {
-    required String heading,
-  }) {
-    if (groups.isEmpty) return const SizedBox.shrink();
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final faint = scheme.onSurfaceVariant;
-    return Padding(
-      padding: const EdgeInsets.only(top: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            heading,
-            style: theme.textTheme.labelMedium?.copyWith(color: faint),
-          ),
-          for (final g in groups)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    g.gloss.isEmpty ? g.part : g.gloss,
-                    style: TextStyle(
-                      color: scheme.primary,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text.rich(
-                    TextSpan(
-                      children: [
-                        for (final (i, t) in g.terms.take(8).indexed) ...[
-                          if (i > 0) const TextSpan(text: '  ·  '),
-                          TextSpan(
-                            text: t.term,
-                            style: theme.textTheme.titleSmall,
-                          ),
-                          if (t.reading != null)
-                            TextSpan(
-                              text: ' ${t.reading}',
-                              style: TextStyle(color: scheme.primary),
-                            ),
-                          if (t.back.isNotEmpty)
-                            TextSpan(
-                              text: ' (${t.back.take(3).join(', ')})',
-                              style: TextStyle(color: faint),
-                            ),
-                        ],
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-        ],
-      ),
-    );
-  }
+/// What the word list keeps for [entry]: the sense the sentence used, with
+/// its English definition, or else the first three senses. The first line
+/// is what the list shows.
+String vocabularyMeaning(WordEntry entry, int? match) {
+  final picked = match != null && match < entry.senses.length
+      ? [entry.senses[match]]
+      : entry.senses.take(3).toList();
+  return [
+    for (final s in picked) '${s.part} ${s.meaning}'.trim(),
+    if (picked.length == 1 && picked.first.definition.isNotEmpty)
+      picked.first.definition,
+  ].join('\n');
 }

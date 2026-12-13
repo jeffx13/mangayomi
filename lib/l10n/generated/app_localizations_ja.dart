@@ -5186,12 +5186,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get book_copy => 'コピー';
 
   @override
-  String get book_define => '辞書';
-
-  @override
-  String get book_translate => '翻訳';
-
-  @override
   String get book_highlight => 'ハイライト';
 
   @override
@@ -5244,6 +5238,66 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String book_time_left_book(String time) {
+    return '本の残り $time';
+  }
+
+  @override
+  String book_hours_minutes(int hours, int minutes) {
+    return '$hours 時間 $minutes 分';
+  }
+
+  @override
+  String get book_status_cycle => '別の進み具合を表示';
+
+  @override
+  String get book_highlight_deleted => 'ハイライトを削除しました';
+
+  @override
+  String get book_bookmark_removed => 'しおりを削除しました';
+
+  @override
+  String get book_incognito_not_saved => 'シークレットモード：ハイライトとメモは保存されません。';
+
+  @override
+  String get book_underline => '下線';
+
+  @override
+  String get book_color_yellow => '黄';
+
+  @override
+  String get book_color_green => '緑';
+
+  @override
+  String get book_color_blue => '青';
+
+  @override
+  String get book_color_pink => 'ピンク';
+
+  @override
+  String get book_color_purple => '紫';
+
+  @override
+  String get book_search_previous => '前の結果';
+
+  @override
+  String get book_search_next => '次の結果';
+
+  @override
+  String book_search_position(int current, int total) {
+    return '$total 件中 $current 件目';
+  }
+
+  @override
+  String get book_settings_reset => '設定をリセットしました';
+
+  @override
+  String get vocabulary_no_match => '一致する単語はありません。';
+
+  @override
+  String get vocabulary_deleted => '単語を削除しました';
+
+  @override
   String get book_export => '書き出す';
 
   @override
@@ -5272,25 +5326,16 @@ class AppLocalizationsJa extends AppLocalizations {
   String get book_lookup_failed => '辞書に接続できませんでした。接続を確認してもう一度お試しください。';
 
   @override
-  String get book_no_definition => '定義が見つかりません。';
-
-  @override
   String get book_translate_into => '翻訳先';
-
-  @override
-  String get book_system_translate => 'システム翻訳';
 
   @override
   String get book_lookup => '調べる';
 
   @override
-  String get book_define_opens => '「定義」で開く';
+  String get book_define_opens => '「調べる」で開く';
 
   @override
   String get book_device_language => '端末の言語';
-
-  @override
-  String get book_lookup_meaning => '意味';
 
   @override
   String get book_lookup_speak => '読み上げる';
@@ -5306,7 +5351,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String book_lookup_no_entry(String word) {
-    return 'ウィクショナリーに「$word」の項目はありません。';
+    return '「$word」の項目はありません。';
   }
 
   @override
@@ -5314,9 +5359,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get book_lookup_translate_ios => 'iOSで翻訳';
-
-  @override
-  String get book_lookup_in_browser => '翻訳はブラウザのGoogle翻訳で開きます。';
 
   @override
   String book_lookup_needs_download(String languages) {
@@ -5382,13 +5424,83 @@ class AppLocalizationsJa extends AppLocalizations {
   String get book_lookup_in_sentence => 'この文では';
 
   @override
-  String get book_lookup_by_meaning => '意味別';
+  String get book_lookup_remove => '単語帳から削除';
 
   @override
-  String get book_lookup_by_part => '品詞別';
+  String get book_form_plural => '複数形';
 
   @override
-  String get book_lookup_wiktionary_credit => 'ウィクショナリー · CC BY-SA';
+  String get book_form_past => '過去形';
+
+  @override
+  String get book_form_past_participle => '過去分詞';
+
+  @override
+  String get book_form_ing => '現在分詞';
+
+  @override
+  String get book_form_third => '三人称単数';
+
+  @override
+  String get book_form_comparative => '比較級';
+
+  @override
+  String get book_form_superlative => '最上級';
+
+  @override
+  String book_form_of(String kinds, String base) {
+    return '$base の$kinds';
+  }
+
+  @override
+  String book_form_of_unknown(String base) {
+    return '$base の変化形';
+  }
+
+  @override
+  String get book_lookup_apple_model => 'Apple Intelligence';
+
+  @override
+  String get book_lookup_source_youdao => 'Youdao';
+
+  @override
+  String get book_lookup_more => 'もっと見る';
+
+  @override
+  String get book_lookup_less => '閉じる';
+
+  @override
+  String get book_lookup_google_translate => 'Google 翻訳';
+
+  @override
+  String get book_lookup_card_choice => 'カード';
+
+  @override
+  String get book_speak => '読み上げ';
+
+  @override
+  String get book_offline_dictionary => 'オフライン辞書';
+
+  @override
+  String get book_offline_about => '英中辞書（ECDICT）。Youdao に接続できないとき英単語の検索に使います。';
+
+  @override
+  String book_offline_download(String size) {
+    return 'ダウンロード（$size）';
+  }
+
+  @override
+  String book_offline_on_device(String size) {
+    return 'ダウンロード済み · $size';
+  }
+
+  @override
+  String book_offline_downloading(int percent) {
+    return 'ダウンロード中… $percent%';
+  }
+
+  @override
+  String get book_offline_failed => '辞書をダウンロードできませんでした。';
 
   @override
   String get book_search_all_chapters => 'すべての章を検索';
@@ -5400,7 +5512,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get vocabulary => '単語帳';
 
   @override
-  String get vocabulary_empty => '本の「定義」カードで保存した単語がここに表示されます。';
+  String get vocabulary_empty => '本の検索カードで保存した単語がここに表示されます。';
 
   @override
   String get vocabulary_go_to_place => 'その場所へ';

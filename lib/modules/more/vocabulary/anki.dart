@@ -5,6 +5,8 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 import 'package:mangayomi/models/vocabulary_word.dart';
+import 'package:mangayomi/modules/novel/book_reader/dictionary.dart'
+    show findWord;
 
 /// Where cards go: the reader's Anki settings.
 typedef AnkiTarget = ({
@@ -23,11 +25,14 @@ String ankiFront(VocabularyWord w) {
   final word = _html.convert(w.word);
   final sentence = w.sentence.trim();
   if (sentence.isEmpty || sentence == w.word) return word;
-  final at = sentence.indexOf(w.word);
-  final marked = at < 0
-      ? _html.convert(sentence)
-      : '${_html.convert(sentence.substring(0, at))}<b>$word</b>'
-            '${_html.convert(sentence.substring(at + w.word.length))}';
+  // The word as the sentence has it: "Cyclers" for "cyclers".
+  final marked = switch (findWord(sentence, w.word)) {
+    null => _html.convert(sentence),
+    (final from, final to) =>
+      '${_html.convert(sentence.substring(0, from))}'
+          '<b>${_html.convert(sentence.substring(from, to))}</b>'
+          '${_html.convert(sentence.substring(to))}',
+  };
   return '$word<br><br>$marked';
 }
 

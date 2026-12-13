@@ -5106,12 +5106,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get book_copy => '复制';
 
   @override
-  String get book_define => '释义';
-
-  @override
-  String get book_translate => '翻译';
-
-  @override
   String get book_highlight => '高亮';
 
   @override
@@ -5164,6 +5158,66 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String book_time_left_book(String time) {
+    return '全书还剩 $time';
+  }
+
+  @override
+  String book_hours_minutes(int hours, int minutes) {
+    return '$hours 小时 $minutes 分钟';
+  }
+
+  @override
+  String get book_status_cycle => '切换进度显示';
+
+  @override
+  String get book_highlight_deleted => '已删除标注';
+
+  @override
+  String get book_bookmark_removed => '已移除书签';
+
+  @override
+  String get book_incognito_not_saved => '无痕模式：标注和笔记不会保存。';
+
+  @override
+  String get book_underline => '下划线';
+
+  @override
+  String get book_color_yellow => '黄色';
+
+  @override
+  String get book_color_green => '绿色';
+
+  @override
+  String get book_color_blue => '蓝色';
+
+  @override
+  String get book_color_pink => '粉色';
+
+  @override
+  String get book_color_purple => '紫色';
+
+  @override
+  String get book_search_previous => '上一个结果';
+
+  @override
+  String get book_search_next => '下一个结果';
+
+  @override
+  String book_search_position(int current, int total) {
+    return '第 $current 个，共 $total 个';
+  }
+
+  @override
+  String get book_settings_reset => '已恢复默认设置';
+
+  @override
+  String get vocabulary_no_match => '没有匹配的单词。';
+
+  @override
+  String get vocabulary_deleted => '已删除单词';
+
+  @override
   String get book_export => '导出';
 
   @override
@@ -5192,25 +5246,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get book_lookup_failed => '无法连接词典。请检查网络后重试。';
 
   @override
-  String get book_no_definition => '未找到释义。';
-
-  @override
   String get book_translate_into => '翻译为';
-
-  @override
-  String get book_system_translate => '系统翻译';
 
   @override
   String get book_lookup => '查词';
 
   @override
-  String get book_define_opens => '“释义”打开';
+  String get book_define_opens => '“查词”打开';
 
   @override
   String get book_device_language => '设备语言';
-
-  @override
-  String get book_lookup_meaning => '释义';
 
   @override
   String get book_lookup_speak => '朗读';
@@ -5226,7 +5271,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String book_lookup_no_entry(String word) {
-    return '维基词典没有“$word”的词条。';
+    return '没有“$word”的词条。';
   }
 
   @override
@@ -5234,9 +5279,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get book_lookup_translate_ios => '用 iOS 翻译';
-
-  @override
-  String get book_lookup_in_browser => '翻译会在浏览器中用 Google 翻译打开。';
 
   @override
   String book_lookup_needs_download(String languages) {
@@ -5302,13 +5344,83 @@ class AppLocalizationsZh extends AppLocalizations {
   String get book_lookup_in_sentence => '在这句话中';
 
   @override
-  String get book_lookup_by_meaning => '按词义';
+  String get book_lookup_remove => '从生词本移除';
 
   @override
-  String get book_lookup_by_part => '按词性';
+  String get book_form_plural => '复数';
 
   @override
-  String get book_lookup_wiktionary_credit => '维基词典 · CC BY-SA';
+  String get book_form_past => '过去式';
+
+  @override
+  String get book_form_past_participle => '过去分词';
+
+  @override
+  String get book_form_ing => '现在分词';
+
+  @override
+  String get book_form_third => '第三人称单数';
+
+  @override
+  String get book_form_comparative => '比较级';
+
+  @override
+  String get book_form_superlative => '最高级';
+
+  @override
+  String book_form_of(String kinds, String base) {
+    return '$base 的$kinds';
+  }
+
+  @override
+  String book_form_of_unknown(String base) {
+    return '$base 的变形';
+  }
+
+  @override
+  String get book_lookup_apple_model => 'Apple 智能';
+
+  @override
+  String get book_lookup_source_youdao => '有道';
+
+  @override
+  String get book_lookup_more => '更多';
+
+  @override
+  String get book_lookup_less => '收起';
+
+  @override
+  String get book_lookup_google_translate => 'Google 翻译';
+
+  @override
+  String get book_lookup_card_choice => '卡片';
+
+  @override
+  String get book_speak => '朗读';
+
+  @override
+  String get book_offline_dictionary => '离线词典';
+
+  @override
+  String get book_offline_about => '英汉词典（ECDICT），连不上有道时查英文单词用。';
+
+  @override
+  String book_offline_download(String size) {
+    return '下载（$size）';
+  }
+
+  @override
+  String book_offline_on_device(String size) {
+    return '已下载 · $size';
+  }
+
+  @override
+  String book_offline_downloading(int percent) {
+    return '正在下载… $percent%';
+  }
+
+  @override
+  String get book_offline_failed => '词典下载失败。';
 
   @override
   String get book_search_all_chapters => '搜索所有章节';
@@ -5320,7 +5432,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get vocabulary => '生词本';
 
   @override
-  String get vocabulary_empty => '在书中“释义”卡片里保存的单词会显示在这里。';
+  String get vocabulary_empty => '在书中查词卡片里保存的单词会显示在这里。';
 
   @override
   String get vocabulary_go_to_place => '跳到原文';

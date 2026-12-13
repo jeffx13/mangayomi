@@ -9386,18 +9386,6 @@ abstract class AppLocalizations {
   /// **'Copy'**
   String get book_copy;
 
-  /// No description provided for @book_define.
-  ///
-  /// In en, this message translates to:
-  /// **'Define'**
-  String get book_define;
-
-  /// No description provided for @book_translate.
-  ///
-  /// In en, this message translates to:
-  /// **'Translate'**
-  String get book_translate;
-
   /// No description provided for @book_highlight.
   ///
   /// In en, this message translates to:
@@ -9482,6 +9470,114 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 page left in chapter} other{{count} pages left in chapter}}'**
   String book_pages_left(int count);
 
+  /// No description provided for @book_time_left_book.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} left in book'**
+  String book_time_left_book(String time);
+
+  /// No description provided for @book_hours_minutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} h {minutes} min'**
+  String book_hours_minutes(int hours, int minutes);
+
+  /// No description provided for @book_status_cycle.
+  ///
+  /// In en, this message translates to:
+  /// **'Show other progress'**
+  String get book_status_cycle;
+
+  /// No description provided for @book_highlight_deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Highlight deleted'**
+  String get book_highlight_deleted;
+
+  /// No description provided for @book_bookmark_removed.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmark removed'**
+  String get book_bookmark_removed;
+
+  /// No description provided for @book_incognito_not_saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Incognito: highlights and notes aren\'t saved.'**
+  String get book_incognito_not_saved;
+
+  /// No description provided for @book_underline.
+  ///
+  /// In en, this message translates to:
+  /// **'Underline'**
+  String get book_underline;
+
+  /// No description provided for @book_color_yellow.
+  ///
+  /// In en, this message translates to:
+  /// **'Yellow'**
+  String get book_color_yellow;
+
+  /// No description provided for @book_color_green.
+  ///
+  /// In en, this message translates to:
+  /// **'Green'**
+  String get book_color_green;
+
+  /// No description provided for @book_color_blue.
+  ///
+  /// In en, this message translates to:
+  /// **'Blue'**
+  String get book_color_blue;
+
+  /// No description provided for @book_color_pink.
+  ///
+  /// In en, this message translates to:
+  /// **'Pink'**
+  String get book_color_pink;
+
+  /// No description provided for @book_color_purple.
+  ///
+  /// In en, this message translates to:
+  /// **'Purple'**
+  String get book_color_purple;
+
+  /// No description provided for @book_search_previous.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous result'**
+  String get book_search_previous;
+
+  /// No description provided for @book_search_next.
+  ///
+  /// In en, this message translates to:
+  /// **'Next result'**
+  String get book_search_next;
+
+  /// No description provided for @book_search_position.
+  ///
+  /// In en, this message translates to:
+  /// **'{current} of {total}'**
+  String book_search_position(int current, int total);
+
+  /// No description provided for @book_settings_reset.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings reset'**
+  String get book_settings_reset;
+
+  /// No description provided for @vocabulary_no_match.
+  ///
+  /// In en, this message translates to:
+  /// **'No saved words match.'**
+  String get vocabulary_no_match;
+
+  /// No description provided for @vocabulary_deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Word deleted'**
+  String get vocabulary_deleted;
+
   /// No description provided for @book_export.
   ///
   /// In en, this message translates to:
@@ -9530,23 +9626,11 @@ abstract class AppLocalizations {
   /// **'The dictionary couldn\'t be reached. Check your connection and try again.'**
   String get book_lookup_failed;
 
-  /// No description provided for @book_no_definition.
-  ///
-  /// In en, this message translates to:
-  /// **'No definition found.'**
-  String get book_no_definition;
-
   /// No description provided for @book_translate_into.
   ///
   /// In en, this message translates to:
   /// **'Translate into'**
   String get book_translate_into;
-
-  /// No description provided for @book_system_translate.
-  ///
-  /// In en, this message translates to:
-  /// **'System Translate'**
-  String get book_system_translate;
 
   /// No description provided for @book_lookup.
   ///
@@ -9557,7 +9641,7 @@ abstract class AppLocalizations {
   /// No description provided for @book_define_opens.
   ///
   /// In en, this message translates to:
-  /// **'Define opens'**
+  /// **'Look up opens'**
   String get book_define_opens;
 
   /// No description provided for @book_device_language.
@@ -9565,12 +9649,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Device language'**
   String get book_device_language;
-
-  /// No description provided for @book_lookup_meaning.
-  ///
-  /// In en, this message translates to:
-  /// **'Meaning'**
-  String get book_lookup_meaning;
 
   /// No description provided for @book_lookup_speak.
   ///
@@ -9599,7 +9677,7 @@ abstract class AppLocalizations {
   /// No description provided for @book_lookup_no_entry.
   ///
   /// In en, this message translates to:
-  /// **'Wiktionary has no entry for “{word}”.'**
+  /// **'No entry for “{word}”.'**
   String book_lookup_no_entry(String word);
 
   /// No description provided for @book_lookup_try_part.
@@ -9613,12 +9691,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Translate in iOS'**
   String get book_lookup_translate_ios;
-
-  /// No description provided for @book_lookup_in_browser.
-  ///
-  /// In en, this message translates to:
-  /// **'Translations open in Google Translate in your browser.'**
-  String get book_lookup_in_browser;
 
   /// No description provided for @book_lookup_needs_download.
   ///
@@ -9734,23 +9806,143 @@ abstract class AppLocalizations {
   /// **'In this sentence'**
   String get book_lookup_in_sentence;
 
-  /// No description provided for @book_lookup_by_meaning.
+  /// No description provided for @book_lookup_remove.
   ///
   /// In en, this message translates to:
-  /// **'By meaning'**
-  String get book_lookup_by_meaning;
+  /// **'Remove from Vocabulary'**
+  String get book_lookup_remove;
 
-  /// No description provided for @book_lookup_by_part.
+  /// No description provided for @book_form_plural.
   ///
   /// In en, this message translates to:
-  /// **'By part of speech'**
-  String get book_lookup_by_part;
+  /// **'plural'**
+  String get book_form_plural;
 
-  /// No description provided for @book_lookup_wiktionary_credit.
+  /// No description provided for @book_form_past.
   ///
   /// In en, this message translates to:
-  /// **'Wiktionary · CC BY-SA'**
-  String get book_lookup_wiktionary_credit;
+  /// **'past tense'**
+  String get book_form_past;
+
+  /// No description provided for @book_form_past_participle.
+  ///
+  /// In en, this message translates to:
+  /// **'past participle'**
+  String get book_form_past_participle;
+
+  /// No description provided for @book_form_ing.
+  ///
+  /// In en, this message translates to:
+  /// **'present participle'**
+  String get book_form_ing;
+
+  /// No description provided for @book_form_third.
+  ///
+  /// In en, this message translates to:
+  /// **'third person singular'**
+  String get book_form_third;
+
+  /// No description provided for @book_form_comparative.
+  ///
+  /// In en, this message translates to:
+  /// **'comparative'**
+  String get book_form_comparative;
+
+  /// No description provided for @book_form_superlative.
+  ///
+  /// In en, this message translates to:
+  /// **'superlative'**
+  String get book_form_superlative;
+
+  /// No description provided for @book_form_of.
+  ///
+  /// In en, this message translates to:
+  /// **'{kinds} of {base}'**
+  String book_form_of(String kinds, String base);
+
+  /// No description provided for @book_form_of_unknown.
+  ///
+  /// In en, this message translates to:
+  /// **'A form of {base}'**
+  String book_form_of_unknown(String base);
+
+  /// No description provided for @book_lookup_apple_model.
+  ///
+  /// In en, this message translates to:
+  /// **'Apple Intelligence'**
+  String get book_lookup_apple_model;
+
+  /// No description provided for @book_lookup_source_youdao.
+  ///
+  /// In en, this message translates to:
+  /// **'Youdao'**
+  String get book_lookup_source_youdao;
+
+  /// No description provided for @book_lookup_more.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get book_lookup_more;
+
+  /// No description provided for @book_lookup_less.
+  ///
+  /// In en, this message translates to:
+  /// **'Less'**
+  String get book_lookup_less;
+
+  /// No description provided for @book_lookup_google_translate.
+  ///
+  /// In en, this message translates to:
+  /// **'Google Translate'**
+  String get book_lookup_google_translate;
+
+  /// No description provided for @book_lookup_card_choice.
+  ///
+  /// In en, this message translates to:
+  /// **'Card'**
+  String get book_lookup_card_choice;
+
+  /// No description provided for @book_speak.
+  ///
+  /// In en, this message translates to:
+  /// **'Speak'**
+  String get book_speak;
+
+  /// No description provided for @book_offline_dictionary.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline dictionary'**
+  String get book_offline_dictionary;
+
+  /// No description provided for @book_offline_about.
+  ///
+  /// In en, this message translates to:
+  /// **'English–Chinese (ECDICT), for English words when Youdao can\'t be reached.'**
+  String get book_offline_about;
+
+  /// No description provided for @book_offline_download.
+  ///
+  /// In en, this message translates to:
+  /// **'Download ({size})'**
+  String book_offline_download(String size);
+
+  /// No description provided for @book_offline_on_device.
+  ///
+  /// In en, this message translates to:
+  /// **'On this device · {size}'**
+  String book_offline_on_device(String size);
+
+  /// No description provided for @book_offline_downloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading… {percent}%'**
+  String book_offline_downloading(int percent);
+
+  /// No description provided for @book_offline_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t download the dictionary.'**
+  String get book_offline_failed;
 
   /// No description provided for @book_search_all_chapters.
   ///
@@ -9773,7 +9965,7 @@ abstract class AppLocalizations {
   /// No description provided for @vocabulary_empty.
   ///
   /// In en, this message translates to:
-  /// **'Words you save from a book\'s Define card show up here.'**
+  /// **'Words you save from a book\'s lookup card show up here.'**
   String get vocabulary_empty;
 
   /// No description provided for @vocabulary_go_to_place.

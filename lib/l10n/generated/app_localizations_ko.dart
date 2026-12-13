@@ -5199,12 +5199,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get book_copy => '복사';
 
   @override
-  String get book_define => '사전';
-
-  @override
-  String get book_translate => '번역';
-
-  @override
   String get book_highlight => '하이라이트';
 
   @override
@@ -5257,6 +5251,66 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String book_time_left_book(String time) {
+    return '책 $time 남음';
+  }
+
+  @override
+  String book_hours_minutes(int hours, int minutes) {
+    return '$hours시간 $minutes분';
+  }
+
+  @override
+  String get book_status_cycle => '다른 진행 정보 보기';
+
+  @override
+  String get book_highlight_deleted => '하이라이트를 삭제했습니다';
+
+  @override
+  String get book_bookmark_removed => '책갈피를 삭제했습니다';
+
+  @override
+  String get book_incognito_not_saved => '시크릿 모드: 하이라이트와 메모는 저장되지 않습니다.';
+
+  @override
+  String get book_underline => '밑줄';
+
+  @override
+  String get book_color_yellow => '노란색';
+
+  @override
+  String get book_color_green => '초록색';
+
+  @override
+  String get book_color_blue => '파란색';
+
+  @override
+  String get book_color_pink => '분홍색';
+
+  @override
+  String get book_color_purple => '보라색';
+
+  @override
+  String get book_search_previous => '이전 결과';
+
+  @override
+  String get book_search_next => '다음 결과';
+
+  @override
+  String book_search_position(int current, int total) {
+    return '$total개 중 $current번째';
+  }
+
+  @override
+  String get book_settings_reset => '설정을 초기화했습니다';
+
+  @override
+  String get vocabulary_no_match => '일치하는 단어가 없습니다.';
+
+  @override
+  String get vocabulary_deleted => '단어를 삭제했습니다';
+
+  @override
   String get book_export => '내보내기';
 
   @override
@@ -5286,25 +5340,16 @@ class AppLocalizationsKo extends AppLocalizations {
   String get book_lookup_failed => '사전에 연결할 수 없습니다. 연결을 확인한 뒤 다시 시도하세요.';
 
   @override
-  String get book_no_definition => '정의를 찾을 수 없습니다.';
-
-  @override
   String get book_translate_into => '번역할 언어';
-
-  @override
-  String get book_system_translate => '시스템 번역';
 
   @override
   String get book_lookup => '찾아보기';
 
   @override
-  String get book_define_opens => '‘정의’로 열기';
+  String get book_define_opens => '‘찾아보기’로 열기';
 
   @override
   String get book_device_language => '기기 언어';
-
-  @override
-  String get book_lookup_meaning => '뜻';
 
   @override
   String get book_lookup_speak => '읽어 주기';
@@ -5320,7 +5365,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String book_lookup_no_entry(String word) {
-    return '위키낱말사전에 “$word” 항목이 없습니다.';
+    return '“$word” 항목이 없습니다.';
   }
 
   @override
@@ -5328,9 +5373,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get book_lookup_translate_ios => 'iOS에서 번역';
-
-  @override
-  String get book_lookup_in_browser => '번역은 브라우저의 Google 번역에서 열립니다.';
 
   @override
   String book_lookup_needs_download(String languages) {
@@ -5396,13 +5438,84 @@ class AppLocalizationsKo extends AppLocalizations {
   String get book_lookup_in_sentence => '이 문장에서';
 
   @override
-  String get book_lookup_by_meaning => '뜻별';
+  String get book_lookup_remove => '단어장에서 삭제';
 
   @override
-  String get book_lookup_by_part => '품사별';
+  String get book_form_plural => '복수형';
 
   @override
-  String get book_lookup_wiktionary_credit => '위키낱말사전 · CC BY-SA';
+  String get book_form_past => '과거형';
+
+  @override
+  String get book_form_past_participle => '과거분사';
+
+  @override
+  String get book_form_ing => '현재분사';
+
+  @override
+  String get book_form_third => '3인칭 단수';
+
+  @override
+  String get book_form_comparative => '비교급';
+
+  @override
+  String get book_form_superlative => '최상급';
+
+  @override
+  String book_form_of(String kinds, String base) {
+    return '$base의 $kinds';
+  }
+
+  @override
+  String book_form_of_unknown(String base) {
+    return '$base의 변화형';
+  }
+
+  @override
+  String get book_lookup_apple_model => 'Apple Intelligence';
+
+  @override
+  String get book_lookup_source_youdao => 'Youdao';
+
+  @override
+  String get book_lookup_more => '더 보기';
+
+  @override
+  String get book_lookup_less => '접기';
+
+  @override
+  String get book_lookup_google_translate => 'Google 번역';
+
+  @override
+  String get book_lookup_card_choice => '카드';
+
+  @override
+  String get book_speak => '읽기';
+
+  @override
+  String get book_offline_dictionary => '오프라인 사전';
+
+  @override
+  String get book_offline_about =>
+      '영중 사전(ECDICT). Youdao에 연결할 수 없을 때 영어 단어를 찾는 데 사용합니다.';
+
+  @override
+  String book_offline_download(String size) {
+    return '다운로드 ($size)';
+  }
+
+  @override
+  String book_offline_on_device(String size) {
+    return '다운로드됨 · $size';
+  }
+
+  @override
+  String book_offline_downloading(int percent) {
+    return '다운로드 중… $percent%';
+  }
+
+  @override
+  String get book_offline_failed => '사전을 다운로드하지 못했습니다.';
 
   @override
   String get book_search_all_chapters => '모든 챕터 검색';
@@ -5414,7 +5527,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get vocabulary => '단어장';
 
   @override
-  String get vocabulary_empty => '책의 ‘정의’ 카드에서 저장한 단어가 여기에 표시됩니다.';
+  String get vocabulary_empty => '책의 찾아보기 카드에서 저장한 단어가 여기에 표시됩니다.';
 
   @override
   String get vocabulary_go_to_place => '해당 위치로';

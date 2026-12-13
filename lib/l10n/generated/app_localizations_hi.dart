@@ -5311,12 +5311,6 @@ class AppLocalizationsHi extends AppLocalizations {
   String get book_copy => 'Copy';
 
   @override
-  String get book_define => 'Define';
-
-  @override
-  String get book_translate => 'Translate';
-
-  @override
   String get book_highlight => 'Highlight';
 
   @override
@@ -5375,6 +5369,67 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
+  String book_time_left_book(String time) {
+    return '$time left in book';
+  }
+
+  @override
+  String book_hours_minutes(int hours, int minutes) {
+    return '$hours h $minutes min';
+  }
+
+  @override
+  String get book_status_cycle => 'Show other progress';
+
+  @override
+  String get book_highlight_deleted => 'Highlight deleted';
+
+  @override
+  String get book_bookmark_removed => 'Bookmark removed';
+
+  @override
+  String get book_incognito_not_saved =>
+      'Incognito: highlights and notes aren\'t saved.';
+
+  @override
+  String get book_underline => 'Underline';
+
+  @override
+  String get book_color_yellow => 'Yellow';
+
+  @override
+  String get book_color_green => 'Green';
+
+  @override
+  String get book_color_blue => 'Blue';
+
+  @override
+  String get book_color_pink => 'Pink';
+
+  @override
+  String get book_color_purple => 'Purple';
+
+  @override
+  String get book_search_previous => 'Previous result';
+
+  @override
+  String get book_search_next => 'Next result';
+
+  @override
+  String book_search_position(int current, int total) {
+    return '$current of $total';
+  }
+
+  @override
+  String get book_settings_reset => 'Settings reset';
+
+  @override
+  String get vocabulary_no_match => 'No saved words match.';
+
+  @override
+  String get vocabulary_deleted => 'Word deleted';
+
+  @override
   String get book_export => 'Export';
 
   @override
@@ -5413,25 +5468,16 @@ class AppLocalizationsHi extends AppLocalizations {
       'The dictionary couldn\'t be reached. Check your connection and try again.';
 
   @override
-  String get book_no_definition => 'No definition found.';
-
-  @override
   String get book_translate_into => 'Translate into';
-
-  @override
-  String get book_system_translate => 'System Translate';
 
   @override
   String get book_lookup => 'Look up';
 
   @override
-  String get book_define_opens => 'Define opens';
+  String get book_define_opens => 'Look up opens';
 
   @override
   String get book_device_language => 'Device language';
-
-  @override
-  String get book_lookup_meaning => 'Meaning';
 
   @override
   String get book_lookup_speak => 'Say it';
@@ -5447,7 +5493,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String book_lookup_no_entry(String word) {
-    return 'Wiktionary has no entry for “$word”.';
+    return 'No entry for “$word”.';
   }
 
   @override
@@ -5455,10 +5501,6 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get book_lookup_translate_ios => 'Translate in iOS';
-
-  @override
-  String get book_lookup_in_browser =>
-      'Translations open in Google Translate in your browser.';
 
   @override
   String book_lookup_needs_download(String languages) {
@@ -5525,13 +5567,84 @@ class AppLocalizationsHi extends AppLocalizations {
   String get book_lookup_in_sentence => 'In this sentence';
 
   @override
-  String get book_lookup_by_meaning => 'By meaning';
+  String get book_lookup_remove => 'Remove from Vocabulary';
 
   @override
-  String get book_lookup_by_part => 'By part of speech';
+  String get book_form_plural => 'plural';
 
   @override
-  String get book_lookup_wiktionary_credit => 'Wiktionary · CC BY-SA';
+  String get book_form_past => 'past tense';
+
+  @override
+  String get book_form_past_participle => 'past participle';
+
+  @override
+  String get book_form_ing => 'present participle';
+
+  @override
+  String get book_form_third => 'third person singular';
+
+  @override
+  String get book_form_comparative => 'comparative';
+
+  @override
+  String get book_form_superlative => 'superlative';
+
+  @override
+  String book_form_of(String kinds, String base) {
+    return '$kinds of $base';
+  }
+
+  @override
+  String book_form_of_unknown(String base) {
+    return 'A form of $base';
+  }
+
+  @override
+  String get book_lookup_apple_model => 'Apple Intelligence';
+
+  @override
+  String get book_lookup_source_youdao => 'Youdao';
+
+  @override
+  String get book_lookup_more => 'More';
+
+  @override
+  String get book_lookup_less => 'Less';
+
+  @override
+  String get book_lookup_google_translate => 'Google Translate';
+
+  @override
+  String get book_lookup_card_choice => 'Card';
+
+  @override
+  String get book_speak => 'Speak';
+
+  @override
+  String get book_offline_dictionary => 'Offline dictionary';
+
+  @override
+  String get book_offline_about =>
+      'English–Chinese (ECDICT), for English words when Youdao can\'t be reached.';
+
+  @override
+  String book_offline_download(String size) {
+    return 'Download ($size)';
+  }
+
+  @override
+  String book_offline_on_device(String size) {
+    return 'On this device · $size';
+  }
+
+  @override
+  String book_offline_downloading(int percent) {
+    return 'Downloading… $percent%';
+  }
+
+  @override
+  String get book_offline_failed => 'Couldn\'t download the dictionary.';
 
   @override
   String get book_search_all_chapters => 'Search all chapters';
@@ -5545,7 +5658,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get vocabulary_empty =>
-      'Words you save from a book\'s Define card show up here.';
+      'Words you save from a book\'s lookup card show up here.';
 
   @override
   String get vocabulary_go_to_place => 'Go to place';

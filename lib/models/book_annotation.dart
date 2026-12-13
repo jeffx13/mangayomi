@@ -137,3 +137,26 @@ String? mergeAnnotations(String? local, String? remote) {
     ..sort((a, b) => a.created.compareTo(b.created));
   return encodeAnnotations(merged);
 }
+
+/// Orders two CFIs by where they are in the book: step by step, then the
+/// character offset; a range by its start, an assertion ignored.
+int compareCfi(String a, String b) {
+  List<num> steps(String cfi) {
+    var s = cfi.startsWith('epubcfi(') && cfi.endsWith(')')
+        ? cfi.substring(8, cfi.length - 1)
+        : cfi;
+    final range = s.split(',');
+    if (range.length == 3) s = range[0] + range[1];
+    s = s.replaceAll(RegExp(r'\[[^\]]*\]'), '');
+    return [
+      for (final m in RegExp(r'\d+(?:\.\d+)?').allMatches(s)) num.parse(m[0]!),
+    ];
+  }
+
+  final x = steps(a), y = steps(b);
+  for (var i = 0; i < x.length && i < y.length; i++) {
+    final c = x[i].compareTo(y[i]);
+    if (c != 0) return c;
+  }
+  return x.length.compareTo(y.length);
+}

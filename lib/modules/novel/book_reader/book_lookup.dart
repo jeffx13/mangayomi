@@ -43,24 +43,34 @@ void showBookImage(BuildContext context, Uint8List data) {
 // Notes and the end of the book
 // ---------------------------------------------------------------------------
 
-/// Edits the note on a highlight of [color]; null when left unchanged.
+/// Edits the note on a highlight of [color]; null when left unchanged. A
+/// sheet swiped or tapped away keeps what was typed; only Cancel drops it.
 Future<String?> editBookNote(
   BuildContext context, {
   required String text,
   required String note,
   Color? color,
-}) => showModalBottomSheet<String>(
-  context: context,
-  isScrollControlled: true,
-  useSafeArea: true,
-  showDragHandle: true,
-  constraints: const BoxConstraints(maxWidth: 640),
-  builder: (context) => _NoteSheet(
-    text: text,
-    note: note,
-    color: color ?? highlightColors['yellow']!,
-  ),
-);
+}) async {
+  String? typed;
+  var cancelled = false;
+  final saved = await showModalBottomSheet<String>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    showDragHandle: true,
+    constraints: const BoxConstraints(maxWidth: 640),
+    builder: (context) => _NoteSheet(
+      text: text,
+      note: note,
+      color: color ?? highlightColors['yellow']!,
+      onChanged: (t) => typed = t,
+      onCancel: () => cancelled = true,
+    ),
+  );
+  if (saved != null || cancelled) return saved;
+  final kept = typed?.trim();
+  return kept == null || kept == note.trim() ? null : kept;
+}
 
 /// Owns its text controller, so it outlives the sheet's closing animation.
 class _NoteSheet extends StatefulWidget {
@@ -68,10 +78,14 @@ class _NoteSheet extends StatefulWidget {
     required this.text,
     required this.note,
     required this.color,
+    required this.onChanged,
+    required this.onCancel,
   });
   final String text;
   final String note;
   final Color color;
+  final ValueChanged<String> onChanged;
+  final VoidCallback onCancel;
 
   @override
   State<_NoteSheet> createState() => _NoteSheetState();
@@ -117,6 +131,7 @@ class _NoteSheetState extends State<_NoteSheet> {
           autofocus: true,
           minLines: 3,
           maxLines: 8,
+          onChanged: widget.onChanged,
           decoration: InputDecoration(
             hintText: context.l10n.book_note_hint,
             border: const OutlineInputBorder(),
@@ -127,7 +142,10 @@ class _NoteSheetState extends State<_NoteSheet> {
           mainAxisAlignment: MainAxisAlignment.end,
           children: [
             TextButton(
-              onPressed: () => Navigator.pop(context),
+              onPressed: () {
+                widget.onCancel();
+                Navigator.pop(context);
+              },
               child: Text(context.l10n.cancel),
             ),
             FilledButton(

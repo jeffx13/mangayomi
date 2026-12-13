@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,6 +12,8 @@ import 'package:mangayomi/modules/novel/book_reader/book_lookup_settings.dart'
 import 'package:mangayomi/modules/novel/book_reader/book_reader_options.dart';
 import 'package:mangayomi/modules/novel/book_reader/book_reader_view.dart'
     show pendingBookPlace;
+import 'package:mangayomi/modules/novel/book_reader/dictionary.dart'
+    show findWord;
 import 'package:mangayomi/modules/novel/book_reader/wiktionary.dart'
     show baseLanguage;
 import 'package:mangayomi/providers/l10n_providers.dart';
@@ -119,6 +122,18 @@ class VocabularyScreen extends ConsumerStatefulWidget {
 
 class _VocabularyScreenState extends ConsumerState<VocabularyScreen> {
   String _query = '';
+  final _search = TextEditingController();
+
+  /// Deleted words the snackbar can still bring back: hidden now, deleted
+  /// once it closes, so sync only ever sees a word go.
+  final _leaving = <int>{};
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
   String? _book;
   String? _lang;
   final _selected = <int>{};
@@ -126,7 +141,11 @@ class _VocabularyScreenState extends ConsumerState<VocabularyScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final words = ref.watch(vocabularyProvider).value ?? const [];
+    final words = [
+      for (final w
+          in ref.watch(vocabularyProvider).value ?? const <VocabularyWord>[])
+        if (!_leaving.contains(w.id)) w,
+    ];
     final books = {
       for (final w in words)
         if (w.bookTitle.isNotEmpty) w.bookTitle,
@@ -220,6 +239,7 @@ class _VocabularyScreenState extends ConsumerState<VocabularyScreen> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                   child: TextField(
+                    controller: _search,
                     decoration: InputDecoration(
                       isDense: true,
                       prefixIcon: const Icon(Icons.search),
@@ -255,10 +275,29 @@ class _VocabularyScreenState extends ConsumerState<VocabularyScreen> {
                     ),
                   ),
                 Expanded(
-                  child: ListView.builder(
-                    itemCount: shown.length,
-                    itemBuilder: (context, i) => _tile(shown[i], selecting),
-                  ),
+                  child: shown.isEmpty
+                      ? Center(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(l10n.vocabulary_no_match),
+                              TextButton(
+                                onPressed: () => setState(() {
+                                  _search.clear();
+                                  _query = '';
+                                  _book = null;
+                                  _lang = null;
+                                }),
+                                child: Text(l10n.clear_filters),
+                              ),
+                            ],
+                          ),
+                        )
+                      : ListView.builder(
+                          itemCount: shown.length,
+                          itemBuilder: (context, i) =>
+                              _tile(shown[i], selecting),
+                        ),
                 ),
               ],
             ),
@@ -357,7 +396,7 @@ class _VocabularyScreenState extends ConsumerState<VocabularyScreen> {
       constraints: const BoxConstraints(maxWidth: 640),
       builder: (sheet) {
         final theme = Theme.of(sheet);
-        final at = w.sentence.indexOf(w.word);
+        final at = findWord(w.sentence, w.word);
         return SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
           child: Column(
@@ -378,20 +417,17 @@ class _VocabularyScreenState extends ConsumerState<VocabularyScreen> {
                       fontStyle: FontStyle.italic,
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
-                    children: at < 0
-                        ? [TextSpan(text: w.sentence)]
-                        : [
-                            TextSpan(text: w.sentence.substring(0, at)),
-                            TextSpan(
-                              text: w.word,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            TextSpan(
-                              text: w.sentence.substring(at + w.word.length),
-                            ),
-                          ],
+                    children: switch (at) {
+                      null => [TextSpan(text: w.sentence)],
+                      (final from, final to) => [
+                        TextSpan(text: w.sentence.substring(0, from)),
+                        TextSpan(
+                          text: w.sentence.substring(from, to),
+                          style: const TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                        TextSpan(text: w.sentence.substring(to)),
+                      ],
+                    },
                   ),
                 ),
               ],
@@ -424,9 +460,31 @@ class _VocabularyScreenState extends ConsumerState<VocabularyScreen> {
                   TextButton.icon(
                     icon: const Icon(Icons.delete_outline),
                     label: Text(l10n.delete),
-                    onPressed: () async {
+                    onPressed: () {
                       Navigator.pop(sheet);
-                      await vocabularyRepository.delete([w]);
+                      final id = w.id!;
+                      setState(() => _leaving.add(id));
+                      final messenger = ScaffoldMessenger.of(context)
+                        ..hideCurrentSnackBar();
+                      // Not persist: the word goes once this closes.
+                      final shown = messenger.showSnackBar(
+                        SnackBar(
+                          persist: false,
+                          content: Text(l10n.vocabulary_deleted),
+                          action: SnackBarAction(
+                            label: l10n.undo,
+                            onPressed: () {},
+                          ),
+                        ),
+                      );
+                      unawaited(
+                        shown.closed.then((why) async {
+                          if (why != SnackBarClosedReason.action) {
+                            await vocabularyRepository.delete([w]);
+                          }
+                          if (mounted) setState(() => _leaving.remove(id));
+                        }),
+                      );
                     },
                   ),
                 ],

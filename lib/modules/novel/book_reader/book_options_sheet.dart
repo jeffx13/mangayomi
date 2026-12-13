@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/modules/novel/book_reader/book_lookup_settings.dart';
 import 'package:mangayomi/modules/novel/book_reader/book_reader_options.dart';
+import 'package:mangayomi/modules/reader_common/utils/reader_orientation.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:shiori/shiori.dart';
 
@@ -71,7 +72,15 @@ class _Options extends ConsumerWidget {
         showSelectedIcon: false,
         segments: [
           for (final e in labels.entries)
-            ButtonSegment(value: e.key, label: Text(e.value, maxLines: 1)),
+            ButtonSegment(
+              value: e.key,
+              label: Text(
+                e.value,
+                maxLines: 1,
+                softWrap: false,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
         ],
         selected: {value},
         onSelectionChanged: (s) => onSelected(s.first),
@@ -96,8 +105,13 @@ class _Options extends ConsumerWidget {
       void Function(double) onChanged,
     ) => ListTile(
       dense: true,
-      title: Text(title),
-      trailing: Text(label),
+      // The value beside the title, so every track is as long.
+      title: Row(
+        children: [
+          Expanded(child: Text(title)),
+          Text(label),
+        ],
+      ),
       subtitle: Slider(
         value: value.clamp(min, max),
         min: min,
@@ -111,9 +125,10 @@ class _Options extends ConsumerWidget {
       controller: scroll,
       padding: const EdgeInsets.only(bottom: 24),
       children: [
-        // Themes, each drawn in its own colors
+        const ReaderScreenBrightnessRow(),
+        // Themes, each drawn in its own colors, as tall as their labels
         SizedBox(
-          height: 84,
+          height: 68 + MediaQuery.textScalerOf(context).scale(16),
           child: ListView(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -330,11 +345,41 @@ class _Options extends ConsumerWidget {
         heading(l10n.book_lookup),
         const LookupSettings(),
         const SizedBox(height: 8),
-        Center(
-          child: TextButton(onPressed: notifier.reset, child: Text(l10n.reset)),
-        ),
+        const Center(child: _ResetButton()),
       ],
     );
+  }
+}
+
+/// Reset, which turns into Undo until the panel closes.
+class _ResetButton extends ConsumerStatefulWidget {
+  const _ResetButton();
+
+  @override
+  ConsumerState<_ResetButton> createState() => _ResetButtonState();
+}
+
+class _ResetButtonState extends ConsumerState<_ResetButton> {
+  BookReaderOptions? _before;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final notifier = ref.read(bookReaderOptionsProvider.notifier);
+    final before = _before;
+    return before == null
+        ? TextButton(
+            onPressed: () => setState(() => _before = notifier.reset()),
+            child: Text(l10n.reset),
+          )
+        : TextButton.icon(
+            icon: const Icon(Icons.undo),
+            label: Text('${l10n.book_settings_reset} · ${l10n.undo}'),
+            onPressed: () {
+              notifier.restore(before);
+              setState(() => _before = null);
+            },
+          );
   }
 }
 

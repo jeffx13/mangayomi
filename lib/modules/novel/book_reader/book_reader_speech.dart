@@ -3,15 +3,18 @@ part of 'book_reader_view.dart';
 /// Read aloud for the book reader, split out of book_reader_view.dart for
 /// length.
 extension _ReadAloud on BookReaderState {
-  /// Reads aloud from the paragraph at the top of the page.
-  Future<void> _readAloud() async {
-    final index = (_at?['index'] as num?)?.toInt();
+  /// Reads aloud from the paragraph at the top of the page, or from the
+  /// paragraph [from] in [section], which Speak in the menu gives.
+  Future<void> _readAloud({int? section, String? from}) async {
+    final index = section ?? (_at?['index'] as num?)?.toInt();
     if (index == null) return;
     final html = await _speechOf(index);
     if (html == null || !mounted) return;
-    final visible = await _page?.evaluateJavascript(
-      source: 'globalThis.reader?.visibleText()',
-    );
+    final visible =
+        from ??
+        await _page?.evaluateJavascript(
+          source: 'globalThis.reader?.visibleText()',
+        );
     final paragraphs = NovelTtsService.instance.extractParagraphs(html);
     final voice = ref.read(bookReaderOptionsProvider).voice;
     if (voice.isNotEmpty) {
@@ -111,12 +114,18 @@ extension _ReadAloud on BookReaderState {
     }
   }
 
+  /// Stops reading in [minutes], counting down on the timer's chip.
   void _setSleep(int minutes) {
     _sleepTimer?.cancel();
     _setState(() => _sleep = minutes);
-    if (minutes > 0) {
-      _sleepTimer = Timer(Duration(minutes: minutes), _stopSpeech);
-    }
+    if (minutes <= 0) return;
+    final end = DateTime.now().add(Duration(minutes: minutes));
+    _sleepTimer = Timer.periodic(const Duration(seconds: 10), (_) {
+      final left = end.difference(DateTime.now());
+      if (left <= Duration.zero) return _stopSpeech();
+      final shown = (left.inSeconds / 60).ceil();
+      if (shown != _sleep) _setState(() => _sleep = shown);
+    });
   }
 
   /// Sets the lock screen's Now Playing info: chapter, book and cover.

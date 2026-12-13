@@ -51,7 +51,7 @@ class BookSpeechControls extends ConsumerWidget {
     required this.language,
   });
 
-  /// Minutes, 0 or [sleepAtChapterEnd].
+  /// Minutes left, 0 or [sleepAtChapterEnd].
   final int sleep;
   final void Function(int) onSleep;
 
@@ -74,7 +74,7 @@ class BookSpeechControls extends ConsumerWidget {
           onSelected: onSleep,
           itemBuilder: (context) => [
             PopupMenuItem(value: 0, child: Text(l10n.book_sleep_off)),
-            for (final m in const [15, 30, 45, 60])
+            for (final m in const [5, 10, 15, 30, 45, 60])
               PopupMenuItem(value: m, child: Text(l10n.book_sleep_in(m))),
             PopupMenuItem(
               value: sleepAtChapterEnd,
