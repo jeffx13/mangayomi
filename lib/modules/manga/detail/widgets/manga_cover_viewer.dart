@@ -173,23 +173,30 @@ void showMangaCoverViewer(
                               IconButton(
                                 tooltip: context.l10n.share,
                                 onPressed: () async {
+                                  final l10n = context.l10n;
                                   final bytes = await imageProvider.getBytes(
                                     context,
                                   );
-                                  if (bytes != null) {
-                                    await shareOrCopy(
-                                      ShareParams(
-                                        files: [
-                                          XFile.fromData(
-                                            bytes,
-                                            name: manga.name,
-                                            mimeType: 'image/png',
-                                          ),
-                                        ],
-                                      ),
-                                      fallbackName: manga.name,
+                                  if (bytes == null) {
+                                    botToast(
+                                      l10n.cover_share_failed,
+                                      second: 3,
+                                      tone: ShioriToastTone.error,
                                     );
+                                    return;
                                   }
+                                  await shareOrCopy(
+                                    ShareParams(
+                                      files: [
+                                        XFile.fromData(
+                                          bytes,
+                                          name: manga.name,
+                                          mimeType: 'image/png',
+                                        ),
+                                      ],
+                                    ),
+                                    fallbackName: manga.name,
+                                  );
                                 },
                                 icon: const Icon(Symbols.share_rounded),
                               ),
@@ -197,13 +204,13 @@ void showMangaCoverViewer(
                                 tooltip: context.l10n.save,
                                 onPressed: () async {
                                   final l10n = context.l10n;
-                                  final bytes = await imageProvider.getBytes(
-                                    context,
-                                  );
                                   // A title may contain / or :.
                                   final name = (manga.name ?? 'cover')
                                       .replaceForbiddenCharacters('_');
                                   try {
+                                    final bytes = await imageProvider.getBytes(
+                                      context,
+                                    );
                                     final dir = await StorageProvider()
                                         .getGalleryDirectory();
                                     if (bytes == null || dir == null) {

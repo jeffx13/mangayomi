@@ -411,9 +411,14 @@ class _UpdateTabState extends ConsumerState<UpdateTab>
             );
           },
           loading: () {
-            return ListView(
-              physics: const NeverScrollableScrollPhysics(),
-              children: [for (var i = 0; i < 8; i++) const ShioriSkeletonRow()],
+            return ShioriLoadingRegion(
+              label: context.l10n.loading,
+              child: ListView(
+                physics: const NeverScrollableScrollPhysics(),
+                children: [
+                  for (var i = 0; i < 8; i++) const ShioriSkeletonRow(),
+                ],
+              ),
             );
           },
         ),

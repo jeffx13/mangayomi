@@ -13,6 +13,7 @@ class Deobfuscator {
       }
 
       final closingIndex = getMatchingBracketIndex(idx, inputString);
+      if (closingIndex == -1) break;
 
       if (chr == '[') {
         final digit = calculateDigit(inputString.substring(idx, closingIndex));
@@ -20,11 +21,13 @@ class Deobfuscator {
       } else {
         evaluatedString.write('.');
 
-        if (inputString[closingIndex + 1] == '[') {
+        if (closingIndex + 1 < inputString.length &&
+            inputString[closingIndex + 1] == '[') {
           final skippingIndex = getMatchingBracketIndex(
             closingIndex + 1,
             inputString,
           );
+          if (skippingIndex == -1) break;
           idx = skippingIndex + 1;
           continue;
         }

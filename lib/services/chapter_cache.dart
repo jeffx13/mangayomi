@@ -24,6 +24,13 @@ class ChapterCache {
 
   static const String cacheFolderName = 'chapter_disk_cache';
 
+  /// How long a cached page list is trusted: sources may sign image URLs
+  /// that stop working after a while.
+  static const Duration maxAge = Duration(hours: 12);
+
+  @visibleForTesting
+  DateTime Function() now = DateTime.now;
+
   static bool _isLoopbackProxyUrl(String url) {
     final uri = Uri.tryParse(url);
     if (uri == null) return false;
@@ -63,7 +70,8 @@ class ChapterCache {
 
   /// Retrieves the cached page list for [chapter], if present.
   ///
-  /// Returns `null` if the cache file is missing or corrupt.
+  /// Returns `null` if the cache file is missing, corrupt or older than
+  /// [maxAge].
   Future<List<PageUrl>?> getPageListFromCache(Chapter chapter) async {
     try {
       final file = await _getCacheFile(chapter);
@@ -76,6 +84,12 @@ class ChapterCache {
 
       final dynamic decoded = jsonDecode(content);
       if (decoded is! Map<String, dynamic>) return null;
+
+      final stamp = decoded['timestamp'];
+      if (stamp is! int ||
+          now().millisecondsSinceEpoch - stamp > maxAge.inMilliseconds) {
+        return null;
+      }
 
       final pagesRaw = decoded['pages'] as List?;
       if (pagesRaw == null || pagesRaw.isEmpty) return null;
@@ -125,6 +139,7 @@ class ChapterCache {
 
       final file = await _getCacheFile(chapter);
       final data = {
+        'timestamp': now().millisecondsSinceEpoch,
         'chapterUrl': chapter.url,
         'pages': pages
             .map(

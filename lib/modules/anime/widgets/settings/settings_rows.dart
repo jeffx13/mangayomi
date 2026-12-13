@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:shiori/shiori.dart';
 
 /// One selectable row inside a settings section: a label, an
@@ -21,45 +22,56 @@ class SettingsOptionRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = context.shiori;
-    return Material(
-      type: MaterialType.transparency,
-      child: InkWell(
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(minHeight: tokens.density.rowHeight),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: ShioriSpace.s16),
-            child: Row(
-              spacing: ShioriSpace.s12,
-              children: [
-                Expanded(
-                  child: Text(
-                    label,
-                    style: tokens.text.row.copyWith(
-                      color: tokens.color.fg,
-                      fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        selected: selected,
+        inMutuallyExclusiveGroup: true,
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: onTap,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: tokens.density.rowHeight),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: ShioriSpace.s16,
                 ),
-                if (hint != null)
-                  Text(
-                    hint!,
-                    style: tokens.caption.copyWith(
-                      fontFeatures: const [FontFeature.tabularFigures()],
+                child: Row(
+                  spacing: ShioriSpace.s12,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        label,
+                        style: tokens.text.row.copyWith(
+                          color: tokens.color.fg,
+                          fontWeight: selected
+                              ? FontWeight.w700
+                              : FontWeight.w400,
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
-                  ),
-                SizedBox.square(
-                  dimension: 24,
-                  child: selected
-                      ? Icon(
-                          Symbols.check_rounded,
-                          color: tokens.color.accentInk,
-                        )
-                      : null,
+                    if (hint != null)
+                      Text(
+                        hint!,
+                        style: tokens.caption.copyWith(
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    SizedBox.square(
+                      dimension: 24,
+                      child: selected
+                          ? Icon(
+                              Symbols.check_rounded,
+                              color: tokens.color.accentInk,
+                            )
+                          : null,
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
         ),
@@ -208,38 +220,42 @@ class SettingsStepperRow extends StatelessWidget {
               children: [
                 _StepperButton(
                   icon: Symbols.remove_rounded,
+                  label: '${context.l10n.decrease} $label',
                   onTap: onDecrement,
                 ),
                 if (controller != null)
                   SizedBox(
                     width: 78,
-                    child: TextField(
-                      controller: controller,
-                      focusNode: focusNode,
-                      keyboardType: keyboardType,
-                      textAlign: TextAlign.center,
-                      cursorHeight: 14,
-                      style: context.shiori.text.meta.copyWith(
-                        color: onSurface,
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                        fontWeight: FontWeight.w600,
-                      ),
-                      decoration: InputDecoration(
-                        isDense: true,
-                        contentPadding: const EdgeInsets.symmetric(
-                          vertical: ShioriSpace.s8,
-                          horizontal: ShioriSpace.s4,
+                    child: Semantics(
+                      label: label,
+                      child: TextField(
+                        controller: controller,
+                        focusNode: focusNode,
+                        keyboardType: keyboardType,
+                        textAlign: TextAlign.center,
+                        cursorHeight: 14,
+                        style: context.shiori.text.meta.copyWith(
+                          color: onSurface,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                          fontWeight: FontWeight.w600,
                         ),
-                        border: InputBorder.none,
-                        suffixText: suffix,
-                        suffixStyle: context.shiori.text.badge.copyWith(
-                          color: context.shiori.color.fgMuted,
-                          fontWeight: FontWeight.w500,
+                        decoration: InputDecoration(
+                          isDense: true,
+                          contentPadding: const EdgeInsets.symmetric(
+                            vertical: ShioriSpace.s8,
+                            horizontal: ShioriSpace.s4,
+                          ),
+                          border: InputBorder.none,
+                          suffixText: suffix,
+                          suffixStyle: context.shiori.text.badge.copyWith(
+                            color: context.shiori.color.fgMuted,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
+                        onTapOutside: (_) => FocusScope.of(context).unfocus(),
+                        onChanged: onChanged,
+                        onSubmitted: onSubmitted,
                       ),
-                      onTapOutside: (_) => FocusScope.of(context).unfocus(),
-                      onChanged: onChanged,
-                      onSubmitted: onSubmitted,
                     ),
                   )
                 else
@@ -255,7 +271,11 @@ class SettingsStepperRow extends StatelessWidget {
                       ),
                     ),
                   ),
-                _StepperButton(icon: Symbols.add_rounded, onTap: onIncrement),
+                _StepperButton(
+                  icon: Symbols.add_rounded,
+                  label: '${context.l10n.increase} $label',
+                  onTap: onIncrement,
+                ),
               ],
             ),
           ),
@@ -267,21 +287,35 @@ class SettingsStepperRow extends StatelessWidget {
 
 class _StepperButton extends StatelessWidget {
   final IconData icon;
+  final String label;
   final VoidCallback onTap;
-  const _StepperButton({required this.icon, required this.onTap});
+  const _StepperButton({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      type: MaterialType.transparency,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(ShioriShape.cover),
+    final target = context.shiori.density.minTarget;
+    return Tooltip(
+      message: label,
+      excludeFromSemantics: true,
+      child: Semantics(
+        button: true,
+        label: label,
+        excludeSemantics: true,
         onTap: onTap,
-        child: Container(
-          width: 36,
-          height: 36,
-          alignment: Alignment.center,
-          child: Icon(icon, size: 16, color: context.shiori.color.fg),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(ShioriShape.cover),
+            onTap: onTap,
+            child: SizedBox.square(
+              dimension: target,
+              child: Icon(icon, size: 16, color: context.shiori.color.fg),
+            ),
+          ),
         ),
       ),
     );

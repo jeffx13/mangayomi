@@ -54,7 +54,6 @@ void main() {
           // Reads Isar, which is not open in a test.
           localFoldersStateProvider.overrideWith(_StubLocalFolders.new),
           hideItemsStateProvider.overrideWith(_StubHideItems.new),
-          mergeLibraryNavMobileStateProvider.overrideWith(_StubMergeNav.new),
           l10nLocaleStateProvider.overrideWith(_StubLocale.new),
           navGroupingProvider.overrideWith(_StubNavGrouping.new),
         ],
@@ -701,14 +700,6 @@ class _StubHideItems extends HideItemsState {
     lastSet = values;
     state = values;
   }
-}
-
-class _StubMergeNav extends MergeLibraryNavMobileState {
-  @override
-  bool build() => false;
-
-  @override
-  void set(bool value) => state = value;
 }
 
 class _StubLocale extends L10nLocaleState {

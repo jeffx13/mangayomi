@@ -8,14 +8,9 @@ import 'package:mangayomi/providers/reader_state_provider.dart';
 import 'package:mangayomi/services/fetch_sources_list.dart';
 
 class ExtensionBadgeWidget extends ConsumerWidget {
-  const ExtensionBadgeWidget({
-    super.key,
-    required this.icon,
-    required this.ref,
-  });
+  const ExtensionBadgeWidget({super.key, required this.icon});
 
   final Widget icon;
-  final WidgetRef ref;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -58,10 +53,9 @@ class ExtensionBadgeWidget extends ConsumerWidget {
 /// The chapters found since Updates was last opened, as Mihon counts them.
 /// Opening or leaving Updates clears it; reading a chapter takes it off.
 class UpdatesBadgeWidget extends ConsumerWidget {
-  const UpdatesBadgeWidget({super.key, required this.icon, required this.ref});
+  const UpdatesBadgeWidget({super.key, required this.icon});
 
   final Widget icon;
-  final WidgetRef ref;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

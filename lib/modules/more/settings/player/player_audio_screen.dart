@@ -50,16 +50,16 @@ class _PlayerAudioScreenState extends ConsumerState<PlayerAudioScreen> {
                 title: l10n.audio_channels,
                 value: audioChannel,
                 options: [
-                  ShioriChoice(AudioChannel.auto, l10n.automaic),
+                  ShioriChoice(AudioChannel.auto, l10n.audio_channels_auto),
                   ShioriChoice(
                     AudioChannel.autoSafe,
-                    l10n.audio_channel_auto_safe,
+                    l10n.audio_channels_auto_safe,
                   ),
-                  ShioriChoice(AudioChannel.mono, l10n.audio_channel_mono),
-                  ShioriChoice(AudioChannel.stereo, l10n.audio_channel_stereo),
+                  ShioriChoice(AudioChannel.mono, l10n.audio_channels_mono),
+                  ShioriChoice(AudioChannel.stereo, l10n.audio_channels_stereo),
                   ShioriChoice(
                     AudioChannel.reverseStereo,
-                    l10n.audio_channel_reverse_stereo,
+                    l10n.audio_channels_reverse_stereo,
                   ),
                 ],
                 onChanged: (v) =>

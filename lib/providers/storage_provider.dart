@@ -213,7 +213,9 @@ class StorageProvider {
         ? "${chapter.scanlator!.replaceForbiddenCharacters('_')}_"
         : "";
     final folder =
-        scanlator + (chapter.name ?? '').replaceForbiddenCharacters('_').trim();
+        (scanlator +
+                (chapter.name ?? '').replaceForbiddenCharacters('_').trim())
+            .limitUtf8Bytes(maxFileNameStemBytes);
     // Include its id when its download's files have it (Download.namedById).
     final byId =
         chapter.id != null &&

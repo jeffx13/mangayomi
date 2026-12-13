@@ -82,11 +82,9 @@ class NavDestinationBuilders {
             : null,
         selectedIcon: UpdatesBadgeWidget(
           icon: const Icon(Symbols.notifications_rounded, fill: 1),
-          ref: ref,
         ),
         icon: UpdatesBadgeWidget(
           icon: const Icon(Symbols.notifications_rounded),
-          ref: ref,
         ),
         label: Padding(
           padding: const EdgeInsets.only(top: ShioriSpace.s4),
@@ -164,11 +162,9 @@ class NavDestinationBuilders {
             : null,
         selectedIcon: UpdatesBadgeWidget(
           icon: const Icon(Symbols.new_releases_rounded, fill: 1),
-          ref: ref,
         ),
         icon: UpdatesBadgeWidget(
           icon: const Icon(Symbols.new_releases_rounded),
-          ref: ref,
         ),
         label: Padding(
           padding: const EdgeInsets.only(top: ShioriSpace.s4),
@@ -202,12 +198,8 @@ class NavDestinationBuilders {
             : null,
         selectedIcon: ExtensionBadgeWidget(
           icon: const Icon(Symbols.explore_rounded, fill: 1),
-          ref: ref,
         ),
-        icon: ExtensionBadgeWidget(
-          icon: const Icon(Symbols.explore_rounded),
-          ref: ref,
-        ),
+        icon: ExtensionBadgeWidget(icon: const Icon(Symbols.explore_rounded)),
         label: Padding(
           padding: const EdgeInsets.only(top: ShioriSpace.s4),
           child: Text(l10n.browse),
@@ -263,13 +255,6 @@ class NavDestinationBuilders {
       const SizedBox.shrink(),
     );
 
-    if (dest.contains("_disableLibSwitch")) {
-      destinations[dest.indexOf("_disableLibSwitch")] = NavigationDestination(
-        selectedIcon: const Icon(Symbols.arrow_back_rounded, fill: 1),
-        icon: const Icon(Symbols.arrow_back_rounded, fill: 1),
-        label: l10n.go_back,
-      );
-    }
     if (dest.contains(NavGroup.library)) {
       destinations[dest.indexOf(NavGroup.library)] = NavigationDestination(
         selectedIcon: const Icon(Symbols.collections_bookmark_rounded, fill: 1),
@@ -281,20 +266,11 @@ class NavDestinationBuilders {
       destinations[dest.indexOf(NavGroup.activity)] = NavigationDestination(
         selectedIcon: UpdatesBadgeWidget(
           icon: const Icon(Symbols.notifications_rounded, fill: 1),
-          ref: ref,
         ),
         icon: UpdatesBadgeWidget(
           icon: const Icon(Symbols.notifications_rounded),
-          ref: ref,
         ),
         label: l10n.activity,
-      );
-    }
-    if (dest.contains("_enableLibSwitch")) {
-      destinations[dest.indexOf("_enableLibSwitch")] = NavigationDestination(
-        selectedIcon: const Icon(Symbols.collections_bookmark_rounded, fill: 1),
-        icon: const Icon(Symbols.collections_bookmark_rounded),
-        label: l10n.library,
       );
     }
     if (dest.contains("/MangaLibrary")) {
@@ -325,11 +301,9 @@ class NavDestinationBuilders {
       destinations[dest.indexOf("/updates")] = NavigationDestination(
         selectedIcon: UpdatesBadgeWidget(
           icon: const Icon(Symbols.new_releases_rounded, fill: 1),
-          ref: ref,
         ),
         icon: UpdatesBadgeWidget(
           icon: const Icon(Symbols.new_releases_rounded),
-          ref: ref,
         ),
         label: l10n.updates,
       );
@@ -345,12 +319,8 @@ class NavDestinationBuilders {
       destinations[dest.indexOf("/browse")] = NavigationDestination(
         selectedIcon: ExtensionBadgeWidget(
           icon: const Icon(Symbols.explore_rounded, fill: 1),
-          ref: ref,
         ),
-        icon: ExtensionBadgeWidget(
-          icon: const Icon(Symbols.explore_rounded),
-          ref: ref,
-        ),
+        icon: ExtensionBadgeWidget(icon: const Icon(Symbols.explore_rounded)),
         label: l10n.browse,
       );
     }

@@ -47,24 +47,29 @@ class VideoFiltersSection extends ConsumerWidget {
                 children: [
                   SizedBox(
                     width: 96,
-                    child: Text(
-                      label(l10n, filter),
-                      style: tokens.text.row.copyWith(
-                        color: tokens.color.fgMuted,
+                    child: ExcludeSemantics(
+                      child: Text(
+                        label(l10n, filter),
+                        style: tokens.text.row.copyWith(
+                          color: tokens.color.fgMuted,
+                        ),
                       ),
                     ),
                   ),
                   Expanded(
-                    child: Slider(
-                      value: filters[filter]!.toDouble(),
-                      min: VideoFilter.min.toDouble(),
-                      max: VideoFilter.max.toDouble(),
-                      divisions: VideoFilter.max - VideoFilter.min,
-                      onChanged: (v) {
-                        notifier.set(filter, v.round());
-                        onApply(filter, v.round());
-                      },
-                      onChangeEnd: (_) => notifier.save(),
+                    child: Semantics(
+                      label: label(l10n, filter),
+                      child: Slider(
+                        value: filters[filter]!.toDouble(),
+                        min: VideoFilter.min.toDouble(),
+                        max: VideoFilter.max.toDouble(),
+                        divisions: VideoFilter.max - VideoFilter.min,
+                        onChanged: (v) {
+                          notifier.set(filter, v.round());
+                          onApply(filter, v.round());
+                        },
+                        onChangeEnd: (_) => notifier.save(),
+                      ),
                     ),
                   ),
                   SizedBox(

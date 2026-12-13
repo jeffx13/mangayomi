@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:mangayomi/utils/error_toast.dart';
 import 'package:mangayomi/utils/log/logger.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:screen_retriever/screen_retriever.dart';
 import 'package:window_manager/window_manager.dart';
 
 /// The size and place of the desktop window when it is neither maximized nor
@@ -60,6 +61,19 @@ class WindowGeometry {
     (screen) => size.width >= screen.width && size.height >= screen.height,
   );
 
+  /// Whether the window at [position] has a part of at least [minimumSide]
+  /// on one of [displays], so it can be reached; true when there is no
+  /// position or no display is known.
+  bool isOnADisplay(Iterable<Rect> displays) {
+    final at = position;
+    if (at == null || displays.isEmpty) return true;
+    final window = at & size;
+    return displays.any((display) {
+      final shared = window.intersect(display);
+      return shared.width >= minimumSide && shared.height >= minimumSide;
+    });
+  }
+
   @override
   bool operator ==(Object other) =>
       other is WindowGeometry &&
@@ -103,6 +117,21 @@ class WindowGeometryStore {
       .displays
       .map((display) => display.size / display.devicePixelRatio);
 
+  /// The visible area of each display in logical pixels; empty when unknown.
+  @visibleForTesting
+  static Future<Iterable<Rect>> Function() displays = () async {
+    try {
+      return [
+        for (final display in await screenRetriever.getAllDisplays())
+          if (display.visiblePosition != null && display.visibleSize != null)
+            display.visiblePosition! & display.visibleSize!,
+      ];
+    } catch (error, stack) {
+      recordError(error, stack: stack, source: 'window_geometry');
+      return const [];
+    }
+  };
+
   /// What was saved last, or null when nothing usable was.
   static Future<WindowGeometry?> read() async {
     final saved = await file();
@@ -135,8 +164,12 @@ class WindowGeometryStore {
         return;
       }
       await windowManager.setSize(geometry.size);
+      // A display since unplugged or rearranged leaves the saved place out of
+      // reach: the window stays where the system put it.
       final position = geometry.position;
-      if (position != null) await windowManager.setPosition(position);
+      if (position != null && geometry.isOnADisplay(await displays())) {
+        await windowManager.setPosition(position);
+      }
       if (geometry.isMaximized) await windowManager.maximize();
     } catch (error, stack) {
       recordError(error, stack: stack, source: 'window_geometry');
@@ -179,9 +212,18 @@ class WindowGeometryStore {
     }
   }
 
+  static Future<void> _lastWrite = Future.value();
+
+  /// One write at a time: two sharing the file beside would fight over it.
+  static Future<void> _write(WindowGeometry geometry) {
+    final run = _lastWrite.then((_) => _writeNow(geometry));
+    _lastWrite = run.then((_) {}, onError: (_) {});
+    return run;
+  }
+
   /// Through a file beside it, renamed over it once written: a kill midway
   /// leaves the last good one in place.
-  static Future<void> _write(WindowGeometry geometry) async {
+  static Future<void> _writeNow(WindowGeometry geometry) async {
     final saved = await file();
     await saved.parent.create(recursive: true);
     final next = File('${saved.path}.tmp');

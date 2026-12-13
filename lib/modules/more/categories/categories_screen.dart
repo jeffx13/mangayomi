@@ -64,7 +64,7 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen>
         appBar: AppBar(title: Text(context.l10n.categories)),
         body: ShioriEmptyState(
           icon: Symbols.label_rounded,
-          title: context.l10n.empty_placeholder,
+          title: context.l10n.no_categories_yet,
           compact: true,
         ),
       );

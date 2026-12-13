@@ -54,7 +54,7 @@ class AboutScreen extends ConsumerWidget {
                         height: 88,
                       ),
                       Text(
-                        l10n.beta_version(data.version),
+                        '${l10n.version} ${data.version}',
                         style: context.shiori.caption,
                       ),
                     ],

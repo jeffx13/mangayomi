@@ -30,17 +30,6 @@ void main() {
     });
   });
 
-  group('tvPageInsets', () {
-    test('is zero off TV, so phone and desktop layouts are unchanged', () {
-      expect(tvPageInsets, EdgeInsets.zero);
-    });
-
-    test('adds horizontal room for panel overscan on TV', () {
-      debugIsTvOverride = true;
-      expect(tvPageInsets, const EdgeInsets.symmetric(horizontal: 16));
-    });
-  });
-
   group('tvHorizontalSafeInset', () {
     testWidgets('is zero away from TV layouts', (tester) async {
       late double inset;

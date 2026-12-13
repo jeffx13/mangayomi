@@ -241,11 +241,6 @@ final settingsIndex = <SettingsEntry>[
     route: '/customNavigationSettings',
   ),
   SettingsEntry(
-    title: (l) => l.merge_library_nav_mobile,
-    section: (l) => l.reorder_navigation,
-    route: '/customNavigationSettings',
-  ),
-  SettingsEntry(
     title: (l) => l.reader,
     section: (l) => l.reader,
     route: '/readerMode',

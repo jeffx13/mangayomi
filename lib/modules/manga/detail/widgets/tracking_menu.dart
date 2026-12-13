@@ -26,6 +26,7 @@ void openTrackingMenu({
   showShioriSheet<void>(
     context,
     title: context.l10n.tracking,
+    scrollable: false,
     builder: (context) => Consumer(
       builder: (context, ref, _) {
         return Padding(

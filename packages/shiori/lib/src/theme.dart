@@ -142,20 +142,15 @@ ThemeData _withTokens(
   final text = ShioriType.scaled(density.typeScale, fontFamily: fontFamily);
   return theme.copyWith(
     textTheme: _materialTextTheme(theme.textTheme, text),
-    // App bars title a screen in the section size: the screen's own large
-    // title, where it has one, is set in the content.
     // A rule between rows is a hairline, as everywhere Shiori draws one;
     // Material's default is a full-strength outline.
     dividerColor: colors.hairline,
     dividerTheme: DividerThemeData(color: colors.hairline, thickness: 0.5),
+    // App bars title a screen in the section size: the screen's own large
+    // title, where it has one, is set in the content.
     appBarTheme: theme.appBarTheme.copyWith(
       titleTextStyle: text.section.copyWith(color: colors.fg),
     ),
-    // A floating action is the screen's main one: the accent, as a primary
-    // button, read on it with onAccent and round as a pill. Material's own
-    // primary container drew it a darker shade than every other button.
-    // Every page moves on Shiori's shared axis, the same on every platform,
-    // so a screen opened from More moves as one opened from the library.
     // Pages move on Material's shared axis, as Mihon's do, everywhere but
     // Apple, which keeps Cupertino's and its edge swipe back.
     pageTransitionsTheme: const PageTransitionsTheme(
@@ -168,6 +163,9 @@ ThemeData _withTokens(
         TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
       },
     ),
+    // A floating action is the screen's main one: the accent, as a primary
+    // button, read on it with onAccent and round as a pill. Material's own
+    // primary container drew it a darker shade than every other button.
     floatingActionButtonTheme: FloatingActionButtonThemeData(
       backgroundColor: colors.accent,
       foregroundColor: colors.onAccent,

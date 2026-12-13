@@ -6,7 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/danmaku.dart';
 import 'package:mangayomi/providers/player_state_provider.dart';
-import 'package:mangayomi/modules/widgets/settings/settings_rows.dart';
+import 'package:mangayomi/modules/anime/widgets/settings/settings_rows.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/services/get_video_list.dart';
 import 'package:material_ui/material_ui.dart';

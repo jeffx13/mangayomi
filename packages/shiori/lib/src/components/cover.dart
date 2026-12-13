@@ -18,6 +18,8 @@ class ShioriCover extends StatefulWidget {
     required this.title,
     this.unread = 0,
     this.downloaded = false,
+    this.unreadLabel,
+    this.downloadedLabel,
     this.progress = 0,
     this.selected = false,
     this.onTap,
@@ -35,6 +37,14 @@ class ShioriCover extends StatefulWidget {
   final String title;
   final int unread;
   final bool downloaded;
+
+  /// Spoken with the title when [unread] is above 0 (for example "3 unread"),
+  /// in place of the badge's bare number. Null leaves the badge announced on
+  /// its own.
+  final String? unreadLabel;
+
+  /// Spoken with the title when [downloaded]. Null announces nothing.
+  final String? downloadedLabel;
 
   /// Reading or watching progress, 0 to 1. Nothing is drawn at 0.
   final double progress;
@@ -89,7 +99,9 @@ class _ShioriCoverState extends State<ShioriCover> {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            ColoredBox(color: c.ink2, child: image),
+            ExcludeSemantics(
+              child: ColoredBox(color: c.ink2, child: image),
+            ),
             if (widget.selected)
               ColoredBox(
                 color: c.accent.withValues(alpha: Alphas.secondary),
@@ -106,13 +118,15 @@ class _ShioriCoverState extends State<ShioriCover> {
               Positioned(
                 top: ShioriSpace.s4,
                 left: ShioriSpace.s4,
-                child: ShioriBadge(widget.unread),
+                child: widget.unreadLabel == null
+                    ? ShioriBadge(widget.unread)
+                    : ExcludeSemantics(child: ShioriBadge(widget.unread)),
               ),
             if (widget.downloaded)
               Positioned(
                 top: ShioriSpace.s4,
                 right: ShioriSpace.s4,
-                child: _DownloadedMark(color: c),
+                child: ExcludeSemantics(child: _DownloadedMark(color: c)),
               ),
             if (widget.progress > 0)
               Positioned(
@@ -140,7 +154,11 @@ class _ShioriCoverState extends State<ShioriCover> {
     );
 
     return Semantics(
-      label: widget.title,
+      label: [
+        widget.title,
+        if (widget.unread > 0) ?widget.unreadLabel,
+        if (widget.downloaded) ?widget.downloadedLabel,
+      ].join(', '),
       button: widget.onTap != null,
       selected: widget.selected,
       child: AnimatedScale(

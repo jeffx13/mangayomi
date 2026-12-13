@@ -135,7 +135,10 @@ class _ShioriOverlayPillState extends State<ShioriOverlayPill> {
           focusColor: Colors.transparent,
           child: ExcludeSemantics(
             child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: tokens.density.minTarget),
+              constraints: BoxConstraints(
+                minWidth: tokens.density.minTarget,
+                minHeight: tokens.density.minTarget,
+              ),
               child: Center(widthFactor: 1, heightFactor: 1, child: pill),
             ),
           ),

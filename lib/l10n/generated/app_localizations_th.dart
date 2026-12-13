@@ -270,17 +270,6 @@ class AppLocalizationsTh extends AppLocalizations {
   String get mass_migration_installed => 'Installed';
 
   @override
-  String mass_migration_items_ready_for_review(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count items ready for review',
-      one: '1 item ready for review',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String mass_migration_item_count(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -422,6 +411,9 @@ class AppLocalizationsTh extends AppLocalizations {
   String get mass_migration_loading => 'Loading...';
 
   @override
+  String get loading => 'Loading';
+
+  @override
   String get mass_migration_choose_another_result => 'Choose another result';
 
   @override
@@ -546,10 +538,6 @@ class AppLocalizationsTh extends AppLocalizations {
   String get edit_categories => 'แก้ไขหมวดหมู่';
 
   @override
-  String get edit_categories_description =>
-      'คุณยังไม่ได้สร้างหมวดหมู่ แตะปุ่มบวกสร้างใหม่ขึ้นมาเพื่อจัดสรรชั้นหนังสือของคุณ';
-
-  @override
   String get add => 'เพิ่ม';
 
   @override
@@ -565,9 +553,6 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get url => 'URL';
-
-  @override
-  String get category_name_required => '*จำเป็น';
 
   @override
   String get add_category_error_exist => 'มีหมวดหมู่ชื่อนี้อยู่แล้ว!';
@@ -587,9 +572,6 @@ class AppLocalizationsTh extends AppLocalizations {
   String get general => 'ทั่วไป';
 
   @override
-  String get general_subtitle => 'ภาษาของแอป';
-
-  @override
   String get app_language => 'ภาษาของแอป';
 
   @override
@@ -597,9 +579,6 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get appearance => 'การแสดงผล';
-
-  @override
-  String get appearance_subtitle => 'ธีม, รูปแบบวันที่ & เวลา';
 
   @override
   String get theme => 'ธีม';
@@ -657,9 +636,6 @@ class AppLocalizationsTh extends AppLocalizations {
   String get reading_mode_vertical => 'แนวตั้ง';
 
   @override
-  String get reading_mode_horizontal => 'แนวนอน';
-
-  @override
   String get reading_mode_left_to_right => 'ซ้ายไปขวา';
 
   @override
@@ -692,9 +668,6 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get downloads => 'ดาวน์โหลด';
-
-  @override
-  String get downloads_subtitle => 'ตั้งค่าการดาวน์โหลด';
 
   @override
   String get download_location => 'ตำแหน่งดาวน์โหลด';
@@ -764,9 +737,6 @@ class AppLocalizationsTh extends AppLocalizations {
   String get concurrent_downloads => 'ดาวน์โหลดพร้อมกัน';
 
   @override
-  String get browse_subtitle => 'Sources, global search';
-
-  @override
   String get only_include_pinned_sources => 'เฉพาะแหล่งที่ปักหมุดเท่านั้น';
 
   @override
@@ -781,11 +751,6 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get version => 'เวอร์ชั่น';
-
-  @override
-  String beta_version(Object version) {
-    return 'เบต้า ($version)';
-  }
 
   @override
   String get check_for_update => 'ตรวจสอบการอัพเดท';
@@ -848,9 +813,6 @@ class AppLocalizationsTh extends AppLocalizations {
   String get unknown => 'ไม่รู้จัก';
 
   @override
-  String get empty_placeholder => 'ว่าง';
-
-  @override
   String get error => 'ข้อผิดพลาด';
 
   @override
@@ -875,9 +837,6 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get reset => 'คืนค่า';
-
-  @override
-  String get by_source => 'ตามแหล่งที่มา';
 
   @override
   String get by_chapter_number => 'ตามหมายเลขตอน';
@@ -1061,9 +1020,6 @@ class AppLocalizationsTh extends AppLocalizations {
   String previous(Object char) {
     return 'ก่อนหน้า $char';
   }
-
-  @override
-  String get no_more_chapter => 'ไม่มีตอนแล้ว';
 
   @override
   String get no_result => 'ไม่พบผลลัพธ์';
@@ -1347,9 +1303,6 @@ class AppLocalizationsTh extends AppLocalizations {
   String get sync_auto_12_hours => 'ทุก 12 ชั่วโมง';
 
   @override
-  String get server_error => 'ข้อผิดพลาดของเซิร์ฟเวอร์!';
-
-  @override
   String get dialog_confirm => 'ยืนยัน';
 
   @override
@@ -1450,11 +1403,6 @@ class AppLocalizationsTh extends AppLocalizations {
   String get new_update_available => 'มีอัพเดทใหม่พร้อมใช้งาน';
 
   @override
-  String app_version(Object v) {
-    return 'เวอร์ชั่นแอป : v$v';
-  }
-
-  @override
   String get searching_for_updates => 'กำลังค้นหาการอัพเดท...';
 
   @override
@@ -1488,9 +1436,6 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get add_anyway => 'เพิ่มต่อไป';
-
-  @override
-  String get langauage => 'ภาษา';
 
   @override
   String get extension_detail => 'รายละเอียดส่วนขยาย';
@@ -1570,9 +1515,6 @@ class AppLocalizationsTh extends AppLocalizations {
   String get automaic => 'อัตโนมัติ';
 
   @override
-  String get preferred_domain => 'อิงตามโดเมน';
-
-  @override
   String get load_more => 'โหลดเพิ่ม';
 
   @override
@@ -1628,13 +1570,6 @@ class AppLocalizationsTh extends AppLocalizations {
   String get create_backup => 'สร้างการสำรอง';
 
   @override
-  String get create_backup_dialog_title => 'คุณต้องการสำรองอะไรบ้าง?';
-
-  @override
-  String get create_backup_subtitle =>
-      'สามารถใช้ในการกู้คืนชั้นหนังสือปัจจุบัน';
-
-  @override
   String get restore_backup => 'กู้คืนการสำรอง';
 
   @override
@@ -1672,26 +1607,10 @@ class AppLocalizationsTh extends AppLocalizations {
       'จำเป็นต้องใช้รหัสผ่านในการกู้คืนข้อมูลสำรองนี้';
 
   @override
-  String get restore_backup_subtitle => 'กู้คืนชั้นหนังสือจากไฟล์สำรอง';
-
-  @override
-  String get automatic_backups => 'สำรองอัตโนมัติ';
-
-  @override
   String get backup_frequency => 'ความถี่การสำรอง';
 
   @override
   String get backup_location => 'ตำแหน่งจัดเก็บไฟล์สำรอง';
-
-  @override
-  String get backup_options => 'ตัวเลือกการสำรอง';
-
-  @override
-  String get backup_options_dialog_title => 'คุณต้องการสำรองอะไรบ้าง?';
-
-  @override
-  String get backup_options_subtitle =>
-      'ข้อมูลอะไรบ้างที่ต้องการรวมไว้ในไฟล์สำรอง';
 
   @override
   String get backup_and_restore_warning_info =>
@@ -1885,6 +1804,9 @@ class AppLocalizationsTh extends AppLocalizations {
   }
 
   @override
+  String get library_update_running => 'A library update is already running';
+
+  @override
   String get next_chapter => 'ตอนถัดไป';
 
   @override
@@ -1919,6 +1841,9 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get cover_save_failed => 'Could not save the cover';
+
+  @override
+  String get cover_share_failed => 'Could not share the cover';
 
   @override
   String get set_as_cover => 'ตั้งเป็นภาพปก';
@@ -2067,10 +1992,6 @@ class AppLocalizationsTh extends AppLocalizations {
       'ใช้การเรนเดอร์คำบรรยายที่ใช้ libass สำหรับแบ็คเอนด์พื้นเมือง';
 
   @override
-  String get libass_not_disable_message =>
-      'ปิดการใช้งาน `ใช้ libass` ในการตั้งค่าเพลเยอร์เพื่อให้สามารถปรับแต่งคำบรรยายได้';
-
-  @override
   String get override_ass_subtitles => 'ใช้สไตล์คำบรรยายของฉัน';
 
   @override
@@ -2097,13 +2018,6 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get advanced_info => 'การกำหนดค่า mpv';
-
-  @override
-  String get use_native_http_client => 'ใช้ไคลเอนต์ HTTP พื้นเมือง';
-
-  @override
-  String get use_native_http_client_info =>
-      'รองรับฟีเจอร์ของแพลตฟอร์มโดยอัตโนมัติ เช่น VPNs รองรับฟีเจอร์ HTTP มากขึ้น เช่น HTTP/3 และการจัดการการเปลี่ยนเส้นทางที่กำหนดเอง';
 
   @override
   String n_hour_ago(Object hour) {
@@ -2182,9 +2096,6 @@ class AppLocalizationsTh extends AppLocalizations {
   String get recommendations => 'แนะนำ';
 
   @override
-  String get recommendations_similar => 'คล้ายกัน';
-
-  @override
   String get manga_extensions_repo => 'ที่เก็บส่วนขยายมังงะ';
 
   @override
@@ -2192,9 +2103,6 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get novel_extensions_repo => 'ที่เก็บส่วนขยายโนเวล';
-
-  @override
-  String get custom_dns => 'DNS กำหนดเอง (เว้นว่างไว้เพื่อใช้ DNS ของระบบ)';
 
   @override
   String get android_proxy_server =>
@@ -2297,6 +2205,13 @@ class AppLocalizationsTh extends AppLocalizations {
   String get unsupported_repo => 'ที่เก็บข้อมูลนี้ไม่ใช่ดัชนีส่วนขยายที่รองรับ';
 
   @override
+  String get adding_repo => 'Adding the repository...';
+
+  @override
+  String get repo_unreachable =>
+      'Could not reach the repository. Check your connection.';
+
+  @override
   String get end_of_chapter => 'จบตอน';
 
   @override
@@ -2307,6 +2222,9 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get no_next_chapter => 'ไม่มีตอนถัดไป';
+
+  @override
+  String get nothing_to_resume => 'Nothing to resume yet';
 
   @override
   String get you_have_finished_reading => 'คุณอ่านจบแล้ว';
@@ -2350,9 +2268,6 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get go_back => 'ย้อนกลับ';
-
-  @override
-  String get merge_library_nav_mobile => 'รวมการนำทางห้องสมุดบนมือถือ';
 
   @override
   String get enable_discord_rpc => 'เปิดใช้งาน Discord RPC';
@@ -2442,11 +2357,6 @@ class AppLocalizationsTh extends AppLocalizations {
       'ปุ่มนี้รันโค้ด Lua ด้านล่างในตัวเล่นวิดีโอ ซึ่งเข้าถึงไฟล์และรันโปรแกรมได้ เพิ่มเฉพาะเมื่อคุณไว้ใจที่มาของลิงก์นี้';
 
   @override
-  String n_days(Object n) {
-    return '$n วัน';
-  }
-
-  @override
   String get decoder => 'ตัวถอดรหัส';
 
   @override
@@ -2460,6 +2370,9 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get debanding => 'Debanding';
+
+  @override
+  String get debanding_none => 'None';
 
   @override
   String get use_yuv420p => 'ใช้รูปแบบพิกเซล YUV420P';
@@ -2486,16 +2399,19 @@ class AppLocalizationsTh extends AppLocalizations {
   String get audio_channels => 'ช่องเสียง';
 
   @override
-  String get audio_channel_auto_safe => 'Auto-safe';
+  String get audio_channels_auto => 'Auto';
 
   @override
-  String get audio_channel_mono => 'Mono';
+  String get audio_channels_auto_safe => 'Auto (safe)';
 
   @override
-  String get audio_channel_stereo => 'Stereo';
+  String get audio_channels_mono => 'Mono';
 
   @override
-  String get audio_channel_reverse_stereo => 'Reverse stereo';
+  String get audio_channels_stereo => 'Stereo';
+
+  @override
+  String get audio_channels_reverse_stereo => 'Reverse stereo';
 
   @override
   String get volume_boost_cap => 'ขีดจำกัดการเพิ่มระดับเสียง';
@@ -2573,10 +2489,6 @@ class AppLocalizationsTh extends AppLocalizations {
       'เลือกล้างรายการมังงะ, อนิเมะ และ/หรือ นิยายทั้งหมด';
 
   @override
-  String get clear_library_input =>
-      'พิมพ์ \'manga\', \'anime\' และ/หรือ \'novel\' (คั่นด้วยเครื่องหมายจุลภาค) เพื่อลบรายการที่เกี่ยวข้องทั้งหมด';
-
-  @override
   String get watch_order => 'ลำดับการดู';
 
   @override
@@ -2628,9 +2540,6 @@ class AppLocalizationsTh extends AppLocalizations {
   String get sequels => 'ภาคต่อ';
 
   @override
-  String get recommendations_similarity => 'ความคล้ายคลึง:';
-
-  @override
   String recommendation_rating_accessibility(String rating) {
     return 'คะแนน $rating';
   }
@@ -2648,19 +2557,6 @@ class AppLocalizationsTh extends AppLocalizations {
   String get rescan_local_folder => 'สแกนโฟลเดอร์ในเครื่องทั้งหมดอีกครั้งทันที';
 
   @override
-  String get default_download_destination => 'ตำแหน่งดาวน์โหลดเริ่มต้น';
-
-  @override
-  String get ask_download_destination => 'ถามตำแหน่งดาวน์โหลด';
-
-  @override
-  String get ask_download_destination_desc =>
-      'เลือกโฟลเดอร์ในเครื่องทุกครั้งที่เริ่มดาวน์โหลด';
-
-  @override
-  String get select_download_destination => 'เลือกตำแหน่งดาวน์โหลด';
-
-  @override
   String get clear_local_library => 'ล้างคลังในเครื่อง';
 
   @override
@@ -2673,10 +2569,6 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get custom => 'กำหนดเอง';
-
-  @override
-  String get no_local_folder_available_for_downloads =>
-      'ไม่มีโฟลเดอร์ในเครื่องสำหรับการดาวน์โหลด';
 
   @override
   String failed_to_create_cbz(Object error) {
@@ -2761,9 +2653,6 @@ class AppLocalizationsTh extends AppLocalizations {
   }
 
   @override
-  String get text_size => 'ขนาดข้อความ:';
-
-  @override
   String get text_align => 'การจัดแนวข้อความ';
 
   @override
@@ -2843,9 +2732,6 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get app_locked => 'Mangayomi ถูกล็อก';
-
-  @override
-  String get auth_to_continue => 'ยืนยันตัวตนเพื่อดำเนินการต่อ';
 
   @override
   String get authenticating => 'กำลังยืนยันตัวตน...';
@@ -2944,7 +2830,7 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get app_lock_description =>
-      'เมื่อเปิดใช้งานล็อกแอป คุณจะได้รับการขอให้ยืนยันตัวตน\\nทุกครั้งที่คุณเปิดแอปหรือกลับมาจากพื้นหลัง';
+      'เมื่อเปิดใช้งานล็อกแอป คุณจะได้รับการขอให้ยืนยันตัวตน\nทุกครั้งที่คุณเปิดแอปหรือกลับมาจากพื้นหลัง';
 
   @override
   String get keep_screen_on => 'เปิดหน้าจอไว้';
@@ -3083,9 +2969,6 @@ class AppLocalizationsTh extends AppLocalizations {
   String get up_to_date => 'Up to date';
 
   @override
-  String get choose_location => 'Choose location';
-
-  @override
   String get detect_files_in_selected_folder =>
       'Detect files in selected folder';
 
@@ -3123,11 +3006,6 @@ class AppLocalizationsTh extends AppLocalizations {
       'No extension server bundle is available for this platform.';
 
   @override
-  String failed_to_download_bundle(Object statusCode) {
-    return 'Failed to download bundle ($statusCode).';
-  }
-
-  @override
   String get downloaded_bundle_missing_expected_files =>
       'The downloaded bundle does not contain the expected files.';
 
@@ -3160,13 +3038,6 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get not_configured => 'Not configured';
-
-  @override
-  String get zero_interpreter => 'ตัวแปล Zero';
-
-  @override
-  String get zero_interpreter_description =>
-      'ควบคุมเซิร์ฟเวอร์ตัวแปล Zero อัตโนมัติหรือด้วยตนเอง';
 
   @override
   String get start_server_on_launch => 'เริ่มเซิร์ฟเวอร์เมื่อเปิดแอป';
@@ -3205,9 +3076,6 @@ class AppLocalizationsTh extends AppLocalizations {
   String get tts_language => 'ภาษา';
 
   @override
-  String get tts_voice => 'เสียง';
-
-  @override
   String get tts_stop => 'หยุด';
 
   @override
@@ -3231,9 +3099,6 @@ class AppLocalizationsTh extends AppLocalizations {
   String tts_paragraph_progress(Object current, Object total) {
     return 'ย่อหน้า $current จาก $total';
   }
-
-  @override
-  String get tts_settings => 'การตั้งค่า TTS';
 
   @override
   String get tts_default => 'ค่าเริ่มต้น';
@@ -3303,9 +3168,6 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get zoom_start_center => 'ตรงกลาง';
-
-  @override
-  String get automatic_background => 'สีพื้นหลังอัตโนมัติ';
 
   @override
   String get tapping_inversion => 'การกลับด้านการแตะ';
@@ -3470,12 +3332,6 @@ class AppLocalizationsTh extends AppLocalizations {
   @override
   String get category_conflict_message =>
       'ข้อมูลสำรองมีหมวดหมู่ที่มีอยู่แล้วในคลัง';
-
-  @override
-  String get category_conflict_keep => 'เก็บไว้ — ผสานเข้ากับหมวดหมู่ที่มีอยู่';
-
-  @override
-  String get category_conflict_delete => 'ลบ — ปล่อยให้ไม่มีหมวดหมู่';
 
   @override
   String get source_conflict_title => 'ไม่พบแหล่งที่มา';
@@ -3664,9 +3520,6 @@ class AppLocalizationsTh extends AppLocalizations {
   @override
   String get memory_overlay_subtitle =>
       'แสดงข้อมูลการใช้หน่วยความจำของแอปแบบเรียลไทม์ สำหรับการวัดบนอุปกรณ์: สังเกตขณะเลื่อนดูชั้นหนังสือหรืออ่านตอน';
-
-  @override
-  String get beta => 'เบต้า';
 
   @override
   String get error_reports => 'รายงานข้อผิดพลาด';
@@ -3891,10 +3744,6 @@ class AppLocalizationsTh extends AppLocalizations {
   String get auto_library_update => 'อัปเดตชั้นหนังสืออัตโนมัติ';
 
   @override
-  String get auto_library_update_subtitle =>
-      'ตรวจสอบตอนใหม่สำหรับทุกเรื่องในชั้นหนังสือของคุณเมื่อเปิดแอป';
-
-  @override
   String get auto_library_update_never => 'ไม่เคย';
 
   @override
@@ -4092,9 +3941,6 @@ class AppLocalizationsTh extends AppLocalizations {
   String get remove_bookmark => 'เอาบุ๊กมาร์กออก';
 
   @override
-  String get mark_below_as_read => 'ทำเครื่องหมายด้านล่างว่าอ่านแล้ว';
-
-  @override
   String get previous_chapter => 'ตอนก่อนหน้า';
 
   @override
@@ -4149,9 +3995,6 @@ class AppLocalizationsTh extends AppLocalizations {
   String get hide_category => 'ซ่อนหมวดหมู่';
 
   @override
-  String get update_with_library => 'อัปเดตพร้อมคลัง';
-
-  @override
   String get skip_updates => 'ข้ามเมื่ออัปเดตคลัง';
 
   @override
@@ -4180,17 +4023,10 @@ class AppLocalizationsTh extends AppLocalizations {
       'แท็บคลังหนึ่งแท็บพร้อมตัวสลับมังงะ อนิเมะ และนิยาย และแท็บกิจกรรมหนึ่งแท็บสำหรับอัปเดตและประวัติ';
 
   @override
-  String get search_all_sources => 'ค้นหาทุกแหล่ง';
-
-  @override
   String get continue_reading => 'อ่านต่อ';
 
   @override
   String get show_continue_shelf => 'แสดงเรื่องที่คุณกำลังอ่าน';
-
-  @override
-  String get show_continue_shelf_subtitle =>
-      'แถวของเรื่องที่กำลังอ่านอยู่ด้านบนของคลัง';
 
   @override
   String get show_active_filters => 'แสดงตัวกรองที่ใช้อยู่';
@@ -4505,6 +4341,10 @@ class AppLocalizationsTh extends AppLocalizations {
       'หน้าของรุ่นจะเปิดในเบราว์เซอร์: ดาวน์โหลดไฟล์สำหรับระบบของคุณจากที่นั่น แล้วติดตั้ง';
 
   @override
+  String get update_hint_ios =>
+      'The release page opens in your browser: download the .ipa file from there, then sign and install it.';
+
+  @override
   String get update_downloading => 'กำลังดาวน์โหลด…';
 
   @override
@@ -4750,16 +4590,7 @@ class AppLocalizationsTh extends AppLocalizations {
   String get shortcut_shaders_off => 'ปิดเชเดอร์';
 
   @override
-  String get autoplay_next_on => 'เล่นตอนถัดไปอัตโนมัติ: เปิด';
-
-  @override
-  String get autoplay_next_off => 'เล่นตอนถัดไปอัตโนมัติ: ปิด';
-
-  @override
   String get autoplay_next => 'เล่นตอนถัดไปอัตโนมัติ';
-
-  @override
-  String get next_episode_short => 'ถัดไป';
 
   @override
   String get subtitle_preview_sample => 'การเดินทางยังดำเนินต่อไป';
@@ -4856,12 +4687,6 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get all_languages => 'ทุกภาษา';
-
-  @override
-  String get custom_dns_title => 'DNS ที่กำหนดเอง';
-
-  @override
-  String get custom_dns_system => 'DNS ของระบบ';
 
   @override
   String get calendar_format_month => 'เดือน';
@@ -5313,6 +5138,9 @@ class AppLocalizationsTh extends AppLocalizations {
   String get picture_not_saved => 'The picture could not be saved';
 
   @override
+  String get picture_not_available => 'The picture has not loaded yet';
+
+  @override
   String get downloads_stay_where_they_are =>
       'Downloads made so far stay in the folder they are in, and the app will no longer find them there. New downloads go to the new folder.';
 
@@ -5451,6 +5279,16 @@ class AppLocalizationsTh extends AppLocalizations {
   @override
   String repositories_not_read(String names) {
     return 'Could not read: $names';
+  }
+
+  @override
+  String extensions_updated(String names) {
+    return 'Updated extensions: $names';
+  }
+
+  @override
+  String extensions_not_updated(String names) {
+    return 'Could not update: $names';
   }
 
   @override

@@ -159,6 +159,7 @@ class _TtsSettingsTabState extends ConsumerState<TtsSettingsTab> {
               icon: Symbols.language_rounded,
               title: context.l10n.tts_language,
               searchHint: context.l10n.search,
+              noMatchesLabel: context.l10n.no_result,
               value: language ?? systemDefault,
               options: [
                 ShioriChoice(systemDefault, context.l10n.tts_default),

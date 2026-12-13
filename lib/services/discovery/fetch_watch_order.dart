@@ -47,28 +47,6 @@ Future<List<SequelItem>> fetchSequels(
   }
 }
 
-/// Search AniList for anime to build a watch order from (was chiaki.site).
-/// Errors propagate so the screen shows a real message instead of "No result".
-Future<List<WatchOrderSearch>> searchWatchOrder(String name) async {
-  final results = await fetchDiscoveryPage(
-    itemType: ItemType.anime,
-    search: name,
-    sort: const ["SEARCH_MATCH"],
-    perPage: 15,
-  );
-  return results
-      .map(
-        (m) => WatchOrderSearch(
-          id: m.id.toString(),
-          image: m.coverImage ?? "",
-          type: m.format ?? "",
-          name: m.title,
-          year: m.seasonYear ?? 0,
-        ),
-      )
-      .toList();
-}
-
 /// Build a watch order from an AniList media id. Two gates keep it accurate:
 /// (1) include only the ANIME line — drop the manga/light-novel the anime was
 /// adapted from and loose shared-character links; and (2) order by release date
@@ -358,32 +336,6 @@ class SequelReason {
       id: json["id"],
       image: "https://chiaki.site/${json["image_url"]}",
       title: json["title"],
-    );
-  }
-}
-
-class WatchOrderSearch {
-  final String id;
-  final String image;
-  final String type;
-  final String name;
-  final int year;
-
-  WatchOrderSearch({
-    required this.id,
-    required this.image,
-    required this.type,
-    required this.name,
-    required this.year,
-  });
-
-  factory WatchOrderSearch.fromJson(Map<String, dynamic> json) {
-    return WatchOrderSearch(
-      id: json["id"],
-      image: "https://chiaki.site/${json["image"]}",
-      type: json["type"],
-      name: json["value"],
-      year: json["year"],
     );
   }
 }

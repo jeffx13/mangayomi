@@ -110,11 +110,28 @@ Future<void> fetchItemSourcesList(
     offeredIds: offers.keys.toSet(),
     itemType: itemType,
   );
-  await applyExtensionUpdates(
+  final result = await applyExtensionUpdates(
     offers: offers,
     readRepos: readRepos,
     autoUpdate: ref.watch(autoUpdateExtensionsStateProvider),
     androidProxyServer: androidProxyServer,
     itemType: itemType,
   );
+  if (!reFresh) {
+    if (result.updated.isNotEmpty) {
+      botToast(
+        localizedMessage(
+          (l10n) => l10n.extensions_updated(result.updated.join(', ')),
+        ),
+      );
+    }
+    if (result.failed.isNotEmpty) {
+      botToast(
+        localizedMessage(
+          (l10n) => l10n.extensions_not_updated(result.failed.join(', ')),
+        ),
+        second: 6,
+      );
+    }
+  }
 }

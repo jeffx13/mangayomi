@@ -131,7 +131,7 @@ class _Segment<T> extends StatelessWidget {
           borderRadius: BorderRadius.circular(ShioriShape.pill),
           // The pill behind is the control's, sliding between segments.
           child: Container(
-            height: height,
+            constraints: BoxConstraints(minHeight: height),
             padding: const EdgeInsets.symmetric(horizontal: ShioriSpace.s8),
             alignment: Alignment.center,
             child: Row(

@@ -92,15 +92,20 @@ void main() {
       expect(await cache.getPageListFromCache(newChapter), isNull);
     });
 
-    test('cache persists without time-based expiry until explicitly removed or cleared', () async {
+    test('a cached page list expires after maxAge', () async {
       final chapter = Chapter(name: 'Ch 1', mangaId: 10, url: '/c1');
       final pages = [PageUrl('https://example.com/1.jpg')];
+      final start = DateTime(2030);
+      cache.now = () => start;
+      addTearDown(() => cache.now = DateTime.now);
 
       await cache.putPageListToCache(chapter, pages);
 
-      // Cache hit remains valid on multiple retrievals
+      cache.now = () => start.add(ChapterCache.maxAge);
       expect(await cache.getPageListFromCache(chapter), isNotNull);
-      expect(await cache.getPageListFromCache(chapter), isNotNull);
+      cache.now = () =>
+          start.add(ChapterCache.maxAge + const Duration(seconds: 1));
+      expect(await cache.getPageListFromCache(chapter), isNull);
     });
 
     test('remove and clear methods work properly', () async {

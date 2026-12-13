@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -40,5 +41,41 @@ void main() {
       ];
       expect(twice, isEmpty, reason: file.path);
     }
+  });
+
+  // A doubled backslash in the file reaches the screen as a visible \n.
+  test('no message holds a literal backslash-n', () {
+    for (final file in Directory('lib/l10n').listSync().whereType<File>()) {
+      if (!file.path.endsWith('.arb')) continue;
+      final messages = jsonDecode(file.readAsStringSync()) as Map;
+      final bad = [
+        for (final e in messages.entries)
+          if (e.value is String && (e.value as String).contains(r'\n')) e.key,
+      ];
+      expect(bad, isEmpty, reason: file.path);
+    }
+  });
+
+  test('every message in app_en.arb is used', () {
+    final used = <String>{};
+    final word = RegExp(r'[A-Za-z_]\w*');
+    for (final dir in ['lib', 'packages']) {
+      for (final file in Directory(dir).listSync(recursive: true)) {
+        if (file is! File || !file.path.endsWith('.dart')) continue;
+        if (file.path.replaceAll(r'\', '/').contains('l10n/generated')) {
+          continue;
+        }
+        for (final m in word.allMatches(file.readAsStringSync())) {
+          used.add(m[0]!);
+        }
+      }
+    }
+    final messages =
+        jsonDecode(File('lib/l10n/app_en.arb').readAsStringSync()) as Map;
+    final unused = [
+      for (final key in messages.keys)
+        if (!(key as String).startsWith('@') && !used.contains(key)) key,
+    ];
+    expect(unused, isEmpty);
   });
 }

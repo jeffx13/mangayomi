@@ -605,6 +605,7 @@ class _MangaHomeScreenState extends ConsumerState<MangaHomeScreen> {
                           final result = await showShioriSheet<String>(
                             context,
                             title: l10n.filter,
+                            scrollable: false,
                             builder: (context) => StatefulBuilder(
                               builder: (context, setState) {
                                 return FilterSheetBody(

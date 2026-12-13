@@ -23,8 +23,8 @@ class OfflineDictionaryFiles {
   /// How long the download may stall before it fails.
   static const _idle = Duration(seconds: 30);
 
-  /// What [source] weighs, for the download button.
-  static const downloadSize = '8.4 MB';
+  /// What [source] weighs in bytes, for the download button.
+  static const downloadBytes = 8808038;
 
   /// The download's progress from 0 to 1, or null when none is running.
   final progress = ValueNotifier<double?>(null);

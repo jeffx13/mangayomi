@@ -375,6 +375,14 @@ class SyncServer extends _$SyncServer {
       final hasMore = response['hasMore'] == true;
 
       if (chunkIndex >= chunks.length && !hasMore) {
+        final unapplied = waiting.values.fold(0, (n, rows) => n + rows.length);
+        if (unapplied > 0) {
+          recordError(
+            '$unapplied pulled rows had no parent row and were not applied',
+            source: 'sync',
+            level: LogLevel.warning,
+          );
+        }
         final syncedAt = response['syncedAt'] as int?;
         if (syncedAt != null) {
           // One awaited write for both: see Synching.setSynced for why two

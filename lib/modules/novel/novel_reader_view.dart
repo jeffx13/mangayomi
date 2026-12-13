@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter/rendering.dart';
@@ -52,6 +51,7 @@ import 'package:mangayomi/utils/system_ui.dart';
 import 'package:mangayomi/utils/utils.dart';
 import 'package:mangayomi/router/push_router.dart';
 import 'package:mangayomi/services/external_browser.dart';
+import 'package:mangayomi/services/http/m_client.dart' show hasWebView;
 import 'package:wakelock_plus/wakelock_plus.dart';
 import 'package:window_manager/window_manager.dart';
 import 'package:mangayomi/modules/reader_common/mixins/reader_auto_scroll.dart';
@@ -952,9 +952,9 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
               final url = chapter.url!.startsWith('/')
                   ? '$base${chapter.url!}'
                   : chapter.url!;
-              if (Platform.isLinux) {
+              if (!hasWebView) {
                 // The chosen browser, or the system default: the reader cannot
-                // show a page on Linux, so the link leaves the app.
+                // show a page here, so the link leaves the app.
                 await ExternalBrowser.open(url);
               } else {
                 context.push(

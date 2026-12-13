@@ -1,4 +1,3 @@
-import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
 
@@ -43,18 +42,18 @@ class LibraryUpdateRules {
       !skipUnread &&
       !skipNotStarted;
 
-  /// Whether [manga], whose chapters are [chapters], is updated.
-  bool allows(Manga manga, List<Chapter> chapters) {
+  /// Whether the unread and not-started rules need chapter counts.
+  bool get needsChapterCounts => skipUnread || skipNotStarted;
+
+  /// Whether [manga], with [chapters] chapters of which [read] are read, is
+  /// updated.
+  bool allows(Manga manga, {int chapters = 0, int read = 0}) {
     if (manga.categories?.any(skippedCategoryIds.contains) ?? false) {
       return false;
     }
     if (skipCompleted && manga.status == Status.completed) return false;
-    if (skipUnread && chapters.any((c) => c.isRead != true)) return false;
-    if (skipNotStarted &&
-        chapters.isNotEmpty &&
-        !chapters.any((c) => c.isRead == true)) {
-      return false;
-    }
+    if (skipUnread && read < chapters) return false;
+    if (skipNotStarted && chapters > 0 && read == 0) return false;
     return true;
   }
 }

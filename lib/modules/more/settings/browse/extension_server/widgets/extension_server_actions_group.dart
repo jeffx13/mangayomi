@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
+import 'package:mangayomi/utils/extensions/others.dart';
 import 'package:shiori/shiori.dart';
 
 /// Shiori settings group providing main download/update actions and install folder configuration.
@@ -81,7 +82,7 @@ class ExtensionServerActionsGroup extends StatelessWidget {
                 ),
                 Text(
                   totalBytes > 0
-                      ? '${(receivedBytes / 1048576).toStringAsFixed(2)}/${(totalBytes / 1048576).toStringAsFixed(2)} MB'
+                      ? '${receivedBytes.formattedFileSize()} / ${totalBytes.formattedFileSize()}'
                       : l10n.preparing_download,
                   style: tokens.caption,
                 ),

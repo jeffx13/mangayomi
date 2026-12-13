@@ -23,17 +23,6 @@ import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/utils/language.dart';
 import 'package:mangayomi/providers/app_ui_scale_state_provider.dart';
 
-final navigationItems = {
-  "/MangaLibrary": "Manga",
-  "/AnimeLibrary": "Anime",
-  "/NovelLibrary": "Novel",
-  "/updates": "Updates",
-  "/history": "History",
-  "/browse": "Browse",
-  "/more": "More",
-  "/trackerLibrary": "Tracking",
-};
-
 class AppearanceScreen extends ConsumerWidget {
   const AppearanceScreen({super.key});
 
@@ -115,6 +104,7 @@ class AppearanceScreen extends ConsumerWidget {
                 icon: Symbols.translate_rounded,
                 title: l10n.app_language,
                 searchHint: l10n.search,
+                noMatchesLabel: l10n.no_result,
                 value: locale,
                 options: [
                   for (final locale in AppLocalizations.supportedLocales)
@@ -219,6 +209,7 @@ class AppearanceScreen extends ConsumerWidget {
       context,
       title: context.l10n.font,
       searchHint: context.l10n.search,
+      noMatchesLabel: context.l10n.no_result,
       selected: current ?? defaultFont,
       options: [
         ShioriChoice(defaultFont, context.l10n.default0),

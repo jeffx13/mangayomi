@@ -3,15 +3,16 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shiori/shiori.dart';
 
-/// Every component at twice the text size on the narrowest phone in use.
-/// An overflow here is text a low-vision reader cannot see.
+/// The text-bearing components at twice the text size on the narrowest phone
+/// in use, at phone and TV density. An overflow here is text a low-vision
+/// reader cannot see.
 void main() {
-  final theme = buildShioriTheme(
+  ThemeData themeFor(ShioriDensity density) => buildShioriTheme(
     brightness: Brightness.dark,
     colors: FlexColor.schemesList[2].dark,
     tintSurfaces: false,
     blendLevel: 10,
-    density: ShioriDensity.phone,
+    density: density,
   );
 
   const longTitle =
@@ -62,6 +63,44 @@ void main() {
         ),
       ],
     ),
+    'ShioriStatusChip, long label': const ShioriStatusChip(
+      kind: ShioriStatusKind.completed,
+      label: 'Abgeschlossen und vollstaendig heruntergeladen',
+      icon: Symbols.done_all_rounded,
+    ),
+    'ShioriSettingRow': ShioriSettingRow(
+      title: longTitle,
+      subtitle: 'Applies to every series in the library',
+      icon: Symbols.tune_rounded,
+      onTap: () {},
+    ),
+    'ShioriSwitchRow': ShioriSwitchRow(
+      title: longTitle,
+      subtitle: 'Applies to every series in the library',
+      icon: Symbols.tune_rounded,
+      value: true,
+      onChanged: (_) {},
+    ),
+    'ShioriValueRow': ShioriValueRow<int>(
+      title: longTitle,
+      value: 1,
+      options: const [
+        ShioriChoice(1, 'Continuous vertical with gaps'),
+        ShioriChoice(2, 'Paged'),
+      ],
+      onChanged: (_) {},
+    ),
+    'ShioriSliderRow': ShioriSliderRow(
+      title: longTitle,
+      value: 3,
+      min: 0,
+      max: 10,
+      divisions: 10,
+      valueLabel: (v) => '${v.round()} px',
+      defaultValue: 5,
+      onChanged: (_) {},
+      onReset: () {},
+    ),
     'ShioriOverlayLabel': const ShioriOverlayLabel('127 / 240'),
     'ShioriSegmentedControl': ShioriSegmentedControl<int>(
       segments: const [
@@ -74,27 +113,31 @@ void main() {
     ),
   };
 
-  for (final MapEntry(key: name, value: widget) in cases.entries) {
-    testWidgets('$name fits at 200% text, 320 px wide', (tester) async {
-      tester.view.physicalSize = const Size(320, 640);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
+  for (final density in [ShioriDensity.phone, ShioriDensity.tv]) {
+    for (final MapEntry(key: name, value: widget) in cases.entries) {
+      testWidgets('$name fits at 200% text, 320 px wide, ${density.name}', (
+        tester,
+      ) async {
+        tester.view.physicalSize = const Size(320, 640);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
 
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: theme,
-          home: MediaQuery(
-            data: const MediaQueryData(
-              size: Size(320, 640),
-              textScaler: TextScaler.linear(2),
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: themeFor(density),
+            home: MediaQuery(
+              data: const MediaQueryData(
+                size: Size(320, 640),
+                textScaler: TextScaler.linear(2),
+              ),
+              child: Scaffold(body: SingleChildScrollView(child: widget)),
             ),
-            child: Scaffold(body: SingleChildScrollView(child: widget)),
           ),
-        ),
-      );
-      await tester.pump(const Duration(milliseconds: 500));
+        );
+        await tester.pump(const Duration(milliseconds: 500));
 
-      expect(tester.takeException(), isNull);
-    });
+        expect(tester.takeException(), isNull);
+      });
+    }
   }
 }

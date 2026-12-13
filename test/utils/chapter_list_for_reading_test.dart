@@ -207,4 +207,35 @@ void main() {
       expect(manga.copiesOf(chapter('Special', 'A')), isEmpty);
     },
   );
+
+  test(
+    'seasons stay apart when a filter hides their repeated numbers',
+    () async {
+      Chapter row(String name, bool read) =>
+          Chapter(mangaId: 1, name: name, url: '/$name', isRead: read);
+      await seed(
+        (_) {},
+        unreadOnly: true,
+        rows: [
+          for (final n in ['Episode 1', 'Episode 2', 'Episode 3']) row(n, true),
+          for (final n in [
+            'Season 2 Episode 1',
+            'Season 2 Episode 2',
+            'Season 2 Episode 3',
+          ])
+            row(n, true),
+          row('Episode 5', false),
+          row('Season 2 Episode 5', false),
+          row('Episode 6', false),
+          row('Episode 7', false),
+        ],
+      );
+      expect(names(manga.getChapterListForReading()), [
+        'Episode 5/',
+        'Episode 6/',
+        'Episode 7/',
+        'Season 2 Episode 5/',
+      ]);
+    },
+  );
 }

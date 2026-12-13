@@ -318,7 +318,7 @@ void main() {
 
   group('the accent as a word', () {
     for (final brightness in Brightness.values) {
-      test('${brightness.name}: accentInk reads at 4.5:1 on the ground, '
+      test('${brightness.name}: accentInk reads at 4.5:1 on every ink, '
           'on every palette', () {
         final failures = <String>[];
         for (final scheme in FlexColor.schemesList) {
@@ -328,9 +328,11 @@ void main() {
               scheme: scheme,
               tint: tint,
             ).extension<ShioriTokens>()!.color;
-            final ratio = contrast(c.accentInk, c.ink0);
-            if (ratio < 4.5) {
-              failures.add('${scheme.name} (tint $tint): $ratio');
+            for (final ink in [c.ink0, c.ink1, c.ink2, c.ink3]) {
+              final ratio = contrast(c.accentInk, ink);
+              if (ratio < 4.5) {
+                failures.add('${scheme.name} (tint $tint): $ratio');
+              }
             }
           }
         }

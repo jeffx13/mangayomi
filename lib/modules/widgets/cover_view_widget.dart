@@ -164,41 +164,44 @@ class _CoverViewWidgetState extends State<CoverViewWidget> {
                   borderRadius: BorderRadius.circular(ShioriShape.cover),
                   color: widget.image == null ? Colors.transparent : c.ink2,
                   clipBehavior: Clip.antiAlias,
-                  child: InkWell(
-                    autofocus: widget.autofocus,
-                    onTap: widget.onTap,
-                    onLongPress: widget.onLongPress,
-                    onSecondaryTap: widget.onSecondaryTap,
-                    onFocusChange: _onFocusChange,
-                    child: widget.image == null
-                        ? Stack(
-                            children: [
-                              widget.isComfortableGrid
-                                  ? Column(children: widget.children)
-                                  : Stack(children: widget.children),
-                              ?selection,
-                            ],
-                          )
-                        : Ink.image(
-                            fit: BoxFit.cover,
-                            image: widget.image!,
-                            child: Stack(
+                  child: Semantics(
+                    selected: widget.isLongPressed,
+                    child: InkWell(
+                      autofocus: widget.autofocus,
+                      onTap: widget.onTap,
+                      onLongPress: widget.onLongPress,
+                      onSecondaryTap: widget.onSecondaryTap,
+                      onFocusChange: _onFocusChange,
+                      child: widget.image == null
+                          ? Stack(
                               children: [
+                                widget.isComfortableGrid
+                                    ? Column(children: widget.children)
+                                    : Stack(children: widget.children),
                                 ?selection,
-                                ...widget.children,
-                                if (widget.progress > 0)
-                                  Positioned(
-                                    left: 0,
-                                    right: 0,
-                                    bottom: 0,
-                                    child: _ProgressBar(
-                                      value: widget.progress,
-                                      color: c.accent,
-                                    ),
-                                  ),
                               ],
+                            )
+                          : Ink.image(
+                              fit: BoxFit.cover,
+                              image: widget.image!,
+                              child: Stack(
+                                children: [
+                                  ?selection,
+                                  ...widget.children,
+                                  if (widget.progress > 0)
+                                    Positioned(
+                                      left: 0,
+                                      right: 0,
+                                      bottom: 0,
+                                      child: _ProgressBar(
+                                        value: widget.progress,
+                                        color: c.accent,
+                                      ),
+                                    ),
+                                ],
+                              ),
                             ),
-                          ),
+                    ),
                   ),
                 ),
               ),

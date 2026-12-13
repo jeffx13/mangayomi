@@ -12,7 +12,7 @@ void main() {
           body: SettingsDrilldown(
             title: 'Settings',
             entries: [
-              SettingsEntry(
+              DrilldownSection(
                 label: 'Share',
                 icon: Icons.share_outlined,
                 onTap: (_) => actionCalled = true,
@@ -44,20 +44,20 @@ void main() {
           body: SettingsDrilldown(
             title: 'Settings',
             entries: [
-              SettingsEntry(
+              DrilldownSection(
                 label: 'Quality',
                 icon: Icons.hd,
                 featured: true,
                 valueBuilder: (_) => const Text('1080p'),
                 contentBuilder: (_) => const Text('quality list'),
               ),
-              SettingsEntry(
+              DrilldownSection(
                 label: 'Fit',
                 icon: Icons.aspect_ratio,
                 group: 'Playback',
                 contentBuilder: (_) => const Text('fit list'),
               ),
-              SettingsEntry(
+              DrilldownSection(
                 label: 'Autoplay',
                 icon: Icons.play_circle,
                 group: 'Playback',
@@ -105,14 +105,14 @@ void main() {
                   title: 'Settings',
                   entries: [
                     for (final label in ['Quality', 'Audio', 'Subtitles'])
-                      SettingsEntry(
+                      DrilldownSection(
                         label: label,
                         icon: Icons.hd,
                         featured: true,
                         valueBuilder: (_) => const Text('value'),
                         contentBuilder: (_) => const SizedBox(),
                       ),
-                    SettingsEntry(
+                    DrilldownSection(
                       label: 'Fit',
                       icon: Icons.aspect_ratio,
                       group: 'Playback',

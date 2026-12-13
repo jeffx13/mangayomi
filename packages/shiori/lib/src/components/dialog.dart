@@ -59,6 +59,9 @@ class ShioriDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = context.shiori;
     return AlertDialog(
+      // Title and content scroll above the actions: with the keyboard up in
+      // landscape, or at large text, they would otherwise push the buttons off.
+      scrollable: true,
       backgroundColor: tokens.color.ink1,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(

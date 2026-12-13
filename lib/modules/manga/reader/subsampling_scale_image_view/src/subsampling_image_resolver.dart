@@ -69,7 +69,6 @@ Future<String?> convertLegacyIosAvifToPng(String path) async {
   );
   // Decoding is deferred into bytesProvider so it only runs on a cache miss
   final target = await cacheImageBytesToTempFile(
-    tempDir: await getTemporaryDirectory(),
     baseName: 'ssiv_avif_$key',
     extension: '.png', // decodeAvifToPng always returns PNG bytes
     bytesProvider: () async => decodeAvifToPng(await source.readAsBytes()),
@@ -110,7 +109,6 @@ Future<String?> convertWithFlutterToPng(String path) async {
   );
   // Decoding is deferred into bytesProvider so it only runs on a cache miss
   final target = await cacheImageBytesToTempFile(
-    tempDir: await getTemporaryDirectory(),
     baseName: 'ssiv_flutter_$key',
     extension: '.png',
     bytesProvider: () async =>
@@ -145,7 +143,6 @@ Future<(String?, String?, String?)> tryResolveFastPathProvider(
       final Uint8List bytes = dynProvider.bytes;
       final cacheKey = provider.hashCode.abs();
       final tempFile = await cacheImageBytesToTempFile(
-        tempDir: await getTemporaryDirectory(),
         baseName: 'ssiv_cache_$cacheKey',
         extension: detectImageExtension(bytes),
         bytesProvider: () => bytes,
@@ -179,7 +176,6 @@ Future<File> encodeLoadedUiImageToTempFile(
   int cacheKey,
 ) async {
   return cacheImageBytesToTempFile(
-    tempDir: await getTemporaryDirectory(),
     baseName: 'ssiv_cache_$cacheKey',
     extension: '.png',
     bytesProvider: () async {

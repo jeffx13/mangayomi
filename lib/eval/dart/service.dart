@@ -1,7 +1,7 @@
 import 'package:d4rt/d4rt.dart';
 import 'package:flutter/foundation.dart';
 import 'package:mangayomi/models/danmaku.dart';
-import 'package:mangayomi/eval/dart/bridge/registrer.dart';
+import 'package:mangayomi/eval/dart/bridge/register.dart';
 import 'package:mangayomi/eval/model/filter.dart';
 import 'package:mangayomi/eval/http_response_extensions.dart';
 import 'package:mangayomi/eval/model/m_manga.dart';

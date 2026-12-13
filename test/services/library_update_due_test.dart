@@ -24,6 +24,18 @@ void main() {
       );
     });
 
+    test('a run cut short is due again before the interval ends', () {
+      expect(
+        isLibraryUpdateDue(
+          intervalHours: 24,
+          lastRun: now - hour,
+          now: now,
+          unfinished: true,
+        ),
+        isTrue,
+      );
+    });
+
     test('waits out the interval, then runs', () {
       expect(
         isLibraryUpdateDue(

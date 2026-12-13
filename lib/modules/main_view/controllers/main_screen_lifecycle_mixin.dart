@@ -14,12 +14,36 @@ import 'package:mangayomi/services/sync_host/sync_host_controller.dart';
 import 'package:mangayomi/services/sync_server.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 
+// Reset when the main screen starts: a top-level variable would count from its
+// first use instead.
+DateTime _updatesCheckedAt = DateTime.now();
+
+/// Rereads the extension repositories and the app's release, at most once a
+/// day: an app iOS keeps suspended for days would otherwise only check at
+/// launch.
+void checkUpdatesAfterAway(WidgetRef ref) {
+  final now = DateTime.now();
+  if (now.difference(_updatesCheckedAt) < const Duration(hours: 24)) return;
+  _updatesCheckedAt = now;
+  for (final type in ItemType.values) {
+    final provider = fetchItemSourcesListProvider(
+      id: null,
+      reFresh: false,
+      itemType: type,
+    );
+    ref.invalidate(provider);
+    ref.read(provider);
+  }
+  if (!isTv) ref.invalidate(checkForUpdateProvider);
+}
+
 mixin MainScreenLifecycleMixin<T extends ConsumerStatefulWidget>
     on ConsumerState<T> {
   Timer? _backupTimer;
   Timer? _syncTimer;
 
   void initLifecycleServices() {
+    _updatesCheckedAt = DateTime.now();
     _initializeTimers();
     if (ref.read(synchingProvider(syncId: 1)).hostEnabled) {
       ref.read(syncHostControllerProvider.notifier).start();

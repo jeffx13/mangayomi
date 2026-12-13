@@ -12,6 +12,7 @@ import 'package:mangayomi/modules/lookup/offline_dictionary.dart';
 import 'package:mangayomi/modules/lookup/translations.dart';
 import 'package:mangayomi/modules/lookup/wiktionary.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
+import 'package:mangayomi/utils/extensions/others.dart';
 import 'package:shiori/shiori.dart';
 
 /// Looks [word] up in the card: [fromBook] when it is the book's text (a
@@ -569,7 +570,11 @@ class _OfflineDownload extends StatelessWidget {
             FilledButton.tonalIcon(
               icon: const Icon(Icons.download, size: 18),
               label: Text(
-                l10n.book_offline_download(OfflineDictionaryFiles.downloadSize),
+                l10n.book_offline_download(
+                  OfflineDictionaryFiles.downloadBytes.formattedFileSize(
+                    base1024: false,
+                  ),
+                ),
               ),
               onPressed: () async {
                 try {

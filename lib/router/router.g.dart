@@ -84,7 +84,7 @@ final class RouterCurrentLocationStateProvider
 }
 
 String _$routerCurrentLocationStateHash() =>
-    r'e4f48ed114a187191807503b5e106d74a3928dba';
+    r'1cc4f12189c67053ccab5e6710d785eca564dd09';
 
 abstract class _$RouterCurrentLocationState extends $Notifier<String?> {
   String? build();

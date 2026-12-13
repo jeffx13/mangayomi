@@ -17,7 +17,8 @@ class BottomSelectBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = context.shiori;
     final c = tokens.color;
-    final height = tokens.density.rowHeight + ShioriSpace.s16;
+    final buttons = tokens.density.rowHeight + ShioriSpace.s16;
+    final height = buttons + MediaQuery.viewPaddingOf(context).bottom;
     return AnimatedContainer(
       curve: ShioriMotion.standardCurve,
       duration: ShioriMotion.of(context, ShioriMotion.standard),
@@ -31,13 +32,19 @@ class BottomSelectBar extends StatelessWidget {
         ),
         border: Border(top: BorderSide(color: c.hairline)),
       ),
-      child: OverflowBox(
-        alignment: Alignment.topCenter,
-        minHeight: height,
-        maxHeight: height,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceAround,
-          children: actions,
+      child: ExcludeFocus(
+        excluding: !isVisible,
+        child: ExcludeSemantics(
+          excluding: !isVisible,
+          child: OverflowBox(
+            alignment: Alignment.topCenter,
+            minHeight: buttons,
+            maxHeight: buttons,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: actions,
+            ),
+          ),
         ),
       ),
     );

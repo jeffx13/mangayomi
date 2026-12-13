@@ -229,13 +229,15 @@ Future<String?> _resolveIndexUrl(String url) async {
 /// [readRepos] are the indexes that were read: an update is only taken back
 /// once the repository it came from was read and no longer has it, not
 /// because that repository could not be reached this time.
-Future<void> applyExtensionUpdates({
+Future<({List<String> updated, List<String> failed})> applyExtensionUpdates({
   required Map<int, List<ExtensionOffer>> offers,
   required Set<String> readRepos,
   required bool autoUpdate,
   required String androidProxyServer,
   required ItemType itemType,
 }) async {
+  final updated = <String>[];
+  final failed = <String>[];
   for (final listed in sourceRepository.getAddedByItemType(itemType)) {
     // Earlier installs took a while: work from the row as it is now.
     final installed = await _stillInstalled(listed);
@@ -271,8 +273,10 @@ Future<void> applyExtensionUpdates({
           itemType,
           onlyIfInstalled: true,
         );
+        updated.add(installed.name ?? '');
         continue;
       } catch (e, st) {
+        failed.add(installed.name ?? '');
         // The others still update, and this one stays listed below, where
         // Update says what went wrong.
         AppLogger.log(
@@ -293,6 +297,7 @@ Future<void> applyExtensionUpdates({
         ..updateRepo = offer.repo,
     );
   }
+  return (updated: updated, failed: failed);
 }
 
 Future<Source?> _stillInstalled(Source source) async {

@@ -1,23 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:go_router/go_router.dart';
 import 'package:mangayomi/modules/main_view/widgets/mobile_bottom_navigation.dart';
 import 'package:mangayomi/modules/widgets/floating_nav_bar.dart';
 
 void main() {
-  late GoRouter router;
-
-  setUp(() {
-    router = GoRouter(
-      routes: [
-        GoRoute(path: '/', builder: (context, state) => const SizedBox()),
-      ],
-    );
-  });
-
-  tearDown(() => router.dispose());
-
   Widget app({required bool useFloatingNav}) {
     const destinations = ['/browse', '/more'];
     return ProviderScope(
@@ -29,7 +16,6 @@ void main() {
               location: '/browse',
               currentIndex: 0,
               dest: destinations,
-              route: router,
               ref: ref,
               useFloatingNav: useFloatingNav,
               buildNavigationWidgetsMobile: (ref, dest, context) => const [

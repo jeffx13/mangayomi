@@ -43,7 +43,7 @@ final class TotalChapterCacheSizeStateProvider
 }
 
 String _$totalChapterCacheSizeStateHash() =>
-    r'6152149053518123c6a420693fac58d8d0981c5b';
+    r'f7db303fe6a90b21a483d5d933b0c509ecc1cf92';
 
 abstract class _$TotalChapterCacheSizeState extends $Notifier<String> {
   String build();

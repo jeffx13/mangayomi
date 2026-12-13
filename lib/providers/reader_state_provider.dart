@@ -20,7 +20,7 @@ class DefaultReadingModeState extends _$DefaultReadingModeState {
 class AnimatePageTransitionsState extends _$AnimatePageTransitionsState {
   @override
   bool build() {
-    return settingsRepository.current.animatePageTransitions!;
+    return settingsRepository.current.animatePageTransitions ?? true;
   }
 
   void set(bool value) {
@@ -33,7 +33,7 @@ class AnimatePageTransitionsState extends _$AnimatePageTransitionsState {
 class DoubleTapAnimationSpeedState extends _$DoubleTapAnimationSpeedState {
   @override
   int build() {
-    return settingsRepository.current.doubleTapAnimationSpeed!;
+    return settingsRepository.current.doubleTapAnimationSpeed ?? 1;
   }
 
   void set(int value) {
@@ -225,19 +225,6 @@ class HideItemsState extends _$HideItemsState {
   void set(List<String> values) {
     state = values;
     settingsRepository.update((s) => s.hideItems = values);
-  }
-}
-
-@riverpod
-class MergeLibraryNavMobileState extends _$MergeLibraryNavMobileState {
-  @override
-  bool build() {
-    return settingsRepository.current.mergeLibraryNavMobile ?? false;
-  }
-
-  void set(bool value) {
-    state = value;
-    settingsRepository.update((s) => s.mergeLibraryNavMobile = value);
   }
 }
 

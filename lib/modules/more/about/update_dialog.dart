@@ -20,6 +20,7 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:mangayomi/modules/more/about/apk_installer.dart';
 import 'package:mangayomi/services/external_browser.dart';
 import 'package:mangayomi/utils/error_toast.dart';
+import 'package:mangayomi/utils/extensions/others.dart';
 
 /// Offers [update]. A tap beside the dialog does not close it: that would
 /// stop a download running in it.
@@ -194,8 +195,6 @@ class _DownloadFileScreenState extends ConsumerState<DownloadFileScreen> {
     return _installsHere ? l10n.download : l10n.open_in_browser;
   }
 
-  String _megabytes(int bytes) => '${(bytes / 1048576).round()} MB';
-
   /// The version installed and the one on offer, side by side, with when it
   /// came out and, when it is downloaded here, what it weighs.
   Widget _versions(BuildContext context, UpdateInfo update) {
@@ -209,7 +208,7 @@ class _DownloadFileScreenState extends ConsumerState<DownloadFileScreen> {
           DateFormat.yMMMd(currentLocale(context).toLanguageTag())
               .format(published),
         ),
-      if (size > 0) _megabytes(size),
+      if (size > 0) size.formattedFileSize(),
     ].join(' · ');
     final arrow = Directionality.of(context) == TextDirection.rtl
         ? Symbols.arrow_back_rounded
@@ -410,7 +409,11 @@ class _DownloadFileScreenState extends ConsumerState<DownloadFileScreen> {
         Icon(Symbols.info_rounded, size: 16, color: tokens.color.fgMuted),
         Expanded(
           child: Text(
-            _installsHere ? l10n.update_hint_install : l10n.update_hint_browser,
+            _installsHere
+                ? l10n.update_hint_install
+                : Platform.isIOS
+                ? l10n.update_hint_ios
+                : l10n.update_hint_browser,
             style: tokens.caption,
           ),
         ),
@@ -446,7 +449,7 @@ class _DownloadFileScreenState extends ConsumerState<DownloadFileScreen> {
               ),
               if (_total > 0 && !_isInstalling)
                 Text(
-                  '${(progress * 100).toStringAsFixed(0)}%  ·  ${(_received / 1048576.0).toStringAsFixed(1)} / ${(_total / 1048576.0).toStringAsFixed(1)} MB',
+                  '${(progress * 100).toStringAsFixed(0)}%  ·  ${_received.formattedFileSize()} / ${_total.formattedFileSize()}',
                   style: tokens.caption,
                 ),
             ],

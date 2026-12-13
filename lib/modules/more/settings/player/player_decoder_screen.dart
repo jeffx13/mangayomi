@@ -90,10 +90,7 @@ class _PlayerDecoderScreenState extends ConsumerState<PlayerDecoderScreen> {
                 title: l10n.debanding,
                 value: debandingType,
                 options: [
-                  ShioriChoice(
-                    DebandingType.none,
-                    l10n.library_update_restrictions_none,
-                  ),
+                  ShioriChoice(DebandingType.none, l10n.debanding_none),
                   ShioriChoice(DebandingType.cpu, 'CPU'),
                   ShioriChoice(DebandingType.gpu, 'GPU'),
                 ],

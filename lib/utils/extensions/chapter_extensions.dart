@@ -6,10 +6,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/repositories/download_repository.dart';
 import 'package:mangayomi/repositories/track_repository.dart';
 import 'package:mangayomi/models/chapter.dart';
-import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/track.dart';
 import 'package:mangayomi/providers/track_state_providers.dart';
 import 'package:mangayomi/services/downloaded_chapter.dart';
+import 'package:mangayomi/services/trackers/track_progress.dart';
 import 'package:mangayomi/router/push_router.dart';
 import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 import 'package:mangayomi/providers/track_providers.dart';
@@ -31,9 +31,7 @@ extension ChapterExtension on Chapter {
       final filteredChaps = manga.value!.getChapterListForReading();
       bool exist = false;
       for (var filteredChap in filteredChaps) {
-        if (filteredChap.toJson().toString() == toJson().toString()) {
-          exist = true;
-        }
+        if (filteredChap.id == id) exist = true;
         if (exist && !filteredChap.isRead!) {
           await pushMangaReaderView(context: context, chapter: filteredChap);
           return;
@@ -174,27 +172,20 @@ extension ChapterExtension on Chapter {
 
     for (var track in tracks) {
       final service = trackRepository.findPreferenceBySyncId(track.syncId);
-      if (!(service == null || chapterNumber <= (track.lastChapterRead ?? 0))) {
-        if (track.status != TrackStatus.completed) {
-          final isFirstRead = (track.lastChapterRead ?? 0) == 0;
-          track.lastChapterRead = chapterNumber;
-          if (track.lastChapterRead == track.totalChapter &&
-              (track.totalChapter ?? 0) > 0) {
-            track.status = TrackStatus.completed;
-            track.finishedReadingDate = DateTime.now().millisecondsSinceEpoch;
-          } else {
-            track.status = manga.itemType != ItemType.anime
-                ? TrackStatus.reading
-                : TrackStatus.watching;
-            if (isFirstRead) {
-              track.startedReadingDate = DateTime.now().millisecondsSinceEpoch;
-            }
-          }
-        }
-        // Not on this ref: the reader or player it may belong to can close
-        // before the tracker answers.
-        ref.read(trackerSyncProvider.notifier).update(track, manga.itemType);
+      if (service == null ||
+          chapterNumber <= (track.lastChapterRead ?? 0) ||
+          track.status == TrackStatus.completed) {
+        continue;
       }
+      advanceTrack(
+        track,
+        manga.itemType,
+        DateTime.now().millisecondsSinceEpoch,
+        to: chapterNumber,
+      );
+      // Not on this ref: the reader or player it may belong to can close
+      // before the tracker answers.
+      ref.read(trackerSyncProvider.notifier).update(track, manga.itemType);
     }
   }
 }

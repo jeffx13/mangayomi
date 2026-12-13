@@ -100,9 +100,12 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen>
     };
 
     return stats.when(
-      loading: () => ListView(
-        physics: const NeverScrollableScrollPhysics(),
-        children: [for (var i = 0; i < 6; i++) const ShioriSkeletonRow()],
+      loading: () => ShioriLoadingRegion(
+        label: context.l10n.loading,
+        child: ListView(
+          physics: const NeverScrollableScrollPhysics(),
+          children: [for (var i = 0; i < 6; i++) const ShioriSkeletonRow()],
+        ),
       ),
       error: (err, stack) => ErrorState(
         detail: err.toString(),

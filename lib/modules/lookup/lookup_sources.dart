@@ -90,7 +90,7 @@ abstract final class LookupKeys {
     var ok = true;
     await Future.wait([
       for (final k in const [deepl, azure, ai])
-        secureStorage
+        deviceOnlySecureStorage
             .read(key: k)
             .then(
               (v) => _values[k] ??= v ?? '',
@@ -101,6 +101,24 @@ abstract final class LookupKeys {
             ),
     ]);
     _loaded = ok;
+    // Keys saved before they were device-only take the new accessibility.
+    if (ok) {
+      for (final k in const [deepl, azure, ai]) {
+        if (get(k).isNotEmpty) await _store(k, get(k));
+      }
+    }
+  }
+
+  static Future<bool> _store(String key, String value) async {
+    try {
+      await deviceOnlySecureStorage.delete(key: key);
+      if (value.isNotEmpty) {
+        await deviceOnlySecureStorage.write(key: key, value: value);
+      }
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   static String get(String key) => _values[key] ?? '';
@@ -110,16 +128,7 @@ abstract final class LookupKeys {
   static Future<bool> set(String key, String value) async {
     final v = value.trim();
     _values[key] = v;
-    try {
-      if (v.isEmpty) {
-        await secureStorage.delete(key: key);
-      } else {
-        await secureStorage.write(key: key, value: v);
-      }
-      return true;
-    } catch (_) {
-      return false;
-    }
+    return _store(key, v);
   }
 }
 

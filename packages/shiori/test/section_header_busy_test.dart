@@ -47,4 +47,9 @@ void main() {
       isNull,
     );
   });
+
+  testWidgets('the busy button still has its name', (tester) async {
+    await tester.pumpWidget(header(busy: true));
+    expect(find.bySemanticsLabel('Update all'), findsOneWidget);
+  });
 }

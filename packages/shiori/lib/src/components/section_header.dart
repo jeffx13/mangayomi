@@ -46,7 +46,7 @@ class ShioriSectionHeader extends StatelessWidget {
     final style = overline
         ? tokens.groupLabel
         : tokens.text.section.copyWith(color: tokens.color.fg);
-    final text = overline ? title.toUpperCase() : title;
+    final text = overline ? shioriUpperCase(context, title) : title;
     final hasAction = actionBusy || (actionLabel != null && onAction != null);
     // The action keeps a full tap target, taller than the label; the room it
     // takes over the label comes out of the padding, so a header with an
@@ -84,6 +84,7 @@ class ShioriSectionHeader extends StatelessWidget {
                       ),
                   ],
                 ),
+                semanticsLabel: count == null ? title : '$title · $count',
                 style: style,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -103,7 +104,11 @@ class ShioriSectionHeader extends StatelessWidget {
                 ),
               ),
               child: actionBusy
-                  ? const ShioriLoading.inline()
+                  ? Semantics(
+                      label: actionLabel,
+                      liveRegion: true,
+                      child: const ShioriLoading.inline(),
+                    )
                   : Text(actionLabel!),
             ),
         ],
@@ -129,11 +134,22 @@ class ShioriGroupLabel extends StatelessWidget {
     return Semantics(
       header: true,
       child: Text(
-        title.toUpperCase(),
+        shioriUpperCase(context, title),
+        semanticsLabel: title,
         style: context.shiori.groupLabel,
         maxLines: maxLines,
         overflow: TextOverflow.ellipsis,
       ),
     );
   }
+}
+
+/// Upper-cases a group label by the app's language: Turkish and Azerbaijani
+/// pair i with İ and ı with I.
+String shioriUpperCase(BuildContext context, String text) {
+  final lang = Localizations.maybeLocaleOf(context)?.languageCode;
+  if (lang == 'tr' || lang == 'az') {
+    text = text.replaceAll('i', 'İ').replaceAll('ı', 'I');
+  }
+  return text.toUpperCase();
 }

@@ -270,17 +270,6 @@ class AppLocalizationsFa extends AppLocalizations {
   String get mass_migration_installed => 'نصب‌شده';
 
   @override
-  String mass_migration_items_ready_for_review(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count مورد آماده بررسی',
-      one: '۱ مورد آماده بررسی',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String mass_migration_item_count(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -421,6 +410,9 @@ class AppLocalizationsFa extends AppLocalizations {
   String get mass_migration_loading => 'در حال بارگذاری...';
 
   @override
+  String get loading => 'Loading';
+
+  @override
   String get mass_migration_choose_another_result => 'انتخاب نتیجه‌ای دیگر';
 
   @override
@@ -546,10 +538,6 @@ class AppLocalizationsFa extends AppLocalizations {
   String get edit_categories => 'ویرایش دسته‌ها';
 
   @override
-  String get edit_categories_description =>
-      'هیچ دسته‌ای ندارید. برای ایجاد دسته و سامان‌دهی کتابخانه، روی دکمه «+» ضربه بزنید';
-
-  @override
   String get add => 'افزودن';
 
   @override
@@ -565,9 +553,6 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get url => 'نشانی URL';
-
-  @override
-  String get category_name_required => '*الزامی';
 
   @override
   String get add_category_error_exist => 'دسته‌ای با این نام از قبل وجود دارد!';
@@ -587,9 +572,6 @@ class AppLocalizationsFa extends AppLocalizations {
   String get general => 'عمومی';
 
   @override
-  String get general_subtitle => 'زبان برنامه';
-
-  @override
   String get app_language => 'زبان برنامه';
 
   @override
@@ -597,9 +579,6 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get appearance => 'ظاهر';
-
-  @override
-  String get appearance_subtitle => 'تم، قالب تاریخ و زمان';
 
   @override
   String get theme => 'تم';
@@ -657,9 +636,6 @@ class AppLocalizationsFa extends AppLocalizations {
   String get reading_mode_vertical => 'عمودی';
 
   @override
-  String get reading_mode_horizontal => 'افقی';
-
-  @override
   String get reading_mode_left_to_right => 'چپ به راست';
 
   @override
@@ -691,9 +667,6 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get downloads => 'دانلودها';
-
-  @override
-  String get downloads_subtitle => 'تنظیمات دانلودها';
 
   @override
   String get download_location => 'محل دانلود';
@@ -763,9 +736,6 @@ class AppLocalizationsFa extends AppLocalizations {
   String get concurrent_downloads => 'دانلودهای هم‌زمان';
 
   @override
-  String get browse_subtitle => 'منابع، جستجوی سراسری';
-
-  @override
   String get only_include_pinned_sources => 'فقط شامل منابع سنجاق‌شده باشد';
 
   @override
@@ -780,11 +750,6 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get version => 'نسخه';
-
-  @override
-  String beta_version(Object version) {
-    return 'بتا ($version)';
-  }
 
   @override
   String get check_for_update => 'بررسی به‌روزرسانی';
@@ -847,9 +812,6 @@ class AppLocalizationsFa extends AppLocalizations {
   String get unknown => 'نامشخص';
 
   @override
-  String get empty_placeholder => 'خالی\nالی\nلی\nی\n\n';
-
-  @override
   String get error => 'خطا';
 
   @override
@@ -874,9 +836,6 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get reset => 'بازنشانی';
-
-  @override
-  String get by_source => 'بر اساس منبع';
 
   @override
   String get by_chapter_number => 'بر اساس شماره فصل';
@@ -1061,9 +1020,6 @@ class AppLocalizationsFa extends AppLocalizations {
   String previous(Object char) {
     return 'قبلی: $char';
   }
-
-  @override
-  String get no_more_chapter => 'فصل دیگری وجود ندارد';
 
   @override
   String get no_result => 'نتیجه‌ای یافت نشد';
@@ -1349,9 +1305,6 @@ class AppLocalizationsFa extends AppLocalizations {
   String get sync_auto_12_hours => 'هر ۱۲ ساعت';
 
   @override
-  String get server_error => 'خطای سرور!';
-
-  @override
   String get dialog_confirm => 'تأیید';
 
   @override
@@ -1458,11 +1411,6 @@ class AppLocalizationsFa extends AppLocalizations {
   String get new_update_available => 'به‌روزرسانی جدید موجود است';
 
   @override
-  String app_version(Object v) {
-    return 'نسخه برنامه: v$v';
-  }
-
-  @override
   String get searching_for_updates => 'در حال جستجوی به‌روزرسانی‌ها…';
 
   @override
@@ -1495,9 +1443,6 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get add_anyway => 'افزودن در هر صورت';
-
-  @override
-  String get langauage => 'زبان';
 
   @override
   String get extension_detail => 'جزئیات افزونه';
@@ -1578,9 +1523,6 @@ class AppLocalizationsFa extends AppLocalizations {
   String get automaic => 'خودکار';
 
   @override
-  String get preferred_domain => 'دامنه ترجیحی';
-
-  @override
   String get load_more => 'بارگذاری بیشتر';
 
   @override
@@ -1636,14 +1578,6 @@ class AppLocalizationsFa extends AppLocalizations {
   String get create_backup => 'ایجاد پشتیبان';
 
   @override
-  String get create_backup_dialog_title =>
-      'می‌خواهید از چه مواردی پشتیبان‌گیری کنید؟';
-
-  @override
-  String get create_backup_subtitle =>
-      'می‌تواند برای بازیابی کتابخانه فعلی استفاده شود';
-
-  @override
   String get restore_backup => 'بازیابی پشتیبان';
 
   @override
@@ -1681,27 +1615,10 @@ class AppLocalizationsFa extends AppLocalizations {
       'برای بازیابی این پشتیبان به رمز عبور نیاز است.';
 
   @override
-  String get restore_backup_subtitle => 'بازیابی کتابخانه از فایل پشتیبان';
-
-  @override
-  String get automatic_backups => 'پشتیبان‌گیری خودکار';
-
-  @override
   String get backup_frequency => 'بسامد پشتیبان‌گیری';
 
   @override
   String get backup_location => 'محل پشتیبان‌گیری';
-
-  @override
-  String get backup_options => 'گزینه‌های پشتیبان‌گیری';
-
-  @override
-  String get backup_options_dialog_title =>
-      'از چه مواردی می‌خواهید پشتیبان بگیرید؟';
-
-  @override
-  String get backup_options_subtitle =>
-      'چه اطلاعاتی در فایل پشتیبان گنجانده شود؟';
 
   @override
   String get backup_and_restore_warning_info =>
@@ -1898,6 +1815,9 @@ class AppLocalizationsFa extends AppLocalizations {
   }
 
   @override
+  String get library_update_running => 'A library update is already running';
+
+  @override
   String get next_chapter => 'فصل بعدی';
 
   @override
@@ -1932,6 +1852,9 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get cover_save_failed => 'Could not save the cover';
+
+  @override
+  String get cover_share_failed => 'Could not share the cover';
 
   @override
   String get set_as_cover => 'تنظیم به‌عنوان جلد';
@@ -2080,10 +2003,6 @@ class AppLocalizationsFa extends AppLocalizations {
       'استفاده از رندر زیرنویس مبتنی بر libass برای بک‌اند بومی.';
 
   @override
-  String get libass_not_disable_message =>
-      'برای امکان سفارشی‌سازی زیرنویس‌ها، «فعال‌سازی libass» را در تنظیمات پخش‌کننده غیرفعال کنید.';
-
-  @override
   String get override_ass_subtitles => 'استفاده از سبک زیرنویس من';
 
   @override
@@ -2111,13 +2030,6 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get advanced_info => 'پیکربندی mpv';
-
-  @override
-  String get use_native_http_client => 'استفاده از کلاینت بومی http';
-
-  @override
-  String get use_native_http_client_info =>
-      'به‌طور خودکار از ویژگی‌های سیستم‌عامل مانند VPNها و ویژگی‌های بیشتر HTTP مانند HTTP/3 و مدیریت تغییر مسیر سفارشی پشتیبانی می‌کند';
 
   @override
   String n_hour_ago(Object hour) {
@@ -2197,9 +2109,6 @@ class AppLocalizationsFa extends AppLocalizations {
   String get recommendations => 'پیشنهادها';
 
   @override
-  String get recommendations_similar => 'مشابه';
-
-  @override
   String get manga_extensions_repo => 'مخزن افزونه‌های مانگا';
 
   @override
@@ -2207,10 +2116,6 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get novel_extensions_repo => 'مخزن افزونه‌های رمان';
-
-  @override
-  String get custom_dns =>
-      'سرور DNS سفارشی (برای استفاده از DNS سیستم خالی بگذارید)';
 
   @override
   String get android_proxy_server => 'سرور پروکسی اندروید (M-Extension-Server)';
@@ -2313,6 +2218,13 @@ class AppLocalizationsFa extends AppLocalizations {
   String get unsupported_repo => 'این مخزن یک فهرست افزونه پشتیبانی‌شده نیست.';
 
   @override
+  String get adding_repo => 'Adding the repository...';
+
+  @override
+  String get repo_unreachable =>
+      'Could not reach the repository. Check your connection.';
+
+  @override
   String get end_of_chapter => 'پایان فصل';
 
   @override
@@ -2324,6 +2236,9 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get no_next_chapter => 'فصل بعدی وجود ندارد';
+
+  @override
+  String get nothing_to_resume => 'Nothing to resume yet';
 
   @override
   String get you_have_finished_reading => 'خواندن را به پایان رساندید';
@@ -2367,9 +2282,6 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get go_back => 'بازگشت';
-
-  @override
-  String get merge_library_nav_mobile => 'ادغام ناوبری کتابخانه در موبایل';
 
   @override
   String get enable_discord_rpc => 'فعال‌سازی Discord RPC';
@@ -2461,11 +2373,6 @@ class AppLocalizationsFa extends AppLocalizations {
       'این دکمه کد Lua زیر را در پخش‌کننده ویدیو اجرا می‌کند که می‌تواند به فایل‌های شما دسترسی داشته باشد و برنامه‌ها را اجرا کند. تنها در صورتی آن را اضافه کنید که به منبع این پیوند اعتماد دارید.';
 
   @override
-  String n_days(Object n) {
-    return '$n روز';
-  }
-
-  @override
   String get decoder => 'رمزگشا';
 
   @override
@@ -2479,6 +2386,9 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get debanding => 'نوارزدایی';
+
+  @override
+  String get debanding_none => 'None';
 
   @override
   String get use_yuv420p => 'استفاده از فرمت پیکسلی YUV420P';
@@ -2505,16 +2415,19 @@ class AppLocalizationsFa extends AppLocalizations {
   String get audio_channels => 'کانال‌های صوتی';
 
   @override
-  String get audio_channel_auto_safe => 'Auto-safe';
+  String get audio_channels_auto => 'Auto';
 
   @override
-  String get audio_channel_mono => 'Mono';
+  String get audio_channels_auto_safe => 'Auto (safe)';
 
   @override
-  String get audio_channel_stereo => 'Stereo';
+  String get audio_channels_mono => 'Mono';
 
   @override
-  String get audio_channel_reverse_stereo => 'Reverse stereo';
+  String get audio_channels_stereo => 'Stereo';
+
+  @override
+  String get audio_channels_reverse_stereo => 'Reverse stereo';
 
   @override
   String get volume_boost_cap => 'سقف تقویت صدا';
@@ -2592,10 +2505,6 @@ class AppLocalizationsFa extends AppLocalizations {
       'انتخاب برای پاک‌سازی تمام ورودی‌های مانگا، انیمه و/یا رمان';
 
   @override
-  String get clear_library_input =>
-      'برای حذف تمام ورودی‌های مرتبط، «manga»، «anime» و/یا «novel» را (جداشده با ویرگول) تایپ کنید';
-
-  @override
   String get watch_order => 'ترتیب تماشا';
 
   @override
@@ -2647,9 +2556,6 @@ class AppLocalizationsFa extends AppLocalizations {
   String get sequels => 'دنباله‌ها';
 
   @override
-  String get recommendations_similarity => 'شباهت:';
-
-  @override
   String recommendation_rating_accessibility(String rating) {
     return 'امتیاز $rating';
   }
@@ -2667,19 +2573,6 @@ class AppLocalizationsFa extends AppLocalizations {
   String get rescan_local_folder => 'پویش مجدد همه پوشه‌های محلی';
 
   @override
-  String get default_download_destination => 'مقصد پیش‌فرض دانلود';
-
-  @override
-  String get ask_download_destination => 'پرسش درباره مقصد دانلود';
-
-  @override
-  String get ask_download_destination_desc =>
-      'انتخاب یک پوشه محلی در هر بار شروع دانلود.';
-
-  @override
-  String get select_download_destination => 'انتخاب مقصد دانلود';
-
-  @override
   String get clear_local_library => 'پاک‌سازی کتابخانه محلی';
 
   @override
@@ -2692,10 +2585,6 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get custom => 'سفارشی';
-
-  @override
-  String get no_local_folder_available_for_downloads =>
-      'هیچ پوشه محلی برای دانلود در دسترس نیست';
 
   @override
   String failed_to_create_cbz(Object error) {
@@ -2780,9 +2669,6 @@ class AppLocalizationsFa extends AppLocalizations {
   }
 
   @override
-  String get text_size => 'اندازه متن :';
-
-  @override
   String get text_align => 'تراز متن';
 
   @override
@@ -2862,9 +2748,6 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get app_locked => 'برنامه Mangayomi قفل است';
-
-  @override
-  String get auth_to_continue => 'برای ادامه احراز هویت کنید';
 
   @override
   String get authenticating => 'در حال احراز هویت...';
@@ -3102,9 +2985,6 @@ class AppLocalizationsFa extends AppLocalizations {
   String get up_to_date => 'به‌روز';
 
   @override
-  String get choose_location => 'انتخاب مکان';
-
-  @override
   String get detect_files_in_selected_folder =>
       'شناسایی فایل‌ها در پوشه انتخاب‌شده';
 
@@ -3142,11 +3022,6 @@ class AppLocalizationsFa extends AppLocalizations {
       'هیچ بسته سرور افزونه‌ای برای این پلتفرم در دسترس نیست.';
 
   @override
-  String failed_to_download_bundle(Object statusCode) {
-    return 'دانلود بسته ناموفق بود ($statusCode).';
-  }
-
-  @override
   String get downloaded_bundle_missing_expected_files =>
       'بسته دانلودشده حاوی فایل‌های مورد انتظار نیست.';
 
@@ -3178,13 +3053,6 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get not_configured => 'پیکربندی نشده';
-
-  @override
-  String get zero_interpreter => 'مفسر Zero';
-
-  @override
-  String get zero_interpreter_description =>
-      'کنترل سرور مفسر Zero به‌صورت خودکار یا دستی.';
 
   @override
   String get start_server_on_launch => 'راه‌اندازی سرور هنگام شروع برنامه';
@@ -3223,9 +3091,6 @@ class AppLocalizationsFa extends AppLocalizations {
   String get tts_language => 'زبان';
 
   @override
-  String get tts_voice => 'صدا';
-
-  @override
   String get tts_stop => 'توقف';
 
   @override
@@ -3249,9 +3114,6 @@ class AppLocalizationsFa extends AppLocalizations {
   String tts_paragraph_progress(Object current, Object total) {
     return 'پاراگراف $current از $total';
   }
-
-  @override
-  String get tts_settings => 'تنظیمات TTS';
 
   @override
   String get tts_default => 'پیش‌فرض';
@@ -3322,9 +3184,6 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get zoom_start_center => 'مرکز';
-
-  @override
-  String get automatic_background => 'پس‌زمینه خودکار';
 
   @override
   String get tapping_inversion => 'معکوس‌سازی ضربه';
@@ -3490,12 +3349,6 @@ class AppLocalizationsFa extends AppLocalizations {
   @override
   String get category_conflict_message =>
       'این فایل پشتیبان شامل دسته‌هایی است که از قبل در کتابخانه شما وجود دارند. برای ادغام مجموعه‌های ورودی در دسته موجود، گزینه نگه‌داری را انتخاب کنید، یا با حذف آن، مجموعه‌ها را بدون دسته بگذارید.';
-
-  @override
-  String get category_conflict_keep => 'نگه‌داری — ادغام در دسته موجود';
-
-  @override
-  String get category_conflict_delete => 'حذف — بدون دسته گذاشتن مجموعه‌ها';
 
   @override
   String get source_conflict_title => 'منابع یافت نشدند';
@@ -3686,9 +3539,6 @@ class AppLocalizationsFa extends AppLocalizations {
   @override
   String get memory_overlay_subtitle =>
       'نمایش زنده‌ای از میزان حافظه اشغال‌شده توسط برنامه. برای اندازه‌گیری واقعی روی دستگاه به جای حدس زدن: هنگام پیمایش در کتابخانه یا خواندن فصل آن را مشاهده کنید.';
-
-  @override
-  String get beta => 'بتا';
 
   @override
   String get error_reports => 'گزارش‌های خطا';
@@ -3925,10 +3775,6 @@ class AppLocalizationsFa extends AppLocalizations {
   String get auto_library_update => 'به‌روزرسانی‌های خودکار کتابخانه';
 
   @override
-  String get auto_library_update_subtitle =>
-      'هنگام باز شدن برنامه، همه موارد موجود در کتابخانه برای فصل‌های جدید بررسی می‌شوند.';
-
-  @override
   String get auto_library_update_never => 'هرگز';
 
   @override
@@ -4128,10 +3974,6 @@ class AppLocalizationsFa extends AppLocalizations {
   String get remove_bookmark => 'حذف نشانک';
 
   @override
-  String get mark_below_as_read =>
-      'علامت‌گذاری موارد پایین‌تر به‌عنوان خوانده‌شده';
-
-  @override
   String get previous_chapter => 'فصل قبلی';
 
   @override
@@ -4186,9 +4028,6 @@ class AppLocalizationsFa extends AppLocalizations {
   String get hide_category => 'پنهان‌کردن دسته';
 
   @override
-  String get update_with_library => 'به‌روزرسانی همراه با کتابخانه';
-
-  @override
   String get skip_updates => 'رد شدن هنگام به‌روزرسانی کتابخانه';
 
   @override
@@ -4217,17 +4056,10 @@ class AppLocalizationsFa extends AppLocalizations {
       'یک برگهٔ «کتابخانه» با تعویض‌کننده برای مانگا، انیمه و رمان، و یک برگهٔ «فعالیت» برای به‌روزرسانی‌ها و تاریخچه';
 
   @override
-  String get search_all_sources => 'جستجو در همهٔ منابع';
-
-  @override
   String get continue_reading => 'ادامه';
 
   @override
   String get show_continue_shelf => 'نمایش موارد در حال خواندن';
-
-  @override
-  String get show_continue_shelf_subtitle =>
-      'یک ردیف از مجموعه‌های در حال خواندن در بالای کتابخانه';
 
   @override
   String get show_active_filters => 'نمایش فیلترهای فعال';
@@ -4549,6 +4381,10 @@ class AppLocalizationsFa extends AppLocalizations {
       'صفحه انتشار در مرورگر باز می‌شود: فایل مناسب سیستم خود را از آنجا دانلود و نصب کنید.';
 
   @override
+  String get update_hint_ios =>
+      'The release page opens in your browser: download the .ipa file from there, then sign and install it.';
+
+  @override
   String get update_downloading => 'در حال دانلود…';
 
   @override
@@ -4796,16 +4632,7 @@ class AppLocalizationsFa extends AppLocalizations {
   String get shortcut_shaders_off => 'خاموش‌کردن شیدرها';
 
   @override
-  String get autoplay_next_on => 'پخش خودکار قسمت بعدی: روشن';
-
-  @override
-  String get autoplay_next_off => 'پخش خودکار قسمت بعدی: خاموش';
-
-  @override
   String get autoplay_next => 'پخش خودکار قسمت بعدی';
-
-  @override
-  String get next_episode_short => 'بعدی';
 
   @override
   String get subtitle_preview_sample => 'سفر ادامه دارد.';
@@ -4903,12 +4730,6 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get all_languages => 'همهٔ زبان‌ها';
-
-  @override
-  String get custom_dns_title => 'سرویس DNS سفارشی';
-
-  @override
-  String get custom_dns_system => 'سرویس DNS سیستم';
 
   @override
   String get calendar_format_month => 'ماه';
@@ -5364,6 +5185,9 @@ class AppLocalizationsFa extends AppLocalizations {
   String get picture_not_saved => 'The picture could not be saved';
 
   @override
+  String get picture_not_available => 'The picture has not loaded yet';
+
+  @override
   String get downloads_stay_where_they_are =>
       'Downloads made so far stay in the folder they are in, and the app will no longer find them there. New downloads go to the new folder.';
 
@@ -5502,6 +5326,16 @@ class AppLocalizationsFa extends AppLocalizations {
   @override
   String repositories_not_read(String names) {
     return 'Could not read: $names';
+  }
+
+  @override
+  String extensions_updated(String names) {
+    return 'Updated extensions: $names';
+  }
+
+  @override
+  String extensions_not_updated(String names) {
+    return 'Could not update: $names';
   }
 
   @override

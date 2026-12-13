@@ -60,6 +60,9 @@ void main() {
     file = File('${directory.path}/window_geometry.json');
     WindowGeometryStore.file = () async => file;
     WindowGeometryStore.screens = () => const [Size(1920, 1080)];
+    WindowGeometryStore.displays = () async => const [
+      Rect.fromLTWH(0, 0, 1920, 1080),
+    ];
     window = _FakeWindow();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, window.handle);
@@ -96,6 +99,30 @@ void main() {
       final geometry = WindowGeometry.fromJson({'width': 800, 'height': 600});
       expect(geometry?.size, const Size(800, 600));
       expect(geometry?.position, isNull);
+    });
+
+    test('tells a reachable place from one on a missing display', () {
+      const displays = [Rect.fromLTWH(0, 0, 1920, 1080)];
+      bool reachable(double x, double y) => WindowGeometry(
+        size: const Size(1000, 700),
+        position: Offset(x, y),
+      ).isOnADisplay(displays);
+
+      expect(reachable(40, 60), isTrue);
+      expect(reachable(1000, 500), isTrue);
+      expect(reachable(1850, 60), isFalse);
+      expect(reachable(-2000, 60), isFalse);
+      expect(
+        const WindowGeometry(size: Size(1000, 700)).isOnADisplay(displays),
+        isTrue,
+      );
+      expect(
+        const WindowGeometry(
+          size: Size(1000, 700),
+          position: Offset(5000, 0),
+        ).isOnADisplay(const []),
+        isTrue,
+      );
     });
 
     test('tells a fullscreen size from a window one', () {
@@ -179,6 +206,16 @@ void main() {
       );
     });
 
+    test('two saves at once do not fight over the file', () async {
+      await Future.wait([
+        WindowGeometryStore.save(),
+        WindowGeometryStore.save(),
+      ]);
+
+      expect(CrashReports.latest, isNull);
+      expect(saved()['width'], 1000.0);
+    });
+
     test('records a failure instead of losing it', () async {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, (call) async {
@@ -202,6 +239,18 @@ void main() {
       expect(window.changes, [
         'setBounds {width: 1000.0, height: 700.0, animate: false}',
         'setBounds {x: 40.0, y: 60.0, animate: false}',
+      ]);
+    });
+
+    test('keeps the default place when its display is gone', () async {
+      file.writeAsStringSync(
+        jsonEncode({'width': 1000, 'height': 700, 'x': 2400, 'y': 60}),
+      );
+
+      await WindowGeometryStore.restore();
+
+      expect(window.changes, [
+        'setBounds {width: 1000.0, height: 700.0, animate: false}',
       ]);
     });
 

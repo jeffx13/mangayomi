@@ -4,14 +4,15 @@ import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/modules/more/settings/settings_index.dart';
 import 'package:shiori/shiori.dart';
 
-/// [text] folded for matching: lower case, accents dropped, so "theme"
-/// finds "Thème" and "ecran" finds "écran".
+/// [text] folded for matching: lower case, accents and hyphens dropped, so
+/// "theme" finds "Thème" and "wifi" finds "Wi-Fi".
 String foldForSearch(String text) {
   const from = 'àâäáãåçéèêëíìîïñóòôöõúùûüýÿœæ';
   const to = 'aaaaaaceeeeiiiinooooouuuuyyoa';
   final lower = text.toLowerCase();
   final out = StringBuffer();
   for (final ch in lower.split('')) {
+    if (ch == '-') continue;
     final i = from.indexOf(ch);
     out.write(i < 0 ? ch : to[i]);
   }

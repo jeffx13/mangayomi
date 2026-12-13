@@ -66,6 +66,7 @@ const deviceLocalSettingsKeys = {
   'updatesLastSeenAt',
   // Each device runs its own schedule.
   'lastAutoLibraryUpdate',
+  'autoLibraryUpdateCursor',
 };
 
 // Lists keyed by this device's own title, chapter or category ids. A restore

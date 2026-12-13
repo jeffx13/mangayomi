@@ -449,6 +449,7 @@ class _SubtitleAppearanceWidgetState
           // RGBA Channel Sliders
           _ColorChannelSlider(
             label: 'R',
+            name: context.l10n.color_red,
             value: activeR,
             // shiori: a subtitle colour the viewer picks; it styles the video, not the interface
             channelColor: Colors.redAccent,
@@ -457,6 +458,7 @@ class _SubtitleAppearanceWidgetState
           ),
           _ColorChannelSlider(
             label: 'G',
+            name: context.l10n.color_green,
             value: activeG,
             // shiori: a subtitle colour the viewer picks; it styles the video, not the interface
             channelColor: Colors.greenAccent,
@@ -465,6 +467,7 @@ class _SubtitleAppearanceWidgetState
           ),
           _ColorChannelSlider(
             label: 'B',
+            name: context.l10n.color_blue,
             value: activeB,
             // shiori: a subtitle colour the viewer picks; it styles the video, not the interface
             channelColor: Colors.lightBlueAccent,
@@ -473,6 +476,7 @@ class _SubtitleAppearanceWidgetState
           ),
           _ColorChannelSlider(
             label: 'A',
+            name: context.l10n.color_opacity,
             value: activeA,
             // shiori: a subtitle colour the viewer picks; it styles the video, not the interface
             channelColor: Colors.grey.shade400,
@@ -582,30 +586,45 @@ class _PresetChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final target = context.shiori.density.minTarget;
     return Tooltip(
       message: tooltip,
-      child: Container(
-        width: 28,
-        height: 28,
-        clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(
-          color: color,
-          shape: BoxShape.circle,
-          border: Border.all(
-            color: Colors.white.withValues(alpha: 0.35),
-            width: 1.5,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.25),
-              blurRadius: 3,
-              offset: const Offset(0, 1),
-            ),
-          ],
-        ),
+      excludeFromSemantics: true,
+      child: Semantics(
+        button: true,
+        label: tooltip,
+        excludeSemantics: true,
+        onTap: onTap,
         child: Material(
           type: MaterialType.transparency,
-          child: InkWell(customBorder: const CircleBorder(), onTap: onTap),
+          child: InkResponse(
+            customBorder: const CircleBorder(),
+            onTap: onTap,
+            child: SizedBox.square(
+              dimension: target,
+              child: Center(
+                child: Container(
+                  width: 28,
+                  height: 28,
+                  decoration: BoxDecoration(
+                    color: color,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.35),
+                      width: 1.5,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.25),
+                        blurRadius: 3,
+                        offset: const Offset(0, 1),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
         ),
       ),
     );
@@ -614,6 +633,7 @@ class _PresetChip extends StatelessWidget {
 
 class _ColorChannelSlider extends StatelessWidget {
   final String label;
+  final String name;
   final int value;
   final Color channelColor;
   final ValueChanged<int> onChanged;
@@ -621,6 +641,7 @@ class _ColorChannelSlider extends StatelessWidget {
 
   const _ColorChannelSlider({
     required this.label,
+    required this.name,
     required this.value,
     required this.channelColor,
     required this.onChanged,
@@ -636,29 +657,36 @@ class _ColorChannelSlider extends StatelessWidget {
         children: [
           SizedBox(
             width: 20,
-            child: Text(
-              label,
-              style: tokens.text.row.copyWith(
-                fontWeight: FontWeight.w700,
-                color: channelColor,
+            child: ExcludeSemantics(
+              child: Text(
+                label,
+                style: tokens.text.row.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: channelColor,
+                ),
               ),
             ),
           ),
           Expanded(
-            child: SliderTheme(
-              data: SliderTheme.of(context).copyWith(
-                trackHeight: 3,
-                activeTrackColor: channelColor,
-                thumbColor: channelColor,
-                thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
-              ),
-              child: Slider(
-                value: value.toDouble().clamp(0, 255),
-                min: 0,
-                max: 255,
-                divisions: 255,
-                onChanged: (v) => onChanged(v.round().clamp(0, 255)),
-                onChangeEnd: (_) => onChangeEnd(),
+            child: Semantics(
+              label: name,
+              child: SliderTheme(
+                data: SliderTheme.of(context).copyWith(
+                  trackHeight: 3,
+                  activeTrackColor: channelColor,
+                  thumbColor: channelColor,
+                  thumbShape: const RoundSliderThumbShape(
+                    enabledThumbRadius: 6,
+                  ),
+                ),
+                child: Slider(
+                  value: value.toDouble().clamp(0, 255),
+                  min: 0,
+                  max: 255,
+                  divisions: 255,
+                  onChanged: (v) => onChanged(v.round().clamp(0, 255)),
+                  onChangeEnd: (_) => onChangeEnd(),
+                ),
               ),
             ),
           ),

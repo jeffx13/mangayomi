@@ -95,7 +95,7 @@ class _RelatedScreenState extends State<RelatedScreen> {
           // short, and an adaptation is meant to be read down the page rather
           // than scanned across it.
           : ListView.separated(
-              // tvPageInsets is zero off TV, and the card draws its own row
+              // The TV inset is zero off TV, and the card draws its own row
               // rather than a ListTile, so without this the covers run flush
               // to the window edge.
               padding: const EdgeInsets.symmetric(

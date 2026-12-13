@@ -42,6 +42,28 @@ Iterable<double> recognizedChapterNumbers(
       .where((n) => n < ChapterRecognition.largestChapterNumber);
 }
 
+/// The numbers missing from each season of [chapters] in turn, as
+/// [missingNumberRanges] finds them: a season's numbering starts over, so a
+/// gap in a later season is not filled by another season's numbers.
+List<ChapterNumberRange> missingChapterNumberRanges(
+  String mangaTitle,
+  Iterable<Chapter> chapters,
+) {
+  final recognition = ChapterRecognition();
+  final bySeason = <int, List<double>>{};
+  for (final chapter in chapters) {
+    final (season, number) = recognition.seasonAndNumberOf(mangaTitle, chapter);
+    if (number == null || number >= ChapterRecognition.largestChapterNumber) {
+      continue;
+    }
+    (bySeason[season] ??= []).add(number);
+  }
+  return [
+    for (final season in bySeason.keys.toList()..sort())
+      ...missingNumberRanges(bySeason[season]!),
+  ];
+}
+
 /// The chapter numbers skipped going from [from] to [to] that no chapter of
 /// [chapters] carries: none when [to] does not come after [from], when
 /// either has no number or an air date for one, or when they are in

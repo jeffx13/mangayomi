@@ -45,10 +45,13 @@ class ShioriLoading extends StatelessWidget {
           children: [
             indicator,
             if (label != null)
-              Text(
-                label!,
-                textAlign: TextAlign.center,
-                style: tokens.text.meta.copyWith(color: tokens.color.fgMuted),
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  label!,
+                  textAlign: TextAlign.center,
+                  style: tokens.text.meta.copyWith(color: tokens.color.fgMuted),
+                ),
               ),
           ],
         ),

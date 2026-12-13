@@ -113,6 +113,15 @@ class ShioriTabSplashFactory extends InteractiveInkFeatureFactory {
   int get hashCode => Object.hash(color, height, horizontalInset);
 }
 
+// The splash has no BuildContext, so it reads the platform's flags directly.
+Duration get _fade {
+  final features =
+      WidgetsBinding.instance.platformDispatcher.accessibilityFeatures;
+  return features.disableAnimations || features.reduceMotion
+      ? Duration.zero
+      : ShioriMotion.fast;
+}
+
 class _ShioriTabSplash extends InteractiveInkFeature {
   _ShioriTabSplash({
     required super.controller,
@@ -122,8 +131,7 @@ class _ShioriTabSplash extends InteractiveInkFeature {
     required this.horizontalInset,
     super.onRemoved,
   }) : _alphaController = AnimationController(
-         duration: const Duration(milliseconds: 100),
-         reverseDuration: const Duration(milliseconds: 150),
+         duration: _fade,
          vsync: controller.vsync,
        ) {
     _alphaController

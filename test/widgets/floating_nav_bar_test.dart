@@ -29,7 +29,10 @@ Widget _host({
   double shrink = 0,
   VoidCallback? onWake,
   int? swipeTarget,
+  TextDirection direction = TextDirection.ltr,
 }) => MaterialApp(
+  builder: (context, child) =>
+      Directionality(textDirection: direction, child: child!),
   home: Scaffold(
     body: Align(
       alignment: Alignment.bottomCenter,
@@ -85,6 +88,42 @@ void main() {
       moreOrLessEquals(icon.center.dx, epsilon: 1),
       reason: 'the pill should be centred on the icon it highlights',
     );
+  });
+
+  testWidgets('the highlight sits under the selected destination in RTL', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_host(index: 0, direction: TextDirection.rtl));
+    await tester.pumpAndSettle();
+    final icon = tester.getRect(
+      find.byIcon(Icons.collections_bookmark_rounded).first,
+    );
+    expect(
+      _pillRect(tester).center.dx,
+      moreOrLessEquals(icon.center.dx, epsilon: 1),
+    );
+  });
+
+  testWidgets('a drag in RTL drops on the tab under the finger', (
+    tester,
+  ) async {
+    int? picked;
+    await tester.pumpWidget(
+      _host(
+        index: 0,
+        direction: TextDirection.rtl,
+        onSelected: (i) => picked = i,
+      ),
+    );
+    await tester.pumpAndSettle();
+    final target = tester.getCenter(find.byIcon(Icons.explore_outlined).first);
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.byIcon(Icons.collections_bookmark_rounded).first),
+    );
+    await gesture.moveTo(target);
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(picked, 2);
   });
 
   testWidgets('the highlight travels when the selection changes', (

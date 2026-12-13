@@ -1,5 +1,6 @@
 import 'package:flex_color_scheme/flex_color_scheme.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shiori/shiori.dart';
@@ -450,6 +451,55 @@ void main() {
     expect(find.text('Unread only'), findsOneWidget);
   });
 
+  group('showShioriSheet', () {
+    Future<void> open(WidgetTester tester, Widget content) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(800, 600);
+      addTearDown(tester.view.reset);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: _theme(),
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => TextButton(
+                onPressed: () =>
+                    showShioriSheet<void>(context, builder: (_) => content),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('lifts its content above the keyboard', (tester) async {
+      await open(
+        tester,
+        const Column(
+          children: [
+            SizedBox(height: 100),
+            TextField(key: Key('field')),
+          ],
+        ),
+      );
+
+      expect(
+        tester.getBottomLeft(find.byKey(const Key('field'))).dy,
+        lessThanOrEqualTo(300),
+      );
+    });
+
+    testWidgets('scrolls content taller than the sheet', (tester) async {
+      await open(tester, const SizedBox(height: 2000, child: Text('tall')));
+
+      expect(tester.takeException(), isNull);
+      expect(find.byType(SingleChildScrollView), findsOneWidget);
+    });
+  });
+
   group('ShioriCover', () {
     testWidgets('without an image it shows the title', (tester) async {
       await tester.pumpWidget(
@@ -597,13 +647,25 @@ void main() {
       expect(taps, 1);
     });
 
-    testWidgets('a dimmed row mutes its title', (tester) async {
+    testWidgets('a dimmed row mutes its title, not its subtitle further', (
+      tester,
+    ) async {
       await tester.pumpWidget(
-        _host(const ShioriListRow(title: 'Read', dimmed: true)),
+        _host(
+          const ShioriListRow(
+            title: 'Read',
+            subtitle: 'Chapter 3',
+            dimmed: true,
+          ),
+        ),
       );
       final colors = _theme().extension<ShioriTokens>()!.color;
       expect(
         tester.widget<Text>(find.text('Read')).style!.color,
+        colors.fgMuted,
+      );
+      expect(
+        tester.widget<Text>(find.text('Chapter 3')).style!.color,
         colors.fgMuted,
       );
     });
@@ -857,10 +919,9 @@ void main() {
         ),
       );
 
-      expect(
-        tester.getSize(find.byType(InkWell)).height,
-        greaterThanOrEqualTo(ShioriDensity.phone.minTarget),
-      );
+      final size = tester.getSize(find.byType(InkWell));
+      expect(size.height, greaterThanOrEqualTo(ShioriDensity.phone.minTarget));
+      expect(size.width, greaterThanOrEqualTo(ShioriDensity.phone.minTarget));
     });
 
     testWidgets('an emphasized pill sits on the accent', (tester) async {
@@ -1183,6 +1244,44 @@ void main() {
       expect(tester.hasRunningAnimations, isTrue);
       await tester.pumpAndSettle();
     });
+  });
+
+  testWidgets('ShioriCover announces unread and downloaded with its title', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(
+      _host(
+        const Center(
+          child: SizedBox(
+            width: 120,
+            child: ShioriCover(
+              image: null,
+              title: 'Frieren',
+              unread: 3,
+              downloaded: true,
+              unreadLabel: '3 unread',
+              downloadedLabel: 'Downloaded',
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(
+      find.bySemanticsLabel('Frieren, 3 unread, Downloaded'),
+      findsOneWidget,
+    );
+    expect(find.bySemanticsLabel('3'), findsNothing);
+    handle.dispose();
+  });
+
+  testWidgets('ShioriListRow reacts to a secondary tap alone', (tester) async {
+    var taps = 0;
+    await tester.pumpWidget(
+      _host(ShioriListRow(title: 'Row', onSecondaryTap: () => taps++)),
+    );
+    await tester.tap(find.text('Row'), buttons: kSecondaryButton);
+    expect(taps, 1);
   });
 }
 

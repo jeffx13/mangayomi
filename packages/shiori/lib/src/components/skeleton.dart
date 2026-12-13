@@ -87,6 +87,23 @@ class _ShioriSkeletonState extends State<ShioriSkeleton>
   }
 }
 
+/// One announcement for a screen of skeletons: [label] is read when the
+/// screen appears, and the placeholders themselves stay silent.
+class ShioriLoadingRegion extends StatelessWidget {
+  const ShioriLoadingRegion({
+    super.key,
+    required this.label,
+    required this.child,
+  });
+
+  final String label;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) =>
+      Semantics(container: true, liveRegion: true, label: label, child: child);
+}
+
 /// A list row while it loads: a leading square and two lines.
 class ShioriSkeletonRow extends StatelessWidget {
   const ShioriSkeletonRow({super.key, this.leading = true});

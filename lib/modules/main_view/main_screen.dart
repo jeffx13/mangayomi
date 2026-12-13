@@ -5,7 +5,6 @@ import 'package:mangayomi/modules/main_view/controllers/main_screen_lifecycle_mi
 import 'package:mangayomi/modules/main_view/nav_actions.dart';
 import 'package:mangayomi/modules/main_view/nav_groups.dart';
 import 'package:mangayomi/modules/main_view/nav_shrink.dart';
-import 'package:mangayomi/modules/main_view/providers/migration.dart';
 import 'package:mangayomi/modules/main_view/providers/tv_mode_provider.dart';
 import 'package:mangayomi/modules/main_view/widgets/mobile_bottom_navigation.dart';
 import 'package:mangayomi/modules/main_view/widgets/mode_bars.dart';
@@ -17,8 +16,6 @@ import 'package:mangayomi/providers/incognito_mode_state_provider.dart';
 import 'package:mangayomi/providers/floating_navigation_bar_state_provider.dart';
 import 'package:mangayomi/providers/browse_state_provider.dart';
 import 'package:mangayomi/providers/reader_state_provider.dart';
-import 'package:mangayomi/modules/widgets/error_state.dart';
-import 'package:mangayomi/modules/widgets/loading_icon.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/router/router.dart';
 import 'package:mangayomi/utils/extensions/build_context_extensions.dart';
@@ -47,7 +44,6 @@ class _MainScreenState extends ConsumerState<MainScreen>
   DateTime? _lastMobileNavTapTime;
 
   int currentIndex = 0;
-  bool isLibSwitch = false;
 
   final NavShrink _navShrink = NavShrink();
 
@@ -77,20 +73,6 @@ class _MainScreenState extends ConsumerState<MainScreen>
   void dispose() {
     disposeLifecycleServices();
     super.dispose();
-  }
-
-  /// The first visible library in the user's current nav order, not the order
-  /// at launch.
-  String? _firstVisibleLibrary() {
-    final hidden = ref.read(hideItemsStateProvider);
-    final navigationOrder = ref.read(navigationOrderStateProvider);
-    final order = ref.read(animeOnlyTvModeProvider)
-        ? navigationOrder.where(isNotHiddenLibOnTv)
-        : navigationOrder;
-    for (final nav in order) {
-      if (libLocationRegex.hasMatch(nav) && !hidden.contains(nav)) return nav;
-    }
-    return null;
   }
 
   bool _onPageScroll(
@@ -149,208 +131,127 @@ class _MainScreenState extends ConsumerState<MainScreen>
       }
     });
 
-    final l10n = context.l10n;
-    final route = GoRouter.of(context);
     final navigationOrder = ref.watch(navigationOrderStateProvider);
     final hideItems = ref.watch(hideItemsStateProvider);
-    final mergeLibraryNavMobile = ref.watch(mergeLibraryNavMobileStateProvider);
     // A television has its own home and keeps one destination per route.
     final grouped = ref.watch(navGroupingProvider) && !isTv;
     final location = ref.watch(routerCurrentLocationStateProvider);
 
-    return ref
-        .watch(migrationProvider)
-        .when(
-          data: (_) => Consumer(
-            builder: (context, ref, child) {
-              final useFloatingNav = shouldUseFloatingNav(
-                enabled: ref.watch(floatingNavigationBarStateProvider),
-              );
-              final prefersNavRail = context.prefersNavRail(
-                useFloatingNav: useFloatingNav,
-              );
-              final isReadingScreen = _isReadingScreen(location);
-              bool uniqueSwitch = false;
-              List<String> dest = !prefersNavRail && isLibSwitch
-                  ? [
-                      "_disableLibSwitch",
-                      ...navigationOrder.where(
-                        (nav) => libLocationRegex.hasMatch(nav),
-                      ),
-                    ].where((nav) => !hideItems.contains(nav)).toList()
-                  : navigationOrder
-                        .where((nav) => !hideItems.contains(nav))
-                        .toList();
-
-              // Anime-only TV layout: drop the manga & novel library tabs.
-              if (ref.watch(animeOnlyTvModeProvider)) {
-                dest = dest.where(isNotHiddenLibOnTv).toList();
-              }
-
-              if (grouped) {
-                dest = groupDestinations(dest);
-              } else if (mergeLibraryNavMobile &&
-                  !prefersNavRail &&
-                  !isLibSwitch) {
-                dest = dest
-                    .map((nav) {
-                      if ([
-                        "/MangaLibrary",
-                        "/AnimeLibrary",
-                        "/NovelLibrary",
-                      ].contains(nav)) {
-                        if (uniqueSwitch) return null;
-                        uniqueSwitch = true;
-                        return "_enableLibSwitch";
-                      }
-                      return nav;
-                    })
-                    .nonNulls
-                    .toList();
-              }
-
-              if (isLibSwitch &&
-                  (currentIndex >= dest.length ||
-                      !libLocationRegex.hasMatch(location ?? ""))) {
-                currentIndex = 0;
-              } else {
-                String? libLocation;
-                final group = NavGroup.of(location);
-                if (grouped && group != null && dest.contains(group)) {
-                  libLocation = group;
-                } else if (!grouped &&
-                    mergeLibraryNavMobile &&
-                    !prefersNavRail &&
-                    !isLibSwitch) {
-                  libLocation = location?.replaceAll(
-                    libLocationRegex,
-                    "_enableLibSwitch",
-                  );
-                }
-                int currentIdx = dest.indexOf(
-                  libLocation ?? location ?? _defaultLocation,
-                );
-                if (currentIdx != -1) {
-                  currentIndex = currentIdx;
-                }
-              }
-
-              final incognitoMode = ref.watch(incognitoModeStateProvider);
-              final downloadedOnly = ref.watch(downloadedOnlyStateProvider);
-              final isLongPressed = ref.watch(isLongPressedStateProvider);
-
-              return FloatingNavigationScope(
-                enabled: useFloatingNav,
-                child: Column(
-                  children: [
-                    if (!isReadingScreen)
-                      DownloadedOnlyBar(downloadedOnly: downloadedOnly),
-                    if (!isReadingScreen)
-                      // Under the downloaded-only band, the band takes the
-                      // status bar's space.
-                      MediaQuery.removePadding(
-                        context: context,
-                        removeTop: downloadedOnly,
-                        child: IncognitoModeBar(incognitoMode: incognitoMode),
-                      ),
-                    Flexible(
-                      child: MediaQuery.removePadding(
-                        context: context,
-                        // A band takes the status bar's space.
-                        removeTop:
-                            !isReadingScreen &&
-                            (downloadedOnly || incognitoMode),
-                        child: Scaffold(
-                          extendBody: useFloatingNav,
-                          body: NotificationListener<ScrollNotification>(
-                            onNotification: (notification) => _onPageScroll(
-                              notification,
-                              useFloatingNav: useFloatingNav,
-                            ),
-                            child: prefersNavRail
-                                ? MainTabletLayout(
-                                    isLongPressed: isLongPressed,
-                                    location: location,
-                                    dest: dest,
-                                    currentIndex: currentIndex,
-                                    route: route,
-                                    ref: ref,
-                                    buildNavigationWidgetsDesktop: _navBuilders
-                                        .buildNavigationWidgetsDesktop,
-                                    child: widget.child,
-                                  )
-                                : widget.child,
-                          ),
-                          bottomNavigationBar: prefersNavRail
-                              ? null
-                              : MainMobileBottomNavigation(
-                                  isLongPressed: isLongPressed,
-                                  location: location,
-                                  currentIndex: currentIndex,
-                                  dest: dest,
-                                  route: route,
-                                  ref: ref,
-                                  useFloatingNav: useFloatingNav,
-                                  shrink: _navShrink.shrunk ? 1.0 : 0.0,
-                                  onWake: _wakeNav,
-                                  buildNavigationWidgetsMobile:
-                                      _navBuilders.buildNavigationWidgetsMobile,
-                                  onDestinationSelected: (destination) {
-                                    if (destination == "_enableLibSwitch") {
-                                      setState(() {
-                                        isLibSwitch = true;
-                                      });
-                                      if (!libLocationRegex.hasMatch(
-                                        location ?? "",
-                                      )) {
-                                        final target = _firstVisibleLibrary();
-                                        if (target != null) route.go(target);
-                                      }
-                                    } else if (destination ==
-                                        "_disableLibSwitch") {
-                                      setState(() {
-                                        isLibSwitch = false;
-                                      });
-                                    } else {
-                                      final now = DateTime.now();
-                                      final isDoubleTap = isNavDoubleTap(
-                                        destination,
-                                        _lastMobileNavDest,
-                                        _lastMobileNavTapTime,
-                                        now,
-                                      );
-                                      if (isDoubleTap) {
-                                        _lastMobileNavDest = null;
-                                        _lastMobileNavTapTime = null;
-                                      } else {
-                                        _lastMobileNavDest = destination;
-                                        _lastMobileNavTapTime = now;
-                                      }
-                                      openNavDestination(
-                                        context,
-                                        ref,
-                                        destination,
-                                        isDoubleTap: isDoubleTap,
-                                      );
-                                    }
-                                  },
-                                ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            },
-          ),
-          error: (error, _) => Scaffold(
-            body: ErrorState(
-              message: l10n.startup_failed,
-              detail: error.toString(),
-              onRetry: () => ref.invalidate(migrationProvider),
-            ),
-          ),
-          loading: () => const LoadingIcon(),
+    return Consumer(
+      builder: (context, ref, child) {
+        final useFloatingNav = shouldUseFloatingNav(
+          enabled: ref.watch(floatingNavigationBarStateProvider),
         );
+        final prefersNavRail = context.prefersNavRail(
+          useFloatingNav: useFloatingNav,
+        );
+        final isReadingScreen = _isReadingScreen(location);
+        List<String> dest = navigationOrder
+            .where((nav) => !hideItems.contains(nav))
+            .toList();
+
+        // Anime-only TV layout: drop the manga & novel library tabs.
+        if (ref.watch(animeOnlyTvModeProvider)) {
+          dest = dest.where(isNotHiddenLibOnTv).toList();
+        }
+
+        if (grouped) dest = groupDestinations(dest);
+
+        final group = NavGroup.of(location);
+        final currentIdx = dest.indexOf(
+          grouped && group != null && dest.contains(group)
+              ? group
+              : location ?? _defaultLocation,
+        );
+        if (currentIdx != -1) currentIndex = currentIdx;
+
+        final incognitoMode = ref.watch(incognitoModeStateProvider);
+        final downloadedOnly = ref.watch(downloadedOnlyStateProvider);
+        final isLongPressed = ref.watch(isLongPressedStateProvider);
+
+        return FloatingNavigationScope(
+          enabled: useFloatingNav,
+          child: Column(
+            children: [
+              if (!isReadingScreen)
+                DownloadedOnlyBar(downloadedOnly: downloadedOnly),
+              if (!isReadingScreen)
+                // Under the downloaded-only band, the band takes the
+                // status bar's space.
+                MediaQuery.removePadding(
+                  context: context,
+                  removeTop: downloadedOnly,
+                  child: IncognitoModeBar(incognitoMode: incognitoMode),
+                ),
+              Flexible(
+                child: MediaQuery.removePadding(
+                  context: context,
+                  // A band takes the status bar's space.
+                  removeTop:
+                      !isReadingScreen && (downloadedOnly || incognitoMode),
+                  child: Scaffold(
+                    extendBody: useFloatingNav,
+                    body: NotificationListener<ScrollNotification>(
+                      onNotification: (notification) => _onPageScroll(
+                        notification,
+                        useFloatingNav: useFloatingNav,
+                      ),
+                      child: prefersNavRail
+                          ? MainTabletLayout(
+                              isLongPressed: isLongPressed,
+                              location: location,
+                              dest: dest,
+                              currentIndex: currentIndex,
+                              ref: ref,
+                              buildNavigationWidgetsDesktop:
+                                  _navBuilders.buildNavigationWidgetsDesktop,
+                              child: widget.child,
+                            )
+                          : widget.child,
+                    ),
+                    bottomNavigationBar: prefersNavRail
+                        ? null
+                        : MainMobileBottomNavigation(
+                            isLongPressed: isLongPressed,
+                            location: location,
+                            currentIndex: currentIndex,
+                            dest: dest,
+                            ref: ref,
+                            useFloatingNav: useFloatingNav,
+                            shrink: _navShrink.shrunk ? 1.0 : 0.0,
+                            onWake: _wakeNav,
+                            buildNavigationWidgetsMobile:
+                                _navBuilders.buildNavigationWidgetsMobile,
+                            onDestinationSelected: (destination) {
+                              final now = DateTime.now();
+                              final isDoubleTap = isNavDoubleTap(
+                                destination,
+                                _lastMobileNavDest,
+                                _lastMobileNavTapTime,
+                                now,
+                              );
+                              if (isDoubleTap) {
+                                _lastMobileNavDest = null;
+                                _lastMobileNavTapTime = null;
+                              } else {
+                                _lastMobileNavDest = destination;
+                                _lastMobileNavTapTime = now;
+                              }
+                              openNavDestination(
+                                context,
+                                ref,
+                                destination,
+                                isDoubleTap: isDoubleTap,
+                              );
+                            },
+                          ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
   }
 }

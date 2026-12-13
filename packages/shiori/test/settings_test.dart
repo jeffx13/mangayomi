@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flex_color_scheme/flex_color_scheme.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -143,6 +145,7 @@ void main() {
               context,
               title: 'Font',
               searchHint: 'Search',
+              noMatchesLabel: 'No matches',
               options: [
                 for (final name in ['Inter', 'Lora', 'Noto Sans', 'Noto Serif'])
                   ShioriChoice(name, name),
@@ -162,6 +165,12 @@ void main() {
     expect(find.text('Inter'), findsNothing);
     expect(find.text('Noto Serif'), findsOneWidget);
 
+    await tester.enterText(find.byType(TextField), 'zzz');
+    await tester.pump();
+    expect(find.text('No matches'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'noto');
+    await tester.pump();
     await tester.tap(find.text('Noto Serif'));
     await tester.pumpAndSettle();
 
@@ -325,8 +334,11 @@ void main() {
 
       await tester.pumpWidget(row(1));
       expect(find.byTooltip('Reset'), findsNothing);
+      final slider = find.byType(Slider);
+      final restingY = tester.getTopLeft(slider).dy;
 
       await tester.pumpWidget(row(2));
+      expect(tester.getTopLeft(slider).dy, restingY);
       await tester.tap(find.byTooltip('Reset'));
 
       expect(resets, 1);
@@ -473,6 +485,26 @@ void main() {
       expect(result(), 'New');
       expect(find.byType(TextField), findsNothing);
     });
+
+    testWidgets(
+      'keeps its buttons in reach in landscape with the keyboard up',
+      (tester) async {
+        tester.view.physicalSize = const Size(844, 390);
+        tester.view.devicePixelRatio = 1;
+        tester.view.viewInsets = const FakeViewPadding(bottom: 150);
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(_host(const SizedBox()));
+        final context = tester.element(find.byType(Scaffold));
+        unawaited(
+          showShioriPrompt(context, title: 'Rename', confirmLabel: 'Save'),
+        );
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        final save = tester.getRect(find.widgetWithText(ShioriButton, 'Save'));
+        expect(save.bottom, lessThanOrEqualTo(390 - 150));
+      },
+    );
 
     testWidgets('Cancel resolves to null', (tester) async {
       final result = await open(tester, initial: 'Old');

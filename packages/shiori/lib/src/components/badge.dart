@@ -112,7 +112,9 @@ class ShioriStatusChip extends StatelessWidget {
           children: [
             if (icon != null)
               Icon(icon, size: style.fontSize, color: pair.foreground),
-            Text(label, style: style),
+            Flexible(
+              child: Text(label, style: style, overflow: TextOverflow.ellipsis),
+            ),
           ],
         ),
       ),

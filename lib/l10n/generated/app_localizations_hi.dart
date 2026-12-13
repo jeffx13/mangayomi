@@ -271,17 +271,6 @@ class AppLocalizationsHi extends AppLocalizations {
   String get mass_migration_installed => 'स्थापित';
 
   @override
-  String mass_migration_items_ready_for_review(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count आइटम समीक्षा के लिए तैयार',
-      one: '1 आइटम समीक्षा के लिए तैयार',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String mass_migration_item_count(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -422,6 +411,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String get mass_migration_loading => 'लोड हो रहा है...';
 
   @override
+  String get loading => 'Loading';
+
+  @override
   String get mass_migration_choose_another_result => 'दूसरा परिणाम चुनें';
 
   @override
@@ -547,10 +539,6 @@ class AppLocalizationsHi extends AppLocalizations {
   String get edit_categories => 'श्रेणियाँ संपादित करें';
 
   @override
-  String get edit_categories_description =>
-      'आपके पास कोई श्रेणी नहीं है। अपनी लाइब्रेरी को व्यवस्थित करने के लिए प्लस बटन दबाएँ';
-
-  @override
   String get add => 'जोड़ें';
 
   @override
@@ -566,9 +554,6 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get url => 'यूआरएल';
-
-  @override
-  String get category_name_required => '*आवश्यक';
 
   @override
   String get add_category_error_exist => 'इस नाम की श्रेणी पहले से मौजूद है!';
@@ -588,9 +573,6 @@ class AppLocalizationsHi extends AppLocalizations {
   String get general => 'सामान्य';
 
   @override
-  String get general_subtitle => 'ऐप की भाषा';
-
-  @override
   String get app_language => 'ऐप की भाषा';
 
   @override
@@ -598,9 +580,6 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get appearance => 'दिखावट';
-
-  @override
-  String get appearance_subtitle => 'थीम, तारीख और समय प्रारूप';
 
   @override
   String get theme => 'थीम';
@@ -658,9 +637,6 @@ class AppLocalizationsHi extends AppLocalizations {
   String get reading_mode_vertical => 'लंबवत';
 
   @override
-  String get reading_mode_horizontal => 'क्षैतिज';
-
-  @override
   String get reading_mode_left_to_right => 'बाएँ से दाएँ';
 
   @override
@@ -692,9 +668,6 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get downloads => 'डाउनलोड';
-
-  @override
-  String get downloads_subtitle => 'डाउनलोड सेटिंग्स';
 
   @override
   String get download_location => 'डाउनलोड स्थान';
@@ -765,9 +738,6 @@ class AppLocalizationsHi extends AppLocalizations {
   String get concurrent_downloads => 'समवर्ती डाउनलोड';
 
   @override
-  String get browse_subtitle => 'स्रोत, वैश्विक खोज';
-
-  @override
   String get only_include_pinned_sources => 'केवल पिन किए गए स्रोत शामिल करें';
 
   @override
@@ -782,11 +752,6 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get version => 'संस्करण';
-
-  @override
-  String beta_version(Object version) {
-    return 'बीटा ($version)';
-  }
 
   @override
   String get check_for_update => 'अपडेट के लिए जांचें';
@@ -849,9 +814,6 @@ class AppLocalizationsHi extends AppLocalizations {
   String get unknown => 'अज्ञात';
 
   @override
-  String get empty_placeholder => 'खाली';
-
-  @override
   String get error => 'त्रुटि';
 
   @override
@@ -876,9 +838,6 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get reset => 'रीसेट';
-
-  @override
-  String get by_source => 'स्रोत के अनुसार';
 
   @override
   String get by_chapter_number => 'अध्याय संख्या के अनुसार';
@@ -1063,9 +1022,6 @@ class AppLocalizationsHi extends AppLocalizations {
   String previous(Object char) {
     return 'पिछला $char';
   }
-
-  @override
-  String get no_more_chapter => 'कोई और अध्याय नहीं है';
 
   @override
   String get no_result => 'कोई परिणाम नहीं';
@@ -1351,9 +1307,6 @@ class AppLocalizationsHi extends AppLocalizations {
   String get sync_auto_12_hours => 'हर 12 घंटे';
 
   @override
-  String get server_error => 'सर्वर त्रुटि!';
-
-  @override
   String get dialog_confirm => 'पुष्टि करें';
 
   @override
@@ -1454,11 +1407,6 @@ class AppLocalizationsHi extends AppLocalizations {
   String get new_update_available => 'नया अपडेट उपलब्ध';
 
   @override
-  String app_version(Object v) {
-    return 'ऐप संस्करण: v$v';
-  }
-
-  @override
   String get searching_for_updates => 'अपडेट की खोज हो रही है...';
 
   @override
@@ -1491,9 +1439,6 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get add_anyway => 'फिर भी जोड़ें';
-
-  @override
-  String get langauage => 'भाषा';
 
   @override
   String get extension_detail => 'एक्सटेंशन विवरण';
@@ -1573,9 +1518,6 @@ class AppLocalizationsHi extends AppLocalizations {
   String get automaic => 'स्वचालित';
 
   @override
-  String get preferred_domain => 'पसंदीदा डोमेन';
-
-  @override
   String get load_more => 'और लोड करें';
 
   @override
@@ -1631,13 +1573,6 @@ class AppLocalizationsHi extends AppLocalizations {
   String get create_backup => 'बैकअप बनाएँ';
 
   @override
-  String get create_backup_dialog_title => 'आप क्या बैकअप करना चाहते हैं?';
-
-  @override
-  String get create_backup_subtitle =>
-      'वर्तमान पुस्तकालय को पुनर्स्थापित करने के लिए उपयोग किया जा सकता है';
-
-  @override
   String get restore_backup => 'बैकअप पुनर्स्थापित करें';
 
   @override
@@ -1674,27 +1609,10 @@ class AppLocalizationsHi extends AppLocalizations {
       'इस बैकअप को पुनर्स्थापित करने के लिए पासवर्ड आवश्यक है।';
 
   @override
-  String get restore_backup_subtitle =>
-      'बैकअप फ़ाइल से पुस्तकालय पुनर्स्थापित करें';
-
-  @override
-  String get automatic_backups => 'स्वचालित बैकअप';
-
-  @override
   String get backup_frequency => 'बैकअप आवृत्ति';
 
   @override
   String get backup_location => 'बैकअप स्थान';
-
-  @override
-  String get backup_options => 'बैकअप विकल्प';
-
-  @override
-  String get backup_options_dialog_title => 'आप क्या बैकअप करना चाहते हैं?';
-
-  @override
-  String get backup_options_subtitle =>
-      'बैकअप फ़ाइल में क्या जानकारी शामिल करनी है';
 
   @override
   String get backup_and_restore_warning_info =>
@@ -1889,6 +1807,9 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
+  String get library_update_running => 'A library update is already running';
+
+  @override
   String get next_chapter => 'अगला अध्याय';
 
   @override
@@ -1923,6 +1844,9 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get cover_save_failed => 'Could not save the cover';
+
+  @override
+  String get cover_share_failed => 'Could not share the cover';
 
   @override
   String get set_as_cover => 'कवर के रूप में सेट करें';
@@ -2071,10 +1995,6 @@ class AppLocalizationsHi extends AppLocalizations {
       'नेटिव बैकएंड के लिए libass आधारित उपशीर्षक रेंडरिंग का उपयोग करें।';
 
   @override
-  String get libass_not_disable_message =>
-      'उपशीर्षकों को अनुकूलित करने में सक्षम होने के लिए प्लेयर सेटिंग्स में `libass उपयोग करें` को अक्षम करें।';
-
-  @override
   String get override_ass_subtitles => 'मेरी उपशीर्षक शैली का उपयोग करें';
 
   @override
@@ -2101,13 +2021,6 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get advanced_info => 'mpv कॉन्फ़िगरेशन';
-
-  @override
-  String get use_native_http_client => 'नेटिव http क्लाइंट का उपयोग करें';
-
-  @override
-  String get use_native_http_client_info =>
-      'यह स्वचालित रूप से VPN जैसी प्लेटफ़ॉर्म सुविधाओं का समर्थन करता है, HTTP/3 जैसी अधिक HTTP सुविधाओं का समर्थन करता है और कस्टम रीडायरेक्ट हैंडलिंग';
 
   @override
   String n_hour_ago(Object hour) {
@@ -2187,9 +2100,6 @@ class AppLocalizationsHi extends AppLocalizations {
   String get recommendations => 'सिफ़ारिशें';
 
   @override
-  String get recommendations_similar => 'समान';
-
-  @override
   String get manga_extensions_repo => 'मंगा एक्सटेंशन रेपो';
 
   @override
@@ -2197,10 +2107,6 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get novel_extensions_repo => 'उपन्यास एक्सटेंशन रेपो';
-
-  @override
-  String get custom_dns =>
-      'कस्टम DNS (सिस्टम DNS का उपयोग करने के लिए खाली छोड़ें)';
 
   @override
   String get android_proxy_server =>
@@ -2304,6 +2210,13 @@ class AppLocalizationsHi extends AppLocalizations {
       'यह रिपोजिटरी समर्थित एक्सटेंशन इंडेक्स नहीं है।';
 
   @override
+  String get adding_repo => 'Adding the repository...';
+
+  @override
+  String get repo_unreachable =>
+      'Could not reach the repository. Check your connection.';
+
+  @override
   String get end_of_chapter => 'अध्याय का अंत';
 
   @override
@@ -2315,6 +2228,9 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get no_next_chapter => 'कोई अगला अध्याय नहीं';
+
+  @override
+  String get nothing_to_resume => 'Nothing to resume yet';
 
   @override
   String get you_have_finished_reading => 'आपने पढ़ना समाप्त कर लिया है';
@@ -2358,10 +2274,6 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get go_back => 'वापस जाएं';
-
-  @override
-  String get merge_library_nav_mobile =>
-      'मोबाइल पर लाइब्रेरी नेविगेशन मर्ज करें';
 
   @override
   String get enable_discord_rpc => 'Discord RPC सक्षम करें';
@@ -2452,11 +2364,6 @@ class AppLocalizationsHi extends AppLocalizations {
       'यह बटन नीचे दिया Lua कोड वीडियो प्लेयर में चलाता है, जो आपकी फ़ाइलें पढ़ सकता है और प्रोग्राम चला सकता है। इसे तभी जोड़ें जब आपको इस लिंक के स्रोत पर भरोसा हो।';
 
   @override
-  String n_days(Object n) {
-    return '$n दिन';
-  }
-
-  @override
   String get decoder => 'डिकोडर';
 
   @override
@@ -2470,6 +2377,9 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get debanding => 'डीबैंडिंग';
+
+  @override
+  String get debanding_none => 'None';
 
   @override
   String get use_yuv420p => 'YUV420P पिक्सेल प्रारूप का उपयोग करें';
@@ -2496,16 +2406,19 @@ class AppLocalizationsHi extends AppLocalizations {
   String get audio_channels => 'ऑडियो चैनल';
 
   @override
-  String get audio_channel_auto_safe => 'Auto-safe';
+  String get audio_channels_auto => 'Auto';
 
   @override
-  String get audio_channel_mono => 'Mono';
+  String get audio_channels_auto_safe => 'Auto (safe)';
 
   @override
-  String get audio_channel_stereo => 'Stereo';
+  String get audio_channels_mono => 'Mono';
 
   @override
-  String get audio_channel_reverse_stereo => 'Reverse stereo';
+  String get audio_channels_stereo => 'Stereo';
+
+  @override
+  String get audio_channels_reverse_stereo => 'Reverse stereo';
 
   @override
   String get volume_boost_cap => 'वॉल्यूम बूस्ट कैप';
@@ -2583,10 +2496,6 @@ class AppLocalizationsHi extends AppLocalizations {
       'सभी मंगा, एनीमे और/या उपन्यास प्रविष्टियों को साफ़ करने का चयन करें';
 
   @override
-  String get clear_library_input =>
-      'सभी संबंधित प्रविष्टियों को हटाने के लिए \'manga\', \'anime\' और/या \'novel\' टाइप करें (अल्पविराम से अलग)';
-
-  @override
   String get watch_order => 'देखने का क्रम';
 
   @override
@@ -2638,9 +2547,6 @@ class AppLocalizationsHi extends AppLocalizations {
   String get sequels => 'सीक्वल';
 
   @override
-  String get recommendations_similarity => 'समानता:';
-
-  @override
   String recommendation_rating_accessibility(String rating) {
     return 'रेटिंग $rating';
   }
@@ -2658,19 +2564,6 @@ class AppLocalizationsHi extends AppLocalizations {
   String get rescan_local_folder => 'सभी स्थानीय फ़ोल्डर अभी फिर से स्कैन करें';
 
   @override
-  String get default_download_destination => 'डिफ़ॉल्ट डाउनलोड स्थान';
-
-  @override
-  String get ask_download_destination => 'डाउनलोड स्थान पूछें';
-
-  @override
-  String get ask_download_destination_desc =>
-      'प्रत्येक डाउनलोड से पहले फ़ोल्डर चुनें।';
-
-  @override
-  String get select_download_destination => 'डाउनलोड स्थान चुनें';
-
-  @override
   String get clear_local_library => 'स्थानीय लाइब्रेरी साफ़ करें';
 
   @override
@@ -2683,10 +2576,6 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get custom => 'कस्टम';
-
-  @override
-  String get no_local_folder_available_for_downloads =>
-      'डाउनलोड के लिए कोई स्थानीय फ़ोल्डर उपलब्ध नहीं है';
 
   @override
   String failed_to_create_cbz(Object error) {
@@ -2771,9 +2660,6 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
-  String get text_size => 'पाठ आकार:';
-
-  @override
   String get text_align => 'पाठ संरेखण';
 
   @override
@@ -2854,9 +2740,6 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get app_locked => 'मैंगायोमी लॉक है';
-
-  @override
-  String get auth_to_continue => 'जारी रखने के लिए प्रमाणित करें';
 
   @override
   String get authenticating => 'प्रमाणीकरण चल रहा है...';
@@ -2955,7 +2838,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get app_lock_description =>
-      'जब ऐप लॉक सक्षम हो, तो आपको प्रमाणित करने के लिए कहा जाएगा\\nहर बार जब आप ऐप खोलते हैं या पृष्ठभूमि से वापस आते हैं।';
+      'जब ऐप लॉक सक्षम हो, तो आपको प्रमाणित करने के लिए कहा जाएगा\nहर बार जब आप ऐप खोलते हैं या पृष्ठभूमि से वापस आते हैं।';
 
   @override
   String get keep_screen_on => 'स्क्रीन को चालू रखें';
@@ -3094,9 +2977,6 @@ class AppLocalizationsHi extends AppLocalizations {
   String get up_to_date => 'अप-टू-डेट';
 
   @override
-  String get choose_location => 'स्थान चुनें';
-
-  @override
   String get detect_files_in_selected_folder =>
       'Detect files in selected folder';
 
@@ -3134,11 +3014,6 @@ class AppLocalizationsHi extends AppLocalizations {
       'इस प्लेटफ़ॉर्म के लिए कोई एक्सटेंशन सर्वर बंडल उपलब्ध नहीं है।';
 
   @override
-  String failed_to_download_bundle(Object statusCode) {
-    return 'बंडल डाउनलोड करने में विफल रहा ($statusCode)।';
-  }
-
-  @override
   String get downloaded_bundle_missing_expected_files =>
       'The downloaded bundle does not contain the expected files.';
 
@@ -3170,13 +3045,6 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get not_configured => 'Not configured';
-
-  @override
-  String get zero_interpreter => 'Zero दुभाषिया';
-
-  @override
-  String get zero_interpreter_description =>
-      'Zero दुभाषिया सर्वर को स्वतः या मैन्युअल नियंत्रित करें।';
 
   @override
   String get start_server_on_launch => 'लॉन्च पर सर्वर प्रारंभ करें';
@@ -3215,9 +3083,6 @@ class AppLocalizationsHi extends AppLocalizations {
   String get tts_language => 'भाषा';
 
   @override
-  String get tts_voice => 'आवाज';
-
-  @override
   String get tts_stop => 'रोकें';
 
   @override
@@ -3241,9 +3106,6 @@ class AppLocalizationsHi extends AppLocalizations {
   String tts_paragraph_progress(Object current, Object total) {
     return 'अनुच्छेद $current का $total';
   }
-
-  @override
-  String get tts_settings => 'TTS सेटिंग्स';
 
   @override
   String get tts_default => 'डिफ़ॉल्ट';
@@ -3314,9 +3176,6 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get zoom_start_center => 'केंद्र';
-
-  @override
-  String get automatic_background => 'स्वचालित पृष्ठभूमि';
 
   @override
   String get tapping_inversion => 'टैपिंग प्रतिलोम';
@@ -3480,12 +3339,6 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get category_conflict_message =>
       'बैकअप में ऐसी श्रेणियां हैं जो पहले से मौजूद हैं।';
-
-  @override
-  String get category_conflict_keep => 'रखें — मौजूदा श्रेणी में मर्ज करें';
-
-  @override
-  String get category_conflict_delete => 'हटाएं — बिना श्रेणी छोड़ें';
 
   @override
   String get source_conflict_title => 'स्रोत नहीं मिले';
@@ -3676,9 +3529,6 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get memory_overlay_subtitle =>
       'ऐप द्वारा उपयोग की जा रही मेमोरी का लाइव विवरण। उपकरण पर सटीक माप के लिए: लाइब्रेरी स्क्रॉल करते समय या अध्याय पढ़ते समय देखें।';
-
-  @override
-  String get beta => 'बीटा';
 
   @override
   String get error_reports => 'त्रुटि रिपोर्ट';
@@ -3910,10 +3760,6 @@ class AppLocalizationsHi extends AppLocalizations {
   String get auto_library_update => 'स्वचालित लाइब्रेरी अपडेट';
 
   @override
-  String get auto_library_update_subtitle =>
-      'ऐप शुरू होने पर नए अध्यायों के लिए अपनी लाइब्रेरी की प्रत्येक प्रविष्टि की जांच करें।';
-
-  @override
   String get auto_library_update_never => 'कभी नहीं';
 
   @override
@@ -4111,9 +3957,6 @@ class AppLocalizationsHi extends AppLocalizations {
   String get remove_bookmark => 'बुकमार्क हटाएँ';
 
   @override
-  String get mark_below_as_read => 'नीचे वालों को पढ़ा चिह्नित करें';
-
-  @override
   String get previous_chapter => 'पिछला अध्याय';
 
   @override
@@ -4168,9 +4011,6 @@ class AppLocalizationsHi extends AppLocalizations {
   String get hide_category => 'श्रेणी छिपाएँ';
 
   @override
-  String get update_with_library => 'लाइब्रेरी के साथ अपडेट करें';
-
-  @override
   String get skip_updates => 'लाइब्रेरी अपडेट करते समय छोड़ें';
 
   @override
@@ -4199,17 +4039,10 @@ class AppLocalizationsHi extends AppLocalizations {
       'मंगा, एनीमे और नॉवेल के स्विचर वाला एक लाइब्रेरी टैब, और अपडेट व इतिहास के लिए एक गतिविधि टैब';
 
   @override
-  String get search_all_sources => 'सभी स्रोतों में खोजें';
-
-  @override
   String get continue_reading => 'जारी रखें';
 
   @override
   String get show_continue_shelf => 'जो आप पढ़ रहे हैं वह दिखाएँ';
-
-  @override
-  String get show_continue_shelf_subtitle =>
-      'लाइब्रेरी के ऊपर चल रही सीरीज़ की एक पंक्ति';
 
   @override
   String get show_active_filters => 'सक्रिय फ़िल्टर दिखाएँ';
@@ -4525,6 +4358,10 @@ class AppLocalizationsHi extends AppLocalizations {
       'रिलीज़ पेज आपके ब्राउज़र में खुलता है: वहाँ से अपने सिस्टम की फ़ाइल डाउनलोड करके इंस्टॉल करें।';
 
   @override
+  String get update_hint_ios =>
+      'The release page opens in your browser: download the .ipa file from there, then sign and install it.';
+
+  @override
   String get update_downloading => 'डाउनलोड हो रहा है…';
 
   @override
@@ -4771,16 +4608,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get shortcut_shaders_off => 'शेडर बंद';
 
   @override
-  String get autoplay_next_on => 'अगला एपिसोड अपने आप चलाएँ: चालू';
-
-  @override
-  String get autoplay_next_off => 'अगला एपिसोड अपने आप चलाएँ: बंद';
-
-  @override
   String get autoplay_next => 'अगला एपिसोड अपने-आप चलाएँ';
-
-  @override
-  String get next_episode_short => 'अगला';
 
   @override
   String get subtitle_preview_sample => 'सफ़र जारी है।';
@@ -4878,12 +4706,6 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get all_languages => 'सभी भाषाएँ';
-
-  @override
-  String get custom_dns_title => 'कस्टम DNS';
-
-  @override
-  String get custom_dns_system => 'सिस्टम DNS';
 
   @override
   String get calendar_format_month => 'महीना';
@@ -5341,6 +5163,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String get picture_not_saved => 'The picture could not be saved';
 
   @override
+  String get picture_not_available => 'The picture has not loaded yet';
+
+  @override
   String get downloads_stay_where_they_are =>
       'Downloads made so far stay in the folder they are in, and the app will no longer find them there. New downloads go to the new folder.';
 
@@ -5479,6 +5304,16 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String repositories_not_read(String names) {
     return 'Could not read: $names';
+  }
+
+  @override
+  String extensions_updated(String names) {
+    return 'Updated extensions: $names';
+  }
+
+  @override
+  String extensions_not_updated(String names) {
+    return 'Could not update: $names';
   }
 
   @override

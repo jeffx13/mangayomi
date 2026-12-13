@@ -58,8 +58,6 @@ class FloatingNavBar extends StatefulWidget {
 
   static const duration = ShioriMotion.standard;
   static const curve = Curves.easeOutCubic;
-  static const _duration = duration;
-  static const _curve = curve;
 
   /// The shrink has its own timing, and it is not symmetric.
   ///
@@ -74,9 +72,6 @@ class FloatingNavBar extends StatefulWidget {
   static const _shrinkReleaseDuration = ShioriMotion.standard;
   static const _shrinkCurve = Curves.easeOutQuart;
 
-  /// How the glass edge varies along the bar. Irregular on purpose, and never
-  /// far from full: glass catches light in patches, but a stretch that dips
-  /// too low reads as the washed-out centre that a fade produced.
   /// Destinations the bar can hold at full size. Past this every extra one
   /// takes a little height, since the slots are getting narrower and a bar
   /// that keeps its full height starts to look crowded.
@@ -316,17 +311,26 @@ class _FloatingNavBarState extends State<FloatingNavBar> {
     }
   }
 
+  /// The item whose slot [x] is in or nearest to.
   int _slotAt(double x, double _) {
+    var best = 0;
+    var bestGap = double.infinity;
     for (var i = 0; i < widget.destinations.length; i++) {
-      if (x < _slotEnd(i)) return i;
+      final gap = x < _slotStart(i)
+          ? _slotStart(i) - x
+          : math.max(0.0, x - _slotEnd(i));
+      if (gap < bestGap) {
+        best = i;
+        bestGap = gap;
+      }
     }
-    return widget.destinations.length - 1;
+    return best;
   }
 
   void _flashTap() {
     _tapTimer?.cancel();
     setState(() => _tapped = true);
-    _tapTimer = Timer(FloatingNavBar._duration, () {
+    _tapTimer = Timer(FloatingNavBar.duration, () {
       if (mounted) setState(() => _tapped = false);
     });
   }
@@ -354,7 +358,7 @@ class _FloatingNavBarState extends State<FloatingNavBar> {
       _catchingUp = travels;
     });
     if (!travels) return;
-    _catchUpTimer = Timer(FloatingNavBar._duration, () {
+    _catchUpTimer = Timer(FloatingNavBar.duration, () {
       if (mounted) setState(() => _catchingUp = false);
     });
   }
@@ -450,7 +454,7 @@ class _FloatingNavBarState extends State<FloatingNavBar> {
     final eased = _reachAmount(index);
     final lead = eased * FloatingNavBar._reachLead;
     final trail = eased * FloatingNavBar._reachTrail;
-    final forward = target > index;
+    final forward = _slotStart(target) > _slotStart(index);
     return forward
         ? (_lerp(fromLeft, toLeft, trail), _lerp(fromRight, toRight, lead))
         : (_lerp(fromLeft, toLeft, lead), _lerp(fromRight, toRight, trail));
@@ -644,12 +648,16 @@ class _FloatingNavBarState extends State<FloatingNavBar> {
                     final width = fixedWidth ?? _barWidth;
                     if (!widget.showLabels) {
                       const gap = FloatingNavBar._pillSlotInset;
-                      _slotL = [
-                        for (var i = 0; i < count; i++) width / count * i + gap,
-                      ];
+                      // The row mirrors in a right-to-left locale, so the
+                      // slots do too.
+                      final rtl =
+                          Directionality.of(context) == TextDirection.rtl;
+                      double at(int i) =>
+                          width / count * (rtl ? count - 1 - i : i);
+                      _slotL = [for (var i = 0; i < count; i++) at(i) + gap];
                       _slotR = [
-                        for (var i = 1; i <= count; i++)
-                          width / count * i - gap,
+                        for (var i = 0; i < count; i++)
+                          at(i) + width / count - gap,
                       ];
                       _barWidth = width;
                       _slot = width / count;
@@ -699,8 +707,8 @@ class _FloatingNavBarState extends State<FloatingNavBar> {
                               // it teleport to whichever tab was grabbed.
                               duration: dragging && !_catchingUp
                                   ? Duration.zero
-                                  : FloatingNavBar._duration,
-                              curve: FloatingNavBar._curve,
+                                  : FloatingNavBar.duration,
+                              curve: FloatingNavBar.curve,
                               left: left,
                               width: right - left,
                               top: FloatingNavBar._pillInset + squash,
@@ -709,12 +717,12 @@ class _FloatingNavBarState extends State<FloatingNavBar> {
                               // keeps its shape. Scaling only the height
                               // would just make it rounder.
                               child: AnimatedScale(
-                                duration: FloatingNavBar._duration,
-                                curve: FloatingNavBar._curve,
+                                duration: FloatingNavBar.duration,
+                                curve: FloatingNavBar.curve,
                                 scale: lifted ? FloatingNavBar._pillZoom : 1.0,
                                 child: AnimatedContainer(
-                                  duration: FloatingNavBar._duration,
-                                  curve: FloatingNavBar._curve,
+                                  duration: FloatingNavBar.duration,
+                                  curve: FloatingNavBar.curve,
                                   decoration: ShapeDecoration(
                                     // Light mode uses Material's paired tonal
                                     // container so the selected icon has a
@@ -785,7 +793,9 @@ class _FloatingNavBarState extends State<FloatingNavBar> {
                                         nudge: widget.showLabels
                                             ? 0
                                             : _restingCentre(slot, width, i) -
-                                                  slot * (i + 0.5),
+                                                  (_slotStart(i) +
+                                                          _slotEnd(i)) /
+                                                      2,
                                         onTap: () {
                                           _flashTap();
                                           widget.onSelected(i);

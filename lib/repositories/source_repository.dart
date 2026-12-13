@@ -136,14 +136,6 @@ class SourceRepository {
   List<Source> getAddedByItemType(ItemType itemType) =>
       isar.sources.where().itemTypeIsAddedEqualTo(itemType, true).findAllSync();
 
-  List<Id> getOrphanedLocalIds() => isar.sources
-      .filter()
-      .idIsNotNull()
-      .isLocalEqualTo(true)
-      .isAddedEqualTo(false)
-      .idProperty()
-      .findAllSync();
-
   List<Source> getByItemType(ItemType itemType) =>
       isar.sources.filter().itemTypeEqualTo(itemType).findAllSync();
 

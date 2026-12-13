@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/models/manga.dart';
@@ -12,6 +14,7 @@ import 'package:mangayomi/services/background_work/background_work.dart';
 import 'package:mangayomi/services/library_update_rules.dart';
 import 'package:mangayomi/services/update_errors_provider.dart';
 import 'package:mangayomi/services/update_manga_detail_providers.dart';
+import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 import 'package:mangayomi/utils/localized_message.dart';
 import 'package:mangayomi/utils/log/logger.dart';
 import 'package:mangayomi/utils/utils.dart' show getSource;
@@ -62,10 +65,50 @@ class LibraryUpdateNotifier extends Notifier<LibraryUpdateState> {
   LibraryUpdateState build() => const LibraryUpdateState();
   void begin() => state = const LibraryUpdateState(running: true);
   void requestCancel() {
-    if (state.running) state = state.copyWith(cancelRequested: true);
+    if (!state.running) return;
+    state = state.copyWith(cancelRequested: true);
+    release();
   }
 
-  void end() => state = const LibraryUpdateState();
+  void end() {
+    release();
+    state = const LibraryUpdateState();
+  }
+
+  Completer<void>? _held;
+  var _holds = 0;
+
+  /// Stops the run before its next entry, for when the app is about to be
+  /// suspended; [release] carries on from there.
+  void hold() {
+    if (!state.running) return;
+    _holds++;
+    _held ??= Completer<void>();
+  }
+
+  void release() {
+    _held?.complete();
+    _held = null;
+  }
+
+  /// Refreshes [manga], once more if it failed while the run was held: the
+  /// request was cut off by the suspension, not by the source.
+  Future<void> _refresh(Manga manga) async {
+    final provider = updateMangaDetailProvider(
+      mangaId: manga.id,
+      isInit: false,
+      showToast: false,
+    );
+    final holds = _holds;
+    try {
+      await ref.read(provider.future);
+    } catch (_) {
+      if (_holds == holds) rethrow;
+      await _held?.future;
+      ref.invalidate(provider);
+      await ref.read(provider.future);
+    }
+  }
 
   /// Refreshes every entry in [mangaList], reporting progress through
   /// [onProgress] rather than touching the UI, so the same loop can run both
@@ -82,6 +125,7 @@ class LibraryUpdateNotifier extends Notifier<LibraryUpdateState> {
     required String itemtype,
     bool wholeLibrary = false,
     void Function(int done, int failed, int total)? onProgress,
+    void Function(Manga manga)? onEntryDone,
   }) async {
     mangaList = filterForUpdate(mangaList, wholeLibrary: wholeLibrary);
     final settings = settingsRepository.current;
@@ -96,6 +140,7 @@ class LibraryUpdateNotifier extends Notifier<LibraryUpdateState> {
     BackgroundWork.begin(BackgroundWorkKind.libraryUpdate);
     try {
       for (var i = 0; i < mangaList.length; i++) {
+        await _held?.future;
         // Stop early if the user pressed Stop.
         if (state.cancelRequested) break;
         final manga = mangaList[i];
@@ -112,13 +157,8 @@ class LibraryUpdateNotifier extends Notifier<LibraryUpdateState> {
                         settings.downloadNewChaptersExcludedCategories ??
                         const [],
                   )
-              ? {
-                  for (final chapter in chapterRepository.getAllByMangaId(
-                    manga.id,
-                  ))
-                    chapter.id,
-                }
-              : const <int?>{};
+              ? chapterRepository.idsByMangaId(manga.id).toSet()
+              : const <int>{};
           // One whose source was removed counted as updated, though it never
           // was.
           if (!(manga.isLocalArchive ?? false) &&
@@ -133,13 +173,7 @@ class LibraryUpdateNotifier extends Notifier<LibraryUpdateState> {
                   null) {
             throw localizedMessage((l) => l.source_not_added);
           }
-          await ref.read(
-            updateMangaDetailProvider(
-              mangaId: manga.id,
-              isInit: false,
-              showToast: false,
-            ).future,
-          );
+          await _refresh(manga);
           if (before.isNotEmpty) {
             queued += await _queueNewChapters(manga, before);
           }
@@ -158,6 +192,7 @@ class LibraryUpdateNotifier extends Notifier<LibraryUpdateState> {
           );
         }
         if (manga.id != null) attempted.add(manga.id!);
+        onEntryDone?.call(manga);
         onProgress?.call(i + 1, failures.length, mangaList.length);
         BackgroundWork.report(
           BackgroundWorkKind.libraryUpdate,
@@ -181,19 +216,28 @@ class LibraryUpdateNotifier extends Notifier<LibraryUpdateState> {
 
   /// Queues the unread chapters of [manga] that are not in [before], oldest
   /// first, and returns how many were queued.
-  Future<int> _queueNewChapters(Manga manga, Set<int?> before) async {
-    final fresh =
-        chapterRepository
-            .getAllByMangaId(manga.id)
-            .where((c) => !before.contains(c.id) && c.isRead != true)
-            .toList()
-          ..sort((a, b) => a.id!.compareTo(b.id!));
+  Future<int> _queueNewChapters(Manga manga, Set<int> before) async {
+    final settings = settingsRepository.current;
+    final hidden = settings.filterScanlatorList
+        ?.where((f) => f.mangaId == manga.id)
+        .expand((f) => f.scanlators ?? const <String>[]);
+    final all = [...chapterRepository.getAllByMangaId(manga.id)]
+      ..sort((a, b) => a.id!.compareTo(b.id!));
+    final fresh = newChaptersToDownload(
+      manga.name ?? '',
+      all,
+      {
+        for (final c in all)
+          if (!before.contains(c.id)) c.id,
+      },
+      hiddenScanlators: hidden ?? const [],
+      skipDuplicates: settings.skipDuplicateChapters ?? true,
+    );
     return (await downloadRepository.enqueueAll(fresh)).length;
   }
 
-  /// Runs the scheduled library refresh when one is due, then records when it
-  /// started so the next launch knows to leave it alone. Resolves to the
-  /// run's result, or null when none ran.
+  /// Runs the scheduled library refresh when one is due, or continues one cut
+  /// short. Resolves to the run's result, or null when none ran.
   Future<LibraryUpdateResult?> autoUpdateIfDue() async {
     if (!ref.read(appUnlockedStateProvider)) return null;
 
@@ -202,6 +246,7 @@ class LibraryUpdateNotifier extends Notifier<LibraryUpdateState> {
       intervalHours: settings.autoLibraryUpdateInterval ?? 0,
       lastRun: settings.lastAutoLibraryUpdate,
       now: DateTime.now().millisecondsSinceEpoch,
+      unfinished: settings.autoLibraryUpdateCursor != null,
     )) {
       return null;
     }
@@ -227,23 +272,33 @@ class LibraryUpdateNotifier extends Notifier<LibraryUpdateState> {
           await mangaRepository.getFavoritesNonLocalArchiveByItemType(itemType),
         );
       }
-      if (entries.isEmpty) return null;
-
-      // Stamped before the run rather than after: a run cut short by the app
-      // closing shouldn't make every following launch start over. Nothing above
-      // stamps, so a run that never starts stays due.
-      await settingsRepository.updateLocalState(
-        (s) => s.lastAutoLibraryUpdate = DateTime.now().millisecondsSinceEpoch,
-      );
+      // A run the system cut short continues after the last entry it
+      // finished; entries go in id order so that point means the same later.
+      entries.sort((a, b) => a.id!.compareTo(b.id!));
+      final cursor = settings.autoLibraryUpdateCursor;
+      if (cursor != null) entries.removeWhere((m) => m.id! <= cursor);
+      if (entries.isEmpty) {
+        await _finishScheduledRun();
+        return null;
+      }
 
       AppLogger.log(
         "Starting scheduled library update (${entries.length} entries)...",
       );
+      var sinceSaved = 0;
       final result = await runUpdate(
         mangaList: entries,
         itemtype: "Library",
         wholeLibrary: true,
+        onEntryDone: (manga) {
+          if (++sinceSaved < 10) return;
+          sinceSaved = 0;
+          settingsRepository.updateLocalState(
+            (s) => s.autoLibraryUpdateCursor = manga.id,
+          );
+        },
       );
+      await _finishScheduledRun();
       ref
           .read(updateErrorsProvider.notifier)
           .merge(result.attempted, result.failures);
@@ -256,6 +311,13 @@ class LibraryUpdateNotifier extends Notifier<LibraryUpdateState> {
       end();
     }
   }
+
+  /// Stamps a finished scheduled run: an unfinished one stays due.
+  Future<void> _finishScheduledRun() =>
+      settingsRepository.updateLocalState((s) {
+        s.lastAutoLibraryUpdate = DateTime.now().millisecondsSinceEpoch;
+        s.autoLibraryUpdateCursor = null;
+      });
 }
 
 /// [mangaList] without the entries the update restrictions leave out; with
@@ -276,7 +338,13 @@ List<Manga> filterForUpdate(
   if (rules.isEmpty) return mangaList;
   return [
     for (final manga in mangaList)
-      if (rules.allows(manga, chapterRepository.getAllByMangaId(manga.id)))
+      if (!rules.needsChapterCounts
+          ? rules.allows(manga)
+          : rules.allows(
+              manga,
+              chapters: chapterRepository.countByMangaId(manga.id),
+              read: chapterRepository.countReadByMangaId(manga.id),
+            ))
         manga,
   ];
 }
@@ -291,7 +359,8 @@ const libraryUpdateIntervals = <int>[0, 12, 24, 48, 168];
 
 /// Whether a scheduled refresh is due, given the configured [intervalHours]
 /// (0 meaning never), when the last one started, and the current time. All
-/// times are epoch milliseconds.
+/// times are epoch milliseconds. A run that was [unfinished] is due again
+/// whatever the time.
 ///
 /// A library that has never refreshed automatically counts as due, so turning
 /// the setting on runs one at the next opportunity rather than a day later.
@@ -299,8 +368,10 @@ bool isLibraryUpdateDue({
   required int intervalHours,
   required int? lastRun,
   required int now,
+  bool unfinished = false,
 }) {
   if (intervalHours <= 0) return false;
+  if (unfinished) return true;
   return now - (lastRun ?? 0) >= intervalHours * Duration.millisecondsPerHour;
 }
 

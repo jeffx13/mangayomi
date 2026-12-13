@@ -79,4 +79,27 @@ void main() {
     expect(progressPickerMax(0, 0), 10000);
     expect(progressPickerMax(0, 40), 10000, reason: 'no total, room to count');
   });
+
+  test('reading up to a chapter keeps a dropped entry dropped', () {
+    final t = advanceTrack(
+      _track(status: TrackStatus.dropped, read: 2),
+      ItemType.manga,
+      1,
+      to: 7,
+    );
+    expect(t.lastChapterRead, 7);
+    expect(t.status, TrackStatus.dropped);
+  });
+
+  test('reading past the total stops at it and completes', () {
+    final t = advanceTrack(
+      _track(read: 2, total: 10),
+      ItemType.manga,
+      5,
+      to: 12,
+    );
+    expect(t.lastChapterRead, 10);
+    expect(t.status, TrackStatus.completed);
+    expect(t.finishedReadingDate, 5);
+  });
 }

@@ -10,6 +10,7 @@ import 'package:mangayomi/repositories/db.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/providers/storage_provider.dart';
 import 'package:mangayomi/services/http/m_client.dart';
+import 'package:mangayomi/utils/error_toast.dart';
 import 'package:mangayomi/utils/log/log.dart';
 
 Future<dynamic> _callService(
@@ -56,16 +57,23 @@ class _IsolateWorker {
   ReceivePort? receivePort;
   StreamSubscription? receiveSub;
   SendPort? sendPort;
+  ReceivePort? exitPort;
   bool isBusy = false;
+  bool retired = false;
 
-  Future<void> start(RootIsolateToken rootToken) async {
+  Future<void> start(
+    RootIsolateToken rootToken, {
+    required void Function() onExit,
+  }) async {
     receivePort = ReceivePort();
+    exitPort = ReceivePort()..listen((_) => onExit());
     isolate = await Isolate.spawn(
       GetIsolateService._getIsolateServiceEntryPoint,
       _IsolateData(
         sendPort: receivePort!.sendPort,
         rootIsolateToken: rootToken,
       ),
+      onExit: exitPort!.sendPort,
     );
 
     final completer = Completer<SendPort>();
@@ -96,6 +104,8 @@ class _IsolateWorker {
   }
 
   Future<void> stop() async {
+    retired = true;
+    exitPort?.close();
     sendPort?.send('dispose');
     isolate?.kill(priority: Isolate.immediate);
     await receiveSub?.cancel();
@@ -109,19 +119,28 @@ class GetIsolateService {
   final List<Completer<_IsolateWorker>> _pendingWorkers = [];
   static const int _poolSize = 4;
 
-  Future<void> start() async {
-    if (!_isRunning) {
-      try {
-        final rootToken = RootIsolateToken.instance!;
-        for (int i = 0; i < _poolSize; i++) {
-          final worker = _IsolateWorker();
-          await worker.start(rootToken);
-          _workers.add(worker);
-        }
-        _isRunning = true;
-      } catch (_) {
-        await stop();
+  Future<void>? _starting;
+
+  Future<void> start() {
+    if (_isRunning) return Future.value();
+    return _starting ??= _spawnPool().whenComplete(() => _starting = null);
+  }
+
+  Future<void> _spawnPool() async {
+    try {
+      final rootToken = RootIsolateToken.instance!;
+      for (int i = 0; i < _poolSize; i++) {
+        final worker = _IsolateWorker();
+        _workers.add(worker);
+        await worker.start(rootToken, onExit: () => _retire(worker));
       }
+      _isRunning = true;
+    } catch (_) {
+      for (final worker in _workers) {
+        await worker.stop();
+      }
+      _workers.clear();
+      rethrow;
     }
   }
 
@@ -205,6 +224,42 @@ class GetIsolateService {
     return completer.future;
   }
 
+  /// Drops a worker that died or timed out and spawns its replacement, so
+  /// the pool never hands out an isolate that cannot answer.
+  void _retire(_IsolateWorker worker) {
+    if (worker.retired) return;
+    _workers.remove(worker);
+    unawaited(worker.stop());
+    unawaited(_replaceWorker());
+  }
+
+  Future<void> _replaceWorker() async {
+    final worker = _IsolateWorker()..isBusy = true;
+    try {
+      await worker.start(
+        RootIsolateToken.instance!,
+        onExit: () => _retire(worker),
+      );
+    } catch (error, stack) {
+      unawaited(worker.stop());
+      recordError(error, stack: stack, source: 'isolate_service');
+      if (_workers.isEmpty) {
+        _isRunning = false;
+        for (final pending in _pendingWorkers) {
+          if (!pending.isCompleted) pending.completeError(error);
+        }
+        _pendingWorkers.clear();
+      }
+      return;
+    }
+    if (!_isRunning) {
+      unawaited(worker.stop());
+      return;
+    }
+    _workers.add(worker);
+    _releaseWorker(worker);
+  }
+
   void _releaseWorker(_IsolateWorker worker) {
     worker.isBusy = false;
     if (_pendingWorkers.isNotEmpty) {
@@ -258,7 +313,7 @@ class GetIsolateService {
         sub.cancel();
         responsePort.close();
         // The isolate may still be inside a script's loop; a new one takes its place.
-        _replaceWorker(worker);
+        _retire(worker);
         completer.completeError(
           TimeoutException(
             'No response from ${source?.name ?? 'the source'}',
@@ -308,27 +363,6 @@ class GetIsolateService {
     }
 
     return completer.future;
-  }
-
-  Future<void> _replaceWorker(_IsolateWorker stuck) async {
-    final index = _workers.indexOf(stuck);
-    if (index < 0) return;
-    await stuck.stop();
-    final fresh = _IsolateWorker();
-    try {
-      await fresh.start(RootIsolateToken.instance!);
-    } catch (_) {
-      await fresh.stop();
-      _workers.remove(stuck);
-      return;
-    }
-    final at = _workers.indexOf(stuck);
-    if (!_isRunning || at < 0) {
-      await fresh.stop();
-      return;
-    }
-    _workers[at] = fresh;
-    _releaseWorker(fresh);
   }
 
   Future<void> stop() async {

@@ -90,7 +90,7 @@ void main() {
     await pump(tester, '', androidAbis: ['arm64-v8a'], assets: [_apk]);
     expect(find.text(l10n(tester).update_hint_install), findsOneWidget);
     expect(find.text(l10n(tester).download), findsOneWidget);
-    expect(find.textContaining('· 53 MB'), findsOneWidget);
+    expect(find.textContaining('· 52.5 MiB'), findsOneWidget);
   });
 
   for (final locale in AppLocalizations.supportedLocales) {

@@ -53,6 +53,35 @@ Map<int?, double?> _chapterSortKeys(
   };
 }
 
+/// The chapters of [all] that a library update downloads: the unread ones
+/// among [newIds], without those from a scanlator in [hiddenScanlators] and,
+/// with [skipDuplicates], without a second copy of a chapter number already
+/// in the series, as the reader would skip it. The other chapter filters do
+/// not apply: an unread or downloaded filter would hide exactly the new ones.
+List<Chapter> newChaptersToDownload(
+  String mangaTitle,
+  List<Chapter> all,
+  Set<int?> newIds, {
+  Iterable<String> hiddenScanlators = const [],
+  bool skipDuplicates = true,
+}) {
+  final visible = [
+    for (final c in all)
+      if (!hiddenScanlators.contains(c.scanlator)) c,
+  ];
+  final keys = skipDuplicates
+      ? _chapterSortKeys(mangaTitle, visible)
+      : const {};
+  final seen = <double>{};
+  return [
+    for (final c in visible)
+      if ((keys[c.id] == null || seen.add(keys[c.id]!)) &&
+          newIds.contains(c.id) &&
+          c.isRead != true)
+        c,
+  ];
+}
+
 extension MangaExtensions on Manga {
   /// Number of unread chapters, excluding chapters from scanlators the user has
   /// filtered out for this manga. Mirrors the chapter list's scanlator filter,
@@ -263,7 +292,9 @@ extension MangaExtensions on Manga {
     if (followSkipSettings && !(settings.skipDuplicateChapters ?? true)) {
       return list;
     }
-    final sortKeys = _chapterSortKeys(name ?? '', list);
+    // Over every chapter: a filter that hides a season's colliding numbers
+    // must not make the seasons look like one.
+    final sortKeys = _chapterSortKeys(name ?? '', chapters.toList());
     // The copy kept for each chapter number: the first one, unless another
     // is [current] or from its scanlator.
     final kept = <double, Chapter>{};
@@ -308,8 +339,5 @@ extension MangaExtensions on Manga {
   /// Over every chapter, not the filtered list: a chapter hidden by a filter
   /// still exists, and was counted as missing.
   List<ChapterNumberRange> missingChapterRanges() =>
-      missingNumberRanges(recognizedChapterNumbers(name ?? '', chapters));
-
-  /// How many chapter numbers [missingChapterRanges] covers.
-  int missingChapterCount() => missingChapterRanges().numberCount;
+      missingChapterNumberRanges(name ?? '', chapters);
 }

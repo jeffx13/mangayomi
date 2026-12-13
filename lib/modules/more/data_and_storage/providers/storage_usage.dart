@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:mangayomi/eval/model/m_bridge.dart';
 import 'package:mangayomi/providers/storage_provider.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
+import 'package:mangayomi/utils/downloaded_page_file.dart';
 import 'package:mangayomi/utils/extensions/others.dart';
 import 'package:mangayomi/utils/localized_message.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -38,6 +39,10 @@ class TotalChapterCacheSizeState extends _$TotalChapterCacheSizeState {
         await chapterCacheDir.delete(recursive: true);
       }
       msg = "0.00 B";
+    } catch (_) {}
+    try {
+      final pageTmp = pageTempDirectory();
+      if (await pageTmp.exists()) await pageTmp.delete(recursive: true);
     } catch (_) {}
     try {
       await _storage.deleteTmpDirectory();

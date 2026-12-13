@@ -273,17 +273,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get mass_migration_installed => 'Terpasang';
 
   @override
-  String mass_migration_items_ready_for_review(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count item siap ditinjau',
-      one: '1 item siap ditinjau',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String mass_migration_item_count(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -424,6 +413,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get mass_migration_loading => 'Memuat...';
 
   @override
+  String get loading => 'Loading';
+
+  @override
   String get mass_migration_choose_another_result => 'Pilih hasil lain';
 
   @override
@@ -548,10 +540,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get edit_categories => 'Edit Kategori';
 
   @override
-  String get edit_categories_description =>
-      'Anda belum memiliki kategori. Tekan tombol tambah untuk membuat satu dan mengatur perpustakaan Anda';
-
-  @override
   String get add => 'Tambah';
 
   @override
@@ -567,9 +555,6 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get url => 'URL';
-
-  @override
-  String get category_name_required => '*Diperlukan';
 
   @override
   String get add_category_error_exist => 'Kategori dengan nama ini sudah ada!';
@@ -589,9 +574,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get general => 'Umum';
 
   @override
-  String get general_subtitle => 'Bahasa Aplikasi';
-
-  @override
   String get app_language => 'Bahasa Aplikasi';
 
   @override
@@ -599,9 +581,6 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get appearance => 'Tampilan';
-
-  @override
-  String get appearance_subtitle => 'Tema, Format Tanggal dan Waktu';
 
   @override
   String get theme => 'Tema';
@@ -660,9 +639,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get reading_mode_vertical => 'Vertikal';
 
   @override
-  String get reading_mode_horizontal => 'Horizontal';
-
-  @override
   String get reading_mode_left_to_right => 'Dari Kiri ke Kanan';
 
   @override
@@ -694,9 +670,6 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get downloads => 'Unduhan';
-
-  @override
-  String get downloads_subtitle => 'Pengaturan Unduhan';
 
   @override
   String get download_location => 'Lokasi Unduhan';
@@ -766,9 +739,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get concurrent_downloads => 'Unduhan bersamaan';
 
   @override
-  String get browse_subtitle => 'Sumber, Pencarian Umum';
-
-  @override
   String get only_include_pinned_sources =>
       'Hanya Sertakan Sumber yang Ditandai';
 
@@ -784,11 +754,6 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get version => 'Versi';
-
-  @override
-  String beta_version(Object version) {
-    return 'Beta ($version)';
-  }
 
   @override
   String get check_for_update => 'Periksa Pembaruan';
@@ -851,9 +816,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get unknown => 'Tidak diketahui';
 
   @override
-  String get empty_placeholder => 'KOSONG';
-
-  @override
   String get error => 'Kesalahan';
 
   @override
@@ -878,9 +840,6 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get reset => 'Atur ulang';
-
-  @override
-  String get by_source => 'Berdasarkan sumber';
 
   @override
   String get by_chapter_number => 'Berdasarkan nomor bab';
@@ -1064,9 +1023,6 @@ class AppLocalizationsId extends AppLocalizations {
   String previous(Object char) {
     return 'Sebelumnya $char';
   }
-
-  @override
-  String get no_more_chapter => 'Tidak ada lagi bab';
 
   @override
   String get no_result => 'Tidak ada hasil';
@@ -1351,9 +1307,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get sync_auto_12_hours => 'Setiap 12 jam';
 
   @override
-  String get server_error => 'Kesalahan server!';
-
-  @override
   String get dialog_confirm => 'Konfirmasi';
 
   @override
@@ -1454,11 +1407,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get new_update_available => 'Pembaruan baru tersedia';
 
   @override
-  String app_version(Object v) {
-    return 'Versi Aplikasi : v$v';
-  }
-
-  @override
   String get searching_for_updates => 'Mencari pembaruan...';
 
   @override
@@ -1492,9 +1440,6 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get add_anyway => 'Tetap Tambahkan';
-
-  @override
-  String get langauage => 'Bahasa';
 
   @override
   String get extension_detail => 'Detail ekstensi';
@@ -1574,9 +1519,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get automaic => 'Otomatis';
 
   @override
-  String get preferred_domain => 'Domain pilihan';
-
-  @override
   String get load_more => 'Muat lebih banyak';
 
   @override
@@ -1632,13 +1574,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get create_backup => 'Buat cadangan';
 
   @override
-  String get create_backup_dialog_title => 'Apa yang ingin Anda cadangkan?';
-
-  @override
-  String get create_backup_subtitle =>
-      'Dapat digunakan untuk memulihkan perpustakaan saat ini';
-
-  @override
   String get restore_backup => 'Pulihkan cadangan';
 
   @override
@@ -1675,27 +1610,10 @@ class AppLocalizationsId extends AppLocalizations {
       'Kata sandi diperlukan untuk memulihkan cadangan ini.';
 
   @override
-  String get restore_backup_subtitle =>
-      'Pulihkan perpustakaan dari berkas cadangan';
-
-  @override
-  String get automatic_backups => 'Cadangan otomatis';
-
-  @override
   String get backup_frequency => 'Frekuensi cadangan';
 
   @override
   String get backup_location => 'Lokasi cadangan';
-
-  @override
-  String get backup_options => 'Opsi cadangan';
-
-  @override
-  String get backup_options_dialog_title => 'Apa yang ingin Anda cadangkan?';
-
-  @override
-  String get backup_options_subtitle =>
-      'Informasi apa yang akan disertakan dalam berkas cadangan';
 
   @override
   String get backup_and_restore_warning_info =>
@@ -1890,6 +1808,9 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
+  String get library_update_running => 'A library update is already running';
+
+  @override
   String get next_chapter => 'Berikutnya bab';
 
   @override
@@ -1924,6 +1845,9 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get cover_save_failed => 'Could not save the cover';
+
+  @override
+  String get cover_share_failed => 'Could not share the cover';
 
   @override
   String get set_as_cover => 'Atur sebagai sampul';
@@ -2072,10 +1996,6 @@ class AppLocalizationsId extends AppLocalizations {
       'Gunakan rendering subtitle berbasis libass untuk backend asli.';
 
   @override
-  String get libass_not_disable_message =>
-      'Nonaktifkan `gunakan libass` di pengaturan pemutar untuk dapat menyesuaikan subtitle.';
-
-  @override
   String get override_ass_subtitles => 'Gunakan gaya teks film saya';
 
   @override
@@ -2102,13 +2022,6 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get advanced_info => 'Konfigurasi mpv';
-
-  @override
-  String get use_native_http_client => 'Gunakan klien http asli';
-
-  @override
-  String get use_native_http_client_info =>
-      'secara otomatis mendukung fitur platform seperti VPN, mendukung lebih banyak fitur HTTP seperti HTTP/3 dan penanganan pengalihan khusus';
 
   @override
   String n_hour_ago(Object hour) {
@@ -2187,9 +2100,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get recommendations => 'Rekomendasi';
 
   @override
-  String get recommendations_similar => 'serupa';
-
-  @override
   String get manga_extensions_repo => 'Repositori ekstensi manga';
 
   @override
@@ -2197,10 +2107,6 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get novel_extensions_repo => 'Repositori ekstensi novel';
-
-  @override
-  String get custom_dns =>
-      'DNS kustom (biarkan kosong untuk menggunakan DNS sistem)';
 
   @override
   String get android_proxy_server =>
@@ -2305,6 +2211,13 @@ class AppLocalizationsId extends AppLocalizations {
       'Repositori ini bukan indeks ekstensi yang didukung.';
 
   @override
+  String get adding_repo => 'Adding the repository...';
+
+  @override
+  String get repo_unreachable =>
+      'Could not reach the repository. Check your connection.';
+
+  @override
   String get end_of_chapter => 'Akhir bab';
 
   @override
@@ -2316,6 +2229,9 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get no_next_chapter => 'Tidak ada bab berikutnya';
+
+  @override
+  String get nothing_to_resume => 'Nothing to resume yet';
 
   @override
   String get you_have_finished_reading => 'Anda telah selesai membaca';
@@ -2359,10 +2275,6 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get go_back => 'Kembali';
-
-  @override
-  String get merge_library_nav_mobile =>
-      'Gabungkan navigasi perpustakaan di ponsel';
 
   @override
   String get enable_discord_rpc => 'Aktifkan Discord RPC';
@@ -2455,11 +2367,6 @@ class AppLocalizationsId extends AppLocalizations {
       'Tombol ini menjalankan kode Lua di bawah dalam pemutar video, yang dapat mengakses berkasmu dan menjalankan program. Tambahkan hanya jika kamu memercayai asal tautan ini.';
 
   @override
-  String n_days(Object n) {
-    return '$n hari';
-  }
-
-  @override
   String get decoder => 'Dekoder';
 
   @override
@@ -2474,6 +2381,9 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get debanding => 'Debanding';
+
+  @override
+  String get debanding_none => 'None';
 
   @override
   String get use_yuv420p => 'Gunakan format piksel YUV420P';
@@ -2500,16 +2410,19 @@ class AppLocalizationsId extends AppLocalizations {
   String get audio_channels => 'Kanal audio';
 
   @override
-  String get audio_channel_auto_safe => 'Auto-safe';
+  String get audio_channels_auto => 'Auto';
 
   @override
-  String get audio_channel_mono => 'Mono';
+  String get audio_channels_auto_safe => 'Auto (safe)';
 
   @override
-  String get audio_channel_stereo => 'Stereo';
+  String get audio_channels_mono => 'Mono';
 
   @override
-  String get audio_channel_reverse_stereo => 'Reverse stereo';
+  String get audio_channels_stereo => 'Stereo';
+
+  @override
+  String get audio_channels_reverse_stereo => 'Reverse stereo';
 
   @override
   String get volume_boost_cap => 'Batas peningkatan volume';
@@ -2587,10 +2500,6 @@ class AppLocalizationsId extends AppLocalizations {
       'Pilih untuk menghapus semua entri manga, anime dan/atau novel';
 
   @override
-  String get clear_library_input =>
-      'Ketik \'manga\', \'anime\' dan/atau \'novel\' (dipisahkan dengan koma) untuk menghapus semua entri terkait';
-
-  @override
   String get watch_order => 'Urutan menonton';
 
   @override
@@ -2642,9 +2551,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get sequels => 'Sekuel';
 
   @override
-  String get recommendations_similarity => 'Kesamaan:';
-
-  @override
   String recommendation_rating_accessibility(String rating) {
     return 'Rating $rating';
   }
@@ -2662,19 +2568,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get rescan_local_folder => 'Pindai ulang semua folder lokal sekarang';
 
   @override
-  String get default_download_destination => 'Tujuan unduhan default';
-
-  @override
-  String get ask_download_destination => 'Tanyakan tujuan unduhan';
-
-  @override
-  String get ask_download_destination_desc =>
-      'Pilih folder lokal setiap kali unduhan dimulai.';
-
-  @override
-  String get select_download_destination => 'Pilih tujuan unduhan';
-
-  @override
   String get clear_local_library => 'Bersihkan pustaka lokal';
 
   @override
@@ -2687,10 +2580,6 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get custom => 'Kustom';
-
-  @override
-  String get no_local_folder_available_for_downloads =>
-      'Tidak ada folder lokal untuk unduhan';
 
   @override
   String failed_to_create_cbz(Object error) {
@@ -2775,9 +2664,6 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
-  String get text_size => 'Ukuran Teks:';
-
-  @override
   String get text_align => 'Perataan Teks';
 
   @override
@@ -2857,9 +2743,6 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get app_locked => 'Mangayomi terkunci';
-
-  @override
-  String get auth_to_continue => 'Autentikasi untuk melanjutkan';
 
   @override
   String get authenticating => 'Mengautentikasi...';
@@ -2958,7 +2841,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get app_lock_description =>
-      'Ketika kunci aplikasi diaktifkan, Anda akan diminta untuk mengautentikasi\\nsetiap kali Anda membuka aplikasi atau kembali dari latar belakang.';
+      'Ketika kunci aplikasi diaktifkan, Anda akan diminta untuk mengautentikasi\nsetiap kali Anda membuka aplikasi atau kembali dari latar belakang.';
 
   @override
   String get keep_screen_on => 'Jaga Layar Tetap Menyala';
@@ -3097,9 +2980,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get up_to_date => 'Sudah terbaru';
 
   @override
-  String get choose_location => 'Pilih lokasi';
-
-  @override
   String get detect_files_in_selected_folder =>
       'Deteksi file di folder yang dipilih';
 
@@ -3137,11 +3017,6 @@ class AppLocalizationsId extends AppLocalizations {
       'Tidak ada bundel server ekstensi yang tersedia untuk platform ini.';
 
   @override
-  String failed_to_download_bundle(Object statusCode) {
-    return 'Gagal mengunduh bundel ($statusCode).';
-  }
-
-  @override
   String get downloaded_bundle_missing_expected_files =>
       'Bundel yang diunduh tidak berisi file yang diharapkan.';
 
@@ -3172,13 +3047,6 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get not_configured => 'Belum dikonfigurasi';
-
-  @override
-  String get zero_interpreter => 'Penerjemah Zero';
-
-  @override
-  String get zero_interpreter_description =>
-      'Kendalikan server penerjemah Zero secara otomatis atau manual.';
 
   @override
   String get start_server_on_launch => 'Mulai server saat aplikasi dibuka';
@@ -3217,9 +3085,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get tts_language => 'Bahasa';
 
   @override
-  String get tts_voice => 'Suara';
-
-  @override
   String get tts_stop => 'Hentikan';
 
   @override
@@ -3243,9 +3108,6 @@ class AppLocalizationsId extends AppLocalizations {
   String tts_paragraph_progress(Object current, Object total) {
     return 'Paragraf $current dari $total';
   }
-
-  @override
-  String get tts_settings => 'Pengaturan TTS';
 
   @override
   String get tts_default => 'Bawaan';
@@ -3316,9 +3178,6 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get zoom_start_center => 'Tengah';
-
-  @override
-  String get automatic_background => 'Latar belakang otomatis';
 
   @override
   String get tapping_inversion => 'Inversi pengetukan';
@@ -3484,13 +3343,6 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get category_conflict_message =>
       'Cadangan berisi kategori yang sudah ada di pustaka.';
-
-  @override
-  String get category_conflict_keep =>
-      'Simpan — gabungkan ke kategori yang ada';
-
-  @override
-  String get category_conflict_delete => 'Hapus — biarkan tanpa kategori';
 
   @override
   String get source_conflict_title => 'Sumber tidak ditemukan';
@@ -3681,9 +3533,6 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get memory_overlay_subtitle =>
       'Tampilan langsung memori yang digunakan aplikasi. Untuk mengukur langsung pada perangkat: pantau saat menggulir perpustakaan atau membaca bab.';
-
-  @override
-  String get beta => 'Beta';
 
   @override
   String get error_reports => 'Laporan kesalahan';
@@ -3917,10 +3766,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get auto_library_update => 'Pembaruan perpustakaan otomatis';
 
   @override
-  String get auto_library_update_subtitle =>
-      'Periksa bab baru untuk setiap entri di perpustakaan Anda saat aplikasi dimulai.';
-
-  @override
   String get auto_library_update_never => 'Jangan pernah';
 
   @override
@@ -4118,9 +3963,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get remove_bookmark => 'Hapus penanda';
 
   @override
-  String get mark_below_as_read => 'Tandai di bawahnya sudah dibaca';
-
-  @override
   String get previous_chapter => 'Bab sebelumnya';
 
   @override
@@ -4175,9 +4017,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get hide_category => 'Sembunyikan kategori';
 
   @override
-  String get update_with_library => 'Perbarui bersama pustaka';
-
-  @override
   String get skip_updates => 'Lewati saat memperbarui pustaka';
 
   @override
@@ -4206,17 +4045,10 @@ class AppLocalizationsId extends AppLocalizations {
       'Satu tab Pustaka dengan pengalih manga, anime, dan novel, serta satu tab Aktivitas untuk pembaruan dan riwayat';
 
   @override
-  String get search_all_sources => 'Cari di semua sumber';
-
-  @override
   String get continue_reading => 'Lanjutkan';
 
   @override
   String get show_continue_shelf => 'Tampilkan yang sedang kamu baca';
-
-  @override
-  String get show_continue_shelf_subtitle =>
-      'Satu baris seri yang sedang berjalan di atas pustaka';
 
   @override
   String get show_active_filters => 'Tampilkan filter aktif';
@@ -4535,6 +4367,10 @@ class AppLocalizationsId extends AppLocalizations {
       'Halaman rilis terbuka di peramban: unduh berkas untuk sistem Anda dari sana, lalu pasang.';
 
   @override
+  String get update_hint_ios =>
+      'The release page opens in your browser: download the .ipa file from there, then sign and install it.';
+
+  @override
   String get update_downloading => 'Mengunduh…';
 
   @override
@@ -4781,16 +4617,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get shortcut_shaders_off => 'Shader mati';
 
   @override
-  String get autoplay_next_on => 'Putar otomatis episode berikutnya: nyala';
-
-  @override
-  String get autoplay_next_off => 'Putar otomatis episode berikutnya: mati';
-
-  @override
   String get autoplay_next => 'Putar episode berikutnya otomatis';
-
-  @override
-  String get next_episode_short => 'Berikutnya';
 
   @override
   String get subtitle_preview_sample => 'Perjalanan berlanjut.';
@@ -4888,12 +4715,6 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get all_languages => 'Semua bahasa';
-
-  @override
-  String get custom_dns_title => 'DNS khusus';
-
-  @override
-  String get custom_dns_system => 'DNS sistem';
 
   @override
   String get calendar_format_month => 'Bulan';
@@ -5348,6 +5169,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get picture_not_saved => 'The picture could not be saved';
 
   @override
+  String get picture_not_available => 'The picture has not loaded yet';
+
+  @override
   String get downloads_stay_where_they_are =>
       'Downloads made so far stay in the folder they are in, and the app will no longer find them there. New downloads go to the new folder.';
 
@@ -5486,6 +5310,16 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String repositories_not_read(String names) {
     return 'Could not read: $names';
+  }
+
+  @override
+  String extensions_updated(String names) {
+    return 'Updated extensions: $names';
+  }
+
+  @override
+  String extensions_not_updated(String names) {
+    return 'Could not update: $names';
   }
 
   @override

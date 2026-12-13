@@ -215,6 +215,8 @@ class ShioriValueRow<T> extends StatelessWidget {
     this.description,
     this.autofocus = false,
     this.searchHint,
+    this.noMatchesLabel,
+    this.unknownLabel,
   });
 
   final String title;
@@ -232,10 +234,17 @@ class ShioriValueRow<T> extends StatelessWidget {
   /// A search field over the options, for a long list (languages).
   final String? searchHint;
 
+  /// Shown when the search matches nothing.
+  final String? noMatchesLabel;
+
+  /// Shown instead of the raw value when [value] is not among [options], so
+  /// a setting that needs picking again says so.
+  final String? unknownLabel;
+
   @override
   Widget build(BuildContext context) {
     final current = options.where((o) => o.value == value).firstOrNull;
-    final label = current?.label ?? '$value';
+    final label = current?.label ?? unknownLabel ?? '$value';
     return ShioriSettingRow(
       autofocus: autofocus,
       title: title,
@@ -251,6 +260,7 @@ class ShioriValueRow<T> extends StatelessWidget {
                 options: options,
                 selected: value,
                 searchHint: searchHint,
+                noMatchesLabel: noMatchesLabel,
               );
               if (picked != null && picked != value) onChanged!(picked);
             },
@@ -361,51 +371,57 @@ class ShioriSliderRow extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Row(
-            spacing: ShioriSpace.s16,
-            children: [
-              if (icon != null)
-                Icon(icon, color: c.fgMuted, size: tokens.scaled(24)),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: 2,
-                  children: [
-                    Text(
-                      title,
-                      style: tokens.text.body.copyWith(
-                        color: fg,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                    if (subtitle != null)
+          // Always as tall as the reset button, so the slider stays put.
+          ConstrainedBox(
+            constraints: const BoxConstraints(
+              minHeight: kMinInteractiveDimension,
+            ),
+            child: Row(
+              spacing: ShioriSpace.s16,
+              children: [
+                if (icon != null)
+                  Icon(icon, color: c.fgMuted, size: tokens.scaled(24)),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 2,
+                    children: [
                       Text(
-                        subtitle!,
-                        maxLines: 3,
-                        overflow: TextOverflow.ellipsis,
-                        style: tokens.text.meta.copyWith(color: c.fgMuted),
+                        title,
+                        style: tokens.text.body.copyWith(
+                          color: fg,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
-                  ],
-                ),
-              ),
-              if (label.isNotEmpty)
-                Text(
-                  label,
-                  style: tokens.text.row.copyWith(
-                    color: enabled ? c.accentInk : fg,
-                    fontWeight: FontWeight.w700,
-                    fontFeatures: const [FontFeature.tabularFigures()],
+                      if (subtitle != null)
+                        Text(
+                          subtitle!,
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                          style: tokens.text.meta.copyWith(color: c.fgMuted),
+                        ),
+                    ],
                   ),
                 ),
-              if (showReset)
-                IconButton(
-                  tooltip: resetTooltip,
-                  onPressed: enabled ? onReset : null,
-                  icon: const Icon(Symbols.restart_alt_rounded),
-                )
-              else
-                const SizedBox(width: ShioriSpace.s8),
-            ],
+                if (label.isNotEmpty)
+                  Text(
+                    label,
+                    style: tokens.text.row.copyWith(
+                      color: enabled ? c.accentInk : fg,
+                      fontWeight: FontWeight.w700,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                if (showReset)
+                  IconButton(
+                    tooltip: resetTooltip,
+                    onPressed: enabled ? onReset : null,
+                    icon: const Icon(Symbols.restart_alt_rounded),
+                  )
+                else
+                  const SizedBox(width: ShioriSpace.s8),
+              ],
+            ),
           ),
           _withSteps(
             context,

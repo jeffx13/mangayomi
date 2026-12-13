@@ -273,17 +273,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get mass_migration_installed => 'Instalado';
 
   @override
-  String mass_migration_items_ready_for_review(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count elementos listos para revisión',
-      one: '1 elemento listo para revisión',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String mass_migration_item_count(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -425,6 +414,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get mass_migration_loading => 'Cargando...';
 
   @override
+  String get loading => 'Loading';
+
+  @override
   String get mass_migration_choose_another_result => 'Elegir otro resultado';
 
   @override
@@ -550,10 +542,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get edit_categories => 'Editar categorías';
 
   @override
-  String get edit_categories_description =>
-      'No tienes categorías. Toca el botón más para crear una para organizar tu biblioteca';
-
-  @override
   String get add => 'Agregar';
 
   @override
@@ -569,9 +557,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get url => 'URL';
-
-  @override
-  String get category_name_required => '*Requerido';
 
   @override
   String get add_category_error_exist =>
@@ -592,9 +577,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get general => 'General';
 
   @override
-  String get general_subtitle => 'Idioma de la app';
-
-  @override
   String get app_language => 'Idioma de la app';
 
   @override
@@ -602,9 +584,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get appearance => 'Apariencia';
-
-  @override
-  String get appearance_subtitle => 'Tema, formato de fecha y hora';
 
   @override
   String get theme => 'Tema';
@@ -663,9 +642,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get reading_mode_vertical => 'Vertical';
 
   @override
-  String get reading_mode_horizontal => 'Horizontal';
-
-  @override
   String get reading_mode_left_to_right => 'De izquierda a derecha';
 
   @override
@@ -698,9 +674,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get downloads => 'Descargas';
-
-  @override
-  String get downloads_subtitle => 'Configuraciones de descargas';
 
   @override
   String get download_location => 'Ubicación de descarga';
@@ -771,9 +744,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get concurrent_downloads => 'Descargas simultáneas';
 
   @override
-  String get browse_subtitle => 'Fuentes, búsqueda global';
-
-  @override
   String get only_include_pinned_sources => 'Incluir solo fuentes fijadas';
 
   @override
@@ -788,11 +758,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get version => 'Versión';
-
-  @override
-  String beta_version(Object version) {
-    return 'Beta ($version)';
-  }
 
   @override
   String get check_for_update => 'Buscar actualizaciones';
@@ -855,9 +820,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get unknown => 'Desconocido';
 
   @override
-  String get empty_placeholder => 'VACÍO';
-
-  @override
   String get error => 'Error';
 
   @override
@@ -882,9 +844,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get reset => 'Reiniciar';
-
-  @override
-  String get by_source => 'Por fuente';
 
   @override
   String get by_chapter_number => 'Por número de capítulo';
@@ -1069,9 +1028,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String previous(Object char) {
     return 'Anterior $char';
   }
-
-  @override
-  String get no_more_chapter => 'No hay más capítulos';
 
   @override
   String get no_result => 'Sin resultados';
@@ -1357,9 +1313,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get sync_auto_12_hours => 'Cada 12 horas';
 
   @override
-  String get server_error => '¡Error del servidor!';
-
-  @override
   String get dialog_confirm => 'Confirmar';
 
   @override
@@ -1461,11 +1414,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get new_update_available => 'Nueva actualización disponible';
 
   @override
-  String app_version(Object v) {
-    return 'Versión de la App : v$v';
-  }
-
-  @override
   String get searching_for_updates => 'Buscando actualizaciones...';
 
   @override
@@ -1500,9 +1448,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get add_anyway => 'Añadir de todos modos';
-
-  @override
-  String get langauage => 'Idioma';
 
   @override
   String get extension_detail => 'Detalle de extensión';
@@ -1585,9 +1530,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get automaic => 'Automático';
 
   @override
-  String get preferred_domain => 'Dominio preferido';
-
-  @override
   String get load_more => 'Cargar más';
 
   @override
@@ -1643,13 +1585,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get create_backup => 'Crear respaldo';
 
   @override
-  String get create_backup_dialog_title => '¿Qué quieres respaldar?';
-
-  @override
-  String get create_backup_subtitle =>
-      'Puede ser usado para restaurar la biblioteca actual';
-
-  @override
   String get restore_backup => 'Restaurar respaldo';
 
   @override
@@ -1688,27 +1623,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Se requiere una contraseña para restaurar esta copia de seguridad.';
 
   @override
-  String get restore_backup_subtitle =>
-      'Restaurar biblioteca desde archivo de respaldo';
-
-  @override
-  String get automatic_backups => 'Respaldo automático';
-
-  @override
   String get backup_frequency => 'Frecuencia de respaldo';
 
   @override
   String get backup_location => 'Ubicación de respaldo';
-
-  @override
-  String get backup_options => 'Opciones de respaldo';
-
-  @override
-  String get backup_options_dialog_title => '¿Qué quieres respaldar?';
-
-  @override
-  String get backup_options_subtitle =>
-      'Qué información incluir en el archivo de respaldo';
 
   @override
   String get backup_and_restore_warning_info =>
@@ -1907,6 +1825,9 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get library_update_running => 'A library update is already running';
+
+  @override
   String get next_chapter => 'Próximo capítulo';
 
   @override
@@ -1941,6 +1862,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get cover_save_failed => 'Could not save the cover';
+
+  @override
+  String get cover_share_failed => 'Could not share the cover';
 
   @override
   String get set_as_cover => 'Establecer como portada';
@@ -2089,10 +2013,6 @@ class AppLocalizationsEs extends AppLocalizations {
       'Utilice la renderización de subtítulos basada en libass para el backend nativo.';
 
   @override
-  String get libass_not_disable_message =>
-      'Deshabilite `use libass` en la configuración del reproductor para poder personalizar los subtítulos.';
-
-  @override
   String get override_ass_subtitles => 'Usar mi estilo de subtítulos';
 
   @override
@@ -2120,13 +2040,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get advanced_info => 'Configuración mpv';
-
-  @override
-  String get use_native_http_client => 'Utilizar cliente HTTP nativo';
-
-  @override
-  String get use_native_http_client_info =>
-      'admite automáticamente las características de la plataforma como VPNs, admite más características HTTP como HTTP/3 y manejo de redirección personalizada';
 
   @override
   String n_hour_ago(Object hour) {
@@ -2206,9 +2119,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get recommendations => 'Recomendaciones';
 
   @override
-  String get recommendations_similar => 'similar';
-
-  @override
   String get manga_extensions_repo => 'Repositorio de extensiones de manga';
 
   @override
@@ -2216,10 +2126,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get novel_extensions_repo => 'Repositorio de extensiones de novelas';
-
-  @override
-  String get custom_dns =>
-      'DNS personalizado (dejar en blanco para usar DNS del sistema)';
 
   @override
   String get android_proxy_server =>
@@ -2327,6 +2233,13 @@ class AppLocalizationsEs extends AppLocalizations {
       'Este repositorio no es un índice de extensiones compatible.';
 
   @override
+  String get adding_repo => 'Adding the repository...';
+
+  @override
+  String get repo_unreachable =>
+      'Could not reach the repository. Check your connection.';
+
+  @override
   String get end_of_chapter => 'Fin del capítulo';
 
   @override
@@ -2338,6 +2251,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get no_next_chapter => 'No hay siguiente capítulo';
+
+  @override
+  String get nothing_to_resume => 'Nothing to resume yet';
 
   @override
   String get you_have_finished_reading => 'Has terminado de leer';
@@ -2382,10 +2298,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get go_back => 'Volver';
-
-  @override
-  String get merge_library_nav_mobile =>
-      'Fusionar navegación de biblioteca en móvil';
 
   @override
   String get enable_discord_rpc => 'Activar Discord RPC';
@@ -2479,11 +2391,6 @@ class AppLocalizationsEs extends AppLocalizations {
       'Este botón ejecuta el código Lua de abajo en el reproductor, que puede acceder a tus archivos y ejecutar programas. Añádelo solo si confías en el origen de este enlace.';
 
   @override
-  String n_days(Object n) {
-    return '$n días';
-  }
-
-  @override
   String get decoder => 'Decodificador';
 
   @override
@@ -2498,6 +2405,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get debanding => 'Debanding';
+
+  @override
+  String get debanding_none => 'None';
 
   @override
   String get use_yuv420p => 'Usar formato de píxeles YUV420P';
@@ -2525,16 +2435,19 @@ class AppLocalizationsEs extends AppLocalizations {
   String get audio_channels => 'Canales de audio';
 
   @override
-  String get audio_channel_auto_safe => 'Auto-safe';
+  String get audio_channels_auto => 'Auto';
 
   @override
-  String get audio_channel_mono => 'Mono';
+  String get audio_channels_auto_safe => 'Auto (safe)';
 
   @override
-  String get audio_channel_stereo => 'Stereo';
+  String get audio_channels_mono => 'Mono';
 
   @override
-  String get audio_channel_reverse_stereo => 'Reverse stereo';
+  String get audio_channels_stereo => 'Stereo';
+
+  @override
+  String get audio_channels_reverse_stereo => 'Reverse stereo';
 
   @override
   String get volume_boost_cap => 'Límite de amplificación de volumen';
@@ -2612,10 +2525,6 @@ class AppLocalizationsEs extends AppLocalizations {
       'Elige borrar todas las entradas de manga, anime y/o novela';
 
   @override
-  String get clear_library_input =>
-      'Escribe \'manga\', \'anime\' y/o \'novel\' (separados por coma) para eliminar todas las entradas relacionadas';
-
-  @override
   String get watch_order => 'Orden de visualización';
 
   @override
@@ -2667,9 +2576,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get sequels => 'Secuelas';
 
   @override
-  String get recommendations_similarity => 'Similaridad:';
-
-  @override
   String recommendation_rating_accessibility(String rating) {
     return 'Puntuación $rating';
   }
@@ -2688,20 +2594,6 @@ class AppLocalizationsEs extends AppLocalizations {
       'Reescanear todas las carpetas locales ahora';
 
   @override
-  String get default_download_destination =>
-      'Destino de descarga predeterminado';
-
-  @override
-  String get ask_download_destination => 'Preguntar destino de descarga';
-
-  @override
-  String get ask_download_destination_desc =>
-      'Elegir una carpeta local cada vez que comience una descarga.';
-
-  @override
-  String get select_download_destination => 'Seleccionar destino de descarga';
-
-  @override
   String get clear_local_library => 'Limpiar biblioteca local';
 
   @override
@@ -2714,10 +2606,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get custom => 'Personalizado';
-
-  @override
-  String get no_local_folder_available_for_downloads =>
-      'No hay carpetas locales disponibles para descargas';
 
   @override
   String failed_to_create_cbz(Object error) {
@@ -2802,9 +2690,6 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get text_size => 'Tamaño del texto:';
-
-  @override
   String get text_align => 'Alineación del texto';
 
   @override
@@ -2885,9 +2770,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get app_locked => 'Mangayomi está bloqueado';
-
-  @override
-  String get auth_to_continue => 'Autentifícate para continuar';
 
   @override
   String get authenticating => 'Autenticando...';
@@ -3126,9 +3008,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get up_to_date => 'Actualizado';
 
   @override
-  String get choose_location => 'Elegir ubicación';
-
-  @override
   String get detect_files_in_selected_folder =>
       'Detectar archivos en la carpeta seleccionada';
 
@@ -3166,11 +3045,6 @@ class AppLocalizationsEs extends AppLocalizations {
       'No hay paquete de servidor de extensiones disponible para esta plataforma.';
 
   @override
-  String failed_to_download_bundle(Object statusCode) {
-    return 'Error al descargar el paquete ($statusCode).';
-  }
-
-  @override
   String get downloaded_bundle_missing_expected_files =>
       'El paquete descargado no contiene los archivos esperados.';
 
@@ -3204,13 +3078,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get not_configured => 'No configurado';
-
-  @override
-  String get zero_interpreter => 'Intérprete Zero';
-
-  @override
-  String get zero_interpreter_description =>
-      'Controlar el servidor del intérprete Zero de forma automática o manual.';
 
   @override
   String get start_server_on_launch => 'Iniciar servidor al arrancar';
@@ -3249,9 +3116,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get tts_language => 'Idioma';
 
   @override
-  String get tts_voice => 'Voz';
-
-  @override
   String get tts_stop => 'Detener';
 
   @override
@@ -3275,9 +3139,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String tts_paragraph_progress(Object current, Object total) {
     return 'Párrafo $current de $total';
   }
-
-  @override
-  String get tts_settings => 'Configuración de TTS';
 
   @override
   String get tts_default => 'Predeterminado';
@@ -3348,9 +3209,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get zoom_start_center => 'Centro';
-
-  @override
-  String get automatic_background => 'Fondo automático';
 
   @override
   String get tapping_inversion => 'Inversión de toque';
@@ -3515,14 +3373,6 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get category_conflict_message =>
       'La copia contiene categorías que ya existen en tu biblioteca. Mantener para incluir las series en la categoría existente, o eliminar para dejarlas sin categoría.';
-
-  @override
-  String get category_conflict_keep =>
-      'Mantener — fusionar en categoría existente';
-
-  @override
-  String get category_conflict_delete =>
-      'Eliminar — dejar series sin categoría';
 
   @override
   String get source_conflict_title => 'Fuentes no encontradas';
@@ -3715,9 +3565,6 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get memory_overlay_subtitle =>
       'Lectura en vivo del consumo de memoria de la app. Para medir en el dispositivo en lugar de adivinar: obsérvelo al desplazarse por la biblioteca o leer un capítulo.';
-
-  @override
-  String get beta => 'Beta';
 
   @override
   String get error_reports => 'Informes de errores';
@@ -3955,10 +3802,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get auto_library_update => 'Actualizaciones automáticas de biblioteca';
 
   @override
-  String get auto_library_update_subtitle =>
-      'Comprobar nuevos capítulos para cada entrada de su biblioteca al iniciar la app.';
-
-  @override
   String get auto_library_update_never => 'Nunca';
 
   @override
@@ -4157,9 +4000,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get remove_bookmark => 'Quitar marcador';
 
   @override
-  String get mark_below_as_read => 'Marcar los de abajo como leídos';
-
-  @override
   String get previous_chapter => 'Capítulo anterior';
 
   @override
@@ -4214,9 +4054,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get hide_category => 'Ocultar categoría';
 
   @override
-  String get update_with_library => 'Actualizar con la biblioteca';
-
-  @override
   String get skip_updates => 'Omitir al actualizar la biblioteca';
 
   @override
@@ -4245,17 +4082,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Una pestaña Biblioteca con selector de manga, anime y novelas, y una pestaña Actividad para novedades e historial';
 
   @override
-  String get search_all_sources => 'Buscar en todas las fuentes';
-
-  @override
   String get continue_reading => 'Continuar';
 
   @override
   String get show_continue_shelf => 'Mostrar lo que estás leyendo';
-
-  @override
-  String get show_continue_shelf_subtitle =>
-      'Una fila de las series en curso arriba de la biblioteca';
 
   @override
   String get show_active_filters => 'Mostrar filtros activos';
@@ -4578,6 +4408,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'La página de la versión se abre en tu navegador: descarga allí el archivo para tu sistema y luego instálalo.';
 
   @override
+  String get update_hint_ios =>
+      'The release page opens in your browser: download the .ipa file from there, then sign and install it.';
+
+  @override
   String get update_downloading => 'Descargando…';
 
   @override
@@ -4826,17 +4660,8 @@ class AppLocalizationsEs extends AppLocalizations {
   String get shortcut_shaders_off => 'Shaders desactivados';
 
   @override
-  String get autoplay_next_on => 'Siguiente episodio automático: activado';
-
-  @override
-  String get autoplay_next_off => 'Siguiente episodio automático: desactivado';
-
-  @override
   String get autoplay_next =>
       'Reproducir el siguiente episodio automáticamente';
-
-  @override
-  String get next_episode_short => 'Siguiente';
 
   @override
   String get subtitle_preview_sample => 'El viaje continúa.';
@@ -4934,12 +4759,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get all_languages => 'Todos los idiomas';
-
-  @override
-  String get custom_dns_title => 'DNS personalizado';
-
-  @override
-  String get custom_dns_system => 'DNS del sistema';
 
   @override
   String get calendar_format_month => 'Mes';
@@ -5398,6 +5217,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get picture_not_saved => 'The picture could not be saved';
 
   @override
+  String get picture_not_available => 'The picture has not loaded yet';
+
+  @override
   String get downloads_stay_where_they_are =>
       'Downloads made so far stay in the folder they are in, and the app will no longer find them there. New downloads go to the new folder.';
 
@@ -5536,6 +5358,16 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String repositories_not_read(String names) {
     return 'Could not read: $names';
+  }
+
+  @override
+  String extensions_updated(String names) {
+    return 'Updated extensions: $names';
+  }
+
+  @override
+  String extensions_not_updated(String names) {
+    return 'Could not update: $names';
   }
 
   @override
@@ -6649,17 +6481,6 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
   String get mass_migration_installed => 'Instalado';
 
   @override
-  String mass_migration_items_ready_for_review(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count elementos listos para revisión',
-      one: '1 elemento listo para revisión',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String mass_migration_item_count(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -6922,10 +6743,6 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
   String get edit_categories => 'Editar categorías';
 
   @override
-  String get edit_categories_description =>
-      'No tienes categorías. Toca el botón más para crear una para organizar tu biblioteca';
-
-  @override
   String get add => 'Agregar';
 
   @override
@@ -6941,9 +6758,6 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
 
   @override
   String get url => 'URL';
-
-  @override
-  String get category_name_required => '*Requerido';
 
   @override
   String get add_category_error_exist =>
@@ -6964,9 +6778,6 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
   String get general => 'General';
 
   @override
-  String get general_subtitle => 'Idioma de la app';
-
-  @override
   String get app_language => 'Idioma de la app';
 
   @override
@@ -6974,9 +6785,6 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
 
   @override
   String get appearance => 'Apariencia';
-
-  @override
-  String get appearance_subtitle => 'Tema, formato de fecha y hora';
 
   @override
   String get theme => 'Tema';
@@ -7034,9 +6842,6 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
   String get reading_mode_vertical => 'Vertical';
 
   @override
-  String get reading_mode_horizontal => 'Horizontal';
-
-  @override
   String get reading_mode_left_to_right => 'De izquierda a derecha';
 
   @override
@@ -7069,9 +6874,6 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
 
   @override
   String get downloads => 'Descargas';
-
-  @override
-  String get downloads_subtitle => 'Configuraciones de descargas';
 
   @override
   String get download_location => 'Ubicación de descarga';
@@ -7142,9 +6944,6 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
   String get concurrent_downloads => 'Descargas simultáneas';
 
   @override
-  String get browse_subtitle => 'Fuentes, búsqueda global';
-
-  @override
   String get only_include_pinned_sources => 'Incluir solo fuentes fijadas';
 
   @override
@@ -7159,11 +6958,6 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
 
   @override
   String get version => 'Versión';
-
-  @override
-  String beta_version(Object version) {
-    return 'Beta ($version)';
-  }
 
   @override
   String get check_for_update => 'Buscar actualizaciones';
@@ -7219,9 +7013,6 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
   String get unknown => 'Desconocido';
 
   @override
-  String get empty_placeholder => 'VACÍO';
-
-  @override
   String get error => 'Error';
 
   @override
@@ -7246,9 +7037,6 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
 
   @override
   String get reset => 'Reiniciar';
-
-  @override
-  String get by_source => 'Por fuente';
 
   @override
   String get by_chapter_number => 'Por número de capítulo';
@@ -7427,9 +7215,6 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
   String previous(Object char) {
     return 'Anterior $char';
   }
-
-  @override
-  String get no_more_chapter => 'No hay más capítulos';
 
   @override
   String get no_result => 'Sin resultados';
@@ -7635,9 +7420,6 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
   String get sync_auto_12_hours => 'Cada 12 horas';
 
   @override
-  String get server_error => '¡Error del servidor!';
-
-  @override
   String get dialog_confirm => 'Confirmar';
 
   @override
@@ -7739,11 +7521,6 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
   String get new_update_available => 'Nueva actualización disponible';
 
   @override
-  String app_version(Object v) {
-    return 'Versión de la App : v$v';
-  }
-
-  @override
   String get searching_for_updates => 'Buscando actualizaciones...';
 
   @override
@@ -7778,9 +7555,6 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
 
   @override
   String get add_anyway => 'Agregar de todos modos';
-
-  @override
-  String get langauage => 'Idioma';
 
   @override
   String get extension_detail => 'Detalle de extensión';
@@ -7863,9 +7637,6 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
   String get automaic => 'Automático';
 
   @override
-  String get preferred_domain => 'Dominio preferido';
-
-  @override
   String get load_more => 'Cargar más';
 
   @override
@@ -7918,13 +7689,6 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
   String get create_backup => 'Crear respaldo';
 
   @override
-  String get create_backup_dialog_title => '¿Qué quieres respaldar?';
-
-  @override
-  String get create_backup_subtitle =>
-      'Puede ser usado para restaurar la biblioteca actual';
-
-  @override
   String get restore_backup => 'Restaurar respaldo';
 
   @override
@@ -7963,27 +7727,10 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
       'Se requiere una contraseña para restaurar esta copia de seguridad.';
 
   @override
-  String get restore_backup_subtitle =>
-      'Restaurar biblioteca desde archivo de respaldo';
-
-  @override
-  String get automatic_backups => 'Respaldo automático';
-
-  @override
   String get backup_frequency => 'Frecuencia de respaldo';
 
   @override
   String get backup_location => 'Ubicación de respaldo';
-
-  @override
-  String get backup_options => 'Opciones de respaldo';
-
-  @override
-  String get backup_options_dialog_title => '¿Qué quieres respaldar?';
-
-  @override
-  String get backup_options_subtitle =>
-      'Qué información incluir en el archivo de respaldo';
 
   @override
   String get backup_and_restore_warning_info =>
@@ -8317,10 +8064,6 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
       'Usar renderizado de subtítulos basado en libass para el backend nativo.';
 
   @override
-  String get libass_not_disable_message =>
-      'Deshabilite `usar libass` en la configuración del reproductor para poder personalizar los subtítulos.';
-
-  @override
   String get override_ass_subtitles => 'Usar mi estilo de subtítulos';
 
   @override
@@ -8348,13 +8091,6 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
 
   @override
   String get advanced_info => 'Configuración mpv';
-
-  @override
-  String get use_native_http_client => 'Usar cliente HTTP nativo';
-
-  @override
-  String get use_native_http_client_info =>
-      'soporta automáticamente características de la plataforma como VPNs, soporta más características HTTP como HTTP/3 y manejo de redirección personalizado';
 
   @override
   String n_hour_ago(Object hour) {
@@ -8430,9 +8166,6 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
   String get recommendations => 'Recomendaciones';
 
   @override
-  String get recommendations_similar => 'similar';
-
-  @override
   String get manga_extensions_repo => 'Repositorio de extensiones de manga';
 
   @override
@@ -8440,10 +8173,6 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
 
   @override
   String get novel_extensions_repo => 'Repositorio de extensiones de novelas';
-
-  @override
-  String get custom_dns =>
-      'DNS personalizado (dejar en blanco para usar DNS del sistema)';
 
   @override
   String get android_proxy_server =>
@@ -8588,10 +8317,6 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
   String get go_back => 'Volver';
 
   @override
-  String get merge_library_nav_mobile =>
-      'Fusionar navegación de biblioteca en móvil';
-
-  @override
   String get enable_discord_rpc => 'Activar Discord RPC';
 
   @override
@@ -8666,11 +8391,6 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
   @override
   String get custom_buttons_add_warning =>
       'Este botón ejecuta el código Lua de abajo en el reproductor de video, que puede acceder a tus archivos y ejecutar programas. Añádelo solo si confías en el origen de este enlace.';
-
-  @override
-  String n_days(Object n) {
-    return '$n días';
-  }
 
   @override
   String get decoder => 'Decodificador';
@@ -8778,10 +8498,6 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
       'Elige borrar todas las entradas de manga, anime y/o novela';
 
   @override
-  String get clear_library_input =>
-      'Escribe \'manga\', \'anime\' y/o \'novel\' (separados por coma) para eliminar todas las entradas relacionadas';
-
-  @override
   String get watch_order => 'Orden de visualización';
 
   @override
@@ -8833,9 +8549,6 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
   String get sequels => 'Secuelas';
 
   @override
-  String get recommendations_similarity => 'Similaridad:';
-
-  @override
   String recommendation_rating_accessibility(String rating) {
     return 'Calificación $rating';
   }
@@ -8854,20 +8567,6 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
       'Reescanear todas las carpetas locales ahora';
 
   @override
-  String get default_download_destination =>
-      'Destino de descarga predeterminado';
-
-  @override
-  String get ask_download_destination => 'Preguntar destino de descarga';
-
-  @override
-  String get ask_download_destination_desc =>
-      'Elegir una carpeta local cada vez que comience una descarga.';
-
-  @override
-  String get select_download_destination => 'Seleccionar destino de descarga';
-
-  @override
   String get clear_local_library => 'Limpiar biblioteca local';
 
   @override
@@ -8880,10 +8579,6 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
 
   @override
   String get custom => 'Personalizado';
-
-  @override
-  String get no_local_folder_available_for_downloads =>
-      'No hay carpetas locales disponibles para descargas';
 
   @override
   String failed_to_create_cbz(Object error) {
@@ -8959,9 +8654,6 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
   }
 
   @override
-  String get text_size => 'Tamaño del texto:';
-
-  @override
   String get text_align => 'Alineación del texto';
 
   @override
@@ -9013,9 +8705,6 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
 
   @override
   String get app_locked => 'Mangayomi está bloqueado';
-
-  @override
-  String get auth_to_continue => 'Autentifícate para continuar';
 
   @override
   String get authenticating => 'Autenticando...';
@@ -9107,7 +8796,7 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
 
   @override
   String get app_lock_description =>
-      'Cuando el bloqueo de aplicación está habilitado, se te pedirá que te autentiques\\ncada vez que abras la aplicación o regreses desde el fondo.';
+      'Cuando el bloqueo de aplicación está habilitado, se te pedirá que te autentiques\ncada vez que abras la aplicación o regreses desde el fondo.';
 
   @override
   String get keep_screen_on => 'Mantener pantalla encendida';
@@ -9231,9 +8920,6 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
   String get up_to_date => 'Actualizado';
 
   @override
-  String get choose_location => 'Elegir ubicación';
-
-  @override
   String get detect_files_in_selected_folder =>
       'Detectar archivos en la carpeta seleccionada';
 
@@ -9271,11 +8957,6 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
       'No hay paquete de servidor de extensiones disponible para esta plataforma.';
 
   @override
-  String failed_to_download_bundle(Object statusCode) {
-    return 'Error al descargar el paquete ($statusCode).';
-  }
-
-  @override
   String get downloaded_bundle_missing_expected_files =>
       'El paquete descargado no contiene los archivos esperados.';
 
@@ -9305,13 +8986,6 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
 
   @override
   String get not_configured => 'No configurado';
-
-  @override
-  String get zero_interpreter => 'Intérprete Zero';
-
-  @override
-  String get zero_interpreter_description =>
-      'Controlar el servidor del intérprete Zero de forma automática o manual.';
 
   @override
   String get start_server_on_launch => 'Iniciar servidor al arrancar';
@@ -9347,9 +9021,6 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
   String get tts_language => 'Idioma';
 
   @override
-  String get tts_voice => 'Voz';
-
-  @override
   String get tts_stop => 'Detener';
 
   @override
@@ -9368,9 +9039,6 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
   String tts_paragraph_progress(Object current, Object total) {
     return 'Párrafo $current de $total';
   }
-
-  @override
-  String get tts_settings => 'Configuración de TTS';
 
   @override
   String get tts_default => 'Predeterminado';
@@ -9436,9 +9104,6 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
 
   @override
   String get zoom_start_center => 'Centro';
-
-  @override
-  String get automatic_background => 'Fondo automático';
 
   @override
   String get tapping_inversion => 'Inversión de toque';
@@ -9603,14 +9268,6 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
   @override
   String get category_conflict_message =>
       'La copia contiene categorías que ya existen en tu biblioteca. Mantener para incluir las series en la categoría existente, o eliminar para dejarlas sin categoría.';
-
-  @override
-  String get category_conflict_keep =>
-      'Mantener — fusionar en categoría existente';
-
-  @override
-  String get category_conflict_delete =>
-      'Eliminar — dejar series sin categoría';
 
   @override
   String get source_conflict_title => 'Fuentes no encontradas';
@@ -9779,9 +9436,6 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
   @override
   String get memory_overlay_subtitle =>
       'Lectura en vivo del consumo de memoria de la app. Para medir en el dispositivo en lugar de adivinar: obsérvelo al desplazarse por la biblioteca o leer un capítulo.';
-
-  @override
-  String get beta => 'Beta';
 
   @override
   String get error_reports => 'Informes de errores';
@@ -10019,10 +9673,6 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
   String get auto_library_update => 'Actualizaciones automáticas de biblioteca';
 
   @override
-  String get auto_library_update_subtitle =>
-      'Comprobar nuevos capítulos para cada entrada de su biblioteca al iniciar la app.';
-
-  @override
   String get auto_library_update_never => 'Nunca';
 
   @override
@@ -10222,9 +9872,6 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
   String get remove_bookmark => 'Quitar marca';
 
   @override
-  String get mark_below_as_read => 'Marcar los de abajo como leídos';
-
-  @override
   String get previous_chapter => 'Capítulo anterior';
 
   @override
@@ -10276,9 +9923,6 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
   String get hide_category => 'Ocultar categoría';
 
   @override
-  String get update_with_library => 'Actualizar con la biblioteca';
-
-  @override
   String get skip_updates => 'Omitir al actualizar la biblioteca';
 
   @override
@@ -10307,17 +9951,10 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
       'Una pestaña Biblioteca con un selector para manga, anime y novelas, y una pestaña Actividad para actualizaciones e historia';
 
   @override
-  String get search_all_sources => 'Buscar en todas las fuentes';
-
-  @override
   String get continue_reading => 'Continuar';
 
   @override
   String get show_continue_shelf => 'Mostrar lo que estás leyendo';
-
-  @override
-  String get show_continue_shelf_subtitle =>
-      'Una fila con las series en curso en la parte superior de la biblioteca';
 
   @override
   String get show_active_filters => 'Mostrar filtros activos';
@@ -10886,19 +10523,8 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
   String get shortcut_shaders_off => 'Shaders desactivados';
 
   @override
-  String get autoplay_next_on =>
-      'Reproducción automática del siguiente episodio: activada';
-
-  @override
-  String get autoplay_next_off =>
-      'Reproducción automática del siguiente episodio: desactivada';
-
-  @override
   String get autoplay_next =>
       'Reproducir el siguiente episodio automáticamente';
-
-  @override
-  String get next_episode_short => 'Siguiente';
 
   @override
   String get subtitle_preview_sample => 'El viaje continúa.';
@@ -10996,12 +10622,6 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
 
   @override
   String get all_languages => 'Todos los idiomas';
-
-  @override
-  String get custom_dns_title => 'DNS personalizado';
-
-  @override
-  String get custom_dns_system => 'DNS del sistema';
 
   @override
   String get calendar_format_month => 'Mes';

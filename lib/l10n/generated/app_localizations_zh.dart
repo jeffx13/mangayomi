@@ -266,17 +266,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mass_migration_installed => '已安装';
 
   @override
-  String mass_migration_items_ready_for_review(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count个项目准备好复检',
-      one: '1个项目准备好复检',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String mass_migration_item_count(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -410,6 +399,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mass_migration_loading => '正在加载...';
 
   @override
+  String get loading => '正在加载';
+
+  @override
   String get mass_migration_choose_another_result => '选择其他结果';
 
   @override
@@ -531,9 +523,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get edit_categories => '编辑类别';
 
   @override
-  String get edit_categories_description => '你还没有类别。点击加号按钮创建一个来组织你的图书馆';
-
-  @override
   String get add => '添加';
 
   @override
@@ -549,9 +538,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get url => 'URL';
-
-  @override
-  String get category_name_required => '*必填';
 
   @override
   String get add_category_error_exist => '此名称的类别已存在！';
@@ -571,9 +557,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get general => '通用';
 
   @override
-  String get general_subtitle => '应用语言';
-
-  @override
   String get app_language => '应用语言';
 
   @override
@@ -581,9 +564,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get appearance => '外观';
-
-  @override
-  String get appearance_subtitle => '主题，日期和时间格式';
 
   @override
   String get theme => '主题';
@@ -641,9 +621,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get reading_mode_vertical => '垂直';
 
   @override
-  String get reading_mode_horizontal => '水平';
-
-  @override
   String get reading_mode_left_to_right => '从左到右';
 
   @override
@@ -677,16 +654,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get downloads => '下载';
 
   @override
-  String get downloads_subtitle => '下载设置';
-
-  @override
   String get download_location => '下载位置';
 
   @override
   String get custom_location => '自定义位置';
 
   @override
-  String get only_on_wifi => '仅在wifi下';
+  String get only_on_wifi => '仅在 Wi-Fi 下';
 
   @override
   String get save_as_cbz_archive => '保存为CBZ档案';
@@ -744,9 +718,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get concurrent_downloads => '并发下载';
 
   @override
-  String get browse_subtitle => '来源，全球搜索';
-
-  @override
   String get only_include_pinned_sources => '仅包括固定来源';
 
   @override
@@ -762,11 +733,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get version => '版本';
 
   @override
-  String beta_version(Object version) {
-    return '测试版 ($version)';
-  }
-
-  @override
   String get check_for_update => '检查更新';
 
   @override
@@ -779,7 +745,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get share_app_logs => '分享应用日志';
 
   @override
-  String get no_app_logs => '没有可用的 log.txt 文件！';
+  String get no_app_logs => '没有可用的 logs.txt 文件！';
 
   @override
   String get failed => '失败！';
@@ -826,9 +792,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get unknown => '未知';
 
   @override
-  String get empty_placeholder => '空';
-
-  @override
   String get error => '错误';
 
   @override
@@ -853,9 +816,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get reset => '重置';
-
-  @override
-  String get by_source => '按来源';
 
   @override
   String get by_chapter_number => '按章节号';
@@ -1040,9 +1000,6 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get no_more_chapter => '没有更多章节';
-
-  @override
   String get no_result => '无结果';
 
   @override
@@ -1213,13 +1170,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get syncing => '同步';
 
   @override
-  String get sync_logged => '登录成功';
+  String get sync_logged => '已登录';
 
   @override
   String get syncing_subtitle => '通过自托管的服务器在多个设备上同步你的进度。';
 
   @override
-  String get last_sync => '上次同步时间：';
+  String get last_sync => '上次同步';
 
   @override
   String get sync_login_browser => '使用浏览器登录';
@@ -1254,13 +1211,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get sync_button_upload => '仅上传';
 
   @override
-  String get sync_button_upload_info => '此操作将完全用本地数据替换远程数据！';
+  String get sync_button_upload_info => '本设备的数据会覆盖服务器上同样存在的数据。服务器上的任何内容都不会被删除。';
 
   @override
   String get sync_button_download => '仅下载';
 
   @override
-  String get sync_button_download_info => '此操作将完全用远程数据替换本地数据！';
+  String get sync_button_download_info => '从服务器拉取全部数据。本设备上的任何内容都不会被删除。';
 
   @override
   String get sync_status_not_configured => '未连接';
@@ -1312,9 +1269,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get sync_auto_12_hours => '每12小时';
-
-  @override
-  String get server_error => '服务器错误！';
 
   @override
   String get dialog_confirm => '确认';
@@ -1413,11 +1367,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get new_update_available => '有新更新可用';
 
   @override
-  String app_version(Object v) {
-    return '应用版本：v$v';
-  }
-
-  @override
   String get searching_for_updates => '正在搜索更新...';
 
   @override
@@ -1445,14 +1394,11 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String already_in_library(Object source, Object title) {
-    return '\"$title\" 已通过 $source 添加到您的书架中。';
+    return '\"$title\" 已通过 $source 添加到您的图书馆中。';
   }
 
   @override
   String get add_anyway => '仍然添加';
-
-  @override
-  String get langauage => '语言';
 
   @override
   String get extension_detail => '扩展详情';
@@ -1531,9 +1477,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get automaic => '自动';
 
   @override
-  String get preferred_domain => '首选域';
-
-  @override
   String get load_more => '加载更多';
 
   @override
@@ -1589,12 +1532,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get create_backup => '创建备份';
 
   @override
-  String get create_backup_dialog_title => '你想要备份什么？';
-
-  @override
-  String get create_backup_subtitle => '可用于恢复当前图书馆';
-
-  @override
   String get restore_backup => '恢复备份';
 
   @override
@@ -1628,25 +1565,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get password_required_to_restore => '需要密码才能恢复此备份。';
 
   @override
-  String get restore_backup_subtitle => '从备份文件恢复图书馆';
-
-  @override
-  String get automatic_backups => '自动备份';
-
-  @override
   String get backup_frequency => '备份频率';
 
   @override
   String get backup_location => '备份位置';
-
-  @override
-  String get backup_options => '备份选项';
-
-  @override
-  String get backup_options_dialog_title => '你想要备份什么？';
-
-  @override
-  String get backup_options_subtitle => '包含在备份文件中的信息';
 
   @override
   String get backup_and_restore_warning_info => '你应该在其他地方保存备份副本';
@@ -1776,7 +1698,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get default_skip_intro_length => '默认跳过介绍长度';
 
   @override
-  String get default_playback_speed_length => '默认播放速度长度';
+  String get default_playback_speed_length => '默认播放速度';
 
   @override
   String get updateProgressAfterReading => '阅读后更新进度';
@@ -1788,7 +1710,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get show_extensions => '显示扩展';
 
   @override
-  String get default_skip_forward_skip_length => '默认向前跳过长度';
+  String get default_skip_forward_skip_length => '双击跳过时长';
 
   @override
   String get aniskip_requires_info => 'AniSkip需要跟踪使用MAL或Anilist进行的动漫才能工作。';
@@ -1830,6 +1752,9 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get library_update_running => '库正在更新';
+
+  @override
   String get next_chapter => '下一章';
 
   @override
@@ -1864,6 +1789,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get cover_save_failed => '无法保存封面';
+
+  @override
+  String get cover_share_failed => '无法分享封面';
 
   @override
   String get set_as_cover => '设置为封面';
@@ -2009,9 +1937,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get use_libass_info => '使用基于 libass 的字幕渲染作为本地后端。';
 
   @override
-  String get libass_not_disable_message => '在播放器设置中禁用 `use libass` 以便自定义字幕。';
-
-  @override
   String get override_ass_subtitles => '使用我的字幕样式';
 
   @override
@@ -2038,13 +1963,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get advanced_info => 'mpv 配置';
-
-  @override
-  String get use_native_http_client => '使用本地 HTTP 客户端';
-
-  @override
-  String get use_native_http_client_info =>
-      '它自动支持平台特性，如 VPN，支持更多 HTTP 特性，如 HTTP/3 和自定义重定向处理';
 
   @override
   String n_hour_ago(Object hour) {
@@ -2120,9 +2038,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get recommendations => '推荐';
 
   @override
-  String get recommendations_similar => '相似';
-
-  @override
   String get manga_extensions_repo => '漫画扩展库';
 
   @override
@@ -2130,9 +2045,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get novel_extensions_repo => '小说扩展库';
-
-  @override
-  String get custom_dns => '自定义 DNS（留空使用系统 DNS）';
 
   @override
   String get android_proxy_server => 'Android 代理服务器（M-Extension-Server）';
@@ -2231,6 +2143,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get unsupported_repo => '此版本库不是受支持的扩展索引。';
 
   @override
+  String get adding_repo => '正在添加仓库...';
+
+  @override
+  String get repo_unreachable => '无法访问该仓库，请检查网络连接。';
+
+  @override
   String get end_of_chapter => '章节结束';
 
   @override
@@ -2241,6 +2159,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get no_next_chapter => '没有下一章';
+
+  @override
+  String get nothing_to_resume => '还没有可继续的内容';
 
   @override
   String get you_have_finished_reading => '您已读完';
@@ -2280,9 +2201,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get go_back => '返回';
-
-  @override
-  String get merge_library_nav_mobile => '在移动设备上合并库导航';
 
   @override
   String get enable_discord_rpc => '启用 Discord RPC';
@@ -2368,11 +2286,6 @@ class AppLocalizationsZh extends AppLocalizations {
       '此按钮会在视频播放器中运行下面的 Lua 代码，这些代码可以访问你的文件并运行程序。只有在你信任此链接的来源时才添加。';
 
   @override
-  String n_days(Object n) {
-    return '$n 天';
-  }
-
-  @override
   String get decoder => '解码器';
 
   @override
@@ -2386,6 +2299,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get debanding => '去色带';
+
+  @override
+  String get debanding_none => '无';
 
   @override
   String get use_yuv420p => '使用 YUV420P 像素格式';
@@ -2410,16 +2326,19 @@ class AppLocalizationsZh extends AppLocalizations {
   String get audio_channels => '音频通道';
 
   @override
-  String get audio_channel_auto_safe => '自动（安全）';
+  String get audio_channels_auto => '自动';
 
   @override
-  String get audio_channel_mono => '单声道';
+  String get audio_channels_auto_safe => '自动（安全）';
 
   @override
-  String get audio_channel_stereo => '立体声';
+  String get audio_channels_mono => '单声道';
 
   @override
-  String get audio_channel_reverse_stereo => '反向立体声';
+  String get audio_channels_stereo => '立体声';
+
+  @override
+  String get audio_channels_reverse_stereo => '反向立体声';
 
   @override
   String get volume_boost_cap => '音量增强上限';
@@ -2494,10 +2413,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get clear_library_desc => '选择清除所有漫画、动画和/或小说条目';
 
   @override
-  String get clear_library_input =>
-      '输入 \'manga\'、\'anime\' 和/或 \'novel\'（用逗号分隔）以删除所有相关条目';
-
-  @override
   String get watch_order => '观看顺序';
 
   @override
@@ -2549,9 +2464,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get sequels => '续集';
 
   @override
-  String get recommendations_similarity => '相似度：';
-
-  @override
   String recommendation_rating_accessibility(String rating) {
     return '评分 $rating';
   }
@@ -2569,22 +2481,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get rescan_local_folder => '立即重新扫描所有本地文件夹';
 
   @override
-  String get default_download_destination => '默认下载位置';
+  String get clear_local_library => '清空本地图书馆';
 
   @override
-  String get ask_download_destination => '每次下载前询问位置';
-
-  @override
-  String get ask_download_destination_desc => '每次开始下载时选择本地文件夹。';
-
-  @override
-  String get select_download_destination => '选择下载位置';
-
-  @override
-  String get clear_local_library => '清空本地书库';
-
-  @override
-  String get clear_local_library_desc => '从书库中移除本地文件夹和压缩包条目。';
+  String get clear_local_library_desc => '从图书馆中移除本地文件夹和压缩包条目。';
 
   @override
   String get clear_local_library_msg =>
@@ -2592,9 +2492,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get custom => '自定义';
-
-  @override
-  String get no_local_folder_available_for_downloads => '没有可用于下载的本地文件夹';
 
   @override
   String failed_to_create_cbz(Object error) {
@@ -2613,7 +2510,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String error_saving_chapter_episode_to_library(Object error) {
-    return '保存到书库时出错：$error';
+    return '保存到图书馆时出错：$error';
   }
 
   @override
@@ -2628,7 +2525,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String error_getting_local_library(Object error) {
-    return '获取本地书库时出错：$error';
+    return '获取本地图书馆时出错：$error';
   }
 
   @override
@@ -2676,9 +2573,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String could_not_launch_url(Object url) {
     return '无法打开 $url';
   }
-
-  @override
-  String get text_size => '文字大小：';
 
   @override
   String get text_align => '文字对齐';
@@ -2757,9 +2651,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get app_locked => 'Mangayomi已锁定';
-
-  @override
-  String get auth_to_continue => '验证以继续';
 
   @override
   String get authenticating => '正在验证...';
@@ -2851,7 +2742,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get biometric_or_device_credential_not_available => '此设备上没有生物识别';
 
   @override
-  String get app_lock_description => '启用应用锁后，每次打开应用或从后台返回时都会要求您进行身份验证。';
+  String get app_lock_description => '打开应用时会要求解锁，返回应用时则在超过你设置的延迟后要求解锁。';
 
   @override
   String get keep_screen_on => '保持屏幕开启';
@@ -2990,9 +2881,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get up_to_date => '已是最新';
 
   @override
-  String get choose_location => '选择路径';
-
-  @override
   String get detect_files_in_selected_folder => '在选定文件夹中检测文件';
 
   @override
@@ -3027,11 +2915,6 @@ class AppLocalizationsZh extends AppLocalizations {
       '当前平台没有可用的扩展服务器包。';
 
   @override
-  String failed_to_download_bundle(Object statusCode) {
-    return '下载包失败 ($statusCode)。';
-  }
-
-  @override
   String get downloaded_bundle_missing_expected_files => '下载的项目不包含预期文件。';
 
   @override
@@ -3059,12 +2942,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get not_configured => '未配置';
-
-  @override
-  String get zero_interpreter => 'Zero 解释器';
-
-  @override
-  String get zero_interpreter_description => '自动或手动控制 Zero 解释器服务。';
 
   @override
   String get start_server_on_launch => '启动时开启服务';
@@ -3103,9 +2980,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get tts_language => '语言';
 
   @override
-  String get tts_voice => '语音';
-
-  @override
   String get tts_stop => '停止';
 
   @override
@@ -3129,9 +3003,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String tts_paragraph_progress(Object current, Object total) {
     return '第$current段，共$total段';
   }
-
-  @override
-  String get tts_settings => 'TTS设置';
 
   @override
   String get tts_default => '默认';
@@ -3198,9 +3069,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get zoom_start_center => '中';
-
-  @override
-  String get automatic_background => '自动背景';
 
   @override
   String get tapping_inversion => '点击反转';
@@ -3320,7 +3188,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get import_mode_title => '如何导入此备份？';
 
   @override
-  String get import_mode_message => '选择将此备份合并到当前书库，还是完全替换当前书库。';
+  String get import_mode_message => '选择将此备份合并到当前图书馆，还是完全替换当前图书馆。';
 
   @override
   String get import_mode_keep_existing => '合并';
@@ -3332,10 +3200,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get import_mode_replace => '替换';
 
   @override
-  String get import_mode_replace_subtitle => '清空当前书库并完全替换为备份内容。';
+  String get import_mode_replace_subtitle => '清空当前图书馆并完全替换为备份内容。';
 
   @override
-  String get replace_summary_title => '准备替换书库';
+  String get replace_summary_title => '准备替换图书馆';
 
   @override
   String replace_summary_message(Object currentCount, Object backupCount) {
@@ -3347,20 +3215,14 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String replace_result_message(Object count) {
-    return '已将书库替换为备份中的 $count 个条目。';
+    return '已将图书馆替换为备份中的 $count 个条目。';
   }
 
   @override
   String get category_conflict_title => '发现已有分类';
 
   @override
-  String get category_conflict_message => '备份中包含书库中已存在的分类。';
-
-  @override
-  String get category_conflict_keep => '保留 — 合并到已有分类';
-
-  @override
-  String get category_conflict_delete => '删除 — 归为未分类';
+  String get category_conflict_message => '备份中包含图书馆中已存在的分类。';
 
   @override
   String get source_conflict_title => '未找到图源';
@@ -3399,7 +3261,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get roll_back => '回滚';
 
   @override
-  String get roll_back_confirm_message => '将书库恢复到本次更改前的安全快照。';
+  String get roll_back_confirm_message => '将图书馆恢复到本次更改前的安全快照。';
 
   @override
   String get restore_without_safety_copy_title => '无法保存安全副本';
@@ -3419,7 +3281,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get roll_back_undo_description => '回滚之前';
 
   @override
-  String get restoring_backup => '正在恢复书库…';
+  String get restoring_backup => '正在恢复图书馆…';
 
   @override
   String get roll_back_last_change => '回滚上次更改';
@@ -3438,13 +3300,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get delete_source_title => '删除图源及其漫画';
 
   @override
-  String get delete_source_subtitle => '从书库中删除指定图源的所有内容（含章节、下载和历史）。';
+  String get delete_source_subtitle => '从图书馆中删除指定图源的所有内容（含章节、下载和历史）。';
 
   @override
   String get delete_source_pick_title => '选择要删除的图源';
 
   @override
-  String get delete_source_empty => '书库中没有找到图源。';
+  String get delete_source_empty => '图书馆中没有找到图源。';
 
   @override
   String delete_source_confirm_title(Object sourceName) {
@@ -3458,7 +3320,7 @@ class AppLocalizationsZh extends AppLocalizations {
     Object historyCount,
     Object updateCount,
   ) {
-    return '将永久删除 $mangaCount 部漫画、$chapterCount 个章节和 $historyCount 条历史记录。';
+    return '将永久删除 $mangaCount 部漫画、$chapterCount 个章节、$historyCount 条历史记录和 $updateCount 条更新记录。追踪链接会保留。除非回滚，否则无法撤销。';
   }
 
   @override
@@ -3534,17 +3396,15 @@ class AppLocalizationsZh extends AppLocalizations {
     Object keptChapters,
     Object duplicateTracks,
   ) {
-    return '在其他条目中共找到 $totalChapters 个章节。将丢弃 $duplicateChapters 个重复项并添加 $keptChapters 个新章节。';
+    return '在其他条目中共找到 $totalChapters 个章节。其中 $duplicateChapters 个为重复项，将被丢弃（保留有阅读进度的副本）；将添加 $keptChapters 个章节。另有 $duplicateTracks 个重复的追踪链接也将被丢弃。';
   }
 
   @override
   String get memory_overlay => '显示内存占用';
 
   @override
-  String get memory_overlay_subtitle => '实时显示应用占用的内存。可在滚动书架或阅读章节时实时观察设备上的内存变化。';
-
-  @override
-  String get beta => 'Beta';
+  String get memory_overlay_subtitle =>
+      '实时显示应用占用的内存。可在滚动图书馆或阅读章节时实时观察设备上的内存变化。';
 
   @override
   String get error_reports => '错误报告';
@@ -3598,7 +3458,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get onboarding_nav_grouped_body =>
-      '为每个书库保留一个标签页，或将它们合并到一个“书库”标签页，并将“更新”和“历史”合并到一个“动态”标签页。';
+      '为每个图书馆保留一个标签页，或将它们合并到一个“图书馆”标签页，并将“更新”和“历史”合并到一个“动态”标签页。';
 
   @override
   String get onboarding_nav_grouped => '合并的标签页';
@@ -3610,7 +3470,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get onboarding_libraries_body => '选择您要阅读和观看的内容类型。';
 
   @override
-  String get onboarding_nav_title => '您的书库';
+  String get onboarding_nav_title => '您的图书馆';
 
   @override
   String get onboarding_nav_split => '独立标签页';
@@ -3683,10 +3543,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get missing_source_check_title => '检查缺失图源';
 
   @override
-  String get missing_source_check_subtitle => '查找未安装对应扩展的书库条目。';
+  String get missing_source_check_subtitle => '查找未安装对应扩展的图书馆条目。';
 
   @override
-  String get missing_source_check_none_found => '书库中所有条目的图源均已安装。';
+  String get missing_source_check_none_found => '图书馆中所有条目的图源均已安装。';
 
   @override
   String missing_source_check_result_title(int count) {
@@ -3757,10 +3617,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get relation_alternative => '平行/替代版本';
 
   @override
-  String get auto_library_update => '书架自动更新';
-
-  @override
-  String get auto_library_update_subtitle => '在应用启动时检查书架中所有作品的最新章节。';
+  String get auto_library_update => '图书馆自动更新';
 
   @override
   String get auto_library_update_never => '从不';
@@ -3959,9 +3816,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get remove_bookmark => '移除书签';
 
   @override
-  String get mark_below_as_read => '将下方标为已读';
-
-  @override
   String get previous_chapter => '上一章';
 
   @override
@@ -4016,10 +3870,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get hide_category => '隐藏分类';
 
   @override
-  String get update_with_library => '随书库一起更新';
-
-  @override
-  String get skip_updates => '更新书库时跳过';
+  String get skip_updates => '更新图书馆时跳过';
 
   @override
   String get show_repository => '显示仓库';
@@ -4044,19 +3895,13 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get group_nav_destinations_subtitle =>
-      '一个可在漫画、动画和小说之间切换的“书库”标签，以及一个包含更新和历史的“动态”标签';
-
-  @override
-  String get search_all_sources => '搜索所有来源';
+      '一个可在漫画、动画和小说之间切换的“图书馆”标签，以及一个包含更新和历史的“动态”标签';
 
   @override
   String get continue_reading => '继续';
 
   @override
   String get show_continue_shelf => '显示正在阅读的作品';
-
-  @override
-  String get show_continue_shelf_subtitle => '在书库顶部显示一行进行中的系列';
 
   @override
   String get show_active_filters => '显示已启用的筛选';
@@ -4202,7 +4047,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get tap_to_continue => '点按任意位置继续';
 
   @override
-  String get empty_library_hint => '在“浏览”中找到系列并添加到书库。';
+  String get empty_library_hint => '在“浏览”中找到系列并添加到图书馆。';
 
   @override
   String get more_filters => '更多筛选';
@@ -4233,7 +4078,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get settings_general_summary => '语言、书库更新、网络';
+  String get settings_general_summary => '图书馆更新、网络';
 
   @override
   String get settings_appearance_summary => '主题、调色板、导航、字体';
@@ -4257,7 +4102,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settings_browse_summary => '扩展、仓库、来源';
 
   @override
-  String get settings_security_summary => '应用锁';
+  String get settings_security_summary => '应用锁、安全屏幕';
 
   @override
   String get settings_about_summary => '版本、更新、错误报告';
@@ -4309,7 +4154,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get group_library_maintenance => '书库维护';
+  String get group_library_maintenance => '图书馆维护';
 
   @override
   String get group_diagnostics => '诊断';
@@ -4355,10 +4200,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get update_notes_other => '改进';
 
   @override
-  String get update_hint_install => '应用会下载更新，然后 Android 会请你确认安装。你的书库不会改变。';
+  String get update_hint_install => '应用会下载更新，然后 Android 会请你确认安装。你的图书馆不会改变。';
 
   @override
   String get update_hint_browser => '发布页面将在浏览器中打开：请从那里下载适合你系统的文件，然后安装。';
+
+  @override
+  String get update_hint_ios => '发布页面会在浏览器中打开：从那里下载 .ipa 文件，然后签名并安装。';
 
   @override
   String get update_downloading => '正在下载…';
@@ -4600,16 +4448,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get shortcut_shaders_off => '关闭着色器';
 
   @override
-  String get autoplay_next_on => '自动播放下一集：开';
-
-  @override
-  String get autoplay_next_off => '自动播放下一集：关';
-
-  @override
   String get autoplay_next => '自动播放下一集';
-
-  @override
-  String get next_episode_short => '下一集';
 
   @override
   String get subtitle_preview_sample => '旅程仍在继续。';
@@ -4663,7 +4502,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get code_no_logs => '暂无日志';
 
   @override
-  String get tv_empty_anime_library => '你的动画书库是空的';
+  String get tv_empty_anime_library => '你的动画图书馆是空的';
 
   @override
   String get tv_empty_anime_library_hint => '从“浏览”添加动画来充实你的主页';
@@ -4707,12 +4546,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get all_languages => '所有语言';
 
   @override
-  String get custom_dns_title => '自定义 DNS';
-
-  @override
-  String get custom_dns_system => '系统 DNS';
-
-  @override
   String get calendar_format_month => '月';
 
   @override
@@ -4745,7 +4578,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get no_categories_yet => '还没有分类';
 
   @override
-  String get no_categories_yet_message => '用你自己命名和排序的分类来整理书库。';
+  String get no_categories_yet_message => '用你自己命名和排序的分类来整理图书馆。';
 
   @override
   String get settings_keyboard_shortcuts_summary => '更改阅读器和播放器的按键';
@@ -5075,7 +4908,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get book_not_added => '无法添加这本书：无法访问它的文件夹。';
 
   @override
-  String get added_to_library => '已添加到书库';
+  String get added_to_library => '已添加到图书馆';
 
   @override
   String adding_book(String name) {
@@ -5102,14 +4935,14 @@ class AppLocalizationsZh extends AppLocalizations {
   String get show_in_files => '在“文件”中显示';
 
   @override
-  String get remove_from_library => '从书库移除';
+  String get remove_from_library => '从图书馆移除';
 
   @override
   String get delete_file_everywhere => '在所有设备上删除文件';
 
   @override
   String get remove_local_title_msg =>
-      '将其移出书库（再次读取文件夹时也不会加回），或同时从文件夹中删除它的文件。删除的文件会在所有共享该文件夹的设备上消失。';
+      '将其移出图书馆（再次读取文件夹时也不会加回），或同时从文件夹中删除它的文件。删除的文件会在所有共享该文件夹的设备上消失。';
 
   @override
   String get local_files_deleted_everywhere =>
@@ -5141,6 +4974,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get picture_not_saved => '无法保存图片';
+
+  @override
+  String get picture_not_available => '图片还没有加载完';
 
   @override
   String get downloads_stay_where_they_are =>
@@ -5280,6 +5116,16 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String extensions_updated(String names) {
+    return '已更新扩展：$names';
+  }
+
+  @override
+  String extensions_not_updated(String names) {
+    return '无法更新：$names';
+  }
+
+  @override
   String get pull_to_refresh_extensions => '下拉以重新读取仓库。';
 
   @override
@@ -5301,14 +5147,14 @@ class AppLocalizationsZh extends AppLocalizations {
   String get delete_cookies_message => '这会让你在应用中退出此来源的网站。';
 
   @override
-  String get uninstall_extension_detail => '其设置和登录信息将被删除。书库中的作品会保留。';
+  String get uninstall_extension_detail => '其设置和登录信息将被删除。图书馆中的作品会保留。';
 
   @override
   String get needs_page_tap_zones => '开启页面点击区域后才能使用。';
 
   @override
   String get auto_library_update_when =>
-      '在应用打开或返回时，如果已超过所设时间，就检查书库中的新章节。应用关闭时不会运行。';
+      '在应用打开或返回时，如果已超过所设时间，就检查图书馆中的新章节。应用关闭时不会运行。';
 
   @override
   String get user_agent_reset_hint => '留空即可恢复默认值。';
@@ -5330,7 +5176,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get delete_all_downloads_message =>
-      '此设备上所有已下载的章节和剧集都会被删除，下载队列也会清空。书库中的作品会保留。';
+      '此设备上所有已下载的章节和剧集都会被删除，下载队列也会清空。图书馆中的作品会保留。';
 
   @override
   String get downloads_deleted => '下载已删除';
@@ -5342,7 +5188,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get local_folder_already_added => '该文件夹已添加。';
 
   @override
-  String get remove_local_folder_detail => '从中读取的作品会留在书库中，文件夹里的内容不会被删除。';
+  String get remove_local_folder_detail => '从中读取的作品会留在图书馆中，文件夹里的内容不会被删除。';
 
   @override
   String get resolve_challenge => '完成验证';
@@ -5855,7 +5701,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get vocabulary_go_to_place => '跳到原文';
 
   @override
-  String get vocabulary_book_gone => '这本书已不在书库中。';
+  String get vocabulary_book_gone => '这本书已不在图书馆中。';
 
   @override
   String get vocabulary_all_books => '所有书';

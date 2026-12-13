@@ -41,4 +41,21 @@ void main() {
     expect(logger.showCloudFlareError, isFalse);
     expect(retryPolicy.showCloudFlareError, isFalse);
   });
+
+  test('a whole-number episode length still parses', () {
+    for (final length in [0, 1440, 1420.5]) {
+      final res = AniSkipResponse.fromJson({
+        'found': true,
+        'results': [
+          {
+            'interval': {'startTime': 5, 'endTime': 90.5},
+            'skipType': 'op',
+            'skipId': 'a',
+            'episodeLength': length,
+          },
+        ],
+      });
+      expect(res.results!.single.episodeLength, length.toDouble());
+    }
+  });
 }

@@ -640,7 +640,12 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
       body: Column(
         children: [
           if (!isTv) NavGroupSwitcher(route: route),
-          const Expanded(child: ShioriCoverGrid.skeleton()),
+          Expanded(
+            child: ShioriLoadingRegion(
+              label: context.l10n.loading,
+              child: const ShioriCoverGrid.skeleton(),
+            ),
+          ),
         ],
       ),
     );

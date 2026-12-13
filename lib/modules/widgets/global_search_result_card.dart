@@ -4,6 +4,7 @@ import 'package:shiori/shiori.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/eval/model/m_manga.dart';
+import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/modules/widgets/bottom_text_widget.dart';
 import 'package:mangayomi/modules/widgets/tv_pill.dart';
@@ -44,6 +45,23 @@ class GlobalSearchResultCard extends ConsumerStatefulWidget {
 class _GlobalSearchResultCardState extends ConsumerState<GlobalSearchResultCard>
     with AutomaticKeepAliveClientMixin<GlobalSearchResultCard> {
   bool _focused = false;
+  late Stream<List<Manga>> _inLibrary = _watch();
+
+  Stream<List<Manga>> _watch() => mangaRepository.watchByLangNameSource(
+    widget.source.lang,
+    widget.manga.name,
+    widget.source.name,
+  );
+
+  @override
+  void didUpdateWidget(GlobalSearchResultCard old) {
+    super.didUpdateWidget(old);
+    if (old.source.lang != widget.source.lang ||
+        old.source.name != widget.source.name ||
+        old.manga.name != widget.manga.name) {
+      _inLibrary = _watch();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -103,11 +121,7 @@ class _GlobalSearchResultCardState extends ConsumerState<GlobalSearchResultCard>
           child: GestureDetector(
             onTap: widget.onActivate,
             child: StreamBuilder(
-              stream: mangaRepository.watchByLangNameSource(
-                widget.source.lang,
-                getMangaDetail.name,
-                widget.source.name,
-              ),
+              stream: _inLibrary,
               builder: (context, snapshot) {
                 final hasData = snapshot.hasData && snapshot.data!.isNotEmpty;
                 return Stack(
@@ -121,9 +135,23 @@ class _GlobalSearchResultCardState extends ConsumerState<GlobalSearchResultCard>
                               if (hasData &&
                                   snapshot.data!.first.customCoverImage !=
                                       null) {
-                                return Image.memory(
-                                  snapshot.data!.first.customCoverImage
-                                      as Uint8List,
+                                return ClipRRect(
+                                  borderRadius: BorderRadius.circular(
+                                    ShioriShape.cover,
+                                  ),
+                                  child: Image.memory(
+                                    snapshot.data!.first.customCoverImage
+                                        as Uint8List,
+                                    width: 110,
+                                    height: 150,
+                                    fit: BoxFit.cover,
+                                    cacheWidth:
+                                        (110 *
+                                                MediaQuery.devicePixelRatioOf(
+                                                  context,
+                                                ))
+                                            .round(),
+                                  ),
                                 );
                               }
                               return ClipRRect(

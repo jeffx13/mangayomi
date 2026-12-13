@@ -96,7 +96,7 @@ final class AnimatePageTransitionsStateProvider
 }
 
 String _$animatePageTransitionsStateHash() =>
-    r'2306d7ca1e417a1148ec4a5550e69fdc76bf6987';
+    r'130e917de708cb6182d779b91ed7014aa311822f';
 
 abstract class _$AnimatePageTransitionsState extends $Notifier<bool> {
   bool build();
@@ -150,7 +150,7 @@ final class DoubleTapAnimationSpeedStateProvider
 }
 
 String _$doubleTapAnimationSpeedStateHash() =>
-    r'6e1a8f3c19f40f854a93edc10800ca5b07fff1a9';
+    r'60272af287b48eafe419fd8931ed123db0297750';
 
 abstract class _$DoubleTapAnimationSpeedState extends $Notifier<int> {
   int build();
@@ -829,60 +829,6 @@ abstract class _$HideItemsState extends $Notifier<List<String>> {
             as $ClassProviderElement<
               AnyNotifier<List<String>, List<String>>,
               List<String>,
-              Object?,
-              Object?
-            >;
-    return element.handleCreate(ref, build);
-  }
-}
-
-@ProviderFor(MergeLibraryNavMobileState)
-final mergeLibraryNavMobileStateProvider =
-    MergeLibraryNavMobileStateProvider._();
-
-final class MergeLibraryNavMobileStateProvider
-    extends $NotifierProvider<MergeLibraryNavMobileState, bool> {
-  MergeLibraryNavMobileStateProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: null,
-        name: r'mergeLibraryNavMobileStateProvider',
-        isAutoDispose: true,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
-
-  @override
-  String debugGetCreateSourceHash() => _$mergeLibraryNavMobileStateHash();
-
-  @$internal
-  @override
-  MergeLibraryNavMobileState create() => MergeLibraryNavMobileState();
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(bool value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<bool>(value),
-    );
-  }
-}
-
-String _$mergeLibraryNavMobileStateHash() =>
-    r'4db6036c59cb984fce4564a8134a8390122ed112';
-
-abstract class _$MergeLibraryNavMobileState extends $Notifier<bool> {
-  bool build();
-  @$mustCallSuper
-  @override
-  WhenComplete runBuild() {
-    final ref = this.ref as $Ref<bool, bool>;
-    final element =
-        ref.element
-            as $ClassProviderElement<
-              AnyNotifier<bool, bool>,
-              bool,
               Object?,
               Object?
             >;

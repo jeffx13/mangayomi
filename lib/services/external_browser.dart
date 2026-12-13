@@ -166,13 +166,6 @@ class ExternalBrowser {
     required String callbackUrlScheme,
   }) {
     if (Platform.isLinux) return _openOAuthLinux(authUrl, port: port);
-    // TODO(platforms): implement the macOS and Windows chosen-browser login.
-    if (Platform.isMacOS) {
-      return _openOAuthDefault(authUrl, callbackUrlScheme: callbackUrlScheme);
-    }
-    if (Platform.isWindows) {
-      return _openOAuthDefault(authUrl, callbackUrlScheme: callbackUrlScheme);
-    }
     return _openOAuthDefault(authUrl, callbackUrlScheme: callbackUrlScheme);
   }
 

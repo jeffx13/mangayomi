@@ -3,6 +3,7 @@ import 'dart:isolate';
 import 'dart:async';
 import 'dart:io';
 
+import 'package:mangayomi/services/download_manager/download_gate.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart';
 import 'package:mangayomi/models/manga.dart';
@@ -118,7 +119,7 @@ class DownloadIsolatePool {
     }
     if (downloadTaskCancellation[taskId] == true) {
       downloadTaskCancellation.remove(taskId);
-      onError(Exception('Download cancelled'));
+      onError(const DownloadCancelledException());
       return false;
     }
     return true;
@@ -218,7 +219,7 @@ class DownloadIsolatePool {
     final queued = _taskQueue.where((task) => task.taskId == taskId).toList();
     _taskQueue.removeWhere((task) => task.taskId == taskId);
     for (final task in queued) {
-      task.sendPort.send(Exception('Download cancelled'));
+      task.sendPort.send(const DownloadCancelledException());
     }
     _runningTasks[taskId]?.cancelCurrentTask();
   }
@@ -367,7 +368,7 @@ class _PoolWorker {
   bool terminated = false;
 
   void cancelCurrentTask() =>
-      _cancelCurrent?.call(Exception('Download cancelled'));
+      _cancelCurrent?.call(const DownloadCancelledException());
 
   _PoolWorker._(this.id);
 

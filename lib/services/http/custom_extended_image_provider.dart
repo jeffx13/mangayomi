@@ -199,6 +199,7 @@ class CustomExtendedNetworkImageProvider
     this.cache = true,
     this.retries = 3,
     this.timeLimit,
+    this.stallLimit,
     this.timeRetry = const Duration(milliseconds: 100),
     this.cacheKey,
     this.printError = true,
@@ -225,6 +226,11 @@ class CustomExtendedNetworkImageProvider
   /// null.
   @override
   final Duration? timeLimit;
+
+  /// Like [timeLimit] for the answer, and also how long the body may go
+  /// without a chunk, but a failure is not remembered, so a retry asks at
+  /// once. [timeLimit] takes its place when both are set.
+  final Duration? stallLimit;
 
   /// The time to retry to request
   @override
@@ -561,7 +567,9 @@ class CustomExtendedNetworkImageProvider
       final BytesBuilder bytesBuilder = BytesBuilder(copy: false);
       int received = 0;
 
-      await for (final chunk in response.stream) {
+      final limit = timeLimit ?? stallLimit;
+      await for (final chunk
+          in limit == null ? response.stream : response.stream.timeout(limit)) {
         bytesBuilder.add(chunk);
         received += chunk.length;
         // A retry after a failed decode gets the controller the first
@@ -645,9 +653,10 @@ class CustomExtendedNetworkImageProvider
         // holds the image in its loading state for as long as the system's
         // own connection timeout, once per attempt.
         final response = _getResponse(resolved);
+        final limit = timeLimit ?? stallLimit;
         return await CancellationTokenSource.register(
           cancelToken,
-          timeLimit == null ? response : response.timeout(timeLimit!),
+          limit == null ? response : response.timeout(limit),
         );
       } catch (e) {
         attempt++;
@@ -684,6 +693,7 @@ class CustomExtendedNetworkImageProvider
         scale == other.scale &&
         cacheRawData == other.cacheRawData &&
         timeLimit == other.timeLimit &&
+        stallLimit == other.stallLimit &&
         cancelToken == other.cancelToken &&
         timeRetry == other.timeRetry &&
         cache == other.cache &&
@@ -700,6 +710,7 @@ class CustomExtendedNetworkImageProvider
     scale,
     cacheRawData,
     timeLimit,
+    stallLimit,
     cancelToken,
     timeRetry,
     cache,

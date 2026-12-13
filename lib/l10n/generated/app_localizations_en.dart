@@ -271,17 +271,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mass_migration_installed => 'Installed';
 
   @override
-  String mass_migration_items_ready_for_review(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count items ready for review',
-      one: '1 item ready for review',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String mass_migration_item_count(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -423,6 +412,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mass_migration_loading => 'Loading...';
 
   @override
+  String get loading => 'Loading';
+
+  @override
   String get mass_migration_choose_another_result => 'Choose another result';
 
   @override
@@ -548,10 +540,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get edit_categories => 'Edit categories';
 
   @override
-  String get edit_categories_description =>
-      'You have no categories. Tap the plus button to create one for organizing your library';
-
-  @override
   String get add => 'Add';
 
   @override
@@ -567,9 +555,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get url => 'URL';
-
-  @override
-  String get category_name_required => '*Required';
 
   @override
   String get add_category_error_exist =>
@@ -590,9 +575,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get general => 'General';
 
   @override
-  String get general_subtitle => 'App language';
-
-  @override
   String get app_language => 'App language';
 
   @override
@@ -600,9 +582,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get appearance => 'Appearance';
-
-  @override
-  String get appearance_subtitle => 'Theme, date & time format';
 
   @override
   String get theme => 'Theme';
@@ -627,7 +606,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tint_surfaces_with_palette_subtitle =>
-      'Colours backgrounds, cards and bars with the chosen palette, as before. Off, they stay neutral and the palette only colours the accent.';
+      'Colors backgrounds, cards and bars with the chosen palette, as before. Off, they stay neutral and the palette only colours the accent.';
 
   @override
   String get timestamp => 'Timestamp';
@@ -658,9 +637,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reading_mode_vertical => 'Vertical';
-
-  @override
-  String get reading_mode_horizontal => 'Horizontal';
 
   @override
   String get reading_mode_left_to_right => 'Left to Right';
@@ -696,16 +672,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get downloads => 'Downloads';
 
   @override
-  String get downloads_subtitle => 'Downloads settings';
-
-  @override
   String get download_location => 'Download location';
 
   @override
   String get custom_location => 'Custom location';
 
   @override
-  String get only_on_wifi => 'Only on wifi';
+  String get only_on_wifi => 'Only on Wi-Fi';
 
   @override
   String get save_as_cbz_archive => 'Save as CBZ archive';
@@ -767,9 +740,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get concurrent_downloads => 'Concurrent downloads';
 
   @override
-  String get browse_subtitle => 'Sources, global search';
-
-  @override
   String get only_include_pinned_sources => 'Only include pinned sources';
 
   @override
@@ -786,11 +756,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get version => 'Version';
 
   @override
-  String beta_version(Object version) {
-    return 'Beta ($version)';
-  }
-
-  @override
   String get check_for_update => 'Check for update';
 
   @override
@@ -803,7 +768,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get share_app_logs => 'Share app logs';
 
   @override
-  String get no_app_logs => 'No log.txt available!';
+  String get no_app_logs => 'No logs.txt available!';
 
   @override
   String get failed => 'Failed!';
@@ -851,9 +816,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get unknown => 'Unknown';
 
   @override
-  String get empty_placeholder => 'EMPTY\nMPTY\nMTY\nMT\n\n';
-
-  @override
   String get error => 'Error';
 
   @override
@@ -878,9 +840,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reset => 'Reset';
-
-  @override
-  String get by_source => 'By source';
 
   @override
   String get by_chapter_number => 'By chapter number';
@@ -920,7 +879,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get icon_url => 'iconUrl';
 
   @override
-  String get source_icon_url => 'Source icon url';
+  String get source_icon_url => 'Source icon URL';
 
   @override
   String get notes => 'notes';
@@ -1064,9 +1023,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String previous(Object char) {
     return 'Previous $char';
   }
-
-  @override
-  String get no_more_chapter => 'There\'s no more chapter';
 
   @override
   String get no_result => 'No result';
@@ -1245,14 +1201,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syncing => 'Sync';
 
   @override
-  String get sync_logged => 'Login successful';
+  String get sync_logged => 'Signed in';
 
   @override
   String get syncing_subtitle =>
       'Sync your progress across your devices through a self-hosted server.';
 
   @override
-  String get last_sync => 'Last sync at: ';
+  String get last_sync => 'Last sync';
 
   @override
   String get sync_login_browser => 'Log in with browser';
@@ -1348,9 +1304,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sync_auto_12_hours => 'Every 12 hours';
-
-  @override
-  String get server_error => 'Server error!';
 
   @override
   String get dialog_confirm => 'Confirm';
@@ -1459,11 +1412,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get new_update_available => 'New update available';
 
   @override
-  String app_version(Object v) {
-    return 'App Version : v$v';
-  }
-
-  @override
   String get searching_for_updates => 'Searching for updates...';
 
   @override
@@ -1496,9 +1444,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get add_anyway => 'Add anyway';
-
-  @override
-  String get langauage => 'Language';
 
   @override
   String get extension_detail => 'Extension detail';
@@ -1572,13 +1517,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get black => 'Black';
 
   @override
-  String get grey => 'Grey';
+  String get grey => 'Gray';
 
   @override
   String get automaic => 'Automatic';
-
-  @override
-  String get preferred_domain => 'Preferred domain';
 
   @override
   String get load_more => 'Load more';
@@ -1603,7 +1545,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String login_into(Object tracker) {
-    return 'Login into $tracker';
+    return 'Log in to $tracker';
   }
 
   @override
@@ -1634,12 +1576,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get create_backup => 'Create backup';
-
-  @override
-  String get create_backup_dialog_title => 'What do you want to backup?';
-
-  @override
-  String get create_backup_subtitle => 'Can be used to restore current library';
 
   @override
   String get restore_backup => 'Restore backup';
@@ -1678,26 +1614,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'A password is required to restore this backup.';
 
   @override
-  String get restore_backup_subtitle => 'Restore library from backup file';
-
-  @override
-  String get automatic_backups => 'Automatic backups';
-
-  @override
   String get backup_frequency => 'Backup frequency';
 
   @override
   String get backup_location => 'Backup location';
-
-  @override
-  String get backup_options => 'Backup options';
-
-  @override
-  String get backup_options_dialog_title => 'What do you want to backup?';
-
-  @override
-  String get backup_options_subtitle =>
-      'What information to include in the backup file?';
 
   @override
   String get backup_and_restore_warning_info =>
@@ -1832,10 +1752,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Read one copy of each chapter number, from the same scanlator when there is one.';
 
   @override
-  String get default_skip_intro_length => 'Default Skip intro length';
+  String get default_skip_intro_length => 'Default skip-intro length';
 
   @override
-  String get default_playback_speed_length => 'Default Playback speed length';
+  String get default_playback_speed_length => 'Default playback speed';
 
   @override
   String get updateProgressAfterReading => 'Update progress after reading';
@@ -1847,12 +1767,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get show_extensions => 'Show extensions';
 
   @override
-  String get default_skip_forward_skip_length =>
-      'Default skip forward skip length';
+  String get default_skip_forward_skip_length => 'Double-tap skip length';
 
   @override
   String get aniskip_requires_info =>
-      'AniSkip requires the anime to be tracked with MAL or Anilist to work.';
+      'AniSkip works only for anime tracked with MAL or AniList.';
 
   @override
   String get enable_aniskip => 'Enable AniSkip';
@@ -1891,6 +1810,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get library_update_running => 'A library update is already running';
+
+  @override
   String get next_chapter => 'Next chapter';
 
   @override
@@ -1925,6 +1847,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cover_save_failed => 'Could not save the cover';
+
+  @override
+  String get cover_share_failed => 'Could not share the cover';
 
   @override
   String get set_as_cover => 'Set as cover';
@@ -2073,15 +1998,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Use libass based subtitle rendering for native backend.';
 
   @override
-  String get libass_not_disable_message =>
-      'Disable `use libass` in player settings to be able to customize the subtitles.';
-
-  @override
   String get override_ass_subtitles => 'Use my subtitle style';
 
   @override
   String get override_ass_subtitles_info =>
-      'Applies your size and colours to every subtitle, ASS included. When off, subtitles use their default style';
+      'Applies your size and colors to every subtitle, ASS included. When off, subtitles use their default style';
 
   @override
   String get torrent_stream => 'Torrent stream';
@@ -2090,10 +2011,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get add_torrent => 'Add torrent';
 
   @override
-  String get enter_torrent_hint_text => 'Enter magnet or torrent file url';
+  String get enter_torrent_hint_text => 'Enter magnet or torrent file URL';
 
   @override
-  String get torrent_url => 'Torrent url';
+  String get torrent_url => 'Torrent URL';
 
   @override
   String get or => 'OR';
@@ -2103,13 +2024,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get advanced_info => 'mpv config';
-
-  @override
-  String get use_native_http_client => 'Use native http client';
-
-  @override
-  String get use_native_http_client_info =>
-      'it automatically supports platform features such VPNs, support more HTTP features such as HTTP/3 and custom redirect handling';
 
   @override
   String n_hour_ago(Object hour) {
@@ -2189,9 +2103,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recommendations => 'Recommendations';
 
   @override
-  String get recommendations_similar => 'similar';
-
-  @override
   String get manga_extensions_repo => 'Manga extensions repo';
 
   @override
@@ -2199,9 +2110,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get novel_extensions_repo => 'Novel extensions repo';
-
-  @override
-  String get custom_dns => 'Custom DNS (leave blank to use system DNS)';
 
   @override
   String get android_proxy_server =>
@@ -2224,7 +2132,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get remove_extensions_repo => 'Remove repo URL';
 
   @override
-  String get manage_manga_repo_urls => 'Manage Manga Repo URLs';
+  String get manage_manga_repo_urls => 'Manage manga repo URLs';
 
   @override
   String get manage_anime_repo_urls => 'Manage Anime Repo URLs';
@@ -2305,6 +2213,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'This repository is not a supported extension index.';
 
   @override
+  String get adding_repo => 'Adding the repository...';
+
+  @override
+  String get repo_unreachable =>
+      'Could not reach the repository. Check your connection.';
+
+  @override
   String get end_of_chapter => 'End of chapter';
 
   @override
@@ -2316,6 +2231,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get no_next_chapter => 'No next chapter';
+
+  @override
+  String get nothing_to_resume => 'Nothing to resume yet';
 
   @override
   String get you_have_finished_reading => 'You have finished reading';
@@ -2358,9 +2276,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get go_back => 'Go back';
-
-  @override
-  String get merge_library_nav_mobile => 'Merge library navigation on mobile';
 
   @override
   String get enable_discord_rpc => 'Enable Discord RPC';
@@ -2451,11 +2366,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'This button runs the Lua code below in the video player, which can access your files and run programs. Only add it if you trust where this link came from.';
 
   @override
-  String n_days(Object n) {
-    return '$n days';
-  }
-
-  @override
   String get decoder => 'Decoder';
 
   @override
@@ -2471,6 +2381,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get debanding => 'Debanding';
 
   @override
+  String get debanding_none => 'None';
+
+  @override
   String get use_yuv420p => 'Use YUV420P pixel format';
 
   @override
@@ -2478,11 +2391,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'May fix black screens on some video codecs, can also improve performance at the cost of quality';
 
   @override
-  String get audio_preferred_languages => 'Preferred langauages';
+  String get audio_preferred_languages => 'Preferred languages';
 
   @override
   String get audio_preferred_languages_info =>
-      'Audio langauage(s) to be selected by default on a video with multiple audio streams, 2/3-letter languages codes (e.g.: en, de, fr) work. Multiple values can be delimited by a comma.';
+      'Audio languages to select by default for a video with several audio streams. Two- or three-letter language codes work (for example en, de, fr). Separate several with commas.';
 
   @override
   String get enable_audio_pitch_correction => 'Enable audio pitch correction';
@@ -2495,16 +2408,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get audio_channels => 'Audio channels';
 
   @override
-  String get audio_channel_auto_safe => 'Auto-safe';
+  String get audio_channels_auto => 'Auto';
 
   @override
-  String get audio_channel_mono => 'Mono';
+  String get audio_channels_auto_safe => 'Auto (safe)';
 
   @override
-  String get audio_channel_stereo => 'Stereo';
+  String get audio_channels_mono => 'Mono';
 
   @override
-  String get audio_channel_reverse_stereo => 'Reverse stereo';
+  String get audio_channels_stereo => 'Stereo';
+
+  @override
+  String get audio_channels_reverse_stereo => 'Reverse stereo';
 
   @override
   String get volume_boost_cap => 'Volume boost cap';
@@ -2582,10 +2498,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Choose to clear all manga, anime and/or novel entries';
 
   @override
-  String get clear_library_input =>
-      'Type \'manga\', \'anime\' and/or \'novel\' (separated by a comma) to remove all related entries';
-
-  @override
   String get watch_order => 'Watch order';
 
   @override
@@ -2637,9 +2549,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sequels => 'Sequels';
 
   @override
-  String get recommendations_similarity => 'Similarity:';
-
-  @override
   String recommendation_rating_accessibility(String rating) {
     return 'Rating $rating';
   }
@@ -2657,19 +2566,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rescan_local_folder => 'Rescan all local folders now';
 
   @override
-  String get default_download_destination => 'Default download destination';
-
-  @override
-  String get ask_download_destination => 'Ask for download destination';
-
-  @override
-  String get ask_download_destination_desc =>
-      'Choose a local folder each time a download starts.';
-
-  @override
-  String get select_download_destination => 'Select download destination';
-
-  @override
   String get clear_local_library => 'Clear local library';
 
   @override
@@ -2682,10 +2578,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get custom => 'Custom';
-
-  @override
-  String get no_local_folder_available_for_downloads =>
-      'No local folder is available for downloads';
 
   @override
   String failed_to_create_cbz(Object error) {
@@ -2770,9 +2662,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get text_size => 'Text Size :';
-
-  @override
   String get text_align => 'Text align';
 
   @override
@@ -2852,9 +2741,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get app_locked => 'Mangayomi is locked';
-
-  @override
-  String get auth_to_continue => 'Authenticate to continue';
 
   @override
   String get authenticating => 'Authenticating...';
@@ -2953,7 +2839,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get app_lock_description =>
-      'When app lock is enabled, you will be asked to authenticate every time you open the app or switch back to it from the background.';
+      'Asks you to unlock when you open the app, and when you return to it after the delay you set.';
 
   @override
   String get keep_screen_on => 'Keep screen on';
@@ -3092,9 +2978,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get up_to_date => 'Up to date';
 
   @override
-  String get choose_location => 'Choose location';
-
-  @override
   String get detect_files_in_selected_folder =>
       'Detect files in selected folder';
 
@@ -3132,11 +3015,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'No extension server bundle is available for this platform.';
 
   @override
-  String failed_to_download_bundle(Object statusCode) {
-    return 'Failed to download bundle ($statusCode).';
-  }
-
-  @override
   String get downloaded_bundle_missing_expected_files =>
       'The downloaded bundle does not contain the expected files.';
 
@@ -3169,13 +3047,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get not_configured => 'Not configured';
-
-  @override
-  String get zero_interpreter => 'Zero interpreter';
-
-  @override
-  String get zero_interpreter_description =>
-      'Control the Zero interpreter server automatically or manually.';
 
   @override
   String get start_server_on_launch => 'Start server on launch';
@@ -3214,9 +3085,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tts_language => 'Language';
 
   @override
-  String get tts_voice => 'Voice';
-
-  @override
   String get tts_stop => 'Stop';
 
   @override
@@ -3240,9 +3108,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String tts_paragraph_progress(Object current, Object total) {
     return 'Paragraph $current of $total';
   }
-
-  @override
-  String get tts_settings => 'TTS Settings';
 
   @override
   String get tts_default => 'Default';
@@ -3312,9 +3177,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get zoom_start_center => 'Center';
-
-  @override
-  String get automatic_background => 'Automatic background';
 
   @override
   String get tapping_inversion => 'Tapping inversion';
@@ -3478,12 +3340,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get category_conflict_message =>
       'The backup has categories that already exist in your library. Keep to fold incoming series into the existing category, or delete to leave those series uncategorized instead.';
-
-  @override
-  String get category_conflict_keep => 'Keep — merge into existing category';
-
-  @override
-  String get category_conflict_delete => 'Delete — leave series uncategorized';
 
   @override
   String get source_conflict_title => 'Sources not found';
@@ -3674,9 +3530,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get memory_overlay_subtitle =>
       'A live readout of what the app is holding. For measuring on the device rather than guessing: watch it while scrolling the library or reading a chapter.';
-
-  @override
-  String get beta => 'Beta';
 
   @override
   String get error_reports => 'Error reports';
@@ -3913,10 +3766,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get auto_library_update => 'Automatic library updates';
 
   @override
-  String get auto_library_update_subtitle =>
-      'Check every entry in your library for new chapters when the app starts.';
-
-  @override
   String get auto_library_update_never => 'Never';
 
   @override
@@ -4114,9 +3963,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get remove_bookmark => 'Remove bookmark';
 
   @override
-  String get mark_below_as_read => 'Mark below as read';
-
-  @override
   String get previous_chapter => 'Previous chapter';
 
   @override
@@ -4171,9 +4017,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hide_category => 'Hide category';
 
   @override
-  String get update_with_library => 'Update with the library';
-
-  @override
   String get skip_updates => 'Skip when updating the library';
 
   @override
@@ -4202,17 +4045,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'One Library tab with a switcher for manga, anime and novels, and one Activity tab for updates and history';
 
   @override
-  String get search_all_sources => 'Search every source';
-
-  @override
   String get continue_reading => 'Continue';
 
   @override
   String get show_continue_shelf => 'Show the Continue row';
-
-  @override
-  String get show_continue_shelf_subtitle =>
-      'A row of the series in progress at the top of the library';
 
   @override
   String get show_active_filters => 'Show active filters';
@@ -4397,14 +4233,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get settings_general_summary => 'Language, library updates, network';
+  String get settings_general_summary => 'Library updates, network';
 
   @override
   String get settings_appearance_summary => 'Theme, palette, navigation, type';
 
   @override
   String get settings_novel_reader_summary =>
-      'Font, page colour, text to speech';
+      'Font, page color, text to speech';
 
   @override
   String get settings_player_summary => 'Playback, subtitles, audio, decoder';
@@ -4425,7 +4261,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settings_browse_summary => 'Extensions, repositories, sources';
 
   @override
-  String get settings_security_summary => 'App lock';
+  String get settings_security_summary => 'App lock, secure screen';
 
   @override
   String get settings_about_summary => 'Version, updates, error reports';
@@ -4529,6 +4365,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get update_hint_browser =>
       'The release page opens in your browser: download the file for your system from there, then install it.';
+
+  @override
+  String get update_hint_ios =>
+      'The release page opens in your browser: download the .ipa file from there, then sign and install it.';
 
   @override
   String get update_downloading => 'Downloading…';
@@ -4778,16 +4618,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shortcut_shaders_off => 'Shaders off';
 
   @override
-  String get autoplay_next_on => 'Autoplay next episode: on';
-
-  @override
-  String get autoplay_next_off => 'Autoplay next episode: off';
-
-  @override
   String get autoplay_next => 'Autoplay next episode';
-
-  @override
-  String get next_episode_short => 'Next';
 
   @override
   String get subtitle_preview_sample => 'The journey goes on.';
@@ -4884,12 +4715,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get all_languages => 'All languages';
-
-  @override
-  String get custom_dns_title => 'Custom DNS';
-
-  @override
-  String get custom_dns_system => 'System DNS';
 
   @override
   String get calendar_format_month => 'Month';
@@ -5343,6 +5168,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get picture_not_saved => 'The picture could not be saved';
 
   @override
+  String get picture_not_available => 'The picture has not loaded yet';
+
+  @override
   String get downloads_stay_where_they_are =>
       'Downloads made so far stay in the folder they are in, and the app will no longer find them there. New downloads go to the new folder.';
 
@@ -5481,6 +5309,16 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String repositories_not_read(String names) {
     return 'Could not read: $names';
+  }
+
+  @override
+  String extensions_updated(String names) {
+    return 'Updated extensions: $names';
+  }
+
+  @override
+  String extensions_not_updated(String names) {
+    return 'Could not update: $names';
   }
 
   @override

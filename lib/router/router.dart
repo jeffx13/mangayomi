@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:mangayomi/modules/more/settings/keyboard_shortcuts/keyboard_shortcuts_screen.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:bot_toast/bot_toast.dart';
@@ -40,7 +38,7 @@ import 'package:mangayomi/modules/more/statistics/statistics_screen.dart';
 import 'package:mangayomi/modules/more/vocabulary/vocabulary_screen.dart';
 import 'package:mangayomi/modules/novel/novel_reader_view.dart';
 import 'package:mangayomi/modules/novel/book_reader/book_reader_view.dart';
-import 'package:mangayomi/services/http/m_client.dart' show webViewEnvironment;
+import 'package:mangayomi/services/http/m_client.dart' show hasWebView;
 import 'package:mangayomi/modules/tracker_library/tracker_library_screen.dart';
 import 'package:mangayomi/modules/updates/updates_screen.dart';
 import 'package:mangayomi/modules/more/categories/categories_screen.dart';
@@ -67,7 +65,7 @@ import 'package:mangayomi/modules/more/about/licenses_screen.dart';
 import 'package:mangayomi/modules/more/download_queue/download_queue_screen.dart';
 import 'package:mangayomi/modules/more/more_screen.dart';
 import 'package:mangayomi/modules/more/settings/appearance/appearance_screen.dart';
-import 'package:mangayomi/modules/more/settings/browse/browse_screen.dart';
+import 'package:mangayomi/modules/more/settings/browse/browse_settings_screen.dart';
 import 'package:mangayomi/modules/more/settings/browse/extension_server_screen.dart';
 import 'package:mangayomi/modules/more/settings/general/general_screen.dart';
 import 'package:mangayomi/modules/more/settings/reader/novel_reader_screen.dart';
@@ -120,43 +118,36 @@ String homeLocation(List<String> order, List<String> hidden) =>
 
 @riverpod
 class RouterCurrentLocationState extends _$RouterCurrentLocationState {
-  bool _didSubscribe = false;
   @override
   String? build() {
     ref.keepAlive();
-    // Delay listener‐registration until after the first frame.
-    if (!_didSubscribe) {
-      _didSubscribe = true;
-      // Schedule the registration to run after the first build/frame:
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        _listener();
+    // Delay listener registration until after the first frame.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!ref.mounted) return;
+      final router = ref.read(routerProvider);
+      void onChange() => WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (ref.mounted) refresh();
       });
-    }
+      router.routerDelegate.addListener(onChange);
+      ref.onDispose(() => router.routerDelegate.removeListener(onChange));
+      refresh();
+    });
     return null;
   }
 
-  void _listener() {
-    final router = ref.read(routerProvider);
-    void publish() {
-      final RouteMatchList matches = router.routerDelegate.currentConfiguration;
-      // Nothing to publish before the router has a location.
-      if (matches.isEmpty) return;
-      final RouteMatch lastMatch = matches.last;
-      final RouteMatchList matchList = lastMatch is ImperativeRouteMatch
-          ? lastMatch.matches
-          : matches;
-      state = matchList.uri.toString();
-      recordCrashScreen(matchList.uri.path);
-    }
-
-    router.routerDelegate.addListener(
-      () => WidgetsBinding.instance.addPostFrameCallback((_) => publish()),
-    );
-    publish();
-  }
-
   void refresh() {
-    _listener();
+    final matches = ref
+        .read(routerProvider)
+        .routerDelegate
+        .currentConfiguration;
+    // Nothing to publish before the router has a location.
+    if (matches.isEmpty) return;
+    final lastMatch = matches.last;
+    final matchList = lastMatch is ImperativeRouteMatch
+        ? lastMatch.matches
+        : matches;
+    state = matchList.uri.toString();
+    recordCrashScreen(matchList.uri.path);
   }
 }
 
@@ -261,11 +252,9 @@ class RouterNotifier extends ChangeNotifier {
     ),
     _genericRoute<int>(
       name: "novelReaderView",
-      // Linux has no WebView, and neither does Windows without WebView2.
-      builder: (id) =>
-          Platform.isLinux || (Platform.isWindows && webViewEnvironment == null)
-          ? NovelReaderView(key: ValueKey('novelReader-$id'), chapterId: id)
-          : BookReaderView(key: ValueKey('bookReader-$id'), chapterId: id),
+      builder: (id) => hasWebView
+          ? BookReaderView(key: ValueKey('bookReader-$id'), chapterId: id)
+          : NovelReaderView(key: ValueKey('novelReader-$id'), chapterId: id),
       reader: true,
     ),
     _genericRoute<ItemType>(

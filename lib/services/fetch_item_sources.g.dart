@@ -75,7 +75,7 @@ final class FetchItemSourcesListProvider
 }
 
 String _$fetchItemSourcesListHash() =>
-    r'cc1c3830bcfaf311fae8319424ad65f10c8e2d07';
+    r'b223543889ed506eb2050294c0813dd325171239';
 
 /// Reads the extension repositories of [itemType], or acts on the one
 /// extension [id]: installs it, or installs the update the last read found

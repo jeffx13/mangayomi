@@ -276,9 +276,12 @@ class _ExtensionScreenState extends ConsumerState<ExtensionScreen> {
             actionLabel: context.l10n.refresh,
             onAction: _refreshSources,
           ),
-          loading: () => ListView(
-            physics: const NeverScrollableScrollPhysics(),
-            children: [for (var i = 0; i < 8; i++) const ShioriSkeletonRow()],
+          loading: () => ShioriLoadingRegion(
+            label: context.l10n.loading,
+            child: ListView(
+              physics: const NeverScrollableScrollPhysics(),
+              children: [for (var i = 0; i < 8; i++) const ShioriSkeletonRow()],
+            ),
           ),
         ),
       ),

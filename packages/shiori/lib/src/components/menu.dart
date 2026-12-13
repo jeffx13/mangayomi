@@ -100,7 +100,7 @@ class ShioriMenuEntry extends StatelessWidget {
     final tokens = context.shiori;
     final error = Theme.of(context).colorScheme.error;
     final fg = item.destructive ? error : tokens.color.fg;
-    return MenuItemButton(
+    final button = MenuItemButton(
       onPressed: item.enabled ? item.onSelected : null,
       leadingIcon: item.icon != null
           ? Icon(item.icon, color: item.destructive ? error : null)
@@ -123,6 +123,9 @@ class ShioriMenuEntry extends StatelessWidget {
       ),
       child: Text(item.label),
     );
+    return item.checked == null
+        ? button
+        : Semantics(checked: item.checked, child: button);
   }
 }
 

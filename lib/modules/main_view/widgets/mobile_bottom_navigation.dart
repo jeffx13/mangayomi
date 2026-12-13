@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:mangayomi/modules/widgets/floating_nav_bar.dart';
 import 'package:mangayomi/utils/extensions/build_context_extensions.dart';
 
@@ -12,7 +11,6 @@ class MainMobileBottomNavigation extends StatelessWidget {
     required this.location,
     required this.currentIndex,
     required this.dest,
-    required this.route,
     required this.ref,
     required this.buildNavigationWidgetsMobile,
     required this.onDestinationSelected,
@@ -25,7 +23,6 @@ class MainMobileBottomNavigation extends StatelessWidget {
   final String? location;
   final int currentIndex;
   final List<String> dest;
-  final GoRouter route;
   final WidgetRef ref;
   final List<Widget> Function(WidgetRef, List<String>, BuildContext)
   buildNavigationWidgetsMobile;

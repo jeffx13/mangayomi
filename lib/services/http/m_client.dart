@@ -29,6 +29,11 @@ import 'package:mangayomi/utils/error_toast.dart';
 
 flutter_inappwebview.WebViewEnvironment? webViewEnvironment;
 
+/// Whether pages can be shown in a web view: Linux has none, and neither does
+/// Windows without WebView2.
+bool get hasWebView =>
+    !Platform.isLinux && (!Platform.isWindows || webViewEnvironment != null);
+
 class MClient {
   MClient();
   static const defaultRequestTimeout = Duration(seconds: 60);

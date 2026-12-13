@@ -22,9 +22,6 @@ class DiscordRPC {
   /// Start timestamp in millis
   final int startAt = DateTime.timestamp().millisecondsSinceEpoch;
 
-  /// Temp var
-  bool rpcShowReadingWatchingProgress = false;
-
   /// Whether the plugin is retrying to connect, every
   /// [retryDelayInSeconds], Discord having been closed when asked. Each
   /// connect that fails starts a loop of its own, never stopped by another:
@@ -71,12 +68,13 @@ class DiscordRPC {
     final hideDiscordRpcInIncognito = ref != null
         ? ref.read(hideDiscordRpcInIncognitoStateProvider) as bool
         : (settingsRepository.current.hideDiscordRpcInIncognito ?? true);
-    rpcShowReadingWatchingProgress = ref != null
-        ? ref.read(rpcShowReadingWatchingProgressStateProvider) as bool
-        : (settingsRepository.current.rpcShowReadingWatchingProgress ?? true);
     if (enableDiscordRpc && (!hideDiscordRpcInIncognito || !incognitoMode)) {
       final rpc = FlutterDiscordRPC.instance;
-      if (rpc.isConnected || _retrying) return;
+      if (rpc.isConnected) {
+        _retrying = false;
+        return;
+      }
+      if (_retrying) return;
       try {
         await rpc.connect(
           autoRetry: autoRetry,
@@ -91,8 +89,7 @@ class DiscordRPC {
         _retrying = autoRetry;
         return;
       }
-      await Future.delayed(Duration(seconds: 3));
-      await showIdleText();
+      if (_activeReaderSession == null) await showIdleText();
     }
   }
 
@@ -128,14 +125,15 @@ class DiscordRPC {
     final rpcShowTitle = ref != null
         ? ref.read(rpcShowTitleStateProvider) as bool
         : (settingsRepository.current.rpcShowTitle ?? true);
+    final rpcShowProgress = ref != null
+        ? ref.read(rpcShowReadingWatchingProgressStateProvider) as bool
+        : (settingsRepository.current.rpcShowReadingWatchingProgress ?? true);
     final rpcShowCoverImage = ref != null
         ? ref.read(rpcShowCoverImageStateProvider) as bool
         : (settingsRepository.current.rpcShowCoverImage ?? true);
     await updateActivity(
       details: rpcShowTitle ? "$status $title" : "Idle",
-      state: rpcShowTitle && rpcShowReadingWatchingProgress
-          ? chapterTitle
-          : "-----",
+      state: rpcShowTitle && rpcShowProgress ? chapterTitle : "-----",
       assets:
           rpcShowCoverImage && imageUrl != null && imageUrl.startsWith("http")
           ? RPCAssets(
@@ -173,7 +171,7 @@ class DiscordRPC {
     Duration position,
     Duration duration,
   ) async {
-    if (!rpcShowReadingWatchingProgress) {
+    if (!(settingsRepository.current.rpcShowReadingWatchingProgress ?? true)) {
       return;
     }
     await updateActivity(

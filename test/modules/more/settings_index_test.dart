@@ -142,6 +142,7 @@ void main() {
 
   test('accents and case do not matter', () {
     expect(foldForSearch('Thème Écran'), 'theme ecran');
+    expect(foldForSearch('Wi-Fi'), 'wifi');
   });
 
   test('finds a setting by its name, wherever it lives', () {

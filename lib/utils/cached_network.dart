@@ -39,13 +39,16 @@ ImageProvider coverProvider(
       cacheMaxAge: cacheMaxAge,
       // A cover from a host that does not answer gives up and shows its
       // title, rather than staying an empty tile for minutes.
-      timeLimit: const Duration(seconds: 20),
+      timeLimit: _imageTimeLimit,
     ),
     width: coverDecodeWidth,
     maxBytes: null,
     policy: ResizeImagePolicy.fit,
   );
 }
+
+// A host that does not answer gives up instead of leaving a tile loading.
+const _imageTimeLimit = Duration(seconds: 20);
 
 Widget cachedNetworkImage({
   Map<String, String>? headers,
@@ -62,7 +65,11 @@ Widget cachedNetworkImage({
   return ExtendedImage(
     image: ExtendedResizeImage(
       useCustomNetworkImage
-          ? CustomExtendedNetworkImageProvider(imageUrl, headers: headers)
+          ? CustomExtendedNetworkImageProvider(
+              imageUrl,
+              headers: headers,
+              timeLimit: _imageTimeLimit,
+            )
           : ExtendedNetworkImageProvider(imageUrl, headers: headers),
       width: coverDecodeWidth,
       maxBytes: null,

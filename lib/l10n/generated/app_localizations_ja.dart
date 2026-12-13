@@ -254,125 +254,107 @@ class AppLocalizationsJa extends AppLocalizations {
   String get mass_migration_preview_items => 'プレビューアイテム';
 
   @override
-  String get mass_migration_destination_source => 'Destination source';
+  String get mass_migration_destination_source => '移行先のソース';
 
   @override
-  String get mass_migration_no_library_items =>
-      'No library items are available for mass migration.';
+  String get mass_migration_no_library_items => '一括移行できるライブラリの項目がありません。';
 
   @override
   String get mass_migration_no_destination_sources =>
-      'No installed destination sources are available.';
+      '利用できるインストール済みの移行先ソースがありません。';
 
   @override
-  String get mass_migration_installed => 'Installed';
-
-  @override
-  String mass_migration_items_ready_for_review(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count items ready for review',
-      one: '1 item ready for review',
-    );
-    return '$_temp0';
-  }
+  String get mass_migration_installed => 'インストール済み';
 
   @override
   String mass_migration_item_count(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count items',
-      one: '1 item',
+      other: '$count件',
     );
     return '$_temp0';
   }
 
   @override
-  String get mass_migration_select_destination_source =>
-      'Select destination source';
+  String get mass_migration_select_destination_source => '移行先のソースを選択';
 
   @override
   String mass_migration_finding_matches(Object source, Object language) {
-    return 'Finding matches in $source · $language';
+    return '$source・$languageで一致を検索中';
   }
 
   @override
   String mass_migration_processing_item(int current, int total) {
-    return 'Processing item $current of $total';
+    return '$total件中$current件目を処理中';
   }
 
   @override
-  String get mass_migration_waiting_next_item =>
-      'Waiting 2 seconds before the next item...';
+  String get mass_migration_waiting_next_item => '次の項目まで2秒待機中...';
 
   @override
-  String get mass_migration_waiting_next_migration =>
-      'Waiting 2 seconds before the next migration...';
+  String get mass_migration_waiting_next_migration => '次の移行まで2秒待機中...';
 
   @override
   String mass_migration_matched_so_far(int count) {
-    return 'Matched so far: $count';
+    return 'これまでの一致: $count';
   }
 
   @override
   String mass_migration_no_match_count(int count) {
-    return 'No match: $count';
+    return '一致なし: $count';
   }
 
   @override
   String mass_migration_review_matches(Object source) {
-    return 'Review matches for $source';
+    return '$sourceの一致を確認';
   }
 
   @override
   String mass_migration_found_matches(int count) {
-    return 'Found matches: $count';
+    return '見つかった一致: $count';
   }
 
   @override
   String mass_migration_no_matches(int count) {
-    return 'No matches: $count';
+    return '一致なし: $count';
   }
 
   @override
   String mass_migration_selected_to_migrate(int count) {
-    return 'Selected to migrate: $count';
+    return '移行対象に選択: $count';
   }
 
   @override
-  String get mass_migration_finish_review => 'Finish review';
+  String get mass_migration_finish_review => '確認を完了';
 
   @override
   String mass_migration_migrate_selected(int count) {
-    return 'Migrate selected items ($count)';
+    return '選択した項目を移行 ($count)';
   }
 
   @override
   String mass_migration_migrating_selected(Object source) {
-    return 'Migrating selected items to $source';
+    return '選択した項目を$sourceへ移行中';
   }
 
   @override
-  String get mass_migration_no_items_selected =>
-      'No items selected for migration.';
+  String get mass_migration_no_items_selected => '移行する項目が選択されていません。';
 
   @override
   String mass_migration_migrating_item(int current, int total) {
-    return 'Migrating item $current of $total';
+    return '$total件中$current件目を移行中';
   }
 
   @override
-  String get mass_migration_complete => 'Mass migration complete';
+  String get mass_migration_complete => '一括移行が完了しました';
 
   @override
-  String get mass_migration_complete_success_message =>
-      'All selected items were processed successfully.';
+  String get mass_migration_complete_success_message => '選択したすべての項目を正常に処理しました。';
 
   @override
   String get mass_migration_complete_partial_message =>
-      'Migration finished with a few items that still need manual attention.';
+      '移行は完了しましたが、手動での対応が必要な項目が残っています。';
 
   @override
   String mass_migration_route_summary(Object source, Object destination) {
@@ -380,19 +362,19 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get mass_migration_processed => 'Processed';
+  String get mass_migration_processed => '処理済み';
 
   @override
-  String get mass_migration_matched => 'Matched';
+  String get mass_migration_matched => '一致';
 
   @override
-  String get mass_migration_migrated => 'Migrated';
+  String get mass_migration_migrated => '移行済み';
 
   @override
-  String get mass_migration_skipped => 'Skipped';
+  String get mass_migration_skipped => 'スキップ';
 
   @override
-  String get mass_migration_failed => 'Failed';
+  String get mass_migration_failed => '失敗';
 
   @override
   String get mass_migration_failed_items => 'Failed Items';
@@ -401,8 +383,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get mass_migration_exit => 'Exit Mass Migration';
 
   @override
-  String get mass_migration_no_destination_match =>
-      'No destination match found';
+  String get mass_migration_no_destination_match => '移行先に一致するものが見つかりません';
 
   @override
   String get mass_migration_no_destination_chapters =>
@@ -410,31 +391,33 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String mass_migration_query(Object query) {
-    return 'Query: $query';
+    return '検索語: $query';
   }
 
   @override
-  String get mass_migration_skip => 'Skip';
+  String get mass_migration_skip => 'スキップ';
 
   @override
-  String get mass_migration_loading => 'Loading...';
+  String get mass_migration_loading => '読み込み中...';
 
   @override
-  String get mass_migration_choose_another_result => 'Choose another result';
+  String get loading => '読み込み中';
 
   @override
-  String get mass_migration_source_chapters => 'Source chapters';
+  String get mass_migration_choose_another_result => '別の結果を選択';
 
   @override
-  String get mass_migration_destination_chapters => 'Destination chapters';
+  String get mass_migration_source_chapters => '移行元のチャプター';
+
+  @override
+  String get mass_migration_destination_chapters => '移行先のチャプター';
 
   @override
   String mass_migration_chapter_count(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count chapters',
-      one: '1 chapter',
+      other: '$countチャプター',
     );
     return '$_temp0';
   }
@@ -444,8 +427,7 @@ class AppLocalizationsJa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count source chapters',
-      one: '1 source chapter',
+      other: '移行元$countチャプター',
     );
     return '$_temp0';
   }
@@ -455,31 +437,30 @@ class AppLocalizationsJa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count destination chapters',
-      one: '1 destination chapter',
+      other: '移行先$countチャプター',
     );
     return '$_temp0';
   }
 
   @override
-  String get mass_migration_no_chapters_found => 'No chapters found.';
+  String get mass_migration_no_chapters_found => 'チャプターが見つかりません。';
 
   @override
   String mass_migration_and_more_chapters(int count) {
-    return 'And $count more...';
+    return 'ほか$count件...';
   }
 
   @override
-  String get mass_migration_unknown_title => 'Unknown title';
+  String get mass_migration_unknown_title => '不明なタイトル';
 
   @override
-  String get mass_migration_unknown_match => 'Unknown match';
+  String get mass_migration_unknown_match => '不明な一致';
 
   @override
-  String get mass_migration_unknown_source => 'Unknown source';
+  String get mass_migration_unknown_source => '不明なソース';
 
   @override
-  String get mass_migration_unknown_chapter => 'Unknown chapter';
+  String get mass_migration_unknown_chapter => '不明なチャプター';
 
   @override
   String get migrate_confirm => '別のソースに移行';
@@ -541,10 +522,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get edit_categories => 'カテゴリ編集';
 
   @override
-  String get edit_categories_description =>
-      'カテゴリがありません。プラスボタンをタップして、ライブラリを整理するためのカテゴリを作成してください';
-
-  @override
   String get add => '追加';
 
   @override
@@ -560,9 +537,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get url => 'URL';
-
-  @override
-  String get category_name_required => '*必須';
 
   @override
   String get add_category_error_exist => 'このカテゴリ名は既に存在します！';
@@ -582,9 +556,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get general => '一般';
 
   @override
-  String get general_subtitle => 'アプリ言語';
-
-  @override
   String get app_language => 'アプリ言語';
 
   @override
@@ -592,9 +563,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get appearance => '外観';
-
-  @override
-  String get appearance_subtitle => 'テーマ、日時形式';
 
   @override
   String get theme => 'テーマ';
@@ -652,9 +620,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get reading_mode_vertical => '垂直';
 
   @override
-  String get reading_mode_horizontal => '水平';
-
-  @override
   String get reading_mode_left_to_right => '左から右へ';
 
   @override
@@ -686,9 +651,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get downloads => 'ダウンロード';
-
-  @override
-  String get downloads_subtitle => 'ダウンロード設定';
 
   @override
   String get download_location => 'ダウンロード場所';
@@ -758,9 +720,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get concurrent_downloads => '同時ダウンロード';
 
   @override
-  String get browse_subtitle => 'ソース、グローバル検索';
-
-  @override
   String get only_include_pinned_sources => 'ピン留め済みソースのみを含める';
 
   @override
@@ -777,11 +736,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get version => 'バージョン';
 
   @override
-  String beta_version(Object version) {
-    return 'ベータ ($version)';
-  }
-
-  @override
   String get check_for_update => '更新を確認';
 
   @override
@@ -794,7 +748,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get share_app_logs => 'アプリログを共有';
 
   @override
-  String get no_app_logs => 'log.txtファイルが利用できません！';
+  String get no_app_logs => 'logs.txtファイルが利用できません！';
 
   @override
   String get failed => '失敗！';
@@ -841,9 +795,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get unknown => '不明';
 
   @override
-  String get empty_placeholder => '空';
-
-  @override
   String get error => 'エラー';
 
   @override
@@ -868,9 +819,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get reset => 'リセット';
-
-  @override
-  String get by_source => 'ソース別';
 
   @override
   String get by_chapter_number => 'チャプター番号別';
@@ -1055,9 +1003,6 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get no_more_chapter => 'もうチャプターはありません';
-
-  @override
   String get no_result => '結果がありません';
 
   @override
@@ -1230,13 +1175,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get syncing => '同期中';
 
   @override
-  String get sync_logged => 'ログイン成功';
+  String get sync_logged => 'ログイン済み';
 
   @override
   String get syncing_subtitle => 'セルフホストサーバーを通じて複数デバイス間で進行状況を同期します。';
 
   @override
-  String get last_sync => '最終同期日時: ';
+  String get last_sync => '最終同期';
 
   @override
   String get sync_login_browser => 'ブラウザでログイン';
@@ -1271,13 +1216,15 @@ class AppLocalizationsJa extends AppLocalizations {
   String get sync_button_upload => 'アップロードのみ';
 
   @override
-  String get sync_button_upload_info => 'この操作はリモートデータを完全にローカルデータで置き換えます！';
+  String get sync_button_upload_info =>
+      'このデバイスのデータは、サーバーにもある項目についてサーバー側のデータを上書きします。サーバー上のデータは削除されません。';
 
   @override
   String get sync_button_download => 'ダウンロードのみ';
 
   @override
-  String get sync_button_download_info => 'この操作はローカルデータを完全にリモートデータで置き換えます！';
+  String get sync_button_download_info =>
+      'サーバーのすべてのデータを取り込みます。このデバイスのデータは削除されません。';
 
   @override
   String get sync_status_not_configured => '未接続';
@@ -1329,9 +1276,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get sync_auto_12_hours => '12時間ごと';
-
-  @override
-  String get server_error => 'サーバーエラー！';
 
   @override
   String get dialog_confirm => '確認';
@@ -1433,11 +1377,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get new_update_available => '新しい更新が利用可能です';
 
   @override
-  String app_version(Object v) {
-    return 'アプリバージョン : v$v';
-  }
-
-  @override
   String get searching_for_updates => '更新を検索しています...';
 
   @override
@@ -1470,9 +1409,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get add_anyway => 'それでも追加';
-
-  @override
-  String get langauage => '言語';
 
   @override
   String get extension_detail => '拡張機能の詳細';
@@ -1552,9 +1488,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get automaic => '自動';
 
   @override
-  String get preferred_domain => '推奨ドメイン';
-
-  @override
   String get load_more => 'もっと読み込む';
 
   @override
@@ -1610,12 +1543,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get create_backup => 'バックアップを作成';
 
   @override
-  String get create_backup_dialog_title => '何をバックアップしたいですか？';
-
-  @override
-  String get create_backup_subtitle => '現在のライブラリを復元するために使用できます';
-
-  @override
   String get restore_backup => 'バックアップを復元';
 
   @override
@@ -1650,25 +1577,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get password_required_to_restore => '復元にはパスワードが必要です。';
 
   @override
-  String get restore_backup_subtitle => 'バックアップファイルからライブラリを復元';
-
-  @override
-  String get automatic_backups => '自動バックアップ';
-
-  @override
   String get backup_frequency => 'バックアップ頻度';
 
   @override
   String get backup_location => 'バックアップロケーション';
-
-  @override
-  String get backup_options => 'バックアップオプション';
-
-  @override
-  String get backup_options_dialog_title => '何をバックアップしたいですか？';
-
-  @override
-  String get backup_options_subtitle => 'バックアップファイルに含める情報';
 
   @override
   String get backup_and_restore_warning_info =>
@@ -1697,7 +1609,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get restore_backup_warning_title =>
-      'バックアップを復元すると、すべての既存データが上書きされます。\\n\\n復元を続けますか？';
+      'バックアップを復元すると、すべての既存データが上書きされます。\n\n復元を続けますか？';
 
   @override
   String get restore_sync_question_title => 'この復元を同期しますか？';
@@ -1802,7 +1714,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get default_skip_intro_length => 'デフォルトイントロスキップ長';
 
   @override
-  String get default_playback_speed_length => 'デフォルト再生速度長';
+  String get default_playback_speed_length => 'デフォルトの再生速度';
 
   @override
   String get updateProgressAfterReading => '読後にプログレスを更新';
@@ -1814,7 +1726,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get show_extensions => '拡張機能を表示';
 
   @override
-  String get default_skip_forward_skip_length => 'デフォルトスキップフォワードスキップ長';
+  String get default_skip_forward_skip_length => 'ダブルタップのスキップ時間';
 
   @override
   String get aniskip_requires_info =>
@@ -1857,6 +1769,9 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String get library_update_running => 'ライブラリは更新中です';
+
+  @override
   String get next_chapter => '次のチャプター';
 
   @override
@@ -1891,6 +1806,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get cover_save_failed => 'カバーを保存できませんでした';
+
+  @override
+  String get cover_share_failed => 'カバーを共有できませんでした';
 
   @override
   String get set_as_cover => 'カバーに設定';
@@ -1945,13 +1863,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get blend_mode_overlay => 'オーバーレイ';
 
   @override
-  String get blend_mode_colorDodge => 'ColorDodge';
+  String get blend_mode_colorDodge => '覆い焼きカラー';
 
   @override
   String get blend_mode_lighten => '明るく';
 
   @override
-  String get blend_mode_colorBurn => 'ColorBurn';
+  String get blend_mode_colorBurn => '焼き込みカラー';
 
   @override
   String get blend_mode_darken => '暗く';
@@ -1963,7 +1881,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get blend_mode_saturation => '彩度';
 
   @override
-  String get blend_mode_softLight => 'SoftLight';
+  String get blend_mode_softLight => 'ソフトライト';
 
   @override
   String get blend_mode_plus => 'プラス';
@@ -2036,10 +1954,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get use_libass_info => 'ネイティブバックエンドにlibassベースの字幕レンダリングを使用します。';
 
   @override
-  String get libass_not_disable_message =>
-      '字幕をカスタマイズできるようにするには、プレーヤー設定で「libassを使用」を無効にしてください。';
-
-  @override
   String get override_ass_subtitles => '自分の字幕スタイルを使用';
 
   @override
@@ -2053,10 +1967,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get add_torrent => 'トレントを追加';
 
   @override
-  String get enter_torrent_hint_text => 'マグネットまたはトレントファイルurlを入力';
+  String get enter_torrent_hint_text => 'マグネットまたはトレントファイルのURLを入力';
 
   @override
-  String get torrent_url => 'トレントurl';
+  String get torrent_url => 'トレントURL';
 
   @override
   String get or => 'または';
@@ -2066,13 +1980,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get advanced_info => 'mpv設定';
-
-  @override
-  String get use_native_http_client => 'ネイティブhttpクライアントを使用';
-
-  @override
-  String get use_native_http_client_info =>
-      'VPNのようなプラットフォーム機能を自動的にサポートし、HTTP/3のようなより多くのHTTP機能をサポートし、カスタムリダイレクト処理';
 
   @override
   String n_hour_ago(Object hour) {
@@ -2149,9 +2056,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get recommendations => 'おすすめ';
 
   @override
-  String get recommendations_similar => '類似';
-
-  @override
   String get manga_extensions_repo => 'マンガ拡張機能リポジトリ';
 
   @override
@@ -2159,9 +2063,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get novel_extensions_repo => '小説拡張機能リポジトリ';
-
-  @override
-  String get custom_dns => 'カスタムDNS（システムDNSを使用する場合は空のままにしてください）';
 
   @override
   String get android_proxy_server => 'Androidプロキシサーバー（M-Extension-Server）';
@@ -2262,6 +2163,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get unsupported_repo => 'このリポジトリは対応している拡張機能のインデックスではありません。';
 
   @override
+  String get adding_repo => 'リポジトリを追加しています...';
+
+  @override
+  String get repo_unreachable => 'リポジトリに接続できませんでした。接続を確認してください。';
+
+  @override
   String get end_of_chapter => 'チャプターの終わり';
 
   @override
@@ -2272,6 +2179,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get no_next_chapter => '次のチャプターはありません';
+
+  @override
+  String get nothing_to_resume => '再開できるものはまだありません';
 
   @override
   String get you_have_finished_reading => '読了しました';
@@ -2311,9 +2221,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get go_back => '戻る';
-
-  @override
-  String get merge_library_nav_mobile => 'モバイルでライブラリナビゲーションを統合';
 
   @override
   String get enable_discord_rpc => 'Discord RPCを有効化';
@@ -2402,11 +2309,6 @@ class AppLocalizationsJa extends AppLocalizations {
       'このボタンは下の Lua コードを動画プレーヤーで実行します。このコードはファイルにアクセスしたりプログラムを実行したりできます。リンクの出どころを信頼できる場合だけ追加してください。';
 
   @override
-  String n_days(Object n) {
-    return '$n日';
-  }
-
-  @override
   String get decoder => 'デコーダー';
 
   @override
@@ -2420,6 +2322,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get debanding => 'デバンディング';
+
+  @override
+  String get debanding_none => 'なし';
 
   @override
   String get use_yuv420p => 'YUV420Pピクセル形式を使用';
@@ -2446,16 +2351,19 @@ class AppLocalizationsJa extends AppLocalizations {
   String get audio_channels => 'オーディオチャンネル';
 
   @override
-  String get audio_channel_auto_safe => '自動（セーフ）';
+  String get audio_channels_auto => '自動';
 
   @override
-  String get audio_channel_mono => 'モノラル';
+  String get audio_channels_auto_safe => '自動（安全）';
 
   @override
-  String get audio_channel_stereo => 'ステレオ';
+  String get audio_channels_mono => 'モノラル';
 
   @override
-  String get audio_channel_reverse_stereo => '逆ステレオ';
+  String get audio_channels_stereo => 'ステレオ';
+
+  @override
+  String get audio_channels_reverse_stereo => 'ステレオ反転';
 
   @override
   String get volume_boost_cap => '音量ブーストキャップ';
@@ -2532,10 +2440,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get clear_library_desc => 'すべてのマンガ、アニメ、および/または小説エントリをクリアする選択';
 
   @override
-  String get clear_library_input =>
-      'すべての関連エントリを削除するには「manga」、「anime」、および/または「novel」と入力してください（カンマ区切り）';
-
-  @override
   String get watch_order => '視聴順';
 
   @override
@@ -2587,9 +2491,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get sequels => '続編';
 
   @override
-  String get recommendations_similarity => '類似度：';
-
-  @override
   String recommendation_rating_accessibility(String rating) {
     return '評価 $rating';
   }
@@ -2607,18 +2508,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get rescan_local_folder => 'すべてのローカルフォルダを今すぐ再スキャン';
 
   @override
-  String get default_download_destination => 'デフォルトのダウンロード先';
-
-  @override
-  String get ask_download_destination => 'ダウンロード先を毎回確認';
-
-  @override
-  String get ask_download_destination_desc => 'ダウンロード開始時にフォルダを選択します。';
-
-  @override
-  String get select_download_destination => 'ダウンロード先を選択';
-
-  @override
   String get clear_local_library => 'ローカルライブラリをクリア';
 
   @override
@@ -2630,9 +2519,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get custom => 'カスタム';
-
-  @override
-  String get no_local_folder_available_for_downloads => '利用可能なダウンロードフォルダがありません';
 
   @override
   String failed_to_create_cbz(Object error) {
@@ -2717,9 +2603,6 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get text_size => 'テキストサイズ：';
-
-  @override
   String get text_align => 'テキスト配置';
 
   @override
@@ -2797,9 +2680,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get app_locked => 'Mangayomiはロックされています';
-
-  @override
-  String get auth_to_continue => '続行するために認証してください';
 
   @override
   String get authenticating => '認証中です...';
@@ -2896,7 +2776,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get app_lock_description =>
-      'アプリのロックが有効な場合、アプリを開くたびに認証するよう求められます\\nバックグラウンドから戻る場合。';
+      'アプリを開くときに認証を求めます。戻るときは、設定した時間が過ぎている場合に求めます。';
 
   @override
   String get keep_screen_on => '画面をオンに保つ';
@@ -3006,101 +2886,88 @@ class AppLocalizationsJa extends AppLocalizations {
   String get entries => 'エントリ';
 
   @override
-  String get android_proxy_server_mihon => 'Android Proxy Server (Mihon)';
+  String get android_proxy_server_mihon => 'Androidプロキシサーバー (Mihon)';
 
   @override
   String get android_proxy_server_mihon_description =>
-      'Download and configure the proxy server required to use Mihon extensions.';
+      'Mihon拡張機能の利用に必要なプロキシサーバーをダウンロードして設定します。';
 
   @override
-  String get mihon_proxy_server => 'Mihon proxy server';
+  String get mihon_proxy_server => 'Mihonプロキシサーバー';
 
   @override
   String get extension_server_intro_with_jre =>
-      'Download the proxy server bundle before using Mihon extensions. The bundle includes the JRE and extension server JAR.';
+      'Mihon拡張機能を使う前に、プロキシサーバーのバンドルをダウンロードしてください。バンドルにはJREと拡張機能サーバーのJARが含まれます。';
 
   @override
-  String get checking_files => 'Checking files';
+  String get checking_files => 'ファイルを確認中';
 
   @override
-  String get files_installed => 'Files installed';
+  String get files_installed => 'インストール済みのファイル';
 
   @override
-  String get files_missing => 'Files missing';
+  String get files_missing => 'ファイルがありません';
 
   @override
-  String get update_files => 'Update files';
+  String get update_files => 'ファイルを更新';
 
   @override
   String get up_to_date => '最新';
 
   @override
-  String get choose_location => 'Choose location';
+  String get detect_files_in_selected_folder => '選択したフォルダー内のファイルを検出';
 
   @override
-  String get detect_files_in_selected_folder =>
-      'Detect files in selected folder';
+  String get preparing_download => 'ダウンロードを準備中...';
 
   @override
-  String get preparing_download => 'Preparing download...';
+  String get install_location => 'インストール先';
 
   @override
-  String get install_location => 'Install location';
+  String get jre_executable => 'JRE実行ファイル';
 
   @override
-  String get jre_executable => 'JRE executable';
+  String get extension_server_jar => '拡張機能サーバーのJAR';
 
   @override
-  String get extension_server_jar => 'Extension server JAR';
+  String get installed_version => 'インストール済みバージョン';
 
   @override
-  String get installed_version => 'Installed version';
+  String get latest_version => '最新バージョン';
 
   @override
-  String get latest_version => 'Latest version';
-
-  @override
-  String get set_proxy_address => 'Set proxy address';
+  String get set_proxy_address => 'プロキシのアドレスを設定';
 
   @override
   String get no_newer_proxy_server_release_available =>
-      'No newer proxy server release is available.';
+      '新しいプロキシサーバーのリリースはありません。';
 
   @override
-  String get could_not_check_proxy_server_updates =>
-      'Could not check for proxy server updates.';
+  String get could_not_check_proxy_server_updates => 'プロキシサーバーの更新を確認できませんでした。';
 
   @override
   String get no_extension_server_bundle_available_for_this_platform =>
-      'No extension server bundle is available for this platform.';
-
-  @override
-  String failed_to_download_bundle(Object statusCode) {
-    return 'Failed to download bundle ($statusCode).';
-  }
+      'このプラットフォームで利用できる拡張機能サーバーのバンドルはありません。';
 
   @override
   String get downloaded_bundle_missing_expected_files =>
-      'The downloaded bundle does not contain the expected files.';
+      'ダウンロードしたバンドルに必要なファイルが含まれていません。';
 
   @override
-  String get extension_server_files_ready =>
-      'Extension server files are ready.';
+  String get extension_server_files_ready => '拡張機能サーバーのファイルの準備ができました。';
 
   @override
-  String get select_extension_server_folder => 'Select extension server folder';
+  String get select_extension_server_folder => '拡張機能サーバーのフォルダーを選択';
 
   @override
-  String get selected_folder_does_not_exist =>
-      'The selected folder does not exist.';
+  String get selected_folder_does_not_exist => '選択したフォルダーは存在しません。';
 
   @override
   String get no_extension_server_files_found_in_selected_folder =>
-      'No extension server files were found in the selected folder.';
+      '選択したフォルダーに拡張機能サーバーのファイルが見つかりませんでした。';
 
   @override
-  String get extension_server_files_linked =>
-      'Extension server files were linked.';
+  String get extension_server_files_linked => '拡張機能サーバーのファイルをリンクしました。';
 
   @override
   String get extension_server_action_failed =>
@@ -3108,16 +2975,10 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get proxy_server_ip_hint =>
-      'Server IP (e.g., 10.0.0.5 or https://example.com)';
+      'サーバーIP (例: 10.0.0.5 または https://example.com)';
 
   @override
-  String get not_configured => 'Not configured';
-
-  @override
-  String get zero_interpreter => 'Zero インタープリタ';
-
-  @override
-  String get zero_interpreter_description => 'Zero インタープリタサーバーを制御します。';
+  String get not_configured => '未設定';
 
   @override
   String get start_server_on_launch => '起動時にサーバーを開始';
@@ -3156,9 +3017,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get tts_language => '言語';
 
   @override
-  String get tts_voice => 'ボイス';
-
-  @override
   String get tts_stop => '停止';
 
   @override
@@ -3182,9 +3040,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String tts_paragraph_progress(Object current, Object total) {
     return '段落$current/$total';
   }
-
-  @override
-  String get tts_settings => 'TTS設定';
 
   @override
   String get tts_default => 'デフォルト';
@@ -3252,9 +3107,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get zoom_start_center => '中央';
-
-  @override
-  String get automatic_background => '自動背景色';
 
   @override
   String get tapping_inversion => 'タップ反転';
@@ -3414,12 +3266,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get category_conflict_message => 'バックアップに既存のカテゴリが含まれています。';
 
   @override
-  String get category_conflict_keep => '保持 — 既存カテゴリに統合';
-
-  @override
-  String get category_conflict_delete => '削除 — 未分類にする';
-
-  @override
   String get source_conflict_title => 'ソースが見つかりません';
 
   @override
@@ -3515,7 +3361,7 @@ class AppLocalizationsJa extends AppLocalizations {
     Object historyCount,
     Object updateCount,
   ) {
-    return '$mangaCount作品、$chapterCount話、$historyCount件の履歴が完全に削除されます。';
+    return '$mangaCount作品、$chapterCount話、$historyCount件の履歴、$updateCount件の更新が完全に削除されます。トラッキングリンクは保持されます。ロールバックしない限り元に戻せません。';
   }
 
   @override
@@ -3591,7 +3437,7 @@ class AppLocalizationsJa extends AppLocalizations {
     Object keptChapters,
     Object duplicateTracks,
   ) {
-    return '$totalChapters話見つかりました。$duplicateChapters件の重複を除外し、$keptChapters話を追加します。';
+    return '他のエントリーで合計$totalChapters話が見つかりました。$duplicateChapters件は重複のため除外されます（読書進捗のあるコピーを残します）。$keptChapters話が追加されます。重複するトラッキングリンク$duplicateTracks件も除外されます。';
   }
 
   @override
@@ -3600,9 +3446,6 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get memory_overlay_subtitle =>
       'アプリが保持しているメモリのリアルタイム表示。推測ではなく端末上で測定するために、ライブラリのスクロールや閲覧中に確認できます。';
-
-  @override
-  String get beta => 'ベータ';
 
   @override
   String get error_reports => 'エラーレポート';
@@ -3821,10 +3664,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get auto_library_update => 'ライブラリの自動更新';
 
   @override
-  String get auto_library_update_subtitle =>
-      'アプリ起動時にライブラリ内のすべての作品の最新話をチェックします。';
-
-  @override
   String get auto_library_update_never => '更新しない';
 
   @override
@@ -4022,9 +3861,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get remove_bookmark => 'ブックマークを外す';
 
   @override
-  String get mark_below_as_read => '以下を既読にする';
-
-  @override
   String get previous_chapter => '前のチャプター';
 
   @override
@@ -4079,9 +3915,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get hide_category => 'カテゴリを隠す';
 
   @override
-  String get update_with_library => 'ライブラリと一緒に更新';
-
-  @override
   String get skip_updates => 'ライブラリ更新時にスキップ';
 
   @override
@@ -4110,16 +3943,10 @@ class AppLocalizationsJa extends AppLocalizations {
       'マンガ・アニメ・小説を切り替えられる「ライブラリ」タブと、更新と履歴をまとめた「アクティビティ」タブ';
 
   @override
-  String get search_all_sources => 'すべてのソースを検索';
-
-  @override
   String get continue_reading => '続ける';
 
   @override
   String get show_continue_shelf => '読んでいる作品を表示';
-
-  @override
-  String get show_continue_shelf_subtitle => 'ライブラリの上部に読みかけのシリーズを並べます';
 
   @override
   String get show_active_filters => '有効なフィルターを表示';
@@ -4296,7 +4123,7 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get settings_general_summary => '言語、ライブラリの更新、ネットワーク';
+  String get settings_general_summary => 'ライブラリの更新、ネットワーク';
 
   @override
   String get settings_appearance_summary => 'テーマ、パレット、ナビゲーション、フォント';
@@ -4320,7 +4147,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settings_browse_summary => '拡張機能、リポジトリ、ソース';
 
   @override
-  String get settings_security_summary => 'アプリのロック';
+  String get settings_security_summary => 'アプリのロック、画面のセキュリティ保護';
 
   @override
   String get settings_about_summary => 'バージョン、アップデート、エラーレポート';
@@ -4424,6 +4251,10 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get update_hint_browser =>
       'リリースページがブラウザで開きます。お使いのシステム用のファイルをダウンロードしてインストールしてください。';
+
+  @override
+  String get update_hint_ios =>
+      'リリースページがブラウザで開きます。そこから .ipa ファイルをダウンロードし、署名してインストールしてください。';
 
   @override
   String get update_downloading => 'ダウンロード中…';
@@ -4668,16 +4499,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get shortcut_shaders_off => 'シェーダーをオフ';
 
   @override
-  String get autoplay_next_on => '次のエピソードを自動再生: オン';
-
-  @override
-  String get autoplay_next_off => '次のエピソードを自動再生: オフ';
-
-  @override
   String get autoplay_next => '次のエピソードを自動再生';
-
-  @override
-  String get next_episode_short => '次へ';
 
   @override
   String get subtitle_preview_sample => '旅はまだ続く。';
@@ -4773,12 +4595,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get all_languages => 'すべての言語';
-
-  @override
-  String get custom_dns_title => 'カスタム DNS';
-
-  @override
-  String get custom_dns_system => 'システムの DNS';
 
   @override
   String get calendar_format_month => '月';
@@ -5221,6 +5037,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get picture_not_saved => '画像を保存できませんでした';
 
   @override
+  String get picture_not_available => '画像はまだ読み込まれていません';
+
+  @override
   String get downloads_stay_where_they_are =>
       'これまでのダウンロードは元のフォルダに残り、アプリはそこで見つけられなくなります。新しいダウンロードは新しいフォルダに保存されます。';
 
@@ -5357,6 +5176,16 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String repositories_not_read(String names) {
     return '読み込めませんでした: $names';
+  }
+
+  @override
+  String extensions_updated(String names) {
+    return '拡張機能を更新しました: $names';
+  }
+
+  @override
+  String extensions_not_updated(String names) {
+    return '更新できませんでした: $names';
   }
 
   @override

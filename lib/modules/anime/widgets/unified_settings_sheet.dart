@@ -1,16 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 
-import 'package:mangayomi/modules/widgets/settings/settings_drilldown.dart';
+import 'package:mangayomi/modules/anime/widgets/settings/settings_drilldown.dart';
 
-export 'package:mangayomi/modules/widgets/settings/settings_drilldown.dart';
-export 'package:mangayomi/modules/widgets/settings/settings_rows.dart';
+export 'package:mangayomi/modules/anime/widgets/settings/settings_drilldown.dart';
+export 'package:mangayomi/modules/anime/widgets/settings/settings_rows.dart';
 
 /// The mobile chrome around [SettingsDrilldown]: a modal bottom sheet with a
 /// drag handle and rounded top corners.
 class UnifiedSettingsSheet extends StatelessWidget {
   final String title;
-  final List<SettingsEntry> entries;
+  final List<DrilldownSection> entries;
   final int initialIndex;
 
   const UnifiedSettingsSheet({
@@ -74,7 +74,7 @@ bool playerSettingsOpenBeside(BuildContext context) {
 Future<T?> showUnifiedPlayerSettings<T>(
   BuildContext context, {
   required String title,
-  required List<SettingsEntry> entries,
+  required List<DrilldownSection> entries,
   int initialIndex = -1,
 }) {
   if (playerSettingsOpenBeside(context)) {
@@ -115,6 +115,7 @@ Future<T?> showUnifiedPlayerSettings<T>(
                   title: title,
                   entries: entries,
                   initialIndex: initialIndex,
+                  pickReturnsHome: true,
                   // The header's height off the panel's.
                   maxBodyHeight:
                       MediaQuery.sizeOf(dialogContext).height -
@@ -151,7 +152,7 @@ Future<T?> showUnifiedPlayerSettings<T>(
 Future<void> showDesktopPlayerSettingsMenu(
   BuildContext anchor, {
   required String title,
-  required List<SettingsEntry> entries,
+  required List<DrilldownSection> entries,
   int initialIndex = -1,
 }) {
   final navigator = Navigator.of(anchor);

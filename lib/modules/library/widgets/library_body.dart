@@ -206,19 +206,24 @@ class LibraryBody extends ConsumerWidget {
         detail: error.toString(),
         onRetry: () => ref.invalidate(mangaProvider),
       ),
-      loading: () => displayType == DisplayType.list
-          ? ListView(
-              physics: const NeverScrollableScrollPhysics(),
-              children: [for (var i = 0; i < 8; i++) const ShioriSkeletonRow()],
-            )
-          : CoverGridSkeleton(
-              gridSize: ref.watch(
-                libraryGridSizeStateProvider(itemType: itemType),
+      loading: () => ShioriLoadingRegion(
+        label: context.l10n.loading,
+        child: displayType == DisplayType.list
+            ? ListView(
+                physics: const NeverScrollableScrollPhysics(),
+                children: [
+                  for (var i = 0; i < 8; i++) const ShioriSkeletonRow(),
+                ],
+              )
+            : CoverGridSkeleton(
+                gridSize: ref.watch(
+                  libraryGridSizeStateProvider(itemType: itemType),
+                ),
+                childAspectRatio: displayType == DisplayType.comfortableGrid
+                    ? 0.642
+                    : 0.69,
               ),
-              childAspectRatio: displayType == DisplayType.comfortableGrid
-                  ? 0.642
-                  : 0.69,
-            ),
+      ),
     );
   }
 }

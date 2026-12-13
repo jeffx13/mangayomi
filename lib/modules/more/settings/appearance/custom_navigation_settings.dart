@@ -5,7 +5,6 @@ import 'package:shiori/shiori.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/modules/main_view/nav_groups.dart';
 import 'package:mangayomi/modules/main_view/providers/tv_mode_provider.dart';
-import 'package:mangayomi/modules/more/settings/appearance/appearance_screen.dart';
 import 'package:mangayomi/providers/reader_state_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/utils/reorder.dart';
@@ -25,7 +24,6 @@ class _CustomNavigationSettingsState
     final l10n = context.l10n;
     final navigationOrder = ref.watch(navigationOrderStateProvider);
     final hideItems = ref.watch(hideItemsStateProvider);
-    final mergeLibraryNavMobile = ref.watch(mergeLibraryNavMobileStateProvider);
     return Scaffold(
       appBar: AppBar(title: Text(l10n.reorder_navigation)),
       body: Padding(
@@ -47,16 +45,6 @@ class _CustomNavigationSettingsState
                 value: ref.watch(navGroupingProvider),
                 onChanged: (v) => ref.read(navGroupingProvider.notifier).set(v),
               ),
-              // The older, mobile-only way of folding the libraries; the
-              // grouping above supersedes it while it is on.
-              if (!ref.watch(navGroupingProvider))
-                ShioriSwitchRow(
-                  title: l10n.merge_library_nav_mobile,
-                  value: mergeLibraryNavMobile,
-                  onChanged: (v) => ref
-                      .read(mergeLibraryNavMobileStateProvider.notifier)
-                      .set(v),
-                ),
             ],
           ),
           buildDefaultDragHandles: false,
@@ -113,5 +101,5 @@ String _label(AppLocalizations l10n, String route) => switch (route) {
   "/browse" => l10n.browse,
   "/more" => l10n.more,
   "/trackerLibrary" => l10n.tracking,
-  _ => navigationItems[route] ?? route,
+  _ => route,
 };

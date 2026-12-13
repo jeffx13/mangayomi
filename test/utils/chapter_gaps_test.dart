@@ -55,6 +55,18 @@ void main() {
     });
   });
 
+  group('missingChapterNumberRanges', () {
+    test('a gap in a later season is not filled by another season', () {
+      final names = [
+        for (var i = 1; i <= 12; i++) 'Season 1 Episode $i',
+        for (final i in [1, 2, 3, 4, 5, 7, 8]) 'Season 2 Episode $i',
+      ];
+      expect(missingChapterNumberRanges('Series', _chapters(names)), [
+        (first: 6, last: 6),
+      ]);
+    });
+  });
+
   group('missingNumbersBetween', () {
     List<ChapterNumberRange> between(
       String from,

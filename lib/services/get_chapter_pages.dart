@@ -165,7 +165,7 @@ Future<GetChapterPagesModel> getChapterPages(
           final file = bytes == null
               ? null
               : await cacheImageBytesToTempFile(
-                  tempDir: pagesDirectory,
+                  directory: pagesDirectory,
                   baseName: padIndex(i),
                   extension: detectImageExtension(bytes),
                   bytesProvider: () => bytes,

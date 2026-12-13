@@ -69,10 +69,8 @@ mixin AnimePlayerSettingsMixin<T extends riv.ConsumerStatefulWidget>
 
   void _popSettings(BuildContext context) {
     final scope = SettingsDrilldownScope.of(context);
-    if (scope != null && !scope.isDirectShortcut) {
-      scope.goHome();
-    } else if (scope != null) {
-      scope.close();
+    if (scope != null) {
+      scope.done();
     } else {
       Navigator.pop(context);
     }
@@ -95,10 +93,10 @@ mixin AnimePlayerSettingsMixin<T extends riv.ConsumerStatefulWidget>
     );
   }
 
-  List<SettingsEntry> buildPlayerSettingsEntries(BuildContext context) {
+  List<DrilldownSection> buildPlayerSettingsEntries(BuildContext context) {
     final hasSubtitleTrack = _computeHasSubtitleTrack();
     return [
-      SettingsEntry(
+      DrilldownSection(
         label: context.l10n.video_quality,
         icon: Symbols.hd_rounded,
         featured: true,
@@ -114,7 +112,7 @@ mixin AnimePlayerSettingsMixin<T extends riv.ConsumerStatefulWidget>
         ),
         contentBuilder: (context) => _videoQualityWidget(context),
       ),
-      SettingsEntry(
+      DrilldownSection(
         label: context.l10n.video_audio,
         icon: Symbols.graphic_eq_rounded,
         featured: true,
@@ -146,7 +144,7 @@ mixin AnimePlayerSettingsMixin<T extends riv.ConsumerStatefulWidget>
         ),
         contentBuilder: (context) => _videoAudios(context),
       ),
-      SettingsEntry(
+      DrilldownSection(
         label: context.l10n.video_subtitle,
         icon: Symbols.closed_caption_rounded,
         featured: true,
@@ -173,7 +171,7 @@ mixin AnimePlayerSettingsMixin<T extends riv.ConsumerStatefulWidget>
         ),
         contentBuilder: (context) => _videoSubtitle(context),
       ),
-      SettingsEntry(
+      DrilldownSection(
         label: context.l10n.appearance,
         icon: Symbols.text_fields_rounded,
         group: context.l10n.group_subtitles,
@@ -181,14 +179,14 @@ mixin AnimePlayerSettingsMixin<T extends riv.ConsumerStatefulWidget>
             _appearanceSectionWidget(context, hasSubtitleTrack),
       ),
       if (settingsHasDanmaku)
-        SettingsEntry(
+        DrilldownSection(
           label: context.l10n.danmaku,
           icon: Symbols.chat_rounded,
           group: context.l10n.group_subtitles,
           contentBuilder: (context) => const DanmakuSettingsSection(),
         ),
       if (mpvChapterMarks.value.isNotEmpty)
-        SettingsEntry(
+        DrilldownSection(
           label: context.l10n.chapters,
           icon: Symbols.bookmarks_rounded,
           group: context.l10n.group_playback,
@@ -204,7 +202,7 @@ mixin AnimePlayerSettingsMixin<T extends riv.ConsumerStatefulWidget>
           ),
           contentBuilder: (context) => _chaptersSectionWidget(context),
         ),
-      SettingsEntry(
+      DrilldownSection(
         label: context.l10n.playback_speed,
         icon: Symbols.slow_motion_video_rounded,
         featured: true,
@@ -214,7 +212,7 @@ mixin AnimePlayerSettingsMixin<T extends riv.ConsumerStatefulWidget>
         ),
         contentBuilder: (context) => _speedSectionWidget(context),
       ),
-      SettingsEntry(
+      DrilldownSection(
         label: context.l10n.video_filters,
         icon: Symbols.tune_rounded,
         group: context.l10n.group_playback,
@@ -226,7 +224,7 @@ mixin AnimePlayerSettingsMixin<T extends riv.ConsumerStatefulWidget>
               .setProperty(filter.mpvProperty, '$value'),
         ),
       ),
-      SettingsEntry(
+      DrilldownSection(
         label: context.l10n.video_fit,
         icon: Symbols.aspect_ratio_rounded,
         group: context.l10n.group_playback,
@@ -236,7 +234,7 @@ mixin AnimePlayerSettingsMixin<T extends riv.ConsumerStatefulWidget>
         ),
         contentBuilder: (context) => _fitSectionWidget(context),
       ),
-      SettingsEntry(
+      DrilldownSection(
         label: context.l10n.autoplay_next,
         icon: Symbols.autoplay_rounded,
         group: context.l10n.group_playback,
@@ -250,7 +248,7 @@ mixin AnimePlayerSettingsMixin<T extends riv.ConsumerStatefulWidget>
         },
       ),
       if (mpvUseMpvConfig)
-        SettingsEntry(
+        DrilldownSection(
           label: context.l10n.shaders,
           icon: Symbols.auto_fix_high_rounded,
           group: context.l10n.advanced,
@@ -265,21 +263,21 @@ mixin AnimePlayerSettingsMixin<T extends riv.ConsumerStatefulWidget>
           contentBuilder: (context) => _shadersSectionWidget(context),
         ),
       if (mpvUseMpvConfig)
-        SettingsEntry(
+        DrilldownSection(
           label: context.l10n.statistics,
           icon: Symbols.monitoring_rounded,
           group: context.l10n.advanced,
           contentBuilder: (context) => _statsSectionWidget(context),
         ),
       if (mpvUseMpvConfig && (mpvCustomButtons.value?.isNotEmpty ?? false))
-        SettingsEntry(
+        DrilldownSection(
           label: context.l10n.custom_buttons,
           icon: Symbols.smart_button_rounded,
           group: context.l10n.advanced,
           contentBuilder: (context) => _customButtonsSectionWidget(context),
         ),
       if (isDesktop)
-        SettingsEntry(
+        DrilldownSection(
           label: context.l10n.keyboard_shortcuts,
           icon: Symbols.keyboard_rounded,
           group: context.l10n.advanced,
@@ -295,7 +293,7 @@ mixin AnimePlayerSettingsMixin<T extends riv.ConsumerStatefulWidget>
           },
         ),
       if (!isDesktop)
-        SettingsEntry(
+        DrilldownSection(
           label: context.l10n.share,
           icon: Icons.adaptive.share,
           group: context.l10n.group_playback,

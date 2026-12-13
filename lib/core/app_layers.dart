@@ -8,9 +8,19 @@ import 'package:flutter/widgets.dart';
 /// built it again from nothing: the router with it, which brings its pages
 /// back without their extras, and every page lost its state.
 class AppLayers extends StatelessWidget {
-  const AppLayers({super.key, required this.app, this.covers = const []});
+  const AppLayers({
+    super.key,
+    required this.app,
+    this.covers = const [],
+    this.appInert = false,
+  });
 
   final Widget app;
+
+  /// Keeps keyboard focus and screen readers out of the app while a cover
+  /// hides it. The wrappers stay in the tree either way, so the app is not
+  /// built again when this changes.
+  final bool appInert;
 
   /// Bottom to top, each with a key of its own: a cover then keeps its
   /// state as others come and go around it. The lock screen must, as the
@@ -26,7 +36,13 @@ class AppLayers extends StatelessWidget {
     return Stack(
       fit: StackFit.expand,
       children: [
-        KeyedSubtree(key: const ValueKey(AppLayers), child: app),
+        KeyedSubtree(
+          key: const ValueKey(AppLayers),
+          child: ExcludeFocus(
+            excluding: appInert,
+            child: ExcludeSemantics(excluding: appInert, child: app),
+          ),
+        ),
         ...covers,
       ],
     );

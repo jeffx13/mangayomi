@@ -183,11 +183,8 @@ void main() {
                     body: withUpdates
                         ? const UpdatesScreen()
                         : const SizedBox.shrink(),
-                    bottomNavigationBar: Consumer(
-                      builder: (context, ref, _) => UpdatesBadgeWidget(
-                        icon: const Icon(Icons.new_releases),
-                        ref: ref,
-                      ),
+                    bottomNavigationBar: const UpdatesBadgeWidget(
+                      icon: Icon(Icons.new_releases),
                     ),
                   ),
                 ),

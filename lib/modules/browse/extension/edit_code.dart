@@ -142,6 +142,7 @@ class _CodeEditorPageState extends ConsumerState<CodeEditorPage> {
     return showShioriSheet<String>(
       context,
       title: context.l10n.filter,
+      scrollable: false,
       builder: (sheetContext) => StatefulBuilder(
         builder: (context, setState) => FilterSheetBody(
           filters: filters,

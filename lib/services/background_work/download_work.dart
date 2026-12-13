@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:mangayomi/models/download.dart';
 import 'package:mangayomi/repositories/download_repository.dart';
 import 'package:mangayomi/services/background_work/background_work.dart';
+import 'package:mangayomi/services/background_work/foreground_service.dart';
 import 'package:mangayomi/services/download_manager/download_gate.dart';
 
 /// Keeps the background work notification in step with the downloads of this
@@ -15,14 +16,17 @@ class DownloadWork {
 
   /// Every download scheduled since the queue was last empty.
   final _seen = <int>{};
-  StreamSubscription<List<Download>>? _progress;
+  StreamSubscription<void>? _progress;
 
   void start() {
     scheduledDownloads.addListener(_onScheduled);
-    // Progress is written to the queue records, not to the scheduled set.
-    _progress = downloadRepository.watchPendingStarted().listen(
-      (_) => _report(),
-    );
+    // Progress is written to the queue records, not to the scheduled set; only
+    // a notification shows it.
+    if (ForegroundService.isSupported) {
+      _progress = downloadRepository.watchPendingStarted().listen(
+        (_) => _report(),
+      );
+    }
   }
 
   void dispose() {

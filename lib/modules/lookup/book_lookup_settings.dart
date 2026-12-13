@@ -11,6 +11,7 @@ import 'package:mangayomi/modules/lookup/offline_dictionary.dart';
 import 'package:mangayomi/modules/lookup/wiktionary.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:shiori/shiori.dart';
+import 'package:mangayomi/utils/extensions/others.dart';
 
 // The languages a lookup translates into, and its settings.
 
@@ -696,7 +697,7 @@ class _OfflineDictionaryTileState extends State<_OfflineDictionaryTile> {
       context,
       title: l10n.book_offline_dictionary,
       message: l10n.book_offline_delete_msg(
-        OfflineDictionaryFiles.downloadSize,
+        OfflineDictionaryFiles.downloadBytes.formattedFileSize(base1024: false),
       ),
       confirmLabel: l10n.delete,
       cancelLabel: l10n.cancel,
@@ -733,13 +734,17 @@ class _OfflineDictionaryTileState extends State<_OfflineDictionaryTile> {
             (_, final s?) => TextButton(
               onPressed: _delete,
               child: Text(
-                '${l10n.delete} · ${(s / 1e6).toStringAsFixed(1)} MB',
+                '${l10n.delete} · ${s.formattedFileSize(base1024: false)}',
               ),
             ),
             _ => TextButton(
               onPressed: _download,
               child: Text(
-                l10n.book_offline_download(OfflineDictionaryFiles.downloadSize),
+                l10n.book_offline_download(
+                  OfflineDictionaryFiles.downloadBytes.formattedFileSize(
+                    base1024: false,
+                  ),
+                ),
               ),
             ),
           },

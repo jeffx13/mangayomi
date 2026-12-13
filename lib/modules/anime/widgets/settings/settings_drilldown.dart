@@ -14,7 +14,7 @@ typedef SettingsSectionBuilder = Widget Function(BuildContext context);
 ///
 /// [featured] entries, the ones changed while watching/reading, open the home as
 /// tiles; the rest follow as rows under their [group]'s label.
-class SettingsEntry {
+class DrilldownSection {
   final String label;
   final IconData icon;
   final WidgetBuilder? valueBuilder;
@@ -25,7 +25,7 @@ class SettingsEntry {
   final bool featured;
   final String? group;
 
-  const SettingsEntry({
+  const DrilldownSection({
     required this.label,
     required this.icon,
     this.contentBuilder,
@@ -80,7 +80,7 @@ class _EntryIcon extends StatelessWidget {
 class _SettingsTile extends StatelessWidget {
   const _SettingsTile({required this.entry, required this.onTap});
 
-  final SettingsEntry entry;
+  final DrilldownSection entry;
   final VoidCallback onTap;
 
   @override
@@ -130,7 +130,7 @@ class _SettingsTile extends StatelessWidget {
 }
 
 class _SettingsHomeRow extends StatelessWidget {
-  final SettingsEntry entry;
+  final DrilldownSection entry;
   final VoidCallback onTap;
   const _SettingsHomeRow({required this.entry, required this.onTap});
 
@@ -199,7 +199,7 @@ class _SettingsHomeRow extends StatelessWidget {
 class _SettingsHome extends StatelessWidget {
   const _SettingsHome({required this.entries, required this.onOpen});
 
-  final List<SettingsEntry> entries;
+  final List<DrilldownSection> entries;
   final ValueChanged<int> onOpen;
 
   @override
@@ -440,19 +440,14 @@ class _DrilldownHeader extends StatelessWidget {
   }
 }
 
-/// An inherited widget that exposes navigation actions for the active
-/// [SettingsDrilldown], allowing options inside a section (e.g. playback speed,
-/// fit, video track) to navigate back to the settings home list.
+/// Gives a section of the active [SettingsDrilldown] what it does once an
+/// option is picked in it: back to the settings list, or closing.
 class SettingsDrilldownScope extends InheritedWidget {
-  final VoidCallback goHome;
-  final VoidCallback close;
-  final bool isDirectShortcut;
+  final VoidCallback done;
 
   const SettingsDrilldownScope({
     super.key,
-    required this.goHome,
-    required this.close,
-    this.isDirectShortcut = false,
+    required this.done,
     required super.child,
   });
 
@@ -462,15 +457,20 @@ class SettingsDrilldownScope extends InheritedWidget {
 
   @override
   bool updateShouldNotify(covariant SettingsDrilldownScope oldWidget) =>
-      oldWidget.isDirectShortcut != isDirectShortcut;
+      oldWidget.done != done;
 }
 
 /// Settings as a single browsable list with animated drilldown navigation.
 class SettingsDrilldown extends StatefulWidget {
   final String title;
-  final List<SettingsEntry> entries;
+  final List<DrilldownSection> entries;
   final int initialIndex;
   final VoidCallback onClose;
+
+  /// Whether picking an option in a section returns to the list rather than
+  /// closing, so a panel beside the video stays open to show the change. A
+  /// section opened directly has no list behind it and closes.
+  final bool pickReturnsHome;
 
   /// The most the body may take before it scrolls; most of the screen's
   /// height when null.
@@ -482,6 +482,7 @@ class SettingsDrilldown extends StatefulWidget {
     required this.entries,
     required this.onClose,
     this.initialIndex = -1,
+    this.pickReturnsHome = false,
     this.maxBodyHeight,
   });
 
@@ -549,9 +550,9 @@ class _SettingsDrilldownState extends State<SettingsDrilldown> {
         widget.maxBodyHeight ?? math.min(media.size.height * 0.72, room);
 
     return SettingsDrilldownScope(
-      goHome: _goHome,
-      close: widget.onClose,
-      isDirectShortcut: isDirectShortcut,
+      done: widget.pickReturnsHome && !isDirectShortcut
+          ? _goHome
+          : widget.onClose,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -647,8 +648,9 @@ class _SettingsDrilldownState extends State<SettingsDrilldown> {
                             padding: const EdgeInsets.only(
                               bottom: ShioriSpace.s8,
                             ),
-                            child: widget.entries[active].contentBuilder!(
-                              context,
+                            // Below the scope, so a section can find it.
+                            child: Builder(
+                              builder: widget.entries[active].contentBuilder!,
                             ),
                           ),
                   ),

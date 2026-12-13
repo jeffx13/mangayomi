@@ -53,12 +53,12 @@ class DownloadRepository {
       .isDownloadEqualTo(true)
       .watch(fireImmediately: true);
 
-  Stream<List<Download>> watchPendingStarted() => isar.downloads
+  Stream<void> watchPendingStarted() => isar.downloads
       .filter()
       .idIsNotNull()
       .isDownloadEqualTo(false)
       .isStartDownloadEqualTo(true)
-      .watch(fireImmediately: true);
+      .watchLazy(fireImmediately: true);
 
   Stream<List<Download>> watchPending() => isar.downloads
       .filter()

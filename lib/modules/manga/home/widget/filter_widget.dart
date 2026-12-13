@@ -3,6 +3,7 @@ import 'package:shiori/shiori.dart';
 import 'package:mangayomi/eval/model/filter.dart';
 import 'package:mangayomi/modules/manga/detail/widgets/chapter_filter_list_tile_widget.dart';
 import 'package:mangayomi/modules/manga/detail/widgets/chapter_sort_list_tile_widget.dart';
+import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:super_sliver_list/super_sliver_list.dart';
 
 /// The inside of a filters sheet: Reset and Filter above the filters.
@@ -190,6 +191,7 @@ class FilterWidget extends StatelessWidget {
             searchHint: filterState.values.length > 10
                 ? MaterialLocalizations.of(context).searchFieldLabel
                 : null,
+            noMatchesLabel: context.l10n.no_result,
             onChanged: (i) {
               filterState.state = i;
               onChanged(filterList);

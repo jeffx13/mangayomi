@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart' show WidgetRef;
 import 'package:mangayomi/eval/model/m_bridge.dart';
 import 'package:mangayomi/repositories/track_repository.dart';
 import 'package:mangayomi/repositories/tracker_library_cache_repository.dart';
@@ -370,5 +373,31 @@ class LastTrackerLibraryLocationState
     final val = "${value.$1},${value.$2}";
     state = value;
     settingsRepository.update((s) => s.lastTrackerLibraryLocation = val);
+  }
+}
+
+/// Refreshes every connected tracker's account, then resends updates that
+/// failed before.
+Future<void> refreshTrackers(
+  WidgetRef ref, {
+  required bool Function() mounted,
+}) async {
+  final prefs = await trackRepository.getAllPreferencesWithSyncId();
+  for (final pref in prefs) {
+    final temp = Track(syncId: pref.syncId, status: TrackStatus.completed);
+    ref
+        .read(
+          trackStateProvider(
+            track: temp,
+            itemType: null,
+            widgetRef: ref,
+          ).notifier,
+        )
+        .checkRefresh();
+  }
+  // Retry tracker updates that failed before, with refreshed tokens.
+  await Future<void>.delayed(const Duration(seconds: 3));
+  if (mounted()) {
+    unawaited(ref.read(trackerSyncProvider.notifier).retryPending());
   }
 }

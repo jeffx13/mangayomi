@@ -167,21 +167,41 @@ File? findMangaCoverFile(Directory directory) {
   return null;
 }
 
-/// Ensures image bytes end up at a stable temp-file path. Skips writing
-/// when the file already exists. Caller supplies [extension] so caching
-/// works without running [bytesProvider] unnecessarily.
+/// The one folder the reader's page copies go to, so Clear cache can empty it.
+Directory pageTempDirectory() =>
+    Directory(p.join(Directory.systemTemp.path, 'mangayomi_page_tmp'));
+
+final _pageTempWrites = <String, Future<File>>{};
+var _pageTempCounter = 0;
+
+/// Ensures image bytes end up at a stable path in [directory], by default
+/// [pageTempDirectory]. A finished file is reused, a write is renamed into
+/// place only once complete, and callers asking for the same file while it
+/// is written share that write. Caller supplies [extension] so caching works
+/// without running [bytesProvider] unnecessarily.
 Future<File> cacheImageBytesToTempFile({
-  required Directory tempDir,
+  Directory? directory,
   required String baseName,
   required String extension,
   required FutureOr<Uint8List> Function() bytesProvider,
-}) async {
-  final file = File(p.join(tempDir.path, '$baseName$extension'));
-  if (!await file.exists()) {
-    final bytes = await bytesProvider();
-    await file.writeAsBytes(bytes, flush: true);
-  }
-  return file;
+}) {
+  final file = File(
+    p.join((directory ?? pageTempDirectory()).path, '$baseName$extension'),
+  );
+  return _pageTempWrites[file.path] ??= () async {
+    try {
+      if (!await file.exists()) {
+        final bytes = await bytesProvider();
+        await file.parent.create(recursive: true);
+        final part = File('${file.path}.${_pageTempCounter++}.part');
+        await part.writeAsBytes(bytes, flush: true);
+        await part.rename(file.path);
+      }
+      return file;
+    } finally {
+      _pageTempWrites.remove(file.path);
+    }
+  }();
 }
 
 /// The single source of truth for "where is page [index] of this chapter on

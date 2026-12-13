@@ -80,6 +80,7 @@ Future<void> _checkMissingSources(BuildContext context) async {
   await showShioriSheet<void>(
     context,
     title: l10n.missing_source_check_result_title(groups.length),
+    scrollable: false,
     builder: (sheetContext) => ListView(
       shrinkWrap: true,
       children: [

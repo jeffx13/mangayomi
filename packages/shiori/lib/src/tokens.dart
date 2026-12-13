@@ -250,14 +250,18 @@ class ShioriColors {
         : const Color(0xFFFFFFFF);
   }
 
+  /// WCAG contrast ratio between two colours.
+  static double contrast(Color a, Color b) {
+    final la = a.computeLuminance(), lb = b.computeLuminance();
+    return (la > lb ? la + 0.05 : lb + 0.05) /
+        (la > lb ? lb + 0.05 : la + 0.05);
+  }
+
   /// [accent], moved towards black or white (whichever the ground is not)
   /// until it reaches [target] contrast on [ground]. Returned as is when it
   /// already does.
   static Color legibleOn(Color accent, Color ground, {double target = 4.5}) {
-    double ratio(Color c) {
-      final a = c.computeLuminance(), b = ground.computeLuminance();
-      return (a > b ? a + 0.05 : b + 0.05) / (a > b ? b + 0.05 : a + 0.05);
-    }
+    double ratio(Color c) => contrast(c, ground);
 
     if (ratio(accent) >= target) return accent;
     final toward = ground.computeLuminance() > 0.18
@@ -278,16 +282,26 @@ class ShioriColors {
     final dark = scheme.brightness == Brightness.dark;
     final accent = scheme.primary;
     final ink0 = ground ?? scheme.surface;
+    final grounds = [
+      ink0,
+      scheme.surfaceContainer,
+      scheme.surfaceContainerHigh,
+      scheme.surfaceContainerHighest,
+    ];
+    // Accent text sits on every ink, so it must clear the one it is closest to.
+    final worst = grounds.reduce(
+      (a, b) => contrast(accent, a) <= contrast(accent, b) ? a : b,
+    );
     return ShioriColors(
       ink0: ink0,
-      ink1: scheme.surfaceContainer,
-      ink2: scheme.surfaceContainerHigh,
-      ink3: scheme.surfaceContainerHighest,
+      ink1: grounds[1],
+      ink2: grounds[2],
+      ink3: grounds[3],
       fg: scheme.onSurface,
       fgMuted: scheme.onSurfaceVariant,
       hairline: scheme.onSurface.withValues(alpha: Alphas.hairline),
       accent: accent,
-      accentInk: legibleOn(accent, ink0),
+      accentInk: legibleOn(accent, worst),
       onAccent: onFill(accent),
       unread: ShioriStatus(accent, onFill(accent)),
       downloaded: ShioriStatus(scheme.surfaceContainerHigh, scheme.onSurface),

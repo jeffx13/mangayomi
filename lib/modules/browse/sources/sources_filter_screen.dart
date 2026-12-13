@@ -22,8 +22,8 @@ class SourcesFilterScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: Text(l10n.sources)),
       body: Padding(
-        // Same inset as the other TV list screens; zero off-TV.
-        padding: const EdgeInsets.only(top: ShioriSpace.s12).add(tvPageInsets),
+        padding: const EdgeInsets.only(top: ShioriSpace.s12)
+            .add(tvOverscanHorizontalInsets(context)),
         child: StreamBuilder(
           stream: sourceRepository.watchWithCodeByItemType(itemType),
           builder: (context, snapshot) {

@@ -206,7 +206,8 @@ Future<File?> findChapterArchive(
 
 /// The pages of [directory] the reader can address, in reading order: page
 /// `i` under `padIndex(i)` with any of [knownPageImageExtensions], from the
-/// first up to the first one missing.
+/// first up to the first one missing. A folder with a page file past that
+/// gap lost a page, so it is not a complete chapter and gives none.
 ///
 /// The folder is listed once. Looking each page up under each extension took
 /// a file-system call apiece, on the thread that draws the app.
@@ -222,7 +223,16 @@ Future<List<File>> listDownloadedPageFiles(Directory directory) async {
     final extension = knownPageImageExtensions
         .where((extension) => names.contains('$base$extension'))
         .firstOrNull;
-    if (extension == null) return pages;
+    if (extension == null) {
+      final laterPage = RegExp(r'^(\d+)(\.\w+)$');
+      final hasLaterPage = names.any((name) {
+        final match = laterPage.firstMatch(name);
+        return match != null &&
+            knownPageImageExtensions.contains(match[2]) &&
+            (int.tryParse(match[1]!) ?? 0) > index + 1;
+      });
+      return hasLaterPage ? const [] : pages;
+    }
     pages.add(File(p.join(directory.path, '$base$extension')));
   }
 }

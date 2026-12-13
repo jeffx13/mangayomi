@@ -43,7 +43,11 @@ class ShioriThumbnail extends StatelessWidget {
       thumb = Semantics(
         button: true,
         label: semanticLabel,
-        child: GestureDetector(onTap: onTap, child: thumb),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(ShioriShape.cover),
+          child: thumb,
+        ),
       );
     }
     return thumb;
@@ -53,8 +57,9 @@ class ShioriThumbnail extends StatelessWidget {
 /// A row in a list of series or chapters: a leading thumbnail, a title, a
 /// muted line under it, and a trailing control.
 ///
-/// [dimmed] marks something already read or watched: the text steps back but
-/// stays legible. [selected] tints the row for multi-selection.
+/// [dimmed] marks something already read or watched: the title steps back to
+/// the muted colour, which the subtitle already is, so both stay legible.
+/// [selected] tints the row for multi-selection.
 class ShioriListRow extends StatelessWidget {
   const ShioriListRow({
     super.key,
@@ -88,9 +93,6 @@ class ShioriListRow extends StatelessWidget {
     final tokens = context.shiori;
     final c = tokens.color;
     final titleColor = dimmed ? c.fgMuted : c.fg;
-    final subtitleColor = dimmed
-        ? c.fgMuted.withValues(alpha: Alphas.secondary)
-        : c.fgMuted;
     final content = ConstrainedBox(
       constraints: BoxConstraints(minHeight: tokens.density.rowHeight),
       child: Padding(
@@ -119,7 +121,7 @@ class ShioriListRow extends StatelessWidget {
                       subtitle!,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: tokens.text.meta.copyWith(color: subtitleColor),
+                      style: tokens.text.meta.copyWith(color: c.fgMuted),
                     ),
                 ],
               ),
@@ -135,7 +137,7 @@ class ShioriListRow extends StatelessWidget {
         color: selected
             ? c.accent.withValues(alpha: Alphas.accentTint)
             : Colors.transparent,
-        child: onTap == null && onLongPress == null
+        child: onTap == null && onLongPress == null && onSecondaryTap == null
             ? content
             : InkWell(
                 onTap: onTap,

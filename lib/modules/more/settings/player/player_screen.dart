@@ -108,6 +108,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
               ShioriValueRow<Locale>(
                 title: l10n.default_subtitle_language,
                 searchHint: l10n.search,
+                noMatchesLabel: l10n.no_result,
                 value: defaultSubtitleLang,
                 options: choices(
                   AppLocalizations.supportedLocales,

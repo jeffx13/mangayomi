@@ -133,6 +133,7 @@ class _CustomButtonScreenState extends ConsumerState<CustomButtonScreen> {
         ? context.l10n.custom_buttons_add
         : context.l10n.edit,
     maxHeightFactor: 0.95,
+    scrollable: false,
     builder: (_) => _CustomButtonForm(customButton: customButton),
   );
 

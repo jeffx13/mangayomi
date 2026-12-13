@@ -103,56 +103,50 @@ class _TrackerWidgetSearchState extends ConsumerState<TrackerWidgetSearch> {
         ),
       );
     }
-    return Padding(
-      // The keyboard covers the sheet's foot; the results stay above it.
-      padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
-      // As tall as the results, up to three quarters of the screen; the
-      // loading, empty and failed states keep a modest height of their own.
-      child: AnimatedSize(
-        duration: ShioriMotion.of(context, ShioriMotion.standard),
-        curve: ShioriMotion.standardCurve,
-        alignment: Alignment.topCenter,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: media.size.height * 0.75),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  ShioriSpace.s16,
-                  0,
-                  ShioriSpace.s16,
-                  ShioriSpace.s8,
-                ),
-                child: ListenableBuilder(
-                  listenable: _controller,
-                  builder: (context, _) => TextField(
-                    controller: _controller,
-                    textInputAction: TextInputAction.search,
-                    decoration: InputDecoration(
-                      hintText: l10n.search,
-                      prefixIcon: const Icon(Symbols.search_rounded),
-                      suffixIcon: _controller.text.isEmpty
-                          ? null
-                          : IconButton(
-                              tooltip: MaterialLocalizations.of(context)
-                                  .clearButtonTooltip,
-                              onPressed: _controller.clear,
-                              icon: const Icon(Symbols.close_rounded),
-                            ),
-                    ),
-                    onSubmitted: (_) => _search(),
+    return AnimatedSize(
+      duration: ShioriMotion.of(context, ShioriMotion.standard),
+      curve: ShioriMotion.standardCurve,
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: media.size.height * 0.75),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                ShioriSpace.s16,
+                0,
+                ShioriSpace.s16,
+                ShioriSpace.s8,
+              ),
+              child: ListenableBuilder(
+                listenable: _controller,
+                builder: (context, _) => TextField(
+                  controller: _controller,
+                  textInputAction: TextInputAction.search,
+                  decoration: InputDecoration(
+                    hintText: l10n.search,
+                    prefixIcon: const Icon(Symbols.search_rounded),
+                    suffixIcon: _controller.text.isEmpty
+                        ? null
+                        : IconButton(
+                            tooltip: MaterialLocalizations.of(context)
+                                .clearButtonTooltip,
+                            onPressed: _controller.clear,
+                            icon: const Icon(Symbols.close_rounded),
+                          ),
                   ),
+                  onSubmitted: (_) => _search(),
                 ),
               ),
-              Flexible(
-                child: body is ListView
-                    ? body
-                    : SizedBox(height: context.shiori.scaled(240), child: body),
-              ),
-            ],
-          ),
+            ),
+            Flexible(
+              child: body is ListView
+                  ? body
+                  : SizedBox(height: context.shiori.scaled(240), child: body),
+            ),
+          ],
         ),
       ),
     );
@@ -239,6 +233,7 @@ Future<TrackSearch?> trackersSearchDraggableMenu(
   return showShioriSheet<TrackSearch>(
     context,
     title: track.syncId == null ? null : trackInfos(track.syncId!).$2,
+    scrollable: false,
     builder: (_) => TrackerWidgetSearch(track: track, itemType: itemType),
   );
 }

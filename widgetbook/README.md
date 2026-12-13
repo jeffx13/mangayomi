@@ -1,8 +1,8 @@
 # Shiori catalogue
 
-Every Shiori component, in every look the app can take: light, dark and pure
-black, at phone, desktop and TV density. Each use case has knobs for its
-inputs, and the text scale can go up to 200%.
+Every Shiori component in light, dark and pure black, at phone, desktop and TV
+density, on one palette. Each use case has knobs for its inputs, and the text scale
+can go up to 200%.
 
 It depends only on `packages/shiori`, so it runs in a browser without
 building Mangayomi or its Rust core.

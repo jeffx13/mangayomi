@@ -36,12 +36,16 @@ class ImageActionsDialog {
     required Manga manga,
   }) async {
     final imageBytes = await data.getImageBytes;
-    if (imageBytes == null || !context.mounted) return;
+    if (!context.mounted) return;
+    if (imageBytes == null) {
+      botToast(context.l10n.picture_not_available, second: 3);
+      return;
+    }
 
     final chapterName = data.chapter?.name ?? '';
     final pageNumber = (data.index ?? 0) + 1;
     final name = "${manga.name} $chapterName - $pageNumber".replaceAll(
-      RegExp(r'[^a-zA-Z0-9 .()\-\s]'),
+      RegExp(r'[\\/:*?"<>|\x00-\x1f]'),
       '_',
     );
 
@@ -113,13 +117,16 @@ class _ImageActionsSheet extends StatelessWidget {
       }, second: 3);
       return;
     }
-    final dir = await StorageProvider().getGalleryDirectory();
-    if (dir == null) return;
-    final ext = detectImageExtension(imageBytes);
-
-    final file = File(p.join(dir.path, "$fileName$ext"));
-    await file.writeAsBytes(imageBytes, flush: true);
-
-    if (context.mounted) botToast(context.l10n.picture_saved, second: 3);
+    final l10n = context.l10n;
+    try {
+      final dir = await StorageProvider().getGalleryDirectory();
+      if (dir == null) throw const FileSystemException('No gallery folder');
+      final ext = detectImageExtension(imageBytes);
+      final file = File(p.join(dir.path, "$fileName$ext"));
+      await file.writeAsBytes(imageBytes, flush: true);
+      botToast(l10n.picture_saved, second: 3);
+    } catch (_) {
+      botToast(l10n.picture_not_saved, second: 3);
+    }
   }
 }

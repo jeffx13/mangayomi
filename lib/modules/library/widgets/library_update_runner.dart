@@ -29,9 +29,17 @@ Future<void> updateLibrary({
     AppLogger.log("$itemtype library is empty. Nothing to update.");
     return;
   }
-  // Don't start a second concurrent run.
-  if (ref.read(libraryUpdateProvider).running) return;
   final notifier = ref.read(libraryUpdateProvider.notifier);
+  // A second run does not start; say so, and offer to stop the first, which
+  // may be the scheduled one with no progress of its own.
+  if (ref.read(libraryUpdateProvider).running) {
+    botToast(
+      context.l10n.library_update_running,
+      second: 5,
+      actions: [ShioriToastAction(context.l10n.cancel, notifier.requestCancel)],
+    );
+    return;
+  }
   notifier.begin();
   // Cancel stops the run after the current entry, along with the failures
   // dialog, even if pressed while the last count is still shown. Each

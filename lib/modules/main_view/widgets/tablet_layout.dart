@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:mangayomi/modules/main_view/nav_actions.dart';
 
 class MainTabletLayout extends StatefulWidget {
@@ -14,7 +13,6 @@ class MainTabletLayout extends StatefulWidget {
     required this.location,
     required this.dest,
     required this.currentIndex,
-    required this.route,
     required this.child,
     required this.ref,
     required this.buildNavigationWidgetsDesktop,
@@ -24,7 +22,6 @@ class MainTabletLayout extends StatefulWidget {
   final String? location;
   final List<String> dest;
   final int currentIndex;
-  final GoRouter route;
   final Widget child;
   final WidgetRef ref;
   final List<NavigationRailDestination> Function(

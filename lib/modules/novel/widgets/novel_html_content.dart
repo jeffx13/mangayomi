@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/widgets.dart' as widgets;
 import 'package:flutter_html/flutter_html.dart';
@@ -12,6 +10,7 @@ import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/modules/novel/utils/epub_image_path.dart';
 import 'package:mangayomi/modules/novel/utils/novel_paginator.dart';
 import 'package:mangayomi/services/external_browser.dart';
+import 'package:mangayomi/services/http/m_client.dart' show hasWebView;
 import 'package:mangayomi/src/rust/api/epub.dart';
 import 'package:mangayomi/utils/extensions/dom_extensions.dart';
 import 'package:shiori/shiori.dart';
@@ -184,10 +183,10 @@ class NovelHtmlContent extends StatelessWidget {
       onLinkTap: (url, attributes, element) {
         // A relative or anchor link points inside the book, not at a page.
         if (url == null || !url.startsWith(RegExp(r'https?://'))) return;
-        if (Platform.isLinux) {
-          ExternalBrowser.open(url);
-        } else {
+        if (hasWebView) {
           context.push("/mangawebview", extra: {'url': url, 'title': url});
+        } else {
+          ExternalBrowser.open(url);
         }
       },
     );

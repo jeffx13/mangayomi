@@ -174,15 +174,18 @@ void main() {
       },
     );
 
-    test(
-      'stops at the first gap, since the reader asks by page index',
-      () async {
-        write('001.jpg');
-        write('002.jpg');
-        write('004.jpg');
-        expect(await names(directory), ['001.jpg', '002.jpg']);
-      },
-    );
+    test('is empty when a page is missing before a later one', () async {
+      write('001.jpg');
+      write('002.jpg');
+      write('004.jpg');
+      expect(await names(directory), isEmpty);
+    });
+
+    test('ignores a file named with a number too big to be a page', () async {
+      write('001.jpg');
+      write('99999999999999999999.jpg');
+      expect(await names(directory), ['001.jpg']);
+    });
 
     test('is empty for a folder holding no first page', () async {
       write('cover.jpg');

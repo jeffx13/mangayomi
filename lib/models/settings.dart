@@ -88,6 +88,11 @@ class Settings {
   /// against [autoLibraryUpdateInterval] to decide whether another one is due.
   int? lastAutoLibraryUpdate;
 
+  /// The id of the last entry a scheduled refresh got through while it was
+  /// still running, so a run the system cut short continues after it. Null
+  /// when no run is unfinished. Not part of backups or sync.
+  int? autoLibraryUpdateCursor;
+
   /// Skip the automatic refresh when the device is on a metered connection.
   /// Defaults to on: unlike a download, this run is unattended, so it should
   /// not spend mobile data without being asked.
@@ -213,8 +218,6 @@ class Settings {
 
   int? aniSkipTimeoutLength;
 
-  String? customDns;
-
   bool? doHEnabled;
 
   int? doHProviderId;
@@ -327,8 +330,6 @@ class Settings {
   bool? clearChapterCacheOnAppLaunch;
 
   String? lastTrackerLibraryLocation;
-
-  bool? mergeLibraryNavMobile;
 
   bool? showNavDoubleTapTooltip;
 
@@ -650,6 +651,7 @@ class Settings {
     this.autoExtensionsUpdates = false,
     this.autoLibraryUpdateInterval = 0,
     this.lastAutoLibraryUpdate,
+    this.autoLibraryUpdateCursor,
     this.autoLibraryUpdateWifiOnly = true,
     this.animeDisplayType = DisplayType.compactGrid,
     this.libraryFilterAnimeDownloadType = 0,
@@ -688,7 +690,6 @@ class Settings {
     this.enableAniSkip,
     this.enableAutoSkip,
     this.aniSkipTimeoutLength,
-    this.customDns = "",
     this.doHEnabled = false,
     this.doHProviderId = 0,
     this.customDohUrl = "",
@@ -742,7 +743,6 @@ class Settings {
     this.extensionServerPath = "",
     this.autoStartExtensionServerOnLaunch = false,
     this.lastTrackerLibraryLocation,
-    this.mergeLibraryNavMobile = false,
     this.showNavDoubleTapTooltip = true,
     this.useFloatingNavigationBar = false,
     this.showUpdatesBadge = true,
@@ -869,6 +869,7 @@ class Settings {
     autoExtensionsUpdates = json['autoExtensionsUpdates'];
     autoLibraryUpdateInterval = json['autoLibraryUpdateInterval'];
     lastAutoLibraryUpdate = json['lastAutoLibraryUpdate'];
+    autoLibraryUpdateCursor = json['autoLibraryUpdateCursor'];
     autoLibraryUpdateWifiOnly = json['autoLibraryUpdateWifiOnly'];
     backgroundColor = BackgroundColor
         .values[json['backgroundColor'] ?? BackgroundColor.black.index];
@@ -1022,7 +1023,6 @@ class Settings {
     enableAniSkip = json['enableAniSkip'];
     enableAutoSkip = json['enableAutoSkip'];
     aniSkipTimeoutLength = json['aniSkipTimeoutLength'];
-    customDns = json['customDns'];
     doHEnabled = json['doHEnabled'];
     doHProviderId = json['doHProviderId'];
     customDohUrl = json['customDohUrl'];
@@ -1124,7 +1124,6 @@ class Settings {
     extensionServerPath = json['extensionServerPath'];
     autoStartExtensionServerOnLaunch = json['autoStartExtensionServerOnLaunch'];
     lastTrackerLibraryLocation = json['lastTrackerLibraryLocation'];
-    mergeLibraryNavMobile = json['mergeLibraryNavMobile'];
     showNavDoubleTapTooltip = json['showNavDoubleTapTooltip'];
     useFloatingNavigationBar = json['useFloatingNavigationBar'] ?? false;
     showUpdatesBadge = json['showUpdatesBadge'] ?? true;
@@ -1268,6 +1267,7 @@ class Settings {
     'developerMode': developerMode,
     'autoLibraryUpdateInterval': autoLibraryUpdateInterval,
     'lastAutoLibraryUpdate': lastAutoLibraryUpdate,
+    'autoLibraryUpdateCursor': autoLibraryUpdateCursor,
     'autoLibraryUpdateWifiOnly': autoLibraryUpdateWifiOnly,
     'backgroundColor': backgroundColor.index,
     'chapterFilterBookmarkedList': chapterFilterBookmarkedList
@@ -1363,7 +1363,6 @@ class Settings {
     'enableAniSkip': enableAniSkip,
     'enableAutoSkip': enableAutoSkip,
     'aniSkipTimeoutLength': aniSkipTimeoutLength,
-    'customDns': customDns,
     'doHEnabled': doHEnabled,
     'doHProviderId': doHProviderId,
     'customDohUrl': customDohUrl,
@@ -1420,7 +1419,6 @@ class Settings {
     'extensionServerPath': extensionServerPath,
     'autoStartExtensionServerOnLaunch': autoStartExtensionServerOnLaunch,
     'lastTrackerLibraryLocation': lastTrackerLibraryLocation,
-    'mergeLibraryNavMobile': mergeLibraryNavMobile,
     'showNavDoubleTapTooltip': showNavDoubleTapTooltip,
     'useFloatingNavigationBar': useFloatingNavigationBar,
     'showUpdatesBadge': showUpdatesBadge,

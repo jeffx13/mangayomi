@@ -274,7 +274,7 @@ void main() {
 
     test('an automatic update that fails stays offered', () async {
       isar.writeTxnSync(() => isar.sources.putSync(_installed(repo: _origin)));
-      await applyExtensionUpdates(
+      final result = await applyExtensionUpdates(
         offers: {
           1: [
             ExtensionOffer(
@@ -289,6 +289,8 @@ void main() {
         androidProxyServer: '',
         itemType: ItemType.manga,
       );
+      expect(result.failed, hasLength(1));
+      expect(result.updated, isEmpty);
       expect(stored().version, '1.0.0');
       expect(stored().versionLast, '1.1.0');
       expect(stored().updateRepo, _origin);

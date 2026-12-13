@@ -50,10 +50,6 @@ extension MedianExtension on List<int> {
       return ((sorted[middle - 1] + sorted[middle]) / 2).round();
     }
   }
-
-  int arithmeticMean() {
-    return isNotEmpty ? (reduce((e1, e2) => e1 + e2) / length).round() : 0;
-  }
 }
 
 extension ImageProviderExtension on ImageProvider {
@@ -63,19 +59,23 @@ extension ImageProviderExtension on ImageProvider {
   }) async {
     final imageStream = resolve(createLocalImageConfiguration(context));
     final Completer<Uint8List?> completer = Completer<Uint8List?>();
-    final ImageStreamListener listener = ImageStreamListener((
-      imageInfo,
-      synchronousCall,
-    ) async {
-      final bytes = await imageInfo.image.toByteData(format: format);
-      if (!completer.isCompleted) {
-        completer.complete(bytes?.buffer.asUint8List());
-      }
-    });
+    final ImageStreamListener listener = ImageStreamListener(
+      (imageInfo, synchronousCall) async {
+        final bytes = await imageInfo.image.toByteData(format: format);
+        if (!completer.isCompleted) {
+          completer.complete(bytes?.buffer.asUint8List());
+        }
+      },
+      onError: (error, stack) {
+        if (!completer.isCompleted) completer.complete(null);
+      },
+    );
     imageStream.addListener(listener);
-    final imageBytes = await completer.future;
-    imageStream.removeListener(listener);
-    return imageBytes;
+    try {
+      return await completer.future;
+    } finally {
+      imageStream.removeListener(listener);
+    }
   }
 }
 
@@ -100,7 +100,6 @@ extension UChapDataPreloadExtensions on UChapDataPreload {
           'mangayomi_archive_${keyToMd5(sourceKey)}_${index ?? pageIndex}';
       final bytes = archiveImage!;
       final tempFile = await cacheImageBytesToTempFile(
-        tempDir: Directory.systemTemp,
         baseName: baseName,
         extension: detectImageExtension(bytes),
         bytesProvider: () => bytes,
@@ -129,14 +128,9 @@ extension UChapDataPreloadExtensions on UChapDataPreload {
       final file = await findDownloadedPageFileAsync(directory!, index!);
       imageBytes = await file?.readAsBytes();
     } else {
-      File? cachedImage;
-      if (pageUrl != null) {
-        cachedImage = await _getCachedImageFile(pageUrl!.url);
-        if (cachedImage == null) {
-          await Future.delayed(const Duration(seconds: 3));
-          cachedImage = await _getCachedImageFile(pageUrl!.url);
-        }
-      }
+      final cachedImage = pageUrl == null
+          ? null
+          : await _getCachedImageFile(pageUrl!.url);
       imageBytes = await cachedImage?.readAsBytes();
     }
     return imageBytes;
@@ -178,6 +172,7 @@ extension UChapDataPreloadExtensions on UChapDataPreload {
             data.pageUrl!.url.trim(),
             cache: true,
             cacheMaxAge: const Duration(days: 7),
+            stallLimit: const Duration(seconds: 30),
             showCloudFlareError: showCloudFlareError,
             imageCacheFolderName: "cacheimagemanga",
             headers: {

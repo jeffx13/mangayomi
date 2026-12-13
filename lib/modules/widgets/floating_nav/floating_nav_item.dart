@@ -107,18 +107,20 @@ class FloatingNavItem extends StatelessWidget {
                 icon,
                 const SizedBox(width: FloatingNavBar.labelGap),
                 Flexible(
-                  child: Text(
-                    label!,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: labelStyle?.copyWith(color: resolvedColor),
+                  child: ExcludeSemantics(
+                    child: Text(
+                      label!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: labelStyle?.copyWith(color: resolvedColor),
+                    ),
                   ),
                 ),
               ],
             ),
     );
     return Semantics(
-      // The label is gone visually, so it has to survive for screen readers.
+      // The visible label, when there is one, is excluded: it would repeat this.
       label: destination.label,
       selected: selected,
       button: true,

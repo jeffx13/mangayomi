@@ -18,6 +18,7 @@ Future<void> showTrackerItemSheet(
 }) {
   return showShioriSheet<void>(
     context,
+    scrollable: false,
     builder: (_) =>
         TrackerItemCard(track: track, itemType: itemType, mangaId: mangaId),
   );

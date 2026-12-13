@@ -62,7 +62,8 @@ class ChapterQuickFilters extends ConsumerWidget {
     ];
     final c = context.shiori.color;
     return SizedBox(
-      height: context.shiori.density.minTarget,
+      height: MediaQuery.textScalerOf(context)
+          .scale(context.shiori.density.minTarget),
       child: ListView(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: ShioriSpace.s16),

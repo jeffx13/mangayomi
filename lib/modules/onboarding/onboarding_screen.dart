@@ -242,9 +242,7 @@ class _OnboardingScreenState extends ConsumerState<_OnboardingBody>
       return;
     }
     // Shiori's grouping, which also folds Updates and History into Activity.
-    // The older swap-the-bar switch is left off so the two never stack.
     ref.read(navGroupingProvider.notifier).set(_mergeLibraries);
-    ref.read(mergeLibraryNavMobileStateProvider.notifier).set(false);
     setState(() {
       _forward = true;
       _step = _Step.repository;
@@ -409,7 +407,8 @@ class _OnboardingScreenState extends ConsumerState<_OnboardingBody>
               Align(
                 alignment: AlignmentDirectional.topStart,
                 child: Padding(
-                  padding: EdgeInsets.all(isTv ? 12 : 4).add(tvPageInsets),
+                  padding: EdgeInsets.all(isTv ? 12 : 4)
+                      .add(tvOverscanHorizontalInsets(context)),
                   child: IconButton(
                     onPressed: _adding ? null : _back,
                     tooltip: l10n.go_back,
@@ -428,7 +427,7 @@ class _OnboardingScreenState extends ConsumerState<_OnboardingBody>
     return Center(
       child: SingleChildScrollView(
         padding: EdgeInsets.symmetric(horizontal: isTv ? 48 : 24, vertical: 32)
-            .add(tvPageInsets)
+            .add(tvOverscanHorizontalInsets(context))
             // Room for the keyboard, so the repository field and the button
             // under it stay reachable on a short screen.
             .add(

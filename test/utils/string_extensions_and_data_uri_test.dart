@@ -5,6 +5,16 @@ import 'package:mangayomi/services/http/custom_extended_image_provider.dart';
 import 'package:mangayomi/utils/extensions/string_extensions.dart';
 
 void main() {
+  group('replaceForbiddenCharacters', () {
+    test('cuts a long name at a character boundary within the byte cap', () {
+      final name = '漫' * 200;
+      final cut = name.replaceForbiddenCharacters('_');
+      expect(cut.length * 3, lessThanOrEqualTo(maxFileNameStemBytes));
+      expect(cut.length, maxFileNameStemBytes ~/ 3);
+      expect('a:b'.replaceForbiddenCharacters('_'), 'a_b');
+    });
+  });
+
   group('StringExtensions.getUrlWithoutDomain (Issue #961)', () {
     test('extracts path and query from normal HTTP URL', () {
       expect(

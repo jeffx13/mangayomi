@@ -8,7 +8,7 @@ const Curve _linearOutSlowIn = Cubic(0, 0, 0.2, 1);
 /// Material motion's FastOutLinearIn, for what fades out.
 const Curve _fastOutLinearIn = Cubic(0.4, 0, 1, 1);
 
-/// How a page arrives and leaves: Material's shared axis on X,
+/// How a page arrives and leaves: Material's shared axis on X, as it
 /// moves between its screens.
 ///
 /// Going forward, the page underneath slides 30 logical pixels to the left

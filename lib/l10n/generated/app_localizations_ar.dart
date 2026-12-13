@@ -271,20 +271,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get mass_migration_installed => 'تم التثبيت';
 
   @override
-  String mass_migration_items_ready_for_review(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count عنصر جاهز للمراجعة',
-      many: '$count عنصر جاهز للمراجعة',
-      few: '$count عناصر جاهزة للمراجعة',
-      two: 'عنصران جاهزان للمراجعة',
-      one: 'عنصر واحد جاهز للمراجعة',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String mass_migration_item_count(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -427,6 +413,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get mass_migration_loading => 'جاري التحميل...';
 
   @override
+  String get loading => 'Loading';
+
+  @override
   String get mass_migration_choose_another_result => 'اختر نتيجة أخرى';
 
   @override
@@ -560,10 +549,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get edit_categories => 'تحرير الفئات';
 
   @override
-  String get edit_categories_description =>
-      'ليس لديك أي فئات. اضغط على زر الإضافة لإنشاء واحدة لتنظيم مكتبتك';
-
-  @override
   String get add => 'إضافة';
 
   @override
@@ -579,9 +564,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get url => 'الرابط';
-
-  @override
-  String get category_name_required => '*مطلوب';
 
   @override
   String get add_category_error_exist => 'فئة بهذا الاسم موجودة بالفعل!';
@@ -601,9 +583,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get general => 'عام';
 
   @override
-  String get general_subtitle => 'لغة التطبيق';
-
-  @override
   String get app_language => 'لغة التطبيق';
 
   @override
@@ -611,9 +590,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get appearance => 'المظهر';
-
-  @override
-  String get appearance_subtitle => 'الثيم، تنسيق التاريخ والوقت';
 
   @override
   String get theme => 'الثيم';
@@ -671,9 +647,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get reading_mode_vertical => 'عمودي';
 
   @override
-  String get reading_mode_horizontal => 'أفقي';
-
-  @override
   String get reading_mode_left_to_right => 'من اليسار إلى اليمين';
 
   @override
@@ -705,9 +678,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get downloads => 'التحميلات';
-
-  @override
-  String get downloads_subtitle => 'إعدادات التحميل';
 
   @override
   String get download_location => 'موقع التحميل';
@@ -778,9 +748,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get concurrent_downloads => 'التحميلات المتزامنة';
 
   @override
-  String get browse_subtitle => 'المصادر، البحث العام';
-
-  @override
   String get only_include_pinned_sources => 'تضمين المصادر المثبتة فقط';
 
   @override
@@ -795,11 +762,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get version => 'الإصدار';
-
-  @override
-  String beta_version(Object version) {
-    return 'تجريبي ($version)';
-  }
 
   @override
   String get check_for_update => 'التحقق من التحديثات';
@@ -862,9 +824,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get unknown => 'غير معروف';
 
   @override
-  String get empty_placeholder => 'فارغ';
-
-  @override
   String get error => 'خطأ';
 
   @override
@@ -889,9 +848,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get reset => 'إعادة تعيين';
-
-  @override
-  String get by_source => 'حسب المصدر';
 
   @override
   String get by_chapter_number => 'حسب رقم الفصل';
@@ -1075,9 +1031,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String previous(Object char) {
     return 'السابق $char';
   }
-
-  @override
-  String get no_more_chapter => 'لا يوجد المزيد من الفصول';
 
   @override
   String get no_result => 'لا نتائج';
@@ -1362,9 +1315,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get sync_auto_12_hours => 'كل 12 ساعة';
 
   @override
-  String get server_error => 'خطأ في الخادم!';
-
-  @override
   String get dialog_confirm => 'تأكيد';
 
   @override
@@ -1465,11 +1415,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get new_update_available => 'تحديث جديد متاح';
 
   @override
-  String app_version(Object v) {
-    return 'إصدار التطبيق : v$v';
-  }
-
-  @override
   String get searching_for_updates => 'جارٍ البحث عن التحديثات...';
 
   @override
@@ -1502,9 +1447,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get add_anyway => 'إضافة على أي حال';
-
-  @override
-  String get langauage => 'اللغة';
 
   @override
   String get extension_detail => 'تفاصيل الامتداد';
@@ -1584,9 +1526,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get automaic => 'تلقائي';
 
   @override
-  String get preferred_domain => 'النطاق المفضل';
-
-  @override
   String get load_more => 'تحميل المزيد';
 
   @override
@@ -1642,14 +1581,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get create_backup => 'إنشاء نسخة احتياطية';
 
   @override
-  String get create_backup_dialog_title =>
-      'ما الذي ترغب في أخذ نسخة احتياطية منه؟';
-
-  @override
-  String get create_backup_subtitle =>
-      'يمكن استخدامها لاستعادة المكتبة الحالية';
-
-  @override
   String get restore_backup => 'استعادة النسخة الاحتياطية';
 
   @override
@@ -1687,28 +1618,10 @@ class AppLocalizationsAr extends AppLocalizations {
       'يلزم إدخال كلمة المرور لاستعادة هذه النسخة.';
 
   @override
-  String get restore_backup_subtitle =>
-      'استعادة المكتبة من ملف النسخة الاحتياطية';
-
-  @override
-  String get automatic_backups => 'النسخ الاحتياطي التلقائي';
-
-  @override
   String get backup_frequency => 'تكرار النسخ الاحتياطي';
 
   @override
   String get backup_location => 'موقع النسخ الاحتياطي';
-
-  @override
-  String get backup_options => 'خيارات النسخ الاحتياطي';
-
-  @override
-  String get backup_options_dialog_title =>
-      'ما الذي ترغب في أخذ نسخة احتياطية منه؟';
-
-  @override
-  String get backup_options_subtitle =>
-      'المعلومات التي يجب تضمينها في ملف النسخة الاحتياطية';
 
   @override
   String get backup_and_restore_warning_info =>
@@ -1902,6 +1815,9 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String get library_update_running => 'A library update is already running';
+
+  @override
   String get next_chapter => 'الفصل التالي';
 
   @override
@@ -1936,6 +1852,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get cover_save_failed => 'Could not save the cover';
+
+  @override
+  String get cover_share_failed => 'Could not share the cover';
 
   @override
   String get set_as_cover => 'تعيين كغطاء';
@@ -2084,10 +2003,6 @@ class AppLocalizationsAr extends AppLocalizations {
       'استخدام عرض الترجمة المستندة إلى libass للواجهة الخلفية الأصلية.';
 
   @override
-  String get libass_not_disable_message =>
-      'عطل `استخدام libass` في إعدادات المشغل لتتمكن من تخصيص الترجمة.';
-
-  @override
   String get override_ass_subtitles => 'استخدام نمط الترجمة الخاص بي';
 
   @override
@@ -2114,13 +2029,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get advanced_info => 'تكوين mpv';
-
-  @override
-  String get use_native_http_client => 'استخدام عميل HTTP الأصلي';
-
-  @override
-  String get use_native_http_client_info =>
-      'يدعم تلقائيًا ميزات المنصة مثل الشبكات الافتراضية الخاصة (VPNs)، ويدعم ميزات HTTP أكثر مثل HTTP/3 ومعالجة إعادة التوجيه المخصصة';
 
   @override
   String n_hour_ago(Object hour) {
@@ -2199,9 +2107,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get recommendations => 'التوصيات';
 
   @override
-  String get recommendations_similar => 'مشابه';
-
-  @override
   String get manga_extensions_repo => 'مستودع إضافات المانجا';
 
   @override
@@ -2209,9 +2114,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get novel_extensions_repo => 'مستودع إضافات الروايات';
-
-  @override
-  String get custom_dns => 'DNS مخصص (اتركه فارغًا لاستخدام DNS النظام)';
 
   @override
   String get android_proxy_server => 'خادم بروكسي Android (M-Extension-Server)';
@@ -2313,6 +2215,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get unsupported_repo => 'هذا المستودع ليس فهرس إضافات مدعوماً.';
 
   @override
+  String get adding_repo => 'Adding the repository...';
+
+  @override
+  String get repo_unreachable =>
+      'Could not reach the repository. Check your connection.';
+
+  @override
   String get end_of_chapter => 'نهاية الفصل';
 
   @override
@@ -2323,6 +2232,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get no_next_chapter => 'لا يوجد فصل تالٍ';
+
+  @override
+  String get nothing_to_resume => 'Nothing to resume yet';
 
   @override
   String get you_have_finished_reading => 'لقد انتهيت من القراءة';
@@ -2366,10 +2278,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get go_back => 'العودة';
-
-  @override
-  String get merge_library_nav_mobile =>
-      'دمج التنقل في المكتبة على الهاتف المحمول';
 
   @override
   String get enable_discord_rpc => 'تمكين Discord RPC';
@@ -2458,11 +2366,6 @@ class AppLocalizationsAr extends AppLocalizations {
       'يشغّل هذا الزر شيفرة Lua أدناه في مشغل الفيديو، وهي قادرة على الوصول إلى ملفاتك وتشغيل البرامج. لا تضفه إلا إذا كنت تثق بمصدر هذا الرابط.';
 
   @override
-  String n_days(Object n) {
-    return '$n أيام';
-  }
-
-  @override
   String get decoder => 'فك التشفير';
 
   @override
@@ -2476,6 +2379,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get debanding => 'إزالة التدرج';
+
+  @override
+  String get debanding_none => 'None';
 
   @override
   String get use_yuv420p => 'استخدام تنسيق بكسل YUV420P';
@@ -2502,16 +2408,19 @@ class AppLocalizationsAr extends AppLocalizations {
   String get audio_channels => 'قنوات الصوت';
 
   @override
-  String get audio_channel_auto_safe => 'Auto-safe';
+  String get audio_channels_auto => 'Auto';
 
   @override
-  String get audio_channel_mono => 'Mono';
+  String get audio_channels_auto_safe => 'Auto (safe)';
 
   @override
-  String get audio_channel_stereo => 'Stereo';
+  String get audio_channels_mono => 'Mono';
 
   @override
-  String get audio_channel_reverse_stereo => 'Reverse stereo';
+  String get audio_channels_stereo => 'Stereo';
+
+  @override
+  String get audio_channels_reverse_stereo => 'Reverse stereo';
 
   @override
   String get volume_boost_cap => 'حد تعزيز الصوت';
@@ -2589,10 +2498,6 @@ class AppLocalizationsAr extends AppLocalizations {
       'اختر مسح جميع إدخالات المانجا والأنمي و/أو الرواية';
 
   @override
-  String get clear_library_input =>
-      'اكتب \'manga\' و \'anime\' و/أو \'novel\' (مفصولة بفاصلة) لإزالة جميع الإدخالات ذات الصلة';
-
-  @override
   String get watch_order => 'ترتيب المشاهدة';
 
   @override
@@ -2644,9 +2549,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get sequels => 'الأجزاء التالية';
 
   @override
-  String get recommendations_similarity => 'التشابه:';
-
-  @override
   String recommendation_rating_accessibility(String rating) {
     return 'التقييم $rating';
   }
@@ -2664,18 +2566,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get rescan_local_folder => 'إعادة فحص جميع المجلدات المحلية الآن';
 
   @override
-  String get default_download_destination => 'مجلد التنزيل الافتراضي';
-
-  @override
-  String get ask_download_destination => 'السؤال عن وجهة التنزيل';
-
-  @override
-  String get ask_download_destination_desc => 'اختيار مجلد محلي عند كل تنزيل.';
-
-  @override
-  String get select_download_destination => 'تحديد وجهة التنزيل';
-
-  @override
   String get clear_local_library => 'مسح المكتبة المحلية';
 
   @override
@@ -2688,10 +2578,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get custom => 'مخصص';
-
-  @override
-  String get no_local_folder_available_for_downloads =>
-      'لا يوجد مجلد محلي متاح للتنزيلات';
 
   @override
   String failed_to_create_cbz(Object error) {
@@ -2776,9 +2662,6 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get text_size => 'حجم النص:';
-
-  @override
   String get text_align => 'محاذاة النص';
 
   @override
@@ -2859,9 +2742,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get app_locked => 'Mangayomi مقفول';
-
-  @override
-  String get auth_to_continue => 'المصادقة للمتابعة';
 
   @override
   String get authenticating => 'جاري المصادقة...';
@@ -3099,9 +2979,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get up_to_date => 'محدث';
 
   @override
-  String get choose_location => 'اختر الموقع';
-
-  @override
   String get detect_files_in_selected_folder => 'كشف الملفات في المجلد المختار';
 
   @override
@@ -3138,11 +3015,6 @@ class AppLocalizationsAr extends AppLocalizations {
       'لا تتوفر حزمة خادم إضافات لهذا النظام.';
 
   @override
-  String failed_to_download_bundle(Object statusCode) {
-    return 'فشل تحميل الحزمة ($statusCode).';
-  }
-
-  @override
   String get downloaded_bundle_missing_expected_files =>
       'الحزمة المحملة لا تحتوي على الملفات المتوقعة.';
 
@@ -3172,13 +3044,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get not_configured => 'غير مهيأ';
-
-  @override
-  String get zero_interpreter => 'مترجم Zero';
-
-  @override
-  String get zero_interpreter_description =>
-      'التحكم في خادم مترجم Zero تلقائياً أو يدوياً.';
 
   @override
   String get start_server_on_launch => 'تشغيل الخادم عند بدء التطبيق';
@@ -3217,9 +3082,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get tts_language => 'اللغة';
 
   @override
-  String get tts_voice => 'الصوت';
-
-  @override
   String get tts_stop => 'إيقاف';
 
   @override
@@ -3243,9 +3105,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String tts_paragraph_progress(Object current, Object total) {
     return 'الفقرة $current من $total';
   }
-
-  @override
-  String get tts_settings => 'إعدادات TTS';
 
   @override
   String get tts_default => 'افتراضي';
@@ -3315,9 +3174,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get zoom_start_center => 'الوسط';
-
-  @override
-  String get automatic_background => 'خلفية تلقائية';
 
   @override
   String get tapping_inversion => 'عكس النقر';
@@ -3481,12 +3337,6 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get category_conflict_message =>
       'تحتوي النسخة على تصنيفات موجودة بالفعل في المكتبة.';
-
-  @override
-  String get category_conflict_keep => 'احتفاظ — دمج في التصنيف الموجود';
-
-  @override
-  String get category_conflict_delete => 'حذف — ترك السلاسل بدون تصنيف';
 
   @override
   String get source_conflict_title => 'المصادر غير موجودة';
@@ -3676,9 +3526,6 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get memory_overlay_subtitle =>
       'قراءة مباشرة لاستهلاك الذاكرة في التطبيق. للقياس على الجهاز بدلاً من التخمين: راقبها أثناء التمرير في المكتبة أو قراءة فصل.';
-
-  @override
-  String get beta => 'تجريبي';
 
   @override
   String get error_reports => 'تقارير الأخطاء';
@@ -3908,10 +3755,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get auto_library_update => 'تحديثات المكتبة التلقائية';
 
   @override
-  String get auto_library_update_subtitle =>
-      'التحقق من وجود فصول جديدة لكل عنصر في مكتبتك عند بدء تشغيل التطبيق.';
-
-  @override
   String get auto_library_update_never => 'أبداً';
 
   @override
@@ -4109,9 +3952,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get remove_bookmark => 'إزالة الإشارة المرجعية';
 
   @override
-  String get mark_below_as_read => 'تعليم ما بالأسفل كمقروء';
-
-  @override
   String get previous_chapter => 'الفصل السابق';
 
   @override
@@ -4166,9 +4006,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get hide_category => 'إخفاء الفئة';
 
   @override
-  String get update_with_library => 'التحديث مع المكتبة';
-
-  @override
   String get skip_updates => 'التخطي عند تحديث المكتبة';
 
   @override
@@ -4197,16 +4034,10 @@ class AppLocalizationsAr extends AppLocalizations {
       'تبويب مكتبة واحد بمبدّل للمانغا والأنمي والروايات، وتبويب نشاط واحد للتحديثات والسجل';
 
   @override
-  String get search_all_sources => 'البحث في كل المصادر';
-
-  @override
   String get continue_reading => 'متابعة';
 
   @override
   String get show_continue_shelf => 'إظهار ما تقرأه';
-
-  @override
-  String get show_continue_shelf_subtitle => 'صف للسلاسل الجارية أعلى المكتبة';
 
   @override
   String get show_active_filters => 'إظهار عوامل التصفية النشطة';
@@ -4519,6 +4350,10 @@ class AppLocalizationsAr extends AppLocalizations {
       'تُفتح صفحة الإصدار في المتصفح: نزّل منها ملف نظامك ثم ثبّته.';
 
   @override
+  String get update_hint_ios =>
+      'The release page opens in your browser: download the .ipa file from there, then sign and install it.';
+
+  @override
   String get update_downloading => 'جارٍ التنزيل…';
 
   @override
@@ -4765,16 +4600,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get shortcut_shaders_off => 'إيقاف المظللات';
 
   @override
-  String get autoplay_next_on => 'التشغيل التلقائي للحلقة التالية: مفعّل';
-
-  @override
-  String get autoplay_next_off => 'التشغيل التلقائي للحلقة التالية: معطّل';
-
-  @override
   String get autoplay_next => 'تشغيل الحلقة التالية تلقائيًا';
-
-  @override
-  String get next_episode_short => 'التالي';
 
   @override
   String get subtitle_preview_sample => 'الرحلة مستمرة.';
@@ -4871,12 +4697,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get all_languages => 'كل اللغات';
-
-  @override
-  String get custom_dns_title => 'DNS مخصص';
-
-  @override
-  String get custom_dns_system => 'DNS النظام';
 
   @override
   String get calendar_format_month => 'شهر';
@@ -5329,6 +5149,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get picture_not_saved => 'The picture could not be saved';
 
   @override
+  String get picture_not_available => 'The picture has not loaded yet';
+
+  @override
   String get downloads_stay_where_they_are =>
       'Downloads made so far stay in the folder they are in, and the app will no longer find them there. New downloads go to the new folder.';
 
@@ -5467,6 +5290,16 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String repositories_not_read(String names) {
     return 'Could not read: $names';
+  }
+
+  @override
+  String extensions_updated(String names) {
+    return 'Updated extensions: $names';
+  }
+
+  @override
+  String extensions_not_updated(String names) {
+    return 'Could not update: $names';
   }
 
   @override

@@ -14,6 +14,7 @@ Future<void> showSavedSearchesSheet({
   return showShioriSheet<void>(
     context,
     title: context.l10n.saved_searches,
+    scrollable: false,
     builder: (ctx) => Consumer(
       builder: (ctx, ref, _) {
         final saved =

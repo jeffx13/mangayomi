@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart'
+    show defaultTargetPlatform, TargetPlatform;
 import 'package:material_ui/material_ui.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
@@ -33,7 +35,8 @@ class ShioriChoice<T> {
 /// checked and in view, and picking one closes the sheet. Resolves to the
 /// value picked, or null when the sheet is dismissed. [message] says what
 /// the choice is about, over the options; [searchHint] adds a field that
-/// narrows a long list.
+/// narrows a long list, and [noMatchesLabel] says so when it narrows to
+/// nothing.
 ///
 /// This replaces the dialog of radio buttons with a Cancel button: the
 /// choice is the action, and dismissing is the cancel.
@@ -43,11 +46,13 @@ Future<T?> showShioriChoice<T>(
   required List<ShioriChoice<T>> options,
   T? selected,
   String? searchHint,
+  String? noMatchesLabel,
   String? message,
 }) {
   return showShioriSheet<T>(
     context,
     title: title,
+    scrollable: false,
     builder: (sheetContext) {
       void pick(T value) => Navigator.pop(sheetContext, value);
       final list = searchHint != null
@@ -55,6 +60,7 @@ Future<T?> showShioriChoice<T>(
               options: options,
               selected: selected,
               hint: searchHint,
+              noMatchesLabel: noMatchesLabel,
               onPick: pick,
             )
           : _choiceList(options, selected, pick);
@@ -102,7 +108,9 @@ Widget _choiceList<T>(
   bool autofocus = true,
 }) {
   final initial = options.indexWhere((o) => o.value == selected);
+  final currentKey = GlobalKey();
   return _ChoiceList(
+    currentKey: currentKey,
     // A new list when the options change, so it scrolls from the top.
     key: ValueKey(options.length),
     itemCount: options.length,
@@ -111,6 +119,7 @@ Widget _choiceList<T>(
       final option = options[i];
       final checked = i == initial;
       return _ChoiceRow(
+        key: checked ? currentKey : null,
         option: option,
         checked: checked,
         autofocus: autofocus && (checked || (initial < 0 && i == 0)),
@@ -127,12 +136,14 @@ class _SearchableChoice<T> extends StatefulWidget {
     required this.options,
     required this.selected,
     required this.hint,
+    required this.noMatchesLabel,
     required this.onPick,
   });
 
   final List<ShioriChoice<T>> options;
   final T? selected;
   final String hint;
+  final String? noMatchesLabel;
   final ValueChanged<T> onPick;
 
   @override
@@ -141,6 +152,10 @@ class _SearchableChoice<T> extends StatefulWidget {
 
 class _SearchableChoiceState<T> extends State<_SearchableChoice<T>> {
   String _query = '';
+
+  bool get _touch =>
+      defaultTargetPlatform == TargetPlatform.android ||
+      defaultTargetPlatform == TargetPlatform.iOS;
 
   @override
   Widget build(BuildContext context) {
@@ -162,6 +177,9 @@ class _SearchableChoiceState<T> extends State<_SearchableChoice<T>> {
             ShioriSpace.s8,
           ),
           child: TextField(
+            // Touch screens open a keyboard for a focused field; a D-pad
+            // starts on the list instead.
+            autofocus: !_touch,
             decoration: InputDecoration(
               hintText: widget.hint,
               prefixIcon: const Icon(Symbols.search_rounded),
@@ -170,13 +188,14 @@ class _SearchableChoiceState<T> extends State<_SearchableChoice<T>> {
           ),
         ),
         Flexible(
-          child: _choiceList(
-            shown,
-            widget.selected,
-            widget.onPick,
-            // The field is where a keyboard user starts.
-            autofocus: false,
-          ),
+          child: shown.isEmpty && widget.noMatchesLabel != null
+              ? _Message(widget.noMatchesLabel!)
+              : _choiceList(
+                  shown,
+                  widget.selected,
+                  widget.onPick,
+                  autofocus: _touch,
+                ),
         ),
       ],
     );
@@ -197,6 +216,7 @@ Future<Set<T>?> showShioriMultiChoice<T>(
   return showShioriSheet<Set<T>>(
     context,
     title: title,
+    scrollable: false,
     builder: (sheetContext) => _MultiChoice<T>(
       options: options,
       initial: selected,
@@ -276,11 +296,13 @@ class _MultiChoiceState<T> extends State<_MultiChoice<T>> {
 class _ChoiceList extends StatefulWidget {
   const _ChoiceList({
     super.key,
+    this.currentKey,
     required this.itemCount,
     required this.initialIndex,
     required this.itemBuilder,
   });
 
+  final GlobalKey? currentKey;
   final int itemCount;
   final int initialIndex;
   final IndexedWidgetBuilder itemBuilder;
@@ -290,24 +312,31 @@ class _ChoiceList extends StatefulWidget {
 }
 
 class _ChoiceListState extends State<_ChoiceList> {
-  late final ScrollController _controller;
+  ScrollController? _controller;
 
   @override
-  void initState() {
-    super.initState();
-    // Rows are about a row height tall; starting two rows above the current
-    // one keeps it in view with some context, and the list clamps the rest.
-    final row = ShioriDensity.phone.rowHeight;
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_controller != null) return;
+    // Starting two rows above the current one keeps it in view with some
+    // context; the frame after, its real position corrects the estimate.
+    final row = context.shiori.density.rowHeight;
     _controller = ScrollController(
       initialScrollOffset: widget.initialIndex > 2
           ? (widget.initialIndex - 2) * row
           : 0,
     );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final current = widget.currentKey?.currentContext;
+      if (mounted && current != null) {
+        Scrollable.ensureVisible(current, alignment: 0.1);
+      }
+    });
   }
 
   @override
   void dispose() {
-    _controller.dispose();
+    _controller?.dispose();
     super.dispose();
   }
 
@@ -325,6 +354,7 @@ class _ChoiceListState extends State<_ChoiceList> {
 
 class _ChoiceRow<T> extends StatelessWidget {
   const _ChoiceRow({
+    super.key,
     required this.option,
     required this.checked,
     required this.autofocus,

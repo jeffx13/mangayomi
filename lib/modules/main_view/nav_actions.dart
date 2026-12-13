@@ -54,7 +54,7 @@ Future<void> resumeLatestHistory(
     }
   }
   if (context.mounted) {
-    botToast(context.l10n.no_next_chapter, second: 2);
+    botToast(context.l10n.nothing_to_resume, second: 2);
   }
 }
 

@@ -68,7 +68,7 @@ class DeveloperModeState extends Notifier<bool> {
 class OnlyIncludePinnedSourceState extends _$OnlyIncludePinnedSourceState {
   @override
   bool build() {
-    return settingsRepository.current.onlyIncludePinnedSources!;
+    return settingsRepository.current.onlyIncludePinnedSources ?? false;
   }
 
   void set(bool value) {

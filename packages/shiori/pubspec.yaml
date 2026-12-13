@@ -15,7 +15,7 @@ dependencies:
   material_ui: ^1.11.0
   material_symbols_icons: ^4.2960.0
 
-  cupertino_ui: any
+  cupertino_ui: ^1.1.6
 dev_dependencies:
   flutter_test:
     sdk: flutter

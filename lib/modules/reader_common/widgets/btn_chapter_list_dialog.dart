@@ -46,6 +46,7 @@ Future<void> showChapterListPanel(
       context,
       title: title,
       maxHeightFactor: 0.8,
+      scrollable: false,
       builder: (_) => ChapterListWidget(chapter: chapter),
     );
   }
