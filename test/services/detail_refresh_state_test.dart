@@ -421,7 +421,11 @@ void main() {
           getChapterPagesProvider(chapter: survivor).future,
         );
         if (asArchive) {
-          expect(pages.archiveImages.single, _image);
+          // Archive pages are unpacked to files rather than held in memory.
+          expect(
+            await File(pages.localImagePaths.single!).readAsBytes(),
+            _image,
+          );
         } else {
           expect(
             await File(p.join(pages.path!.path, '${padIndex(0)}.png'))
