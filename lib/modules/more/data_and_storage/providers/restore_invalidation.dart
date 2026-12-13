@@ -14,8 +14,14 @@ import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/router/router.dart';
 
 /// Invalidates UI and cache state across the app after a database restoration.
-void invalidateCommonRestoreState(Ref ref) {
-  ref.read(synchingProvider(syncId: 1).notifier).clearAllChangedParts(true);
+///
+/// [clearPendingChanges] drops the unsent sync changes, which only a restore
+/// that replaces the library can do: a merge keeps this device's pending
+/// deletions.
+void invalidateCommonRestoreState(Ref ref, {bool clearPendingChanges = true}) {
+  if (clearPendingChanges) {
+    ref.read(synchingProvider(syncId: 1).notifier).clearAllChangedParts(true);
+  }
   ref.invalidate(followSystemThemeStateProvider);
   ref.invalidate(themeModeStateProvider);
   ref.invalidate(blendLevelStateProvider);

@@ -39,6 +39,15 @@ class SyncSecrets {
   static const _identityKey = 'sync_identity';
   static const _pairedKey = 'sync_host_paired_devices';
   static const _portKey = 'sync_host_port';
+  static const _accountTokenKey = 'sync_account_token';
+
+  /// The account server's sign-in token.
+  Future<String?> accountToken() => _store.read(_accountTokenKey);
+
+  Future<void> saveAccountToken(String token) =>
+      _store.write(_accountTokenKey, token);
+
+  Future<void> clearAccountToken() => _store.delete(_accountTokenKey);
 
   /// This device's identity, made the first time it is needed.
   Future<SyncIdentity> identity() async {

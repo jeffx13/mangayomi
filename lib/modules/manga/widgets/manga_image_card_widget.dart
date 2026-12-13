@@ -274,31 +274,7 @@ Future<void> pushToMangaReaderDetail({
           artist: getManga.artist ?? '',
           sourceId: sourceId,
         );
-    final empty = await mangaRepository.isEmptyByLangNameSource(
-      lang,
-      manga.name,
-      manga.source,
-    );
-    if (empty) {
-      await mangaRepository.save(manga);
-    }
-
-    final foundMangas = await mangaRepository.findAllByLangNameSource(
-      lang,
-      manga.name,
-      manga.source,
-    );
-    Manga? matchedManga;
-    for (final foundManga in foundMangas) {
-      if (foundManga.sourceId == null || foundManga.sourceId == sourceId) {
-        matchedManga = foundManga;
-        break;
-      }
-    }
-    if (matchedManga == null) {
-      await mangaRepository.save(manga);
-      matchedManga = manga;
-    }
+    final matchedManga = await mangaRepository.findOrCreate(manga, lang: lang);
     mangaId = matchedManga.id!;
   }
 

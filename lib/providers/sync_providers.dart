@@ -2,6 +2,7 @@ import 'package:mangayomi/models/changed.dart';
 import 'package:mangayomi/models/sync_preference.dart';
 import 'package:mangayomi/repositories/changed_part_repository.dart';
 import 'package:mangayomi/repositories/sync_preference_repository.dart';
+import 'package:mangayomi/services/sync_host/sync_secrets.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 part 'sync_providers.g.dart';
 
@@ -14,16 +15,17 @@ class Synching extends _$Synching {
         SyncPreference(syncId: 1);
   }
 
-  void login(String server, String email, String authToken) {
+  Future<void> login(String server, String email, String authToken) async {
     final fromHost =
         state.hostFingerprint != null ||
         state.server == SyncPreference.thisDeviceHost;
     final another = state.server != server || state.email != email;
+    await SyncSecrets().saveAccountToken(authToken);
     syncPreferenceRepository.save(
       state
         ..server = server
         ..email = email
-        ..authToken = authToken
+        ..signedIn = true
         ..hostFingerprint = null
         ..hostAddresses = null,
     );
@@ -35,9 +37,10 @@ class Synching extends _$Synching {
 
   /// Signs out, and the next sign-in, to any account, starts over: kept, the
   /// watermark skipped what that account had before it.
-  void logout() {
+  Future<void> logout() async {
     _startOver();
-    syncPreferenceRepository.save(state..authToken = null);
+    await SyncSecrets().clearAccountToken();
+    syncPreferenceRepository.save(state..signedIn = false);
     ref.invalidateSelf();
   }
 
@@ -50,12 +53,13 @@ class Synching extends _$Synching {
     List<String> addresses = const [],
   }) async {
     _startOver();
+    await SyncSecrets().clearAccountToken();
     await syncPreferenceRepository.save(
       state
         ..server = server
         ..hostFingerprint = fingerprint
         ..hostAddresses = addresses.isEmpty ? null : addresses
-        ..authToken = null
+        ..signedIn = false
         ..email = null,
     );
     ref.invalidateSelf();
@@ -64,12 +68,13 @@ class Synching extends _$Synching {
   /// Syncs from now on with the host this device runs, from the start.
   Future<void> useThisDeviceAsHost() async {
     _startOver();
+    await SyncSecrets().clearAccountToken();
     await syncPreferenceRepository.save(
       state
         ..server = SyncPreference.thisDeviceHost
         ..hostFingerprint = null
         ..hostAddresses = null
-        ..authToken = null
+        ..signedIn = false
         ..email = null,
     );
     ref.invalidateSelf();

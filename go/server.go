@@ -159,6 +159,7 @@ func Start(config *Config) (int, error) {
 	if err != nil {
 		return 0, err
 	}
+	sweepOnce.Do(func() { sweepDataDir(sanitizedConfig.Path) })
 
 	// Initialize worker pool
 	workerPool = NewWorkerPool(runtime.NumCPU() * 2)
@@ -311,6 +312,23 @@ func Stop() {
 	if workerPool != nil {
 		workerPool.Stop()
 		workerPool = nil
+	}
+}
+
+var sweepOnce sync.Once
+
+// sweepDataDir empties dir of what an earlier run left: nothing in it is
+// resumed, and a run that was killed never cleaned up after itself.
+func sweepDataDir(dir string) {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		log.Printf("[ERROR] Failed to list %s: %s", dir, err)
+		return
+	}
+	for _, entry := range entries {
+		if err := os.RemoveAll(filepath.Join(dir, entry.Name())); err != nil {
+			log.Printf("[ERROR] Failed to remove %s: %s", entry.Name(), err)
+		}
 	}
 }
 

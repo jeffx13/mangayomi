@@ -11,9 +11,8 @@ part 'pre_import_backup.g.dart';
 Future<String> createLibrarySafetyBackup() async {
   final dir = await _snapshotDirectory();
   return writeMangayomiBackupZip(
-    list: const [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+    list: const [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
     directory: dir.path,
-    encrypt: false,
     // Titles outside the library too, with the history and downloads a
     // Replace restore removes.
     everyTitle: true,
@@ -62,14 +61,18 @@ Future<void> writeLastLibrarySnapshot(LibrarySafetySnapshot snapshot) async {
   await file.writeAsString(jsonEncode(kept.map((s) => s.toJson()).toList()));
 }
 
-Future<void> clearLastLibrarySnapshot() async {
+/// Deletes the snapshot at [backupPath] and its entry; the others stay.
+Future<void> removeLibrarySnapshot(String backupPath) async {
   final file = await _snapshotMetaFile();
   final current = await _readSnapshots(file);
-  for (final snapshot in current) {
-    final snapshotFile = File(snapshot.backupPath);
-    if (await snapshotFile.exists()) await snapshotFile.delete();
+  final backup = File(backupPath);
+  if (await backup.exists()) await backup.delete();
+  final kept = current.where((s) => s.backupPath != backupPath).toList();
+  if (kept.isEmpty) {
+    if (await file.exists()) await file.delete();
+  } else {
+    await file.writeAsString(jsonEncode(kept.map((s) => s.toJson()).toList()));
   }
-  if (await file.exists()) await file.delete();
 }
 
 Future<List<LibrarySafetySnapshot>> _readSnapshots(File file) async {

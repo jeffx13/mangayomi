@@ -254,7 +254,7 @@ final class ConcurrentDownloadsStateProvider
 }
 
 String _$concurrentDownloadsStateHash() =>
-    r'faa9d5cd82f792be68820dd4a464033f9f42406e';
+    r'bce1e52c3d8b9194c88f3b3b5af29d2475e85609';
 
 abstract class _$ConcurrentDownloadsState extends $Notifier<int> {
   int build();

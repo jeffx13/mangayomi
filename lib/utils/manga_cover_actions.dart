@@ -5,6 +5,7 @@ import 'package:shiori/shiori.dart';
 import 'package:mangayomi/eval/model/m_bridge.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
+import 'package:mangayomi/utils/localized_message.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 
 extension Uint8ListExtensions on Uint8List {
@@ -14,7 +15,9 @@ extension Uint8ListExtensions on Uint8List {
       return this;
     }
     botToast(
-      "Cover image is larger than 5MB (${length.toStringAsFixed(2)}MB). Skipping cover image.",
+      localizedMessage(
+        (l10n) => l10n.cover_too_large(length.toStringAsFixed(2)),
+      ),
     );
     return null;
   }

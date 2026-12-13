@@ -13,16 +13,12 @@ class UpdateRepository {
   List<Update> getAll() => isar.updates.filter().idIsNotNull().findAllSync();
 
   List<Update> getChangedSince(int since) => isar.updates
-      .filter()
+      .where()
       .updatedAtGreaterThan(since, include: true)
       .findAllSync();
 
-  Update? getByClientId(int clientId) => isar.updates
-      .filter()
-      .clientIdEqualTo(clientId)
-      .or()
-      .idEqualTo(clientId)
-      .findFirstSync();
+  Update? getByClientId(int clientId) =>
+      isar.updates.where().clientIdEqualTo(clientId).findFirstSync();
 
   Update? findByMangaIdAndChapterName(int? mangaId, String? chapterName) => isar
       .updates
@@ -30,11 +26,6 @@ class UpdateRepository {
       .mangaIdEqualTo(mangaId)
       .chapterNameEqualTo(chapterName)
       .findFirstSync();
-
-  // Async twin, for callers already inside an async writeTxn/writeTransactionAsync
-  // — Isar rejects a sync findAllSync() call from inside an async transaction.
-  Future<List<Update>> getAllAsync() =>
-      isar.updates.filter().idIsNotNull().findAll();
 
   List<Update> getAllByMangaId(int? mangaId) => mangaId == null
       ? const []
@@ -107,27 +98,21 @@ class UpdateRepository {
       .anyOf(mangaIds, (q, id) => q.mangaIdEqualTo(id))
       .countSync();
 
-  // Records sync outbox entries for each id first (its own transaction,
-  // matching the original two-step shape), then deletes the rows.
-  Future<void> deleteAll(List<int> ids) async {
-    await dbWriteQueue.run(() {
-      isar.writeTxnSync(() {
-        for (var id in ids) {
-          final clientId = isar.updates.getSync(id)?.clientId;
-          changedPartRepository.recordIfSyncOn(
-            ActionType.removeUpdate,
-            id,
-            "{}",
-            false,
-            clientId: clientId,
-          );
-        }
-      });
+  Future<void> deleteAll(List<int> ids) => dbWriteQueue.run(() {
+    isar.writeTxnSync(() {
+      for (final id in ids) {
+        final clientId = isar.updates.getSync(id)?.clientId;
+        isar.updates.deleteSync(id);
+        changedPartRepository.recordIfSyncOn(
+          ActionType.removeUpdate,
+          id,
+          "{}",
+          false,
+          clientId: clientId,
+        );
+      }
     });
-    await dbWriteQueue.run(
-      () => isar.writeTxn(() => isar.updates.deleteAll(ids)),
-    );
-  }
+  });
 
   // Sync primitive below is for callers already inside a write transaction
   // opened by transaction()/writeTransaction() — it doesn't queue on its own.
@@ -141,10 +126,6 @@ class UpdateRepository {
 
   Future<void> putAllAsync(List<Update> updates) =>
       isar.updates.putAll(updates);
-
-  Future<int> putAsync(Update update) => isar.updates.put(update);
-
-  Future<bool> deleteAsync(int id) => isar.updates.delete(id);
 
   // Escape hatch for update-rooted transactions too specific to name.
   Future<T> transaction<T>(FutureOr<T> Function() body) =>

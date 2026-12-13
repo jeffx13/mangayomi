@@ -11,6 +11,7 @@ import 'package:mangayomi/modules/more/widgets/dialog_actions.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/router/router.dart';
+import 'package:mangayomi/utils/error_toast.dart';
 
 String _itemTypeLabel(BuildContext context, ItemType itemType) {
   final l10n = context.l10n;
@@ -252,8 +253,13 @@ Future<void> _deleteSource(BuildContext context, WidgetRef ref) async {
     botToast(
       l10n.delete_source_result_message(counts.mangaCount, group.sourceName),
     );
-  } catch (e) {
-    botToast("Error deleting source: $e");
+  } catch (e, s) {
+    toastError(
+      e,
+      stack: s,
+      source: 'delete_source',
+      message: l10n.delete_source_failed(errorToastMessage(e, maxLength: 120)),
+    );
   }
 }
 
@@ -365,7 +371,12 @@ Future<void> _mergeDuplicateManga(BuildContext context, WidgetRef ref) async {
     botToast(
       l10n.merge_manga_result_message(others.length, primary.name ?? ''),
     );
-  } catch (e) {
-    botToast("Error merging manga: $e");
+  } catch (e, s) {
+    toastError(
+      e,
+      stack: s,
+      source: 'merge_manga',
+      message: l10n.merge_manga_failed(errorToastMessage(e, maxLength: 120)),
+    );
   }
 }

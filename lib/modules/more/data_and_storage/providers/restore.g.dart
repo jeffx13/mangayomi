@@ -10,6 +10,13 @@ part of 'restore.dart';
 // ignore_for_file: type=lint, type=warning
 /// Restores the backup at [path], replacing or merging into the library.
 ///
+/// [decodedMangayomiBackup] is an already decoded and decrypted backup, from
+/// a caller that previewed it, so it is not decoded (or asked for a password)
+/// again. [syncAfterRestore] is the caller's answer to "upload this restore
+/// to your sync server?", asked only when a server was connected: true syncs
+/// now (everything for a replace, what changed for a merge), false means the
+/// user declined, null that no server was connected.
+///
 /// Throws when the restore fails, and leaves reporting it to the caller: the
 /// restore flows announce the outcome themselves, so an error swallowed here
 /// used to be followed by their success message.
@@ -19,6 +26,13 @@ final doRestoreProvider = DoRestoreFamily._();
 
 /// Restores the backup at [path], replacing or merging into the library.
 ///
+/// [decodedMangayomiBackup] is an already decoded and decrypted backup, from
+/// a caller that previewed it, so it is not decoded (or asked for a password)
+/// again. [syncAfterRestore] is the caller's answer to "upload this restore
+/// to your sync server?", asked only when a server was connected: true syncs
+/// now (everything for a replace, what changed for a merge), false means the
+/// user declined, null that no server was connected.
+///
 /// Throws when the restore fails, and leaves reporting it to the caller: the
 /// restore flows announce the outcome themselves, so an error swallowed here
 /// used to be followed by their success message.
@@ -27,6 +41,13 @@ final class DoRestoreProvider
     extends $FunctionalProvider<AsyncValue<void>, void, FutureOr<void>>
     with $FutureModifier<void>, $FutureProvider<void> {
   /// Restores the backup at [path], replacing or merging into the library.
+  ///
+  /// [decodedMangayomiBackup] is an already decoded and decrypted backup, from
+  /// a caller that previewed it, so it is not decoded (or asked for a password)
+  /// again. [syncAfterRestore] is the caller's answer to "upload this restore
+  /// to your sync server?", asked only when a server was connected: true syncs
+  /// now (everything for a replace, what changed for a merge), false means the
+  /// user declined, null that no server was connected.
   ///
   /// Throws when the restore fails, and leaves reporting it to the caller: the
   /// restore flows announce the outcome themselves, so an error swallowed here
@@ -102,9 +123,16 @@ final class DoRestoreProvider
   }
 }
 
-String _$doRestoreHash() => r'19d96bf5697c6b8c303686282abdf95088d536e1';
+String _$doRestoreHash() => r'97f0c71a49aeb07905cad10f70688646e81ce083';
 
 /// Restores the backup at [path], replacing or merging into the library.
+///
+/// [decodedMangayomiBackup] is an already decoded and decrypted backup, from
+/// a caller that previewed it, so it is not decoded (or asked for a password)
+/// again. [syncAfterRestore] is the caller's answer to "upload this restore
+/// to your sync server?", asked only when a server was connected: true syncs
+/// now (everything for a replace, what changed for a merge), false means the
+/// user declined, null that no server was connected.
 ///
 /// Throws when the restore fails, and leaves reporting it to the caller: the
 /// restore flows announce the outcome themselves, so an error swallowed here
@@ -134,6 +162,13 @@ final class DoRestoreFamily extends $Family
       );
 
   /// Restores the backup at [path], replacing or merging into the library.
+  ///
+  /// [decodedMangayomiBackup] is an already decoded and decrypted backup, from
+  /// a caller that previewed it, so it is not decoded (or asked for a password)
+  /// again. [syncAfterRestore] is the caller's answer to "upload this restore
+  /// to your sync server?", asked only when a server was connected: true syncs
+  /// now (everything for a replace, what changed for a merge), false means the
+  /// user declined, null that no server was connected.
   ///
   /// Throws when the restore fails, and leaves reporting it to the caller: the
   /// restore flows announce the outcome themselves, so an error swallowed here

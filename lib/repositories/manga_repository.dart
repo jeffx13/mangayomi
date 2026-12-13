@@ -14,6 +14,7 @@ import 'package:mangayomi/models/update.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/db_write_queue.dart';
 import 'package:mangayomi/repositories/history_repository.dart';
+import 'package:mangayomi/repositories/manga_identity.dart';
 import 'package:mangayomi/repositories/track_repository.dart';
 import 'package:mangayomi/repositories/update_repository.dart';
 import 'package:mangayomi/utils/extensions/string_extensions.dart';
@@ -46,41 +47,36 @@ class MangaRepository {
       .favoriteEqualTo(true)
       .findAll();
 
-  Future<bool> isEmptyByLangNameSource(
-    String? lang,
-    String? name,
-    String? source,
-  ) => isar.mangas
-      .filter()
-      .langEqualTo(lang)
-      .nameEqualTo(name)
-      .sourceEqualTo(source)
-      .isEmpty();
-
-  Future<List<Manga>> findAllByLangNameSource(
-    String? lang,
-    String? name,
-    String? source,
-  ) => isar.mangas
-      .filter()
-      .langEqualTo(lang)
-      .nameEqualTo(name)
-      .sourceEqualTo(source)
-      .findAll();
+  // The stored row for a title opened from a source's listing, created when
+  // none matches. One transaction, so two opens of the same title share a row.
+  Future<Manga> findOrCreate(Manga manga, {required String? lang}) =>
+      dbWriteQueue.run(
+        () => isar.writeTxnSync(() {
+          final found = matchBrowsedTitle(
+            isar.mangas
+                .where()
+                .sourceEqualTo(manga.source)
+                .filter()
+                .langEqualTo(lang)
+                .findAllSync(),
+            manga,
+          );
+          if (found != null) return found;
+          manga.updatedAt = DateTime.now().millisecondsSinceEpoch;
+          isar.mangas.putSync(manga);
+          return manga;
+        }),
+      );
 
   List<Manga> getAll() => isar.mangas.where().findAllSync();
 
   List<Manga> getChangedSince(int since) => isar.mangas
-      .filter()
+      .where()
       .updatedAtGreaterThan(since, include: true)
       .findAllSync();
 
-  Manga? getByClientId(int clientId) => isar.mangas
-      .filter()
-      .clientIdEqualTo(clientId)
-      .or()
-      .idEqualTo(clientId)
-      .findFirstSync();
+  Manga? getByClientId(int clientId) =>
+      isar.mangas.where().clientIdEqualTo(clientId).findFirstSync();
 
   Manga? findByLinkAndItemType(String link, ItemType itemType) => isar.mangas
       .filter()
@@ -88,10 +84,6 @@ class MangaRepository {
       .and()
       .itemTypeEqualTo(itemType)
       .findFirstSync();
-
-  // Async twin, for callers already inside an async writeTxn/writeTransactionAsync
-  // — Isar rejects a sync findAllSync() call from inside an async transaction.
-  Future<List<Manga>> getAllAsync() => isar.mangas.where().findAll();
 
   Future<List<Manga>> getAllLocal() => isar.mangas
       .filter()
@@ -130,6 +122,13 @@ class MangaRepository {
         .where((manga) => !tracked.contains(manga.id))
         .toList();
   }
+
+  /// The library's titles and those among [ids] that are not in it.
+  List<Manga> getFavoritesAnd(Set<int> ids) => [
+    ...getFavorites(),
+    for (final manga in getAllByIds(ids.toList()))
+      if (manga != null && !(manga.favorite ?? false)) manga,
+  ];
 
   List<Manga> getByItemTypeNames(Iterable<ItemType?> itemTypes) => isar.mangas
       .filter()
@@ -271,16 +270,18 @@ class MangaRepository {
     String? name,
     String? source,
   ) => isar.mangas
+      .where()
+      .sourceEqualTo(source)
       .filter()
       .langEqualTo(lang)
       .nameEqualTo(name)
-      .sourceEqualTo(source)
       .watch(fireImmediately: true);
 
   Stream<List<Manga>> watchBySourceAndLang(String? source, String? lang) => isar
       .mangas
-      .filter()
+      .where()
       .sourceEqualTo(source)
+      .filter()
       .langEqualTo(lang)
       .watch(fireImmediately: true);
 
@@ -356,8 +357,12 @@ class MangaRepository {
     return id;
   });
 
-  Future<void> delete(int id) =>
-      dbWriteQueue.run(() => isar.writeTxn(() => isar.mangas.delete(id)));
+  Future<void> delete(int id) => dbWriteQueue.run(
+    () => isar.writeTxnSync(() {
+      final manga = isar.mangas.getSync(id);
+      if (manga != null) wipeManga(manga);
+    }),
+  );
 
   // Sync primitive below is for callers already inside a write transaction
   // opened by transaction()/writeTransaction() — it doesn't queue on its own.
@@ -370,8 +375,6 @@ class MangaRepository {
   void clearSync() => isar.mangas.clearSync();
 
   Future<int> putAsync(Manga manga) => isar.mangas.put(manga);
-
-  Future<bool> deleteAsync(int id) => isar.mangas.delete(id);
 
   // Escape hatch for manga-rooted transactions too specific to name (diffing
   // a source refresh against existing chapters, importing a new manga with
@@ -410,52 +413,22 @@ class MangaRepository {
   // chapters, and the manga itself. Notifies the sync outbox so the removal
   // propagates. Must run inside an already-open write transaction.
   void wipeManga(Manga manga) {
-    final histories = isar.historys
-        .where()
-        .mangaIdEqualTo(manga.id)
-        .findAllSync();
-    for (var history in histories) {
+    for (final history in historyRepository.getAllByMangaId(manga.id)) {
       isar.historys.deleteSync(history.id!);
-      changedPartRepository.recordIfSyncOn(
-        ActionType.removeHistory,
-        history.id,
-        "{}",
-        false,
-        clientId: history.clientId,
-      );
+      _recordRemoval(ActionType.removeHistory, history.id, history.clientId);
     }
-
-    final updates = isar.updates.where().mangaIdEqualTo(manga.id).findAllSync();
-    for (var update in updates) {
+    for (final update in updateRepository.getAllByMangaId(manga.id)) {
       isar.updates.deleteSync(update.id!);
-      changedPartRepository.recordIfSyncOn(
-        ActionType.removeUpdate,
-        update.id,
-        "{}",
-        false,
-        clientId: update.clientId,
-      );
+      _recordRemoval(ActionType.removeUpdate, update.id, update.clientId);
     }
-
-    for (var chapter in manga.chapters) {
+    for (final chapter in manga.chapters) {
       isar.downloads.deleteSync(chapter.id!);
       isar.chapters.deleteSync(chapter.id!);
-      changedPartRepository.recordIfSyncOn(
-        ActionType.removeChapter,
-        chapter.id,
-        "{}",
-        false,
-        clientId: chapter.clientId,
-      );
+      _recordRemoval(ActionType.removeChapter, chapter.id, chapter.clientId);
     }
+    _removeTracks(manga.id);
     isar.mangas.deleteSync(manga.id!);
-    changedPartRepository.recordIfSyncOn(
-      ActionType.removeItem,
-      manga.id,
-      "{}",
-      false,
-      clientId: manga.clientId,
-    );
+    _recordRemoval(ActionType.removeItem, manga.id, manga.clientId);
   }
 
   // Bulk-drops every manga in mangaList along with their chapters, and
@@ -470,34 +443,41 @@ class MangaRepository {
   }) => dbWriteQueue.run(() {
     isar.writeTxnSync(() {
       for (final manga in mangaList) {
-        final chapterIds = chapterRepository
-            .getAllByMangaId(manga.id)
-            .map((c) => c.id!)
-            .toList();
-        if (chapterIds.isNotEmpty) {
-          if (!keepDownloads) isar.downloads.deleteAllSync(chapterIds);
-          isar.chapters.deleteAllSync(chapterIds);
+        for (final chapter in chapterRepository.getAllByMangaId(manga.id)) {
+          if (!keepDownloads) isar.downloads.deleteSync(chapter.id!);
+          isar.chapters.deleteSync(chapter.id!);
+          _recordRemoval(
+            ActionType.removeChapter,
+            chapter.id,
+            chapter.clientId,
+          );
         }
-      }
-      final mangaIds = mangaList.map((m) => m.id!).toList();
-      if (mangaIds.isNotEmpty) {
         if (!keepHistory) {
-          isar.historys
-              .filter()
-              .anyOf(mangaIds, (q, id) => q.mangaIdEqualTo(id))
-              .deleteAllSync();
+          for (final h in historyRepository.getAllByMangaId(manga.id)) {
+            isar.historys.deleteSync(h.id!);
+            _recordRemoval(ActionType.removeHistory, h.id, h.clientId);
+          }
         }
-        isar.updates
-            .filter()
-            .anyOf(mangaIds, (q, id) => q.mangaIdEqualTo(id))
-            .deleteAllSync();
-        isar.mangas.deleteAllSync(mangaIds);
+        for (final u in updateRepository.getAllByMangaId(manga.id)) {
+          isar.updates.deleteSync(u.id!);
+          _recordRemoval(ActionType.removeUpdate, u.id, u.clientId);
+        }
+        _removeTracks(manga.id);
+        isar.mangas.deleteSync(manga.id!);
+        _recordRemoval(ActionType.removeItem, manga.id, manga.clientId);
       }
       if (removeSourceId != null) {
         isar.sources.deleteSync(removeSourceId);
       }
     });
   });
+
+  void _removeTracks(int? mangaId) {
+    for (final t in trackRepository.getAllByMangaId(mangaId)) {
+      isar.tracks.deleteSync(t.id!);
+      _recordRemoval(ActionType.removeTrack, t.id, t.clientId);
+    }
+  }
 
   // Folds each of `others` into `primary`: chapters/history/updates/tracks
   // that don't already exist on primary (matched by chapter url, then track
@@ -507,6 +487,7 @@ class MangaRepository {
   Future<void> mergeGroup(Manga primary, List<Manga> others) =>
       dbWriteQueue.run(() {
         isar.writeTxnSync(() {
+          final now = DateTime.now().millisecondsSinceEpoch;
           final primaryByUrl = <String, Chapter>{
             for (final c in chapterRepository.getAllByMangaId(primary.id))
               ?_chapterDedupKey(c): c,
@@ -517,7 +498,7 @@ class MangaRepository {
             final otherChapters = chapterRepository.getAllByMangaId(otherId);
 
             final remap = <int, Chapter>{};
-            final chaptersToDelete = <int>[];
+            final chaptersToDelete = <Chapter>[];
             final chaptersToUpdate = <Chapter>[];
 
             for (final chapter in otherChapters) {
@@ -533,12 +514,14 @@ class MangaRepository {
                 if (otherHasState && !existingHasState) {
                   existing.isRead = chapter.isRead;
                   existing.lastPageRead = chapter.lastPageRead;
+                  existing.updatedAt = now;
                   chaptersToUpdate.add(existing);
                 }
                 remap[chapter.id!] = existing;
-                chaptersToDelete.add(chapter.id!);
+                chaptersToDelete.add(chapter);
               } else {
                 chapter.mangaId = primary.id;
+                chapter.updatedAt = now;
                 chapter.manga.value = primary;
                 isar.chapters.putSync(chapter);
                 chapter.manga.saveSync();
@@ -555,9 +538,11 @@ class MangaRepository {
               final kept = h.chapterId != null ? remap[h.chapterId] : null;
               if (kept == null) {
                 isar.historys.deleteSync(h.id!);
+                _recordRemoval(ActionType.removeHistory, h.id, h.clientId);
                 continue;
               }
               h.mangaId = primary.id;
+              h.updatedAt = now;
               h.chapterId = kept.id;
               h.chapter.value = kept;
               isar.historys.putSync(h);
@@ -571,9 +556,11 @@ class MangaRepository {
               final kept = oldChapter != null ? remap[oldChapter.id] : null;
               if (kept == null) {
                 isar.updates.deleteSync(u.id!);
+                _recordRemoval(ActionType.removeUpdate, u.id, u.clientId);
                 continue;
               }
               u.mangaId = primary.id;
+              u.updatedAt = now;
               u.chapter.value = kept;
               isar.updates.putSync(u);
               u.chapter.saveSync();
@@ -586,22 +573,39 @@ class MangaRepository {
             for (final t in trackRepository.getAllByMangaId(otherId)) {
               if (t.syncId != null && primarySyncIds.contains(t.syncId)) {
                 isar.tracks.deleteSync(t.id!);
+                _recordRemoval(ActionType.removeTrack, t.id, t.clientId);
               } else {
                 t.mangaId = primary.id;
+                t.updatedAt = now;
                 isar.tracks.putSync(t);
                 primarySyncIds.add(t.syncId);
               }
             }
 
-            if (chaptersToDelete.isNotEmpty) {
-              isar.downloads.deleteAllSync(chaptersToDelete);
-              isar.chapters.deleteAllSync(chaptersToDelete);
+            for (final chapter in chaptersToDelete) {
+              isar.downloads.deleteSync(chapter.id!);
+              isar.chapters.deleteSync(chapter.id!);
+              _recordRemoval(
+                ActionType.removeChapter,
+                chapter.id,
+                chapter.clientId,
+              );
             }
             isar.mangas.deleteSync(otherId);
+            _recordRemoval(ActionType.removeItem, otherId, other.clientId);
           }
         });
       });
 }
+
+void _recordRemoval(ActionType action, int? id, int? clientId) =>
+    changedPartRepository.recordIfSyncOn(
+      action,
+      id,
+      '{}',
+      false,
+      clientId: clientId,
+    );
 
 String? _chapterDedupKey(Chapter c) =>
     (c.url ?? '').isNotEmpty ? c.url!.getUrlWithoutDomain : null;

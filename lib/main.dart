@@ -68,6 +68,7 @@ import 'package:mangayomi/modules/more/settings/security/app_lock_screen.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:window_manager/window_manager.dart';
+import 'package:mangayomi/providers/player_state_provider.dart';
 import 'package:path/path.dart' as p;
 import 'package:flutter/services.dart' show rootBundle, LogicalKeyboardKey;
 import 'package:mangayomi/utils/window_geometry.dart';
@@ -327,7 +328,7 @@ class _MyAppState extends ConsumerState<MyApp>
     _initDeepLinks();
     OpenedFiles.listen(_openFiles);
     unawaited(keepEarlierImports());
-    _setupMpvConfig();
+    if (ref.read(useMpvConfigStateProvider)) _setupMpvConfig();
 
     // Tracker refresh and the local-library filesystem scan compete with the
     // first paint for network/CPU; run them shortly after the UI is up.

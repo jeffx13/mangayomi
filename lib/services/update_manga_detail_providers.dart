@@ -88,6 +88,7 @@ Future<dynamic> updateMangaDetail(
 
     final metadata = manga;
     final aliases = <int, Chapter>{};
+    final dropped = <int, int?>{};
     await mangaRepository.writeTransactionAsync(() async {
       // Reading, another refresh, or source migration may have changed the
       // stored objects while the network request was in flight.
@@ -111,6 +112,7 @@ Future<dynamic> updateMangaDetail(
         resolveDirectories: downloadedMangaDirectories,
       );
       aliases.addAll(consolidated.canonicalById);
+      dropped.addAll(consolidated.removedClientIds);
       final syncedBefore = _synced(current);
       current
         ..imageUrl = metadata.imageUrl
@@ -355,7 +357,7 @@ Future<dynamic> updateMangaDetail(
           ..smartUpdateDays = interval;
         await mangaRepository.putAsync(manga);
       }
-    }, afterCommit: () => chapterRepository.publishAliases(aliases));
+    }, afterCommit: () => chapterRepository.afterConsolidation(aliases, dropped));
   } catch (e, s) {
     if (showToast) {
       toastError(e, stack: s, source: 'updateMangaDetail');

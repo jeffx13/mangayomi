@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:archive/archive_io.dart';
@@ -22,6 +23,7 @@ import 'package:mangayomi/models/update.dart';
 import 'package:mangayomi/modules/more/data_and_storage/providers/backup.dart';
 import 'package:mangayomi/repositories/db.dart';
 import 'package:mangayomi/services/backup_password_storage.dart';
+import 'package:path/path.dart' as p;
 
 class _FakeZipFileEncoder implements ZipFileEncoder {
   _FakeZipFileEncoder({
@@ -38,6 +40,9 @@ class _FakeZipFileEncoder implements ZipFileEncoder {
   var addFileCalls = 0;
   var closeCalls = 0;
   String? createdZipPath;
+  String? addedFrom;
+  Map<String, dynamic>? addedJson;
+  var addedExisted = false;
 
   @override
   void create(String zipPath, {int? level, DateTime? modified}) {
@@ -52,6 +57,9 @@ class _FakeZipFileEncoder implements ZipFileEncoder {
   @override
   Future<void> addFile(File file, [String? filename, int? level]) async {
     addFileCalls++;
+    addedFrom = file.path;
+    addedExisted = file.existsSync();
+    addedJson = jsonDecode(file.readAsStringSync());
     if (failOnAddFile) {
       throw const FileSystemException('addFile failed');
     }
@@ -221,18 +229,177 @@ void main() {
     },
   );
 
-  test('a scheduled run keeps its newest five and touches no other backup', () {
+  test('the JSON is staged outside the backup folder', () async {
+    late _FakeZipFileEncoder fakeEncoder;
+    await writeMangayomiBackupZip(
+      list: const [0],
+      directory: directory.path,
+      encrypt: false,
+      zipEncoderFactory: ({String? password}) =>
+          fakeEncoder = _FakeZipFileEncoder(),
+    );
+
+    expect(fakeEncoder.addedExisted, isTrue);
+    expect(fakeEncoder.addedFrom, endsWith('.backup.db'));
+    expect(p.isWithin(directory.path, fakeEncoder.addedFrom!), isFalse);
+    expect(File(fakeEncoder.addedFrom!).existsSync(), isFalse);
+  });
+
+  test(
+    'a title outside the library goes in for what the backup holds of it',
+    () async {
+      Manga manga(String name, {required bool favorite}) => Manga(
+        source: 'src',
+        author: '',
+        artist: '',
+        genre: const [],
+        imageUrl: '',
+        lang: 'en',
+        link: '/$name',
+        name: name,
+        status: Status.unknown,
+        description: '',
+        sourceId: 1,
+        favorite: favorite,
+      );
+      final kept = manga('kept', favorite: true);
+      final idle = manga('idle', favorite: false);
+      final tracked = manga('tracked', favorite: false);
+      final read = manga('read', favorite: false);
+      final watched = manga('watched', favorite: false);
+      await isar.writeTxn(() async {
+        await isar.mangas.putAll([kept, idle, tracked, read, watched]);
+        await isar.chapters.putAll([
+          for (final m in [kept, idle, tracked, read, watched])
+            Chapter(mangaId: m.id, name: 'ch ${m.name}', isRead: m == read),
+        ]);
+        await isar.tracks.put(
+          Track(mangaId: tracked.id, syncId: 1, status: TrackStatus.reading),
+        );
+        await isar.historys.put(
+          History(
+            chapterId: 1,
+            mangaId: watched.id,
+            itemType: ItemType.manga,
+            date: '1',
+          ),
+        );
+      });
+
+      Future<Map<String, dynamic>> export(List<int> list) async {
+        late _FakeZipFileEncoder fakeEncoder;
+        await writeMangayomiBackupZip(
+          list: list,
+          directory: directory.path,
+          encrypt: false,
+          zipEncoderFactory: ({String? password}) =>
+              fakeEncoder = _FakeZipFileEncoder(),
+        );
+        return fakeEncoder.addedJson!;
+      }
+
+      List<dynamic> column(
+        Map<String, dynamic> json,
+        String key,
+        String field,
+      ) => [for (final row in json[key] as List) (row as Map)[field]];
+
+      final all = await export(const [0, 2, 3, 4]);
+      expect(
+        column(all, 'manga', 'name'),
+        unorderedEquals(['kept', 'tracked', 'read', 'watched']),
+      );
+      expect(
+        column(all, 'chapters', 'name'),
+        unorderedEquals(['ch kept', 'ch tracked', 'ch read', 'ch watched']),
+      );
+      expect(column(all, 'tracks', 'mangaId'), [tracked.id]);
+
+      final libraryOnly = await export(const [0]);
+      expect(column(libraryOnly, 'manga', 'name'), ['kept']);
+    },
+  );
+
+  test(
+    'session cookies are in the backup only with the sensitive settings',
+    () async {
+      await isar.writeTxn(() async {
+        await isar.settings.put(
+          Settings()
+            ..cookiesList = [MCookie(host: 'example.com', cookie: 'a=b')],
+        );
+      });
+
+      Future<List<dynamic>> cookies(List<int> list) async {
+        late _FakeZipFileEncoder fakeEncoder;
+        await writeMangayomiBackupZip(
+          list: list,
+          directory: directory.path,
+          encrypt: false,
+          zipEncoderFactory: ({String? password}) =>
+              fakeEncoder = _FakeZipFileEncoder(),
+        );
+        return (fakeEncoder.addedJson!['settings'] as List)
+            .single['cookiesList'];
+      }
+
+      expect(await cookies(const [6]), isEmpty);
+      expect(await cookies(const [6, 8]), hasLength(1));
+    },
+  );
+
+  test('a scheduled run keeps the newest five and one a day for a week, touches no other backup, and clears leftovers', () {
+    String auto(String day, String hour) =>
+        'mangayomi_auto_2026-12-${day}_${hour}_00_00.000.backup';
     final names = [
-      for (var day = 1; day <= 7; day++)
-        'mangayomi_auto_2026-12-0${day}_10_00_00.000.backup',
+      auto('01', '10'),
+      auto('10', '06'),
+      auto('10', '12'),
+      auto('10', '18'),
+      auto('11', '06'),
+      auto('11', '12'),
+      auto('11', '18'),
+      auto('12', '06'),
+      auto('12', '12'),
       'mangayomi_2026-11-01_10_00_00.000.backup',
       'mangayomi_auto_2026-12-01_10_00_00.000.backup.db',
+      'mangayomi_auto_2026-12-12_18_00_00.000.backup.tmp',
       'notes.txt',
     ];
     expect(autoBackupsToPrune(names), [
-      'mangayomi_auto_2026-12-01_10_00_00.000.backup',
-      'mangayomi_auto_2026-12-02_10_00_00.000.backup',
+      auto('01', '10'),
+      auto('10', '06'),
+      auto('10', '12'),
+      'mangayomi_auto_2026-12-01_10_00_00.000.backup.db',
+      'mangayomi_auto_2026-12-12_18_00_00.000.backup.tmp',
     ]);
     expect(autoBackupsToPrune(names.take(5)), isEmpty);
+  });
+
+  test('a backup is complete under its name or absent', () async {
+    final fake = _FakeZipFileEncoder(failOnClose: true);
+    await expectLater(
+      writeMangayomiBackupZip(
+        list: const [0],
+        directory: directory.path,
+        encrypt: false,
+        zipEncoderFactory: ({String? password}) => fake,
+      ),
+      throwsA(anything),
+    );
+    List<String> backupFiles() => [
+      for (final e in directory.listSync())
+        if (p.basename(e.path).startsWith('mangayomi_')) e.path,
+    ];
+    expect(backupFiles(), isEmpty);
+    late _FakeZipFileEncoder ok;
+    final zipPath = await writeMangayomiBackupZip(
+      list: const [0],
+      directory: directory.path,
+      encrypt: false,
+      zipEncoderFactory: ({String? password}) => ok = _FakeZipFileEncoder(),
+    );
+    expect(ok.createdZipPath, '$zipPath.tmp');
+    expect(backupFiles(), [zipPath]);
   });
 }

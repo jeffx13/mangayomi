@@ -23,7 +23,7 @@ class SyncListile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final bool isLogged = preference.authToken?.isNotEmpty ?? false;
+    final bool isLogged = preference.signedIn;
     final l10n = l10nLocalizations(context)!;
     final c = context.shiori.color;
     // The same row as a tracking service: a tile for the service, its name,

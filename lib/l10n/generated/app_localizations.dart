@@ -1773,6 +1773,12 @@ abstract class AppLocalizations {
   /// **'Source created successfully'**
   String get source_created_successfully;
 
+  /// No description provided for @source_updated_successfully.
+  ///
+  /// In en, this message translates to:
+  /// **'Source updated successfully'**
+  String get source_updated_successfully;
+
   /// No description provided for @source_already_exists.
   ///
   /// In en, this message translates to:
@@ -1784,6 +1790,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Error when creating source'**
   String get error_when_creating_source;
+
+  /// No description provided for @error_when_updating_source.
+  ///
+  /// In en, this message translates to:
+  /// **'Error when updating source'**
+  String get error_when_updating_source;
 
   /// No description provided for @cookies_deleted.
   ///
@@ -3099,29 +3111,29 @@ abstract class AppLocalizations {
   /// **'Sync this restore?'**
   String get restore_sync_question_title;
 
-  /// No description provided for @restore_sync_question_message.
+  /// No description provided for @restore_sync_question_message_replace.
   ///
   /// In en, this message translates to:
-  /// **'This device is connected to a sync server. Upload this restored data to it now? If not, sync will be turned off so the server\'s old data doesn\'t overwrite what you just restored.'**
-  String get restore_sync_question_message;
+  /// **'This device is connected to a sync server. Upload this restored library to it now? It will overwrite what your other devices have. If not, nothing is uploaded.'**
+  String get restore_sync_question_message_replace;
+
+  /// No description provided for @restore_sync_question_message_merge.
+  ///
+  /// In en, this message translates to:
+  /// **'This device is connected to a sync server. Sync the changes this restore made now? Newer data on the server and your other devices is kept. If not, they go up with the next sync.'**
+  String get restore_sync_question_message_merge;
+
+  /// No description provided for @restore_sync_question_skip.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get restore_sync_question_skip;
 
   /// No description provided for @restore_sync_question_confirm.
   ///
   /// In en, this message translates to:
   /// **'Yes, sync'**
   String get restore_sync_question_confirm;
-
-  /// No description provided for @restore_sync_question_deny.
-  ///
-  /// In en, this message translates to:
-  /// **'No, disable sync'**
-  String get restore_sync_question_deny;
-
-  /// No description provided for @sync_disabled_after_restore.
-  ///
-  /// In en, this message translates to:
-  /// **'Sync is disabled. You can turn it on again in Settings.'**
-  String get sync_disabled_after_restore;
 
   /// No description provided for @restore_sync_disabled_question_title.
   ///
@@ -3489,6 +3501,12 @@ abstract class AppLocalizations {
   /// **'Cover updated'**
   String get cover_updated;
 
+  /// No description provided for @cover_too_large.
+  ///
+  /// In en, this message translates to:
+  /// **'The cover image is larger than 5 MB ({size} MB), so it was skipped.'**
+  String cover_too_large(String size);
+
   /// No description provided for @include_subtitles.
   ///
   /// In en, this message translates to:
@@ -3854,6 +3872,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Include sensitive settings (e.g., tracker login tokens)'**
   String get include_sensitive_settings;
+
+  /// No description provided for @backup_tokens_unencrypted_note.
+  ///
+  /// In en, this message translates to:
+  /// **'Tracker logins are saved in this backup as readable text. Turn on Encrypt backups to protect them.'**
+  String get backup_tokens_unencrypted_note;
 
   /// No description provided for @create.
   ///
@@ -4716,7 +4740,7 @@ abstract class AppLocalizations {
   /// No description provided for @clear_local_library_msg.
   ///
   /// In en, this message translates to:
-  /// **'This will remove local folder and archive entries from your library. It will not delete files from disk.'**
+  /// **'This removes local folder and archive entries from your library. Folder titles keep their reading progress and are not added back by the next scan. Files on disk are not deleted.'**
   String get clear_local_library_msg;
 
   /// No description provided for @custom.
@@ -5306,6 +5330,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Reading time'**
   String get reading_time;
+
+  /// No description provided for @reading_time_hours.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} h'**
+  String reading_time_hours(int hours);
+
+  /// No description provided for @reading_time_minutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min'**
+  String reading_time_minutes(int minutes);
 
   /// No description provided for @average_chapters_per_title.
   ///
@@ -6119,11 +6155,35 @@ abstract class AppLocalizations {
   /// **'This restores your library to the safety snapshot taken right before this change, undoing everything it just did.'**
   String get roll_back_confirm_message;
 
+  /// No description provided for @restore_without_safety_copy_title.
+  ///
+  /// In en, this message translates to:
+  /// **'No safety copy'**
+  String get restore_without_safety_copy_title;
+
+  /// No description provided for @restore_without_safety_copy_message.
+  ///
+  /// In en, this message translates to:
+  /// **'Your current library couldn\'t be saved ({reason}), so this restore can\'t be rolled back. Restore anyway?'**
+  String restore_without_safety_copy_message(String reason);
+
+  /// No description provided for @restore_without_safety_copy_confirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore anyway'**
+  String get restore_without_safety_copy_confirm;
+
   /// No description provided for @roll_back_done.
   ///
   /// In en, this message translates to:
   /// **'Rolled back to the pre-change snapshot.'**
   String get roll_back_done;
+
+  /// No description provided for @roll_back_undo_description.
+  ///
+  /// In en, this message translates to:
+  /// **'Before rolling back'**
+  String get roll_back_undo_description;
 
   /// No description provided for @restoring_backup.
   ///
@@ -6220,6 +6280,12 @@ abstract class AppLocalizations {
   /// **'Deleted {mangaCount} manga from {sourceName}.'**
   String delete_source_result_message(Object mangaCount, Object sourceName);
 
+  /// No description provided for @delete_source_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t delete the source: {reason}'**
+  String delete_source_failed(String reason);
+
   /// No description provided for @merge_manga_title.
   ///
   /// In en, this message translates to:
@@ -6273,6 +6339,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Merged {count} duplicate manga into {mangaName}.'**
   String merge_manga_result_message(Object count, Object mangaName);
+
+  /// No description provided for @merge_manga_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t merge the manga: {reason}'**
+  String merge_manga_failed(String reason);
 
   /// No description provided for @merge_preview_title.
   ///
@@ -10459,6 +10531,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t read your books folder: {error}'**
   String local_scan_failed(String error);
+
+  /// No description provided for @library_save_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save your library: {reason}'**
+  String library_save_failed(String reason);
 
   /// No description provided for @local_icloud_waiting.
   ///

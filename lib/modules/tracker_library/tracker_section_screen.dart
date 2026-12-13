@@ -146,7 +146,7 @@ class _TrackerSectionScreenState extends State<TrackerSectionScreen> {
         }
       }
       final tracks = await section.func() ?? [];
-      if (section.cache) {
+      if (section.cache && !section.isSearch) {
         await trackerLibraryCacheRepository.put(key, tracks);
       }
       if (current()) {

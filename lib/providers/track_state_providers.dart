@@ -1,5 +1,6 @@
 import 'package:mangayomi/eval/model/m_bridge.dart';
 import 'package:mangayomi/repositories/track_repository.dart';
+import 'package:mangayomi/repositories/tracker_library_cache_repository.dart';
 import 'package:mangayomi/utils/error_toast.dart';
 import 'package:mangayomi/utils/localized_message.dart';
 import 'package:mangayomi/utils/constant.dart';
@@ -93,6 +94,10 @@ class TrackerSync extends _$TrackerSync {
           ),
           second: 5,
         );
+      }
+    } finally {
+      if (track.syncId != null) {
+        await trackerLibraryCacheRepository.deleteByTracker(track.syncId!);
       }
     }
   }

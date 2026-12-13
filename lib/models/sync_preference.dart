@@ -8,7 +8,9 @@ class SyncPreference {
 
   String? email;
 
-  String? authToken;
+  /// Whether this device is signed in to the account server. The token
+  /// itself is in secure storage (`SyncSecrets.accountToken`).
+  bool signedIn = false;
 
   int? since;
 
@@ -43,7 +45,7 @@ class SyncPreference {
   SyncPreference({
     this.syncId,
     this.email,
-    this.authToken,
+    this.signedIn = false,
     this.since,
     this.sessionToken,
     this.server,
@@ -58,7 +60,7 @@ class SyncPreference {
   SyncPreference.fromJson(Map<String, dynamic> json) {
     syncId = json['syncId'];
     email = json['email'];
-    authToken = json['authToken'];
+    signedIn = json['signedIn'] ?? false;
     since = json['since'];
     sessionToken = json['sessionToken'];
     server = json['server'];
@@ -73,7 +75,7 @@ class SyncPreference {
   Map<String, dynamic> toJson() => {
     'syncId': syncId,
     'email': email,
-    'authToken': authToken,
+    'signedIn': signedIn,
     'since': since,
     'sessionToken': sessionToken,
     'server': server,
@@ -101,7 +103,5 @@ class SyncPreference {
   @ignore
   bool get isConnected =>
       (server?.isNotEmpty ?? false) &&
-      ((authToken?.isNotEmpty ?? false) ||
-          hostFingerprint != null ||
-          server == thisDeviceHost);
+      (signedIn || hostFingerprint != null || server == thisDeviceHost);
 }

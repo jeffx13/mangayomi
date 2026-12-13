@@ -44,6 +44,7 @@ class Chapter {
   /// video duration
   String? duration;
 
+  @Index()
   int? updatedAt;
 
   /// The chapter number the source gave, if any: for a variety show, its

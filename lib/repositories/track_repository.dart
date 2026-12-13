@@ -122,27 +122,18 @@ class TrackRepository {
       isar.tracks.where().syncIdEqualTo(syncId).countSync();
 
   List<Track> getChangedSince(int since) => isar.tracks
-      .filter()
+      .where()
       .updatedAtGreaterThan(since, include: true)
       .findAllSync();
 
-  Track? getByClientId(int clientId) => isar.tracks
-      .filter()
-      .clientIdEqualTo(clientId)
-      .or()
-      .idEqualTo(clientId)
-      .findFirstSync();
+  Track? getByClientId(int clientId) =>
+      isar.tracks.where().clientIdEqualTo(clientId).findFirstSync();
 
   Track? findBySyncIdAndMangaId(int? syncId, int? mangaId) => isar.tracks
       .filter()
       .syncIdEqualTo(syncId)
       .mangaIdEqualTo(mangaId)
       .findFirstSync();
-
-  // Async twin, for callers already inside an async writeTxn/writeTransactionAsync
-  // — Isar rejects a sync findAllSync() call from inside an async transaction.
-  Future<List<Track>> getAllAsync() =>
-      isar.tracks.filter().idIsNotNull().findAll();
 
   Stream<List<Track>> watchAll() =>
       isar.tracks.where().watch(fireImmediately: true);
@@ -195,13 +186,9 @@ class TrackRepository {
     });
   });
 
-  // Async primitives below are for callers already inside a write
+  // Sync primitives below are for callers already inside a write
   // transaction opened by transaction()/writeTransaction() — they don't
   // queue on their own.
-  Future<int> putAsync(Track track) => isar.tracks.put(track);
-
-  Future<bool> deleteAsync(int id) => isar.tracks.delete(id);
-
   int putSync(Track track) => isar.tracks.putSync(track);
 
   void deleteSync(int id) => isar.tracks.deleteSync(id);

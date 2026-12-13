@@ -32,4 +32,30 @@ void main() {
     expect(restored.libraryFilterAnimeSourceIds, isNull);
     expect(restored.libraryFilterNovelSourceIds, isNull);
   });
+
+  test('library grid sizes survive a JSON round trip', () {
+    final restored = roundTrip(
+      Settings()
+        ..mangaGridSize = 3
+        ..animeGridSize = 4
+        ..novelGridSize = 5,
+    );
+
+    expect([restored.mangaGridSize, restored.animeGridSize], [3, 4]);
+    expect(restored.novelGridSize, 5);
+  });
+
+  test('a default Settings round-trips to the same JSON', () {
+    final defaults = jsonDecode(jsonEncode(Settings().toJson()));
+
+    expect(jsonDecode(jsonEncode(roundTrip(Settings()).toJson())), defaults);
+  });
+
+  test(
+    'a new install has the mpv config off, as a restored backup reads it',
+    () {
+      expect(Settings().useMpvConfig, isFalse);
+      expect(roundTrip(Settings()).useMpvConfig, isFalse);
+    },
+  );
 }

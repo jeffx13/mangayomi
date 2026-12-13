@@ -17,6 +17,7 @@ import 'package:mangayomi/models/history.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/models/source.dart';
+import 'package:mangayomi/models/sync_preference.dart';
 import 'package:mangayomi/models/update.dart';
 import 'package:mangayomi/services/update_manga_detail_providers.dart';
 import 'package:mangayomi/repositories/db_write_queue.dart';
@@ -125,6 +126,7 @@ void main() {
         UpdateSchema,
         HistorySchema,
         DownloadSchema,
+        SyncPreferenceSchema,
       ],
       directory: directory.path,
       name: 'detail_refresh',

@@ -17,39 +17,35 @@ const SyncPreferenceSchema = CollectionSchema(
   name: r'Sync Preference',
   id: 2788277548653279925,
   properties: {
-    r'authToken': PropertySchema(
-      id: 0,
-      name: r'authToken',
-      type: IsarType.string,
-    ),
     r'autoSyncFrequency': PropertySchema(
-      id: 1,
+      id: 0,
       name: r'autoSyncFrequency',
       type: IsarType.long,
     ),
-    r'email': PropertySchema(id: 2, name: r'email', type: IsarType.string),
+    r'email': PropertySchema(id: 1, name: r'email', type: IsarType.string),
     r'hostAddresses': PropertySchema(
-      id: 3,
+      id: 2,
       name: r'hostAddresses',
       type: IsarType.stringList,
     ),
     r'hostEnabled': PropertySchema(
-      id: 4,
+      id: 3,
       name: r'hostEnabled',
       type: IsarType.bool,
     ),
     r'hostFingerprint': PropertySchema(
-      id: 5,
+      id: 4,
       name: r'hostFingerprint',
       type: IsarType.string,
     ),
-    r'lastSync': PropertySchema(id: 6, name: r'lastSync', type: IsarType.long),
-    r'server': PropertySchema(id: 7, name: r'server', type: IsarType.string),
+    r'lastSync': PropertySchema(id: 5, name: r'lastSync', type: IsarType.long),
+    r'server': PropertySchema(id: 6, name: r'server', type: IsarType.string),
     r'sessionToken': PropertySchema(
-      id: 8,
+      id: 7,
       name: r'sessionToken',
       type: IsarType.string,
     ),
+    r'signedIn': PropertySchema(id: 8, name: r'signedIn', type: IsarType.bool),
     r'since': PropertySchema(id: 9, name: r'since', type: IsarType.long),
     r'syncOn': PropertySchema(id: 10, name: r'syncOn', type: IsarType.bool),
     r'wordsSince': PropertySchema(
@@ -80,12 +76,6 @@ int _syncPreferenceEstimateSize(
   Map<Type, List<int>> allOffsets,
 ) {
   var bytesCount = offsets.last;
-  {
-    final value = object.authToken;
-    if (value != null) {
-      bytesCount += 3 + value.length * 3;
-    }
-  }
   {
     final value = object.email;
     if (value != null) {
@@ -131,15 +121,15 @@ void _syncPreferenceSerialize(
   List<int> offsets,
   Map<Type, List<int>> allOffsets,
 ) {
-  writer.writeString(offsets[0], object.authToken);
-  writer.writeLong(offsets[1], object.autoSyncFrequency);
-  writer.writeString(offsets[2], object.email);
-  writer.writeStringList(offsets[3], object.hostAddresses);
-  writer.writeBool(offsets[4], object.hostEnabled);
-  writer.writeString(offsets[5], object.hostFingerprint);
-  writer.writeLong(offsets[6], object.lastSync);
-  writer.writeString(offsets[7], object.server);
-  writer.writeString(offsets[8], object.sessionToken);
+  writer.writeLong(offsets[0], object.autoSyncFrequency);
+  writer.writeString(offsets[1], object.email);
+  writer.writeStringList(offsets[2], object.hostAddresses);
+  writer.writeBool(offsets[3], object.hostEnabled);
+  writer.writeString(offsets[4], object.hostFingerprint);
+  writer.writeLong(offsets[5], object.lastSync);
+  writer.writeString(offsets[6], object.server);
+  writer.writeString(offsets[7], object.sessionToken);
+  writer.writeBool(offsets[8], object.signedIn);
   writer.writeLong(offsets[9], object.since);
   writer.writeBool(offsets[10], object.syncOn);
   writer.writeLong(offsets[11], object.wordsSince);
@@ -152,15 +142,15 @@ SyncPreference _syncPreferenceDeserialize(
   Map<Type, List<int>> allOffsets,
 ) {
   final object = SyncPreference(
-    authToken: reader.readStringOrNull(offsets[0]),
-    autoSyncFrequency: reader.readLongOrNull(offsets[1]) ?? 0,
-    email: reader.readStringOrNull(offsets[2]),
-    hostAddresses: reader.readStringList(offsets[3]),
-    hostEnabled: reader.readBoolOrNull(offsets[4]) ?? false,
-    hostFingerprint: reader.readStringOrNull(offsets[5]),
-    lastSync: reader.readLongOrNull(offsets[6]),
-    server: reader.readStringOrNull(offsets[7]),
-    sessionToken: reader.readStringOrNull(offsets[8]),
+    autoSyncFrequency: reader.readLongOrNull(offsets[0]) ?? 0,
+    email: reader.readStringOrNull(offsets[1]),
+    hostAddresses: reader.readStringList(offsets[2]),
+    hostEnabled: reader.readBoolOrNull(offsets[3]) ?? false,
+    hostFingerprint: reader.readStringOrNull(offsets[4]),
+    lastSync: reader.readLongOrNull(offsets[5]),
+    server: reader.readStringOrNull(offsets[6]),
+    sessionToken: reader.readStringOrNull(offsets[7]),
+    signedIn: reader.readBoolOrNull(offsets[8]) ?? false,
     since: reader.readLongOrNull(offsets[9]),
     syncId: id,
     syncOn: reader.readBoolOrNull(offsets[10]) ?? false,
@@ -177,23 +167,23 @@ P _syncPreferenceDeserializeProp<P>(
 ) {
   switch (propertyId) {
     case 0:
-      return (reader.readStringOrNull(offset)) as P;
-    case 1:
       return (reader.readLongOrNull(offset) ?? 0) as P;
+    case 1:
+      return (reader.readStringOrNull(offset)) as P;
     case 2:
-      return (reader.readStringOrNull(offset)) as P;
-    case 3:
       return (reader.readStringList(offset)) as P;
-    case 4:
+    case 3:
       return (reader.readBoolOrNull(offset) ?? false) as P;
-    case 5:
+    case 4:
       return (reader.readStringOrNull(offset)) as P;
-    case 6:
+    case 5:
       return (reader.readLongOrNull(offset)) as P;
+    case 6:
+      return (reader.readStringOrNull(offset)) as P;
     case 7:
       return (reader.readStringOrNull(offset)) as P;
     case 8:
-      return (reader.readStringOrNull(offset)) as P;
+      return (reader.readBoolOrNull(offset) ?? false) as P;
     case 9:
       return (reader.readLongOrNull(offset)) as P;
     case 10:
@@ -304,165 +294,6 @@ extension SyncPreferenceQueryWhere
 
 extension SyncPreferenceQueryFilter
     on QueryBuilder<SyncPreference, SyncPreference, QFilterCondition> {
-  QueryBuilder<SyncPreference, SyncPreference, QAfterFilterCondition>
-  authTokenIsNull() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        const FilterCondition.isNull(property: r'authToken'),
-      );
-    });
-  }
-
-  QueryBuilder<SyncPreference, SyncPreference, QAfterFilterCondition>
-  authTokenIsNotNull() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        const FilterCondition.isNotNull(property: r'authToken'),
-      );
-    });
-  }
-
-  QueryBuilder<SyncPreference, SyncPreference, QAfterFilterCondition>
-  authTokenEqualTo(String? value, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.equalTo(
-          property: r'authToken',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<SyncPreference, SyncPreference, QAfterFilterCondition>
-  authTokenGreaterThan(
-    String? value, {
-    bool include = false,
-    bool caseSensitive = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.greaterThan(
-          include: include,
-          property: r'authToken',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<SyncPreference, SyncPreference, QAfterFilterCondition>
-  authTokenLessThan(
-    String? value, {
-    bool include = false,
-    bool caseSensitive = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.lessThan(
-          include: include,
-          property: r'authToken',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<SyncPreference, SyncPreference, QAfterFilterCondition>
-  authTokenBetween(
-    String? lower,
-    String? upper, {
-    bool includeLower = true,
-    bool includeUpper = true,
-    bool caseSensitive = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.between(
-          property: r'authToken',
-          lower: lower,
-          includeLower: includeLower,
-          upper: upper,
-          includeUpper: includeUpper,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<SyncPreference, SyncPreference, QAfterFilterCondition>
-  authTokenStartsWith(String value, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.startsWith(
-          property: r'authToken',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<SyncPreference, SyncPreference, QAfterFilterCondition>
-  authTokenEndsWith(String value, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.endsWith(
-          property: r'authToken',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<SyncPreference, SyncPreference, QAfterFilterCondition>
-  authTokenContains(String value, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.contains(
-          property: r'authToken',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<SyncPreference, SyncPreference, QAfterFilterCondition>
-  authTokenMatches(String pattern, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.matches(
-          property: r'authToken',
-          wildcard: pattern,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<SyncPreference, SyncPreference, QAfterFilterCondition>
-  authTokenIsEmpty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.equalTo(property: r'authToken', value: ''),
-      );
-    });
-  }
-
-  QueryBuilder<SyncPreference, SyncPreference, QAfterFilterCondition>
-  authTokenIsNotEmpty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.greaterThan(property: r'authToken', value: ''),
-      );
-    });
-  }
-
   QueryBuilder<SyncPreference, SyncPreference, QAfterFilterCondition>
   autoSyncFrequencyEqualTo(int value) {
     return QueryBuilder.apply(this, (query) {
@@ -1449,6 +1280,15 @@ extension SyncPreferenceQueryFilter
   }
 
   QueryBuilder<SyncPreference, SyncPreference, QAfterFilterCondition>
+  signedInEqualTo(bool value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'signedIn', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<SyncPreference, SyncPreference, QAfterFilterCondition>
   sinceIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
@@ -1685,19 +1525,6 @@ extension SyncPreferenceQueryLinks
 
 extension SyncPreferenceQuerySortBy
     on QueryBuilder<SyncPreference, SyncPreference, QSortBy> {
-  QueryBuilder<SyncPreference, SyncPreference, QAfterSortBy> sortByAuthToken() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'authToken', Sort.asc);
-    });
-  }
-
-  QueryBuilder<SyncPreference, SyncPreference, QAfterSortBy>
-  sortByAuthTokenDesc() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'authToken', Sort.desc);
-    });
-  }
-
   QueryBuilder<SyncPreference, SyncPreference, QAfterSortBy>
   sortByAutoSyncFrequency() {
     return QueryBuilder.apply(this, (query) {
@@ -1792,6 +1619,19 @@ extension SyncPreferenceQuerySortBy
     });
   }
 
+  QueryBuilder<SyncPreference, SyncPreference, QAfterSortBy> sortBySignedIn() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'signedIn', Sort.asc);
+    });
+  }
+
+  QueryBuilder<SyncPreference, SyncPreference, QAfterSortBy>
+  sortBySignedInDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'signedIn', Sort.desc);
+    });
+  }
+
   QueryBuilder<SyncPreference, SyncPreference, QAfterSortBy> sortBySince() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'since', Sort.asc);
@@ -1834,19 +1674,6 @@ extension SyncPreferenceQuerySortBy
 
 extension SyncPreferenceQuerySortThenBy
     on QueryBuilder<SyncPreference, SyncPreference, QSortThenBy> {
-  QueryBuilder<SyncPreference, SyncPreference, QAfterSortBy> thenByAuthToken() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'authToken', Sort.asc);
-    });
-  }
-
-  QueryBuilder<SyncPreference, SyncPreference, QAfterSortBy>
-  thenByAuthTokenDesc() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'authToken', Sort.desc);
-    });
-  }
-
   QueryBuilder<SyncPreference, SyncPreference, QAfterSortBy>
   thenByAutoSyncFrequency() {
     return QueryBuilder.apply(this, (query) {
@@ -1941,6 +1768,19 @@ extension SyncPreferenceQuerySortThenBy
     });
   }
 
+  QueryBuilder<SyncPreference, SyncPreference, QAfterSortBy> thenBySignedIn() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'signedIn', Sort.asc);
+    });
+  }
+
+  QueryBuilder<SyncPreference, SyncPreference, QAfterSortBy>
+  thenBySignedInDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'signedIn', Sort.desc);
+    });
+  }
+
   QueryBuilder<SyncPreference, SyncPreference, QAfterSortBy> thenBySince() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'since', Sort.asc);
@@ -1996,14 +1836,6 @@ extension SyncPreferenceQuerySortThenBy
 
 extension SyncPreferenceQueryWhereDistinct
     on QueryBuilder<SyncPreference, SyncPreference, QDistinct> {
-  QueryBuilder<SyncPreference, SyncPreference, QDistinct> distinctByAuthToken({
-    bool caseSensitive = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addDistinctBy(r'authToken', caseSensitive: caseSensitive);
-    });
-  }
-
   QueryBuilder<SyncPreference, SyncPreference, QDistinct>
   distinctByAutoSyncFrequency() {
     return QueryBuilder.apply(this, (query) {
@@ -2064,6 +1896,12 @@ extension SyncPreferenceQueryWhereDistinct
     });
   }
 
+  QueryBuilder<SyncPreference, SyncPreference, QDistinct> distinctBySignedIn() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'signedIn');
+    });
+  }
+
   QueryBuilder<SyncPreference, SyncPreference, QDistinct> distinctBySince() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'since');
@@ -2089,12 +1927,6 @@ extension SyncPreferenceQueryProperty
   QueryBuilder<SyncPreference, int, QQueryOperations> syncIdProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'syncId');
-    });
-  }
-
-  QueryBuilder<SyncPreference, String?, QQueryOperations> authTokenProperty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addPropertyName(r'authToken');
     });
   }
 
@@ -2147,6 +1979,12 @@ extension SyncPreferenceQueryProperty
   sessionTokenProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'sessionToken');
+    });
+  }
+
+  QueryBuilder<SyncPreference, bool, QQueryOperations> signedInProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'signedIn');
     });
   }
 

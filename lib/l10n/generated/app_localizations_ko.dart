@@ -941,10 +941,16 @@ class AppLocalizationsKo extends AppLocalizations {
   String get source_created_successfully => '소스가 성공적으로 생성되었습니다';
 
   @override
+  String get source_updated_successfully => '소스를 업데이트했습니다';
+
+  @override
   String get source_already_exists => '소스가 이미 존재합니다';
 
   @override
   String get error_when_creating_source => '소스 생성 중 오류 발생';
+
+  @override
+  String get error_when_updating_source => '소스를 업데이트하는 중 오류가 발생했습니다';
 
   @override
   String get cookies_deleted => '쿠키가 삭제되었습니다!';
@@ -1664,17 +1670,18 @@ class AppLocalizationsKo extends AppLocalizations {
   String get restore_sync_question_title => '이 복원 데이터를 동기화하시겠습니까?';
 
   @override
-  String get restore_sync_question_message =>
-      '이 기기는 동기화 서버에 연결되어 있습니다. 방금 복원한 데이터를 지금 서버에 업로드하시겠습니까? 그렇지 않으면 동기화가 꺼져서 서버의 이전 데이터가 복원한 내용을 덮어쓰는 것을 방지합니다.';
+  String get restore_sync_question_message_replace =>
+      '이 기기는 동기화 서버에 연결되어 있습니다. 복원한 라이브러리를 지금 업로드하시겠습니까? 다른 기기의 데이터를 덮어씁니다. 아니요를 선택하면 아무것도 업로드되지 않습니다.';
+
+  @override
+  String get restore_sync_question_message_merge =>
+      '이 기기는 동기화 서버에 연결되어 있습니다. 이번 복원으로 바뀐 내용을 지금 동기화하시겠습니까? 서버와 다른 기기의 더 최신 데이터는 유지됩니다. 아니요를 선택하면 다음 동기화 때 올라갑니다.';
+
+  @override
+  String get restore_sync_question_skip => '지금은 안 함';
 
   @override
   String get restore_sync_question_confirm => '예, 동기화합니다';
-
-  @override
-  String get restore_sync_question_deny => '아니요, 동기화 끕니다';
-
-  @override
-  String get sync_disabled_after_restore => '동기화가 비활성화되었습니다. 설정에서 다시 켤 수 있습니다.';
 
   @override
   String get restore_sync_disabled_question_title => '현재 동기화가 비활성화되어 있습니다';
@@ -1865,6 +1872,11 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get cover_updated => '표지 업데이트됨';
+
+  @override
+  String cover_too_large(String size) {
+    return '표지 이미지가 5MB(${size}MB)를 넘어 건너뛰었습니다.';
+  }
 
   @override
   String get include_subtitles => '자막 포함';
@@ -2067,6 +2079,10 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get include_sensitive_settings => '민감한 설정 포함 (예: 트래커 로그인 토큰)';
+
+  @override
+  String get backup_tokens_unencrypted_note =>
+      '트래커 로그인 정보가 이 백업에 일반 텍스트로 저장됩니다. 보호하려면 \'백업 암호화\'를 켜세요.';
 
   @override
   String get create => '만들기';
@@ -2531,7 +2547,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get clear_local_library_msg =>
-      '보관함에서 로컬 폴더 및 압축 파일 항목이 제거됩니다. 디스크에 있는 파일은 삭제되지 않습니다.';
+      '보관함에서 로컬 폴더 및 압축 파일 항목이 제거됩니다. 폴더의 책은 읽기 진행 상황이 유지되며 다음 스캔에서 다시 추가되지 않습니다. 디스크에 있는 파일은 삭제되지 않습니다.';
 
   @override
   String get custom => '사용자 정의';
@@ -2867,6 +2883,16 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get reading_time => '읽은 시간';
+
+  @override
+  String reading_time_hours(int hours) {
+    return '$hours시간';
+  }
+
+  @override
+  String reading_time_minutes(int minutes) {
+    return '$minutes분';
+  }
 
   @override
   String average_chapters_per_title(Object title) {
@@ -3324,7 +3350,21 @@ class AppLocalizationsKo extends AppLocalizations {
       '이 변경 직전에 생성된 스냅샷으로 보관함을 복원하여 방금 수행한 모든 작업을 취소합니다.';
 
   @override
+  String get restore_without_safety_copy_title => '안전 사본 없음';
+
+  @override
+  String restore_without_safety_copy_message(String reason) {
+    return '현재 라이브러리를 저장하지 못해($reason) 이 복원은 되돌릴 수 없습니다. 그래도 복원하시겠습니까?';
+  }
+
+  @override
+  String get restore_without_safety_copy_confirm => '그래도 복원';
+
+  @override
   String get roll_back_done => '변경 전 스냅샷으로 롤백되었습니다.';
+
+  @override
+  String get roll_back_undo_description => '롤백 전';
 
   @override
   String get restoring_backup => '보관함 복원 중…';
@@ -3388,6 +3428,11 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String delete_source_failed(String reason) {
+    return '소스를 삭제하지 못했습니다: $reason';
+  }
+
+  @override
   String get merge_manga_title => '중복 만화 병합';
 
   @override
@@ -3424,6 +3469,11 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String merge_manga_result_message(Object count, Object mangaName) {
     return '$count개의 중복된 만화를 $mangaName(으)로 병합했습니다.';
+  }
+
+  @override
+  String merge_manga_failed(String reason) {
+    return '만화를 병합하지 못했습니다: $reason';
   }
 
   @override
@@ -5809,6 +5859,11 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String local_scan_failed(String error) {
     return '책 폴더를 읽지 못했습니다: $error';
+  }
+
+  @override
+  String library_save_failed(String reason) {
+    return '라이브러리를 저장하지 못했습니다: $reason';
   }
 
   @override

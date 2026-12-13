@@ -31,17 +31,7 @@ import 'package:mangayomi/services/sync/sync_wire_types.dart';
 class SyncEntityApplier {
   const SyncEntityApplier();
 
-  // Isar requires every write - even a single put() - to run inside an
-  // explicit transaction; it does not open one on its own the way some other
-  // embedded databases do. Kept fully synchronous (writeTxnSync + putSync/
-  // deleteSync throughout, no await anywhere in the callback) rather than
-  // async writeTxn: a sync transaction is one uninterrupted call with no
-  // event-loop turn in the middle, so there's no window for it to overlap
-  // with anything else. One page's whole apply is one transaction, not one
-  // per row, so a page of a few thousand rows doesn't cost a few thousand
-  // separate commits. Routed through dbWriteQueue like every other write
-  // path in the app, so it still queues behind other writes instead of
-  // colliding with them.
+  /// Applies one page of a sync response in a single transaction.
   ///
   /// Returns true if incoming settings were actually written (i.e. they
   /// were newer than the local copy), so the caller can invalidate whatever
@@ -65,6 +55,8 @@ class SyncEntityApplier {
       }
     }
 
+    // One synchronous transaction per page, queued behind other writes: no
+    // event-loop turn lets anything overlap it.
     await mangaRepository.writeTransaction(() {
       final remaps = _MangaChapterRemaps(
         manga: (response['mangaClientIdRemap'] as Map?)?.map(
@@ -443,7 +435,9 @@ class SyncEntityApplier {
   void _applyTombstones(Map<String, dynamic> tombstones) {
     for (final clientId in (tombstones['categories'] as List? ?? [])) {
       final row = categoryRepository.getByClientId(clientId as int);
-      if (row != null) categoryRepository.deleteSync(row.id!);
+      if (row == null) continue;
+      categoryRepository.unassignSync(row.id!);
+      categoryRepository.deleteSync(row.id!);
     }
     for (final clientId in (tombstones['manga'] as List? ?? [])) {
       final row = mangaRepository.getByClientId(clientId as int);
@@ -511,5 +505,6 @@ Settings _preserveDeviceLocalSettings(Settings incoming, Settings current) {
     ..fullScreenPlayer = current.fullScreenPlayer
     ..booksLibraryVersion = current.booksLibraryVersion
     ..booksToRename = current.booksToRename
-    ..bookReaderOptions = current.bookReaderOptions;
+    ..bookReaderOptions = current.bookReaderOptions
+    ..backupListOptions = current.backupListOptions;
 }

@@ -96,7 +96,7 @@ final class BackupFrequencyOptionsStateProvider
 }
 
 String _$backupFrequencyOptionsStateHash() =>
-    r'8935109dcde30adac4ae1d9ec1b87f2dd3965d00';
+    r'c9a28dd811c7d884b4c857c6f12688efbcf6a25f';
 
 abstract class _$BackupFrequencyOptionsState extends $Notifier<List<int>> {
   List<int> build();

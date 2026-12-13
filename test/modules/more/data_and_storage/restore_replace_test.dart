@@ -27,6 +27,7 @@ import 'package:mangayomi/models/track.dart';
 import 'package:mangayomi/models/track_preference.dart';
 import 'package:mangayomi/models/tracker_library_cache.dart';
 import 'package:mangayomi/models/update.dart';
+import 'package:mangayomi/models/vocabulary_word.dart';
 import 'package:mangayomi/modules/more/data_and_storage/providers/backup.dart';
 import 'package:mangayomi/modules/more/data_and_storage/providers/proto/BackupManga.pb.dart';
 import 'package:mangayomi/modules/more/data_and_storage/providers/proto/BackupMihon.pb.dart';
@@ -125,6 +126,7 @@ void main() {
         SourcePreferenceStringValueSchema,
         BackupPasswordFallbackSchema,
         TrackerLibraryCacheSchema,
+        VocabularyWordSchema,
       ],
       directory: directory.path,
       name: 'restore_replace_${directory.path.hashCode}',
@@ -284,6 +286,47 @@ void main() {
     expect(_library(), ['New']);
   });
 
+  testWidgets('saved words come back once, whichever way they are restored', (
+    tester,
+  ) async {
+    final (ctx, ref) = await _pumpShell(tester);
+
+    await tester.runAsync(() async {
+      await isar.writeTxn(() async {
+        await isar.vocabularyWords.put(
+          VocabularyWord(
+            clientId: 7,
+            word: 'walk',
+            sentence: 'We walk.',
+            updatedAt: 5,
+          ),
+        );
+      });
+      final path = await writeMangayomiBackupZip(
+        list: const [11],
+        directory: directory.path,
+        encrypt: false,
+      );
+      await isar.writeTxn(() async {
+        await isar.vocabularyWords.clear();
+        await isar.vocabularyWords.put(
+          VocabularyWord(word: 'new', sentence: 'A new word.', clientId: 8),
+        );
+      });
+
+      for (final merge in [false, true]) {
+        await ref.read(
+          doRestoreProvider(path: path, context: ctx, merge: merge).future,
+        );
+      }
+    });
+
+    expect(
+      isar.vocabularyWords.where().findAllSync().map((w) => w.word),
+      unorderedEquals(['walk', 'new']),
+    );
+  });
+
   // Replace used to clear the library before looking at what the backup held.
   testWidgets('a backup made without the library leaves it in place', (
     tester,
@@ -351,6 +394,100 @@ void main() {
       expect(isar.historys.countSync(), 1);
     },
   );
+
+  // The restored titles keep their backup ids. Rows the backup lacks that
+  // were tied to the ids of other titles would have shown under them.
+  testWidgets(
+    'a backup of the library alone drops rows of titles it replaces',
+    (tester) async {
+      final (ctx, ref) = await _pumpShell(tester);
+
+      await tester.runAsync(() async {
+        await isar.writeTxn(() async {
+          await isar.mangas.clear();
+          await isar.mangas.putAll([
+            _manga('New')..id = 1,
+            _manga('Same')..id = 2,
+          ]);
+        });
+        final path = await writeMangayomiBackupZip(
+          list: const [0],
+          directory: directory.path,
+          encrypt: false,
+        );
+        await isar.writeTxn(() async {
+          await isar.mangas.clear();
+          await isar.mangas.putAll([
+            _manga('Other')..id = 1,
+            _manga('Same')..id = 2,
+          ]);
+          await isar.chapters.putAll([
+            Chapter(id: 10, mangaId: 1, name: 'Other 1', isRead: true),
+            Chapter(id: 11, mangaId: 2, name: 'Same 1', isRead: true),
+          ]);
+          await isar.historys.putAll([
+            History(
+              id: 20,
+              itemType: ItemType.manga,
+              chapterId: 10,
+              mangaId: 1,
+              date: '1',
+            ),
+            History(
+              id: 21,
+              itemType: ItemType.manga,
+              chapterId: 11,
+              mangaId: 2,
+              date: '1',
+            ),
+          ]);
+          await isar.tracks.put(
+            Track(mangaId: 1, syncId: 1, status: TrackStatus.reading),
+          );
+        });
+        await ref.read(
+          doRestoreProvider(path: path, context: ctx, merge: false).future,
+        );
+      });
+
+      expect(_library(), unorderedEquals(['New', 'Same']));
+      expect(isar.chapters.where().findAllSync().map((c) => c.id), [11]);
+      expect(isar.historys.where().findAllSync().map((h) => h.id), [21]);
+      expect(isar.tracks.countSync(), 0);
+    },
+  );
+
+  testWidgets('replace binds a title to the source the user picked', (
+    tester,
+  ) async {
+    final (ctx, ref) = await _pumpShell(tester);
+
+    await tester.runAsync(() async {
+      await isar.writeTxn(() async {
+        await isar.mangas.clear();
+        await isar.mangas.put(_manga('New')..source = 'Gone');
+        await isar.sources.put(Source(id: 77, name: 'Chosen', isAdded: true));
+      });
+      final path = await writeMangayomiBackupZip(
+        list: const [0],
+        directory: directory.path,
+        encrypt: false,
+      );
+
+      await ref.read(
+        doRestoreProvider(
+          path: path,
+          context: ctx,
+          merge: false,
+          sourceDecisions: const {'Gone': 77},
+        ).future,
+      );
+    });
+
+    final restored = mangaRepository.getAll().single;
+    expect(restored.sourceId, 77);
+    expect(restored.source, 'Chosen');
+  });
 
   testWidgets('replace with a Mihon backup swaps the library', (tester) async {
     final (ctx, ref) = await _pumpShell(tester);

@@ -7,6 +7,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -288,5 +290,27 @@ func TestInitMagnetDropsTorrentWhenMetadataNeverArrives(t *testing.T) {
 	}
 	if n := len(client.Torrents()); n != 0 {
 		t.Fatalf("expected the torrent to be dropped, %d remain", n)
+	}
+}
+
+func TestSweepDataDirRemovesLeftovers(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(dir, "show"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"show/ep1.mkv", ".torrent.bolt.db"} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte("x"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	sweepDataDir(dir)
+
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatalf("data directory itself must survive: %v", err)
+	}
+	if len(entries) != 0 {
+		t.Fatalf("expected an empty data directory, found %d entries", len(entries))
 	}
 }

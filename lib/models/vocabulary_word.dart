@@ -41,6 +41,7 @@ class VocabularyWord {
   @Index()
   int createdAt;
 
+  @Index()
   int? updatedAt;
 
   VocabularyWord({
@@ -60,4 +61,39 @@ class VocabularyWord {
     this.createdAt = 0,
     this.updatedAt = 0,
   });
+
+  /// For backups; the database id is not carried.
+  factory VocabularyWord.fromJson(Map<String, dynamic> json) => VocabularyWord(
+    clientId: json['clientId'],
+    word: json['word'] as String,
+    base: json['base'],
+    lang: json['lang'] ?? '',
+    reading: json['reading'],
+    meaning: json['meaning'] ?? '',
+    sentence: json['sentence'] ?? '',
+    bookTitle: json['bookTitle'] ?? '',
+    source: json['source'],
+    link: json['link'],
+    chapterUrl: json['chapterUrl'],
+    cfi: json['cfi'],
+    createdAt: json['createdAt'] ?? 0,
+    updatedAt: json['updatedAt'] ?? 0,
+  );
+
+  Map<String, dynamic> toJson() => {
+    'clientId': clientId,
+    'word': word,
+    'base': base,
+    'lang': lang,
+    'reading': reading,
+    'meaning': meaning,
+    'sentence': sentence,
+    'bookTitle': bookTitle,
+    'source': source,
+    'link': link,
+    'chapterUrl': chapterUrl,
+    'cfi': cfi,
+    'createdAt': createdAt,
+    'updatedAt': updatedAt,
+  };
 }

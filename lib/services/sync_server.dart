@@ -162,7 +162,7 @@ class SyncServer extends _$SyncServer {
         return (false, l10n.sync_sign_in_failed);
       }
 
-      ref
+      await ref
           .read(synchingProvider(syncId: syncId).notifier)
           .login(server, username, accessToken);
       botToast(l10n.sync_logged);
@@ -490,13 +490,11 @@ class SyncServer extends _$SyncServer {
         },
       );
     }
-    return HttpSyncTransport(_apiClient, _getServer(), _getAccessToken());
-  }
-
-  String _getAccessToken() {
-    if (!ref.mounted) return "";
-    final syncPrefs = ref.read(synchingProvider(syncId: syncId));
-    return syncPrefs.authToken ?? "";
+    return HttpSyncTransport(
+      _apiClient,
+      _getServer(),
+      await SyncSecrets().accountToken() ?? '',
+    );
   }
 
   String _getServer() {

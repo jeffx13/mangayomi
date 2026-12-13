@@ -956,10 +956,16 @@ class AppLocalizationsTr extends AppLocalizations {
   String get source_created_successfully => 'Kaynak başarıyla oluşturuldu';
 
   @override
+  String get source_updated_successfully => 'Source updated successfully';
+
+  @override
   String get source_already_exists => 'Kaynak zaten mevcut';
 
   @override
   String get error_when_creating_source => 'Kaynak oluşturulurken hata oluştu';
+
+  @override
+  String get error_when_updating_source => 'Error when updating source';
 
   @override
   String get cookies_deleted => 'Çerezler silindi!';
@@ -1696,18 +1702,18 @@ class AppLocalizationsTr extends AppLocalizations {
       'Bu geri yükleme senkronize edilsin mi?';
 
   @override
-  String get restore_sync_question_message =>
-      'Cihaz bir senkronizasyon sunucusuna bağlı. Geri yüklenen veriler sunucuya yüklensin mi?';
+  String get restore_sync_question_message_replace =>
+      'This device is connected to a sync server. Upload this restored library to it now? It will overwrite what your other devices have. If not, nothing is uploaded.';
+
+  @override
+  String get restore_sync_question_message_merge =>
+      'This device is connected to a sync server. Sync the changes this restore made now? Newer data on the server and your other devices is kept. If not, they go up with the next sync.';
+
+  @override
+  String get restore_sync_question_skip => 'Not now';
 
   @override
   String get restore_sync_question_confirm => 'Evet, senkronize et';
-
-  @override
-  String get restore_sync_question_deny => 'Hayır, senkronizasyonu kapat';
-
-  @override
-  String get sync_disabled_after_restore =>
-      'Senkronizasyon devre dışı bırakıldı. Ayarlar\'dan tekrar açabilirsiniz.';
 
   @override
   String get restore_sync_disabled_question_title =>
@@ -1908,6 +1914,11 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get cover_updated => 'Kapak güncellendi';
+
+  @override
+  String cover_too_large(String size) {
+    return 'The cover image is larger than 5 MB ($size MB), so it was skipped.';
+  }
 
   @override
   String get include_subtitles => 'Altyazıları dahil et';
@@ -2115,6 +2126,10 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get include_sensitive_settings =>
       'Hassas ayarları dahil et (ör. izleyici giriş token\'ları)';
+
+  @override
+  String get backup_tokens_unencrypted_note =>
+      'Tracker logins are saved in this backup as readable text. Turn on Encrypt backups to protect them.';
 
   @override
   String get create => 'Oluştur';
@@ -2939,6 +2954,16 @@ class AppLocalizationsTr extends AppLocalizations {
   String get reading_time => 'Okuma süresi';
 
   @override
+  String reading_time_hours(int hours) {
+    return '$hours h';
+  }
+
+  @override
+  String reading_time_minutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
   String average_chapters_per_title(Object title) {
     return 'Başlık başına ortalama bölüm';
   }
@@ -3406,7 +3431,21 @@ class AppLocalizationsTr extends AppLocalizations {
       'Kitaplığı bu değişiklikten hemen önceki anlık görüntüye döndürür.';
 
   @override
+  String get restore_without_safety_copy_title => 'No safety copy';
+
+  @override
+  String restore_without_safety_copy_message(String reason) {
+    return 'Your current library couldn\'t be saved ($reason), so this restore can\'t be rolled back. Restore anyway?';
+  }
+
+  @override
+  String get restore_without_safety_copy_confirm => 'Restore anyway';
+
+  @override
   String get roll_back_done => 'Önceki duruma geri dönüldü.';
+
+  @override
+  String get roll_back_undo_description => 'Before rolling back';
 
   @override
   String get restoring_backup => 'Kitaplık geri yükleniyor…';
@@ -3470,6 +3509,11 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
+  String delete_source_failed(String reason) {
+    return 'Couldn\'t delete the source: $reason';
+  }
+
+  @override
   String get merge_manga_title => 'Yinelenen mangaları birleştir';
 
   @override
@@ -3507,6 +3551,11 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String merge_manga_result_message(Object count, Object mangaName) {
     return '$count yinelenen manga $mangaName içinde birleştirildi.';
+  }
+
+  @override
+  String merge_manga_failed(String reason) {
+    return 'Couldn\'t merge the manga: $reason';
   }
 
   @override
@@ -5965,6 +6014,11 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String local_scan_failed(String error) {
     return 'Couldn\'t read your books folder: $error';
+  }
+
+  @override
+  String library_save_failed(String reason) {
+    return 'Couldn\'t save your library: $reason';
   }
 
   @override

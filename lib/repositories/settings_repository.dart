@@ -65,8 +65,6 @@ class SettingsRepository {
   // opened by transaction()/writeTransaction() — it doesn't queue on its own.
   void putSync(Settings s) => isar.settings.putSync(s);
 
-  Future<int> putAsync(Settings s) => isar.settings.put(s);
-
   void putAllSync(List<Settings> settingsList) =>
       isar.settings.putAllSync(settingsList);
 

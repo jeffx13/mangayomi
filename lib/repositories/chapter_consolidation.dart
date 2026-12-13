@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:isar_community/isar.dart';
+import 'package:mangayomi/models/book_annotation.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/download.dart';
 import 'package:mangayomi/models/history.dart';
@@ -67,6 +68,7 @@ class ChapterConsolidation {
     this.storageIds,
     this.activeIds, [
     this.updates = const [],
+    this.removedClientIds = const {},
   ]);
 
   final List<Chapter> chapters;
@@ -75,6 +77,8 @@ class ChapterConsolidation {
   final Set<int> storageIds;
   final Set<int> activeIds;
   final List<Update> updates;
+  // The chapters dropped as duplicates, by id.
+  final Map<int, int?> removedClientIds;
 }
 
 /// Called inside the catalog's write transaction. No files are moved or deleted.
@@ -230,6 +234,7 @@ Future<ChapterConsolidation> consolidateChapterDuplicates(
   var settingsChanged = false;
   final canonical = Map<int, Chapter>.of(byId);
   final removed = <int>{};
+  final removedClientIds = <int, int?>{};
   final movedUpdates = <Update>[];
 
   for (final group in groups.values.where((g) => g.length > 1)) {
@@ -309,6 +314,10 @@ Future<ChapterConsolidation> consolidateChapterDuplicates(
       ..isRead = group.any((c) => c.isRead == true)
       ..isBookmarked = group.any((c) => c.isBookmarked == true)
       ..lastPageRead = ownerPage
+      ..position = [owner, ...group].map((c) => c.position).nonNulls.firstOrNull
+      ..annotations = group
+          .map((c) => c.annotations)
+          .fold(keep.annotations, mergeAnnotations)
       ..updatedAt = now;
     await database.chapters.put(keep);
     for (final c in group) {
@@ -380,6 +389,9 @@ Future<ChapterConsolidation> consolidateChapterDuplicates(
     }
     await database.chapters.deleteAll(drops.toList());
     removed.addAll(drops);
+    for (final c in group) {
+      if (drops.contains(c.id)) removedClientIds[c.id!] = c.clientId;
+    }
   }
   if (settingsChanged) {
     settings!.updatedAt = now;
@@ -393,6 +405,7 @@ Future<ChapterConsolidation> consolidateChapterDuplicates(
         : storageIds.difference(removed),
     activeIds,
     movedUpdates,
+    removedClientIds,
   );
 }
 

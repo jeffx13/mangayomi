@@ -10,6 +10,7 @@ import 'package:mangayomi/eval/model/source_preference.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/l10n/l10n_delegates.dart';
 import 'package:mangayomi/models/backup_password_fallback.dart';
+import 'package:mangayomi/models/book_annotation.dart';
 import 'package:mangayomi/models/category.dart';
 import 'package:mangayomi/models/changed.dart';
 import 'package:mangayomi/models/chapter.dart';
@@ -136,8 +137,9 @@ void main() {
     WidgetTester tester,
     WidgetRef ref,
     BuildContext ctx,
-    Map<String, dynamic> payload,
-  ) async {
+    Map<String, dynamic> payload, {
+    Map<String, bool> categoryDecisions = const {},
+  }) async {
     await tester.runAsync(() async {
       backupIndex++;
       final path = '${directory.path}/mangayomi_merge_$backupIndex.backup';
@@ -150,7 +152,12 @@ void main() {
         );
       File(path).writeAsBytesSync(ZipEncoder().encode(archive));
       await ref.read(
-        doRestoreProvider(path: path, context: ctx, merge: true).future,
+        doRestoreProvider(
+          path: path,
+          context: ctx,
+          merge: true,
+          categoryDecisions: categoryDecisions,
+        ).future,
       );
     });
     BotToast.cleanAll();
@@ -428,7 +435,7 @@ void main() {
       expect(histories, hasLength(1));
       expect(histories.single.chapterId, ch2Id);
       expect(histories.single.date, '3000');
-      expect(histories.single.updatedAt, 3000);
+      expect(histories.single.updatedAt, greaterThan(3000));
       expect(histories.single.readingTimeSeconds, 500);
     },
   );
@@ -592,10 +599,98 @@ void main() {
       expect(updates, hasLength(2));
       final ch1Update = updates.singleWhere((u) => u.chapterName == 'Ch 1');
       expect(ch1Update.date, '2000');
-      expect(ch1Update.updatedAt, 2000);
+      expect(ch1Update.updatedAt, greaterThan(2000));
       final ch2Update = updates.singleWhere((u) => u.chapterName == 'Ch 2');
       ch2Update.chapter.loadSync();
       expect(ch2Update.chapter.value?.url, '/c2');
     },
   );
+
+  testWidgets('merge restore takes a newer book position and keeps both '
+      'devices\' highlights', (tester) async {
+    BookAnnotation note(String id) =>
+        BookAnnotation(id: id, cfi: 'epubcfi(/6/2)', created: 1, updated: 1);
+    late int chapterId;
+    isar.writeTxnSync(() {
+      final manga = _manga()..id = 10;
+      isar.mangas.putSync(manga);
+      chapterId = isar.chapters.putSync(
+        Chapter(mangaId: 10, name: 'Ch 1', url: '/c1', updatedAt: 1000)
+          ..position = '{"cfi":"old"}'
+          ..annotations = encodeAnnotations([note('mine')])
+          ..manga.value = manga,
+      );
+    });
+
+    final (ctx, ref) = await _pumpShell(tester);
+    await mergeBackup(tester, ref, ctx, {
+      'version': '2',
+      'manga': [(_manga()..id = 900).toJson()],
+      'chapters': [
+        (Chapter(mangaId: 900, name: 'Ch 1', url: '/c1', updatedAt: 2000)
+              ..position = '{"cfi":"new"}'
+              ..annotations = encodeAnnotations([note('theirs')]))
+            .toJson(),
+      ],
+    });
+
+    final chapter = chapterRepository.findByIdSync(chapterId)!;
+    expect(chapter.position, '{"cfi":"new"}');
+    expect(decodeAnnotations(chapter.annotations).map((a) => a.id), [
+      'mine',
+      'theirs',
+    ]);
+  });
+
+  testWidgets('merge restore leaves an unticked category alone, even one that '
+      'exists here', (tester) async {
+    isar.writeTxnSync(() {
+      isar.categorys.putSync(
+        Category(id: 5, name: 'Reading', forItemType: ItemType.manga),
+      );
+    });
+
+    final (ctx, ref) = await _pumpShell(tester);
+    await mergeBackup(
+      tester,
+      ref,
+      ctx,
+      {
+        'version': '2',
+        'categories': [
+          Category(
+            id: 70,
+            name: 'Reading',
+            forItemType: ItemType.manga,
+          ).toJson(),
+        ],
+        'manga': [
+          (_manga()
+                ..id = 900
+                ..categories = [70])
+              .toJson(),
+        ],
+      },
+      categoryDecisions: const {'Reading': false},
+    );
+
+    expect(mangaRepository.getAll().single.categories, isEmpty);
+  });
+
+  testWidgets('merge restore keeps a title outside the library out of it', (
+    tester,
+  ) async {
+    final (ctx, ref) = await _pumpShell(tester);
+    await mergeBackup(tester, ref, ctx, {
+      'version': '2',
+      'manga': [
+        (_manga()
+              ..id = 900
+              ..favorite = false)
+            .toJson(),
+      ],
+    });
+
+    expect(mangaRepository.getAll().single.favorite, isFalse);
+  });
 }

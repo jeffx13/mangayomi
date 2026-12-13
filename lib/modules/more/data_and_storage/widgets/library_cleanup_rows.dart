@@ -51,6 +51,7 @@ class LibraryCleanupRows extends ConsumerWidget {
             mangaRepository.getBySourceLocalOrArchive(),
             message: l10n.clear_local_library_msg,
             offerDownloads: false,
+            keepFolderRecords: true,
           ),
         ),
       ],
@@ -78,13 +79,16 @@ Future<void> _clearLibrary(BuildContext context, WidgetRef ref) async {
 /// Removes [mangas] after saying how many, which is the one number the
 /// reader needs before an action that can't be undone; with
 /// [offerDownloads], their downloaded files too, unless unticked, since
-/// nothing would find those files again once the records are gone.
+/// nothing would find those files again once the records are gone. With
+/// [keepFolderRecords] a title from a local folder is only taken out of the
+/// library, keeping its progress.
 Future<void> _wipe(
   BuildContext context,
   WidgetRef ref,
   List<Manga> mangas, {
   String? message,
   bool offerDownloads = true,
+  bool keepFolderRecords = false,
 }) async {
   final l10n = context.l10n;
   var deleteDownloads = offerDownloads;
@@ -129,6 +133,13 @@ Future<void> _wipe(
       }
     }
   }
-  await mangaRepository.wipeMangas(mangas);
+  if (keepFolderRecords) {
+    // A folder title's record keeps it out of the library at the next scan.
+    for (final manga in mangas) {
+      await mangaRepository.removeFromLibrary(manga);
+    }
+  } else {
+    await mangaRepository.wipeMangas(mangas);
+  }
   botToast(l10n.cleaned_database(mangas.length));
 }

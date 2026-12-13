@@ -37,11 +37,10 @@ class Track {
 
   String? trackingUrl;
 
-  bool? isManga;
-
   @enumerated
   late ItemType itemType;
 
+  @Index()
   int? updatedAt;
 
   /// Whether the last progress update failed to reach the tracker; it is
@@ -64,7 +63,6 @@ class Track {
     this.startedReadingDate,
     this.finishedReadingDate,
     this.trackingUrl,
-    this.isManga,
     this.itemType = ItemType.manga,
     this.updatedAt = 0,
   });
@@ -83,7 +81,7 @@ class Track {
     title = json['title'];
     totalChapter = json['totalChapter'];
     trackingUrl = json['trackingUrl'];
-    isManga = json['isManga'];
+    final isManga = json['isManga'];
     if (json['itemType'] != null || isManga != null) {
       itemType = ItemType.values[json['itemType'] ?? (isManga! ? 0 : 1)];
     }
@@ -105,7 +103,6 @@ class Track {
     'title': title,
     'totalChapter': totalChapter,
     'trackingUrl': trackingUrl,
-    'isManga': isManga,
     'itemType': itemType.index,
     'updatedAt': updatedAt ?? 0,
   };

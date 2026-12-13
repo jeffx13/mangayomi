@@ -933,10 +933,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get source_created_successfully => '图源创建成功';
 
   @override
+  String get source_updated_successfully => '来源更新成功';
+
+  @override
   String get source_already_exists => '图源已存在';
 
   @override
   String get error_when_creating_source => '创建图源时出错';
+
+  @override
+  String get error_when_updating_source => '更新来源时出错';
 
   @override
   String get cookies_deleted => 'Cookie 已删除！';
@@ -1647,16 +1653,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get restore_sync_question_title => '是否同步此次恢复？';
 
   @override
-  String get restore_sync_question_message => '此设备已连接到同步服务器。是否立即将恢复的数据上传？';
+  String get restore_sync_question_message_replace =>
+      '此设备已连接到同步服务器。是否立即将恢复的资料库上传？这会覆盖其他设备上的数据。选择否则不会上传。';
+
+  @override
+  String get restore_sync_question_message_merge =>
+      '此设备已连接到同步服务器。是否立即同步此次恢复所做的更改？服务器和其他设备上更新的数据会保留。选择否则会在下次同步时上传。';
+
+  @override
+  String get restore_sync_question_skip => '暂不';
 
   @override
   String get restore_sync_question_confirm => '是，进行同步';
-
-  @override
-  String get restore_sync_question_deny => '否，禁用同步';
-
-  @override
-  String get sync_disabled_after_restore => '同步已禁用。您可以在“设置”中重新开启。';
 
   @override
   String get restore_sync_disabled_question_title => '同步当前已禁用';
@@ -1845,6 +1853,11 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get cover_updated => '封面已更新';
+
+  @override
+  String cover_too_large(String size) {
+    return '封面图片超过 5 MB（$size MB），已跳过。';
+  }
 
   @override
   String get include_subtitles => '包含字幕';
@@ -2044,6 +2057,10 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get include_sensitive_settings => '包含敏感设置（例如追踪器登录令牌）';
+
+  @override
+  String get backup_tokens_unencrypted_note =>
+      '追踪服务的登录信息会以明文保存在此备份中。请开启“加密备份”以保护它们。';
 
   @override
   String get create => '创建';
@@ -2501,7 +2518,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get clear_local_library_desc => '从书库中移除本地文件夹和压缩包条目。';
 
   @override
-  String get clear_local_library_msg => '这将从书库中移除本地条目，不会删除磁盘上的文件。';
+  String get clear_local_library_msg =>
+      '这将从书库中移除本地条目。文件夹中的书籍会保留阅读进度，下次扫描时不会重新添加。不会删除磁盘上的文件。';
 
   @override
   String get custom => '自定义';
@@ -2828,6 +2846,16 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get reading_time => '阅读时间';
+
+  @override
+  String reading_time_hours(int hours) {
+    return '$hours 小时';
+  }
+
+  @override
+  String reading_time_minutes(int minutes) {
+    return '$minutes 分钟';
+  }
 
   @override
   String average_chapters_per_title(Object title) {
@@ -3272,7 +3300,21 @@ class AppLocalizationsZh extends AppLocalizations {
   String get roll_back_confirm_message => '将书库恢复到本次更改前的安全快照。';
 
   @override
+  String get restore_without_safety_copy_title => '无法保存安全副本';
+
+  @override
+  String restore_without_safety_copy_message(String reason) {
+    return '无法保存当前资料库（$reason），因此此次恢复无法回滚。仍要恢复吗？';
+  }
+
+  @override
+  String get restore_without_safety_copy_confirm => '仍要恢复';
+
+  @override
   String get roll_back_done => '已回滚至更改前的快照。';
+
+  @override
+  String get roll_back_undo_description => '回滚之前';
 
   @override
   String get restoring_backup => '正在恢复书库…';
@@ -3335,6 +3377,11 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String delete_source_failed(String reason) {
+    return '无法删除来源：$reason';
+  }
+
+  @override
   String get merge_manga_title => '合并重复漫画';
 
   @override
@@ -3368,6 +3415,11 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String merge_manga_result_message(Object count, Object mangaName) {
     return '已将 $count 部重复漫画合并到 $mangaName。';
+  }
+
+  @override
+  String merge_manga_failed(String reason) {
+    return '无法合并漫画：$reason';
   }
 
   @override
@@ -5713,6 +5765,11 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String local_scan_failed(String error) {
     return '无法读取书籍文件夹：$error';
+  }
+
+  @override
+  String library_save_failed(String reason) {
+    return '无法保存资料库：$reason';
   }
 
   @override

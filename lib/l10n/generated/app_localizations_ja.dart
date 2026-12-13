@@ -948,10 +948,16 @@ class AppLocalizationsJa extends AppLocalizations {
   String get source_created_successfully => 'ソースが正常に作成されました';
 
   @override
+  String get source_updated_successfully => 'ソースを更新しました';
+
+  @override
   String get source_already_exists => 'ソースは既に存在します';
 
   @override
   String get error_when_creating_source => 'ソース作成エラー';
+
+  @override
+  String get error_when_updating_source => 'ソースの更新中にエラーが発生しました';
 
   @override
   String get cookies_deleted => 'Cookieを削除しました！';
@@ -1670,16 +1676,18 @@ class AppLocalizationsJa extends AppLocalizations {
   String get restore_sync_question_title => 'この復元を同期しますか？';
 
   @override
-  String get restore_sync_question_message => '復元されたデータを今すぐ同期サーバーにアップロードしますか？';
+  String get restore_sync_question_message_replace =>
+      'この端末は同期サーバーに接続されています。復元したライブラリを今すぐアップロードしますか？ 他の端末のデータは上書きされます。しない場合は何もアップロードされません。';
+
+  @override
+  String get restore_sync_question_message_merge =>
+      'この端末は同期サーバーに接続されています。今回の復元による変更を今すぐ同期しますか？ サーバーや他の端末にある新しいデータはそのまま残ります。しない場合は次回の同期で送信されます。';
+
+  @override
+  String get restore_sync_question_skip => '今はしない';
 
   @override
   String get restore_sync_question_confirm => 'はい、同期する';
-
-  @override
-  String get restore_sync_question_deny => 'いいえ、同期を無効化';
-
-  @override
-  String get sync_disabled_after_restore => '同期が無効になりました。設定から再度有効にできます。';
 
   @override
   String get restore_sync_disabled_question_title => '同期は現在無効です';
@@ -1871,6 +1879,11 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get cover_updated => 'カバーを更新しました';
+
+  @override
+  String cover_too_large(String size) {
+    return 'カバー画像が 5 MB（$size MB）を超えているため、スキップしました。';
+  }
 
   @override
   String get include_subtitles => '字幕を含める';
@@ -2072,6 +2085,10 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get include_sensitive_settings => '機密設定を含める（例：トラッカーログイントークン）';
+
+  @override
+  String get backup_tokens_unencrypted_note =>
+      'トラッカーのログイン情報は、このバックアップに平文で保存されます。「バックアップを暗号化」をオンにして保護してください。';
 
   @override
   String get create => '作成';
@@ -2536,7 +2553,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String get clear_local_library_desc => 'ローカルフォルダおよびアーカイブをライブラリから削除します。';
 
   @override
-  String get clear_local_library_msg => 'ライブラリから削除されます（ファイル自体は削除されません）。';
+  String get clear_local_library_msg =>
+      'ライブラリからローカルのエントリが削除されます。フォルダ内のタイトルは読書の進捗が保持され、次回のスキャンで再追加されません。ディスク上のファイルは削除されません。';
 
   @override
   String get custom => 'カスタム';
@@ -2870,6 +2888,16 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get reading_time => '読書時間';
+
+  @override
+  String reading_time_hours(int hours) {
+    return '$hours 時間';
+  }
+
+  @override
+  String reading_time_minutes(int minutes) {
+    return '$minutes 分';
+  }
 
   @override
   String average_chapters_per_title(Object title) {
@@ -3326,7 +3354,21 @@ class AppLocalizationsJa extends AppLocalizations {
   String get roll_back_confirm_message => '変更前のスナップショットにライブラリを復元します。';
 
   @override
+  String get restore_without_safety_copy_title => '安全コピーがありません';
+
+  @override
+  String restore_without_safety_copy_message(String reason) {
+    return '現在のライブラリを保存できなかったため（$reason）、この復元は元に戻せません。それでも復元しますか？';
+  }
+
+  @override
+  String get restore_without_safety_copy_confirm => 'それでも復元';
+
+  @override
   String get roll_back_done => '以前のスナップショットにロールバックしました。';
+
+  @override
+  String get roll_back_undo_description => 'ロールバック前';
 
   @override
   String get restoring_backup => 'ライブラリを復元中…';
@@ -3389,6 +3431,11 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String delete_source_failed(String reason) {
+    return 'ソースを削除できませんでした：$reason';
+  }
+
+  @override
   String get merge_manga_title => '重複作品を統合';
 
   @override
@@ -3422,6 +3469,11 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String merge_manga_result_message(Object count, Object mangaName) {
     return '$count件の重複作品を$mangaNameに統合しました。';
+  }
+
+  @override
+  String merge_manga_failed(String reason) {
+    return 'マンガを統合できませんでした：$reason';
   }
 
   @override
@@ -5793,6 +5845,11 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String local_scan_failed(String error) {
     return '本のフォルダを読み込めませんでした：$error';
+  }
+
+  @override
+  String library_save_failed(String reason) {
+    return 'ライブラリを保存できませんでした：$reason';
   }
 
   @override

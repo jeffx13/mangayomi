@@ -38,11 +38,13 @@ List<Widget> dialogCancelOnlyAction(BuildContext dialogContext) {
 /// Asked right before a restore that would push its data to a connected
 /// sync server — lets the user back out of overwriting good server data
 /// with a wrong backup, or re-enable sync if it was previously disabled.
-/// Not dismissible (no back button, no barrier tap); always resolves to
-/// true (sync/re-enable) or false (skip/keep disabled).
+/// [replace] says the restore replaced the library, so the upload overwrites
+/// the other devices. Not dismissible (no back button, no barrier tap);
+/// always resolves to true (sync/re-enable) or false (skip/keep disabled).
 Future<bool?> confirmSyncAfterRestore(
   BuildContext context, {
   required bool syncOn,
+  required bool replace,
 }) {
   final l10n = context.l10n;
   return showDialog<bool>(
@@ -56,16 +58,17 @@ Future<bool?> confirmSyncAfterRestore(
               ? l10n.restore_sync_question_title
               : l10n.restore_sync_disabled_question_title,
           content: Text(
-            syncOn
-                ? l10n.restore_sync_question_message
-                : l10n.restore_sync_disabled_question_message,
+            !syncOn
+                ? l10n.restore_sync_disabled_question_message
+                : replace
+                ? l10n.restore_sync_question_message_replace
+                : l10n.restore_sync_question_message_merge,
           ),
           actions: [
             ShioriButton.quiet(
               label: syncOn
-                  ? l10n.restore_sync_question_deny
+                  ? l10n.restore_sync_question_skip
                   : l10n.restore_sync_question_keep_disabled,
-              destructive: true,
               onPressed: () => Navigator.pop(dialogContext, false),
             ),
             ShioriButton(

@@ -18,8 +18,6 @@ class CustomButton {
 
   int? pos;
 
-  int? updatedAt;
-
   CustomButton({
     this.id = Isar.autoIncrement,
     required this.title,
@@ -28,7 +26,6 @@ class CustomButton {
     this.codeStartup = "",
     this.isFavourite = false,
     required this.pos,
-    this.updatedAt = 0,
   });
 
   String getButtonStartup(int primaryId) {
@@ -63,7 +60,6 @@ class CustomButton {
     codeStartup = json['codeStartup'];
     isFavourite = json['isFavourite'];
     pos = json['pos'];
-    updatedAt = json['updatedAt'];
   }
 
   Map<String, dynamic> toJson() => {
@@ -74,7 +70,6 @@ class CustomButton {
     'codeStartup': codeStartup,
     'isFavourite': isFavourite,
     'pos': pos,
-    'updatedAt': updatedAt ?? 0,
   };
 }
 

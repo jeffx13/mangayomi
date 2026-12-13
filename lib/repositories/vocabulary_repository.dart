@@ -16,7 +16,7 @@ class VocabularyRepository {
   List<VocabularyWord> getAll() => isar.vocabularyWords.where().findAllSync();
 
   List<VocabularyWord> getChangedSince(int since) => isar.vocabularyWords
-      .filter()
+      .where()
       .updatedAtGreaterThan(since, include: true)
       .findAllSync();
 

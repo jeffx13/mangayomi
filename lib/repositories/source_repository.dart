@@ -2,9 +2,7 @@ import 'dart:async';
 
 import 'package:isar_community/isar.dart';
 import 'package:mangayomi/eval/model/source_preference.dart';
-import 'package:mangayomi/repositories/changed_part_repository.dart';
 import 'package:mangayomi/repositories/db.dart';
-import 'package:mangayomi/models/changed.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/models/source.dart';
@@ -201,17 +199,28 @@ class SourceRepository {
   Future<void> markLastUsed(ItemType itemType, int? sourceId) =>
       dbWriteQueue.run(
         () => isar.writeTxn(() async {
-          final sources = await isar.sources
+          final now = DateTime.now().millisecondsSinceEpoch;
+          final changed = await isar.sources
               .filter()
-              .idIsNotNull()
               .itemTypeEqualTo(itemType)
+              .lastUsedEqualTo(true)
               .findAll();
-          final updated = sources.map((src) {
-            return src
-              ..lastUsed = src.id == sourceId
-              ..updatedAt = DateTime.now().millisecondsSinceEpoch;
-          }).toList();
-          await isar.sources.putAll(updated);
+          for (final src in changed) {
+            src
+              ..lastUsed = false
+              ..updatedAt = now;
+          }
+          final target = sourceId == null
+              ? null
+              : changed.where((s) => s.id == sourceId).firstOrNull ??
+                    await isar.sources.get(sourceId);
+          if (target != null) {
+            target
+              ..lastUsed = true
+              ..updatedAt = now;
+            if (!changed.contains(target)) changed.add(target);
+          }
+          await isar.sources.putAll(changed);
         }),
       );
 
@@ -241,12 +250,6 @@ class SourceRepository {
     isar.writeTxnSync(() {
       if ((source.isObsolete ?? false) || (source.isLocal ?? false)) {
         isar.sources.deleteSync(source.id!);
-        changedPartRepository.recordIfSyncOn(
-          ActionType.removeExtension,
-          source.id,
-          "{}",
-          false,
-        );
       } else {
         isar.sources.putSync(
           source

@@ -37,7 +37,7 @@ class DefaultSubtitleLangState extends _$DefaultSubtitleLangState {
 class MarkEpisodeAsSeenTypeState extends _$MarkEpisodeAsSeenTypeState {
   @override
   int build() {
-    return settingsRepository.current.markEpisodeAsSeenType ?? 75;
+    return settingsRepository.current.markEpisodeAsSeenType ?? 85;
   }
 
   void set(int value) {

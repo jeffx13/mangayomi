@@ -959,10 +959,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get source_created_successfully => 'Source created successfully';
 
   @override
+  String get source_updated_successfully => 'Source updated successfully';
+
+  @override
   String get source_already_exists => 'Source already exists';
 
   @override
   String get error_when_creating_source => 'Error when creating source';
+
+  @override
+  String get error_when_updating_source => 'Error when updating source';
 
   @override
   String get cookies_deleted => 'Cookies deleted!';
@@ -1697,18 +1703,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get restore_sync_question_title => 'Sync this restore?';
 
   @override
-  String get restore_sync_question_message =>
-      'This device is connected to a sync server. Upload this restored data to it now? If not, sync will be turned off so the server\'s old data doesn\'t overwrite what you just restored.';
+  String get restore_sync_question_message_replace =>
+      'This device is connected to a sync server. Upload this restored library to it now? It will overwrite what your other devices have. If not, nothing is uploaded.';
+
+  @override
+  String get restore_sync_question_message_merge =>
+      'This device is connected to a sync server. Sync the changes this restore made now? Newer data on the server and your other devices is kept. If not, they go up with the next sync.';
+
+  @override
+  String get restore_sync_question_skip => 'Not now';
 
   @override
   String get restore_sync_question_confirm => 'Yes, sync';
-
-  @override
-  String get restore_sync_question_deny => 'No, disable sync';
-
-  @override
-  String get sync_disabled_after_restore =>
-      'Sync is disabled. You can turn it on again in Settings.';
 
   @override
   String get restore_sync_disabled_question_title =>
@@ -1905,6 +1911,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cover_updated => 'Cover updated';
+
+  @override
+  String cover_too_large(String size) {
+    return 'The cover image is larger than 5 MB ($size MB), so it was skipped.';
+  }
 
   @override
   String get include_subtitles => 'Include subtitles';
@@ -2111,6 +2122,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get include_sensitive_settings =>
       'Include sensitive settings (e.g., tracker login tokens)';
+
+  @override
+  String get backup_tokens_unencrypted_note =>
+      'Tracker logins are saved in this backup as readable text. Turn on Encrypt backups to protect them.';
 
   @override
   String get create => 'Create';
@@ -2588,7 +2603,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get clear_local_library_msg =>
-      'This will remove local folder and archive entries from your library. It will not delete files from disk.';
+      'This removes local folder and archive entries from your library. Folder titles keep their reading progress and are not added back by the next scan. Files on disk are not deleted.';
 
   @override
   String get custom => 'Custom';
@@ -2926,6 +2941,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reading_time => 'Reading time';
+
+  @override
+  String reading_time_hours(int hours) {
+    return '$hours h';
+  }
+
+  @override
+  String reading_time_minutes(int minutes) {
+    return '$minutes min';
+  }
 
   @override
   String average_chapters_per_title(Object title) {
@@ -3393,7 +3418,21 @@ class AppLocalizationsEn extends AppLocalizations {
       'This restores your library to the safety snapshot taken right before this change, undoing everything it just did.';
 
   @override
+  String get restore_without_safety_copy_title => 'No safety copy';
+
+  @override
+  String restore_without_safety_copy_message(String reason) {
+    return 'Your current library couldn\'t be saved ($reason), so this restore can\'t be rolled back. Restore anyway?';
+  }
+
+  @override
+  String get restore_without_safety_copy_confirm => 'Restore anyway';
+
+  @override
   String get roll_back_done => 'Rolled back to the pre-change snapshot.';
+
+  @override
+  String get roll_back_undo_description => 'Before rolling back';
 
   @override
   String get restoring_backup => 'Restoring your library…';
@@ -3458,6 +3497,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String delete_source_failed(String reason) {
+    return 'Couldn\'t delete the source: $reason';
+  }
+
+  @override
   String get merge_manga_title => 'Merge duplicate manga';
 
   @override
@@ -3495,6 +3539,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String merge_manga_result_message(Object count, Object mangaName) {
     return 'Merged $count duplicate manga into $mangaName.';
+  }
+
+  @override
+  String merge_manga_failed(String reason) {
+    return 'Couldn\'t merge the manga: $reason';
   }
 
   @override
@@ -5955,6 +6004,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String local_scan_failed(String error) {
     return 'Couldn\'t read your books folder: $error';
+  }
+
+  @override
+  String library_save_failed(String reason) {
+    return 'Couldn\'t save your library: $reason';
   }
 
   @override

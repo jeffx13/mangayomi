@@ -53,9 +53,10 @@ class ChangedPartRepository {
     int? clientId,
   }) {
     final changedPart = isar.changedParts
+        .where()
+        .isarIdEqualTo(isarId)
         .filter()
         .actionTypeEqualTo(action)
-        .isarIdEqualTo(isarId)
         .findFirstSync();
     void putChangedPart() {
       if (changedPart != null) {
@@ -93,9 +94,10 @@ class ChangedPartRepository {
     int? clientId,
   }) async {
     final changedPart = isar.changedParts
+        .where()
+        .isarIdEqualTo(isarId)
         .filter()
         .actionTypeEqualTo(action)
-        .isarIdEqualTo(isarId)
         .findFirstSync();
     Future<void> putChangedPart() async {
       if (changedPart != null) {
@@ -142,46 +144,30 @@ class ChangedPartRepository {
     }
   }
 
-  Future<void> backfillMissingClientIds(int Function() generateId) async {
-    final categories = isar.categorys.filter().clientIdIsNull().findAllSync();
-    final mangas = isar.mangas.filter().clientIdIsNull().findAllSync();
-    final chapters = isar.chapters.filter().clientIdIsNull().findAllSync();
-    final tracks = isar.tracks.filter().clientIdIsNull().findAllSync();
-    final histories = isar.historys.filter().clientIdIsNull().findAllSync();
-    final updates = isar.updates.filter().clientIdIsNull().findAllSync();
-
-    if (categories.isEmpty &&
-        mangas.isEmpty &&
-        chapters.isEmpty &&
-        tracks.isEmpty &&
-        histories.isEmpty &&
-        updates.isEmpty) {
-      return;
-    }
-
-    await dbWriteQueue.run(() {
-      isar.writeTxnSync(() {
-        for (final row in categories) {
-          isar.categorys.putSync(row..clientId = generateId());
-        }
-        for (final row in mangas) {
-          isar.mangas.putSync(row..clientId = generateId());
-        }
-        for (final row in chapters) {
-          isar.chapters.putSync(row..clientId = generateId());
-        }
-        for (final row in tracks) {
-          isar.tracks.putSync(row..clientId = generateId());
-        }
-        for (final row in histories) {
-          isar.historys.putSync(row..clientId = generateId());
-        }
-        for (final row in updates) {
-          isar.updates.putSync(row..clientId = generateId());
-        }
-      });
+  Future<void> backfillMissingClientIds(
+    int Function() generateId,
+  ) => dbWriteQueue.run(() {
+    isar.writeTxnSync(() {
+      for (final row in isar.categorys.where().clientIdIsNull().findAllSync()) {
+        isar.categorys.putSync(row..clientId = generateId());
+      }
+      for (final row in isar.mangas.where().clientIdIsNull().findAllSync()) {
+        isar.mangas.putSync(row..clientId = generateId());
+      }
+      for (final row in isar.chapters.where().clientIdIsNull().findAllSync()) {
+        isar.chapters.putSync(row..clientId = generateId());
+      }
+      for (final row in isar.tracks.where().clientIdIsNull().findAllSync()) {
+        isar.tracks.putSync(row..clientId = generateId());
+      }
+      for (final row in isar.historys.where().clientIdIsNull().findAllSync()) {
+        isar.historys.putSync(row..clientId = generateId());
+      }
+      for (final row in isar.updates.where().clientIdIsNull().findAllSync()) {
+        isar.updates.putSync(row..clientId = generateId());
+      }
     });
-  }
+  });
 }
 
 final changedPartRepository = ChangedPartRepository();

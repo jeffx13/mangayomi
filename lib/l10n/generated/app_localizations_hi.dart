@@ -958,10 +958,16 @@ class AppLocalizationsHi extends AppLocalizations {
   String get source_created_successfully => 'स्रोत सफलतापूर्वक बनाया गया';
 
   @override
+  String get source_updated_successfully => 'Source updated successfully';
+
+  @override
   String get source_already_exists => 'स्रोत पहले से मौजूद है';
 
   @override
   String get error_when_creating_source => 'स्रोत बनाते समय त्रुटि';
+
+  @override
+  String get error_when_updating_source => 'Error when updating source';
 
   @override
   String get cookies_deleted => 'कुकीज़ हटा दी गईं!';
@@ -1694,18 +1700,18 @@ class AppLocalizationsHi extends AppLocalizations {
   String get restore_sync_question_title => 'इस पुनर्स्थापना को सिंक करें?';
 
   @override
-  String get restore_sync_question_message =>
-      'यह उपकरण सिंक सर्वर से जुड़ा है। क्या पुनर्स्थापित डेटा अभी अपलोड करना चाहते हैं?';
+  String get restore_sync_question_message_replace =>
+      'This device is connected to a sync server. Upload this restored library to it now? It will overwrite what your other devices have. If not, nothing is uploaded.';
+
+  @override
+  String get restore_sync_question_message_merge =>
+      'This device is connected to a sync server. Sync the changes this restore made now? Newer data on the server and your other devices is kept. If not, they go up with the next sync.';
+
+  @override
+  String get restore_sync_question_skip => 'Not now';
 
   @override
   String get restore_sync_question_confirm => 'हाँ, सिंक करें';
-
-  @override
-  String get restore_sync_question_deny => 'नहीं, सिंक अक्षम करें';
-
-  @override
-  String get sync_disabled_after_restore =>
-      'सिंक अक्षम कर दिया गया है। आप सेटिंग्स में इसे फिर से सक्षम कर सकते हैं।';
 
   @override
   String get restore_sync_disabled_question_title =>
@@ -1903,6 +1909,11 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get cover_updated => 'कवर अपडेट किया गया';
+
+  @override
+  String cover_too_large(String size) {
+    return 'The cover image is larger than 5 MB ($size MB), so it was skipped.';
+  }
 
   @override
   String get include_subtitles => 'उपशीर्षक शामिल करें';
@@ -2110,6 +2121,10 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get include_sensitive_settings =>
       'संवेदनशील सेटिंग्स शामिल करें (जैसे, ट्रैकर लॉगिन टोकन)';
+
+  @override
+  String get backup_tokens_unencrypted_note =>
+      'Tracker logins are saved in this backup as readable text. Turn on Encrypt backups to protect them.';
 
   @override
   String get create => 'बनाएं';
@@ -2931,6 +2946,16 @@ class AppLocalizationsHi extends AppLocalizations {
   String get reading_time => 'पढ़ने का समय';
 
   @override
+  String reading_time_hours(int hours) {
+    return '$hours h';
+  }
+
+  @override
+  String reading_time_minutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
   String average_chapters_per_title(Object title) {
     return 'प्रति शीर्षक औसत अध्याय';
   }
@@ -3396,7 +3421,21 @@ class AppLocalizationsHi extends AppLocalizations {
       'यह लाइब्रेरी को इस बदलाव से ठीक पहले के स्नैपशॉट पर पुनर्स्थापित करता है।';
 
   @override
+  String get restore_without_safety_copy_title => 'No safety copy';
+
+  @override
+  String restore_without_safety_copy_message(String reason) {
+    return 'Your current library couldn\'t be saved ($reason), so this restore can\'t be rolled back. Restore anyway?';
+  }
+
+  @override
+  String get restore_without_safety_copy_confirm => 'Restore anyway';
+
+  @override
   String get roll_back_done => 'पिछले स्नैपशॉट पर रोलबैक कर दिया गया।';
+
+  @override
+  String get roll_back_undo_description => 'Before rolling back';
 
   @override
   String get restoring_backup => 'लाइब्रेरी पुनर्स्थापित हो रही है…';
@@ -3461,6 +3500,11 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
+  String delete_source_failed(String reason) {
+    return 'Couldn\'t delete the source: $reason';
+  }
+
+  @override
   String get merge_manga_title => 'डुप्लिकेट मंगा मर्ज करें';
 
   @override
@@ -3498,6 +3542,11 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String merge_manga_result_message(Object count, Object mangaName) {
     return '$count डुप्लिकेट मंगा को $mangaName में मर्ज कर दिया गया।';
+  }
+
+  @override
+  String merge_manga_failed(String reason) {
+    return 'Couldn\'t merge the manga: $reason';
   }
 
   @override
@@ -5954,6 +6003,11 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String local_scan_failed(String error) {
     return 'Couldn\'t read your books folder: $error';
+  }
+
+  @override
+  String library_save_failed(String reason) {
+    return 'Couldn\'t save your library: $reason';
   }
 
   @override

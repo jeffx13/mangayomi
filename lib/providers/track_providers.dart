@@ -40,7 +40,7 @@ class Tracks extends _$Tracks {
   }
 
   Future<void> _clearLibraryCache() =>
-      trackerLibraryCacheRepository.deleteByPrefix('$syncId-');
+      trackerLibraryCacheRepository.deleteByTracker(syncId!);
 
   void updateTrackManga(Track track, ItemType itemType) {
     final tra = trackRepository.getBySyncIdAndMangaId(syncId, track.mangaId);

@@ -66,6 +66,7 @@ Future<bool> performRestore(BuildContext context, WidgetRef ref) async {
         syncAfterRestore = await confirmSyncAfterRestore(
           context,
           syncOn: syncOn,
+          replace: true,
         );
         if (!context.mounted) return false;
       }
@@ -73,8 +74,9 @@ Future<bool> performRestore(BuildContext context, WidgetRef ref) async {
       showBusyDialog(context, context.l10n.restoring_backup);
       try {
         // As for the other formats: keep the current library to roll back to.
-        safetyBackupPath = await _takeSafetyBackup(resultDescription);
-        if (!context.mounted) return false;
+        final safety = await _takeSafetyBackup(context, resultDescription);
+        if (!safety.proceed || !context.mounted) return false;
+        safetyBackupPath = safety.path;
         await ref.watch(
           doRestoreProvider(
             path: path,
@@ -134,7 +136,11 @@ Future<bool> performRestore(BuildContext context, WidgetRef ref) async {
     bool? syncAfterRestore;
     if (hasServer) {
       if (!context.mounted) return false;
-      syncAfterRestore = await confirmSyncAfterRestore(context, syncOn: syncOn);
+      syncAfterRestore = await confirmSyncAfterRestore(
+        context,
+        syncOn: syncOn,
+        replace: !keepExisting,
+      );
       if (!context.mounted) return false;
     }
 
@@ -151,12 +157,12 @@ Future<bool> performRestore(BuildContext context, WidgetRef ref) async {
     if (!context.mounted) return false;
     showBusyDialog(context, l10n.restoring_backup);
     try {
-      safetyBackupPath = await _takeSafetyBackup(resultDescription);
-
+      final safety = await _takeSafetyBackup(context, resultDescription);
       // false, not a bare return: performRestore reports whether anything was
       // actually restored, so the first-run screen can tell a cancel from a
       // completed restore. ref.watch is upstream's.
-      if (!context.mounted) return false;
+      if (!safety.proceed || !context.mounted) return false;
+      safetyBackupPath = safety.path;
       await ref.watch(
         doRestoreProvider(
           path: path,
@@ -254,7 +260,11 @@ Future<bool> _performMangayomiRestore(
     bool? syncAfterRestore;
     final (hasServer, syncOn) = _syncState(ref);
     if (hasServer) {
-      syncAfterRestore = await confirmSyncAfterRestore(context, syncOn: syncOn);
+      syncAfterRestore = await confirmSyncAfterRestore(
+        context,
+        syncOn: syncOn,
+        replace: !keepExisting,
+      );
       if (!context.mounted) return false;
     }
 
@@ -271,9 +281,9 @@ Future<bool> _performMangayomiRestore(
     if (!context.mounted) return false;
     showBusyDialog(context, l10n.restoring_backup);
     try {
-      safetyBackupPath = await _takeSafetyBackup(resultDescription);
-
-      if (!context.mounted) return false;
+      final safety = await _takeSafetyBackup(context, resultDescription);
+      if (!safety.proceed || !context.mounted) return false;
+      safetyBackupPath = safety.path;
       await ref.watch(
         doRestoreProvider(
           path: path,
@@ -460,9 +470,14 @@ Future<bool?> _confirmReplaceSummary(
 }
 
 /// Saves the current library to roll back to after the restore described
-/// by [description]; null when it couldn't be saved, which doesn't block
-/// the restore.
-Future<String?> _takeSafetyBackup(String description) async {
+/// by [description]. When it can't be saved the user is asked whether to
+/// restore without it (proceed false: they said no).
+///
+/// Runs under the caller's busy dialog, which is showing again on return.
+Future<_SafetyBackup> _takeSafetyBackup(
+  BuildContext context,
+  String description,
+) async {
   try {
     final path = await createLibrarySafetyBackup();
     await writeLastLibrarySnapshot(
@@ -472,12 +487,27 @@ Future<String?> _takeSafetyBackup(String description) async {
         description: description,
       ),
     );
-    return path;
+    return (path: path, proceed: true);
   } catch (e, s) {
     recordError(e, stack: s, source: "safety_backup", level: LogLevel.warning);
-    return null;
+    if (!context.mounted) return (path: null, proceed: false);
+    final l10n = context.l10n;
+    hideBusyDialog(context);
+    final proceed = await showShioriConfirm(
+      context,
+      title: l10n.restore_without_safety_copy_title,
+      message: l10n.restore_without_safety_copy_message(
+        errorToastMessage(e, maxLength: 120),
+      ),
+      confirmLabel: l10n.restore_without_safety_copy_confirm,
+      destructive: true,
+    );
+    if (context.mounted) showBusyDialog(context, l10n.restoring_backup);
+    return (path: null, proceed: proceed);
   }
 }
+
+typedef _SafetyBackup = ({String? path, bool proceed});
 
 void _showImportResultToast(
   BuildContext context,

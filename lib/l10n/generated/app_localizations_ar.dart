@@ -970,10 +970,16 @@ class AppLocalizationsAr extends AppLocalizations {
   String get source_created_successfully => 'تم إنشاء المصدر بنجاح';
 
   @override
+  String get source_updated_successfully => 'Source updated successfully';
+
+  @override
   String get source_already_exists => 'المصدر موجود بالفعل';
 
   @override
   String get error_when_creating_source => 'خطأ أثناء إنشاء المصدر';
+
+  @override
+  String get error_when_updating_source => 'Error when updating source';
 
   @override
   String get cookies_deleted => 'تم حذف ملفات تعريف الارتباط!';
@@ -1708,18 +1714,18 @@ class AppLocalizationsAr extends AppLocalizations {
   String get restore_sync_question_title => 'مزامنة هذه الاستعادة؟';
 
   @override
-  String get restore_sync_question_message =>
-      'هذا الجهاز متصل بخادم مزامنة. هل تريد رفع البيانات المستعادة الآن؟';
+  String get restore_sync_question_message_replace =>
+      'This device is connected to a sync server. Upload this restored library to it now? It will overwrite what your other devices have. If not, nothing is uploaded.';
+
+  @override
+  String get restore_sync_question_message_merge =>
+      'This device is connected to a sync server. Sync the changes this restore made now? Newer data on the server and your other devices is kept. If not, they go up with the next sync.';
+
+  @override
+  String get restore_sync_question_skip => 'Not now';
 
   @override
   String get restore_sync_question_confirm => 'نعم، مزامنة';
-
-  @override
-  String get restore_sync_question_deny => 'لا، تعطيل المزامنة';
-
-  @override
-  String get sync_disabled_after_restore =>
-      'تم تعطيل المزامنة. يمكنك تفعيلها من الإعدادات.';
 
   @override
   String get restore_sync_disabled_question_title => 'المزامنة معطلة حالياً';
@@ -1916,6 +1922,11 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get cover_updated => 'تم تحديث الغلاف';
+
+  @override
+  String cover_too_large(String size) {
+    return 'The cover image is larger than 5 MB ($size MB), so it was skipped.';
+  }
 
   @override
   String get include_subtitles => 'تضمين الترجمة';
@@ -2122,6 +2133,10 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get include_sensitive_settings =>
       'تضمين الإعدادات الحساسة (مثل رموز تسجيل الدخول للمتعقب)';
+
+  @override
+  String get backup_tokens_unencrypted_note =>
+      'Tracker logins are saved in this backup as readable text. Turn on Encrypt backups to protect them.';
 
   @override
   String get create => 'إنشاء';
@@ -2936,6 +2951,16 @@ class AppLocalizationsAr extends AppLocalizations {
   String get reading_time => 'وقت القراءة';
 
   @override
+  String reading_time_hours(int hours) {
+    return '$hours h';
+  }
+
+  @override
+  String reading_time_minutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
   String average_chapters_per_title(Object title) {
     return 'متوسط الفصول لكل عنوان';
   }
@@ -3396,7 +3421,21 @@ class AppLocalizationsAr extends AppLocalizations {
       'استعادة المكتبة إلى اللقطة المحفوظة قبل هذا التغيير مباشرة.';
 
   @override
+  String get restore_without_safety_copy_title => 'No safety copy';
+
+  @override
+  String restore_without_safety_copy_message(String reason) {
+    return 'Your current library couldn\'t be saved ($reason), so this restore can\'t be rolled back. Restore anyway?';
+  }
+
+  @override
+  String get restore_without_safety_copy_confirm => 'Restore anyway';
+
+  @override
   String get roll_back_done => 'تم التراجع إلى اللقطة السابقة.';
+
+  @override
+  String get roll_back_undo_description => 'Before rolling back';
 
   @override
   String get restoring_backup => 'جارٍ استعادة المكتبة…';
@@ -3461,6 +3500,11 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String delete_source_failed(String reason) {
+    return 'Couldn\'t delete the source: $reason';
+  }
+
+  @override
   String get merge_manga_title => 'دمج المانغا المكررة';
 
   @override
@@ -3498,6 +3542,11 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String merge_manga_result_message(Object count, Object mangaName) {
     return 'تم دمج $count مانغا مكررة في $mangaName.';
+  }
+
+  @override
+  String merge_manga_failed(String reason) {
+    return 'Couldn\'t merge the manga: $reason';
   }
 
   @override
@@ -5942,6 +5991,11 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String local_scan_failed(String error) {
     return 'Couldn\'t read your books folder: $error';
+  }
+
+  @override
+  String library_save_failed(String reason) {
+    return 'Couldn\'t save your library: $reason';
   }
 
   @override

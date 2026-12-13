@@ -19,6 +19,7 @@ class Update {
 
   String? date;
 
+  @Index()
   int? updatedAt;
 
   Update({

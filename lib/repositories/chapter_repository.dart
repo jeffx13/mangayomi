@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:isar_community/isar.dart';
+import 'package:mangayomi/models/changed.dart';
+import 'package:mangayomi/repositories/changed_part_repository.dart';
 import 'package:mangayomi/repositories/db.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
@@ -17,8 +19,9 @@ class ChapterRepository {
   Chapter? findByIdSync(int id) => isar.chapters.getSync(id);
 
   Chapter? findByMangaIdAndName(int? mangaId, String? name) => isar.chapters
+      .where()
+      .mangaIdEqualToAnyIsRead(mangaId)
       .filter()
-      .mangaIdEqualTo(mangaId)
       .nameEqualTo(name)
       .findFirstSync();
 
@@ -31,29 +34,29 @@ class ChapterRepository {
 
   List<Chapter> getAll() => isar.chapters.filter().idIsNotNull().findAllSync();
 
-  List<Chapter> getChangedSince(int since) => isar.chapters
+  /// The titles with a chapter marked read.
+  Set<int> mangaIdsWithReadChapters() => isar.chapters
       .filter()
+      .isReadEqualTo(true)
+      .mangaIdProperty()
+      .findAllSync()
+      .nonNulls
+      .toSet();
+
+  List<Chapter> getChangedSince(int since) => isar.chapters
+      .where()
       .updatedAtGreaterThan(since, include: true)
       .findAllSync();
 
-  Chapter? getByClientId(int clientId) => isar.chapters
-      .filter()
-      .clientIdEqualTo(clientId)
-      .or()
-      .idEqualTo(clientId)
-      .findFirstSync();
+  Chapter? getByClientId(int clientId) =>
+      isar.chapters.where().clientIdEqualTo(clientId).findFirstSync();
 
   Chapter? findByUrlAndMangaId(String url, int mangaId) => isar.chapters
+      .where()
+      .mangaIdEqualToAnyIsRead(mangaId)
       .filter()
       .urlEqualTo(url)
-      .and()
-      .mangaIdEqualTo(mangaId)
       .findFirstSync();
-
-  // Async twin, for callers already inside an async writeTxn/writeTransactionAsync
-  // — Isar rejects a sync findAllSync() call from inside an async transaction.
-  Future<List<Chapter>> getAllAsync() =>
-      isar.chapters.filter().idIsNotNull().findAll();
 
   Future<List<Chapter>> getAllByMangaIds(Iterable<int?> mangaIds) => isar
       .chapters
@@ -113,8 +116,8 @@ class ChapterRepository {
       .watchLazy();
 
   Stream<List<Chapter>> watchByMangaId(int mangaId) => isar.chapters
-      .filter()
-      .manga((q) => q.idEqualTo(mangaId))
+      .where()
+      .mangaIdEqualToAnyIsRead(mangaId)
       .watch(fireImmediately: true);
 
   // Stamps updatedAt for callers that just want to persist a mutated Chapter
@@ -144,8 +147,36 @@ class ChapterRepository {
         });
       });
 
-  Future<void> deleteAll(List<int> ids) =>
-      dbWriteQueue.run(() => isar.writeTxn(() => isar.chapters.deleteAll(ids)));
+  Future<void> deleteAll(List<int> ids) => dbWriteQueue.run(
+    () => isar.writeTxnSync(() {
+      for (final id in ids) {
+        final clientId = isar.chapters.getSync(id)?.clientId;
+        isar.chapters.deleteSync(id);
+        _recordRemoval(id, clientId);
+      }
+    }),
+  );
+
+  // Publishes a consolidation's aliases and records the chapters it dropped
+  // (id to clientId) for sync, once its catalog transaction has committed.
+  void afterConsolidation(Map<int, Chapter> canonical, Map<int, int?> removed) {
+    publishAliases(canonical);
+    if (removed.isEmpty) return;
+    isar.writeTxnSync(() {
+      for (final e in removed.entries) {
+        _recordRemoval(e.key, e.value);
+      }
+    });
+  }
+
+  void _recordRemoval(int id, int? clientId) =>
+      changedPartRepository.recordIfSyncOn(
+        ActionType.removeChapter,
+        id,
+        '{}',
+        false,
+        clientId: clientId,
+      );
 
   // Sync primitives below are for callers already inside a write transaction
   // opened by transaction()/writeTransaction() — they don't queue on their own.
@@ -178,12 +209,8 @@ class ChapterRepository {
 
   Future<int> putAsync(Chapter chapter) => isar.chapters.put(chapter);
 
-  Future<bool> deleteAsync(int id) => isar.chapters.delete(id);
-
   Future<void> putAllAsync(List<Chapter> chapters) =>
       isar.chapters.putAll(chapters);
-
-  Future<void> deleteAllAsync(List<int> ids) => isar.chapters.deleteAll(ids);
 
   // Part of the caller's existing catalog transaction; never opens another one.
   Future<ChapterConsolidation> consolidateDuplicatesAsync(

@@ -74,7 +74,7 @@ class DownloadLocationState extends _$DownloadLocationState {
 class ConcurrentDownloadsState extends _$ConcurrentDownloadsState {
   @override
   int build() {
-    return settingsRepository.current.concurrentDownloads ?? 1;
+    return settingsRepository.current.concurrentDownloads ?? 2;
   }
 
   void set(int value) {

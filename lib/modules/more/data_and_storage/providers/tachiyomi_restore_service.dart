@@ -66,6 +66,8 @@ class TachiyomiRestoreService {
       );
     }
 
+    // Stamped on every row written, so a merge's incremental sync sends them.
+    final now = DateTime.now().millisecondsSinceEpoch;
     final categoryByOrder = <int, Category>{};
     await restoreRepository.run(() {
       if (!merge) {
@@ -91,6 +93,7 @@ class TachiyomiRestoreService {
           name: category.name,
           forItemType: ItemType.manga,
           pos: order,
+          updatedAt: now,
         );
         categoryRepository.putSync(cat);
         categoryByOrder[order] = cat;
@@ -115,6 +118,7 @@ class TachiyomiRestoreService {
           manga = existingManga;
           manga.favorite = true;
           manga.categories = {...?manga.categories, ...newCategoryIds}.toList();
+          manga.updatedAt = now;
         } else {
           final originalSourceName =
               backup.backupSources
@@ -138,6 +142,7 @@ class TachiyomiRestoreService {
             favorite: true,
             dateAdded: protoInt(tempManga.dateAdded),
             lastUpdate: protoInt(tempManga.lastModifiedAt),
+            updatedAt: now,
             sourceId: boundSource?.id,
           );
           if (bkType == BackupType.neko && boundSource == null) {
@@ -179,6 +184,7 @@ class TachiyomiRestoreService {
                 : "1",
             scanlator: tempChapter.scanlator,
             url: tempChapter.url,
+            updatedAt: now,
           );
           chapterRepository.putSync(chapter..manga.value = manga);
           chapter.manga.saveSync();
@@ -237,6 +243,7 @@ class TachiyomiRestoreService {
             name: category.name,
             forItemType: ItemType.anime,
             pos: order,
+            updatedAt: now,
           );
           categoryRepository.putSync(cat);
           categoryByOrder[order] = cat;
@@ -264,6 +271,7 @@ class TachiyomiRestoreService {
               ...?anime.categories,
               ...newCategoryIds,
             }.toList();
+            anime.updatedAt = now;
           } else {
             final originalSourceName =
                 animeSources
@@ -292,6 +300,7 @@ class TachiyomiRestoreService {
               favorite: true,
               dateAdded: protoInt(tempAnime.dateAdded),
               lastUpdate: protoInt(tempAnime.lastModifiedAt),
+              updatedAt: now,
               sourceId: boundSource?.id,
             );
           }
@@ -328,6 +337,7 @@ class TachiyomiRestoreService {
                   : "1",
               scanlator: tempEpisode.scanlator,
               url: tempEpisode.url,
+              updatedAt: now,
             );
             chapterRepository.putSync(episode..manga.value = anime);
             episode.manga.saveSync();
@@ -363,7 +373,7 @@ class TachiyomiRestoreService {
         trackRepository.clearPreferencesSync();
       }
     });
-    invalidateCommonRestoreState(ref);
+    invalidateCommonRestoreState(ref, clearPendingChanges: !merge);
   }
 
   /// Writes the series' History row. Mihon keeps the real reading time and
@@ -402,7 +412,9 @@ class TachiyomiRestoreService {
           existing.chapter.value = latestChapter;
         }
       }
-      historyRepository.putSync(existing);
+      historyRepository.putSync(
+        existing..updatedAt = DateTime.now().millisecondsSinceEpoch,
+      );
       existing.chapter.saveSync();
       return;
     }
@@ -419,7 +431,9 @@ class TachiyomiRestoreService {
     if (history == null) return;
     if (lastReadMs != null) history.date = '$lastReadMs';
     if (summary.seconds > 0) history.readingTimeSeconds = summary.seconds;
-    historyRepository.putSync(history);
+    historyRepository.putSync(
+      history..updatedAt = DateTime.now().millisecondsSinceEpoch,
+    );
     history.chapter.saveSync();
   }
 }

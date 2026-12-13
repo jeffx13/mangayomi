@@ -8,20 +8,20 @@ part of 'backup.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// [scheduled] for the automatic backup: named as one, and backups beyond
-/// the newest five are deleted once it's written.
+/// [scheduled] for the automatic backup: named as one, and older ones are
+/// pruned once it's written (see [autoBackupsToPrune]). Whether it was written.
 
 @ProviderFor(doBackUp)
 final doBackUpProvider = DoBackUpFamily._();
 
-/// [scheduled] for the automatic backup: named as one, and backups beyond
-/// the newest five are deleted once it's written.
+/// [scheduled] for the automatic backup: named as one, and older ones are
+/// pruned once it's written (see [autoBackupsToPrune]). Whether it was written.
 
 final class DoBackUpProvider
-    extends $FunctionalProvider<AsyncValue<void>, void, FutureOr<void>>
-    with $FutureModifier<void>, $FutureProvider<void> {
-  /// [scheduled] for the automatic backup: named as one, and backups beyond
-  /// the newest five are deleted once it's written.
+    extends $FunctionalProvider<AsyncValue<bool>, bool, FutureOr<bool>>
+    with $FutureModifier<bool>, $FutureProvider<bool> {
+  /// [scheduled] for the automatic backup: named as one, and older ones are
+  /// pruned once it's written (see [autoBackupsToPrune]). Whether it was written.
   DoBackUpProvider._({
     required DoBackUpFamily super.from,
     required ({
@@ -51,11 +51,11 @@ final class DoBackUpProvider
 
   @$internal
   @override
-  $FutureProviderElement<void> $createElement($ProviderPointer pointer) =>
+  $FutureProviderElement<bool> $createElement($ProviderPointer pointer) =>
       $FutureProviderElement(pointer);
 
   @override
-  FutureOr<void> create(Ref ref) {
+  FutureOr<bool> create(Ref ref) {
     final argument =
         this.argument
             as ({
@@ -84,15 +84,15 @@ final class DoBackUpProvider
   }
 }
 
-String _$doBackUpHash() => r'233cf89835314c9427020f694ec06613b3c53533';
+String _$doBackUpHash() => r'b053cac06a2109b8d73472f10ef6f313d1d9180a';
 
-/// [scheduled] for the automatic backup: named as one, and backups beyond
-/// the newest five are deleted once it's written.
+/// [scheduled] for the automatic backup: named as one, and older ones are
+/// pruned once it's written (see [autoBackupsToPrune]). Whether it was written.
 
 final class DoBackUpFamily extends $Family
     with
         $FunctionalFamilyOverride<
-          FutureOr<void>,
+          FutureOr<bool>,
           ({List<int> list, String path, BuildContext? context, bool scheduled})
         > {
   DoBackUpFamily._()
@@ -104,8 +104,8 @@ final class DoBackUpFamily extends $Family
         isAutoDispose: true,
       );
 
-  /// [scheduled] for the automatic backup: named as one, and backups beyond
-  /// the newest five are deleted once it's written.
+  /// [scheduled] for the automatic backup: named as one, and older ones are
+  /// pruned once it's written (see [autoBackupsToPrune]). Whether it was written.
 
   DoBackUpProvider call({
     required List<int> list,

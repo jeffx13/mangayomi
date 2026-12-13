@@ -96,7 +96,7 @@ final class MarkEpisodeAsSeenTypeStateProvider
 }
 
 String _$markEpisodeAsSeenTypeStateHash() =>
-    r'7dbaabced494aa2ecae1e6a0b4a166b978f9fda7';
+    r'd800b8823aa3df210588ecb99ad5cdc887cdfa16';
 
 abstract class _$MarkEpisodeAsSeenTypeState extends $Notifier<int> {
   int build();

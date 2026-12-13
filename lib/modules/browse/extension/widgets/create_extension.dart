@@ -186,7 +186,7 @@ class _CreateExtensionState extends State<CreateExtension> {
                                   _sourceTypeValues[_sourceTypeIndex];
                             sourceRepository.save(source);
                             Navigator.pop(context, source);
-                            botToast("Source updated successfully");
+                            botToast(l10n.source_updated_successfully);
                             return;
                           }
                           final id =
@@ -227,7 +227,7 @@ class _CreateExtensionState extends State<CreateExtension> {
                         } catch (e) {
                           botToast(
                             _isEditMode
-                                ? "Error when updating source"
+                                ? l10n.error_when_updating_source
                                 : l10n.error_when_creating_source,
                           );
                         }

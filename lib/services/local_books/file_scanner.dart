@@ -15,6 +15,7 @@ import 'package:mangayomi/services/local_books/local_directory_resolver.dart';
 import 'package:mangayomi/services/local_books/local_folders.dart';
 import 'package:mangayomi/services/local_books/local_file_classifier.dart';
 import 'package:mangayomi/services/archive_reader/providers/archive_reader_providers.dart';
+import 'package:mangayomi/utils/error_toast.dart';
 import 'package:mangayomi/utils/extensions/others.dart';
 import 'package:mangayomi/services/local_books/local_directory_access.dart';
 import 'package:mangayomi/utils/localized_message.dart';
@@ -631,11 +632,14 @@ Future<void> _scanDirectory(
   try {
     // Save all new and changed items to the library
     await mangaRepository.putAll(changedMangas);
-  } catch (e) {
-    botToast(
-      "Database write error. Manga/Anime couldn't be saved: $e",
-      tone: ShioriToastTone.error,
-      second: 4,
+  } catch (e, stack) {
+    toastError(
+      e,
+      stack: stack,
+      source: 'local_scan',
+      message: localizedMessage(
+        (l) => l.library_save_failed(errorToastMessage(e, maxLength: 120)),
+      ),
     );
   }
 
@@ -849,11 +853,14 @@ Future<void> _scanDirectory(
     for (final manga in touchedBooks) {
       await numberBookFilesAsOne(manga, localFolders);
     }
-  } catch (e) {
-    botToast(
-      "Database write error. Manga/Anime couldn't be saved: $e",
-      tone: ShioriToastTone.error,
-      second: 4,
+  } catch (e, stack) {
+    toastError(
+      e,
+      stack: stack,
+      source: 'local_scan',
+      message: localizedMessage(
+        (l) => l.library_save_failed(errorToastMessage(e, maxLength: 120)),
+      ),
     );
   }
 }

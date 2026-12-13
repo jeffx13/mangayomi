@@ -66,6 +66,8 @@ const _deviceLocalSettingsKeys = {
   'booksLibraryVersion',
   // A phone and a computer read with different settings.
   'bookReaderOptions',
+  // What scheduled backups on this device contain.
+  'backupListOptions',
 };
 
 // Rows carry this device's clock and `since` the hub's, and an edit made
@@ -469,8 +471,7 @@ Map<String, dynamic>? _historyToWire(History h, {int? forcedUpdatedAt}) {
       : mangaRepository.findById(h.mangaId!)?.clientId;
   final chapterClientId = h.chapterId == null
       ? null
-      : chapterRepository.getByClientId(h.chapterId!)?.clientId ??
-            _chapterClientIdByLocalId(h.chapterId!);
+      : chapterRepository.findByIdSync(h.chapterId!)?.clientId;
   if (h.clientId == null || mangaClientId == null || chapterClientId == null) {
     return null;
   }
@@ -498,12 +499,6 @@ Map<String, dynamic>? _updateToWire(Update u, {int? forcedUpdatedAt}) {
     'updatedAt': forcedUpdatedAt ?? u.updatedAt ?? 0,
   };
 }
-
-// getByClientId also falls back to matching on the local id (see the
-// repositories), so a plain local-id lookup is the same query by another
-// name - kept as its own function just for a clearer call site above.
-int? _chapterClientIdByLocalId(int localId) =>
-    chapterRepository.getByClientId(localId)?.clientId;
 
 Map<String, dynamic> _settingsToWire(
   Settings settings, {

@@ -23,56 +23,55 @@ const TrackSchema = CollectionSchema(
       name: r'finishedReadingDate',
       type: IsarType.long,
     ),
-    r'isManga': PropertySchema(id: 2, name: r'isManga', type: IsarType.bool),
     r'itemType': PropertySchema(
-      id: 3,
+      id: 2,
       name: r'itemType',
       type: IsarType.byte,
       enumMap: _TrackitemTypeEnumValueMap,
     ),
     r'lastChapterRead': PropertySchema(
-      id: 4,
+      id: 3,
       name: r'lastChapterRead',
       type: IsarType.long,
     ),
     r'libraryId': PropertySchema(
-      id: 5,
+      id: 4,
       name: r'libraryId',
       type: IsarType.long,
     ),
-    r'mangaId': PropertySchema(id: 6, name: r'mangaId', type: IsarType.long),
-    r'mediaId': PropertySchema(id: 7, name: r'mediaId', type: IsarType.long),
+    r'mangaId': PropertySchema(id: 5, name: r'mangaId', type: IsarType.long),
+    r'mediaId': PropertySchema(id: 6, name: r'mediaId', type: IsarType.long),
     r'pendingSync': PropertySchema(
-      id: 8,
+      id: 7,
       name: r'pendingSync',
       type: IsarType.bool,
     ),
-    r'score': PropertySchema(id: 9, name: r'score', type: IsarType.long),
+    r'score': PropertySchema(id: 8, name: r'score', type: IsarType.long),
     r'startedReadingDate': PropertySchema(
-      id: 10,
+      id: 9,
       name: r'startedReadingDate',
       type: IsarType.long,
     ),
     r'status': PropertySchema(
-      id: 11,
+      id: 10,
       name: r'status',
       type: IsarType.byte,
       enumMap: _TrackstatusEnumValueMap,
     ),
-    r'syncId': PropertySchema(id: 12, name: r'syncId', type: IsarType.long),
-    r'title': PropertySchema(id: 13, name: r'title', type: IsarType.string),
+    r'syncId': PropertySchema(id: 11, name: r'syncId', type: IsarType.long),
+    r'title': PropertySchema(id: 12, name: r'title', type: IsarType.string),
     r'totalChapter': PropertySchema(
-      id: 14,
+      id: 13,
       name: r'totalChapter',
       type: IsarType.long,
     ),
     r'trackingUrl': PropertySchema(
-      id: 15,
+      id: 14,
       name: r'trackingUrl',
       type: IsarType.string,
     ),
     r'updatedAt': PropertySchema(
-      id: 16,
+      id: 15,
       name: r'updatedAt',
       type: IsarType.long,
     ),
@@ -128,6 +127,19 @@ const TrackSchema = CollectionSchema(
         ),
       ],
     ),
+    r'updatedAt': IndexSchema(
+      id: -6238191080293565125,
+      name: r'updatedAt',
+      unique: false,
+      replace: false,
+      properties: [
+        IndexPropertySchema(
+          name: r'updatedAt',
+          type: IndexType.value,
+          caseSensitive: false,
+        ),
+      ],
+    ),
   },
   links: {},
   embeddedSchemas: {},
@@ -167,21 +179,20 @@ void _trackSerialize(
 ) {
   writer.writeLong(offsets[0], object.clientId);
   writer.writeLong(offsets[1], object.finishedReadingDate);
-  writer.writeBool(offsets[2], object.isManga);
-  writer.writeByte(offsets[3], object.itemType.index);
-  writer.writeLong(offsets[4], object.lastChapterRead);
-  writer.writeLong(offsets[5], object.libraryId);
-  writer.writeLong(offsets[6], object.mangaId);
-  writer.writeLong(offsets[7], object.mediaId);
-  writer.writeBool(offsets[8], object.pendingSync);
-  writer.writeLong(offsets[9], object.score);
-  writer.writeLong(offsets[10], object.startedReadingDate);
-  writer.writeByte(offsets[11], object.status.index);
-  writer.writeLong(offsets[12], object.syncId);
-  writer.writeString(offsets[13], object.title);
-  writer.writeLong(offsets[14], object.totalChapter);
-  writer.writeString(offsets[15], object.trackingUrl);
-  writer.writeLong(offsets[16], object.updatedAt);
+  writer.writeByte(offsets[2], object.itemType.index);
+  writer.writeLong(offsets[3], object.lastChapterRead);
+  writer.writeLong(offsets[4], object.libraryId);
+  writer.writeLong(offsets[5], object.mangaId);
+  writer.writeLong(offsets[6], object.mediaId);
+  writer.writeBool(offsets[7], object.pendingSync);
+  writer.writeLong(offsets[8], object.score);
+  writer.writeLong(offsets[9], object.startedReadingDate);
+  writer.writeByte(offsets[10], object.status.index);
+  writer.writeLong(offsets[11], object.syncId);
+  writer.writeString(offsets[12], object.title);
+  writer.writeLong(offsets[13], object.totalChapter);
+  writer.writeString(offsets[14], object.trackingUrl);
+  writer.writeLong(offsets[15], object.updatedAt);
 }
 
 Track _trackDeserialize(
@@ -194,26 +205,25 @@ Track _trackDeserialize(
     clientId: reader.readLongOrNull(offsets[0]),
     finishedReadingDate: reader.readLongOrNull(offsets[1]),
     id: id,
-    isManga: reader.readBoolOrNull(offsets[2]),
     itemType:
-        _TrackitemTypeValueEnumMap[reader.readByteOrNull(offsets[3])] ??
+        _TrackitemTypeValueEnumMap[reader.readByteOrNull(offsets[2])] ??
         ItemType.manga,
-    lastChapterRead: reader.readLongOrNull(offsets[4]),
-    libraryId: reader.readLongOrNull(offsets[5]),
-    mangaId: reader.readLongOrNull(offsets[6]),
-    mediaId: reader.readLongOrNull(offsets[7]),
-    score: reader.readLongOrNull(offsets[9]),
-    startedReadingDate: reader.readLongOrNull(offsets[10]),
+    lastChapterRead: reader.readLongOrNull(offsets[3]),
+    libraryId: reader.readLongOrNull(offsets[4]),
+    mangaId: reader.readLongOrNull(offsets[5]),
+    mediaId: reader.readLongOrNull(offsets[6]),
+    score: reader.readLongOrNull(offsets[8]),
+    startedReadingDate: reader.readLongOrNull(offsets[9]),
     status:
-        _TrackstatusValueEnumMap[reader.readByteOrNull(offsets[11])] ??
+        _TrackstatusValueEnumMap[reader.readByteOrNull(offsets[10])] ??
         TrackStatus.reading,
-    syncId: reader.readLongOrNull(offsets[12]),
-    title: reader.readStringOrNull(offsets[13]),
-    totalChapter: reader.readLongOrNull(offsets[14]),
-    trackingUrl: reader.readStringOrNull(offsets[15]),
-    updatedAt: reader.readLongOrNull(offsets[16]),
+    syncId: reader.readLongOrNull(offsets[11]),
+    title: reader.readStringOrNull(offsets[12]),
+    totalChapter: reader.readLongOrNull(offsets[13]),
+    trackingUrl: reader.readStringOrNull(offsets[14]),
+    updatedAt: reader.readLongOrNull(offsets[15]),
   );
-  object.pendingSync = reader.readBoolOrNull(offsets[8]);
+  object.pendingSync = reader.readBoolOrNull(offsets[7]);
   return object;
 }
 
@@ -229,11 +239,11 @@ P _trackDeserializeProp<P>(
     case 1:
       return (reader.readLongOrNull(offset)) as P;
     case 2:
-      return (reader.readBoolOrNull(offset)) as P;
-    case 3:
       return (_TrackitemTypeValueEnumMap[reader.readByteOrNull(offset)] ??
               ItemType.manga)
           as P;
+    case 3:
+      return (reader.readLongOrNull(offset)) as P;
     case 4:
       return (reader.readLongOrNull(offset)) as P;
     case 5:
@@ -241,26 +251,24 @@ P _trackDeserializeProp<P>(
     case 6:
       return (reader.readLongOrNull(offset)) as P;
     case 7:
-      return (reader.readLongOrNull(offset)) as P;
-    case 8:
       return (reader.readBoolOrNull(offset)) as P;
+    case 8:
+      return (reader.readLongOrNull(offset)) as P;
     case 9:
       return (reader.readLongOrNull(offset)) as P;
     case 10:
-      return (reader.readLongOrNull(offset)) as P;
-    case 11:
       return (_TrackstatusValueEnumMap[reader.readByteOrNull(offset)] ??
               TrackStatus.reading)
           as P;
+    case 11:
+      return (reader.readLongOrNull(offset)) as P;
     case 12:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 13:
-      return (reader.readStringOrNull(offset)) as P;
-    case 14:
       return (reader.readLongOrNull(offset)) as P;
-    case 15:
+    case 14:
       return (reader.readStringOrNull(offset)) as P;
-    case 16:
+    case 15:
       return (reader.readLongOrNull(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -335,6 +343,14 @@ extension TrackQueryWhereSort on QueryBuilder<Track, Track, QWhere> {
     return QueryBuilder.apply(this, (query) {
       return query.addWhereClause(
         const IndexWhereClause.any(indexName: r'syncId'),
+      );
+    });
+  }
+
+  QueryBuilder<Track, Track, QAfterWhere> anyUpdatedAt() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        const IndexWhereClause.any(indexName: r'updatedAt'),
       );
     });
   }
@@ -895,6 +911,132 @@ extension TrackQueryWhere on QueryBuilder<Track, Track, QWhereClause> {
       );
     });
   }
+
+  QueryBuilder<Track, Track, QAfterWhereClause> updatedAtIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        IndexWhereClause.equalTo(indexName: r'updatedAt', value: [null]),
+      );
+    });
+  }
+
+  QueryBuilder<Track, Track, QAfterWhereClause> updatedAtIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        IndexWhereClause.between(
+          indexName: r'updatedAt',
+          lower: [null],
+          includeLower: false,
+          upper: [],
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Track, Track, QAfterWhereClause> updatedAtEqualTo(
+    int? updatedAt,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        IndexWhereClause.equalTo(indexName: r'updatedAt', value: [updatedAt]),
+      );
+    });
+  }
+
+  QueryBuilder<Track, Track, QAfterWhereClause> updatedAtNotEqualTo(
+    int? updatedAt,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      if (query.whereSort == Sort.asc) {
+        return query
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'updatedAt',
+                lower: [],
+                upper: [updatedAt],
+                includeUpper: false,
+              ),
+            )
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'updatedAt',
+                lower: [updatedAt],
+                includeLower: false,
+                upper: [],
+              ),
+            );
+      } else {
+        return query
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'updatedAt',
+                lower: [updatedAt],
+                includeLower: false,
+                upper: [],
+              ),
+            )
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'updatedAt',
+                lower: [],
+                upper: [updatedAt],
+                includeUpper: false,
+              ),
+            );
+      }
+    });
+  }
+
+  QueryBuilder<Track, Track, QAfterWhereClause> updatedAtGreaterThan(
+    int? updatedAt, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        IndexWhereClause.between(
+          indexName: r'updatedAt',
+          lower: [updatedAt],
+          includeLower: include,
+          upper: [],
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Track, Track, QAfterWhereClause> updatedAtLessThan(
+    int? updatedAt, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        IndexWhereClause.between(
+          indexName: r'updatedAt',
+          lower: [],
+          upper: [updatedAt],
+          includeUpper: include,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Track, Track, QAfterWhereClause> updatedAtBetween(
+    int? lowerUpdatedAt,
+    int? upperUpdatedAt, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        IndexWhereClause.between(
+          indexName: r'updatedAt',
+          lower: [lowerUpdatedAt],
+          includeLower: includeLower,
+          upper: [upperUpdatedAt],
+          includeUpper: includeUpper,
+        ),
+      );
+    });
+  }
 }
 
 extension TrackQueryFilter on QueryBuilder<Track, Track, QFilterCondition> {
@@ -1117,32 +1259,6 @@ extension TrackQueryFilter on QueryBuilder<Track, Track, QFilterCondition> {
           upper: upper,
           includeUpper: includeUpper,
         ),
-      );
-    });
-  }
-
-  QueryBuilder<Track, Track, QAfterFilterCondition> isMangaIsNull() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        const FilterCondition.isNull(property: r'isManga'),
-      );
-    });
-  }
-
-  QueryBuilder<Track, Track, QAfterFilterCondition> isMangaIsNotNull() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        const FilterCondition.isNotNull(property: r'isManga'),
-      );
-    });
-  }
-
-  QueryBuilder<Track, Track, QAfterFilterCondition> isMangaEqualTo(
-    bool? value,
-  ) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.equalTo(property: r'isManga', value: value),
       );
     });
   }
@@ -2311,18 +2427,6 @@ extension TrackQuerySortBy on QueryBuilder<Track, Track, QSortBy> {
     });
   }
 
-  QueryBuilder<Track, Track, QAfterSortBy> sortByIsManga() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'isManga', Sort.asc);
-    });
-  }
-
-  QueryBuilder<Track, Track, QAfterSortBy> sortByIsMangaDesc() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'isManga', Sort.desc);
-    });
-  }
-
   QueryBuilder<Track, Track, QAfterSortBy> sortByItemType() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'itemType', Sort.asc);
@@ -2529,18 +2633,6 @@ extension TrackQuerySortThenBy on QueryBuilder<Track, Track, QSortThenBy> {
     });
   }
 
-  QueryBuilder<Track, Track, QAfterSortBy> thenByIsManga() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'isManga', Sort.asc);
-    });
-  }
-
-  QueryBuilder<Track, Track, QAfterSortBy> thenByIsMangaDesc() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'isManga', Sort.desc);
-    });
-  }
-
   QueryBuilder<Track, Track, QAfterSortBy> thenByItemType() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'itemType', Sort.asc);
@@ -2723,12 +2815,6 @@ extension TrackQueryWhereDistinct on QueryBuilder<Track, Track, QDistinct> {
     });
   }
 
-  QueryBuilder<Track, Track, QDistinct> distinctByIsManga() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addDistinctBy(r'isManga');
-    });
-  }
-
   QueryBuilder<Track, Track, QDistinct> distinctByItemType() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'itemType');
@@ -2834,12 +2920,6 @@ extension TrackQueryProperty on QueryBuilder<Track, Track, QQueryProperty> {
   QueryBuilder<Track, int?, QQueryOperations> finishedReadingDateProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'finishedReadingDate');
-    });
-  }
-
-  QueryBuilder<Track, bool?, QQueryOperations> isMangaProperty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addPropertyName(r'isManga');
     });
   }
 

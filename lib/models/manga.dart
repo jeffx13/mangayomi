@@ -25,8 +25,6 @@ class Manga {
   @enumerated
   late Status status;
 
-  bool? isManga;
-
   @Index()
   @enumerated
   late ItemType itemType;
@@ -58,6 +56,7 @@ class Manga {
   /// only update X days after `lastUpdate`
   int? smartUpdateDays;
 
+  @Index()
   int? updatedAt;
 
   int? sourceId;
@@ -80,7 +79,6 @@ class Manga {
     required this.status,
     required this.description,
     required this.sourceId,
-    this.isManga,
     this.itemType = ItemType.manga,
     this.dateAdded,
     this.lastUpdate,
@@ -108,7 +106,6 @@ class Manga {
     id = json['id'];
     imageUrl = json['imageUrl'];
     isLocalArchive = json['isLocalArchive'] ?? false;
-    isManga = json['isManga'];
     itemType = ItemType.values[json['itemType'] ?? 0];
     lang = json['lang'];
     lastRead = json['lastRead'] ?? 0;

@@ -18,6 +18,9 @@ class TrackerLibraryCacheRepository {
     ),
   );
 
+  // Keys start with the tracker's syncId.
+  Future<void> deleteByTracker(int syncId) => deleteByPrefix('$syncId-');
+
   Future<void> deleteByPrefix(String prefix) => dbWriteQueue.run(
     () => isar.writeTxn(
       () =>

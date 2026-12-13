@@ -57,21 +57,12 @@ class HistoryRepository {
   List<History> getAll() => isar.historys.filter().idIsNotNull().findAllSync();
 
   List<History> getChangedSince(int since) => isar.historys
-      .filter()
+      .where()
       .updatedAtGreaterThan(since, include: true)
       .findAllSync();
 
-  History? getByClientId(int clientId) => isar.historys
-      .filter()
-      .clientIdEqualTo(clientId)
-      .or()
-      .idEqualTo(clientId)
-      .findFirstSync();
-
-  // Async twin, for callers already inside an async writeTxn/writeTransactionAsync
-  // — Isar rejects a sync findAllSync() call from inside an async transaction.
-  Future<List<History>> getAllAsync() =>
-      isar.historys.filter().idIsNotNull().findAll();
+  History? getByClientId(int clientId) =>
+      isar.historys.where().clientIdEqualTo(clientId).findFirstSync();
 
   Stream<List<History>> watchByItemType(ItemType itemType) => isar.historys
       .filter()
@@ -174,10 +165,6 @@ class HistoryRepository {
       isar.historys.putAllSync(histories);
 
   void clearSync() => isar.historys.clearSync();
-
-  Future<int> putAsync(History history) => isar.historys.put(history);
-
-  Future<bool> deleteAsync(int id) => isar.historys.delete(id);
 
   // Escape hatch for history-rooted transactions too specific to name.
   Future<T> transaction<T>(FutureOr<T> Function() body) =>

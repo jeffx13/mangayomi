@@ -23,6 +23,13 @@ part 'restore.g.dart';
 
 /// Restores the backup at [path], replacing or merging into the library.
 ///
+/// [decodedMangayomiBackup] is an already decoded and decrypted backup, from
+/// a caller that previewed it, so it is not decoded (or asked for a password)
+/// again. [syncAfterRestore] is the caller's answer to "upload this restore
+/// to your sync server?", asked only when a server was connected: true syncs
+/// now (everything for a replace, what changed for a merge), false means the
+/// user declined, null that no server was connected.
+///
 /// Throws when the restore fails, and leaves reporting it to the caller: the
 /// restore flows announce the outcome themselves, so an error swallowed here
 /// used to be followed by their success message.
@@ -34,14 +41,7 @@ Future<void> doRestore(
   bool merge = false,
   Map<String, bool> categoryDecisions = const {},
   Map<String, int> sourceDecisions = const {},
-  // Already-decoded/decrypted mangayomi-format backup, if the caller ran
-  // decodeMangayomiBackup itself to preview it first. Skips re-decoding
-  // (and re-prompting for a password) here.
   Map<String, dynamic>? decodedMangayomiBackup,
-  // Caller's answer to "upload this restore to your sync server?", asked
-  // only when a server was connected. true = upload, false = the user chose
-  // to turn sync off instead (so stale server data can't come back and
-  // undo this restore), null = no server was connected, nothing to do.
   bool? syncAfterRestore,
 }) async {
   // Without this, doRestore is autoDispose with only the calling widget's
@@ -120,25 +120,22 @@ Future<void> doRestore(
     if (backupType != BackupType.unknown) {
       // Each caller reports the result (and offers the rollback), so nothing is
       // shown here.
-      if (syncAfterRestore == false) {
-        // User declined to push this restore to the server — turn sync off
-        // rather than leave it running, since the next sync would otherwise
-        // pull the server's old data back down and undo the restore.
-        final syncNotifier = ref.read(synchingProvider(syncId: 1).notifier);
-        syncNotifier.setSyncOn(false);
-        syncNotifier.setAutoSyncFrequency(0);
-        if (l10n != null) botToast(l10n.sync_disabled_after_restore);
-      } else if (syncAfterRestore == true && l10n != null) {
-        // Sync may have been disabled by a previous restore — re-enable it
-        // before pushing, since startSync below is the connection check
-        // (its own error handling reports a bad server/credentials).
+      if (syncAfterRestore == true && l10n != null) {
+        // Sync may be off: turn it on before pushing, since startSync below
+        // is the connection check (its own error handling reports a bad
+        // server/credentials).
         ref.read(synchingProvider(syncId: 1).notifier).setSyncOn(true);
         // Not awaited: this pushes to the sync server over the network, and
         // shouldn't hold up the restore flow (e.g. a caller's busy dialog)
         // waiting on it. It owns clearing the guard once it settles.
         uploadStarted = true;
         unawaited(
-          _uploadToSyncServerIfConnected(ref, l10n, keepAliveLink.close),
+          _uploadToSyncServerIfConnected(
+            ref,
+            l10n,
+            keepAliveLink.close,
+            forceUpload: !merge,
+          ),
         );
       }
     } else if (l10n != null) {
@@ -157,14 +154,18 @@ Future<void> doRestore(
 
 /// Pushes the just-restored data to the sync server (if connected) so it
 /// isn't left holding the pre-restore state, which the next sync would
-/// otherwise pull back down and undo the restore. Silently skipped when no
-/// server is configured. Always clears the restore guard on the way out,
-/// since doRestore hands off ownership of it to this function once called.
+/// otherwise pull back down and undo the restore. A replace [forceUpload]s
+/// the whole library over the server's; a merge runs the normal sync, which
+/// sends only the rows it stamped and keeps newer data elsewhere. Silently
+/// skipped when no server is configured. Always clears the restore guard on
+/// the way out, since doRestore hands off ownership of it to this function
+/// once called.
 Future<void> _uploadToSyncServerIfConnected(
   Ref ref,
   AppLocalizations l10n,
-  void Function() releaseKeepAlive,
-) async {
+  void Function() releaseKeepAlive, {
+  required bool forceUpload,
+}) async {
   try {
     final syncPreference = ref.read(synchingProvider(syncId: 1));
     final connected = syncPreference.isConnected;
@@ -175,7 +176,7 @@ Future<void> _uploadToSyncServerIfConnected(
     // "Sync failed" toast on failure, so that case doesn't need one here.
     final success = await ref
         .read(syncServerProvider(syncId: 1).notifier)
-        .startSync(l10n, true, upload: true, bypassRestoreGuard: true);
+        .startSync(l10n, true, upload: forceUpload, bypassRestoreGuard: true);
     if (success) {
       botToast(l10n.restore_sync_upload_success);
     }

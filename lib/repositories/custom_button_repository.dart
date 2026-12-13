@@ -16,20 +16,14 @@ class CustomButtonRepository {
   List<CustomButton> getAll() =>
       isar.customButtons.filter().idIsNotNull().findAllSync();
 
-  Future<CustomButton?> findFirst() =>
-      isar.customButtons.filter().idIsNotNull().findFirst();
-
   Future<int> count() => isar.customButtons.count();
 
   Future<CustomButton?> findById(int? id) =>
       isar.customButtons.filter().idEqualTo(id).findFirst();
 
-  // Stamps updatedAt for callers that just want to persist a mutated
-  // CustomButton they already hold, without setting the timestamp themselves.
-  Future<void> save(CustomButton button) => dbWriteQueue.run(() {
-    button.updatedAt = DateTime.now().millisecondsSinceEpoch;
-    return isar.writeTxn(() => isar.customButtons.put(button));
-  });
+  Future<void> save(CustomButton button) => dbWriteQueue.run(
+    () => isar.writeTxn(() => isar.customButtons.put(button)),
+  );
 
   Future<void> putAll(List<CustomButton> buttons) => dbWriteQueue.run(
     () => isar.writeTxn(() => isar.customButtons.putAll(buttons)),

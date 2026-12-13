@@ -190,7 +190,12 @@ class _ReadingSummary extends ConsumerWidget {
     final stats = [
       ('$series', l10n.series),
       ('$read', l10n.chapters_read),
-      (hours > 0 ? '$hours h' : '${seconds ~/ 60} min', l10n.reading_time),
+      (
+        hours > 0
+            ? l10n.reading_time_hours(hours)
+            : l10n.reading_time_minutes(seconds ~/ 60),
+        l10n.reading_time,
+      ),
     ];
     return Padding(
       padding: const EdgeInsets.fromLTRB(

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -71,12 +73,17 @@ Future<void> offerLibraryRollback(
     syncAfterRestore = await confirmSyncAfterRestore(
       context,
       syncOn: syncPreference.syncOn,
+      replace: true,
     );
     if (!context.mounted) return;
   }
 
   showBusyDialog(context, l10n.restoring_backup);
+  // The way back from the roll back itself, kept once it has happened.
+  String? undoPath;
   try {
+    undoPath = await createLibrarySafetyBackup();
+    if (!context.mounted) throw StateError('the page closed');
     await ref.watch(
       doRestoreProvider(
         path: safetyBackupPath,
@@ -89,11 +96,23 @@ Future<void> offerLibraryRollback(
     // Keep the snapshot: the roll back did not happen, so it is still the
     // way back.
     toastError(e, stack: s, source: 'rollback');
+    if (undoPath != null) {
+      try {
+        await File(undoPath).delete();
+      } catch (_) {}
+    }
     return;
   } finally {
     if (context.mounted) hideBusyDialog(context);
   }
-  await clearLastLibrarySnapshot();
+  await removeLibrarySnapshot(safetyBackupPath);
+  await writeLastLibrarySnapshot(
+    LibrarySafetySnapshot(
+      backupPath: undoPath,
+      createdAt: DateTime.now().millisecondsSinceEpoch,
+      description: l10n.roll_back_undo_description,
+    ),
+  );
   if (!context.mounted) return;
   ref.invalidate(lastLibrarySnapshotProvider);
   botToast(l10n.roll_back_done);

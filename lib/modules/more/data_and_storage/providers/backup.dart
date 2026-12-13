@@ -19,6 +19,7 @@ import 'package:mangayomi/repositories/source_preference_repository.dart';
 import 'package:mangayomi/repositories/source_repository.dart';
 import 'package:mangayomi/repositories/track_repository.dart';
 import 'package:mangayomi/repositories/update_repository.dart';
+import 'package:mangayomi/repositories/vocabulary_repository.dart';
 import 'package:mangayomi/services/backup_password_storage.dart';
 import 'package:mangayomi/utils/error_toast.dart';
 import 'package:mangayomi/utils/localized_message.dart';
@@ -34,20 +35,50 @@ part 'backup.g.dart';
 /// touches a backup made by hand.
 const autoBackupPrefix = 'mangayomi_auto_';
 
-/// The scheduled backups in [fileNames] beyond the newest [keep], to
-/// delete. Their names include their time, so they sort by it.
-List<String> autoBackupsToPrune(Iterable<String> fileNames, {int keep = 5}) {
+/// The scheduled backups in [fileNames] to delete: all but the newest
+/// [keep] and the newest of each of the [days] days before the latest one.
+/// Their names include their time, so they sort by it. Leftovers of an
+/// interrupted backup (`.backup.tmp`, and the unzipped `.backup.db` an
+/// earlier version wrote) are listed too.
+List<String> autoBackupsToPrune(
+  Iterable<String> fileNames, {
+  int keep = 5,
+  int days = 7,
+}) {
   final auto = [
     for (final name in fileNames)
       if (name.startsWith(autoBackupPrefix) && name.endsWith('.backup')) name,
   ]..sort();
-  return auto.length <= keep ? const [] : auto.sublist(0, auto.length - keep);
+  String day(String name) =>
+      name.substring(autoBackupPrefix.length, autoBackupPrefix.length + 10);
+  final kept = {...auto.skip(auto.length > keep ? auto.length - keep : 0)};
+  if (auto.isNotEmpty) {
+    final latest = DateTime.tryParse(day(auto.last));
+    final newestOfDay = <String, String>{};
+    for (final name in auto) {
+      final date = DateTime.tryParse(day(name));
+      if (latest == null ||
+          date == null ||
+          latest.difference(date).inDays < days) {
+        newestOfDay[day(name)] = name;
+      }
+    }
+    kept.addAll(newestOfDay.values);
+  }
+  return [
+    for (final name in auto)
+      if (!kept.contains(name)) name,
+    for (final name in fileNames)
+      if (name.startsWith('mangayomi_') &&
+          (name.endsWith('.backup.db') || name.endsWith('.backup.tmp')))
+        name,
+  ];
 }
 
-/// [scheduled] for the automatic backup: named as one, and backups beyond
-/// the newest five are deleted once it's written.
+/// [scheduled] for the automatic backup: named as one, and older ones are
+/// pruned once it's written (see [autoBackupsToPrune]). Whether it was written.
 @riverpod
-Future<void> doBackUp(
+Future<bool> doBackUp(
   Ref ref, {
   required List<int> list,
   required String path,
@@ -104,6 +135,7 @@ Future<void> doBackUp(
         ],
       );
     }
+    return true;
   } catch (e, stack) {
     // A scheduled backup has no context, so its failure went unseen.
     toastError(
@@ -115,6 +147,7 @@ Future<void> doBackUp(
         (l10n) => l10n.backup_failed(errorToastMessage(e, maxLength: 120)),
       ),
     );
+    return false;
   }
 }
 
@@ -130,37 +163,76 @@ Future<String> writeMangayomiBackupZip({
 }) async {
   Map<String, dynamic> datas = {};
   datas.addAll({"version": "2"});
+  // What a title's rows are worth without the title: a restore drops them.
+  Set<int>? exportedMangaIds;
   if (list.contains(0)) {
+    // A title outside the library is worth keeping for what the backup
+    // carries of it: its history, tracks and read marks.
     final titles = everyTitle
         ? mangaRepository.getAll()
-        : mangaRepository.getFavorites();
+        : mangaRepository.getFavoritesAnd({
+            if (list.contains(2))
+              ...chapterRepository.mangaIdsWithReadChapters(),
+            if (list.contains(3))
+              for (final t in trackRepository.getAll()) ?t.mangaId,
+            if (list.contains(4))
+              for (final h in historyRepository.getAll()) ?h.mangaId,
+          });
+    if (!everyTitle) exportedMangaIds = {for (final m in titles) ?m.id};
     final res = titles.map((e) => e.toJson()).toList();
     datas.addAll({"manga": res});
   }
+  bool exported(int? mangaId) =>
+      exportedMangaIds == null || exportedMangaIds.contains(mangaId);
   if (list.contains(1)) {
     final res = categoryRepository.getAll().map((e) => e.toJson()).toList();
     datas.addAll({"categories": res});
   }
   if (list.contains(2)) {
-    final res = chapterRepository.getAll().map((e) => e.toJson()).toList();
-    datas.addAll({"chapters": res});
-    final res_ = downloadRepository.getAll().map((e) => e.toJson()).toList();
+    final chapters = chapterRepository
+        .getAll()
+        .where((c) => exported(c.mangaId))
+        .toList();
+    datas.addAll({"chapters": chapters.map((e) => e.toJson()).toList()});
+    final chapterIds = {for (final c in chapters) c.id};
+    final res_ = downloadRepository
+        .getAll()
+        .where((d) => exportedMangaIds == null || chapterIds.contains(d.id))
+        .map((e) => e.toJson())
+        .toList();
     datas.addAll({"downloads": res_});
   }
   if (list.contains(3)) {
-    final res = trackRepository.getAll().map((e) => e.toJson()).toList();
+    final res = trackRepository
+        .getAll()
+        .where((t) => exported(t.mangaId))
+        .map((e) => e.toJson())
+        .toList();
     datas.addAll({"tracks": res});
   }
   if (list.contains(4)) {
-    final res = historyRepository.getAll().map((e) => e.toJson()).toList();
+    final res = historyRepository
+        .getAll()
+        .where((h) => exported(h.mangaId))
+        .map((e) => e.toJson())
+        .toList();
     datas.addAll({"history": res});
   }
   if (list.contains(5)) {
-    final res = updateRepository.getAll().map((e) => e.toJson()).toList();
+    final res = updateRepository
+        .getAll()
+        .where((u) => exported(u.mangaId))
+        .map((e) => e.toJson())
+        .toList();
     datas.addAll({"updates": res});
   }
   if (list.contains(6)) {
-    final res = settingsRepository.getAll().map((e) => e.toJson()).toList();
+    // Session cookies are logins: they travel only with the sensitive settings.
+    final res = settingsRepository.getAll().map((e) {
+      final json = e.toJson();
+      if (!list.contains(8)) json['cookiesList'] = [];
+      return json;
+    }).toList();
     datas.addAll({"settings": res});
   }
   if (list.contains(7)) {
@@ -184,6 +256,10 @@ Future<String> writeMangayomiBackupZip({
   if (list.contains(10)) {
     final res = customButtonRepository.getAll().map((e) => e.toJson()).toList();
     datas.addAll({"customButtons": res});
+  }
+  if (list.contains(11)) {
+    final res = vocabularyRepository.getAll().map((e) => e.toJson()).toList();
+    datas.addAll({"words": res});
   }
   String? encryptionPassword;
   if (encrypt &&
@@ -227,8 +303,11 @@ Future<String> writeMangayomiBackupZip({
   return zipPath;
 }
 
-/// Writes [datas] as JSON into the zip `<name>.backup` in [directory];
-/// without [zipEncoder] it creates one, as on another isolate.
+/// Writes [datas] as JSON into the zip `<name>.backup` in [directory], under
+/// a `.tmp` name until it is complete so an interrupted write never leaves a
+/// file that looks like a backup; without [zipEncoder] it creates one, as on
+/// another isolate. The JSON can carry the encryption password, so it passes
+/// through a private temporary folder, never [directory].
 Future<void> _writeBackupZip(
   Map<String, dynamic> datas,
   String directory,
@@ -237,16 +316,18 @@ Future<void> _writeBackupZip(
   String? encryptionPassword,
   ZipFileEncoder? zipEncoder,
 ) async {
-  final file = File(p.join(directory, "$name.backup.db"));
+  final tempDirectory = await Directory.systemTemp.createTemp('mangayomi_');
+  final file = File(p.join(tempDirectory.path, "$name.backup.db"));
   final zipPath = p.join(directory, "$name.backup");
-  final zipFile = File(zipPath);
+  final partPath = '$zipPath.tmp';
+  final zipFile = File(partPath);
   final encoder = zipEncoder ?? ZipFileEncoder(password: encryptionPassword);
   var encoderOpened = false;
   var completed = false;
 
   try {
     await file.writeAsString(jsonEncode(datas));
-    encoder.create(zipPath, level: compressionLevel);
+    encoder.create(partPath, level: compressionLevel);
     encoderOpened = true;
     await encoder.addFile(file);
     try {
@@ -254,6 +335,7 @@ Future<void> _writeBackupZip(
     } finally {
       encoderOpened = false;
     }
+    await zipFile.rename(zipPath);
     completed = true;
   } finally {
     // Cleanup failures aren't logged here, as this runs on its own isolate
@@ -269,7 +351,7 @@ Future<void> _writeBackupZip(
       } catch (_) {}
     }
     try {
-      if (await file.exists()) await file.delete();
+      await tempDirectory.delete(recursive: true);
     } catch (_) {}
   }
 }

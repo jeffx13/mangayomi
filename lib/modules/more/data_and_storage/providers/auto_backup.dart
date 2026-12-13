@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:mangayomi/modules/more/data_and_storage/providers/backup.dart';
 import 'package:mangayomi/providers/storage_provider.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
+import 'package:mangayomi/utils/error_toast.dart';
+import 'package:mangayomi/utils/localized_message.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:path/path.dart' as p;
 part 'auto_backup.g.dart';
@@ -25,12 +27,7 @@ class BackupFrequencyOptionsState extends _$BackupFrequencyOptionsState {
   @override
   List<int> build() {
     return settingsRepository.current.backupListOptions ??
-        [0, 1, 2, 3, 4, 5, 6, 7, 10];
-  }
-
-  void set(List<int> values) {
-    state = values;
-    settingsRepository.update((s) => s.backupListOptions = values);
+        [0, 1, 2, 3, 4, 5, 6, 7, 10, 11];
   }
 }
 
@@ -84,29 +81,42 @@ Future<void> _checkAndBackup(Ref ref) async {
     settings.startDatebackup!,
   );
   if (!DateTime.now().isAfter(startDatebackup)) return;
-  _setBackupFrequency(settings.backupFrequency!);
-  final storageProvider = StorageProvider();
-  final backupLocation = ref.read(autoBackupLocationStateProvider).$2;
-  Directory? backupDirectory;
-  if (Platform.isIOS) {
-    backupDirectory = await (storageProvider.getIosBackupDirectory());
-  } else {
-    final defaultDirectory = await storageProvider.getDefaultDirectory();
-    backupDirectory = Directory(
-      backupLocation.isEmpty
-          ? p.join(defaultDirectory!.path, "backup")
-          : backupLocation,
+  try {
+    final storageProvider = StorageProvider();
+    final backupLocation = ref.read(autoBackupLocationStateProvider).$2;
+    Directory? backupDirectory;
+    if (Platform.isIOS) {
+      backupDirectory = await (storageProvider.getIosBackupDirectory());
+    } else {
+      final defaultDirectory = await storageProvider.getDefaultDirectory();
+      backupDirectory = Directory(
+        backupLocation.isEmpty
+            ? p.join(defaultDirectory!.path, "backup")
+            : backupLocation,
+      );
+    }
+    await storageProvider.createDirectorySafely(backupDirectory!.path);
+    final done = await ref.read(
+      doBackUpProvider(
+        list: ref.read(backupFrequencyOptionsStateProvider),
+        path: backupDirectory.path,
+        context: null,
+        scheduled: true,
+      ).future,
+    );
+    // A failed backup stays due, so the next check tries again.
+    if (done) _setBackupFrequency(settings.backupFrequency!);
+  } catch (e, stack) {
+    toastError(
+      e,
+      stack: stack,
+      source: 'backup',
+      seconds: 7,
+      message: localizedMessage(
+        (l10n) => l10n.backup_failed(errorToastMessage(e, maxLength: 120)),
+      ),
     );
   }
-  await storageProvider.createDirectorySafely(backupDirectory!.path);
-  ref.read(
-    doBackUpProvider(
-      list: ref.read(backupFrequencyOptionsStateProvider),
-      path: backupDirectory.path,
-      context: null,
-      scheduled: true,
-    ),
-  );
 }
 
 Duration? _duration(int? backupFrequency) {

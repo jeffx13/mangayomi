@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:mangayomi/modules/more/data_and_storage/providers/auto_backup.dart';
 import 'package:mangayomi/modules/more/data_and_storage/providers/backup.dart';
+import 'package:mangayomi/modules/more/data_and_storage/providers/backup_encryption.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/providers/storage_provider.dart';
 
@@ -22,42 +23,48 @@ class _CreateBackupState extends ConsumerState<CreateBackup> {
   late final List<(String, int)> _settingsList = _getSettingsList(context);
   late final List<(String, int)> _extensionList = _getExtensionsList(context);
 
-  void _set(int index, List<int> indexList) {
-    if (indexList.contains(index)) {
-      ref
-          .read(backupFrequencyOptionsStateProvider.notifier)
-          .set(indexList.where((e) => e != index).toList());
-    } else {
-      ref.read(backupFrequencyOptionsStateProvider.notifier).set([
-        ...indexList,
-        index,
-      ]);
-    }
-  }
+  // This backup's own choice: scheduled backups keep theirs.
+  late final List<int> _selected = [
+    ...ref.read(backupFrequencyOptionsStateProvider),
+  ];
+
+  void _toggle(int index) => setState(() {
+    if (!_selected.remove(index)) _selected.add(index);
+  });
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final indexList = ref.watch(backupFrequencyOptionsStateProvider);
-    ShioriSettingsGroup group(String title, List<(String, int)> items) =>
-        ShioriSettingsGroup(
-          title: title,
-          children: [
-            for (final (label, idx) in items)
-              ShioriSwitchRow(
-                title: label,
-                value: indexList.contains(idx),
-                onChanged: (_) => _set(idx, indexList),
-              ),
-          ],
-        );
+    final indexList = _selected;
+    final plainTokens =
+        indexList.contains(8) && !ref.watch(backupEncryptionEnabledProvider);
+    ShioriSettingsGroup group(
+      String title,
+      List<(String, int)> items, {
+      String? footer,
+    }) => ShioriSettingsGroup(
+      title: title,
+      footer: footer,
+      children: [
+        for (final (label, idx) in items)
+          ShioriSwitchRow(
+            title: label,
+            value: indexList.contains(idx),
+            onChanged: (_) => _toggle(idx),
+          ),
+      ],
+    );
     return Scaffold(
       appBar: AppBar(title: Text(l10n.create_backup)),
       body: ListView(
         padding: pageInsets(context),
         children: [
           group(l10n.library, _libraryList),
-          group(l10n.settings, _settingsList),
+          group(
+            l10n.settings,
+            _settingsList,
+            footer: plainTokens ? l10n.backup_tokens_unencrypted_note : null,
+          ),
           group(l10n.extensions, _extensionList),
         ],
       ),
@@ -110,6 +117,7 @@ List<(String, int)> _getLibraryList(BuildContext context) {
     (l10n.tracking, 3),
     (l10n.history, 4),
     (l10n.updates, 5),
+    (l10n.vocabulary, 11),
   ];
 }
 

@@ -9,12 +9,12 @@ class Category {
   @Index()
   int? clientId;
   String? name;
-  bool? forManga;
   int? pos;
   bool? hide;
   bool? shouldUpdate;
   @enumerated
   late ItemType forItemType;
+  @Index()
   int? updatedAt;
 
   Category({
@@ -37,17 +37,6 @@ class Category {
     hide = json['hide'];
     shouldUpdate = json['shouldUpdate'];
     updatedAt = json['updatedAt'];
-  }
-
-  Category.fromJsonV1(Map<String, dynamic> json) {
-    id = json['id'];
-    clientId = json['clientId'];
-    name = json['name'];
-    forItemType = json['forManga'] is bool
-        ? json['forManga'] == true
-              ? ItemType.manga
-              : ItemType.anime
-        : ItemType.manga;
   }
 
   Map<String, dynamic> toJson() => {

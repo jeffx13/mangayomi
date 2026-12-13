@@ -29,7 +29,7 @@ class SyncConnectionState extends _$SyncConnectionState {
         (p) => (
           p.hostFingerprint,
           p.hostFingerprint == null ? p.server : null,
-          p.authToken,
+          p.signedIn,
         ),
       ),
     );
@@ -37,11 +37,10 @@ class SyncConnectionState extends _$SyncConnectionState {
     final host = _hostStatus(prefs);
     if (host != null) return host;
     final server = prefs.server ?? '';
-    final authToken = prefs.authToken ?? '';
-    if (server.isEmpty || authToken.isEmpty) {
+    if (server.isEmpty || !prefs.signedIn) {
       return SyncConnectionStatus.notConfigured;
     }
-    _check(server, authToken);
+    _check(server);
     return SyncConnectionStatus.checking;
   }
 
@@ -53,13 +52,12 @@ class SyncConnectionState extends _$SyncConnectionState {
       return;
     }
     final server = prefs.server ?? '';
-    final authToken = prefs.authToken ?? '';
-    if (server.isEmpty || authToken.isEmpty) {
+    if (server.isEmpty || !prefs.signedIn) {
       state = SyncConnectionStatus.notConfigured;
       return;
     }
     state = SyncConnectionStatus.checking;
-    _check(server, authToken);
+    _check(server);
   }
 
   /// For a host: this device's own is always there; another device's is
@@ -102,7 +100,8 @@ class SyncConnectionState extends _$SyncConnectionState {
 
   static const _maxSafeInteger = 9007199254740991;
 
-  Future<void> _check(String server, String authToken) async {
+  Future<void> _check(String server) async {
+    final authToken = await SyncSecrets().accountToken() ?? '';
     final http = MClient.init(reqcopyWith: {'useDartHttpClient': true});
     final url = server.endsWith('/')
         ? server.substring(0, server.length - 1)
