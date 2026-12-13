@@ -32,8 +32,13 @@ ExtensionService getCachedExtensionService(
   Source source,
   String androidProxyServer,
 ) {
+  // Only Mihon uses the proxy; keying the rest by it built a second runtime
+  // for the same source whenever callers passed different values.
+  final proxy = source.sourceCodeLanguage == SourceCodeLanguage.mihon
+      ? androidProxyServer
+      : '';
   final key =
-      '${source.id}|${source.version}|${source.sourceCode?.hashCode}|$androidProxyServer';
+      '${source.id}|${source.version}|${source.sourceCode?.hashCode}|$proxy';
   final cached = _serviceCache.remove(key);
   if (cached != null) {
     _serviceCache[key] = cached; // re-insert as most recently used

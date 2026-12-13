@@ -7,7 +7,8 @@
 //! segfault during video playback that left no trace anywhere.
 //!
 //! This installs a signal handler that writes one short line before the
-//! process dies, then lets it die exactly as it would have.
+//! process dies, then hands the signal to whichever handler was there before
+//! (the platform's own crash reporter, or the default action).
 //!
 //! Everything in the handler is restricted to what POSIX allows after a fatal
 //! signal: `open`, `write`, `close`, `signal` and `raise`. No allocation, no
@@ -30,6 +31,9 @@ pub mod imp {
     static CONTEXT_LEN: AtomicUsize = AtomicUsize::new(0);
 
     static INSTALLED: AtomicBool = AtomicBool::new(false);
+
+    /// The handlers that were installed before ours, by position in SIGNALS.
+    static mut PREVIOUS: [libc::sigaction; 5] = unsafe { std::mem::zeroed() };
 
     /// The signals worth catching. SIGABRT covers a Rust panic that aborts and
     /// an assertion failure in a native dependency; the rest are hardware
@@ -61,17 +65,26 @@ pub mod imp {
                     write_all(fd, b"\n");
                     let ctx = CONTEXT_LEN.load(Ordering::Relaxed);
                     if ctx > 0 {
-                        write_all(fd, &*(&raw const CONTEXT as *const [u8; 256]));
+                        let context = &raw const CONTEXT as *const u8;
+                        write_all(fd, std::slice::from_raw_parts(context, ctx.min(255)));
                         write_all(fd, b"\n");
                     }
                     libc::close(fd);
                 }
             }
 
-            // Put the default handler back and re-raise, so the process still
-            // dies the way it would have and the OS still writes its core
-            // dump. This records the crash, it does not swallow it.
-            libc::signal(sig, libc::SIG_DFL);
+            // Put the earlier handler back (debuggerd on Android) and
+            // re-raise, so the process still dies the way it would have and
+            // the OS still writes its tombstone or core dump. This records
+            // the crash, it does not swallow it.
+            match SIGNALS.iter().position(|&s| s == sig) {
+                Some(i) => {
+                    libc::sigaction(sig, &raw const PREVIOUS[i], std::ptr::null_mut());
+                }
+                None => {
+                    libc::signal(sig, libc::SIG_DFL);
+                }
+            }
             libc::raise(sig);
         }
     }
@@ -146,7 +159,7 @@ pub mod imp {
             return true;
         }
 
-        for sig in SIGNALS {
+        for (i, sig) in SIGNALS.into_iter().enumerate() {
             unsafe {
                 let mut action: libc::sigaction = std::mem::zeroed();
                 action.sa_sigaction = handler as *const () as usize;
@@ -156,7 +169,7 @@ pub mod imp {
                 // nothing.
                 action.sa_flags = libc::SA_ONSTACK | libc::SA_RESTART;
                 libc::sigemptyset(&mut action.sa_mask);
-                libc::sigaction(sig, &action, std::ptr::null_mut());
+                libc::sigaction(sig, &action, &raw mut PREVIOUS[i]);
             }
         }
         // Only now: a process forked while the handlers were going in must
@@ -281,7 +294,7 @@ mod tests {
         let path = temp_path("context");
         let written = crash_child(libc::SIGSEGV, &path, Some("/animePlayer"));
 
-        assert!(written.contains("/animePlayer"), "got: {written:?}");
+        assert_eq!(written, "signal 11 SIGSEGV\n/animePlayer\n");
         let _ = std::fs::remove_file(&path);
     }
 

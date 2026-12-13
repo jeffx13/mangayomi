@@ -199,18 +199,35 @@ pub(crate) fn link(linker: &mut Linker<HostState>) -> anyhow::Result<()> {
             let count = (len as usize).min(1024);
             let mut descriptors = Vec::with_capacity(count);
             for i in 0..count {
-                match memory::read_i32(mem, &caller, ptr + (i as i32) * 4) {
+                match memory::read_i32(mem, &caller, ptr.wrapping_add((i as i32) * 4)) {
                     Ok(d) => descriptors.push(d),
                     Err(_) => return -1,
                 }
             }
+            let mut prepared = Vec::new();
+            let mut first_error = 0;
             for d in descriptors {
-                let code = send_one(&mut caller, d);
-                if code != 0 {
-                    return code;
+                match prepare_request(&caller, d) {
+                    Ok(request) => prepared.push((d, request)),
+                    Err(code) => {
+                        if first_error == 0 {
+                            first_error = code;
+                        }
+                    }
                 }
             }
-            0
+            let handler = caller.data().request_handler.clone();
+            let handle = caller.data().tokio_handle.clone();
+            let responses = handle.block_on(futures_util::future::join_all(
+                prepared.iter().map(|(_, request)| handler(request.clone())),
+            ));
+            for ((d, _), response) in prepared.iter().zip(responses) {
+                let code = store_response(&mut caller, *d, response);
+                if code != 0 && first_error == 0 {
+                    first_error = code;
+                }
+            }
+            first_error
         },
     )?;
 
@@ -233,16 +250,22 @@ pub(crate) fn link(linker: &mut Linker<HostState>) -> anyhow::Result<()> {
         "net",
         "read_data",
         |mut caller: Caller<'_, HostState>, desc: i32, buf: i32, size: i32| -> i32 {
-            let bytes = match caller.data().store.get(desc) {
-                Some(StoredValue::NetRequest(req)) => match &req.response {
-                    Some(r) => r.body.clone(),
+            let bytes = match caller.data_mut().store.get_mut(desc) {
+                Some(StoredValue::NetRequest(req)) => match &mut req.response {
+                    Some(r) => std::mem::take(&mut r.body),
                     None => return -1,
                 },
                 _ => return -1,
             };
             let size = (size as usize).min(bytes.len());
             let mem = caller.data().memory.unwrap();
-            match memory::write_bytes(mem, &mut caller, buf, &bytes[..size]) {
+            let result = memory::write_bytes(mem, &mut caller, buf, &bytes[..size]);
+            if let Some(StoredValue::NetRequest(req)) = caller.data_mut().store.get_mut(desc) {
+                if let Some(r) = &mut req.response {
+                    r.body = bytes;
+                }
+            }
+            match result {
                 Ok(()) => 0,
                 Err(_) => -3,
             }
@@ -328,18 +351,25 @@ pub(crate) fn link(linker: &mut Linker<HostState>) -> anyhow::Result<()> {
         "net",
         "html",
         |mut caller: Caller<'_, HostState>, desc: i32| -> i32 {
-            let (bytes, base_url) = match caller.data().store.get(desc) {
+            let (response, base_url) = match caller.data().store.get(desc) {
                 Some(StoredValue::NetRequest(req)) => (
-                    req.response.as_ref().map(|r| r.body.clone()),
+                    req.response.as_ref().map(|r| {
+                        let content_type = r
+                            .headers
+                            .iter()
+                            .find(|(k, _)| k.eq_ignore_ascii_case("content-type"))
+                            .map(|(_, v)| v.clone());
+                        (r.body.clone(), content_type)
+                    }),
                     req.url.clone(),
                 ),
                 _ => (None, None),
             };
-            let bytes = match bytes {
-                Some(b) => b,
+            let (bytes, content_type) = match response {
+                Some(r) => r,
                 None => return -5,
             };
-            let text = String::from_utf8_lossy(&bytes).to_string();
+            let text = decode_html(&bytes, content_type.as_deref());
             super::host_html::store_document(&mut caller, &text, base_url)
         },
     )?;
@@ -347,46 +377,96 @@ pub(crate) fn link(linker: &mut Linker<HostState>) -> anyhow::Result<()> {
     Ok(())
 }
 
-fn send_one(caller: &mut Caller<'_, HostState>, desc: i32) -> i32 {
-    let (method, url, headers, body, timeout) = match caller.data().store.get(desc) {
+fn prepare_request(caller: &Caller<'_, HostState>, desc: i32) -> Result<NetRequestData, i32> {
+    match caller.data().store.get(desc) {
         Some(StoredValue::NetRequest(req)) => {
-            let url = match &req.url {
-                Some(u) => u.clone(),
-                None => return -9,
-            };
-            (
-                req.method,
+            let url = req.url.clone().ok_or(-9)?;
+            Ok(NetRequestData {
+                method: req.method.as_str().to_string(),
                 url,
-                req.headers.clone(),
-                req.body.clone(),
-                req.timeout,
-            )
+                headers: req.headers.clone(),
+                body: req.body.clone(),
+                timeout_ms: req.timeout.as_millis() as u64,
+            })
+        }
+        _ => Err(-1),
+    }
+}
+
+fn store_response(caller: &mut Caller<'_, HostState>, desc: i32, response: NetResponseData) -> i32 {
+    let cause = response.error.clone();
+    let (code, url) = match caller.data_mut().store.get_mut(desc) {
+        Some(StoredValue::NetRequest(req)) => {
+            let code = if response.error.is_some() { -3 } else { 0 };
+            req.response = Some(response);
+            (code, req.url.clone())
         }
         _ => return -1,
     };
+    if let Some(cause) = cause {
+        let host = url
+            .as_deref()
+            .and_then(|u| url::Url::parse(u).ok())
+            .and_then(|u| u.host_str().map(str::to_string));
+        caller.data_mut().last_error = Some(match host {
+            Some(host) => format!("{host}: {cause}"),
+            None => cause,
+        });
+    }
+    code
+}
 
-    let request_data = NetRequestData {
-        method: method.as_str().to_string(),
-        url,
-        headers: headers,
-        body,
-        timeout_ms: timeout.as_millis() as u64,
+fn send_one(caller: &mut Caller<'_, HostState>, desc: i32) -> i32 {
+    let request_data = match prepare_request(caller, desc) {
+        Ok(r) => r,
+        Err(code) => return code,
     };
-
     let handler = caller.data().request_handler.clone();
     let handle = caller.data().tokio_handle.clone();
     let response = handle.block_on(handler(request_data));
+    store_response(caller, desc, response)
+}
 
-    match caller.data_mut().store.get_mut(desc) {
-        Some(StoredValue::NetRequest(req)) => {
-            let is_err = response.error.is_some();
-            req.response = Some(response);
-            if is_err {
-                -3
-            } else {
-                0
-            }
-        }
-        _ => -1,
+/// Decodes a page by the charset its headers declare, then by a `<meta>` in
+/// its first kilobyte, and as UTF-8 when neither names one.
+fn decode_html(bytes: &[u8], content_type: Option<&str>) -> String {
+    let encoding = content_type
+        .and_then(charset_label)
+        .or_else(|| charset_label(&String::from_utf8_lossy(&bytes[..bytes.len().min(1024)])))
+        .and_then(|label| encoding_rs::Encoding::for_label(label.as_bytes()))
+        .unwrap_or(encoding_rs::UTF_8);
+    encoding.decode(bytes).0.into_owned()
+}
+
+fn charset_label(text: &str) -> Option<String> {
+    let lower = text.to_ascii_lowercase();
+    let rest = &lower[lower.find("charset")? + "charset".len()..];
+    let rest = rest.trim_start().strip_prefix('=')?.trim_start();
+    let rest = rest.trim_start_matches(['"', '\'']);
+    let end = rest
+        .find(|c: char| !(c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | ':' | '.')))
+        .unwrap_or(rest.len());
+    (end > 0).then(|| rest[..end].to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::decode_html;
+
+    #[test]
+    fn header_charset_decodes_gbk() {
+        let (bytes, _, _) = encoding_rs::GBK.encode("漫画");
+        assert_eq!(decode_html(&bytes, Some("text/html; charset=GBK")), "漫画");
+    }
+
+    #[test]
+    fn meta_charset_decodes_shift_jis() {
+        let (body, _, _) = encoding_rs::SHIFT_JIS.encode("<meta charset=\"shift_jis\">マンガ");
+        assert!(decode_html(&body, Some("text/html")).ends_with("マンガ"));
+    }
+
+    #[test]
+    fn undeclared_charset_is_utf8() {
+        assert_eq!(decode_html("é".as_bytes(), None), "é");
     }
 }

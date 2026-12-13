@@ -13,6 +13,7 @@
 
 use std::sync::mpsc::Sender;
 use std::sync::Arc;
+use std::time::Duration;
 
 use flutter_rust_bridge::DartFnFuture;
 
@@ -22,6 +23,9 @@ use crate::aidoku_wasm::interpreter::{AidokuInterpreter, DetectedFeatures};
 use crate::aidoku_wasm::models::*;
 
 type Job = Box<dyn FnOnce(&mut AidokuInterpreter) + Send>;
+
+/// Longest a caller waits for one call, network time included.
+const RUN_TIMEOUT: Duration = Duration::from_secs(120);
 
 /// Opaque handle wrapping a running Aidoku WASM module instance, owned by a
 /// dedicated background thread. `flutter_rust_bridge_codegen generate` will
@@ -136,11 +140,16 @@ impl AidokuSource {
         let (tx, rx) = tokio::sync::oneshot::channel();
         self.tx
             .send(Box::new(move |interp| {
-                let _ = tx.send(f(interp));
+                // A panic in a host import must not end the thread for good.
+                let out = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| f(interp)))
+                    .map_err(|_| "the extension crashed".to_string());
+                let _ = tx.send(out);
             }))
             .map_err(|_| "aidoku engine thread is no longer running".to_string())?;
-        rx.await
-            .map_err(|_| "aidoku engine thread dropped the response".to_string())
+        tokio::time::timeout(RUN_TIMEOUT, rx)
+            .await
+            .map_err(|_| "extension timed out".to_string())?
+            .map_err(|_| "aidoku engine thread dropped the response".to_string())?
     }
 
     pub async fn features(&self) -> AidokuSourceFeatures {

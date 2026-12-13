@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:flutter_qjs/flutter_qjs.dart';
 import 'package:mangayomi/models/danmaku.dart';
+import 'package:mangayomi/eval/javascript/js_errors.dart';
+import 'package:mangayomi/eval/lnreader/filters.dart';
 import 'package:mangayomi/eval/lnreader/http.dart';
 import 'package:mangayomi/eval/lnreader/m_plugin.dart';
 import 'package:mangayomi/eval/model/filter.dart';
@@ -25,7 +27,11 @@ JavascriptRuntime getJavascriptRuntime({
   Map<String, dynamic>? extraArgs = const {},
 }) {
   JavascriptRuntime runtime;
-  runtime = QuickJsRuntime2(stackSize: 1024 * 1024 * 4);
+  runtime = QuickJsRuntime2(
+    stackSize: 1024 * 1024 * 4,
+    timeout: 20000,
+    memoryLimit: 512 * 1024 * 1024,
+  );
   runtime.enableHandlePromises();
   return runtime;
 }
@@ -41,6 +47,15 @@ class LNReaderExtensionService implements ExtensionService {
 
   void _init() {
     if (_isInitialized) return;
+    try {
+      _load();
+    } catch (_) {
+      _release();
+      rethrow;
+    }
+  }
+
+  void _load() {
     runtime = getJavascriptRuntime();
     runtime.evaluate('''
 module={},exports=Function("return this")(),Object.defineProperties(module,{namespace:{set:function(a){exports=a}},exports:{set:function(a){for(var b in a)a.hasOwnProperty(b)&&(exports[b]=a[b])},get:function(){return exports}}});
@@ -58,7 +73,11 @@ module={},exports=Function("return this")(),Object.defineProperties(module,{name
     runtime.onMessage('ln_storage_set', (dynamic args) {
       final key = args[0]?.toString();
       if (key == null) return null;
-      _setStoredPreference(key, args[1]);
+      _setStoredPreference(
+        key,
+        args[1],
+        expiresAt: args.length > 2 ? args[2] : null,
+      );
       return null;
     });
     runtime.onMessage('ln_storage_delete', (dynamic args) {
@@ -135,7 +154,7 @@ const require = (package) => {
                 expires: exp
               };
               try {
-                sendMessage("ln_storage_set", JSON.stringify([key, value]));
+                sendMessage("ln_storage_set", JSON.stringify([key, value, typeof exp === "number" ? exp : null]));
               } catch (_) {}
             },
             delete: (key) => {
@@ -171,22 +190,40 @@ const require = (package) => {
           }
         };
     default:
-        return {};
+        return new Proxy({}, {
+          get: (_, key) => {
+            if (typeof key !== "string" || key === "then" || key === "__esModule") return undefined;
+            throw new Error("Unsupported module " + package);
+          }
+        });
   }
 };
 ''');
-    runtime.evaluate('''
+    // evaluate() returns a failure instead of throwing it.
+    _throwIfError(
+      runtime.evaluate('''
 ${source.sourceCode}
 const extension = exports.default;
-''');
+'''),
+      'loading the source',
+    );
     _isInitialized = true;
   }
 
   @override
   void dispose() {
     if (!_isInitialized) return;
-    _jsCheerio.dispose();
+    _release();
+  }
+
+  void _release() {
     _isInitialized = false;
+    try {
+      _jsCheerio.dispose();
+    } catch (_) {}
+    try {
+      runtime.dispose();
+    } catch (_) {}
   }
 
   @override
@@ -217,9 +254,8 @@ const extension = exports.default;
   @override
   Future<MPages> getPopular(int page) async {
     final items =
-        ((await _extensionCallAsync(
+        ((await _extensionCallAsync<List>(
               'popularNovels($page, {showLatestNovels: false, filters: extension.filters})',
-              [],
             )))
             .map((e) => NovelItem.fromJson(e))
             .map(
@@ -237,9 +273,8 @@ const extension = exports.default;
   @override
   Future<MPages> getLatestUpdates(int page) async {
     final items =
-        ((await _extensionCallAsync(
+        ((await _extensionCallAsync<List>(
               'popularNovels($page, {showLatestNovels: true, filters: extension.filters})',
-              [],
             )))
             .map((e) => NovelItem.fromJson(e))
             .map(
@@ -256,21 +291,25 @@ const extension = exports.default;
 
   @override
   Future<MPages> search(String query, int page, List<dynamic> filters) async {
-    final items =
-        ((await _extensionCallAsync(
-              'searchNovels(${jsonEncode(query)},$page)',
-              [],
-            )))
-            .map((e) => NovelItem.fromJson(e))
-            .map(
-              (e) => MManga(
-                name: e.name,
-                imageUrl: e.cover,
-                link: e.path,
-                chapters: [],
-              ),
-            )
-            .toList();
+    // searchNovels takes no filters: they apply to browsing, so a search with
+    // no text and some filters browses with them.
+    final declared = _declaredFilters();
+    final browse = query.trim().isEmpty && declared.isNotEmpty;
+    final call = browse
+        ? 'popularNovels($page, {showLatestNovels: false, filters: '
+              '${jsonEncode(lnReaderFilterValues(declared, filters))}})'
+        : 'searchNovels(${jsonEncode(query)},$page)';
+    final items = ((await _extensionCallAsync<List>(call)))
+        .map((e) => NovelItem.fromJson(e))
+        .map(
+          (e) => MManga(
+            name: e.name,
+            imageUrl: e.cover,
+            link: e.path,
+            chapters: [],
+          ),
+        )
+        .toList();
     return MPages(list: items, hasNextPage: true);
   }
 
@@ -278,7 +317,9 @@ const extension = exports.default;
   Future<MManga> getDetail(String url) async {
     List<ChapterItem>? chapters = [];
     final item = SourceNovel.fromJson(
-      await _extensionCallAsync('parseNovel(${jsonEncode(url)})', {}),
+      await _extensionCallAsync<Map<String, dynamic>>(
+        'parseNovel(${jsonEncode(url)})',
+      ),
     );
     chapters = item.chapters ?? [];
     if (chapters.isEmpty || (item.totalPages != null && item.totalPages! > 1)) {
@@ -289,7 +330,6 @@ const extension = exports.default;
         try {
           final raw = await _extensionCallAsync<Map<String, dynamic>>(
             'parsePage(${jsonEncode(item.path)}, ${jsonEncode(pageNum.toString())})',
-            <String, dynamic>{},
           );
           final sourcePage = SourcePage.fromJson(raw);
           if (sourcePage.chapters.isEmpty) break;
@@ -300,6 +340,7 @@ const extension = exports.default;
           }
           pageNum++;
         } catch (_) {
+          if (item.totalPages != null) rethrow;
           break;
         }
       }
@@ -314,12 +355,11 @@ const extension = exports.default;
             name: e.name,
             url: e.path,
             scanlator: e.scanlator,
-            dateUpload: e.releaseTime != null
-                ? DateTime.tryParse(e.releaseTime!)?.millisecondsSinceEpoch
+            dateUpload: e.releaseTime == null
+                ? null
+                : DateTime.tryParse(e.releaseTime!)?.millisecondsSinceEpoch
                           .toString() ??
-                      int.tryParse(e.releaseTime!)?.toString() ??
-                      DateTime.now().millisecondsSinceEpoch.toString()
-                : DateTime.now().millisecondsSinceEpoch.toString(),
+                      int.tryParse(e.releaseTime!)?.toString(),
           ),
         )
         .toList();
@@ -357,13 +397,7 @@ const extension = exports.default;
 
   @override
   Future<String> getHtmlContent(String name, String url) async {
-    _init();
-    final res = (await runtime.handlePromise(
-      await runtime.evaluateAsync(
-        'jsonStringify(() => extension.parseChapter(${jsonEncode(url)}))',
-      ),
-    )).stringResult;
-    return res;
+    return _stringCall('parseChapter(${jsonEncode(url)})');
   }
 
   @override
@@ -373,15 +407,16 @@ const extension = exports.default;
 
   @override
   FilterList getFilterList() {
-    List<dynamic> list;
+    return FilterList(lnReaderFilterWidgets(_declaredFilters()));
+  }
 
+  /// The plugin's `filters` object; empty when it has none.
+  Map<String, dynamic> _declaredFilters() {
     try {
-      list = fromJsonFilterValuesToList(_extensionCall('filters', []));
+      return _extensionCall<Map<String, dynamic>>('filters');
     } catch (_) {
-      list = [];
+      return {};
     }
-
-    return FilterList(list);
   }
 
   @override
@@ -574,6 +609,12 @@ const extension = exports.default;
         key,
       );
       if (strVal != null && strVal.value != null) {
+        final expiresAt = strVal.expiresAt;
+        if (expiresAt != null &&
+            DateTime.now().millisecondsSinceEpoch > expiresAt) {
+          sourcePreferenceRepository.deleteStringValue(strVal);
+          return null;
+        }
         try {
           return jsonDecode(strVal.value!);
         } catch (_) {
@@ -584,7 +625,7 @@ const extension = exports.default;
     return null;
   }
 
-  void _setStoredPreference(String key, dynamic val) {
+  void _setStoredPreference(String key, dynamic val, {num? expiresAt}) {
     if (source.id == null) return;
     try {
       final pref = sourcePreferenceRepository.findByKey(source.id, key);
@@ -609,11 +650,17 @@ const extension = exports.default;
         sourcePreferenceRepository.save(pref, source, pref);
       } else {
         final str = val is String ? val : jsonEncode(val);
-        sourcePreferenceRepository.saveStringValue(source.id!, key, str);
+        sourcePreferenceRepository.saveStringValue(
+          source.id!,
+          key,
+          str,
+          expiresAt: expiresAt?.toInt(),
+        );
       }
     } catch (_) {}
   }
 
+  // Typed plugin settings belong to the user and stay.
   void _deleteStoredPreference(String key) {
     if (source.id == null) return;
     try {
@@ -622,40 +669,45 @@ const extension = exports.default;
         key,
       );
       if (existing != null) {
-        sourcePreferenceRepository.saveStringValue(source.id!, key, '');
+        sourcePreferenceRepository.deleteStringValue(existing);
       }
     } catch (_) {}
   }
 
-  T _extensionCall<T>(String call, T def) {
+  T _extensionCall<T>(String call) {
     _init();
-
-    try {
-      final res = runtime.evaluate('JSON.stringify(extension.$call)');
-
-      return jsonDecode(res.stringResult) as T;
-    } catch (_) {
-      if (def != null) {
-        return def;
-      }
-      rethrow;
-    }
+    final res = runtime.evaluate('JSON.stringify(extension.$call)');
+    _throwIfError(res, call);
+    return jsonDecode(res.stringResult) as T;
   }
 
-  Future<T> _extensionCallAsync<T>(String call, T def) async {
-    _init();
+  Future<T> _extensionCallAsync<T>(String call) async =>
+      jsonDecode(await _stringCall(call)) as T;
 
+  Future<String> _stringCall(String call) async {
+    _init();
     try {
-      final promised = await runtime.handlePromise(
-        await runtime.evaluateAsync('jsonStringify(() => extension.$call)'),
+      final evaluated = await runtime.evaluateAsync(
+        'jsonStringify(() => extension.$call)',
       );
-
-      return jsonDecode(promised.stringResult) as T;
-    } catch (e) {
-      if (def != null) {
-        return def;
-      }
-      rethrow;
+      _throwIfError(evaluated, call);
+      final promised = await runtime.handlePromise(evaluated);
+      _throwIfError(promised, call);
+      return promised.stringResult;
+    } on JSError catch (e) {
+      throw _failure(call, e.message);
     }
   }
+
+  void _throwIfError(JsEvalResult result, String what) {
+    if (result.isError) throw _failure(what, result.stringResult);
+  }
+
+  Exception _failure(String what, String reported) => Exception(
+    jsExtensionErrorMessage(
+      sourceName: source.name ?? 'unknown',
+      whileDoing: what,
+      reported: reported,
+    ),
+  );
 }

@@ -971,9 +971,14 @@ const SourcePreferenceStringValueSchema = CollectionSchema(
   name: r'SourcePreferenceStringValue',
   id: 8063295595066322236,
   properties: {
-    r'key': PropertySchema(id: 0, name: r'key', type: IsarType.string),
-    r'sourceId': PropertySchema(id: 1, name: r'sourceId', type: IsarType.long),
-    r'value': PropertySchema(id: 2, name: r'value', type: IsarType.string),
+    r'expiresAt': PropertySchema(
+      id: 0,
+      name: r'expiresAt',
+      type: IsarType.long,
+    ),
+    r'key': PropertySchema(id: 1, name: r'key', type: IsarType.string),
+    r'sourceId': PropertySchema(id: 2, name: r'sourceId', type: IsarType.long),
+    r'value': PropertySchema(id: 3, name: r'value', type: IsarType.string),
   },
 
   estimateSize: _sourcePreferenceStringValueEstimateSize,
@@ -1018,9 +1023,10 @@ void _sourcePreferenceStringValueSerialize(
   List<int> offsets,
   Map<Type, List<int>> allOffsets,
 ) {
-  writer.writeString(offsets[0], object.key);
-  writer.writeLong(offsets[1], object.sourceId);
-  writer.writeString(offsets[2], object.value);
+  writer.writeLong(offsets[0], object.expiresAt);
+  writer.writeString(offsets[1], object.key);
+  writer.writeLong(offsets[2], object.sourceId);
+  writer.writeString(offsets[3], object.value);
 }
 
 SourcePreferenceStringValue _sourcePreferenceStringValueDeserialize(
@@ -1030,10 +1036,11 @@ SourcePreferenceStringValue _sourcePreferenceStringValueDeserialize(
   Map<Type, List<int>> allOffsets,
 ) {
   final object = SourcePreferenceStringValue(
+    expiresAt: reader.readLongOrNull(offsets[0]),
     id: id,
-    key: reader.readStringOrNull(offsets[0]),
-    sourceId: reader.readLongOrNull(offsets[1]),
-    value: reader.readStringOrNull(offsets[2]),
+    key: reader.readStringOrNull(offsets[1]),
+    sourceId: reader.readLongOrNull(offsets[2]),
+    value: reader.readStringOrNull(offsets[3]),
   );
   return object;
 }
@@ -1046,10 +1053,12 @@ P _sourcePreferenceStringValueDeserializeProp<P>(
 ) {
   switch (propertyId) {
     case 0:
-      return (reader.readStringOrNull(offset)) as P;
-    case 1:
       return (reader.readLongOrNull(offset)) as P;
+    case 1:
+      return (reader.readStringOrNull(offset)) as P;
     case 2:
+      return (reader.readLongOrNull(offset)) as P;
+    case 3:
       return (reader.readStringOrNull(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -1195,6 +1204,103 @@ extension SourcePreferenceStringValueQueryFilter
           SourcePreferenceStringValue,
           QFilterCondition
         > {
+  QueryBuilder<
+    SourcePreferenceStringValue,
+    SourcePreferenceStringValue,
+    QAfterFilterCondition
+  >
+  expiresAtIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'expiresAt'),
+      );
+    });
+  }
+
+  QueryBuilder<
+    SourcePreferenceStringValue,
+    SourcePreferenceStringValue,
+    QAfterFilterCondition
+  >
+  expiresAtIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'expiresAt'),
+      );
+    });
+  }
+
+  QueryBuilder<
+    SourcePreferenceStringValue,
+    SourcePreferenceStringValue,
+    QAfterFilterCondition
+  >
+  expiresAtEqualTo(int? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'expiresAt', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<
+    SourcePreferenceStringValue,
+    SourcePreferenceStringValue,
+    QAfterFilterCondition
+  >
+  expiresAtGreaterThan(int? value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'expiresAt',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<
+    SourcePreferenceStringValue,
+    SourcePreferenceStringValue,
+    QAfterFilterCondition
+  >
+  expiresAtLessThan(int? value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'expiresAt',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<
+    SourcePreferenceStringValue,
+    SourcePreferenceStringValue,
+    QAfterFilterCondition
+  >
+  expiresAtBetween(
+    int? lower,
+    int? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'expiresAt',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+        ),
+      );
+    });
+  }
+
   QueryBuilder<
     SourcePreferenceStringValue,
     SourcePreferenceStringValue,
@@ -1806,6 +1912,28 @@ extension SourcePreferenceStringValueQuerySortBy
     SourcePreferenceStringValue,
     QAfterSortBy
   >
+  sortByExpiresAt() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'expiresAt', Sort.asc);
+    });
+  }
+
+  QueryBuilder<
+    SourcePreferenceStringValue,
+    SourcePreferenceStringValue,
+    QAfterSortBy
+  >
+  sortByExpiresAtDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'expiresAt', Sort.desc);
+    });
+  }
+
+  QueryBuilder<
+    SourcePreferenceStringValue,
+    SourcePreferenceStringValue,
+    QAfterSortBy
+  >
   sortByKey() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'key', Sort.asc);
@@ -1875,6 +2003,28 @@ extension SourcePreferenceStringValueQuerySortThenBy
           SourcePreferenceStringValue,
           QSortThenBy
         > {
+  QueryBuilder<
+    SourcePreferenceStringValue,
+    SourcePreferenceStringValue,
+    QAfterSortBy
+  >
+  thenByExpiresAt() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'expiresAt', Sort.asc);
+    });
+  }
+
+  QueryBuilder<
+    SourcePreferenceStringValue,
+    SourcePreferenceStringValue,
+    QAfterSortBy
+  >
+  thenByExpiresAtDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'expiresAt', Sort.desc);
+    });
+  }
+
   QueryBuilder<
     SourcePreferenceStringValue,
     SourcePreferenceStringValue,
@@ -1976,6 +2126,17 @@ extension SourcePreferenceStringValueQueryWhereDistinct
     SourcePreferenceStringValue,
     QDistinct
   >
+  distinctByExpiresAt() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'expiresAt');
+    });
+  }
+
+  QueryBuilder<
+    SourcePreferenceStringValue,
+    SourcePreferenceStringValue,
+    QDistinct
+  >
   distinctByKey({bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'key', caseSensitive: caseSensitive);
@@ -2016,6 +2177,13 @@ extension SourcePreferenceStringValueQueryProperty
   idProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'id');
+    });
+  }
+
+  QueryBuilder<SourcePreferenceStringValue, int?, QQueryOperations>
+  expiresAtProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'expiresAt');
     });
   }
 

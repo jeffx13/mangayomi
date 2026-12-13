@@ -19,11 +19,15 @@ class DartExtensionService implements ExtensionService {
   D4rt? _interpreter;
 
   DartExtensionService(this.source) {
+    final code = source.sourceCode;
+    if (code == null || code.isEmpty) {
+      throw StateError('Extension "${source.name}" has no source code');
+    }
     _interpreter = D4rt();
     RegistrerBridge.registerBridge(_interpreter!);
 
     _interpreter!.execute(
-      source: source.sourceCode!.replaceAll('Client(source)', 'Client()'),
+      source: code.replaceAll('Client(source)', 'Client()'),
       positionalArgs: [source.toMSource()],
     );
   }
@@ -105,8 +109,8 @@ class DartExtensionService implements ExtensionService {
       (await _interpreter!.invoke('getVideoList', [url]) as List).cast<Video>();
 
   @override
-  Future<String> getHtmlContent(String url, String? referer) async =>
-      await _interpreter!.invoke('getHtmlContent', [url, referer]) as String;
+  Future<String> getHtmlContent(String name, String url) async =>
+      await _interpreter!.invoke('getHtmlContent', [name, url]) as String;
 
   @override
   Future<String> cleanHtmlContent(String html) async =>

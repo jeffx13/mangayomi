@@ -8,15 +8,37 @@ class JsPolyfills {
     runtime.evaluate('''
 class FormData {
   constructor() {
-    this.params = {};
+    this._data = [];
   }
 
   append(key, value) {
-    this.params[key] = value;
+    this._data.push([String(key), String(value)]);
+  }
+
+  set(key, value) {
+    this.delete(key);
+    this.append(key, value);
+  }
+
+  get(key) {
+    const e = this._data.find((e) => e[0] === String(key));
+    return e ? e[1] : null;
+  }
+
+  getAll(key) {
+    return this._data.filter((e) => e[0] === String(key)).map((e) => e[1]);
+  }
+
+  has(key) {
+    return this._data.some((e) => e[0] === String(key));
+  }
+
+  delete(key) {
+    this._data = this._data.filter((e) => e[0] !== String(key));
   }
 
   toJSON() {
-    return this.params;
+    return {_data: this._data};
   }
 }
 ''');

@@ -68,7 +68,7 @@ class MihonExtensionService implements ExtensionService {
     final name = source.itemType == ItemType.anime ? "Anime" : "Manga";
     final res = await _dalvik({
       "method": "getPopular$name",
-      "page": page + 1,
+      "page": max(1, page),
       "search": "",
       "preferences": getSourcePreferences(),
       "data": source.sourceCode,
@@ -102,7 +102,7 @@ class MihonExtensionService implements ExtensionService {
     final name = source.itemType == ItemType.anime ? "Anime" : "Manga";
     final res = await _dalvik({
       "method": "getLatest$name",
-      "page": page + 1,
+      "page": max(1, page),
       "search": "",
       "preferences": getSourcePreferences(),
       "data": source.sourceCode,
@@ -223,9 +223,10 @@ class MihonExtensionService implements ExtensionService {
           (e) => MChapter(
             name: e['name'],
             url: e['url'],
-            dateUpload:
-                (e['date_upload'] as int?)?.toString() ??
-                DateTime.now().millisecondsSinceEpoch.toString(),
+            dateUpload: switch (e['date_upload']) {
+              final int ms when ms > 0 => ms.toString(),
+              _ => null,
+            },
             scanlator: e['scanlator'],
           ),
         )

@@ -428,10 +428,8 @@ class Source {
   static void _loadDefaults(List<Setting> settings, String sourceKey) {
     void setIfNull(String? key, Object? val) {
       if (key == null || key.isEmpty || val == null) return;
-      if (SettingsStore.shared.object('$sourceKey.$key') == null &&
-          SettingsStore.shared.object(key) == null) {
+      if (SettingsStore.shared.object('$sourceKey.$key') == null) {
         SettingsStore.shared.setValue('$sourceKey.$key', val);
-        SettingsStore.shared.setValue(key, val);
       }
     }
 

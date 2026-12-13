@@ -18,6 +18,7 @@ import 'package:mangayomi/models/danmaku.dart';
 import 'package:mangayomi/models/page.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/models/video.dart';
+import 'package:mangayomi/utils/log/log.dart';
 
 import '../interface.dart';
 
@@ -32,6 +33,15 @@ class JsExtensionService implements ExtensionService {
 
   void _init() {
     if (_isInitialized) return;
+    try {
+      _load();
+    } catch (_) {
+      _release();
+      rethrow;
+    }
+  }
+
+  void _load() {
     runtime = getJavascriptRuntime();
     JsHttpClient(runtime).init();
     _jsDomSelector = JsDomSelector(runtime)..init();
@@ -108,8 +118,17 @@ var extention = new DefaultExtension();
   @override
   void dispose() {
     if (!_isInitialized) return;
-    _jsDomSelector.dispose();
+    _release();
+  }
+
+  void _release() {
     _isInitialized = false;
+    try {
+      _jsDomSelector.dispose();
+    } catch (_) {}
+    try {
+      runtime.dispose();
+    } catch (_) {}
   }
 
   @override
@@ -132,13 +151,15 @@ var extention = new DefaultExtension();
 
   @override
   Future<MPages> getPopular(int page) async {
-    return MPages.fromJson(await _extensionCallAsync('getPopular($page)'));
+    return MPages.fromJson(
+      await _extensionCallAsync('getPopular($page)', 'loading Popular'),
+    );
   }
 
   @override
   Future<MPages> getLatestUpdates(int page) async {
     return MPages.fromJson(
-      await _extensionCallAsync('getLatestUpdates($page)'),
+      await _extensionCallAsync('getLatestUpdates($page)', 'loading Latest'),
     );
   }
 
@@ -147,6 +168,7 @@ var extention = new DefaultExtension();
     return MPages.fromJson(
       await _extensionCallAsync(
         'search(${jsonEncode(query)},$page,${jsonEncode(filterValuesListToJson(filters))})',
+        'searching',
       ),
     );
   }
@@ -154,19 +176,20 @@ var extention = new DefaultExtension();
   @override
   Future<MManga> getDetail(String url) async {
     return MManga.fromJson(
-      await _extensionCallAsync('getDetail(${jsonEncode(url)})'),
+      await _extensionCallAsync(
+        'getDetail(${jsonEncode(url)})',
+        'loading details',
+      ),
     );
   }
 
   @override
   Future<List<PageUrl>> getPageList(String url) async {
-    final pages = LinkedHashSet<PageUrl>(
-      equals: (a, b) => a.url == b.url,
-      hashCode: (p) => p.url.hashCode,
-    );
+    final pages = <PageUrl>[];
 
     for (final e in await _extensionCallAsync<List>(
       'getPageList(${jsonEncode(url)})',
+      'loading pages',
     )) {
       if (e != null) {
         final page = e is String
@@ -176,7 +199,7 @@ var extention = new DefaultExtension();
       }
     }
 
-    return pages.toList();
+    return pages;
   }
 
   @override
@@ -188,55 +211,63 @@ var extention = new DefaultExtension();
 
     for (final element in await _extensionCallAsync<List>(
       'getVideoList(${jsonEncode(url)})',
+      'loading videos',
     )) {
-      if (element['url'] != null && element['originalUrl'] != null) {
-        videos.add(Video.fromJson(element));
+      if (element['url'] != null) {
+        videos.add(
+          Video.fromJson({
+            ...element,
+            'originalUrl': element['originalUrl'] ?? element['url'],
+          }),
+        );
       }
     }
     return videos.toList();
   }
 
   @override
-  Future<List<Danmaku>> getDanmaku(String url) async => [
-    for (final e in await _extensionCallAsync<List>(
+  Future<List<Danmaku>> getDanmaku(String url) async {
+    final raw = await _extensionCallAsync<List>(
       'getDanmaku(${jsonEncode(url)})',
-    ))
-      Danmaku.fromJson(e as Map),
-  ];
+      'loading danmaku',
+    );
+    final list = [
+      for (final e in raw)
+        if (e is Map) Danmaku.fromJson(e),
+    ];
+    if (list.length < raw.length) {
+      Logger.add(
+        LoggerLevel.warning,
+        'Extension "${source.name}" returned ${raw.length - list.length} '
+        'malformed danmaku entries',
+      );
+    }
+    return list;
+  }
 
   @override
   Future<String> getHtmlContent(String name, String url) async {
-    _init();
-    final res = (await runtime.handlePromise(
-      await runtime.evaluateAsync(
-        'jsonStringify(() => extention.getHtmlContent(${jsonEncode(name)}, ${jsonEncode(url)}))',
-      ),
-    )).stringResult;
-    return res;
+    return _stringCall(
+      'getHtmlContent(${jsonEncode(name)}, ${jsonEncode(url)})',
+      what: 'loading content',
+    );
   }
 
   @override
   Future<String> cleanHtmlContent(String html) async {
-    _init();
-    final res = (await runtime.handlePromise(
-      await runtime.evaluateAsync(
-        'jsonStringify(() => extention.cleanHtmlContent(${jsonEncode(html)}))',
-      ),
-    )).stringResult;
-    return res;
+    return _stringCall(
+      'cleanHtmlContent(${jsonEncode(html)})',
+      what: 'cleanHtmlContent',
+    );
   }
 
   @override
   FilterList getFilterList() {
-    List<dynamic> list;
-
-    try {
-      list = fromJsonFilterValuesToList(_extensionCall('getFilterList()', []));
-    } catch (_) {
-      list = [];
-    }
-
-    return FilterList(list);
+    return FilterList(
+      fromJsonFilterValuesToList(
+        _extensionCall('getFilterList()', [], 'loading filters'),
+      ),
+    );
   }
 
   @override
@@ -247,7 +278,7 @@ var extention = new DefaultExtension();
     ).map((e) => SourcePreference.fromJson(e)..sourceId = source.id).toList();
   }
 
-  T _extensionCall<T>(String call, T def) {
+  T _extensionCall<T>(String call, T def, [String? what]) {
     _init();
 
     final res = runtime.evaluate('JSON.stringify(extention.$call)');
@@ -257,7 +288,7 @@ var extention = new DefaultExtension();
       // is a real error and used to arrive as a JSON parse failure, or as
       // silence when def was non-null.
       if (_isNotImplemented(res) && def != null) return def;
-      _throwIfError(res, call);
+      _throwIfError(res, what ?? call, call);
     }
 
     try {
@@ -268,13 +299,12 @@ var extention = new DefaultExtension();
     }
   }
 
-  Future<T> _extensionCallAsync<T>(String call) async {
+  Future<String> _stringCall(String call, {String? what}) async {
     _init();
-
     final evaluated = await runtime.evaluateAsync(
       'jsonStringify(() => extention.$call)',
     );
-    _throwIfError(evaluated, call);
+    _throwIfError(evaluated, what ?? call, call);
 
     final JsEvalResult promised;
     try {
@@ -283,26 +313,34 @@ var extention = new DefaultExtension();
       throw Exception(
         jsExtensionErrorMessage(
           sourceName: source.name ?? 'unknown',
-          whileDoing: call,
+          whileDoing: what ?? call,
           reported: 'no answer after ${_callDeadline.inMinutes} minutes',
         ),
       );
     }
-    _throwIfError(promised, call);
-
-    return jsonDecode(promised.stringResult) as T;
+    _throwIfError(promised, what ?? call, call);
+    return promised.stringResult;
   }
 
   // Each request has its own timeout; this bounds a source that never settles.
   static const _callDeadline = Duration(minutes: 3);
+
+  Future<T> _extensionCallAsync<T>(String call, [String? what]) async =>
+      jsonDecode(await _stringCall(call, what: what)) as T;
 
   /// Turns a failed evaluation into an error that says what the source
   /// actually reported.
   ///
   /// Without this the message reaching the reader is either nothing at all or
   /// a JSON parse failure, neither of which says which source broke or why.
-  void _throwIfError(JsEvalResult result, String what) {
+  void _throwIfError(JsEvalResult result, String what, [String? call]) {
     if (!result.isError) return;
+    if (call != null && call != what) {
+      Logger.add(
+        LoggerLevel.warning,
+        'Extension "${source.name}" failed in $call: ${result.stringResult}',
+      );
+    }
     throw Exception(
       jsExtensionErrorMessage(
         sourceName: source.name ?? 'unknown',

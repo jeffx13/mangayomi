@@ -106,11 +106,11 @@ class _ExtensionListTileWidgetState
     }
   }
 
-  IconData _actionIcon(BuildContext context, String label) {
-    if (label == context.l10n.install) return Symbols.download_rounded;
-    if (label == context.l10n.update) return Symbols.system_update_alt_rounded;
-    return Symbols.settings_rounded;
-  }
+  IconData get _actionIcon => !_sourceNotEmpty
+      ? Symbols.download_rounded
+      : _updateAvailable
+      ? Symbols.system_update_alt_rounded
+      : Symbols.settings_rounded;
 
   Future<void> _openUninstallDialog(BuildContext context) async {
     final l10n = context.l10n;
@@ -174,7 +174,7 @@ class _ExtensionListTileWidgetState
               IconButton(
                 tooltip: label,
                 onPressed: () => _onActionTap(context),
-                icon: Icon(_actionIcon(context, label)),
+                icon: Icon(_actionIcon),
               ),
               if (_sourceNotEmpty)
                 IconButton(
@@ -235,7 +235,7 @@ class _ExtensionListTileWidgetState
             onTap: () => _onActionTap(context),
             child: Padding(
               padding: const EdgeInsets.all(ShioriSpace.s12),
-              child: Icon(_actionIcon(context, label), size: 24),
+              child: Icon(_actionIcon, size: 24),
             ),
           ),
           if (_sourceNotEmpty) ...[

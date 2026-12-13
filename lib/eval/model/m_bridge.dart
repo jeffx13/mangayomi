@@ -47,10 +47,19 @@ class WordSet {
     _lowerWords = words.map((w) => w.toLowerCase()).toList();
   }
 
-  bool anyWordIn(String dateString) {
-    final lower = dateString.toLowerCase();
+  /// Whether one of [tokens] (whole words of the date text) is one of this
+  /// set's words, or a longer form of it ("weeks" for "week"). Words of one or
+  /// two letters ("d", "an") must match a whole token; words in scripts
+  /// without spaces ("天") may sit anywhere in [lowerDate].
+  bool matchesUnit(String lowerDate, List<String> tokens) {
     for (final word in _lowerWords) {
-      if (lower.contains(word)) return true;
+      if (word.runes.any((r) => r > 0x24F)) {
+        if (lowerDate.contains(word)) return true;
+      } else if (word.length <= 2) {
+        if (tokens.contains(word)) return true;
+      } else if (tokens.any((t) => t.startsWith(word))) {
+        return true;
+      }
     }
     return false;
   }
@@ -106,13 +115,13 @@ class MBridge {
   ///[status] contains the current status of the serie
   ///[statusList] contains a list of map of many static status
   static Status parseStatus(String status, List statusList) {
+    final needle = status.toLowerCase().trim();
+    if (needle.isEmpty) return Status.unknown;
     for (var element in statusList) {
       Map statusMap = {};
       statusMap = element;
       for (var element in statusMap.entries) {
-        if (element.key.toString().toLowerCase().contains(
-          status.toLowerCase().trim(),
-        )) {
+        if (element.key.toString().toLowerCase().contains(needle)) {
           return switch (element.value as int) {
             0 => Status.ongoing,
             1 => Status.completed,
@@ -160,39 +169,29 @@ class MBridge {
     }
   }
 
-  //Parse a list of dates to millisecondsSinceEpoch
+  /// Parses a list of dates to millisecondsSinceEpoch strings. A date that is
+  /// missing or unreadable comes back as '' so the caller keeps the stored one.
   static List parseDates(
     List value,
     String dateFormat,
     String dateFormatLocale,
   ) {
-    final val = <String>[];
-    for (final element in value) {
-      if (element != null) {
-        final str = element.toString().trim();
-        if (str.isNotEmpty) {
-          val.add(str);
-        }
-      }
-    }
-    if (val.isEmpty) return [];
+    final val = [for (final e in value) e?.toString().trim() ?? ''];
+    if (val.every((s) => s.isEmpty)) return [];
 
-    bool error = false;
     final valD = <String>[];
-    final fallbackNow = DateTime.now().millisecondsSinceEpoch.toString();
 
     for (final date in val) {
-      String dateStr = "";
-      if (error) {
-        dateStr = fallbackNow;
-      } else {
-        dateStr = parseChapterDate(date, dateFormat, dateFormatLocale, (v) {
-          dateFormat = v.$1;
-          dateFormatLocale = v.$2;
-          error = v.$3;
-        });
-      }
-      valD.add(dateStr);
+      valD.add(
+        date.isEmpty
+            ? ''
+            : parseChapterDate(date, dateFormat, dateFormatLocale, (v) {
+                if (!v.$3) {
+                  dateFormat = v.$1;
+                  dateFormatLocale = v.$2;
+                }
+              }),
+      );
     }
     return valD;
   }
@@ -261,18 +260,21 @@ class MBridge {
     );
   }
 
-  static final Map<CloudDriveType, QuarkUcExtractor> _extractorCache = {};
+  static final Map<(CloudDriveType, String), QuarkUcExtractor> _extractorCache =
+      {};
   static final Set<String> _initializedLocales = {};
 
+  // The cookie is shared per host, so every call re-applies its own.
   static Future<QuarkUcExtractor> _getExtractor(
     String cookie,
     CloudDriveType type,
   ) async {
-    final cached = _extractorCache[type];
-    if (cached != null) return cached;
-    final extractor = QuarkUcExtractor();
+    final extractor = _extractorCache.putIfAbsent((
+      type,
+      cookie,
+    ), QuarkUcExtractor.new);
     await extractor.initCloudDrive(cookie, type);
-    return _extractorCache[type] = extractor;
+    return extractor;
   }
 
   static Future<List<Map<String, String>>> quarkFilesExtractor(
@@ -343,6 +345,7 @@ class MBridge {
     caseSensitive: false,
   );
   static final RegExp _hasLettersRegExp = RegExp(r'\p{L}', unicode: true);
+  static final RegExp _wordRegExp = RegExp(r'[\p{L}\p{M}]+', unicode: true);
 
   static final WordSet _yesterdayWords = WordSet([
     'yesterday',
@@ -399,6 +402,7 @@ class MBridge {
     'วัน',
     'ngày',
     'giorni',
+    'giorno',
     'أيام',
     '天',
     'd',
@@ -446,6 +450,7 @@ class MBridge {
     'semaine',
     'woche',
     'settimana',
+    'settimane',
     'tuần',
     'w',
   ]);
@@ -462,8 +467,10 @@ class MBridge {
     'year',
     'año',
     'an',
+    'ans',
     'jahr',
     'anno',
+    'anni',
     'năm',
     'ano',
   ]);
@@ -498,27 +505,31 @@ class MBridge {
     final number = int.tryParse(match.group(0)!);
     if (number == null) return 0;
     final cal = DateTime.now();
+    final tokens = _wordRegExp
+        .allMatches(lowerDate)
+        .map((m) => m.group(0)!)
+        .toList();
 
-    if (_daysWords.anyWordIn(lowerDate)) {
+    if (_daysWords.matchesUnit(lowerDate, tokens)) {
       return cal.subtract(Duration(days: number)).millisecondsSinceEpoch;
-    } else if (_hoursWords.anyWordIn(lowerDate)) {
+    } else if (_hoursWords.matchesUnit(lowerDate, tokens)) {
       return cal.subtract(Duration(hours: number)).millisecondsSinceEpoch;
-    } else if (_minutesWords.anyWordIn(lowerDate)) {
+    } else if (_minutesWords.matchesUnit(lowerDate, tokens)) {
       return cal.subtract(Duration(minutes: number)).millisecondsSinceEpoch;
-    } else if (_secondsWords.anyWordIn(lowerDate)) {
+    } else if (_secondsWords.matchesUnit(lowerDate, tokens)) {
       return cal.subtract(Duration(seconds: number)).millisecondsSinceEpoch;
-    } else if (_weeksWords.anyWordIn(lowerDate)) {
+    } else if (_weeksWords.matchesUnit(lowerDate, tokens)) {
       return cal.subtract(Duration(days: number * 7)).millisecondsSinceEpoch;
-    } else if (_monthsWords.anyWordIn(lowerDate)) {
+    } else if (_monthsWords.matchesUnit(lowerDate, tokens)) {
       return cal.subtract(Duration(days: number * 30)).millisecondsSinceEpoch;
-    } else if (_yearsWords.anyWordIn(lowerDate)) {
+    } else if (_yearsWords.matchesUnit(lowerDate, tokens)) {
       return cal.subtract(Duration(days: number * 365)).millisecondsSinceEpoch;
     } else {
       return 0;
     }
   }
 
-  //Parse a chapter date to millisecondsSinceEpoch
+  //Parse a chapter date to millisecondsSinceEpoch, '' when it cannot be read
   static String parseChapterDate(
     String date,
     String dateFormat,
@@ -526,9 +537,7 @@ class MBridge {
     Function((String, String, bool)) newLocale,
   ) {
     final trimmedDate = date.trim();
-    if (trimmedDate.isEmpty) {
-      return DateTime.now().millisecondsSinceEpoch.toString();
-    }
+    if (trimmedDate.isEmpty) return '';
 
     // 1. Direct timestamp check (Unix epoch in seconds or milliseconds)
     if (_digitsOnlyRegExp.hasMatch(trimmedDate)) {
@@ -675,7 +684,7 @@ class MBridge {
 
     // 9. All parsing attempts failed
     newLocale((dateFormat, dateFormatLocale, true));
-    return DateTime.now().millisecondsSinceEpoch.toString();
+    return '';
   }
 
   static String deobfuscateJsPassword(String inputString) {
@@ -774,8 +783,8 @@ class MBridge {
   /// - [tagHex]    : hex-encoded auth tag (usually 16 bytes), appended to the
   ///                 ciphertext before decryption; empty if already appended
   ///
-  /// Returns the decrypted UTF-8 string, or the original [encrypted] input if
-  /// decryption/authentication fails (mirrors [cryptoHandler]'s behavior).
+  /// Returns the decrypted UTF-8 string; throws a [FormatException] if
+  /// decryption or authentication fails.
   static String decryptAESGCM(
     String encrypted,
     String keyHex,
@@ -795,8 +804,8 @@ class MBridge {
         encrypt.AES(key, mode: encrypt.AESMode.gcm),
       );
       return encrypter.decrypt(encrypt.Encrypted(dataWithTag), iv: iv);
-    } catch (_) {
-      return encrypted;
+    } on Object catch (e) {
+      throw FormatException('decryptAESGCM failed: $e');
     }
   }
 
@@ -816,8 +825,8 @@ class MBridge {
         final en = encryptt.$1.decrypt64(text, iv: encryptt.$2);
         return en;
       }
-    } catch (_) {
-      return text;
+    } on Object catch (e) {
+      throw FormatException('cryptoHandler failed: $e');
     }
   }
 }

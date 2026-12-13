@@ -15,24 +15,20 @@ void registerJsCommon(JavascriptRuntime runtime) {
   });
 
   runtime.evaluate('''
-console.log = function (message) {
-    if (typeof message === "object") {
-         message = JSON.stringify(message);
-      }
-    sendMessage("log", JSON.stringify([message.toString()]));
-};
-console.warn = function (message) {
-    if (typeof message === "object") {
-         message = JSON.stringify(message);
-      }
-    sendMessage("log", JSON.stringify([message.toString()]));
-};
-console.error = function (message) {
-    if (typeof message === "object") {
-         message = JSON.stringify(message);
-      }
-    sendMessage("log", JSON.stringify([message.toString()]));
-};
+(function () {
+  const show = (v) => {
+    if (typeof v === "string") return v;
+    try {
+      const j = JSON.stringify(v);
+      if (j !== undefined) return j;
+    } catch (_) {}
+    return String(v);
+  };
+  const out = function (...args) {
+    sendMessage("log", JSON.stringify([args.map(show).join(" ")]));
+  };
+  console.log = console.info = console.debug = console.warn = console.error = out;
+})();
 String.prototype.substringAfter = function(pattern) {
     const startIndex = this.indexOf(pattern);
     if (startIndex === -1) return this.substring(0);

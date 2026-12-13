@@ -392,8 +392,13 @@ Future<void> updateSource(
     final service = AidokuExtensionService(source);
     try {
       headers = service.getHeaders();
-      supportLatest = service.supportsLatest;
       filterList = await service.fetchFilterList();
+      if (service.processesPages) {
+        throw Exception(
+          '${source.name} scrambles its page images and needs a step this app does not run',
+        );
+      }
+      supportLatest = service.supportsLatest;
     } finally {
       service.dispose();
     }

@@ -241,6 +241,13 @@ Future<String> writeMangayomiBackupZip({
         .map((e) => e.toJson())
         .toList();
     datas.addAll({"extensions_preferences": res});
+    final now = DateTime.now().millisecondsSinceEpoch;
+    datas.addAll({
+      "extensions_string_preferences": [
+        for (final v in sourcePreferenceRepository.getAllStringValues())
+          if (v.expiresAt == null || v.expiresAt! > now) v.toJson(),
+      ],
+    });
   }
   if (list.contains(8)) {
     final res_ = trackRepository

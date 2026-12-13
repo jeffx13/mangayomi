@@ -27,12 +27,13 @@ class AidokuRustRunner implements AidokuRunner {
     void Function(String message)? printHandler,
     FutureOr<rust_js.AidokuJsResponse> Function(rust_js.AidokuJsRequest)?
     jsHandler,
+    Iterable<String> Function()? cookieHosts,
   }) async {
     AidokuLogger.log(
       'RustRunner',
       'create: instantiating native Rust WASM module for "$sourceKey" (${bytes.length} bytes)...',
     );
-    final jsManager = AidokuJsManager();
+    final jsManager = AidokuJsManager(cookieHosts: cookieHosts);
     final rustSource = await rust.AidokuSource.create(
       wasmBytes: bytes,
       sourceKey: sourceKey,

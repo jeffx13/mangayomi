@@ -16,12 +16,8 @@ class JsCheerio {
     runtime.onMessage('load', (dynamic args) {
       final html = args[0];
       final doc = parse(html);
-      if (_elements.length > 5000) {
-        _elements.clear();
-        _elementKey = 0;
-      }
       _elementKey++;
-      _elements[_elementKey] = doc.body;
+      _elements[_elementKey] = doc.documentElement;
       return _elementKey;
     });
 
@@ -149,22 +145,6 @@ class JsCheerio {
           }
           result = jsonEncode(keys);
           break;
-        case 'first':
-          final first = element.children.firstOrNull;
-          if (first != null) {
-            _elementKey++;
-            _elements[_elementKey] = first;
-            result = _elementKey;
-          }
-          break;
-        case 'last':
-          final last = element.children.lastOrNull;
-          if (last != null) {
-            _elementKey++;
-            _elements[_elementKey] = last;
-            result = _elementKey;
-          }
-          break;
         case 'next':
           final next = element.nextElementSibling;
           if (next != null) {
@@ -183,14 +163,14 @@ class JsCheerio {
           break;
         case 'append':
           final htmlToAppend = methodArgs[0];
-          final newNodes = parse(htmlToAppend).children;
+          final newNodes = parseFragment(htmlToAppend).nodes.toList();
           for (var node in newNodes) {
             element.append(node);
           }
           break;
         case 'prepend':
           final htmlToPrepend = methodArgs[0];
-          final newNodes = parse(htmlToPrepend).children;
+          final newNodes = parseFragment(htmlToPrepend).nodes.toList();
           for (var node in newNodes.reversed) {
             element.insertBefore(node, element.firstChild);
           }
@@ -222,8 +202,16 @@ class Element {
   html() { return this._call("html"); }
   outerHtml() { return this._call("outerHtml"); }
   val() { return this._call("val"); }
-  attr(name) { return this._call("attr", [name]); }
+  attr(name, value) {
+    if (value === undefined) return this._call("attr", [name]);
+    return this.setAttr(name, value);
+  }
   hasClass(cls) { return this._call("hasClass", [cls]); }
+
+  _related(method) {
+    const key = this._call(method);
+    return new ElementCollection(key == null ? [] : [new Element(key)]);
+  }
 
   addClass(cls) { this._call("addClass", [cls]); return this; }
   removeClass(cls) { this._call("removeClass", [cls]); return this; }
@@ -246,25 +234,9 @@ class Element {
     return new ElementCollection(keys.map(k => new Element(k)));
   }
 
-  parent() {
-    return new Element(this._call("parent"));
-  }
-
-  next() {
-    return new Element(this._call("next"));
-  }
-
-  prev() {
-    return new Element(this._call("prev"));
-  }
-
-  first() {
-    return new Element(this._call("first"));
-  }
-
-  last() {
-    return new Element(this._call("last"));
-  }
+  parent() { return this._related("parent"); }
+  next() { return this._related("next"); }
+  prev() { return this._related("prev"); }
 }
 
 class ElementCollection {
@@ -280,24 +252,28 @@ class ElementCollection {
   }
 
   html() {
-    return this.first()?.html();
+    return this.elements.length ? this.elements[0].html() : "";
   }
 
   outerHtml() {
-    return this.first()?.outerHtml();
+    return this.elements.length ? this.elements[0].outerHtml() : "";
   }
 
-  attr(name) {
-    return this.first()?.attr(name);
+  attr(name, value) {
+    if (value !== undefined) {
+      this.elements.forEach(el => el.setAttr(name, value));
+      return this;
+    }
+    return this.elements.length ? this.elements[0].attr(name) : "";
   }
 
   hasClass(cls) {
-    return this.first()?.hasClass(cls);
+    return this.elements.length ? this.elements[0].hasClass(cls) : false;
   }
 
   each(fn) {
     for (let i = 0; i < this.elements.length; i++) {
-      if (fn(i, this.elements[i]) === false) break;
+      if (fn.call(this.elements[i], i, this.elements[i]) === false) break;
     }
     return this;
   }
@@ -309,13 +285,13 @@ class ElementCollection {
   }
 
   map(fn) {
-    return new ElementCollection(this.elements.map((el, i) => fn(i, el)));
+    return new ElementCollection(this.elements.map((el, i) => fn.call(el, i, el)));
   }
 
   filter(fn) {
     return new ElementCollection(this.elements.filter(function (el, i) {
       try {
-        return fn(i, el);
+        return fn.call(el, i, el);
       } catch (_) {
         return false;
       }
@@ -384,33 +360,32 @@ class ElementCollection {
   }
 
   parent() {
-    const parents = this.elements.map(el => new Element(el._call("parent")));
-    return new ElementCollection(parents);
+    return new ElementCollection(this.elements.flatMap(el => el._related("parent").elements));
   }
 
   next() {
-    const nextEls = this.elements.map(el => new Element(el._call("next")));
-    return new ElementCollection(nextEls);
+    return new ElementCollection(this.elements.flatMap(el => el._related("next").elements));
   }
 
   prev() {
-    const prevEls = this.elements.map(el => new Element(el._call("prev")));
-    return new ElementCollection(prevEls);
+    return new ElementCollection(this.elements.flatMap(el => el._related("prev").elements));
   }
 
   first() {
-    return this.get(0);
+    return this.eq(0);
   }
 
   last() {
-    return this.get(this.elements.length - 1);
+    return this.eq(-1);
   }
 
   get(index) {
-    return this.elements[index] || new Stub();
+    if (index === undefined) return this.elements.slice();
+    const idx = index < 0 ? this.elements.length + index : index;
+    return this.elements[idx] || new ElementCollection([]);
   }
 
-  length() {
+  get length() {
     return this.elements.length;
   }
 
@@ -423,27 +398,6 @@ class ElementCollection {
   }
 }
 
-class Stub {
-  text() {
-    return "";
-  }
-  html() {
-    return "";
-  }
-  outerHtml() {
-    return "";
-  }
-  val() {
-    return "";
-  }
-  attr(name) {
-    return "";
-  }
-  hasClass(cls) {
-    return false;
-  }
-}
-
 function load(html) {
   const rootKey = sendMessage("load", JSON.stringify([html]));
   const root = new Element(rootKey);
@@ -452,7 +406,7 @@ function load(html) {
     if (input instanceof ElementCollection) {
       return input;
     } else if (input instanceof Element) {
-      return input;
+      return new ElementCollection([input]);
     } else if (typeof input === "string") {
       return root.find(input); // returns ElementCollection
     } else if (input && input._key) {
@@ -463,7 +417,7 @@ function load(html) {
   };
 
   \$.html = function() {
-    return root.html();
+    return root.outerHtml();
   };
   \$.root = root;
   \$.Element = Element;

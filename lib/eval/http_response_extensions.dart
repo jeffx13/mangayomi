@@ -5,11 +5,56 @@
 // maps. Pure data mapping, so unlike the rest of that glue - which differs
 // per backend in argument order and client-caching strategy - this part is
 // safe to share.
+import 'dart:convert';
+
 import 'package:http/http.dart';
 
+/// Sends one request for a JS bridge. A JSON content type sends a String body
+/// as is and encodes anything else.
+Future<String> sendBridgeRequest(
+  Client client,
+  String method,
+  String url,
+  Map<String, String> headers,
+  Object? body,
+) async {
+  final uri = Uri.parse(url);
+  final isJson = _contentType(headers)?.contains('application/json') ?? false;
+  if (isJson) {
+    final request = Request(method, uri)..headers.addAll(headers);
+    if (body != null) {
+      request.body = body is String ? body : json.encode(body);
+    }
+    final response = await Response.fromStream(await client.send(request));
+    return jsonEncode(response.toJson());
+  }
+  final response = await switch (method) {
+    'HEAD' => client.head(uri, headers: headers),
+    'GET' => client.get(uri, headers: headers),
+    'POST' => client.post(uri, headers: headers, body: body),
+    'PUT' => client.put(uri, headers: headers, body: body),
+    'DELETE' => client.delete(uri, headers: headers, body: body),
+    _ => client.patch(uri, headers: headers, body: body),
+  };
+  return jsonEncode(response.toJson());
+}
+
+String? _contentType(Map<String, String> headers) {
+  for (final e in headers.entries) {
+    if (e.key.toLowerCase() == 'content-type') return e.value;
+  }
+  return null;
+}
+
 extension ResponseExtexsion on Response {
+  // package:http decodes a charset-less body as Latin-1; pages without one are
+  // almost always UTF-8.
+  String get _text => (headers['content-type'] ?? '').contains('charset')
+      ? body
+      : utf8.decode(bodyBytes, allowMalformed: true);
+
   Map<String, dynamic> toJson() => {
-    'body': body,
+    'body': _text,
     'headers': headers,
     'isRedirect': isRedirect,
     'persistentConnection': persistentConnection,

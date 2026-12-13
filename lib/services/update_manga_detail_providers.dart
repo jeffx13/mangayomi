@@ -247,7 +247,7 @@ Future<dynamic> updateMangaDetail(
           final newChapter = Chapter(
             name: chap.name ?? '',
             url: url,
-            dateUpload: chap.dateUpload == null
+            dateUpload: (chap.dateUpload ?? '').isEmpty
                 ? now.toString()
                 : chap.dateUpload.toString(),
             scanlator: chap.scanlator ?? '',

@@ -88,13 +88,10 @@ fn parse_epub_with_doc<R: Read + Seek>(
         let mut chapters: Vec<EpubChapter> = Vec::with_capacity(spine.len());
         for (idx, item) in spine.iter().enumerate() {
             let content = doc
-                .get_resource_str(&item.idref)
-                .map(|(c, _)| c)
+                .get_resource(&item.idref)
+                .map(|(bytes, _)| String::from_utf8_lossy(&bytes).into_owned())
                 .unwrap_or_default();
-            let toc_name = toc_names
-                .get(&idx)
-                .cloned()
-                .or_else(|| find_chapter_name_from_toc(&toc, &item.idref));
+            let toc_name = toc_names.get(&idx).cloned();
             let chapter_name = match toc_name {
                 Some(toc_name) => {
                     last_named = Some((toc_name.clone(), 1));
@@ -177,7 +174,7 @@ fn extract_resources_from_archive<R: Read + Seek>(
             .map_err(|e| format!("Cannot read archive entry: {}", e))?;
 
         let name = file.name().to_string();
-        let lower = name.to_lowercase();
+        let lower = name.to_ascii_lowercase();
 
         if lower.ends_with(".css") {
             let mut content = Vec::new();
@@ -185,12 +182,9 @@ fn extract_resources_from_archive<R: Read + Seek>(
                 .map_err(|e| format!("Cannot read CSS file: {}", e))?;
 
             stylesheets.push(EpubResource { name, content });
-        } else if lower.ends_with(".jpg")
-            || lower.ends_with(".jpeg")
-            || lower.ends_with(".png")
-            || lower.ends_with(".gif")
-            || lower.ends_with(".svg")
-            || lower.ends_with(".webp")
+        } else if [".jpg", ".jpeg", ".png", ".gif", ".svg", ".webp", ".avif", ".bmp"]
+            .iter()
+            .any(|ext| lower.ends_with(ext))
         {
             let mut content = Vec::new();
             file.read_to_end(&mut content)
@@ -267,25 +261,6 @@ fn decode_entities(text: &str) -> String {
         .replace("&amp;", "&")
 }
 
-/// Helper function to find chapter name from TOC by resource ID
-/// Recursively searches through navigation points to match the chapter ID
-fn find_chapter_name_from_toc(toc: &[epub::doc::NavPoint], resource_id: &str) -> Option<String> {
-    for nav_point in toc {
-        let path_str = nav_point.content.to_string_lossy();
-
-        // Check if this TOC entry matches the resource ID
-        if path_str.contains(resource_id) || path_str.ends_with(&format!("{}.xhtml", resource_id)) {
-            return Some(nav_point.label.clone());
-        }
-
-        // Recursively search in children
-        if let Some(found_name) = find_chapter_name_from_toc(&nav_point.children, resource_id) {
-            return Some(found_name);
-        }
-    }
-    None
-}
-
 /// Get chapter content from EPUB by path
 pub fn get_chapter_content(epub_path: String, chapter_path: String) -> Result<String, String> {
     let mut doc = EpubDoc::new(&epub_path).map_err(|e| format!("Failed to open EPUB: {}", e))?;
@@ -324,5 +299,17 @@ mod tests {
     #[test]
     fn entities_are_decoded_once() {
         assert_eq!(decode_entities("a&nbsp;&lt;b&gt; &#65;&#x42; &amp;lt;"), "a <b> AB &lt;");
+    }
+
+    #[test]
+    fn own_heading_prefers_the_first_heading_and_skips_the_book_title() {
+        let html = "<title>Book</title><h2>Chapter &amp; <i>One</i></h2>";
+        assert_eq!(own_heading(html, "Other"), Some("Chapter & One".to_string()));
+        assert_eq!(own_heading("<h1>Book</h1>", "Book"), None);
+    }
+
+    #[test]
+    fn decode_entities_handles_numeric_and_named() {
+        assert_eq!(decode_entities("a&#65;&#x42;&nbsp;&lt;"), "aAB <");
     }
 }

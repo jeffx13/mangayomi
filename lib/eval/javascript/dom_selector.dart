@@ -9,12 +9,18 @@ class JsDomSelector {
   late JavascriptRuntime runtime;
   JsDomSelector(this.runtime);
   final Map<int, Element?> _elements = {};
+  final Map<int, Document> _documents = {};
   int _elementKey = 0;
+  int _documentKey = 0;
   void init() {
+    runtime.onMessage('doc_new', (dynamic args) {
+      _documentKey++;
+      _documents[_documentKey] = parse(args[0]);
+      return _documentKey;
+    });
     runtime.onMessage('get_doc_element', (dynamic args) {
-      final input = args[0];
+      final doc = _documents[args[0]]!;
       final type = args[1];
-      final doc = parse(input);
       final element = switch (type) {
         'body' => doc.body,
         'documentElement' => doc.documentElement,
@@ -26,9 +32,8 @@ class JsDomSelector {
       return _elementKey;
     });
     runtime.onMessage('get_doc_string', (dynamic args) {
-      final input = args[0];
+      final doc = _documents[args[0]]!;
       final type = args[1];
-      final doc = parse(input);
       final res = switch (type) {
         'text' => doc.text,
         _ => doc.outerHtml,
@@ -54,10 +59,10 @@ class JsDomSelector {
       return res ?? "";
     });
     runtime.onMessage('doc_select_first', (dynamic args) {
-      final input = args[0];
+      final doc = _documents[args[0]]!;
       final selector = args[1];
       _elementKey++;
-      _elements[_elementKey] = parse(input).selectFirst(selector);
+      _elements[_elementKey] = doc.selectFirst(selector);
       return _elementKey;
     });
     runtime.onMessage('ele_selectFirst', (dynamic args) {
@@ -85,9 +90,9 @@ class JsDomSelector {
       return _elements[key]?.attr(attr) ?? "";
     });
     runtime.onMessage('doc_attr', (dynamic args) {
-      final input = args[0];
+      final doc = _documents[args[0]]!;
       final attr = args[1];
-      return parse(input).attr(attr) ?? "";
+      return doc.attr(attr) ?? "";
     });
     runtime.onMessage('ele_has_attr', (dynamic args) {
       final attr = args[0];
@@ -95,14 +100,14 @@ class JsDomSelector {
       return _elements[key]?.hasAtr(attr) ?? false;
     });
     runtime.onMessage('doc_has_attr', (dynamic args) {
-      final input = args[0];
+      final doc = _documents[args[0]]!;
       final attr = args[1];
-      return parse(input).hasAtr(attr);
+      return doc.hasAtr(attr);
     });
     runtime.onMessage('doc_xpath_first', (dynamic args) {
-      final input = args[0];
+      final doc = _documents[args[0]]!;
       final xpath = args[1];
-      return parse(input).xpathFirst(xpath) ?? "";
+      return doc.xpathFirst(xpath) ?? "";
     });
     runtime.onMessage('ele_xpathFirst', (dynamic args) {
       final xpath = args[0];
@@ -111,9 +116,9 @@ class JsDomSelector {
     });
 
     runtime.onMessage('doc_xpath', (dynamic args) {
-      final input = args[0];
+      final doc = _documents[args[0]]!;
       final xpath = args[1];
-      return jsonEncode(parse(input).xpath(xpath));
+      return jsonEncode(doc.xpath(xpath));
     });
     runtime.onMessage('ele_xpath', (dynamic args) {
       final xpath = args[0];
@@ -121,10 +126,9 @@ class JsDomSelector {
       return jsonEncode(_elements[key]?.xpath(xpath));
     });
     runtime.onMessage('doc_get_elements_by', (dynamic args) {
-      final input = args[0];
+      final doc = _documents[args[0]]!;
       final type = args[1];
       final name = args[2];
-      final doc = parse(input);
       final elements = switch (type) {
         'children' => doc.children,
         'getElementsByTagName' => doc.getElementsByTagName(name),
@@ -157,16 +161,16 @@ class JsDomSelector {
       return jsonEncode(elementKeys);
     });
     runtime.onMessage('doc_get_element_by_id', (dynamic args) {
-      final input = args[0];
+      final doc = _documents[args[0]]!;
       final id = args[1];
       _elementKey++;
-      _elements[_elementKey] = parse(input).getElementById(id);
+      _elements[_elementKey] = doc.getElementById(id);
       return _elementKey;
     });
     runtime.onMessage('doc_select', (dynamic args) {
-      final input = args[0];
+      final doc = _documents[args[0]]!;
       final selector = args[1];
-      final elements = parse(input).select(selector);
+      final elements = doc.select(selector);
       List<int> elementKeys = [];
       for (var element in elements ?? []) {
         _elementKey++;
@@ -191,12 +195,12 @@ class JsDomSelector {
     runtime.evaluate('''
 class Document {
     constructor(html) {
-        this.html = html;
+        this.key = sendMessage("doc_new", JSON.stringify([html]));
     }
     getElement(type) {
         const key = sendMessage(
             "get_doc_element",
-            JSON.stringify([this.html, type])
+            JSON.stringify([this.key, type])
         );
         return new Element(key);
     }
@@ -215,7 +219,7 @@ class Document {
     getString(type) {
         return sendMessage(
             "get_doc_string",
-            JSON.stringify([this.html, type]));
+            JSON.stringify([this.key, type]));
     }
     get text() {
         return this.getString('text');
@@ -226,14 +230,14 @@ class Document {
     selectFirst(selector) {
         const key = sendMessage(
             "doc_select_first",
-            JSON.stringify([this.html, selector])
+            JSON.stringify([this.key, selector])
         );
         return new Element(key);
     }
     select(selector) {
         let elements = [];
         JSON.parse(
-            sendMessage("doc_select", JSON.stringify([this.html, selector]))
+            sendMessage("doc_select", JSON.stringify([this.key, selector]))
         ).forEach((key) => {
             elements.push(new Element(key));
         });
@@ -242,13 +246,13 @@ class Document {
     xpathFirst(xpath) {
         return sendMessage(
             "doc_xpath_first",
-            JSON.stringify([this.html, xpath])
+            JSON.stringify([this.key, xpath])
         );
     }
     xpath(xpath) {
         return JSON.parse(sendMessage(
             "doc_xpath",
-            JSON.stringify([this.html, xpath]))
+            JSON.stringify([this.key, xpath]))
         );
     }
     getElementsListBy(type, name) {
@@ -256,7 +260,7 @@ class Document {
         let elements = [];
         JSON.parse(sendMessage(
             "doc_get_elements_by",
-            JSON.stringify([this.html, type, name]))
+            JSON.stringify([this.key, type, name]))
         ).forEach((key) => {
             elements.push(new Element(key));
         });
@@ -274,20 +278,20 @@ class Document {
     getElementById(id) {
         const key = sendMessage(
             "doc_get_element_by_id",
-            JSON.stringify([this.html, id])
+            JSON.stringify([this.key, id])
         );
         return new Element(key);
     }
     attr(attr) {
         return sendMessage(
             "doc_attr",
-            JSON.stringify([this.html, attr])
+            JSON.stringify([this.key, attr])
         );
     }
     hasAttr(attr) {
         return sendMessage(
             "doc_has_attr",
-            JSON.stringify([this.html, attr])
+            JSON.stringify([this.key, attr])
         );
     }
 }
@@ -367,7 +371,7 @@ class Element {
     }
     xpath(xpath) {
         return JSON.parse(sendMessage(
-            "xpath",
+            "ele_xpath",
             JSON.stringify([xpath, this.key]))
         );
     }
@@ -379,7 +383,7 @@ class Element {
     }
     xpathFirst(xpath) {
         return sendMessage(
-            "xpathFirst",
+            "ele_xpathFirst",
             JSON.stringify([xpath, this.key])
         );
     }
@@ -402,7 +406,7 @@ class Element {
     hasAttr(attr) {
         return sendMessage(
             "ele_has_attr",
-            JSON.stringify([this.html, attr])
+            JSON.stringify([attr, this.key])
         );
     }
 }
@@ -410,8 +414,9 @@ class Element {
   }
 
   void dispose() {
-    if (_elements.isEmpty) return;
     _elements.clear();
+    _documents.clear();
     _elementKey = 0;
+    _documentKey = 0;
   }
 }

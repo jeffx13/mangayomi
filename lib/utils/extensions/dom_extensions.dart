@@ -325,10 +325,7 @@ extension DocumentExtension on Document? {
     if (dom == null) return [];
     var htmlXPath = HtmlXPath.node(dom);
     var query = htmlXPath.query(xpath);
-    if (query.nodes.length > 1) {
-      return query.attrs.map((e) => e!.trim()).toList();
-    }
-    return [];
+    return query.attrs.whereType<String>().map((e) => e.trim()).toList();
   }
 
   String? attr(String attribute) {
@@ -344,12 +341,7 @@ extension ElementtExtension on Element {
   List<Element>? select(String selector) {
     try {
       _initPseudoSelector();
-      return pseudom
-          .parse(_fixSelector(selector))
-          .select(
-            parent!.nodes.firstWhere((element) => element == this) as Element,
-          )
-          .toList();
+      return pseudom.parse(_fixSelector(selector)).select(this).toList();
     } catch (e) {
       return null;
     }
@@ -364,20 +356,13 @@ extension ElementtExtension on Element {
   List<String> xpath(String xpath) {
     var htmlXPath = HtmlXPath.node(this);
     var query = htmlXPath.query(xpath);
-    if (query.nodes.length > 1) {
-      return query.attrs.map((e) => e!.trim()).toList();
-    }
-    return [];
+    return query.attrs.whereType<String>().map((e) => e.trim()).toList();
   }
 
   Element? selectFirst(String selector) {
     try {
       _initPseudoSelector();
-      return pseudom
-          .parse(_fixSelector(selector))
-          .selectFirst(
-            parent!.nodes.firstWhere((element) => element == this) as Element,
-          );
+      return pseudom.parse(_fixSelector(selector)).selectFirst(this);
     } catch (e) {
       return null;
     }

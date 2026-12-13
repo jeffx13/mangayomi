@@ -50,7 +50,7 @@ class SettingsStore {
           rust.setAidokuDefaultSetting(
             key: key,
             valueType: 5,
-            value: value.toString(),
+            value: value.map((e) => '$e').join('\u001f'),
           );
         }
       } catch (_) {}

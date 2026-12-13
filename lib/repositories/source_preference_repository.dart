@@ -56,6 +56,19 @@ class SourcePreferenceRepository {
     }
   }
 
+  List<SourcePreferenceStringValue> getAllStringValues() {
+    try {
+      return isar.sourcePreferenceStringValues.where().findAllSync();
+    } catch (error, stackTrace) {
+      recordError(
+        error,
+        stack: stackTrace,
+        source: 'source_preference_repository',
+      );
+      return [];
+    }
+  }
+
   SourcePreferenceStringValue? findStringValueByKey(
     int? sourceId,
     String? key,
@@ -110,27 +123,34 @@ class SourcePreferenceRepository {
     }),
   );
 
-  Future<void> saveStringValue(int sourceId, String key, String value) =>
-      dbWriteQueue.run(
-        () => isar.writeTxn(() async {
-          final existing = await isar.sourcePreferenceStringValues
-              .filter()
-              .sourceIdEqualTo(sourceId)
-              .keyEqualTo(key)
-              .findFirst();
-          if (existing != null) {
-            await isar.sourcePreferenceStringValues.put(
-              existing..value = value,
-            );
-          } else {
-            await isar.sourcePreferenceStringValues.put(
-              SourcePreferenceStringValue()
+  Future<void> saveStringValue(
+    int sourceId,
+    String key,
+    String value, {
+    int? expiresAt,
+  }) => dbWriteQueue.run(
+    () => isar.writeTxn(() async {
+      final existing = await isar.sourcePreferenceStringValues
+          .filter()
+          .sourceIdEqualTo(sourceId)
+          .keyEqualTo(key)
+          .findFirst();
+      await isar.sourcePreferenceStringValues.put(
+        (existing ??
+              (SourcePreferenceStringValue()
                 ..key = key
-                ..sourceId = sourceId
-                ..value = value,
-            );
-          }
-        }),
+                ..sourceId = sourceId))
+          ..value = value
+          ..expiresAt = expiresAt,
+      );
+    }),
+  );
+
+  Future<void> deleteStringValue(SourcePreferenceStringValue value) =>
+      dbWriteQueue.run(
+        () => isar.writeTxn(
+          () => isar.sourcePreferenceStringValues.delete(value.id),
+        ),
       );
 
   Future<T> transaction<T>(FutureOr<T> Function() body) =>
@@ -143,6 +163,11 @@ class SourcePreferenceRepository {
       isar.sourcePreferences.putAllSync(preferences);
 
   void clearSync() => isar.sourcePreferences.clearSync();
+
+  void putAllStringValuesSync(List<SourcePreferenceStringValue> values) =>
+      isar.sourcePreferenceStringValues.putAllSync(values);
+
+  void clearStringValuesSync() => isar.sourcePreferenceStringValues.clearSync();
 }
 
 final sourcePreferenceRepository = SourcePreferenceRepository();

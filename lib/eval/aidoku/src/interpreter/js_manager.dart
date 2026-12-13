@@ -12,6 +12,11 @@ import '../util/logger.dart';
 
 /// Manages QuickJS runtimes and Webviews for in-WASM JavaScript and Webview execution.
 class AidokuJsManager {
+  AidokuJsManager({this.cookieHosts});
+
+  /// The hosts whose cookies a guest may read; null allows any.
+  final Iterable<String> Function()? cookieHosts;
+
   final Map<int, JavascriptRuntime> _contexts = {};
   final Map<int, _AidokuWebviewContext> _webviews = {};
 
@@ -20,7 +25,11 @@ class AidokuJsManager {
       return _contexts[contextId];
     }
     try {
-      final runtime = QuickJsRuntime2(stackSize: 1024 * 1024 * 4);
+      final runtime = QuickJsRuntime2(
+        stackSize: 1024 * 1024 * 4,
+        timeout: 20000,
+        memoryLimit: 512 * 1024 * 1024,
+      );
       runtime.enableHandlePromises();
       _contexts[contextId] = runtime;
       return runtime;
@@ -231,7 +240,9 @@ class AidokuJsManager {
 
         case rust_js.AidokuJsAction.webviewGetCookies:
           final webview = _webviews[request.contextId];
-          final cookies = await webview?.getCookies();
+          final cookies = _mayReadCookies(webview?.url)
+              ? await webview?.getCookies()
+              : null;
           return rust_js.AidokuJsResponse(
             success: true,
             result: cookies,
@@ -269,6 +280,14 @@ class AidokuJsManager {
     }
   }
 
+  bool _mayReadCookies(String? url) {
+    final hosts = cookieHosts;
+    if (hosts == null) return true;
+    final host = Uri.tryParse(url ?? '')?.host.toLowerCase();
+    if (host == null || host.isEmpty) return false;
+    return hosts().any((h) => host == h || host.endsWith('.$h'));
+  }
+
   void dispose() {
     for (final runtime in _contexts.values) {
       try {
@@ -300,6 +319,7 @@ class _AidokuWebviewContext {
     url = targetUrl;
     isLoaded = false;
     loadCompleter = Completer<void>();
+    await dispose();
 
     try {
       headlessWebView = flutter_inappwebview.HeadlessInAppWebView(
@@ -345,6 +365,7 @@ class _AidokuWebviewContext {
     baseUrl = baseUrlData;
     isLoaded = false;
     loadCompleter = Completer<void>();
+    await dispose();
 
     try {
       headlessWebView = flutter_inappwebview.HeadlessInAppWebView(

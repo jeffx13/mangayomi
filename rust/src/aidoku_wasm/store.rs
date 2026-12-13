@@ -11,19 +11,13 @@ use scraper::Html;
 
 use super::host_net::NetRequestState;
 
-/// A parsed HTML document. Uses `Arc<Mutex<..>>` (not `Rc<RefCell<..>>`) even
-/// though it's only ever touched from one thread at a time, because the
-/// whole `AidokuInterpreter` (and everything reachable from its
-/// [`GlobalStore`]) has to be `Send` to hop between the tokio async task and
-/// the `spawn_blocking` worker thread it actually runs on.
+/// A parsed HTML document. The interpreter lives on one thread, so the
+/// `Mutex` only keeps the shared `Arc` handles sound.
 #[frb(opaque)]
 pub(crate) struct HtmlDoc {
     pub html: Mutex<Html>,
     pub base_url: Option<String>,
 }
-
-unsafe impl Send for HtmlDoc {}
-unsafe impl Sync for HtmlDoc {}
 
 /// A reference to a single node inside a [`HtmlDoc`]'s tree. `scraper::ElementRef`
 /// can't be stored directly (it borrows from the tree), so we keep the owning

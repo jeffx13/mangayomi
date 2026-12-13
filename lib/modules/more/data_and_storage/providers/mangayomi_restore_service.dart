@@ -81,6 +81,10 @@ class MangayomiRestoreService {
     final sourcesPrefs = (backup["extensions_preferences"] as List?)
         ?.map((e) => SourcePreference.fromJson(e))
         .toList();
+    final sourcesStringPrefs =
+        (backup["extensions_string_preferences"] as List?)
+            ?.map((e) => SourcePreferenceStringValue.fromJson(e))
+            .toList();
     final updates = (backup["updates"] as List?)
         ?.map((e) => Update.fromJson(e))
         .toList();
@@ -266,6 +270,10 @@ class MangayomiRestoreService {
       if (sourcesPrefs != null) {
         sourcePreferenceRepository.clearSync();
         sourcePreferenceRepository.putAllSync(sourcesPrefs);
+      }
+      if (sourcesStringPrefs != null) {
+        sourcePreferenceRepository.clearStringValuesSync();
+        sourcePreferenceRepository.putAllStringValuesSync(sourcesStringPrefs);
       }
       if (settings != null) {
         settingsRepository.clearSync();

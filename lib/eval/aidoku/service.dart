@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -16,9 +17,15 @@ import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/page.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/models/video.dart';
+import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/repositories/source_preference_repository.dart';
 import 'package:mangayomi/services/http/m_client.dart';
 import 'package:mangayomi/src/rust/api/aidoku_wasm.dart' as rust;
+import 'package:mangayomi/utils/constant.dart';
+
+const _maxResponseBytes = 128 * 1024 * 1024;
+
+const _htmlEscape = HtmlEscape(HtmlEscapeMode.element);
 
 class AidokuExtensionService implements ExtensionService {
   @override
@@ -26,7 +33,10 @@ class AidokuExtensionService implements ExtensionService {
 
   aidoku.Source? _aidokuSource;
   List<aidoku.Filter>? _cachedFilters;
-  bool _isInitialized = false;
+  List<aidoku.Filter>? _filtersFromArchive;
+  ({List<aidoku.Setting> settings, String? key})? _settingsFromArchive;
+  Future<aidoku.Source>? _init;
+  List<aidoku.Listing> _listings = const [];
 
   AidokuExtensionService(this.source);
 
@@ -55,19 +65,41 @@ class AidokuExtensionService implements ExtensionService {
       final timeout = req.timeoutMs > BigInt.zero
           ? Duration(milliseconds: req.timeoutMs.toInt())
           : const Duration(seconds: 60);
-      final streamed = await client.send(request).timeout(timeout);
-      final response = await http.Response.fromStream(streamed);
+      var abandoned = false;
+      final (
+        streamed,
+        body,
+      ) = await () async {
+        final streamed = await client.send(request);
+        final chunks = BytesBuilder(copy: false);
+        await for (final chunk in streamed.stream) {
+          if (abandoned) break;
+          if (chunks.length + chunk.length > _maxResponseBytes) {
+            throw StateError(
+              'response is larger than $_maxResponseBytes bytes',
+            );
+          }
+          chunks.add(chunk);
+        }
+        return (streamed, chunks.takeBytes());
+      }().timeout(
+        timeout,
+        onTimeout: () {
+          abandoned = true;
+          throw TimeoutException('no complete response in $timeout', timeout);
+        },
+      );
       aidoku.AidokuLogger.log(
         'AidokuService:HTTP',
-        'Response: ${response.statusCode} (${response.bodyBytes.length} bytes) for ${req.url}',
+        'Response: ${streamed.statusCode} (${body.length} bytes) for ${req.url}',
       );
-      final headers = response.headers.entries
+      final headers = streamed.headers.entries
           .map((e) => (e.key, e.value))
           .toList();
       return rust.AidokuNetResponse(
-        statusCode: response.statusCode,
+        statusCode: streamed.statusCode,
         headers: headers,
-        body: response.bodyBytes,
+        body: body,
         error: null,
       );
     } catch (e, st) {
@@ -94,14 +126,33 @@ class AidokuExtensionService implements ExtensionService {
       bytes: wasmBytes,
       sourceKey: sourceKey,
       requestHandler: _handleRustHttpRequest,
+      cookieHosts: _ownHosts,
     );
   }
 
-  Future<aidoku.Source> _ensureInitialized() async {
-    if (_isInitialized && _aidokuSource != null) {
-      return _aidokuSource!;
+  Iterable<String> _ownHosts() sync* {
+    for (final url in [
+      source.baseUrl,
+      ...?_aidokuSource?.urls,
+      if (_aidokuSource case final s?)
+        aidoku.SettingsStore.shared.object('${s.key}.url')?.toString(),
+    ]) {
+      final host = Uri.tryParse(url ?? '')?.host.toLowerCase();
+      if (host != null && host.isNotEmpty) yield host;
     }
+  }
 
+  Future<aidoku.Source> _ensureInitialized() async {
+    final init = _init ??= _initialize();
+    try {
+      return await init;
+    } catch (_) {
+      if (identical(_init, init)) _init = null;
+      rethrow;
+    }
+  }
+
+  Future<aidoku.Source> _initialize() async {
     final code = source.sourceCode ?? '';
     if (code.isNotEmpty) {
       // Check if sourceCode is a file path
@@ -113,22 +164,19 @@ class AidokuExtensionService implements ExtensionService {
           defaultLanguage: source.lang,
         );
       } else {
+        final Uint8List bytes;
         try {
-          // Assume base64 encoded .aix archive bytes
-          final bytes = base64Decode(code);
-          _aidokuSource = await aidoku.Source.loadFromAixBytes(
-            bytes,
-            runnerFactory: _runnerFactory,
-            defaultLanguage: source.lang,
-          );
-        } catch (_) {
-          // If not base64, try to read as utf8 path or string
-          _aidokuSource = await aidoku.Source.loadFromAix(
-            File(code),
-            runnerFactory: _runnerFactory,
-            defaultLanguage: source.lang,
+          bytes = base64Decode(code);
+        } on FormatException {
+          throw StateError(
+            'Aidoku source "${source.name}": the payload is neither an existing file nor base64.',
           );
         }
+        _aidokuSource = await aidoku.Source.loadFromAixBytes(
+          bytes,
+          runnerFactory: _runnerFactory,
+          defaultLanguage: source.lang,
+        );
       }
     } else if (source.sourceCodeUrl != null &&
         source.sourceCodeUrl!.isNotEmpty) {
@@ -148,9 +196,11 @@ class AidokuExtensionService implements ExtensionService {
       );
     }
 
-    _isInitialized = true;
     try {
       _cachedFilters = await _aidokuSource!.getSearchFilters();
+    } catch (_) {}
+    try {
+      _listings = await _aidokuSource!.getListings();
     } catch (_) {}
 
     // Restore any user-saved preferences from database into SettingsStore and Rust engine
@@ -182,7 +232,6 @@ class AidokuExtensionService implements ExtensionService {
             '${_aidokuSource!.key}.$key',
             val,
           );
-          aidoku.SettingsStore.shared.setValue(key, val);
         }
       }
     } catch (_) {}
@@ -199,15 +248,21 @@ class AidokuExtensionService implements ExtensionService {
   String get sourceBaseUrl =>
       _aidokuSource?.urls.firstOrNull ?? source.baseUrl ?? '';
 
+  /// Whether the source reworks page images after download (descrambling),
+  /// which the app does not run.
+  bool get processesPages => _aidokuSource?.features.processesPages ?? false;
+
   @override
-  bool get supportsLatest => _aidokuSource?.features.providesListings ?? true;
+  bool get supportsLatest => _init == null || _latestListing(_listings) != null;
 
   @override
   void dispose() {
     _aidokuSource?.dispose();
     _aidokuSource = null;
     _cachedFilters = null;
-    _isInitialized = false;
+    _filtersFromArchive = null;
+    _init = null;
+    _listings = const [];
   }
 
   @override
@@ -216,10 +271,8 @@ class AidokuExtensionService implements ExtensionService {
 
     final key = _aidokuSource?.key;
     final activeUrl = key != null
-        ? (aidoku.SettingsStore.shared.object('$key.url') ??
-                  aidoku.SettingsStore.shared.object('url'))
-              ?.toString()
-        : aidoku.SettingsStore.shared.object('url')?.toString();
+        ? aidoku.SettingsStore.shared.object('$key.url')?.toString()
+        : null;
     final baseUrl = (activeUrl != null && activeUrl.isNotEmpty)
         ? activeUrl
         : (sourceBaseUrl.isNotEmpty ? sourceBaseUrl : (source.baseUrl ?? ''));
@@ -234,7 +287,10 @@ class AidokuExtensionService implements ExtensionService {
       } catch (_) {}
     }
 
-    headers['User-Agent'] = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
+    final ua = settingsRepository.currentOrNull?.userAgent?.trim();
+    headers['User-Agent'] = (ua != null && ua.isNotEmpty)
+        ? ua
+        : defaultUserAgent;
     headers['Accept'] =
         'image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8';
 
@@ -254,10 +310,22 @@ class AidokuExtensionService implements ExtensionService {
     return headers;
   }
 
+  static final _latestName = RegExp(
+    r'\b(latest|updates?|recent|newest|new)\b',
+    caseSensitive: false,
+  );
+
+  static aidoku.Listing? _latestListing(List<aidoku.Listing> listings) {
+    for (final l in listings) {
+      if (l.id == 'latest' || _latestName.hasMatch(l.name)) return l;
+    }
+    return null;
+  }
+
   @override
   Future<MPages> getPopular(int page) async {
     final s = await _ensureInitialized();
-    final listings = await s.getListings();
+    final listings = _listings;
     if (s.features.providesListings && listings.isNotEmpty) {
       final popularListing = listings.firstWhere(
         (l) =>
@@ -277,21 +345,11 @@ class AidokuExtensionService implements ExtensionService {
   @override
   Future<MPages> getLatestUpdates(int page) async {
     final s = await _ensureInitialized();
-    final listings = await s.getListings();
-    if (s.features.providesListings && listings.isNotEmpty) {
-      final latestListing = listings.firstWhere(
-        (l) =>
-            l.id == 'latest' ||
-            l.name.toLowerCase().contains('latest') ||
-            l.name.toLowerCase().contains('update'),
-        orElse: () => listings.last,
-      );
-      final res = await s.getMangaList(latestListing, page);
-      return _mapMangaPageResult(res);
-    } else {
-      final res = await s.getSearchMangaList(null, page, []);
-      return _mapMangaPageResult(res);
-    }
+    final latest = s.features.providesListings
+        ? _latestListing(_listings)
+        : null;
+    if (latest == null) return MPages(list: [], hasNextPage: false);
+    return _mapMangaPageResult(await s.getMangaList(latest, page));
   }
 
   @override
@@ -342,9 +400,6 @@ class AidokuExtensionService implements ExtensionService {
         if (content is aidoku.PageContentUrl) {
           String finalUrl = content.url;
           final pageHeaders = Map<String, String>.from(defaultHeaders);
-          if (content.context != null) {
-            pageHeaders.addAll(content.context!);
-          }
           if (s.features.providesImageRequests) {
             try {
               final imgReq = await s.getImageRequest(
@@ -359,11 +414,17 @@ class AidokuExtensionService implements ExtensionService {
           }
           return PageUrl(finalUrl, headers: pageHeaders);
         }
-        return null;
+        throw Exception(
+          'This source returns ${switch (content) {
+            aidoku.PageContentImage() => 'image data',
+            aidoku.PageContentZipFile() => 'zip entry',
+            _ => 'text',
+          }} pages, which this app cannot show as images yet',
+        );
       }),
     );
 
-    return pageUrls.whereType<PageUrl>().toList();
+    return pageUrls;
   }
 
   @override
@@ -404,7 +465,7 @@ class AidokuExtensionService implements ExtensionService {
           for (final line in lines) {
             final trimmed = line.trim();
             if (trimmed.isNotEmpty) {
-              buffer.writeln('<p>$trimmed</p>');
+              buffer.writeln('<p>${_htmlEscape.convert(trimmed)}</p>');
             }
           }
         }
@@ -419,40 +480,43 @@ class AidokuExtensionService implements ExtensionService {
     return html;
   }
 
+  List<aidoku.Filter> _filtersFromPackage() {
+    return _filtersFromArchive ??= () {
+      try {
+        final archive = _readArchive();
+        final f = archive?.files
+            .where(
+              (f) =>
+                  f.name == 'filters.json' || f.name.endsWith('/filters.json'),
+            )
+            .firstOrNull;
+        if (f == null) return <aidoku.Filter>[];
+        final parsed = jsonDecode(utf8.decode(f.content as List<int>));
+        if (parsed is! List) return <aidoku.Filter>[];
+        return parsed
+            .map((e) => aidoku.Filter.fromJson(e as Map<String, dynamic>))
+            .toList();
+      } catch (_) {
+        return <aidoku.Filter>[];
+      }
+    }();
+  }
+
+  Archive? _readArchive() {
+    final code = source.sourceCode ?? '';
+    if (code.isEmpty) return null;
+    final file = File(code);
+    final bytes = file.existsSync()
+        ? file.readAsBytesSync()
+        : base64Decode(code);
+    return ZipDecoder().decodeBytes(bytes);
+  }
+
   @override
   m_filter.FilterList getFilterList() {
     List<aidoku.Filter> filters =
         _cachedFilters ?? _aidokuSource?.getSearchFiltersSync() ?? [];
-    if (filters.isEmpty) {
-      final code = source.sourceCode ?? '';
-      if (code.isNotEmpty) {
-        try {
-          List<int>? bytes;
-          final file = File(code);
-          if (file.existsSync()) {
-            bytes = file.readAsBytesSync();
-          } else {
-            bytes = base64Decode(code);
-          }
-          final archive = ZipDecoder().decodeBytes(bytes);
-          for (final f in archive.files) {
-            if (f.name == 'filters.json' || f.name.endsWith('/filters.json')) {
-              final content = utf8.decode(f.content as List<int>);
-              final parsed = jsonDecode(content);
-              if (parsed is List) {
-                filters = parsed
-                    .map(
-                      (e) => aidoku.Filter.fromJson(e as Map<String, dynamic>),
-                    )
-                    .toList();
-                _cachedFilters = filters;
-                break;
-              }
-            }
-          }
-        } catch (_) {}
-      }
-    }
+    if (filters.isEmpty) filters = _filtersFromPackage();
     if (filters.isEmpty &&
         source.filterList != null &&
         source.filterList!.isNotEmpty) {
@@ -608,6 +672,78 @@ class AidokuExtensionService implements ExtensionService {
     return m_filter.FilterList(list);
   }
 
+  /// The id the source's own code files its settings under, read from the
+  /// package without loading the source; null when it has none.
+  static String? settingsKeyOf(Source source) {
+    final code = source.sourceCode ?? '';
+    if (code.isEmpty) return null;
+    try {
+      final file = File(code);
+      final bytes = file.existsSync()
+          ? file.readAsBytesSync()
+          : base64Decode(code);
+      final info = ZipDecoder()
+          .decodeBytes(bytes)
+          .files
+          .firstWhere(
+            (f) => f.name == 'source.json' || f.name.endsWith('/source.json'),
+          );
+      return aidoku.SourceInfo.fromJson(
+        jsonDecode(utf8.decode(info.content as List<int>))
+            as Map<String, dynamic>,
+      ).info.id;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  ({List<aidoku.Setting> settings, String? key}) _settingsFromPackage() {
+    try {
+      final archive = _readArchive();
+      if (archive == null) return (settings: const [], key: null);
+      ArchiveFile? findFile(String name) {
+        for (final f in archive.files) {
+          if (f.name == name || f.name.endsWith('/$name')) return f;
+        }
+        return null;
+      }
+
+      final sourceJsonFile = findFile('source.json');
+      if (sourceJsonFile == null) return (settings: const [], key: null);
+      final sourceInfo = aidoku.SourceInfo.fromJson(
+        jsonDecode(utf8.decode(sourceJsonFile.content as List<int>))
+            as Map<String, dynamic>,
+      );
+      var staticSettings = <aidoku.Setting>[];
+      final settingsFile = findFile('settings.json');
+      if (settingsFile != null) {
+        final parsed = jsonDecode(
+          utf8.decode(settingsFile.content as List<int>),
+        );
+        if (parsed is List) {
+          staticSettings = parsed
+              .map((e) => aidoku.Setting.fromJson(e as Map<String, dynamic>))
+              .toList();
+        }
+      }
+      final key = sourceInfo.info.id;
+      final allUrls = <String>[?sourceInfo.info.url, ...?sourceInfo.info.urls];
+      return (
+        settings: aidoku.Source.initSettings(
+          sourceInfo.config,
+          sourceInfo.info.languages,
+          allUrls,
+          staticSettings,
+          key,
+          defaultLanguage: source.lang,
+        ),
+        key: key,
+      );
+    } catch (_) {
+      return (settings: const [], key: null);
+    }
+  }
+
   @override
   List<SourcePreference> getSourcePreferences() {
     var s = _aidokuSource;
@@ -615,63 +751,9 @@ class AidokuExtensionService implements ExtensionService {
     String sourceKey = s?.key ?? '';
 
     if (settings.isEmpty) {
-      final code = source.sourceCode ?? '';
-      if (code.isNotEmpty) {
-        try {
-          List<int>? bytes;
-          final file = File(code);
-          if (file.existsSync()) {
-            bytes = file.readAsBytesSync();
-          } else {
-            bytes = base64Decode(code);
-          }
-          final archive = ZipDecoder().decodeBytes(bytes);
-          ArchiveFile? findFile(String name) {
-            for (final f in archive.files) {
-              if (f.name == name || f.name.endsWith('/$name')) return f;
-            }
-            return null;
-          }
-
-          aidoku.SourceInfo? sourceInfo;
-          List<aidoku.Setting> staticSettings = [];
-          final sourceJsonFile = findFile('source.json');
-          if (sourceJsonFile != null) {
-            final content = utf8.decode(sourceJsonFile.content as List<int>);
-            sourceInfo = aidoku.SourceInfo.fromJson(
-              jsonDecode(content) as Map<String, dynamic>,
-            );
-          }
-          final settingsFile = findFile('settings.json');
-          if (settingsFile != null) {
-            final content = utf8.decode(settingsFile.content as List<int>);
-            final parsed = jsonDecode(content);
-            if (parsed is List) {
-              staticSettings = parsed
-                  .map(
-                    (e) => aidoku.Setting.fromJson(e as Map<String, dynamic>),
-                  )
-                  .toList();
-            }
-          }
-          if (sourceInfo != null) {
-            sourceKey = sourceInfo.info.id;
-            final allUrls = <String>[];
-            if (sourceInfo.info.url != null) allUrls.add(sourceInfo.info.url!);
-            if (sourceInfo.info.urls != null) {
-              allUrls.addAll(sourceInfo.info.urls!);
-            }
-            settings = aidoku.Source.initSettings(
-              sourceInfo.config,
-              sourceInfo.info.languages,
-              allUrls,
-              staticSettings,
-              sourceKey,
-              defaultLanguage: source.lang,
-            );
-          }
-        } catch (_) {}
-      }
+      final fromPackage = _settingsFromArchive ??= _settingsFromPackage();
+      settings = fromPackage.settings;
+      sourceKey = fromPackage.key ?? sourceKey;
     }
 
     if (settings.isEmpty) {
@@ -707,9 +789,7 @@ class AidokuExtensionService implements ExtensionService {
 
       if (key.isEmpty) return;
 
-      final currentVal =
-          aidoku.SettingsStore.shared.object('$sourceKey.$key') ??
-          aidoku.SettingsStore.shared.object(key);
+      final currentVal = aidoku.SettingsStore.shared.object('$sourceKey.$key');
 
       if (val is aidoku.ToggleSetting) {
         final bool isChecked = currentVal is bool
@@ -861,7 +941,7 @@ class AidokuExtensionService implements ExtensionService {
     final list = res.entries.map((m) {
       return MManga(
         name: m.title,
-        link: '${m.url ?? ''}|${m.key}',
+        link: '${_esc(m.url ?? '')}|${_esc(m.key)}',
         imageUrl: m.cover,
         author: m.authors?.join(', '),
         artist: m.artists?.join(', '),
@@ -885,7 +965,8 @@ class AidokuExtensionService implements ExtensionService {
             (c.chapterNumber != null
                 ? 'Chapter ${c.chapterNumber}'
                 : 'Chapter'),
-        url: '${c.url ?? ''}|${c.key}|$mangaKey|$mangaUrl',
+        url:
+            '${_esc(c.url ?? '')}|${_esc(c.key)}|${_esc(mangaKey)}|${_esc(mangaUrl ?? '')}',
         dateUpload: c.dateUploaded != null
             ? '${c.dateUploaded!.millisecondsSinceEpoch}'
             : null,
@@ -896,7 +977,7 @@ class AidokuExtensionService implements ExtensionService {
 
     return MManga(
       name: m.title,
-      link: '$mangaUrl|$mangaKey',
+      link: '${_esc(mangaUrl ?? '')}|${_esc(mangaKey)}',
       imageUrl: m.cover,
       author: m.authors?.join(', '),
       artist: m.artists?.join(', '),
@@ -1043,9 +1124,17 @@ class AidokuExtensionService implements ExtensionService {
     return result;
   }
 
+  static String _esc(String s) =>
+      s.replaceAll('%', '%25').replaceAll('|', '%7C');
+  static String _unesc(String s) =>
+      s.replaceAll('%7C', '|').replaceAll('%25', '%');
+
+  List<String>? _linkParts(String url) =>
+      url.contains('|') ? url.split('|').map(_unesc).toList() : null;
+
   String _extractMangaKey(String url) {
-    if (url.contains('|')) {
-      final parts = url.split('|');
+    final parts = _linkParts(url);
+    if (parts != null) {
       if (parts.length >= 3 && parts[2].isNotEmpty) return parts[2];
       if (parts.length >= 2 && parts[1].isNotEmpty) return parts[1];
     }
@@ -1064,11 +1153,11 @@ class AidokuExtensionService implements ExtensionService {
     return url;
   }
 
-  String _extractMangaUrl(String url) {
-    if (url.contains('|')) {
-      final parts = url.split('|');
-      if (parts.length >= 4 && parts[3].startsWith('http')) return parts[3];
-      if (parts.isNotEmpty && parts[0].startsWith('http')) return parts[0];
+  String? _extractMangaUrl(String url) {
+    final parts = _linkParts(url);
+    if (parts != null) {
+      final u = parts.length >= 4 ? parts[3] : parts[0];
+      return u.isEmpty ? null : u;
     }
     final uri = Uri.tryParse(url);
     if (uri != null && uri.pathSegments.isNotEmpty) {
@@ -1078,9 +1167,9 @@ class AidokuExtensionService implements ExtensionService {
   }
 
   String _extractChapterKey(String url) {
-    if (url.contains('|')) {
-      final parts = url.split('|');
-      if (parts.length >= 2 && parts[1].isNotEmpty) return parts[1];
+    final parts = _linkParts(url);
+    if (parts != null && parts.length >= 2 && parts[1].isNotEmpty) {
+      return parts[1];
     }
     final uri = Uri.tryParse(url);
     if (uri != null && uri.pathSegments.isNotEmpty) {
@@ -1101,11 +1190,9 @@ class AidokuExtensionService implements ExtensionService {
     return url;
   }
 
-  String _extractChapterUrl(String url) {
-    if (url.contains('|')) {
-      final parts = url.split('|');
-      if (parts.isNotEmpty && parts[0].startsWith('http')) return parts[0];
-    }
-    return url;
+  String? _extractChapterUrl(String url) {
+    final parts = _linkParts(url);
+    if (parts == null) return url;
+    return parts[0].isEmpty ? null : parts[0];
   }
 }

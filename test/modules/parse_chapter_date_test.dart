@@ -144,8 +144,50 @@ void main() {
           '',
           (_) {},
         );
-        expect(int.tryParse(res) != null, isTrue);
+        expect(res, '');
       },
     );
+
+    test('a missing date stays missing in a list of dates', () {
+      final res = MBridge.parseDates(['2023-10-01', null, ' ', 'nope'], '', '');
+      expect(res.length, 4);
+      expect(res.skip(1), ['', '', '']);
+    });
+
+    test('one unreadable date leaves the dates after it readable', () {
+      final res = MBridge.parseDates(
+        ['2023-10-03', 'Coming soon', '2023-10-01'],
+        '',
+        '',
+      );
+      expect(res[1], '');
+      expect(int.parse(res[2]), DateTime(2023, 10, 1).millisecondsSinceEpoch);
+    });
+
+    test('relative dates read the unit as a whole word', () {
+      const day = 86400000;
+      const cases = {
+        '10 seconds ago': 10000,
+        '5 minutes ago': 5 * 60000,
+        '3 hours ago': 3 * 3600000,
+        '1 day ago': day,
+        '1 week ago': 7 * day,
+        '2 weeks ago': 14 * day,
+        '1 month ago': 30 * day,
+        '5 months ago': 150 * day,
+        '3 years ago': 1095 * day,
+        'hace 2 semanas': 14 * day,
+        'il y a 3 mois': 90 * day,
+        'vor 2 Jahren': 730 * day,
+        '5d ago': 5 * day,
+      };
+      for (final entry in cases.entries) {
+        final now = DateTime.now().millisecondsSinceEpoch;
+        final parsed = int.parse(
+          MBridge.parseChapterDate(entry.key, '', '', (_) {}),
+        );
+        expect(now - parsed, closeTo(entry.value, 5000), reason: entry.key);
+      }
+    });
   });
 }

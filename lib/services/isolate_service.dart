@@ -252,6 +252,10 @@ class GetIsolateService {
 
     final timer = Timer(const Duration(seconds: 40), () {
       if (!completer.isCompleted) {
+        sub.cancel();
+        responsePort.close();
+        // The isolate may still be inside a script's loop; a new one takes its place.
+        _replaceWorker(worker);
         completer.completeError(
           TimeoutException(
             'No response from ${source?.name ?? 'the source'}',
@@ -301,6 +305,27 @@ class GetIsolateService {
     }
 
     return completer.future;
+  }
+
+  Future<void> _replaceWorker(_IsolateWorker stuck) async {
+    final index = _workers.indexOf(stuck);
+    if (index < 0) return;
+    await stuck.stop();
+    final fresh = _IsolateWorker();
+    try {
+      await fresh.start(RootIsolateToken.instance!);
+    } catch (_) {
+      await fresh.stop();
+      _workers.remove(stuck);
+      return;
+    }
+    final at = _workers.indexOf(stuck);
+    if (!_isRunning || at < 0) {
+      await fresh.stop();
+      return;
+    }
+    _workers[at] = fresh;
+    _releaseWorker(fresh);
   }
 
   Future<void> stop() async {

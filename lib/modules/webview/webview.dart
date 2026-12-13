@@ -361,13 +361,15 @@ class _MangaWebViewState extends ConsumerState<MangaWebView> {
                           label: l10n.clear_cookie,
                           icon: Symbols.cookie_rounded,
                           destructive: true,
-                          onSelected: () {
+                          onSelected: () async {
                             if (Platform.isLinux) {
                               WebviewWindow.clearAll();
                             } else {
-                              CookieManager.instance().deleteAllCookies();
+                              await CookieManager.instance().deleteCookies(
+                                url: WebUri(_url),
+                              );
                             }
-                            MClient.deleteAllCookies(_url);
+                            await MClient.deleteAllCookies(_url);
                           },
                         ),
                       ],
@@ -399,29 +401,23 @@ class _MangaWebViewState extends ConsumerState<MangaWebView> {
                         _webViewController = controller;
                       },
                       onLoadStart: (controller, url) async {
-                        setState(() {
-                          _url = url.toString();
-                        });
+                        if (mounted) {
+                          setState(() {
+                            _url = url.toString();
+                          });
+                        }
                       },
-                      shouldOverrideUrlLoading:
-                          (controller, navigationAction) async {
-                            var uri = navigationAction.request.url!;
-                            if (![
-                              "http",
-                              "https",
-                              "file",
-                              "chrome",
-                              "data",
-                              "javascript",
-                              "about",
-                            ].contains(uri.scheme)) {
-                              if (await _launchExternal(uri)) {
-                                return NavigationActionPolicy.CANCEL;
-                              }
-                            }
-                            return NavigationActionPolicy.ALLOW;
-                          },
+                      shouldOverrideUrlLoading: (
+                        controller,
+                        navigationAction,
+                      ) => _navigationPolicy(navigationAction),
                       onLoadStop: (controller, url) async {
+                        final ua =
+                            await controller.evaluateJavascript(
+                              source: "navigator.userAgent",
+                            ) ??
+                            "";
+                        await MClient.setCookie(url.toString(), ua, controller);
                         if (mounted) {
                           setState(() {
                             _url = url.toString();
@@ -437,16 +433,6 @@ class _MangaWebViewState extends ConsumerState<MangaWebView> {
                       },
                       onUpdateVisitedHistory:
                           (controller, url, isReload) async {
-                            final ua =
-                                await controller.evaluateJavascript(
-                                  source: "navigator.userAgent",
-                                ) ??
-                                "";
-                            await MClient.setCookie(
-                              url.toString(),
-                              ua,
-                              controller,
-                            );
                             final canGoback = await controller.canGoBack();
                             final canGoForward = await controller
                                 .canGoForward();
@@ -512,23 +498,36 @@ class MyInAppBrowser extends InAppBrowser {
   }
 
   @override
-  Future<NavigationActionPolicy> shouldOverrideUrlLoading(
-    navigationAction,
-  ) async {
-    var uri = navigationAction.request.url!;
-    if (![
-      "http",
-      "https",
-      "file",
-      "chrome",
-      "data",
-      "javascript",
-      "about",
-    ].contains(uri.scheme)) {
-      if (await _launchExternal(uri)) return NavigationActionPolicy.CANCEL;
-    }
+  Future<NavigationActionPolicy> shouldOverrideUrlLoading(navigationAction) =>
+      _navigationPolicy(navigationAction);
+}
+
+/// Hands a link to another app only when the user tapped it; a redirect to an
+/// app scheme is cancelled.
+Future<NavigationActionPolicy> _navigationPolicy(
+  NavigationAction navigationAction,
+) async {
+  final uri = navigationAction.request.url;
+  if (uri == null ||
+      const [
+        "http",
+        "https",
+        "file",
+        "chrome",
+        "data",
+        "javascript",
+        "about",
+      ].contains(uri.scheme)) {
     return NavigationActionPolicy.ALLOW;
   }
+  // Apple's web views report no gesture; a tapped link is a link activation.
+  final tapped =
+      navigationAction.hasGesture == true ||
+      navigationAction.navigationType == NavigationType.LINK_ACTIVATED;
+  if (!tapped) return NavigationActionPolicy.CANCEL;
+  return await _launchExternal(uri)
+      ? NavigationActionPolicy.CANCEL
+      : NavigationActionPolicy.ALLOW;
 }
 
 // canLaunchUrl only sees apps declared in the Android manifest's queries.

@@ -1,10 +1,295 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/eval/lnreader/js_cheerio.dart';
+import 'package:mangayomi/eval/lnreader/js_htmlparser.dart';
 import 'package:mangayomi/eval/lnreader/service.dart';
+import 'package:mangayomi/eval/model/filter.dart';
 import 'package:mangayomi/models/source.dart';
 
 void main() {
   group('LNReader JsCheerio Optimizations', () {
+    test('ElementCollection length is a property', () {
+      final runtime = getJavascriptRuntime();
+      final cheerio = JsCheerio(runtime)..init();
+
+      final result = runtime.evaluate('''
+        const \$ = load('<a class="next">1</a><a class="next">2</a>');
+        JSON.stringify([\$("a.next").length, \$("a.none").length]);
+      ''').stringResult;
+      expect(result, '[2,0]');
+
+      cheerio.dispose();
+      runtime.dispose();
+    });
+
+    test('elements from an earlier load stay valid after many more', () {
+      final runtime = getJavascriptRuntime();
+      final cheerio = JsCheerio(runtime)..init();
+
+      final result = runtime.evaluate(r'''
+        const $ = load('<p>first</p>' + '<i>x</i>'.repeat(6000));
+        const held = $('p');
+        $('i');
+        load('<b>other</b>');
+        held.text();
+      ''').stringResult;
+      expect(result, 'first');
+
+      cheerio.dispose();
+      runtime.dispose();
+    });
+
+    test('head elements and the whole document are reachable', () {
+      final runtime = getJavascriptRuntime();
+      final cheerio = JsCheerio(runtime)..init();
+
+      final result = runtime.evaluate(r'''
+        const $ = load('<html><head><title>T</title>'
+          + '<meta property="og:image" content="c.jpg"></head>'
+          + '<body><p>b</p></body></html>');
+        JSON.stringify([
+          $('title').text(),
+          $('meta[property="og:image"]').attr('content'),
+          $.html().includes('<title>T</title>'),
+        ]);
+      ''').stringResult;
+      expect(result, '["T","c.jpg",true]');
+
+      cheerio.dispose();
+      runtime.dispose();
+    });
+
+    test(
+      'append and prepend insert the fragment without a document wrapper',
+      () {
+        final runtime = getJavascriptRuntime();
+        final cheerio = JsCheerio(runtime)..init();
+
+        final result = runtime.evaluate(r'''
+        const $ = load('<div id="a">hello</div>');
+        $('#a').append('<p>x</p>');
+        $('#a').prepend('<i>y</i>');
+        $('#a').html();
+      ''').stringResult;
+        expect(result, '<i>y</i>hello<p>x</p>');
+
+        cheerio.dispose();
+        runtime.dispose();
+      },
+    );
+
+    test('htmlparser2 Parser decodes entities in text and attributes', () {
+      final runtime = getJavascriptRuntime();
+      JsHtmlParser(runtime).init();
+
+      final result = runtime.evaluate(r'''
+        const events = [];
+        new Parser({
+          onopentag: (n, a) => events.push(a.title),
+          ontext: (t) => events.push(t),
+        }).write('<p title="a &amp; b">It&#8217;s &lt;ok&gt;&nbsp;&#x41;</p>');
+        events.join("|");
+      ''').stringResult;
+      expect(result, 'a & b|It\u2019s <ok>\u00a0A');
+
+      runtime.dispose();
+    });
+
+    test('empty and single-node chains behave like cheerio', () {
+      final runtime = getJavascriptRuntime();
+      final cheerio = JsCheerio(runtime)..init();
+
+      final result = runtime.evaluate(r'''
+        const $ = load('<ul><li><a href="/1">one</a></li><li><a href="/2">two</a></li></ul>');
+        const seen = [];
+        $('a').each(function () { seen.push($(this).text()); });
+        const texts = $('a').map((i, el) => $(el).text()).get();
+        const el = $('a').get(1);
+        $('a').first().attr('href', '/new');
+        JSON.stringify([
+          seen,
+          texts,
+          $('.none').first().find('a').length,
+          $('li').last().next().text(),
+          $('ul').parent().parent().length,
+          $(el).eq(0).text(),
+          $(el).length,
+          $('a').first().attr('href'),
+          $('a').get().length,
+        ]);
+      ''').stringResult;
+      expect(result, '[["one","two"],["one","two"],0,"",1,"two",1,"/new",2]');
+
+      cheerio.dispose();
+      runtime.dispose();
+    });
+
+    test('htmlparser2 Parser keeps tags after apostrophes in text', () {
+      final runtime = getJavascriptRuntime();
+      JsHtmlParser(runtime).init();
+
+      final result = runtime.evaluate('''
+        const events = [];
+        const parser = new Parser({
+          onopentagname: (n) => events.push("open:" + n),
+          onclosetag: (n) => events.push("close:" + n),
+        });
+        parser.write("<p>It's <b>bold</b> text</p>");
+        events.join(",");
+      ''').stringResult;
+      expect(result, 'open:p,open:b,close:b,close:p');
+
+      runtime.dispose();
+    });
+
+    test('htmlparser2 Parser keeps text after self-closing and void tags', () {
+      final runtime = getJavascriptRuntime();
+      JsHtmlParser(runtime).init();
+
+      final result = runtime.evaluate(r'''
+        const events = [];
+        const parser = new Parser({
+          onopentag: (n) => events.push("O:" + n),
+          ontext: (t) => events.push("T:" + t),
+          onclosetag: (n) => events.push("C:" + n),
+          oncomment: (t) => events.push("M:" + t),
+        });
+        parser.write("<p>one<br/>two <i>x</i> <img src='a'/>y<!-- c --> a < b</p>");
+        parser.write("<script>if (a<b) {}</script><p>z</p>");
+        events.join("|");
+      ''').stringResult;
+      expect(
+        result,
+        'O:p|T:one|O:br|C:br|T:two |O:i|T:x|C:i|T: |O:img|C:img|T:y|M: c |'
+        'T: a < b|C:p|O:script|T:if (a<b) {}|C:script|O:p|T:z|C:p',
+      );
+
+      runtime.dispose();
+    });
+
+    test('a failing plugin call surfaces its error instead of an empty list', () async {
+      final source = Source()
+        ..id = 6
+        ..name = 'Failing'
+        ..sourceCodeLanguage = SourceCodeLanguage.lnreader
+        ..sourceCode =
+            'exports.default = {popularNovels: async () => { throw new Error("site down"); }};';
+      final service = LNReaderExtensionService(source);
+
+      await expectLater(
+        service.getPopular(1),
+        throwsA(
+          isA<Exception>().having(
+            (e) => e.toString(),
+            'message',
+            contains('site down'),
+          ),
+        ),
+      );
+      service.dispose();
+    });
+
+    test('a plugin that fails to load says so on every call', () async {
+      final source = Source()
+        ..id = 7
+        ..name = 'Broken'
+        ..sourceCodeLanguage = SourceCodeLanguage.lnreader
+        ..sourceCode = 'exports.default = {';
+      final service = LNReaderExtensionService(source);
+
+      for (final call in [
+        () => service.getPopular(1),
+        () => service.getHtmlContent('n', '/c'),
+      ]) {
+        await expectLater(
+          call(),
+          throwsA(
+            isA<Exception>().having(
+              (e) => e.toString(),
+              'message',
+              contains('loading the source'),
+            ),
+          ),
+        );
+      }
+      service.dispose();
+    });
+
+    test('a chapter that throws is an error, not the chapter text', () async {
+      final source = Source()
+        ..id = 8
+        ..name = 'NoChapter'
+        ..sourceCodeLanguage = SourceCodeLanguage.lnreader
+        ..sourceCode =
+            'exports.default = {parseChapter: async () => { throw new Error("gone"); }};';
+      final service = LNReaderExtensionService(source);
+
+      await expectLater(
+        service.getHtmlContent('n', '/c'),
+        throwsA(predicate((e) => e.toString().contains('gone'))),
+      );
+      service.dispose();
+    });
+
+    test('the chosen filters reach the plugin when browsing', () async {
+      final source = Source()
+        ..id = 9
+        ..name = 'Filtered'
+        ..sourceCodeLanguage = SourceCodeLanguage.lnreader
+        ..sourceCode = '''
+          const list = (name) => [{name, path: "/" + name, cover: ""}];
+          exports.default = {
+            filters: {
+              sort: {
+                type: "Picker", label: "Sort", value: "new",
+                options: [{label: "New", value: "new"}, {label: "Top", value: "top"}],
+              },
+              genres: {
+                type: "ExcludableCheckboxGroup", label: "Genres",
+                value: {include: [], exclude: []},
+                options: [{label: "Action", value: "act"}, {label: "Drama", value: "dra"}],
+              },
+            },
+            popularNovels: async (page, {filters}) =>
+              list(filters.sort.value + ":" + filters.genres.value.include + ":" + filters.genres.value.exclude),
+            searchNovels: async (query) => list("search:" + query),
+          };
+        ''';
+      final service = LNReaderExtensionService(source);
+
+      final filters = service.getFilterList().filters;
+      expect(filters, hasLength(2));
+      (filters[0] as SelectFilter).state = 1;
+      final genres = (filters[1] as GroupFilter).state;
+      (genres[0] as TriStateFilter).state = 1;
+      (genres[1] as TriStateFilter).state = 2;
+
+      final browsed = await service.search('', 1, filters);
+      expect(browsed.list.single.name, 'top:act:dra');
+      final searched = await service.search('dune', 1, filters);
+      expect(searched.list.single.name, 'search:dune');
+      service.dispose();
+    });
+
+    test('dispose closes the engine and a later call starts a new one', () {
+      final source = Source()
+        ..id = 5
+        ..name = 'Dispose'
+        ..sourceCodeLanguage = SourceCodeLanguage.lnreader
+        ..sourceCode = 'exports.default = {};';
+      final service = LNReaderExtensionService(source);
+      service.getHeaders();
+      final old = service.runtime;
+      service.dispose();
+
+      expect(old.evaluate('typeof extension').stringResult, 'undefined');
+      service.getHeaders();
+      expect(
+        service.runtime.evaluate('typeof extension').stringResult,
+        'object',
+      );
+      service.dispose();
+    });
+
     test('ElementCollection batch find, text, and eq work properly', () async {
       final runtime = getJavascriptRuntime();
       final cheerio = JsCheerio(runtime)..init();
@@ -168,6 +453,31 @@ void main() {
       },
     );
 
+    test('fetch helpers: headers.get, repeated form keys, unknown modules', () {
+      final source = Source()
+        ..id = 889
+        ..name = 'HelpersSource'
+        ..sourceCodeLanguage = SourceCodeLanguage.lnreader
+        ..sourceCode = 'exports.default = {};';
+      final service = LNReaderExtensionService(source);
+      service.getHeaders();
+      final res = service.runtime.evaluate(r'''
+        const r = new Response('u', JSON.stringify({headers: {'Content-Type': 'text/x'}}));
+        const f = new FormData();
+        f.append('genres[]', 'a');
+        f.append('genres[]', 2);
+        let msg = '';
+        try { require('@libs/nope').thing; } catch (e) { msg = e.message; }
+        JSON.stringify([r.headers.get('content-type'), JSON.stringify(f), msg]);
+      ''').stringResult;
+      expect(
+        res,
+        '["text/x","{\\"_data\\":[[\\"genres[]\\",\\"a\\"],[\\"genres[]\\",\\"2\\"]]}",'
+        '"Unsupported module @libs/nope"]',
+      );
+      service.dispose();
+    });
+
     test('@libs/fetch exports fetchText and fetchApi', () async {
       final source = Source()
         ..id = 888
@@ -261,6 +571,56 @@ void main() {
       expect(manga.chapters![1].name, 'Chapter 1');
       expect(manga.chapters![1].scanlator, 'Group A');
 
+      service.dispose();
+    });
+
+    test('getDetail fails when a known chapter page fails', () async {
+      final source = Source()
+        ..id = 556
+        ..name = 'FailingPageSource'
+        ..sourceCodeLanguage = SourceCodeLanguage.lnreader
+        ..sourceCode = '''
+          exports.default = {
+            parseNovel: async (url) => ({
+              name: "N", path: url, totalPages: 3,
+              chapters: [{ name: "Chapter 1", path: "/c1" }]
+            }),
+            parsePage: async () => { throw new Error("page down"); }
+          };
+        ''';
+      final service = LNReaderExtensionService(source);
+      await expectLater(
+        service.getDetail('/novel/1'),
+        throwsA(
+          isA<Exception>().having(
+            (e) => e.toString(),
+            'message',
+            contains('page down'),
+          ),
+        ),
+      );
+      service.dispose();
+    });
+
+    test('a chapter without a release time keeps no date', () async {
+      final source = Source()
+        ..id = 557
+        ..name = 'UndatedSource'
+        ..sourceCodeLanguage = SourceCodeLanguage.lnreader
+        ..sourceCode = '''
+          exports.default = {
+            parseNovel: async (url) => ({
+              name: "N", path: url,
+              chapters: [
+                { name: "A", path: "/a" },
+                { name: "B", path: "/b", releaseTime: "not a date" }
+              ]
+            })
+          };
+        ''';
+      final service = LNReaderExtensionService(source);
+      final manga = await service.getDetail('/novel/1');
+      expect(manga.chapters!.map((c) => c.dateUpload), [null, null]);
       service.dispose();
     });
 

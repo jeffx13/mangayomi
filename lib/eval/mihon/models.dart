@@ -11,7 +11,7 @@ class MangaPages {
       list: json[name] != null
           ? (json[name] as List).map((e) => SManga.fromJson(e)).toList()
           : [],
-      hasNextPage: json['hasNextPage'],
+      hasNextPage: json['hasNextPage'] == true,
     );
   }
 

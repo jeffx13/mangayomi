@@ -883,10 +883,10 @@ pub(crate) struct SourceFeatures {
 pub(crate) enum SourceError {
     MissingResult,
     Unimplemented,
-    Network,
+    Network(Option<String>),
     Message(String),
     Html,
-    Js,
+    Js(Option<String>),
     Canvas,
     Utf8,
     JsonParse,
@@ -897,9 +897,9 @@ impl SourceError {
     pub fn from_code(code: i32, message: Option<String>) -> Self {
         match code {
             -2 => Self::Unimplemented,
-            -3 => Self::Network,
+            -3 => Self::Network(message.filter(|m| !m.is_empty())),
             -4 => Self::Html,
-            -5 => Self::Js,
+            -5 => Self::Js(message.filter(|m| !m.is_empty())),
             -6 => Self::Canvas,
             -7 => Self::Utf8,
             -8 => Self::JsonParse,
@@ -917,10 +917,12 @@ impl std::fmt::Display for SourceError {
         match self {
             Self::MissingResult => write!(f, "SourceError: missing result"),
             Self::Unimplemented => write!(f, "SourceError: unimplemented"),
-            Self::Network => write!(f, "SourceError: network error"),
+            Self::Network(None) => write!(f, "SourceError: network error"),
+            Self::Network(Some(m)) => write!(f, "SourceError: network error: {m}"),
             Self::Message(m) => write!(f, "SourceError: {m}"),
             Self::Html => write!(f, "SourceError: HTML parse/query error"),
-            Self::Js => write!(f, "SourceError: JavaScript evaluation error"),
+            Self::Js(None) => write!(f, "SourceError: JavaScript evaluation error"),
+            Self::Js(Some(m)) => write!(f, "SourceError: JavaScript evaluation error: {m}"),
             Self::Canvas => write!(f, "SourceError: canvas error"),
             Self::Utf8 => write!(f, "SourceError: UTF-8 encoding error"),
             Self::JsonParse => write!(f, "SourceError: JSON parse error"),
@@ -929,3 +931,18 @@ impl std::fmt::Display for SourceError {
     }
 }
 impl std::error::Error for SourceError {}
+
+#[cfg(test)]
+mod source_error_tests {
+    use super::SourceError;
+
+    #[test]
+    fn network_and_js_errors_carry_their_cause() {
+        let net = SourceError::from_code(-3, Some("example.org: timed out".into()));
+        assert_eq!(net.to_string(), "SourceError: network error: example.org: timed out");
+        assert_eq!(SourceError::from_code(-3, None).to_string(), "SourceError: network error");
+        let js = SourceError::from_code(-5, Some("boom".into()));
+        assert_eq!(js.to_string(), "SourceError: JavaScript evaluation error: boom");
+        assert_eq!(SourceError::from_code(-1, Some("boom".into())).to_string(), "SourceError: boom");
+    }
+}

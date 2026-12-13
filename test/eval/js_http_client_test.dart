@@ -58,5 +58,13 @@ void main() {
       );
       expect(received, '$method {"action":"favorite"}');
     });
+
+    test('$name sends a pre-stringified JSON body once', () async {
+      await call(
+        '$name("$url", {"Content-Type": "application/json"}, '
+        '\'{"action":"favorite"}\')',
+      );
+      expect(received, '$method {"action":"favorite"}');
+    });
   }
 }
