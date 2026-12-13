@@ -5948,6 +5948,11 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String local_folder_unreachable(String names) {
+    return 'Can\'t open $names: the folder is no longer accessible. Pick it again.';
+  }
+
+  @override
   String get book_note_hint => 'Add a note';
 
   @override

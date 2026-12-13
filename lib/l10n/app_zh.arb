@@ -2093,6 +2093,7 @@
   "local_scan_failed": "无法读取书籍文件夹：{error}",
   "local_icloud_waiting": "{count, plural, =1{1 本书还在 iCloud 中：连上 Wi-Fi 或打开时载入章节} other{{count} 本书还在 iCloud 中：连上 Wi-Fi 或打开时载入章节}}",
   "local_books_unreadable": "无法读取 {names}：文件已损坏或受 DRM 保护",
+  "local_folder_unreachable": "无法打开 {names}：文件夹已无法访问，请重新选择。",
   "book_note_hint": "添加笔记",
   "book_finished": "已读到结尾",
   "book_next": "下一本：{name}",

@@ -5744,6 +5744,11 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String local_folder_unreachable(String names) {
+    return '$names을(를) 열 수 없습니다: 폴더에 더 이상 접근할 수 없습니다. 다시 선택하세요.';
+  }
+
+  @override
   String get book_note_hint => '메모 추가';
 
   @override

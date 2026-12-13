@@ -179,16 +179,13 @@ class MTorrentServer {
     }
   }
 
-  Future<(List<Video>, String?)> getTorrentPlaylist(
-    String? url,
-    String? archivePath, {
-    List<String> sources = const [],
-    List<String> webseeds = const [],
-  }) async {
-    try {
-      final isFilePath = archivePath?.isNotEmpty ?? false;
-      final isRunning = await check();
-      if (!isRunning) {
+  Future<void>? _starting;
+
+  // Concurrent callers share one start.
+  Future<void> _ensureRunning() {
+    return _starting ??= () async {
+      try {
+        if (await check()) return;
         final path = (await StorageProvider().getBtDirectory())!.path;
         final config = jsonEncode({"path": path, "address": "127.0.0.1:0"});
         int port = 0;
@@ -203,7 +200,21 @@ class MTorrentServer {
           });
         }
         _setBtServerPort(port);
+      } finally {
+        _starting = null;
       }
+    }();
+  }
+
+  Future<(List<Video>, String?)> getTorrentPlaylist(
+    String? url,
+    String? archivePath, {
+    List<String> sources = const [],
+    List<String> webseeds = const [],
+  }) async {
+    try {
+      final isFilePath = archivePath?.isNotEmpty ?? false;
+      await _ensureRunning();
       url = isFilePath ? archivePath! : url!;
       bool isMagnet = url.startsWith("magnet:?");
       final magnetFallbacks = _extractMagnetFallbacks(url);
@@ -243,13 +254,18 @@ class MTorrentServer {
             })}';
       }
 
-      final masterPlaylist = (await http.get(Uri.parse(finalUrl))).body;
+      final playlistResponse = await http.get(Uri.parse(finalUrl));
+      if (playlistResponse.statusCode == 504) {
+        throw Exception('Timed out fetching torrent metadata');
+      }
+      final masterPlaylist = playlistResponse.body;
       final videoList = <Video>[];
       const separator = "#EXTINF:";
       for (var e in masterPlaylist.substringAfter(separator).split(separator)) {
         final fileName = e.substringAfter("-1,").substringBefore("\n");
         if (fileName.isMediaVideo()) {
           var videoUrl = e.substringAfter("\n").substringBefore("\n");
+          if (!videoUrl.startsWith('$_baseUrl/torrent/')) continue;
           videoList.add(Video(videoUrl, fileName, videoUrl));
           if (infohash == null || infohash.isEmpty) {
             final h = Uri.tryParse(videoUrl)?.queryParameters['infohash'];

@@ -12,6 +12,12 @@ on:
       - "rust/sync_host/**"
       - ".github/workflows/sync_server.yml"
   push:
+    branches: [main]
+    paths:
+      - "server/**"
+      - "packages/mangayomi_sync/**"
+      - "rust/sync_host/**"
+      - ".github/workflows/sync_server.yml"
     tags:
       - sync-server-v*
   workflow_dispatch:

@@ -2052,6 +2052,7 @@
   "local_scan_failed": "책 폴더를 읽지 못했습니다: {error}",
   "local_icloud_waiting": "{count, plural, =1{책 1권이 아직 iCloud에 있습니다. Wi-Fi에 연결되거나 열 때 챕터를 불러옵니다} other{책 {count}권이 아직 iCloud에 있습니다. Wi-Fi에 연결되거나 열 때 챕터를 불러옵니다}}",
   "local_books_unreadable": "{names}을(를) 읽을 수 없습니다: 손상되었거나 DRM으로 보호되어 있습니다",
+  "local_folder_unreachable": "{names}을(를) 열 수 없습니다: 폴더에 더 이상 접근할 수 없습니다. 다시 선택하세요.",
   "book_note_hint": "메모 추가",
   "book_finished": "끝까지 읽었습니다",
   "book_next": "다음: {name}",

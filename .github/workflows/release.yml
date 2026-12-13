@@ -20,7 +20,10 @@ jobs:
     permissions:
       contents: write
     runs-on: macos-26
+    timeout-minutes: 60
     env:
+      # The Flutter release the project is tested with (as in ci.yml).
+      FLUTTER_VERSION: "3.50.1"
       # Rust 1.100 makes Xcode 26.6's linker crash on the release build
       # (Segmentation fault: 11); 1.99.1 links. Cargokit builds with this
       # one too. Move up once a newer Rust or Xcode links again.
@@ -33,17 +36,31 @@ jobs:
         with:
           persist-credentials: false
 
+      # The app reports pubspec's version, which the update check compares.
+      - name: Check the tag against pubspec.yaml
+        if: github.ref_type == 'tag'
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          tag="${tag%%-*}"
+          version=$(sed -n 's/^version: *\([0-9.]*\).*/\1/p' pubspec.yaml)
+          if [ "$tag" != "$version" ]; then
+            echo "tag $GITHUB_REF_NAME does not match pubspec.yaml version $version"
+            exit 1
+          fi
+
       - name: Setup Flutter
         uses: subosito/flutter-action@v2.23.0
         with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: "stable"
           architecture: x64
+          cache: true
 
       - name: Setup Rust toolchain
         uses: dtolnay/rust-toolchain@master
         with:
           toolchain: ${{ env.CARGOKIT_TOOLCHAIN }}
-          targets: aarch64-apple-ios,x86_64-apple-ios
+          targets: aarch64-apple-ios
 
       - name: Setup Rust cache
         uses: Swatinem/rust-cache@v2.9.3

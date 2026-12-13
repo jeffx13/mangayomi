@@ -85,7 +85,7 @@ post_install do |installer|
         binary="${destination_framework}/${name}"
         patched="${binary}.iossim"
         /usr/bin/xcrun vtool \
-          -set-build-version iossim "${IPHONEOS_DEPLOYMENT_TARGET:-13.0}" "${SDK_VERSION}" \
+          -set-build-version iossim "${IPHONEOS_DEPLOYMENT_TARGET:-15.0}" "${SDK_VERSION}" \
           -replace -output "${patched}" "${binary}"
         /bin/mv "${patched}" "${binary}"
       done

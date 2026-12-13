@@ -86,18 +86,12 @@ enum Signing {
   private var nowPlayingArtworkKey: String?
   private var nowPlayingArtwork: MPMediaItemArtwork?
   private var audioSessionObservers: [NSObjectProtocol] = []
-  override func application(
-    _ application: UIApplication,
-    didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
-  ) -> Bool {
-    return super.application(application, didFinishLaunchingWithOptions: launchOptions)
-  }
-
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     nativeLog.notice("[Signing] \(Bundle.main.bundleIdentifier ?? "", privacy: .public) signed as \(Signing.signedAsOtherApp ?? "itself", privacy: .public)")
     let messenger = engineBridge.applicationRegistrar.messenger()
 
+    let torrentQueue = DispatchQueue(label: "com.kodjodevf.mangayomi.libmtorrentserver", qos: .userInitiated)
     let mChannel = FlutterMethodChannel(
       name: "com.kodjodevf.mangayomi.libmtorrentserver",
       binaryMessenger: messenger
@@ -108,12 +102,20 @@ enum Signing {
       case "start":
         let args = call.arguments as? Dictionary<String, Any>
         let config = args?["config"] as? String
-        var error: NSError?
-        let mPort = UnsafeMutablePointer<Int>.allocate(capacity: MemoryLayout<Int>.stride)
-        if LibmtorrentserverStart(config, mPort, &error) {
-          result(mPort.pointee)
-        } else {
-          result(FlutterError(code: "ERROR", message: error.debugDescription, details: nil))
+        // Start opens sockets and a database and resolves DNS: off the main
+        // thread, one call at a time.
+        torrentQueue.async {
+          var error: NSError?
+          var port = 0
+          let started = LibmtorrentserverStart(config, &port, &error)
+          let message = error?.localizedDescription ?? "start failed"
+          DispatchQueue.main.async {
+            if started {
+              result(port)
+            } else {
+              result(FlutterError(code: "ERROR", message: message, details: nil))
+            }
+          }
         }
       default:
         result(FlutterMethodNotImplemented)
@@ -386,7 +388,11 @@ enum Signing {
           result(FlutterError(code: "invalid_args", message: "Missing path", details: nil))
           return
         }
-        result(self?.listLocalDirectory(path: path) ?? [])
+        guard let self else {
+          result([])
+          return
+        }
+        self.listLocalDirectory(path: path, result: result)
       case "ensureDownloaded":
         guard let args = call.arguments as? Dictionary<String, Any>,
               let path = args["path"] as? String else {
@@ -497,6 +503,7 @@ enum Signing {
     let session = AVAudioSession.sharedInstance()
     guard spokenAudioOn || volumeKeysOn else {
       if let (category, mode, options) = sessionBefore {
+        try? session.setActive(false, options: .notifyOthersOnDeactivation)
         try? session.setCategory(category, mode: mode, options: options)
         sessionBefore = nil
       }
@@ -619,8 +626,7 @@ enum Signing {
       let name: String
       if type == .began {
         // Not a real interruption: iOS only suspended the app.
-        if #available(iOS 14.5, *),
-           let reason = info[AVAudioSessionInterruptionReasonKey] as? UInt,
+        if let reason = info[AVAudioSessionInterruptionReasonKey] as? UInt,
            AVAudioSession.InterruptionReason(rawValue: reason) == .appWasSuspended {
           return
         }
@@ -668,12 +674,7 @@ enum Signing {
     }
 
     localDirectoryPickerResult = result
-    let picker: UIDocumentPickerViewController
-    if #available(iOS 14.0, *) {
-      picker = UIDocumentPickerViewController(forOpeningContentTypes: [UTType.folder], asCopy: false)
-    } else {
-      picker = UIDocumentPickerViewController(documentTypes: ["public.folder"], in: .open)
-    }
+    let picker = UIDocumentPickerViewController(forOpeningContentTypes: [UTType.folder], asCopy: false)
     picker.allowsMultipleSelection = false
     picker.delegate = self
     picker.presentationController?.delegate = self
@@ -740,7 +741,14 @@ enum Signing {
       return FlutterError(code: "not_directory", message: "The selected item is not a directory", details: url.path)
     }
 
-    activeSecurityScopedUrls[url.standardizedFileURL.path] = url
+    let key = url.standardizedFileURL.path
+    let alreadyHeld = activeSecurityScopedUrls[key] != nil
+    if alreadyHeld {
+      // The scope started earlier stays; a second start would never be stopped.
+      if accessed { url.stopAccessingSecurityScopedResource() }
+    } else {
+      activeSecurityScopedUrls[key] = url
+    }
     if !accessed {
       nativeLog.error("[LocalDirectoryAccess] selected directory did not grant security scope path=\(url.path, privacy: .public)")
     }
@@ -752,16 +760,36 @@ enum Signing {
       UserDefaults.standard.set(bookmarks, forKey: localDirectoryBookmarksKey)
     } catch {
       nativeLog.error("[LocalDirectoryAccess] bookmark save failed path=\(url.path, privacy: .public) error=\(error.localizedDescription, privacy: .public)")
+      if !alreadyHeld {
+        activeSecurityScopedUrls[key] = nil
+        if accessed { url.stopAccessingSecurityScopedResource() }
+      }
+      return FlutterError(code: "bookmark_failed", message: error.localizedDescription, details: url.path)
     }
     return url.path
   }
 
-  private func listLocalDirectory(path: String) -> [[String: String]] {
+  /// The folder's entries, or a FlutterError when it can't be listed, so a
+  /// lost grant is not taken for an empty folder.
+  private func listLocalDirectory(path: String, result: @escaping FlutterResult) {
+    // The access dictionaries are main-thread only; the listing itself can
+    // block on iCloud or a file provider.
     let access = securityScopedUrl(for: path)
+    if access.bookmarkLost {
+      result(FlutterError(code: "list_failed", message: "The folder's access was lost", details: path))
+      return
+    }
     let url = access.url
+    DispatchQueue.global(qos: .userInitiated).async {
+      let reply = Self.listEntries(path: path, url: url, keepAccessing: access.keepAccessing)
+      DispatchQueue.main.async { result(reply) }
+    }
+  }
+
+  private static func listEntries(path: String, url: URL, keepAccessing: Bool) -> Any {
     // A picked folder stays accessible for the app's lifetime; starting access
     // again on each call would leak a grant every time.
-    let accessed = !access.keepAccessing && url.startAccessingSecurityScopedResource()
+    let accessed = !keepAccessing && url.startAccessingSecurityScopedResource()
     defer {
       if accessed { url.stopAccessingSecurityScopedResource() }
     }
@@ -775,7 +803,7 @@ enum Signing {
         includingPropertiesForKeys: keys,
         options: []
       )
-      return children.map { child in
+      let entries: [[String: String]] = children.map { child in
         // iCloud Drive lists a file that isn't downloaded as ".Name.ext.icloud";
         // report it as Name.ext, not downloaded.
         let name = child.lastPathComponent
@@ -801,9 +829,10 @@ enum Signing {
         }
         return ["path": child.path, "type": type, "downloaded": downloaded]
       }
+      return entries
     } catch {
       nativeLog.error("[LocalDirectoryAccess] list failed path=\(path, privacy: .public) resolved=\(url.path, privacy: .public) error=\(error.localizedDescription, privacy: .public)")
-      return []
+      return FlutterError(code: "list_failed", message: error.localizedDescription, details: path)
     }
   }
 
@@ -832,26 +861,36 @@ enum Signing {
     }
   }
 
-  private func securityScopedUrl(for path: String) -> (url: URL, keepAccessing: Bool) {
+  /// bookmarkLost: a saved bookmark covers [path] but no longer resolves.
+  private func securityScopedUrl(for path: String) -> (url: URL, keepAccessing: Bool, bookmarkLost: Bool) {
     let normalizedPath = URL(fileURLWithPath: path).standardizedFileURL.path
     if let key = longestMatchingPrefix(normalizedPath, in: activeSecurityScopedUrls.keys),
        let rootUrl = activeSecurityScopedUrls[key] {
-      return (appendSuffix(from: key, to: normalizedPath, rootUrl: rootUrl), true)
+      return (appendSuffix(from: key, to: normalizedPath, rootUrl: rootUrl), true, false)
     }
 
     let bookmarks = localDirectoryBookmarks()
     if let key = longestMatchingPrefix(normalizedPath, in: bookmarks.keys),
-       let bookmark = bookmarks[key],
-       let rootUrl = resolveBookmark(bookmark) {
+       let bookmark = bookmarks[key] {
+      guard let resolved = resolveBookmark(bookmark) else {
+        return (URL(fileURLWithPath: path), false, true)
+      }
+      let rootUrl = resolved.url
       // Started once for the app's lifetime, like a newly picked folder.
-      if !rootUrl.startAccessingSecurityScopedResource() {
+      guard rootUrl.startAccessingSecurityScopedResource() else {
         nativeLog.error("[LocalDirectoryAccess] bookmark gave no access path=\(key, privacy: .public)")
+        return (appendSuffix(from: key, to: normalizedPath, rootUrl: rootUrl), false, false)
+      }
+      if resolved.stale, let fresh = try? rootUrl.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil) {
+        var saved = bookmarks
+        saved[key] = fresh
+        UserDefaults.standard.set(saved, forKey: localDirectoryBookmarksKey)
       }
       activeSecurityScopedUrls[key] = rootUrl
-      return (appendSuffix(from: key, to: normalizedPath, rootUrl: rootUrl), true)
+      return (appendSuffix(from: key, to: normalizedPath, rootUrl: rootUrl), true, false)
     }
 
-    return (URL(fileURLWithPath: path), false)
+    return (URL(fileURLWithPath: path), false, false)
   }
 
   private func appendSuffix(from rootPath: String, to path: String, rootUrl: URL) -> URL {
@@ -869,7 +908,7 @@ enum Signing {
     return keys.filter { path == $0 || path.hasPrefix($0 + "/") }.max { $0.count < $1.count }
   }
 
-  private func resolveBookmark(_ data: Data) -> URL? {
+  private func resolveBookmark(_ data: Data) -> (url: URL, stale: Bool)? {
     var stale = false
     do {
       let url = try URL(
@@ -881,7 +920,7 @@ enum Signing {
       if stale {
         nativeLog.notice("[LocalDirectoryAccess] bookmark is stale path=\(url.path, privacy: .public)")
       }
-      return url
+      return (url, stale)
     } catch {
       nativeLog.error("[LocalDirectoryAccess] bookmark resolve failed: \(error.localizedDescription, privacy: .public)")
       return nil
@@ -893,11 +932,7 @@ enum Signing {
   }
 }
 
-// Deep links are no longer opened from here. app_links conforms to
-// FlutterSceneLifeCycleDelegate and FlutterSceneDelegate forwards
-// scene:willConnectToSession:options: to it, so it picks up both cold-start and
-// warm links itself. The old AppLinks.shared.getLink(launchOptions:) block read
-// launch options that UIScene never populates.
+// Deep links: app_links picks up scene links itself through FlutterSceneDelegate.
 
 /// Apple's dictionary, readings and translation for the book reader's
 /// lookup card. Before iOS 26 the Translation framework only works from

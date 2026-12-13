@@ -26,6 +26,7 @@
         android:name="${applicationName}"
         android:icon="@mipmap/launcher_icon"
         android:banner="@drawable/tv_banner"
+        android:allowBackup="false"
         android:usesCleartextTraffic="true">
         <activity
             android:name=".MainActivity"

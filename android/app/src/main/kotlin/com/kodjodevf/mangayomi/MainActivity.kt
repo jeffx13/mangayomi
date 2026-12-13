@@ -12,7 +12,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
-import android.os.Build
 import android.provider.Settings
 import android.view.KeyEvent
 import android.view.WindowManager
@@ -203,13 +202,8 @@ class MainActivity: FlutterFragmentActivity() {
         if (filePath == null) return
         val file = File(filePath)
         val intent = Intent(Intent.ACTION_VIEW)
-        intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK
-        val apkUri: Uri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            intent.flags = Intent.FLAG_GRANT_READ_URI_PERMISSION
-            FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
-        } else {
-            Uri.fromFile(file)
-        }
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        val apkUri: Uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
         intent.setDataAndType(apkUri, "application/vnd.android.package-archive")
         startActivity(intent)
     }

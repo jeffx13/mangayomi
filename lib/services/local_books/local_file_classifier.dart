@@ -5,6 +5,7 @@
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:mangayomi/utils/downloaded_page_file.dart';
 import 'package:mangayomi/services/local_books/local_directory_access.dart';
 import 'package:path/path.dart' as p;
@@ -13,6 +14,7 @@ Future<List<FileSystemEntity>> listLocalDirectory(
   Directory directory, {
   required String logContext,
 }) async {
+  var nativeFailed = false;
   if (Platform.isIOS) {
     try {
       final entries = await LocalDirectoryAccess.listDirectory(directory.path);
@@ -32,6 +34,7 @@ Future<List<FileSystemEntity>> listLocalDirectory(
         }).toList();
       }
     } catch (e, stackTrace) {
+      nativeFailed = e is PlatformException && e.code == 'list_failed';
       debugPrint(
         '[LocalLibraryScanner] $logContext native iOS list failed: '
         'path=${directory.path}, error=$e\n$stackTrace',
@@ -42,6 +45,7 @@ Future<List<FileSystemEntity>> listLocalDirectory(
   try {
     return await directory.list(followLinks: true).toList();
   } catch (e, stackTrace) {
+    if (nativeFailed) LocalDirectoryAccess.unreachable.add(directory.path);
     debugPrint(
       '[LocalLibraryScanner] $logContext list failed: '
       'path=${directory.path}, error=$e\n$stackTrace',

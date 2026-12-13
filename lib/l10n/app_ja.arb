@@ -2155,6 +2155,7 @@
   "local_scan_failed": "本のフォルダを読み込めませんでした：{error}",
   "local_icloud_waiting": "{count, plural, =1{1 冊がまだ iCloud にあります。Wi-Fi 接続時か開いたときに章を読み込みます} other{{count} 冊がまだ iCloud にあります。Wi-Fi 接続時か開いたときに章を読み込みます}}",
   "local_books_unreadable": "{names} を読み込めません：破損しているか DRM で保護されています",
+  "local_folder_unreachable": "{names} を開けません：フォルダにアクセスできなくなりました。選び直してください。",
   "book_note_hint": "メモを追加",
   "book_finished": "最後まで読みました",
   "book_next": "次: {name}",

@@ -415,8 +415,7 @@ class _MangaWebViewState extends ConsumerState<MangaWebView> {
                               "javascript",
                               "about",
                             ].contains(uri.scheme)) {
-                              if (await canLaunchUrl(uri)) {
-                                await launchUrl(uri);
+                              if (await _launchExternal(uri)) {
                                 return NavigationActionPolicy.CANCEL;
                               }
                             }
@@ -526,11 +525,17 @@ class MyInAppBrowser extends InAppBrowser {
       "javascript",
       "about",
     ].contains(uri.scheme)) {
-      if (await canLaunchUrl(uri)) {
-        await launchUrl(uri);
-        return NavigationActionPolicy.CANCEL;
-      }
+      if (await _launchExternal(uri)) return NavigationActionPolicy.CANCEL;
     }
     return NavigationActionPolicy.ALLOW;
+  }
+}
+
+// canLaunchUrl only sees apps declared in the Android manifest's queries.
+Future<bool> _launchExternal(Uri uri) async {
+  try {
+    return await launchUrl(uri);
+  } catch (_) {
+    return false;
   }
 }

@@ -5729,6 +5729,11 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String local_folder_unreachable(String names) {
+    return '$names を開けません：フォルダにアクセスできなくなりました。選び直してください。';
+  }
+
+  @override
   String get book_note_hint => 'メモを追加';
 
   @override

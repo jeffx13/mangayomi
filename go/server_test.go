@@ -4,10 +4,12 @@ import (
 	"bytes"
 	"context"
 	"io"
+	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/anacrolix/torrent"
 )
@@ -123,6 +125,72 @@ func TestIsAllowedOriginOnlyAcceptsLocalOrigins(t *testing.T) {
 	}
 }
 
+func TestIsAllowedOriginRejectsNullAndEmpty(t *testing.T) {
+	for _, origin := range []string{"", "null"} {
+		if isAllowedOrigin(origin) {
+			t.Fatalf("expected origin %q to be rejected", origin)
+		}
+	}
+}
+
+func TestRequireLoopbackHostRejectsOtherNames(t *testing.T) {
+	handler := requireLoopbackHost(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {}))
+	for host, want := range map[string]int{
+		"127.0.0.1:8080": http.StatusOK,
+		"localhost:8080": http.StatusOK,
+		"[::1]:8080":     http.StatusOK,
+		"evil.example":   http.StatusForbidden,
+		"127.0.0.1.evil": http.StatusForbidden,
+	} {
+		request := httptest.NewRequest("GET", "/", nil)
+		request.Host = host
+		recorder := httptest.NewRecorder()
+		handler.ServeHTTP(recorder, request)
+		if recorder.Code != want {
+			t.Fatalf("host %q: expected HTTP %d, got %d", host, want, recorder.Code)
+		}
+	}
+}
+
+func TestAddMagnetRequiresJSONContentType(t *testing.T) {
+	request := httptest.NewRequest("POST", "/torrent/addmagnet", strings.NewReader(`{"magnet":"a"}`))
+	request.Header.Set("Content-Type", "text/plain")
+	recorder := httptest.NewRecorder()
+	addMagnet(recorder, request)
+	if recorder.Code != http.StatusUnsupportedMediaType {
+		t.Fatalf("expected HTTP 415, got %d", recorder.Code)
+	}
+}
+
+func TestGetTorrentRejectsNonHexInfoHash(t *testing.T) {
+	recorder := httptest.NewRecorder()
+	got := getTorrent(recorder, strings.Repeat("z", 40))
+	if got != nil || recorder.Code != http.StatusBadRequest {
+		t.Fatalf("expected HTTP 400 and no torrent, got %d", recorder.Code)
+	}
+}
+
+func TestSafenDisplayPathRemovesLineBreaks(t *testing.T) {
+	got := safenDisplayPath("a.mkv\nhttp://h/x.mkv\r\n#EXTINF:-1,b/c")
+	if strings.ContainsAny(got, "\r\n/") {
+		t.Fatalf("expected no line breaks or slashes, got %q", got)
+	}
+}
+
+func TestStartIsIdempotent(t *testing.T) {
+	config := &Config{Path: t.TempDir()}
+	first, err := Start(config)
+	if err != nil {
+		t.Fatalf("Start: %v", err)
+	}
+	defer Stop()
+
+	second, err := Start(config)
+	if err != nil || second != first {
+		t.Fatalf("expected the running port %d, got %d (%v)", first, second, err)
+	}
+}
+
 func TestNewTorrentHTTPTransportIsTunedForFallbacks(t *testing.T) {
 	transport := newTorrentHTTPTransport()
 	if transport == nil {
@@ -189,5 +257,36 @@ func TestConfigureStreamReaderBoostsReadaheadAfterLargeSeek(t *testing.T) {
 
 	if boostedReadahead <= baseReadahead {
 		t.Fatalf("expected boosted readahead to be greater than base, got base=%d boosted=%d", baseReadahead, boostedReadahead)
+	}
+}
+
+func TestInitMagnetDropsTorrentWhenMetadataNeverArrives(t *testing.T) {
+	cfg := torrent.NewDefaultClientConfig()
+	cfg.DataDir = t.TempDir()
+	cfg.ListenPort = 0
+	cfg.NoDHT = true
+	cfg.NoDefaultPortForwarding = true
+	cfg.DisableTrackers = true
+	client, err := torrent.NewClient(cfg)
+	if err != nil {
+		t.Fatalf("NewClient: %v", err)
+	}
+	defer client.Close()
+
+	previousClient, previousTimeout := torrentCli, magnetInfoTimeout
+	torrentCli, magnetInfoTimeout = client, 100*time.Millisecond
+	defer func() { torrentCli, magnetInfoTimeout = previousClient, previousTimeout }()
+
+	recorder := httptest.NewRecorder()
+	got := initMagnet(recorder, "magnet:?xt=urn:btih:4c811ca573a16a00f742512f58900609b2de4190", nil, nil, nil, nil)
+
+	if got != nil {
+		t.Fatal("expected no torrent when metadata never arrives")
+	}
+	if recorder.Code != http.StatusGatewayTimeout {
+		t.Fatalf("expected HTTP 504, got %d", recorder.Code)
+	}
+	if n := len(client.Torrents()); n != 0 {
+		t.Fatalf("expected the torrent to be dropped, %d remain", n)
 	}
 }

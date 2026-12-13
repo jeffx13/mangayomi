@@ -63,6 +63,10 @@ class LocalDirectoryAccess {
   // One set for the whole app, shared by the scanner and the readers.
   static final notDownloaded = <String>{};
 
+  /// Folders neither the native listing nor dart:io could read in the scan
+  /// in progress: a lost grant, not an empty folder.
+  static final unreachable = <String>{};
+
   static Future<List<LocalDirectoryEntry>?> listDirectory(String path) async {
     if (!Platform.isIOS) return null;
     final result = await _channel.invokeMethod<List<dynamic>>('listDirectory', {
@@ -88,14 +92,15 @@ class LocalDirectoryAccess {
   }
 
   /// Downloads [path] if iCloud Drive keeps it off the device, and waits for
-  /// it; false when it can't be read.
+  /// it; false when it can't be read or isn't there after a minute (iCloud
+  /// keeps downloading, and the next scan finds the file).
   static Future<bool> ensureDownloaded(String path) async {
     if (!Platform.isIOS) return true;
     try {
       final ok =
-          await _channel.invokeMethod<bool>('ensureDownloaded', {
-            'path': path,
-          }) ??
+          await _channel
+              .invokeMethod<bool>('ensureDownloaded', {'path': path})
+              .timeout(const Duration(minutes: 1)) ??
           false;
       if (ok) notDownloaded.remove(path);
       return ok;

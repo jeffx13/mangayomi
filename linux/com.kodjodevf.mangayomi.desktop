@@ -2,7 +2,8 @@
 Type=Application
 Name=Mangayomi
 Icon=mangayomi
-Exec=/usr/bin/mangayomi
+Exec=/usr/bin/mangayomi %U
+MimeType=x-scheme-handler/mangayomi;
 Categories=AudioVideo;
 Keywords=Manga;Anime;BitTorrent;
 StartupNotify=true

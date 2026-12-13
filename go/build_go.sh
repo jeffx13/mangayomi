@@ -51,6 +51,24 @@ check_prerequisites() {
     fi
 }
 
+# Install gomobile at the version go.mod pins, so its tool and the library it
+# binds agree and a build does not follow the latest release.
+install_gomobile() {
+    if ! command -v gomobile &> /dev/null; then
+        log_info "Installing gomobile..."
+        local version
+        version=$(go list -m -f '{{.Version}}' golang.org/x/mobile)
+        go install "golang.org/x/mobile/cmd/gomobile@$version"
+        go install "golang.org/x/mobile/cmd/gobind@$version"
+
+        # Add GOPATH/bin to PATH if necessary
+        export PATH=$PATH:$(go env GOPATH)/bin
+
+        log_info "Initializing gomobile..."
+        gomobile init -v
+    fi
+}
+
 # Build for Linux
 build_linux() {
     log_info "Building for Linux..."
@@ -126,19 +144,7 @@ build_windows() {
 build_android() {
     log_info "Building for Android..."
     
-    # Check gomobile
-    if ! command -v gomobile &> /dev/null; then
-        log_info "Installing gomobile..."
-        go install golang.org/x/mobile/cmd/gomobile@latest
-        go install golang.org/x/mobile/cmd/gobind@latest
-        
-        # Add GOPATH/bin to PATH if necessary
-        export PATH=$PATH:$(go env GOPATH)/bin
-        
-        # Initialize gomobile
-        log_info "Initializing gomobile..."
-        gomobile init -v
-    fi
+    install_gomobile
     
     # Check Android NDK
     if [ -z "$ANDROID_NDK_HOME" ] && [ -z "$ANDROID_NDK_ROOT" ]; then
@@ -155,7 +161,7 @@ build_android() {
         log_warning "Then: export JAVA_HOME=\$(brew --prefix openjdk@11)"
     fi
     
-    go get -u golang.org/x/mobile
+    go get golang.org/x/mobile
     
     log_info "Building Android AAR..."
     
@@ -211,30 +217,18 @@ build_ios() {
         return 1
     fi
     
-    # Check gomobile
-    if ! command -v gomobile &> /dev/null; then
-        log_info "Installing gomobile..."
-        go install golang.org/x/mobile/cmd/gomobile@latest
-        go install golang.org/x/mobile/cmd/gobind@latest
-        
-        # Add GOPATH/bin to PATH if necessary
-        export PATH=$PATH:$(go env GOPATH)/bin
-        
-        # Initialize gomobile
-        log_info "Initializing gomobile..."
-        gomobile init -v
-    fi
+    install_gomobile
     
-    go get -u golang.org/x/mobile
+    go get golang.org/x/mobile
     
     log_info "Building iOS XCFramework..."
     
     mkdir -p ../ios/Frameworks
     
     # Uses same optimizations as Android for anet v0.0.5 compatibility
-    gomobile bind -v -tags mobile -target=ios,iossimulator -ldflags="-s -w -checklinkname=0" -trimpath -o ../ios/Frameworks/libmtorrentserver.xcframework ./binding/mobile
+    gomobile bind -v -tags mobile -target=ios,iossimulator -ldflags="-s -w -checklinkname=0" -trimpath -o ../ios/Frameworks/Libmtorrentserver.xcframework ./binding/mobile
     
-    log_success "iOS build completed: ../ios/Frameworks/libmtorrentserver.xcframework"
+    log_success "iOS build completed: ../ios/Frameworks/Libmtorrentserver.xcframework"
 }
 
 
@@ -308,54 +302,24 @@ main() {
         esac
     fi
     
-    # Build for each target
+    # Build for each target; the exit status says whether every one built.
+    # Each runs in a subshell with -e, which a plain `if` would switch off.
+    local failed=0
     for target in "${TARGETS[@]}"; do
         log_info "--- Building for: $target ---"
-        case $target in
-            linux)   
-                if build_linux; then
-                    log_success "✅ Build $target successful"
-                else
-                    log_error "❌ Build $target failed"
-                fi
-                ;;
-            macos)   
-                if build_macos; then
-                    log_success "✅ Build $target successful"
-                else
-                    log_error "❌ Build $target failed"
-                fi
-                ;;
-            windows) 
-                if build_windows; then
-                    log_success "✅ Build $target successful"
-                else
-                    log_error "❌ Build $target failed"
-                fi
-                ;;
-            android) 
-                if build_android; then
-                    log_success "✅ Build $target successful"
-                else
-                    log_error "❌ Build $target failed"
-                    log_warning "Android build may fail due to compatibility issues"
-                    log_warning "Other platforms should work normally"
-                fi
-                ;;
-            ios)     
-                if build_ios; then
-                    log_success "✅ Build $target successful"
-                else
-                    log_error "❌ Build $target failed"
-                fi
-                ;;
-            *)       
-                log_error "Unknown target: $target" 
-                ;;
-        esac
+        set +e
+        ( set -e; "build_$target" )
+        local status=$?
+        set -e
+        if [ $status -eq 0 ]; then
+            log_success "Build $target successful"
+        else
+            log_error "Build $target failed"
+            failed=1
+        fi
         echo "" # Empty line for readability
     done
-    
+    return $failed
 }
 
 # Execute main script

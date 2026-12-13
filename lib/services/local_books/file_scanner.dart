@@ -152,6 +152,10 @@ int _waiting = 0;
 /// Books this scan could not read.
 final _unreadable = <String>[];
 
+/// Folders already reported as unreachable, so a scan on every start does
+/// not repeat it.
+final _toldUnreachable = <String>{};
+
 /// Scans the local folders after any scan in progress, so files just added
 /// are read and no title is created twice.
 Future<void> scanLocalFolders(Ref ref, {bool asked = false}) {
@@ -163,6 +167,7 @@ Future<void> scanLocalFolders(Ref ref, {bool asked = false}) {
 Future<void> _scanAll(Ref ref, bool asked) async {
   _waiting = 0;
   _unreadable.clear();
+  LocalDirectoryAccess.unreachable.clear();
   try {
     // Get /local directory
     final defaultFolder = await getDefaultLocalFolder();
@@ -191,6 +196,14 @@ Future<void> _scanAll(Ref ref, bool asked) async {
     }
     if (asked && _waiting > 0) {
       botToast(localizedMessage((l) => l.local_icloud_waiting(_waiting)));
+    }
+    final lost = [
+      for (final path in LocalDirectoryAccess.unreachable)
+        if (_toldUnreachable.add(path) || asked) p.basename(path),
+    ];
+    if (lost.isNotEmpty) {
+      final names = lost.take(3).join(', ');
+      botToast(localizedMessage((l) => l.local_folder_unreachable(names)));
     }
     if (asked && _unreadable.isNotEmpty) {
       final names = _unreadable.take(3).join(', ');

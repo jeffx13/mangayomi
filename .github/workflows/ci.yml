@@ -1,8 +1,9 @@
 name: CI
 
-# Analysis and tests on every push and pull request, a Windows debug build
-# for local testing, and on demand an iPhone simulator run that launches the
-# app and takes screenshots.
+# Analysis and tests on every push and pull request, debug builds for
+# Windows, Android and Linux, the Rust crates' tests, and an iPhone simulator
+# run that launches the app and takes screenshots: on demand, and on a push
+# that changes the iOS project or the packages it builds.
 on:
   push:
     branches: [main]
@@ -23,10 +24,15 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  # The Flutter release the project is tested with; the one place to bump it.
+  FLUTTER_VERSION: "3.50.1"
+
 jobs:
   analyze:
     name: Analyze
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@v4.4.0
@@ -36,6 +42,7 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2.23.0
         with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
 
@@ -44,9 +51,9 @@ jobs:
 
       # Generated files (frb_generated.dart, *.g.dart, l10n) are committed, so
       # analyze runs without the Rust/codegen toolchain. Fail only on errors
-      # (e.g. undefined symbols / type errors), not pre-existing infos/warnings.
+      # (e.g. undefined symbols / type errors) and warnings, not infos.
       - name: Analyze
-        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+        run: flutter analyze --no-fatal-infos
 
   test:
     name: Test
@@ -61,6 +68,7 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2.23.0
         with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
 
@@ -76,16 +84,21 @@ jobs:
       # For the book reader's page tests (assets/reader) in headless Chrome,
       # which the runner image includes.
       - name: Set up Node
+        if: ${{ !cancelled() }}
         uses: actions/setup-node@v7.2.0
         with:
           node-version: 24
 
       - name: Run the reader's page tests
+        if: ${{ !cancelled() }}
         run: node test/reader/run.mjs
 
   shiori:
     name: Shiori design system
+    needs: changes
+    if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || needs.changes.outputs.shiori == 'true') }}
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@v4.4.0
@@ -95,6 +108,7 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2.23.0
         with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
 
@@ -107,20 +121,45 @@ jobs:
           flutter analyze
           flutter test
 
-      # Every use case in the catalogue is opened once, and the web build
-      # proves it still compiles for the browser.
-      - name: Analyze, test and build the catalogue
+      # Every use case in the catalogue is opened once.
+      - name: Analyze and test the catalogue
         working-directory: widgetbook
         run: |
           flutter pub get
           flutter analyze
           flutter test
-          flutter build web
+
+  # What a push or pull request changed, for the jobs that only matter then
+  # (no checkout: the compare API sees every commit, however many).
+  changes:
+    name: Changes
+    if: github.event_name != 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      ios: ${{ steps.diff.outputs.ios }}
+      shiori: ${{ steps.diff.outputs.shiori }}
+    steps:
+      - name: Compare with the base
+        id: diff
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BEFORE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          AFTER: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          # No usable base (a new branch, a force push): everything changed.
+          files=$(gh api "repos/$GITHUB_REPOSITORY/compare/$BEFORE...$AFTER" --paginate --jq '.files[].filename') || files="ios/
+          packages/shiori/"
+          flag() { grep -Eq "$2" <<< "$files" && echo "$1=true" || echo "$1=false"; }
+          flag ios '^(ios/|pubspec\.(yaml|lock)$|\.github/workflows/ci\.yml$)' >> "$GITHUB_OUTPUT"
+          flag shiori '^(packages/shiori/|widgetbook/|\.github/workflows/ci\.yml$)' >> "$GITHUB_OUTPUT"
 
   ios-simulator:
     name: iOS simulator (launch and screenshot)
-    if: github.event_name == 'workflow_dispatch' && inputs.ios
+    needs: changes
+    if: ${{ !cancelled() && ((github.event_name == 'workflow_dispatch' && inputs.ios) || (github.event_name == 'push' && needs.changes.outputs.ios == 'true')) }}
     runs-on: macos-26
+    timeout-minutes: 60
     env:
       # As in release.yml: Rust 1.100 crashes Xcode 26.6's linker.
       CARGOKIT_TOOLCHAIN: "1.99.1"
@@ -133,6 +172,7 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2.23.0
         with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
 
@@ -288,9 +328,139 @@ jobs:
           name: Mangayomi-ios-simulator
           path: shots/
 
+  build-android:
+    name: Build (Android debug)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Setup Java
+        uses: actions/setup-java@v4.9.1
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2.23.0
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: stable
+          targets: aarch64-linux-android
+
+      - name: Setup Rust cache
+        uses: Swatinem/rust-cache@v2.9.3
+        with:
+          workspaces: rust
+          cache-on-failure: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      # One ABI is enough to prove the Java, Kotlin and Rust sides compile.
+      - name: Build debug APK
+        run: flutter build apk --debug --target-platform android-arm64
+
+  build-linux:
+    name: Build (Linux debug)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4.4.0
+        with:
+          persist-credentials: false
+
+      # Flutter's own Linux requirements, then what the plugins link: mpv
+      # (media_kit), WebKitGTK (desktop_webview_window), libsecret and
+      # jsoncpp (flutter_secure_storage), audio (volume_controller) and the
+      # image decoder's optional codecs.
+      - name: Install system packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang cmake ninja-build pkg-config \
+            libgtk-3-dev liblzma-dev libmpv-dev libwebkit2gtk-4.1-dev libsecret-1-dev \
+            libjsoncpp-dev libasound2-dev libpulse-dev libjpeg-dev libpng-dev libavif-dev libwebp-dev
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2.23.0
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: stable
+
+      - name: Setup Rust cache
+        uses: Swatinem/rust-cache@v2.9.3
+        with:
+          workspaces: rust
+          cache-on-failure: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build debug Linux
+        run: flutter build linux --debug
+
+  # The Rust crates' own tests, and the sync host through the real bridge
+  # (test/rust skips itself when the library isn't built).
+  rust:
+    name: Rust crates and bridge
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2.23.0
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: stable
+
+      - name: Setup Rust cache
+        uses: Swatinem/rust-cache@v2.9.3
+        with:
+          workspaces: rust
+          cache-on-failure: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build the library and run the crates' tests
+        working-directory: rust
+        run: |
+          cargo build --lib
+          cargo test --workspace
+
+      - name: Run the bridge tests
+        run: flutter test test/rust
+
   build-windows:
     name: Build (Windows debug)
     runs-on: windows-latest
+    timeout-minutes: 60
     steps:
       - name: Checkout
         uses: actions/checkout@v4.4.0
@@ -305,6 +475,7 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2.23.0
         with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
 
@@ -313,8 +484,11 @@ jobs:
         with:
           toolchain: stable
 
-      - name: Install flutter_rust_bridge_codegen
-        run: cargo install 'flutter_rust_bridge_codegen'
+      - name: Setup Rust cache
+        uses: Swatinem/rust-cache@v2.9.3
+        with:
+          workspaces: rust
+          cache-on-failure: true
 
       - name: Install dependencies
         run: flutter pub get

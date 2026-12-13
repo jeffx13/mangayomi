@@ -16,3 +16,8 @@ func Start(mcfg string) (int, error) {
 
 	return server.Start(&config)
 }
+
+//export Stop
+func Stop() {
+	server.Stop()
+}

@@ -10304,6 +10304,12 @@ abstract class AppLocalizations {
   /// **'Couldn\'t read {names}: damaged, or locked with DRM'**
   String local_books_unreadable(String names);
 
+  /// No description provided for @local_folder_unreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t open {names}: the folder is no longer accessible. Pick it again.'**
+  String local_folder_unreachable(String names);
+
   /// No description provided for @book_note_hint.
   ///
   /// In en, this message translates to:

@@ -5648,6 +5648,11 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String local_folder_unreachable(String names) {
+    return '无法打开 $names：文件夹已无法访问，请重新选择。';
+  }
+
+  @override
   String get book_note_hint => '添加笔记';
 
   @override

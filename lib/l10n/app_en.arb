@@ -2202,6 +2202,8 @@
   "@local_icloud_waiting": {"placeholders": {"count": {"type": "int"}}},
   "local_books_unreadable": "Couldn't read {names}: damaged, or locked with DRM",
   "@local_books_unreadable": {"placeholders": {"names": {"type": "String"}}},
+  "local_folder_unreachable": "Can't open {names}: the folder is no longer accessible. Pick it again.",
+  "@local_folder_unreachable": {"placeholders": {"names": {"type": "String"}}},
   "book_note_hint": "Add a note",
   "book_finished": "You've reached the end",
   "book_next": "Next: {name}",
