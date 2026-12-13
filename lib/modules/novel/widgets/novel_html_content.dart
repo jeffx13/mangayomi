@@ -1,4 +1,5 @@
-import 'package:collection/collection.dart';
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/widgets.dart' as widgets;
 import 'package:flutter_html/flutter_html.dart';
@@ -7,7 +8,10 @@ import 'package:go_router/go_router.dart';
 import 'package:html/dom.dart' as dom;
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/providers/reader_state_provider.dart';
+import 'package:mangayomi/providers/l10n_providers.dart';
+import 'package:mangayomi/modules/novel/utils/epub_image_path.dart';
 import 'package:mangayomi/modules/novel/utils/novel_paginator.dart';
+import 'package:mangayomi/services/external_browser.dart';
 import 'package:mangayomi/src/rust/api/epub.dart';
 import 'package:mangayomi/utils/extensions/dom_extensions.dart';
 import 'package:shiori/shiori.dart';
@@ -166,20 +170,23 @@ class NovelHtmlContent extends StatelessWidget {
           ),
       },
       extensions: [
-        TagExtension(
-          tagsToExtend: {"img", "source"},
-          builder: (extensionContext) {
-            final element = extensionContext.node as dom.Element;
-            final customWidget = _buildCustomWidgets(context, element);
-            if (customWidget != null) {
-              return customWidget;
-            }
-            return const SizedBox.shrink();
-          },
-        ),
+        // A web chapter's pictures are left to flutter_html.
+        if (epubBook != null)
+          TagExtension(
+            tagsToExtend: {"img", "source"},
+            builder: (extensionContext) {
+              final element = extensionContext.node as dom.Element;
+              return _buildCustomWidgets(context, element) ??
+                  const SizedBox.shrink();
+            },
+          ),
       ],
       onLinkTap: (url, attributes, element) {
-        if (url != null) {
+        // A relative or anchor link points inside the book, not at a page.
+        if (url == null || !url.startsWith(RegExp(r'https?://'))) return;
+        if (Platform.isLinux) {
+          ExternalBrowser.open(url);
+        } else {
           context.push("/mangawebview", extra: {'url': url, 'title': url});
         }
       },
@@ -187,53 +194,44 @@ class NovelHtmlContent extends StatelessWidget {
   }
 
   Widget? _buildCustomWidgets(BuildContext context, dom.Element element) {
-    if (epubBook == null) return null;
-
-    if (element.localName == "img" && element.getSrc != null) {
-      final src = element.getSrc!;
-      final fileName = src.split("/").last;
-      final image = epubBook!.images
-          .firstWhereOrNull(
-            (img) =>
-                img.name.endsWith(fileName) ||
-                img.name.contains(fileName.replaceAll('%20', ' ')),
-          )
-          ?.content;
-
-      if (image != null) {
-        return Padding(
-          padding: const EdgeInsets.symmetric(vertical: ShioriSpace.s8),
-          child: widgets.Image(
-            errorBuilder: (context, error, stackTrace) => Container(
-              padding: const EdgeInsets.all(ShioriSpace.s8),
-              color: context.shiori.color.error.background,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Symbols.broken_image_rounded,
-                    color: context.shiori.color.error.foreground,
-                  ),
-                  const SizedBox(width: ShioriSpace.s8),
-                  Flexible(
-                    child: Text(
-                      'Image not loaded: $fileName',
-                      style: TextStyle(
-                        color: context.shiori.color.error.foreground,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            fit: BoxFit.contain,
-            image: MemoryImage(image) as ImageProvider,
-          ),
-        );
-      }
+    final book = epubBook;
+    if (book == null || element.localName != "img" || element.getSrc == null) {
+      return null;
     }
-
-    return null;
+    final src = element.getSrc!;
+    final fileName = src.split("/").last;
+    final name = matchEpubImage([for (final i in book.images) i.name], src);
+    final image = book.images.where((i) => i.name == name).firstOrNull;
+    Widget missing(BuildContext context) => Container(
+      padding: const EdgeInsets.all(ShioriSpace.s8),
+      color: context.shiori.color.error.background,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Symbols.broken_image_rounded,
+            color: context.shiori.color.error.foreground,
+          ),
+          const SizedBox(width: ShioriSpace.s8),
+          Flexible(
+            child: Text(
+              context.l10n.image_not_loaded(fileName),
+              style: TextStyle(color: context.shiori.color.error.foreground),
+            ),
+          ),
+        ],
+      ),
+    );
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: ShioriSpace.s8),
+      child: image == null
+          ? missing(context)
+          : widgets.Image(
+              errorBuilder: (context, error, stackTrace) => missing(context),
+              fit: BoxFit.contain,
+              image: MemoryImage(image.content),
+            ),
+    );
   }
 }
 
@@ -291,24 +289,14 @@ class NovelScrollProgressBanner extends StatelessWidget {
               children: [
                 Expanded(
                   child: Container(
-                    color: Color(
-                      int.parse(
-                        'FF${customBackgroundColor.replaceAll('#', '')}',
-                        radix: 16,
-                      ),
-                    ),
+                    color: parseNovelColor(customBackgroundColor),
                     child: Center(
                       child: Padding(
                         padding: const EdgeInsets.all(ShioriSpace.s4),
                         child: Text(
                           displayLabel,
                           style: TextStyle(
-                            color: Color(
-                              int.parse(
-                                'FF${customTextColor.replaceAll('#', '')}',
-                                radix: 16,
-                              ),
-                            ),
+                            color: parseNovelColor(customTextColor),
                             fontSize: context.shiori.text.row.fontSize,
                             fontWeight: FontWeight.bold,
                           ),

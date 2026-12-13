@@ -8,18 +8,23 @@ import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/utils/localized_message.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 
+const _maxCoverBytes = 5 * 1024 * 1024;
+
 extension Uint8ListExtensions on Uint8List {
+  /// This image as a cover, or null (silently) when it is 5 MB or more.
+  Uint8List? get coverIfSmall => lengthInBytes < _maxCoverBytes ? this : null;
+
   Uint8List? get getCoverImage {
-    final length = lengthInBytes / (1024 * 1024);
-    if (length < 5) {
-      return this;
+    final cover = coverIfSmall;
+    if (cover == null) {
+      final size = lengthInBytes / (1024 * 1024);
+      botToast(
+        localizedMessage(
+          (l10n) => l10n.cover_too_large(size.toStringAsFixed(2)),
+        ),
+      );
     }
-    botToast(
-      localizedMessage(
-        (l10n) => l10n.cover_too_large(length.toStringAsFixed(2)),
-      ),
-    );
-    return null;
+    return cover;
   }
 }
 

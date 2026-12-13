@@ -8,7 +8,6 @@ const deviceLocalSettingsKeys = {
   // Folders and paths.
   'localFolders',
   'namedLocalFolders',
-  'downloadLocalFolderName',
   'downloadLocation',
   'askDownloadDestination',
   'autoBackupLocation',

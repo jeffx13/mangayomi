@@ -436,8 +436,6 @@ class Settings {
 
   List<LocalFolder>? namedLocalFolders;
 
-  String? downloadLocalFolderName;
-
   bool? askDownloadDestination;
 
   bool? appLockEnabled;
@@ -790,7 +788,6 @@ class Settings {
     this.algorithmWeights,
     this.localFolders,
     this.namedLocalFolders,
-    this.downloadLocalFolderName,
     this.askDownloadDestination = true,
     this.appLockEnabled = false,
     this.libraryFilterMangasCompletedType = 0,
@@ -1191,7 +1188,6 @@ class Settings {
     namedLocalFolders ??= localFolders
         ?.map((e) => LocalFolder.fromPath(path: e))
         .toList();
-    downloadLocalFolderName = json['downloadLocalFolderName'];
     askDownloadDestination = json['askDownloadDestination'];
     appLockEnabled = json['appLockEnabled'];
     libraryFilterMangasCompletedType = json['libraryFilterMangasCompletedType'];
@@ -1484,7 +1480,6 @@ class Settings {
       'algorithmWeights': algorithmWeights!.toJson(),
     'localFolders': localFolders,
     'namedLocalFolders': namedLocalFolders?.map((e) => e.toJson()).toList(),
-    'downloadLocalFolderName': downloadLocalFolderName,
     'askDownloadDestination': askDownloadDestination,
     'appLockEnabled': appLockEnabled,
     'libraryFilterMangasCompletedType': libraryFilterMangasCompletedType,

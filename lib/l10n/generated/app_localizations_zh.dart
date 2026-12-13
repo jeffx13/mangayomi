@@ -2614,6 +2614,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get text_align => '文字对齐';
 
   @override
+  String get text_align_left => '左对齐';
+
+  @override
+  String get text_align_center => '居中对齐';
+
+  @override
+  String get text_align_right => '右对齐';
+
+  @override
+  String get text_align_justify => '两端对齐';
+
+  @override
   String get line_height => '行高';
 
   @override
@@ -3028,6 +3040,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get tts_next => '下一段';
 
   @override
+  String tts_error(String message) {
+    return '朗读失败：$message';
+  }
+
+  @override
   String tts_paragraph_progress(Object current, Object total) {
     return '第$current段，共$total段';
   }
@@ -3037,6 +3054,11 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get tts_default => '默认';
+
+  @override
+  String image_not_loaded(String name) {
+    return '图片未加载：$name';
+  }
 
   @override
   String get webtoon_disable_zoom_out => 'Webtoon禁用缩小';
@@ -5255,6 +5277,9 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get book_cannot_open_now => '暂时无法打开这本书。';
+
+  @override
   String get book_back => '返回';
 
   @override
@@ -5785,6 +5810,11 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String local_folders_unreachable(String names) {
+    return '无法打开 $names：文件夹可能已移动，或其磁盘、iCloud 访问已失效';
+  }
+
+  @override
   String local_folder_unreachable(String names) {
     return '无法打开 $names：文件夹已无法访问，请重新选择。';
   }
@@ -5937,6 +5967,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get book_read_aloud => '朗读';
+
+  @override
+  String get book_nothing_to_read => '这里没有可朗读的内容';
 
   @override
   String get book_sleep_timer => '睡眠定时';

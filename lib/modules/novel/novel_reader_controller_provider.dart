@@ -2,6 +2,7 @@ import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/settings.dart';
+import 'package:mangayomi/modules/novel/utils/novel_progress.dart';
 import 'package:mangayomi/modules/reader_common/mixins/chapter_reader_settings_mixin.dart';
 import 'package:mangayomi/modules/reader_common/mixins/chapter_controller_mixin.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -17,6 +18,7 @@ class NovelReaderController extends _$NovelReaderController
   }
 
   Chapter? _sessionChapter;
+  bool _finished = false;
   @override
   Chapter get chapter => _sessionChapter ?? super.chapter;
 
@@ -71,14 +73,19 @@ class NovelReaderController extends _$NovelReaderController
     bool save, {
     Chapter? of,
   }) {
-    if (incognitoMode) return;
-    final isRead = (newOffset / (maxOffset != 0 ? maxOffset : 1)) >= 0.9;
-    if (isRead || save) {
-      final ch = of ?? chapter;
-      // A read chapter opened again stays read.
-      ch.isRead = (ch.isRead ?? false) || isRead;
-      ch.lastPageRead = (maxOffset != 0 ? newOffset / maxOffset : 0).toString();
-      chapterRepository.save(ch);
+    if (incognitoMode || (of == null && _finished)) return;
+    final finished = readToEnd(newOffset, maxOffset);
+    if (!finished && !save) return;
+    final ch = of ?? chapter;
+    if (finished) {
+      // Read to its end: it reopens at the start, and this viewing stops
+      // saving places.
+      if (of == null) _finished = true;
+      ch.isRead = true;
+      ch.lastPageRead = '0';
+    } else {
+      ch.lastPageRead = (newOffset / maxOffset).toString();
     }
+    chapterRepository.save(ch);
   }
 }

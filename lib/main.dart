@@ -327,7 +327,6 @@ class _MyAppState extends ConsumerState<MyApp>
     }
     _initDeepLinks();
     OpenedFiles.listen(_openFiles);
-    unawaited(keepEarlierImports());
     if (ref.read(useMpvConfigStateProvider)) _setupMpvConfig();
 
     // Tracker refresh and the local-library filesystem scan compete with the

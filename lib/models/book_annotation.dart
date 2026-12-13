@@ -62,10 +62,11 @@ class BookAnnotation {
     'id': id,
     'cfi': cfi,
     'kind': kind,
-    if (text.isNotEmpty) 'text': text,
+    // A deleted one keeps only what a sync needs to not bring it back.
+    if (text.isNotEmpty && !deleted) 'text': text,
     if (kind == 'highlight') 'color': color,
     if (underline) 'underline': true,
-    if (note.isNotEmpty) 'note': note,
+    if (note.isNotEmpty && !deleted) 'note': note,
     'created': created,
     'updated': updated,
     if (deleted) 'deleted': true,

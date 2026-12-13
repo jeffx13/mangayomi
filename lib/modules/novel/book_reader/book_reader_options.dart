@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' show Brightness;
@@ -5,7 +6,6 @@ import 'dart:ui' show Brightness;
 import 'package:flutter/painting.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 
 // shiori-file: the page's themes and highlight colors, which the reader
@@ -32,17 +32,28 @@ class BookTheme {
   /// The text color faded for the running head and status line, only as far
   /// as it stays readable on [bg] (a 4.5:1 contrast).
   Color get faint {
-    double contrast(Color c) {
-      final a = c.computeLuminance(), b = bg.computeLuminance();
-      return (a > b ? a + 0.05 : b + 0.05) / (a > b ? b + 0.05 : a + 0.05);
-    }
-
     for (var alpha = 0.55; alpha < 1; alpha += 0.05) {
       final c = Color.alphaBlend(fg.withValues(alpha: alpha), bg);
-      if (contrast(c) >= 4.5) return c;
+      if (contrastRatio(c, bg) >= 4.5) return c;
     }
     return fg;
   }
+}
+
+/// The WCAG contrast ratio of two colors.
+double contrastRatio(Color x, Color y) {
+  final a = x.computeLuminance(), b = y.computeLuminance();
+  return (a > b ? a + 0.05 : b + 0.05) / (a > b ? b + 0.05 : a + 0.05);
+}
+
+/// The link color of a custom theme: the better of a light and a dark blue
+/// on [bg], or [fg] when neither reads.
+Color customLinkColor(Color bg, Color fg) {
+  const light = Color(0xFF64B5FF), dark = Color(0xFF1A64C8);
+  final best = contrastRatio(light, bg) >= contrastRatio(dark, bg)
+      ? light
+      : dark;
+  return contrastRatio(best, bg) >= 4.5 ? best : fg;
 }
 
 const bookThemes = [
@@ -172,7 +183,7 @@ class BookReaderOptions {
   factory BookReaderOptions.fromJson(Map<String, dynamic> j) {
     final o = BookReaderOptions();
     T v<T>(String k, T d) => j[k] is T ? j[k] as T : d;
-    double n(String k, double d) => (j[k] as num?)?.toDouble() ?? d;
+    double n(String k, double d) => j[k] is num ? (j[k] as num).toDouble() : d;
     return o
       ..theme = v('theme', o.theme)
       ..customBg = v('customBg', o.customBg)
@@ -206,11 +217,7 @@ class BookReaderOptions {
       ..recentTranslateTo = [
         ...?(j['recentTranslateTo'] as List?)?.whereType<String>(),
       ]
-      ..dictionary = switch (v('dictionary', o.dictionary)) {
-        // The card before 0.9.109 ("Card"), Youdao's since.
-        'wiktionary' => 'youdao',
-        final d => d,
-      }
+      ..dictionary = v('dictionary', o.dictionary)
       ..translator = v('translator', o.translator)
       ..accent = v('accent', o.accent)
       ..lookupSide = v('lookupSide', o.lookupSide)
@@ -284,27 +291,28 @@ class BookReaderOptions {
   BookReaderOptions copy() => BookReaderOptions.fromJson(toJson());
 
   /// The colors in use: [theme], with Auto following the system.
-  BookTheme get colors {
-    if (theme == 'custom') {
+  BookTheme get colors => colorsOf(theme);
+
+  /// The colors theme [id] would have with these options.
+  BookTheme colorsOf(String id) {
+    if (id == 'custom') {
       final bg = Color(customBg);
       return BookTheme(
         'custom',
         bg,
         Color(customFg),
-        bg.computeLuminance() < 0.4
-            ? const Color(0xFF64B5FF)
-            : const Color(0xFF1A64C8),
+        customLinkColor(bg, Color(customFg)),
         dark: bg.computeLuminance() < 0.4,
       );
     }
-    final id = theme == 'auto'
+    final themeId = id == 'auto'
         ? (SchedulerBinding.instance.platformDispatcher.platformBrightness ==
                   Brightness.dark
               ? 'night'
               : 'white')
-        : theme;
+        : id;
     return bookThemes.firstWhere(
-      (t) => t.id == id,
+      (t) => t.id == themeId,
       orElse: () => bookThemes.first,
     );
   }
@@ -347,38 +355,6 @@ class BookReaderOptions {
       'highlightUnderline': highlightUnderline,
     };
   }
-
-  /// Options carried over from the old reader where they differ from its
-  /// defaults.
-  factory BookReaderOptions.fromNovelSettings(Settings s) {
-    final o = BookReaderOptions();
-    final size = s.novelFontSize ?? 14;
-    if (size != 14) o.fontSize = (size / 14 * 100).round().clamp(50, 300);
-    final bg = s.novelReaderTheme ?? '#292832';
-    final fg = s.novelReaderTextColor ?? '#CCCCCC';
-    if (bg.toUpperCase() != '#292832' || fg.toUpperCase() != '#CCCCCC') {
-      final b = int.tryParse(bg.replaceFirst('#', ''), radix: 16);
-      final f = int.tryParse(fg.replaceFirst('#', ''), radix: 16);
-      if (b != null && f != null) {
-        o
-          ..theme = 'custom'
-          ..customBg = 0xFF000000 | (b & 0xFFFFFF)
-          ..customFg = 0xFF000000 | (f & 0xFFFFFF);
-      }
-    }
-    final line = s.novelReaderLineHeight ?? 1.5;
-    if (line != 1.5) o.lineHeight = line;
-    final padding = s.novelReaderPadding ?? 16;
-    if (padding != 16) o.margin = (padding / 3.9).round().clamp(0, 20);
-    o.justify = s.novelTextAlign != NovelTextAlign.left;
-    o.font = switch (s.novelFontFamily) {
-      'OpenDyslexic' => '"OpenDyslexic", sans-serif',
-      'Lexend' => '"Lexend", sans-serif',
-      'AtkinsonHyperlegible' => '"Atkinson Hyperlegible", sans-serif',
-      _ => o.font,
-    };
-    return o;
-  }
 }
 
 final bookReaderOptionsProvider =
@@ -397,13 +373,19 @@ class BookReaderOptionsNotifier extends Notifier<BookReaderOptions> {
         );
       } catch (_) {}
     }
-    return BookReaderOptions.fromNovelSettings(settingsRepository.current);
+    return BookReaderOptions();
   }
 
+  Timer? _writeTimer;
+
+  /// Applies [change] at once and writes it once the changes pause, so a
+  /// dragged slider is not a write per tick; [persist] writes it sooner.
   void set(void Function(BookReaderOptions o) change) {
     final next = state.copy();
     change(next);
-    _save(next);
+    state = next;
+    _writeTimer?.cancel();
+    _writeTimer = Timer(const Duration(milliseconds: 400), persist);
   }
 
   /// Restores the defaults, keeping each kind's view, the lookup and Anki
@@ -452,11 +434,14 @@ class BookReaderOptionsNotifier extends Notifier<BookReaderOptions> {
 
   /// Saves the options without a new state: the reading pace is updated in
   /// place as pages turn.
-  void persist() => _write(state);
+  void persist() {
+    _writeTimer?.cancel();
+    _write(state);
+  }
 
   void _save(BookReaderOptions next) {
     state = next;
-    _write(next);
+    persist();
   }
 
   // Device-local: saving must not make these settings win a sync.

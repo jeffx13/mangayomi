@@ -24,7 +24,7 @@ class NovelReaderScreen extends ConsumerWidget {
             tabs: [
               Tab(text: context.l10n.reader),
               Tab(text: context.l10n.general),
-              if (ttsSupported) Tab(text: context.l10n.tts),
+              if (ttsSupported) Tab(text: context.l10n.book_read_aloud),
               Tab(text: context.l10n.book_lookup),
             ],
           ),

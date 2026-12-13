@@ -119,6 +119,16 @@ class NovelPaginationResult {
   }
 }
 
+const _wrapperTags = {'div', 'section', 'article', 'main', 'aside', 'figure'};
+const _pictureTags = {'img', 'svg'};
+const _listTags = {'ul', 'ol'};
+
+// What the reader's styles add around a block, in logical pixels.
+const _listIndent = 40.0;
+const _cellPadding = 17.0;
+const _blockquoteInset = 19.0;
+const _blockquoteMargin = 10.0;
+
 /// Paginates HTML novel content into discrete pages sized to fit viewport dimensions.
 class NovelPaginator {
   const NovelPaginator._();
@@ -175,7 +185,13 @@ class NovelPaginator {
             .map((n) => n.text ?? '')
             .join()
             .trim();
-        if (combinedText.isNotEmpty) {
+        final hasPicture = currentParagraphNodes.any(
+          (n) =>
+              n is dom.Element &&
+              (_pictureTags.contains(n.localName) ||
+                  n.querySelector('img, svg') != null),
+        );
+        if (combinedText.isNotEmpty || hasPicture) {
           final p = dom.Element.tag('p');
           if (element.attributes.containsKey('data-tts-index')) {
             p.attributes['data-tts-index'] =
@@ -195,7 +211,7 @@ class NovelPaginator {
           final tag = node.localName?.toLowerCase() ?? '';
           if (tag == 'br') {
             flushParagraph();
-          } else if (tag == 'div') {
+          } else if (_wrapperTags.contains(tag)) {
             flushParagraph();
             processContainer(node);
           } else if (tag == 'p' ||
@@ -300,7 +316,7 @@ class NovelPaginator {
       }
     }
 
-    double measureText(String text, {double scale = 1.0}) {
+    double measureText(String text, {double scale = 1.0, double? width}) {
       final trimmed = text.trim();
       if (trimmed.isEmpty) return 0.0;
       final painter = TextPainter(
@@ -314,10 +330,50 @@ class NovelPaginator {
         ),
         textDirection: TextDirection.ltr,
         textAlign: textAlign,
-      )..layout(maxWidth: safeWidth);
+      )..layout(maxWidth: math.max(40.0, width ?? safeWidth));
       final h = painter.size.height;
       painter.dispose();
       return h;
+    }
+
+    // Source line breaks are spaces on screen, not lines.
+    double measureFlow(String text, double width) =>
+        measureText(text.replaceAll(RegExp(r'\s+'), ' '), width: width);
+
+    late double Function(dom.Element, double) listItemsHeight;
+
+    // [inner]: the width left of the item after its indent.
+    double listItemHeight(dom.Element item, double inner) {
+      if (_listTags.contains(item.localName)) {
+        return listItemsHeight(item, inner + _listIndent);
+      }
+      var h = 0.0;
+      final own = StringBuffer();
+      for (final n in item.nodes) {
+        if (n is dom.Element && _listTags.contains(n.localName)) {
+          h += listItemsHeight(n, inner);
+        } else {
+          own.write(n.text ?? '');
+        }
+      }
+      return h + measureFlow(own.toString(), inner);
+    }
+
+    listItemsHeight = (list, width) {
+      final inner = width - _listIndent;
+      return list.children.fold(0.0, (h, i) => h + listItemHeight(i, inner));
+    };
+
+    double tableRowHeight(dom.Element row, double width) {
+      final cells = row.children
+          .where((c) => c.localName == 'td' || c.localName == 'th')
+          .toList();
+      var h = 0.0;
+      for (final cell in cells) {
+        final cellWidth = width / cells.length - _cellPadding;
+        h = math.max(h, measureFlow(cell.text, cellWidth));
+      }
+      return h + _cellPadding;
     }
 
     double estimateElementHeight(dom.Element el) {
@@ -326,10 +382,16 @@ class NovelPaginator {
         return 220.0 + paragraphMargin;
       }
       if (tagName == 'table' || el.querySelector('table') != null) {
-        return 180.0 + paragraphMargin;
+        final rows = el.querySelectorAll('tr');
+        if (rows.isEmpty) return 180.0 + paragraphMargin;
+        return rows.fold(0.0, (h, r) => h + tableRowHeight(r, safeWidth)) +
+            _blockquoteMargin * 2;
       }
       if (tagName == 'hr') {
         return 16.0 + paragraphMargin;
+      }
+      if (_listTags.contains(tagName)) {
+        return listItemsHeight(el, safeWidth + _listIndent) + paragraphMargin;
       }
 
       final text = el.text.trim();
@@ -337,11 +399,66 @@ class NovelPaginator {
         return 0.0;
       }
 
+      if (tagName == 'blockquote') {
+        return measureText(text, width: safeWidth - _blockquoteInset) +
+            _blockquoteMargin * 2;
+      }
+
       final isHeading = tagName.startsWith('h') && tagName.length == 2;
       final headingScale = isHeading ? 1.4 : 1.0;
       final textH = measureText(text, scale: headingScale);
       final blockMargin = isHeading ? (paragraphMargin * 1.5) : paragraphMargin;
       return textH + blockMargin;
+    }
+
+    // A list, table or quote taller than a page, cut between its items into
+    // copies of itself that each fit; null when it has nothing to cut at.
+    List<dom.Element>? splitByItems(dom.Element el, double maxHeight) {
+      final tag = el.localName?.toLowerCase() ?? '';
+      final isList = _listTags.contains(tag);
+      final items = isList
+          ? el.children.where((c) => c.localName == 'li').toList()
+          : tag == 'table'
+          ? el.querySelectorAll('tr')
+          : tag == 'blockquote'
+          ? el.children.toList()
+          : <dom.Element>[];
+      if (items.length < 2) return null;
+      double itemHeight(dom.Element item) => switch (tag) {
+        'table' => tableRowHeight(item, safeWidth),
+        'blockquote' => estimateElementHeight(item),
+        _ => listItemHeight(item, safeWidth - _listIndent),
+      };
+      final room =
+          maxHeight - (isList ? paragraphMargin : _blockquoteMargin * 2);
+      final result = <dom.Element>[];
+      var group = <dom.Element>[];
+      var groupHeight = 0.0;
+      var before = 0;
+      void flushGroup() {
+        if (group.isEmpty) return;
+        final copy = el.clone(false);
+        if (tag == 'ol') {
+          final start = int.tryParse(el.attributes['start'] ?? '') ?? 1;
+          copy.attributes['start'] = '${start + before}';
+        }
+        for (final item in group) {
+          copy.append(item.clone(true));
+        }
+        result.add(copy);
+        before += group.length;
+        group = [];
+        groupHeight = 0.0;
+      }
+
+      for (final item in items) {
+        final h = itemHeight(item);
+        if (group.isNotEmpty && groupHeight + h > room) flushGroup();
+        group.add(item);
+        groupHeight += h;
+      }
+      flushGroup();
+      return result;
     }
 
     List<dom.Element> splitLargeElement(dom.Element element, double maxHeight) {
@@ -426,7 +543,9 @@ class NovelPaginator {
       final childHeight = estimateElementHeight(child);
 
       if (childHeight > maxContentHeight) {
-        final chunks = splitLargeElement(child, maxContentHeight);
+        final chunks =
+            splitByItems(child, maxContentHeight) ??
+            splitLargeElement(child, maxContentHeight);
         for (final chunk in chunks) {
           final chunkHeight = estimateElementHeight(chunk);
           if (currentPageHeight + chunkHeight > maxContentHeight &&

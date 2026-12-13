@@ -40,6 +40,7 @@ import 'package:super_sliver_list/super_sliver_list.dart';
 import 'package:mangayomi/modules/widgets/tv_menu.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:mangayomi/services/local_books/file_scanner.dart';
+import 'package:mangayomi/modules/library/utils/rescan_local_library.dart';
 
 class MangaHomeScreen extends ConsumerStatefulWidget {
   final Source source;

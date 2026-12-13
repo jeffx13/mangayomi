@@ -5,6 +5,7 @@ import 'package:shiori/shiori.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/providers/reader_state_provider.dart';
 import 'package:mangayomi/modules/novel/tts/novel_tts_service.dart';
+import 'package:mangayomi/eval/model/m_bridge.dart' show botToast;
 import 'package:mangayomi/providers/l10n_providers.dart';
 
 class TtsPlayerBar extends ConsumerStatefulWidget {
@@ -34,6 +35,7 @@ class _TtsPlayerBarState extends ConsumerState<TtsPlayerBar> {
   int _totalParagraphs = 0;
   StreamSubscription<TtsState>? _stateSub;
   StreamSubscription<int>? _indexSub;
+  StreamSubscription<String>? _errorSub;
 
   @override
   void initState() {
@@ -52,6 +54,9 @@ class _TtsPlayerBarState extends ConsumerState<TtsPlayerBar> {
         widget.onParagraphChanged?.call(i);
       }
     });
+    _errorSub = _tts.errorStream.listen((message) {
+      if (mounted) botToast(context.l10n.tts_error(message), second: 3);
+    });
     _initAndPlay();
   }
 
@@ -69,10 +74,16 @@ class _TtsPlayerBarState extends ConsumerState<TtsPlayerBar> {
     if (!mounted) return;
 
     final paragraphs = _tts.extractParagraphs(widget.htmlContent);
+    if (paragraphs.isEmpty) {
+      botToast(context.l10n.book_nothing_to_read, second: 3);
+      widget.onClose();
+      return;
+    }
     setState(() => _totalParagraphs = paragraphs.length);
     await _tts.speak(
       widget.htmlContent,
       startIndex: widget.startParagraph?.call() ?? 0,
+      paragraphs: paragraphs,
     );
   }
 
@@ -82,6 +93,7 @@ class _TtsPlayerBarState extends ConsumerState<TtsPlayerBar> {
   void dispose() {
     _stateSub?.cancel();
     _indexSub?.cancel();
+    _errorSub?.cancel();
     super.dispose();
   }
 

@@ -2701,6 +2701,18 @@ class AppLocalizationsAs extends AppLocalizations {
   String get text_align => 'পাঠ সংৰেখণ';
 
   @override
+  String get text_align_left => 'Align left';
+
+  @override
+  String get text_align_center => 'Align center';
+
+  @override
+  String get text_align_right => 'Align right';
+
+  @override
+  String get text_align_justify => 'Justify';
+
+  @override
   String get line_height => 'শাৰী উচ্চতা';
 
   @override
@@ -3134,6 +3146,11 @@ class AppLocalizationsAs extends AppLocalizations {
   String get tts_next => 'পরবর্তী অনুচ্ছেদ';
 
   @override
+  String tts_error(String message) {
+    return 'Read aloud failed: $message';
+  }
+
+  @override
   String tts_paragraph_progress(Object current, Object total) {
     return 'অনুচ্ছেদ $current / $total';
   }
@@ -3143,6 +3160,11 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String get tts_default => 'ডিফল্ট';
+
+  @override
+  String image_not_loaded(String name) {
+    return 'Image not loaded: $name';
+  }
 
   @override
   String get webtoon_disable_zoom_out => 'Webtoon disable zoom out';
@@ -5454,6 +5476,9 @@ class AppLocalizationsAs extends AppLocalizations {
   }
 
   @override
+  String get book_cannot_open_now => 'This book can\'t be opened right now.';
+
+  @override
   String get book_back => 'Back';
 
   @override
@@ -6021,6 +6046,11 @@ class AppLocalizationsAs extends AppLocalizations {
   }
 
   @override
+  String local_folders_unreachable(String names) {
+    return 'Couldn\'t open $names: the folder may have moved, or its drive or iCloud access is gone';
+  }
+
+  @override
   String local_folder_unreachable(String names) {
     return 'Can\'t open $names: the folder is no longer accessible. Pick it again.';
   }
@@ -6173,6 +6203,9 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String get book_read_aloud => 'Read aloud';
+
+  @override
+  String get book_nothing_to_read => 'Nothing to read aloud here';
 
   @override
   String get book_sleep_timer => 'Sleep timer';

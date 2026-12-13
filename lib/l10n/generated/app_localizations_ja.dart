@@ -2650,6 +2650,18 @@ class AppLocalizationsJa extends AppLocalizations {
   String get text_align => 'テキスト配置';
 
   @override
+  String get text_align_left => '左揃え';
+
+  @override
+  String get text_align_center => '中央揃え';
+
+  @override
+  String get text_align_right => '右揃え';
+
+  @override
+  String get text_align_justify => '両端揃え';
+
+  @override
   String get line_height => '行の高さ';
 
   @override
@@ -3078,6 +3090,11 @@ class AppLocalizationsJa extends AppLocalizations {
   String get tts_next => '次の段落';
 
   @override
+  String tts_error(String message) {
+    return '読み上げに失敗しました: $message';
+  }
+
+  @override
   String tts_paragraph_progress(Object current, Object total) {
     return '段落$current/$total';
   }
@@ -3087,6 +3104,11 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get tts_default => 'デフォルト';
+
+  @override
+  String image_not_loaded(String name) {
+    return '画像を読み込めませんでした：$name';
+  }
 
   @override
   String get webtoon_disable_zoom_out => 'Webtoonの縮小を無効化';
@@ -5334,6 +5356,9 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String get book_cannot_open_now => '今はこの本を開けません。';
+
+  @override
   String get book_back => '戻る';
 
   @override
@@ -5865,6 +5890,11 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String local_folders_unreachable(String names) {
+    return '$names を開けません：フォルダが移動したか、ドライブまたは iCloud へのアクセスが失われた可能性があります';
+  }
+
+  @override
   String local_folder_unreachable(String names) {
     return '$names を開けません：フォルダにアクセスできなくなりました。選び直してください。';
   }
@@ -6017,6 +6047,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get book_read_aloud => '読み上げ';
+
+  @override
+  String get book_nothing_to_read => 'ここには読み上げる内容がありません';
 
   @override
   String get book_sleep_timer => 'スリープタイマー';

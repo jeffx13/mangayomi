@@ -9,6 +9,7 @@ import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/modules/novel/novel_reader_controller_provider.dart';
 import 'package:mangayomi/modules/novel/tts/novel_tts_service.dart';
 import 'package:mangayomi/modules/novel/utils/novel_paginator.dart';
+import 'package:mangayomi/modules/novel/utils/novel_progress.dart';
 import 'package:mangayomi/modules/novel/widgets/novel_html_content.dart';
 import 'package:mangayomi/src/rust/api/epub.dart';
 import 'package:shiori/shiori.dart';
@@ -50,6 +51,9 @@ mixin NovelPaginationAndTtsMixin<T extends ConsumerStatefulWidget>
   ReaderMode? lastReaderMode;
   late final PageController spreadController = PageController();
   int currentSpreadIndex = 0;
+
+  /// While the page slider is dragged, pages crossed are not progress.
+  bool pageScrubbing = false;
   NovelPaginationResult? cachedPagination;
   String? _cachedPaginationHtml;
   double? _cachedPaginationWidth;
@@ -71,7 +75,6 @@ mixin NovelPaginationAndTtsMixin<T extends ConsumerStatefulWidget>
   double? chapterMinutes;
   final ValueNotifier<({int paragraph, int wordStart, int wordEnd})>
   ttsProgress = ValueNotifier((paragraph: -1, wordStart: -1, wordEnd: -1));
-  int ttsTotalBlocks = 0;
   StreamSubscription<int>? _ttsIndexSub;
   StreamSubscription<TtsState>? _ttsStateSub;
   StreamSubscription<TtsWordProgress>? _ttsWordSub;
@@ -118,15 +121,8 @@ mixin NovelPaginationAndTtsMixin<T extends ConsumerStatefulWidget>
     });
   }
 
-  /// Where the chapter was left, as a fraction of it: from the top once it is
-  /// read, and for "1", which marking read or unread writes (a page number to
-  /// the manga reader; this reader writes "1.0").
-  double get savedProgress {
-    if (openAt case final at?) return at;
-    final saved = chapter.lastPageRead ?? '';
-    if ((chapter.isRead ?? false) || saved == '1') return 0;
-    return double.tryParse(saved) ?? 0;
-  }
+  /// Where the chapter was left, as a fraction of it.
+  double get savedProgress => openAt ?? savedFraction(chapter.lastPageRead);
 
   void updatePaginatedOffsetBeforeDispose(ReaderMode readerMode) {
     if (!readerMode.isContinuous &&
@@ -162,17 +158,19 @@ mixin NovelPaginationAndTtsMixin<T extends ConsumerStatefulWidget>
             : currentSpreadIndex,
       );
     }
-    final total = NovelTtsService.instance
-        .extractParagraphs(currentHtmlContent ?? '')
-        .length;
-    if (total == 0 || maxOffset <= 0) return 0;
-    return ((offset / maxOffset) * total).floor().clamp(0, total - 1);
+    if (maxOffset <= 0) return 0;
+    return paragraphAtFraction(
+      NovelTtsService.instance.extractParagraphs(currentHtmlContent ?? ''),
+      offset / maxOffset,
+    );
   }
 
   void scrollToTtsParagraph(int index) {
-    if (!scrollController.hasClients || ttsTotalBlocks <= 0) return;
+    if (!scrollController.hasClients) return;
     final maxScroll = textScrollExtent;
-    final targetOffset = (index / ttsTotalBlocks) * maxScroll;
+    final targetOffset =
+        paragraphStartFraction(NovelTtsService.instance.paragraphs, index) *
+        maxScroll;
     scrollController.animateTo(
       targetOffset.clamp(0.0, maxScroll),
       duration: ShioriMotion.enter,
@@ -375,7 +373,9 @@ mixin NovelPaginationAndTtsMixin<T extends ConsumerStatefulWidget>
                   : pagination.progressForPage(pageIndex);
               offset = progress * (maxOffset > 0 ? maxOffset : 100);
               maxOffset = (maxOffset > 0 ? maxOffset : 100);
-              readerController.setChapterOffset(offset, maxOffset, true);
+              if (!pageScrubbing) {
+                readerController.setChapterOffset(offset, maxOffset, true);
+              }
               rebuildDetail.add(offset);
             },
             itemBuilder: (context, index) {

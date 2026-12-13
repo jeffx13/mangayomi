@@ -96,7 +96,7 @@ class NovelThemeButton extends StatelessWidget {
     final txt = _parseColor(textColor);
     return AnimatedContainer(
       duration: ShioriMotion.standard,
-      height: 52,
+      height: MediaQuery.textScalerOf(context).scale(52),
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: bg,
@@ -438,21 +438,34 @@ class NovelColorPicker extends StatelessWidget {
 
 class NovelAlignButton extends StatelessWidget {
   final IconData icon;
+  final String label;
   final bool isSelected;
   final VoidCallback onTap;
 
   const NovelAlignButton({
     super.key,
     required this.icon,
+    required this.label,
     required this.isSelected,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      label: label,
+      excludeSemantics: true,
+      onTap: onTap,
+      child: Tooltip(message: label, child: _body(context)),
+    );
+  }
+
+  Widget _body(BuildContext context) {
     return AnimatedContainer(
       duration: ShioriMotion.standard,
-      height: 36,
+      height: context.shiori.density.minTarget,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: isSelected
@@ -503,6 +516,14 @@ class NovelModeChipButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final primaryColor = context.shiori.color.accent;
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      child: _body(context, primaryColor),
+    );
+  }
+
+  Widget _body(BuildContext context, Color primaryColor) {
     return AnimatedContainer(
       duration: ShioriMotion.standard,
       clipBehavior: Clip.antiAlias,

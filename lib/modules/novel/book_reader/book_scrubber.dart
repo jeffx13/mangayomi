@@ -78,8 +78,18 @@ class _BookScrubberState extends State<BookScrubber> {
                 value: f.clamp(0, 1),
                 activeColor: colors.link,
                 inactiveColor: colors.fg.withValues(alpha: 0.15),
+                semanticFormatterCallback: (_) => [
+                  if (label.isNotEmpty) label,
+                  '${(f * 100).floor()}%',
+                ].join(' · '),
                 onChanged: (v) => setState(() => _held = v),
-                onChangeEnd: widget.onJump,
+                onChangeEnd: (v) {
+                  widget.onJump(v);
+                  // A short move may not make the page report a position.
+                  Future.delayed(const Duration(seconds: 1), () {
+                    if (mounted) setState(() => _held = null);
+                  });
+                },
               ),
             ),
           ),

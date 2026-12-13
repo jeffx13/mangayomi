@@ -55,6 +55,23 @@ String? coveringChapter(EpubStructure book, String sectionId) {
       chapters.first.id;
 }
 
+/// The sections that make up the chapter starting at [url]: it and the
+/// sections after it in [spine], up to the next one in [chapterUrls]. A book
+/// split into several files per chapter links only the first in its contents.
+List<String> chapterSections(
+  List<String> spine,
+  String url,
+  Set<String> chapterUrls,
+) {
+  final start = spine.indexOf(url);
+  if (start < 0) return [url];
+  var end = start + 1;
+  while (end < spine.length && !chapterUrls.contains(spine[end])) {
+    end++;
+  }
+  return spine.sublist(start, end);
+}
+
 /// Numbers for a title with several book files: the files in natural name
 /// order, each one's rows in their current order. Returns only the rows
 /// whose number changes.

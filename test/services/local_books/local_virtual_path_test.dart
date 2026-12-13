@@ -41,4 +41,45 @@ void main() {
       'local/../elsewhere/Title',
     );
   });
+
+  test('folders saved before they had names get one from their path', () {
+    final folders = storedLocalFolders(Settings()..localFolders = ['/a/Books']);
+    expect(folders.single.name, 'Books');
+    expect(folders.single.path, '/a/Books');
+  });
+
+  test('a stored absolute path maps into its folder', () {
+    expect(
+      localVirtualPathFromStoredPath('$documents/local/Title/Ch 1.cbz', [
+        local,
+      ]),
+      'local/Title/Ch 1.cbz',
+    );
+  });
+
+  test('a stored virtual path is kept', () {
+    expect(
+      localVirtualPathFromStoredPath('local/Title/Ch 1.cbz', [local]),
+      'local/Title/Ch 1.cbz',
+    );
+  });
+
+  test('a path outside every folder only has its separators fixed', () {
+    expect(
+      localVirtualPathFromStoredPath(r'D:\Other\Title', [local]),
+      isNot(contains(r'\')),
+    );
+    expect(localVirtualPathFromStoredPath('  ', [local]), '');
+    expect(localVirtualPathFromStoredPath(null, [local]), '');
+  });
+
+  test('folder names are made unique and "local" is reserved', () {
+    final folders = normalizeLocalFolders([
+      LocalFolder(name: 'Books', path: '/a/Books'),
+      LocalFolder(name: 'Books', path: '/b/Books'),
+      LocalFolder(name: 'local', path: '/c'),
+      LocalFolder(name: 'Empty', path: ' '),
+    ]);
+    expect(folders.map((f) => f.name), ['Books', 'Books 2', 'Local']);
+  });
 }

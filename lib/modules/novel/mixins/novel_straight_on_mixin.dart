@@ -54,18 +54,23 @@ mixin NovelStraightOnMixin<T extends ConsumerStatefulWidget>
       return;
     }
     if (past.abs() < _pull) return;
-    final next = past > 0;
+    openSection(past > 0);
+  }
+
+  /// Opens the section after or before this one, at its first or last page,
+  /// when this book reads straight on and has one there; whether it did.
+  bool openSection(bool next) {
+    if (!readsStraightOn || _turning) return false;
     if (next ? !straightOnAtEnd : !readerController.hasPreviousChapter) {
-      return;
+      return false;
     }
+    final target = next
+        ? readerController.getNextChapter()
+        : readerController.getPrevChapter();
     _turning = true;
     ReaderChapterNavigation.markNavigatingToChapter();
     ReaderChapterNavigation.openInstantly(at: next ? 0 : 1);
-    pushReplacementMangaReaderView(
-      context: context,
-      chapter: next
-          ? readerController.getNextChapter()
-          : readerController.getPrevChapter(),
-    );
+    pushReplacementMangaReaderView(context: context, chapter: target);
+    return true;
   }
 }

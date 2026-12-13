@@ -76,8 +76,14 @@ class _TtsSettingsTabState extends ConsumerState<TtsSettingsTab> {
 
   Future<void> _loadLanguages() async {
     final tts = NovelTtsService.instance;
-    final langs = await tts.getLanguages();
-    langs.sort((a, b) => a.toString().compareTo(b.toString()));
+    final List<dynamic> langs;
+    try {
+      langs = [...await tts.getLanguages()]
+        ..sort((a, b) => a.toString().compareTo(b.toString()));
+    } catch (_) {
+      if (mounted) setState(() => _loaded = true);
+      return;
+    }
     if (mounted) {
       setState(() {
         _languages = langs;
@@ -165,7 +171,7 @@ class _TtsSettingsTabState extends ConsumerState<TtsSettingsTab> {
               onChanged: (value) {
                 final code = value == systemDefault ? null : value;
                 ref.read(ttsLanguageStateProvider.notifier).set(code);
-                if (code != null) NovelTtsService.instance.setLanguage(code);
+                NovelTtsService.instance.setLanguage(code);
               },
             )
           else

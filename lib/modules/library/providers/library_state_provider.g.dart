@@ -942,7 +942,7 @@ final class MangaFilterSourceStateProvider
     extends
         $NotifierProvider<
           MangaFilterSourceState,
-          (List<String>, List<String>, List<String>)
+          (List<String>, List<String>)
         > {
   MangaFilterSourceStateProvider._({
     required MangaFilterSourceStateFamily super.from,
@@ -971,11 +971,10 @@ final class MangaFilterSourceStateProvider
   MangaFilterSourceState create() => MangaFilterSourceState();
 
   /// {@macro riverpod.override_with_value}
-  Override overrideWithValue((List<String>, List<String>, List<String>) value) {
+  Override overrideWithValue((List<String>, List<String>) value) {
     return $ProviderOverride(
       origin: this,
-      providerOverride:
-          $SyncValueProvider<(List<String>, List<String>, List<String>)>(value),
+      providerOverride: $SyncValueProvider<(List<String>, List<String>)>(value),
     );
   }
 
@@ -992,15 +991,15 @@ final class MangaFilterSourceStateProvider
 }
 
 String _$mangaFilterSourceStateHash() =>
-    r'022685c47def76380546bb4017e7f5860d3bbd46';
+    r'3e36c7b7de26e8742a611b59d311813867bfbbbc';
 
 final class MangaFilterSourceStateFamily extends $Family
     with
         $ClassFamilyOverride<
           MangaFilterSourceState,
-          (List<String>, List<String>, List<String>),
-          (List<String>, List<String>, List<String>),
-          (List<String>, List<String>, List<String>),
+          (List<String>, List<String>),
+          (List<String>, List<String>),
+          (List<String>, List<String>),
           ({List<Manga> mangaList, ItemType itemType, Settings settings})
         > {
   MangaFilterSourceStateFamily._()
@@ -1026,7 +1025,7 @@ final class MangaFilterSourceStateFamily extends $Family
 }
 
 abstract class _$MangaFilterSourceState
-    extends $Notifier<(List<String>, List<String>, List<String>)> {
+    extends $Notifier<(List<String>, List<String>)> {
   late final _$args =
       ref.$arg
           as ({List<Manga> mangaList, ItemType itemType, Settings settings});
@@ -1034,7 +1033,7 @@ abstract class _$MangaFilterSourceState
   ItemType get itemType => _$args.itemType;
   Settings get settings => _$args.settings;
 
-  (List<String>, List<String>, List<String>) build({
+  (List<String>, List<String>) build({
     required List<Manga> mangaList,
     required ItemType itemType,
     required Settings settings,
@@ -1044,18 +1043,15 @@ abstract class _$MangaFilterSourceState
   WhenComplete runBuild() {
     final ref =
         this.ref
-            as $Ref<
-              (List<String>, List<String>, List<String>),
-              (List<String>, List<String>, List<String>)
-            >;
+            as $Ref<(List<String>, List<String>), (List<String>, List<String>)>;
     final element =
         ref.element
             as $ClassProviderElement<
               AnyNotifier<
-                (List<String>, List<String>, List<String>),
-                (List<String>, List<String>, List<String>)
+                (List<String>, List<String>),
+                (List<String>, List<String>)
               >,
-              (List<String>, List<String>, List<String>),
+              (List<String>, List<String>),
               Object?,
               Object?
             >;

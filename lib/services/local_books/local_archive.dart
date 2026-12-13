@@ -12,6 +12,8 @@ import 'package:mangayomi/providers/storage_provider.dart';
 import 'package:mangayomi/services/local_books/local_directory_resolver.dart';
 import 'package:mangayomi/services/local_books/epub_package.dart';
 import 'package:mangayomi/services/local_books/local_directory_access.dart';
+import 'package:mangayomi/services/local_books/place_file.dart';
+import 'package:mangayomi/utils/localized_message.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
@@ -174,10 +176,20 @@ Future<Manga?> openedFile(Ref ref, String path) async {
   }
 }
 
+/// An imported book that could not be read.
+class UnreadableBooksException implements Exception {
+  UnreadableBooksException(this.message);
+  final String message;
+
+  @override
+  String toString() => message;
+}
+
 /// Puts [paths] into the books folder (Add new books to): one file as a
 /// title on its own, several in their own folder as one title, as the
 /// scanner reads them. Then scans them and adds the title to the library.
-/// Null when the books folder can't be reached.
+/// Null when the books folder can't be reached; throws if a book can't be
+/// read or no title appears for it.
 Future<Manga?> importIntoBooksFolder(Ref ref, List<String> paths) async {
   if (paths.isEmpty) return null;
   paths = [
@@ -196,7 +208,15 @@ Future<Manga?> importIntoBooksFolder(Ref ref, List<String> paths) async {
   final dir = paths.length == 1 ? root : p.join(root, _getName(paths.first));
   await Directory(dir).create(recursive: true);
   final placed = [for (final path in paths) await _place(path, dir)];
-  await scanLocalFolders(ref);
+  final unreadable = await scanLocalFolders(ref);
+  final names = {for (final path in placed) p.basename(path)}
+    ..retainAll(unreadable);
+  if (names.isNotEmpty) {
+    final list = names.join(', ');
+    throw UnreadableBooksException(
+      localizedMessage((l) => l.local_books_unreadable(list)),
+    );
+  }
   final link = getLocalVirtualPath(
     LocalFolder(name: folder.name, path: root),
     paths.length == 1 ? placed.single : dir,
@@ -205,7 +225,13 @@ Future<Manga?> importIntoBooksFolder(Ref ref, List<String> paths) async {
   final manga = (await mangaRepository.getAllLocal())
       .where((m) => localVirtualPathFromStoredPath(m.link, folders) == link)
       .firstOrNull;
-  if (manga != null && manga.favorite != true) {
+  if (manga == null) {
+    final list = placed.map(p.basename).join(', ');
+    throw UnreadableBooksException(
+      localizedMessage((l) => l.local_books_unreadable(list)),
+    );
+  }
+  if (manga.favorite != true) {
     await mangaRepository.save(manga..favorite = true);
   }
   return manga;
@@ -224,83 +250,25 @@ Future<String> _keepImported(String source, int mangaId) async {
   return _place(source, dir);
 }
 
-/// Titles imported earlier point at the picker's temporary copy, which iOS
-/// clears: moves each file still there to the app's own storage, once.
-/// Files already gone are left as they are.
-Future<void> keepEarlierImports() async {
-  for (final manga in mangaRepository.getLocalArchive()) {
-    if (manga.source != 'archive' || manga.id == null) continue;
-    final moved = <String, String>{};
-    final changed = <Chapter>[];
-    for (final chapter in chapterRepository.getAllByMangaId(manga.id)) {
-      final path = chapter.archivePath ?? '';
-      if (path.isEmpty || !await _isTemporary(path)) continue;
-      var kept = moved[path];
-      if (kept == null) {
-        if (!await File(path).exists()) continue;
-        kept = moved[path] = await _keepImported(path, manga.id!);
-      }
-      changed.add(chapter..archivePath = kept);
-    }
-    if (changed.isNotEmpty) await chapterRepository.putAll(changed);
-  }
-}
-
 /// Whether [path] is a copy the app was given (by the picker, or by Files
 /// through Open in) in its temporary folder or Documents/Inbox.
 Future<bool> _isTemporary(String path) async {
-  String plain(String path) =>
-      path.startsWith('/private/') ? path.substring('/private'.length) : path;
-  final file = plain(path);
-  final temporary = plain((await getTemporaryDirectory()).path);
-  final documents = plain((await getApplicationDocumentsDirectory()).path);
-  return p.isWithin(temporary, file) ||
-      // iOS's tmp, where the pickers and Open in put their copies
-      // (getTemporaryDirectory is Library/Caches there).
-      (Platform.isIOS && p.isWithin(plain(Directory.systemTemp.path), file)) ||
-      p.isWithin(p.join(documents, 'Inbox'), file);
+  final documents = (await getApplicationDocumentsDirectory()).path;
+  return isWithinAny(path, [
+    (await getTemporaryDirectory()).path,
+    // iOS's tmp, where the pickers and Open in put their copies
+    // (getTemporaryDirectory is Library/Caches there).
+    if (Platform.isIOS) Directory.systemTemp.path,
+    p.join(documents, 'Inbox'),
+  ]);
 }
 
-/// Puts [source] into [dir] under its own name, numbered if another file
-/// has it ("Book 2.epub"). A file there with the same name and size, or one
-/// iCloud Drive keeps off the device, counts as the same file. Temporary
-/// copies are moved; anything else is copied.
-Future<String> _place(String source, String dir) async {
-  final name = p.basenameWithoutExtension(source);
-  final extension = p.extension(source);
-  final temporary = await _isTemporary(source);
-  final size = await File(source).length();
-  var target = p.join(dir, '$name$extension');
-  for (var n = 2; ; n++) {
-    final there = File(target);
-    final same =
-        LocalDirectoryAccess.notDownloaded.contains(target) ||
-        (await there.exists() && await there.length() == size);
-    if (same) {
-      if (temporary) await _remove(source);
-      return target;
-    }
-    if (!await there.exists()) break;
-    target = p.join(dir, '$name $n$extension');
-  }
-  if (temporary) {
-    try {
-      await File(source).rename(target);
-      return target;
-    } on FileSystemException {
-      // Another volume, like iCloud Drive: copied below.
-    }
-  }
-  await File(source).copy(target);
-  if (temporary) await _remove(source);
-  return target;
-}
-
-Future<void> _remove(String path) async {
-  try {
-    await File(path).delete();
-  } catch (_) {}
-}
+Future<String> _place(String source, String dir) async => placeFile(
+  source,
+  dir,
+  temporary: await _isTemporary(source),
+  notDownloaded: LocalDirectoryAccess.notDownloaded,
+);
 
 String _getName(String path) {
   return path

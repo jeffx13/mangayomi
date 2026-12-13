@@ -2644,6 +2644,18 @@ class AppLocalizationsKo extends AppLocalizations {
   String get text_align => '텍스트 정렬';
 
   @override
+  String get text_align_left => '왼쪽 정렬';
+
+  @override
+  String get text_align_center => '가운데 정렬';
+
+  @override
+  String get text_align_right => '오른쪽 정렬';
+
+  @override
+  String get text_align_justify => '양쪽 정렬';
+
+  @override
   String get line_height => '줄 높이';
 
   @override
@@ -3069,6 +3081,11 @@ class AppLocalizationsKo extends AppLocalizations {
   String get tts_next => '다음 단락';
 
   @override
+  String tts_error(String message) {
+    return '읽어 주기에 실패했습니다: $message';
+  }
+
+  @override
   String tts_paragraph_progress(Object current, Object total) {
     return '단락 $current / $total';
   }
@@ -3078,6 +3095,11 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get tts_default => '기본';
+
+  @override
+  String image_not_loaded(String name) {
+    return '이미지를 불러오지 못했습니다: $name';
+  }
 
   @override
   String get webtoon_disable_zoom_out => '웹툰 축소 비활성화';
@@ -5346,6 +5368,9 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String get book_cannot_open_now => '지금은 이 책을 열 수 없습니다.';
+
+  @override
   String get book_back => '돌아가기';
 
   @override
@@ -5879,6 +5904,11 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String local_folders_unreachable(String names) {
+    return '$names을(를) 열 수 없습니다: 폴더가 옮겨졌거나 드라이브 또는 iCloud 접근이 끊겼을 수 있습니다';
+  }
+
+  @override
   String local_folder_unreachable(String names) {
     return '$names을(를) 열 수 없습니다: 폴더에 더 이상 접근할 수 없습니다. 다시 선택하세요.';
   }
@@ -6031,6 +6061,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get book_read_aloud => '소리 내어 읽기';
+
+  @override
+  String get book_nothing_to_read => '여기에는 읽어 줄 내용이 없습니다';
 
   @override
   String get book_sleep_timer => '취침 타이머';

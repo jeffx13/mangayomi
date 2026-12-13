@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/modules/lookup/book_lookup_settings.dart';
 import 'package:mangayomi/modules/novel/book_reader/book_reader_options.dart';
+import 'package:mangayomi/modules/novel/widgets/novel_settings_controls.dart';
 import 'package:mangayomi/modules/reader_common/utils/reader_orientation.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:shiori/shiori.dart';
@@ -29,6 +30,11 @@ void showBookOptions(BuildContext context, {required bool web}) {
     ),
   );
 }
+
+String _hex(int argb) =>
+    '#${(argb & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}';
+
+int _argb(String hex) => 0xFF000000 | int.parse(hex.substring(1), radix: 16);
 
 class _Options extends ConsumerWidget {
   const _Options({required this.scroll, required this.web});
@@ -117,6 +123,7 @@ class _Options extends ConsumerWidget {
         min: min,
         max: max,
         divisions: divisions,
+        semanticFormatterCallback: (_) => '$title: $label',
         onChanged: onChanged,
       ),
     );
@@ -134,19 +141,39 @@ class _Options extends ConsumerWidget {
             padding: const EdgeInsets.symmetric(horizontal: 12),
             children: [
               for (final id in themeNames.keys)
-                if (id != 'custom' ||
-                    o.theme == 'custom' ||
-                    o.customBg != BookReaderOptions().customBg)
-                  _ThemeSwatch(
-                    label: themeNames[id]!,
-                    colors: (o.copy()..theme = id).colors,
-                    auto: id == 'auto',
-                    selected: o.theme == id,
-                    onTap: () => set((x) => x.theme = id),
-                  ),
+                _ThemeSwatch(
+                  label: themeNames[id]!,
+                  colors: o.colorsOf(id),
+                  auto: id == 'auto',
+                  selected: o.theme == id,
+                  onTap: () => set((x) => x.theme = id),
+                ),
             ],
           ),
         ),
+        if (o.theme == 'custom')
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: Row(
+              children: [
+                Expanded(
+                  child: NovelColorPicker(
+                    label: l10n.background,
+                    color: _hex(o.customBg),
+                    onColorChanged: (c) => set((x) => x.customBg = _argb(c)),
+                  ),
+                ),
+                const SizedBox(width: ShioriSpace.s8),
+                Expanded(
+                  child: NovelColorPicker(
+                    label: l10n.text,
+                    color: _hex(o.customFg),
+                    onColorChanged: (c) => set((x) => x.customFg = _argb(c)),
+                  ),
+                ),
+              ],
+            ),
+          ),
         // Size
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -403,49 +430,56 @@ class _ThemeSwatch extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(ShioriShape.card),
-        onTap: onTap,
-        child: Column(
-          children: [
-            Container(
-              width: 52,
-              height: 52,
-              decoration: BoxDecoration(
-                color: colors.bg,
-                gradient: auto
-                    ? const LinearGradient(
-                        colors: [
-                          Colors.white,
-                          Colors.white,
-                          Colors.black,
-                          Colors.black,
-                        ],
-                        stops: [0, 0.5, 0.5, 1],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      )
-                    : null,
-                borderRadius: BorderRadius.circular(ShioriShape.card),
-                border: Border.all(
-                  color: selected ? scheme.primary : scheme.outlineVariant,
-                  width: selected ? 3 : 1,
+      child: Semantics(
+        button: true,
+        selected: selected,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(ShioriShape.card),
+          onTap: onTap,
+          child: Column(
+            children: [
+              Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(
+                  color: colors.bg,
+                  gradient: auto
+                      ? const LinearGradient(
+                          colors: [
+                            Colors.white,
+                            Colors.white,
+                            Colors.black,
+                            Colors.black,
+                          ],
+                          stops: [0, 0.5, 0.5, 1],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        )
+                      : null,
+                  borderRadius: BorderRadius.circular(ShioriShape.card),
+                  border: Border.all(
+                    color: selected ? scheme.primary : scheme.outlineVariant,
+                    width: selected ? 3 : 1,
+                  ),
                 ),
-              ),
-              alignment: Alignment.center,
-              child: auto
-                  ? null
-                  : Text(
-                      'Aa',
-                      style: context.shiori.text.section.copyWith(
-                        color: colors.fg,
-                        fontWeight: FontWeight.w500,
+                alignment: Alignment.center,
+                child: selected
+                    // shiori: readable on both halves of the Auto swatch
+                    ? Icon(Icons.check, color: auto ? Colors.grey : colors.fg)
+                    : auto
+                    ? null
+                    : Text(
+                        'Aa',
+                        style: context.shiori.text.section.copyWith(
+                          color: colors.fg,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
-                    ),
-            ),
-            const SizedBox(height: 4),
-            Text(label, style: context.shiori.text.meta),
-          ],
+              ),
+              const SizedBox(height: 4),
+              Text(label, style: context.shiori.text.meta),
+            ],
+          ),
         ),
       ),
     );

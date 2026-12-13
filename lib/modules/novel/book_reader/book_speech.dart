@@ -11,13 +11,20 @@ import 'package:mangayomi/modules/novel/tts/tts_settings_tab.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 
 /// The index of the paragraph in [paragraphs] that starts like [text],
-/// where reading aloud starts from the text on screen.
-int paragraphOf(List<String> paragraphs, String text) {
+/// where reading aloud starts from the text on screen. [before] is how many
+/// paragraphs that start the same come earlier in the chapter, so a repeated
+/// line is found at its own place.
+int paragraphOf(List<String> paragraphs, String text, {int before = 0}) {
   String norm(String s) => s.replaceAll(RegExp(r'\s+'), ' ').trim();
   final want = norm(text);
   if (want.isEmpty) return 0;
   final head = want.substring(0, min(want.length, 40));
-  return max(paragraphs.indexWhere((p) => norm(p).startsWith(head)), 0);
+  final hits = [
+    for (final (i, p) in paragraphs.indexed)
+      if (norm(p).startsWith(head)) i,
+  ];
+  if (hits.isEmpty) return 0;
+  return hits[min(before, hits.length - 1)];
 }
 
 /// [html] prepared for reading aloud: without note markers, back links from

@@ -6,6 +6,8 @@ import 'package:mangayomi/eval/lib.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/services/epub_images.dart';
 import 'package:mangayomi/services/web_chapter_html.dart';
+import 'package:mangayomi/services/local_books/book_chapters.dart';
+import 'package:mangayomi/services/local_books/epub_structure.dart';
 import 'package:mangayomi/services/local_books/local_folders.dart';
 import 'package:mangayomi/providers/browse_state_provider.dart';
 import 'package:mangayomi/providers/storage_provider.dart';
@@ -35,11 +37,22 @@ Future<(String, EpubNovel?)> getHtmlContent(
         EpubNovel book;
         String htmlContent = "";
         if (chapter.url != null && chapter.url!.isNotEmpty) {
-          // One section, by its spine idref, and only the images it uses.
-          htmlContent = await getChapterContent(
-            epubPath: archivePath,
-            chapterPath: chapter.url!,
+          // The sections that make up this chapter (a book may split one over
+          // several files), read one by one with only the images they use:
+          // the whole book is never parsed.
+          final structure = await readEpubStructureInIsolate(archivePath);
+          final sections = chapterSections(
+            [for (final s in structure.spine) s.id],
+            chapter.url!,
+            {for (final c in chapter.manga.value!.chapters) c.url ?? ''},
           );
+          htmlContent = [
+            for (final section in sections)
+              await getChapterContent(
+                epubPath: archivePath,
+                chapterPath: section,
+              ),
+          ].join('\n');
           final meta = await parseEpubFromPath(
             epubPath: archivePath,
             fullData: false,

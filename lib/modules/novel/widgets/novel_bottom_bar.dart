@@ -116,9 +116,12 @@ class NovelBottomBar extends ConsumerWidget {
   final double Function() offset;
   final double Function() maxOffset;
   final double? Function() chapterMinutes;
+  final bool hasPrevChapter;
+  final bool hasNextChapter;
   final bool ttsSupported;
   final bool showTts;
   final ValueChanged<int> onFontSizeChanged;
+  final ValueChanged<bool> onPageScrub;
   final void Function(ReaderMode mode, PageMode pageMode) onLayoutModeCycled;
   final VoidCallback onToggleTts;
   final VoidCallback onOpenSettings;
@@ -140,9 +143,12 @@ class NovelBottomBar extends ConsumerWidget {
     required this.offset,
     required this.maxOffset,
     required this.chapterMinutes,
+    required this.hasPrevChapter,
+    required this.hasNextChapter,
     required this.ttsSupported,
     required this.showTts,
     required this.onFontSizeChanged,
+    required this.onPageScrub,
     required this.onLayoutModeCycled,
     required this.onToggleTts,
     required this.onOpenSettings,
@@ -178,8 +184,6 @@ class NovelBottomBar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final hasPrevChapter = readerController.hasPreviousChapter;
-    final hasNextChapter = readerController.hasNextChapter;
     final mediaQuery = MediaQuery.of(context);
     final bottomInset = max(
       mediaQuery.viewPadding.bottom,
@@ -306,6 +310,10 @@ class NovelBottomBar extends ConsumerWidget {
                                                           ),
                                                     ),
                                                     child: Slider(
+                                                      onChangeStart: (_) =>
+                                                          onPageScrub(true),
+                                                      onChangeEnd: (_) =>
+                                                          onPageScrub(false),
                                                       onChanged: (value) {
                                                         if (totalItems > 1 &&
                                                             spreadController

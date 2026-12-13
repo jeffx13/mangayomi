@@ -2,11 +2,13 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
+import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:html/parser.dart' as html_parser;
 import 'package:html/dom.dart' as dom;
 import 'package:mangayomi/services/now_playing.dart';
+import 'package:mangayomi/utils/log/logger.dart';
 
 enum TtsState { stopped, playing, paused }
 
@@ -27,9 +29,8 @@ class TtsWordProgress {
 class NovelTtsService {
   NovelTtsService._();
   static final NovelTtsService instance = NovelTtsService._();
-  static const _manualInterruptionWindow = Duration(milliseconds: 500);
+  static const _staleCallbackWindow = Duration(milliseconds: 500);
   bool get isSupported => !Platform.isLinux;
-  bool get _isSupported => isSupported;
 
   FlutterTts? _flutterTts;
   final _stateController = StreamController<TtsState>.broadcast();
@@ -40,6 +41,10 @@ class NovelTtsService {
   Stream<int> get paragraphIndexStream => _paragraphIndexController.stream;
   Stream<TtsWordProgress> get wordProgressStream =>
       _wordProgressController.stream;
+  final _errorController = StreamController<String>.broadcast();
+
+  /// The engine's message when it fails to speak.
+  Stream<String> get errorStream => _errorController.stream;
   final _chapterDoneController = StreamController<bool>.broadcast();
 
   /// Emits when the text given to [speak] was read to its end: true when ⏭
@@ -67,26 +72,31 @@ class NovelTtsService {
   double _speed = 0.5;
   double _pitch = 1.0;
   String? _language;
-  DateTime? _manualInterruptionUntil;
+  bool _utteranceLive = false;
+  int _staleCallbacks = 0;
+  DateTime? _staleCallbackUntil;
 
   Future<void> _ensureInitialized() async {
-    if (!_isSupported) return;
+    if (!isSupported) return;
     if (_flutterTts != null) return;
     // Only assigned on full success below, so a failed init can be retried
     // instead of leaving _flutterTts non-null with nothing wired up.
     final tts = FlutterTts();
     try {
       tts.setCompletionHandler(() {
-        if (_isManualInterruptionActive) return;
+        if (_isStaleCallback) return;
         _onParagraphComplete();
       });
 
       tts.setCancelHandler(() {
-        if (_isManualInterruptionActive) return;
+        if (_isStaleCallback) return;
         _setState(TtsState.stopped);
       });
 
       tts.setErrorHandler((msg) {
+        AppLogger.log('[read aloud] engine error: $msg');
+        _errorController.add('$msg');
+        _utteranceLive = false;
         _setState(TtsState.stopped);
       });
 
@@ -226,18 +236,30 @@ class NovelTtsService {
     }
   }
 
-  bool get _isManualInterruptionActive {
-    final until = _manualInterruptionUntil;
-    return until != null && DateTime.now().isBefore(until);
-  }
-
-  void _markManualInterruption() {
-    _manualInterruptionUntil = DateTime.now().add(_manualInterruptionWindow);
+  /// Whether a callback is the one owed by an utterance this service
+  /// stopped, rather than by the one it speaks now. Each stopped utterance
+  /// owes one, for [_staleCallbackWindow] at most, so a short paragraph
+  /// spoken at once still reports its own end.
+  bool get _isStaleCallback {
+    final until = _staleCallbackUntil;
+    if (until != null &&
+        DateTime.now().isBefore(until) &&
+        _staleCallbacks > 0) {
+      _staleCallbacks--;
+      return true;
+    }
+    _staleCallbacks = 0;
+    _utteranceLive = false;
+    return false;
   }
 
   Future<void> _stopCurrentUtterance() async {
-    if (!_isSupported) return;
-    _markManualInterruption();
+    if (!isSupported) return;
+    if (_utteranceLive) {
+      _utteranceLive = false;
+      _staleCallbacks++;
+      _staleCallbackUntil = DateTime.now().add(_staleCallbackWindow);
+    }
     await _flutterTts?.stop();
   }
 
@@ -254,13 +276,25 @@ class NovelTtsService {
     _pausedNatively = false;
   }
 
-  static const _blockSelector =
-      'p, h1, h2, h3, h4, h5, h6, li, blockquote, div';
+  static const _blockTags = {
+    'p',
+    'h1',
+    'h2',
+    'h3',
+    'h4',
+    'h5',
+    'h6',
+    'li',
+    'blockquote',
+    'div',
+  };
+  static final _blockSelector = '${_blockTags.join(', ')}, span[data-tts-run]';
 
   List<String> extractParagraphs(String htmlContent) {
     final doc = html_parser.parse(htmlContent);
     final body = doc.body;
     if (body == null) return [];
+    _wrapLooseRuns(body);
 
     final text = body.text.trim();
     if (text.isEmpty) return [];
@@ -289,29 +323,35 @@ class NovelTtsService {
 
   Future<void> setSpeed(double speed) async {
     _speed = speed;
-    if (!_isSupported) return;
+    if (!isSupported) return;
     await _ensureInitialized();
     await _flutterTts!.setSpeechRate(speed);
   }
 
   Future<void> setPitch(double pitch) async {
     _pitch = pitch;
-    if (!_isSupported) return;
+    if (!isSupported) return;
     await _ensureInitialized();
     await _flutterTts!.setPitch(pitch);
   }
 
-  Future<void> setLanguage(String language) async {
+  /// A null [language] goes back to the engine's default.
+  Future<void> setLanguage(String? language) async {
     _language = language;
     // A voice for another language would mispronounce this one.
     final voice = _voice?['locale']?.toLowerCase().replaceAll('_', '-');
     if (voice != null &&
-        !voice.startsWith(language.toLowerCase().split(RegExp('[-_]')).first)) {
+        (language == null ||
+            !voice.startsWith(
+              language.toLowerCase().split(RegExp('[-_]')).first,
+            ))) {
       _voice = null;
     }
-    if (!_isSupported) return;
+    if (!isSupported) return;
     await _ensureInitialized();
-    await _flutterTts!.setLanguage(language);
+    await _flutterTts!.setLanguage(
+      language ?? PlatformDispatcher.instance.locale.toLanguageTag(),
+    );
   }
 
   /// The chosen voice, applied again whenever the language is set.
@@ -319,19 +359,19 @@ class NovelTtsService {
 
   Future<void> setVoice(Map<String, String> voice) async {
     _voice = voice;
-    if (!_isSupported) return;
+    if (!isSupported) return;
     await _ensureInitialized();
     await _flutterTts!.setVoice(voice);
   }
 
   Future<List<dynamic>> getLanguages() async {
-    if (!_isSupported) return [];
+    if (!isSupported) return [];
     await _ensureInitialized();
     return await _flutterTts!.getLanguages;
   }
 
   Future<List<dynamic>> getVoices() async {
-    if (!_isSupported) return [];
+    if (!isSupported) return [];
     await _ensureInitialized();
     return await _flutterTts!.getVoices;
   }
@@ -340,8 +380,9 @@ class NovelTtsService {
     String htmlContent, {
     int startIndex = 0,
     int startOffset = 0,
+    List<String>? paragraphs,
   }) async {
-    if (!_isSupported) {
+    if (!isSupported) {
       _paragraphs = [];
       _currentIndex = 0;
       _resetWordProgress();
@@ -349,7 +390,7 @@ class NovelTtsService {
       return;
     }
     await _ensureInitialized();
-    _paragraphs = extractParagraphs(htmlContent);
+    _paragraphs = paragraphs ?? extractParagraphs(htmlContent);
     if (_paragraphs.isEmpty) return;
 
     _currentIndex = startIndex.clamp(0, _paragraphs.length - 1);
@@ -374,7 +415,7 @@ class NovelTtsService {
   }
 
   Future<void> _speakCurrent({int? fromOffset}) async {
-    if (!_isSupported) return;
+    if (!isSupported) return;
     if (_currentIndex >= _paragraphs.length) {
       _setState(TtsState.stopped);
       return;
@@ -394,6 +435,7 @@ class NovelTtsService {
     _currentUtteranceOffset = startOffset;
     _resumeOffset = startOffset;
     try {
+      _utteranceLive = true;
       await _flutterTts!.speak(paragraph.substring(startOffset));
     } catch (_) {
       // Without this, a failed platform-channel call leaves state stuck at
@@ -421,7 +463,7 @@ class NovelTtsService {
   }
 
   Future<void> pause() async {
-    if (!_isSupported) return;
+    if (!isSupported) return;
     if (_state == TtsState.playing) {
       if (_currentWordStart >= 0) {
         _resumeOffset = _currentWordStart;
@@ -440,7 +482,7 @@ class NovelTtsService {
   }
 
   Future<void> resume() async {
-    if (!_isSupported) return;
+    if (!isSupported) return;
     if (_state == TtsState.paused && _paragraphs.isNotEmpty) {
       await NowPlaying.spokenAudio(true);
       _setState(TtsState.playing);
@@ -449,6 +491,7 @@ class NovelTtsService {
         // flutter_tts resumes native paused speech when speak() is called
         // with the same text on Android, iOS and macOS.
         _pausedNatively = false;
+        _utteranceLive = true;
         await _flutterTts!.speak(_paragraphs[_currentIndex]);
       } else {
         await _speakCurrent(fromOffset: _resumeOffset);
@@ -460,7 +503,7 @@ class NovelTtsService {
   /// but not during read-aloud. Its completion is ignored, since the service
   /// stays stopped.
   Future<void> speakWord(String word, String language) async {
-    if (!_isSupported || _state != TtsState.stopped || word.isEmpty) return;
+    if (!isSupported || _state != TtsState.stopped || word.isEmpty) return;
     await _ensureInitialized();
     if (language.isNotEmpty) await _flutterTts!.setLanguage(language);
     await _flutterTts!.speak(word);
@@ -472,8 +515,7 @@ class NovelTtsService {
     _setState(TtsState.stopped);
     _currentIndex = 0;
     _resetWordProgress();
-    _emitIndex(0);
-    if (!_isSupported) {
+    if (!isSupported) {
       _paragraphs = [];
       return;
     }
@@ -482,7 +524,7 @@ class NovelTtsService {
   }
 
   Future<void> skipNext() async {
-    if (!_isSupported) return;
+    if (!isSupported) return;
     if (_currentIndex < _paragraphs.length - 1) {
       await _stopCurrentUtterance();
       _currentIndex++;
@@ -498,7 +540,7 @@ class NovelTtsService {
   }
 
   Future<void> skipPrevious() async {
-    if (!_isSupported) return;
+    if (!isSupported) return;
     if (_currentIndex > 0) {
       await _stopCurrentUtterance();
       _currentIndex--;
@@ -511,7 +553,7 @@ class NovelTtsService {
   }
 
   Future<void> jumpTo(int index) async {
-    if (!_isSupported) return;
+    if (!isSupported) return;
     if (index >= 0 && index < _paragraphs.length) {
       await _stopCurrentUtterance();
       _currentIndex = index;
@@ -525,7 +567,7 @@ class NovelTtsService {
 
   Future<void> dispose() async {
     _setState(TtsState.stopped);
-    if (!_isSupported) {
+    if (!isSupported) {
       _paragraphs = [];
       _currentIndex = 0;
       _resetWordProgress();
@@ -551,8 +593,9 @@ class NovelTtsService {
     final doc = html_parser.parse(htmlContent);
     final body = doc.body;
     if (body == null) return (htmlContent, 0);
+    _wrapLooseRuns(body);
 
-    final blocks = _getReadableBlocks(body);
+    final blocks = _getLeafBlocks(body);
     if (blocks.isEmpty) return (htmlContent, 0);
 
     for (int i = 0; i < blocks.length; i++) {
@@ -674,8 +717,45 @@ class NovelTtsService {
     }
   }
 
-  List<dom.Element> _getReadableBlocks(dom.Element root) {
-    return _getLeafBlocks(root);
+  /// Wraps the text a block holds beside other blocks or `<br>` breaks, run
+  /// by run, in `<span data-tts-run>` elements, which count as paragraphs.
+  /// Lines split by `<br>` and text between blocks are then read and
+  /// highlighted like any other paragraph, numbered the same way by
+  /// [extractParagraphs] and [highlightHtml].
+  void _wrapLooseRuns(dom.Element body) {
+    bool isBlockish(dom.Element e) =>
+        e.localName == 'br' ||
+        _blockTags.contains(e.localName) ||
+        e.attributes.containsKey('data-tts-run') ||
+        e.querySelector(_blockSelector) != null;
+    for (final parent in [body, ...body.querySelectorAll('*')]) {
+      final children = parent.nodes.toList();
+      final broken = children.any(
+        (n) => n is dom.Element && (n.localName == 'br' || isBlockish(n)),
+      );
+      if (!broken) continue;
+      var run = <dom.Node>[];
+      void flush() {
+        final nodes = run;
+        run = [];
+        if (nodes.every((n) => (n.text ?? '').trim().isEmpty)) return;
+        final span = dom.Element.tag('span')
+          ..attributes['data-tts-run'] = 'true';
+        parent.insertBefore(span, nodes.first);
+        for (final n in nodes) {
+          span.append(n);
+        }
+      }
+
+      for (final n in children) {
+        if (n is dom.Element && isBlockish(n)) {
+          flush();
+        } else if (n is dom.Text || n is dom.Element) {
+          run.add(n);
+        }
+      }
+      flush();
+    }
   }
 
   /// Return only "leaf" block elements — blocks that don't contain other

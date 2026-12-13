@@ -45,14 +45,6 @@ AsyncValue<List<Manga>> libraryCategoryManga(
     );
 
 @riverpod
-Stream<List<Manga>> getAllMangaWithoutCategoriesStream(
-  Ref ref, {
-  required ItemType itemType,
-}) {
-  return mangaRepository.watchFavoritesWithoutCategories(itemType);
-}
-
-@riverpod
 Stream<Settings> getSettingsStream(Ref ref) {
   return settingsRepository.watch();
 }

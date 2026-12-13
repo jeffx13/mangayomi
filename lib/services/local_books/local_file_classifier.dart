@@ -6,13 +6,17 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/utils/downloaded_page_file.dart';
 import 'package:mangayomi/services/local_books/local_directory_access.dart';
 import 'package:path/path.dart' as p;
 
+/// [onError] hears of a listing that threw, which otherwise looks like an
+/// empty folder.
 Future<List<FileSystemEntity>> listLocalDirectory(
   Directory directory, {
   required String logContext,
+  void Function(Object error)? onError,
 }) async {
   var nativeFailed = false;
   if (Platform.isIOS) {
@@ -50,6 +54,7 @@ Future<List<FileSystemEntity>> listLocalDirectory(
       '[LocalLibraryScanner] $logContext list failed: '
       'path=${directory.path}, error=$e\n$stackTrace',
     );
+    onError?.call(e);
     return [];
   }
 }
@@ -112,12 +117,9 @@ bool isHiddenSystemFile(String path) {
   return name.startsWith('.');
 }
 
-/// Returns if file is a json
-bool isJsonFile(String path) {
-  if (isHiddenSystemFile(path)) return false;
-  final ext = p.extension(path).toLowerCase();
-  return ext == '.json';
-}
+/// Returns if file is a title folder's details.json
+bool isDetailsFile(String path) =>
+    p.basename(path).toLowerCase() == 'details.json';
 
 /// Returns if file is an image
 bool isLocalImageFile(String path) {
@@ -168,4 +170,18 @@ bool isBookFile(String path) {
   return bookExtensions.contains(
     p.extension(path).toLowerCase().replaceFirst('.', ''),
   );
+}
+
+/// The kind of title a folder holds, or null when nothing in it is
+/// supported. Videos win over archives: a fansub folder keeps its Fonts.zip.
+ItemType? localTitleType({
+  required bool hasImageFolders,
+  required bool hasArchives,
+  required bool hasVideos,
+  required bool hasBooks,
+}) {
+  if (hasImageFolders || (hasArchives && !hasVideos)) return ItemType.manga;
+  if (hasVideos) return ItemType.anime;
+  if (hasBooks) return ItemType.novel;
+  return null;
 }

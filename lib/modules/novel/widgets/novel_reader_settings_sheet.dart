@@ -33,6 +33,11 @@ class _ReaderSettingsTabState extends ConsumerState<ReaderSettingsTab> {
   late ReaderMode? _readerMode;
   late PageMode? _pageMode;
 
+  // Held while a slider is dragged; the setting is saved when it lets go.
+  double? _dragFontSize;
+  double? _dragPadding;
+  double? _dragLineHeight;
+
   @override
   void initState() {
     super.initState();
@@ -177,6 +182,7 @@ class _ReaderSettingsTabState extends ConsumerState<ReaderSettingsTab> {
                 Expanded(
                   child: NovelAlignButton(
                     icon: Symbols.format_align_left_rounded,
+                    label: context.l10n.text_align_left,
                     isSelected: textAlign == NovelTextAlign.left,
                     onTap: () {
                       ref
@@ -189,6 +195,7 @@ class _ReaderSettingsTabState extends ConsumerState<ReaderSettingsTab> {
                 Expanded(
                   child: NovelAlignButton(
                     icon: Symbols.format_align_center_rounded,
+                    label: context.l10n.text_align_center,
                     isSelected: textAlign == NovelTextAlign.center,
                     onTap: () {
                       ref
@@ -201,6 +208,7 @@ class _ReaderSettingsTabState extends ConsumerState<ReaderSettingsTab> {
                 Expanded(
                   child: NovelAlignButton(
                     icon: Symbols.format_align_right_rounded,
+                    label: context.l10n.text_align_right,
                     isSelected: textAlign == NovelTextAlign.right,
                     onTap: () {
                       ref
@@ -213,6 +221,7 @@ class _ReaderSettingsTabState extends ConsumerState<ReaderSettingsTab> {
                 Expanded(
                   child: NovelAlignButton(
                     icon: Symbols.format_align_justify_rounded,
+                    label: context.l10n.text_align_justify,
                     isSelected: textAlign == NovelTextAlign.block,
                     onTap: () {
                       ref
@@ -234,7 +243,7 @@ class _ReaderSettingsTabState extends ConsumerState<ReaderSettingsTab> {
                 ShioriSliderRow(
                   icon: Symbols.format_size_rounded,
                   title: context.l10n.font_size,
-                  value: fontSize.toDouble().clamp(8, 40),
+                  value: (_dragFontSize ?? fontSize.toDouble()).clamp(8, 40),
                   min: 8,
                   max: 40,
                   divisions: 32,
@@ -244,14 +253,18 @@ class _ReaderSettingsTabState extends ConsumerState<ReaderSettingsTab> {
                   onReset: () =>
                       ref.read(novelFontSizeStateProvider.notifier).set(14),
                   resetTooltip: context.l10n.reset,
-                  onChanged: (v) => ref
-                      .read(novelFontSizeStateProvider.notifier)
-                      .set(v.round()),
+                  onChanged: (v) => setState(() => _dragFontSize = v),
+                  onChangeEnd: (v) {
+                    _dragFontSize = null;
+                    ref
+                        .read(novelFontSizeStateProvider.notifier)
+                        .set(v.round());
+                  },
                 ),
                 ShioriSliderRow(
                   icon: Symbols.space_bar_rounded,
                   title: context.l10n.padding,
-                  value: padding.toDouble(),
+                  value: _dragPadding ?? padding.toDouble(),
                   min: 0,
                   max: 50,
                   divisions: 50,
@@ -261,14 +274,18 @@ class _ReaderSettingsTabState extends ConsumerState<ReaderSettingsTab> {
                       .read(novelReaderPaddingStateProvider.notifier)
                       .set(16),
                   resetTooltip: context.l10n.reset,
-                  onChanged: (v) => ref
-                      .read(novelReaderPaddingStateProvider.notifier)
-                      .set(v.round()),
+                  onChanged: (v) => setState(() => _dragPadding = v),
+                  onChangeEnd: (v) {
+                    _dragPadding = null;
+                    ref
+                        .read(novelReaderPaddingStateProvider.notifier)
+                        .set(v.round());
+                  },
                 ),
                 ShioriSliderRow(
                   icon: Symbols.height_rounded,
                   title: context.l10n.line_height,
-                  value: lineHeight,
+                  value: _dragLineHeight ?? lineHeight,
                   min: 1,
                   max: 3,
                   divisions: 20,
@@ -278,9 +295,13 @@ class _ReaderSettingsTabState extends ConsumerState<ReaderSettingsTab> {
                       .read(novelReaderLineHeightStateProvider.notifier)
                       .set(1.5),
                   resetTooltip: context.l10n.reset,
-                  onChanged: (v) => ref
-                      .read(novelReaderLineHeightStateProvider.notifier)
-                      .set(v),
+                  onChanged: (v) => setState(() => _dragLineHeight = v),
+                  onChangeEnd: (v) {
+                    _dragLineHeight = null;
+                    ref
+                        .read(novelReaderLineHeightStateProvider.notifier)
+                        .set(v);
+                  },
                 ),
               ],
             ),

@@ -272,14 +272,14 @@ class MangaFilterTrackingState extends _$MangaFilterTrackingState
 @riverpod
 class MangaFilterSourceState extends _$MangaFilterSourceState {
   @override
-  (List<String>, List<String>, List<String>) build({
+  (List<String>, List<String>) build({
     required List<Manga> mangaList,
     required ItemType itemType,
     required Settings settings,
   }) {
     final available = _getSources();
     final persisted = _getFilterSources().where(available.contains).toList();
-    return (available, persisted, persisted);
+    return (available, persisted);
   }
 
   List<String> _getSources() {
@@ -319,19 +319,9 @@ class MangaFilterSourceState extends _$MangaFilterSourceState {
     settingsRepository.save(appSettings);
   }
 
-  void setFilteredList(String source) {
-    final pending = List<String>.from(state.$3);
-    if (pending.contains(source)) {
-      pending.remove(source);
-    } else {
-      pending.add(source);
-    }
-    state = (state.$1, state.$2, pending);
-  }
-
   void set(List<String> names) {
     _persist(names);
-    state = (_getSources(), names, names);
+    state = (_getSources(), names);
   }
 }
 

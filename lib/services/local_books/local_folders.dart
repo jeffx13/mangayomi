@@ -32,18 +32,22 @@ Future<LocalFolder?> getDefaultLocalFolder() async {
   return LocalFolder(name: 'local', path: dir.path);
 }
 
+/// The configured folders, without the app's own.
+List<LocalFolder> storedLocalFolders(Settings settings) =>
+    normalizeLocalFolders(
+      settings.namedLocalFolders ??
+          settings.localFolders
+              ?.map((e) => LocalFolder.fromPath(path: e))
+              .toList() ??
+          [],
+    );
+
 Future<List<LocalFolder>> getAllLocalFolders({
   bool includeDefault = true,
   Settings? settings,
 }) async {
   settings ??= settingsRepository.current;
-  final folders = normalizeLocalFolders(
-    settings.namedLocalFolders ??
-        settings.localFolders
-            ?.map((e) => LocalFolder.fromPath(path: e))
-            .toList() ??
-        [],
-  );
+  final folders = storedLocalFolders(settings);
   if (!includeDefault) return folders;
   final defaultFolder = await getDefaultLocalFolder();
   return [?defaultFolder, ...folders];
@@ -56,21 +60,6 @@ Future<LocalFolder?> getBooksFolder() async {
   final name = settingsRepository.current.booksFolderName;
   return folders.where((folder) => folder.name == name).firstOrNull ??
       folders.firstOrNull;
-}
-
-Future<LocalFolder?> getDownloadLocalFolder() async {
-  final folders = await getAllLocalFolders();
-  if (folders.isEmpty) return null;
-  final settings = settingsRepository.current;
-  final name = resolveDownloadFolderName(
-    settings.downloadLocalFolderName,
-    folders,
-  );
-  return folders.firstWhere((folder) => folder.name == name);
-}
-
-void setDownloadLocalFolderName(String? name) {
-  settingsRepository.update((s) => s.downloadLocalFolderName = name);
 }
 
 String getLocalVirtualPath(LocalFolder folder, String entityPath) {
@@ -126,15 +115,6 @@ String localVirtualPathFromStoredPath(
         normalized.startsWith('$normalizedFolderPath/')) {
       return getLocalVirtualPath(folder, storedPath);
     }
-  }
-
-  const legacyLocalPath = 'Mangayomi/local';
-  final legacyIndex = normalized.indexOf(legacyLocalPath);
-  if (legacyIndex != -1) {
-    final relative = normalized
-        .substring(legacyIndex + legacyLocalPath.length)
-        .replaceFirst(RegExp('^/+'), '');
-    return p.posix.join('local', relative);
   }
 
   return normalized;
@@ -200,13 +180,6 @@ String _uniqueLocalFolderName(String value, Set<String> usedNames) {
     index++;
   }
   return name;
-}
-
-String? resolveDownloadFolderName(String? name, List<LocalFolder> folders) {
-  if (name != null && folders.any((folder) => folder.name == name)) {
-    return name;
-  }
-  return folders.firstOrNull?.name;
 }
 
 List<LocalFolder> replaceLocalFolder(

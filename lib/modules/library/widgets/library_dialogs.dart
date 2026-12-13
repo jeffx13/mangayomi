@@ -131,7 +131,8 @@ void showDeleteMangaDialog({
 }
 
 /// Deletes the files of a local or imported title (zip, cbz, mp4, epub, an
-/// image folder) from its folder, and so from every device sharing it,
+/// image folder) from its folder (an import only those the app kept in
+/// `imports/<id>`), and so from every device sharing it,
 /// including files iCloud Drive keeps off the device. Returns the title's
 /// own folder for the caller to remove once empty; never a local folder
 /// itself, or a folder the files were only kept in, like Downloads on
@@ -160,6 +161,8 @@ Future<String> _deleteImport(Manga manga) async {
         }
         continue;
       }
+      // A file picked in place (on desktop) is the user's, not the app's.
+      if (manga.source != 'local' && importDir != dir) continue;
       final file = File(resolvedPath);
       if (file.existsSync()) file.deleteSync();
       final stub = File(p.join(dir, '.${p.basename(resolvedPath)}.icloud'));

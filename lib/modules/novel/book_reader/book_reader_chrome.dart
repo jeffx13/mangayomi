@@ -3,8 +3,17 @@ part of 'book_reader_view.dart';
 /// The bars over the page, the status line, the search bar and the marks on
 /// the page, split out of book_reader_view.dart for length.
 extension _Chrome on BookReaderState {
-  /// The bottom bar's height above the safe area, and a little more.
-  static const double _bar = 100;
+  /// The bottom bar's height above the safe area, and a little more; its
+  /// scrubber label grows with the system text size.
+  double _barHeight() =>
+      84 +
+      MediaQuery.textScalerOf(context)
+              .scale(context.shiori.text.meta.fontSize ?? 12) *
+          1.4;
+
+  /// Keeps the status text where a bar of [BookReaderState._edge] centers it
+  /// inside the taller touch area.
+  static const double _statusLift = 8;
 
   Widget _runningHead(TextStyle style) {
     final label =
@@ -93,16 +102,20 @@ extension _Chrome on BookReaderState {
     final current = shown.isEmpty ? null : shown[i < 0 ? 0 : i];
     // Both sides take their share, so the right one ends at the edge.
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
       children: [
         if (options.showPage)
           Expanded(
             flex: 2,
             child: IgnorePointer(
-              child: Text(
-                page,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: style,
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: _statusLift),
+                child: Text(
+                  page,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: style,
+                ),
               ),
             ),
           ),
@@ -131,14 +144,18 @@ extension _Chrome on BookReaderState {
                     child: Padding(
                       padding: const EdgeInsetsDirectional.only(start: 24),
                       child: SizedBox(
-                        height: BookReaderState._edge,
+                        height: BookReaderState._statusHit,
                         child: Align(
+                          alignment: Alignment.bottomCenter,
                           widthFactor: 1,
-                          child: Text(
-                            current.$2,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: style,
+                          child: Padding(
+                            padding: const EdgeInsets.only(bottom: _statusLift),
+                            child: Text(
+                              current.$2,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: style,
+                            ),
                           ),
                         ),
                       ),
@@ -257,9 +274,13 @@ extension _Chrome on BookReaderState {
                         item(
                           Icons.info_outline,
                           l10n.details,
-                          () => context.push(
-                            '/manga-reader/detail',
-                            extra: _manga.id,
+                          () => unawaited(
+                            _coveredBy(
+                              context.push(
+                                '/manga-reader/detail',
+                                extra: _manga.id,
+                              ),
+                            ),
                           ),
                         ),
                       if (isDesktop)
@@ -304,7 +325,7 @@ extension _Chrome on BookReaderState {
     return AnimatedPositioned(
       duration: ShioriMotion.of(context, ShioriMotion.enter),
       curve: _chrome ? ShioriMotion.enterCurve : ShioriMotion.exitCurve,
-      bottom: _chrome ? 0 : -(pad.bottom + 96),
+      bottom: _chrome ? 0 : -(pad.bottom + _barHeight()),
       left: 0,
       right: 0,
       child: Material(
@@ -365,7 +386,7 @@ extension _Chrome on BookReaderState {
       curve: up ? ShioriMotion.enterCurve : ShioriMotion.exitCurve,
       left: pad.left,
       right: pad.right,
-      bottom: pad.bottom + (up ? _bar : BookReaderState._edge),
+      bottom: pad.bottom + (up ? _barHeight() : BookReaderState._edge),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -468,7 +489,7 @@ extension _Chrome on BookReaderState {
         language: _manga.lang ?? '',
       ),
       TtsPlayerBar(
-        key: ValueKey(_speaking),
+        key: ValueKey((_speaking, _speechRun)),
         htmlContent: _speechHtml,
         startParagraph: () => _speechFrom,
         onParagraphChanged: (i) {
@@ -478,7 +499,13 @@ extension _Chrome on BookReaderState {
           }
         },
         onClose: () {
-          if (!_readingOn) _stopSpeech();
+          // The first close is the voice stopping at the section's end, which
+          // _readOn is handling; later ones are the user's Stop.
+          if (_readingOn) {
+            _readingOn = false;
+          } else {
+            _stopSpeech();
+          }
         },
       ),
     ],

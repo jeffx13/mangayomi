@@ -41,7 +41,7 @@ final class LocalFoldersStateProvider
   }
 }
 
-String _$localFoldersStateHash() => r'820a5ae8dbc1cce38d49b8d69a950d92697c1139';
+String _$localFoldersStateHash() => r'de71fb80b1042f9a629100ae415ff3ce537a6430';
 
 abstract class _$LocalFoldersState extends $Notifier<List<LocalFolder>> {
   List<LocalFolder> build();
@@ -113,60 +113,6 @@ abstract class _$BooksFolderNameState extends $Notifier<String> {
             as $ClassProviderElement<
               AnyNotifier<String, String>,
               String,
-              Object?,
-              Object?
-            >;
-    return element.handleCreate(ref, build);
-  }
-}
-
-@ProviderFor(DownloadLocalFolderNameState)
-final downloadLocalFolderNameStateProvider =
-    DownloadLocalFolderNameStateProvider._();
-
-final class DownloadLocalFolderNameStateProvider
-    extends $NotifierProvider<DownloadLocalFolderNameState, String?> {
-  DownloadLocalFolderNameStateProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: null,
-        name: r'downloadLocalFolderNameStateProvider',
-        isAutoDispose: true,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
-
-  @override
-  String debugGetCreateSourceHash() => _$downloadLocalFolderNameStateHash();
-
-  @$internal
-  @override
-  DownloadLocalFolderNameState create() => DownloadLocalFolderNameState();
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(String? value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<String?>(value),
-    );
-  }
-}
-
-String _$downloadLocalFolderNameStateHash() =>
-    r'7b0b53217a77ef741221bd74cd1903789512e98e';
-
-abstract class _$DownloadLocalFolderNameState extends $Notifier<String?> {
-  String? build();
-  @$mustCallSuper
-  @override
-  WhenComplete runBuild() {
-    final ref = this.ref as $Ref<String?, String?>;
-    final element =
-        ref.element
-            as $ClassProviderElement<
-              AnyNotifier<String?, String?>,
-              String?,
               Object?,
               Object?
             >;
@@ -372,7 +318,7 @@ final class DownloadLocalTitleProvider
 }
 
 String _$downloadLocalTitleHash() =>
-    r'f3bf9b572da15bc0c0af4380bb5f30fbeef1b835';
+    r'75c27c75ed68131094c26c788d2732bf5c9ecabe';
 
 /// Downloads the iCloud Drive files of the local title at [link] that
 /// aren't on the device, on any network, and imports them: used when

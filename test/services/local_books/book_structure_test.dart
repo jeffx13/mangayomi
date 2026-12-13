@@ -282,6 +282,22 @@ void main() {
       expect(merged.firstWhere((a) => a.id == 'b').deleted, isTrue);
     });
 
+    test('a deleted highlight is stored without its text or note', () {
+      final gone = BookAnnotation(
+        id: 'a',
+        cfi: 'epubcfi(/6/4!/4/2)',
+        text: 'private words',
+        note: 'private note',
+        created: 1,
+        updated: 2,
+        deleted: true,
+      );
+      final stored = decodeAnnotations(list([gone])).single;
+      expect(stored.deleted, isTrue);
+      expect(stored.text, isEmpty);
+      expect(stored.note, isEmpty);
+    });
+
     test('nothing new from the other side gives back the same list', () {
       final mine = list([note('a', 5)]);
       expect(
@@ -317,5 +333,13 @@ void main() {
       expect(kept.map((a) => a.id), ['b']);
       expect(mergeAnnotations('[{"id": 1}]', null), '[{"id": 1}]');
     });
+  });
+
+  test('a chapter runs to the next one the contents name', () {
+    const spine = ['a', 'a2', 'a3', 'b', 'b2'];
+    const named = {'a', 'b'};
+    expect(chapterSections(spine, 'a', named), ['a', 'a2', 'a3']);
+    expect(chapterSections(spine, 'b', named), ['b', 'b2']);
+    expect(chapterSections(spine, 'x', named), ['x']);
   });
 }

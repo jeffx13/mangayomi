@@ -221,8 +221,8 @@ class BookCurlState extends State<BookCurl>
         _shaderAsset,
       ))).fragmentShader();
     } catch (e) {
-      // ponytail: no shader (an old GPU, a test without the asset): the
-      // page turns without the curl.
+      // No shader (an old GPU, a test without the asset): the page turns
+      // without the curl.
       return _turnPlain(t);
     }
     if (!mounted) return;

@@ -1486,11 +1486,24 @@ const ttsMark = text => {
 const ttsClear = () => {
     for (const { overlayer } of view.renderer.getContents()) overlayer?.remove(TTS_MARK)
 }
-/** The text of the first visible block, to start reading aloud from. */
+const BLOCKS = 'p, li, h1, h2, h3, h4, h5, h6, blockquote, dd, dt, pre, td'
+/** The text of the first visible block, to start reading aloud from, and how
+ * many blocks that start the same come before it in the chapter. */
 const visibleText = () => {
     const range = view.lastLocation?.range
-    if (!range) return ''
-    return blockText(range.startContainer) || norm(range.toString())
+    if (!range) return { text: '', before: 0 }
+    const text = blockText(range.startContainer) || norm(range.toString())
+    const node = range.startContainer
+    const own = (node.nodeType === 1 ? node : node.parentElement)?.closest(BLOCKS)
+    const head = text.slice(0, 40)
+    let before = 0
+    if (own && head) {
+        for (const b of blocks(own.ownerDocument)) {
+            if (b === own || b.contains(own)) break
+            if (norm(b.textContent).startsWith(head)) before++
+        }
+    }
+    return { text, before }
 }
 
 // ---------------------------------------------------------------------------

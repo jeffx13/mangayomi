@@ -2734,6 +2734,18 @@ class AppLocalizationsEs extends AppLocalizations {
   String get text_align => 'Alineación del texto';
 
   @override
+  String get text_align_left => 'Align left';
+
+  @override
+  String get text_align_center => 'Align center';
+
+  @override
+  String get text_align_right => 'Align right';
+
+  @override
+  String get text_align_justify => 'Justify';
+
+  @override
   String get line_height => 'Altura de línea';
 
   @override
@@ -3169,6 +3181,11 @@ class AppLocalizationsEs extends AppLocalizations {
   String get tts_next => 'Siguiente párrafo';
 
   @override
+  String tts_error(String message) {
+    return 'Read aloud failed: $message';
+  }
+
+  @override
   String tts_paragraph_progress(Object current, Object total) {
     return 'Párrafo $current de $total';
   }
@@ -3178,6 +3195,11 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tts_default => 'Predeterminado';
+
+  @override
+  String image_not_loaded(String name) {
+    return 'Image not loaded: $name';
+  }
 
   @override
   String get webtoon_disable_zoom_out => 'Desactivar zoom out de Webtoon';
@@ -5515,6 +5537,9 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get book_cannot_open_now => 'This book can\'t be opened right now.';
+
+  @override
   String get book_back => 'Back';
 
   @override
@@ -6082,6 +6107,11 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String local_folders_unreachable(String names) {
+    return 'Couldn\'t open $names: the folder may have moved, or its drive or iCloud access is gone';
+  }
+
+  @override
   String local_folder_unreachable(String names) {
     return 'Can\'t open $names: the folder is no longer accessible. Pick it again.';
   }
@@ -6234,6 +6264,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get book_read_aloud => 'Read aloud';
+
+  @override
+  String get book_nothing_to_read => 'Nothing to read aloud here';
 
   @override
   String get book_sleep_timer => 'Sleep timer';

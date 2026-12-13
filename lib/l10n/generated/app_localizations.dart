@@ -4875,6 +4875,30 @@ abstract class AppLocalizations {
   /// **'Text align'**
   String get text_align;
 
+  /// No description provided for @text_align_left.
+  ///
+  /// In en, this message translates to:
+  /// **'Align left'**
+  String get text_align_left;
+
+  /// No description provided for @text_align_center.
+  ///
+  /// In en, this message translates to:
+  /// **'Align center'**
+  String get text_align_center;
+
+  /// No description provided for @text_align_right.
+  ///
+  /// In en, this message translates to:
+  /// **'Align right'**
+  String get text_align_right;
+
+  /// No description provided for @text_align_justify.
+  ///
+  /// In en, this message translates to:
+  /// **'Justify'**
+  String get text_align_justify;
+
   /// No description provided for @line_height.
   ///
   /// In en, this message translates to:
@@ -5667,6 +5691,12 @@ abstract class AppLocalizations {
   /// **'Next paragraph'**
   String get tts_next;
 
+  /// No description provided for @tts_error.
+  ///
+  /// In en, this message translates to:
+  /// **'Read aloud failed: {message}'**
+  String tts_error(String message);
+
   /// No description provided for @tts_paragraph_progress.
   ///
   /// In en, this message translates to:
@@ -5684,6 +5714,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Default'**
   String get tts_default;
+
+  /// No description provided for @image_not_loaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Image not loaded: {name}'**
+  String image_not_loaded(String name);
 
   /// No description provided for @webtoon_disable_zoom_out.
   ///
@@ -9650,6 +9686,12 @@ abstract class AppLocalizations {
   /// **'This book can\'t be opened: {message}'**
   String book_cannot_open(String message);
 
+  /// No description provided for @book_cannot_open_now.
+  ///
+  /// In en, this message translates to:
+  /// **'This book can\'t be opened right now.'**
+  String get book_cannot_open_now;
+
   /// No description provided for @book_back.
   ///
   /// In en, this message translates to:
@@ -10544,6 +10586,12 @@ abstract class AppLocalizations {
   /// **'Couldn\'t read {names}: damaged, or locked with DRM'**
   String local_books_unreadable(String names);
 
+  /// No description provided for @local_folders_unreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open {names}: the folder may have moved, or its drive or iCloud access is gone'**
+  String local_folders_unreachable(String names);
+
   /// No description provided for @local_folder_unreachable.
   ///
   /// In en, this message translates to:
@@ -10843,6 +10891,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Read aloud'**
   String get book_read_aloud;
+
+  /// No description provided for @book_nothing_to_read.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to read aloud here'**
+  String get book_nothing_to_read;
 
   /// No description provided for @book_sleep_timer.
   ///

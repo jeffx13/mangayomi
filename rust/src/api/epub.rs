@@ -177,19 +177,20 @@ fn extract_resources_from_archive<R: Read + Seek>(
             .map_err(|e| format!("Cannot read archive entry: {}", e))?;
 
         let name = file.name().to_string();
+        let lower = name.to_lowercase();
 
-        if name.ends_with(".css") {
+        if lower.ends_with(".css") {
             let mut content = Vec::new();
             file.read_to_end(&mut content)
                 .map_err(|e| format!("Cannot read CSS file: {}", e))?;
 
             stylesheets.push(EpubResource { name, content });
-        } else if name.ends_with(".jpg")
-            || name.ends_with(".jpeg")
-            || name.ends_with(".png")
-            || name.ends_with(".gif")
-            || name.ends_with(".svg")
-            || name.ends_with(".webp")
+        } else if lower.ends_with(".jpg")
+            || lower.ends_with(".jpeg")
+            || lower.ends_with(".png")
+            || lower.ends_with(".gif")
+            || lower.ends_with(".svg")
+            || lower.ends_with(".webp")
         {
             let mut content = Vec::new();
             file.read_to_end(&mut content)
@@ -295,4 +296,33 @@ pub fn get_chapter_content(epub_path: String, chapter_path: String) -> Result<St
         .ok_or_else(|| format!("Failed to read chapter: {}", chapter_path))?;
 
     Ok(content)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn heading_is_the_sections_own_name() {
+        let html = "<body><h2>Chapter <i>One</i></h2><p>x</p></body>";
+        assert_eq!(own_heading(html, "Book").as_deref(), Some("Chapter One"));
+    }
+
+    #[test]
+    fn heading_equal_to_the_book_title_or_too_long_is_no_name() {
+        assert_eq!(own_heading("<h1> Book </h1>", "Book"), None);
+        let long = format!("<h1>{}</h1>", "a".repeat(121));
+        assert_eq!(own_heading(&long, "Book"), None);
+    }
+
+    #[test]
+    fn title_is_used_without_a_heading() {
+        let html = "<head><title>Intro</title></head><p>x</p>";
+        assert_eq!(own_heading(html, "Book").as_deref(), Some("Intro"));
+    }
+
+    #[test]
+    fn entities_are_decoded_once() {
+        assert_eq!(decode_entities("a&nbsp;&lt;b&gt; &#65;&#x42; &amp;lt;"), "a <b> AB &lt;");
+    }
 }

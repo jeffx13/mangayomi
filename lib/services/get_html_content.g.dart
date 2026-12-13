@@ -66,7 +66,7 @@ final class GetHtmlContentProvider
   }
 }
 
-String _$getHtmlContentHash() => r'5150e9555fa06965466adc86d621d353b05f14e8';
+String _$getHtmlContentHash() => r'35777f0624010ba43bd1ae4333f711128a38aab6';
 
 final class GetHtmlContentFamily extends $Family
     with $FunctionalFamilyOverride<FutureOr<(String, EpubNovel?)>, Chapter> {

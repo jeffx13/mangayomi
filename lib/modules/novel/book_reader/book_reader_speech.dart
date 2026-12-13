@@ -8,7 +8,11 @@ extension _ReadAloud on BookReaderState {
     final index = (_at?['index'] as num?)?.toInt();
     if (index == null) return;
     final html = await _speechOf(index);
-    if (html == null || !mounted) return;
+    if (!mounted) return;
+    if (html == null) {
+      botToast(context.l10n.book_nothing_to_read, second: 3);
+      return;
+    }
     final visible = await _page?.evaluateJavascript(
       source: 'globalThis.reader?.visibleText()',
     );
@@ -25,8 +29,13 @@ extension _ReadAloud on BookReaderState {
     _setState(() {
       _chrome = false;
       _speaking = index;
+      _speechRun++;
       _speechHtml = html;
-      _speechFrom = paragraphOf(paragraphs, '${visible ?? ''}');
+      _speechFrom = paragraphOf(
+        paragraphs,
+        '${visible?['text'] ?? ''}',
+        before: (visible?['before'] as num?)?.toInt() ?? 0,
+      );
     });
   }
 
@@ -59,21 +68,26 @@ extension _ReadAloud on BookReaderState {
     }
   }
 
-  /// Called when a section has been read to the end: moves on to the next,
-  /// unless the sleep timer or the read-on setting says to stop.
+  /// Called when a section has been read to the end: marks its chapter read
+  /// and moves on to the next section, unless the sleep timer or the read-on
+  /// setting says to stop.
   Future<void> _readOn(bool skipped) async {
     final from = _speaking;
     if (from == null || !mounted) return;
     _readingOn = true;
     try {
+      final next = _nextSection(from);
+      final finished = _rowAt(from);
+      if (next == null || _rowAt(next).id != finished.id) _markRead(finished);
       if (_sleep == sleepAtChapterEnd ||
           (!skipped && !ref.read(ttsReadOnStateProvider))) {
         _stopSpeech();
         return;
       }
-      final next = _nextSection(from);
       final html = next == null ? null : await _speechOf(next);
-      if (next == null || html == null || !mounted) {
+      // Stopped, or the sleep timer ran out, while the next section loaded.
+      if (_speaking != from || !mounted) return;
+      if (next == null || html == null) {
         _stopSpeech();
         return;
       }

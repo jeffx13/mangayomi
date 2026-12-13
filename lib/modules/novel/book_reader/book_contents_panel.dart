@@ -13,13 +13,16 @@ enum BookPanelTab { contents, bookmarks, highlights, search }
 
 /// A whole-book search, updated as results come in.
 class BookSearch {
-  const BookSearch({
+  BookSearch({
     this.query = '',
     this.progress = 0,
     this.done = false,
     this.all = true,
-    this.sections = const [],
-  });
+    List<({String label, List<BookSearchHit> hits})>? sections,
+    List<Object>? entries,
+    this.count = 0,
+  }) : sections = sections ?? [],
+       entries = entries ?? [];
 
   final String query;
   final double progress;
@@ -30,12 +33,20 @@ class BookSearch {
   final bool all;
   final List<({String label, List<BookSearchHit> hits})> sections;
 
+  /// Every section label and hit, flattened for the list; each hit comes with
+  /// its number, for the search bar. Grown in place by [add] so a streamed
+  /// section costs only its own hits.
+  final List<Object> entries;
+  final int count;
+
   BookSearch copyWith({double? progress, bool? done, bool? all}) => BookSearch(
     query: query,
     progress: progress ?? this.progress,
     done: done ?? this.done,
     all: all ?? this.all,
     sections: sections,
+    entries: entries,
+    count: count,
   );
 
   /// Adds a section's results from the page's `searchResults` message.
@@ -50,16 +61,23 @@ class BookSearch {
           '${(item['excerpt'] as Map?)?['post'] ?? ''}',
         ),
     ];
+    final label = '${m['label'] ?? ''}';
+    sections.add((label: label, hits: hits));
+    entries.add(label);
+    var n = count;
+    for (final hit in hits) {
+      entries.add((hit, n++));
+    }
     return BookSearch(
       query: query,
       progress: progress,
       done: done,
       all: all,
-      sections: [...sections, (label: '${m['label'] ?? ''}', hits: hits)],
+      sections: sections,
+      entries: entries,
+      count: n,
     );
   }
-
-  int get count => sections.fold(0, (n, s) => n + s.hits.length);
 }
 
 class BookSearchHit {
@@ -242,8 +260,17 @@ class _ContentsState extends State<_Contents> {
             ],
           ),
           onTap: () {
+            final href = item['href'];
+            if (href is! String || href.isEmpty) {
+              if (hasSub) {
+                setState(() {
+                  if (!_collapsed.remove(key)) _collapsed.add(key);
+                });
+              }
+              return;
+            }
             Navigator.pop(context);
-            unawaited(widget.reader.jump('goTo', [item['href']]));
+            unawaited(widget.reader.jump('goTo', [href]));
           },
         );
       },
@@ -489,15 +516,7 @@ class _SearchState extends State<_Search> {
             valueListenable: reader.searchResults,
             builder: (context, search, _) {
               if (search.query.isEmpty) return const SizedBox.shrink();
-              // Built lazily: a common word can match thousands of times.
-              // Each hit goes with its number, for the search bar.
-              var n = 0;
-              final entries = <Object>[
-                for (final section in search.sections) ...[
-                  section.label,
-                  for (final hit in section.hits) (hit, n++),
-                ],
-              ];
+              final entries = search.entries;
               final head = <Widget>[
                 if (!search.done)
                   LinearProgressIndicator(value: search.progress),

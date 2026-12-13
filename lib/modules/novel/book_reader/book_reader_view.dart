@@ -24,11 +24,14 @@ import 'package:mangayomi/modules/lookup/lookup_sources.dart';
 import 'package:mangayomi/modules/novel/book_reader/book_options_sheet.dart';
 import 'package:mangayomi/modules/novel/book_reader/book_reader_options.dart';
 import 'package:mangayomi/modules/novel/book_reader/book_scrubber.dart';
+import 'package:mangayomi/modules/novel/book_reader/book_links.dart';
+import 'package:mangayomi/modules/novel/book_reader/book_place.dart';
 import 'package:mangayomi/modules/novel/book_reader/book_server.dart';
 import 'package:mangayomi/modules/novel/book_reader/book_speech.dart';
 import 'package:mangayomi/modules/novel/novel_reader_controller_provider.dart';
 import 'package:mangayomi/modules/novel/tts/novel_tts_service.dart';
 import 'package:mangayomi/modules/novel/tts/tts_player_bar.dart';
+import 'package:mangayomi/modules/reader_common/reader_chapter_navigation.dart';
 import 'package:mangayomi/modules/reader_common/utils/reader_orientation.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/providers/reader_state_provider.dart';
@@ -54,6 +57,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 part 'book_reader_chrome.dart';
+part 'book_reader_notes.dart';
 part 'book_reader_speech.dart';
 
 /// Where the next reader opened on that chapter should start: a saved
@@ -116,6 +120,7 @@ class BookInfo {
 class BookReaderState extends ConsumerState<BookReaderView>
     with WidgetsBindingObserver {
   late final NovelReaderController _controller;
+  ProviderSubscription<Object?>? _controllerHold;
   late final Chapter _opened = _controller.chapter;
   late final Manga _manga = _opened.manga.value!;
 
@@ -174,7 +179,7 @@ class BookReaderState extends ConsumerState<BookReaderView>
   int? _discordSession;
   ({DateTime at, double f})? _paceFrom;
 
-  final searchResults = ValueNotifier<BookSearch>(const BookSearch());
+  final searchResults = ValueNotifier<BookSearch>(BookSearch());
 
   /// The EPUB's path, to read a section's text aloud.
   String? _epubPath;
@@ -184,7 +189,11 @@ class BookReaderState extends ConsumerState<BookReaderView>
   String _speechHtml = '';
   int _speechFrom = 0;
 
-  /// Moving on to the next section, so the voice stopping is not the end.
+  /// Bumped when Read aloud restarts in the same section, to rebuild the bar.
+  int _speechRun = 0;
+
+  /// Moving on to the next section, so the voice stopping at its end is not
+  /// a Stop.
   bool _readingOn = false;
   int _sleep = 0;
   Timer? _sleepTimer;
@@ -193,11 +202,12 @@ class BookReaderState extends ConsumerState<BookReaderView>
   @override
   void initState() {
     super.initState();
-    _controller = ref.read(
-      novelReaderControllerProvider(
-        chapter: chapterRepository.getById(widget.chapterId),
-      ).notifier,
+    final controller = novelReaderControllerProvider(
+      chapter: chapterRepository.getById(widget.chapterId),
     );
+    // Listened to so its hold on the chapter lasts while the reader is open.
+    _controllerHold = ref.listenManual(controller, (_, _) {});
+    _controller = ref.read(controller.notifier);
     if (!_opened.manga.isLoaded) _opened.manga.loadSync();
     WidgetsBinding.instance.addObserver(this);
     _stopwatch.start();
@@ -215,6 +225,45 @@ class BookReaderState extends ConsumerState<BookReaderView>
     }
     _discordSession = discordRpc?.beginReaderSession();
     discordRpc?.showChapterDetails(ref, _opened);
+    unawaited(_prepare());
+  }
+
+  final _pageDeaths = <DateTime>[];
+
+  /// Reloads a page the system killed, unless it keeps dying: a book too big
+  /// for memory would reload forever.
+  void _pageGone(InAppWebViewController controller) {
+    final now = DateTime.now();
+    _pageDeaths
+      ..removeWhere((t) => now.difference(t) > const Duration(minutes: 1))
+      ..add(now);
+    if (_pageDeaths.length < 3) return unawaited(controller.reload());
+    if (mounted) setState(() => _failure = context.l10n.book_cannot_open_now);
+  }
+
+  /// The page's own 'ready' message, which a page that failed to load never
+  /// sends.
+  Timer? _readyTimer;
+
+  void _loadFailed(String why) {
+    if (_ready || _failure != null || !mounted) return;
+    _readyTimer?.cancel();
+    AppLogger.log('book reader: page load: $why', logLevel: LogLevel.error);
+    setState(() => _failure = context.l10n.book_cannot_open_now);
+  }
+
+  /// Starts again with a new server, page and web view: the old server may
+  /// be gone.
+  void _retry() {
+    _pageDeaths.clear();
+    _sentOptions = null;
+    _readyTimer?.cancel();
+    setState(() {
+      _failure = null;
+      _ready = false;
+      _server = null;
+      _page = null;
+    });
     unawaited(_prepare());
   }
 
@@ -251,7 +300,9 @@ class BookReaderState extends ConsumerState<BookReaderView>
       if (mounted) setState(() => _server = server);
     } catch (e, st) {
       AppLogger.log('book reader: $e\n$st', logLevel: LogLevel.error);
-      if (mounted) setState(() => _failure = '$e');
+      if (mounted) {
+        setState(() => _failure = context.l10n.book_cannot_open_now);
+      }
     }
   }
 
@@ -273,9 +324,6 @@ class BookReaderState extends ConsumerState<BookReaderView>
   String? _sentOptions;
   Timer? _metricsTimer;
 
-  /// Sends the options to the page only when they changed. Each change lays
-  /// the book out again, so repeats (app-only options, rebuilds, a keyboard
-  /// animating) are skipped.
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -284,6 +332,9 @@ class BookReaderState extends ConsumerState<BookReaderView>
     _sendOptions();
   }
 
+  /// Sends the options to the page only when they changed. Each change lays
+  /// the book out again, so repeats (app-only options, rebuilds, a keyboard
+  /// animating) are skipped.
   void _sendOptions() {
     if (!_ready || !mounted) return;
     final options = _pageOptions();
@@ -399,43 +450,30 @@ class BookReaderState extends ConsumerState<BookReaderView>
     };
   }
 
-  /// Where to open: the page's position (after a reload), this chapter's
-  /// saved position, its old section fraction, or the start of the text.
+  /// Where to open: see [openingPlace].
   Map<String, dynamic> _openingPlace() {
-    final at = _at;
-    if (at != null) {
-      return {'cfi': at['stored'] ?? at['cfi'], 'index': at['index']};
-    }
     final row = _opened;
-    final index = _rows.indexWhere((r) => r.id == row.id);
+    String? pending;
     if (pendingBookPlace case (:final chapterId, :final cfi)
         when chapterId == row.id) {
       pendingBookPlace = null;
-      return {'cfi': cfi, 'index': index};
+      pending = cfi;
     }
-    final section = _web ? '$index' : row.url ?? '';
-    final saved = _positionOf(row);
-    if (saved?['cfi'] case final String cfi when cfi.isNotEmpty) {
-      return {'cfi': cfi, 'index': index};
-    }
-    // From an older index that gave this section a chapter of its own.
-    if (saved?['section'] case final String s when s.isNotEmpty && !_web) {
-      return {'section': s, 'fraction': (saved?['at'] as num?) ?? 0};
-    }
-    final f = double.tryParse(row.lastPageRead ?? '') ?? 0;
-    if (section.isNotEmpty && f > 0 && f < 1) {
-      return {'section': section, 'fraction': f};
-    }
-    final fresh = !_rows.any(
-      (r) =>
-          r.isRead == true ||
-          r.position != null ||
-          (double.tryParse(r.lastPageRead ?? '') ?? 0) > 0,
+    return openingPlace(
+      at: _at,
+      pendingCfi: pending,
+      index: _rows.indexWhere((r) => r.id == row.id),
+      section: row.url ?? '',
+      web: _web,
+      saved: _positionOf(row),
+      lastPageRead: row.lastPageRead,
+      fresh: !_rows.any(
+        (r) =>
+            r.isRead == true ||
+            r.position != null ||
+            (double.tryParse(r.lastPageRead ?? '') ?? 0) > 0,
+      ),
     );
-    if (_web || section.isEmpty || (fresh && index <= 0)) {
-      return _web && index > 0 ? {'section': section} : {};
-    }
-    return {'section': section};
   }
 
   Future<void> _open() async {
@@ -485,6 +523,8 @@ class BookReaderState extends ConsumerState<BookReaderView>
       case 'curl':
         _curl.currentState?.onMessage(m);
       case 'ready':
+        _readyTimer?.cancel();
+        _resetOverlays();
         unawaited(_open());
       case 'opened':
         _onOpened(m);
@@ -515,7 +555,7 @@ class BookReaderState extends ConsumerState<BookReaderView>
         _openContents(BookPanelTab.search);
       case 'external':
         final uri = Uri.tryParse('${m['href']}');
-        if (uri != null) {
+        if (uri != null && opensOutsideApp(uri)) {
           unawaited(launchUrl(uri, mode: LaunchMode.externalApplication));
         }
       case 'jumped':
@@ -523,9 +563,12 @@ class BookReaderState extends ConsumerState<BookReaderView>
         if (at != null) _setBack(at);
       case 'image':
         final url = m['url'] as String?;
+        // Only a web chapter's pictures are fetched; a book file's stay inside it.
         final data = url == null
             ? base64Decode('${m['data']}')
-            : await _picture(url);
+            : _web
+            ? await _picture(url)
+            : null;
         if (data != null && mounted) showBookImage(context, data);
       case 'copy':
         await Clipboard.setData(ClipboardData(text: '${m['text']}'));
@@ -607,6 +650,20 @@ class BookReaderState extends ConsumerState<BookReaderView>
     return null;
   }
 
+  /// Drops what the page showed before it was loaded again: it has none of
+  /// these now.
+  void _resetOverlays() {
+    _lookupSeq++;
+    searchResults.value = BookSearch();
+    setState(() {
+      _footnote = false;
+      _lookup = null;
+      _searchAt = null;
+      _backTo = null;
+    });
+    _curl.currentState?.changed();
+  }
+
   void _onOpened(Map<String, dynamic> m) {
     final info = BookInfo(m);
     final byUrl = {for (final r in _rows) r.url: r};
@@ -683,13 +740,15 @@ class BookReaderState extends ConsumerState<BookReaderView>
     final url = row.url!.startsWith('/')
         ? '${source.baseUrl}/${row.url!}'
         : row.url!;
-    await context.push(
-      '/mangawebview',
-      extra: {
-        'url': url,
-        'sourceId': source.id.toString(),
-        'title': row.name ?? '',
-      },
+    await _coveredBy(
+      context.push(
+        '/mangawebview',
+        extra: {
+          'url': url,
+          'sourceId': source.id.toString(),
+          'title': row.name ?? '',
+        },
+      ),
     );
     if (mounted) unawaited(_call('retry'));
   }
@@ -743,15 +802,26 @@ class BookReaderState extends ConsumerState<BookReaderView>
     options.pace = pace;
   }
 
+  /// Chapters finished in this viewing: their position stays at the start.
+  final _finished = <int>{};
+
+  /// Marks [row] read and puts its position back at the start, so it opens
+  /// from the beginning next time; its position is not saved again until
+  /// the reader is opened anew.
   void _markRead(Chapter row) {
-    if (_controller.incognitoMode || row.isRead == true) return;
+    final id = row.id;
+    if (_controller.incognitoMode || id == null) return;
+    _finished.add(id);
+    final wasRead = row.isRead == true;
+    if (wasRead && row.position == null) return;
     _write(
       row,
       (c) => c
         ..isRead = true
-        ..lastPageRead = '1',
+        ..lastPageRead = '1'
+        ..position = null,
     );
-    row.updateTrackChapterRead(ref);
+    if (!wasRead) row.updateTrackChapterRead(ref);
   }
 
   /// Chapters this reader wrote that the write queue hasn't stored yet.
@@ -799,7 +869,7 @@ class BookReaderState extends ConsumerState<BookReaderView>
     final row = _row;
     if (at == null || row == null || _controller.incognitoMode) return;
     final cfi = at['stored'] ?? at['cfi'];
-    if (cfi is! String || cfi.isEmpty) return;
+    if (cfi is! String || cfi.isEmpty || _finished.contains(row.id)) return;
     final position = jsonEncode({
       'cfi': cfi,
       'f': at['fraction'],
@@ -835,8 +905,10 @@ class BookReaderState extends ConsumerState<BookReaderView>
       showBookEnd(
         context,
         next: _web ? null : nextBookAfter(_rows, _opened, _manga.id),
-        onNext: (next) =>
-            context.pushReplacement('/novelReaderView', extra: next.id),
+        onNext: (next) {
+          ReaderChapterNavigation.markNavigatingToChapter();
+          context.pushReplacement('/novelReaderView', extra: next.id);
+        },
       ).whenComplete(() => _ending = false),
     );
   }
@@ -883,48 +955,6 @@ class BookReaderState extends ConsumerState<BookReaderView>
   // Highlights, notes, bookmarks
   // -------------------------------------------------------------------------
 
-  void _storeAnnotation(Map<String, dynamic> a) {
-    if (_controller.incognitoMode) {
-      if (!_toldIncognito && a['deleted'] != true) {
-        _toldIncognito = true;
-        botToast(context.l10n.book_incognito_not_saved, second: 3);
-      }
-      return;
-    }
-    final note = BookAnnotation.fromJson(a);
-    // Changes stay with the chapter that holds the annotation: the index sent
-    // with it is a section, or the panel's row, and a book's chapters are not
-    // its sections. Only a new annotation is placed by its section.
-    final row =
-        _rows.firstWhereOrNull(
-          (r) => decodeAnnotations(r.annotations).any((x) => x.id == note.id),
-        ) ??
-        _rowAt((a['index'] as num?)?.toInt());
-    _write(row, (c) {
-      final list = decodeAnnotations(c.annotations)
-        ..removeWhere((x) => x.id == note.id);
-      c.annotations = encodeAnnotations([...list, note]);
-    });
-    setState(() {});
-  }
-
-  /// A highlight deleted in the page can be put back for a few seconds.
-  void _offerUndo(Map<String, dynamic> a) {
-    final l10n = context.l10n;
-    final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
-    // A snackbar with an action stays until dismissed unless told not to.
-    _undoBar = messenger.showSnackBar(
-      SnackBar(
-        persist: false,
-        content: Text(l10n.book_highlight_deleted),
-        action: SnackBarAction(
-          label: l10n.undo,
-          onPressed: () => restoreAnnotation(a),
-        ),
-      ),
-    );
-  }
-
   /// Puts back a deleted annotation, in the chapter (or section) at
   /// [a]'s index.
   void restoreAnnotation(Map<String, dynamic> a) {
@@ -936,25 +966,6 @@ class BookReaderState extends ConsumerState<BookReaderView>
     };
     _storeAnnotation(back);
     unawaited(_call('addAnnotation', [back]));
-  }
-
-  /// Edits [a]'s note. A [draft] is a highlight created for a note: it is
-  /// only kept and drawn once a note is written.
-  Future<void> _editNote(Map<String, dynamic> a, {bool draft = false}) async {
-    final text = await editBookNote(
-      context,
-      text: '${a['text'] ?? ''}',
-      note: '${a['note'] ?? ''}',
-      color: highlightColors[a['color']],
-    );
-    if (text == null || (draft && text.isEmpty)) return;
-    final next = {
-      ...a,
-      'note': text,
-      'updated': DateTime.now().millisecondsSinceEpoch,
-    };
-    _storeAnnotation(next);
-    await _call('addAnnotation', [next]);
   }
 
   String get bookTitle =>
@@ -1024,7 +1035,7 @@ class BookReaderState extends ConsumerState<BookReaderView>
   }
 
   void clearSearch() {
-    searchResults.value = const BookSearch();
+    searchResults.value = BookSearch();
     setState(() => _searchAt = null);
     unawaited(_call('clearSearch'));
   }
@@ -1057,6 +1068,17 @@ class BookReaderState extends ConsumerState<BookReaderView>
 
   Future<void> goToAnnotation(BookAnnotation a, int index) =>
       jump('goToStored', [a.cfi, index]);
+
+  /// Runs [push] with the volume keys and brightness back to the system's
+  /// while another screen covers the reader.
+  Future<void> _coveredBy(Future<Object?> push) async {
+    VolumeKeys.disable();
+    applyReaderScreenBrightness(-1);
+    await push;
+    if (!mounted) return;
+    _volumeKeys(ref.read(volumeKeysPagingStateProvider));
+    applyReaderScreenBrightness(ref.read(readerScreenBrightnessStateProvider));
+  }
 
   void _volumeKeys(bool on) {
     if (!on) {
@@ -1141,7 +1163,9 @@ class BookReaderState extends ConsumerState<BookReaderView>
   @override
   void dispose() {
     _stopwatch.stop();
+    _controllerHold?.close();
     _metricsTimer?.cancel();
+    _readyTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _addReadingTime(always: true);
     _save();
@@ -1152,17 +1176,22 @@ class BookReaderState extends ConsumerState<BookReaderView>
     _sleepTimer?.cancel();
     _undoBar?.close();
     if (_speaking != null) unawaited(NovelTtsService.instance.stop());
-    VolumeKeys.disable();
-    releaseReaderOrientation();
-    applyReaderScreenBrightness(-1);
-    if (isDesktop) {
-      setFullScreen(value: false);
-    } else {
-      restoreSystemUI();
+    // On a switch to another book the new reader already owns volume keys,
+    // orientation, brightness and the system bars.
+    final switching = ReaderChapterNavigation.consume();
+    if (!switching) {
+      VolumeKeys.disable();
+      releaseReaderOrientation();
+      applyReaderScreenBrightness(-1);
+      if (isDesktop) {
+        setFullScreen(value: false);
+      } else {
+        restoreSystemUI();
+      }
     }
     final session = _discordSession;
     if (session != null) unawaited(discordRpc?.endReaderSession(session));
-    WakelockPlus.disable();
+    if (!switching) WakelockPlus.disable();
     super.dispose();
   }
 
@@ -1171,6 +1200,7 @@ class BookReaderState extends ConsumerState<BookReaderView>
   // -------------------------------------------------------------------------
 
   static const double _edge = 30;
+  static const double _statusHit = 44;
 
   @override
   Widget build(BuildContext context) {
@@ -1228,10 +1258,20 @@ class BookReaderState extends ConsumerState<BookReaderView>
                 Center(
                   child: Padding(
                     padding: const EdgeInsets.all(32),
-                    child: Text(
-                      _failure!,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: colors.fg),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          _failure!,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: colors.fg),
+                        ),
+                        const SizedBox(height: 16),
+                        TextButton(
+                          onPressed: _retry,
+                          child: Text(context.l10n.retry),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -1250,7 +1290,7 @@ class BookReaderState extends ConsumerState<BookReaderView>
                   bottom: pad.bottom,
                   left: pad.left + 20,
                   right: pad.right + 20,
-                  height: _edge,
+                  height: _statusHit,
                   child: _statusLine(options, text),
                 ),
               _topBar(colors, pad),
@@ -1292,6 +1332,11 @@ class BookReaderState extends ConsumerState<BookReaderView>
     ),
     onWebViewCreated: (controller) {
       _page = controller;
+      _readyTimer?.cancel();
+      _readyTimer = Timer(
+        const Duration(seconds: 30),
+        () => _loadFailed('no ready message'),
+      );
       controller.addJavaScriptHandler(
         handlerName: 'reader',
         callback: _onMessage,
@@ -1311,7 +1356,7 @@ class BookReaderState extends ConsumerState<BookReaderView>
       // A frame embedded in a book (a video) stays empty; only a top-level
       // navigation is a link the reader followed.
       final uri = Uri.tryParse(url);
-      if (uri != null && action.isForMainFrame) {
+      if (uri != null && action.isForMainFrame && opensOutsideApp(uri)) {
         unawaited(launchUrl(uri, mode: LaunchMode.externalApplication));
       }
       return NavigationActionPolicy.CANCEL;
@@ -1324,8 +1369,16 @@ class BookReaderState extends ConsumerState<BookReaderView>
         );
       }
     },
+    onReceivedError: (controller, request, error) {
+      if (request.isForMainFrame ?? true) _loadFailed(error.description);
+    },
+    onReceivedHttpError: (controller, request, response) {
+      if (request.isForMainFrame ?? true) {
+        _loadFailed('HTTP ${response.statusCode}');
+      }
+    },
     // The system killed the page to free memory: reload it at the same place.
-    onWebContentProcessDidTerminate: (controller) => controller.reload(),
-    onRenderProcessGone: (controller, detail) => controller.reload(),
+    onWebContentProcessDidTerminate: _pageGone,
+    onRenderProcessGone: (controller, detail) => _pageGone(controller),
   );
 }

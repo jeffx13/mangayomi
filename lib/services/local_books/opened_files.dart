@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/services.dart';
+import 'package:mangayomi/utils/error_toast.dart';
 
 /// A file opened in Mangayomi from Files or another app: [path] is its copy
 /// in the app's temporary folder, or [error] says why it couldn't be read.
@@ -29,7 +30,9 @@ abstract final class OpenedFiles {
             ),
         ];
         if (files.isNotEmpty) onFiles(files);
-      } catch (_) {}
+      } catch (e, stack) {
+        recordError(e, stack: stack, source: 'open in');
+      }
     }
 
     _channel.setMethodCallHandler((call) async {
