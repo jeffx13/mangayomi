@@ -1,6 +1,7 @@
 import 'package:http_interceptor/http_interceptor.dart';
 import 'package:js_packer/js_packer.dart';
 import 'package:mangayomi/models/video.dart';
+import 'package:mangayomi/services/anime_extractors/hls_master_playlist.dart';
 import 'package:mangayomi/services/http/m_client.dart';
 import 'package:mangayomi/utils/extensions/others.dart';
 import 'package:mangayomi/utils/extensions/string_extensions.dart';
@@ -46,25 +47,25 @@ class StreamWishExtractor {
           'Referer': 'https://${Uri.parse(url).host}/',
         });
 
-      final masterBase =
-          '${'https://${Uri.parse(masterUrl).host}${Uri.parse(masterUrl).path}'.substringBeforeLast('/')}/';
-
       final masterPlaylistResponse = await client.get(
         Uri.parse(masterUrl),
         headers: playlistHeaders,
       );
       final masterPlaylist = masterPlaylistResponse.body;
 
-      const separator = '#EXT-X-STREAM-INF:';
-      masterPlaylist.substringAfter(separator).split(separator).forEach((it) {
-        final quality =
-            '$prefix - ${it.substringAfter('RESOLUTION=').substringAfter('x').substringBefore(',')}p ';
-        final videoUrl =
-            masterBase + it.substringAfter('\n').substringBefore('\n');
+      for (final variant in parseMasterPlaylist(
+        masterPlaylist,
+        Uri.parse(masterUrl),
+      )) {
         videoList.add(
-          Video(videoUrl, quality, videoUrl, headers: playlistHeaders),
+          Video(
+            variant.url,
+            '$prefix - ${variant.quality}',
+            variant.url,
+            headers: playlistHeaders,
+          ),
         );
-      });
+      }
 
       return videoList;
     } catch (error, stackTrace) {

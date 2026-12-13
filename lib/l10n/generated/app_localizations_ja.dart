@@ -2591,6 +2591,15 @@ class AppLocalizationsJa extends AppLocalizations {
       'Cloudflare解決サーバーを起動できませんでした。';
 
   @override
+  String get cloudflare_add_bypass_url =>
+      'Cloudflare の確認が必要です。設定 > 一般でバイパス URL を追加してください。';
+
+  @override
+  String cloudflare_verification_required(int code) {
+    return 'Cloudflare の確認が必要です（HTTP $code）';
+  }
+
+  @override
   String tracker_token_expired(Object tracker) {
     return '$trackerのトークンが期限切れです';
   }

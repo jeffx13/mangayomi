@@ -14,7 +14,7 @@ import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart'
     as flutter_inappwebview;
 import 'package:mangayomi/models/settings.dart';
-import 'package:http/io_client.dart';
+import 'package:mangayomi/services/http/dart_http_client.dart';
 import 'package:mangayomi/services/http/rhttp/src/model/settings.dart';
 import 'package:mangayomi/utils/log/log.dart';
 import 'package:mangayomi/services/http/rhttp/rhttp.dart' as rhttp;
@@ -31,43 +31,77 @@ flutter_inappwebview.WebViewEnvironment? webViewEnvironment;
 
 class MClient {
   MClient();
-  static final defaultClient = IOClient(HttpClient());
-  static final Map<rhttp.ClientSettings, Client> rhttpPool = {};
+  static const defaultRequestTimeout = Duration(seconds: 60);
+  static const defaultConnectTimeout = Duration(seconds: 15);
+
+  // Keyed by the options that shape a client, so equal options share one
+  // native client with its connection pool and TLS sessions.
+  static final Map<Object, Client> rhttpPool = {};
+
+  @visibleForTesting
+  static Client Function(rhttp.ClientSettings) createRhttpClient = (settings) =>
+      rhttp.RhttpCompatibleClient.createSync(settings: settings);
+
+  // One resolver per DoH endpoint: a fresh closure per call would never share.
+  static final Map<String, DnsSettings> _dohDns = {};
+
+  static Duration? _seconds(Object? value) =>
+      value is num ? Duration(seconds: value.toInt()) : null;
+
   static Client httpClient({
     Map<String, dynamic>? reqcopyWith,
     rhttp.ClientSettings? settings,
+    DnsSettings? dnsSettings,
   }) {
+    final noProxy = reqcopyWith?["noProxy"] ?? false;
+    final timeout = _seconds(reqcopyWith?["timeout"]) ?? defaultRequestTimeout;
+    final connectTimeout =
+        _seconds(reqcopyWith?["connectTimeout"]) ?? defaultConnectTimeout;
+    final verify = reqcopyWith?["verifyCertificates"] ?? true;
     if (!(reqcopyWith?["useDartHttpClient"] ?? false)) {
       try {
-        settings ??= rhttp.ClientSettings(
-          throwOnStatusCode: false,
-          proxySettings: reqcopyWith?["noProxy"] ?? false
-              ? const rhttp.ProxySettings.noProxy()
-              : null,
-          timeout: reqcopyWith?["timeout"] != null
-              ? Duration(seconds: reqcopyWith?["timeout"])
-              : null,
-          timeoutSettings: TimeoutSettings(
-            connectTimeout: reqcopyWith?["connectTimeout"] != null
-                ? Duration(seconds: reqcopyWith?["connectTimeout"])
-                : null,
-          ),
-          tlsSettings: rhttp.TlsSettings(
-            verifyCertificates: reqcopyWith?["verifyCertificates"] ?? false,
-          ),
-        );
-        return rhttpPool.putIfAbsent(settings, () {
-          return rhttp.RhttpCompatibleClient.createSync(settings: settings);
+        final key = settings == null
+            ? (noProxy, timeout, connectTimeout, verify, dnsSettings)
+            : (settings, dnsSettings);
+        return rhttpPool.putIfAbsent(key, () {
+          final built =
+              settings ??
+              rhttp.ClientSettings(
+                throwOnStatusCode: false,
+                proxySettings: noProxy
+                    ? const rhttp.ProxySettings.noProxy()
+                    : null,
+                timeout: timeout,
+                timeoutSettings: TimeoutSettings(
+                  connectTimeout: connectTimeout,
+                ),
+                tlsSettings: rhttp.TlsSettings(verifyCertificates: verify),
+              );
+          return createRhttpClient(
+            dnsSettings == null
+                ? built
+                : built.copyWith(dnsSettings: dnsSettings),
+          );
         });
       } catch (_) {}
     }
-    return defaultClient;
+    return rhttpPool.putIfAbsent(
+      ('dart', noProxy, timeout, connectTimeout, verify, dnsSettings),
+      () => createDartHttpClient(
+        timeout: timeout,
+        connectTimeout: connectTimeout,
+        verifyCertificates: verify,
+        noProxy: noProxy,
+        resolver: dnsSettings is DynamicDnsSettings
+            ? dnsSettings.resolver
+            : null,
+      ),
+    );
   }
 
   static InterceptedClient init({
     MSource? source,
     Map<String, dynamic>? reqcopyWith,
-    rhttp.ClientSettings? settings,
     bool showCloudFlareError = true,
     bool useDefaultUserAgent = false,
   }) {
@@ -86,20 +120,17 @@ class MClient {
                 : null)
           : DoHProviders.byId[doHProviderId];
       if (provider != null) {
-        dnsSettings = DnsSettings.dynamic(
-          resolver: (host) => DoHResolver.resolve(host, provider: provider),
+        dnsSettings = _dohDns.putIfAbsent(
+          provider.url,
+          () => DnsSettings.dynamic(
+            resolver: (host) => DoHResolver.resolve(host, provider: provider),
+          ),
         );
       }
     }
 
-    // Apply DNS settings if configured
-    final clientSettings = dnsSettings != null
-        ? settings?.copyWith(dnsSettings: dnsSettings) ??
-              ClientSettings(dnsSettings: dnsSettings)
-        : settings;
-
     return InterceptedClient.build(
-      client: httpClient(settings: clientSettings, reqcopyWith: reqcopyWith),
+      client: httpClient(dnsSettings: dnsSettings, reqcopyWith: reqcopyWith),
       retryPolicy: ResolveCloudFlareChallenge(showCloudFlareError),
       interceptors: [
         MCookieManager(reqcopyWith, useDefaultUserAgent: useDefaultUserAgent),
@@ -116,7 +147,7 @@ class MClient {
   // domain "example.com" a source actually scrapes, leaving Cloudflare
   // looking "unresolved" even right after a successful manual bypass.
   static bool _hostsMatch(String a, String b) {
-    return a == b || a.endsWith('.$b') || b.endsWith('.$a') || a.contains(b);
+    return a == b || a.endsWith('.$b') || b.endsWith('.$a');
   }
 
   static Map<String, String> getCookiesPref(
@@ -154,9 +185,11 @@ class MClient {
     return {HttpHeaders.cookieHeader: combined};
   }
 
+  // A null or empty [ua] leaves the saved user agent alone: it is the one a
+  // Cloudflare clearance is paired with, so only a solve should change it.
   static Future<void> setCookie(
     String url,
-    String ua,
+    String? ua,
     flutter_inappwebview.InAppWebViewController? webViewController, {
     String? cookie,
   }) async {
@@ -178,22 +211,23 @@ class MClient {
               .map((e) => "${e.name}=${e.value}")
               .toList();
     }
-    if (cookies.isNotEmpty) {
-      final host = Uri.parse(url).host;
-      final newCookie = cookies.join("; ");
-      final existingCookies = settingsRepository.current.cookiesList ?? [];
-      final filteredCookies = removeCookiesForHost(existingCookies, host);
-      filteredCookies.add(
-        MCookie()
-          ..host = host
-          ..cookie = newCookie,
-      );
-      await settingsRepository.update((s) => s.cookiesList = filteredCookies);
-    }
-    ua = normalizeUserAgent(ua);
-    if (ua.isNotEmpty) {
-      await settingsRepository.update((s) => s.userAgent = ua);
-    }
+    final normalizedUa = normalizeUserAgent(ua ?? '');
+    if (cookies.isEmpty && normalizedUa.isEmpty) return;
+    final host = Uri.parse(url).host;
+    final newCookie = cookies.join("; ");
+    // Changed inside the update so overlapping calls queue instead of each
+    // writing over a list read before the other landed.
+    await settingsRepository.update((s) {
+      if (cookies.isNotEmpty) {
+        s.cookiesList = [
+          ...removeCookiesForHost(s.cookiesList ?? [], host),
+          MCookie()
+            ..host = host
+            ..cookie = newCookie,
+        ];
+      }
+      if (normalizedUa.isNotEmpty) s.userAgent = normalizedUa;
+    });
   }
 
   static List<MCookie> removeCookiesForHost(
@@ -201,7 +235,7 @@ class MClient {
     String host,
   ) {
     return allCookies
-        .where((cookie) => !_hostsMatch(host, cookie.host!))
+        .where((c) => c.host != null && !_hostsMatch(host, c.host!))
         .toList();
   }
 
@@ -456,18 +490,18 @@ void _showCloudflareAlert(BaseResponse response) {
       Platform.isLinux && CfProxyStore.url.trim().isEmpty;
   try {
     botToast(
-      noResolverAvailable
-          ? "Cloudflare check. Add bypass URL: Settings > General."
-          : "Cloudflare verification required (HTTP ${response.statusCode})",
+      localizedMessage(
+        (l10n) => noResolverAvailable
+            ? l10n.cloudflare_add_bypass_url
+            : l10n.cloudflare_verification_required(response.statusCode),
+      ),
       // The button opens the webview resolver, which does nothing on Linux.
       hasCloudFlare: !noResolverAvailable,
       url: response.request?.url.toString(),
       maxLines: noResolverAvailable ? 6 : 2,
     );
   } catch (e) {
-    throw noResolverAvailable
-        ? "Blocked by Cloudflare.\n\n\nThe in-app resolver is not available on Linux. Set a FlareSolverr or Byparr URL in Settings > General.\n\n\nstatusCode: ${response.statusCode}"
-        : "Failed to bypass Cloudflare.\n\n\nYou can try to bypass it manually in the webview \n\n\nstatusCode: ${response.statusCode}";
+    Logger.add(LoggerLevel.error, 'Cloudflare alert failed: $e');
   }
 }
 
@@ -493,7 +527,25 @@ class ResolveCloudFlareChallenge extends RetryPolicy {
     if (!showCloudFlareError) return false;
     if (!isCloudflare(response)) return false;
     final url = response.request!.url.toString();
+    return solveOncePerHost(
+      response.request!.url.host,
+      () => _solve(response, url),
+    );
+  }
 
+  static final Map<String, Future<bool>> _solving = {};
+
+  /// Requests that meet one host's challenge together wait for one solve
+  /// instead of each starting a webview or proxy job.
+  @visibleForTesting
+  static Future<bool> solveOncePerHost(
+    String host,
+    Future<bool> Function() solve,
+  ) => _solving[host] ??= solve().whenComplete(() {
+    _solving.remove(host);
+  });
+
+  Future<bool> _solve(BaseResponse response, String url) async {
     // Prefer an external Cloudflare-bypass proxy (FlareSolverr / Byparr) when
     // one is configured. It also works on Linux, where the in-app webview
     // resolver below is disabled.
@@ -508,7 +560,7 @@ class ResolveCloudFlareChallenge extends RetryPolicy {
       return await http
           .post(
             Uri.parse('http://localhost:$cfPort/resolve_cf'),
-            headers: {HttpHeaders.contentTypeHeader: 'application/json'},
+            headers: webviewServerHeaders,
             body: jsonEncode({
               'url': url,
               'refused': _clearanceIn(
@@ -580,6 +632,12 @@ int cfPort = 0;
 /// Secret the extension server presents to drive WebViews over
 /// [RemoteWebViewHost.path]; regenerated every time the server starts.
 String webviewBridgeToken = '';
+
+/// Headers every request to the loopback webview server carries.
+Map<String, String> get webviewServerHeaders => {
+  HttpHeaders.contentTypeHeader: 'application/json',
+  RemoteWebViewHost.tokenHeader: webviewBridgeToken,
+};
 HttpServer? _cfServer;
 
 String _newWebviewBridgeToken() {
@@ -602,6 +660,13 @@ Future<void> webviewServer() async {
           unawaited(
             RemoteWebViewHost.accept(request, token: webviewBridgeToken),
           );
+        } else if (!RemoteWebViewHost.isAuthorized(
+          request.headers,
+          webviewBridgeToken,
+        )) {
+          request.response
+            ..statusCode = HttpStatus.forbidden
+            ..close();
         } else if (request.method == 'POST' &&
             request.uri.path == '/resolve_cf') {
           _handleResolveCf(request);
@@ -766,7 +831,7 @@ Future<void> _evaluateJavascriptViaWebview(HttpRequest request) async {
             ?.map((e) => e.toString())
             .toList() ??
         [];
-    final time = data['time'] as int? ?? 30;
+    final time = ((data['time'] as num?)?.toInt() ?? 30).clamp(1, 120);
 
     int t = 0;
     bool timeOut = false;
@@ -799,7 +864,7 @@ Future<void> _evaluateJavascriptViaWebview(HttpRequest request) async {
       await headlessWebView.run();
 
       await Future.doWhile(() async {
-        timeOut = time == t;
+        timeOut = t >= time;
         if (timeOut || isOk) {
           return false;
         }

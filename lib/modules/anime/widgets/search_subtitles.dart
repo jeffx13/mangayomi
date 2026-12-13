@@ -323,10 +323,7 @@ class _SubtitlesWidgetSearchState extends ConsumerState<SubtitlesWidgetSearch> {
         );
       }
       final client = MClient.httpClient(
-        settings: const ClientSettings(
-          throwOnStatusCode: false,
-          tlsSettings: TlsSettings(verifyCertificates: false),
-        ),
+        settings: const ClientSettings(throwOnStatusCode: false),
       );
       final response = await _withRetry(
         () => client.get(Uri.parse(subtitle.url ?? '')),

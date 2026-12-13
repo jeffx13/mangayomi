@@ -2587,6 +2587,15 @@ class AppLocalizationsKo extends AppLocalizations {
       'Cloudflare 확인 웹뷰 서버를 시작할 수 없습니다.';
 
   @override
+  String get cloudflare_add_bypass_url =>
+      'Cloudflare 확인이 필요합니다. 설정 > 일반에서 우회 URL을 추가하세요.';
+
+  @override
+  String cloudflare_verification_required(int code) {
+    return 'Cloudflare 확인이 필요합니다 (HTTP $code)';
+  }
+
+  @override
   String tracker_token_expired(Object tracker) {
     return '$tracker 토큰이 만료되었습니다';
   }

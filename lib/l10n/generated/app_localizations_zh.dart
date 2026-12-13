@@ -2556,6 +2556,14 @@ class AppLocalizationsZh extends AppLocalizations {
       '无法启动 Cloudflare 验证 Webview 服务。';
 
   @override
+  String get cloudflare_add_bypass_url => 'Cloudflare 验证。请在设置 > 通用中添加绕过地址。';
+
+  @override
+  String cloudflare_verification_required(int code) {
+    return '需要 Cloudflare 验证（HTTP $code）';
+  }
+
+  @override
   String tracker_token_expired(Object tracker) {
     return '$tracker 令牌已过期';
   }

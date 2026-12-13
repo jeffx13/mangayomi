@@ -439,6 +439,7 @@ class MihonExtensionService implements ExtensionService {
         try {
           final resolveRes = await client.post(
             Uri.parse('http://127.0.0.1:$cfPort/resolve_cf'),
+            headers: webviewServerHeaders,
             body: jsonEncode({'url': source.baseUrl!}),
           );
           if (resolveRes.statusCode == 200) {

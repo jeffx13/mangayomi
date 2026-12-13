@@ -4,7 +4,9 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:mangayomi/services/http/response_url.dart';
 
 enum HlsProxyResourceType { playlist, fmp4, transportStream, subtitle, key }
 
@@ -127,7 +129,10 @@ class HlsProxyService {
     }
 
     final token = _createToken();
-    _sessions[token] = _HlsProxySession(Map.unmodifiable(headers));
+    _sessions[token] = _HlsProxySession(
+      Map.unmodifiable(headers),
+      upstream.host,
+    );
     return _buildUrl(server, token, upstream, HlsProxyResourceType.playlist);
   }
 
@@ -190,7 +195,11 @@ class HlsProxyService {
       );
 
       final upstreamRequest = http.Request(request.method, upstream);
-      _copyRequestHeaders(session.headers, upstreamRequest.headers);
+      _copyRequestHeaders(
+        session.headers,
+        upstreamRequest.headers,
+        sameSite: hlsHostsShareSite(session.originHost, upstream.host),
+      );
       upstreamRequest.headers[HttpHeaders.acceptEncodingHeader] = 'identity';
       final range = request.headers.value(HttpHeaders.rangeHeader);
       if (range != null) {
@@ -221,7 +230,7 @@ class HlsProxyService {
           _maxPlaylistBytes,
         );
         final body = utf8.decode(bytes, allowMalformed: true);
-        final effectiveUri = upstreamResponse.request?.url ?? upstream;
+        final effectiveUri = responseUrl(upstreamResponse);
         final rewritten = rewriteHlsPlaylist(
           body,
           effectiveUri,
@@ -316,8 +325,9 @@ class HlsProxyService {
 
   static void _copyRequestHeaders(
     Map<String, String> source,
-    Map<String, String> destination,
-  ) {
+    Map<String, String> destination, {
+    required bool sameSite,
+  }) {
     const skipped = {
       HttpHeaders.acceptEncodingHeader,
       HttpHeaders.connectionHeader,
@@ -327,7 +337,9 @@ class HlsProxyService {
       HttpHeaders.transferEncodingHeader,
     };
     for (final entry in source.entries) {
-      if (!skipped.contains(entry.key.toLowerCase())) {
+      final name = entry.key.toLowerCase();
+      if (!sameSite && _credentialHeaders.contains(name)) continue;
+      if (!skipped.contains(name)) {
         destination[entry.key] = entry.value;
       }
     }
@@ -360,10 +372,25 @@ class HlsProxyService {
   }
 }
 
+const _credentialHeaders = {
+  HttpHeaders.cookieHeader,
+  HttpHeaders.authorizationHeader,
+};
+
+/// Whether [target] is [origin] or one of its subdomains, the only hosts
+/// that may receive the session's cookies and credentials.
+@visibleForTesting
+bool hlsHostsShareSite(String origin, String target) {
+  final a = origin.toLowerCase();
+  final b = target.toLowerCase();
+  return a == b || b.endsWith('.$a');
+}
+
 class _HlsProxySession {
-  _HlsProxySession(this.headers) : _lastUsed = DateTime.now();
+  _HlsProxySession(this.headers, this.originHost) : _lastUsed = DateTime.now();
 
   final Map<String, String> headers;
+  final String originHost;
   DateTime _lastUsed;
 
   bool get isExpired =>

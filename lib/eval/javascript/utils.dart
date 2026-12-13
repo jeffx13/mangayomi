@@ -59,7 +59,7 @@ class JsUtils {
       return http
           .post(
             Uri.parse('http://localhost:$cfPort/evaluateJavascriptViaWebview'),
-            headers: {HttpHeaders.contentTypeHeader: 'application/json'},
+            headers: webviewServerHeaders,
             body: jsonEncode({
               'url': args[0]!,
               'headers': (args[1]! as Map).toMapStringString!,

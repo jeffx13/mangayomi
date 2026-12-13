@@ -49,6 +49,40 @@ String detectImageExtension(Uint8List bytes) {
   return knownPageImageExtensions[0];
 }
 
+/// Whether [bytes] start like one of the formats in
+/// [knownPageImageExtensions], unlike an error page or a cut-off body.
+bool isKnownImage(Uint8List bytes) =>
+    isJpegImage(bytes) ||
+    isPngImage(bytes) ||
+    isWebpImage(bytes) ||
+    isGifImage(bytes) ||
+    isAvifImage(bytes);
+
+/// Saves [bytes] as [file] when they are a known image, through a temporary
+/// name so an interrupted write never leaves a partial file under the real
+/// one. Returns whether the file was written.
+Future<bool> writeImageCacheFile(File file, Uint8List bytes) async {
+  if (!isKnownImage(bytes)) return false;
+  final partial = File('${file.path}.part');
+  await partial.writeAsBytes(bytes);
+  await partial.rename(file.path);
+  return true;
+}
+
+/// Whether [file] starts like a known image; a file that does not is deleted.
+Future<bool> isValidImageCacheFile(File file) async {
+  final reader = await file.open();
+  try {
+    if (isKnownImage(await reader.read(64))) return true;
+  } finally {
+    await reader.close();
+  }
+  try {
+    await file.delete();
+  } catch (_) {}
+  return false;
+}
+
 /// The mime type for an extension from [detectImageExtension]/
 /// [knownPageImageExtensions]. Falls back to 'image/jpeg' for anything else,
 /// matching detectImageExtension's own jpg fallback.

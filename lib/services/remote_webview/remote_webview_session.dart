@@ -139,7 +139,7 @@ class RemoteWebViewSession {
       'method': request['method'] ?? 'GET',
       'headers': _stringMap(request['headers']),
       'isForMainFrame': request['isForMainFrame'] ?? false,
-      'isRedirect': false,
+      'isRedirect': request['isRedirect'] ?? false,
       'hasGesture': false,
     });
     if (result is! Map) return null;

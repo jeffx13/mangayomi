@@ -4785,6 +4785,18 @@ abstract class AppLocalizations {
   /// **'Couldn\'t start Cloudflare Resolution Webview Server.'**
   String get cloudflare_resolution_webview_server_start_failed;
 
+  /// No description provided for @cloudflare_add_bypass_url.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloudflare check. Add a bypass URL in Settings > General.'**
+  String get cloudflare_add_bypass_url;
+
+  /// No description provided for @cloudflare_verification_required.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloudflare verification required (HTTP {code})'**
+  String cloudflare_verification_required(int code);
+
   /// No description provided for @tracker_token_expired.
   ///
   /// In en, this message translates to:

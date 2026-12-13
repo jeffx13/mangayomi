@@ -471,10 +471,7 @@ void _workerEntryPoint(SendPort mainPort) async {
   await RustLib.init();
 
   final httpClient = MClient.httpClient(
-    settings: const ClientSettings(
-      throwOnStatusCode: false,
-      tlsSettings: TlsSettings(verifyCertificates: false),
-    ),
+    settings: const ClientSettings(throwOnStatusCode: false),
   );
 
   await _runWorker(mainPort, httpClient);

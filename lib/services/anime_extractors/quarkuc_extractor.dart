@@ -8,6 +8,29 @@ import 'package:mangayomi/services/http/m_client.dart';
 
 enum CloudDriveType { quark, uc }
 
+class QuarkUcException implements Exception {
+  QuarkUcException(this.message);
+  final String message;
+
+  @override
+  String toString() => message;
+}
+
+/// The `__puus=value` pair in a Set-Cookie header, which package:http joins
+/// across cookies with a comma (an Expires date's comma is not followed by
+/// `name=`).
+String? extractPuus(String setCookieHeader) {
+  for (final cookie in setCookieHeader.split(RegExp(r',(?=[^;]+?=)'))) {
+    final pair = cookie.trim().split(';').first;
+    if (pair.startsWith('__puus=')) return pair;
+  }
+  return null;
+}
+
+String replacePuus(String cookie, String puus) => cookie.contains('__puus=')
+    ? cookie.replaceFirstMapped(RegExp(r'__puus=[^;]+'), (_) => puus)
+    : '$cookie; $puus';
+
 class QuarkUcExtractor {
   late CloudDriveType cloudDriveType;
   String apiUrl = "";
@@ -20,7 +43,8 @@ class QuarkUcExtractor {
   final List<String> subtitleExts = ['.srt', '.ass', '.scc', '.stl', '.ttml'];
   Map<String, String> saveFileIdCaches = {};
   String? saveDirId;
-  final String saveDirName = 'TV';
+  // Emptied before each save, so it must never be a folder the user owns.
+  final String saveDirName = 'Mangayomi (temporary)';
   String _lastCookie = "";
 
   Future<void> initCloudDrive(
@@ -44,8 +68,8 @@ class QuarkUcExtractor {
       _lastCookie = "https://uccookie.last";
     }
     if (cookie.isNotEmpty && getLastCookie() != cookie) {
-      MClient.setCookie(host, ua, null, cookie: cookie);
-      MClient.setCookie(_lastCookie, ua, null, cookie: cookie);
+      await MClient.setCookie(host, null, null, cookie: cookie);
+      await MClient.setCookie(_lastCookie, null, null, cookie: cookie);
     }
   }
 
@@ -86,48 +110,36 @@ class QuarkUcExtractor {
     } else {
       resp = await client.get(Uri.parse(apiUrl + url), headers: getHeaders());
     }
-    // if (resp.headers['set-cookie'] != null) {
-    //   print('headers: ${resp.headers}');
-    //   final puus = resp.headers['set-cookie']!
-    //       .split(';;;')
-    //       .join()
-    //       .split(';')
-    //       .firstWhere((element) => element.startsWith('__puus='),
-    //           orElse: () => '');
-    //   if (puus.isNotEmpty) {
-    //     final newPuus = puus.split('=')[1];
-    //     var cookie = getCurrentCookie();
-    //     if (cookie != null && cookie.contains('__puus=')) {
-    //       cookie =
-    //           cookie.replaceFirst(RegExp(r'__puus=[^;]+'), '__puus=$newPuus');
-    //     }
-    //     MClient.setCookie(host, ua, cookie: cookie);
-    //   }
-    // }
-    // 处理 set-cookie
-    if (resp.headers['set-cookie'] != null) {
-      final cookies = resp.headers['set-cookie']!.split(';;;');
-      for (var cookie in cookies) {
-        if (cookie.contains('__puus=')) {
-          final newPuus = cookie.split(';')[0]; // 获取新的 __puus
-          var currentCookie = getCurrentCookie();
-          if (currentCookie.isNotEmpty) {
-            // 更新 __puus
-            if (currentCookie.contains('__puus=')) {
-              currentCookie = currentCookie.replaceFirst(
-                RegExp(r'__puus=[^;]+'),
-                newPuus,
-              );
-            } else {
-              currentCookie = '$currentCookie; $newPuus';
-            }
-            MClient.setCookie(host, ua, null, cookie: currentCookie);
-          }
-          break;
-        }
-      }
+    final setCookie = resp.headers['set-cookie'];
+    final newPuus = setCookie == null ? null : extractPuus(setCookie);
+    final currentCookie = getCurrentCookie();
+    if (newPuus != null && currentCookie.isNotEmpty) {
+      await MClient.setCookie(
+        host,
+        null,
+        null,
+        cookie: replacePuus(currentCookie, newPuus),
+      );
     }
-    return jsonDecode(resp.body);
+    final name = cloudDriveType == CloudDriveType.quark ? 'Quark' : 'UC';
+    final Object? body;
+    try {
+      body = jsonDecode(resp.body);
+    } on FormatException {
+      throw QuarkUcException(
+        '$name sent an unreadable reply (HTTP ${resp.statusCode})',
+      );
+    }
+    if (body is! Map<String, dynamic>) {
+      throw QuarkUcException(
+        '$name sent an unexpected reply (HTTP ${resp.statusCode})',
+      );
+    }
+    final code = body['code'];
+    if (code is int && code != 0) {
+      throw QuarkUcException('$name: ${body['message'] ?? 'error $code'}');
+    }
+    return body;
   }
 
   Map<String, String>? getShareData(String url) {
@@ -157,7 +169,7 @@ class QuarkUcExtractor {
     }
   }
 
-  Future<List<dynamic>> listFile(
+  Future<void> listFile(
     int shareIndex,
     Map<String, String> shareData,
     List<dynamic> videos,
@@ -172,15 +184,14 @@ class QuarkUcExtractor {
       null,
       'get',
     );
-    if (listData['data'] == null) return [];
-    final items = listData['data']['list'];
-    if (items == null) return [];
+    final items = listData['data']?['list'];
+    if (items == null) return;
     final subDir = [];
     for (final item in items) {
       if (item['dir'] == true) {
         subDir.add(item);
       } else if (item['file'] == true && item['obj_category'] == 'video') {
-        if (item['size'] < 1024 * 1024 * 5) continue;
+        if (((item['size'] as num?) ?? 0) < 1024 * 1024 * 5) continue;
         item['stoken'] = shareTokenCache[shareData['shareId']]['stoken'];
         videos.add(
           Item.objectFrom(
@@ -203,7 +214,7 @@ class QuarkUcExtractor {
       }
     }
     if (page < (listData['metadata']['_total'] / prePage).ceil()) {
-      final nextItems = await listFile(
+      await listFile(
         shareIndex,
         shareData,
         videos,
@@ -212,10 +223,9 @@ class QuarkUcExtractor {
         folderId,
         page: page + 1,
       );
-      items.addAll(nextItems);
     }
     for (final dir in subDir) {
-      final subItems = await listFile(
+      await listFile(
         shareIndex,
         shareData,
         videos,
@@ -223,9 +233,7 @@ class QuarkUcExtractor {
         shareId,
         dir['fid'],
       );
-      items.addAll(subItems);
     }
-    return items;
   }
 
   Map<String, dynamic> findBestLCS(Item mainItem, List<Item> targetItems) {
@@ -367,8 +375,8 @@ class QuarkUcExtractor {
           return taskResult['data']['save_as']['save_as_top_fids'][0];
         }
         retry++;
-        if (retry > 2) break;
-        await Future.delayed(const Duration(seconds: 1));
+        if (retry > 8) break;
+        await Future.delayed(Duration(milliseconds: 500 * retry));
       }
     }
     return null;
@@ -419,10 +427,8 @@ class QuarkUcExtractor {
     final down = await api('file/download?$pr&uc_param_str=', {
       'fids': [saveFileIdCaches[fileId]],
     }, 'post');
-    if (down['data'] != null) {
-      return down['data'][0];
-    }
-    return null;
+    final data = down['data'];
+    return data is List && data.isNotEmpty ? data[0] : null;
   }
 
   Future<List<Map<String, String>>> videoFilesFromUrl(
@@ -450,13 +456,12 @@ class QuarkUcExtractor {
     }
     List<Map<String, String>> vodItems = [];
     for (var videoItem in videoItemList) {
-      String episodeUrl = videoItem.getEpisodeUrl(typeName);
-      String subtitles = findSubs(videoItem.getName(), subItemList);
-      String fullUrl = episodeUrl + subtitles;
-      List<String> parts = fullUrl.split('\$');
-      String name = parts[0].trim();
-      String url = parts[1];
-      vodItems.add({"name": name, "url": url});
+      vodItems.add({
+        "name": videoItem.getDisplayName(typeName).trim(),
+        "url":
+            videoItem.getEpisodeUrl() +
+            findSubs(videoItem.getName(), subItemList),
+      });
     }
     // print(vodItems);
     return vodItems;
@@ -464,10 +469,10 @@ class QuarkUcExtractor {
 
   Future<List<Video>> videosFromUrl(String url) async {
     List<String> parts = url.split('++');
-    String fileId = parts[1];
-    String fileToken = parts[2];
-    String shareId = parts[3];
-    String stoken = parts[4];
+    String fileId = Uri.decodeComponent(parts[1]);
+    String fileToken = Uri.decodeComponent(parts[2]);
+    String shareId = Uri.decodeComponent(parts[3]);
+    String stoken = Uri.decodeComponent(parts[4]);
     // String type = parts[0];
     List<String> subtitleParts = parts.length > 5 ? parts[5].split('+') : [];
     // 获取可用的质量列表
@@ -481,7 +486,7 @@ class QuarkUcExtractor {
       fileId,
       fileToken,
     );
-    originalUrl = qualityOptions?[0]['url'];
+    originalUrl = qualityOptions?.firstOrNull?['url'];
     var headers = getHeaders();
     headers.remove('Content-Type');
     if (qualityOptions != null) {
@@ -502,14 +507,14 @@ class QuarkUcExtractor {
     for (String subtitleInfo in subtitleParts) {
       if (subtitleInfo.isNotEmpty) {
         List<String> subParts = subtitleInfo.split('@@@');
-        if (subParts.length == 3) {
-          String subName = subParts[0];
+        if (subParts.length >= 3) {
+          String subName = Uri.decodeComponent(subParts[0]);
           String subFileId = subParts[2];
           var subDownload = await getDownload(
             shareId,
             stoken,
             subFileId,
-            '',
+            subParts.length > 3 ? subParts[3] : '',
             false,
           );
           String? subUrl = subDownload?['download_url'];
@@ -530,15 +535,16 @@ class QuarkUcExtractor {
   String findSubs(String name, List<dynamic> itemList) {
     List<dynamic> subItemList = [];
     pair(removeExt(name).toLowerCase(), itemList, subItemList);
-    if (subItemList.isEmpty) {
-      subItemList.addAll(itemList);
-    }
-    String subStr = "";
-    for (var item in subItemList) {
-      subStr +=
-          "+${removeExt(item.getName())}@@@${item.getFileExtension()}@@@${item.getFileId()}";
-    }
-    return subStr;
+    final subs = [
+      for (final item in subItemList)
+        [
+          Uri.encodeComponent(removeExt(item.getName())),
+          item.getFileExtension(),
+          item.getFileId(),
+          item.shareFileToken,
+        ].join('@@@'),
+    ];
+    return subs.isEmpty ? "" : "++${subs.join('+')}";
   }
 
   void pair(String name, List<dynamic> itemList, List<dynamic> subItemList) {
@@ -682,8 +688,8 @@ class Item {
     return "$drivePrefix $displayName ${getSize()}";
   }
 
-  String getEpisodeUrl(String typeName) {
-    return "${getDisplayName(typeName)}\$${cloudDriveType == CloudDriveType.quark ? "quark" : "uc"}++${getFileId()}++$shareFileToken++$shareId++$shareToken";
+  String getEpisodeUrl() {
+    return "${cloudDriveType == CloudDriveType.quark ? "quark" : "uc"}++${[getFileId(), shareFileToken, shareId, shareToken].map(Uri.encodeComponent).join("++")}";
   }
 
   String getHumanReadableSize(int bytes) {

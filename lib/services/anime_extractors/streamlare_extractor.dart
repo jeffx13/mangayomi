@@ -1,7 +1,9 @@
+import 'package:http/http.dart' as http;
 import 'package:http_interceptor/http_interceptor.dart';
 import 'package:mangayomi/models/video.dart';
+import 'package:mangayomi/services/anime_extractors/hls_master_playlist.dart';
 import 'package:mangayomi/services/http/m_client.dart';
-import 'package:mangayomi/utils/extensions/others.dart';
+import 'package:mangayomi/services/http/response_url.dart';
 import 'package:mangayomi/utils/extensions/string_extensions.dart';
 import 'package:mangayomi/utils/error_toast.dart';
 
@@ -36,26 +38,12 @@ class StreamlareExtractor {
         );
         final masterPlaylist = masterPlaylistResponse.body;
 
-        const separator = '#EXT-X-STREAM-INF';
-        return masterPlaylist.substringAfter(separator).split(separator).map((
-          value,
-        ) {
-          final quality =
-              '${value.substringAfter('RESOLUTION=').substringAfter('x').substringBefore(',')}p';
-          final videoUrl = value.substringAfter('\n').substringBefore('\n').let(
-            (urlPart) {
-              return !urlPart.startsWith('http')
-                  ? masterPlaylistUrl.substringBefore('master.m3u8') + urlPart
-                  : urlPart;
-            },
-          );
-
-          return Video(
-            videoUrl,
-            _buildQuality(quality, prefix, suffix),
-            videoUrl,
-          );
-        }).toList();
+        return parseMasterPlaylist(masterPlaylist, Uri.parse(masterPlaylistUrl))
+            .map(
+              (v) =>
+                  Video(v.url, _buildQuality(v.quality, prefix, suffix), v.url),
+            )
+            .toList();
       } else {
         const separator = '"label":"';
         List<Video> videoList = [];
@@ -68,8 +56,11 @@ class StreamlareExtractor {
               .substringAfter('"file":"')
               .substringBefore('",')
               .replaceAll('\\', '');
-          final response = await client.post(Uri.parse(apiUrl));
-          final videoUrl = response.request!.url.toString();
+          final (_, finalUrl) = await sendFollowing(
+            client,
+            http.Request('POST', Uri.parse(apiUrl)),
+          );
+          final videoUrl = finalUrl.toString();
 
           videoList.add(
             Video(videoUrl, _buildQuality(quality, prefix, suffix), videoUrl),

@@ -1052,6 +1052,8 @@
   "failed_to_export_metadata": "メタデータのエクスポートに失敗: {error}",
   "unrecognized_chapter_numbers": "{count}話の番号を自動取得できませんでした。",
   "cloudflare_resolution_webview_server_start_failed": "Cloudflare解決サーバーを起動できませんでした。",
+  "cloudflare_add_bypass_url": "Cloudflare の確認が必要です。設定 > 一般でバイパス URL を追加してください。",
+  "cloudflare_verification_required": "Cloudflare の確認が必要です（HTTP {code}）",
   "tracker_token_expired": "{tracker}のトークンが期限切れです",
   "video_list_empty": "動画リストが空です",
   "playback_speed_multiplier": "x{value}",

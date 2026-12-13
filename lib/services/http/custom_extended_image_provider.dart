@@ -14,6 +14,7 @@ import 'package:mangayomi/providers/storage_provider.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/services/http/m_client.dart';
 import 'package:mangayomi/utils/avif.dart';
+import 'package:mangayomi/utils/downloaded_page_file.dart';
 import 'package:path/path.dart';
 import 'package:extended_image_library/src/network/extended_network_image_provider.dart'
     as image_provider;
@@ -78,7 +79,7 @@ class _CacheManager {
       // Collect all cache files with metadata
       final List<_CacheMetadata> files = [];
       await for (final entity in cacheDir.list(recursive: true)) {
-        if (entity is File) {
+        if (entity is File && !entity.path.endsWith('.part')) {
           try {
             final stat = await entity.stat();
             final lastTime = stat.accessed.isAfter(stat.modified)
@@ -165,7 +166,9 @@ class CustomExtendedNetworkImageProvider
     final file = File(
       join(directory.path, keyToMd5(normalizeCacheUrl(url.trim()))),
     );
-    return await file.exists() ? file : null;
+    return await file.exists() && await isValidImageCacheFile(file)
+        ? file
+        : null;
   }
 
   /// Decode Base64 or URL-encoded data URI (e.g. data:image/gif;base64,...)
@@ -384,6 +387,9 @@ class CustomExtendedNetworkImageProvider
         }
       } catch (e) {
         lastError = e;
+        // A cached file that does not decode would fail the same way on
+        // every open, and reading it keeps it fresh.
+        await _dropCacheFile(md5Key);
         if (kDebugMode) {
           print(e);
         }
@@ -404,6 +410,7 @@ class CustomExtendedNetworkImageProvider
         );
         if (data != null) {
           result = await instantiateImageCodec(data, decode);
+          if (cache) await _storeCacheFile(md5Key, data);
         }
       } catch (e) {
         lastError = e;
@@ -427,6 +434,24 @@ class CustomExtendedNetworkImageProvider
     }
 
     return result;
+  }
+
+  Future<void> _dropCacheFile(String md5Key) async {
+    try {
+      final directory = await StorageProvider().createCacheDirectory(
+        imageCacheFolderName,
+      );
+      await File(join(directory.path, md5Key)).delete();
+    } catch (_) {}
+  }
+
+  Future<void> _storeCacheFile(String md5Key, Uint8List data) async {
+    try {
+      final directory = await StorageProvider().createCacheDirectory(
+        imageCacheFolderName,
+      );
+      await writeImageCacheFile(File(join(directory.path, md5Key)), data);
+    } catch (_) {}
   }
 
   /// Helper to deduplicate in-flight network downloads for non-cached or fallback requests
@@ -501,8 +526,7 @@ class CustomExtendedNetworkImageProvider
         if (data != null) {
           try {
             // cache image file
-            await File(join(cacheImagesDirectory.path, md5Key))
-                .writeAsBytes(data);
+            await writeImageCacheFile(cacheFile, data);
             // Evict old cache in background if needed (throttled)
             _CacheManager.evictOldestIfNeededThrottled(cacheImagesDirectory);
           } catch (_) {}
@@ -527,7 +551,9 @@ class CustomExtendedNetworkImageProvider
       final Uri resolved = Uri.base.resolve(key.url);
       final StreamedResponse? response = await _tryGetResponse(resolved);
 
-      if (response == null || response.statusCode != HttpStatus.ok) {
+      if (response == null) return null;
+      if (response.statusCode != HttpStatus.ok) {
+        unawaited(response.stream.listen(null).cancel());
         return null;
       }
 
@@ -538,12 +564,16 @@ class CustomExtendedNetworkImageProvider
       await for (final chunk in response.stream) {
         bytesBuilder.add(chunk);
         received += chunk.length;
-        chunkEvents?.add(
-          ImageChunkEvent(
-            cumulativeBytesLoaded: received,
-            expectedTotalBytes: total > 0 ? total : null,
-          ),
-        );
+        // A retry after a failed decode gets the controller the first
+        // download already closed.
+        if (chunkEvents != null && !chunkEvents.isClosed) {
+          chunkEvents.add(
+            ImageChunkEvent(
+              cumulativeBytesLoaded: received,
+              expectedTotalBytes: total > 0 ? total : null,
+            ),
+          );
+        }
       }
 
       final Uint8List bytes = bytesBuilder.takeBytes();
@@ -587,7 +617,11 @@ class CustomExtendedNetworkImageProvider
       showCloudFlareError: showCloudFlareError,
     ).send(request);
 
-    if (response.statusCode != HttpStatus.ok) {
+    // Only these statuses point at the TLS fingerprint; a 404 or 429 would
+    // answer the same again.
+    if (response.statusCode == HttpStatus.forbidden ||
+        response.statusCode == HttpStatus.serviceUnavailable) {
+      unawaited(response.stream.listen(null).cancel());
       final retryRequest = Request('GET', resolved);
       retryRequest.headers.addAll(optimizedHeaders);
       final res = await MClient.init(

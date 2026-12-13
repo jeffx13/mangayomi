@@ -3,15 +3,26 @@ import 'dart:typed_data';
 import 'package:mangayomi/services/http/rhttp/src/model/request.dart';
 import 'package:mangayomi/src/rust/api/rhttp/http.dart' as rust;
 
+/// One value per name, repeated headers joined as `dart:io` does (`,` for
+/// Set-Cookie, `, ` otherwise), so none of them is lost.
+Map<String, String> joinHeaders(List<(String, String)> headers) {
+  final map = <String, String>{};
+  for (final (name, value) in headers) {
+    final first = map[name];
+    map[name] = first == null
+        ? value
+        : '$first${name.toLowerCase() == 'set-cookie' ? ',' : ', '}$value';
+  }
+  return map;
+}
+
 sealed class HttpResponse {
   final HttpRequest request;
   final HttpVersion version;
   final int statusCode;
   final List<(String, String)> headers;
 
-  Map<String, String> get headerMap => {
-    for (final entry in headers) entry.$1: entry.$2,
-  };
+  Map<String, String> get headerMap => joinHeaders(headers);
 
   const HttpResponse({
     required this.request,

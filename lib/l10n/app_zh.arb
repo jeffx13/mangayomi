@@ -1116,6 +1116,8 @@
   "failed_to_export_metadata": "导出元数据失败：{error}",
   "unrecognized_chapter_numbers": "有 {count} 个章节无法自动编号，可能在阅读器中缺失或顺序错乱。",
   "cloudflare_resolution_webview_server_start_failed": "无法启动 Cloudflare 验证 Webview 服务。",
+  "cloudflare_add_bypass_url": "Cloudflare 验证。请在设置 > 通用中添加绕过地址。",
+  "cloudflare_verification_required": "需要 Cloudflare 验证（HTTP {code}）",
   "tracker_token_expired": "{tracker} 令牌已过期",
   "video_list_empty": "视频列表为空",
   "playback_speed_multiplier": "{value}x",

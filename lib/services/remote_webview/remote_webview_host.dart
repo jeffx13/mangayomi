@@ -67,10 +67,10 @@ class RemoteWebViewHost {
     RemoteWebViewHost._(socket)._start();
   }
 
-  /// Whether a request may drive WebViews. Browsers always send `Origin` on a
-  /// WebSocket handshake, so refusing it keeps any web page out even if it
-  /// learned the port; the token keeps out other local processes.
-  @visibleForTesting
+  /// Whether a request may drive WebViews. Browsers send `Origin` on a
+  /// WebSocket handshake and on cross-site posts, so refusing it keeps any web
+  /// page out even if it learned the port; the token keeps out other local
+  /// processes.
   static bool isAuthorized(HttpHeaders headers, String token) {
     if (token.isEmpty) return false;
     if (headers.value('origin') != null) return false;

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:http_interceptor/http_interceptor.dart';
 import 'package:mangayomi/models/video.dart';
@@ -23,6 +24,43 @@ String _buildQueryString(Map<String, List<String>> parameters) {
   });
   return segments.join('&');
 }
+
+/// The infohash `/torrent/add` answers with; its error reply is JSON with an
+/// `error` field and a failure status.
+@visibleForTesting
+String parseInfohash(int statusCode, String body) {
+  final text = body.trim();
+  if (statusCode == 200 &&
+      RegExp(r'^([0-9a-fA-F]{40}|[0-9a-fA-F]{64})$').hasMatch(text)) {
+    return text;
+  }
+  String? message;
+  try {
+    final decoded = jsonDecode(text);
+    if (decoded is Map) message = decoded['error']?.toString();
+  } catch (_) {}
+  throw Exception(message ?? 'Torrent server error ($statusCode)');
+}
+
+/// Whether a reply to `GET /` came from this app's torrent server rather than
+/// another local service on the saved port.
+@visibleForTesting
+bool isTorrentServerGreeting(int statusCode, String body) =>
+    statusCode == 200 && body.startsWith('Torrent server is running');
+
+/// Returns [body] for a 200 reply and otherwise throws with its first line.
+@visibleForTesting
+String requireOkReply(int statusCode, String body) {
+  if (statusCode == 200) return body;
+  final line = body.trim().split('\n').first.trim();
+  throw Exception(
+    line.isEmpty || line.startsWith('<')
+        ? 'Torrent request failed ($statusCode)'
+        : line,
+  );
+}
+
+const _metadataTimeout = Duration(seconds: 60);
 
 List<String> _normalizeHttpUrls(Iterable<String> values) {
   final normalized = <String>[];
@@ -109,42 +147,11 @@ class MTorrentServer {
     }
   }
 
-  Future<List<String>> getActiveTorrents() async {
-    try {
-      final res = await http.get(Uri.parse("$_baseUrl/torrent/torrents"));
-      if (res.statusCode == 200) {
-        final decoded = jsonDecode(res.body);
-        if (decoded is List) {
-          return decoded
-              .map((e) => e['infoHash']?.toString())
-              .whereType<String>()
-              .map(_normalizeInfoHash)
-              .toList();
-        }
-      }
-      return [];
-    } catch (_) {
-      return [];
-    }
-  }
-
-  Future<void> removeAllTorrents() async {
-    try {
-      final torrents = await getActiveTorrents();
-      for (final hash in torrents) {
-        await removeTorrent(hash);
-      }
-    } catch (_) {}
-  }
-
   Future<bool> check() async {
     if (_baseUrl == "http://127.0.0.1:0") return false;
     try {
       final res = await http.get(Uri.parse("$_baseUrl/"));
-      if (res.statusCode == 200) {
-        return true;
-      }
-      return false;
+      return isTorrentServerGreeting(res.statusCode, res.body);
     } catch (_) {
       return false;
     }
@@ -157,9 +164,14 @@ class MTorrentServer {
     List<String> webseeds = const [],
   }) async {
     try {
-      final torrentByte = isFilePath
-          ? File(url).readAsBytesSync()
-          : (await http.get(Uri.parse(url))).bodyBytes;
+      final Uint8List torrentByte;
+      if (isFilePath) {
+        torrentByte = File(url).readAsBytesSync();
+      } else {
+        final res = await http.get(Uri.parse(url));
+        requireOkReply(res.statusCode, res.body);
+        torrentByte = res.bodyBytes;
+      }
       var request = MultipartRequest(
         'POST',
         Uri.parse('$_baseUrl/torrent/add'),
@@ -173,7 +185,10 @@ class MTorrentServer {
         for (final webseed in webseeds) 'webseed': webseed,
       });
       final response = await http.send(request);
-      return await response.stream.bytesToString();
+      return parseInfohash(
+        response.statusCode,
+        await response.stream.bytesToString(),
+      );
     } catch (e) {
       rethrow;
     }
@@ -254,11 +269,23 @@ class MTorrentServer {
             })}';
       }
 
-      final playlistResponse = await http.get(Uri.parse(finalUrl));
-      if (playlistResponse.statusCode == 504) {
+      final playlistRes = await http
+          .get(Uri.parse(finalUrl))
+          .timeout(
+            _metadataTimeout,
+            onTimeout: () => throw Exception(
+              'No peers or metadata for this torrent after '
+              '${_metadataTimeout.inSeconds} s',
+            ),
+          );
+      // The server gives up on a magnet's metadata with a JSON 504.
+      if (playlistRes.statusCode == 504) {
         throw Exception('Timed out fetching torrent metadata');
       }
-      final masterPlaylist = playlistResponse.body;
+      final masterPlaylist = requireOkReply(
+        playlistRes.statusCode,
+        playlistRes.body,
+      );
       final videoList = <Video>[];
       const separator = "#EXTINF:";
       for (var e in masterPlaylist.substringAfter(separator).split(separator)) {
@@ -296,8 +323,7 @@ class MTorrentServer {
 String get _baseUrl {
   final settings = settingsRepository.current;
   final port = settings.btServerPort ?? 0;
-  final address = settings.btServerAddress ?? "127.0.0.1";
-  return "http://$address:$port";
+  return "http://127.0.0.1:$port";
 }
 
 void _setBtServerPort(int newPort) {

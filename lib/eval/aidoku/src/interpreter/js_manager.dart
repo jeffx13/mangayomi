@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter_inappwebview/flutter_inappwebview.dart'
     as flutter_inappwebview;
@@ -409,7 +408,7 @@ class _AidokuWebviewContext {
       try {
         final res = await http.post(
           Uri.parse('http://localhost:$cfPort/evaluateJavascriptViaWebview'),
-          headers: {HttpHeaders.contentTypeHeader: 'application/json'},
+          headers: webviewServerHeaders,
           body: jsonEncode({
             'url': url,
             'headers': <String, String>{},

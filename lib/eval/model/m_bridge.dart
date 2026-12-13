@@ -264,20 +264,22 @@ class MBridge {
   static final Map<CloudDriveType, QuarkUcExtractor> _extractorCache = {};
   static final Set<String> _initializedLocales = {};
 
-  static QuarkUcExtractor _getExtractor(String cookie, CloudDriveType type) {
-    if (!_extractorCache.containsKey(type)) {
-      QuarkUcExtractor extractor = QuarkUcExtractor();
-      extractor.initCloudDrive(cookie, type);
-      _extractorCache[type] = extractor;
-    }
-    return _extractorCache[type]!;
+  static Future<QuarkUcExtractor> _getExtractor(
+    String cookie,
+    CloudDriveType type,
+  ) async {
+    final cached = _extractorCache[type];
+    if (cached != null) return cached;
+    final extractor = QuarkUcExtractor();
+    await extractor.initCloudDrive(cookie, type);
+    return _extractorCache[type] = extractor;
   }
 
   static Future<List<Map<String, String>>> quarkFilesExtractor(
     List<String> url,
     String cookie,
   ) async {
-    var quark = _getExtractor(cookie, CloudDriveType.quark);
+    var quark = await _getExtractor(cookie, CloudDriveType.quark);
     return await quark.videoFilesFromUrl(url);
   }
 
@@ -285,7 +287,7 @@ class MBridge {
     String url,
     String cookie,
   ) async {
-    var quark = _getExtractor(cookie, CloudDriveType.quark);
+    var quark = await _getExtractor(cookie, CloudDriveType.quark);
     return await quark.videosFromUrl(url);
   }
 
@@ -293,7 +295,7 @@ class MBridge {
     List<String> url,
     String cookie,
   ) async {
-    var uc = _getExtractor(cookie, CloudDriveType.uc);
+    var uc = await _getExtractor(cookie, CloudDriveType.uc);
     return await uc.videoFilesFromUrl(url);
   }
 
@@ -301,7 +303,7 @@ class MBridge {
     String url,
     String cookie,
   ) async {
-    var uc = _getExtractor(cookie, CloudDriveType.uc);
+    var uc = await _getExtractor(cookie, CloudDriveType.uc);
     return await uc.videosFromUrl(url);
   }
 

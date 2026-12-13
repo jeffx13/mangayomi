@@ -286,9 +286,20 @@ class DynamicDnsSettings extends DnsSettings {
 }
 
 extension ClientSettingsExt on ClientSettings {
+  // Rust only knows the total timeout inside its timeout settings.
+  TimeoutSettings? get _effectiveTimeoutSettings {
+    final total = timeout;
+    if (total == null || timeoutSettings?.timeout != null) {
+      return timeoutSettings;
+    }
+    return (timeoutSettings ?? const TimeoutSettings()).copyWith(
+      timeout: total,
+    );
+  }
+
   rust_client.ClientSettings toRustType() {
     return rust_client.ClientSettings(
-      timeoutSettings: timeoutSettings?._toRustType(),
+      timeoutSettings: _effectiveTimeoutSettings?._toRustType(),
       throwOnStatusCode: throwOnStatusCode,
       proxySettings: proxySettings?._toRustType(),
       redirectSettings: redirectSettings?._toRustType(),

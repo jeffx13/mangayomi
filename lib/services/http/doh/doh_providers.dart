@@ -9,8 +9,8 @@ class DoHProvider {
   /// DoH endpoint URL
   final String url;
 
-  /// Bootstrap DNS hosts (IPs) to avoid circular resolution
-  /// Mix of IPv4 and IPv6 for fallback
+  /// Addresses the provider's hostname is reached at, so it never has to be
+  /// resolved by the (possibly poisoned) network's DNS. Empty: use system DNS.
   final List<String> bootstrapIPs;
 
   /// Description for UI
@@ -40,14 +40,13 @@ final class DoHProviders {
   /// `DohCustomStore`; build the provider with [custom].
   static const int customId = 999;
 
-  /// Builds a [DoHProvider] from a user-supplied [url]. Bootstrap IPs are only
-  /// required to be non-empty by the resolver (it connects via the endpoint
-  /// hostname using the platform resolver), so sane public defaults are fine.
+  /// Builds a [DoHProvider] from a user-supplied [url]. It has no bootstrap
+  /// addresses, so its hostname is resolved by the system resolver.
   static DoHProvider custom(String url) => DoHProvider(
     id: customId,
     name: 'Custom',
     url: url,
-    bootstrapIPs: const ['1.1.1.1', '8.8.8.8'],
+    bootstrapIPs: const [],
     description: 'Custom DoH endpoint',
     region: 'Custom',
   );

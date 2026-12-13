@@ -1,8 +1,10 @@
 import 'dart:math';
 
+import 'package:http/http.dart' as http;
 import 'package:http_interceptor/http_interceptor.dart';
 import 'package:mangayomi/models/video.dart';
 import 'package:mangayomi/services/http/m_client.dart';
+import 'package:mangayomi/services/http/response_url.dart';
 import 'package:mangayomi/utils/extensions/string_extensions.dart';
 import 'package:mangayomi/utils/error_toast.dart';
 
@@ -15,11 +17,15 @@ class DoodExtractor {
     final InterceptedClient client = MClient.init(
       reqcopyWith: {'useDartHttpClient': true},
     );
-    final newQuality = quality ?? ('Doodstream ${redirect ? ' mirror' : ''}');
+    final newQuality =
+        quality ?? (redirect ? 'Doodstream mirror' : 'Doodstream');
 
     try {
-      final response = await client.get(Uri.parse(url));
-      final newUrl = redirect ? response.request!.url.toString() : url;
+      final (response, finalUrl) = await sendFollowing(
+        client,
+        http.Request('GET', Uri.parse(url)),
+      );
+      final newUrl = redirect ? finalUrl.toString() : url;
 
       final doodHost = RegExp('https://(.*?)/').firstMatch(newUrl)!.group(1)!;
       final content = response.body;
@@ -32,9 +38,12 @@ class DoodExtractor {
         Uri.parse('https://$doodHost/pass_md5/$md5'),
         headers: {'referer': newUrl},
       );
+      final base = videoUrlStart.body;
+      if (videoUrlStart.statusCode != 200 || !base.startsWith('http')) {
+        return [];
+      }
 
-      final videoUrl =
-          '${videoUrlStart.body}$randomString?token=$token&expiry=$expiry';
+      final videoUrl = '$base$randomString?token=$token&expiry=$expiry';
       return [
         Video(
           newUrl,

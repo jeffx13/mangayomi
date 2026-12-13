@@ -38,7 +38,33 @@ void main() {
     expect(videos[1].quality, 'German Voe: 480p');
     expect(videos[1].url, 'https://cdn.example/video/480/index.m3u8');
   });
+
+  test(
+    'falls back to the inline script when the payload cannot be decoded',
+    () async {
+      final client = MockClient((request) async {
+        return switch (request.url.toString()) {
+          'https://voe.example/e/video' => http.Response(_inlinePage, 200),
+          'https://cdn.example/video/master.m3u8' => http.Response(
+            _masterPlaylist,
+            200,
+          ),
+          _ => http.Response('not found', 404),
+        };
+      });
+
+      final videos = await VoeExtractor(client: client)
+          .videosFromUrl('https://voe.example/e/video', '');
+
+      expect(videos.map((v) => v.quality), ['Voe: 720p', 'Voe: 480p']);
+    },
+  );
 }
+
+const _inlinePage = '''
+<script type="application/json">[1]</script><script src="/js/loader.js"></script>
+<script>var data = 'fSI4dTNtLnJldHNhbS9vZWRpdi9lbHBtYXhlLm5kYy8vOnNwdHRoIiA6ImVsaWYiew==';</script>
+''';
 
 const _redirectPage = '''
 <script>

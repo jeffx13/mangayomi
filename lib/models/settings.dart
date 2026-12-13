@@ -1049,7 +1049,6 @@ class Settings {
     customDohUrl = json['customDohUrl'];
     cfProxyUrl = json['cfProxyUrl'];
     externalBrowser = json['externalBrowser'];
-    btServerAddress = json['btServerAddress'];
     btServerPort = json['btServerPort'];
     customColorFilter = json['customColorFilter'] != null
         ? CustomColorFilter.fromJson(json['customColorFilter'])
@@ -1399,7 +1398,6 @@ class Settings {
     'customDohUrl': customDohUrl,
     'cfProxyUrl': cfProxyUrl,
     'externalBrowser': externalBrowser,
-    'btServerAddress': btServerAddress,
     'btServerPort': btServerPort,
     'fullScreenReader': fullScreenReader,
     if (customColorFilter != null)

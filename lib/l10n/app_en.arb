@@ -1056,6 +1056,9 @@
     }
   },
   "cloudflare_resolution_webview_server_start_failed": "Couldn't start Cloudflare Resolution Webview Server.",
+  "cloudflare_add_bypass_url": "Cloudflare check. Add a bypass URL in Settings > General.",
+  "cloudflare_verification_required": "Cloudflare verification required (HTTP {code})",
+  "@cloudflare_verification_required": {"placeholders": {"code": {"type": "int"}}},
   "tracker_token_expired": "{tracker} Token expired",
   "@tracker_token_expired": {
     "placeholders": {

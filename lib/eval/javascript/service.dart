@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:collection';
 import 'dart:convert';
 
@@ -275,11 +276,25 @@ var extention = new DefaultExtension();
     );
     _throwIfError(evaluated, call);
 
-    final promised = await runtime.handlePromise(evaluated);
+    final JsEvalResult promised;
+    try {
+      promised = await runtime.handlePromise(evaluated, timeout: _callDeadline);
+    } on TimeoutException {
+      throw Exception(
+        jsExtensionErrorMessage(
+          sourceName: source.name ?? 'unknown',
+          whileDoing: call,
+          reported: 'no answer after ${_callDeadline.inMinutes} minutes',
+        ),
+      );
+    }
     _throwIfError(promised, call);
 
     return jsonDecode(promised.stringResult) as T;
   }
+
+  // Each request has its own timeout; this bounds a source that never settles.
+  static const _callDeadline = Duration(minutes: 3);
 
   /// Turns a failed evaluation into an error that says what the source
   /// actually reported.

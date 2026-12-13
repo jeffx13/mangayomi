@@ -2668,6 +2668,15 @@ class AppLocalizationsPt extends AppLocalizations {
       'Não foi possível iniciar o servidor Webview para Cloudflare.';
 
   @override
+  String get cloudflare_add_bypass_url =>
+      'Cloudflare check. Add a bypass URL in Settings > General.';
+
+  @override
+  String cloudflare_verification_required(int code) {
+    return 'Cloudflare verification required (HTTP $code)';
+  }
+
+  @override
   String tracker_token_expired(Object tracker) {
     return 'Token de $tracker expirou';
   }
