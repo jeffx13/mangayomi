@@ -155,7 +155,6 @@ class _SeriesUpdatesTileState extends ConsumerState<SeriesUpdatesTile> {
                         UpdateChapterListTileWidget(
                           chapter: chapter,
                           manga: manga,
-                          sourceExist: true,
                         ),
                     ],
                   ),

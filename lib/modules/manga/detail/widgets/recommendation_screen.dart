@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 import 'package:mangayomi/modules/widgets/entry_badge_chip.dart';
@@ -18,6 +20,9 @@ const double _coverHeight = 144;
 
 /// Cover plus the card's vertical padding.
 const double _cardExtent = _coverHeight + 12;
+
+/// The text column's height at the default text size, which grows with it.
+const double _textExtent = 120;
 
 const double _descriptionLineHeight = 1.35;
 
@@ -107,7 +112,10 @@ class _RecommendationScreenState extends State<RecommendationScreen> {
                   padding: pageInsets(context),
                   gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: columns,
-                    mainAxisExtent: _cardExtent,
+                    mainAxisExtent: math.max(
+                      _cardExtent,
+                      MediaQuery.textScalerOf(context).scale(_textExtent) + 12,
+                    ),
                     crossAxisSpacing: 10,
                     mainAxisSpacing: 10,
                   ),

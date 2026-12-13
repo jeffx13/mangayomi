@@ -25,6 +25,12 @@ class AppLocalizationsAs extends AppLocalizations {
   String get more => 'অধিক';
 
   @override
+  String get show_more => 'Show more';
+
+  @override
+  String get show_less => 'Show less';
+
+  @override
   String get open_random_entry => 'যিকোনো এণ্ট্ৰি খোলক';
 
   @override
@@ -1142,6 +1148,10 @@ class AppLocalizationsAs extends AppLocalizations {
   String get delete_chapters => 'অধ্যায় মচক?';
 
   @override
+  String get local_chapters_files_stay =>
+      'The files themselves will not be deleted, so a rescan can bring them back.';
+
+  @override
   String get default0 => 'ডিফল্ট';
 
   @override
@@ -1162,6 +1172,9 @@ class AppLocalizationsAs extends AppLocalizations {
   @override
   String get split_epub_chapters_description =>
       'প্রতিটি EPUB অধ্যায় পৃথক প্রৱেশ হিচাপে আমদানি কৰক';
+
+  @override
+  String get dont_split_epub_chapters => 'Don\'t split';
 
   @override
   String get nothing_read_recently => 'শেহতীয়াকৈ একো পঢ়া নাই';
@@ -1909,9 +1922,23 @@ class AppLocalizationsAs extends AppLocalizations {
   String get cover_updated => 'কভাৰ আপডেট কৰা হ\'ল';
 
   @override
+  String get cover_removed => 'Cover removed';
+
+  @override
   String cover_too_large(String size) {
     return 'The cover image is larger than 5 MB ($size MB), so it was skipped.';
   }
+
+  @override
+  String get tv_all => 'All';
+
+  @override
+  String tv_category_hidden(Object name) {
+    return 'Hid “$name” · hold OK on “All” to unhide';
+  }
+
+  @override
+  String get tv_no_hidden_categories => 'No hidden categories';
 
   @override
   String get include_subtitles => 'উপশিৰোনাম অন্তৰ্ভুক্ত কৰক';
@@ -4133,6 +4160,9 @@ class AppLocalizationsAs extends AppLocalizations {
   String get current_chapter => 'বৰ্তমান অধ্যায়';
 
   @override
+  String get current_episode => 'Current episode';
+
+  @override
   String get series => 'ছিৰিজ';
 
   @override
@@ -5220,6 +5250,14 @@ class AppLocalizationsAs extends AppLocalizations {
       'For local titles, their files are deleted from the folder, on every device that shares it.';
 
   @override
+  String get delete_files => 'Delete files';
+
+  @override
+  String local_files_not_deleted(String titles) {
+    return 'Some files could not be deleted, so these stay in the library: $titles';
+  }
+
+  @override
   String get keep_on_this_device => 'Keep on this device';
 
   @override
@@ -5249,6 +5287,9 @@ class AppLocalizationsAs extends AppLocalizations {
   @override
   String get already_downloaded_or_queued =>
       'Already downloaded or in the queue';
+
+  @override
+  String get download_deleted => 'Download deleted';
 
   @override
   String get no_chapters => 'No chapters';

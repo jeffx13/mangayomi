@@ -107,21 +107,17 @@ class LibraryAppBar extends ConsumerWidget implements PreferredSizeWidget {
         );
       });
     } else if (value == 1) {
-      manga.whenData((value) {
-        if (value.isEmpty) return;
-        final randomManga = (value.toList()..shuffle()).first;
-        pushToMangaReaderDetail(
-          ref: ref,
-          archiveId: randomManga.isLocalArchive ?? false
-              ? randomManga.id
-              : null,
-          context: context,
-          lang: randomManga.lang ?? '',
-          mangaM: randomManga,
-          source: randomManga.source ?? '',
-          sourceId: randomManga.sourceId,
-        );
-      });
+      if (entries.isEmpty) return;
+      final randomManga = (entries.toList()..shuffle()).first;
+      pushToMangaReaderDetail(
+        ref: ref,
+        archiveId: randomManga.isLocalArchive ?? false ? randomManga.id : null,
+        context: context,
+        lang: randomManga.lang ?? '',
+        mangaM: randomManga,
+        source: randomManga.source ?? '',
+        sourceId: randomManga.sourceId,
+      );
     } else if (value == 2) {
       showImportLocalDialog(context, itemType);
     } else if (value == 3 && itemType == ItemType.anime) {

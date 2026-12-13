@@ -70,11 +70,13 @@ class ChapterRepository {
       ? const []
       : isar.chapters.where().mangaIdEqualToAnyIsRead(mangaId).findAllSync();
 
-  Chapter? findLatestByMangaId(int? mangaId) => isar.chapters
-      .filter()
-      .mangaIdEqualTo(mangaId)
-      .sortByDateUploadDesc()
-      .findFirstSync();
+  Chapter? findLatestByMangaId(int? mangaId) => mangaId == null
+      ? null
+      : isar.chapters
+            .where()
+            .mangaIdEqualToAnyIsRead(mangaId)
+            .sortByDateUploadDesc()
+            .findFirstSync();
 
   int countByMangaId(int? mangaId) => mangaId == null
       ? 0

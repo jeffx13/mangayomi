@@ -1,11 +1,11 @@
 import 'dart:async';
 
 import 'package:isar_community/isar.dart';
+import 'package:mangayomi/models/changed.dart';
+import 'package:mangayomi/repositories/changed_part_repository.dart';
 import 'package:mangayomi/repositories/db.dart';
 import 'package:mangayomi/models/category.dart';
-import 'package:mangayomi/models/changed.dart';
 import 'package:mangayomi/models/manga.dart';
-import 'package:mangayomi/repositories/changed_part_repository.dart';
 import 'package:mangayomi/repositories/db_write_queue.dart';
 
 class CategoryRepository {

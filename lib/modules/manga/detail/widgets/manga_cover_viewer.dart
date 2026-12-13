@@ -65,80 +65,93 @@ void showMangaCoverViewer(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: ShioriSpace.s8,
-                    ),
-                    child: StreamBuilder(
-                      stream: trackRepository.watchAllWithSyncId(),
-                      builder: (context, snapshot) {
-                        // The local tracker has no covers of its own.
-                        final entries = [
-                          for (final e in snapshot.data ?? <TrackPreference>[])
-                            if (e.syncId != TrackerProviders.local.syncId) e,
-                        ];
-                        if (entries.isEmpty) {
-                          return Container();
-                        }
-                        return Column(
-                          children: entries
-                              .map(
-                                (e) => Padding(
-                                  padding: const EdgeInsets.all(ShioriSpace.s8),
-                                  child: MaterialButton(
-                                    padding: const EdgeInsets.all(0),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(
-                                        ShioriShape.card,
+                  Flexible(
+                    child: SingleChildScrollView(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: ShioriSpace.s8,
+                        ),
+                        child: StreamBuilder(
+                          stream: trackRepository.watchAllWithSyncId(),
+                          builder: (context, snapshot) {
+                            // The local tracker has no covers of its own.
+                            final entries = [
+                              for (final e
+                                  in snapshot.data ?? <TrackPreference>[])
+                                if (e.syncId != TrackerProviders.local.syncId)
+                                  e,
+                            ];
+                            if (entries.isEmpty) {
+                              return Container();
+                            }
+                            return Column(
+                              children: entries
+                                  .map(
+                                    (e) => Padding(
+                                      padding: const EdgeInsets.all(
+                                        ShioriSpace.s8,
                                       ),
-                                    ),
-                                    onPressed: () async {
-                                      final trackSearch =
-                                          await trackersSearchDraggableMenu(
-                                            context,
-                                            itemType: manga.itemType,
-                                            track: Track(
-                                              status: TrackStatus.planToRead,
-                                              syncId: e.syncId!,
-                                              title: manga.name!,
-                                            ),
-                                          );
-                                      if (trackSearch != null) {
-                                        mangaRepository.save(
-                                          manga
-                                            ..customCoverImage = null
-                                            ..customCoverFromTracker =
-                                                trackSearch.coverUrl,
-                                        );
-                                        if (context.mounted) {
-                                          Navigator.pop(context);
-                                          botToast(
-                                            context.l10n.cover_updated,
-                                            second: 3,
-                                          );
-                                        }
-                                      }
-                                    },
-                                    child: Container(
-                                      decoration: BoxDecoration(
-                                        borderRadius: BorderRadius.circular(
-                                          ShioriShape.card,
+                                      child: MaterialButton(
+                                        padding: const EdgeInsets.all(0),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            ShioriShape.card,
+                                          ),
                                         ),
-                                        color: trackInfos(e.syncId!).$3,
-                                      ),
-                                      width: 45,
-                                      height: 50,
-                                      child: Image.asset(
-                                        trackInfos(e.syncId!).$1,
-                                        height: 30,
+                                        onPressed: () async {
+                                          final trackSearch =
+                                              await trackersSearchDraggableMenu(
+                                                context,
+                                                itemType: manga.itemType,
+                                                track: Track(
+                                                  status:
+                                                      TrackStatus.planToRead,
+                                                  syncId: e.syncId!,
+                                                  title: manga.name!,
+                                                ),
+                                              );
+                                          if (trackSearch != null) {
+                                            mangaRepository.save(
+                                              manga
+                                                ..customCoverImage = null
+                                                ..customCoverFromTracker =
+                                                    trackSearch.coverUrl,
+                                            );
+                                            if (context.mounted) {
+                                              Navigator.pop(context);
+                                              botToast(
+                                                context.l10n.cover_updated,
+                                                second: 3,
+                                              );
+                                            }
+                                          }
+                                        },
+                                        child: Tooltip(
+                                          message: trackInfos(e.syncId!).$2,
+                                          child: Container(
+                                            decoration: BoxDecoration(
+                                              borderRadius:
+                                                  BorderRadius.circular(
+                                                    ShioriShape.card,
+                                                  ),
+                                              color: trackInfos(e.syncId!).$3,
+                                            ),
+                                            width: 45,
+                                            height: 50,
+                                            child: Image.asset(
+                                              trackInfos(e.syncId!).$1,
+                                              height: 30,
+                                            ),
+                                          ),
+                                        ),
                                       ),
                                     ),
-                                  ),
-                                ),
-                              )
-                              .toList(),
-                        );
-                      },
+                                  )
+                                  .toList(),
+                            );
+                          },
+                        ),
+                      ),
                     ),
                   ),
                   SizedBox(
@@ -223,16 +236,18 @@ void showMangaCoverViewer(
                                           lockParentWindow: true,
                                         ),
                                       );
-                                      if (file?.path != null &&
-                                          context.mounted) {
-                                        final bytes = File(file!.path!)
-                                            .readAsBytesSync();
-                                        await applyMangaCover(
-                                          context,
-                                          manga,
-                                          bytes,
-                                        );
+                                      if (file?.path == null ||
+                                          !context.mounted) {
+                                        return;
                                       }
+                                      final bytes = await File(file!.path!)
+                                          .readAsBytes();
+                                      if (!context.mounted) return;
+                                      await applyMangaCover(
+                                        context,
+                                        manga,
+                                        bytes,
+                                      );
                                       if (context.mounted) {
                                         Navigator.pop(context);
                                       }
@@ -245,10 +260,29 @@ void showMangaCoverViewer(
                                       icon: Symbols.delete_rounded,
                                       destructive: true,
                                       onSelected: () {
+                                        final l10n = context.l10n;
+                                        final image = manga.customCoverImage;
+                                        final fromTracker =
+                                            manga.customCoverFromTracker;
                                         mangaRepository.save(
                                           manga
                                             ..customCoverImage = null
                                             ..customCoverFromTracker = null,
+                                        );
+                                        botToast(
+                                          l10n.cover_removed,
+                                          second: 6,
+                                          actions: [
+                                            ShioriToastAction(
+                                              l10n.undo,
+                                              () => mangaRepository.save(
+                                                manga
+                                                  ..customCoverImage = image
+                                                  ..customCoverFromTracker =
+                                                      fromTracker,
+                                              ),
+                                            ),
+                                          ],
                                         );
                                         Navigator.pop(context);
                                       },

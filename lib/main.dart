@@ -78,6 +78,7 @@ import 'package:mangayomi/core/app_layers.dart';
 import 'package:mangayomi/modules/widgets/app_ui_scale.dart';
 import 'package:mangayomi/providers/app_ui_scale_state_provider.dart';
 import 'package:mangayomi/utils/error_toast.dart';
+import 'package:mangayomi/utils/provider_error_observer.dart';
 import 'package:mangayomi/utils/localized_message.dart';
 import 'package:mangayomi/utils/startup_error_hint.dart';
 import 'package:mangayomi/services/local_books/local_archive.dart';
@@ -178,7 +179,11 @@ void main(List<String> args) async {
       runApp(
         startupError != null
             ? _StartupErrorApp(error: startupError.toString())
-            : ProviderScope(child: MyApp(), retry: (retryCount, error) => null),
+            : ProviderScope(
+                observers: [ProviderErrorObserver()],
+                retry: (retryCount, error) => null,
+                child: MyApp(),
+              ),
       );
       if (startupError == null) unawaited(_postLaunchInit(storage));
     },

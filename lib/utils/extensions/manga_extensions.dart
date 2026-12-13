@@ -72,7 +72,7 @@ extension MangaExtensions on Manga {
   }
 
   /// Every chapter, by chapter number.
-  List<Chapter> _chaptersByNumber() {
+  List<Chapter> chaptersByNumber() {
     final data = chapters.toList();
     final sortKeys = _chapterSortKeys(name ?? '', data);
     // List.sort isn't stable, so chapters tying at the same key (notably
@@ -119,7 +119,7 @@ extension MangaExtensions on Manga {
     final filter = scanlators.where((e) => e.mangaId == id);
     final filterScanlator = filter.firstOrNull?.scanlators ?? [];
 
-    final data = _chaptersByNumber();
+    final data = chaptersByNumber();
 
     final chapterIds = data.map((c) => c.id).whereType<int>().toList();
     final downloadedIds = (filterDownloaded == 0 || chapterIds.isEmpty)
@@ -233,17 +233,23 @@ extension MangaExtensions on Manga {
   /// which always stays), read chapters. Among copies of a chapter, the one
   /// from [current]'s scanlator is kept. A variety show's extras are left
   /// out, except [current]: they are watched by choice, never next in line.
-  List<Chapter> getChapterListForReading({Chapter? current}) {
+  ///
+  /// With [followSkipSettings] false the list is always filtered and
+  /// de-duplicated, as the title's page shows it.
+  List<Chapter> getChapterListForReading({
+    Chapter? current,
+    bool followSkipSettings = true,
+  }) {
     final settings = settingsRepository.current;
-    var base = (settings.skipFilteredChapters ?? true)
+    var base = (!followSkipSettings || (settings.skipFilteredChapters ?? true))
         ? getFilteredChapters(settings)
-        : _chaptersByNumber();
+        : chaptersByNumber();
     // A filter hiding [current] (Unread, once it's read) lost the position to
     // continue from.
     if (current != null && !base.any((c) => c.id == current.id)) {
       final ids = {for (final c in base) c.id, current.id};
       base = [
-        for (final c in _chaptersByNumber())
+        for (final c in chaptersByNumber())
           if (ids.contains(c.id)) c,
       ];
     }
@@ -254,7 +260,9 @@ extension MangaExtensions on Manga {
           if (c.isRead != true || c.id == current.id) c,
       ];
     }
-    if (!(settings.skipDuplicateChapters ?? true)) return list;
+    if (followSkipSettings && !(settings.skipDuplicateChapters ?? true)) {
+      return list;
+    }
     final sortKeys = _chapterSortKeys(name ?? '', list);
     // The copy kept for each chapter number: the first one, unless another
     // is [current] or from its scanlator.

@@ -6,7 +6,18 @@ import 'package:mangayomi/repositories/settings_repository.dart';
 // existing call sites can keep importing it from this provider.
 export 'package:mangayomi/models/settings.dart' show UpdateError;
 
-/// The last library update's failures, persisted on the Settings collection so
+/// [errors] with the entries in [attempted] replaced by this run's [failures]:
+/// one that succeeded is dropped, one outside the run keeps its failure.
+List<UpdateError> mergeUpdateErrors(
+  List<UpdateError> errors,
+  Iterable<int> attempted,
+  List<UpdateError> failures,
+) {
+  final tried = attempted.toSet();
+  return [...errors.where((e) => !tried.contains(e.mangaId)), ...failures];
+}
+
+/// The library updates' failures, persisted on the Settings collection so
 /// they can be reviewed on the [UpdateErrorsScreen] rather than only in a
 /// transient dialog.
 final updateErrorsProvider =
@@ -19,14 +30,16 @@ class UpdateErrorsNotifier extends Notifier<List<UpdateError>> {
   List<UpdateError> build() =>
       settingsRepository.current.updateErrorsList ?? const [];
 
-  /// Replaces the stored failures with the latest update run's results.
-  void set(List<UpdateError> errors) {
-    state = errors;
+  /// Records an update run's results for the entries it [attempted]; the
+  /// failures of the others stay.
+  void merge(Iterable<int> attempted, List<UpdateError> failures) {
+    state = mergeUpdateErrors(state, attempted, failures);
     _persist();
   }
 
   /// Drops a single entry (e.g. after the user migrated or handled it).
   void remove(int mangaId) {
+    if (!state.any((e) => e.mangaId == mangaId)) return;
     state = state.where((e) => e.mangaId != mangaId).toList();
     _persist();
   }

@@ -280,9 +280,10 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
       body: RestoreBottomPadding(
         bottom: navBarInset,
         child: mangaAll.when(
-          data: (man) {
+          data: (allMan) {
             return categories.when(
               data: (data) {
+                final man = shownInLibrary(allMan, data);
                 final isNotFiltering = ref.watch(
                   mangasFilterResultStateProvider(
                     itemType: widget.itemType,

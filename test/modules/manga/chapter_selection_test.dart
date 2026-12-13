@@ -53,4 +53,14 @@ void main() {
     selection.selectRange(_c(3), all);
     expect(ids()..sort(), [1, 2, 3]);
   });
+
+  test('selection keeps the order chapters were picked in', () {
+    selection.update(_c(1));
+    selection.update(_c(2));
+    selection.update(_c(3));
+    selection.update(_c(2));
+    expect(ids(), [1, 3]);
+    selection.selectRange(_c(5), [for (var i = 1; i <= 6; i++) _c(i)]);
+    expect(ids().last, 5);
+  });
 }

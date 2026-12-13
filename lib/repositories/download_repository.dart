@@ -8,6 +8,12 @@ import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/repositories/db_write_queue.dart';
 import 'package:mangayomi/repositories/chapter_consolidation.dart';
 
+/// Whether a chapter with this download record still has to be queued: it has
+/// none, or it failed or was paused.
+bool needsDownload(Download? entry) =>
+    entry == null ||
+    !((entry.isDownload ?? false) || (entry.isStartDownload ?? false));
+
 class DownloadRepository {
   Future<List<int>> getAllIds() =>
       isar.downloads.where().idProperty().findAll();
@@ -70,40 +76,55 @@ class DownloadRepository {
   // No updatedAt stamping - Download has no such field.
   /// Atomically appends a chapter to the queue. Repeated requests preserve
   /// completed and active entries, while failed entries become retryable.
-  Future<Chapter?> enqueue(Chapter chapter) => dbWriteQueue.run(() {
-    return isar.writeTxnSync(() {
-      final current =
-          isar.chapters.getSync(chapter.id!) ??
-          isar.chapters.getSync(resolveChapterAlias(isar, chapter.id!));
-      if (current == null || current.mangaId != chapter.mangaId) return null;
-      chapter = current;
-      final existing = isar.downloads.getSync(chapter.id!);
-      if (existing?.isDownload == true || existing?.isStartDownload == true) {
-        return chapter;
-      }
-      final download =
-          existing ??
-          Download(
-            id: chapter.id,
-            total: 100,
-            succeeded: 0,
-            failed: 0,
-            isDownload: false,
-            isStartDownload: true,
-          );
-      download
-        ..succeeded = 0
-        ..failed = 0
-        ..error = null
-        ..total = 100
-        ..isDownload = false
-        ..isStartDownload = true
-        ..chapter.value = chapter;
-      isar.downloads.putSync(download);
-      download.chapter.saveSync();
+  Future<Chapter?> enqueue(Chapter chapter) =>
+      dbWriteQueue.run(() => isar.writeTxnSync(() => _enqueueSync(chapter)));
+
+  /// [enqueue] for many chapters in one transaction, so a long series makes
+  /// one commit and one watcher update. Returns the chapters that were queued.
+  Future<List<Chapter>> enqueueAll(List<Chapter> chapters) =>
+      dbWriteQueue.run(() {
+        return isar.writeTxnSync(() {
+          final queued = <Chapter>[];
+          for (final chapter in chapters) {
+            final result = _enqueueSync(chapter);
+            if (result != null) queued.add(result);
+          }
+          return queued;
+        });
+      });
+
+  Chapter? _enqueueSync(Chapter chapter) {
+    final current =
+        isar.chapters.getSync(chapter.id!) ??
+        isar.chapters.getSync(resolveChapterAlias(isar, chapter.id!));
+    if (current == null || current.mangaId != chapter.mangaId) return null;
+    chapter = current;
+    final existing = isar.downloads.getSync(chapter.id!);
+    if (existing?.isDownload == true || existing?.isStartDownload == true) {
       return chapter;
-    });
-  });
+    }
+    final download =
+        existing ??
+        Download(
+          id: chapter.id,
+          total: 100,
+          succeeded: 0,
+          failed: 0,
+          isDownload: false,
+          isStartDownload: true,
+        );
+    download
+      ..succeeded = 0
+      ..failed = 0
+      ..error = null
+      ..total = 100
+      ..isDownload = false
+      ..isStartDownload = true
+      ..chapter.value = chapter;
+    isar.downloads.putSync(download);
+    download.chapter.saveSync();
+    return chapter;
+  }
 
   Future<void> save(Download download) => dbWriteQueue.run(
     () => isar.writeTxnSync(() => isar.downloads.putSync(download)),

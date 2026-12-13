@@ -10,6 +10,7 @@ import 'package:mangayomi/repositories/category_repository.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/repositories/source_repository.dart';
 import 'package:mangayomi/services/get_detail.dart';
+import 'package:mangayomi/utils/error_toast.dart';
 
 enum _DuplicateLibraryAction { addAnyway, migrate }
 
@@ -46,9 +47,13 @@ Future<void> addToLibraryFlow(
     if (action == null) return;
     if (!context.mounted) return;
     if (action == _DuplicateLibraryAction.migrate) {
-      if (await _migrateExistingToThisSource(ref, oldManga, model) &&
-          context.mounted) {
-        onMigrated?.call();
+      try {
+        if (await _migrateExistingToThisSource(ref, oldManga, model) &&
+            context.mounted) {
+          onMigrated?.call();
+        }
+      } catch (e, stack) {
+        toastError(e, stack: stack, source: 'migrate from add to library');
       }
       return;
     }

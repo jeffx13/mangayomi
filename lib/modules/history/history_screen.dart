@@ -144,12 +144,11 @@ class _HistoryTabState extends ConsumerState<HistoryTab>
   Widget build(BuildContext context) {
     super.build(context);
     final l10n = l10nLocalizations(context)!;
-    final history = ref.watch(
-      getAllHistoryStreamProvider(
-        itemType: widget.itemType,
-        search: widget.query,
-      ),
+    final provider = getAllHistoryStreamProvider(
+      itemType: widget.itemType,
+      search: widget.query,
     );
+    final history = ref.watch(provider);
     return history.when(
       data: (allEntries) {
         // Batch-resolve chapter/manga for every entry in one multi-get each,
@@ -272,7 +271,10 @@ class _HistoryTabState extends ConsumerState<HistoryTab>
         );
       },
       error: (Object error, StackTrace stackTrace) {
-        return ErrorState(detail: error.toString());
+        return ErrorState(
+          detail: error.toString(),
+          onRetry: () => ref.invalidate(provider),
+        );
       },
       loading: () {
         return ListView(

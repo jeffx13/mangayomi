@@ -21,7 +21,7 @@ class ChaptersListState extends _$ChaptersListState {
   bool isSelected(Chapter chapter) => state.any((c) => c.id == chapter.id);
 
   void update(Chapter value) {
-    var newList = state.reversed.toList();
+    final newList = state.toList();
     final at = newList.indexWhere((c) => c.id == value.id);
     if (at >= 0) {
       newList.removeAt(at);
@@ -57,7 +57,8 @@ class ChaptersListState extends _$ChaptersListState {
     }
   }
 
-  /// Select all chapters between the last selected and [clicked] in [allChapters].
+  /// Selects the chapters between the last selected and [clicked] in
+  /// [allChapters]; [clicked] becomes the last selected.
   void selectRange(Chapter clicked, List<Chapter> allChapters) {
     if (state.isEmpty) {
       update(clicked);
@@ -73,6 +74,12 @@ class ChaptersListState extends _$ChaptersListState {
     final start = lastIdx < clickedIdx ? lastIdx : clickedIdx;
     final end = lastIdx < clickedIdx ? clickedIdx : lastIdx;
     selectMany(allChapters.sublist(start, end + 1));
+    // The clicked chapter is the anchor of the next range.
+    state = [
+      for (final c in state)
+        if (c.id != clicked.id) c,
+      clicked,
+    ];
   }
 
   /// The selected chapters of [manga] as currently stored, to modify: the
@@ -127,8 +134,11 @@ class SortChapterState extends _$SortChapterState {
         sortChapterList.add(sortChapter);
       }
     }
-    sortChapterList.add(value);
-    settingsRepository.save(settings..sortChapterList = sortChapterList);
+    // The default order needs no record.
+    if (value.index != 1 || value.reverse != false) sortChapterList.add(value);
+    settingsRepository.updateLocalState(
+      (s) => s.sortChapterList = sortChapterList,
+    );
 
     state = value;
   }
@@ -168,8 +178,8 @@ class ChapterFilterDownloadedState extends _$ChapterFilterDownloadedState
 
   @override
   void persist(List<ChapterFilterDownloaded> updated) {
-    settingsRepository.save(
-      settingsRepository.current..chapterFilterDownloadedList = updated,
+    settingsRepository.updateLocalState(
+      (s) => s.chapterFilterDownloadedList = updated,
     );
   }
 }
@@ -199,8 +209,8 @@ class ChapterFilterUnreadState extends _$ChapterFilterUnreadState
 
   @override
   void persist(List<ChapterFilterUnread> updated) {
-    settingsRepository.save(
-      settingsRepository.current..chapterFilterUnreadList = updated,
+    settingsRepository.updateLocalState(
+      (s) => s.chapterFilterUnreadList = updated,
     );
   }
 }
@@ -230,8 +240,8 @@ class ChapterFilterBookmarkedState extends _$ChapterFilterBookmarkedState
 
   @override
   void persist(List<ChapterFilterBookmarked> updated) {
-    settingsRepository.save(
-      settingsRepository.current..chapterFilterBookmarkedList = updated,
+    settingsRepository.updateLocalState(
+      (s) => s.chapterFilterBookmarkedList = updated,
     );
   }
 }
@@ -255,21 +265,6 @@ class ChapterFilterResultState extends _$ChapterFilterResultState {
         unreadFilterType == 0 &&
         bookmarkedFilterType == 0 &&
         scanlators.$2.isEmpty;
-  }
-}
-
-@riverpod
-class ChaptersListttState extends _$ChaptersListttState {
-  @override
-  List<Chapter> build() {
-    return [];
-  }
-
-  void set(List<Chapter> chapters) async {
-    // Yield to the event loop to avoid setState during build
-    await Future(() {});
-    if (!ref.mounted) return;
-    state = chapters;
   }
 }
 
@@ -313,8 +308,8 @@ class ScanlatorsFilterState extends _$ScanlatorsFilterState {
       }
     }
     filterScanlatorList.add(value);
-    settingsRepository.save(
-      settings..filterScanlatorList = filterScanlatorList,
+    settingsRepository.updateLocalState(
+      (s) => s.filterScanlatorList = filterScanlatorList,
     );
     state = (state.$1, _getFilterScanlator()!, filterScanlators);
   }

@@ -48,36 +48,49 @@ class _SubtitlesWidgetSearchState extends ConsumerState<SubtitlesWidgetSearch> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _search());
   }
 
-  /// Runs [load] behind the loading state, and shows its failure if any.
-  Future<void> _run(Future<void> Function() load) async {
+  int _request = 0;
+
+  /// Runs [load] behind the loading state, and shows its failure if any. A
+  /// reply to an older request is dropped: [load] stores its results only
+  /// while `current()` holds.
+  Future<void> _run(Future<void> Function(bool Function() current) load) async {
+    final id = ++_request;
+    bool current() => id == _request;
     setState(() {
       _isLoading = true;
       _errorMsg = null;
     });
     try {
-      await load();
+      await load(current);
     } catch (e) {
-      _errorMsg = e.toString();
+      if (current()) _errorMsg = e.toString();
     }
-    if (mounted) setState(() => _isLoading = false);
+    if (mounted && current()) setState(() => _isLoading = false);
   }
 
   /// Searches the titles again, from the field.
-  Future<void> _search() => _run(() async {
+  Future<void> _search() => _run((current) async {
+    final found = await fetchImdbTitles(_controller.text.trim());
+    if (!current()) return;
     subtitles = null;
     episodes = null;
-    titles = await fetchImdbTitles(_controller.text.trim());
+    titles = found;
   });
 
   /// Goes down a level: a title's episodes (or its subtitles when it has
   /// none), an episode's subtitles.
-  Future<void> _open(int index) => _run(() async {
+  Future<void> _open(int index) => _run((current) async {
     if (episodes != null) {
-      subtitles = await fetchImdbSubtitles(episodes![index].id);
+      final found = await fetchImdbSubtitles(episodes![index].id);
+      if (current()) subtitles = found;
     } else {
-      episodes = await fetchImdbEpisodes(titles[index].id);
-      if (episodes == null || episodes!.isEmpty) {
-        subtitles = await fetchImdbSubtitles(titles[index].id);
+      final id = titles[index].id;
+      final eps = await fetchImdbEpisodes(id);
+      if (!current()) return;
+      episodes = eps;
+      if (eps == null || eps.isEmpty) {
+        final found = await fetchImdbSubtitles(id);
+        if (current()) subtitles = found;
       }
     }
   });

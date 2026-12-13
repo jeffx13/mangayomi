@@ -5,6 +5,7 @@ import 'package:shiori/shiori.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
+import 'package:mangayomi/modules/manga/detail/detail_overflow_actions.dart';
 import 'package:mangayomi/modules/manga/detail/providers/state_providers.dart';
 import 'package:mangayomi/modules/manga/detail/widgets/download_quick_menu.dart';
 import 'package:mangayomi/providers/category_providers.dart';
@@ -30,7 +31,7 @@ class DetailAppBar extends ConsumerWidget implements PreferredSizeWidget {
   final Future<void> Function(BuildContext context, List<Chapter> chapters)
   onDownload;
   final VoidCallback onShowFilterMenu;
-  final Future<void> Function(int value) onOverflowAction;
+  final Future<void> Function(DetailAction action) onOverflowAction;
 
   const DetailAppBar({
     super.key,
@@ -62,6 +63,20 @@ class DetailAppBar extends ConsumerWidget implements PreferredSizeWidget {
     final isNotFiltering = ref.watch(
       chapterFilterResultStateProvider(manga: manga),
     );
+
+    // Menu entries in order, null for a divider.
+    List<DetailAction?> actions() => [
+      DetailAction.refresh,
+      if (manga.favorite! && checkCategoryList) DetailAction.setCategories,
+      if (!isLocalArchive) DetailAction.share,
+      null,
+      DetailAction.migrate,
+      DetailAction.massMigration,
+      null,
+      if (!isLocalArchive) DetailAction.extensionSettings,
+      DetailAction.exportMetadata,
+      if (Platform.isIOS && manga.source == 'local') DetailAction.keepOnDevice,
+    ];
 
     return isLongPressed
         ? Container(
@@ -145,22 +160,12 @@ class DetailAppBar extends ConsumerWidget implements PreferredSizeWidget {
                   color: isNotFiltering ? null : context.shiori.color.accentInk,
                 ),
               ),
-              // The menu's items are conditional, so its values
-              // are not its indices: keep label and value paired so
-              // the centred TV menu cannot fire the wrong action.
               if (isTv)
                 Builder(
                   builder: (context) {
-                    final entries = <(String, int)>[
-                      (l10n.refresh, 0),
-                      if (manga.favorite! && checkCategoryList)
-                        (l10n.set_categories, 1),
-                      if (!isLocalArchive) (l10n.share, 2),
-                      (l10n.migrate, 3),
-                      (l10n.mass_migration_title, 6),
-                      if (!isLocalArchive) (l10n.extension_settings, 4),
-                      (l10n.export_metadata, 5),
-                    ];
+                    final entries = actions()
+                        .whereType<DetailAction>()
+                        .toList();
                     return IconButton(
                       tooltip: MaterialLocalizations.of(context)
                           .moreButtonTooltip,
@@ -170,11 +175,12 @@ class DetailAppBar extends ConsumerWidget implements PreferredSizeWidget {
                           context,
                           title: manga.name ?? '',
                           options: [
-                            for (final e in entries) TvMenuOption(e.$1),
+                            for (final e in entries)
+                              TvMenuOption(e.label(l10n)),
                           ],
                         );
                         if (picked != null) {
-                          await onOverflowAction(entries[picked].$2);
+                          await onOverflowAction(entries[picked]);
                         }
                       },
                     );
@@ -184,52 +190,15 @@ class DetailAppBar extends ConsumerWidget implements PreferredSizeWidget {
                 ShioriMenuButton(
                   tooltip: MaterialLocalizations.of(context).moreButtonTooltip,
                   items: [
-                    ShioriMenuItem(
-                      label: l10n.refresh,
-                      icon: Symbols.refresh_rounded,
-                      onSelected: () => onOverflowAction(0),
-                    ),
-                    if (manga.favorite! && checkCategoryList)
-                      ShioriMenuItem(
-                        label: l10n.set_categories,
-                        icon: Symbols.label_rounded,
-                        onSelected: () => onOverflowAction(1),
-                      ),
-                    if (!isLocalArchive)
-                      ShioriMenuItem(
-                        label: l10n.share,
-                        icon: Symbols.share_rounded,
-                        onSelected: () => onOverflowAction(2),
-                      ),
-                    null,
-                    ShioriMenuItem(
-                      label: l10n.migrate,
-                      icon: Symbols.swap_horiz_rounded,
-                      onSelected: () => onOverflowAction(3),
-                    ),
-                    ShioriMenuItem(
-                      label: l10n.mass_migration_title,
-                      icon: Symbols.move_up_rounded,
-                      onSelected: () => onOverflowAction(6),
-                    ),
-                    null,
-                    if (!isLocalArchive)
-                      ShioriMenuItem(
-                        label: l10n.extension_settings,
-                        icon: Symbols.extension_rounded,
-                        onSelected: () => onOverflowAction(4),
-                      ),
-                    ShioriMenuItem(
-                      label: l10n.export_metadata,
-                      icon: Symbols.ios_share_rounded,
-                      onSelected: () => onOverflowAction(5),
-                    ),
-                    if (Platform.isIOS && manga.source == 'local')
-                      ShioriMenuItem(
-                        label: l10n.keep_on_this_device,
-                        icon: Symbols.download_for_offline_rounded,
-                        onSelected: () => onOverflowAction(7),
-                      ),
+                    for (final a in actions())
+                      if (a == null)
+                        null
+                      else
+                        ShioriMenuItem(
+                          label: a.label(l10n),
+                          icon: a.icon,
+                          onSelected: () => onOverflowAction(a),
+                        ),
                   ],
                 ),
             ],

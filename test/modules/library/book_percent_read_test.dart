@@ -1,19 +1,23 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/models/chapter.dart';
-import 'package:mangayomi/modules/library/widgets/library_entry_utils.dart';
+import 'package:mangayomi/modules/library/providers/book_progress.dart';
 
 Chapter _section({
+  String? file,
   bool read = false,
   String progress = '',
   String? position,
   int updatedAt = 0,
-}) => Chapter(
-  mangaId: 1,
-  name: 's',
-  isRead: read,
-  lastPageRead: progress,
-  updatedAt: updatedAt,
-)..position = position;
+}) =>
+    Chapter(
+        mangaId: 1,
+        name: 's',
+        isRead: read,
+        lastPageRead: progress,
+        updatedAt: updatedAt,
+      )
+      ..position = position
+      ..archivePath = file;
 
 void main() {
   test('a book with no sections has no percent', () {
@@ -65,5 +69,18 @@ void main() {
 
   test('a saved page number, as marking writes, counts no more than whole', () {
     expect(bookPercentRead([_section(progress: '7'), _section()]), 50);
+  });
+
+  test('every volume of a series counts the same', () {
+    expect(
+      bookPercentRead([
+        _section(file: 'one.epub', read: true),
+        _section(file: 'one.epub', read: true),
+        _section(file: 'two.epub', position: '{"f":0.30}'),
+        _section(file: 'two.epub'),
+        _section(file: 'three.epub'),
+      ]),
+      43, // (1 + 0.3 + 0) / 3, floored
+    );
   });
 }

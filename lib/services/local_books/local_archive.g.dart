@@ -8,17 +8,20 @@ part of 'local_archive.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
+/// False when the books folder cannot be reached and nothing was added.
 
 @ProviderFor(importArchivesFromFile)
 final importArchivesFromFileProvider = ImportArchivesFromFileFamily._();
 
+/// False when the books folder cannot be reached and nothing was added.
+
 final class ImportArchivesFromFileProvider
-    extends $FunctionalProvider<AsyncValue<dynamic>, dynamic, FutureOr<dynamic>>
-    with $FutureModifier<dynamic>, $FutureProvider<dynamic> {
+    extends $FunctionalProvider<AsyncValue<bool>, bool, FutureOr<bool>>
+    with $FutureModifier<bool>, $FutureProvider<bool> {
+  /// False when the books folder cannot be reached and nothing was added.
   ImportArchivesFromFileProvider._({
     required ImportArchivesFromFileFamily super.from,
-    required (Manga?, {ItemType itemType, bool init, bool splitChapters})
-    super.argument,
+    required (Manga?, {ItemType itemType, bool splitChapters}) super.argument,
   }) : super(
          retry: null,
          name: r'importArchivesFromFileProvider',
@@ -39,19 +42,17 @@ final class ImportArchivesFromFileProvider
 
   @$internal
   @override
-  $FutureProviderElement<dynamic> $createElement($ProviderPointer pointer) =>
+  $FutureProviderElement<bool> $createElement($ProviderPointer pointer) =>
       $FutureProviderElement(pointer);
 
   @override
-  FutureOr<dynamic> create(Ref ref) {
+  FutureOr<bool> create(Ref ref) {
     final argument =
-        this.argument
-            as (Manga?, {ItemType itemType, bool init, bool splitChapters});
+        this.argument as (Manga?, {ItemType itemType, bool splitChapters});
     return importArchivesFromFile(
       ref,
       argument.$1,
       itemType: argument.itemType,
-      init: argument.init,
       splitChapters: argument.splitChapters,
     );
   }
@@ -69,13 +70,15 @@ final class ImportArchivesFromFileProvider
 }
 
 String _$importArchivesFromFileHash() =>
-    r'a3d324822e6b40a4df2fd40180f194fef4a7b914';
+    r'a05a76de0990ffd24621957f533ae01cdbf2bcbe';
+
+/// False when the books folder cannot be reached and nothing was added.
 
 final class ImportArchivesFromFileFamily extends $Family
     with
         $FunctionalFamilyOverride<
-          FutureOr<dynamic>,
-          (Manga?, {ItemType itemType, bool init, bool splitChapters})
+          FutureOr<bool>,
+          (Manga?, {ItemType itemType, bool splitChapters})
         > {
   ImportArchivesFromFileFamily._()
     : super(
@@ -86,18 +89,14 @@ final class ImportArchivesFromFileFamily extends $Family
         isAutoDispose: true,
       );
 
+  /// False when the books folder cannot be reached and nothing was added.
+
   ImportArchivesFromFileProvider call(
     Manga? mManga, {
     required ItemType itemType,
-    required bool init,
     bool splitChapters = true,
   }) => ImportArchivesFromFileProvider._(
-    argument: (
-      mManga,
-      itemType: itemType,
-      init: init,
-      splitChapters: splitChapters,
-    ),
+    argument: (mManga, itemType: itemType, splitChapters: splitChapters),
     from: this,
   );
 

@@ -37,7 +37,7 @@ mixin TriStateFilterField {
   int getType() => fields.read(settings, itemType);
 
   void setType(int type) {
-    settingsRepository.save(fields.write(settings, itemType, type));
+    settingsRepository.update((s) => fields.write(s, itemType, type));
     state = type;
   }
 }

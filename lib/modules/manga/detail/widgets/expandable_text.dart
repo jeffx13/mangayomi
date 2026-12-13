@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:shiori/shiori.dart';
 
 typedef StringCallback = void Function(String value);
@@ -142,6 +143,16 @@ class ExpandableTextState extends State<ExpandableText>
   void _prefixTapped() {
     widget.onPrefixTap?.call();
   }
+
+  Widget _toggleSemantics(BuildContext context, {required Widget child}) =>
+      Semantics(
+        button: true,
+        expanded: _expanded,
+        label: _expanded ? context.l10n.show_less : context.l10n.show_more,
+        excludeSemantics: true,
+        onTap: _linkTapped,
+        child: child,
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -314,30 +325,33 @@ class ExpandableTextState extends State<ExpandableText>
                       bottom: 0,
                       left: 0,
                       right: 0,
-                      child: GestureDetector(
-                        onTap: _linkTapped,
-                        child: Container(
-                          height: widget.gradientOverlayHeight,
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: [
-                                context.shiori.color.ink0.withValues(
-                                  alpha: 0.2,
-                                ),
-                                context.shiori.color.ink0,
-                              ],
-                              stops: const [0, 0.9],
+                      child: _toggleSemantics(
+                        context,
+                        child: GestureDetector(
+                          onTap: _linkTapped,
+                          child: Container(
+                            height: widget.gradientOverlayHeight,
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [
+                                  context.shiori.color.ink0.withValues(
+                                    alpha: 0.2,
+                                  ),
+                                  context.shiori.color.ink0,
+                                ],
+                                stops: const [0, 0.9],
+                              ),
                             ),
-                          ),
-                          child: Align(
-                            alignment: Alignment.bottomCenter,
-                            child: Icon(
-                              fill: 1,
-                              widget.expandIcon ??
-                                  Symbols.keyboard_arrow_down_rounded,
-                              color: context.shiori.color.fgMuted,
+                            child: Align(
+                              alignment: Alignment.bottomCenter,
+                              child: Icon(
+                                fill: 1,
+                                widget.expandIcon ??
+                                    Symbols.keyboard_arrow_down_rounded,
+                                color: context.shiori.color.fgMuted,
+                              ),
                             ),
                           ),
                         ),
@@ -346,18 +360,22 @@ class ExpandableTextState extends State<ExpandableText>
                 ],
               ),
               if (widget.showExpandCollapseIcon && hasExceededMaxLines)
-                GestureDetector(
-                  onTap: _linkTapped,
-                  child: SizedBox(
-                    height: 20,
-                    child: Icon(
-                      fill: 1,
-                      _expanded
-                          ? widget.collapseIcon ??
-                                Symbols.keyboard_arrow_up_rounded
-                          : widget.expandIcon ??
-                                Symbols.keyboard_arrow_down_rounded,
-                      color: context.shiori.color.fgMuted,
+                _toggleSemantics(
+                  context,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: _linkTapped,
+                    child: SizedBox(
+                      height: context.shiori.density.minTarget,
+                      child: Icon(
+                        fill: 1,
+                        _expanded
+                            ? widget.collapseIcon ??
+                                  Symbols.keyboard_arrow_up_rounded
+                            : widget.expandIcon ??
+                                  Symbols.keyboard_arrow_down_rounded,
+                        color: context.shiori.color.fgMuted,
+                      ),
                     ),
                   ),
                 ),

@@ -41,22 +41,19 @@ class LibraryDisplayTypeState extends _$LibraryDisplayTypeState {
   }
 
   void setLibraryDisplayType(DisplayType displayType) {
-    Settings appSettings = Settings();
-
     state = displayType;
-
-    switch (itemType) {
-      case ItemType.manga:
-        appSettings = settings..displayType = displayType;
-        break;
-      case ItemType.anime:
-        appSettings = settings..animeDisplayType = displayType;
-        break;
-      default:
-        appSettings = settings..novelDisplayType = displayType;
-    }
-
-    settingsRepository.save(appSettings);
+    settingsRepository.update((s) {
+      switch (itemType) {
+        case ItemType.manga:
+          s.displayType = displayType;
+          break;
+        case ItemType.anime:
+          s.animeDisplayType = displayType;
+          break;
+        default:
+          s.novelDisplayType = displayType;
+      }
+    });
   }
 }
 
@@ -77,22 +74,20 @@ class LibraryGridSizeState extends _$LibraryGridSizeState {
   Settings get settings => settingsRepository.current;
 
   void set(int? value, {bool end = false}) {
-    Settings appSettings = Settings();
-
     state = value;
     if (end) {
-      switch (itemType) {
-        case ItemType.manga:
-          appSettings = settings..mangaGridSize = value;
-          break;
-        case ItemType.anime:
-          appSettings = settings..animeGridSize = value;
-          break;
-        default:
-          appSettings = settings..novelGridSize = value;
-      }
-
-      settingsRepository.save(appSettings);
+      settingsRepository.update((s) {
+        switch (itemType) {
+          case ItemType.manga:
+            s.mangaGridSize = value;
+            break;
+          case ItemType.anime:
+            s.animeGridSize = value;
+            break;
+          default:
+            s.novelGridSize = value;
+        }
+      });
     }
   }
 }
@@ -269,6 +264,14 @@ class MangaFilterTrackingState extends _$MangaFilterTrackingState
   );
 }
 
+/// The sources the library of [itemType] is narrowed to, as saved.
+List<String> selectedLibrarySources(Settings settings, ItemType itemType) =>
+    switch (itemType) {
+      ItemType.manga => settings.libraryFilterMangasSourceIds ?? [],
+      ItemType.anime => settings.libraryFilterAnimeSourceIds ?? [],
+      _ => settings.libraryFilterNovelSourceIds ?? [],
+    };
+
 @riverpod
 class MangaFilterSourceState extends _$MangaFilterSourceState {
   @override
@@ -293,30 +296,22 @@ class MangaFilterSourceState extends _$MangaFilterSourceState {
       ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
   }
 
-  List<String> _getFilterSources() {
-    switch (itemType) {
-      case ItemType.manga:
-        return settings.libraryFilterMangasSourceIds ?? [];
-      case ItemType.anime:
-        return settings.libraryFilterAnimeSourceIds ?? [];
-      default:
-        return settings.libraryFilterNovelSourceIds ?? [];
-    }
-  }
+  List<String> _getFilterSources() =>
+      selectedLibrarySources(settings, itemType);
 
   void _persist(List<String> names) {
-    Settings appSettings = Settings();
-    switch (itemType) {
-      case ItemType.manga:
-        appSettings = settings..libraryFilterMangasSourceIds = names;
-        break;
-      case ItemType.anime:
-        appSettings = settings..libraryFilterAnimeSourceIds = names;
-        break;
-      default:
-        appSettings = settings..libraryFilterNovelSourceIds = names;
-    }
-    settingsRepository.save(appSettings);
+    settingsRepository.update((s) {
+      switch (itemType) {
+        case ItemType.manga:
+          s.libraryFilterMangasSourceIds = names;
+          break;
+        case ItemType.anime:
+          s.libraryFilterAnimeSourceIds = names;
+          break;
+        default:
+          s.libraryFilterNovelSourceIds = names;
+      }
+    });
   }
 
   void set(List<String> names) {
@@ -409,19 +404,19 @@ class LibraryShowCategoryTabsState extends _$LibraryShowCategoryTabsState {
   }
 
   void set(bool value) {
-    Settings appSettings = Settings();
-    switch (itemType) {
-      case ItemType.manga:
-        appSettings = settings..libraryShowCategoryTabs = value;
-        break;
-      case ItemType.anime:
-        appSettings = settings..animeLibraryShowCategoryTabs = value;
-        break;
-      default:
-        appSettings = settings..novelLibraryShowCategoryTabs = value;
-    }
     state = value;
-    settingsRepository.save(appSettings);
+    settingsRepository.update((s) {
+      switch (itemType) {
+        case ItemType.manga:
+          s.libraryShowCategoryTabs = value;
+          break;
+        case ItemType.anime:
+          s.animeLibraryShowCategoryTabs = value;
+          break;
+        default:
+          s.novelLibraryShowCategoryTabs = value;
+      }
+    });
   }
 }
 
@@ -440,19 +435,19 @@ class LibraryDownloadedChaptersState extends _$LibraryDownloadedChaptersState {
   }
 
   void set(bool value) {
-    Settings appSettings = Settings();
-    switch (itemType) {
-      case ItemType.manga:
-        appSettings = settings..libraryDownloadedChapters = value;
-        break;
-      case ItemType.anime:
-        appSettings = settings..animeLibraryDownloadedChapters = value;
-        break;
-      default:
-        appSettings = settings..novelLibraryDownloadedChapters = value;
-    }
     state = value;
-    settingsRepository.save(appSettings);
+    settingsRepository.update((s) {
+      switch (itemType) {
+        case ItemType.manga:
+          s.libraryDownloadedChapters = value;
+          break;
+        case ItemType.anime:
+          s.animeLibraryDownloadedChapters = value;
+          break;
+        default:
+          s.novelLibraryDownloadedChapters = value;
+      }
+    });
   }
 }
 
@@ -471,19 +466,19 @@ class LibraryLanguageState extends _$LibraryLanguageState {
   }
 
   void set(bool value) {
-    Settings appSettings = Settings();
-    switch (itemType) {
-      case ItemType.manga:
-        appSettings = settings..libraryShowLanguage = value;
-        break;
-      case ItemType.anime:
-        appSettings = settings..animeLibraryShowLanguage = value;
-        break;
-      default:
-        appSettings = settings..novelLibraryShowLanguage = value;
-    }
     state = value;
-    settingsRepository.save(appSettings);
+    settingsRepository.update((s) {
+      switch (itemType) {
+        case ItemType.manga:
+          s.libraryShowLanguage = value;
+          break;
+        case ItemType.anime:
+          s.animeLibraryShowLanguage = value;
+          break;
+        default:
+          s.novelLibraryShowLanguage = value;
+      }
+    });
   }
 }
 
@@ -502,19 +497,19 @@ class LibraryLocalSourceState extends _$LibraryLocalSourceState {
   }
 
   void set(bool value) {
-    Settings appSettings = Settings();
-    switch (itemType) {
-      case ItemType.manga:
-        appSettings = settings..libraryLocalSource = value;
-        break;
-      case ItemType.anime:
-        appSettings = settings..animeLibraryLocalSource = value;
-        break;
-      default:
-        appSettings = settings..novelLibraryLocalSource = value;
-    }
     state = value;
-    settingsRepository.save(appSettings);
+    settingsRepository.update((s) {
+      switch (itemType) {
+        case ItemType.manga:
+          s.libraryLocalSource = value;
+          break;
+        case ItemType.anime:
+          s.animeLibraryLocalSource = value;
+          break;
+        default:
+          s.novelLibraryLocalSource = value;
+      }
+    });
   }
 }
 
@@ -533,19 +528,19 @@ class LibraryShowNumbersOfItemsState extends _$LibraryShowNumbersOfItemsState {
   }
 
   void set(bool value) {
-    Settings appSettings = Settings();
-    switch (itemType) {
-      case ItemType.manga:
-        appSettings = settings..libraryShowNumbersOfItems = value;
-        break;
-      case ItemType.anime:
-        appSettings = settings..animeLibraryShowNumbersOfItems = value;
-        break;
-      default:
-        appSettings = settings..novelLibraryShowNumbersOfItems = value;
-    }
     state = value;
-    settingsRepository.save(appSettings);
+    settingsRepository.update((s) {
+      switch (itemType) {
+        case ItemType.manga:
+          s.libraryShowNumbersOfItems = value;
+          break;
+        case ItemType.anime:
+          s.animeLibraryShowNumbersOfItems = value;
+          break;
+        default:
+          s.novelLibraryShowNumbersOfItems = value;
+      }
+    });
   }
 }
 
@@ -565,19 +560,19 @@ class LibraryShowContinueReadingButtonState
   }
 
   void set(bool value) {
-    Settings appSettings = Settings();
-    switch (itemType) {
-      case ItemType.manga:
-        appSettings = settings..libraryShowContinueReadingButton = value;
-        break;
-      case ItemType.anime:
-        appSettings = settings..animeLibraryShowContinueReadingButton = value;
-        break;
-      default:
-        appSettings = settings..novelLibraryShowContinueReadingButton = value;
-    }
     state = value;
-    settingsRepository.save(appSettings);
+    settingsRepository.update((s) {
+      switch (itemType) {
+        case ItemType.manga:
+          s.libraryShowContinueReadingButton = value;
+          break;
+        case ItemType.anime:
+          s.animeLibraryShowContinueReadingButton = value;
+          break;
+        default:
+          s.novelLibraryShowContinueReadingButton = value;
+      }
+    });
   }
 }
 
@@ -599,22 +594,21 @@ class SortLibraryMangaState extends _$SortLibraryMangaState {
   }
 
   void update(bool reverse, int index) {
-    Settings appSettings = Settings();
     var value = SortLibraryManga()
       ..index = index
       ..reverse = state.index == index ? !reverse : reverse;
-
-    switch (itemType) {
-      case ItemType.manga:
-        appSettings = settings..sortLibraryManga = value;
-        break;
-      case ItemType.anime:
-        appSettings = settings..sortLibraryAnime = value;
-        break;
-      default:
-        appSettings = settings..sortLibraryNovel = value;
-    }
-    settingsRepository.save(appSettings);
+    settingsRepository.update((s) {
+      switch (itemType) {
+        case ItemType.manga:
+          s.sortLibraryManga = value;
+          break;
+        case ItemType.anime:
+          s.sortLibraryAnime = value;
+          break;
+        default:
+          s.sortLibraryNovel = value;
+      }
+    });
     state = value;
   }
 

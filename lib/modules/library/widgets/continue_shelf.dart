@@ -5,6 +5,7 @@ import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/history.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/history/providers/isar_providers.dart';
+import 'package:mangayomi/modules/library/providers/book_progress.dart';
 import 'package:mangayomi/modules/library/widgets/library_entry_utils.dart';
 import 'package:mangayomi/modules/manga/detail/widgets/read_action.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
@@ -76,12 +77,53 @@ List<ContinueEntry> continueEntries(
       ContinueEntry(
         manga: manga,
         chapter: chapter,
-        progress: chapters.isEmpty ? 0 : read / chapters.length,
+        progress: isBookTitle(manga)
+            ? (bookPercentRead(chapters) ?? 0) / 100
+            : chapters.isEmpty
+            ? 0
+            : read / chapters.length,
       ),
     );
     if (out.length == limit) break;
   }
   return out;
+}
+
+/// [continueEntries] over the newest history rows first, resolving chapters
+/// and series a batch at a time until [limit] entries are found, so a long
+/// history is not read in full to fill a shelf of twelve.
+List<ContinueEntry> continueEntriesInBatches(
+  List<History> history, {
+  required Map<int, Chapter> Function(List<int> ids) chaptersByIds,
+  required Map<int, Manga> Function(List<int> ids) mangaByIds,
+  Chapter Function(Manga manga, Chapter last)? pickUp,
+  int limit = 12,
+  int batch = 24,
+}) {
+  int when(History h) => int.tryParse(h.date ?? '') ?? 0;
+  final sorted = [...history]..sort((a, b) => when(b).compareTo(when(a)));
+  var count = batch;
+  while (true) {
+    final rows = sorted.take(count).toList();
+    final chapterById = chaptersByIds(
+      rows.map((h) => h.chapterId).nonNulls.toList(),
+    );
+    final mangaById = mangaByIds(
+      {
+        ...chapterById.values.map((c) => c.mangaId).nonNulls,
+        ...rows.map((h) => h.mangaId).nonNulls,
+      }.toList(),
+    );
+    final out = continueEntries(
+      rows,
+      chapterById: chapterById,
+      mangaById: mangaById,
+      pickUp: pickUp,
+      limit: limit,
+    );
+    if (out.length >= limit || count >= sorted.length) return out;
+    count *= 2;
+  }
 }
 
 /// "Continue" at the top of a library: the series in progress for this
@@ -98,28 +140,16 @@ class ContinueShelf extends ConsumerWidget {
     if (!ref.watch(continueShelfProvider)) return const SizedBox.shrink();
     final history = ref.watch(getAllHistoryStreamProvider(itemType: itemType));
     final entries = history.whenOrNull(
-      data: (rows) {
-        final chapterIds = rows.map((h) => h.chapterId).nonNulls.toList();
-        final chapterById = {
-          for (final c in chapterRepository.getAllByIds(chapterIds).nonNulls)
-            c.id!: c,
-        };
-        final mangaIds = chapterById.values
-            .map((c) => c.mangaId)
-            .nonNulls
-            .toSet()
-            .toList();
-        final mangaById = {
-          for (final m in mangaRepository.getAllByIds(mangaIds).nonNulls)
-            m.id!: m,
-        };
-        return continueEntries(
-          rows,
-          chapterById: chapterById,
-          mangaById: mangaById,
-          pickUp: pickUpAfter,
-        );
-      },
+      data: (rows) => continueEntriesInBatches(
+        rows,
+        chaptersByIds: (ids) => {
+          for (final c in chapterRepository.getAllByIds(ids).nonNulls) c.id!: c,
+        },
+        mangaByIds: (ids) => {
+          for (final m in mangaRepository.getAllByIds(ids).nonNulls) m.id!: m,
+        },
+        pickUp: pickUpAfter,
+      ),
     );
     if (entries == null || entries.isEmpty) return const SizedBox.shrink();
 

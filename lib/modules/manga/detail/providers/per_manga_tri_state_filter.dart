@@ -33,10 +33,11 @@ mixin PerMangaTriStateFilter<T> {
   }
 
   void setType(int type) {
+    // Off is the default, so it needs no record.
     final updated = [
       for (final entry in currentList())
         if (mangaIdOf(entry) != mangaId) entry,
-      create(mangaId, type),
+      if (type != 0) create(mangaId, type),
     ];
     persist(updated);
     state = type;

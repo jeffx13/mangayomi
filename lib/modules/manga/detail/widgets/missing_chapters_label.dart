@@ -28,24 +28,33 @@ class MissingChaptersLabel extends StatelessWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(ShioriShape.badge),
         onTap: () => showMissingChapters(context, manga, ranges),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          spacing: ShioriSpace.s4,
-          children: [
-            Flexible(
-              child: Text(
-                anime
-                    ? l10n.missing_episodes(count)
-                    : l10n.missing_chapters(count),
-                style: context.shiori.text.meta.copyWith(color: color),
-              ),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            minHeight: context.shiori.density.minTarget,
+          ),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            widthFactor: 1,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: ShioriSpace.s4,
+              children: [
+                Flexible(
+                  child: Text(
+                    anime
+                        ? l10n.missing_episodes(count)
+                        : l10n.missing_chapters(count),
+                    style: context.shiori.text.meta.copyWith(color: color),
+                  ),
+                ),
+                Icon(
+                  Symbols.info_rounded,
+                  size: context.shiori.scaled(14),
+                  color: color,
+                ),
+              ],
             ),
-            Icon(
-              Symbols.info_rounded,
-              size: context.shiori.scaled(14),
-              color: color,
-            ),
-          ],
+          ),
         ),
       ),
     );

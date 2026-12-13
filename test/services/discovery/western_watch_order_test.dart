@@ -335,13 +335,14 @@ void main() {
       expect(plan!.items.map((item) => (item.title, item.depth)), [
         ('Breaking Bad', 0),
         ('Specials', 1),
-        ('Season 1', 1),
+        ('', 1), // a synthetic season is named by the screen, in its language
         ('Episode 1', 2),
         ('Episode 2', 2),
         ('El Camino', 0),
       ]);
       expect(plan.items.first.role, WesternWatchOrderItemRole.current);
       expect(plan.items[1].seasonNumber, 0);
+      expect(plan.items[2].seasonNumber, 1);
       expect(
         plan.items
             .skip(1)

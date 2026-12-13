@@ -183,7 +183,7 @@ final class LibraryCategoryMangaProvider
 }
 
 String _$libraryCategoryMangaHash() =>
-    r'2fb37bd8c6ea986961024443f615da34c56c6894';
+    r'103a11c8a39d40e3cea3b563cad52d44b299d10c';
 
 /// The library titles in [categoryId], or without a category when
 /// [withoutCategories], filtered from the one list of all titles. That list

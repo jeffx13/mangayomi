@@ -53,6 +53,7 @@ class _LibraryGridViewWidgetState extends State<LibraryGridViewWidget> {
           libraryGridSizeStateProvider(itemType: widget.itemType),
         );
         return GridViewWidget(
+          physics: const AlwaysScrollableScrollPhysics(),
           gridSize: gridSize,
           childAspectRatio: widget.isComfortableGrid ? 0.642 : 0.69,
           itemCount: widget.entriesManga.length,
@@ -99,6 +100,8 @@ class _LibraryGridViewWidgetState extends State<LibraryGridViewWidget> {
                           PositionedDirectional(
                             top: ShioriSpace.s4,
                             start: ShioriSpace.s4,
+                            // Bounded, so the chips wrap in a narrow tile.
+                            end: ShioriSpace.s4,
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               spacing: 2,

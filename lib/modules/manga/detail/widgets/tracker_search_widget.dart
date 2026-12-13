@@ -50,7 +50,10 @@ class _TrackerWidgetSearchState extends ConsumerState<TrackerWidgetSearch> {
     super.dispose();
   }
 
+  int _request = 0;
+
   Future<void> _search() async {
+    final id = ++_request;
     setState(() {
       _loading = true;
       _error = null;
@@ -65,8 +68,10 @@ class _TrackerWidgetSearchState extends ConsumerState<TrackerWidgetSearch> {
             ).notifier,
           )
           .search(_controller.text.trim());
+      if (id != _request) return;
       _results = results ?? [];
     } catch (e) {
+      if (id != _request) return;
       _error = e.toString();
     }
     if (mounted) setState(() => _loading = false);

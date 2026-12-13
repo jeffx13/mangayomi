@@ -50,7 +50,7 @@ final class ChaptersListStateProvider
   }
 }
 
-String _$chaptersListStateHash() => r'dde0f746e54761ea866b125810e07aab8b8694a5';
+String _$chaptersListStateHash() => r'7bb83f00d979fd0155318b73ed723194e14c58a2';
 
 /// The chapters selected on a title's page, by id: the page's chapters are
 /// new copies each time the title is saved (as marking one read does), and
@@ -176,7 +176,7 @@ final class SortChapterStateProvider
   }
 }
 
-String _$sortChapterStateHash() => r'4710b20195f1953405c7a6a34ab11f32910dc801';
+String _$sortChapterStateHash() => r'4eed54996eb9a840552cf53d571e44b28f7b246a';
 
 final class SortChapterStateFamily extends $Family
     with
@@ -276,7 +276,7 @@ final class ChapterFilterDownloadedStateProvider
 }
 
 String _$chapterFilterDownloadedStateHash() =>
-    r'43e6381f896ed2af70da6eea1d8b9081af12073b';
+    r'5624c2fd5ac41edc9c7cd800c373576700cd7b7d';
 
 final class ChapterFilterDownloadedStateFamily extends $Family
     with
@@ -369,7 +369,7 @@ final class ChapterFilterUnreadStateProvider
 }
 
 String _$chapterFilterUnreadStateHash() =>
-    r'757be3a687541fd7a07aec0cae37d2d94cabe7c7';
+    r'0175b2ab69276651dfd55f7d519183640f060f65';
 
 final class ChapterFilterUnreadStateFamily extends $Family
     with $ClassFamilyOverride<ChapterFilterUnreadState, int, int, int, int> {
@@ -462,7 +462,7 @@ final class ChapterFilterBookmarkedStateProvider
 }
 
 String _$chapterFilterBookmarkedStateHash() =>
-    r'727ae579b1cb33520515312833a328f48bb5695a';
+    r'5e8a2fc0d391f1a3462765eebad2c4dc05dd4331';
 
 final class ChapterFilterBookmarkedStateFamily extends $Family
     with
@@ -603,59 +603,6 @@ abstract class _$ChapterFilterResultState extends $Notifier<bool> {
   }
 }
 
-@ProviderFor(ChaptersListttState)
-final chaptersListttStateProvider = ChaptersListttStateProvider._();
-
-final class ChaptersListttStateProvider
-    extends $NotifierProvider<ChaptersListttState, List<Chapter>> {
-  ChaptersListttStateProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: null,
-        name: r'chaptersListttStateProvider',
-        isAutoDispose: true,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
-
-  @override
-  String debugGetCreateSourceHash() => _$chaptersListttStateHash();
-
-  @$internal
-  @override
-  ChaptersListttState create() => ChaptersListttState();
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(List<Chapter> value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<List<Chapter>>(value),
-    );
-  }
-}
-
-String _$chaptersListttStateHash() =>
-    r'fe080a63ed17eb2926023c5fd9a881540f28d944';
-
-abstract class _$ChaptersListttState extends $Notifier<List<Chapter>> {
-  List<Chapter> build();
-  @$mustCallSuper
-  @override
-  WhenComplete runBuild() {
-    final ref = this.ref as $Ref<List<Chapter>, List<Chapter>>;
-    final element =
-        ref.element
-            as $ClassProviderElement<
-              AnyNotifier<List<Chapter>, List<Chapter>>,
-              List<Chapter>,
-              Object?,
-              Object?
-            >;
-    return element.handleCreate(ref, build);
-  }
-}
-
 @ProviderFor(ScanlatorsFilterState)
 final scanlatorsFilterStateProvider = ScanlatorsFilterStateFamily._();
 
@@ -711,7 +658,7 @@ final class ScanlatorsFilterStateProvider
 }
 
 String _$scanlatorsFilterStateHash() =>
-    r'20b35359bd751fdb9eeddf4f81ca34198cf58000';
+    r'e29098557de37f33281f20b465c3a48354347337';
 
 final class ScanlatorsFilterStateFamily extends $Family
     with

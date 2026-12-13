@@ -108,8 +108,14 @@ class ActiveFilterChips extends ConsumerWidget {
         () => ref.read(tracking.notifier).setType(0),
       ),
     ].where((f) => f.$2 != 0).toList();
+    final sources = selectedLibrarySources(settings, itemType);
+    final sourceFilter = mangaFilterSourceStateProvider(
+      mangaList: none,
+      itemType: itemType,
+      settings: settings,
+    );
 
-    if (filters.isEmpty) return const SizedBox.shrink();
+    if (filters.isEmpty && sources.isEmpty) return const SizedBox.shrink();
     final c = context.shiori.color;
     return SizedBox(
       height: context.shiori.density.minTarget,
@@ -129,6 +135,19 @@ class ActiveFilterChips extends ConsumerWidget {
                 tooltip: value == 1 ? label : '${l10n.excluded}: $label',
                 deleteButtonTooltipMessage: l10n.remove_filter,
                 onDeleted: clear,
+              ),
+            ),
+          for (final source in sources)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: ShioriSpace.s8),
+              child: InputChip(
+                avatar: Icon(Symbols.check_rounded, color: c.accentInk),
+                label: Text(source),
+                tooltip: source,
+                deleteButtonTooltipMessage: l10n.remove_filter,
+                onDeleted: () => ref
+                    .read(sourceFilter.notifier)
+                    .set([...sources]..remove(source)),
               ),
             ),
         ],

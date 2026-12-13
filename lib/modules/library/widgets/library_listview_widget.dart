@@ -30,6 +30,7 @@ class LibraryListViewWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SuperListViewWidget(
+      physics: const AlwaysScrollableScrollPhysics(),
       itemCount: entriesManga.length,
       itemBuilder: (context, index) {
         final entry = entriesManga[index];

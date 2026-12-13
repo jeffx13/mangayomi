@@ -160,6 +160,18 @@ abstract class AppLocalizations {
   /// **'More'**
   String get more;
 
+  /// No description provided for @show_more.
+  ///
+  /// In en, this message translates to:
+  /// **'Show more'**
+  String get show_more;
+
+  /// No description provided for @show_less.
+  ///
+  /// In en, this message translates to:
+  /// **'Show less'**
+  String get show_less;
+
   /// No description provided for @open_random_entry.
   ///
   /// In en, this message translates to:
@@ -2079,6 +2091,12 @@ abstract class AppLocalizations {
   /// **'Delete Chapter?'**
   String get delete_chapters;
 
+  /// No description provided for @local_chapters_files_stay.
+  ///
+  /// In en, this message translates to:
+  /// **'The files themselves will not be deleted, so a rescan can bring them back.'**
+  String get local_chapters_files_stay;
+
   /// No description provided for @default0.
   ///
   /// In en, this message translates to:
@@ -2120,6 +2138,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Import each EPUB chapter as a separate entry'**
   String get split_epub_chapters_description;
+
+  /// No description provided for @dont_split_epub_chapters.
+  ///
+  /// In en, this message translates to:
+  /// **'Don\'t split'**
+  String get dont_split_epub_chapters;
 
   /// No description provided for @nothing_read_recently.
   ///
@@ -3501,11 +3525,35 @@ abstract class AppLocalizations {
   /// **'Cover updated'**
   String get cover_updated;
 
+  /// No description provided for @cover_removed.
+  ///
+  /// In en, this message translates to:
+  /// **'Cover removed'**
+  String get cover_removed;
+
   /// No description provided for @cover_too_large.
   ///
   /// In en, this message translates to:
   /// **'The cover image is larger than 5 MB ({size} MB), so it was skipped.'**
   String cover_too_large(String size);
+
+  /// No description provided for @tv_all.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get tv_all;
+
+  /// No description provided for @tv_category_hidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Hid “{name}” · hold OK on “All” to unhide'**
+  String tv_category_hidden(Object name);
+
+  /// No description provided for @tv_no_hidden_categories.
+  ///
+  /// In en, this message translates to:
+  /// **'No hidden categories'**
+  String get tv_no_hidden_categories;
 
   /// No description provided for @include_subtitles.
   ///
@@ -7413,6 +7461,12 @@ abstract class AppLocalizations {
   /// **'Current chapter'**
   String get current_chapter;
 
+  /// No description provided for @current_episode.
+  ///
+  /// In en, this message translates to:
+  /// **'Current episode'**
+  String get current_episode;
+
   /// No description provided for @series.
   ///
   /// In en, this message translates to:
@@ -9230,6 +9284,18 @@ abstract class AppLocalizations {
   /// **'For local titles, their files are deleted from the folder, on every device that shares it.'**
   String get local_files_deleted_everywhere;
 
+  /// No description provided for @delete_files.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete files'**
+  String get delete_files;
+
+  /// No description provided for @local_files_not_deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Some files could not be deleted, so these stay in the library: {titles}'**
+  String local_files_not_deleted(String titles);
+
   /// No description provided for @keep_on_this_device.
   ///
   /// In en, this message translates to:
@@ -9283,6 +9349,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Already downloaded or in the queue'**
   String get already_downloaded_or_queued;
+
+  /// No description provided for @download_deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Download deleted'**
+  String get download_deleted;
 
   /// No description provided for @no_chapters.
   ///

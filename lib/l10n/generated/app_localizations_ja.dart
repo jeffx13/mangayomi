@@ -25,6 +25,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get more => 'その他';
 
   @override
+  String get show_more => 'もっと見る';
+
+  @override
+  String get show_less => '閉じる';
+
+  @override
   String get open_random_entry => 'ランダムに開く';
 
   @override
@@ -1128,6 +1134,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get delete_chapters => 'チャプターを削除しますか？';
 
   @override
+  String get local_chapters_files_stay =>
+      'ファイル自体は削除されないため、再スキャンすると再び表示されることがあります。';
+
+  @override
   String get default0 => 'デフォルト';
 
   @override
@@ -1147,6 +1157,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get split_epub_chapters_description => '各EPUBチャプターを別のエントリとしてインポート';
+
+  @override
+  String get dont_split_epub_chapters => '分割しない';
 
   @override
   String get nothing_read_recently => '最近読んだものがありません';
@@ -1880,9 +1893,23 @@ class AppLocalizationsJa extends AppLocalizations {
   String get cover_updated => 'カバーを更新しました';
 
   @override
+  String get cover_removed => 'カバーを削除しました';
+
+  @override
   String cover_too_large(String size) {
     return 'カバー画像が 5 MB（$size MB）を超えているため、スキップしました。';
   }
+
+  @override
+  String get tv_all => 'すべて';
+
+  @override
+  String tv_category_hidden(Object name) {
+    return '「$name」を非表示にしました · 「すべて」で OK を長押しすると再表示します';
+  }
+
+  @override
+  String get tv_no_hidden_categories => '非表示のカテゴリはありません';
 
   @override
   String get include_subtitles => '字幕を含める';
@@ -4050,6 +4077,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get current_chapter => '現在のチャプター';
 
   @override
+  String get current_episode => '現在のエピソード';
+
+  @override
   String get series => 'シリーズ';
 
   @override
@@ -5106,6 +5136,14 @@ class AppLocalizationsJa extends AppLocalizations {
       'ローカル作品は、そのファイルがフォルダから削除され、フォルダを共有するすべてのデバイスから消えます。';
 
   @override
+  String get delete_files => 'ファイルを削除';
+
+  @override
+  String local_files_not_deleted(String titles) {
+    return '一部のファイルを削除できなかったため、次の作品はライブラリに残ります：$titles';
+  }
+
+  @override
   String get keep_on_this_device => 'このデバイスに保持';
 
   @override
@@ -5134,6 +5172,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get already_downloaded_or_queued => 'ダウンロード済みかキューにあります';
+
+  @override
+  String get download_deleted => 'ダウンロードを削除しました';
 
   @override
   String get no_chapters => 'チャプターがありません';

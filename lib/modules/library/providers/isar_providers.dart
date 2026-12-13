@@ -1,5 +1,7 @@
+import 'package:mangayomi/models/category.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
+import 'package:mangayomi/providers/category_providers.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -20,6 +22,20 @@ Stream<List<Manga>> getAllMangaStream(
   );
 }
 
+/// The titles the library shows: those in no category, or in at least one
+/// that is not hidden.
+List<Manga> shownInLibrary(List<Manga> all, Iterable<Category> categories) {
+  final hidden = {
+    for (final c in categories)
+      if ((c.hide ?? false) && c.id != null) c.id!,
+  };
+  if (hidden.isEmpty) return all;
+  return all.where((m) {
+    final ids = m.categories ?? const <int>[];
+    return ids.isEmpty || ids.any((id) => !hidden.contains(id));
+  }).toList();
+}
+
 /// The library titles in [categoryId], or without a category when
 /// [withoutCategories], filtered from the one list of all titles. That list
 /// stays the same until the library changes, so the filtered result is
@@ -30,19 +46,27 @@ AsyncValue<List<Manga>> libraryCategoryManga(
   required ItemType itemType,
   required int? categoryId,
   required bool withoutCategories,
-}) => ref
-    .watch(getAllMangaStreamProvider(categoryId: null, itemType: itemType))
-    .whenData(
-      (all) => withoutCategories
-          ? all
-                .where((m) => m.categories == null || m.categories!.isEmpty)
-                .toList()
-          : categoryId != null
-          ? all
-                .where((m) => m.categories?.contains(categoryId) ?? false)
-                .toList()
-          : all,
-    );
+}) {
+  final categories =
+      ref
+          .watch(getMangaCategorieStreamProvider(itemType: itemType))
+          .asData
+          ?.value ??
+      const <Category>[];
+  return ref
+      .watch(getAllMangaStreamProvider(categoryId: null, itemType: itemType))
+      .whenData(
+        (all) => withoutCategories
+            ? all
+                  .where((m) => m.categories == null || m.categories!.isEmpty)
+                  .toList()
+            : categoryId != null
+            ? all
+                  .where((m) => m.categories?.contains(categoryId) ?? false)
+                  .toList()
+            : shownInLibrary(all, categories),
+      );
+}
 
 @riverpod
 Stream<Settings> getSettingsStream(Ref ref) {

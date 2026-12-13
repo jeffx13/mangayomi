@@ -59,7 +59,7 @@ final class NovelReaderControllerProvider
 }
 
 String _$novelReaderControllerHash() =>
-    r'9f0c8e57a5a0d4a1cdf93df32e9a8521d965c686';
+    r'fb1e673526a488d7539d945770602e0055a1ca40';
 
 final class NovelReaderControllerFamily extends $Family
     with

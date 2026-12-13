@@ -8,6 +8,7 @@ import 'package:mangayomi/repositories/update_repository.dart';
 import 'package:mangayomi/services/chapter_cache.dart';
 import 'package:mangayomi/services/downloaded_chapter.dart';
 import 'package:mangayomi/services/get_detail.dart';
+import 'package:mangayomi/services/update_errors_provider.dart';
 import 'package:mangayomi/utils/extensions/string_extensions.dart';
 import 'package:mangayomi/utils/fetch_interval.dart';
 import 'package:mangayomi/utils/utils.dart';
@@ -23,6 +24,8 @@ Future<dynamic> updateMangaDetail(
   required bool isInit,
   bool showToast = true,
 }) async {
+  // Taken before the first await: this provider may be disposed by the end.
+  final updateErrors = ref.read(updateErrorsProvider.notifier);
   try {
     final initialManga = mangaRepository.findById(mangaId!);
     if (initialManga == null) return;
@@ -358,6 +361,7 @@ Future<dynamic> updateMangaDetail(
         await mangaRepository.putAsync(manga);
       }
     }, afterCommit: () => chapterRepository.afterConsolidation(aliases, dropped));
+    updateErrors.remove(mangaId);
   } catch (e, s) {
     if (showToast) {
       toastError(e, stack: s, source: 'updateMangaDetail');

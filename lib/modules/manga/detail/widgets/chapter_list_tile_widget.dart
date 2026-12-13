@@ -115,6 +115,8 @@ class ChapterListTileWidget extends ConsumerWidget {
                                 _thumbnailPreview(
                                   context,
                                   chapter.thumbnailUrl,
+                                  // A tap while selecting toggles the row.
+                                  openable: !isLongPressed,
                                 ),
                               if (chapter.isBookmarked!)
                                 Padding(
@@ -182,6 +184,15 @@ class ChapterListTileWidget extends ConsumerWidget {
                         ],
                       ),
                     ),
+                    if (selected) ...[
+                      const SizedBox(width: ShioriSpace.s8),
+                      Icon(
+                        Symbols.check_circle_rounded,
+                        fill: 1,
+                        size: tokens.scaled(20),
+                        color: c.accentInk,
+                      ),
+                    ],
                     if (!isTv &&
                         sourceExist &&
                         !(manga.isLocalArchive ?? false)) ...[
@@ -259,7 +270,11 @@ class ChapterListTileWidget extends ConsumerWidget {
     );
   }
 
-  Widget _thumbnailPreview(BuildContext context, String? imageUrl) {
+  Widget _thumbnailPreview(
+    BuildContext context,
+    String? imageUrl, {
+    required bool openable,
+  }) {
     final imageProvider = CustomExtendedNetworkImageProvider(
       toImgUrl(imageUrl ?? ""),
     );
@@ -273,9 +288,7 @@ class ChapterListTileWidget extends ConsumerWidget {
         bottom: ShioriSpace.s4,
       ),
       child: GestureDetector(
-        onTap: () {
-          _openImage(context, imageProvider);
-        },
+        onTap: openable ? () => _openImage(context, imageProvider) : null,
         child: SizedBox(
           width: 50,
           height: 65,

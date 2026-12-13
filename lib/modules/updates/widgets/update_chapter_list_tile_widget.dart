@@ -13,17 +13,16 @@ import 'package:mangayomi/utils/headers.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/widgets/deferred_cover_image.dart';
+import 'package:mangayomi/modules/updates/providers/installed_sources.dart';
 import 'package:mangayomi/modules/widgets/tv_row_button.dart';
 import 'package:shiori/shiori.dart';
 
 class UpdateChapterListTileWidget extends ConsumerWidget {
   final Chapter chapter;
   final Manga manga;
-  final bool sourceExist;
   const UpdateChapterListTileWidget({
     required this.chapter,
     required this.manga,
-    required this.sourceExist,
     super.key,
   });
 
@@ -78,6 +77,8 @@ class UpdateChapterListTileWidget extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final sources = ref.watch(activeSourcesProvider).asData?.value;
+    final sourceExist = sources != null && hasInstalledSource(sources, manga);
     // Two focusable targets on TV, matching the Browse source rows: the entry
     // itself, and its download control. The cover's tap-to-detail is folded
     // into the entry, since a third stop for it would only slow the remote

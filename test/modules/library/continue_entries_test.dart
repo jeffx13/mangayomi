@@ -89,4 +89,33 @@ void main() {
     );
     expect(out, hasLength(1));
   });
+
+  test('resolves only as many history rows as the shelf needs', () {
+    final asked = <int>[];
+    final out = continueEntriesInBatches(
+      [
+        _history(10, 1, 600),
+        _history(11, 1, 500),
+        _history(20, 2, 400),
+        _history(99, 9, 300),
+        _history(98, 9, 200),
+        _history(97, 9, 100),
+      ],
+      chaptersByIds: (ids) {
+        asked.addAll(ids);
+        return {
+          for (final id in ids)
+            if (chapters[id] != null) id: chapters[id]!,
+        };
+      },
+      mangaByIds: (ids) => {
+        for (final id in ids)
+          if (mangas[id] != null) id: mangas[id]!,
+      },
+      limit: 2,
+      batch: 3,
+    );
+    expect(out.map((e) => e.manga.id), [1, 2]);
+    expect(asked, [10, 11, 20]);
+  });
 }

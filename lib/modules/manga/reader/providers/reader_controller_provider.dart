@@ -102,8 +102,8 @@ class ReaderController extends _$ReaderController
           ..readerMode = newReaderMode,
       );
     }
-    settingsRepository.save(
-      getIsarSetting()..personalReaderModeList = personalReaderModeLists,
+    settingsRepository.updateLocalState(
+      (s) => s.personalReaderModeList = personalReaderModeLists,
     );
     onSettingsMutated();
   }

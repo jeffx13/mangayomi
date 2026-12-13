@@ -6,12 +6,25 @@ import 'package:mangayomi/repositories/category_repository.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/library/providers/library_state_provider.dart';
-import 'package:mangayomi/modules/library/widgets/list_tile_manga_category.dart';
 import 'package:mangayomi/modules/manga/detail/providers/state_providers.dart';
 import 'package:mangayomi/modules/manga/detail/widgets/chapter_filter_list_tile_widget.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/utils/extensions/build_context_extensions.dart';
 import 'package:super_sliver_list/super_sliver_list.dart';
+
+/// The tick state of a category in the bulk dialog: 0 none, 1 all, 3 some of
+/// the [titles]. Until it is tapped it shows what the titles have; a tap
+/// cycles some -> all -> none -> all.
+int bulkCategoryTileType({
+  required int titlesWith,
+  required int titles,
+  required bool touched,
+  required bool chosen,
+}) {
+  if (touched) return chosen ? 1 : 0;
+  if (titlesWith == 0) return 0;
+  return titlesWith == titles ? 1 : 3;
+}
 
 void showCategorySelectionDialog({
   required BuildContext context,
@@ -64,8 +77,8 @@ void showCategorySelectionDialog({
                   itemCount: entries.length,
                   itemBuilder: (context, index) {
                     final category = entries[index];
-                    final isSelected = categoryIds.contains(category.id);
                     if (!isBulk) {
+                      final isSelected = categoryIds.contains(category.id);
                       return Padding(
                         padding: const EdgeInsets.only(bottom: ShioriSpace.s8),
                         child: ListTileChapterFilter(
@@ -81,27 +94,29 @@ void showCategorySelectionDialog({
                         ),
                       );
                     }
+                    final type = bulkCategoryTileType(
+                      titlesWith: bulkMangas
+                          .where(
+                            (m) => m.categories?.contains(category.id) ?? false,
+                          )
+                          .length,
+                      titles: bulkMangas.length,
+                      touched: touched.contains(category.id),
+                      chosen: categoryIds.contains(category.id),
+                    );
                     return Padding(
                       padding: const EdgeInsets.only(bottom: ShioriSpace.s8),
-                      child: ListTileMangaCategory(
-                        category: category,
-                        categoryIds: categoryIds,
-                        mangasList: bulkMangas,
-                        onTap: () {
-                          setState(() {
-                            touched.add(category.id!);
-                            if (isSelected) {
-                              categoryIds.remove(category.id);
-                            } else {
-                              categoryIds.add(category.id!);
-                            }
-                          });
-                        },
-                        res: (res) {
-                          if (res.isNotEmpty && !isSelected) {
+                      child: ListTileChapterFilter(
+                        label: category.name!,
+                        type: type,
+                        onTap: () => setState(() {
+                          touched.add(category.id!);
+                          if (type == 1) {
+                            categoryIds.remove(category.id);
+                          } else {
                             categoryIds.add(category.id!);
                           }
-                        },
+                        }),
                       ),
                     );
                   },

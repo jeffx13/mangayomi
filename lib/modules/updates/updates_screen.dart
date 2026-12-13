@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:mangayomi/eval/model/m_bridge.dart';
 import 'package:mangayomi/repositories/download_repository.dart';
+import 'package:mangayomi/models/download.dart';
+import 'package:mangayomi/modules/library/providers/library_filter_provider.dart';
 import 'package:mangayomi/modules/manga/download/providers/download_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/modules/library/widgets/base_library_tab_screen.dart';
@@ -87,7 +89,7 @@ class _UpdatesScreenState extends BaseLibraryTabScreenState<UpdatesScreen> {
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         Tab(text: label),
-        _updateNumbers(ref, type),
+        _updateNumbers(type),
       ],
     );
   }
@@ -208,36 +210,36 @@ class _UpdateTabState extends ConsumerState<UpdateTab>
   /// detail page does for a selection, and reports how many.
   Future<void> _downloadDay(List<Chapter> chapters) async {
     final l10n = l10nLocalizations(context)!;
-    final pending = chapters.where(_notQueued).toList();
+    final pending = chapters
+        .where((c) => needsDownload(downloadRepository.getByChapterId(c.id)))
+        .toList();
     if (pending.isEmpty) return;
-    for (final chapter in pending) {
-      await downloadRepository.enqueue(chapter);
-    }
+    final container = ProviderScope.containerOf(context);
+    final queued = await downloadRepository.enqueueAll(pending);
+    container.invalidate(processDownloadsProvider());
+    container.read(processDownloadsProvider());
     if (!mounted) return;
-    setState(() {}); // its Download all goes: the day is queued
-    ref.invalidate(processDownloadsProvider());
-    ref.read(processDownloadsProvider());
     botToast(
-      l10n.n_chapters_queued(pending.length),
+      l10n.n_chapters_queued(queued.length),
       second: 3,
       tone: ShioriToastTone.success,
     );
   }
 
-  /// Whether [c] is neither downloaded nor queued: a queued chapter showed
-  /// Download all again, and a second tap queued it twice.
-  bool _notQueued(Chapter c) => downloadRepository.getByChapterId(c.id) == null;
-
   @override
   Widget build(BuildContext context) {
     super.build(context);
     final l10n = l10nLocalizations(context)!;
-    final update = ref.watch(
-      getAllUpdateStreamProvider(
-        itemType: widget.itemType,
-        search: widget.query,
-      ),
+    final provider = getAllUpdateStreamProvider(
+      itemType: widget.itemType,
+      search: widget.query,
     );
+    final update = ref.watch(provider);
+    final downloaded =
+        ref.watch(downloadedChapterIdsProvider).asData?.value ?? const <int>{};
+    final pendingDownloads =
+        ref.watch(pendingDownloadsProvider).asData?.value ??
+        const <int, Download>{};
     return Stack(
       children: [
         update.when(
@@ -294,6 +296,7 @@ class _UpdateTabState extends ConsumerState<UpdateTab>
               return RefreshIndicator(
                 onRefresh: () async => widget.onRefresh(),
                 child: CustomScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
                   slivers: [
                     if (lastUpdated != null)
                       SliverToBoxAdapter(
@@ -332,7 +335,13 @@ class _UpdateTabState extends ConsumerState<UpdateTab>
                                 chapterByUpdateId[u.id]!,
                         ];
                         // Downloads are hidden on TV, so this is too.
-                        final canDownload = !isTv && day.any(_notQueued);
+                        final canDownload =
+                            !isTv &&
+                            day.any(
+                              (c) =>
+                                  !downloaded.contains(c.id) &&
+                                  needsDownload(pendingDownloads[c.id]),
+                            );
                         return ShioriSectionHeader(
                           overline: true,
                           title: dateFormat(
@@ -357,7 +366,6 @@ class _UpdateTabState extends ConsumerState<UpdateTab>
                           return UpdateChapterListTileWidget(
                             chapter: chapters.single,
                             manga: manga,
-                            sourceExist: true,
                           );
                         }
                         return SeriesUpdatesTile(
@@ -397,7 +405,10 @@ class _UpdateTabState extends ConsumerState<UpdateTab>
             );
           },
           error: (Object error, StackTrace stackTrace) {
-            return ErrorState(detail: error.toString());
+            return ErrorState(
+              detail: error.toString(),
+              onRetry: () => ref.invalidate(provider),
+            );
           },
           loading: () {
             return ListView(
@@ -421,17 +432,20 @@ class _UpdateTabState extends ConsumerState<UpdateTab>
   }
 }
 
-Widget _updateNumbers(WidgetRef ref, ItemType itemType) {
-  return StreamBuilder(
-    stream: updateRepository.watchUnreadByItemType(itemType),
-    builder: (context, snapshot) {
-      final count = snapshot.data?.length ?? 0;
-      if (count == 0) return const SizedBox.shrink();
-      // The gap lives here so a tab with no badge keeps no trailing space.
-      return Padding(
-        padding: const EdgeInsetsDirectional.only(start: ShioriSpace.s8),
-        child: EntryBadgeChip(label: count.toString()),
-      );
-    },
-  );
-}
+/// The tab's unread count, one stream per tab rather than one per rebuild.
+final _unreadUpdateCount = StreamProvider.autoDispose.family<int, ItemType>(
+  (ref, itemType) =>
+      updateRepository.watchUnreadCountByItemType(itemType).distinct(),
+);
+
+Widget _updateNumbers(ItemType itemType) => Consumer(
+  builder: (context, ref, _) {
+    final count = ref.watch(_unreadUpdateCount(itemType)).value ?? 0;
+    if (count == 0) return const SizedBox.shrink();
+    // The gap lives here so a tab with no badge keeps no trailing space.
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(start: ShioriSpace.s8),
+      child: EntryBadgeChip(label: count.toString()),
+    );
+  },
+);

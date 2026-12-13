@@ -1,5 +1,6 @@
+import 'package:collection/collection.dart';
 import 'package:mangayomi/models/settings.dart';
-import 'package:mangayomi/utils/extensions/manga_extensions.dart';
+import 'package:mangayomi/modules/library/providers/book_progress.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/repositories/download_repository.dart';
 import 'package:mangayomi/repositories/track_repository.dart';
@@ -10,7 +11,8 @@ part 'library_filter_provider.g.dart';
 /// Sorts unread counts while keeping fully-read entries at the end.
 ///
 /// Reversing the active unread values must not promote the inactive zero
-/// value above titles that still have something to read.
+/// value above titles that still have something to read. The sort is stable,
+/// so tied titles keep their order.
 List<T> sortByUnreadCount<T>(
   Iterable<T> values, {
   required int Function(T value) unreadCountOf,
@@ -20,15 +22,27 @@ List<T> sortByUnreadCount<T>(
   final counts = <T, int>{
     for (final value in sorted) value: unreadCountOf(value),
   };
-  sorted.sort((a, b) {
-    final aCount = counts[a]!;
-    final bCount = counts[b]!;
-    if (aCount == 0 && bCount != 0) return 1;
-    if (bCount == 0 && aCount != 0) return -1;
-    return descending ? bCount.compareTo(aCount) : aCount.compareTo(bCount);
-  });
+  mergeSort(
+    sorted,
+    compare: (a, b) {
+      final aCount = counts[a]!;
+      final bCount = counts[b]!;
+      if (aCount == 0 && bCount != 0) return 1;
+      if (bCount == 0 && aCount != 0) return -1;
+      return descending ? bCount.compareTo(aCount) : aCount.compareTo(bCount);
+    },
+  );
   return sorted;
 }
+
+/// Whether a title has something on the device: a downloaded chapter, or a
+/// local title, whose files are never recorded as downloads.
+bool isDownloadedTitle({
+  required bool isLocal,
+  required Iterable<int?> chapterIds,
+  required Set<int> downloadedIds,
+}) =>
+    isLocal || chapterIds.any((id) => id != null && downloadedIds.contains(id));
 
 /// Pre-fetches all downloaded chapter IDs in a single Isar query.
 /// Returns a [Set<int>] for O(1) lookup instead of per-chapter queries.
@@ -91,23 +105,22 @@ List<Manga> filteredLibraryManga(
         .where((element) => _matchesSearchQuery(element, searchQuery))
         .toList();
   } else {
+    bool isDownloaded(Manga element) => isDownloadedTitle(
+      isLocal: element.isLocalArchive ?? false,
+      chapterIds: element.chapters.map((c) => c.id),
+      downloadedIds: downloadedIds,
+    );
     mangas = data.where((element) {
       // Filter by download — uses Set lookup instead of per-chapter Isar query
       if (downloadFilterType == 1 || downloadedOnly) {
-        final hasDownloaded = element.chapters.any(
-          (chap) => chap.id != null && downloadedIds.contains(chap.id),
-        );
-        if (!hasDownloaded) return false;
+        if (!isDownloaded(element)) return false;
       } else if (downloadFilterType == 2) {
-        final allNotDownloaded = element.chapters.every(
-          (chap) => chap.id == null || !downloadedIds.contains(chap.id),
-        );
-        if (!allNotDownloaded) return false;
+        if (isDownloaded(element)) return false;
       }
 
       // Unread as the badge counts it, without extras and hidden scanlators.
       if (unreadFilterType != 0) {
-        final hasUnread = element.unreadChaptersCount(settings) > 0;
+        final hasUnread = unreadAmount(element, settings) > 0;
         if (hasUnread != (unreadFilterType == 1)) return false;
       }
       // Started: at least one chapter read.
@@ -170,7 +183,7 @@ List<Manga> filteredLibraryManga(
       for (final manga in mangas) {
         if (manga.id != null) {
           // Scanlator-aware unread count (respects the per-manga filter).
-          unreadCounts[manga.id!] = manga.unreadChaptersCount(settings);
+          unreadCounts[manga.id!] = unreadAmount(manga, settings);
         }
       }
       mangas = sortByUnreadCount(
@@ -182,39 +195,47 @@ List<Manga> filteredLibraryManga(
       final totalCounts = <int, int>{};
       for (final manga in mangas) {
         if (manga.id != null) {
-          totalCounts[manga.id!] = manga.chapters.length;
+          totalCounts[manga.id!] = titleSize(manga);
         }
       }
-      mangas.sort((a, b) {
-        final aVal = a.id != null ? (totalCounts[a.id] ?? 0) : 0;
-        final bVal = b.id != null ? (totalCounts[b.id] ?? 0) : 0;
-        return aVal.compareTo(bVal);
-      });
+      mergeSort(
+        mangas,
+        compare: (a, b) {
+          final aVal = a.id != null ? (totalCounts[a.id] ?? 0) : 0;
+          final bVal = b.id != null ? (totalCounts[b.id] ?? 0) : 0;
+          return aVal.compareTo(bVal);
+        },
+      );
     } else if (sortType == 5) {
       final lastUpload = {
         for (final manga in mangas)
           manga.id: manga.chapters.lastOrNull?.dateUpload ?? "",
       };
-      mangas.sort(
-        (a, b) => (lastUpload[a.id] ?? "").compareTo(lastUpload[b.id] ?? ""),
+      mergeSort(
+        mangas,
+        compare: (a, b) =>
+            (lastUpload[a.id] ?? "").compareTo(lastUpload[b.id] ?? ""),
       );
     } else {
-      mangas.sort((a, b) {
-        switch (sortType) {
-          case 0:
-            return (a.name ?? '').toLowerCase().compareTo(
-              (b.name ?? '').toLowerCase(),
-            );
-          case 1:
-            return (a.lastRead ?? 0).compareTo(b.lastRead ?? 0);
-          case 2:
-            return (a.lastUpdate ?? 0).compareTo(b.lastUpdate ?? 0);
-          case 6:
-            return (a.dateAdded ?? 0).compareTo(b.dateAdded ?? 0);
-          default:
-            return 0;
-        }
-      });
+      mergeSort(
+        mangas,
+        compare: (a, b) {
+          switch (sortType) {
+            case 0:
+              return (a.name ?? '').toLowerCase().compareTo(
+                (b.name ?? '').toLowerCase(),
+              );
+            case 1:
+              return (a.lastRead ?? 0).compareTo(b.lastRead ?? 0);
+            case 2:
+              return (a.lastUpdate ?? 0).compareTo(b.lastUpdate ?? 0);
+            case 6:
+              return (a.dateAdded ?? 0).compareTo(b.dateAdded ?? 0);
+            default:
+              return 0;
+          }
+        },
+      );
     }
   }
 

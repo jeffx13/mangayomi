@@ -11,11 +11,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mangayomi/eval/model/m_manga.dart';
 import 'package:mangayomi/models/manga.dart';
-import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/modules/manga/detail/manga_detail_main.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
-import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/utils/cached_network.dart';
 import 'package:mangayomi/router/router.dart';
 import 'package:mangayomi/utils/constant.dart';
@@ -281,30 +279,6 @@ Future<void> pushToMangaReaderDetail({
   final mang = await mangaRepository.findByIdAsync(mangaId);
   if (mang!.sourceId == null && !(mang.isLocalArchive ?? false)) {
     await mangaRepository.save(mang..sourceId = sourceId);
-  }
-  final settings = await settingsRepository.currentAsync;
-  final exists =
-      settings!.sortChapterList?.any((e) => e.mangaId == mangaId) ?? false;
-  if (!exists) {
-    await settingsRepository.update(
-      (s) => s
-        ..sortChapterList = [
-          ...(settings.sortChapterList ?? []),
-          SortChapter()..mangaId = mangaId,
-        ]
-        ..chapterFilterBookmarkedList = [
-          ...(settings.chapterFilterBookmarkedList ?? []),
-          ChapterFilterBookmarked()..mangaId = mangaId,
-        ]
-        ..chapterFilterDownloadedList = [
-          ...(settings.chapterFilterDownloadedList ?? []),
-          ChapterFilterDownloaded()..mangaId = mangaId,
-        ]
-        ..chapterFilterUnreadList = [
-          ...(settings.chapterFilterUnreadList ?? []),
-          ChapterFilterUnread()..mangaId = mangaId,
-        ],
-    );
   }
   if (!addToFavourite) {
     if (context.mounted) {

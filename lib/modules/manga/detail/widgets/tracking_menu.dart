@@ -10,6 +10,7 @@ import 'package:mangayomi/modules/manga/detail/widgets/tracker_widget.dart';
 import 'package:mangayomi/modules/more/settings/track/widgets/track_listile.dart';
 import 'package:mangayomi/repositories/track_repository.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
+import 'package:mangayomi/utils/error_toast.dart';
 import 'package:super_sliver_list/super_sliver_list.dart';
 
 /// Opens the tracker list bottom sheet for [manga]. [entries] is the set of
@@ -48,8 +49,11 @@ void openTrackingMenu({
                   manga.id!,
                 ),
                 builder: (context, snapshot) {
-                  List<Track>? trackRes = snapshot.hasData ? snapshot.data : [];
-                  return trackRes!.isNotEmpty
+                  final trackRes = snapshot.data;
+                  if (trackRes == null) {
+                    return SizedBox(height: context.shiori.density.minTarget);
+                  }
+                  return trackRes.isNotEmpty
                       ? TrackerWidget(
                           mangaId: manga.id!,
                           syncId: entries[index].syncId!,
@@ -59,43 +63,51 @@ void openTrackingMenu({
                       : TrackListile(
                           text: l10nLocalizations(context)!.add_tracker,
                           onTap: () async {
-                            final syncId = entries[index].syncId!;
-                            if (syncId == TrackerProviders.local.syncId) {
-                              await ref
-                                  .read(
-                                    trackStateProvider(
-                                      track: null,
-                                      itemType: manga.itemType,
-                                      widgetRef: ref,
-                                    ).notifier,
-                                  )
-                                  .trackLocally(manga);
-                              return;
-                            }
-                            final trackSearch =
-                                await trackersSearchDraggableMenu(
-                                  context,
-                                  itemType: manga.itemType,
-                                  track: Track(
-                                    status: TrackStatus.planToRead,
-                                    syncId: entries[index].syncId!,
-                                    title: manga.name!,
-                                  ),
-                                );
-                            if (trackSearch != null) {
-                              await ref
-                                  .read(
-                                    trackStateProvider(
-                                      track: null,
-                                      itemType: manga.itemType,
-                                      widgetRef: ref,
-                                    ).notifier,
-                                  )
-                                  .setTrackSearch(
-                                    trackSearch,
-                                    manga.id!,
-                                    entries[index].syncId!,
+                            try {
+                              final syncId = entries[index].syncId!;
+                              if (syncId == TrackerProviders.local.syncId) {
+                                await ref
+                                    .read(
+                                      trackStateProvider(
+                                        track: null,
+                                        itemType: manga.itemType,
+                                        widgetRef: ref,
+                                      ).notifier,
+                                    )
+                                    .trackLocally(manga);
+                                return;
+                              }
+                              final trackSearch =
+                                  await trackersSearchDraggableMenu(
+                                    context,
+                                    itemType: manga.itemType,
+                                    track: Track(
+                                      status: TrackStatus.planToRead,
+                                      syncId: entries[index].syncId!,
+                                      title: manga.name!,
+                                    ),
                                   );
+                              if (trackSearch != null) {
+                                await ref
+                                    .read(
+                                      trackStateProvider(
+                                        track: null,
+                                        itemType: manga.itemType,
+                                        widgetRef: ref,
+                                      ).notifier,
+                                    )
+                                    .setTrackSearch(
+                                      trackSearch,
+                                      manga.id!,
+                                      entries[index].syncId!,
+                                    );
+                              }
+                            } catch (e, stack) {
+                              toastError(
+                                e,
+                                stack: stack,
+                                source: 'tracker match',
+                              );
                             }
                           },
                           id: entries[index].syncId!,

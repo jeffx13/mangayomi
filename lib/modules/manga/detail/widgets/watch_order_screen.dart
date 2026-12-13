@@ -489,7 +489,7 @@ class _WatchOrderScreenState extends State<WatchOrderScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        item.name,
+                        _name(item),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: context.shiori.text.row.copyWith(
@@ -525,7 +525,7 @@ class _WatchOrderScreenState extends State<WatchOrderScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          item.name,
+          _name(item),
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
           style: context.shiori.text.row.copyWith(
@@ -559,6 +559,12 @@ class _WatchOrderScreenState extends State<WatchOrderScreen> {
       ],
     );
   }
+
+  /// A season the source gave no name is "Season N" in the app's language.
+  String _name(WatchOrderItem item) =>
+      item.name.isEmpty && item.seasonNumber != null
+      ? context.l10n.watch_order_season(item.seasonNumber!)
+      : item.name;
 
   String _metadata(WatchOrderItem item) {
     final parts = <String>[];

@@ -110,9 +110,8 @@ class _CategoriesTabState extends ConsumerState<CategoriesTab> {
   @override
   Widget build(BuildContext context) {
     final l10n = l10nLocalizations(context)!;
-    final categories = ref.watch(
-      getMangaCategorieStreamProvider(itemType: widget.itemType),
-    );
+    final provider = getMangaCategorieStreamProvider(itemType: widget.itemType);
+    final categories = ref.watch(provider);
     return Scaffold(
       body: categories.when(
         data: (data) {
@@ -153,7 +152,10 @@ class _CategoriesTabState extends ConsumerState<CategoriesTab> {
         },
         error: (Object error, StackTrace stackTrace) {
           _entries = [];
-          return ErrorState(detail: error.toString());
+          return ErrorState(
+            detail: error.toString(),
+            onRetry: () => ref.invalidate(provider),
+          );
         },
         loading: () {
           return const ShioriLoading();

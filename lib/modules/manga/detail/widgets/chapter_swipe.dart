@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mangayomi/eval/model/m_bridge.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/services/download_manager/download_gate.dart';
@@ -9,8 +10,10 @@ import 'package:mangayomi/modules/manga/download/providers/download_provider.dar
 import 'package:mangayomi/providers/reader_state_provider.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/download_repository.dart';
+import 'package:mangayomi/repositories/source_repository.dart';
 import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
 import 'package:mangayomi/utils/haptics.dart';
+import 'package:mangayomi/utils/localized_message.dart';
 import 'package:shiori/shiori.dart';
 
 /// The swipe actions on a chapter row, wherever the row is: a series'
@@ -43,9 +46,16 @@ class _ChapterSwipeState extends ConsumerState<ChapterSwipe> {
 
   @override
   Widget build(BuildContext context) {
-    final start = ref.watch(chapterSwipeStartActionStateProvider);
-    final end = ref.watch(chapterSwipeEndActionStateProvider);
     const off = ChapterSwipeAction.disabled;
+    // A download the chapter's row has no button for is not offered.
+    ChapterSwipeAction usable(ChapterSwipeAction action) =>
+        action == ChapterSwipeAction.download &&
+            !_isDownloaded(chapter) &&
+            !_canDownload(chapter)
+        ? off
+        : action;
+    final start = usable(ref.watch(chapterSwipeStartActionStateProvider));
+    final end = usable(ref.watch(chapterSwipeEndActionStateProvider));
     final direction = !widget.enabled || (start == off && end == off)
         ? DismissDirection.none
         : start == off
@@ -113,6 +123,46 @@ bool _isDownloaded(Chapter chapter) {
   return download != null && download.isDownload == true;
 }
 
+/// Whether [chapter] can be fetched: not a local title, and its source is
+/// installed.
+bool _canDownload(Chapter chapter) {
+  final manga = chapter.manga.value;
+  final lang = manga?.lang;
+  final source = manga?.source;
+  if (manga == null || (manga.isLocalArchive ?? false)) return false;
+  if (lang == null || source == null) return false;
+  return sourceRepository.isNotEmptyActiveByItemTypeLangName(
+    manga.itemType,
+    lang,
+    source,
+  );
+}
+
+final _pendingDownloadDeletes = <int, Timer>{};
+
+/// Deletes the download after the toast's "Undo" window, so a stray swipe
+/// costs nothing. A second swipe in the window does nothing more.
+void _deleteDownloadWithUndo(Chapter chapter) {
+  final id = chapter.id;
+  if (id == null || _pendingDownloadDeletes.containsKey(id)) return;
+  const window = Duration(seconds: 5);
+  _pendingDownloadDeletes[id] = Timer(window, () {
+    _pendingDownloadDeletes.remove(id);
+    unawaited(chapter.deleteDownloadedFiles());
+  });
+  botToast(
+    localizedMessage((l10n) => l10n.download_deleted),
+    second: window.inSeconds,
+    tone: ShioriToastTone.success,
+    actions: [
+      ShioriToastAction(
+        localizedMessage((l10n) => l10n.undo),
+        () => _pendingDownloadDeletes.remove(id)?.cancel(),
+      ),
+    ],
+  );
+}
+
 /// Does what a swipe on [chapter] is set to do.
 Future<void> performChapterSwipeAction(
   ChapterSwipeAction action,
@@ -129,12 +179,19 @@ Future<void> performChapterSwipeAction(
       if (!chapter.isRead!) {
         chapter.lastPageRead = "1";
         chapter.position = null;
+      } else if (chapter.manga.value != null) {
+        chapter.updateTrackChapterRead(ref);
       }
       await chapterRepository.save(chapter);
     case ChapterSwipeAction.download:
       if (_isDownloaded(chapter)) {
-        await chapter.deleteDownloadedFiles();
-      } else if (!isDownloadScheduled(chapter.id)) {
+        _deleteDownloadWithUndo(chapter);
+      } else if (isDownloadScheduled(chapter.id)) {
+        botToast(
+          localizedMessage((l10n) => l10n.already_downloaded_or_queued),
+          second: 3,
+        );
+      } else {
         await downloadRepository.enqueue(chapter);
         if (ref.context.mounted) {
           ref.invalidate(downloadChapterProvider(chapter: chapter));

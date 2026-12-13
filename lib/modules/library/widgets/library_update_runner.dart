@@ -18,6 +18,11 @@ Future<void> updateLibrary({
   required ItemType itemType,
   bool wholeLibrary = false,
 }) async {
+  // A local title has nothing to fetch.
+  mangaList = [
+    for (final m in mangaList)
+      if (!(m.isLocalArchive ?? false)) m,
+  ];
   final itemtype = itemType.name[0].toUpperCase() + itemType.name.substring(1);
   AppLogger.log("Starting $itemtype library update...");
   if (mangaList.isEmpty) {
@@ -90,10 +95,10 @@ Future<void> updateLibrary({
   // Keep the last count up for a moment; a cancelled run shows none.
   if (!result.cancelled) await Future.delayed(const Duration(seconds: 1));
   BotToast.cleanAll();
-  // Persist this run's failures (empty list clears any previous ones) so they
-  // can be reviewed and migrated away later from the Updates tab's error
-  // screen, in addition to the dialog below, which a cancelled run skips.
-  ref.read(updateErrorsProvider.notifier).set(failures);
+  // Persist this run's failures so they can be reviewed and migrated away
+  // later from the Updates tab's error screen, in addition to the dialog
+  // below, which a cancelled run skips.
+  ref.read(updateErrorsProvider.notifier).merge(result.attempted, failures);
   if (context.mounted &&
       failures.isNotEmpty &&
       !result.cancelled &&

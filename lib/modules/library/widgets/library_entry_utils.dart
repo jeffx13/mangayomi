@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:collection/collection.dart';
@@ -6,9 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/utils/haptics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/models/settings.dart';
+import 'package:mangayomi/modules/library/providers/book_progress.dart';
 import 'package:mangayomi/modules/library/providers/library_filter_provider.dart';
 import 'package:mangayomi/modules/library/providers/library_state_provider.dart';
-import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/manga/detail/providers/state_providers.dart';
 import 'package:mangayomi/modules/manga/detail/widgets/read_action.dart';
@@ -165,7 +164,7 @@ class LibraryBadgeWidget extends ConsumerWidget {
     }
 
     // Books show percent read; their sections aren't chapters to count.
-    final percentRead = isLocalArchive && entry.itemType == ItemType.novel
+    final percentRead = isBookTitle(entry)
         ? bookPercentRead(entry.chapters)
         : null;
     // Scanlator-aware: the badge count respects the per-manga scanlator filter.
@@ -179,9 +178,9 @@ class LibraryBadgeWidget extends ConsumerWidget {
     }
 
     final c = context.shiori.color;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
+    return Wrap(
       spacing: 2,
+      runSpacing: 2,
       children: [
         if (hasLocal) EntryBadgeChip(label: context.l10n.local),
         if (downloadCount > 0)
@@ -192,38 +191,4 @@ class LibraryBadgeWidget extends ConsumerWidget {
       ],
     );
   }
-}
-
-/// How much of a book is read, 0 to 100: all of it once every chapter is
-/// read, else the fraction of the book before the position the book reader
-/// last saved; for a book only read before that, the chapters read and the
-/// part of each one started. Null without sections.
-int? bookPercentRead(Iterable<Chapter> sections) {
-  if (sections.isEmpty) return null;
-  if (sections.every((s) => s.isRead ?? false)) return 100;
-  final latest = sections
-      .where((s) => (s.position ?? '').isNotEmpty)
-      .sortedBy<num>((s) => s.updatedAt ?? 0)
-      .lastOrNull;
-  if (latest != null) {
-    try {
-      if (jsonDecode(latest.position!) case {'f': final num f}) {
-        return (f.clamp(0, 1) * 100).floor();
-      }
-    } on FormatException {
-      // Not a position the book reader saved.
-    }
-  }
-  // Each section counts the same, whatever its length.
-  var read = 0.0;
-  for (final section in sections) {
-    final at = section.lastPageRead;
-    read += (section.isRead ?? false)
-        ? 1
-        // "1" means marked unread (start over), not a section read to the end.
-        : at == '1'
-        ? 0
-        : (double.tryParse(at ?? '') ?? 0).clamp(0.0, 1.0);
-  }
-  return (read / sections.length * 100).floor();
 }

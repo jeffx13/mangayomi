@@ -94,8 +94,8 @@ mixin ChapterReaderSettingsMixin on ChapterControllerMixin {
         ..pageOffset = offset
         ..autoScroll = value,
     );
-    settingsRepository.save(
-      getIsarSetting()..autoScrollPages = autoScrollPagesList,
+    settingsRepository.updateLocalState(
+      (s) => s.autoScrollPages = autoScrollPagesList,
     );
     onSettingsMutated();
   }
@@ -131,8 +131,8 @@ mixin ChapterReaderSettingsMixin on ChapterControllerMixin {
         ..mangaId = getManga().id
         ..pageMode = newPageMode,
     );
-    settingsRepository.save(
-      getIsarSetting()..personalPageModeList = personalPageModeLists,
+    settingsRepository.updateLocalState(
+      (s) => s.personalPageModeList = personalPageModeLists,
     );
     onSettingsMutated();
   }

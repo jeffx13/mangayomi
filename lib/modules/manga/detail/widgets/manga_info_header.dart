@@ -10,10 +10,9 @@ import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/track.dart';
 import 'package:mangayomi/models/track_preference.dart';
 import 'package:mangayomi/modules/library/library_screen.dart';
-import 'package:mangayomi/services/local_books/local_archive.dart';
 import 'package:mangayomi/modules/main_view/nav_groups.dart';
 import 'package:mangayomi/modules/manga/detail/providers/state_providers.dart';
-import 'package:mangayomi/modules/manga/detail/widgets/missing_chapters_label.dart';
+import 'package:mangayomi/modules/manga/detail/widgets/chapter_count_header.dart';
 import 'package:mangayomi/modules/manga/detail/widgets/detail_explore_sheet.dart';
 import 'package:mangayomi/modules/manga/detail/widgets/detail_genre_chip.dart';
 import 'package:mangayomi/modules/manga/detail/widgets/detail_header_action.dart';
@@ -21,7 +20,6 @@ import 'package:mangayomi/modules/manga/detail/widgets/edit_local_archive_dialog
 import 'package:mangayomi/modules/manga/detail/widgets/manga_cover_viewer.dart';
 import 'package:mangayomi/modules/manga/detail/widgets/read_action.dart';
 import 'package:mangayomi/modules/manga/detail/widgets/readmore.dart';
-import 'package:mangayomi/modules/manga/detail/widgets/split_chapters_dialog.dart';
 import 'package:mangayomi/modules/manga/detail/widgets/tracking_menu.dart';
 import 'package:mangayomi/modules/widgets/cover_hero.dart';
 import 'package:mangayomi/services/http/custom_extended_image_provider.dart';
@@ -110,7 +108,15 @@ class _MangaInfoHeaderState extends ConsumerState<MangaInfoHeader> {
                   child: Row(
                     children: [
                       _coverCard(),
-                      Expanded(child: _titles()),
+                      Expanded(
+                        child: Padding(
+                          // Clear of the Edit button laid over the corner.
+                          padding: EdgeInsetsDirectional.only(
+                            end: widget.isLocalArchive ? 48 : 0,
+                          ),
+                          child: _titles(),
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -180,77 +186,11 @@ class _MangaInfoHeaderState extends ConsumerState<MangaInfoHeader> {
                   if (!context.isTablet)
                     Column(
                       children: [
-                        //Description
-                        Padding(
-                          padding: const EdgeInsets.all(ShioriSpace.s8),
-                          child: Row(
-                            mainAxisAlignment: widget.isLocalArchive
-                                ? MainAxisAlignment.spaceBetween
-                                : MainAxisAlignment.start,
-                            children: [
-                              Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: ShioriSpace.s8,
-                                ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(
-                                      widget.manga.itemType != ItemType.anime
-                                          ? l10n.n_chapters(
-                                              widget.chapterLength,
-                                            )
-                                          : l10n.n_episodes(
-                                              widget.chapterLength,
-                                            ),
-                                      style: context.shiori.text.section
-                                          .copyWith(
-                                            color: context.shiori.color.fg,
-                                          ),
-                                    ),
-                                    MissingChaptersLabel(manga: widget.manga),
-                                  ],
-                                ),
-                              ),
-                              const Spacer(),
-                              if (widget.onJumpToCurrent != null)
-                                ShioriButton.quiet(
-                                  icon: Symbols.my_location_rounded,
-                                  label: l10n.current_chapter,
-                                  onPressed: widget.onJumpToCurrent,
-                                ),
-                              if (widget.isLocalArchive)
-                                ShioriButton.secondary(
-                                  icon: Symbols.add_rounded,
-                                  label: widget.manga.itemType != ItemType.anime
-                                      ? l10n.add_chapters
-                                      : l10n.add_episodes,
-                                  onPressed: () async {
-                                    final manga = widget.manga;
-                                    if (manga.source == "torrent") {
-                                      addTorrent(context, manga: manga);
-                                    } else {
-                                      final splitChapters =
-                                          manga.itemType == ItemType.novel
-                                          ? await showSplitChaptersDialog(
-                                              context,
-                                            )
-                                          : true;
-                                      if (!context.mounted) return;
-                                      await ref.watch(
-                                        importArchivesFromFileProvider(
-                                          itemType: manga.itemType,
-                                          manga,
-                                          init: false,
-                                          splitChapters: splitChapters,
-                                        ).future,
-                                      );
-                                    }
-                                  },
-                                ),
-                            ],
-                          ),
+                        ChapterCountHeader(
+                          manga: widget.manga,
+                          chapterLength: widget.chapterLength,
+                          isLocalArchive: widget.isLocalArchive,
+                          onJumpToCurrent: widget.onJumpToCurrent,
                         ),
                         ?widget.chapterFilters,
                       ],
@@ -470,11 +410,17 @@ class _MangaInfoHeaderState extends ConsumerState<MangaInfoHeader> {
                     widget.manga.source!,
                     widget.manga.sourceId,
                   );
-                  if (source == null) return;
+                  if (source == null) {
+                    botToast(context.l10n.source_not_added);
+                    return;
+                  }
                   String url = "";
                   final baseUrl = source.baseUrl;
                   final link = widget.manga.link!.getUrlWithoutDomain;
-                  if (baseUrl == null) return;
+                  if (baseUrl == null) {
+                    botToast(context.l10n.source_not_added);
+                    return;
+                  }
                   if (baseUrl.endsWith("/") && link.startsWith("/")) {
                     url = baseUrl + link.substring(1);
                   } else if (!baseUrl.endsWith("/") && !link.startsWith("/")) {

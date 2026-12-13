@@ -52,21 +52,22 @@ class TvDetailLeftInfo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final accent = context.shiori.color.accentInk;
+    final l10n = context.l10n;
     final genres = (manga.genre ?? const <String>[])
         .where((g) => g.trim().isNotEmpty)
         .toList();
     final metaBits = <String>[
       manga.status.name.isNotEmpty ? _cap(manga.status.name) : '',
-      '$episodeCount episodes',
+      l10n.n_episodes(episodeCount),
       if ((manga.source ?? '').isNotEmpty) manga.source!,
       if ((manga.author ?? '').isNotEmpty) manga.author!,
     ].where((s) => s.isNotEmpty).join('   ·   ');
     final favorite = manga.favorite ?? false;
     final resumeWord = resume == null
-        ? 'Play'
+        ? l10n.play
         : (resume!.isRead ?? false)
-        ? 'Replay'
-        : (watched > 0 ? 'Continue' : 'Play');
+        ? l10n.watch_again
+        : (watched > 0 ? l10n.continue_reading : l10n.play);
     final resumeName = resume?.name?.trim() ?? '';
     final resumeLabel = resumeName.isEmpty
         ? resumeWord

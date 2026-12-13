@@ -26,16 +26,17 @@ export 'package:mangayomi/utils/manga_cover_actions.dart'
     show Uint8ListExtensions;
 part 'local_archive.g.dart';
 
+/// False when the books folder cannot be reached and nothing was added.
 @riverpod
-Future importArchivesFromFile(
+Future<bool> importArchivesFromFile(
   Ref ref,
   Manga? mManga, {
   required ItemType itemType,
-  required bool init,
   bool splitChapters = true,
 }) async {
   final keepAlile = ref.keepAlive();
   try {
+    var added = true;
     List<PlatformFile> files = await FilePicker.pickFiles(
       type: FileType.custom,
       allowedExtensions: switch (itemType) {
@@ -48,10 +49,12 @@ Future importArchivesFromFile(
     // New books and volumes go into the books folder, where the scanner reads
     // them, as on every device using that folder.
     if (files.isNotEmpty && mManga == null && itemType != ItemType.anime) {
-      await importIntoBooksFolder(ref, [
-        for (final file in files)
-          if (file.path != null) file.path!,
-      ]);
+      added =
+          await importIntoBooksFolder(ref, [
+            for (final file in files)
+              if (file.path != null) file.path!,
+          ]) !=
+          null;
     } else if (files.isNotEmpty) {
       final dateNow = DateTime.now().millisecondsSinceEpoch;
       final manga =
@@ -86,11 +89,6 @@ Future importArchivesFromFile(
             : null;
         String name = _getName(path);
 
-        if (init) {
-          if (itemType == ItemType.manga) {
-            manga.customCoverImage = data!.$3.getCoverImage;
-          }
-        }
         final book = itemType == ItemType.novel && isEpubFile(path)
             ? await readEpubStructureInIsolate(path)
             : null;
@@ -150,7 +148,7 @@ Future importArchivesFromFile(
       }
     }
     keepAlile.close();
-    return "";
+    return added;
   } catch (e) {
     keepAlile.close();
     rethrow;

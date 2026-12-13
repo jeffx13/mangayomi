@@ -161,8 +161,8 @@ class _RelatedScreenState extends State<RelatedScreen> {
                       related.title,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: context.shiori.text.row.fontSize,
+                      style: context.shiori.text.row.copyWith(
+                        color: context.shiori.color.fg,
                         fontWeight: FontWeight.w700,
                       ),
                     ),

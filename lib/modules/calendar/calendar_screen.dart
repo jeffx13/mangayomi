@@ -8,8 +8,7 @@ import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/modules/calendar/models/upcoming_ui_model.dart';
 import 'package:mangayomi/modules/calendar/providers/calendar_provider.dart';
 import 'package:mangayomi/modules/calendar/widgets/upcoming_calendar.dart';
-import 'package:mangayomi/modules/calendar/widgets/upcoming_item.dart'
-    as widgets;
+import 'package:mangayomi/modules/calendar/widgets/upcoming_item.dart';
 import 'package:mangayomi/providers/reader_state_provider.dart';
 import 'package:mangayomi/modules/widgets/progress_center.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
@@ -18,6 +17,7 @@ import 'package:mangayomi/utils/fetch_interval.dart';
 import 'package:mangayomi/utils/item_type_filters.dart';
 import 'package:mangayomi/utils/item_type_localization.dart';
 import 'package:mangayomi/modules/main_view/providers/tv_mode_provider.dart';
+import 'package:super_sliver_list/super_sliver_list.dart';
 
 class CalendarScreen extends ConsumerStatefulWidget {
   final ItemType? itemType;
@@ -34,8 +34,9 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   /// Currently displayed year/month on the calendar.
   late DateTime _selectedYearMonth;
 
-  /// Header GlobalKeys so clicking a calendar day scrolls to that date.
-  final Map<DateTime, GlobalKey> _headerKeys = {};
+  /// Scrolls to a day's heading by index, built or not.
+  final _scrollController = ScrollController();
+  final _listController = ListController();
   List<Manga>? _upcomingOf;
   _UpcomingData? _upcoming;
 
@@ -58,6 +59,13 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   }
 
   @override
+  void dispose() {
+    _listController.dispose();
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final data = ref.watch(getCalendarStreamProvider(itemType: itemType));
@@ -68,7 +76,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
         actions: [
           IconButton(
             icon: const Icon(Symbols.help_rounded),
-            tooltip: l10n.calendar_info,
+            tooltip: l10n.help,
             onPressed: () {
               showDialog(
                 context: context,
@@ -99,21 +107,9 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
           final items = upcomingData.items;
           final events = upcomingData.events;
 
-          // Header keys kept across builds, so a scroll to a day still finds
-          // its heading.
-          _headerKeys.removeWhere(
-            (date, _) => !upcomingData.headerIndexes.containsKey(date),
-          );
-          for (final date in upcomingData.headerIndexes.keys) {
-            _headerKeys.putIfAbsent(date, GlobalKey.new);
-          }
-
           return _buildContent(items, events);
         },
-        error: (error, stackTrace) => ErrorState(
-          message: l10n.calendar_no_data,
-          detail: error.toString(),
-        ),
+        error: (error, stackTrace) => ErrorState(detail: error.toString()),
         loading: () => const ProgressCenter(),
       ),
     );
@@ -123,6 +119,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     final l10n = context.l10n;
 
     return CustomScrollView(
+      controller: _scrollController,
       slivers: [
         // Item type selector
         if (_visibleTypes.length > 1)
@@ -169,22 +166,23 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
             ),
           )
         else
-          SliverList(
-            delegate: SliverChildBuilderDelegate((context, index) {
+          SuperSliverList.builder(
+            listController: _listController,
+            itemCount: items.length,
+            itemBuilder: (context, index) {
               final item = items[index];
               return switch (item) {
                 UpcomingHeader(:final date, :final mangaCount) => _DateHeading(
-                  key: _headerKeys[date],
                   date: date,
                   mangaCount: mangaCount,
                 ),
-                UpcomingItem(:final manga) => widgets.UpcomingItem(
+                UpcomingEntry(:final manga) => UpcomingItem(
                   manga: manga,
                   onTap: () =>
                       context.push('/manga-reader/detail', extra: manga.id),
                 ),
               };
-            }, childCount: items.length),
+            },
           ),
 
         const SliverToBoxAdapter(child: SizedBox(height: ShioriSpace.s16)),
@@ -192,16 +190,16 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     );
   }
 
-  /// Scrolls to the header for [date] using Scrollable.ensureVisible.
   void _scrollToDate(DateTime date) {
-    final key = _headerKeys[date];
-    if (key?.currentContext != null) {
-      Scrollable.ensureVisible(
-        key!.currentContext!,
-        duration: ShioriMotion.enter,
-        curve: Curves.easeInOut,
-      );
-    }
+    final index = _upcoming?.headerIndexes[date];
+    if (index == null) return;
+    _listController.animateToItem(
+      index: index,
+      scrollController: _scrollController,
+      alignment: 0,
+      duration: (_) => ShioriMotion.of(context, ShioriMotion.enter),
+      curve: (_) => ShioriMotion.enterCurve,
+    );
   }
 
   /// Builds the upcoming UI model list, events map, and header indexes
@@ -254,7 +252,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
         lastDate = date;
       }
 
-      items.add(UpcomingItem(manga: entry.manga, expectedDate: date));
+      items.add(UpcomingEntry(manga: entry.manga));
       countForGroup++;
     }
 
@@ -275,7 +273,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     );
   }
 
-  /// Computes the expected next update date for a mang
+  /// Computes the expected next update date for a manga.
   DateTime? _computeExpectedDate(Manga manga) {
     if (manga.smartUpdateDays == null || manga.smartUpdateDays! <= 0) {
       return null;
@@ -308,7 +306,7 @@ class _DateHeading extends ConsumerWidget {
   final DateTime date;
   final int mangaCount;
 
-  const _DateHeading({super.key, required this.date, required this.mangaCount});
+  const _DateHeading({required this.date, required this.mangaCount});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

@@ -79,10 +79,10 @@ class ReadActionButton extends ConsumerWidget {
     // open the list's first chapter, the newest on most sources.
     final next = resume == null ? firstUnreadChapterFor(manga) : null;
     final anyRead = chapters.any((c) => c.isRead ?? false);
-    // Every chapter is read: start from the first again.
-    final ordered = manga.getChapterListForReading();
-    final again = ordered.isNotEmpty && ordered.every((c) => c.isRead ?? false)
-        ? ordered.first
+    // Every chapter is read, whatever the page's filters hide: start from the
+    // first again.
+    final again = chapters.every((c) => c.isRead ?? false)
+        ? manga.chaptersByNumber().first
         : null;
     return Padding(
       padding: const EdgeInsets.fromLTRB(

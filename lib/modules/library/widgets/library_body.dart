@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/modules/browse/providers/browse_initial_tab_provider.dart';
 import 'package:mangayomi/modules/browse/browse_screen.dart';
@@ -5,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
+import 'package:mangayomi/modules/library/providers/book_progress.dart';
 import 'package:mangayomi/modules/library/providers/isar_providers.dart';
 import 'package:mangayomi/modules/library/providers/library_filter_provider.dart';
 import 'package:mangayomi/modules/library/providers/library_source_badge_provider.dart';
@@ -16,7 +19,6 @@ import 'package:mangayomi/modules/widgets/cover_grid_skeleton.dart';
 import 'package:mangayomi/modules/widgets/error_state.dart';
 import 'package:mangayomi/modules/library/widgets/library_update_runner.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
-import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 import 'package:shiori/shiori.dart';
 import 'package:mangayomi/modules/library/utils/rescan_local_library.dart';
 
@@ -84,13 +86,12 @@ class LibraryBody extends ConsumerWidget {
 
     // One stream of the whole library, filtered by category once per change
     // rather than on every build.
-    final mangaStream = ref.watch(
-      libraryCategoryMangaProvider(
-        itemType: itemType,
-        categoryId: categoryId,
-        withoutCategories: withoutCategories,
-      ),
+    final mangaProvider = libraryCategoryMangaProvider(
+      itemType: itemType,
+      categoryId: categoryId,
+      withoutCategories: withoutCategories,
     );
+    final mangaStream = ref.watch(mangaProvider);
 
     return mangaStream.when(
       data: (data) {
@@ -113,26 +114,56 @@ class LibraryBody extends ConsumerWidget {
           ),
         );
 
+        // Pick up files added to a local folder, here or on another device;
+        // the update itself reports its progress in a toast.
+        Widget refreshable(Widget child) => RefreshIndicator(
+          onRefresh: () async {
+            await rescanLocalLibrary(ref);
+            if (!context.mounted) return;
+            unawaited(
+              updateLibrary(
+                ref: ref,
+                context: context,
+                mangaList: data,
+                itemType: itemType,
+              ),
+            );
+          },
+          child: child,
+        );
+
         if (entries.isEmpty) {
           // A search or a filter that matches nothing is not an empty
           // library; say which it is.
           final narrowed = searchQuery.isNotEmpty || data.isNotEmpty;
-          return ShioriEmptyState(
-            icon: narrowed
-                ? Symbols.search_off_rounded
-                : Symbols.collections_bookmark_rounded,
-            title: narrowed ? l10n.no_result : l10n.empty_library,
-            message: narrowed ? null : l10n.empty_library_hint,
-            // An empty library leads somewhere: the sources for this media.
-            actionLabel: narrowed ? null : l10n.browse,
-            onAction: narrowed
-                ? null
-                : () {
-                    ref
-                        .read(browseInitialTabProvider.notifier)
-                        .request(BrowseTab(itemType, BrowseTabKind.sources));
-                    context.go('/browse');
-                  },
+          return refreshable(
+            LayoutBuilder(
+              builder: (context, box) => SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                child: SizedBox(
+                  height: box.maxHeight,
+                  child: ShioriEmptyState(
+                    icon: narrowed
+                        ? Symbols.search_off_rounded
+                        : Symbols.collections_bookmark_rounded,
+                    title: narrowed ? l10n.no_result : l10n.empty_library,
+                    message: narrowed ? null : l10n.empty_library_hint,
+                    // An empty library leads somewhere: the sources for this media.
+                    actionLabel: narrowed ? null : l10n.browse,
+                    onAction: narrowed
+                        ? null
+                        : () {
+                            ref
+                                .read(browseInitialTabProvider.notifier)
+                                .request(
+                                  BrowseTab(itemType, BrowseTabKind.sources),
+                                );
+                            context.go('/browse');
+                          },
+                  ),
+                ),
+              ),
+            ),
           );
         }
 
@@ -140,25 +171,13 @@ class LibraryBody extends ConsumerWidget {
             ? sortType == 3
                   ? sortByUnreadCount(
                       entries,
-                      unreadCountOf: (manga) =>
-                          manga.unreadChaptersCount(settings),
+                      unreadCountOf: (manga) => unreadAmount(manga, settings),
                       descending: true,
                     )
                   : entries.reversed.toList()
             : entries;
-        return RefreshIndicator(
-          onRefresh: () async {
-            // Pick up files added to a local folder, here or on another device.
-            await rescanLocalLibrary(ref);
-            if (!context.mounted) return;
-            await updateLibrary(
-              ref: ref,
-              context: context,
-              mangaList: data,
-              itemType: itemType,
-            );
-          },
-          child: displayType == DisplayType.list
+        return refreshable(
+          displayType == DisplayType.list
               ? LibraryListViewWidget(
                   entriesManga: entriesManga,
                   continueReaderBtn: continueReaderBtn,
@@ -183,7 +202,10 @@ class LibraryBody extends ConsumerWidget {
                 ),
         );
       },
-      error: (error, _) => ErrorState(detail: error.toString()),
+      error: (error, _) => ErrorState(
+        detail: error.toString(),
+        onRetry: () => ref.invalidate(mangaProvider),
+      ),
       loading: () => displayType == DisplayType.list
           ? ListView(
               physics: const NeverScrollableScrollPhysics(),

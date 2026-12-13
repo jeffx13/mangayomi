@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/track.dart';
 
@@ -26,3 +28,8 @@ Track advanceTrack(Track track, ItemType itemType, int now) {
   }
   return track;
 }
+
+/// The top of the progress wheel: the tracker's [total], a large number when
+/// it has none, and never below what is already [read].
+int progressPickerMax(int total, int read) =>
+    math.max(total > 0 ? total : 10000, read);

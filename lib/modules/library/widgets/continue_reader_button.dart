@@ -68,15 +68,12 @@ class ContinueReaderButton extends ConsumerWidget {
   }
 
   void _resume(BuildContext context, WidgetRef ref) {
-    final lastRead = resumeChapterFor(
-      entry,
-      incognito: ref.read(incognitoModeStateProvider),
-    );
-    // Reopen the chapter in progress; once it is finished, move on to the
-    // first unread one instead of landing on the last page of a read chapter.
-    final chapter = lastRead != null && !(lastRead.isRead ?? false)
-        ? lastRead
-        : firstUnreadChapterFor(entry);
+    final chapter =
+        resumeTargetFor(
+          entry,
+          incognito: ref.read(incognitoModeStateProvider),
+        ) ??
+        firstUnreadChapterFor(entry);
     (chapter ?? entry.chapters.first).pushToReaderView(context);
   }
 }

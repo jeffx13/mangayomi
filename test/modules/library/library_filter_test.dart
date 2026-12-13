@@ -1,0 +1,107 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mangayomi/models/manga.dart';
+import 'package:mangayomi/models/settings.dart';
+import 'package:mangayomi/modules/library/providers/library_filter_provider.dart';
+
+Manga _manga(
+  int id,
+  String name, {
+  String source = 'a',
+  bool local = false,
+  List<String>? genre,
+}) {
+  return Manga(
+    id: id,
+    name: name,
+    source: source,
+    lang: 'en',
+    author: '',
+    artist: '',
+    imageUrl: '',
+    link: '',
+    status: Status.ongoing,
+    description: '',
+    sourceId: 1,
+    isLocalArchive: local,
+    genre: genre,
+  );
+}
+
+List<String> _run(
+  List<Manga> data, {
+  bool downloadedOnly = false,
+  String search = '',
+  bool ignoreFiltersOnSearch = false,
+  List<String> sourceIds = const [],
+}) {
+  final container = ProviderContainer(
+    overrides: [
+      downloadedChapterIdsProvider.overrideWith((ref) => Stream.value(<int>{})),
+      trackedMangaIdsProvider.overrideWith((ref) => Stream.value(<int>{})),
+    ],
+  );
+  addTearDown(container.dispose);
+  return container
+      .read(
+        filteredLibraryMangaProvider(
+          data: data,
+          downloadFilterType: 0,
+          unreadFilterType: 0,
+          startedFilterType: 0,
+          bookmarkedFilterType: 0,
+          completedFilterType: 0,
+          trackingFilterType: 0,
+          sortType: 0,
+          downloadedOnly: downloadedOnly,
+          searchQuery: search,
+          ignoreFiltersOnSearch: ignoreFiltersOnSearch,
+          sourceIds: sourceIds,
+          settings: Settings(),
+        ),
+      )
+      .map((m) => m.name!)
+      .toList();
+}
+
+void main() {
+  final books = [
+    _manga(1, 'Beta'),
+    _manga(2, 'alpha', source: 'b', genre: ['Action']),
+    _manga(3, 'Gamma', local: true),
+  ];
+
+  test('sorts by name ignoring case, and keeps ties in order', () {
+    expect(_run(books), ['alpha', 'Beta', 'Gamma']);
+    final tied = [
+      for (var i = 0; i < 100; i++) _manga(i, i.isEven ? 'a' : 'A'),
+    ];
+    expect(_run(tied), [for (var i = 0; i < 100; i++) i.isEven ? 'a' : 'A']);
+  });
+
+  test('the source filter keeps only the chosen sources', () {
+    expect(_run(books, sourceIds: ['b']), ['alpha']);
+  });
+
+  test('downloaded only keeps downloaded and local titles', () {
+    expect(_run(books, downloadedOnly: true), ['Gamma']);
+  });
+
+  test('search takes several keywords, matching name, source and genre', () {
+    expect(_run(books, search: 'beta, action'), ['alpha', 'Beta']);
+    expect(_run(books, search: 'b'), ['alpha', 'Beta']);
+  });
+
+  test('searching can ignore the filters', () {
+    expect(_run(books, sourceIds: ['b'], search: 'gamma'), isEmpty);
+    expect(
+      _run(
+        books,
+        sourceIds: ['b'],
+        search: 'gamma',
+        ignoreFiltersOnSearch: true,
+      ),
+      ['Gamma'],
+    );
+  });
+}

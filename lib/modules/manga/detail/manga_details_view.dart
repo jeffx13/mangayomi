@@ -123,8 +123,13 @@ class _MangaDetailsViewState extends ConsumerState<MangaDetailsView> {
                       model,
                     );
                     if (deleteFile == null) return;
-                    await removeLocalTitle(model, deleteFile: deleteFile);
-                    if (deleteFile && context.mounted) Navigator.pop(context);
+                    final removed = await removeLocalTitle(
+                      model,
+                      deleteFile: deleteFile,
+                    );
+                    if (deleteFile && removed && context.mounted) {
+                      Navigator.pop(context);
+                    }
                     return;
                   }
                   model.favorite = false;

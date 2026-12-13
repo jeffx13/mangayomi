@@ -80,7 +80,8 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen>
 
   Widget _buildStatisticsTab({required ItemType itemType}) {
     final l10n = context.l10n;
-    final stats = ref.watch(getStatisticsProvider(itemType: itemType));
+    final provider = getStatisticsProvider(itemType: itemType);
+    final stats = ref.watch(provider);
 
     final chapterLabel = switch (itemType) {
       ItemType.anime => l10n.episodes,
@@ -101,7 +102,10 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen>
         physics: const NeverScrollableScrollPhysics(),
         children: [for (var i = 0; i < 6; i++) const ShioriSkeletonRow()],
       ),
-      error: (err, stack) => ErrorState(detail: err.toString()),
+      error: (err, stack) => ErrorState(
+        detail: err.toString(),
+        onRetry: () => ref.invalidate(provider),
+      ),
       data: (stats) {
         final totalItems = stats.totalItems;
         final totalChapters = stats.totalChapters;

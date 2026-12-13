@@ -16,6 +16,7 @@ import 'package:mangayomi/providers/track_state_providers.dart';
 import 'package:mangayomi/modules/manga/detail/widgets/chapter_filter_list_tile_widget.dart';
 import 'package:mangayomi/providers/browse_state_provider.dart';
 import 'package:mangayomi/modules/widgets/error_state.dart';
+import 'package:mangayomi/eval/model/m_bridge.dart' show botToast;
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/services/fetch_gate.dart';
@@ -23,6 +24,7 @@ import 'package:mangayomi/services/get_detail.dart';
 import 'package:mangayomi/services/search.dart';
 import 'package:mangayomi/services/source_code_errors.dart';
 import 'package:mangayomi/utils/date.dart';
+import 'package:mangayomi/utils/error_toast.dart';
 import 'package:mangayomi/utils/extensions/build_context_extensions.dart';
 import 'package:mangayomi/utils/language.dart';
 import 'package:mangayomi/modules/widgets/global_search_result_card.dart';
@@ -337,6 +339,29 @@ class MigrationMangaGlobalImageCard extends ConsumerStatefulWidget {
 
 class _MigrationMangaGlobalImageCardState
     extends ConsumerState<MigrationMangaGlobalImageCard> {
+  /// True from the first tap on a dialog's confirm button until its work ends.
+  final _busy = ValueNotifier(false);
+
+  @override
+  void dispose() {
+    _busy.dispose();
+    super.dispose();
+  }
+
+  /// Runs a dialog's confirm action once at a time. A failure is toasted and
+  /// leaves the dialog open to try again.
+  Future<void> _guarded(Future<void> Function() work) async {
+    if (_busy.value) return;
+    _busy.value = true;
+    try {
+      await work();
+    } catch (e, s) {
+      toastError(e, stack: s, source: 'migrate');
+    } finally {
+      if (mounted) _busy.value = false;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = l10nLocalizations(context)!;
@@ -398,25 +423,28 @@ class _MigrationMangaGlobalImageCardState
                 label: l10n.cancel,
                 onPressed: () => Navigator.pop(ctx),
               ),
-              ShioriButton(
-                label: widget.trackSearch == null ? l10n.migrate : l10n.add,
-                onPressed: switch (preview) {
-                  AsyncData(value: final preview)
-                      when widget.trackSearch != null ||
-                          (preview.chapters?.isNotEmpty ?? false) =>
-                    () async {
-                      if (widget.trackSearch == null) {
-                        await _migrateManga(preview);
-                        if (ctx.mounted) {
-                          Navigator.pop(ctx);
-                          Navigator.pop(ctx);
-                        }
-                      } else {
-                        await _addTrackManga(context);
-                      }
-                    },
-                  _ => null,
-                },
+              ValueListenableBuilder(
+                valueListenable: _busy,
+                builder: (_, busy, _) => ShioriButton(
+                  label: widget.trackSearch == null ? l10n.migrate : l10n.add,
+                  onPressed: busy
+                      ? null
+                      : switch (preview) {
+                          AsyncData(value: final preview)
+                              when widget.trackSearch != null ||
+                                  (preview.chapters?.isNotEmpty ?? false) =>
+                            widget.trackSearch == null
+                                ? () => _guarded(() async {
+                                    await _migrateManga(preview);
+                                    if (ctx.mounted) {
+                                      Navigator.pop(ctx);
+                                      Navigator.pop(ctx);
+                                    }
+                                  })
+                                : () => _addTrackManga(context),
+                          _ => null,
+                        },
+                ),
               ),
             ],
           );
@@ -529,49 +557,56 @@ class _MigrationMangaGlobalImageCardState
                   label: l10n.cancel,
                   onPressed: () => Navigator.pop(context),
                 ),
-                ShioriButton(
-                  label: l10n.ok,
-                  onPressed: () async {
-                    final model = widget.manga;
-                    final manga = Manga(
-                      name: model.name,
-                      artist: model.artist,
-                      author: model.author,
-                      description: model.description,
-                      imageUrl: model.imageUrl,
-                      link: model.link,
-                      genre: model.genre,
-                      status: model.status ?? Status.unknown,
-                      source: widget.source.name,
-                      lang: widget.source.lang,
-                      itemType: widget.oldManga.itemType,
-                      favorite: true,
-                      categories: categoryIds,
-                      dateAdded: DateTime.now().millisecondsSinceEpoch,
-                      updatedAt: DateTime.now().millisecondsSinceEpoch,
-                      sourceId: widget.source.id,
-                    );
-                    final mangaId = await mangaRepository.put(manga);
-                    if (mangaId != -1) {
-                      await ref
-                          .read(
-                            trackStateProvider(
-                              track: null,
+                ValueListenableBuilder(
+                  valueListenable: _busy,
+                  builder: (_, busy, _) => ShioriButton(
+                    label: l10n.ok,
+                    onPressed: busy
+                        ? null
+                        : () => _guarded(() async {
+                            final model = widget.manga;
+                            final manga = Manga(
+                              name: model.name,
+                              artist: model.artist,
+                              author: model.author,
+                              description: model.description,
+                              imageUrl: model.imageUrl,
+                              link: model.link,
+                              genre: model.genre,
+                              status: model.status ?? Status.unknown,
+                              source: widget.source.name,
+                              lang: widget.source.lang,
                               itemType: widget.oldManga.itemType,
-                              widgetRef: ref,
-                            ).notifier,
-                          )
-                          .setTrackSearch(
-                            widget.trackSearch!,
-                            mangaId,
-                            widget.trackSearch!.syncId!,
-                          );
-                    }
-                    if (context.mounted) {
-                      Navigator.pop(context);
-                      Navigator.pop(context);
-                    }
-                  },
+                              favorite: true,
+                              categories: categoryIds,
+                              dateAdded: DateTime.now().millisecondsSinceEpoch,
+                              updatedAt: DateTime.now().millisecondsSinceEpoch,
+                              sourceId: widget.source.id,
+                            );
+                            final mangaId = await mangaRepository.put(manga);
+                            if (mangaId != -1) {
+                              await ref
+                                  .read(
+                                    trackStateProvider(
+                                      track: null,
+                                      itemType: widget.oldManga.itemType,
+                                      widgetRef: ref,
+                                    ).notifier,
+                                  )
+                                  .setTrackSearch(
+                                    widget.trackSearch!,
+                                    mangaId,
+                                    widget.trackSearch!.syncId!,
+                                  );
+                            }
+                            if (context.mounted) {
+                              Navigator.pop(context);
+                              Navigator.pop(context);
+                              Navigator.pop(context);
+                              botToast(l10n.added_to_library);
+                            }
+                          }),
+                  ),
                 ),
               ],
             );

@@ -36,12 +36,16 @@ class LibraryUpdateState {
 class LibraryUpdateResult {
   const LibraryUpdateResult({
     this.failures = const [],
+    this.attempted = const [],
     this.queued = 0,
     this.cancelled = false,
   });
 
   /// The entries that failed to update.
   final List<UpdateError> failures;
+
+  /// The ids of the entries that were tried, whether they succeeded or not.
+  final List<int> attempted;
 
   /// New chapters added to the download queue; the queue itself is started
   /// by the caller.
@@ -82,6 +86,7 @@ class LibraryUpdateNotifier extends Notifier<LibraryUpdateState> {
     final settings = settingsRepository.current;
     final downloadNew = settings.downloadNewChapters ?? false;
     final failures = <UpdateError>[];
+    final attempted = <int>[];
     var queued = 0;
     BackgroundWork.begin(BackgroundWorkKind.libraryUpdate);
     try {
@@ -148,6 +153,7 @@ class LibraryUpdateNotifier extends Notifier<LibraryUpdateState> {
             ),
           );
         }
+        if (manga.id != null) attempted.add(manga.id!);
         onProgress?.call(i + 1, failures.length, mangaList.length);
         BackgroundWork.report(
           BackgroundWorkKind.libraryUpdate,
@@ -163,6 +169,7 @@ class LibraryUpdateNotifier extends Notifier<LibraryUpdateState> {
     }
     return LibraryUpdateResult(
       failures: failures,
+      attempted: attempted,
       queued: queued,
       cancelled: state.cancelRequested,
     );
@@ -177,11 +184,7 @@ class LibraryUpdateNotifier extends Notifier<LibraryUpdateState> {
             .where((c) => !before.contains(c.id) && c.isRead != true)
             .toList()
           ..sort((a, b) => a.id!.compareTo(b.id!));
-    var queued = 0;
-    for (final chapter in fresh) {
-      if (await downloadRepository.enqueue(chapter) != null) queued++;
-    }
-    return queued;
+    return (await downloadRepository.enqueueAll(fresh)).length;
   }
 
   /// Runs the scheduled library refresh when one is due, then records when it
@@ -240,7 +243,9 @@ class LibraryUpdateNotifier extends Notifier<LibraryUpdateState> {
         itemtype: "Library",
         wholeLibrary: true,
       );
-      ref.read(updateErrorsProvider.notifier).set(result.failures);
+      ref
+          .read(updateErrorsProvider.notifier)
+          .merge(result.attempted, result.failures);
       AppLogger.log(
         "Scheduled library update finished, ${result.failures.length} of "
         "${entries.length} failed.",

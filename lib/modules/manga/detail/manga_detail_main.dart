@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/modules/manga/detail/manga_details_view.dart';
 import 'package:mangayomi/services/update_manga_detail_providers.dart';
@@ -9,6 +10,8 @@ import 'package:mangayomi/modules/widgets/error_text.dart';
 import 'package:mangayomi/modules/widgets/progress_center.dart';
 import 'package:mangayomi/repositories/source_repository.dart';
 import 'package:mangayomi/modules/library/utils/rescan_local_library.dart';
+import 'package:mangayomi/eval/model/m_bridge.dart';
+import 'package:mangayomi/providers/l10n_providers.dart';
 
 class MangaReaderDetail extends ConsumerStatefulWidget {
   final int mangaId;
@@ -39,6 +42,7 @@ class _MangaReaderDetailState extends ConsumerState<MangaReaderDetail> {
   }
 
   bool _isLoading = true;
+  bool _hadManga = false;
   @override
   Widget build(BuildContext context) {
     final manga = ref.watch(
@@ -48,8 +52,15 @@ class _MangaReaderDetailState extends ConsumerState<MangaReaderDetail> {
       body: manga.when(
         data: (manga) {
           if (manga == null) {
+            // The title was deleted while its page was open.
+            if (_hadManga) {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (mounted && context.canPop()) context.pop();
+              });
+            }
             return const ProgressCenter();
           }
+          _hadManga = true;
           final hasSourceInfo = manga.lang != null && manga.source != null;
           return StreamBuilder<List<Source>>(
             initialData: hasSourceInfo
@@ -72,7 +83,9 @@ class _MangaReaderDetailState extends ConsumerState<MangaReaderDetail> {
                 onRefresh: () async {
                   if (manga.isLocalArchive ?? false) {
                     await rescanLocalLibrary(ref);
-                  } else if (sourceExist && !_isLoading) {
+                  } else if (!sourceExist) {
+                    botToast(context.l10n.source_not_added);
+                  } else if (!_isLoading) {
                     await ref.read(
                       updateMangaDetailProvider(
                         mangaId: manga.id,
@@ -87,7 +100,9 @@ class _MangaReaderDetailState extends ConsumerState<MangaReaderDetail> {
                       manga: manga,
                       sourceExist: sourceExist,
                       checkForUpdate: (value) async {
-                        if (!_isLoading) {
+                        if (!(manga.isLocalArchive ?? false) && !sourceExist) {
+                          botToast(context.l10n.source_not_added);
+                        } else if (!_isLoading) {
                           setState(() {
                             _isLoading = true;
                           });

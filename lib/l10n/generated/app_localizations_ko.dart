@@ -25,6 +25,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get more => '더보기';
 
   @override
+  String get show_more => '더 보기';
+
+  @override
+  String get show_less => '접기';
+
+  @override
   String get open_random_entry => '무작위 항목 열기';
 
   @override
@@ -1121,6 +1127,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get delete_chapters => '화를 삭제하시겠습니까?';
 
   @override
+  String get local_chapters_files_stay =>
+      '파일 자체는 삭제되지 않으므로 다시 스캔하면 다시 나타날 수 있습니다.';
+
+  @override
   String get default0 => '기본값';
 
   @override
@@ -1140,6 +1150,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get split_epub_chapters_description => '각 EPUB 챕터를 별도의 항목으로 가져옵니다.';
+
+  @override
+  String get dont_split_epub_chapters => '나누지 않음';
 
   @override
   String get nothing_read_recently => '최근에 읽은 항목이 없습니다';
@@ -1873,9 +1886,23 @@ class AppLocalizationsKo extends AppLocalizations {
   String get cover_updated => '표지 업데이트됨';
 
   @override
+  String get cover_removed => '표지를 삭제했습니다';
+
+  @override
   String cover_too_large(String size) {
     return '표지 이미지가 5MB(${size}MB)를 넘어 건너뛰었습니다.';
   }
+
+  @override
+  String get tv_all => '전체';
+
+  @override
+  String tv_category_hidden(Object name) {
+    return '“$name” 숨김 · “전체”에서 확인을 길게 누르면 다시 표시됩니다';
+  }
+
+  @override
+  String get tv_no_hidden_categories => '숨긴 카테고리가 없습니다';
 
   @override
   String get include_subtitles => '자막 포함';
@@ -4061,6 +4088,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get current_chapter => '현재 챕터';
 
   @override
+  String get current_episode => '현재 에피소드';
+
+  @override
   String get series => '시리즈';
 
   @override
@@ -5117,6 +5147,14 @@ class AppLocalizationsKo extends AppLocalizations {
       '로컬 작품은 파일이 폴더에서 삭제되어 폴더를 공유하는 모든 기기에서 사라집니다.';
 
   @override
+  String get delete_files => '파일 삭제';
+
+  @override
+  String local_files_not_deleted(String titles) {
+    return '일부 파일을 삭제하지 못해 다음 작품은 라이브러리에 남아 있습니다: $titles';
+  }
+
+  @override
   String get keep_on_this_device => '이 기기에 보관';
 
   @override
@@ -5145,6 +5183,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get already_downloaded_or_queued => '이미 다운로드했거나 대기열에 있습니다';
+
+  @override
+  String get download_deleted => '다운로드를 삭제했습니다';
 
   @override
   String get no_chapters => '챕터가 없습니다';

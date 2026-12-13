@@ -55,6 +55,8 @@ class _TrackerWidgetState extends ConsumerState<TrackerWidget> {
   Future<void> _init() async {
     // Yield to microtask queue so initState completes before async work
     await Future(() {});
+    // Progress not yet sent is newer than the tracker's; the retry sends it.
+    if (_track.pendingSync ?? false) return;
     try {
       final findManga = await _notifier().findManga();
       if (mounted && findManga != null) {
@@ -345,6 +347,7 @@ class _TrackerWidgetState extends ConsumerState<TrackerWidget> {
     final l10n = context.l10n;
     final total = _track.totalChapter ?? 0;
     var value = _track.lastChapterRead ?? 0;
+    final maxValue = progressPickerMax(total, value);
     // A wheel, not a list: the count runs to the thousands.
     final confirmed = await showDialog<bool>(
       context: context,
@@ -356,7 +359,7 @@ class _TrackerWidgetState extends ConsumerState<TrackerWidget> {
           builder: (context, setState) => NumberPicker(
             value: value,
             minValue: 0,
-            maxValue: total > 0 ? total : 10000,
+            maxValue: maxValue,
             haptics: true,
             textStyle: context.shiori.text.row.copyWith(
               color: context.shiori.color.fgMuted,

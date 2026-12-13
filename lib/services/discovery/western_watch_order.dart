@@ -491,7 +491,7 @@ final class WesternWatchOrderPlanner {
       for (final season in ordered)
         WesternWatchOrderItem(
           key: '$anchorKey:season:${season.number}',
-          title: season.title ?? 'Season ${season.number}',
+          title: season.title ?? '',
           kind: WesternWatchOrderItemKind.season,
           depth: 1,
           role: WesternWatchOrderItemRole.neutral,
@@ -582,7 +582,7 @@ WesternWatchOrderItem _syntheticSeasonRow(
   return WesternWatchOrderItem(
     key:
         '${_mediaKey(parent)}:season:$seasonNumber:group${keySuffix == null ? '' : ':$keySuffix'}',
-    title: 'Season $seasonNumber',
+    title: '',
     kind: WesternWatchOrderItemKind.season,
     depth: 1,
     role: WesternWatchOrderItemRole.neutral,

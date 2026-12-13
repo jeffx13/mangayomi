@@ -332,10 +332,6 @@ class _MangaHomeScreenState extends ConsumerState<MangaHomeScreen> {
   AsyncValue<MPages?>? _getManga;
   int _length = 0;
   bool _isFiltering = false;
-  late final supportsLatest = isLocal
-      ? true
-      : ref.watch(supportsLatestProvider(source: source));
-  late final filterList = isLocal ? [] : getFilterList(source: source);
   Future<void> _onSourceOverflow(int value) async {
     if (value == 0) {
       final baseUrl = ref.read(sourceBaseUrlProvider(source: source));
@@ -347,12 +343,19 @@ class _MangaHomeScreenState extends ConsumerState<MangaHomeScreen> {
       if (mounted) context.push("/mangawebview", extra: data);
     } else {
       final res = await context.push('/extension_detail', extra: source);
-      if (res != null && mounted) setState(() => source = res as Source);
+      if (res != null && mounted) {
+        setState(() {
+          source = res as Source;
+          filters = isLocal ? [] : getFilterList(source: source);
+        });
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final supportsLatest =
+        isLocal || ref.watch(supportsLatestProvider(source: source));
     if (_selectedIndex == 2 && (_isSearch && _query.isNotEmpty) ||
         _isFiltering) {
       _getManga = ref.watch(
@@ -583,7 +586,7 @@ class _MangaHomeScreenState extends ConsumerState<MangaHomeScreen> {
                   shrinkWrap: true,
                   itemCount: 3,
                   itemBuilder: (context, index) {
-                    if (filterList.isEmpty && index == 2) {
+                    if (filters.isEmpty && index == 2) {
                       return const SizedBox.shrink();
                     }
                     if (!supportsLatest && index == 1) {
@@ -594,9 +597,6 @@ class _MangaHomeScreenState extends ConsumerState<MangaHomeScreen> {
                       selected: _selectedIndex == index,
                       text: _types(context)[index].title,
                       onPressed: () async {
-                        if (filters.isEmpty) {
-                          filters = filterList;
-                        }
                         if (index == 2) {
                           // Edited on a copy: only Filter applies it.
                           var draft = fromJsonFilterValuesToList(

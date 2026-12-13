@@ -72,4 +72,11 @@ void main() {
     expect(t.status, TrackStatus.onHold);
     expect(t.startedReadingDate, 0);
   });
+
+  test('the progress wheel runs to the total, or past what is read', () {
+    expect(progressPickerMax(12, 5), 12);
+    expect(progressPickerMax(12, 20), 20);
+    expect(progressPickerMax(0, 0), 10000);
+    expect(progressPickerMax(0, 40), 10000, reason: 'no total, room to count');
+  });
 }

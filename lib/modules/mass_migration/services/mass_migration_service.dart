@@ -17,6 +17,7 @@ import 'package:mangayomi/repositories/track_repository.dart';
 import 'package:mangayomi/repositories/update_repository.dart';
 import 'package:mangayomi/services/get_detail.dart';
 import 'package:mangayomi/services/search.dart';
+import 'package:mangayomi/services/update_errors_provider.dart';
 import 'package:mangayomi/utils/chapter_recognition.dart';
 import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
 import 'package:mangayomi/utils/extensions/string_extensions.dart';
@@ -56,6 +57,7 @@ Future<void> migrateLibraryItem({
     );
     _restoreMigrationProgress(oldManga: oldManga, snapshot: migrationSnapshot);
   });
+  ref.read(updateErrorsProvider.notifier).remove(oldManga.id!);
   ref.invalidate(getMangaDetailStreamProvider(mangaId: oldManga.id!));
 }
 

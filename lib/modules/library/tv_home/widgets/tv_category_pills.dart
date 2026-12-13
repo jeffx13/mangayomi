@@ -52,7 +52,7 @@ class _CategoryPillsState extends State<TvCategoryPills> {
     categoryRepository.setHidden(category, true);
     if (widget.selected == category.id) widget.onSelect(null);
     _focusAll();
-    botToast('Hid “${category.name}” · hold OK on “All” to unhide');
+    botToast(context.l10n.tv_category_hidden(category.name ?? ''));
   }
 
   @override
@@ -71,7 +71,7 @@ class _CategoryPillsState extends State<TvCategoryPills> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   TvPill(
-                    label: 'All',
+                    label: context.l10n.tv_all,
                     focusNode: _allNode,
                     selected: widget.selected == null,
                     autofocus: true,
@@ -124,7 +124,7 @@ Future<void> _showHiddenCategoriesDialog(
   List<Category> hidden,
 ) async {
   if (hidden.isEmpty) {
-    botToast('No hidden categories');
+    botToast(context.l10n.tv_no_hidden_categories);
     return;
   }
   // Picking one shows it again.

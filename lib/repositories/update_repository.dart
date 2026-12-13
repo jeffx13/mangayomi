@@ -31,17 +31,21 @@ class UpdateRepository {
       ? const []
       : isar.updates.where().mangaIdEqualTo(mangaId).findAllSync();
 
-  /// The updates of [itemType] whose chapter is still unread: what the tab's
-  /// count shows, as the navigation badge counts across every type.
+  /// How many updates of [itemType] have a chapter still unread: what the
+  /// tab's count shows, as the navigation badge counts across every type.
   /// Only for titles in the library: a removed title keeps its rows, hidden.
-  Stream<List<Update>> watchUnreadByItemType(ItemType itemType) => isar.updates
-      .filter()
-      .chapter(
-        (q) =>
-            q.manga((q) => q.itemTypeEqualTo(itemType).favoriteEqualTo(true)),
-      )
-      .chapter((c) => c.not().isReadEqualTo(true))
-      .watch(fireImmediately: true);
+  /// Counted in the database, without loading each row's chapter and title.
+  Stream<int> watchUnreadCountByItemType(ItemType itemType) {
+    final query = isar.updates
+        .filter()
+        .chapter(
+          (q) =>
+              q.manga((q) => q.itemTypeEqualTo(itemType).favoriteEqualTo(true)),
+        )
+        .chapter((c) => c.not().isReadEqualTo(true))
+        .build();
+    return query.watchLazy(fireImmediately: true).map((_) => query.countSync());
+  }
 
   Future<List<Id>> getIdsByItemType(ItemType itemType) => isar.updates
       .filter()

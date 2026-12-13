@@ -25,6 +25,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get more => '更多';
 
   @override
+  String get show_more => '展开';
+
+  @override
+  String get show_less => '收起';
+
+  @override
   String get open_random_entry => '随机打开条目';
 
   @override
@@ -1112,6 +1118,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get delete_chapters => '删除章节？';
 
   @override
+  String get local_chapters_files_stay => '文件本身不会被删除，重新扫描后可能会再次出现。';
+
+  @override
   String get default0 => '默认';
 
   @override
@@ -1131,6 +1140,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get split_epub_chapters_description => '将每个EPUB章节作为单独条目导入';
+
+  @override
+  String get dont_split_epub_chapters => '不拆分';
 
   @override
   String get nothing_read_recently => '最近未阅读';
@@ -1854,9 +1866,23 @@ class AppLocalizationsZh extends AppLocalizations {
   String get cover_updated => '封面已更新';
 
   @override
+  String get cover_removed => '封面已移除';
+
+  @override
   String cover_too_large(String size) {
     return '封面图片超过 5 MB（$size MB），已跳过。';
   }
+
+  @override
+  String get tv_all => '全部';
+
+  @override
+  String tv_category_hidden(Object name) {
+    return '已隐藏“$name”· 在“全部”上长按确定键可取消隐藏';
+  }
+
+  @override
+  String get tv_no_hidden_categories => '没有隐藏的分类';
 
   @override
   String get include_subtitles => '包含字幕';
@@ -3990,6 +4016,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get current_chapter => '当前章节';
 
   @override
+  String get current_episode => '当前剧集';
+
+  @override
   String get series => '系列';
 
   @override
@@ -5032,6 +5061,14 @@ class AppLocalizationsZh extends AppLocalizations {
       '本地作品的文件会从文件夹中删除，在所有共享该文件夹的设备上都会消失。';
 
   @override
+  String get delete_files => '删除文件';
+
+  @override
+  String local_files_not_deleted(String titles) {
+    return '部分文件无法删除，以下作品保留在书架中：$titles';
+  }
+
+  @override
   String get keep_on_this_device => '保留在此设备上';
 
   @override
@@ -5059,6 +5096,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get already_downloaded_or_queued => '已下载或已在队列中';
+
+  @override
+  String get download_deleted => '已删除下载';
 
   @override
   String get no_chapters => '没有章节';
