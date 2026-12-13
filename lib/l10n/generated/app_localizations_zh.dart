@@ -2515,11 +2515,6 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String error_saving_chapter_episode_to_library(Object error) {
-    return '保存到图书馆时出错：$error';
-  }
-
-  @override
   String error_reading_chapter_cover_image(Object error) {
     return '读取章节封面出错：$error';
   }
@@ -3252,6 +3247,21 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get import_summary_confirm => '导入';
+
+  @override
+  String restore_preview_kinds(Object manga, Object anime, Object novels) {
+    return '此备份包含 $manga 部漫画、$anime 部动画、$novels 本小说。';
+  }
+
+  @override
+  String restore_preview_local_books(Object count) {
+    return '$count 本本地书籍。';
+  }
+
+  @override
+  String restore_preview_local_folders(Object count, Object folders) {
+    return '$count 本本地书籍;此设备上未设置的文件夹:$folders。';
+  }
 
   @override
   String import_result_message(
@@ -4900,7 +4910,17 @@ class AppLocalizationsZh extends AppLocalizations {
   String get file_not_downloaded => '无法下载该文件。请检查网络连接后重试。';
 
   @override
-  String get book_file_missing => '找不到这本书的文件：它被移动、重命名或删除了，或者它所在的文件夹无法访问。';
+  String book_file_missing(String folder) {
+    return '“$folder”中找不到这本书的文件：它被移动、重命名或删除了。';
+  }
+
+  @override
+  String local_title_missing(String folder) {
+    return '它的文件已不在“$folder”中：被移动、重命名或删除了。你的阅读进度已保留。';
+  }
+
+  @override
+  String get local_missing_badge => '缺失';
 
   @override
   String get add_new_books_to => '新书添加到';
@@ -4910,7 +4930,62 @@ class AppLocalizationsZh extends AppLocalizations {
       'iCloud 云盘中的书可能会为节省空间从此设备移除，打开时再重新下载。要保留在此设备上，请在“文件”中按住该文件夹并选择“保持下载”。';
 
   @override
-  String get book_not_added => '无法添加这本书：无法访问它的文件夹。';
+  String book_not_added(String folder) {
+    return '无法访问“$folder”，所以没有添加任何内容。请在“设置”“下载”中重新选择该文件夹。';
+  }
+
+  @override
+  String book_folder_not_set_up(String folder) {
+    return '不在此设备上：此设备尚未设置文件夹“$folder”。添加这本书所在的文件夹后即可打开。';
+  }
+
+  @override
+  String get book_still_downloading => 'iCloud 仍在下载这本书。请稍后再试。';
+
+  @override
+  String book_downloading(String name, String size) {
+    return '正在下载 $name（$size）…';
+  }
+
+  @override
+  String book_downloading_name(String name) {
+    return '正在下载 $name…';
+  }
+
+  @override
+  String book_format_unsupported(String format, String message) {
+    return '不支持 $format 格式的书：$message';
+  }
+
+  @override
+  String get set_up_folders => '设置文件夹';
+
+  @override
+  String get repick_folder => '重新选择文件夹';
+
+  @override
+  String book_already_there(String names) {
+    return '已在你的图书文件夹中：$names';
+  }
+
+  @override
+  String get import_volumes_title => '作为同一部作品的各卷？';
+
+  @override
+  String import_volumes_msg(int count, String name) {
+    return '这 $count 个文件看起来是“$name”的各卷。作为同一部作品添加，还是分别作为单独的书？';
+  }
+
+  @override
+  String get import_volumes_one => '同一部作品';
+
+  @override
+  String get import_volumes_separate => '分别添加';
+
+  @override
+  String delete_local_files_msg(String files) {
+    return '将从文件夹中删除 $files。共享该文件夹的所有设备上都会消失，且无法撤销。';
+  }
 
   @override
   String get added_to_library => '已添加到图书馆';
@@ -4944,14 +5019,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get delete_file_everywhere => '在所有设备上删除文件';
-
-  @override
-  String get remove_local_title_msg =>
-      '将其移出图书馆（再次读取文件夹时也不会加回），或同时从文件夹中删除它的文件。删除的文件会在所有共享该文件夹的设备上消失。';
-
-  @override
-  String get local_files_deleted_everywhere =>
-      '本地作品的文件会从文件夹中删除，在所有共享该文件夹的设备上都会消失。';
 
   @override
   String get delete_files => '删除文件';
@@ -5190,10 +5257,100 @@ class AppLocalizationsZh extends AppLocalizations {
   String get local_folders_read => '已重新读取本地文件夹';
 
   @override
-  String get local_folder_already_added => '该文件夹已添加。';
+  String local_folder_overlap(String name) {
+    return '这与已添加的“$name”重叠。';
+  }
 
   @override
-  String get remove_local_folder_detail => '从中读取的作品会留在图书馆中，文件夹里的内容不会被删除。';
+  String local_folder_access_restored(String name) {
+    return '已恢复对“$name”的访问。';
+  }
+
+  @override
+  String get local_folder_cant_reach => '无法访问';
+
+  @override
+  String get local_folder_access_lost => '访问已丢失';
+
+  @override
+  String get local_folder_repick => '重新选择';
+
+  @override
+  String get local_folder_change_location => '更改位置';
+
+  @override
+  String get remove_local_folder => '移除文件夹';
+
+  @override
+  String remove_local_folder_confirm(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 个作品',
+    );
+    return '你的文件不会被改动。文件夹重新添加之前，$_temp0会被隐藏。';
+  }
+
+  @override
+  String local_folder_titles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 个作品',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get local_folders_all => '全部';
+
+  @override
+  String get local_empty_no_folder => '还没有文件夹';
+
+  @override
+  String get local_empty_no_folder_msg => '添加存放图书、漫画或动画的文件夹，或从“文件”中打开一个文件。';
+
+  @override
+  String get local_empty_no_titles => '文件夹中没有找到内容';
+
+  @override
+  String get local_formats_novel =>
+      '读取 EPUB 文件：单独一个文件，或每本书一个文件夹。不支持 MOBI、AZW3 和 FB2。';
+
+  @override
+  String get local_formats_manga =>
+      '每部作品是一个包含章节的文件夹：图片文件夹，或 CBZ、ZIP、CBT、TAR 文件。图片为 JPG、PNG 和 WebP。';
+
+  @override
+  String get local_formats_anime =>
+      '每部作品是一个视频文件夹：MP4、MKV、MOV、AVI、FLV、WMV 或 MPEG。';
+
+  @override
+  String get local_book_in_icloud => '这本书还在 iCloud 中，尚未下载到此设备。';
+
+  @override
+  String local_book_unreadable_error(Object name, Object error) {
+    return '无法读取 $name：$error';
+  }
+
+  @override
+  String local_source_summary(int titles, int folders) {
+    return '$folders个文件夹中的 $titles 部作品';
+  }
+
+  @override
+  String get local_source_empty => '尚未找到内容';
+
+  @override
+  String get local_title_gone => '该作品已不在你的文件夹中。';
+
+  @override
+  String local_folder_name_used(String name) {
+    return '已有名为“$name”的文件夹。';
+  }
+
+  @override
+  String get local_folder_name_invalid => '名称不能包含 / 或 \\';
 
   @override
   String get resolve_challenge => '完成验证';

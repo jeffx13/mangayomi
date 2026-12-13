@@ -41,7 +41,7 @@ final class LocalFoldersStateProvider
   }
 }
 
-String _$localFoldersStateHash() => r'de71fb80b1042f9a629100ae415ff3ce537a6430';
+String _$localFoldersStateHash() => r'c59e031d1a67414853678aefca23143f3c3594a4';
 
 abstract class _$LocalFoldersState extends $Notifier<List<LocalFolder>> {
   List<LocalFolder> build();
@@ -120,7 +120,8 @@ abstract class _$BooksFolderNameState extends $Notifier<String> {
   }
 }
 
-/// Scans `Mangayomi/local` folder (if exists) for Mangas/Animes and imports in library.
+/// Scans the local folders for manga, anime and books and saves them as
+/// titles; a title joins the library only when the user adds it.
 ///
 /// **Folder structure:**
 /// ```
@@ -131,8 +132,8 @@ abstract class _$BooksFolderNameState extends $Notifier<String> {
 /// Mangayomi/local/NovelName/NovelName.epub
 /// Mangayomi/local/Book.epub (a title on its own; also a CBZ or a video)
 /// ```
-/// New EPUB books are added to the library; one removed from it stays out.
-/// A missing file is never removed: opening it shows that it's missing.
+/// A title whose files are gone from a reachable folder stays while it is in
+/// the library; one outside it leaves after two scans in a row miss it.
 /// **Supported filetypes:** (taken from lib/modules/library/providers/local_archive.dart, line 98)
 /// ```
 /// Videotypes:   mp4, mov, avi, flv, wmv, mpeg, mkv
@@ -144,7 +145,8 @@ abstract class _$BooksFolderNameState extends $Notifier<String> {
 @ProviderFor(scanLocalLibrary)
 final scanLocalLibraryProvider = ScanLocalLibraryProvider._();
 
-/// Scans `Mangayomi/local` folder (if exists) for Mangas/Animes and imports in library.
+/// Scans the local folders for manga, anime and books and saves them as
+/// titles; a title joins the library only when the user adds it.
 ///
 /// **Folder structure:**
 /// ```
@@ -155,8 +157,8 @@ final scanLocalLibraryProvider = ScanLocalLibraryProvider._();
 /// Mangayomi/local/NovelName/NovelName.epub
 /// Mangayomi/local/Book.epub (a title on its own; also a CBZ or a video)
 /// ```
-/// New EPUB books are added to the library; one removed from it stays out.
-/// A missing file is never removed: opening it shows that it's missing.
+/// A title whose files are gone from a reachable folder stays while it is in
+/// the library; one outside it leaves after two scans in a row miss it.
 /// **Supported filetypes:** (taken from lib/modules/library/providers/local_archive.dart, line 98)
 /// ```
 /// Videotypes:   mp4, mov, avi, flv, wmv, mpeg, mkv
@@ -168,7 +170,8 @@ final scanLocalLibraryProvider = ScanLocalLibraryProvider._();
 final class ScanLocalLibraryProvider
     extends $FunctionalProvider<AsyncValue<void>, void, FutureOr<void>>
     with $FutureModifier<void>, $FutureProvider<void> {
-  /// Scans `Mangayomi/local` folder (if exists) for Mangas/Animes and imports in library.
+  /// Scans the local folders for manga, anime and books and saves them as
+  /// titles; a title joins the library only when the user adds it.
   ///
   /// **Folder structure:**
   /// ```
@@ -179,8 +182,8 @@ final class ScanLocalLibraryProvider
   /// Mangayomi/local/NovelName/NovelName.epub
   /// Mangayomi/local/Book.epub (a title on its own; also a CBZ or a video)
   /// ```
-  /// New EPUB books are added to the library; one removed from it stays out.
-  /// A missing file is never removed: opening it shows that it's missing.
+  /// A title whose files are gone from a reachable folder stays while it is in
+  /// the library; one outside it leaves after two scans in a row miss it.
   /// **Supported filetypes:** (taken from lib/modules/library/providers/local_archive.dart, line 98)
   /// ```
   /// Videotypes:   mp4, mov, avi, flv, wmv, mpeg, mkv
@@ -257,23 +260,82 @@ final class RefreshLocalLibraryProvider
 String _$refreshLocalLibraryHash() =>
     r'84aeb13a9a160ee891c3d2cb9658a86b81aa940b';
 
+/// The scan's report, for the screens: replaced by each scan.
+
+@ProviderFor(LocalScanReportState)
+final localScanReportStateProvider = LocalScanReportStateProvider._();
+
+/// The scan's report, for the screens: replaced by each scan.
+final class LocalScanReportStateProvider
+    extends $NotifierProvider<LocalScanReportState, LocalScanReport> {
+  /// The scan's report, for the screens: replaced by each scan.
+  LocalScanReportStateProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'localScanReportStateProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$localScanReportStateHash();
+
+  @$internal
+  @override
+  LocalScanReportState create() => LocalScanReportState();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(LocalScanReport value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<LocalScanReport>(value),
+    );
+  }
+}
+
+String _$localScanReportStateHash() =>
+    r'058fae9003ce2dc480c5f9086bdfe6acc25c595a';
+
+/// The scan's report, for the screens: replaced by each scan.
+
+abstract class _$LocalScanReportState extends $Notifier<LocalScanReport> {
+  LocalScanReport build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<LocalScanReport, LocalScanReport>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<LocalScanReport, LocalScanReport>,
+              LocalScanReport,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
 /// Downloads the iCloud Drive files of the local title at [link] that
 /// aren't on the device, on any network, and imports them: used when
-/// opening a book that arrived on cellular.
+/// opening a book that arrived on cellular. It does not wait for a scan.
 
 @ProviderFor(downloadLocalTitle)
 final downloadLocalTitleProvider = DownloadLocalTitleFamily._();
 
 /// Downloads the iCloud Drive files of the local title at [link] that
 /// aren't on the device, on any network, and imports them: used when
-/// opening a book that arrived on cellular.
+/// opening a book that arrived on cellular. It does not wait for a scan.
 
 final class DownloadLocalTitleProvider
     extends $FunctionalProvider<AsyncValue<void>, void, FutureOr<void>>
     with $FutureModifier<void>, $FutureProvider<void> {
   /// Downloads the iCloud Drive files of the local title at [link] that
   /// aren't on the device, on any network, and imports them: used when
-  /// opening a book that arrived on cellular.
+  /// opening a book that arrived on cellular. It does not wait for a scan.
   DownloadLocalTitleProvider._({
     required DownloadLocalTitleFamily super.from,
     required String super.argument,
@@ -318,11 +380,11 @@ final class DownloadLocalTitleProvider
 }
 
 String _$downloadLocalTitleHash() =>
-    r'75c27c75ed68131094c26c788d2732bf5c9ecabe';
+    r'af9a7d36b4e1cd7d5e46709c3ee4cc0a5f6014bb';
 
 /// Downloads the iCloud Drive files of the local title at [link] that
 /// aren't on the device, on any network, and imports them: used when
-/// opening a book that arrived on cellular.
+/// opening a book that arrived on cellular. It does not wait for a scan.
 
 final class DownloadLocalTitleFamily extends $Family
     with $FunctionalFamilyOverride<FutureOr<void>, String> {
@@ -337,7 +399,7 @@ final class DownloadLocalTitleFamily extends $Family
 
   /// Downloads the iCloud Drive files of the local title at [link] that
   /// aren't on the device, on any network, and imports them: used when
-  /// opening a book that arrived on cellular.
+  /// opening a book that arrived on cellular. It does not wait for a scan.
 
   DownloadLocalTitleProvider call(String link) =>
       DownloadLocalTitleProvider._(argument: link, from: this);

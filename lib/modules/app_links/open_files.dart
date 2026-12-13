@@ -2,7 +2,6 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/core/navigation/app_navigator.dart';
 import 'package:mangayomi/eval/model/m_bridge.dart';
-import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/manga/detail/widgets/read_action.dart';
 import 'package:mangayomi/providers/incognito_mode_state_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
@@ -20,8 +19,6 @@ Future<void> openFiles(WidgetRef ref, List<OpenedFile> files) async {
   // On a cold start the files can arrive before the first frame, which a
   // toast needs.
   await WidgetsBinding.instance.endOfFrame;
-  Manga? manga;
-  void Function() hideAdding = () {};
   // Report failures together at the end: each toast replaces the previous.
   final failures = <(Object, StackTrace?)>[];
   final messages = <String>[];
@@ -32,31 +29,42 @@ Future<void> openFiles(WidgetRef ref, List<OpenedFile> files) async {
     );
   }
 
+  final paths = <String>[];
   for (final file in files) {
     final path = file.path;
     if (path == null) {
       failed(file.name, file.error ?? '', '${file.name}: ${file.error}');
-      continue;
-    }
-    hideAdding = botToast(
-      localizedMessage((l10n) => l10n.adding_book(file.name)),
-    );
-    try {
-      final added = await ref.read(openedFileProvider(path).future);
-      if (added == null) {
-        failures.add((
-          '${file.name}: the books folder cannot be reached',
-          null,
-        ));
-        messages.add(localizedMessage((l10n) => l10n.book_not_added));
-      }
-      manga = added ?? manga;
-    } catch (e, stack) {
-      failed(file.name, errorToastMessage(e), e, stack);
+    } else {
+      paths.add(path);
     }
   }
+  ImportResult? result;
+  void Function() hideAdding = () {};
+  if (paths.isNotEmpty) {
+    hideAdding = botToast(
+      localizedMessage(
+        (l10n) => l10n.adding_book(files.map((f) => f.name).join(', ')),
+      ),
+    );
+    try {
+      final series = await askVolumes(paths);
+      result = await ref.read(
+        openedFilesProvider(paths, series: series).future,
+      );
+    } catch (e, stack) {
+      failed(
+        files.map((f) => f.name).join(', '),
+        errorToastMessage(e),
+        e,
+        stack,
+      );
+    }
+  }
+  final manga = result?.titles.firstOrNull;
+  final told = result?.message != null;
   if (failures.isEmpty) {
     hideAdding();
+    if (result != null) reportImport(result);
   } else {
     for (final (error, stack) in failures.skip(1)) {
       recordError(error, stack: stack, source: 'open in');
@@ -73,7 +81,7 @@ Future<void> openFiles(WidgetRef ref, List<OpenedFile> files) async {
   final context = navigatorKey.currentContext;
   // Not during first-run setup: the book stays in the library.
   if (context == null || !context.mounted) {
-    if (failures.isEmpty) {
+    if (failures.isEmpty && !told) {
       botToast(localizedMessage((l10n) => l10n.added_to_library));
     }
     return;
@@ -82,7 +90,7 @@ Future<void> openFiles(WidgetRef ref, List<OpenedFile> files) async {
       resumeTargetFor(manga, incognito: ref.read(incognitoModeStateProvider)) ??
       manga.getChapterListForReading().firstOrNull;
   if (chapter == null) {
-    if (failures.isEmpty) botToast(context.l10n.added_to_library);
+    if (failures.isEmpty && !told) botToast(context.l10n.added_to_library);
     return;
   }
   chapter.manga.value ??= manga;

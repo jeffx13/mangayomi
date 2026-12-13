@@ -41,4 +41,28 @@ void main() {
     expect(matchBrowsedTitle([other], _title('A', '/a')), null);
     expect(matchBrowsedTitle([other, unset], _title('A', '/a')), unset);
   });
+
+  group('a title already in the library', () {
+    final local = _title('Book', 'Books/Book', sourceId: null)
+      ..isLocalArchive = true;
+
+    test('only a title from a source can be migrated to', () {
+      final web = _title('Book', '/book');
+      expect(canMigrateToSource(_title('Book', '/old'), web), isTrue);
+      expect(canMigrateToSource(_title('Book', '/old'), local), isFalse);
+      expect(
+        canMigrateToSource(_title('Book', '/old'), _title('B', null)),
+        isFalse,
+      );
+    });
+
+    test('a local title cannot be migrated away', () {
+      expect(canMigrateToSource(local, _title('Book', '/book')), isFalse);
+    });
+
+    test('it is named by its source, or by its folder when local', () {
+      expect(duplicateOrigin(_title('Book', '/old'), 'Source'), 'Source');
+      expect(duplicateOrigin(local, null), 'Books');
+    });
+  });
 }

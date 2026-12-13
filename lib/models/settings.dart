@@ -428,6 +428,10 @@ class Settings {
 
   List<LocalFolder>? namedLocalFolders;
 
+  /// Names of folders the user removed: the titles under them stay hidden
+  /// until a folder of that name is added again. Device-local.
+  List<String>? removedLocalFolders;
+
   bool? appLockEnabled;
 
   int? libraryFilterMangasCompletedType;
@@ -532,17 +536,10 @@ class Settings {
   /// screen without picture-in-picture; null means off.
   bool? keepAudioInBackground;
 
-  /// The version of the books library on this device. Below 1, the next scan
-  /// renames the local EPUB books' sections and turns on the Novel tab's
-  /// Continue button, once; below 2, each book's chapters are rebuilt from
-  /// its contents (in the book's order, nested, without footnote files and
-  /// unlisted pages), once. Device-local: sync doesn't change it.
+  /// The version of the books library on this device: below 2, the next scan
+  /// takes the local novels out of the library, once. Device-local: sync
+  /// doesn't change it.
   int? booksLibraryVersion;
-
-  /// Books whose sections still need renaming, by virtual path: in iCloud
-  /// Drive and not downloaded when the rest were done. Device-local, so not
-  /// in backups.
-  List<String>? booksToRename;
 
   /// The local folder new books are added to (Add new books to); null means
   /// the app's own.
@@ -776,6 +773,7 @@ class Settings {
     this.downloadedOnlyMode = false,
     this.localFolders,
     this.namedLocalFolders,
+    this.removedLocalFolders,
     this.appLockEnabled = false,
     this.libraryFilterMangasCompletedType = 0,
     this.libraryFilterAnimeCompletedType = 0,
@@ -1163,6 +1161,9 @@ class Settings {
     namedLocalFolders ??= localFolders
         ?.map((e) => LocalFolder.fromPath(path: e))
         .toList();
+    removedLocalFolders = (json['removedLocalFolders'] as List?)
+        ?.whereType<String>()
+        .toList();
     appLockEnabled = json['appLockEnabled'];
     libraryFilterMangasCompletedType = json['libraryFilterMangasCompletedType'];
     libraryFilterAnimeCompletedType = json['libraryFilterAnimeCompletedType'];
@@ -1446,6 +1447,7 @@ class Settings {
     'downloadedOnlyMode': downloadedOnlyMode,
     'localFolders': localFolders,
     'namedLocalFolders': namedLocalFolders?.map((e) => e.toJson()).toList(),
+    'removedLocalFolders': removedLocalFolders,
     'appLockEnabled': appLockEnabled,
     'libraryFilterMangasCompletedType': libraryFilterMangasCompletedType,
     'libraryFilterAnimeCompletedType': libraryFilterAnimeCompletedType,

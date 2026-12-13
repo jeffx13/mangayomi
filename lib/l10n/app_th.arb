@@ -850,7 +850,6 @@
   "failed_to_create_cbz": "สร้าง CBZ ล้มเหลว: {error}",
   "error_reading_cover_image": "เกิดข้อผิดพลาดในการอ่านภาพหน้าปก: {error}",
   "error_reading_metadata": "เกิดข้อผิดพลาดในการอ่านข้อมูลเมตา: {error}",
-  "error_saving_chapter_episode_to_library": "เกิดข้อผิดพลาดในการบันทึกลงคลัง: {error}",
   "error_reading_chapter_cover_image": "เกิดข้อผิดพลาดในการอ่านหน้าปกตอน: {error}",
   "error_reading_archive_cover_image": "เกิดข้อผิดพลาดในการอ่านหน้าปกไฟล์เก็บถาวร: {error}",
   "error_getting_local_library": "เกิดข้อผิดพลาดในการรับคลังในเครื่อง: {error}",
@@ -1114,11 +1113,6 @@
     }
   },
   "@error_reading_metadata": {
-    "placeholders": {
-      "error": {}
-    }
-  },
-  "@error_saving_chapter_episode_to_library": {
     "placeholders": {
       "error": {}
     }

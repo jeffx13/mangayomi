@@ -1001,7 +1001,6 @@
   "failed_to_create_cbz": "Не удалось создать CBZ: {error}",
   "error_reading_cover_image": "Ошибка чтения обложки: {error}",
   "error_reading_metadata": "Ошибка чтения метаданных: {error}",
-  "error_saving_chapter_episode_to_library": "Ошибка сохранения в библиотеку: {error}",
   "error_reading_chapter_cover_image": "Ошибка чтения обложки главы: {error}",
   "error_reading_archive_cover_image": "Ошибка чтения обложки архива: {error}",
   "error_getting_local_library": "Ошибка получения локальной библиотеки: {error}",
@@ -1141,11 +1140,6 @@
     }
   },
   "@error_reading_metadata": {
-    "placeholders": {
-      "error": {}
-    }
-  },
-  "@error_saving_chapter_episode_to_library": {
     "placeholders": {
       "error": {}
     }

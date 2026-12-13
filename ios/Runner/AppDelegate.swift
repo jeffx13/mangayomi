@@ -407,6 +407,34 @@ enum Signing {
           return
         }
         self?.ensureDownloaded(path: path, result: result)
+      case "cancelDownload":
+        if let args = call.arguments as? Dictionary<String, Any>,
+           let path = args["path"] as? String {
+          self?.cancelDownload(path: path)
+        }
+        result(nil)
+      case "fileSize":
+        guard let args = call.arguments as? Dictionary<String, Any>,
+              let path = args["path"] as? String else {
+          result(nil)
+          return
+        }
+        result(self?.localFileSize(path: path))
+      case "resolvedPath":
+        guard let args = call.arguments as? Dictionary<String, Any>,
+              let path = args["path"] as? String else {
+          result(nil)
+          return
+        }
+        result(self?.resolvedLocalPath(path: path))
+      case "releaseDirectory":
+        guard let args = call.arguments as? Dictionary<String, Any>,
+              let path = args["path"] as? String else {
+          result(nil)
+          return
+        }
+        self?.releaseLocalDirectory(path: path)
+        result(nil)
       default:
         result(FlutterMethodNotImplemented)
       }
@@ -848,7 +876,16 @@ enum Signing {
   private func ensureDownloaded(path: String, result: @escaping FlutterResult) {
     let access = securityScopedUrl(for: path)
     let file = access.url
+    let coordinator = NSFileCoordinator()
+    downloadLock.lock()
+    downloadCoordinators[path] = coordinator
+    downloadLock.unlock()
     DispatchQueue.global(qos: .userInitiated).async {
+      defer {
+        self.downloadLock.lock()
+        self.downloadCoordinators[path] = nil
+        self.downloadLock.unlock()
+      }
       let accessed = !access.keepAccessing && file.startAccessingSecurityScopedResource()
       defer {
         if accessed { file.stopAccessingSecurityScopedResource() }
@@ -858,7 +895,7 @@ enum Signing {
       var coordinationError: NSError?
       // Without asking apps that have the file open to save first, as
       // OpenedFiles does.
-      NSFileCoordinator().coordinate(readingItemAt: file, options: .withoutChanges, error: &coordinationError) { url in
+      coordinator.coordinate(readingItemAt: file, options: .withoutChanges, error: &coordinationError) { url in
         readable = FileManager.default.isReadableFile(atPath: url.path)
       }
       if let coordinationError {
@@ -866,6 +903,81 @@ enum Signing {
       }
       DispatchQueue.main.async { result(readable) }
     }
+  }
+
+  /// The downloads waiting on a coordinated read, by path, so one can be
+  /// cancelled; guarded by [downloadLock].
+  private var downloadCoordinators: [String: NSFileCoordinator] = [:]
+  private let downloadLock = NSLock()
+
+  /// Stops the wait of [ensureDownloaded] for [path]; iCloud goes on
+  /// downloading the file.
+  private func cancelDownload(path: String) {
+    downloadLock.lock()
+    let coordinator = downloadCoordinators[path]
+    downloadLock.unlock()
+    coordinator?.cancel()
+  }
+
+  /// The size in bytes of the file at [path], also while iCloud Drive keeps
+  /// it off the device (its placeholder records it); nil when not known.
+  private func localFileSize(path: String) -> Int? {
+    let access = securityScopedUrl(for: path)
+    let file = access.url
+    let accessed = !access.keepAccessing && file.startAccessingSecurityScopedResource()
+    defer {
+      if accessed { file.stopAccessingSecurityScopedResource() }
+    }
+    if let values = try? file.resourceValues(forKeys: [.fileSizeKey, .totalFileSizeKey]),
+       let size = values.totalFileSize ?? values.fileSize {
+      return size
+    }
+    let placeholder = file.deletingLastPathComponent()
+      .appendingPathComponent("." + file.lastPathComponent + ".icloud")
+    if let data = try? Data(contentsOf: placeholder),
+       let plist = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],
+       let size = plist["NSURLFileSizeKey"] as? Int {
+      return size
+    }
+    return nil
+  }
+
+  /// Where a saved bookmark now places the folder at [path], which is not
+  /// where [path] says when the folder was renamed or moved in Files; nil
+  /// when no bookmark covers [path] or it no longer resolves.
+  private func resolvedLocalPath(path: String) -> String? {
+    let normalized = URL(fileURLWithPath: path).standardizedFileURL.path
+    let covered = longestMatchingPrefix(normalized, in: activeSecurityScopedUrls.keys) != nil
+      || longestMatchingPrefix(normalized, in: localDirectoryBookmarks().keys) != nil
+    guard covered else { return nil }
+    let access = securityScopedUrl(for: path)
+    return access.bookmarkLost ? nil : access.url.standardizedFileURL.path
+  }
+
+  /// Stops access to the folder at [path] and forgets its bookmarks, the
+  /// aliases a move left included.
+  private func releaseLocalDirectory(path: String) {
+    let normalized = URL(fileURLWithPath: path).standardizedFileURL.path
+    func within(_ inner: String) -> Bool {
+      return inner == normalized || inner.hasPrefix(normalized + "/")
+    }
+    var bookmarks = localDirectoryBookmarks()
+    var keys = Set(activeSecurityScopedUrls.keys).union(bookmarks.keys).filter(within)
+    for (key, data) in bookmarks where !keys.contains(key) {
+      if let url = resolveBookmark(data)?.url, within(url.standardizedFileURL.path) {
+        keys.insert(key)
+      }
+    }
+    var stopped = Set<String>()
+    for key in keys {
+      bookmarks[key] = nil
+      guard let url = activeSecurityScopedUrls.removeValue(forKey: key) else { continue }
+      if stopped.insert(url.standardizedFileURL.path).inserted {
+        url.stopAccessingSecurityScopedResource()
+      }
+    }
+    UserDefaults.standard.set(bookmarks, forKey: localDirectoryBookmarksKey)
+    nativeLog.notice("[LocalDirectoryAccess] released path=\(path, privacy: .public) keys=\(keys.count, privacy: .public)")
   }
 
   /// bookmarkLost: a saved bookmark covers [path] but no longer resolves.
@@ -888,12 +1000,18 @@ enum Signing {
         nativeLog.error("[LocalDirectoryAccess] bookmark gave no access path=\(key, privacy: .public)")
         return (appendSuffix(from: key, to: normalizedPath, rootUrl: rootUrl), false, false)
       }
-      if resolved.stale, let fresh = try? rootUrl.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil) {
+      // A folder renamed or moved in Files resolves to its new place. Both
+      // paths keep working: the stored one until the app saves the new one.
+      let rootKey = rootUrl.standardizedFileURL.path
+      if resolved.stale || rootKey != key {
+        let fresh = (try? rootUrl.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil)) ?? bookmark
         var saved = bookmarks
         saved[key] = fresh
+        saved[rootKey] = fresh
         UserDefaults.standard.set(saved, forKey: localDirectoryBookmarksKey)
       }
       activeSecurityScopedUrls[key] = rootUrl
+      activeSecurityScopedUrls[rootKey] = rootUrl
       return (appendSuffix(from: key, to: normalizedPath, rootUrl: rootUrl), true, false)
     }
 

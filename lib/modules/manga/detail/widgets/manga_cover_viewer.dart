@@ -269,11 +269,13 @@ void showMangaCoverViewer(
                                       onSelected: () {
                                         final l10n = context.l10n;
                                         final image = manga.customCoverImage;
+                                        final stamp = manga.coverStamp;
                                         final fromTracker =
                                             manga.customCoverFromTracker;
                                         mangaRepository.save(
                                           manga
                                             ..customCoverImage = null
+                                            ..coverStamp = null
                                             ..customCoverFromTracker = null,
                                         );
                                         botToast(
@@ -285,6 +287,7 @@ void showMangaCoverViewer(
                                               () => mangaRepository.save(
                                                 manga
                                                   ..customCoverImage = image
+                                                  ..coverStamp = stamp
                                                   ..customCoverFromTracker =
                                                       fromTracker,
                                               ),

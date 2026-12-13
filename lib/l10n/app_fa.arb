@@ -686,7 +686,6 @@
   "failed_to_create_cbz": "خطا در ایجاد CBZ: {error}",
   "error_reading_cover_image": "خطا در خواندن تصویر جلد: {error}",
   "error_reading_metadata": "خطا در خواندن متادیتا: {error}",
-  "error_saving_chapter_episode_to_library": "خطا در ذخیره فصل/قسمت در کتابخانه: {error}",
   "error_reading_chapter_cover_image": "خطا در خواندن تصویر جلد فصل: {error}",
   "error_reading_archive_cover_image": "خطا در خواندن تصویر جلد آرشیو: {error}",
   "error_getting_local_library": "خطا در دریافت کتابخانه محلی: {error}",

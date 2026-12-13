@@ -2,6 +2,7 @@ import 'package:mangayomi/utils/extensions/build_context_extensions.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/modules/manga/detail/add_to_library.dart';
 
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
@@ -9,7 +10,10 @@ import 'package:mangayomi/modules/widgets/in_library_badge.dart';
 import 'package:shiori/shiori.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mangayomi/eval/model/m_bridge.dart' show botToast;
 import 'package:mangayomi/eval/model/m_manga.dart';
+import 'package:mangayomi/modules/library/utils/rescan_local_library.dart';
+import 'package:mangayomi/utils/localized_message.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/modules/manga/detail/manga_detail_main.dart';
@@ -20,7 +24,6 @@ import 'package:mangayomi/utils/constant.dart';
 import 'package:mangayomi/utils/headers.dart';
 import 'package:mangayomi/modules/widgets/bottom_text_widget.dart';
 import 'package:mangayomi/modules/widgets/cover_view_widget.dart';
-import 'package:mangayomi/modules/library/widgets/library_dialogs.dart';
 
 class MangaImageCardWidget extends ConsumerWidget {
   final Source source;
@@ -244,14 +247,15 @@ Future<void> pushToMangaReaderDetail({
   bool useMaterialRoute = false,
   bool addToFavourite = false,
 }) async {
-  int? mangaId;
-  if (archiveId != null) {
-    mangaId = archiveId;
-  } else if (mangaM?.id != null) {
-    mangaId = mangaM!.id;
-  } else if (source == "local") {
-    mangaId = (await mangaRepository.findLocalArchiveByName(getManga?.name))
-        ?.id;
+  int? mangaId = archiveId ?? mangaM?.id;
+  // A local title is a row the scan saved: a card for one that is gone
+  // never makes a row of its own.
+  if (source == "local" &&
+      (mangaId == null ||
+          await mangaRepository.findByIdAsync(mangaId) == null)) {
+    botToast(localizedMessage((l) => l.local_title_gone));
+    unawaited(rescanLocalLibrary(ref));
+    return;
   }
 
   if (mangaId == null) {
@@ -296,12 +300,7 @@ Future<void> pushToMangaReaderDetail({
     // same title from another source; removed only once confirmed.
     final manga = await mangaRepository.findByIdAsync(mangaId);
     if (manga == null || !context.mounted) return;
-    if ((manga.favorite ?? false) && manga.source == 'local') {
-      final deleteFile = await askRemoveLocalTitle(context, manga);
-      if (deleteFile != null) {
-        await removeLocalTitle(manga, deleteFile: deleteFile);
-      }
-    } else if (manga.favorite ?? false) {
+    if (manga.favorite ?? false) {
       final l10n = context.l10n;
       final confirmed = await showShioriConfirm(
         context,

@@ -32,6 +32,11 @@ class Chapter {
   ///Only for local archive Comic
   String? archivePath;
 
+  /// The size and modification time (`size:ms`) the scan last saw on this
+  /// chapter's file; empty until it has seen one. Local books only, kept on
+  /// this device.
+  String? fileStamp;
+
   bool? isFiller;
 
   String? thumbnailUrl;
@@ -82,6 +87,7 @@ class Chapter {
     this.isRead = false,
     this.lastPageRead = '',
     this.archivePath = '',
+    this.fileStamp,
     this.isFiller = false,
     this.thumbnailUrl,
     this.description,

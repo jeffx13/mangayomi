@@ -76,6 +76,7 @@ class DetailAppBar extends ConsumerWidget implements PreferredSizeWidget {
       if (!isLocalArchive) DetailAction.extensionSettings,
       DetailAction.exportMetadata,
       if (Platform.isIOS && manga.source == 'local') DetailAction.keepOnDevice,
+      if (manga.source == 'local') DetailAction.deleteFiles,
     ];
 
     return isLongPressed

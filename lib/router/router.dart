@@ -57,7 +57,10 @@ import 'package:mangayomi/modules/main_view/main_screen.dart';
 import 'package:mangayomi/modules/history/history_screen.dart';
 import 'package:mangayomi/modules/library/library_screen.dart';
 import 'package:mangayomi/modules/manga/detail/manga_detail_main.dart';
+import 'package:mangayomi/modules/manga/home/local_source_screen.dart';
 import 'package:mangayomi/modules/manga/home/manga_home_screen.dart';
+import 'package:mangayomi/services/local_books/local_titles.dart'
+    show isLocalSource;
 import 'package:mangayomi/modules/manga/reader/manga_reader_view.dart';
 import 'package:mangayomi/modules/more/about/about_screen.dart';
 import 'package:mangayomi/modules/more/about/error_reports_screen.dart';
@@ -228,7 +231,9 @@ class RouterNotifier extends ChangeNotifier {
     ),
     _genericRoute<(Source?, bool)>(
       name: "mangaHome",
-      builder: (id) => MangaHomeScreen(source: id.$1!, isLatest: id.$2),
+      builder: (id) => isLocalSource(id.$1!)
+          ? LocalSourceScreen(source: id.$1!, isLatest: id.$2)
+          : MangaHomeScreen(source: id.$1!, isLatest: id.$2),
     ),
     _genericRoute<(Source?, String)>(
       name: "mangaHomeGenre",

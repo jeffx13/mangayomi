@@ -1,9 +1,12 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/services/local_books/local_folders.dart';
+import 'package:mangayomi/services/local_books/open_rules.dart';
+import 'package:mangayomi/services/local_books/scan_rules.dart';
 import 'package:mangayomi/utils/error_toast.dart';
 import 'package:shiori/shiori.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -80,32 +83,77 @@ class LocalDirectoryAccess {
           type: entry['type'] as String? ?? 'other',
         ),
     ].where((entry) => entry.path.isNotEmpty).toList();
-    for (final entry in result.whereType<Map>()) {
-      final path = entry['path'] as String? ?? '';
-      if (entry['downloaded'] == 'no') {
-        notDownloaded.add(path);
-      } else {
-        notDownloaded.remove(path);
-      }
-    }
+    refreshNotDownloaded(notDownloaded, path, [
+      for (final entry in result.whereType<Map>())
+        if (entry['downloaded'] == 'no') entry['path'] as String? ?? '',
+    ]);
     return entries;
   }
 
+  /// Where iOS's saved access now places the folder at [path] (a folder
+  /// renamed or moved in Files is followed), or null when none covers it.
+  static Future<String?> resolvedPath(String path) async {
+    if (!Platform.isIOS) return null;
+    try {
+      return await _channel.invokeMethod<String>('resolvedPath', {
+        'path': path,
+      });
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Gives up access to the folder at [path]: its scope and saved bookmark.
+  static Future<void> release(String path) async {
+    if (!Platform.isIOS) return;
+    try {
+      await _channel.invokeMethod<void>('releaseDirectory', {'path': path});
+    } catch (_) {}
+  }
+
   /// Downloads [path] if iCloud Drive keeps it off the device, and waits for
-  /// it; false when it can't be read or isn't there after a minute (iCloud
-  /// keeps downloading, and the next scan finds the file).
-  static Future<bool> ensureDownloaded(String path) async {
-    if (!Platform.isIOS) return true;
+  /// it a minute: [DownloadResult.timedOut] when iCloud is still fetching it
+  /// (it goes on, and the next scan finds the file), [DownloadResult.failed]
+  /// when it can't be read.
+  static Future<DownloadResult> download(String path) async {
+    if (!Platform.isIOS) return DownloadResult.ready;
     try {
       final ok =
           await _channel
               .invokeMethod<bool>('ensureDownloaded', {'path': path})
               .timeout(const Duration(minutes: 1)) ??
           false;
-      if (ok) notDownloaded.remove(path);
-      return ok;
+      if (!ok) return DownloadResult.failed;
+      notDownloaded.remove(path);
+      return DownloadResult.ready;
+    } on TimeoutException {
+      // The wait itself would go on blocking a thread.
+      await cancelDownload(path);
+      return DownloadResult.timedOut;
     } catch (_) {
-      return false;
+      return DownloadResult.failed;
+    }
+  }
+
+  static Future<bool> ensureDownloaded(String path) async =>
+      await download(path) == DownloadResult.ready;
+
+  /// Stops waiting for the download of [path]; iCloud keeps fetching it.
+  static Future<void> cancelDownload(String path) async {
+    if (!Platform.isIOS) return;
+    try {
+      await _channel.invokeMethod<void>('cancelDownload', {'path': path});
+    } catch (_) {}
+  }
+
+  /// The size in bytes of the file at [path], even one iCloud Drive keeps off
+  /// the device; null when iOS doesn't say.
+  static Future<int?> fileSize(String path) async {
+    if (!Platform.isIOS) return null;
+    try {
+      return await _channel.invokeMethod<int>('fileSize', {'path': path});
+    } catch (_) {
+      return null;
     }
   }
 }

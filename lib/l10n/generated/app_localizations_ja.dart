@@ -2542,11 +2542,6 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String error_saving_chapter_episode_to_library(Object error) {
-    return 'ライブラリ保存エラー: $error';
-  }
-
-  @override
   String error_reading_chapter_cover_image(Object error) {
     return '章カバー画像の読み込みエラー: $error';
   }
@@ -3294,6 +3289,21 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get import_summary_confirm => 'インポート';
+
+  @override
+  String restore_preview_kinds(Object manga, Object anime, Object novels) {
+    return 'このバックアップには漫画 $manga 件、アニメ $anime 件、小説 $novels 件があります。';
+  }
+
+  @override
+  String restore_preview_local_books(Object count) {
+    return 'ローカルの本 $count 冊。';
+  }
+
+  @override
+  String restore_preview_local_folders(Object count, Object folders) {
+    return 'ローカルの本 $count 冊。この端末で未設定のフォルダ: $folders。';
+  }
 
   @override
   String import_result_message(
@@ -4960,8 +4970,17 @@ class AppLocalizationsJa extends AppLocalizations {
   String get file_not_downloaded => 'ファイルをダウンロードできませんでした。接続を確認してもう一度お試しください。';
 
   @override
-  String get book_file_missing =>
-      'この本のファイルが見つかりません。移動、名前の変更、削除されたか、フォルダにアクセスできなくなっています。';
+  String book_file_missing(String folder) {
+    return '「$folder」にこの本のファイルがありません。移動、名前の変更、削除されたようです。';
+  }
+
+  @override
+  String local_title_missing(String folder) {
+    return 'ファイルが「$folder」にありません。移動、名前の変更、または削除された可能性があります。進捗は保持されています。';
+  }
+
+  @override
+  String get local_missing_badge => '欠落';
 
   @override
   String get add_new_books_to => '新しい本の追加先';
@@ -4971,7 +4990,63 @@ class AppLocalizationsJa extends AppLocalizations {
       'iCloud Drive の本は、容量を節約するためにこのデバイスから削除され、開いたときに再ダウンロードされることがあります。このデバイスに残すには、ファイルアプリでフォルダを長押しして「ダウンロードしたままにする」を選びます。';
 
   @override
-  String get book_not_added => '本を追加できませんでした。フォルダにアクセスできません。';
+  String book_not_added(String folder) {
+    return '「$folder」にアクセスできないため、何も追加されませんでした。設定の「ダウンロード」でフォルダを選び直してください。';
+  }
+
+  @override
+  String book_folder_not_set_up(String folder) {
+    return 'このデバイスにはありません。フォルダ「$folder」が設定されていません。この本があるフォルダを追加すると開けます。';
+  }
+
+  @override
+  String get book_still_downloading =>
+      'iCloud がまだこの本をダウンロード中です。しばらくしてからもう一度お試しください。';
+
+  @override
+  String book_downloading(String name, String size) {
+    return '$name（$size）をダウンロード中…';
+  }
+
+  @override
+  String book_downloading_name(String name) {
+    return '$name をダウンロード中…';
+  }
+
+  @override
+  String book_format_unsupported(String format, String message) {
+    return '$format 形式の本には対応していません：$message';
+  }
+
+  @override
+  String get set_up_folders => 'フォルダを設定';
+
+  @override
+  String get repick_folder => 'フォルダを選び直す';
+
+  @override
+  String book_already_there(String names) {
+    return 'すでに本のフォルダにあります：$names';
+  }
+
+  @override
+  String get import_volumes_title => '1つの作品の巻として追加しますか？';
+
+  @override
+  String import_volumes_msg(int count, String name) {
+    return 'この $count 個のファイルは「$name」の巻のようです。1つの作品として追加するか、別々の本として追加します。';
+  }
+
+  @override
+  String get import_volumes_one => '1つの作品';
+
+  @override
+  String get import_volumes_separate => '別々の本';
+
+  @override
+  String delete_local_files_msg(String files) {
+    return '$files をフォルダから削除します。フォルダを共有するすべてのデバイスから消え、元に戻せません。';
+  }
 
   @override
   String get added_to_library => 'ライブラリに追加しました';
@@ -5005,14 +5080,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get delete_file_everywhere => 'すべてのデバイスからファイルを削除';
-
-  @override
-  String get remove_local_title_msg =>
-      'ライブラリから外します（フォルダを再度読み込んでも戻りません）。またはフォルダからファイルも削除します。削除したファイルは、そのフォルダを共有するすべてのデバイスから消えます。';
-
-  @override
-  String get local_files_deleted_everywhere =>
-      'ローカル作品は、そのファイルがフォルダから削除され、フォルダを共有するすべてのデバイスから消えます。';
 
   @override
   String get delete_files => 'ファイルを削除';
@@ -5254,11 +5321,101 @@ class AppLocalizationsJa extends AppLocalizations {
   String get local_folders_read => 'ローカルフォルダーを読み込み直しました';
 
   @override
-  String get local_folder_already_added => 'そのフォルダーはすでに追加されています。';
+  String local_folder_overlap(String name) {
+    return '追加済みの「$name」と重なっています。';
+  }
 
   @override
-  String get remove_local_folder_detail =>
-      'このフォルダーから読み込んだ作品はライブラリに残り、フォルダー内のものは削除されません。';
+  String local_folder_access_restored(String name) {
+    return '「$name」へのアクセスを復元しました。';
+  }
+
+  @override
+  String get local_folder_cant_reach => '到達できません';
+
+  @override
+  String get local_folder_access_lost => 'アクセスが失われました';
+
+  @override
+  String get local_folder_repick => '選び直す';
+
+  @override
+  String get local_folder_change_location => '場所を変更';
+
+  @override
+  String get remove_local_folder => 'フォルダを削除';
+
+  @override
+  String remove_local_folder_confirm(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count件の作品',
+    );
+    return 'ファイルはそのまま残ります。フォルダを追加し直すまで、$_temp0は非表示になります。';
+  }
+
+  @override
+  String local_folder_titles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count件の作品',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get local_folders_all => 'すべて';
+
+  @override
+  String get local_empty_no_folder => 'フォルダはまだありません';
+
+  @override
+  String get local_empty_no_folder_msg =>
+      '本、マンガ、アニメが入っているフォルダを追加するか、「ファイル」からファイルを開いてください。';
+
+  @override
+  String get local_empty_no_titles => 'フォルダに何も見つかりません';
+
+  @override
+  String get local_formats_novel =>
+      'EPUB ファイルを読み込みます。単独のファイル、またはタイトルごとのフォルダに入れてください。MOBI、AZW3、FB2 には対応していません。';
+
+  @override
+  String get local_formats_manga =>
+      '各作品は章のフォルダです。画像フォルダ、または CBZ、ZIP、CBT、TAR ファイル。画像は JPG、PNG、WebP です。';
+
+  @override
+  String get local_formats_anime =>
+      '各作品は動画ファイルのフォルダです。MP4、MKV、MOV、AVI、FLV、WMV、MPEG。';
+
+  @override
+  String get local_book_in_icloud => 'この本はまだ iCloud にあり、このデバイスにはありません。';
+
+  @override
+  String local_book_unreadable_error(Object name, Object error) {
+    return '$name を読み込めませんでした: $error';
+  }
+
+  @override
+  String local_source_summary(int titles, int folders) {
+    return '$folders 個のフォルダに $titles 作品';
+  }
+
+  @override
+  String get local_source_empty => 'まだ何も見つかりません';
+
+  @override
+  String get local_title_gone => 'このタイトルはフォルダにありません。';
+
+  @override
+  String local_folder_name_used(String name) {
+    return '「$name」という名前のフォルダがすでにあります。';
+  }
+
+  @override
+  String get local_folder_name_invalid => '名前に / や \\ は使えません';
 
   @override
   String get resolve_challenge => '認証を解決';

@@ -184,6 +184,166 @@ void main() {
     },
   );
 
+  group('local titles', () {
+    Map<String, dynamic> book({
+      int id = 1,
+      String link = 'Books/Series',
+      bool favorite = true,
+      int at = 5,
+    }) => {
+      'clientId': id,
+      'updatedAt': at,
+      'itemType': 'NOVEL',
+      'source': 'local',
+      'lang': '',
+      'link': link,
+      'name': 'Series',
+      'favorite': favorite,
+      'isLocalArchive': true,
+    };
+
+    Map<String, dynamic> section(
+      int id,
+      String path, {
+      int manga = 1,
+      String url = 'item1',
+      int at = 5,
+    }) => {
+      'clientId': id,
+      'mangaClientId': manga,
+      'updatedAt': at,
+      'name': 'Chapter 1',
+      'url': url,
+      'archivePath': path,
+    };
+
+    void scanned(String link) => isar.writeTxnSync(
+      () => isar.mangas.putSync(
+        Manga(
+          source: 'local',
+          author: '',
+          artist: '',
+          genre: [],
+          imageUrl: '',
+          lang: '',
+          link: link,
+          name: 'Series',
+          status: Status.unknown,
+          description: '',
+          sourceId: null,
+          isLocalArchive: true,
+          itemType: ItemType.novel,
+          favorite: false,
+        )..clientId = 99,
+      ),
+    );
+
+    // The iPhone calls the folder Books and Windows calls it Novels: one
+    // book, not two, and each keeps the path it can open.
+    test('a title is the one scanned here under another folder name', () async {
+      scanned('Novels/Series');
+
+      await const SyncEntityApplier().apply({
+        'manga': [book()],
+        'chapters': [section(2, 'Books/Series/Vol 1.epub')],
+      });
+
+      final rows = isar.mangas.where().findAllSync();
+      expect(rows, hasLength(1));
+      expect(rows.single.clientId, 1);
+      expect(rows.single.link, 'Novels/Series');
+      expect(rows.single.favorite, isTrue);
+    });
+
+    test('a title outside the library does not make a row here', () async {
+      await const SyncEntityApplier().apply({
+        'manga': [book(favorite: false)],
+      });
+
+      expect(isar.mangas.where().findAllSync(), isEmpty);
+    });
+
+    test('a new title keeps the path it came with, per volume', () async {
+      await const SyncEntityApplier().apply({
+        'manga': [book()],
+        'chapters': [
+          section(2, 'Books/Series/Vol 1.epub'),
+          section(3, 'Books/Series/Vol 2.epub'),
+        ],
+      });
+
+      final rows = isar.chapters.where().findAllSync();
+      expect(rows.map((c) => c.archivePath), [
+        'Books/Series/Vol 1.epub',
+        'Books/Series/Vol 2.epub',
+      ]);
+    });
+
+    test('a volume is found again under another folder name', () async {
+      const applier = SyncEntityApplier();
+      await applier.apply({
+        'manga': [book()],
+        'chapters': [
+          section(2, 'Books/Series/Vol 1.epub'),
+          section(3, 'Books/Series/Vol 2.epub'),
+        ],
+      });
+
+      await applier.apply({
+        'manga': [book(id: 11, link: 'Novels/Series', at: 6)],
+        'chapters': [
+          {
+            ...section(13, 'Novels/Series/Vol 2.epub', manga: 11, at: 6),
+            'isRead': true,
+          },
+        ],
+      });
+
+      final volumes = {
+        for (final c in isar.chapters.where().findAllSync())
+          c.archivePath: c.isRead,
+      };
+      expect(volumes, {
+        'Books/Series/Vol 1.epub': false,
+        'Books/Series/Vol 2.epub': true,
+      });
+    });
+  });
+
+  test('a category made on two devices keeps its titles', () async {
+    Map<String, dynamic> category(int id) => {
+      'clientId': id,
+      'updatedAt': 1,
+      'name': 'Reading',
+      'forItemType': 'ANIME',
+    };
+    isar.writeTxnSync(
+      () => isar.categorys.putSync(
+        Category(name: 'Reading', forItemType: ItemType.anime)
+          ..clientId = 30
+          ..updatedAt = 1,
+      ),
+    );
+
+    // The hub holds both, and a title references the id this device had.
+    await const SyncEntityApplier().apply({
+      'categories': [category(31), category(32)],
+      'manga': [
+        {
+          ...show(),
+          'categoryClientIds': [30],
+        },
+      ],
+    });
+
+    final categories = isar.categorys.where().findAllSync();
+    expect(categories, hasLength(1));
+    expect(categories.single.clientId, 32);
+    expect(isar.mangas.where().findFirstSync()!.categories, [
+      categories.single.id,
+    ]);
+  });
+
   test('a deleted category leaves no dead id on its titles', () async {
     const applier = SyncEntityApplier();
     await applier.apply({

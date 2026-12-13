@@ -12,6 +12,7 @@ import 'dart:io';
 import 'package:external_path/external_path.dart';
 import 'package:flutter/foundation.dart';
 import 'package:mangayomi/providers/storage_provider.dart';
+import 'package:mangayomi/services/local_books/folder_rules.dart';
 import 'package:mangayomi/services/local_books/local_directory_access.dart';
 import 'package:path/path.dart' as p;
 
@@ -23,7 +24,15 @@ class ResolvedLocalDirectory {
   final String path;
   final DirectoryProbe probe;
 
-  const ResolvedLocalDirectory({required this.path, required this.probe});
+  /// Whether iOS's saved access placed the folder elsewhere than its stored
+  /// path: renamed or moved in Files.
+  final bool followed;
+
+  const ResolvedLocalDirectory({
+    required this.path,
+    required this.probe,
+    this.followed = false,
+  });
 }
 
 class DirectoryProbe {
@@ -56,6 +65,21 @@ Future<ResolvedLocalDirectory> resolveLocalDirectoryPath(
   String dirPath, {
   required String logContext,
 }) async {
+  // A folder renamed or moved in Files: the saved access knows where it is.
+  final followed = await LocalDirectoryAccess.resolvedPath(dirPath);
+  if (followed != null &&
+      comparablePath(followed, ignoreCase: false) !=
+          comparablePath(dirPath, ignoreCase: false)) {
+    final movedProbe = await _probeLocalDirectory(followed);
+    _logDirectoryProbe(logContext, 'bookmark', movedProbe);
+    if (movedProbe.exists) {
+      return ResolvedLocalDirectory(
+        path: followed,
+        probe: movedProbe,
+        followed: true,
+      );
+    }
+  }
   var probe = await _probeLocalDirectory(dirPath);
   // A folder picked outside the app (iCloud Drive) is closed to dart:io
   // after a restart until the app opens it through its bookmark again, as
@@ -178,10 +202,12 @@ void _logDirectoryProbe(String logContext, String stage, DirectoryProbe probe) {
 }
 
 Future<List<String>> _externalPathDirectoryCandidates(String dirPath) async {
-  if (!Platform.isAndroid && !Platform.isIOS) return [];
+  // Only Android moves a volume's folders between mounts; on iOS the saved
+  // access is the way back.
+  if (!Platform.isAndroid) return [];
   final roots = await _externalPathRoots();
   final normalizedOriginal = normalizePath(dirPath);
-  final suffixes = _externalPathSuffixes(dirPath);
+  final suffixes = storageRelativeSuffixes(dirPath);
   final candidates = <String>{};
   for (final root in roots) {
     final normalizedRoot = normalizePath(root);
@@ -273,34 +299,7 @@ Future<List<String>> _externalPathRoots() async {
   return roots.toList();
 }
 
-List<String> _externalPathSuffixes(String dirPath) {
-  final parts = normalizePath(dirPath)
-      .split('/')
-      .where((part) => part.isNotEmpty)
-      .toList();
-  final suffixes = <String>{};
-  if (parts.length > 2 && parts[0] == 'storage') {
-    suffixes.add(p.joinAll(parts.skip(2)));
-  }
-  if (parts.length > 3 && parts[0] == 'mnt' && parts[1] == 'media_rw') {
-    suffixes.add(p.joinAll(parts.skip(3)));
-  }
-  if (parts.isNotEmpty) suffixes.add(parts.last);
-  return suffixes.where((suffix) => suffix.trim().isNotEmpty).toList();
-}
-
-List<String> _externalPathPublicDirectoryTypes() {
-  if (Platform.isAndroid) {
-    return [ExternalPath.DIRECTORY_DOCUMENTS, ExternalPath.DIRECTORY_DOWNLOAD];
-  }
-  if (Platform.isIOS) {
-    return [
-      ExternalPath.DIRECTORY_DOCUMENTS,
-      ExternalPath.DIRECTORY_DOWNLOAD,
-      ExternalPath.DIRECTORY_CACHES,
-      ExternalPath.DIRECTORY_LIBRARY,
-      ExternalPath.DIRECTORY_APPLICATION_SUPPORT,
-    ];
-  }
-  return [];
-}
+List<String> _externalPathPublicDirectoryTypes() => [
+  ExternalPath.DIRECTORY_DOCUMENTS,
+  ExternalPath.DIRECTORY_DOWNLOAD,
+];

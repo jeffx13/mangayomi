@@ -7,9 +7,13 @@ import 'package:mangayomi/providers/storage_provider.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/services/local_books/local_directory_resolver.dart';
 import 'package:mangayomi/services/local_books/local_directory_access.dart';
+import 'package:mangayomi/services/local_books/open_rules.dart';
 import 'package:mangayomi/utils/localized_message.dart';
 import 'package:path/path.dart' as p;
 import 'package:shiori/shiori.dart';
+
+/// Whether the file system compares folder paths without regard to case.
+bool get foldersIgnoreCase => Platform.isWindows || Platform.isMacOS;
 
 /// Returns the `/local` directory inside the app's default storage.
 Future<Directory?> getLocalLibrary() async {
@@ -135,22 +139,113 @@ Future<bool> bringLocalFile(String path) async {
   }
 }
 
-Future<String> resolveLocalArchivePath(String archivePath) async {
-  final folders = await getAllLocalFolders();
+/// Where the book or file at [archivePath] is on this device, and the folder
+/// and directory it was looked for in: null when no configured folder has
+/// its name (a path outside the folders is as it was stored).
+Future<({String path, LocalFolder? folder, ResolvedLocalDirectory? dir})>
+_locate(String archivePath) async {
   final normalized = normalizePath(archivePath);
   final parts = normalized.split('/');
-  if (parts.length < 2) return archivePath;
-
+  if (parts.length < 2 || isOutsideFolders(normalized)) {
+    return (path: archivePath, folder: null, dir: null);
+  }
+  final folders = await getAllLocalFolders();
   final folder = folders.firstWhere(
     (folder) => folder.name == parts.first,
     orElse: () => LocalFolder(),
   );
-  if (folder.path == null || folder.path!.isEmpty) return archivePath;
-  final resolvedFolder = await resolveLocalDirectoryPath(
-    folder.path!,
+  final folderPath = folder.path;
+  if (folderPath == null || folderPath.isEmpty) {
+    return (path: archivePath, folder: null, dir: null);
+  }
+  final dir = await resolveLocalDirectoryPath(
+    folderPath,
     logContext: 'resolveLocalArchivePath',
   );
-  return p.joinAll([resolvedFolder.path, ...parts.skip(1)]);
+  return (
+    path: p.joinAll([dir.path, ...parts.skip(1)]),
+    folder: folder,
+    dir: dir,
+  );
+}
+
+/// Whether the folder of [archivePath] is not set up here or can't be
+/// reached, which hides whether its file is there.
+Future<LocalFileProblem?> localFolderProblem(String archivePath) async {
+  if (isOutsideFolders(normalizePath(archivePath))) return null;
+  final at = await _locate(archivePath);
+  return localFileProblem(
+    folderSetUp: at.folder != null,
+    folderReachable: at.dir?.probe.exists ?? false,
+    fileThere: true,
+  );
+}
+
+Future<String> resolveLocalArchivePath(String archivePath) async =>
+    (await _locate(archivePath)).path;
+
+/// A local book made ready to read: its [path] on this device, or the
+/// [problem] that keeps it from opening, with the [folder]'s name the book
+/// belongs to.
+typedef LocalFileAccess = ({
+  String path,
+  String folder,
+  LocalFileProblem? problem,
+});
+
+/// Finds the file at [archivePath], downloading it when iCloud Drive keeps it
+/// off the device. [onSlow] is told its path and size (when known) once the wait is
+/// long enough to show.
+Future<LocalFileAccess> openLocalFile(
+  String archivePath, {
+  void Function(String path, int? size)? onSlow,
+}) async {
+  final at = await _locate(archivePath);
+  final path = at.path;
+  final outside = isOutsideFolders(normalizePath(archivePath));
+  final name = normalizePath(archivePath).split('/').first;
+  final setUp = outside || at.folder != null;
+  final reachable = outside || (at.dir?.probe.exists ?? false);
+  if (!setUp || !reachable) {
+    return (
+      path: path,
+      folder: name,
+      problem: localFileProblem(
+        folderSetUp: setUp,
+        folderReachable: reachable,
+        fileThere: false,
+      ),
+    );
+  }
+  var there = await File(path).exists();
+  final offloaded =
+      LocalDirectoryAccess.notDownloaded.contains(path) ||
+      (!there &&
+          await File(p.join(p.dirname(path), '.${p.basename(path)}.icloud'))
+              .exists());
+  DownloadResult? download;
+  if (Platform.isIOS) {
+    final slow = Timer(const Duration(milliseconds: 600), () async {
+      onSlow?.call(path, await LocalDirectoryAccess.fileSize(path));
+    });
+    try {
+      download = await LocalDirectoryAccess.download(path);
+    } finally {
+      slow.cancel();
+    }
+    there = await File(path).exists();
+  }
+  return (
+    path: path,
+    folder: name,
+    problem: localFileProblem(
+      folderSetUp: true,
+      folderReachable: true,
+      fileThere: there,
+      offloaded: offloaded,
+      download: download,
+    ),
+  );
 }
 
 List<LocalFolder> normalizeLocalFolders(List<LocalFolder> folders) {

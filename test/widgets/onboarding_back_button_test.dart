@@ -92,7 +92,7 @@ class _StubLocalFolders extends LocalFoldersState {
   List<LocalFolder> build() => const [];
 
   @override
-  void set(List<LocalFolder> value) => state = value;
+  void set(List<LocalFolder> value, {String? removing}) => state = value;
 }
 
 class _StubHideItems extends HideItemsState {

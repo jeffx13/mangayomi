@@ -400,7 +400,7 @@ class _ResetButtonState extends ConsumerState<_ResetButton> {
             child: Text(l10n.reset),
           )
         : TextButton.icon(
-            icon: const Icon(Icons.undo),
+            icon: const Icon(Symbols.undo_rounded),
             label: Text('${l10n.book_settings_reset} · ${l10n.undo}'),
             onPressed: () {
               notifier.restore(before);
@@ -464,8 +464,11 @@ class _ThemeSwatch extends StatelessWidget {
                 ),
                 alignment: Alignment.center,
                 child: selected
-                    // shiori: readable on both halves of the Auto swatch
-                    ? Icon(Icons.check, color: auto ? Colors.grey : colors.fg)
+                    ? Icon(
+                        Symbols.check_rounded,
+                        // shiori: readable on both halves of the Auto swatch
+                        color: auto ? Colors.grey : colors.fg,
+                      )
                     : auto
                     ? null
                     : Text(

@@ -16,6 +16,8 @@ import 'package:mangayomi/repositories/download_repository.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
 import 'package:mangayomi/services/local_books/local_directory_access.dart';
+import 'package:mangayomi/services/local_books/local_folders.dart';
+import 'package:mangayomi/services/local_books/open_rules.dart';
 import 'package:path/path.dart' as p;
 import 'package:mangayomi/utils/error_toast.dart';
 import 'package:mangayomi/utils/localized_message.dart';
@@ -40,7 +42,13 @@ void showDeleteMangaDialog({
           for (var id in mangaIdsList) {
             mangasList.add(mangaRepository.getById(id));
           }
-          final hasLocal = mangasList.any((m) => m.isLocalArchive ?? false);
+          // A title in a local folder is only taken out of the library here;
+          // its file is deleted from the title's own page.
+          bool shared(Manga m) => m.source == 'local';
+          final hasLocal = mangasList.any(
+            (m) => (m.isLocalArchive ?? false) && !shared(m),
+          );
+          final onlyShared = mangasList.isNotEmpty && mangasList.every(shared);
           return StatefulBuilder(
             builder: (context, setState) {
               final anything = deleteFromLib || deleteDownloads;
@@ -54,18 +62,16 @@ void showDeleteMangaDialog({
                       value: deleteFromLib,
                       onChanged: (v) => setState(() => deleteFromLib = v),
                     ),
-                    ShioriSwitchRow(
-                      title: hasLocal
-                          ? l10n.delete_files
-                          : itemType != ItemType.anime
-                          ? l10n.downloaded_chapters
-                          : l10n.downloaded_episodes,
-                      subtitle: hasLocal
-                          ? l10n.local_files_deleted_everywhere
-                          : null,
-                      value: deleteDownloads,
-                      onChanged: (v) => setState(() => deleteDownloads = v),
-                    ),
+                    if (!onlyShared)
+                      ShioriSwitchRow(
+                        title: hasLocal
+                            ? l10n.delete_files
+                            : itemType != ItemType.anime
+                            ? l10n.downloaded_chapters
+                            : l10n.downloaded_episodes,
+                        value: deleteDownloads,
+                        onChanged: (v) => setState(() => deleteDownloads = v),
+                      ),
                   ],
                 ),
                 actions: [
@@ -87,7 +93,7 @@ void showDeleteMangaDialog({
                                 // Delete files first: a local title's files are
                                 // its chapters, read before its records are
                                 // deleted.
-                                if (deleteDownloads) {
+                                if (deleteDownloads && !shared(manga)) {
                                   String mangaDirectory = "";
                                   if (local) {
                                     // For local archives the archive file IS the chapter — there is
@@ -120,7 +126,9 @@ void showDeleteMangaDialog({
                                   }
                                 }
                                 if (deleteFromLib &&
-                                    !(deleteDownloads && local)) {
+                                    !(deleteDownloads &&
+                                        local &&
+                                        !shared(manga))) {
                                   if (local && manga.source != 'local') {
                                     await _deleteKeptCopies(manga);
                                   }
@@ -174,13 +182,19 @@ Future<({String dir, List<String> failed})> _deleteImport(Manga manga) async {
     if (path == null || path.isEmpty) continue;
     final resolvedPath = await resolveLocalArchivePath(path);
     final dir = p.dirname(resolvedPath);
-    // On iOS this grants the app access to the folder, as reading it does.
-    if (listed.add(dir)) await LocalDirectoryAccess.listDirectory(dir);
+    // A file that can't be seen because its folder can't be reached is not
+    // deleted.
+    if (manga.source == 'local' && await localFolderProblem(path) != null) {
+      failed.add(resolvedPath);
+      continue;
+    }
     if (p.basename(p.dirname(dir)) == 'imports' &&
         p.basename(dir) == '${manga.id}') {
       importDir = dir;
     }
     try {
+      // On iOS this grants the app access to the folder, as reading it does.
+      if (listed.add(dir)) await LocalDirectoryAccess.listDirectory(dir);
       if (FileSystemEntity.isDirectorySync(resolvedPath)) {
         // An image folder inside the title's own folder.
         if (own != null && p.isWithin(own, resolvedPath)) {
@@ -222,47 +236,29 @@ void _toastKept(List<String> titles) => botToast(
   maxLines: 3,
 );
 
-/// Asks how to remove the local book [manga]: from the library only
-/// (false), or also deleting its file from the folder, on every device
-/// sharing it (true); null to keep it.
-Future<bool?> askRemoveLocalTitle(BuildContext context, Manga manga) {
+/// Asks, naming its files, whether to delete the local title [manga] from its
+/// folder for good.
+Future<bool> confirmDeleteLocalFiles(BuildContext context, Manga manga) {
   final l10n = l10nLocalizations(context)!;
-  return showDialog<bool>(
-    context: context,
-    builder: (dialogContext) => ShioriDialog(
-      title: manga.name ?? '',
-      content: Text(l10n.remove_local_title_msg),
-      actions: [
-        ShioriButton.quiet(
-          label: l10n.cancel,
-          onPressed: () => Navigator.pop(dialogContext),
-        ),
-        ShioriButton.quiet(
-          label: l10n.delete_file_everywhere,
-          destructive: true,
-          onPressed: () => Navigator.pop(dialogContext, true),
-        ),
-        ShioriButton(
-          label: l10n.remove_from_library,
-          onPressed: () => Navigator.pop(dialogContext, false),
-        ),
-      ],
-    ),
+  final files = summarizeNames([
+    for (final chapter in manga.chapters)
+      if ((chapter.archivePath ?? '').isNotEmpty)
+        p.basename(chapter.archivePath!),
+  ]);
+  return showShioriConfirm(
+    context,
+    title: manga.name ?? '',
+    message: l10n.delete_local_files_msg(files),
+    confirmLabel: l10n.delete_file_everywhere,
+    cancelLabel: l10n.cancel,
+    destructive: true,
   );
 }
 
-/// Removes the local book [manga] from the library, where the next scan
-/// leaves it out, or with [deleteFile] deletes its file and forgets it. False
-/// when a file could not be deleted: the title then stays.
-Future<bool> removeLocalTitle(Manga manga, {required bool deleteFile}) async {
-  if (!deleteFile) {
-    await mangaRepository.save(
-      manga
-        ..favorite = false
-        ..dateAdded = 0,
-    );
-    return true;
-  }
+/// Deletes the files of the local title [manga] and forgets it. False when a
+/// file could not be deleted, or its folder could not be reached: the title
+/// then stays.
+Future<bool> deleteLocalTitle(Manga manga) async {
   final (:dir, :failed) = await _deleteImport(manga);
   if (failed.isNotEmpty) {
     _toastKept([manga.name ?? '']);
@@ -341,18 +337,13 @@ void showImportLocalDialog(BuildContext context, ItemType itemType) {
                     setState(() => isLoading = true);
                     try {
                       // Watched, not read: the provider is autoDispose.
-                      final added = await ref.watch(
+                      final result = await ref.watch(
                         importArchivesFromFileProvider(
                           itemType: itemType,
                           null,
                         ).future,
                       );
-                      if (!added) {
-                        botToast(
-                          localizedMessage((l10n) => l10n.book_not_added),
-                          tone: ShioriToastTone.error,
-                        );
-                      }
+                      reportImport(result);
                     } catch (e, stack) {
                       // Report the error and let the dialog close; a failure
                       // used to leave it spinning with Cancel disabled.

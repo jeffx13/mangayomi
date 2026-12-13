@@ -49,43 +49,48 @@ const ChapterSchema = CollectionSchema(
       name: r'duration',
       type: IsarType.string,
     ),
-    r'isBookmarked': PropertySchema(
+    r'fileStamp': PropertySchema(
       id: 8,
+      name: r'fileStamp',
+      type: IsarType.string,
+    ),
+    r'isBookmarked': PropertySchema(
+      id: 9,
       name: r'isBookmarked',
       type: IsarType.bool,
     ),
-    r'isExtra': PropertySchema(id: 9, name: r'isExtra', type: IsarType.bool),
-    r'isFiller': PropertySchema(id: 10, name: r'isFiller', type: IsarType.bool),
-    r'isRead': PropertySchema(id: 11, name: r'isRead', type: IsarType.bool),
+    r'isExtra': PropertySchema(id: 10, name: r'isExtra', type: IsarType.bool),
+    r'isFiller': PropertySchema(id: 11, name: r'isFiller', type: IsarType.bool),
+    r'isRead': PropertySchema(id: 12, name: r'isRead', type: IsarType.bool),
     r'lastPageRead': PropertySchema(
-      id: 12,
+      id: 13,
       name: r'lastPageRead',
       type: IsarType.string,
     ),
-    r'mangaId': PropertySchema(id: 13, name: r'mangaId', type: IsarType.long),
-    r'name': PropertySchema(id: 14, name: r'name', type: IsarType.string),
-    r'number': PropertySchema(id: 15, name: r'number', type: IsarType.double),
+    r'mangaId': PropertySchema(id: 14, name: r'mangaId', type: IsarType.long),
+    r'name': PropertySchema(id: 15, name: r'name', type: IsarType.string),
+    r'number': PropertySchema(id: 16, name: r'number', type: IsarType.double),
     r'position': PropertySchema(
-      id: 16,
+      id: 17,
       name: r'position',
       type: IsarType.string,
     ),
     r'scanlator': PropertySchema(
-      id: 17,
+      id: 18,
       name: r'scanlator',
       type: IsarType.string,
     ),
     r'thumbnailUrl': PropertySchema(
-      id: 18,
+      id: 19,
       name: r'thumbnailUrl',
       type: IsarType.string,
     ),
     r'updatedAt': PropertySchema(
-      id: 19,
+      id: 20,
       name: r'updatedAt',
       type: IsarType.long,
     ),
-    r'url': PropertySchema(id: 20, name: r'url', type: IsarType.string),
+    r'url': PropertySchema(id: 21, name: r'url', type: IsarType.string),
   },
 
   estimateSize: _chapterEstimateSize,
@@ -224,6 +229,12 @@ int _chapterEstimateSize(
     }
   }
   {
+    final value = object.fileStamp;
+    if (value != null) {
+      bytesCount += 3 + value.length * 3;
+    }
+  }
+  {
     final value = object.lastPageRead;
     if (value != null) {
       bytesCount += 3 + value.length * 3;
@@ -276,19 +287,20 @@ void _chapterSerialize(
   writer.writeString(offsets[5], object.description);
   writer.writeString(offsets[6], object.downloadSize);
   writer.writeString(offsets[7], object.duration);
-  writer.writeBool(offsets[8], object.isBookmarked);
-  writer.writeBool(offsets[9], object.isExtra);
-  writer.writeBool(offsets[10], object.isFiller);
-  writer.writeBool(offsets[11], object.isRead);
-  writer.writeString(offsets[12], object.lastPageRead);
-  writer.writeLong(offsets[13], object.mangaId);
-  writer.writeString(offsets[14], object.name);
-  writer.writeDouble(offsets[15], object.number);
-  writer.writeString(offsets[16], object.position);
-  writer.writeString(offsets[17], object.scanlator);
-  writer.writeString(offsets[18], object.thumbnailUrl);
-  writer.writeLong(offsets[19], object.updatedAt);
-  writer.writeString(offsets[20], object.url);
+  writer.writeString(offsets[8], object.fileStamp);
+  writer.writeBool(offsets[9], object.isBookmarked);
+  writer.writeBool(offsets[10], object.isExtra);
+  writer.writeBool(offsets[11], object.isFiller);
+  writer.writeBool(offsets[12], object.isRead);
+  writer.writeString(offsets[13], object.lastPageRead);
+  writer.writeLong(offsets[14], object.mangaId);
+  writer.writeString(offsets[15], object.name);
+  writer.writeDouble(offsets[16], object.number);
+  writer.writeString(offsets[17], object.position);
+  writer.writeString(offsets[18], object.scanlator);
+  writer.writeString(offsets[19], object.thumbnailUrl);
+  writer.writeLong(offsets[20], object.updatedAt);
+  writer.writeString(offsets[21], object.url);
 }
 
 Chapter _chapterDeserialize(
@@ -304,23 +316,24 @@ Chapter _chapterDeserialize(
     description: reader.readStringOrNull(offsets[5]),
     downloadSize: reader.readStringOrNull(offsets[6]),
     duration: reader.readStringOrNull(offsets[7]),
+    fileStamp: reader.readStringOrNull(offsets[8]),
     id: id,
-    isBookmarked: reader.readBoolOrNull(offsets[8]),
-    isExtra: reader.readBoolOrNull(offsets[9]),
-    isFiller: reader.readBoolOrNull(offsets[10]),
-    isRead: reader.readBoolOrNull(offsets[11]),
-    lastPageRead: reader.readStringOrNull(offsets[12]),
-    mangaId: reader.readLongOrNull(offsets[13]),
-    name: reader.readStringOrNull(offsets[14]),
-    number: reader.readDoubleOrNull(offsets[15]),
-    scanlator: reader.readStringOrNull(offsets[17]),
-    thumbnailUrl: reader.readStringOrNull(offsets[18]),
-    updatedAt: reader.readLongOrNull(offsets[19]),
-    url: reader.readStringOrNull(offsets[20]),
+    isBookmarked: reader.readBoolOrNull(offsets[9]),
+    isExtra: reader.readBoolOrNull(offsets[10]),
+    isFiller: reader.readBoolOrNull(offsets[11]),
+    isRead: reader.readBoolOrNull(offsets[12]),
+    lastPageRead: reader.readStringOrNull(offsets[13]),
+    mangaId: reader.readLongOrNull(offsets[14]),
+    name: reader.readStringOrNull(offsets[15]),
+    number: reader.readDoubleOrNull(offsets[16]),
+    scanlator: reader.readStringOrNull(offsets[18]),
+    thumbnailUrl: reader.readStringOrNull(offsets[19]),
+    updatedAt: reader.readLongOrNull(offsets[20]),
+    url: reader.readStringOrNull(offsets[21]),
   );
   object.annotations = reader.readStringOrNull(offsets[0]);
   object.depth = reader.readLongOrNull(offsets[4]);
-  object.position = reader.readStringOrNull(offsets[16]);
+  object.position = reader.readStringOrNull(offsets[17]);
   return object;
 }
 
@@ -348,7 +361,7 @@ P _chapterDeserializeProp<P>(
     case 7:
       return (reader.readStringOrNull(offset)) as P;
     case 8:
-      return (reader.readBoolOrNull(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 9:
       return (reader.readBoolOrNull(offset)) as P;
     case 10:
@@ -356,22 +369,24 @@ P _chapterDeserializeProp<P>(
     case 11:
       return (reader.readBoolOrNull(offset)) as P;
     case 12:
-      return (reader.readStringOrNull(offset)) as P;
+      return (reader.readBoolOrNull(offset)) as P;
     case 13:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 14:
-      return (reader.readStringOrNull(offset)) as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 15:
-      return (reader.readDoubleOrNull(offset)) as P;
-    case 16:
       return (reader.readStringOrNull(offset)) as P;
+    case 16:
+      return (reader.readDoubleOrNull(offset)) as P;
     case 17:
       return (reader.readStringOrNull(offset)) as P;
     case 18:
       return (reader.readStringOrNull(offset)) as P;
     case 19:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 20:
+      return (reader.readLongOrNull(offset)) as P;
+    case 21:
       return (reader.readStringOrNull(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -2257,6 +2272,168 @@ extension ChapterQueryFilter
     });
   }
 
+  QueryBuilder<Chapter, Chapter, QAfterFilterCondition> fileStampIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'fileStamp'),
+      );
+    });
+  }
+
+  QueryBuilder<Chapter, Chapter, QAfterFilterCondition> fileStampIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'fileStamp'),
+      );
+    });
+  }
+
+  QueryBuilder<Chapter, Chapter, QAfterFilterCondition> fileStampEqualTo(
+    String? value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'fileStamp',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Chapter, Chapter, QAfterFilterCondition> fileStampGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'fileStamp',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Chapter, Chapter, QAfterFilterCondition> fileStampLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'fileStamp',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Chapter, Chapter, QAfterFilterCondition> fileStampBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'fileStamp',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Chapter, Chapter, QAfterFilterCondition> fileStampStartsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'fileStamp',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Chapter, Chapter, QAfterFilterCondition> fileStampEndsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'fileStamp',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Chapter, Chapter, QAfterFilterCondition> fileStampContains(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'fileStamp',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Chapter, Chapter, QAfterFilterCondition> fileStampMatches(
+    String pattern, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'fileStamp',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Chapter, Chapter, QAfterFilterCondition> fileStampIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'fileStamp', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<Chapter, Chapter, QAfterFilterCondition> fileStampIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'fileStamp', value: ''),
+      );
+    });
+  }
+
   QueryBuilder<Chapter, Chapter, QAfterFilterCondition> idIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
@@ -3769,6 +3946,18 @@ extension ChapterQuerySortBy on QueryBuilder<Chapter, Chapter, QSortBy> {
     });
   }
 
+  QueryBuilder<Chapter, Chapter, QAfterSortBy> sortByFileStamp() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'fileStamp', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Chapter, Chapter, QAfterSortBy> sortByFileStampDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'fileStamp', Sort.desc);
+    });
+  }
+
   QueryBuilder<Chapter, Chapter, QAfterSortBy> sortByIsBookmarked() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'isBookmarked', Sort.asc);
@@ -4024,6 +4213,18 @@ extension ChapterQuerySortThenBy
     });
   }
 
+  QueryBuilder<Chapter, Chapter, QAfterSortBy> thenByFileStamp() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'fileStamp', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Chapter, Chapter, QAfterSortBy> thenByFileStampDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'fileStamp', Sort.desc);
+    });
+  }
+
   QueryBuilder<Chapter, Chapter, QAfterSortBy> thenById() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'id', Sort.asc);
@@ -4255,6 +4456,14 @@ extension ChapterQueryWhereDistinct
     });
   }
 
+  QueryBuilder<Chapter, Chapter, QDistinct> distinctByFileStamp({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'fileStamp', caseSensitive: caseSensitive);
+    });
+  }
+
   QueryBuilder<Chapter, Chapter, QDistinct> distinctByIsBookmarked() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'isBookmarked');
@@ -4399,6 +4608,12 @@ extension ChapterQueryProperty
   QueryBuilder<Chapter, String?, QQueryOperations> durationProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'duration');
+    });
+  }
+
+  QueryBuilder<Chapter, String?, QQueryOperations> fileStampProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'fileStamp');
     });
   }
 

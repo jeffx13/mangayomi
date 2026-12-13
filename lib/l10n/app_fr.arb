@@ -888,7 +888,6 @@
   "failed_to_create_cbz": "Échec de la création du CBZ : {error}",
   "error_reading_cover_image": "Erreur de lecture de l'image de couverture : {error}",
   "error_reading_metadata": "Erreur de lecture des métadonnées : {error}",
-  "error_saving_chapter_episode_to_library": "Erreur lors de l'enregistrement du chapitre/épisode dans la bibliothèque : {error}",
   "error_reading_chapter_cover_image": "Erreur de lecture de la couverture du chapitre : {error}",
   "error_reading_archive_cover_image": "Erreur de lecture de la couverture de l'archive : {error}",
   "error_getting_local_library": "Erreur lors de la récupération de la bibliothèque locale : {error}",
@@ -1152,11 +1151,6 @@
     }
   },
   "@error_reading_metadata": {
-    "placeholders": {
-      "error": {}
-    }
-  },
-  "@error_saving_chapter_episode_to_library": {
     "placeholders": {
       "error": {}
     }

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:shiori/shiori.dart';
 import 'package:mangayomi/models/book_annotation.dart';
 import 'package:mangayomi/modules/novel/book_reader/book_reader_options.dart';
 import 'package:mangayomi/modules/novel/book_reader/book_reader_view.dart';
@@ -250,8 +251,8 @@ class _ContentsState extends State<_Contents> {
                       : MaterialLocalizations.of(context).expandedIconTapHint,
                   icon: Icon(
                     _collapsed.contains(key)
-                        ? Icons.expand_more
-                        : Icons.expand_less,
+                        ? Symbols.expand_more_rounded
+                        : Symbols.expand_less_rounded,
                   ),
                   onPressed: () => setState(() {
                     if (!_collapsed.remove(key)) _collapsed.add(key);
@@ -326,7 +327,7 @@ class _NotesState extends State<_Notes> {
             alignment: AlignmentDirectional.centerEnd,
             child: Builder(
               builder: (context) => TextButton.icon(
-                icon: const Icon(Icons.ios_share),
+                icon: const Icon(Symbols.ios_share_rounded),
                 label: Text(l10n.book_export),
                 onPressed: () => _export(context, [
                   for (final n in notes)
@@ -363,7 +364,7 @@ class _NotesState extends State<_Notes> {
               }
               return ListTile(
                 leading: widget.bookmarks
-                    ? const Icon(Icons.bookmark)
+                    ? const Icon(Symbols.bookmark_rounded, fill: 1)
                     : Container(
                         width: 4,
                         height: 40,
@@ -385,7 +386,7 @@ class _NotesState extends State<_Notes> {
                 ),
                 trailing: IconButton(
                   tooltip: l10n.delete,
-                  icon: const Icon(Icons.delete_outline),
+                  icon: const Icon(Symbols.delete_rounded),
                   onPressed: () => setState(() {
                     reader.removeAnnotation(note, index);
                     _removed[note.id] = (note, index);
@@ -477,10 +478,10 @@ class _SearchState extends State<_Search> {
             textInputAction: TextInputAction.search,
             decoration: InputDecoration(
               hintText: l10n.book_search_hint,
-              prefixIcon: const Icon(Icons.search),
+              prefixIcon: const Icon(Symbols.search_rounded),
               suffixIcon: IconButton(
                 tooltip: MaterialLocalizations.of(context).clearButtonTooltip,
-                icon: const Icon(Icons.clear),
+                icon: const Icon(Symbols.close_rounded),
                 onPressed: () {
                   _field.clear();
                   reader.clearSearch();
@@ -504,7 +505,7 @@ class _SearchState extends State<_Search> {
                   caseSensitive: false,
                 ).hasMatch(_field.text)))
           ListTile(
-            leading: const Icon(Icons.find_in_page_outlined),
+            leading: const Icon(Symbols.find_in_page_rounded),
             title: Text(l10n.book_go_to_page(_field.text.trim())),
             onTap: () {
               Navigator.pop(context);
@@ -529,7 +530,7 @@ class _SearchState extends State<_Search> {
                 ),
                 if (search.done && !search.all)
                   ListTile(
-                    leading: const Icon(Icons.manage_search),
+                    leading: const Icon(Symbols.manage_search_rounded),
                     title: Text(l10n.book_search_all_chapters),
                     subtitle: Text(l10n.book_search_opened_only),
                     onTap: () => reader.search(search.query, all: true),

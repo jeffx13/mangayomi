@@ -27,6 +27,7 @@ import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/repositories/track_repository.dart';
 import 'package:mangayomi/repositories/update_repository.dart';
 import 'package:mangayomi/repositories/vocabulary_repository.dart';
+import 'package:mangayomi/services/local_books/local_sync.dart';
 import 'package:mangayomi/services/sync/device_local_settings.dart';
 import 'package:mangayomi/services/sync/sync_wire_types.dart';
 import 'package:mangayomi/utils/error_toast.dart';
@@ -75,11 +76,12 @@ class SyncEntityApplier {
       if (remaps.manga != null) _applyMangaRemap(remaps.manga!);
       if (remaps.chapter != null) _applyChapterRemap(remaps.chapter!);
 
+      final categoryAliases = <int, int>{};
       for (final row in (response['categories'] as List? ?? [])) {
-        _applyCategory(row as Map<String, dynamic>);
+        _applyCategory(row as Map<String, dynamic>, categoryAliases);
       }
       for (final row in (response['manga'] as List? ?? [])) {
-        _applyManga(row as Map<String, dynamic>);
+        _applyManga(row as Map<String, dynamic>, categoryAliases);
       }
       applyOrWait('chapters', _applyChapter);
       applyOrWait('tracks', _applyTrack);
@@ -148,7 +150,10 @@ class SyncEntityApplier {
     }
   }
 
-  void _applyCategory(Map<String, dynamic> wire) {
+  // [aliases] maps the clientId a category had here before the hub's one
+  // replaced it to that one: a title that references either keeps the
+  // category.
+  void _applyCategory(Map<String, dynamic> wire, Map<int, int> aliases) {
     final incoming = wire['updatedAt'] as int;
     final name = wire['name'] as String;
     final forItemType = itemTypeFromWire(wire['forItemType'] as String);
@@ -159,7 +164,22 @@ class SyncEntityApplier {
             .getByItemType(forItemType)
             .where((c) => c.name == name)
             .firstOrNull;
-    if (existing != null && (existing.updatedAt ?? 0) >= incoming) return;
+    final previous = existing?.clientId;
+    if (previous != null && previous != wire['clientId']) {
+      aliases[previous] = wire['clientId'] as int;
+    }
+    if (existing != null && (existing.updatedAt ?? 0) >= incoming) {
+      if (previous != wire['clientId']) {
+        // Not older, but the same category: it takes the hub's id, and goes
+        // up again under it.
+        categoryRepository.putSync(
+          existing
+            ..clientId = wire['clientId'] as int
+            ..updatedAt = DateTime.now().millisecondsSinceEpoch,
+        );
+      }
+      return;
+    }
     final category =
         existing ?? Category(name: '', forItemType: ItemType.manga);
     category
@@ -173,29 +193,45 @@ class SyncEntityApplier {
     categoryRepository.putSync(category);
   }
 
-  void _applyManga(Map<String, dynamic> wire) {
+  void _applyManga(Map<String, dynamic> wire, Map<int, int> categoryAliases) {
     final incoming = wire['updatedAt'] as int;
     final clientId = wire['clientId'] as int;
     var existing = mangaRepository.getByClientId(clientId);
-    // Not known by clientId yet: this device may have added the same title
-    // on its own before ever syncing. Fall back to a natural-key match so it
-    // adopts that row instead of creating a duplicate. Links are paths that
-    // different sources share, so the source counts too.
     final link = wire['link'] as String? ?? '';
-    if (existing == null && link.isNotEmpty) {
+    final itemType = itemTypeFromWire(wire['itemType'] as String);
+    final isLocal = wire['isLocalArchive'] == true && wire['source'] == 'local';
+    if (isLocal) {
+      // A title of the local folders is the same one on any device that has
+      // it, whatever the folder is called there: matched by its path inside
+      // the folder.
+      if (existing == null) {
+        final rows = mangaRepository.getLocalByItemType(itemType);
+        final match = matchLocalTitle(link, [
+          for (final m in rows) m.link ?? '',
+        ]);
+        existing = rows.where((m) => m.link == match).firstOrNull;
+      }
+      // Nothing of a title outside the library is worth a row of its own.
+      if (existing == null && wire['favorite'] != true) return;
+    } else if (existing == null && link.isNotEmpty) {
+      // Not known by clientId yet: this device may have added the same title
+      // on its own before ever syncing. Fall back to a natural-key match so it
+      // adopts that row instead of creating a duplicate. Links are paths that
+      // different sources share, so the source counts too.
       existing = mangaRepository.findBySourceLinkAndItemType(
         wire['source'] as String?,
         wire['lang'] as String?,
         link,
-        itemTypeFromWire(wire['itemType'] as String),
+        itemType,
       );
     }
     if (existing != null && (existing.updatedAt ?? 0) >= incoming) return;
 
     final categoryClientIds = (wire['categoryClientIds'] as List?)?.cast<int>();
     final localCategoryIds = categoryClientIds
-        ?.map((id) => categoryRepository.getByClientId(id)?.id)
+        ?.map((id) => _categoryByClientId(id, categoryAliases)?.id)
         .nonNulls
+        .toSet()
         .toList();
 
     final manga =
@@ -223,8 +259,11 @@ class SyncEntityApplier {
     manga
       ..clientId = clientId
       ..source = wire['source'] as String?
-      ..link = wire['link'] as String?
-      ..itemType = itemTypeFromWire(wire['itemType'] as String)
+      // A local title keeps the path it has on this device.
+      ..link = isLocal && existing != null && isLocalTitle(existing)
+          ? existing.link
+          : wire['link'] as String?
+      ..itemType = itemType
       ..name = wire['name'] as String?
       ..imageUrl = wire['imageUrl'] as String?
       ..description = wire['description'] as String?
@@ -245,6 +284,18 @@ class SyncEntityApplier {
     mangaRepository.putSync(manga);
   }
 
+  Category? _categoryByClientId(int clientId, Map<int, int> aliases) {
+    var id = clientId;
+    for (var hops = 0; hops <= aliases.length; hops++) {
+      final category = categoryRepository.getByClientId(id);
+      if (category != null) return category;
+      final next = aliases[id];
+      if (next == null) return null;
+      id = next;
+    }
+    return null;
+  }
+
   /// False when its manga isn't here (yet).
   bool _applyChapter(Map<String, dynamic> wire) {
     final incoming = wire['updatedAt'] as int;
@@ -256,7 +307,27 @@ class SyncEntityApplier {
 
     var existing = chapterRepository.getByClientId(clientId);
     final url = wire['url'] as String? ?? '';
-    if (url.isNotEmpty) {
+    final archivePath = wire['archivePath'] as String? ?? '';
+    if (existing == null && mangaLocal.isLocalArchive == true) {
+      // The volumes of one title repeat their section ids: a chapter is its
+      // file's path inside the folder and its section.
+      final rows = chapterRepository.getAllByMangaId(mangaLocal.id);
+      final id = matchLocalChapter(
+        [
+          for (final c in rows)
+            (
+              id: c.id!,
+              path: c.archivePath ?? '',
+              url: c.url ?? '',
+              name: c.name ?? '',
+            ),
+        ],
+        path: archivePath,
+        url: url,
+        name: wire['name'] as String? ?? '',
+      );
+      existing = rows.where((c) => c.id == id).firstOrNull;
+    } else if (url.isNotEmpty) {
       existing ??= chapterRepository.findByUrlAndMangaId(url, mangaLocal.id!);
     } else {
       // Chapters of a local folder have no url, and two devices that scan
@@ -300,6 +371,10 @@ class SyncEntityApplier {
       ..clientId = clientId
       ..mangaId = mangaLocal.id
       ..name = wire['name'] as String?
+      // A book already found on this device keeps its path.
+      ..archivePath = (chapter.archivePath ?? '').isEmpty
+          ? archivePath
+          : chapter.archivePath
       ..url = wire['url'] as String? ?? ''
       ..scanlator = wire['scanlator'] as String? ?? ''
       ..dateUpload = (wire['dateUpload'] as int?)?.toString() ?? ''

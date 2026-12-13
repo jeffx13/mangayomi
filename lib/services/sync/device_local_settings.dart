@@ -8,6 +8,7 @@ const deviceLocalSettingsKeys = {
   // Folders and paths.
   'localFolders',
   'namedLocalFolders',
+  'removedLocalFolders',
   'downloadLocation',
   'autoBackupLocation',
   'booksFolderName',
@@ -104,7 +105,5 @@ Settings keepLocalSettings(
   for (final key in keys) {
     merged[key] = local[key];
   }
-  return Settings.fromJson(merged)
-    ..id = current.id
-    ..booksToRename = current.booksToRename;
+  return Settings.fromJson(merged)..id = current.id;
 }

@@ -1249,7 +1249,6 @@
   "failed_to_create_cbz": "Falha ao criar CBZ: {error}",
   "error_reading_cover_image": "Erro ao ler capa: {error}",
   "error_reading_metadata": "Erro ao ler metadados: {error}",
-  "error_saving_chapter_episode_to_library": "Erro ao guardar na biblioteca: {error}",
   "error_reading_chapter_cover_image": "Erro ao ler capa do capítulo: {error}",
   "error_reading_archive_cover_image": "Erro ao ler capa do arquivo: {error}",
   "error_getting_local_library": "Erro ao obter biblioteca local: {error}",
@@ -1384,11 +1383,6 @@
     }
   },
   "@error_reading_metadata": {
-    "placeholders": {
-      "error": {}
-    }
-  },
-  "@error_saving_chapter_episode_to_library": {
     "placeholders": {
       "error": {}
     }

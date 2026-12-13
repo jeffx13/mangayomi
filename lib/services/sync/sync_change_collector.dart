@@ -25,6 +25,7 @@ import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/repositories/track_repository.dart';
 import 'package:mangayomi/repositories/update_repository.dart';
 import 'package:mangayomi/repositories/vocabulary_repository.dart';
+import 'package:mangayomi/services/local_books/local_sync.dart';
 import 'package:mangayomi/services/sync/device_local_settings.dart';
 import 'package:mangayomi/services/sync/sync_wire_types.dart';
 import 'package:mangayomi_sync/mangayomi_sync.dart';
@@ -140,6 +141,7 @@ class ChangedRows {
       settingsWire = _settingsToWire(current);
     }
 
+    final outside = _localTitlesOutsideLibrary();
     return ChangedRows.fromRows(
       categories: categoryRepository
           .getChangedSince(since)
@@ -147,26 +149,31 @@ class ChangedRows {
           .toList(),
       manga: mangaRepository
           .getChangedSince(since)
+          .where(_sendsTitle)
           .map((m) => _mangaToWire(m))
           .nonNulls
           .toList(),
       chapters: chapterRepository
           .getChangedSince(since)
+          .where((c) => !outside.contains(c.mangaId))
           .map((c) => _chapterToWire(c))
           .nonNulls
           .toList(),
       tracks: trackRepository
           .getChangedSince(since)
+          .where((t) => !outside.contains(t.mangaId))
           .map((t) => _trackToWire(t))
           .nonNulls
           .toList(),
       histories: historyRepository
           .getChangedSince(since)
+          .where((h) => !outside.contains(h.mangaId))
           .map((h) => _historyToWire(h))
           .nonNulls
           .toList(),
       updates: updateRepository
           .getChangedSince(since)
+          .where((u) => !outside.contains(u.mangaId))
           .map((u) => _updateToWire(u))
           .nonNulls
           .toList(),
@@ -189,30 +196,36 @@ class ChangedRows {
       settingsRepository.current,
       forcedUpdatedAt: forcedUpdatedAt,
     );
+    final outside = _localTitlesOutsideLibrary();
     return ChangedRows.fromRows(
       categories: categoryRepository.getAll().map(_categoryToWire).toList(),
       manga: mangaRepository
           .getAll()
+          .where(_sendsTitle)
           .map((m) => _mangaToWire(m, forcedUpdatedAt: forcedUpdatedAt))
           .nonNulls
           .toList(),
       chapters: chapterRepository
           .getAll()
+          .where((c) => !outside.contains(c.mangaId))
           .map((c) => _chapterToWire(c, forcedUpdatedAt: forcedUpdatedAt))
           .nonNulls
           .toList(),
       tracks: trackRepository
           .getAll()
+          .where((t) => !outside.contains(t.mangaId))
           .map((t) => _trackToWire(t, forcedUpdatedAt: forcedUpdatedAt))
           .nonNulls
           .toList(),
       histories: historyRepository
           .getAll()
+          .where((h) => !outside.contains(h.mangaId))
           .map((h) => _historyToWire(h, forcedUpdatedAt: forcedUpdatedAt))
           .nonNulls
           .toList(),
       updates: updateRepository
           .getAll()
+          .where((u) => !outside.contains(u.mangaId))
           .map((u) => _updateToWire(u, forcedUpdatedAt: forcedUpdatedAt))
           .nonNulls
           .toList(),
@@ -310,6 +323,19 @@ Map<String, dynamic>? _noteUnsent(
   return null;
 }
 
+bool _sendsTitle(Manga m) => sendsTitle(
+  isLocal: m.isLocalArchive == true,
+  favorite: m.favorite == true,
+  updatedAt: m.updatedAt ?? 0,
+);
+
+/// The ids of the local titles that are not in the library, whose rows stay
+/// on this device.
+Set<int?> _localTitlesOutsideLibrary() => {
+  for (final m in mangaRepository.getLocalArchive())
+    if (!sendsTitleRows(isLocal: true, favorite: m.favorite == true)) m.id,
+};
+
 Map<String, dynamic>? _wordToWire(VocabularyWord w, {int? forcedUpdatedAt}) =>
     (w.clientId ?? 0) <= 0
     ? null
@@ -400,6 +426,8 @@ Map<String, dynamic>? _chapterToWire(Chapter c, {int? forcedUpdatedAt}) {
     // Older apps ignore these, and older hosts and servers leave them out.
     'number': c.number,
     'isExtra': c.isExtra ?? false,
+    // A local book's path: older apps ignore it, older hosts leave it out.
+    if ((c.archivePath ?? '').isNotEmpty) 'archivePath': c.archivePath,
     'updatedAt': forcedUpdatedAt ?? c.updatedAt ?? 0,
   };
 }

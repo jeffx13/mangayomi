@@ -11,6 +11,9 @@ import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/utils/cached_network.dart';
 import 'package:mangayomi/utils/item_type_localization.dart';
 import 'package:mangayomi/utils/language.dart';
+import 'package:mangayomi/services/local_books/local_identity.dart'
+    show folderOf;
+import 'package:mangayomi/services/local_books/local_titles.dart';
 
 /// Opens [source]'s Popular page, or its Latest, and marks it the last used.
 void openSource(
@@ -42,7 +45,9 @@ class SourceListTile extends StatelessWidget {
       builder: (context, ref, child) => ListTile(
         onTap: () => openSource(context, source, itemType, latest: false),
         leading: SourceIcon(iconUrl: source.iconUrl),
-        subtitle: SourceMeta(source: source),
+        subtitle: isLocal
+            ? LocalSourceSummary(itemType: itemType)
+            : SourceMeta(source: source),
         title: Text(
           !isLocal
               ? source.name!
@@ -138,7 +143,10 @@ class TvSourceRow extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
-                          SourceMeta(source: source),
+                          if (isLocal)
+                            LocalSourceSummary(itemType: itemType)
+                          else
+                            SourceMeta(source: source),
                         ],
                       ),
                     ),
@@ -247,6 +255,26 @@ class SourceMeta extends StatelessWidget {
         if (source.isNsfw ?? false)
           EntryBadgeChip(label: 'NSFW', tone: tokens.color.error),
       ],
+    );
+  }
+}
+
+/// How much the Local source holds: its titles and the folders they are in.
+class LocalSourceSummary extends ConsumerWidget {
+  const LocalSourceSummary({super.key, required this.itemType});
+
+  final ItemType itemType;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final titles = ref.watch(localListedProvider(itemType)).value ?? const [];
+    final folders = {for (final m in titles) folderOf(m.link ?? '')}.length;
+    return Text(
+      titles.isEmpty
+          ? l10n.local_source_empty
+          : l10n.local_source_summary(titles.length, folders),
+      style: context.shiori.caption,
     );
   }
 }

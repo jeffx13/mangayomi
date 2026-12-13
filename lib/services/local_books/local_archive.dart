@@ -2,10 +2,14 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:mangayomi/core/navigation/app_navigator.dart';
+import 'package:mangayomi/eval/model/m_bridge.dart' show botToast;
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/services/local_books/file_scanner.dart';
+import 'package:mangayomi/providers/l10n_providers.dart';
+import 'package:mangayomi/services/local_books/import_rules.dart';
 import 'package:mangayomi/services/local_books/local_file_classifier.dart';
 import 'package:mangayomi/services/archive_reader/models/models.dart';
 import 'package:mangayomi/providers/storage_provider.dart';
@@ -22,13 +26,14 @@ import 'package:mangayomi/services/archive_reader/providers/archive_reader_provi
 import 'package:mangayomi/services/local_books/epub_structure.dart';
 import 'package:mangayomi/utils/manga_cover_actions.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:shiori/shiori.dart';
 export 'package:mangayomi/utils/manga_cover_actions.dart'
     show Uint8ListExtensions;
 part 'local_archive.g.dart';
 
-/// False when the books folder cannot be reached and nothing was added.
+/// What an import of books made of the files.
 @riverpod
-Future<bool> importArchivesFromFile(
+Future<ImportResult> importArchivesFromFile(
   Ref ref,
   Manga? mManga, {
   required ItemType itemType,
@@ -36,7 +41,7 @@ Future<bool> importArchivesFromFile(
 }) async {
   final keepAlile = ref.keepAlive();
   try {
-    var added = true;
+    var result = const ImportResult();
     List<PlatformFile> files = await FilePicker.pickFiles(
       type: FileType.custom,
       allowedExtensions: switch (itemType) {
@@ -49,12 +54,15 @@ Future<bool> importArchivesFromFile(
     // New books and volumes go into the books folder, where the scanner reads
     // them, as on every device using that folder.
     if (files.isNotEmpty && mManga == null && itemType != ItemType.anime) {
-      added =
-          await importIntoBooksFolder(ref, [
-            for (final file in files)
-              if (file.path != null) file.path!,
-          ]) !=
-          null;
+      final paths = [
+        for (final file in files)
+          if (file.path != null) file.path!,
+      ];
+      result = await importIntoBooksFolder(
+        ref,
+        paths,
+        series: await askVolumes(paths),
+      );
     } else if (files.isNotEmpty) {
       final dateNow = DateTime.now().millisecondsSinceEpoch;
       final manga =
@@ -148,48 +156,119 @@ Future<bool> importArchivesFromFile(
       }
     }
     keepAlile.close();
-    return added;
+    return result;
   } catch (e) {
     keepAlile.close();
     rethrow;
   }
 }
 
-/// Imports a file opened in Mangayomi from Files or another app into the
-/// books folder. [path] is the copy iOS made in its own folder in tmp
-/// (ios/Runner/AppDelegate.swift, OpenedFiles); it is removed afterwards.
+/// Imports files opened in Mangayomi from Files or another app into the
+/// books folder. Each of [paths] is the copy iOS made in its own folder in
+/// tmp (ios/Runner/AppDelegate.swift, OpenedFiles); they are removed
+/// afterwards. See [importIntoBooksFolder] for [series].
 @riverpod
-Future<Manga?> openedFile(Ref ref, String path) async {
+Future<ImportResult> openedFiles(
+  Ref ref,
+  List<String> paths, {
+  String? series,
+}) async {
   final keepAlive = ref.keepAlive();
   try {
-    return await importIntoBooksFolder(ref, [path]);
+    return await importIntoBooksFolder(ref, paths, series: series);
   } finally {
     keepAlive.close();
-    final handover = p.dirname(path);
-    if (p.basename(p.dirname(handover)) == 'Opened') {
-      try {
-        await Directory(handover).delete(recursive: true);
-      } catch (_) {}
+    for (final path in paths) {
+      final handover = p.dirname(path);
+      if (p.basename(p.dirname(handover)) == 'Opened') {
+        try {
+          await Directory(handover).delete(recursive: true);
+        } catch (_) {}
+      }
     }
   }
 }
 
-/// An imported book that could not be read.
-class UnreadableBooksException implements Exception {
-  UnreadableBooksException(this.message);
-  final String message;
+/// What an import into the books folder came to.
+class ImportResult {
+  const ImportResult({
+    this.titles = const [],
+    this.alreadyThere = const [],
+    this.unreadable = const [],
+    this.unreachable,
+  });
 
-  @override
-  String toString() => message;
+  /// The titles now in the library.
+  final List<Manga> titles;
+
+  /// Names of the files the books folder already had.
+  final List<String> alreadyThere;
+
+  /// Names of the files that could not be read and were not kept.
+  final List<String> unreadable;
+
+  /// The name of the books folder when it could not be reached: nothing was
+  /// added.
+  final String? unreachable;
+
+  /// What the reader should be told, or null when all went well.
+  String? get message {
+    final lines = [
+      if (unreachable case final folder?)
+        localizedMessage((l) => l.book_not_added(folder)),
+      if (unreadable.isNotEmpty)
+        localizedMessage(
+          (l) => l.local_books_unreadable(unreadable.join(', ')),
+        ),
+      if (alreadyThere.isNotEmpty)
+        localizedMessage((l) => l.book_already_there(alreadyThere.join(', '))),
+    ];
+    return lines.isEmpty ? null : lines.join('\n');
+  }
+
+  bool get failed => unreachable != null || unreadable.isNotEmpty;
 }
 
-/// Puts [paths] into the books folder (Add new books to): one file as a
-/// title on its own, several in their own folder as one title, as the
-/// scanner reads them. Then scans them and adds the title to the library.
-/// Null when the books folder can't be reached; throws if a book can't be
-/// read or no title appears for it.
-Future<Manga?> importIntoBooksFolder(Ref ref, List<String> paths) async {
-  if (paths.isEmpty) return null;
+/// Tells what an import could not do or did not need to.
+void reportImport(ImportResult result) {
+  final message = result.message;
+  if (message == null) return;
+  botToast(
+    message,
+    tone: result.failed ? ShioriToastTone.error : ShioriToastTone.info,
+    second: 6,
+    maxLines: 3,
+  );
+}
+
+/// Asks whether [paths] are volumes of one title when their names look like
+/// a series, and returns its name when they are; null for separate books.
+Future<String?> askVolumes(List<String> paths) async {
+  final series = seriesOf([for (final path in paths) p.basename(path)]);
+  final context = navigatorKey.currentContext;
+  if (series == null || context == null || !context.mounted) return null;
+  final l10n = l10nLocalizations(context)!;
+  final one = await showShioriConfirm(
+    context,
+    title: l10n.import_volumes_title,
+    message: l10n.import_volumes_msg(paths.length, series),
+    confirmLabel: l10n.import_volumes_one,
+    cancelLabel: l10n.import_volumes_separate,
+  );
+  return one ? series : null;
+}
+
+/// Puts [paths] into the books folder (Add new books to), each as a title of
+/// its own as the scanner reads them, or, with [series], all in a folder of
+/// that name as the volumes of one title. Then scans them and adds the
+/// titles to the library. A book that can't be read is not kept; a folder
+/// that can't be reached adds nothing and is never created.
+Future<ImportResult> importIntoBooksFolder(
+  Ref ref,
+  List<String> paths, {
+  String? series,
+}) async {
+  if (paths.isEmpty) return const ImportResult();
   paths = [
     for (final path in paths)
       await FileSystemEntity.isDirectory(path)
@@ -198,41 +277,88 @@ Future<Manga?> importIntoBooksFolder(Ref ref, List<String> paths) async {
   ];
   final folder = await getBooksFolder();
   final folderPath = folder?.path;
-  if (folder == null || folderPath == null) return null;
-  final root = (await resolveLocalDirectoryPath(
+  if (folder == null || folderPath == null) {
+    return ImportResult(unreachable: folder?.name ?? '');
+  }
+  final resolved = await resolveLocalDirectoryPath(
     folderPath,
     logContext: 'importIntoBooksFolder',
-  )).path;
-  final dir = paths.length == 1 ? root : p.join(root, _getName(paths.first));
-  await Directory(dir).create(recursive: true);
-  final placed = [for (final path in paths) await _place(path, dir)];
-  final unreadable = await scanLocalFolders(ref);
-  final names = {for (final path in placed) p.basename(path)}
-    ..retainAll(unreadable);
-  if (names.isNotEmpty) {
-    final list = names.join(', ');
-    throw UnreadableBooksException(
-      localizedMessage((l) => l.local_books_unreadable(list)),
-    );
-  }
-  final link = getLocalVirtualPath(
-    LocalFolder(name: folder.name, path: root),
-    paths.length == 1 ? placed.single : dir,
   );
-  final folders = await getAllLocalFolders();
-  final manga = (await mangaRepository.getAllLocal())
-      .where((m) => localVirtualPathFromStoredPath(m.link, folders) == link)
-      .firstOrNull;
-  if (manga == null) {
-    final list = placed.map(p.basename).join(', ');
-    throw UnreadableBooksException(
-      localizedMessage((l) => l.local_books_unreadable(list)),
+  final own = await getLocalLibrary();
+  // The app's own folder is made when the first book comes.
+  if (!resolved.probe.exists &&
+      !(own != null && p.equals(own.path, folderPath))) {
+    return ImportResult(unreachable: folder.name);
+  }
+  final root = resolved.path;
+  final dir = series == null ? root : p.join(root, fileSafeName(series));
+  final madeDir = !await Directory(dir).exists();
+  await Directory(dir).create(recursive: true);
+  final placed = <({String path, bool existed})>[];
+  try {
+    for (final path in paths) {
+      placed.add(await _place(path, dir));
+    }
+  } catch (_) {
+    await _discard(
+      [
+        for (final f in placed)
+          if (!f.existed) f.path,
+      ],
+      dir,
+      madeDir,
     );
+    rethrow;
   }
-  if (manga.favorite != true) {
-    await mangaRepository.save(manga..favorite = true);
+  final unreadable = (await scanLocalFolders(ref)).toSet();
+  final folders = await getAllLocalFolders();
+  final locals = await mangaRepository.getAllLocal();
+  final home = LocalFolder(name: folder.name, path: root);
+  final titles = <Manga>[];
+  final failed = <String>[];
+  final discard = <String>[];
+  for (final file in placed) {
+    final link = getLocalVirtualPath(home, series == null ? file.path : dir);
+    final manga = locals
+        .where((m) => localVirtualPathFromStoredPath(m.link, folders) == link)
+        .firstOrNull;
+    if (unreadable.contains(p.basename(file.path)) || manga == null) {
+      failed.add(p.basename(file.path));
+      if (!file.existed) discard.add(file.path);
+    } else if (!titles.any((t) => t.id == manga.id)) {
+      titles.add(manga);
+    }
   }
-  return manga;
+  await _discard(discard, dir, madeDir);
+  for (final manga in titles) {
+    if (manga.favorite != true) {
+      await mangaRepository.save(manga..favorite = true);
+    }
+  }
+  return ImportResult(
+    titles: titles,
+    alreadyThere: [
+      for (final file in placed)
+        if (file.existed && !failed.contains(p.basename(file.path)))
+          p.basename(file.path),
+    ],
+    unreadable: failed,
+  );
+}
+
+/// Deletes the copies an import made of books that could not be read, and the
+/// folder it made for them once it is empty.
+Future<void> _discard(List<String> files, String dir, bool madeDir) async {
+  for (final file in files) {
+    try {
+      await File(file).delete();
+    } catch (_) {}
+  }
+  try {
+    if (madeDir && Directory(dir).listSync().isEmpty) {
+      await Directory(dir).delete();
+    }
+  } catch (_) {}
 }
 
 /// Where a file imported into a title is kept: not the picker's temporary
@@ -245,7 +371,7 @@ Future<String> _keepImported(String source, int mangaId) async {
   if (storage == null) return source;
   final dir = p.join(storage.path, 'imports', '$mangaId');
   await Directory(dir).create(recursive: true);
-  return _place(source, dir);
+  return (await _place(source, dir)).path;
 }
 
 /// Whether [path] is a copy the app was given (by the picker, or by Files
@@ -261,12 +387,13 @@ Future<bool> _isTemporary(String path) async {
   ]);
 }
 
-Future<String> _place(String source, String dir) async => placeFile(
-  source,
-  dir,
-  temporary: await _isTemporary(source),
-  notDownloaded: LocalDirectoryAccess.notDownloaded,
-);
+Future<({String path, bool existed})> _place(String source, String dir) async =>
+    placeFile(
+      source,
+      dir,
+      temporary: await _isTemporary(source),
+      notDownloaded: LocalDirectoryAccess.notDownloaded,
+    );
 
 String _getName(String path) {
   return path

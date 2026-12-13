@@ -1001,7 +1001,6 @@
   "failed_to_create_cbz": "CBZ बनाने में विफल: {error}",
   "error_reading_cover_image": "कवर छवि पढ़ने में त्रुटि: {error}",
   "error_reading_metadata": "मेटाडेटा पढ़ने में त्रुटि: {error}",
-  "error_saving_chapter_episode_to_library": "लाइब्रेरी में सहेजने में त्रुटि: {error}",
   "error_reading_chapter_cover_image": "अध्याय कवर छवि पढ़ने में त्रुटि: {error}",
   "error_reading_archive_cover_image": "संग्रह कवर छवि पढ़ने में त्रुटि: {error}",
   "error_getting_local_library": "स्थानीय लाइब्रेरी प्राप्त करने में त्रुटि: {error}",
@@ -1141,11 +1140,6 @@
     }
   },
   "@error_reading_metadata": {
-    "placeholders": {
-      "error": {}
-    }
-  },
-  "@error_saving_chapter_episode_to_library": {
     "placeholders": {
       "error": {}
     }

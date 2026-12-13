@@ -971,7 +971,6 @@
   "failed_to_create_cbz": "Gagal membuat CBZ: {error}",
   "error_reading_cover_image": "Gagal membaca gambar sampul: {error}",
   "error_reading_metadata": "Gagal membaca metadata: {error}",
-  "error_saving_chapter_episode_to_library": "Gagal menyimpan ke pustaka: {error}",
   "error_reading_chapter_cover_image": "Gagal membaca sampul bab: {error}",
   "error_reading_archive_cover_image": "Gagal membaca sampul arsip: {error}",
   "error_getting_local_library": "Gagal memuat pustaka lokal: {error}",
@@ -1111,11 +1110,6 @@
     }
   },
   "@error_reading_metadata": {
-    "placeholders": {
-      "error": {}
-    }
-  },
-  "@error_saving_chapter_episode_to_library": {
     "placeholders": {
       "error": {}
     }

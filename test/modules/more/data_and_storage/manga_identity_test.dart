@@ -32,4 +32,19 @@ void main() {
     expect(mangaIdentity(title(source: 'A')), isNull);
     expect(mangaIdentity(title(source: 'A', link: '')), isNull);
   });
+
+  test('a local title is found by its path inside the folder', () {
+    Manga book(String link) =>
+        title(source: 'local', link: link, lang: '')..isLocalArchive = true;
+    final here = book('Novels/Series');
+    final index = ExistingMangaIndex.of([here]);
+
+    expect(index.find(book('Books/Series')), same(here));
+    expect(index.find(book('Books/Other')), isNull);
+    expect(
+      ExistingMangaIndex.of([here, book('Docs/Series')])
+          .find(book('Books/Series')),
+      isNull,
+    );
+  });
 }

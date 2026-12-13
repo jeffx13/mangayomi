@@ -971,7 +971,6 @@
   "failed_to_create_cbz": "CBZ oluşturulamadı: {error}",
   "error_reading_cover_image": "Kapak resmi okunamadı: {error}",
   "error_reading_metadata": "Meta veri okunamadı: {error}",
-  "error_saving_chapter_episode_to_library": "Kitaplığa kaydedilirken hata: {error}",
   "error_reading_chapter_cover_image": "Bölüm kapağı okunamadı: {error}",
   "error_reading_archive_cover_image": "Arşiv kapağı okunamadı: {error}",
   "error_getting_local_library": "Yerel kitaplık alınamadı: {error}",
@@ -1111,11 +1110,6 @@
     }
   },
   "@error_reading_metadata": {
-    "placeholders": {
-      "error": {}
-    }
-  },
-  "@error_saving_chapter_episode_to_library": {
     "placeholders": {
       "error": {}
     }

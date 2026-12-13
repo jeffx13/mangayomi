@@ -10,10 +10,12 @@ import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
 import 'package:mangayomi/eval/model/m_bridge.dart' show botToast;
 import 'package:mangayomi/models/book_annotation.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
+import 'package:mangayomi/modules/library/utils/rescan_local_library.dart';
 import 'package:mangayomi/modules/novel/book_reader/book_contents_panel.dart';
 import 'package:mangayomi/modules/novel/book_reader/book_curl.dart';
 import 'package:mangayomi/modules/lookup/book_extras.dart';
@@ -44,6 +46,8 @@ import 'package:mangayomi/services/get_html_content.dart';
 import 'package:mangayomi/services/http/custom_extended_image_provider.dart';
 import 'package:mangayomi/services/http/m_client.dart' show webViewEnvironment;
 import 'package:mangayomi/services/local_books/local_folders.dart';
+import 'package:mangayomi/services/local_books/open_messages.dart';
+import 'package:mangayomi/services/local_books/open_rules.dart';
 import 'package:mangayomi/services/now_playing.dart';
 import 'package:mangayomi/services/volume_keys.dart';
 import 'package:mangayomi/services/web_chapter_html.dart'
@@ -51,8 +55,11 @@ import 'package:mangayomi/services/web_chapter_html.dart'
 import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
 import 'package:mangayomi/services/local_books/epub_structure.dart';
 import 'package:mangayomi/utils/extensions/manga_extensions.dart';
+import 'package:mangayomi/utils/extensions/others.dart' show FileFormatter;
 import 'package:mangayomi/utils/headers.dart';
 import 'package:mangayomi/services/local_books/local_directory_access.dart';
+import 'package:mangayomi/services/local_books/local_identity.dart'
+    show fileStamp, folderOf;
 import 'package:mangayomi/utils/log/logger.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:mangayomi/utils/system_ui.dart';
@@ -131,7 +138,8 @@ class BookReaderState extends ConsumerState<BookReaderView>
 
   /// Whether this is a web novel, whose chapters are the sections, rather
   /// than a book file.
-  late final bool _web = (_opened.archivePath ?? '').isEmpty;
+  late final bool _web =
+      (_opened.archivePath ?? '').isEmpty && _manga.isLocalArchive != true;
   late final String _bookId = '${_opened.id}-${identityHashCode(this)}';
 
   /// Where a web chapter's pictures are fetched, once the server is up.
@@ -144,6 +152,13 @@ class BookReaderState extends ConsumerState<BookReaderView>
   String? _bookUrl;
   InAppWebViewController? _page;
   String? _failure;
+
+  /// What keeps a local book from opening, with [_failure] its message.
+  LocalFileProblem? _problem;
+
+  /// The file being downloaded from iCloud, with its size when known.
+  ({String path, int? size})? _downloading;
+  bool _cancelled = false;
   bool _ready = false;
   bool _chrome = false;
   BookInfo? _info;
@@ -267,8 +282,11 @@ class BookReaderState extends ConsumerState<BookReaderView>
     _pageDeaths.clear();
     _sentOptions = null;
     _readyTimer?.cancel();
+    _cancelled = false;
     setState(() {
       _failure = null;
+      _problem = null;
+      _downloading = null;
       _ready = false;
       _server = null;
       _page = null;
@@ -281,39 +299,183 @@ class BookReaderState extends ConsumerState<BookReaderView>
       final server = await BookServer.instance;
       if (_web) {
         _rows = _manga.getChapterListForReading(current: _opened);
+      } else if ((_opened.archivePath ?? '').isEmpty) {
+        // A book that came by sync, whose file this device has not found.
+        setState(() {
+          _problem = LocalFileProblem.folderNotSetUp;
+          _failure = context.l10n.book_folder_not_set_up(
+            folderOf(_manga.link ?? ''),
+          );
+        });
+        return;
       } else {
+        final located = await openLocalFile(
+          _opened.archivePath!,
+          onSlow: (path, size) {
+            if (mounted && !_cancelled) {
+              setState(() => _downloading = (path: path, size: size));
+            }
+          },
+        );
+        if (_cancelled || !mounted) return;
+        final problem = located.problem;
+        if (problem != null) {
+          setState(() {
+            _downloading = null;
+            _problem = problem;
+            _failure = localFileProblemMessage(
+              context.l10n,
+              problem,
+              located.folder,
+            );
+          });
+          return;
+        }
+        final path = located.path;
+        // A file replaced since the scan has other sections than its rows.
+        if (fileChangedSinceScan(_opened.fileStamp, await _stampOf(path))) {
+          await rescanLocalLibrary(ref);
+        }
         _rows =
             chapterRepository
                 .getAllByMangaId(_manga.id)
                 .where((c) => c.archivePath == _opened.archivePath)
                 .toList()
               ..sort((a, b) => (a.number ?? 0).compareTo(b.number ?? 0));
-        final path = await resolveLocalArchivePath(_opened.archivePath!);
-        final onDevice = await bringLocalFile(path);
-        if (!onDevice || !File(path).existsSync()) {
-          final away = LocalDirectoryAccess.notDownloaded.contains(path);
-          if (mounted) {
-            setState(
-              () => _failure = away
-                  ? context.l10n.file_not_downloaded
-                  : context.l10n.book_file_missing,
-            );
-          }
-          return;
-        }
         if (!mounted) return; // gone meanwhile: nothing would unregister it
         _bookUrl = server.register(_bookId, File(path));
         if (path.toLowerCase().endsWith('.epub')) _epubPath = path;
       }
       if (_web) _picturesAt = server.registerPictures(_bookId, _picture);
       if (_rows.isEmpty) _rows = [_opened];
-      if (mounted) setState(() => _server = server);
+      if (mounted) {
+        setState(() {
+          _downloading = null;
+          _server = server;
+        });
+      }
     } catch (e, st) {
       AppLogger.log('book reader: $e\n$st', logLevel: LogLevel.error);
       if (mounted) {
         setState(() => _failure = context.l10n.book_cannot_open_now);
       }
     }
+  }
+
+  Future<String> _stampOf(String path) async {
+    try {
+      final stat = await File(path).stat();
+      return fileStamp(stat.size, stat.modified.millisecondsSinceEpoch);
+    } catch (_) {
+      return '';
+    }
+  }
+
+  /// Gives up waiting for the download and leaves the reader.
+  void _cancelDownload() {
+    final path = _downloading?.path;
+    _cancelled = true;
+    if (path != null) unawaited(LocalDirectoryAccess.cancelDownload(path));
+    context.pop();
+  }
+
+  Future<void> _openFolderSettings() async {
+    await _coveredBy(context.push('/downloads'));
+    if (mounted) _retry();
+  }
+
+  Future<void> _removeFromLibrary() async {
+    await mangaRepository.save(
+      _manga
+        ..favorite = false
+        ..dateAdded = 0,
+    );
+    if (mounted) context.pop();
+  }
+
+  /// The message and what can be done about it, when the book can't open.
+  Widget _failureView(BookTheme colors) {
+    final l10n = context.l10n;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              _failure!,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: colors.fg),
+            ),
+            const SizedBox(height: 16),
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 8,
+              children: [
+                if (_problem == LocalFileProblem.folderNotSetUp)
+                  TextButton(
+                    onPressed: _openFolderSettings,
+                    child: Text(l10n.set_up_folders),
+                  ),
+                if (_problem == LocalFileProblem.folderUnreachable)
+                  TextButton(
+                    onPressed: _openFolderSettings,
+                    child: Text(l10n.repick_folder),
+                  ),
+                if (_problem == LocalFileProblem.missing) ...[
+                  if (_manga.favorite == true)
+                    TextButton(
+                      onPressed: _removeFromLibrary,
+                      child: Text(l10n.remove_from_library),
+                    ),
+                  TextButton(
+                    onPressed: () => unawaited(
+                      _coveredBy(
+                        context.push('/manga-reader/detail', extra: _manga.id),
+                      ),
+                    ),
+                    child: Text(l10n.details),
+                  ),
+                ],
+                TextButton(onPressed: _retry, child: Text(l10n.retry)),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// The spinner, with the download's name and size and a way out when the
+  /// book is coming from iCloud.
+  Widget _loadingView(BookTheme colors) {
+    final l10n = context.l10n;
+    final download = _downloading;
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          CircularProgressIndicator(color: colors.faint),
+          if (download != null) ...[
+            const SizedBox(height: 16),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 32),
+              child: Text(
+                download.size == null
+                    ? l10n.book_downloading_name(p.basename(download.path))
+                    : l10n.book_downloading(
+                        p.basename(download.path),
+                        download.size!.formattedFileSize(),
+                      ),
+                textAlign: TextAlign.center,
+                style: TextStyle(color: colors.fg),
+              ),
+            ),
+            TextButton(onPressed: _cancelDownload, child: Text(l10n.cancel)),
+          ],
+        ],
+      ),
+    );
   }
 
   // -------------------------------------------------------------------------
@@ -539,8 +701,11 @@ class BookReaderState extends ConsumerState<BookReaderView>
       case 'opened':
         _onOpened(m);
       case 'failed':
+        final format = unsupportedBookFormat(_opened.archivePath ?? '');
         setState(
-          () => _failure = context.l10n.book_cannot_open('${m['message']}'),
+          () => _failure = format == null
+              ? context.l10n.book_cannot_open('${m['message']}')
+              : context.l10n.book_format_unsupported(format, '${m['message']}'),
         );
       case 'relocate':
         _onRelocate(m);
@@ -1273,29 +1438,8 @@ class BookReaderState extends ConsumerState<BookReaderView>
                     ),
                   ),
                 ),
-              if (!_ready && _failure == null)
-                Center(child: CircularProgressIndicator(color: faint)),
-              if (_failure != null)
-                Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(32),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          _failure!,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(color: colors.fg),
-                        ),
-                        const SizedBox(height: 16),
-                        TextButton(
-                          onPressed: _retry,
-                          child: Text(context.l10n.retry),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+              if (!_ready && _failure == null) _loadingView(colors),
+              if (_failure != null) _failureView(colors),
               if (_ready && !_chrome)
                 Positioned(
                   top: pad.top,

@@ -58,6 +58,10 @@ Future<void> applyMangaCover(
 ) async {
   final coverImage = bytes?.getCoverImage;
   if (coverImage == null) return;
-  await mangaRepository.save(manga..customCoverImage = coverImage);
+  await mangaRepository.save(
+    manga
+      ..customCoverImage = coverImage
+      ..coverStamp = null,
+  );
   if (context.mounted) botToast(context.l10n.cover_updated, second: 3);
 }

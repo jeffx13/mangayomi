@@ -1003,7 +1003,6 @@
   "failed_to_create_cbz": "فشل إنشاء CBZ: {error}",
   "error_reading_cover_image": "خطأ في قراءة صورة الغلاف: {error}",
   "error_reading_metadata": "خطأ في قراءة البيانات الوصفية: {error}",
-  "error_saving_chapter_episode_to_library": "خطأ في الحفظ بالمكتبة: {error}",
   "error_reading_chapter_cover_image": "خطأ في قراءة غلاف الفصل: {error}",
   "error_reading_archive_cover_image": "خطأ في قراءة غلاف الأرشيف: {error}",
   "error_getting_local_library": "خطأ في جلب المكتبة المحلية: {error}",
@@ -1143,11 +1142,6 @@
     }
   },
   "@error_reading_metadata": {
-    "placeholders": {
-      "error": {}
-    }
-  },
-  "@error_saving_chapter_episode_to_library": {
     "placeholders": {
       "error": {}
     }

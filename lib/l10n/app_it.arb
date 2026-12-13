@@ -971,7 +971,6 @@
   "failed_to_create_cbz": "Creazione CBZ non riuscita: {error}",
   "error_reading_cover_image": "Errore durante la lettura della copertina: {error}",
   "error_reading_metadata": "Errore durante la lettura dei metadati: {error}",
-  "error_saving_chapter_episode_to_library": "Errore salvataggio capitolo/episodio nella libreria: {error}",
   "error_reading_chapter_cover_image": "Errore lettura copertina capitolo: {error}",
   "error_reading_archive_cover_image": "Errore lettura copertina archivio: {error}",
   "error_getting_local_library": "Errore recupero libreria locale: {error}",
@@ -1111,11 +1110,6 @@
     }
   },
   "@error_reading_metadata": {
-    "placeholders": {
-      "error": {}
-    }
-  },
-  "@error_saving_chapter_episode_to_library": {
     "placeholders": {
       "error": {}
     }

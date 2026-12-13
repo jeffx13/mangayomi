@@ -11,6 +11,7 @@ import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/modules/manga/detail/providers/export_metadata.dart';
 import 'package:mangayomi/modules/library/widgets/category_selection_dialog.dart';
+import 'package:mangayomi/modules/library/widgets/library_dialogs.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/utils/extensions/string_extensions.dart';
@@ -28,7 +29,8 @@ enum DetailAction {
   massMigration(Symbols.move_up_rounded),
   extensionSettings(Symbols.extension_rounded),
   exportMetadata(Symbols.ios_share_rounded),
-  keepOnDevice(Symbols.download_for_offline_rounded);
+  keepOnDevice(Symbols.download_for_offline_rounded),
+  deleteFiles(Symbols.delete_rounded);
 
   const DetailAction(this.icon);
   final IconData icon;
@@ -42,6 +44,7 @@ enum DetailAction {
     extensionSettings => l10n.extension_settings,
     exportMetadata => l10n.export_metadata,
     keepOnDevice => l10n.keep_on_this_device,
+    deleteFiles => l10n.delete_file_everywhere,
   };
 }
 
@@ -120,6 +123,10 @@ Future<void> handleDetailOverflowAction({
       break;
     case DetailAction.massMigration:
       context.push("/massMigration", extra: (manga.itemType, manga));
+      break;
+    case DetailAction.deleteFiles:
+      if (!await confirmDeleteLocalFiles(context, manga)) return;
+      if (await deleteLocalTitle(manga) && context.mounted) context.pop();
       break;
     case DetailAction.keepOnDevice:
       // Apps can't pin a file in iCloud Drive; only Files can.

@@ -1,9 +1,7 @@
 import 'package:mangayomi/eval/model/m_pages.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/providers/browse_state_provider.dart';
-import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/services/isolate_service.dart';
-import 'package:mangayomi/services/local_books/local_source_page.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 part 'search.g.dart';
 
@@ -15,17 +13,6 @@ Future<MPages?> search(
   required int page,
   required List<dynamic> filterList,
 }) async {
-  if (source.name == "local" && source.lang == "") {
-    return localSourcePage(
-      (offset, limit) => mangaRepository.searchLocalByItemType(
-        source.itemType,
-        query,
-        offset,
-        limit,
-      ),
-      page,
-    );
-  }
   return getIsolateService.get<MPages?>(
     query: query,
     filterList: filterList,

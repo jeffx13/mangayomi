@@ -221,6 +221,9 @@ const _fields = <String, List<_Field>>{
     _Field('annotations', _Kind.text, max: _maxAnnotations, fit: _Fit.omit),
     _Field('number', _Kind.number),
     _Field('isExtra', _Kind.boolean, nullable: false),
+    // A local book's path, `Folder/Title/File.epub`: a device without the
+    // file shows where it is, and another with it tells volumes apart.
+    _Field('archivePath', _Kind.text, max: _maxLink, fit: _Fit.omit),
     _updatedAt,
   ],
   'tracks': [

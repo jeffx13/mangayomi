@@ -25,9 +25,8 @@ class LibraryCleanupRows extends ConsumerWidget {
           title: l10n.clean_database,
           subtitle: l10n.clean_database_desc,
           destructive: true,
-          // Local titles stay: a removed book's record keeps it out of the
-          // library, and the next scan brought any other back with its progress
-          // lost.
+          // Local titles stay: their records hold reading progress, and the
+          // Local page lists them.
           onTap: () => _wipe(context, ref, [
             for (final manga in mangaRepository.getNonFavorites())
               if (manga.source != 'local') manga,

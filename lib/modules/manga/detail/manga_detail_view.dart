@@ -18,6 +18,7 @@ import 'package:mangayomi/modules/manga/detail/tv/tv_anime_detail_view.dart';
 import 'package:mangayomi/modules/manga/detail/widgets/chapter_filter_sort_bottom_sheet.dart';
 import 'package:mangayomi/modules/manga/detail/widgets/detail_app_bar.dart';
 import 'package:mangayomi/modules/manga/detail/widgets/detail_banner.dart';
+import 'package:mangayomi/modules/manga/detail/widgets/local_missing_banner.dart';
 import 'package:mangayomi/modules/manga/detail/widgets/manga_info_header.dart';
 import 'package:mangayomi/modules/manga/detail/widgets/chapter_list_tile_widget.dart';
 import 'package:mangayomi/modules/manga/download/providers/download_provider.dart';
@@ -270,7 +271,7 @@ class _MangaDetailViewState extends ConsumerState<MangaDetailView> {
                             itemBuilder: (context, index) {
                               int finalIndex = index - 1;
                               if (index == 0) {
-                                return context.isTablet
+                                final header = context.isTablet
                                     ? Column(
                                         children: [
                                           ChapterCountHeader(
@@ -299,6 +300,16 @@ class _MangaDetailViewState extends ConsumerState<MangaDetailView> {
                                           onMore: _showDraggableMenu,
                                         ),
                                       );
+                                if (!isLocalArchive) return header;
+                                return Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    header,
+                                    LocalMissingBanner(manga: widget.manga!),
+                                  ],
+                                );
                               }
                               return ChapterListTileWidget(
                                 chapter: chapters[finalIndex],

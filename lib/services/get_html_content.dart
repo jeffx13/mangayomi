@@ -10,11 +10,13 @@ import 'package:mangayomi/services/local_books/book_chapters.dart';
 import 'package:mangayomi/services/local_books/epub_structure.dart';
 import 'package:mangayomi/services/local_books/local_file_classifier.dart';
 import 'package:mangayomi/services/local_books/local_folders.dart';
+import 'package:mangayomi/services/local_books/local_identity.dart'
+    show folderOf;
 import 'package:mangayomi/providers/browse_state_provider.dart';
 import 'package:mangayomi/providers/storage_provider.dart';
 import 'package:mangayomi/utils/utils.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
-import 'package:mangayomi/services/local_books/local_directory_access.dart';
+import 'package:mangayomi/services/local_books/open_messages.dart';
 import 'package:mangayomi/utils/localized_message.dart';
 import 'package:mangayomi/utils/log/logger.dart';
 part 'get_html_content.g.dart';
@@ -94,18 +96,17 @@ Future<String> fetchWebChapter(
 Future<(String, EpubNovel?)> _localBook(Chapter chapter) async {
   final stored = chapter.archivePath ?? '';
   if (stored.isEmpty) {
-    throw localizedMessage((l10n) => l10n.book_file_missing);
+    // A book that came by sync, whose file this device has not found.
+    final folder = folderOf(chapter.manga.value?.link ?? '');
+    throw localizedMessage((l10n) => l10n.book_folder_not_set_up(folder));
   }
-  final archivePath = await resolveLocalArchivePath(stored);
-  if (!await bringLocalFile(archivePath)) {
-    // A file iCloud Drive keeps off the device that failed to download says
-    // so; a deleted one says it's missing.
+  final opened = await openLocalFile(stored);
+  if (opened.problem case final problem?) {
     throw localizedMessage(
-      (l10n) => LocalDirectoryAccess.notDownloaded.contains(archivePath)
-          ? l10n.file_not_downloaded
-          : l10n.book_file_missing,
+      (l10n) => localFileProblemMessage(l10n, problem, opened.folder),
     );
   }
+  final archivePath = opened.path;
   if (!isEpubFile(archivePath)) {
     throw localizedMessage((l10n) => l10n.book_format_not_supported);
   }

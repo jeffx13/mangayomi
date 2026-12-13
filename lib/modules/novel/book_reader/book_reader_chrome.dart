@@ -34,7 +34,8 @@ extension _Chrome on BookReaderState {
     right: pad.right + 14,
     child: IgnorePointer(
       child: Icon(
-        Icons.bookmark,
+        Symbols.bookmark_rounded,
+        fill: 1,
         size: 22,
         color: colors.link,
         semanticLabel: context.l10n.bookmark,
@@ -209,7 +210,7 @@ extension _Chrome on BookReaderState {
                   IconButton(
                     tooltip: MaterialLocalizations.of(context)
                         .backButtonTooltip,
-                    icon: const Icon(Icons.arrow_back),
+                    icon: const Icon(Symbols.arrow_back_rounded),
                     onPressed: () => context.pop(),
                   ),
                   Expanded(
@@ -226,12 +227,12 @@ extension _Chrome on BookReaderState {
                   if (_ready) ...[
                     IconButton(
                       tooltip: l10n.book_contents,
-                      icon: const Icon(Icons.format_list_bulleted),
+                      icon: const Icon(Symbols.format_list_bulleted_rounded),
                       onPressed: () => _openContents(BookPanelTab.contents),
                     ),
                     IconButton(
                       tooltip: l10n.book_look,
-                      icon: const Icon(Icons.text_format),
+                      icon: const Icon(Symbols.text_format_rounded),
                       onPressed: () {
                         _setState(() => _chrome = false);
                         showBookOptions(context, web: _web);
@@ -240,7 +241,8 @@ extension _Chrome on BookReaderState {
                     IconButton(
                       tooltip: l10n.bookmark,
                       icon: Icon(
-                        bookmark ? Icons.bookmark : Icons.bookmark_border,
+                        Symbols.bookmark_rounded,
+                        fill: bookmark ? 1 : 0,
                       ),
                       onPressed: () => unawaited(_call('toggleBookmark')),
                     ),
@@ -249,18 +251,18 @@ extension _Chrome on BookReaderState {
                   PopupMenuButton<VoidCallback>(
                     tooltip: MaterialLocalizations.of(context)
                         .moreButtonTooltip,
-                    icon: const Icon(Icons.more_horiz),
+                    icon: const Icon(Symbols.more_horiz_rounded),
                     onSelected: (action) => action(),
                     itemBuilder: (context) => [
                       if (_ready) ...[
                         item(
-                          Icons.search,
+                          Symbols.search_rounded,
                           l10n.search,
                           () => _openContents(BookPanelTab.search),
                         ),
                         if (NovelTtsService.instance.isSupported)
                           item(
-                            Icons.headphones_outlined,
+                            Symbols.headphones_rounded,
                             l10n.book_read_aloud,
                             () {
                               _setState(() => _chrome = false);
@@ -269,10 +271,10 @@ extension _Chrome on BookReaderState {
                           ),
                       ],
                       if (_web)
-                        item(Icons.public, l10n.webview, _openWebView)
+                        item(Symbols.public_rounded, l10n.webview, _openWebView)
                       else
                         item(
-                          Icons.info_outline,
+                          Symbols.info_rounded,
                           l10n.details,
                           () => unawaited(
                             _coveredBy(
@@ -285,7 +287,7 @@ extension _Chrome on BookReaderState {
                         ),
                       if (isDesktop)
                         item(
-                          Icons.fullscreen,
+                          Symbols.fullscreen_rounded,
                           l10n.fullscreen,
                           () => unawaited(setFullScreen()),
                         ),
@@ -347,7 +349,12 @@ extension _Chrome on BookReaderState {
                 children: [
                   IconButton(
                     tooltip: l10n.previous_chapter,
-                    icon: Icon(rtl ? Icons.skip_next : Icons.skip_previous),
+                    icon: Icon(
+                      rtl
+                          ? Symbols.skip_next_rounded
+                          : Symbols.skip_previous_rounded,
+                      fill: 1,
+                    ),
                     onPressed: back == null
                         ? null
                         : () => unawaited(jump('goToFraction', [back])),
@@ -363,7 +370,12 @@ extension _Chrome on BookReaderState {
                   ),
                   IconButton(
                     tooltip: l10n.next_chapter,
-                    icon: Icon(rtl ? Icons.skip_previous : Icons.skip_next),
+                    icon: Icon(
+                      rtl
+                          ? Symbols.skip_previous_rounded
+                          : Symbols.skip_next_rounded,
+                      fill: 1,
+                    ),
                     onPressed: on == null
                         ? null
                         : () => unawaited(jump('goToFraction', [on])),
@@ -408,7 +420,7 @@ extension _Chrome on BookReaderState {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: InputChip(
-        avatar: Icon(Icons.undo, size: 18, color: colors.fg),
+        avatar: Icon(Symbols.undo_rounded, size: 18, color: colors.fg),
         label: Text(label, style: TextStyle(color: colors.fg)),
         backgroundColor: Color.alphaBlend(
           colors.fg.withValues(alpha: 0.08),
@@ -442,7 +454,7 @@ extension _Chrome on BookReaderState {
             children: [
               IconButton(
                 tooltip: l10n.book_search_previous,
-                icon: const Icon(Icons.keyboard_arrow_up),
+                icon: const Icon(Symbols.keyboard_arrow_up_rounded),
                 onPressed: at > 0 ? () => showHit(at - 1) : null,
               ),
               Text(
@@ -451,7 +463,7 @@ extension _Chrome on BookReaderState {
               ),
               IconButton(
                 tooltip: l10n.book_search_next,
-                icon: const Icon(Icons.keyboard_arrow_down),
+                icon: const Icon(Symbols.keyboard_arrow_down_rounded),
                 onPressed: at + 1 < total ? () => showHit(at + 1) : null,
               ),
               Expanded(
@@ -470,7 +482,7 @@ extension _Chrome on BookReaderState {
               ),
               IconButton(
                 tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
-                icon: const Icon(Icons.close),
+                icon: const Icon(Symbols.close_rounded),
                 onPressed: clearSearch,
               ),
             ],

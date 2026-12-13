@@ -2545,11 +2545,6 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String error_saving_chapter_episode_to_library(Object error) {
-    return '보관함에 화/에피소드 저장 오류: $error';
-  }
-
-  @override
   String error_reading_chapter_cover_image(Object error) {
     return '화 표지 이미지 읽기 오류: $error';
   }
@@ -3302,6 +3297,21 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get import_summary_confirm => '가져오기';
+
+  @override
+  String restore_preview_kinds(Object manga, Object anime, Object novels) {
+    return '이 백업에는 만화 $manga개, 애니메이션 $anime개, 소설 $novels개가 있습니다.';
+  }
+
+  @override
+  String restore_preview_local_books(Object count) {
+    return '로컬 책 $count권.';
+  }
+
+  @override
+  String restore_preview_local_folders(Object count, Object folders) {
+    return '로컬 책 $count권. 이 기기에 설정되지 않은 폴더: $folders.';
+  }
 
   @override
   String import_result_message(
@@ -4984,8 +4994,17 @@ class AppLocalizationsKo extends AppLocalizations {
   String get file_not_downloaded => '파일을 다운로드할 수 없습니다. 연결을 확인한 후 다시 시도하세요.';
 
   @override
-  String get book_file_missing =>
-      '이 책의 파일을 찾을 수 없습니다. 이동, 이름 변경 또는 삭제되었거나 폴더에 더 이상 접근할 수 없습니다.';
+  String book_file_missing(String folder) {
+    return '“$folder”에 이 책의 파일이 없습니다. 이동, 이름 변경 또는 삭제되었습니다.';
+  }
+
+  @override
+  String local_title_missing(String folder) {
+    return '파일이 “$folder”에 없습니다. 이동, 이름 변경 또는 삭제되었을 수 있습니다. 진행 상황은 유지됩니다.';
+  }
+
+  @override
+  String get local_missing_badge => '누락';
 
   @override
   String get add_new_books_to => '새 책 추가 위치';
@@ -4995,7 +5014,63 @@ class AppLocalizationsKo extends AppLocalizations {
       'iCloud Drive의 책은 공간 확보를 위해 이 기기에서 제거되었다가 열 때 다시 다운로드될 수 있습니다. 이 기기에 두려면 파일 앱에서 폴더를 길게 누르고 ‘다운로드 상태 유지’를 선택하세요.';
 
   @override
-  String get book_not_added => '책을 추가할 수 없습니다. 폴더에 접근할 수 없습니다.';
+  String book_not_added(String folder) {
+    return '“$folder”에 접근할 수 없어 아무것도 추가하지 못했습니다. 설정의 다운로드에서 폴더를 다시 선택하세요.';
+  }
+
+  @override
+  String book_folder_not_set_up(String folder) {
+    return '이 기기에 없음: 폴더 “$folder”이(가) 설정되어 있지 않습니다. 이 책이 있는 폴더를 추가하면 열립니다.';
+  }
+
+  @override
+  String get book_still_downloading =>
+      'iCloud가 아직 이 책을 다운로드하는 중입니다. 잠시 후 다시 시도하세요.';
+
+  @override
+  String book_downloading(String name, String size) {
+    return '$name($size) 다운로드 중…';
+  }
+
+  @override
+  String book_downloading_name(String name) {
+    return '$name 다운로드 중…';
+  }
+
+  @override
+  String book_format_unsupported(String format, String message) {
+    return '$format 책은 지원되지 않습니다: $message';
+  }
+
+  @override
+  String get set_up_folders => '폴더 설정';
+
+  @override
+  String get repick_folder => '폴더 다시 선택';
+
+  @override
+  String book_already_there(String names) {
+    return '이미 책 폴더에 있습니다: $names';
+  }
+
+  @override
+  String get import_volumes_title => '한 작품의 권으로 추가할까요?';
+
+  @override
+  String import_volumes_msg(int count, String name) {
+    return '이 파일 $count개는 “$name”의 권처럼 보입니다. 한 작품으로 추가하거나 각각 별도의 책으로 둡니다.';
+  }
+
+  @override
+  String get import_volumes_one => '한 작품';
+
+  @override
+  String get import_volumes_separate => '각각의 책';
+
+  @override
+  String delete_local_files_msg(String files) {
+    return '$files을(를) 폴더에서 삭제합니다. 폴더를 공유하는 모든 기기에서 사라지며 되돌릴 수 없습니다.';
+  }
 
   @override
   String get added_to_library => '보관함에 추가했습니다';
@@ -5029,14 +5104,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get delete_file_everywhere => '모든 기기에서 파일 삭제';
-
-  @override
-  String get remove_local_title_msg =>
-      '보관함에서 빼거나(폴더를 다시 읽어도 돌아오지 않음) 폴더에서 파일까지 삭제합니다. 삭제한 파일은 폴더를 공유하는 모든 기기에서 사라집니다.';
-
-  @override
-  String get local_files_deleted_everywhere =>
-      '로컬 작품은 파일이 폴더에서 삭제되어 폴더를 공유하는 모든 기기에서 사라집니다.';
 
   @override
   String get delete_files => '파일 삭제';
@@ -5279,11 +5346,101 @@ class AppLocalizationsKo extends AppLocalizations {
   String get local_folders_read => '로컬 폴더를 다시 읽었습니다';
 
   @override
-  String get local_folder_already_added => '이미 추가된 폴더입니다.';
+  String local_folder_overlap(String name) {
+    return '이미 추가된 \"$name\"과(와) 겹칩니다.';
+  }
 
   @override
-  String get remove_local_folder_detail =>
-      '이 폴더에서 읽은 작품은 라이브러리에 남고, 폴더 안의 내용은 삭제되지 않습니다.';
+  String local_folder_access_restored(String name) {
+    return '\"$name\"에 대한 접근을 복구했습니다.';
+  }
+
+  @override
+  String get local_folder_cant_reach => '접근할 수 없음';
+
+  @override
+  String get local_folder_access_lost => '접근 권한을 잃음';
+
+  @override
+  String get local_folder_repick => '다시 선택';
+
+  @override
+  String get local_folder_change_location => '위치 변경';
+
+  @override
+  String get remove_local_folder => '폴더 제거';
+
+  @override
+  String remove_local_folder_confirm(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '작품 $count개',
+    );
+    return '파일은 그대로 남습니다. 폴더를 다시 추가할 때까지 $_temp0가 숨겨집니다.';
+  }
+
+  @override
+  String local_folder_titles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '작품 $count개',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get local_folders_all => '전체';
+
+  @override
+  String get local_empty_no_folder => '아직 폴더가 없습니다';
+
+  @override
+  String get local_empty_no_folder_msg =>
+      '책, 만화, 애니메이션이 들어 있는 폴더를 추가하거나 파일 앱에서 파일을 여세요.';
+
+  @override
+  String get local_empty_no_titles => '폴더에서 아무것도 찾지 못했습니다';
+
+  @override
+  String get local_formats_novel =>
+      'EPUB 파일을 읽습니다. 파일 하나 또는 작품별 폴더로 두세요. MOBI, AZW3, FB2는 지원하지 않습니다.';
+
+  @override
+  String get local_formats_manga =>
+      '각 작품은 챕터가 들어 있는 폴더입니다. 이미지 폴더 또는 CBZ, ZIP, CBT, TAR 파일. 이미지는 JPG, PNG, WebP입니다.';
+
+  @override
+  String get local_formats_anime =>
+      '각 작품은 동영상 파일이 들어 있는 폴더입니다. MP4, MKV, MOV, AVI, FLV, WMV, MPEG.';
+
+  @override
+  String get local_book_in_icloud => '이 책은 아직 iCloud에 있고 이 기기에는 없습니다.';
+
+  @override
+  String local_book_unreadable_error(Object name, Object error) {
+    return '$name을(를) 읽을 수 없습니다: $error';
+  }
+
+  @override
+  String local_source_summary(int titles, int folders) {
+    return '폴더 $folders개에 작품 $titles개';
+  }
+
+  @override
+  String get local_source_empty => '아직 찾은 항목이 없습니다';
+
+  @override
+  String get local_title_gone => '이 작품은 더 이상 폴더에 없습니다.';
+
+  @override
+  String local_folder_name_used(String name) {
+    return '\"$name\"이라는 폴더가 이미 있습니다.';
+  }
+
+  @override
+  String get local_folder_name_invalid => '이름에 / 또는 \\ 를 쓸 수 없습니다';
 
   @override
   String get resolve_challenge => '인증 해결';

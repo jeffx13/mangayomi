@@ -185,3 +185,36 @@ ItemType? localTitleType({
   if (hasBooks) return ItemType.novel;
   return null;
 }
+
+/// What a title of [type] reads from its folder. A row keeps its type when
+/// the folder gains another kind of file, which is then left alone.
+({bool imageFolders, bool archives, bool videos, bool books}) titleContent(
+  ItemType type, {
+  required bool imageFolders,
+  required bool archives,
+  required bool videos,
+  required bool books,
+}) => (
+  imageFolders: imageFolders && type == ItemType.manga,
+  archives: archives && type == ItemType.manga,
+  videos: videos && type == ItemType.anime,
+  books: books && type == ItemType.novel,
+);
+
+/// The cover among a title folder's images: one named for it, or, when
+/// [allowUnnamed], the only image there is (a novel's folder may hold a map
+/// or an illustration instead).
+File? findCoverFile(List<File> imageFiles, {required bool allowUnnamed}) {
+  if (imageFiles.isEmpty) return null;
+  final sorted = [...imageFiles]..sort((a, b) => a.path.compareTo(b.path));
+  final namedCover = sorted.where((file) {
+    final name = p.basenameWithoutExtension(file.path).toLowerCase();
+    return name == 'cover' ||
+        name == 'folder' ||
+        name == 'poster' ||
+        name == 'thumbnail' ||
+        name.contains('cover');
+  }).firstOrNull;
+  return namedCover ??
+      (allowUnnamed && sorted.length == 1 ? sorted.first : null);
+}

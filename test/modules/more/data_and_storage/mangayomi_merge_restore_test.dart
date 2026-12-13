@@ -693,4 +693,93 @@ void main() {
 
     expect(mangaRepository.getAll().single.favorite, isFalse);
   });
+  Manga localBook(String link) => Manga(
+    source: 'local',
+    author: '',
+    artist: '',
+    genre: const [],
+    imageUrl: '',
+    lang: '',
+    link: link,
+    name: 'Series',
+    status: Status.unknown,
+    description: '',
+    sourceId: null,
+    isLocalArchive: true,
+    itemType: ItemType.novel,
+    favorite: true,
+  );
+
+  // Volumes of one title repeat their section ids, and the folder has
+  // another name here than on the device that made the backup.
+  testWidgets('merge restore matches a local volume by its file, whatever '
+      'the folder is called', (tester) async {
+    isar.writeTxnSync(() {
+      final manga = localBook('Novels/Series')..id = 10;
+      isar.mangas.putSync(manga);
+      for (final n in [1, 2]) {
+        isar.chapters.putSync(
+          Chapter(
+            mangaId: 10,
+            name: 'Chapter 1',
+            url: 'item1',
+            archivePath: 'Novels/Series/Vol $n.epub',
+            updatedAt: 1000,
+          )..manga.value = manga,
+        );
+      }
+    });
+
+    final (ctx, ref) = await _pumpShell(tester);
+    await mergeBackup(tester, ref, ctx, {
+      'version': '2',
+      'manga': [(localBook('Books/Series')..id = 900).toJson()],
+      'chapters': [
+        (Chapter(
+          mangaId: 900,
+          name: 'Chapter 1',
+          url: 'item1',
+          archivePath: 'Books/Series/Vol 2.epub',
+          isRead: true,
+          updatedAt: 2000,
+        )).toJson(),
+      ],
+    });
+
+    expect(mangaRepository.getAll(), hasLength(1));
+    final read = {
+      for (final c in chapterRepository.getAllByMangaId(10))
+        c.archivePath: c.isRead,
+    };
+    expect(read, {
+      'Novels/Series/Vol 1.epub': false,
+      'Novels/Series/Vol 2.epub': true,
+    });
+  });
+
+  testWidgets('merge restore does not bring back a title the user removed', (
+    tester,
+  ) async {
+    isar.writeTxnSync(() {
+      isar.mangas.putSync(
+        _manga()
+          ..id = 10
+          ..favorite = false
+          ..updatedAt = 5000,
+      );
+    });
+
+    final (ctx, ref) = await _pumpShell(tester);
+    await mergeBackup(tester, ref, ctx, {
+      'version': '2',
+      'manga': [
+        (_manga()
+              ..id = 900
+              ..updatedAt = 1000)
+            .toJson(),
+      ],
+    });
+
+    expect(mangaRepository.getAll().single.favorite, isFalse);
+  });
 }

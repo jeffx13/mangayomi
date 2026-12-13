@@ -19,19 +19,25 @@ import 'package:mangayomi/repositories/track_repository.dart';
 import 'package:mangayomi/repositories/update_repository.dart';
 import 'package:mangayomi/utils/extensions/string_extensions.dart';
 
+/// Leaves out the local titles under the removed folders [removed].
+extension _OutsideRemovedFolders
+    on QueryBuilder<Manga, Manga, QFilterCondition> {
+  QueryBuilder<Manga, Manga, QAfterFilterCondition> outsideRemovedFolders(
+    Set<String> removed,
+  ) => allOf(
+    removed,
+    (q, name) => q.not().group(
+      (g) => g.isLocalArchiveEqualTo(true).and().linkStartsWith('$name/'),
+    ),
+  );
+}
+
 class MangaRepository {
   Manga getById(int id) => isar.mangas.getSync(id)!;
 
   Manga? findById(int id) => isar.mangas.getSync(id);
 
   Future<Manga?> findByIdAsync(int id) => isar.mangas.get(id);
-
-  Future<Manga?> findLocalArchiveByName(String? name) => isar.mangas
-      .filter()
-      .isLocalArchiveEqualTo(true)
-      .sourceEqualTo("local")
-      .nameEqualTo(name)
-      .findFirst();
 
   /// Other favorited entries with this exact name under this item type,
   /// regardless of source. Used to warn before adding a manga that's already
@@ -101,6 +107,14 @@ class MangaRepository {
       .itemTypeEqualTo(itemType)
       .findFirstSync();
 
+  /// The titles of the local folders of [itemType].
+  List<Manga> getLocalByItemType(ItemType itemType) => isar.mangas
+      .filter()
+      .sourceEqualTo('local')
+      .and()
+      .itemTypeEqualTo(itemType)
+      .findAllSync();
+
   Future<List<Manga>> getAllLocal() => isar.mangas
       .filter()
       .sourceEqualTo("local")
@@ -115,12 +129,15 @@ class MangaRepository {
   /// The library's titles of [itemType] whose name contains [search].
   Stream<List<int>> watchLibraryIdsByItemTypeAndSearch(
     ItemType itemType,
-    String search,
-  ) => isar.mangas
+    String search, {
+    Set<String> removedFolders = const {},
+  }) => isar.mangas
       .filter()
       .favoriteEqualTo(true)
       .itemTypeEqualTo(itemType)
       .nameContains(search, caseSensitive: false)
+      .and()
+      .outsideRemovedFolders(removedFolders)
       .idProperty()
       .watch(fireImmediately: true);
 
@@ -165,11 +182,8 @@ class MangaRepository {
       .sourceEqualTo("archive")
       .findAllSync();
 
-  Future<List<Manga>> getLocalByItemTypeSortedByDateAdded(
-    ItemType itemType,
-    int offset,
-    int limit,
-  ) => isar.mangas
+  /// The local titles of [itemType], kept up to date.
+  Stream<List<Manga>> watchLocalByItemType(ItemType itemType) => isar.mangas
       .filter()
       .itemTypeEqualTo(itemType)
       .group(
@@ -180,51 +194,7 @@ class MangaRepository {
             .or()
             .linkContains("Mangayomi\\local"),
       )
-      .sortByDateAddedDesc()
-      .offset(offset)
-      .limit(limit)
-      .findAll();
-
-  Future<List<Manga>> getLocalByItemTypeSortedByName(
-    ItemType itemType,
-    int offset,
-    int limit,
-  ) => isar.mangas
-      .filter()
-      .itemTypeEqualTo(itemType)
-      .group(
-        (q) => q
-            .sourceEqualTo("local")
-            .or()
-            .linkContains("Mangayomi/local")
-            .or()
-            .linkContains("Mangayomi\\local"),
-      )
-      .sortByName()
-      .offset(offset)
-      .limit(limit)
-      .findAll();
-
-  Future<List<Manga>> searchLocalByItemType(
-    ItemType itemType,
-    String query,
-    int offset,
-    int limit,
-  ) => isar.mangas
-      .filter()
-      .itemTypeEqualTo(itemType)
-      .group(
-        (q) => q
-            .sourceEqualTo("local")
-            .or()
-            .linkContains("Mangayomi/local")
-            .or()
-            .linkContains("Mangayomi\\local"),
-      )
-      .nameContains(query, caseSensitive: false)
-      .offset(offset)
-      .limit(limit)
-      .findAll();
+      .watch(fireImmediately: true);
 
   List<Manga> getFavorites() =>
       isar.mangas.where().favoriteEqualToAnyItemType(true).findAllSync();
@@ -315,12 +285,19 @@ class MangaRepository {
       isar.mangas.watchObject(id, fireImmediately: true);
 
   // Same query isar_providers.dart already runs; relocated, not changed.
-  Stream<List<Manga>> watchFavorites(ItemType itemType, {int? categoryId}) {
-    final base = isar.mangas.where().favoriteItemTypeEqualTo(true, itemType);
+  Stream<List<Manga>> watchFavorites(
+    ItemType itemType, {
+    int? categoryId,
+    Set<String> removedFolders = const {},
+  }) {
+    final base = isar.mangas
+        .where()
+        .favoriteItemTypeEqualTo(true, itemType)
+        .filter()
+        .outsideRemovedFolders(removedFolders);
     return categoryId == null
         ? base.watch(fireImmediately: true)
         : base
-              .filter()
               .categoriesIsNotEmpty()
               .categoriesElementEqualTo(categoryId)
               .watch(fireImmediately: true);
@@ -337,8 +314,8 @@ class MangaRepository {
   }
 
   // Imports get fully wiped (via wipeManga); everything else just
-  // unfavorites, including a title from a local folder: its record keeps it
-  // out of the library at the next scan, along with its reading progress.
+  // unfavorites, including a title from a local folder, whose record keeps
+  // its reading progress.
   Future<void> removeFromLibrary(Manga manga) => dbWriteQueue.run(() {
     isar.writeTxnSync(() {
       if ((manga.isLocalArchive ?? false) && manga.source != 'local') {
@@ -355,10 +332,28 @@ class MangaRepository {
       dbWriteQueue.run(() => isar.writeTxn(() => isar.mangas.putAll(mangas)));
 
   // Stamps updatedAt for callers that just want to persist a mutated Manga
-  // they already hold, without setting the timestamp themselves.
+  // they already hold, without setting the timestamp themselves. A local
+  // title joining the library takes its chapters along: the scan never
+  // stamped them, so no sync has sent them.
   Future<void> save(Manga manga) => dbWriteQueue.run(
     () => isar.writeTxn(() async {
-      manga.updatedAt = DateTime.now().millisecondsSinceEpoch;
+      final now = DateTime.now().millisecondsSinceEpoch;
+      manga.updatedAt = now;
+      final id = manga.id;
+      if (manga.isLocalArchive == true &&
+          manga.favorite == true &&
+          id != null &&
+          id != Isar.autoIncrement &&
+          (await isar.mangas.get(id))?.favorite != true) {
+        final chapters = await isar.chapters
+            .where()
+            .mangaIdEqualToAnyIsRead(id)
+            .findAll();
+        for (final chapter in chapters) {
+          chapter.updatedAt = now;
+        }
+        await isar.chapters.putAll(chapters);
+      }
       await isar.mangas.put(manga);
     }),
   );

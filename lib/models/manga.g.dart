@@ -25,68 +25,73 @@ const MangaSchema = CollectionSchema(
       type: IsarType.longList,
     ),
     r'clientId': PropertySchema(id: 3, name: r'clientId', type: IsarType.long),
-    r'customCoverFromTracker': PropertySchema(
+    r'coverStamp': PropertySchema(
       id: 4,
+      name: r'coverStamp',
+      type: IsarType.string,
+    ),
+    r'customCoverFromTracker': PropertySchema(
+      id: 5,
       name: r'customCoverFromTracker',
       type: IsarType.string,
     ),
     r'customCoverImage': PropertySchema(
-      id: 5,
+      id: 6,
       name: r'customCoverImage',
       type: IsarType.byteList,
     ),
     r'dateAdded': PropertySchema(
-      id: 6,
+      id: 7,
       name: r'dateAdded',
       type: IsarType.long,
     ),
     r'description': PropertySchema(
-      id: 7,
+      id: 8,
       name: r'description',
       type: IsarType.string,
     ),
-    r'favorite': PropertySchema(id: 8, name: r'favorite', type: IsarType.bool),
-    r'genre': PropertySchema(id: 9, name: r'genre', type: IsarType.stringList),
+    r'favorite': PropertySchema(id: 9, name: r'favorite', type: IsarType.bool),
+    r'genre': PropertySchema(id: 10, name: r'genre', type: IsarType.stringList),
     r'imageUrl': PropertySchema(
-      id: 10,
+      id: 11,
       name: r'imageUrl',
       type: IsarType.string,
     ),
     r'isLocalArchive': PropertySchema(
-      id: 11,
+      id: 12,
       name: r'isLocalArchive',
       type: IsarType.bool,
     ),
     r'itemType': PropertySchema(
-      id: 12,
+      id: 13,
       name: r'itemType',
       type: IsarType.byte,
       enumMap: _MangaitemTypeEnumValueMap,
     ),
-    r'lang': PropertySchema(id: 13, name: r'lang', type: IsarType.string),
-    r'lastRead': PropertySchema(id: 14, name: r'lastRead', type: IsarType.long),
+    r'lang': PropertySchema(id: 14, name: r'lang', type: IsarType.string),
+    r'lastRead': PropertySchema(id: 15, name: r'lastRead', type: IsarType.long),
     r'lastUpdate': PropertySchema(
-      id: 15,
+      id: 16,
       name: r'lastUpdate',
       type: IsarType.long,
     ),
-    r'link': PropertySchema(id: 16, name: r'link', type: IsarType.string),
-    r'name': PropertySchema(id: 17, name: r'name', type: IsarType.string),
+    r'link': PropertySchema(id: 17, name: r'link', type: IsarType.string),
+    r'name': PropertySchema(id: 18, name: r'name', type: IsarType.string),
     r'smartUpdateDays': PropertySchema(
-      id: 18,
+      id: 19,
       name: r'smartUpdateDays',
       type: IsarType.long,
     ),
-    r'source': PropertySchema(id: 19, name: r'source', type: IsarType.string),
-    r'sourceId': PropertySchema(id: 20, name: r'sourceId', type: IsarType.long),
+    r'source': PropertySchema(id: 20, name: r'source', type: IsarType.string),
+    r'sourceId': PropertySchema(id: 21, name: r'sourceId', type: IsarType.long),
     r'status': PropertySchema(
-      id: 21,
+      id: 22,
       name: r'status',
       type: IsarType.byte,
       enumMap: _MangastatusEnumValueMap,
     ),
     r'updatedAt': PropertySchema(
-      id: 22,
+      id: 23,
       name: r'updatedAt',
       type: IsarType.long,
     ),
@@ -211,6 +216,12 @@ int _mangaEstimateSize(
     }
   }
   {
+    final value = object.coverStamp;
+    if (value != null) {
+      bytesCount += 3 + value.length * 3;
+    }
+  }
+  {
     final value = object.customCoverFromTracker;
     if (value != null) {
       bytesCount += 3 + value.length * 3;
@@ -283,25 +294,26 @@ void _mangaSerialize(
   writer.writeString(offsets[1], object.author);
   writer.writeLongList(offsets[2], object.categories);
   writer.writeLong(offsets[3], object.clientId);
-  writer.writeString(offsets[4], object.customCoverFromTracker);
-  writer.writeByteList(offsets[5], object.customCoverImage);
-  writer.writeLong(offsets[6], object.dateAdded);
-  writer.writeString(offsets[7], object.description);
-  writer.writeBool(offsets[8], object.favorite);
-  writer.writeStringList(offsets[9], object.genre);
-  writer.writeString(offsets[10], object.imageUrl);
-  writer.writeBool(offsets[11], object.isLocalArchive);
-  writer.writeByte(offsets[12], object.itemType.index);
-  writer.writeString(offsets[13], object.lang);
-  writer.writeLong(offsets[14], object.lastRead);
-  writer.writeLong(offsets[15], object.lastUpdate);
-  writer.writeString(offsets[16], object.link);
-  writer.writeString(offsets[17], object.name);
-  writer.writeLong(offsets[18], object.smartUpdateDays);
-  writer.writeString(offsets[19], object.source);
-  writer.writeLong(offsets[20], object.sourceId);
-  writer.writeByte(offsets[21], object.status.index);
-  writer.writeLong(offsets[22], object.updatedAt);
+  writer.writeString(offsets[4], object.coverStamp);
+  writer.writeString(offsets[5], object.customCoverFromTracker);
+  writer.writeByteList(offsets[6], object.customCoverImage);
+  writer.writeLong(offsets[7], object.dateAdded);
+  writer.writeString(offsets[8], object.description);
+  writer.writeBool(offsets[9], object.favorite);
+  writer.writeStringList(offsets[10], object.genre);
+  writer.writeString(offsets[11], object.imageUrl);
+  writer.writeBool(offsets[12], object.isLocalArchive);
+  writer.writeByte(offsets[13], object.itemType.index);
+  writer.writeString(offsets[14], object.lang);
+  writer.writeLong(offsets[15], object.lastRead);
+  writer.writeLong(offsets[16], object.lastUpdate);
+  writer.writeString(offsets[17], object.link);
+  writer.writeString(offsets[18], object.name);
+  writer.writeLong(offsets[19], object.smartUpdateDays);
+  writer.writeString(offsets[20], object.source);
+  writer.writeLong(offsets[21], object.sourceId);
+  writer.writeByte(offsets[22], object.status.index);
+  writer.writeLong(offsets[23], object.updatedAt);
 }
 
 Manga _mangaDeserialize(
@@ -315,30 +327,31 @@ Manga _mangaDeserialize(
     author: reader.readStringOrNull(offsets[1]),
     categories: reader.readLongList(offsets[2]),
     clientId: reader.readLongOrNull(offsets[3]),
-    customCoverFromTracker: reader.readStringOrNull(offsets[4]),
-    customCoverImage: reader.readByteList(offsets[5]),
-    dateAdded: reader.readLongOrNull(offsets[6]),
-    description: reader.readStringOrNull(offsets[7]),
-    favorite: reader.readBoolOrNull(offsets[8]),
-    genre: reader.readStringList(offsets[9]),
+    coverStamp: reader.readStringOrNull(offsets[4]),
+    customCoverFromTracker: reader.readStringOrNull(offsets[5]),
+    customCoverImage: reader.readByteList(offsets[6]),
+    dateAdded: reader.readLongOrNull(offsets[7]),
+    description: reader.readStringOrNull(offsets[8]),
+    favorite: reader.readBoolOrNull(offsets[9]),
+    genre: reader.readStringList(offsets[10]),
     id: id,
-    imageUrl: reader.readStringOrNull(offsets[10]),
-    isLocalArchive: reader.readBoolOrNull(offsets[11]),
+    imageUrl: reader.readStringOrNull(offsets[11]),
+    isLocalArchive: reader.readBoolOrNull(offsets[12]),
     itemType:
-        _MangaitemTypeValueEnumMap[reader.readByteOrNull(offsets[12])] ??
+        _MangaitemTypeValueEnumMap[reader.readByteOrNull(offsets[13])] ??
         ItemType.manga,
-    lang: reader.readStringOrNull(offsets[13]),
-    lastRead: reader.readLongOrNull(offsets[14]),
-    lastUpdate: reader.readLongOrNull(offsets[15]),
-    link: reader.readStringOrNull(offsets[16]),
-    name: reader.readStringOrNull(offsets[17]),
-    smartUpdateDays: reader.readLongOrNull(offsets[18]),
-    source: reader.readStringOrNull(offsets[19]),
-    sourceId: reader.readLongOrNull(offsets[20]),
+    lang: reader.readStringOrNull(offsets[14]),
+    lastRead: reader.readLongOrNull(offsets[15]),
+    lastUpdate: reader.readLongOrNull(offsets[16]),
+    link: reader.readStringOrNull(offsets[17]),
+    name: reader.readStringOrNull(offsets[18]),
+    smartUpdateDays: reader.readLongOrNull(offsets[19]),
+    source: reader.readStringOrNull(offsets[20]),
+    sourceId: reader.readLongOrNull(offsets[21]),
     status:
-        _MangastatusValueEnumMap[reader.readByteOrNull(offsets[21])] ??
+        _MangastatusValueEnumMap[reader.readByteOrNull(offsets[22])] ??
         Status.ongoing,
-    updatedAt: reader.readLongOrNull(offsets[22]),
+    updatedAt: reader.readLongOrNull(offsets[23]),
   );
   return object;
 }
@@ -361,44 +374,46 @@ P _mangaDeserializeProp<P>(
     case 4:
       return (reader.readStringOrNull(offset)) as P;
     case 5:
-      return (reader.readByteList(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 6:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readByteList(offset)) as P;
     case 7:
-      return (reader.readStringOrNull(offset)) as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 8:
-      return (reader.readBoolOrNull(offset)) as P;
-    case 9:
-      return (reader.readStringList(offset)) as P;
-    case 10:
       return (reader.readStringOrNull(offset)) as P;
-    case 11:
+    case 9:
       return (reader.readBoolOrNull(offset)) as P;
+    case 10:
+      return (reader.readStringList(offset)) as P;
+    case 11:
+      return (reader.readStringOrNull(offset)) as P;
     case 12:
+      return (reader.readBoolOrNull(offset)) as P;
+    case 13:
       return (_MangaitemTypeValueEnumMap[reader.readByteOrNull(offset)] ??
               ItemType.manga)
           as P;
-    case 13:
-      return (reader.readStringOrNull(offset)) as P;
     case 14:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 15:
       return (reader.readLongOrNull(offset)) as P;
     case 16:
-      return (reader.readStringOrNull(offset)) as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 17:
       return (reader.readStringOrNull(offset)) as P;
     case 18:
-      return (reader.readLongOrNull(offset)) as P;
-    case 19:
       return (reader.readStringOrNull(offset)) as P;
-    case 20:
+    case 19:
       return (reader.readLongOrNull(offset)) as P;
+    case 20:
+      return (reader.readStringOrNull(offset)) as P;
     case 21:
+      return (reader.readLongOrNull(offset)) as P;
+    case 22:
       return (_MangastatusValueEnumMap[reader.readByteOrNull(offset)] ??
               Status.ongoing)
           as P;
-    case 22:
+    case 23:
       return (reader.readLongOrNull(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -1696,6 +1711,168 @@ extension MangaQueryFilter on QueryBuilder<Manga, Manga, QFilterCondition> {
           upper: upper,
           includeUpper: includeUpper,
         ),
+      );
+    });
+  }
+
+  QueryBuilder<Manga, Manga, QAfterFilterCondition> coverStampIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'coverStamp'),
+      );
+    });
+  }
+
+  QueryBuilder<Manga, Manga, QAfterFilterCondition> coverStampIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'coverStamp'),
+      );
+    });
+  }
+
+  QueryBuilder<Manga, Manga, QAfterFilterCondition> coverStampEqualTo(
+    String? value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'coverStamp',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Manga, Manga, QAfterFilterCondition> coverStampGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'coverStamp',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Manga, Manga, QAfterFilterCondition> coverStampLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'coverStamp',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Manga, Manga, QAfterFilterCondition> coverStampBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'coverStamp',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Manga, Manga, QAfterFilterCondition> coverStampStartsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'coverStamp',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Manga, Manga, QAfterFilterCondition> coverStampEndsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'coverStamp',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Manga, Manga, QAfterFilterCondition> coverStampContains(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'coverStamp',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Manga, Manga, QAfterFilterCondition> coverStampMatches(
+    String pattern, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'coverStamp',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Manga, Manga, QAfterFilterCondition> coverStampIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'coverStamp', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<Manga, Manga, QAfterFilterCondition> coverStampIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'coverStamp', value: ''),
       );
     });
   }
@@ -3979,6 +4156,18 @@ extension MangaQuerySortBy on QueryBuilder<Manga, Manga, QSortBy> {
     });
   }
 
+  QueryBuilder<Manga, Manga, QAfterSortBy> sortByCoverStamp() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'coverStamp', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Manga, Manga, QAfterSortBy> sortByCoverStampDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'coverStamp', Sort.desc);
+    });
+  }
+
   QueryBuilder<Manga, Manga, QAfterSortBy> sortByCustomCoverFromTracker() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'customCoverFromTracker', Sort.asc);
@@ -4218,6 +4407,18 @@ extension MangaQuerySortThenBy on QueryBuilder<Manga, Manga, QSortThenBy> {
   QueryBuilder<Manga, Manga, QAfterSortBy> thenByClientIdDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'clientId', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Manga, Manga, QAfterSortBy> thenByCoverStamp() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'coverStamp', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Manga, Manga, QAfterSortBy> thenByCoverStampDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'coverStamp', Sort.desc);
     });
   }
 
@@ -4467,6 +4668,14 @@ extension MangaQueryWhereDistinct on QueryBuilder<Manga, Manga, QDistinct> {
     });
   }
 
+  QueryBuilder<Manga, Manga, QDistinct> distinctByCoverStamp({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'coverStamp', caseSensitive: caseSensitive);
+    });
+  }
+
   QueryBuilder<Manga, Manga, QDistinct> distinctByCustomCoverFromTracker({
     bool caseSensitive = true,
   }) {
@@ -4627,6 +4836,12 @@ extension MangaQueryProperty on QueryBuilder<Manga, Manga, QQueryProperty> {
   QueryBuilder<Manga, int?, QQueryOperations> clientIdProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'clientId');
+    });
+  }
+
+  QueryBuilder<Manga, String?, QQueryOperations> coverStampProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'coverStamp');
     });
   }
 

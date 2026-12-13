@@ -88,6 +88,25 @@ void main() {
       expect(row['isExtra'], true);
     });
 
+    test('carry a local book\'s path, and leave out one too long', () {
+      final valid = validateSyncRequest({
+        'since': 0,
+        'chapters': [
+          {...chapter(), 'archivePath': 'Books/Title/Vol 1.epub'},
+        ],
+      });
+      expect(
+        valid.rows['chapters']!.single['archivePath'],
+        'Books/Title/Vol 1.epub',
+      );
+      final fitted = fitSyncRow('chapters', {
+        ...chapter(),
+        'archivePath': 'x' * 70000,
+      });
+      expect(fitted.tooLong, isNull);
+      expect(fitted.row!.containsKey('archivePath'), isFalse);
+    });
+
     test('leave out highlights too long to send, rather than empty them', () {
       final fitted = fitSyncRow('chapters', chapter(annotations: 'x' * 300000));
       expect(fitted.tooLong, isNull);

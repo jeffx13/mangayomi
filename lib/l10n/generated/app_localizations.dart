@@ -4737,12 +4737,6 @@ abstract class AppLocalizations {
   /// **'Error reading metadata: {error}'**
   String error_reading_metadata(Object error);
 
-  /// No description provided for @error_saving_chapter_episode_to_library.
-  ///
-  /// In en, this message translates to:
-  /// **'Error saving chapter/episode to library: {error}'**
-  String error_saving_chapter_episode_to_library(Object error);
-
   /// No description provided for @error_reading_chapter_cover_image.
   ///
   /// In en, this message translates to:
@@ -6084,6 +6078,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Import'**
   String get import_summary_confirm;
+
+  /// No description provided for @restore_preview_kinds.
+  ///
+  /// In en, this message translates to:
+  /// **'{manga} manga, {anime} anime, {novels} novels in this backup.'**
+  String restore_preview_kinds(Object manga, Object anime, Object novels);
+
+  /// No description provided for @restore_preview_local_books.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} local books.'**
+  String restore_preview_local_books(Object count);
+
+  /// No description provided for @restore_preview_local_folders.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} local books; folders not set up here: {folders}.'**
+  String restore_preview_local_folders(Object count, Object folders);
 
   /// No description provided for @import_result_message.
   ///
@@ -9005,8 +9017,20 @@ abstract class AppLocalizations {
   /// No description provided for @book_file_missing.
   ///
   /// In en, this message translates to:
-  /// **'This book\'s file is missing: it was moved, renamed or deleted, or its folder can no longer be reached.'**
-  String get book_file_missing;
+  /// **'This book\'s file is not in “{folder}”: it was moved, renamed or deleted.'**
+  String book_file_missing(String folder);
+
+  /// No description provided for @local_title_missing.
+  ///
+  /// In en, this message translates to:
+  /// **'Its files are not in “{folder}”: they were moved, renamed or deleted. Your progress is kept.'**
+  String local_title_missing(String folder);
+
+  /// No description provided for @local_missing_badge.
+  ///
+  /// In en, this message translates to:
+  /// **'Missing'**
+  String get local_missing_badge;
 
   /// No description provided for @add_new_books_to.
   ///
@@ -9023,8 +9047,86 @@ abstract class AppLocalizations {
   /// No description provided for @book_not_added.
   ///
   /// In en, this message translates to:
-  /// **'The book could not be added: its folder cannot be reached.'**
-  String get book_not_added;
+  /// **'“{folder}” can\'t be reached, so nothing was added. Pick the folder again under Settings, Downloads.'**
+  String book_not_added(String folder);
+
+  /// No description provided for @book_folder_not_set_up.
+  ///
+  /// In en, this message translates to:
+  /// **'Not on this device: the folder “{folder}” isn\'t set up here. Add the folder this book is in, and it opens.'**
+  String book_folder_not_set_up(String folder);
+
+  /// No description provided for @book_still_downloading.
+  ///
+  /// In en, this message translates to:
+  /// **'iCloud is still downloading this book. Try again in a moment.'**
+  String get book_still_downloading;
+
+  /// No description provided for @book_downloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading {name} ({size})…'**
+  String book_downloading(String name, String size);
+
+  /// No description provided for @book_downloading_name.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading {name}…'**
+  String book_downloading_name(String name);
+
+  /// No description provided for @book_format_unsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'{format} books aren\'t supported: {message}'**
+  String book_format_unsupported(String format, String message);
+
+  /// No description provided for @set_up_folders.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up folders'**
+  String get set_up_folders;
+
+  /// No description provided for @repick_folder.
+  ///
+  /// In en, this message translates to:
+  /// **'Re-pick folder'**
+  String get repick_folder;
+
+  /// No description provided for @book_already_there.
+  ///
+  /// In en, this message translates to:
+  /// **'Already in your books folder: {names}'**
+  String book_already_there(String names);
+
+  /// No description provided for @import_volumes_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Volumes of one title?'**
+  String get import_volumes_title;
+
+  /// No description provided for @import_volumes_msg.
+  ///
+  /// In en, this message translates to:
+  /// **'These {count} files look like volumes of “{name}”. Add them as one title, or keep them as separate books.'**
+  String import_volumes_msg(int count, String name);
+
+  /// No description provided for @import_volumes_one.
+  ///
+  /// In en, this message translates to:
+  /// **'One title'**
+  String get import_volumes_one;
+
+  /// No description provided for @import_volumes_separate.
+  ///
+  /// In en, this message translates to:
+  /// **'Separate books'**
+  String get import_volumes_separate;
+
+  /// No description provided for @delete_local_files_msg.
+  ///
+  /// In en, this message translates to:
+  /// **'{files} is deleted from its folder. It is gone on every device that shares the folder, and this can\'t be undone.'**
+  String delete_local_files_msg(String files);
 
   /// No description provided for @added_to_library.
   ///
@@ -9079,18 +9181,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Delete file everywhere'**
   String get delete_file_everywhere;
-
-  /// No description provided for @remove_local_title_msg.
-  ///
-  /// In en, this message translates to:
-  /// **'Take it out of the library, where it stays when the folder is read again, or delete its file from the folder too. A deleted file is gone on every device that shares the folder.'**
-  String get remove_local_title_msg;
-
-  /// No description provided for @local_files_deleted_everywhere.
-  ///
-  /// In en, this message translates to:
-  /// **'For local titles, their files are deleted from the folder, on every device that shares it.'**
-  String get local_files_deleted_everywhere;
 
   /// No description provided for @delete_files.
   ///
@@ -9524,17 +9614,143 @@ abstract class AppLocalizations {
   /// **'Local folders read again'**
   String get local_folders_read;
 
-  /// No description provided for @local_folder_already_added.
+  /// No description provided for @local_folder_overlap.
   ///
   /// In en, this message translates to:
-  /// **'That folder is already added.'**
-  String get local_folder_already_added;
+  /// **'This overlaps {name}, which is already added.'**
+  String local_folder_overlap(String name);
 
-  /// No description provided for @remove_local_folder_detail.
+  /// No description provided for @local_folder_access_restored.
   ///
   /// In en, this message translates to:
-  /// **'Titles read from it stay in your library, and nothing in the folder is deleted.'**
-  String get remove_local_folder_detail;
+  /// **'Access to {name} restored.'**
+  String local_folder_access_restored(String name);
+
+  /// No description provided for @local_folder_cant_reach.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t reach'**
+  String get local_folder_cant_reach;
+
+  /// No description provided for @local_folder_access_lost.
+  ///
+  /// In en, this message translates to:
+  /// **'Access lost'**
+  String get local_folder_access_lost;
+
+  /// No description provided for @local_folder_repick.
+  ///
+  /// In en, this message translates to:
+  /// **'Re-pick'**
+  String get local_folder_repick;
+
+  /// No description provided for @local_folder_change_location.
+  ///
+  /// In en, this message translates to:
+  /// **'Change location'**
+  String get local_folder_change_location;
+
+  /// No description provided for @remove_local_folder.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove folder'**
+  String get remove_local_folder;
+
+  /// No description provided for @remove_local_folder_confirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Your files stay where they are. {count, plural, =0{No titles are} =1{1 title is} other{{count} titles are}} hidden until the folder is added again.'**
+  String remove_local_folder_confirm(int count);
+
+  /// No description provided for @local_folder_titles.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 title} other{{count} titles}}'**
+  String local_folder_titles(int count);
+
+  /// No description provided for @local_folders_all.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get local_folders_all;
+
+  /// No description provided for @local_empty_no_folder.
+  ///
+  /// In en, this message translates to:
+  /// **'No folders yet'**
+  String get local_empty_no_folder;
+
+  /// No description provided for @local_empty_no_folder_msg.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a folder that holds your books, manga or anime, or open a file from Files.'**
+  String get local_empty_no_folder_msg;
+
+  /// No description provided for @local_empty_no_titles.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing found in your folders'**
+  String get local_empty_no_titles;
+
+  /// No description provided for @local_formats_novel.
+  ///
+  /// In en, this message translates to:
+  /// **'Books are read from EPUB files: one on its own, or a folder per title. MOBI, AZW3 and FB2 are not supported.'**
+  String get local_formats_novel;
+
+  /// No description provided for @local_formats_manga.
+  ///
+  /// In en, this message translates to:
+  /// **'Each title is a folder of chapters: image folders, or CBZ, ZIP, CBT and TAR files. Images are JPG, PNG and WebP.'**
+  String get local_formats_manga;
+
+  /// No description provided for @local_formats_anime.
+  ///
+  /// In en, this message translates to:
+  /// **'Each title is a folder of video files: MP4, MKV, MOV, AVI, FLV, WMV or MPEG.'**
+  String get local_formats_anime;
+
+  /// No description provided for @local_book_in_icloud.
+  ///
+  /// In en, this message translates to:
+  /// **'This book is still in iCloud and is not on this device yet.'**
+  String get local_book_in_icloud;
+
+  /// No description provided for @local_book_unreadable_error.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t read {name}: {error}'**
+  String local_book_unreadable_error(Object name, Object error);
+
+  /// No description provided for @local_source_summary.
+  ///
+  /// In en, this message translates to:
+  /// **'{titles, plural, =1{1 title} other{{titles} titles}} in {folders, plural, =1{1 folder} other{{folders} folders}}'**
+  String local_source_summary(int titles, int folders);
+
+  /// No description provided for @local_source_empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing found yet'**
+  String get local_source_empty;
+
+  /// No description provided for @local_title_gone.
+  ///
+  /// In en, this message translates to:
+  /// **'That title is no longer in your folders.'**
+  String get local_title_gone;
+
+  /// No description provided for @local_folder_name_used.
+  ///
+  /// In en, this message translates to:
+  /// **'A folder is already named {name}.'**
+  String local_folder_name_used(String name);
+
+  /// No description provided for @local_folder_name_invalid.
+  ///
+  /// In en, this message translates to:
+  /// **'A name can\'t contain / or \\'**
+  String get local_folder_name_invalid;
 
   /// No description provided for @resolve_challenge.
   ///

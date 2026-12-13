@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:html/dom.dart' as dom;
 import 'package:html/parser.dart' as html_parser;
 import 'package:material_ui/material_ui.dart';
+import 'package:shiori/shiori.dart';
 import 'package:mangayomi/modules/novel/book_reader/book_reader_options.dart';
 import 'package:mangayomi/modules/novel/tts/novel_tts_service.dart';
 import 'package:mangayomi/modules/novel/tts/tts_settings_tab.dart';
@@ -89,12 +90,12 @@ class BookSpeechControls extends ConsumerWidget {
             ),
           ],
           child: Chip(
-            avatar: const Icon(Icons.bedtime_outlined, size: 18),
+            avatar: const Icon(Symbols.bedtime_rounded, size: 18),
             label: Text(label),
           ),
         ),
         ActionChip(
-          avatar: const Icon(Icons.record_voice_over_outlined, size: 18),
+          avatar: const Icon(Symbols.record_voice_over_rounded, size: 18),
           label: Text(l10n.book_voice),
           onPressed: () => showVoicePicker(context, ref, language),
         ),
@@ -145,7 +146,7 @@ void showVoicePicker(BuildContext context, WidgetRef ref, String language) {
                     title: Text('${v['name']}'),
                     subtitle: Text('${v['locale']}'),
                     trailing: chosen == _key(v)
-                        ? const Icon(Icons.check)
+                        ? const Icon(Symbols.check_rounded)
                         : null,
                     onTap: () {
                       ref

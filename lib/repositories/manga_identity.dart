@@ -14,3 +14,18 @@ Manga? matchBrowsedTitle(Iterable<Manga> candidates, Manga wanted) {
   }
   return null;
 }
+
+/// Whether the library title [existing] can follow [added]'s source: [added]
+/// comes from a source with a page of its own, and [existing] is not a file
+/// of a local folder.
+bool canMigrateToSource(Manga existing, Manga added) =>
+    added.sourceId != null &&
+    added.link != null &&
+    !(existing.isLocalArchive ?? false);
+
+/// What names where the library title [existing] comes from: its source, or
+/// the local folder it is in.
+String duplicateOrigin(Manga existing, String? sourceName) =>
+    (existing.isLocalArchive ?? false)
+    ? (existing.link ?? '').split('/').first
+    : sourceName ?? '';

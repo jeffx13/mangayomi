@@ -1,17 +1,28 @@
 import 'dart:io'; // For I/O-operations
+import 'dart:math' show max;
 import 'dart:ui' as ui;
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:mangayomi/utils/connectivity.dart';
+import 'package:collection/collection.dart' show compareNatural;
 import 'package:flutter/foundation.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/services/local_books/book_chapters.dart';
 import 'package:mangayomi/services/local_books/epub_structure.dart';
 import 'package:mangayomi/services/local_books/local_archive.dart';
 import 'package:mangayomi/services/local_books/local_directory_resolver.dart';
+import 'package:mangayomi/services/local_books/folder_rules.dart';
+import 'package:mangayomi/services/local_books/local_folder_edits.dart';
 import 'package:mangayomi/services/local_books/local_folders.dart';
+import 'package:mangayomi/services/local_books/removed_folders.dart';
+import 'package:mangayomi/services/local_books/local_identity.dart';
+import 'package:mangayomi/services/local_books/local_sync.dart';
+import 'package:mangayomi/services/local_books/scan_report.dart';
+import 'package:mangayomi/services/sync/sync_entity_applier.dart'
+    show uniqueChapterNamed;
 import 'package:mangayomi/services/local_books/title_details.dart';
 import 'package:mangayomi/services/local_books/local_file_classifier.dart';
+import 'package:mangayomi/services/local_books/scan_rules.dart';
 import 'package:mangayomi/services/archive_reader/providers/archive_reader_providers.dart';
 import 'package:mangayomi/utils/error_toast.dart';
 import 'package:mangayomi/utils/extensions/others.dart';
@@ -35,7 +46,9 @@ class LocalFoldersState extends _$LocalFoldersState {
   @override
   List<LocalFolder> build() => storedLocalFolders(settingsRepository.current);
 
-  void set(List<LocalFolder> value) {
+  /// Saves [value] as the folders. [removing] is the name of a folder that
+  /// left: its titles are hidden until a folder of that name comes back.
+  void set(List<LocalFolder> value, {String? removing}) {
     final current = settingsRepository.current;
     state = normalizeLocalFolders(value);
     final folders = [LocalFolder(name: 'local'), ...state];
@@ -49,10 +62,69 @@ class LocalFoldersState extends _$LocalFoldersState {
       s
         ..localFolders = state.map((e) => e.path ?? '').toList()
         ..namedLocalFolders = state
+        ..removedLocalFolders = removedFolderNames(
+          current.removedLocalFolders ?? const [],
+          removing: removing,
+          configured: state.map((f) => f.name ?? ''),
+        )
         ..booksFolderName = booksFolderName;
     });
     ref.invalidate(booksFolderNameStateProvider);
+    ref.invalidate(removedLocalFoldersProvider);
   }
+
+  /// Adds the folder at [path] under its own name, and returns the name.
+  String add(String path) {
+    set([...state, LocalFolder(name: defaultFolderName(path), path: path)]);
+    return state.last.name ?? '';
+  }
+
+  /// Renames [name] to [newName] (checked by [checkFolderName]); its titles
+  /// and the books folder setting follow.
+  Future<void> rename(String name, String newName) async {
+    newName = newName.trim();
+    if (newName == name) return;
+    final booksFolder = settingsRepository.current.booksFolderName;
+    await renameFolderRows(name, newName);
+    set([
+      for (final f in state)
+        f.name == name ? LocalFolder(name: newName, path: f.path) : f,
+    ]);
+    if (booksFolder == name) {
+      ref.read(booksFolderNameStateProvider.notifier).set(newName);
+    }
+  }
+
+  /// Points [name] at [path], keeping its name and titles.
+  void changeLocation(String name, String path) {
+    final old = state.where((f) => f.name == name).firstOrNull?.path;
+    set([
+      for (final f in state)
+        f.name == name ? LocalFolder(name: name, path: path) : f,
+    ]);
+    if (old == null) return;
+    final kept = overlappingFolder(path, [
+      LocalFolder(path: old),
+    ], ignoreCase: foldersIgnoreCase);
+    // The new place inside the old one needs the access the old one holds.
+    if (kept == null || kept.relation == PathRelation.around) {
+      LocalDirectoryAccess.release(old);
+    }
+  }
+
+  /// Takes [name] off the list and gives up its iOS access; its titles stay,
+  /// hidden.
+  void remove(String name) {
+    final path = state.where((f) => f.name == name).firstOrNull?.path;
+    set(state.where((f) => f.name != name).toList(), removing: name);
+    if (path != null) LocalDirectoryAccess.release(path);
+  }
+
+  /// Saves where iOS now has the folder [name] that was at [from].
+  void follow(String name, String from, String to) => set([
+    for (final f in state)
+      f.name == name && f.path == from ? LocalFolder(name: name, path: to) : f,
+  ]);
 }
 
 /// The local folder new books are added to; the app's own by default.
@@ -67,11 +139,8 @@ class BooksFolderNameState extends _$BooksFolderNameState {
   }
 }
 
-/// Links of titles whose files a scan downloads on any network: the ones
-/// opened before anything was read from them.
-final _downloadNow = <String>{};
-
-/// Scans `Mangayomi/local` folder (if exists) for Mangas/Animes and imports in library.
+/// Scans the local folders for manga, anime and books and saves them as
+/// titles; a title joins the library only when the user adds it.
 ///
 /// **Folder structure:**
 /// ```
@@ -82,8 +151,8 @@ final _downloadNow = <String>{};
 /// Mangayomi/local/NovelName/NovelName.epub
 /// Mangayomi/local/Book.epub (a title on its own; also a CBZ or a video)
 /// ```
-/// New EPUB books are added to the library; one removed from it stays out.
-/// A missing file is never removed: opening it shows that it's missing.
+/// A title whose files are gone from a reachable folder stays while it is in
+/// the library; one outside it leaves after two scans in a row miss it.
 /// **Supported filetypes:** (taken from lib/modules/library/providers/local_archive.dart, line 98)
 /// ```
 /// Videotypes:   mp4, mov, avi, flv, wmv, mpeg, mkv
@@ -115,14 +184,36 @@ Future<void> refreshLocalLibrary(Ref ref) async {
   }
 }
 
-Future<void> _lastScan = Future.value();
+final _gate = ScanGate<List<String>>();
 
-/// Books this scan found not downloaded: iCloud Drive downloads them on
-/// Wi-Fi, or when opened.
-int _waiting = 0;
+/// Whether a request for the next scan asked for its problems to be
+/// reported.
+bool _askedNext = false;
 
-/// Books this scan could not read.
-final _unreadable = <String>[];
+/// Books this scan found not downloaded (iCloud Drive downloads them on
+/// Wi-Fi, or when opened) or could not read.
+final _unreadable = <UnreadableFile>[];
+
+/// Title folders this scan found no supported file in.
+final _skipped = <String>[];
+
+/// Folders with titles seen, listed, and not, by this scan.
+final _folderReports = <FolderReport>[];
+
+/// The scan's report, for the screens: replaced by each scan.
+@Riverpod(keepAlive: true)
+class LocalScanReportState extends _$LocalScanReportState {
+  @override
+  LocalScanReport build() => const LocalScanReport();
+
+  void set(LocalScanReport report) => state = report;
+}
+
+/// The titles each scan missed, in a row.
+final _misses = ScanMisses();
+
+/// The titles the previous scan found missing.
+var _lastMissing = <String>{};
 
 /// Folders already reported as unreachable, so a scan on every start does
 /// not repeat it.
@@ -144,49 +235,137 @@ final _unreadableStamps = <String, String>{};
 Future<String> _stamp(String path) async {
   try {
     final stat = await File(path).stat();
-    return '${stat.size}:${stat.modified.millisecondsSinceEpoch}';
+    return fileStamp(stat.size, stat.modified.millisecondsSinceEpoch);
   } catch (_) {
     return '';
   }
 }
 
+/// The error each book in [_unreadableStamps] failed with.
+final _unreadableErrors = <String, String>{};
+
 Future<bool> _knownUnreadable(String path) async =>
     _unreadableStamps[path] == await _stamp(path);
 
+UnreadableFile _cantRead(String path, String virtualPath, String title) =>
+    UnreadableFile(
+      path: virtualPath,
+      title: title,
+      reason: UnreadableReason.cantRead,
+      error: _unreadableErrors[path],
+    );
+
 /// Scans the local folders after any scan in progress, so files just added
-/// are read and no title is created twice. Returns the names of the books
-/// that could not be read.
+/// are read and no title is created twice; requests made meanwhile share one
+/// scan. Returns the names of the books that could not be read.
 Future<List<String>> scanLocalFolders(Ref ref, {bool asked = false}) {
-  final scan = _lastScan.then((_) => _scanAll(ref, asked));
-  _lastScan = scan.then((_) {}, onError: (_) {});
-  return scan;
+  if (asked) _askedNext = true;
+  return _gate.run(() {
+    final report = _askedNext;
+    _askedNext = false;
+    return _scanAll(ref, report);
+  });
 }
 
+/// Local novels that an older version put in the library on its own leave it,
+/// once; their chapters, progress and history stay.
+Future<void> _leaveLibraryOnce() async {
+  if ((settingsRepository.current.booksLibraryVersion ?? 0) >=
+      booksLibraryVersion) {
+    return;
+  }
+  final now = DateTime.now().millisecondsSinceEpoch;
+  final novels = [
+    for (final m in await mangaRepository.getAllLocal())
+      if (leavesLibraryOnce(m))
+        m
+          ..favorite = false
+          ..updatedAt = now,
+  ];
+  if (novels.isNotEmpty) await mangaRepository.putAll(novels);
+  await settingsRepository.updateLocalState(
+    (s) => s.booksLibraryVersion = booksLibraryVersion,
+  );
+}
+
+/// What the scan saw of the folders, for deciding which titles are missing.
+class _Outcome {
+  /// Names of the folders whose listing succeeded.
+  final reachable = <String>{};
+
+  /// Links of the titles found, and of those whose own folder could not be
+  /// listed.
+  final seen = <String>{};
+  final unsure = <String>{};
+  final titleCounts = <String, int>{};
+}
+
+enum _Listing { listed, absent, failed }
+
 Future<List<String>> _scanAll(Ref ref, bool asked) async {
-  _waiting = 0;
   _unreadable.clear();
+  _skipped.clear();
+  _folderReports.clear();
   LocalDirectoryAccess.unreachable.clear();
   _unreachable.clear();
   _badDetails.clear();
   _archiveCoverError = null;
   try {
-    // Get /local directory
+    await _leaveLibraryOnce();
     final defaultFolder = await getDefaultLocalFolder();
     final customFolders = ref.read(localFoldersStateProvider);
     final localFolders = [?defaultFolder, ...customFolders];
     final existing = await _loadExisting(localFolders);
+    final outcome = _Outcome();
     for (final folder in localFolders) {
-      final opened = await _scanDirectory(ref, folder, localFolders, existing);
+      final listing = await _scanDirectory(
+        ref,
+        folder,
+        localFolders,
+        existing,
+        outcome,
+      );
+      final name = folder.name?.trim() ?? p.basename(folder.path ?? '');
       // The app's own folder may not exist yet; that is no fault.
+      final own = identical(folder, defaultFolder);
+      final listed =
+          listing == _Listing.listed || (own && listing == _Listing.absent);
       // A folder whose access was lost is told below as one to pick again.
-      if (!opened &&
-          !identical(folder, defaultFolder) &&
-          !LocalDirectoryAccess.unreachable.contains(folder.path)) {
-        _unreachable.add(folder.name ?? p.basename(folder.path ?? ''));
+      final lost = LocalDirectoryAccess.unreachable.contains(folder.path);
+      if (listed) {
+        outcome.reachable.add(name);
+      } else if (!own && !lost) {
+        _unreachable.add(name);
       }
+      _folderReports.add(
+        FolderReport(
+          name,
+          listed
+              ? FolderReach.reachable
+              : lost
+              ? FolderReach.accessLost
+              : FolderReach.cantReach,
+          outcome.titleCounts[name] ?? 0,
+        ),
+      );
     }
-    if (asked && _waiting > 0) {
-      botToast(localizedMessage((l) => l.local_icloud_waiting(_waiting)));
+    final (missingIds, unlistedIds) = await _settleMissing(existing, outcome);
+    ref
+        .read(localScanReportStateProvider.notifier)
+        .set(
+          LocalScanReport(
+            folders: [..._folderReports],
+            unreadable: [..._unreadable],
+            skipped: [..._skipped],
+            missingIds: missingIds,
+            unlistedIds: unlistedIds,
+          ),
+        );
+    final waiting = _unreadable
+        .where((u) => u.reason == UnreadableReason.notDownloaded)
+        .length;
+    if (asked && waiting > 0) {
+      botToast(localizedMessage((l) => l.local_icloud_waiting(waiting)));
     }
     final lost = [
       for (final path in LocalDirectoryAccess.unreachable)
@@ -196,8 +375,12 @@ Future<List<String>> _scanAll(Ref ref, bool asked) async {
       final names = lost.take(3).join(', ');
       botToast(localizedMessage((l) => l.local_folder_unreachable(names)));
     }
-    if (asked && _unreadable.isNotEmpty) {
-      final names = _unreadable.take(3).join(', ');
+    final unreadable = [
+      for (final u in _unreadable)
+        if (u.reason == UnreadableReason.cantRead) p.basename(u.path),
+    ];
+    if (asked && unreadable.isNotEmpty) {
+      final names = unreadable.take(3).join(', ');
       botToast(localizedMessage((l) => l.local_books_unreadable(names)));
     }
     if (asked && _unreachable.isNotEmpty) {
@@ -222,7 +405,7 @@ Future<List<String>> _scanAll(Ref ref, bool asked) async {
         second: 4,
       );
     }
-    return [..._unreadable];
+    return unreadable;
   } catch (e, st) {
     AppLogger.log('[local] scan failed: $e\n$st', logLevel: LogLevel.error);
     debugPrint('[LocalLibraryScanner] scan failed: $e');
@@ -231,28 +414,64 @@ Future<List<String>> _scanAll(Ref ref, bool asked) async {
   }
 }
 
+/// Finds the titles of reachable folders with none of their files, and
+/// drops those outside the library that two scans in a row missed, unless
+/// something was read in them. Returns the missing titles' ids and those
+/// kept unlisted.
+Future<(Set<int>, Set<int>)> _settleMissing(
+  _Existing existing,
+  _Outcome outcome,
+) async {
+  final missing = missingTitles(
+    titles: existing.mangas.keys,
+    reachable: outcome.reachable,
+    seen: outcome.seen,
+    unsure: outcome.unsure,
+  );
+  final gone = _misses.record(missed: missing, seen: outcome.seen);
+  _lastMissing = missing;
+  final wipe = <Manga>[];
+  final unlisted = <int>{};
+  for (final link in gone) {
+    final manga = existing.mangas[link];
+    if (manga == null || manga.favorite == true) continue;
+    final read = titleHasProgress(
+      manga,
+      existing.chaptersByManga[manga.id] ?? const <Chapter>[],
+    );
+    if (read) {
+      unlisted.add(manga.id!);
+    } else {
+      wipe.add(manga);
+    }
+  }
+  if (wipe.isNotEmpty) await mangaRepository.wipeMangas(wipe);
+  final wiped = {for (final m in wipe) m.id};
+  return (
+    {
+      for (final link in missing)
+        if (existing.mangas[link]?.id case final id?)
+          if (!wiped.contains(id)) id,
+    },
+    unlisted,
+  );
+}
+
 /// Downloads the iCloud Drive files of the local title at [link] that
 /// aren't on the device, on any network, and imports them: used when
-/// opening a book that arrived on cellular.
+/// opening a book that arrived on cellular. It does not wait for a scan.
 @riverpod
 Future<void> downloadLocalTitle(Ref ref, String link) async {
   final keepAlive = ref.keepAlive();
   try {
     final path = await resolveLocalArchivePath(link);
-    final waiting = LocalDirectoryAccess.notDownloaded.any(
-      (f) => f == path || p.isWithin(path, f),
-    );
-    if (!waiting) return;
-    final title = localVirtualPathFromStoredPath(
-      link,
-      await getAllLocalFolders(),
-    );
-    _downloadNow.add(title);
-    try {
-      await scanLocalFolders(ref);
-    } finally {
-      _downloadNow.remove(title);
-    }
+    final waiting = [
+      for (final f in LocalDirectoryAccess.notDownloaded)
+        if (f == path || p.isWithin(path, f)) f,
+    ];
+    if (waiting.isEmpty) return;
+    await Future.wait(waiting.map(LocalDirectoryAccess.ensureDownloaded));
+    await scanLocalFolders(ref);
   } finally {
     keepAlive.close();
   }
@@ -263,8 +482,8 @@ bool _isLooseTitle(String path) =>
     !p.basename(path).startsWith('.') &&
     (isBookFile(path) || isArchiveFile(path) || isVideoFile(path));
 
-/// Whether the device is on Wi-Fi: iCloud Drive files are only downloaded
-/// on Wi-Fi, unless requested.
+/// Whether the device is on Wi-Fi: a scan only downloads iCloud Drive files
+/// on Wi-Fi.
 Future<bool> _onWifi() async {
   try {
     final links = await Connectivity().checkConnectivity();
@@ -274,33 +493,72 @@ Future<bool> _onWifi() async {
   }
 }
 
-/// Makes [path], a file of the title at [title], available to read,
-/// downloading it first if iCloud Drive keeps it off the device (on Wi-Fi,
-/// or when the title is being opened).
-Future<bool> _onDevice(String path, String title) async {
+/// Makes [path] available to read, downloading it first if iCloud Drive
+/// keeps it off the device (on Wi-Fi).
+Future<bool> _onDevice(String path) async {
   if (!LocalDirectoryAccess.notDownloaded.contains(path)) return true;
-  if (!_downloadNow.contains(title) && !await _onWifi()) return false;
+  if (!await _onWifi()) return false;
   return LocalDirectoryAccess.ensureDownloaded(path);
 }
 
-/// A file or image folder found in a title's folder that has no chapter yet.
-typedef _NewChapter = ({
+/// A file or image folder found in a title's folder: its stamp ('' when
+/// iCloud Drive keeps it off the device) and modification time.
+typedef _Found = ({
   String path,
   bool imageFolder,
   String virtualPath,
-  String titlePath,
+  String stamp,
+  int? modified,
 });
 
-/// The local titles and chapters already in the library, read once per scan.
+/// A title found in a scan, with what its folder holds: saved once its
+/// chapters are read.
+class _TitlePlan {
+  _TitlePlan(this.manga, this.path);
+
+  final Manga manga;
+
+  /// The title's virtual path.
+  final String path;
+
+  /// Whether the scan changed the title's own fields.
+  bool changed = false;
+  final found = <_Found>[];
+
+  /// Rows that came with the title when it moved to this folder.
+  final moved = <Chapter>[];
+}
+
+Future<_Found?> _found(
+  FileSystemEntity entity,
+  String virtualPath,
+  bool imageFolder,
+) async {
+  try {
+    final stat = await entity.stat();
+    if (stat.type == FileSystemEntityType.notFound) return null;
+    final modified = stat.modified.millisecondsSinceEpoch;
+    return (
+      path: entity.path,
+      imageFolder: imageFolder,
+      virtualPath: virtualPath,
+      stamp: LocalDirectoryAccess.notDownloaded.contains(entity.path)
+          ? ''
+          : fileStamp(stat.size, modified),
+      modified: modified,
+    );
+  } catch (_) {
+    return null;
+  }
+}
+
+/// The local titles and chapters already saved, read once per scan.
 class _Existing {
-  _Existing(this.mangas, this.chaptersByManga, this.chapterPaths);
+  _Existing(this.mangas, this.chaptersByManga);
 
   /// Titles by virtual path.
   final Map<String, Manga> mangas;
   final Map<int, List<Chapter>> chaptersByManga;
-
-  /// Virtual paths of the chapters that have a file.
-  final Set<String> chapterPaths;
 }
 
 Future<_Existing> _loadExisting(List<LocalFolder> localFolders) async {
@@ -309,30 +567,22 @@ Future<_Existing> _loadExisting(List<LocalFolder> localFolders) async {
     mangas.map((m) => m.id),
   );
   final chaptersByManga = <int, List<Chapter>>{};
-  final chapterPaths = <String>{};
   for (final chap in chapters) {
     chaptersByManga.putIfAbsent(chap.mangaId!, () => []).add(chap);
-    final path = chap.archivePath;
-    if (path != null && path.isNotEmpty) {
-      chapterPaths.add(localVirtualPathFromStoredPath(path, localFolders));
-    }
   }
-  return _Existing(
-    {
-      for (final m in mangas)
-        localVirtualPathFromStoredPath(m.link!, localFolders): m,
-    },
-    chaptersByManga,
-    chapterPaths,
-  );
+  return _Existing({
+    for (final m in mangas)
+      localVirtualPathFromStoredPath(m.link!, localFolders): m,
+  }, chaptersByManga);
 }
 
-/// False when the folder could not be opened or listed.
-Future<bool> _scanDirectory(
+/// Scans one folder and saves what it holds, title by title.
+Future<_Listing> _scanDirectory(
   Ref ref,
   LocalFolder localFolder,
   List<LocalFolder> localFolders,
   _Existing existing,
+  _Outcome outcome,
 ) async {
   final folderName = localFolder.name?.trim();
   final dirPath = localFolder.path?.trim();
@@ -353,7 +603,7 @@ Future<bool> _scanDirectory(
       '[LocalLibraryScanner] _scanDirectory skipped: empty path for '
       'folder=${folderName?.isNotEmpty == true ? folderName : '<empty>'}',
     );
-    return true;
+    return _Listing.failed;
   }
 
   final resolvedDirectory = await resolveLocalDirectoryPath(
@@ -368,6 +618,11 @@ Future<bool> _scanDirectory(
       'original=$dirPath, resolved=$resolvedDirPath',
     );
   }
+  if (resolvedDirectory.followed && folderName != null) {
+    ref
+        .read(localFoldersStateProvider.notifier)
+        .follow(folderName, dirPath, resolvedDirPath);
+  }
   localFolder = LocalFolder(name: localFolder.name, path: resolvedDirPath);
   localFolders = replaceLocalFolder(localFolders, dirPath, localFolder);
   // Don't do anything if /local doesn't exist
@@ -376,65 +631,84 @@ Future<bool> _scanDirectory(
       '[LocalLibraryScanner] _scanDirectory skipped: directory does not exist '
       'or is not accessible: $dirPath',
     );
-    return false;
+    return _Listing.absent;
   }
 
   final dateNow = DateTime.now().millisecondsSinceEpoch;
 
   final mangaMap = existing.mangas;
-  final existingPaths = existing.chapterPaths;
-  final chaptersByManga = existing.chaptersByManga;
-  List<Manga> processedMangas = <Manga>[];
-  final newChapters = <_NewChapter>[];
+  final configured = {for (final f in localFolders) f.name?.trim() ?? ''};
+  final plans = <_TitlePlan>[];
 
-  // If newMangas > 0, save all collected Mangas in library first to get a Manga ID
-  int newMangas = 0;
+  _TitlePlan planFor(Manga manga, String path) {
+    final plan = _TitlePlan(manga, path);
+    plans.add(plan);
+    return plan;
+  }
 
-  /// helper function to add chapters to newChapters list
-  void addNewChapters(
+  // A title of a folder that is gone, renamed or missing, whose files turned
+  // up here: it moves, keeping its progress.
+  Manga? reattached(String path, ItemType type, List<Chapter> carried) {
+    final from = reattachSource(
+      link: path,
+      type: type,
+      titles: [
+        for (final e in mangaMap.entries) (link: e.key, type: e.value.itemType),
+      ],
+      configuredFolders: configured,
+      missing: {
+        ..._lastMissing,
+        ...missingTitles(
+          titles: mangaMap.keys,
+          reachable: outcome.reachable,
+          seen: outcome.seen,
+        ),
+      },
+    );
+    if (from == null) return null;
+    final manga = mangaMap.remove(from)!..link = path;
+    for (final c in existing.chaptersByManga[manga.id] ?? const <Chapter>[]) {
+      final old = localVirtualPathFromStoredPath(c.archivePath, localFolders);
+      if (old.isEmpty) continue;
+      c.archivePath = rebaseFolder(old, folderOf(from), folderOf(path));
+      carried.add(c);
+    }
+    return mangaMap[path] = manga;
+  }
+
+  Future<void> addNewChapters(
+    _TitlePlan plan,
     List<FileSystemEntity> items,
     bool imageFolder,
-    String titlePath,
-  ) {
+  ) async {
     for (final chapter in items) {
       final relPath = getLocalVirtualPath(localFolder, chapter.path).trim();
       // Skip if the relative path is empty (invalid entry).
       if (relPath.isEmpty) continue;
-
-      if (!existingPaths.contains(relPath)) {
-        newChapters.add((
-          path: chapter.path,
-          imageFolder: imageFolder,
-          virtualPath: relPath,
-          titlePath: titlePath,
-        ));
-        existingPaths.add(relPath);
+      if (await _found(chapter, relPath, imageFolder) case final found?) {
+        plan.found.add(found);
       }
     }
   }
 
-  Manga newTitle(String name, String link, ItemType itemType) {
-    newMangas++;
-    return Manga(
-      // New books are added to the library right away.
-      favorite: itemType == ItemType.novel,
-      source: 'local',
-      author: '',
-      artist: '',
-      genre: [],
-      imageUrl: '',
-      lang: '',
-      link: link,
-      name: name,
-      status: Status.unknown,
-      description: '',
-      isLocalArchive: true,
-      itemType: itemType,
-      dateAdded: dateNow,
-      lastUpdate: dateNow,
-      sourceId: null,
-    );
-  }
+  Manga newTitle(String name, String link, ItemType itemType) => Manga(
+    favorite: false,
+    source: 'local',
+    author: '',
+    artist: '',
+    genre: [],
+    imageUrl: '',
+    lang: '',
+    link: link,
+    name: name,
+    status: Status.unknown,
+    description: '',
+    isLocalArchive: true,
+    itemType: itemType,
+    dateAdded: dateNow,
+    lastUpdate: dateNow,
+    sourceId: null,
+  );
 
   var listed = true;
   final titleEntities = await listLocalDirectory(
@@ -442,7 +716,7 @@ Future<bool> _scanDirectory(
     logContext: '_scanDirectory root',
     onError: (_) => listed = false,
   );
-  if (!listed) return false;
+  if (!listed) return _Listing.failed;
   final titleFolders = await localDirectories(
     titleEntities,
     logContext: '_scanDirectory root',
@@ -469,25 +743,31 @@ Future<bool> _scanDirectory(
     if (itemType == ItemType.novel &&
         !mangaMap.containsKey(relativePath) &&
         await _knownUnreadable(file.path)) {
-      _unreadable.add(p.basename(file.path));
+      _unreadable.add(_cantRead(file.path, relativePath, relativePath));
       continue;
     }
+    final carried = <Chapter>[];
     final manga =
         mangaMap[relativePath] ??
+        reattached(relativePath, itemType, carried) ??
         newTitle(p.basenameWithoutExtension(file.path), relativePath, itemType);
+    final plan = planFor(manga, relativePath);
+    if (carried.isNotEmpty || manga.link != relativePath) plan.changed = true;
+    plan.moved.addAll(carried);
     if (itemType == ItemType.manga &&
         manga.customCoverImage == null &&
-        await _onDevice(file.path, relativePath)) {
-      final cover = (await _readMangaFolderCover(ref, relativePath, const [], [
+        await _onDevice(file.path)) {
+      final cover = (await _readMangaFolderCover(ref, const [], [
         file,
       ]))?.coverIfSmall;
       if (cover != null) {
-        manga.customCoverImage = cover;
-        manga.lastUpdate = dateNow;
+        manga
+          ..customCoverImage = cover
+          ..coverStamp = 'derived';
+        plan.changed = true;
       }
     }
-    processedMangas.add(manga);
-    addNewChapters([file], false, relativePath);
+    await addNewChapters(plan, [file], false);
   }
 
   // Iterate over each sub-directory (each representing a title, Manga or Anime)
@@ -497,10 +777,16 @@ Future<bool> _scanDirectory(
     String relativePath = getLocalVirtualPath(localFolder, folder.path);
 
     // List all folders and files inside a Manga/Anime title
+    var titleListed = true;
     final children = await listLocalDirectory(
       folder,
       logContext: '_scanDirectory title',
+      onError: (_) => titleListed = false,
     );
+    if (!titleListed) {
+      outcome.unsure.add(relativePath);
+      continue;
+    }
     final subDirs = await localDirectories(
       children,
       logContext: '_scanDirectory title=$title',
@@ -531,50 +817,72 @@ Future<bool> _scanDirectory(
       'videos=$hasVideos, epubs=$hasEpubs, '
       'preview=${debugEntityPreview(children)}',
     );
-    final itemType = localTitleType(
+    final folderType = localTitleType(
       hasImageFolders: hasImagesFolders,
       hasArchives: hasArchives,
       hasVideos: hasVideos,
       hasBooks: hasEpubs,
     );
-    if (itemType == null) {
+    if (folderType == null) {
       debugPrint(
         '[LocalLibraryScanner] _scanDirectory title skipped: '
         'no supported local content found for $title',
       );
+      _skipped.add(relativePath);
       continue; // nothing to import from this folder
     }
-    // Does Manga/Anime already exist in library?
-    bool existingManga = mangaMap.containsKey(relativePath);
-
-    // Create new Manga entry if it doesn't already exist
-    Manga manga;
-    if (existingManga) {
-      manga = mangaMap[relativePath]!;
-      if (manga.link != relativePath) {
-        manga.link = relativePath;
-        manga.lastUpdate = dateNow;
-      }
-    } else {
-      manga = newTitle(title, relativePath, itemType);
+    final carried = <Chapter>[];
+    final existingManga =
+        mangaMap[relativePath] ?? reattached(relativePath, folderType, carried);
+    final manga = existingManga ?? newTitle(title, relativePath, folderType);
+    final plan = planFor(manga, relativePath);
+    plan.moved.addAll(carried);
+    if (existingManga != null && manga.link != relativePath) {
+      manga.link = relativePath;
+      plan.changed = true;
     }
+    if (carried.isNotEmpty) plan.changed = true;
+    // A row keeps its type: files of another kind are not its chapters.
+    final itemType = manga.itemType;
+    if (itemType != folderType) {
+      AppLogger.log(
+        '[local] $relativePath is a ${itemType.name} title, but its folder '
+        'now reads as ${folderType.name}: files of the other kind are left out',
+      );
+    }
+    final content = titleContent(
+      itemType,
+      imageFolders: hasImagesFolders,
+      archives: hasArchives,
+      videos: hasVideos,
+      books: hasEpubs,
+    );
 
-    // Detect a cover in the item root, otherwise derive one from the first
-    // local chapter so local-only folders do not fall back to the blank image.
+    // The cover set in the app wins, then the folder's image, then the
+    // book's own (read with the book); a manga with none takes its first
+    // chapter's page.
     final imageFiles = files.where((f) => isLocalImageFile(f.path)).toList();
-    final coverFile = _findCoverFile(imageFiles);
+    final coverFile = findCoverFile(
+      imageFiles,
+      allowUnnamed: itemType != ItemType.novel,
+    );
+    final folderStamp = coverFile == null ? null : await _stamp(coverFile.path);
     Uint8List? coverBytes;
-    if (coverFile != null) {
+    String? coverTag;
+    if (coverFile != null &&
+        folderStamp != null &&
+        readFolderCover(
+          hasCover: manga.customCoverImage != null,
+          coverStamp: manga.coverStamp,
+          folderStamp: folderStamp,
+        ) &&
+        await _onDevice(coverFile.path)) {
+      coverTag = folderCoverTag(folderStamp);
       try {
         coverBytes = await coverFile.readAsBytes();
         if (itemType == ItemType.manga &&
             await _isMostlyBlankWhiteImage(coverBytes)) {
-          coverBytes = await _readMangaFolderCover(
-            ref,
-            relativePath,
-            subDirs,
-            files,
-          );
+          coverBytes = await _readMangaFolderCover(ref, subDirs, files);
         }
       } catch (e) {
         botToast(
@@ -583,30 +891,29 @@ Future<bool> _scanDirectory(
           second: 4,
         );
       }
-    } else if (itemType == ItemType.manga && manga.customCoverImage == null) {
-      coverBytes = await _readMangaFolderCover(
-        ref,
-        relativePath,
-        subDirs,
-        files,
-      );
+    } else if (coverFile == null &&
+        itemType == ItemType.manga &&
+        manga.customCoverImage == null) {
+      coverBytes = await _readMangaFolderCover(ref, subDirs, files);
+      coverTag = 'derived';
     }
 
-    if (coverBytes != null) {
-      final coverImage = coverBytes.coverIfSmall;
-      if (coverImage != null &&
-          !_sameBytes(manga.customCoverImage, coverImage)) {
-        manga.customCoverImage = coverImage;
-        manga.lastUpdate = dateNow;
-      }
+    final coverImage = coverBytes?.coverIfSmall;
+    if (coverImage != null &&
+        (!_sameBytes(manga.customCoverImage, coverImage) ||
+            manga.coverStamp != coverTag)) {
+      manga
+        ..customCoverImage = coverImage
+        ..coverStamp = coverTag;
+      plan.changed = true;
     }
 
     final detailsFile = files.where((f) => isDetailsFile(f.path)).firstOrNull;
     if (detailsFile != null) {
       try {
         final details = TitleDetails.parse(await detailsFile.readAsString());
-        // Read on every scan, but only a change marks the title as updated.
-        if (_applyDetails(manga, details)) manga.lastUpdate = dateNow;
+        // Read on every scan, but only a change marks the title as changed.
+        if (_applyDetails(manga, details)) plan.changed = true;
       } catch (e) {
         AppLogger.log(
           '[local] cannot read ${detailsFile.path}: $e',
@@ -616,299 +923,388 @@ Future<bool> _scanDirectory(
       }
     }
 
-    processedMangas.add(manga);
-
-    // Scan chapters/episodes
-    if (hasImagesFolders) {
+    // Possible that image folders and archives are mixed in one manga
+    if (content.imageFolders) {
       // Each subdirectory is a chapter
-      addNewChapters(imageChapterDirs, hasImagesFolders, relativePath);
-    } // Possible that image folders and archives are mixed in one manga
-    if (hasArchives) {
+      await addNewChapters(plan, imageChapterDirs, true);
+    }
+    if (content.archives) {
       // Each .cbz/.zip file is a chapter
-      final archives = files.where((f) => isArchiveFile(f.path)).toList();
-      addNewChapters(archives, false, relativePath);
+      await addNewChapters(
+        plan,
+        files.where((f) => isArchiveFile(f.path)).toList(),
+        false,
+      );
     }
-    if (hasVideos) {
+    if (content.videos) {
       // Each .mp4 is an episode
-      final videos = files.where((f) => isVideoFile(f.path)).toList();
-      addNewChapters(videos, false, relativePath);
+      await addNewChapters(
+        plan,
+        files.where((f) => isVideoFile(f.path)).toList(),
+        false,
+      );
     }
-    if (hasEpubs) {
+    if (content.books) {
       // Each .epub
-      final epubs = files.where((f) => isBookFile(f.path)).toList();
-      addNewChapters(epubs, false, relativePath);
+      await addNewChapters(
+        plan,
+        files.where((f) => isBookFile(f.path)).toList(),
+        false,
+      );
     }
   }
 
+  outcome.titleCounts[folderName ?? ''] = plans.length;
+  outcome.seen.addAll(plans.map((plan) => plan.path));
   debugPrint(
     '[LocalLibraryScanner] _scanDirectory scan summary: '
-    'folder=$resolvedDirPath, processedMangas=${processedMangas.length}, '
-    'newMangas=$newMangas, newChapters=${newChapters.length}',
+    'folder=$resolvedDirPath, titles=${plans.length}',
   );
 
-  final changedMangas = <Manga>[];
-  for (var manga in processedMangas) {
-    if (manga.lastUpdate == dateNow) {
-      // Filter out items that haven't been changed
-      changedMangas.add(manga);
+  // Title by title, so a scan cut short keeps what it read.
+  for (final plan in plans) {
+    try {
+      await _saveTitle(plan, existing, localFolders);
+    } catch (e, stack) {
+      toastError(
+        e,
+        stack: stack,
+        source: 'local_scan',
+        message: localizedMessage(
+          (l) => l.library_save_failed(errorToastMessage(e, maxLength: 120)),
+        ),
+      );
     }
   }
-  try {
-    // Save all new and changed items to the library
-    await mangaRepository.putAll(_freshTitles(changedMangas));
-  } catch (e, stack) {
-    toastError(
-      e,
-      stack: stack,
-      source: 'local_scan',
-      message: localizedMessage(
-        (l) => l.library_save_failed(errorToastMessage(e, maxLength: 120)),
-      ),
-    );
-  }
+  return _Listing.listed;
+}
 
-  // If new Mangas have been added (no Id to save Chapters)
-  if (newMangas > 0) {
-    // Copy processedMangas
-    List<Manga> newAddedMangas = processedMangas;
-    // Fetch all existing mangas in library that are in /local (or \local)
-    final savedMangas = await mangaRepository.getAllLocal();
-    final processedPaths = {
-      for (final m in processedMangas)
-        localVirtualPathFromStoredPath(m.link, localFolders),
-    };
-    newAddedMangas = savedMangas
-        .where(
-          (m) => processedPaths.contains(
-            localVirtualPathFromStoredPath(m.link, localFolders),
-          ),
-        )
-        .toList();
-    processedMangas.clear();
-    processedMangas = newAddedMangas;
-  }
-
-  final chaptersToSave = <Chapter>[];
-  final touchedBooks = <Manga>{};
-  // Titles with a book that failed to parse.
-  final unreadableTitles = <Manga>{};
-  // Titles this scan changed. Only these are saved: copies read when the
-  // scan started would undo changes made to the others in the meantime.
-  final mangasToSave = <Manga>{};
-  final mangaByPath = {
-    for (var m in processedMangas)
-      localVirtualPathFromStoredPath(m.link, localFolders): m,
+/// Reads the books [plan]'s folder gained or changed and saves the title with
+/// its chapters. A new title with nothing to open yet (every book unreadable
+/// or still in iCloud Drive) is not saved.
+Future<void> _saveTitle(
+  _TitlePlan plan,
+  _Existing existing,
+  List<LocalFolder> localFolders,
+) async {
+  final manga = plan.manga;
+  final now = DateTime.now().millisecondsSinceEpoch;
+  final modified = {
+    for (final f in plan.found)
+      if (f.modified != null) f.virtualPath: f.modified!,
   };
+  if (modified.isNotEmpty) {
+    final newest = modified.values.reduce(max);
+    if (manga.lastUpdate != newest) {
+      manga.lastUpdate = newest;
+      plan.changed = true;
+    }
+  }
+  String uploaded(String path) => '${modified[path] ?? now}';
 
-  for (final newChapter in newChapters) {
-    final chapterPath = newChapter.path;
-    final virtualChapterPath = newChapter.virtualPath;
-    final mangaPath = newChapter.titlePath;
-    final manga = mangaByPath[mangaPath];
-    if (manga != null) {
-      if (manga.itemType == ItemType.novel) {
-        // Not downloaded and on cellular: the book is listed, and its sections
-        // are read on Wi-Fi or when it's opened.
-        if (!await _onDevice(chapterPath, mangaPath)) {
-          _waiting++;
-          continue;
-        }
-        if (!isEpubFile(chapterPath)) {
-          // Kindle and FB2 books get one chapter; the reader reads their
-          // contents.
-          chaptersToSave.add(
-            Chapter(
-              mangaId: manga.id,
-              name: p.basenameWithoutExtension(chapterPath),
-              archivePath: virtualChapterPath,
-            )..manga.value = manga,
-          );
-          touchedBooks.add(manga);
-          if (manga.lastUpdate != dateNow) {
-            manga.lastUpdate = dateNow;
-            mangasToSave.add(manga);
-          }
-          continue;
-        }
-        final EpubStructure book;
-        if (await _knownUnreadable(chapterPath)) {
-          _unreadable.add(p.basename(chapterPath));
-          unreadableTitles.add(manga);
-          continue;
-        }
-        try {
-          book = await readEpubStructureInIsolate(chapterPath);
-        } catch (e) {
-          AppLogger.log('[local] cannot read the book $chapterPath: $e');
-          debugPrint('[LocalLibraryScanner] cannot read the book: $e');
-          _unreadable.add(p.basename(chapterPath));
-          _unreadableStamps[chapterPath] = await _stamp(chapterPath);
-          unreadableTitles.add(manga);
-          continue;
-        }
-        _unreadableStamps.remove(chapterPath);
+  final stored = existing.chaptersByManga[manga.id] ?? const <Chapter>[];
+  final byPath = <String, List<Chapter>>{};
+  for (final c in stored) {
+    if ((c.archivePath ?? '').isEmpty) continue;
+    final path = localVirtualPathFromStoredPath(c.archivePath, localFolders);
+    byPath.putIfAbsent(path, () => []).add(c);
+  }
+  final files = {for (final f in plan.found) f.virtualPath: f};
+  final diff = planTitleFiles(
+    [for (final f in plan.found) (path: f.virtualPath, stamp: f.stamp)],
+    [
+      for (final e in byPath.entries)
+        for (final c in e.value)
+          (id: c.id!, path: e.key, stamp: c.fileStamp ?? ''),
+    ],
+  );
 
-        if (book.cover?.coverIfSmall case final cover?) {
-          manga.customCoverImage = cover;
-          mangasToSave.add(manga);
-        }
-        _takeBookDetails(manga, book, loose: mangaPath == virtualChapterPath);
-        mangasToSave.add(manga);
-        touchedBooks.add(manga);
-        // Chapters synced from another device that splits the book into the
-        // same sections: use theirs, with their progress. Only this file's
-        // chapters (a title's other volumes keep theirs), and none are dropped,
-        // since rows matched by URL alone may belong to another device.
-        final sections = {for (final c in book.chapterRows) c.id};
-        final synced = [
-          for (final c in chaptersByManga[manga.id] ?? const <Chapter>[])
-            if ((c.archivePath ?? '').isEmpty && sections.contains(c.url)) c,
-        ];
-        if (book.chapterRows.isNotEmpty) {
+  final rows = <Chapter>[...plan.moved];
+  final removed = <int>[];
+  // A renamed or moved file keeps its rows.
+  for (final e in diff.moved.entries) {
+    for (final c in byPath[e.key]!) {
+      rows.add(
+        c
+          ..archivePath = e.value.path
+          ..fileStamp = e.value.stamp,
+      );
+    }
+  }
+  void restamp(String path, String stamp) {
+    for (final c in byPath[path] ?? const <Chapter>[]) {
+      rows.add(c..fileStamp = stamp);
+    }
+  }
+
+  final toRead = <_Found>[for (final f in diff.added) files[f.path]!];
+  diff.unstamped.forEach((path, stamp) {
+    final file = files[path]!;
+    // A title that came by sync has no cover yet: its book is read once.
+    if (manga.itemType == ItemType.novel &&
+        isEpubFile(file.path) &&
+        manga.customCoverImage == null) {
+      toRead.add(file);
+    } else {
+      restamp(path, stamp);
+    }
+  });
+  for (final f in diff.changed) {
+    final file = files[f.path]!;
+    if (manga.itemType == ItemType.novel && isEpubFile(file.path)) {
+      toRead.add(file);
+    } else {
+      restamp(f.path, f.stamp);
+    }
+  }
+  // The first volume is read first, and gives the cover.
+  toRead.sort((a, b) => compareNatural(a.virtualPath, b.virtualPath));
+
+  // Rows a sync made before this device had the file: no path yet.
+  final unattached = [
+    for (final c in stored)
+      if ((c.archivePath ?? '').isEmpty) c,
+  ];
+  Chapter? adopt(String name) {
+    final row = uniqueChapterNamed(unattached, name, urlless: true);
+    if (row != null) unattached.remove(row);
+    return row;
+  }
+
+  var wrote = false;
+  var readBooks = false;
+  for (final file in toRead) {
+    final chapterPath = file.path;
+    final virtualChapterPath = file.virtualPath;
+    if (manga.itemType == ItemType.novel) {
+      // Not downloaded and on cellular: the book is listed, and its sections
+      // are read on Wi-Fi or when it's opened.
+      if (!await _onDevice(chapterPath)) {
+        _unreadable.add(
+          UnreadableFile(
+            path: virtualChapterPath,
+            title: plan.path,
+            reason: UnreadableReason.notDownloaded,
+          ),
+        );
+        continue;
+      }
+      if (!isEpubFile(chapterPath)) {
+        // Kindle and FB2 books get one chapter; the reader reads their
+        // contents.
+        final name = p.basenameWithoutExtension(chapterPath);
+        rows.add(
+          (adopt(name) ?? Chapter(mangaId: manga.id, name: name))
+            ..archivePath = virtualChapterPath
+            ..fileStamp = file.stamp
+            ..dateUpload = uploaded(virtualChapterPath),
+        );
+        wrote = readBooks = true;
+        continue;
+      }
+      final EpubStructure book;
+      if (await _knownUnreadable(chapterPath)) {
+        _unreadable.add(_cantRead(chapterPath, virtualChapterPath, plan.path));
+        continue;
+      }
+      try {
+        book = await readEpubStructureInIsolate(chapterPath);
+      } catch (e) {
+        AppLogger.log('[local] cannot read the book $chapterPath: $e');
+        debugPrint('[LocalLibraryScanner] cannot read the book: $e');
+        _unreadableStamps[chapterPath] = await _stamp(chapterPath);
+        _unreadableErrors[chapterPath] = '$e';
+        _unreadable.add(_cantRead(chapterPath, virtualChapterPath, plan.path));
+        continue;
+      }
+      _unreadableStamps.remove(chapterPath);
+      _unreadableErrors.remove(chapterPath);
+
+      if (book.cover?.coverIfSmall case final cover?
+          when takeBookCover(
+            hasCover: manga.customCoverImage != null,
+            coverStamp: manga.coverStamp,
+            file: virtualChapterPath,
+          )) {
+        manga
+          ..customCoverImage = cover
+          ..coverStamp = epubCoverTag(virtualChapterPath, file.stamp);
+      }
+      _takeBookDetails(manga, book, loose: plan.path == virtualChapterPath);
+      wrote = readBooks = true;
+      // This file's rows when it is read again, and chapters synced from
+      // another device that splits the book into the same sections: use
+      // theirs, with their progress. A title's other volumes keep theirs.
+      final own = byPath[virtualChapterPath] ?? const <Chapter>[];
+      final sections = {for (final c in book.chapterRows) c.id};
+      final synced = [
+        for (final c in unattached)
+          if (sections.contains(c.url)) c,
+      ];
+      unattached.removeWhere(synced.contains);
+      if (book.chapterRows.isNotEmpty) {
+        removed.addAll(
           _followContents(
             book,
-            synced,
+            [...own, ...synced],
             manga,
             virtualChapterPath,
-            chaptersToSave,
-          );
-        } else {
-          chaptersToSave.add(
-            Chapter(
-              mangaId: manga.id,
-              name: book.title.isEmpty
-                  ? p.basenameWithoutExtension(chapterPath)
-                  : book.title,
-              archivePath: virtualChapterPath,
-              downloadSize: null,
-            )..manga.value = manga,
-          );
-        }
+            uploaded(virtualChapterPath),
+            file.stamp,
+            rows,
+          ),
+        );
       } else {
-        final chapterFile = File(chapterPath);
-        final chap = Chapter(
-          mangaId: manga.id,
-          name: newChapter.imageFolder
-              ? p.basename(chapterPath)
-              : p.basenameWithoutExtension(chapterPath),
-          dateUpload: dateNow.toString(),
-          archivePath: virtualChapterPath,
-          downloadSize: chapterFile.existsSync()
+        final name = book.title.isEmpty
+            ? p.basenameWithoutExtension(chapterPath)
+            : book.title;
+        final reuse = own.where((c) => (c.url ?? '').isEmpty).firstOrNull;
+        rows.add(
+          (reuse ?? adopt(name) ?? Chapter(mangaId: manga.id, name: name))
+            ..name = name
+            ..archivePath = virtualChapterPath
+            ..fileStamp = file.stamp
+            ..dateUpload = uploaded(virtualChapterPath)
+            ..downloadSize = null,
+        );
+      }
+    } else {
+      final name = file.imageFolder
+          ? p.basename(chapterPath)
+          : p.basenameWithoutExtension(chapterPath);
+      final chapterFile = File(chapterPath);
+      rows.add(
+        (adopt(name) ?? Chapter(mangaId: manga.id, name: name))
+          ..archivePath = virtualChapterPath
+          ..fileStamp = file.stamp
+          ..dateUpload = uploaded(virtualChapterPath)
+          ..downloadSize = chapterFile.existsSync()
               ? chapterFile.lengthSync().formattedFileSize()
               : null,
-        );
-        chaptersToSave.add(chap);
-      }
-      if (manga.lastUpdate != dateNow) {
-        manga.lastUpdate = dateNow;
-        mangasToSave.add(manga);
-      }
+      );
+      wrote = true;
     }
   }
-  try {
-    if (mangasToSave.isNotEmpty) {
-      await mangaRepository.putAll(_freshTitles(mangasToSave));
-    }
-  } catch (e) {
-    botToast(
-      localizedMessage(
-        (l10n) => l10n.error_saving_chapter_episode_to_library(e),
-      ),
-      tone: ShioriToastTone.error,
-      second: 4,
-    );
-  }
-  try {
-    if (chaptersToSave.isNotEmpty) {
-      final mangaMap = {for (final m in processedMangas) m.id: m};
-      final rows = _freshChapters(chaptersToSave);
-      await chapterRepository.writeTransactionAsync(() async {
-        for (final chap in rows) {
-          final manga = mangaMap[chap.mangaId];
-          if (manga != null) {
-            chap.manga.value = manga;
-          }
-        }
-        await chapterRepository.putAllAsync(rows);
+  if (wrote) plan.changed = true;
 
-        for (final chap in rows) {
-          await chap.manga.save();
-        }
-      });
-    }
-    for (final manga in touchedBooks) {
-      await numberBookFilesAsOne(manga, localFolders);
-    }
-    // A title this scan made for books that all failed has nothing to open.
-    for (final manga in unreadableTitles) {
-      if (manga.dateAdded == dateNow &&
-          manga.id != null &&
-          !chaptersToSave.any((c) => c.mangaId == manga.id)) {
-        await mangaRepository.delete(manga.id!);
-      }
-    }
-  } catch (e, stack) {
-    toastError(
-      e,
-      stack: stack,
-      source: 'local_scan',
-      message: localizedMessage(
-        (l) => l.library_save_failed(errorToastMessage(e, maxLength: 120)),
-      ),
-    );
-  }
-  return true;
-}
-
-/// [scanned] titles for saving: the scan's own fields on the rows as they are
-/// now, so a title changed while books were read keeps its favorite, categories
-/// and progress. New titles are saved as they are.
-List<Manga> _freshTitles(Iterable<Manga> scanned) {
-  final list = scanned.toList();
-  final fresh = {
-    for (final m in mangaRepository.getAllByIds([for (final m in list) ?m.id]))
-      ?m?.id: ?m,
-  };
-  return [
-    for (final m in list)
-      if (m.id == null)
-        m
-      else if (fresh[m.id] case final row?)
-        row
-          ..name = m.name
-          ..author = m.author
-          ..artist = m.artist
-          ..description = m.description
-          ..genre = m.genre
-          ..status = m.status
-          ..customCoverImage = m.customCoverImage
-          ..link = m.link
-          ..lastUpdate = m.lastUpdate,
+  // Chapters read before this scan carry the date of their file too.
+  final stale = staleChapterDates(modified, [
+    for (final c in stored)
+      if ((c.archivePath ?? '').isNotEmpty)
+        (
+          id: c.id!,
+          path: localVirtualPathFromStoredPath(c.archivePath, localFolders),
+          dateUpload: c.dateUpload,
+        ),
+  ]);
+  final refreshed = [
+    for (final c in stored)
+      if (stale[c.id] case final date?) c..dateUpload = date,
   ];
+
+  if (!isStoredId(manga.id) && rows.isEmpty) return;
+  if (rows.isEmpty && refreshed.isEmpty && removed.isEmpty && !plan.changed) {
+    return;
+  }
+  final saved = await _saveRows(
+    manga,
+    {...rows, ...refreshed}.toList(),
+    saveTitle: plan.changed,
+  );
+  if (saved && removed.isNotEmpty) await chapterRepository.deleteAll(removed);
+  if (saved && readBooks) await numberBookFilesAsOne(manga, localFolders);
 }
+
+/// Writes [chapters] and, when [saveTitle], [scanned] in one transaction, so
+/// a title never exists without the chapters read for it. False when the
+/// title was deleted while the scan ran. A title in the library has what the
+/// scan changed in it for sync stamped: outside it the scan's writes are not
+/// edits to upload.
+Future<bool> _saveRows(
+  Manga scanned,
+  List<Chapter> chapters, {
+  required bool saveTitle,
+}) {
+  // Read before the transaction opens: it takes no synchronous reads.
+  final storedChapters = _storedRows(chapters);
+  return chapterRepository.writeTransactionAsync(() async {
+    var title = scanned;
+    var titleChanged = false;
+    if (isStoredId(scanned.id)) {
+      final stored = await mangaRepository.findByIdAsync(scanned.id!);
+      if (stored == null) return false;
+      titleChanged = titleSyncedFieldsChanged(stored, scanned);
+      title = _withScan(stored, scanned);
+    }
+    final now = title.favorite == true
+        ? DateTime.now().millisecondsSinceEpoch
+        : null;
+    final rows = _freshChapters(chapters, storedChapters, stampAt: now);
+    if (saveTitle) {
+      if (now != null && titleChanged) title.updatedAt = now;
+      await mangaRepository.putAsync(title);
+    }
+    for (final chap in rows) {
+      chap
+        ..mangaId = title.id
+        ..manga.value = title;
+    }
+    await chapterRepository.putAllAsync(rows);
+    for (final chap in rows) {
+      await chap.manga.save();
+    }
+    return true;
+  });
+}
+
+/// [row], the title as stored now, with the scan's own fields from
+/// [scanned]: a title changed while books were read keeps its favorite,
+/// categories and progress.
+Manga _withScan(Manga row, Manga scanned) => row
+  ..name = scanned.name
+  ..author = scanned.author
+  ..artist = scanned.artist
+  ..description = scanned.description
+  ..genre = scanned.genre
+  ..status = scanned.status
+  ..customCoverImage = scanned.customCoverImage
+  ..coverStamp = scanned.coverStamp
+  ..link = scanned.link
+  ..lastUpdate = scanned.lastUpdate;
+
+/// The saved rows of [scanned] chapters that already exist, by id.
+Map<int, Chapter> _storedRows(List<Chapter> scanned) => {
+  for (final c in chapterRepository.getAllByIds([
+    for (final c in scanned)
+      if (isStoredId(c.id)) c.id!,
+  ]))
+    ?c?.id: ?c,
+};
 
 /// The same for chapters: [scanned] rows that already exist take the scan's
-/// fields onto the stored row, which keeps its reading progress.
-List<Chapter> _freshChapters(List<Chapter> scanned) {
-  final fresh = {
-    for (final c in chapterRepository.getAllByIds([
-      for (final c in scanned) ?c.id,
-    ]))
-      ?c?.id: ?c,
-  };
-  return [
-    for (final c in scanned)
-      if (c.id == null)
-        c
-      else if (fresh[c.id] case final row?)
-        row
-          ..archivePath = c.archivePath
-          ..name = c.name
-          ..number = c.number
-          ..depth = c.depth
-          ..manga.value = c.manga.value,
-  ];
-}
+/// fields onto the [stored] row, which keeps its reading progress. With
+/// [stampAt], a new row or one whose name or number changed is stamped for
+/// sync.
+List<Chapter> _freshChapters(
+  List<Chapter> scanned,
+  Map<int, Chapter> stored, {
+  int? stampAt,
+}) => [
+  for (final c in scanned)
+    if (!isStoredId(c.id))
+      c..updatedAt = stampAt ?? c.updatedAt
+    else if (stored[c.id] case final row?)
+      row
+        ..updatedAt = stampAt != null && chapterSyncedFieldsChanged(row, c)
+            ? stampAt
+            : row.updatedAt
+        ..archivePath = c.archivePath
+        ..fileStamp = c.fileStamp
+        ..name = c.name
+        ..number = c.number
+        ..depth = c.depth
+        ..dateUpload = c.dateUpload,
+];
 
 /// Applies the fields [details] gives to [manga]; true when one differs.
 bool _applyDetails(Manga manga, TitleDetails details) {
@@ -939,12 +1335,14 @@ bool _applyDetails(Manga manga, TitleDetails details) {
 
 /// Matches [existing] rows of [book] to its contents, into [save]: one per
 /// chapter, in the book's order, nested, keeping each one's id and
-/// progress.
-void _followContents(
+/// progress. Returns the ids of rows the book no longer has.
+List<int> _followContents(
   EpubStructure book,
   List<Chapter> existing,
   Manga manga,
   String archivePath,
+  String dateUpload,
+  String stamp,
   List<Chapter> save,
 ) {
   final byId = {for (final c in existing) c.id!: c};
@@ -964,12 +1362,15 @@ void _followContents(
     save.add(
       chapter
         ..archivePath = archivePath
+        ..fileStamp = stamp
+        ..dateUpload = dateUpload
         ..name = row.chapter.name
         ..number = row.number.toDouble()
         ..depth = row.chapter.depth
         ..manga.value = manga,
     );
   }
+  return plan.removed.keys.toList();
 }
 
 /// Numbers a title's book files as one: the files in natural name order,
@@ -1012,23 +1413,8 @@ void _takeBookDetails(Manga manga, EpubStructure book, {required bool loose}) {
   }
 }
 
-File? _findCoverFile(List<File> imageFiles) {
-  if (imageFiles.isEmpty) return null;
-  final sorted = [...imageFiles]..sort((a, b) => a.path.compareTo(b.path));
-  final namedCover = sorted.where((file) {
-    final name = p.basenameWithoutExtension(file.path).toLowerCase();
-    return name == 'cover' ||
-        name == 'folder' ||
-        name == 'poster' ||
-        name == 'thumbnail' ||
-        name.contains('cover');
-  }).firstOrNull;
-  return namedCover ?? (sorted.length == 1 ? sorted.first : null);
-}
-
 Future<Uint8List?> _readMangaFolderCover(
   Ref ref,
-  String title,
   List<Directory> subDirs,
   List<File> files,
 ) async {
@@ -1052,7 +1438,7 @@ Future<Uint8List?> _readMangaFolderCover(
   final archives = files.where((file) => isArchiveFile(file.path)).toList()
     ..sort((a, b) => a.path.compareTo(b.path));
   for (final archive in archives) {
-    if (!await _onDevice(archive.path, title) ||
+    if (!await _onDevice(archive.path) ||
         await _knownUnreadable(archive.path)) {
       continue;
     }

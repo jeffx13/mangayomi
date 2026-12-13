@@ -2,6 +2,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/eval/model/m_bridge.dart';
+import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/more/data_and_storage/providers/backup_decoder.dart';
 import 'package:mangayomi/modules/more/data_and_storage/providers/backup_format.dart';
@@ -444,13 +445,42 @@ Future<bool?> _confirmImportSummary(
   return showShioriConfirm(
     context,
     title: l10n.import_summary_title,
-    message: l10n.import_summary_message(
-      preview.newSeriesCount,
-      preview.updatedSeriesCount,
-      preview.newChapterCount,
+    message: _withContents(
+      l10n,
+      l10n.import_summary_message(
+        preview.newSeriesCount,
+        preview.updatedSeriesCount,
+        preview.newChapterCount,
+      ),
+      preview,
     ),
     confirmLabel: l10n.import_summary_confirm,
   );
+}
+
+/// [message] with what the backup holds by kind and of local books.
+String _withContents(
+  AppLocalizations l10n,
+  String message,
+  TachiBkImportPreview preview,
+) {
+  final kinds = preview.titlesByType;
+  return [
+    message,
+    if (kinds.values.any((n) => n > 0))
+      l10n.restore_preview_kinds(
+        kinds[ItemType.manga] ?? 0,
+        kinds[ItemType.anime] ?? 0,
+        kinds[ItemType.novel] ?? 0,
+      ),
+    if (preview.localBooks > 0)
+      preview.missingLocalFolders.isEmpty
+          ? l10n.restore_preview_local_books(preview.localBooks)
+          : l10n.restore_preview_local_folders(
+              preview.localBooks,
+              preview.missingLocalFolders.join(', '),
+            ),
+  ].join('\n\n');
 }
 
 Future<bool?> _confirmReplaceSummary(
@@ -463,7 +493,11 @@ Future<bool?> _confirmReplaceSummary(
   return showShioriConfirm(
     context,
     title: l10n.replace_summary_title,
-    message: l10n.replace_summary_message(currentCount, backupCount),
+    message: _withContents(
+      l10n,
+      l10n.replace_summary_message(currentCount, backupCount),
+      preview,
+    ),
     confirmLabel: l10n.replace_summary_confirm,
     destructive: true,
   );

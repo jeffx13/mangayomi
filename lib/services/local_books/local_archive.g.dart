@@ -8,17 +8,22 @@ part of 'local_archive.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// False when the books folder cannot be reached and nothing was added.
+/// What an import of books made of the files.
 
 @ProviderFor(importArchivesFromFile)
 final importArchivesFromFileProvider = ImportArchivesFromFileFamily._();
 
-/// False when the books folder cannot be reached and nothing was added.
+/// What an import of books made of the files.
 
 final class ImportArchivesFromFileProvider
-    extends $FunctionalProvider<AsyncValue<bool>, bool, FutureOr<bool>>
-    with $FutureModifier<bool>, $FutureProvider<bool> {
-  /// False when the books folder cannot be reached and nothing was added.
+    extends
+        $FunctionalProvider<
+          AsyncValue<ImportResult>,
+          ImportResult,
+          FutureOr<ImportResult>
+        >
+    with $FutureModifier<ImportResult>, $FutureProvider<ImportResult> {
+  /// What an import of books made of the files.
   ImportArchivesFromFileProvider._({
     required ImportArchivesFromFileFamily super.from,
     required (Manga?, {ItemType itemType, bool splitChapters}) super.argument,
@@ -42,11 +47,12 @@ final class ImportArchivesFromFileProvider
 
   @$internal
   @override
-  $FutureProviderElement<bool> $createElement($ProviderPointer pointer) =>
-      $FutureProviderElement(pointer);
+  $FutureProviderElement<ImportResult> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
 
   @override
-  FutureOr<bool> create(Ref ref) {
+  FutureOr<ImportResult> create(Ref ref) {
     final argument =
         this.argument as (Manga?, {ItemType itemType, bool splitChapters});
     return importArchivesFromFile(
@@ -70,14 +76,14 @@ final class ImportArchivesFromFileProvider
 }
 
 String _$importArchivesFromFileHash() =>
-    r'a05a76de0990ffd24621957f533ae01cdbf2bcbe';
+    r'7e2dcddd730f57c754c6e0e8a1e6262b5d316113';
 
-/// False when the books folder cannot be reached and nothing was added.
+/// What an import of books made of the files.
 
 final class ImportArchivesFromFileFamily extends $Family
     with
         $FunctionalFamilyOverride<
-          FutureOr<bool>,
+          FutureOr<ImportResult>,
           (Manga?, {ItemType itemType, bool splitChapters})
         > {
   ImportArchivesFromFileFamily._()
@@ -89,7 +95,7 @@ final class ImportArchivesFromFileFamily extends $Family
         isAutoDispose: true,
       );
 
-  /// False when the books folder cannot be reached and nothing was added.
+  /// What an import of books made of the files.
 
   ImportArchivesFromFileProvider call(
     Manga? mManga, {
@@ -104,58 +110,67 @@ final class ImportArchivesFromFileFamily extends $Family
   String toString() => r'importArchivesFromFileProvider';
 }
 
-/// Imports a file opened in Mangayomi from Files or another app into the
-/// books folder. [path] is the copy iOS made in its own folder in tmp
-/// (ios/Runner/AppDelegate.swift, OpenedFiles); it is removed afterwards.
+/// Imports files opened in Mangayomi from Files or another app into the
+/// books folder. Each of [paths] is the copy iOS made in its own folder in
+/// tmp (ios/Runner/AppDelegate.swift, OpenedFiles); they are removed
+/// afterwards. See [importIntoBooksFolder] for [series].
 
-@ProviderFor(openedFile)
-final openedFileProvider = OpenedFileFamily._();
+@ProviderFor(openedFiles)
+final openedFilesProvider = OpenedFilesFamily._();
 
-/// Imports a file opened in Mangayomi from Files or another app into the
-/// books folder. [path] is the copy iOS made in its own folder in tmp
-/// (ios/Runner/AppDelegate.swift, OpenedFiles); it is removed afterwards.
+/// Imports files opened in Mangayomi from Files or another app into the
+/// books folder. Each of [paths] is the copy iOS made in its own folder in
+/// tmp (ios/Runner/AppDelegate.swift, OpenedFiles); they are removed
+/// afterwards. See [importIntoBooksFolder] for [series].
 
-final class OpenedFileProvider
-    extends $FunctionalProvider<AsyncValue<Manga?>, Manga?, FutureOr<Manga?>>
-    with $FutureModifier<Manga?>, $FutureProvider<Manga?> {
-  /// Imports a file opened in Mangayomi from Files or another app into the
-  /// books folder. [path] is the copy iOS made in its own folder in tmp
-  /// (ios/Runner/AppDelegate.swift, OpenedFiles); it is removed afterwards.
-  OpenedFileProvider._({
-    required OpenedFileFamily super.from,
-    required String super.argument,
+final class OpenedFilesProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<ImportResult>,
+          ImportResult,
+          FutureOr<ImportResult>
+        >
+    with $FutureModifier<ImportResult>, $FutureProvider<ImportResult> {
+  /// Imports files opened in Mangayomi from Files or another app into the
+  /// books folder. Each of [paths] is the copy iOS made in its own folder in
+  /// tmp (ios/Runner/AppDelegate.swift, OpenedFiles); they are removed
+  /// afterwards. See [importIntoBooksFolder] for [series].
+  OpenedFilesProvider._({
+    required OpenedFilesFamily super.from,
+    required (List<String>, {String? series}) super.argument,
   }) : super(
          retry: null,
-         name: r'openedFileProvider',
+         name: r'openedFilesProvider',
          isAutoDispose: true,
          dependencies: null,
          $allTransitiveDependencies: null,
        );
 
   @override
-  String debugGetCreateSourceHash() => _$openedFileHash();
+  String debugGetCreateSourceHash() => _$openedFilesHash();
 
   @override
   String toString() {
-    return r'openedFileProvider'
+    return r'openedFilesProvider'
         ''
-        '($argument)';
+        '$argument';
   }
 
   @$internal
   @override
-  $FutureProviderElement<Manga?> $createElement($ProviderPointer pointer) =>
-      $FutureProviderElement(pointer);
+  $FutureProviderElement<ImportResult> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
 
   @override
-  FutureOr<Manga?> create(Ref ref) {
-    final argument = this.argument as String;
-    return openedFile(ref, argument);
+  FutureOr<ImportResult> create(Ref ref) {
+    final argument = this.argument as (List<String>, {String? series});
+    return openedFiles(ref, argument.$1, series: argument.series);
   }
 
   @override
   bool operator ==(Object other) {
-    return other is OpenedFileProvider && other.argument == argument;
+    return other is OpenedFilesProvider && other.argument == argument;
   }
 
   @override
@@ -164,30 +179,36 @@ final class OpenedFileProvider
   }
 }
 
-String _$openedFileHash() => r'5d533e197b0162b5d3b88d1d68fc06eec265e9bc';
+String _$openedFilesHash() => r'2228f43cc3877b89e953feaea5372498afa31bd9';
 
-/// Imports a file opened in Mangayomi from Files or another app into the
-/// books folder. [path] is the copy iOS made in its own folder in tmp
-/// (ios/Runner/AppDelegate.swift, OpenedFiles); it is removed afterwards.
+/// Imports files opened in Mangayomi from Files or another app into the
+/// books folder. Each of [paths] is the copy iOS made in its own folder in
+/// tmp (ios/Runner/AppDelegate.swift, OpenedFiles); they are removed
+/// afterwards. See [importIntoBooksFolder] for [series].
 
-final class OpenedFileFamily extends $Family
-    with $FunctionalFamilyOverride<FutureOr<Manga?>, String> {
-  OpenedFileFamily._()
+final class OpenedFilesFamily extends $Family
+    with
+        $FunctionalFamilyOverride<
+          FutureOr<ImportResult>,
+          (List<String>, {String? series})
+        > {
+  OpenedFilesFamily._()
     : super(
         retry: null,
-        name: r'openedFileProvider',
+        name: r'openedFilesProvider',
         dependencies: null,
         $allTransitiveDependencies: null,
         isAutoDispose: true,
       );
 
-  /// Imports a file opened in Mangayomi from Files or another app into the
-  /// books folder. [path] is the copy iOS made in its own folder in tmp
-  /// (ios/Runner/AppDelegate.swift, OpenedFiles); it is removed afterwards.
+  /// Imports files opened in Mangayomi from Files or another app into the
+  /// books folder. Each of [paths] is the copy iOS made in its own folder in
+  /// tmp (ios/Runner/AppDelegate.swift, OpenedFiles); they are removed
+  /// afterwards. See [importIntoBooksFolder] for [series].
 
-  OpenedFileProvider call(String path) =>
-      OpenedFileProvider._(argument: path, from: this);
+  OpenedFilesProvider call(List<String> paths, {String? series}) =>
+      OpenedFilesProvider._(argument: (paths, series: series), from: this);
 
   @override
-  String toString() => r'openedFileProvider';
+  String toString() => r'openedFilesProvider';
 }

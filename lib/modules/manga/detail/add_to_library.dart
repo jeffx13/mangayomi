@@ -5,12 +5,15 @@ import 'package:mangayomi/eval/model/m_manga.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/mass_migration/services/mass_migration_service.dart';
 import 'package:mangayomi/modules/library/widgets/category_selection_dialog.dart';
+import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/repositories/category_repository.dart';
+import 'package:mangayomi/repositories/manga_identity.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/repositories/source_repository.dart';
 import 'package:mangayomi/services/get_detail.dart';
 import 'package:mangayomi/utils/error_toast.dart';
+import 'package:mangayomi/eval/model/m_bridge.dart' show botToast;
 
 enum _DuplicateLibraryAction { addAnyway, migrate }
 
@@ -42,14 +45,22 @@ Future<void> addToLibraryFlow(
     final action = await _showAlreadyInLibraryDialog(
       context,
       model,
-      oldSource?.name ?? '',
+      duplicateOrigin(oldManga, oldSource?.name),
+      canMigrate: canMigrateToSource(oldManga, model),
     );
     if (action == null) return;
     if (!context.mounted) return;
     if (action == _DuplicateLibraryAction.migrate) {
       try {
-        if (await _migrateExistingToThisSource(ref, oldManga, model) &&
-            context.mounted) {
+        final failure = await _migrateExistingToThisSource(
+          ref,
+          oldManga,
+          model,
+          context.l10n,
+        );
+        if (failure != null) {
+          botToast(failure);
+        } else if (context.mounted) {
           onMigrated?.call();
         }
       } catch (e, stack) {
@@ -87,8 +98,9 @@ Future<void> _addToLibrary(
 Future<_DuplicateLibraryAction?> _showAlreadyInLibraryDialog(
   BuildContext context,
   Manga model,
-  String oldSourceName,
-) {
+  String oldSourceName, {
+  required bool canMigrate,
+}) {
   final l10n = l10nLocalizations(context)!;
   return showDialog<_DuplicateLibraryAction>(
     context: context,
@@ -105,10 +117,12 @@ Future<_DuplicateLibraryAction?> _showAlreadyInLibraryDialog(
           onPressed: () =>
               Navigator.pop(ctx, _DuplicateLibraryAction.addAnyway),
         ),
-        ShioriButton(
-          label: l10n.migrate,
-          onPressed: () => Navigator.pop(ctx, _DuplicateLibraryAction.migrate),
-        ),
+        if (canMigrate)
+          ShioriButton(
+            label: l10n.migrate,
+            onPressed: () =>
+                Navigator.pop(ctx, _DuplicateLibraryAction.migrate),
+          ),
       ],
     ),
   );
@@ -117,15 +131,19 @@ Future<_DuplicateLibraryAction?> _showAlreadyInLibraryDialog(
 /// Rewrites [oldManga] (the existing library entry) to track this source
 /// instead, folding in its chapters/progress via the same path the manual
 /// Migrate screen uses, then drops [newManga], whose data is now redundant
-/// with the migrated [oldManga]. Returns whether it succeeded.
-Future<bool> _migrateExistingToThisSource(
+/// with the migrated [oldManga]. Returns why it could not, null when it did.
+Future<String?> _migrateExistingToThisSource(
   WidgetRef ref,
   Manga oldManga,
   Manga newManga,
+  AppLocalizations l10n,
 ) async {
-  if (newManga.sourceId == null || newManga.link == null) return false;
-  final destinationSource = sourceRepository.getById(newManga.sourceId!);
-  if (destinationSource == null) return false;
+  final destinationSource = newManga.sourceId == null
+      ? null
+      : sourceRepository.getById(newManga.sourceId!);
+  if (destinationSource == null || newManga.link == null) {
+    return l10n.source_not_added;
+  }
 
   final selectedManga = MManga(
     name: newManga.name,
@@ -135,7 +153,9 @@ Future<bool> _migrateExistingToThisSource(
   final preview = await ref.read(
     getDetailProvider(url: newManga.link!, source: destinationSource).future,
   );
-  if (preview.chapters?.isEmpty ?? true) return false;
+  if (preview.chapters?.isEmpty ?? true) {
+    return l10n.mass_migration_no_destination_chapters;
+  }
   await migrateLibraryItem(
     ref: ref,
     oldManga: oldManga,
@@ -144,5 +164,5 @@ Future<bool> _migrateExistingToThisSource(
     destinationSource: destinationSource,
   );
   await mangaRepository.deleteLibrarySourceGroup([newManga]);
-  return true;
+  return null;
 }

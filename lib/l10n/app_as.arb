@@ -971,7 +971,6 @@
   "failed_to_create_cbz": "CBZ সৃষ্টি কৰাত ব্যৰ্থ: {error}",
   "error_reading_cover_image": "কভাৰ ছবি পঢ়াত ত্ৰুটি: {error}",
   "error_reading_metadata": "মেটাডেটা পঢ়াত ত্ৰুটি: {error}",
-  "error_saving_chapter_episode_to_library": "লাইব্ৰেৰীত সংৰক্ষণ কৰাত ত্ৰুটি: {error}",
   "error_reading_chapter_cover_image": "অধ্যায় কভাৰ পঢ়াত ত্ৰুটি: {error}",
   "error_reading_archive_cover_image": "আৰ্কাইভ কভাৰ পঢ়াত ত্ৰুটি: {error}",
   "error_getting_local_library": "স্থানীয় লাইব্ৰেৰী পোৱাত ত্ৰুটি: {error}",
@@ -1111,11 +1110,6 @@
     }
   },
   "@error_reading_metadata": {
-    "placeholders": {
-      "error": {}
-    }
-  },
-  "@error_saving_chapter_episode_to_library": {
     "placeholders": {
       "error": {}
     }

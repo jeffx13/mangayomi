@@ -1,21 +1,22 @@
 import 'dart:io';
 
-import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/services/local_books/file_scanner.dart';
+import 'package:mangayomi/services/local_books/folder_rules.dart';
+import 'package:mangayomi/services/local_books/local_folder_edits.dart';
+import 'package:mangayomi/services/local_books/scan_report.dart';
+import 'package:mangayomi/modules/more/settings/downloads/pick_local_folder.dart';
 import 'package:mangayomi/modules/manga/download/providers/download_provider.dart';
 import 'package:mangayomi/providers/downloads_state_provider.dart';
 import 'package:mangayomi/modules/more/settings/downloads/widgets/auto_download_group.dart';
 import 'package:mangayomi/providers/player_state_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/utils/extensions/build_context_extensions.dart';
-import 'package:mangayomi/services/local_books/local_directory_access.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
-import 'package:path/path.dart' as p;
 import 'package:mangayomi/modules/more/settings/downloads/download_location_picker.dart';
 import 'package:mangayomi/eval/model/m_bridge.dart';
 
@@ -32,9 +33,9 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
 
   late final Future<LocalFolder?> _defaultFolder = getDefaultLocalFolder();
 
-  /// Rescans the local folders and reports when done; the row used to give
-  /// no feedback at all.
-  Future<void> _rescan() async {
+  /// Rescans the local folders and says how it went: [restored] names a
+  /// folder whose access was just given back.
+  Future<void> _rescan({String? restored}) async {
     if (_scanning) return;
     final l10n = context.l10n;
     setState(() => _scanning = true);
@@ -42,7 +43,21 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
       // After any scan already running, which may have missed a new folder.
       ref.invalidate(refreshLocalLibraryProvider);
       await ref.read(refreshLocalLibraryProvider.future);
-      botToast(l10n.local_folders_read, second: 2);
+      final folders = ref.read(localScanReportStateProvider).folders;
+      final back =
+          restored != null &&
+          folders.any(
+            (f) => f.name == restored && f.reach == FolderReach.reachable,
+          );
+      final found = folders.fold<int>(0, (sum, f) => sum + f.titles);
+      botToast(
+        back
+            ? l10n.local_folder_access_restored(restored)
+            : found == 0
+            ? l10n.onboarding_local_empty
+            : l10n.local_folders_read,
+        second: back ? 3 : 2,
+      );
     } finally {
       if (mounted) setState(() => _scanning = false);
     }
@@ -61,6 +76,7 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
     );
     final downloadDelaySeconds = ref.watch(downloadDelaySecondsStateProvider);
     final localFolders = ref.watch(localFoldersStateProvider);
+    final report = ref.watch(localScanReportStateProvider);
     final downloadLocation = ref.watch(downloadLocationStateProvider);
     final l10n = context.l10n;
     return Scaffold(
@@ -200,12 +216,12 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
                     if (snapshot.data?.path != null)
                       _localFolderRow(
                         l10n,
-                        localFolders,
                         snapshot.data!,
+                        report,
                         isDefault: true,
                       ),
                     for (final folder in localFolders)
-                      _localFolderRow(l10n, localFolders, folder),
+                      _localFolderRow(l10n, folder, report),
                   ],
                 ),
               ),
@@ -229,7 +245,7 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
                 icon: Symbols.create_new_folder_rounded,
                 title: l10n.add_local_folder,
                 subtitle: Platform.isIOS ? l10n.pick_folder_hint : null,
-                onTap: () => _addLocalFolder(localFolders),
+                onTap: _addLocalFolder,
               ),
               ShioriSettingRow(
                 icon: Symbols.refresh_rounded,
@@ -250,78 +266,144 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
     );
   }
 
-  // Only iOS's own picker: when cancelled, it opened a second one.
-  Future<String?> _pickDirectory() async => Platform.isIOS
-      ? await LocalDirectoryAccess.pickDirectory(context)
-      : await FilePicker.getDirectoryPath(
-          linuxOptions: const LinuxOptions(lockParentWindow: true),
-        );
-
-  Future<void> _addLocalFolder(List<LocalFolder> localFolders) async {
-    final result = await _pickDirectory();
-    if (result == null || !mounted) return;
-    if (localFolders.any((f) => f.path == result)) {
-      botToast(context.l10n.local_folder_already_added, second: 3);
-      return;
-    }
-    final name = await showShioriPrompt(
-      context,
-      title: context.l10n.name,
-      label: context.l10n.name,
-      confirmLabel: context.l10n.add,
-      initialValue:
-          LocalFolder.fromPath(path: result).name ?? p.basename(result),
-    );
-    if (name == null || name.trim().isEmpty) return;
-    ref.read(localFoldersStateProvider.notifier).set([
-      ...localFolders,
-      LocalFolder(name: name.trim(), path: result),
-    ]);
+  Future<void> _addLocalFolder() async {
+    final picked = await pickLocalFolder(context, ref);
+    if (picked == null || !mounted) return;
     // Its books show up now, not at the next launch.
-    await _rescan();
+    await _rescan(restored: picked.added ? null : picked.folder.name);
   }
 
+  /// Picks the folder again for [folder], which keeps its name and titles.
+  Future<void> _changeLocation(LocalFolder folder) async {
+    final path = await pickFolderPath(context);
+    if (path == null || !mounted) return;
+    final name = folder.name ?? '';
+    final others = [
+      for (final f in await getAllLocalFolders())
+        if (f.name != name) f,
+    ];
+    final clash = overlappingFolder(
+      path,
+      others,
+      ignoreCase: foldersIgnoreCase,
+    );
+    if (clash != null) {
+      if (mounted) {
+        botToast(
+          context.l10n.local_folder_overlap(clash.folder.name ?? ''),
+          second: 4,
+        );
+      }
+      return;
+    }
+    ref.read(localFoldersStateProvider.notifier).changeLocation(name, path);
+    await _rescan(restored: name);
+  }
+
+  Future<void> _renameFolder(LocalFolder folder) async {
+    final l10n = context.l10n;
+    final name = folder.name ?? '';
+    final others = [
+      for (final f in await getAllLocalFolders())
+        if (f.name != name) f.name ?? '',
+    ];
+    if (!mounted) return;
+    final newName = await showShioriPrompt(
+      context,
+      title: l10n.rename,
+      label: l10n.name,
+      confirmLabel: l10n.rename,
+      initialValue: name,
+      validator: (text) => switch (checkFolderName(text, others)) {
+        NameProblem.invalid => l10n.local_folder_name_invalid,
+        NameProblem.used => l10n.local_folder_name_used(text.trim()),
+        NameProblem.empty || null => null,
+      },
+    );
+    if (newName == null || newName.trim().isEmpty) return;
+    await ref
+        .read(localFoldersStateProvider.notifier)
+        .rename(name, newName.trim());
+    if (mounted) await _rescan();
+  }
+
+  Future<void> _removeFolder(LocalFolder folder) async {
+    final l10n = context.l10n;
+    final name = folder.name ?? '';
+    final titles = await countFolderTitles(name);
+    if (!mounted) return;
+    final confirmed = await showShioriConfirm(
+      context,
+      title: l10n.remove_local_folder,
+      message:
+          '$name\n${shortLocation(folder.path ?? '', home: _home)}\n\n${l10n.remove_local_folder_confirm(titles)}',
+      confirmLabel: l10n.remove,
+    );
+    if (!confirmed) return;
+    ref.read(localFoldersStateProvider.notifier).remove(name);
+  }
+
+  static final _home =
+      Platform.environment['HOME'] ?? Platform.environment['USERPROFILE'];
+
   /// One folder the library is read from: the app's own, then the ones
-  /// added here, which can be removed.
+  /// added here, with where it is and how its last scan went.
   Widget _localFolderRow(
     AppLocalizations l10n,
-    List<LocalFolder> localFolders,
-    LocalFolder folder, {
+    LocalFolder folder,
+    LocalScanReport report, {
     bool isDefault = false,
   }) {
     final folderName = folder.name ?? "";
     final folderPath = folder.path ?? "";
+    final scanned = report.folders
+        .where((f) => f.name == folderName)
+        .firstOrNull;
+    final lost = scanned != null && scanned.reach != FolderReach.reachable;
+    final status = scanned == null
+        ? null
+        : switch (scanned.reach) {
+            FolderReach.reachable => l10n.local_folder_titles(scanned.titles),
+            FolderReach.accessLost => l10n.local_folder_access_lost,
+            FolderReach.cantReach => l10n.local_folder_cant_reach,
+          };
+    final location = shortLocation(folderPath, home: _home);
     return ShioriSettingRow(
       key: Key('folder_${folderName}_${folderPath.hashCode}'),
       icon: isDefault ? Symbols.home_rounded : Symbols.folder_rounded,
       title: isDefault ? '$folderName · ${l10n.default0}' : folderName,
-      subtitle: folderPath,
+      subtitle: status == null ? location : '$location\n$status',
       trailing: isDefault
           ? null
-          : IconButton(
-              tooltip: l10n.delete,
-              icon: const Icon(Symbols.delete_rounded),
-              onPressed: () async {
-                final confirmed = await showShioriConfirm(
-                  context,
-                  title: l10n.delete,
-                  message:
-                      '$folderName\n$folderPath\n\n${l10n.remove_local_folder_detail}',
-                  confirmLabel: l10n.delete,
-                  destructive: true,
-                );
-                if (!confirmed) return;
-                ref
-                    .read(localFoldersStateProvider.notifier)
-                    .set(
-                      localFolders
-                          .where(
-                            (e) =>
-                                e.name != folder.name || e.path != folder.path,
-                          )
-                          .toList(),
-                    );
-              },
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (lost)
+                  ShioriButton.quiet(
+                    label: l10n.local_folder_repick,
+                    onPressed: () => _changeLocation(folder),
+                  ),
+                ShioriMenuButton(
+                  tooltip: MaterialLocalizations.of(context).moreButtonTooltip,
+                  items: [
+                    ShioriMenuItem(
+                      label: l10n.rename,
+                      icon: Symbols.edit_rounded,
+                      onSelected: () => _renameFolder(folder),
+                    ),
+                    ShioriMenuItem(
+                      label: l10n.local_folder_change_location,
+                      icon: Symbols.drive_file_move_rounded,
+                      onSelected: () => _changeLocation(folder),
+                    ),
+                    ShioriMenuItem(
+                      label: l10n.remove_local_folder,
+                      icon: Symbols.link_off_rounded,
+                      onSelected: () => _removeFolder(folder),
+                    ),
+                  ],
+                ),
+              ],
             ),
     );
   }

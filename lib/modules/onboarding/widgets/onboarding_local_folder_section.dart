@@ -2,18 +2,20 @@ import 'dart:io';
 
 import 'dart:async';
 
-import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
+import 'package:mangayomi/eval/model/m_bridge.dart';
+import 'package:mangayomi/modules/more/settings/downloads/pick_local_folder.dart';
 import 'package:mangayomi/services/local_books/file_scanner.dart';
+import 'package:mangayomi/services/local_books/local_folder_edits.dart';
+import 'package:mangayomi/services/local_books/local_identity.dart';
 import 'package:mangayomi/modules/onboarding/widgets/onboarding_folder_status.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/providers/storage_provider.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
-import 'package:mangayomi/services/local_books/local_directory_access.dart';
 import 'package:path/path.dart' as p;
 import 'package:shiori/shiori.dart';
 
@@ -38,6 +40,7 @@ class _OnboardingLocalFolderSectionState
   /// The folder that was added here, so a wrong pick can be undone without
   /// going to look for it in Settings.
   String? _addedFolderPath;
+  String? _addedFolderName;
 
   /// The names of the titles that folder turned out to hold, so the user can
   /// see what they just added rather than only how many.
@@ -81,22 +84,15 @@ class _OnboardingLocalFolderSectionState
 
   /// Adds a folder of the user's own files.
   Future<void> _addLocalFolder() async {
-    // Only iOS's own picker: when cancelled, it opened a second one.
-    final path = Platform.isIOS
-        ? await LocalDirectoryAccess.pickDirectory(context)
-        : await FilePicker.getDirectoryPath(
-            linuxOptions: const LinuxOptions(lockParentWindow: true),
-          );
-    if (path == null || !mounted) return;
-    final folders = ref.read(localFoldersStateProvider).toList();
-    if (!folders.any((folder) => folder.path == path)) {
-      folders.add(
-        LocalFolder(
-          name: LocalFolder.fromPath(path: path).name ?? p.basename(path),
-          path: path,
-        ),
-      );
-      ref.read(localFoldersStateProvider.notifier).set(folders);
+    final picked = await pickLocalFolder(context, ref);
+    if (picked == null || !mounted) return;
+    final name = picked.folder.name ?? '';
+    final path = picked.folder.path ?? '';
+    if (!picked.added) {
+      // A folder set up before: only its access comes back.
+      await ref.read(refreshLocalLibraryProvider.future);
+      if (mounted) botToast(context.l10n.local_folder_access_restored(name));
+      return;
     }
     final base = await StorageProvider().getDirectory();
     final inDownloads =
@@ -104,6 +100,7 @@ class _OnboardingLocalFolderSectionState
 
     setState(() {
       _addedFolderPath = path;
+      _addedFolderName = name;
       _folderIsInDownloads = inDownloads;
       _scanningFolder = true;
       _foundTitles = null;
@@ -116,10 +113,9 @@ class _OnboardingLocalFolderSectionState
       if (mounted) {
         setState(() {
           _scanningFolder = false;
-          final prefix = '${p.basename(path)}/';
           final mine = mangaRepository
               .getLocalArchive()
-              .where((manga) => (manga.link ?? '').startsWith(prefix))
+              .where((manga) => folderOf(manga.link ?? '') == name)
               .toList();
           _foundTitles = mine.length;
           _foundTitleNames = mine
@@ -136,23 +132,24 @@ class _OnboardingLocalFolderSectionState
     }
   }
 
-  /// Takes back the folder this screen added.
-  void _removeLocalFolder() {
-    final path = _addedFolderPath;
-    if (path == null) return;
-    final remaining = ref
-        .read(localFoldersStateProvider)
-        .where((folder) => folder.path != path)
-        .toList();
-    ref.read(localFoldersStateProvider.notifier).set(remaining);
+  /// Takes back the folder this screen added, and the titles its scan made.
+  Future<void> _removeLocalFolder() async {
+    final name = _addedFolderName;
+    if (name == null) return;
+    await forgetUnusedTitles(name);
+    ref.read(localFoldersStateProvider.notifier).remove(name);
+    if (!mounted) return;
     setState(() {
       _addedFolderPath = null;
+      _addedFolderName = null;
       _folderIsInDownloads = false;
       _foundTitles = null;
       _foundTitleNames = const [];
       _foundByType = const {};
     });
-    widget.onFolderChanged?.call(remaining.isNotEmpty);
+    widget.onFolderChanged?.call(
+      ref.read(localFoldersStateProvider).isNotEmpty,
+    );
   }
 
   /// "6 manga, 3 anime" rather than "9 titles found", when the folder turned

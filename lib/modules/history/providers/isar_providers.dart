@@ -7,6 +7,7 @@ import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/history_repository.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/repositories/update_repository.dart';
+import 'package:mangayomi/services/local_books/removed_folders.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 part 'isar_providers.g.dart';
 
@@ -45,7 +46,11 @@ Stream<List<Update>> getAllUpdateStream(
   StreamSubscription<List<Update>>? rows;
   StreamSubscription<void>? reads;
   final titles = mangaRepository
-      .watchLibraryIdsByItemTypeAndSearch(itemType, search)
+      .watchLibraryIdsByItemTypeAndSearch(
+        itemType,
+        search,
+        removedFolders: ref.watch(removedLocalFoldersProvider),
+      )
       .listen((mangaIds) {
         rows?.cancel();
         reads?.cancel();

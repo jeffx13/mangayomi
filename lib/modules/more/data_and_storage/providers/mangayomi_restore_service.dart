@@ -1,7 +1,6 @@
 import 'package:collection/collection.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/eval/model/source_preference.dart';
-import 'package:mangayomi/models/book_annotation.dart';
 import 'package:mangayomi/models/category.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/custom_button.dart';
@@ -16,6 +15,7 @@ import 'package:mangayomi/models/update.dart';
 import 'package:mangayomi/models/vocabulary_word.dart';
 import 'package:mangayomi/modules/more/data_and_storage/providers/backup_format.dart';
 import 'package:mangayomi/modules/more/data_and_storage/providers/restore_invalidation.dart';
+import 'package:mangayomi/modules/more/data_and_storage/providers/restore_rules.dart';
 import 'package:mangayomi/repositories/category_repository.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/custom_button_repository.dart';
@@ -29,6 +29,7 @@ import 'package:mangayomi/repositories/source_repository.dart';
 import 'package:mangayomi/repositories/track_repository.dart';
 import 'package:mangayomi/repositories/update_repository.dart';
 import 'package:mangayomi/repositories/vocabulary_repository.dart';
+import 'package:mangayomi/services/local_books/local_sync.dart';
 import 'package:mangayomi/services/sync/device_local_settings.dart';
 import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
 
@@ -373,18 +374,22 @@ class MangayomiRestoreService {
 
     final oldToNewMangaId = <int, int>{};
     if (manga != null) {
-      final existingMangaByKey = existingMangaByIdentity();
+      final existingManga = ExistingMangaIndex();
       for (final tempManga in manga) {
         final oldId = tempManga.id;
-        final key = mangaIdentity(tempManga);
-        final existing = key != null ? existingMangaByKey[key] : null;
+        final existing = existingManga.find(tempManga);
         final remappedCategories = (tempManga.categories ?? [])
             .map((id) => oldToNewCategoryId[id])
             .whereType<int>()
             .toList();
         if (existing != null) {
-          final becomesFavorite =
-              (tempManga.favorite ?? false) && existing.favorite != true;
+          final becomesFavorite = takesBackupFavorite(
+            backupFavorite: tempManga.favorite ?? false,
+            existingFavorite: existing.favorite == true,
+            backupUpdatedAt: tempManga.updatedAt ?? 0,
+            existingUpdatedAt: existing.updatedAt ?? 0,
+            isLocal: existing.isLocalArchive == true,
+          );
           final categories = {
             ...?existing.categories,
             ...remappedCategories,
@@ -435,7 +440,14 @@ class MangayomiRestoreService {
         );
         final existingChapter = index.findMatch(tempChapter);
         if (existingChapter != null) {
-          if (_reconcileChapterReadingState(existingChapter, tempChapter)) {
+          // A row made before this device had the file takes the backup's
+          // path, which a scan then moves to this device's folder.
+          final takesPath =
+              (existingChapter.archivePath ?? '').isEmpty &&
+              (tempChapter.archivePath ?? '').isNotEmpty;
+          if (takesPath) existingChapter.archivePath = tempChapter.archivePath;
+          if (reconcileChapterReadingState(existingChapter, tempChapter) ||
+              takesPath) {
             chapterRepository.putSync(existingChapter..updatedAt = now);
           }
           if (tempChapter.id != null && existingChapter.id != null) {
@@ -591,78 +603,6 @@ class MangayomiRestoreService {
     return id == null ? null : sourceRepository.getById(id);
   }
 
-  /// Takes what [incoming] adds to [existing]: reading state from the newer
-  /// row, and every highlight of either.
-  static bool _reconcileChapterReadingState(
-    Chapter existing,
-    Chapter incoming,
-  ) {
-    var changed = _reconcileProgress(existing, incoming);
-    final notes = mergeAnnotations(existing.annotations, incoming.annotations);
-    if (!identical(notes, existing.annotations)) {
-      existing
-        ..annotations = notes
-        ..updatedAt = DateTime.now().millisecondsSinceEpoch;
-      changed = true;
-    }
-    return changed;
-  }
-
-  static bool _reconcileProgress(Chapter existing, Chapter incoming) {
-    final existingUpdatedAt = existing.updatedAt ?? 0;
-    final incomingUpdatedAt = incoming.updatedAt ?? 0;
-    if (existingUpdatedAt > incomingUpdatedAt) return false;
-
-    var changed = false;
-    if (incomingUpdatedAt > existingUpdatedAt) {
-      if (incoming.isRead != null && existing.isRead != incoming.isRead) {
-        existing.isRead = incoming.isRead;
-        changed = true;
-      }
-      if (incoming.isBookmarked != null &&
-          existing.isBookmarked != incoming.isBookmarked) {
-        existing.isBookmarked = incoming.isBookmarked;
-        changed = true;
-      }
-      if ((incoming.lastPageRead ?? '').isNotEmpty &&
-          existing.lastPageRead != incoming.lastPageRead) {
-        existing.lastPageRead = incoming.lastPageRead;
-        changed = true;
-      }
-      if ((incoming.position ?? '').isNotEmpty &&
-          existing.position != incoming.position) {
-        existing.position = incoming.position;
-        changed = true;
-      }
-      if (existing.updatedAt != incoming.updatedAt) {
-        existing.updatedAt = incoming.updatedAt;
-        changed = true;
-      }
-      return changed;
-    }
-
-    // Equal timestamps (including both 0): merge reading progress additively.
-    if (incoming.isRead == true && existing.isRead != true) {
-      existing.isRead = true;
-      changed = true;
-    }
-    if (incoming.isBookmarked == true && existing.isBookmarked != true) {
-      existing.isBookmarked = true;
-      changed = true;
-    }
-    if ((existing.lastPageRead ?? '').isEmpty &&
-        (incoming.lastPageRead ?? '').isNotEmpty) {
-      existing.lastPageRead = incoming.lastPageRead;
-      changed = true;
-    }
-    if ((existing.position ?? '').isEmpty &&
-        (incoming.position ?? '').isNotEmpty) {
-      existing.position = incoming.position;
-      changed = true;
-    }
-    return changed;
-  }
-
   static History? _pickHistoryToMerge(List<History> entries, int chapterId) {
     if (entries.isEmpty) return null;
     final byChapter = entries.firstWhereOrNull((h) => h.chapterId == chapterId);
@@ -706,14 +646,17 @@ class MangayomiRestoreService {
 }
 
 /// Per-manga chapter index used during merge restore to resolve existing
-/// chapters by non-empty URL first, then by name/scanlator or archive path.
+/// chapters by non-empty URL first, then by name/scanlator. The chapters of a
+/// local title are told apart by their file's path inside the folder and
+/// their section, since the volumes of one title repeat section ids.
 class _MangaChapterIndex {
   _MangaChapterIndex();
 
   final Map<String, Chapter> _byUrl = {};
   final Map<(String, String), Chapter> _byNameAndScanlator = {};
   final Map<String, Chapter> _byName = {};
-  final Map<String, Chapter> _byArchivePath = {};
+  final List<Chapter> _books = [];
+  var _local = false;
 
   factory _MangaChapterIndex.fromChapters(List<Chapter> chapters) {
     final index = _MangaChapterIndex();
@@ -724,6 +667,7 @@ class _MangaChapterIndex {
   }
 
   void add(Chapter chapter) {
+    if ((chapter.archivePath ?? '').isNotEmpty) _local = true;
     final url = chapter.url;
     if (url != null && url.isNotEmpty) {
       _byUrl.putIfAbsent(url, () => chapter);
@@ -734,13 +678,27 @@ class _MangaChapterIndex {
       _byNameAndScanlator.putIfAbsent((name, scanlator), () => chapter);
       _byName.putIfAbsent(name, () => chapter);
     }
-    final archivePath = chapter.archivePath;
-    if (archivePath != null && archivePath.isNotEmpty) {
-      _byArchivePath.putIfAbsent(archivePath, () => chapter);
-    }
+    _books.add(chapter);
   }
 
   Chapter? findMatch(Chapter incoming) {
+    if (_local || (incoming.archivePath ?? '').isNotEmpty) {
+      final id = matchLocalChapter(
+        [
+          for (final c in _books)
+            (
+              id: c.id!,
+              path: c.archivePath ?? '',
+              url: c.url ?? '',
+              name: c.name ?? '',
+            ),
+        ],
+        path: incoming.archivePath ?? '',
+        url: incoming.url ?? '',
+        name: incoming.name ?? '',
+      );
+      return _books.where((c) => c.id == id).firstOrNull;
+    }
     final url = incoming.url;
     if (url != null && url.isNotEmpty) {
       return _byUrl[url];
@@ -753,12 +711,7 @@ class _MangaChapterIndex {
       if (scanlator.isEmpty) {
         return _byName[name];
       }
-      final unscoped = _byNameAndScanlator[(name, '')];
-      if (unscoped != null) return unscoped;
-    }
-    final archivePath = incoming.archivePath;
-    if (archivePath != null && archivePath.isNotEmpty) {
-      return _byArchivePath[archivePath];
+      return _byNameAndScanlator[(name, '')];
     }
     return null;
   }

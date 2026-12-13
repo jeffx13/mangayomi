@@ -16,7 +16,11 @@ import 'package:mangayomi/modules/more/data_and_storage/providers/proto/BackupMi
 import 'package:mangayomi/repositories/category_repository.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
+import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/repositories/source_repository.dart';
+import 'package:mangayomi/services/local_books/local_folders.dart'
+    show storedLocalFolders;
+import 'package:mangayomi/services/local_books/local_sync.dart';
 import 'package:protobuf/protobuf.dart';
 
 enum BackupType { unknown, mangayomi, mihon, aniyomi, kotatsu, neko }
@@ -72,6 +76,9 @@ class TachiBkImportPreview {
     required this.newSeriesCount,
     required this.updatedSeriesCount,
     required this.newChapterCount,
+    this.titlesByType = const {},
+    this.localBooks = 0,
+    this.missingLocalFolders = const [],
   });
 
   final List<String> conflictingCategories;
@@ -81,6 +88,14 @@ class TachiBkImportPreview {
   final int newSeriesCount;
   final int updatedSeriesCount;
   final int newChapterCount;
+
+  /// The titles the backup holds, by kind.
+  final Map<ItemType, int> titlesByType;
+
+  /// How many of them are local books, and which of their folders are not set
+  /// up on this device.
+  final int localBooks;
+  final List<String> missingLocalFolders;
 }
 
 Future<TachiBkImportPreview?> previewTachiBkImport(String path) async {
@@ -122,6 +137,7 @@ Future<TachiBkImportPreview?> previewTachiBkImport(String path) async {
       if (m.link != null) m.link!: m,
   };
   int newSeries = 0, updatedSeries = 0, newChapters = 0;
+  final byType = <ItemType, int>{ItemType.manga: backup.backupManga.length};
   for (var m in backup.backupManga) {
     final sourceId = protoInt(m.source);
     final srcName =
@@ -168,6 +184,7 @@ Future<TachiBkImportPreview?> previewTachiBkImport(String path) async {
       for (var m in mangaRepository.getByItemType(ItemType.anime))
         if (m.link != null) m.link!: m,
     };
+    byType[ItemType.anime] = animeEntries.length;
     for (var a in animeEntries) {
       final sourceId = protoInt(a.source);
       final srcName =
@@ -207,6 +224,7 @@ Future<TachiBkImportPreview?> previewTachiBkImport(String path) async {
     newSeriesCount: newSeries,
     updatedSeriesCount: updatedSeries,
     newChapterCount: newChapters,
+    titlesByType: byType,
   );
 }
 
@@ -222,9 +240,35 @@ String? mangaIdentity(Manga m) => (m.link ?? '').isEmpty
     ? null
     : '${m.itemType.index}|${m.source}|${m.lang}|${m.link}';
 
-Map<String, Manga> existingMangaByIdentity() => {
-  for (final m in mangaRepository.getAll()) ?mangaIdentity(m): m,
-};
+/// The titles in the library, found again by what a backup says of one. A
+/// local title is the same on any device that has it, whatever the folder is
+/// called there: it is found by its path inside the folder.
+class ExistingMangaIndex {
+  ExistingMangaIndex() : this.of(mangaRepository.getAll());
+
+  ExistingMangaIndex.of(Iterable<Manga> rows) {
+    for (final m in rows) {
+      if (isLocalTitle(m)) {
+        _local.putIfAbsent(m.itemType, () => {})[m.link ?? ''] = m;
+      } else if (mangaIdentity(m) case final key?) {
+        _byKey[key] = m;
+      }
+    }
+  }
+
+  final _byKey = <String, Manga>{};
+  final _local = <ItemType, Map<String, Manga>>{};
+
+  Manga? find(Manga incoming) {
+    if (!isLocalTitle(incoming)) {
+      final key = mangaIdentity(incoming);
+      return key == null ? null : _byKey[key];
+    }
+    final rows = _local[incoming.itemType];
+    if (rows == null) return null;
+    return rows[matchLocalTitle(incoming.link ?? '', rows.keys)];
+  }
+}
 
 /// Same preview shape as previewTachiBkImport, but for the native
 /// mangayomi backup format - already-decoded (and, for encrypted backups,
@@ -259,7 +303,7 @@ TachiBkImportPreview previewMangayomiBackup(Map<String, dynamic> backup) {
       .toSet();
   final unmatchedSources = <String, ItemType>{};
 
-  final existingMangaByKey = existingMangaByIdentity();
+  final existingManga = ExistingMangaIndex();
   final chaptersByMangaId = <int, List<Chapter>>{};
   for (final c in chapterList ?? <Chapter>[]) {
     if (c.mangaId == null) continue;
@@ -267,13 +311,16 @@ TachiBkImportPreview previewMangayomiBackup(Map<String, dynamic> backup) {
   }
 
   int newSeries = 0, updatedSeries = 0, newChapters = 0;
+  final byType = <ItemType, int>{};
+  final localLinks = <String>[];
   for (final m in mangaList ?? <Manga>[]) {
     final srcName = m.source ?? "Unknown";
     if (!installedSourceNames.contains((m.itemType, srcName.toLowerCase()))) {
       unmatchedSources[srcName] = m.itemType;
     }
-    final key = mangaIdentity(m);
-    final existing = key != null ? existingMangaByKey[key] : null;
+    byType.update(m.itemType, (n) => n + 1, ifAbsent: () => 1);
+    if (isLocalTitle(m)) localLinks.add(m.link ?? '');
+    final existing = existingManga.find(m);
     final mangaChapters = m.id != null
         ? chaptersByMangaId[m.id!] ?? const <Chapter>[]
         : const <Chapter>[];
@@ -293,6 +340,11 @@ TachiBkImportPreview previewMangayomiBackup(Map<String, dynamic> backup) {
     }
   }
 
+  final local = summarizeLocalBooks(localLinks, {
+    'local',
+    for (final f in storedLocalFolders(settingsRepository.current))
+      f.name ?? '',
+  });
   return TachiBkImportPreview(
     conflictingCategories: categoryNames
         .where(existingCategoryNames.contains)
@@ -301,6 +353,9 @@ TachiBkImportPreview previewMangayomiBackup(Map<String, dynamic> backup) {
     newSeriesCount: newSeries,
     updatedSeriesCount: updatedSeries,
     newChapterCount: newChapters,
+    titlesByType: byType,
+    localBooks: local.books,
+    missingLocalFolders: local.missingFolders,
   );
 }
 

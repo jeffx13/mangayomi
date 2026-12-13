@@ -2631,11 +2631,6 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String error_saving_chapter_episode_to_library(Object error) {
-    return 'Error al guardar capítulo/episodio en la biblioteca: $error';
-  }
-
-  @override
   String error_reading_chapter_cover_image(Object error) {
     return 'Error al leer portada del capítulo: $error';
   }
@@ -3407,6 +3402,21 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get import_summary_confirm => 'Importar';
+
+  @override
+  String restore_preview_kinds(Object manga, Object anime, Object novels) {
+    return '$manga manga, $anime anime, $novels novels in this backup.';
+  }
+
+  @override
+  String restore_preview_local_books(Object count) {
+    return '$count local books.';
+  }
+
+  @override
+  String restore_preview_local_folders(Object count, Object folders) {
+    return '$count local books; folders not set up here: $folders.';
+  }
 
   @override
   String import_result_message(
@@ -5140,8 +5150,17 @@ class AppLocalizationsEs extends AppLocalizations {
       'The file could not be downloaded. Check the connection and try again.';
 
   @override
-  String get book_file_missing =>
-      'This book\'s file is missing: it was moved, renamed or deleted, or its folder can no longer be reached.';
+  String book_file_missing(String folder) {
+    return 'This book\'s file is not in “$folder”: it was moved, renamed or deleted.';
+  }
+
+  @override
+  String local_title_missing(String folder) {
+    return 'Its files are not in “$folder”: they were moved, renamed or deleted. Your progress is kept.';
+  }
+
+  @override
+  String get local_missing_badge => 'Missing';
 
   @override
   String get add_new_books_to => 'Add new books to';
@@ -5151,8 +5170,63 @@ class AppLocalizationsEs extends AppLocalizations {
       'Books in iCloud Drive may be removed from this device to save space and download again when opened. To keep them here, in Files touch and hold the folder and choose Keep Downloaded.';
 
   @override
-  String get book_not_added =>
-      'The book could not be added: its folder cannot be reached.';
+  String book_not_added(String folder) {
+    return '“$folder” can\'t be reached, so nothing was added. Pick the folder again under Settings, Downloads.';
+  }
+
+  @override
+  String book_folder_not_set_up(String folder) {
+    return 'Not on this device: the folder “$folder” isn\'t set up here. Add the folder this book is in, and it opens.';
+  }
+
+  @override
+  String get book_still_downloading =>
+      'iCloud is still downloading this book. Try again in a moment.';
+
+  @override
+  String book_downloading(String name, String size) {
+    return 'Downloading $name ($size)…';
+  }
+
+  @override
+  String book_downloading_name(String name) {
+    return 'Downloading $name…';
+  }
+
+  @override
+  String book_format_unsupported(String format, String message) {
+    return '$format books aren\'t supported: $message';
+  }
+
+  @override
+  String get set_up_folders => 'Set up folders';
+
+  @override
+  String get repick_folder => 'Re-pick folder';
+
+  @override
+  String book_already_there(String names) {
+    return 'Already in your books folder: $names';
+  }
+
+  @override
+  String get import_volumes_title => 'Volumes of one title?';
+
+  @override
+  String import_volumes_msg(int count, String name) {
+    return 'These $count files look like volumes of “$name”. Add them as one title, or keep them as separate books.';
+  }
+
+  @override
+  String get import_volumes_one => 'One title';
+
+  @override
+  String get import_volumes_separate => 'Separate books';
+
+  @override
+  String delete_local_files_msg(String files) {
+    return '$files is deleted from its folder. It is gone on every device that shares the folder, and this can\'t be undone.';
+  }
 
   @override
   String get added_to_library => 'Added to the library';
@@ -5187,14 +5261,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get delete_file_everywhere => 'Delete file everywhere';
-
-  @override
-  String get remove_local_title_msg =>
-      'Take it out of the library, where it stays when the folder is read again, or delete its file from the folder too. A deleted file is gone on every device that shares the folder.';
-
-  @override
-  String get local_files_deleted_everywhere =>
-      'For local titles, their files are deleted from the folder, on every device that shares it.';
 
   @override
   String get delete_files => 'Delete files';
@@ -5442,11 +5508,117 @@ class AppLocalizationsEs extends AppLocalizations {
   String get local_folders_read => 'Local folders read again';
 
   @override
-  String get local_folder_already_added => 'That folder is already added.';
+  String local_folder_overlap(String name) {
+    return 'This overlaps $name, which is already added.';
+  }
 
   @override
-  String get remove_local_folder_detail =>
-      'Titles read from it stay in your library, and nothing in the folder is deleted.';
+  String local_folder_access_restored(String name) {
+    return 'Access to $name restored.';
+  }
+
+  @override
+  String get local_folder_cant_reach => 'Can\'t reach';
+
+  @override
+  String get local_folder_access_lost => 'Access lost';
+
+  @override
+  String get local_folder_repick => 'Re-pick';
+
+  @override
+  String get local_folder_change_location => 'Change location';
+
+  @override
+  String get remove_local_folder => 'Remove folder';
+
+  @override
+  String remove_local_folder_confirm(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count titles are',
+      one: '1 title is',
+      zero: 'No titles are',
+    );
+    return 'Your files stay where they are. $_temp0 hidden until the folder is added again.';
+  }
+
+  @override
+  String local_folder_titles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count titles',
+      one: '1 title',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get local_folders_all => 'All';
+
+  @override
+  String get local_empty_no_folder => 'No folders yet';
+
+  @override
+  String get local_empty_no_folder_msg =>
+      'Add a folder that holds your books, manga or anime, or open a file from Files.';
+
+  @override
+  String get local_empty_no_titles => 'Nothing found in your folders';
+
+  @override
+  String get local_formats_novel =>
+      'Books are read from EPUB files: one on its own, or a folder per title. MOBI, AZW3 and FB2 are not supported.';
+
+  @override
+  String get local_formats_manga =>
+      'Each title is a folder of chapters: image folders, or CBZ, ZIP, CBT and TAR files. Images are JPG, PNG and WebP.';
+
+  @override
+  String get local_formats_anime =>
+      'Each title is a folder of video files: MP4, MKV, MOV, AVI, FLV, WMV or MPEG.';
+
+  @override
+  String get local_book_in_icloud =>
+      'This book is still in iCloud and is not on this device yet.';
+
+  @override
+  String local_book_unreadable_error(Object name, Object error) {
+    return 'Couldn\'t read $name: $error';
+  }
+
+  @override
+  String local_source_summary(int titles, int folders) {
+    String _temp0 = intl.Intl.pluralLogic(
+      titles,
+      locale: localeName,
+      other: '$titles titles',
+      one: '1 title',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      folders,
+      locale: localeName,
+      other: '$folders folders',
+      one: '1 folder',
+    );
+    return '$_temp0 in $_temp1';
+  }
+
+  @override
+  String get local_source_empty => 'Nothing found yet';
+
+  @override
+  String get local_title_gone => 'That title is no longer in your folders.';
+
+  @override
+  String local_folder_name_used(String name) {
+    return 'A folder is already named $name.';
+  }
+
+  @override
+  String get local_folder_name_invalid => 'A name can\'t contain / or \\';
 
   @override
   String get resolve_challenge => 'Resolve challenge';
@@ -8605,11 +8777,6 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
   @override
   String error_reading_metadata(Object error) {
     return 'Error al leer metadatos: $error';
-  }
-
-  @override
-  String error_saving_chapter_episode_to_library(Object error) {
-    return 'Error al guardar capítulo/episodio en la biblioteca: $error';
   }
 
   @override

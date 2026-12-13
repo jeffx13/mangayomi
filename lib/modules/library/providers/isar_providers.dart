@@ -4,6 +4,7 @@ import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/providers/category_providers.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
+import 'package:mangayomi/services/local_books/removed_folders.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:mangayomi/utils/stream_throttle.dart';
 part 'isar_providers.g.dart';
@@ -17,7 +18,11 @@ Stream<List<Manga>> getAllMangaStream(
   // A library update saves titles one by one, so emit at most two lists a
   // second; each is filtered with every title's chapters loaded again.
   return throttleLatest(
-    mangaRepository.watchFavorites(itemType, categoryId: categoryId),
+    mangaRepository.watchFavorites(
+      itemType,
+      categoryId: categoryId,
+      removedFolders: ref.watch(removedLocalFoldersProvider),
+    ),
     const Duration(milliseconds: 500),
   );
 }

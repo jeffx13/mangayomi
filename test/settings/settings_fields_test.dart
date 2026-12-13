@@ -20,17 +20,13 @@ void main() {
           ?.group(1),
   ]..remove('id');
 
-  // Rebuilt on each device from its own files.
-  const notInJson = {'booksToRename'};
-
   test('every Settings field is in fromJson and toJson', () {
     expect(fields.length, greaterThan(200));
     final from = body.substring(fromJson, toJson);
     final to = body.substring(toJson);
     final missing = [
       for (final f in fields)
-        if (!notInJson.contains(f) &&
-            (!from.contains(RegExp('json\\[.$f.\\]')) || !to.contains("'$f':")))
+        if (!from.contains(RegExp('json\\[.$f.\\]')) || !to.contains("'$f':"))
           f,
     ];
     expect(missing, isEmpty);

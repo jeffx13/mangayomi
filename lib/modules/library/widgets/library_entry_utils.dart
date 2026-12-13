@@ -1,5 +1,7 @@
 import 'dart:typed_data';
 
+import 'package:mangayomi/services/local_books/file_scanner.dart'
+    show localScanReportStateProvider;
 import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/utils/haptics.dart';
@@ -103,8 +105,13 @@ Future<void> onTapEntry({
 
   final isLocalArchive = entry.isLocalArchive ?? false;
   // A local book opens where it was left, like a bookshelf; its details are
-  // a tap away in the reader.
-  if (isLocalArchive && entry.itemType == ItemType.novel) {
+  // a tap away in the reader. One whose file is gone opens its title page,
+  // where it can be taken out of the library.
+  final missing = ref
+      .read(localScanReportStateProvider)
+      .missingIds
+      .contains(entry.id);
+  if (isLocalArchive && entry.itemType == ItemType.novel && !missing) {
     final chapter =
         resumeTargetFor(
           entry,
@@ -150,6 +157,13 @@ class LibraryBadgeWidget extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final isLocalArchive = entry.isLocalArchive ?? false;
     final hasLocal = showLocal && isLocalArchive;
+    final missing =
+        isLocalArchive &&
+        ref.watch(
+          localScanReportStateProvider.select(
+            (report) => report.missingIds.contains(entry.id),
+          ),
+        );
 
     int downloadCount = 0;
     if (showDownloaded) {
@@ -173,7 +187,11 @@ class LibraryBadgeWidget extends ConsumerWidget {
         : entry.unreadChaptersCount(settings);
     final reading = percentRead != null && percentRead > 0 && percentRead < 100;
 
-    if (!hasLocal && downloadCount == 0 && unreadCount == 0 && !reading) {
+    if (!hasLocal &&
+        !missing &&
+        downloadCount == 0 &&
+        unreadCount == 0 &&
+        !reading) {
       return const SizedBox.shrink();
     }
 
@@ -182,6 +200,11 @@ class LibraryBadgeWidget extends ConsumerWidget {
       spacing: 2,
       runSpacing: 2,
       children: [
+        if (missing)
+          EntryBadgeChip(
+            label: context.l10n.local_missing_badge,
+            tone: c.error,
+          ),
         if (hasLocal) EntryBadgeChip(label: context.l10n.local),
         if (downloadCount > 0)
           EntryBadgeChip(label: downloadCount.toString(), tone: c.downloaded),
