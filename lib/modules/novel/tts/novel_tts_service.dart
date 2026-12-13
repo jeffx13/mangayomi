@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' show PlatformDispatcher;
@@ -9,6 +8,7 @@ import 'package:html/parser.dart' as html_parser;
 import 'package:html/dom.dart' as dom;
 import 'package:mangayomi/services/now_playing.dart';
 import 'package:mangayomi/utils/log/logger.dart';
+import 'package:mangayomi/utils/platform_utils.dart';
 
 enum TtsState { stopped, playing, paused }
 
@@ -30,7 +30,7 @@ class NovelTtsService {
   NovelTtsService._();
   static final NovelTtsService instance = NovelTtsService._();
   static const _staleCallbackWindow = Duration(milliseconds: 500);
-  bool get isSupported => !Platform.isLinux;
+  bool get isSupported => readAloudAvailable;
 
   FlutterTts? _flutterTts;
   final _stateController = StreamController<TtsState>.broadcast();

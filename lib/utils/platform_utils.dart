@@ -12,6 +12,10 @@ TargetPlatform? _platformOverride;
 @visibleForTesting
 set debugPlatformOverride(TargetPlatform? value) => _platformOverride = value;
 
+/// Whether this is [platform]: the overridden one in a test, else the host.
+bool _isPlatform(TargetPlatform platform, bool host) =>
+    _platformOverride == null ? host : _platformOverride == platform;
+
 /// macOS, Linux or Windows
 bool get isDesktop => switch (_platformOverride) {
   null => Platform.isMacOS || Platform.isLinux || Platform.isWindows,
@@ -70,7 +74,14 @@ bool isWaylandSession(Map<String, String> environment) {
 /// the rest of the process, so on a TV it would latch whatever detection had
 /// answered by then, which early in startup is "not a TV".
 bool get supportsFloatingNav =>
-    (isApple || Platform.isAndroid || Platform.isLinux) && !isTv;
+    (isApple ||
+        _isPlatform(TargetPlatform.android, Platform.isAndroid) ||
+        _isPlatform(TargetPlatform.linux, Platform.isLinux)) &&
+    !isTv;
+
+/// Whether the device can read aloud: flutter_tts has no Linux side.
+bool get readAloudAvailable =>
+    !_isPlatform(TargetPlatform.linux, Platform.isLinux);
 
 /// Resolves the opt-in preference against platform and input support.
 bool shouldUseFloatingNav({required bool enabled}) =>

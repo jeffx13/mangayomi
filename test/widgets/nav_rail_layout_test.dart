@@ -18,7 +18,12 @@ void main() {
   });
 
   group('the floating bar gate', () {
-    tearDown(() => debugIsTvOverride = null);
+    // One of the gated platforms, whatever the host.
+    setUp(() => debugPlatformOverride = TargetPlatform.android);
+    tearDown(() {
+      debugIsTvOverride = null;
+      debugPlatformOverride = null;
+    });
 
     test('a TV never takes the floating bar', () {
       debugIsTvOverride = true;
@@ -36,11 +41,7 @@ void main() {
       debugIsTvOverride = false;
       final offTv = supportsFloatingNav;
       expect(onTv, isFalse);
-      expect(
-        offTv,
-        isTrue,
-        reason: 'the test host is one of the gated platforms',
-      );
+      expect(offTv, isTrue, reason: 'Android is one of the gated platforms');
     });
 
     test('the gate follows TV detection landing after the first read', () {

@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/modules/novel/tts/novel_tts_service.dart';
+import 'package:mangayomi/utils/platform_utils.dart';
 
 void main() {
   final binding = TestWidgetsFlutterBinding.ensureInitialized();
@@ -68,6 +69,8 @@ void main() {
         );
 
     setUp(() {
+      // Read aloud is off on Linux, which has no engine; the channel is mocked.
+      debugPlatformOverride = TargetPlatform.windows;
       calls.clear();
       binding.defaultBinaryMessenger.setMockMethodCallHandler(
         const MethodChannel('flutter_tts'),
@@ -85,6 +88,7 @@ void main() {
         const MethodChannel('flutter_tts'),
         null,
       );
+      debugPlatformOverride = null;
     });
 
     test('an engine error is reported and stops the voice', () async {
