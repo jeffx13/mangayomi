@@ -1,7 +1,7 @@
 /// What the library needs from an EPUB without unpacking it: metadata,
 /// reading order, contents and cover. Reads the container, the package
-/// document, the contents (nav or NCX) and the cover image; nothing else
-/// unless the book has no usable contents.
+/// document, the contents (nav or NCX) and the cover image, and nothing
+/// else unless the book has no usable contents.
 library;
 
 import 'dart:convert';
@@ -13,19 +13,19 @@ import 'package:html/parser.dart' as html_parser;
 import 'package:path/path.dart' as p;
 import 'package:xml/xml.dart';
 
-/// A spine item: [id] is its manifest id (the idref, which is what a
-/// section's Chapter.url holds), [path] its file inside the archive.
+/// A spine item: [id] is its manifest id (the idref, which a section's
+/// Chapter.url holds), [path] its file inside the archive.
 class EpubSpineItem {
   const EpubSpineItem(this.id, this.path, {this.linear = true});
   final String id;
   final String path;
 
-  /// False for `linear="no"`: footnotes and the like, outside the flow.
+  /// False for `linear="no"` items, like footnotes, outside the reading flow.
   final bool linear;
 }
 
-/// An entry of the book's contents, flattened in order; [path] is empty
-/// for an entry with no link.
+/// An entry of the book's contents, flattened in order; [path] is empty for
+/// an entry without a link.
 class EpubTocEntry {
   const EpubTocEntry(this.label, this.path, this.depth);
   final String label;
@@ -33,7 +33,7 @@ class EpubTocEntry {
   final int depth;
 }
 
-/// A section that is a chapter of the book: what its Chapter row holds.
+/// A section that is a chapter of the book, as its Chapter row stores it.
 class EpubChapterRow {
   const EpubChapterRow(this.id, this.name, this.depth);
   final String id;
@@ -58,23 +58,23 @@ class EpubStructure {
   final List<String> authors;
   final String language;
 
-  /// Plain text, paragraphs kept as blank lines.
+  /// Plain text, with paragraphs separated by blank lines.
   final String description;
   final List<EpubSpineItem> spine;
   final List<EpubTocEntry> toc;
   final Uint8List? cover;
 
-  /// The id of the section where the text starts (bodymatter), if the
-  /// book says.
+  /// The id of the section where the main text starts (bodymatter), if the
+  /// book declares it.
   final String? textStart;
 
-  /// Section names from their own headings, by id: read only when the
+  /// Section names from their own headings, by id: only read when the
   /// contents name fewer than two sections.
   final Map<String, String> headings;
 
-  /// The book's chapters in reading order: the linear sections its
-  /// contents name, each under its first entry; every linear section when
-  /// the contents name fewer than two.
+  /// The book's chapters in reading order: the linear sections named in its
+  /// contents, each under its first entry; every linear section when the
+  /// contents name fewer than two.
   late final List<EpubChapterRow> chapterRows = _chapterRows();
 
   List<EpubChapterRow> _chapterRows() {
@@ -118,8 +118,8 @@ class EpubStructure {
   }
 }
 
-/// Reads the EPUB at [path]; throws [FormatException] for a file that is
-/// not one. Synchronous: run it in an isolate for many books.
+/// Reads the EPUB at [path]; throws [FormatException] if it isn't one.
+/// Synchronous: run it in an isolate for many books.
 EpubStructure readEpubStructure(String path) {
   final input = InputFileStream(path);
   try {
@@ -129,10 +129,10 @@ EpubStructure readEpubStructure(String path) {
   }
 }
 
-/// [readEpubStructure] on another isolate. Through this top-level function
-/// the closure sent there holds [path] alone: one written inline in a long
-/// function or a method carries everything its neighbouring closures
-/// capture (a saved Isar object, a State), and the send then throws.
+/// [readEpubStructure] on another isolate. Being top-level, the closure
+/// sent there holds only [path]; one written inline in a long function or a
+/// method carries everything its neighboring closures capture (a saved Isar
+/// object, a State), and the send then throws.
 Future<EpubStructure> readEpubStructureInIsolate(String path) =>
     Isolate.run(() => readEpubStructure(path));
 
@@ -144,7 +144,7 @@ EpubStructure readEpubStructureFromBytes(List<int> bytes) =>
     _read(ZipDecoder().decodeBytes(bytes));
 
 /// The text of the entry at [entryPath] in the EPUB at [path] (a section's
-/// XHTML), or null when there is none.
+/// XHTML), or null if there is none.
 String? readEpubEntryText(String path, String entryPath) {
   final input = InputFileStream(path);
   try {
@@ -284,7 +284,7 @@ EpubStructure _read(Archive archive) {
     }
   }
 
-  // Headings, only for a book whose contents cannot name its chapters.
+  // Headings, only for books whose contents don't name their chapters.
   final named = {
     for (final e in toc)
       if (e.path.isNotEmpty) e.path,
@@ -321,7 +321,7 @@ String _resolve(String dir, String href) {
   try {
     path = Uri.decodeFull(path);
   } catch (_) {
-    // a stray % is part of the name
+    // A stray % is part of the name.
   }
   final joined = p.posix.normalize(p.posix.join(dir, path));
   return joined.startsWith('./') ? joined.substring(2) : joined;
@@ -389,8 +389,8 @@ void _ncxPoints(
   }
 }
 
-/// A section's name from its first heading, a lone number joined with the
-/// heading after it; else its `<title>`, unless that is the book's.
+/// A section's name from its first heading (a lone number joined with the
+/// next heading), or else its `<title>` unless that is the book's title.
 String? _ownHeading(Uint8List? bytes, String bookTitle) {
   if (bytes == null) return null;
   final doc = html_parser.parse(utf8.decode(bytes, allowMalformed: true));
@@ -433,7 +433,7 @@ Uint8List? _cover(
       .firstOrNull;
   final byMeta = items[metaId];
   if (byMeta != null && image(byMeta)) return zip.bytes(byMeta.path);
-  // A cover page: the picture it shows.
+  // A cover page: use the image it shows.
   final page = opf
       .findAllElements('reference', namespaceUri: '*')
       .where((r) => r.getAttribute('type')?.toLowerCase() == 'cover')
@@ -464,8 +464,8 @@ Uint8List? _cover(
   return named == null ? null : zip.bytes(named.value.path);
 }
 
-/// A book's description as plain text: its HTML paragraphs and line breaks
-/// kept as blank lines and new lines.
+/// A book's description as plain text: HTML paragraphs become blank lines,
+/// and line breaks new lines.
 String plainDescription(String html) {
   if (html.isEmpty) return '';
   final marked = html

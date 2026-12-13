@@ -165,7 +165,7 @@ void main() {
   });
 
   test('a variety show\'s extras are next in line and unread', () async {
-    // read from the names, 第1期 and 第1期纯享 would be one episode
+    // Going by the names, 第1期 and 第1期纯享 would be one episode.
     Chapter row(String name, double number, {bool extra = false}) => Chapter(
       mangaId: 1,
       name: name,

@@ -41,9 +41,10 @@ class DownloadedChapter {
   }) : archive = null;
 }
 
-/// The name a downloaded video, archive, comments and subtitles of [chapter]
-/// carry: its name with forbidden characters as spaces, and its id after it
-/// when its download record says so ([Download.namedById]).
+/// The file name for [chapter]'s downloaded video, archive, comments and
+/// subtitles: its name with forbidden characters replaced by spaces,
+/// followed by its id when its download record says so
+/// ([Download.namedById]).
 String downloadName(Chapter chapter) {
   final plain = _plainName(chapter);
   final byId =
@@ -55,9 +56,9 @@ String downloadName(Chapter chapter) {
 String _plainName(Chapter chapter) =>
     (chapter.name ?? '').replaceForbiddenCharacters(' ');
 
-/// Whether another chapter of [chapter]'s title by the same name has a
-/// download record under the plain name, so the files under it are that one's
-/// and a new download of [chapter] takes its id.
+/// Whether another chapter of [chapter]'s title with the same name has a
+/// download record under the plain name, so the files under it belong to
+/// that chapter and a new download of [chapter] uses its id.
 bool namesakeHoldsPlainName(Chapter chapter) {
   final name = _plainName(chapter);
   return chapterRepository.getAllByMangaId(chapter.mangaId).any((c) {
@@ -68,8 +69,8 @@ bool namesakeHoldsPlainName(Chapter chapter) {
 }
 
 /// The name [chapter]'s own files are under, or null when files there can
-/// only be a namesake's: with no download record, the plain name is its own
-/// only while no namesake's record holds it.
+/// only belong to a same-named chapter: without a download record, the
+/// plain name is its own only while no other chapter's record uses it.
 String? ownDownloadName(Chapter chapter) {
   if (chapter.id == null) return null;
   if (downloadRepository.getById(chapter.id!) == null &&
@@ -79,12 +80,13 @@ String? ownDownloadName(Chapter chapter) {
   return downloadName(chapter);
 }
 
-/// Where a downloaded episode's subtitles are kept: beside its video, under
-/// the video's name, in the first of its directories holding the video.
+/// Where a downloaded episode's subtitles are kept: next to its video,
+/// under the video's name, in the first of its directories that has the
+/// video.
 Future<Directory> downloadedSubtitlesDirectory(Chapter episode) async {
   final directories = await downloadedMangaDirectories(episode);
-  // a same-named episode's download holds the plain name; this one's would
-  // take the id
+  // A same-named episode's download uses the plain name, so this one's would
+  // use the id.
   final name =
       ownDownloadName(episode) ?? '${_plainName(episode)} [${episode.id}]';
   final directory = directories.firstWhere(
@@ -146,7 +148,7 @@ Future<DownloadedChapter?> findDownloadedChapter(Chapter chapter) async {
   if (name == null) return null;
   return findDownloadedChapterIn(
     await downloadedMangaDirectories(chapter),
-    // a plain-named archive may carry the raw name an older reader rebuilt
+    // A plain-named archive may use the raw name an older reader rebuilt.
     chapterName: name == _plainName(chapter) ? chapter.name! : name,
     chapterDirectoryName: p.basename(chapterDirectory.path),
     isComplete: isComplete,

@@ -299,12 +299,12 @@ class _SubtitlesWidgetSearchState extends ConsumerState<SubtitlesWidgetSearch> {
       final local =
           resolvedArchivePath != null &&
           widget.chapter.manga.value?.source == "local";
-      // where the player reads them: beside a local file, or a download
+      // Where the player looks for them: next to a local file or a download.
       final subtitlesDirectory = local
           ? '${(await storageProvider.getMangaChapterDirectory(widget.chapter, mangaMainDirectory: Directory(path.dirname(resolvedArchivePath))))!.path}_subtitles'
           : (await downloadedSubtitlesDirectory(widget.chapter)).path;
-      // "English.srt", then "English 2.ass": a second in the same language
-      // overwrites nothing, and each keeps its own format
+      // "English.srt", then "English 2.ass": a second subtitle in the same
+      // language overwrites nothing, and each keeps its own format.
       final name = (subtitle.language ?? 'Subtitle').replaceAll(
         RegExp(r'[\\/:*?"<>|]'),
         '_',
@@ -338,7 +338,8 @@ class _SubtitlesWidgetSearchState extends ConsumerState<SubtitlesWidgetSearch> {
         return;
       }
       AppLogger.log('Subtitle file downloaded: ${subtitle.language}');
-      // created only now: an empty one listed as a dead track
+      // Created only after the download succeeds; an empty one was listed as a
+      // broken track.
       await subtitleFile.parent.create(recursive: true);
       await subtitleFile.writeAsBytes(response.bodyBytes);
       if (mounted) {

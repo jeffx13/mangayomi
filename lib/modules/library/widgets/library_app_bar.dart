@@ -85,7 +85,7 @@ class LibraryAppBar extends ConsumerWidget implements PreferredSizeWidget {
     AsyncValue<List<Manga>> manga,
   ) {
     if (value == 0) {
-      // Every title of this kind, as the Updates tab does; pulling down a
+      // Every title of this type, as the Updates tab does; pulling down on a
       // tab updates that tab.
       mangaRepository.getFavoritesNonLocalArchiveByItemType(itemType).then((
         all,

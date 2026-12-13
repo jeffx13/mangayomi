@@ -46,25 +46,25 @@ class Chapter {
 
   int? updatedAt;
 
-  /// The number the source gave the chapter, when it gave one: a variety
-  /// show's place in its list, read in place of the number in the name.
+  /// The chapter number the source gave, if any: for a variety show, its
+  /// position in the list, used instead of the number in the name.
   double? number;
 
-  /// A variety show's extra (加更, 纯享, 花絮…), which reading order, the
-  /// unread count and Updates leave out.
+  /// A variety show extra (加更, 纯享, 花絮…), left out of reading order, the
+  /// unread count and Updates.
   bool? isExtra;
 
-  /// A book chapter's nesting in the book's contents, 0 at the top.
+  /// A book chapter's nesting depth in the contents, 0 at the top.
   int? depth;
 
-  /// Where the book reader was in this chapter, as JSON: `cfi` (the exact
-  /// place), `f` (the fraction of the whole book read), `page` (the print
-  /// page, when the book has them). Beside [lastPageRead], the fraction of
-  /// this chapter, which older versions and the Linux reader read.
+  /// The book reader's position in this chapter, as JSON: `cfi` (exact),
+  /// `f` (fraction of the whole book read) and `page` (print page, when the
+  /// book has them). [lastPageRead] keeps the fraction of this chapter, for
+  /// older versions and the Linux reader.
   String? position;
 
-  /// Highlights, notes and place bookmarks in this chapter: a JSON list of
-  /// `BookAnnotation` (lib/models/book_annotation.dart), tombstones kept.
+  /// Highlights, notes and bookmarks in this chapter: a JSON list of
+  /// `BookAnnotation` (lib/models/book_annotation.dart), with tombstones.
   String? annotations;
 
   final manga = IsarLink<Manga>();
@@ -91,7 +91,7 @@ class Chapter {
     this.isExtra = false,
   });
 
-  // A field a backup lacks takes the constructor's default, as in Manga.
+  // Fields missing from a backup take the constructor's default, as in Manga.
   Chapter.fromJson(Map<String, dynamic> json) {
     archivePath = json['archivePath'] ?? '';
     clientId = json['clientId'];

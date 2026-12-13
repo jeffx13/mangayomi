@@ -55,7 +55,7 @@ void main() {
       expect(res.spreadForProgress(0.0), 0);
       expect(res.spreadForProgress(1.0), res.spreadCount - 1);
       expect(res.progressForSpread(0), 0.0);
-      // the last spread shows the end, so the chapter can be marked read
+      // The last spread shows the end, so the chapter can be marked read.
       expect(res.progressForSpread(res.spreadCount - 1), 1.0);
     });
 
@@ -78,7 +78,7 @@ void main() {
 
       // Long paragraph should be split across at least 2 pages
       expect(res.pageCount, greaterThan(1));
-      // it is on the page it starts on, and at the top of the next
+      // It belongs to the page it starts on, and is at the top of the next.
       expect(res.blockToPageMap[0], 0);
       expect(res.pages[1], contains('data-tts-part'));
       expect(res.blockAtPage(1), 0);

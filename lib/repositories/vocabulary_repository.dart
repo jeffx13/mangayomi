@@ -23,15 +23,15 @@ class VocabularyRepository {
   VocabularyWord? getByClientId(int clientId) =>
       isar.vocabularyWords.filter().clientIdEqualTo(clientId).findFirstSync();
 
-  /// The saved word that is [word] met in [sentence], if any: saving it
-  /// again changes that one.
+  /// The saved entry for [word] found in [sentence], if any: saving it again
+  /// updates that entry.
   VocabularyWord? find(String word, String sentence) => isar.vocabularyWords
       .filter()
       .wordEqualTo(word)
       .sentenceEqualTo(sentence)
       .findFirstSync();
 
-  /// Stores [word], new or changed, stamped for sync.
+  /// Stores [word], new or changed, with a timestamp for sync.
   Future<void> save(VocabularyWord word) => dbWriteQueue.run(() {
     final now = DateTime.now().millisecondsSinceEpoch;
     word
@@ -56,7 +56,7 @@ class VocabularyRepository {
     });
   });
 
-  // For sync, inside a transaction it opened.
+  // For sync, inside a transaction it already opened.
   void putSync(VocabularyWord word) => isar.vocabularyWords.putSync(word);
   void deleteSync(int id) => isar.vocabularyWords.deleteSync(id);
 }

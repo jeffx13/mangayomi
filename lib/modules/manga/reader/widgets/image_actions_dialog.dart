@@ -102,7 +102,7 @@ class _ImageActionsSheet extends StatelessWidget {
   }
 
   Future<void> _saveImage(BuildContext context) async {
-    // On iOS the page goes to Photos, where saved pictures are looked for.
+    // On iOS the page is saved to Photos, where people look for saved images.
     if (Platform.isIOS) {
       final l10n = context.l10n;
       final saved = await SavedPhotos.save(imageBytes);

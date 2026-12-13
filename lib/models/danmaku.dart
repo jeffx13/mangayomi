@@ -12,8 +12,8 @@ class Danmaku {
   /// 0xRRGGBB.
   final int color;
 
-  /// Bilibili's 1-11 rating, higher being less likely spam; null when the
-  /// site rates none (an extension's 0 says the same), which Hide spam then
+  /// Bilibili's 1-11 rating; higher is less likely to be spam. Null when the
+  /// site has no rating (an extension's 0 means the same), which Hide spam
   /// never hides.
   final int? weight;
 
@@ -70,7 +70,7 @@ class DanmakuOptions {
   bool blockColour = false;
   bool blockRepeat = true;
 
-  /// Save a downloaded episode's comments beside it.
+  /// Save a downloaded episode's comments next to it.
   bool download = false;
 
   DanmakuOptions();
@@ -118,9 +118,10 @@ const _repeatWindowSecs = 5.0;
 final _controlChars = RegExp(r'[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]');
 final _spaces = RegExp(r'\s+');
 
-/// What the overlay shows of [all], in time order, by AoWave's rules: hidden
-/// types, overlong text, low weights and 5 s repeats go, and past 10000 the
-/// lowest weights go first, spread evenly over the episode.
+/// The comments the overlay shows from [all], in time order, by AoWave's
+/// rules: hidden types, overlong text, low ratings and repeats within 5 s
+/// are dropped, and above 10000 the lowest rated go first, spread evenly
+/// over the episode.
 List<Danmaku> filterDanmaku(List<Danmaku> all, DanmakuOptions o) {
   final kept = <Danmaku>[];
   for (final d in all) {
@@ -165,7 +166,7 @@ List<Danmaku> filterDanmaku(List<Danmaku> all, DanmakuOptions o) {
 
 List<Danmaku> _capByWeight(List<Danmaku> sorted) {
   if (sorted.length <= _maxComments) return sorted;
-  // an unrated comment counts as Bilibili's usual 10
+  // An unrated comment counts as Bilibili's typical 10.
   int weightOf(Danmaku d) => d.weight ?? 10;
   final count = <int, int>{};
   for (final d in sorted) {

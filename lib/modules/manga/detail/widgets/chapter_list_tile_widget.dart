@@ -38,8 +38,8 @@ class ChapterListTileWidget extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = l10nLocalizations(context)!;
     final isLongPressed = ref.watch(isLongPressedStateProvider);
-    // Its own part of the selection: a toggle rebuilds this row, not the
-    // page around every row.
+    // Watch only this row's selection, so a toggle rebuilds this row, not the
+    // whole page.
     final selected = ref.watch(
       chaptersListStateProvider.select(
         (list) => list.any((c) => c.id == chapter.id),
@@ -62,8 +62,8 @@ class ChapterListTileWidget extends ConsumerWidget {
       // Built again by a swipe, which may have just marked it read.
       builder: (context) {
         final isRead = chapter.isRead!;
-        // Read chapters step back by their title and edge; their metadata
-        // stays readable (dimmed further, it fell under 4.5:1).
+        // Read chapters are dimmed by their title and edge; their metadata
+        // stays readable (dimming it further dropped it below 4.5:1 contrast).
         final metaColor = c.fgMuted;
         return Material(
           color: selected
@@ -82,7 +82,7 @@ class ChapterListTileWidget extends ConsumerWidget {
               onLongPress: () => _handleInteraction(ref),
               onSecondaryTap: () => _handleInteraction(ref),
               child: Padding(
-                // a book's chapters sit under their part
+                // Indent a book's chapters under their part.
                 padding: EdgeInsetsDirectional.only(
                   start:
                       ShioriSpace.s16 * (1 + (chapter.depth ?? 0).clamp(0, 4)),
@@ -92,8 +92,8 @@ class ChapterListTileWidget extends ConsumerWidget {
                 ),
                 child: Row(
                   children: [
-                    // Unread chapters carry the accent down their edge, so the
-                    // place to resume reads at a glance.
+                    // Unread chapters have an accent along their edge, so the
+                    // place to resume is visible at a glance.
                     Container(
                       width: 3,
                       height: 40,
@@ -152,8 +152,8 @@ class ChapterListTileWidget extends ConsumerWidget {
                             ],
                           ),
                           const SizedBox(height: 2),
-                          // One line, cut short: a long group name or a
-                          // large text size overflowed the row.
+                          // One line, truncated: a long group name or a large
+                          // text size overflowed the row.
                           Text.rich(
                             TextSpan(
                               children: [
@@ -220,8 +220,8 @@ class ChapterListTileWidget extends ConsumerWidget {
     }
   }
 
-  /// What the row's second line says: its date, how far it was read,
-  /// its group and its size, the ones it has.
+  /// The row's second line: its date, progress, group and size, whichever it
+  /// has.
   List<String> _meta(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final progress = chapter.lastPageRead ?? '';
@@ -238,15 +238,15 @@ class ChapterListTileWidget extends ConsumerWidget {
               )
             : manga.itemType == ItemType.manga
             ? l10n.page(progress)
-            // a novel's place is a share of the chapter, not a page
+            // A novel's progress is a fraction of the chapter, not a page.
             : '${((double.tryParse(progress) ?? 0).clamp(0, 1) * 100).round()}%',
       if (chapter.scanlator?.isNotEmpty ?? false) chapter.scanlator!,
       ?chapter.downloadSize,
     ];
   }
 
-  /// The title on up to two lines, then cut short: a scrolling marquee
-  /// moved on every long row at once, and past Reduce Motion.
+  /// The title on up to two lines, then truncated: a scrolling marquee moved
+  /// on every long row at once, even with Reduce Motion.
   Widget _buildTitle(String text, BuildContext context) {
     final tokens = context.shiori;
     return Text(

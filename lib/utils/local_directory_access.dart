@@ -13,9 +13,9 @@ class LocalDirectoryAccess {
     'com.kodjodevf.mangayomi.local_directory_access',
   );
 
-  /// The folder chosen in iOS's folder picker; null when it was closed.
-  /// One that cannot be used says why, and so does an install that cannot
-  /// pick folders at all.
+  /// Picks a folder with iOS's folder picker; null when closed. Explains why
+  /// when the folder can't be used, or when this install can't pick folders
+  /// at all.
   static Future<String?> pickDirectory(BuildContext context) async {
     if (!Platform.isIOS) return null;
     try {
@@ -36,9 +36,9 @@ class LocalDirectoryAccess {
     }
   }
 
-  /// Signed under another app's ID (ios/Runner/AppDelegate.swift, Signing),
-  /// the app is refused every folder: says so, and offers its own folder in
-  /// Files, which it reads by itself.
+  /// Explains that an app signed with another App ID
+  /// (ios/Runner/AppDelegate.swift, Signing) can't open folders, and offers
+  /// its own folder in Files, which it can read.
   static Future<void> _explainSigning(
     BuildContext context,
     String signed,
@@ -59,8 +59,8 @@ class LocalDirectoryAccess {
   }
 
   /// Files [listDirectory] found that iCloud Drive keeps off the device,
-  /// until [ensureDownloaded] brings them.
-  // ponytail: one set for the whole app, as the scanner and readers share it
+  /// until [ensureDownloaded] downloads them.
+  // One set for the whole app, shared by the scanner and the readers.
   static final notDownloaded = <String>{};
 
   static Future<List<LocalDirectoryEntry>?> listDirectory(String path) async {
@@ -87,8 +87,8 @@ class LocalDirectoryAccess {
     return entries;
   }
 
-  /// Brings [path] onto the device if iCloud Drive keeps it off, and waits
-  /// for it; false when it cannot be read.
+  /// Downloads [path] if iCloud Drive keeps it off the device, and waits for
+  /// it; false when it can't be read.
   static Future<bool> ensureDownloaded(String path) async {
     if (!Platform.isIOS) return true;
     try {

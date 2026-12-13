@@ -27,9 +27,9 @@ Chapter? resumeTargetFor(Manga manga, {required bool incognito}) {
   return last == null ? null : pickUpAfter(manga, last);
 }
 
-/// Where to pick [manga] up after [last] was opened: [last] while it is in
-/// progress, the one right after it once it is read, and [last] itself, read,
-/// when nothing comes after.
+/// Where to resume [manga] after [last] was opened: [last] while it's in
+/// progress, the next chapter once it's read, and [last] itself, read, when
+/// nothing comes after.
 Chapter pickUpAfter(Manga manga, Chapter last) {
   if (!(last.isRead ?? false)) return last;
   final ordered = manga.getChapterListForReading(current: last);
@@ -48,8 +48,8 @@ Chapter? firstUnreadChapterFor(Manga manga) {
   );
 }
 
-/// The title's history changing: the button follows it, as the history is
-/// written after the chapters and the title it would otherwise rebuild on.
+/// Changes to the title's history. The button follows them, since history
+/// is saved after the chapters and the title it would otherwise rebuild on.
 final _historyChanged = StreamProvider.autoDispose.family<void, int>(
   (ref, mangaId) => historyRepository.watchLazyByMangaId(mangaId),
 );
@@ -79,7 +79,7 @@ class ReadActionButton extends ConsumerWidget {
     // open the list's first chapter, the newest on most sources.
     final next = resume == null ? firstUnreadChapterFor(manga) : null;
     final anyRead = chapters.any((c) => c.isRead ?? false);
-    // Every chapter read: from the first one again.
+    // Every chapter is read: start from the first again.
     final ordered = manga.getChapterListForReading();
     final again = ordered.isNotEmpty && ordered.every((c) => c.isRead ?? false)
         ? ordered.first

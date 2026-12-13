@@ -110,10 +110,10 @@ SourcePreference getSourcePreferenceEntry(
   return sourcePreference;
 }
 
-/// Brings the stored settings of [updated], a JavaScript or Dart extension
-/// just updated from [previous], up to its new code. A setting is stored as a
-/// copy of the definition it was first read from, so a new default, option or
-/// summary never reached an install that had read it once.
+/// Updates the stored settings of [updated], a JavaScript or Dart extension
+/// just updated from [previous], to match its new code. A setting is stored
+/// as a copy of the definition it was first read from, so a new default,
+/// option or summary never reached an install that had already read it.
 Future<void> refreshStoredPreferences(Source previous, Source updated) async {
   if (updated.sourceCodeLanguage != SourceCodeLanguage.dart &&
       updated.sourceCodeLanguage != SourceCodeLanguage.javascript) {
@@ -137,7 +137,7 @@ Future<void> refreshStoredPreferences(Source previous, Source updated) async {
       await sourcePreferenceRepository.save(merged, updated, saved);
     }
   } catch (e, st) {
-    // an update never fails over its settings
+    // An update never fails because of its settings.
     AppLogger.log(
       'refreshStoredPreferences: ${updated.name}: $e\n$st',
       logLevel: LogLevel.error,
@@ -145,7 +145,7 @@ Future<void> refreshStoredPreferences(Source previous, Source updated) async {
   }
 }
 
-/// [fresh], a setting as the new code defines it, with the reader's choice
+/// [fresh], a setting as the new code defines it, with the user's choice
 /// from [saved] carried over. A value still at the old definition's default
 /// ([before], when known) was never chosen, so it takes the new default; a
 /// choice the new options no longer offer is dropped.

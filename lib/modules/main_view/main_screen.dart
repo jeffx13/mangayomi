@@ -79,8 +79,8 @@ class _MainScreenState extends ConsumerState<MainScreen>
     super.dispose();
   }
 
-  /// The first library the user actually has visible, in their own nav order
-  /// as it is now, not as it was at launch.
+  /// The first visible library in the user's current nav order, not the order
+  /// at launch.
   String? _firstVisibleLibrary() {
     final hidden = ref.read(hideItemsStateProvider);
     final navigationOrder = ref.read(navigationOrderStateProvider);
@@ -249,8 +249,8 @@ class _MainScreenState extends ConsumerState<MainScreen>
                         l10n: l10n,
                       ),
                     if (!isReadingScreen)
-                      // under the downloaded-only band, the status bar's
-                      // room is that band's
+                      // Under the downloaded-only band, the band takes the
+                      // status bar's space.
                       MediaQuery.removePadding(
                         context: context,
                         removeTop: downloadedOnly,
@@ -262,7 +262,7 @@ class _MainScreenState extends ConsumerState<MainScreen>
                     Flexible(
                       child: MediaQuery.removePadding(
                         context: context,
-                        // a band takes the status bar's room
+                        // A band takes the status bar's space.
                         removeTop:
                             !isReadingScreen &&
                             (downloadedOnly || incognitoMode),

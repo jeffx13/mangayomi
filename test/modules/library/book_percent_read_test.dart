@@ -59,7 +59,7 @@ void main() {
   });
 
   test('a section marked unread starts over, counting nothing', () {
-    // marking unread writes "1", which is no section read through
+    // Marking unread writes "1", which doesn't mean a section was read.
     expect(bookPercentRead([_section(progress: '1'), _section()]), 0);
   });
 

@@ -19,12 +19,12 @@ class Download {
 
   bool? isStartDownload;
 
-  /// Whether the files carry the chapter's id after its name: another chapter
-  /// of the title by that name held the plain name when this download began.
-  /// Null on records from before it existed, whose files are all plain.
+  /// Whether the files have the chapter's id after its name, because another
+  /// chapter of the title with the same name had the plain name when this
+  /// download started. Null on older records, whose files are all plain.
   bool? namedById;
 
-  /// Why the last attempt failed, in a line, for the queue to show.
+  /// Why the last attempt failed, in one line, shown in the queue.
   String? error;
 
   final chapter = IsarLink<Chapter>();

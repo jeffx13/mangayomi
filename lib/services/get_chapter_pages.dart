@@ -63,8 +63,8 @@ Future<GetChapterPagesModel> getChapterPages(
     final resolvedArchivePath = isLocalArchive
         ? await resolveLocalArchivePath(chapter.archivePath!)
         : null;
-    // one iCloud Drive keeps off the device comes down first; a failure
-    // shows as the file not read, below
+    // A file iCloud Drive keeps off the device is downloaded first; a failure
+    // shows as the file not being read, below.
     if (resolvedArchivePath != null) await bringLocalFile(resolvedArchivePath);
 
     // A downloaded chapter has to open from disk, not from its source. Finding

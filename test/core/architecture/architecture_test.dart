@@ -43,7 +43,10 @@ List<String> _findImportViolations(
       final uri = _packageUri(file, match.group(1)!);
       for (final prefix in forbiddenPrefixes) {
         if (uri.startsWith(prefix)) {
-          violations.add('${p.normalize(file.path)} -> $uri');
+          // POSIX separators, so the exceptions below also match on Windows.
+          violations.add(
+            '${p.normalize(file.path).replaceAll(r'\', '/')} -> $uri',
+          );
         }
       }
     }

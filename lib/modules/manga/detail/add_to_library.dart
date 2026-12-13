@@ -112,7 +112,7 @@ Future<_DuplicateLibraryAction?> _showAlreadyInLibraryDialog(
 /// Rewrites [oldManga] (the existing library entry) to track this source
 /// instead, folding in its chapters/progress via the same path the manual
 /// Migrate screen uses, then drops [newManga], whose data is now redundant
-/// with the migrated [oldManga]. Whether it went.
+/// with the migrated [oldManga]. Returns whether it succeeded.
 Future<bool> _migrateExistingToThisSource(
   WidgetRef ref,
   Manga oldManga,

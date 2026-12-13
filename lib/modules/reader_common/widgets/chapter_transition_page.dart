@@ -11,15 +11,10 @@ import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/repositories/download_repository.dart';
 
-/// Between two chapters: the one just read, the next one (or the end of the
-/// series), and what to do about it.
-///
-/// It said to continue but gave nothing to press, and at the end of a
-/// series no way back to it; it named chapters by their raw titles, and
-/// said nothing of chapters missing between the two. The next chapter has
-/// a button now and the end a way back to the series, both reachable
-/// through the page's tap zones; chapters are named as in the series'
-/// list; and a gap in the numbering is flagged on the next chapter.
+/// The page between two chapters: the one just read, the next one (or the
+/// end of the series), and a button to continue or go back to the series.
+/// Chapters are named as in the series' list, and a gap in the numbering is
+/// flagged on the next chapter.
 class ChapterTransitionPage extends ConsumerWidget {
   final Chapter currentChapter;
   final Chapter? nextChapter;
@@ -36,8 +31,8 @@ class ChapterTransitionPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // Rebuilt when the series switches between titles and numbers; the
-    // names below read the choice.
+    // Rebuild when the series switches between titles and numbers, which the
+    // names below use.
     ref.watch(chapterNumberDisplayProvider);
     return Container(
       color: context.shiori.color.ink0,
@@ -257,10 +252,8 @@ class ChapterTransitionPage extends ConsumerWidget {
 
   // ── Shared card widgets ────────────────────────────────────────────────────
 
-  /// How many chapters the numbering skips between the one read and the
-  /// next, or 0 when it does not or a number cannot be read.
-  /// How many chapter numbers going on to the next chapter skips that no
-  /// chapter of the series carries: the count the reader's warning gives.
+  /// How many chapter numbers between this chapter and the next no chapter in
+  /// the series has: the count the reader's warning shows.
   int _gap() {
     final next = nextChapter;
     if (next == null) return 0;
@@ -278,8 +271,8 @@ class ChapterTransitionPage extends ConsumerWidget {
     pushReplacementMangaReaderView(context: context, chapter: nextChapter!);
   }
 
-  /// What to do from here: read the next chapter, or go back to the series.
-  /// Its own region, so the page's tap zones leave the button its taps.
+  /// Reads the next chapter, or goes back to the series. In its own region,
+  /// so the page's tap zones don't take the button's taps.
   Widget _action(BuildContext context) {
     final l10n = context.l10n;
     return ReaderInteractiveRegion(
@@ -299,8 +292,8 @@ class ChapterTransitionPage extends ConsumerWidget {
     );
   }
 
-  /// A chapter's name, or "Chapter" in the reader's language when the
-  /// source gave none (the fallback was English and showed the database id).
+  /// A chapter's name, or "Chapter" in the app's language when the source gave
+  /// none (the fallback was English and showed the database id).
   String _name(BuildContext context, Chapter chapter) {
     final manga = chapter.manga.value ?? currentChapter.manga.value;
     if ((chapter.name?.isNotEmpty ?? false) && manga != null) {
@@ -327,8 +320,8 @@ class ChapterTransitionPage extends ConsumerWidget {
   }) {
     final tokens = context.shiori;
     final c = tokens.color;
-    // Whether the next chapter can be read without a connection: the one
-    // thing to know before turning the page on a train.
+    // Whether the next chapter can be read offline, worth knowing before
+    // turning the page on a train.
     final next = isPrimary ? nextChapter : null;
     final offline = next == null || next.archivePath != null
         ? null

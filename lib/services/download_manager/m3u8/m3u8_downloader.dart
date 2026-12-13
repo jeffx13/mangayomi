@@ -130,7 +130,7 @@ class M3u8Downloader {
         final subtitleFile = File(
           path.join('${subtitlesBase}_subtitles', '${element.label}.srt'),
         );
-        // an empty one is what a failed fetch used to leave
+        // An empty file is what a failed fetch used to leave.
         if (subtitleFile.existsSync() && subtitleFile.lengthSync() > 0) {
           _log('Subtitle file already exists: ${element.label}');
           continue;
@@ -140,7 +140,7 @@ class M3u8Downloader {
           _log('Warning: No subtitle file: ${element.label}');
           continue;
         }
-        // a subtitle is extra: its failure never fails the episode
+        // Subtitles are optional: their failure never fails the episode.
         try {
           subtitleFile.parent.createSync(recursive: true);
           if (element.file!.startsWith("http")) {

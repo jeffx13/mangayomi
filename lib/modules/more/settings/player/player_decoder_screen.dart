@@ -6,7 +6,7 @@ import 'package:mangayomi/modules/more/settings/player/providers/player_decoder_
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 
-/// Every decoder mpv offers, with where it runs.
+/// Every decoder mpv offers, with the platforms it runs on.
 const _hwdecChoices = [
   ShioriChoice('no', 'no'),
   ShioriChoice('auto', 'auto'),
@@ -67,7 +67,7 @@ class _PlayerDecoderScreenState extends ConsumerState<PlayerDecoderScreen> {
                 value: hwdecMode,
                 options: [
                   for (final choice in _hwdecChoices)
-                    // the one set elsewhere stays, to be seen and changed
+                    // Keep a value set elsewhere visible, so it can be changed.
                     if (choice.value == hwdecMode ||
                         hwdecRunsHere(choice.value))
                       choice,

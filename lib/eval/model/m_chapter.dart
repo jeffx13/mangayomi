@@ -19,12 +19,12 @@ class MChapter {
   /// video duration
   String? duration;
 
-  /// The source's own number for the chapter, used instead of the one in
-  /// its name: a variety show numbers its rows by their place in the list.
+  /// The source's own number for the chapter, used instead of the one in its
+  /// name: a variety show numbers its rows by their position in the list.
   double? number;
 
-  /// A variety show's extra, left out of reading order, the unread count
-  /// and Updates.
+  /// A variety show's extra, left out of reading order, the unread count and
+  /// Updates.
   bool? extra;
 
   MChapter({

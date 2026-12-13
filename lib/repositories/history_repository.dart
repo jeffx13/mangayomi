@@ -13,7 +13,7 @@ class HistoryRepository {
   History? findByMangaId(int mangaId) =>
       isar.historys.where().mangaIdEqualTo(mangaId).findFirstSync();
 
-  /// Fires when the history of [mangaId] changes.
+  /// Emits when the history of [mangaId] changes.
   Stream<void> watchLazyByMangaId(int mangaId) =>
       isar.historys.where().mangaIdEqualTo(mangaId).watchLazy();
 

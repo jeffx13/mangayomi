@@ -5275,6 +5275,48 @@ class AppLocalizationsZh extends AppLocalizations {
   String get book_lookup_all => '所有语言';
 
   @override
+  String get book_chapter_slow => '本章加载时间过长。';
+
+  @override
+  String get book_lookup_instant => '长按单词时直接打开卡片';
+
+  @override
+  String get book_lookup_edge => '卡片位置';
+
+  @override
+  String get book_lookup_auto => '自动';
+
+  @override
+  String get book_lookup_top => '顶部';
+
+  @override
+  String get book_lookup_bottom => '底部';
+
+  @override
+  String get book_lookup_to_top => '将卡片移到顶部';
+
+  @override
+  String get book_lookup_to_bottom => '将卡片移到底部';
+
+  @override
+  String get book_lookup_in_sentence => '在这句话中';
+
+  @override
+  String get book_lookup_by_meaning => '按词义';
+
+  @override
+  String get book_lookup_by_part => '按词性';
+
+  @override
+  String get book_lookup_wiktionary_credit => '维基词典 · CC BY-SA';
+
+  @override
+  String get book_search_all_chapters => '搜索所有章节';
+
+  @override
+  String get book_search_opened_only => '只搜索了已打开的章节，其余章节需从来源获取。';
+
+  @override
   String get vocabulary => '生词本';
 
   @override
@@ -5416,6 +5458,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get book_turn_slide => '滑动';
+
+  @override
+  String get book_turn_curl => '卷页';
 
   @override
   String get book_turn_fade => '淡入';

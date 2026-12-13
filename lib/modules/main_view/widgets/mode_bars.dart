@@ -59,8 +59,8 @@ class _ModeBar extends StatelessWidget {
     final onFill = ShioriColors.onFill(fill);
     final bar = Material(
       child: AnimatedContainer(
-        // the status bar, then a line for the label; the page below drops
-        // the status bar's room, which the band takes
+        // The status bar, then a line for the label; the page below drops the
+        // status bar's padding, since the band takes it.
         height: visible ? MediaQuery.paddingOf(context).top + 36 : 0,
         curve: Curves.easeIn,
         duration: ShioriMotion.fast,

@@ -27,14 +27,14 @@ class Synching extends _$Synching {
         ..hostFingerprint = null
         ..hostAddresses = null,
     );
-    // What the host, another server or another account had says nothing of
+    // What the host, another server or another account had says nothing about
     // what this one has.
     if (fromHost || another) _startOver();
     ref.invalidateSelf();
   }
 
-  /// Signs out, and the next sign in, to whichever account, starts over:
-  /// kept, the watermark skipped what that account had from before it.
+  /// Signs out, and the next sign-in, to any account, starts over: kept, the
+  /// watermark skipped what that account had before it.
   void logout() {
     _startOver();
     syncPreferenceRepository.save(state..authToken = null);
@@ -80,8 +80,8 @@ class Synching extends _$Synching {
     ref.invalidateSelf();
   }
 
-  /// Stops syncing with a host, this device's or another's; what comes
-  /// next starts over.
+  /// Stops syncing with a host, this device's or another's; the next sync
+  /// starts over.
   Future<void> leaveHost() async {
     _startOver();
     await syncPreferenceRepository.save(

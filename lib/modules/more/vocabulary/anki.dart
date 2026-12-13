@@ -1,6 +1,6 @@
-// Saved words as Anki cards: the word, and the sentence it was met in with
-// the word in bold, on the front; its reading, meaning and book on the back.
-// Pure Dart but for the sending, so the cards are checked in VM tests.
+// Saved words as Anki cards: the word, and the sentence it was found in
+// with the word in bold, on the front; its reading, meaning and book on the
+// back. Pure Dart except for sending, so the cards are checked in VM tests.
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
@@ -59,7 +59,7 @@ String ankiExport(List<VocabularyWord> words, AnkiTarget t) {
   ].join('\n');
 }
 
-/// AnkiMobile's add-note link for [w], which comes back to this app.
+/// AnkiMobile's add-note link for [w], which returns to this app afterwards.
 /// Spaces must be `%20`, so the query is encoded by hand.
 Uri ankiMobileLink(VocabularyWord w, AnkiTarget t) {
   final query = {
@@ -76,12 +76,13 @@ Uri ankiMobileLink(VocabularyWord w, AnkiTarget t) {
   );
 }
 
-/// Anki desktop is not open, or has no AnkiConnect.
+/// Anki desktop isn't running, or doesn't have AnkiConnect.
 class AnkiUnreachable implements Exception {
   const AnkiUnreachable();
 }
 
-/// AnkiConnect refused the card: a duplicate, or no such deck or note type.
+/// AnkiConnect rejected the card: a duplicate, or a missing deck or note
+/// type.
 class AnkiRefused implements Exception {
   const AnkiRefused(this.message);
   final String message;

@@ -15,7 +15,11 @@ Changed here:
 - line endings made LF;
 - `fixed-layout.js` no longer imports `construct-style-sheets-polyfill`, a
   bare module name only a bundler resolves; every engine the app runs on has
-  constructable stylesheets.
+  constructable stylesheets;
+- `paginator.js`'s `#turnPage` releases its navigation lock in a `finally`,
+  so a turn that throws cannot leave page turns ignored for good;
+- `view.js`'s `search` takes a `signal`: once it is aborted the search
+  draws nothing more, which it would for the section it was reading.
 
 To update: copy the same files from a newer commit, make the same changes,
 and record the commit above.

@@ -216,7 +216,7 @@ class ReaderBottomBar extends ConsumerWidget {
               icon: const Icon(Symbols.skip_previous_rounded, fill: 1),
             ),
             unmirrored(
-              // at least 44 wide, and a long label shrinks rather than wraps
+              // At least 44 wide, and a long label shrinks rather than wraps.
               ConstrainedBox(
                 constraints: const BoxConstraints(minWidth: 44),
                 child: Center(
@@ -299,7 +299,7 @@ class ReaderBottomBar extends ConsumerWidget {
                 divisions: divisions,
                 value: currentValue,
                 label: currentIndexLabel(currentIndex),
-                // VoiceOver reads the page, not a percentage
+                // VoiceOver reads the page number, not a percentage.
                 semanticFormatterCallback: (v) =>
                     '${currentIndexLabel(v.round())} / $totalPages',
                 min: 0,

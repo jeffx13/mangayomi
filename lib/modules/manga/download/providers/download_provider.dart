@@ -105,8 +105,8 @@ Future<void> downloadChapter(
         connectivity.contains(ConnectivityResult.wifi) ||
         connectivity.contains(ConnectivityResult.ethernet);
     if (onlyOnWifi && !isOnWifi) {
-      // It stays queued; the queue starts again on Wi-Fi. Said once, not per
-      // chapter.
+      // It stays queued, and the queue restarts on Wi-Fi. Reported once, not
+      // per chapter.
       if (!waitingForWifi.value) {
         waitingForWifi.value = true;
         botToast(
@@ -154,9 +154,9 @@ Future<void> downloadChapter(
     // Reason the download couldn't be prepared, if any — used to fail loudly
     // instead of hanging in the wait-loop below.
     String? startFailure;
-    // Decided once and kept on the record, so a retry or a resume keeps the
-    // name: a same-named chapter's download holds the plain one, and this one
-    // takes its id. A finished download from before stays plain.
+    // Decided once and stored on the record, so a retry or resume keeps the
+    // name: when a same-named chapter's download has the plain name, this one
+    // takes its id. Downloads finished before this stay plain.
     final record = downloadRepository.getById(chapter.id!);
     if (record != null && record.namedById == null) {
       record.namedById =
@@ -389,7 +389,7 @@ Future<void> downloadChapter(
         manga.sourceId,
         installedOnly: true,
       );
-      // said as such, not as a null check that failed
+      // Reported as such, not as a failed null check.
       if (source == null) throw localizedMessage((l) => l.source_not_added);
       final chapterUrl = "${source.baseUrl}${chapter.url!.getUrlWithoutDomain}";
       final cookie = MClient.getCookiesPref(chapterUrl);
@@ -571,9 +571,9 @@ Future<void> downloadChapter(
           (service) =>
               service.getHtmlContent(chapter.manga.value!.name!, chapter.url!),
         );
-        // marked failed, so it can be retried, rather than queued for ever
+        // Marked failed, so it can be retried, rather than queued forever.
         if (html.isEmpty) throw Exception('The source sent an empty chapter');
-        // moved into place whole, so a cut-off write never reads as done
+        // Moved into place whole, so a truncated write never counts as done.
         final part = File('${file.path}.part');
         await part.writeAsString(html, flush: true);
         await part.rename(file.path);
@@ -638,9 +638,9 @@ Future<void> downloadChapter(
 
 /// Pauses the download queue: no download starts, and the running ones stop
 /// where they are and stay queued. Downloads asked for while it is paused
-/// join the queue and wait; only [resumeDownloads] starts it again. The pause
-/// holds across launches, unless not to be [remember]ed, as one made for iOS
-/// suspending the app is not.
+/// join the queue and wait; only [resumeDownloads] starts it again. The
+/// pause persists across launches unless [remember] is false, as for the
+/// pause made when iOS suspends the app.
 void pauseDownloads({bool remember = true}) {
   if (downloadsPaused.value) return;
   downloadsPaused.value = true;

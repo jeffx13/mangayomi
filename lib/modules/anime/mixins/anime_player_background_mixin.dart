@@ -10,12 +10,12 @@ import 'package:mangayomi/services/now_playing.dart';
 import 'package:mangayomi/utils/headers.dart';
 import 'package:mangayomi/utils/log/logger.dart';
 
-/// The player away from the screen. iOS's Now Playing shows the episode on
-/// the lock screen, in Control Center and on headphones, whose buttons
-/// control it; a call, Siri or headphones going away pause it. Leaving the
-/// app goes to picture-in-picture, to the sound alone (Keep playing audio in
-/// the background), or pauses. Progress is saved as it plays, so the app
-/// ended while away, or a crash, loses little.
+/// The player in the background. iOS's Now Playing shows the episode on the
+/// lock screen, in Control Center and on headphones, whose buttons control
+/// it; a call, Siri or unplugged headphones pause it. Leaving the app
+/// switches to picture-in-picture, to audio only (Keep playing audio in the
+/// background), or pauses. Progress is saved during playback, so little is
+/// lost if the app is killed in the background or crashes.
 mixin AnimePlayerBackgroundMixin<T extends riv.ConsumerStatefulWidget>
     on riv.ConsumerState<T> {
   Player get backgroundPlayer;
@@ -26,10 +26,10 @@ mixin AnimePlayerBackgroundMixin<T extends riv.ConsumerStatefulWidget>
   void playNextEpisode();
   void saveProgressNow();
 
-  /// Paused as the app left the screen, to play on when it is back.
+  /// Paused when the app left the screen, to resume when it returns.
   bool _pausedOnLeave = false;
 
-  /// The video track turned off while away, to turn on again on return.
+  /// The video track disabled while in the background, restored on return.
   VideoTrack? _videoWhileAway;
 
   bool _resumeAfterInterruption = false;
@@ -48,9 +48,9 @@ mixin AnimePlayerBackgroundMixin<T extends riv.ConsumerStatefulWidget>
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.detached) {
       saveProgressNow();
-      // Picture-in-picture starts as the app leaves the screen; without it,
-      // the sound plays on alone when so set, else the video waits for the
-      // viewer to come back.
+      // Picture-in-picture starts when the app leaves the screen; without it,
+      // audio keeps playing alone if enabled, otherwise the video waits for the
+      // viewer to return.
       Future.delayed(const Duration(seconds: 1), () {
         if (!mounted || backgroundInPip || !_away) return;
         final player = backgroundPlayer;
@@ -75,8 +75,8 @@ mixin AnimePlayerBackgroundMixin<T extends riv.ConsumerStatefulWidget>
     }
   }
 
-  /// Away with no picture-in-picture, nothing is drawn: the video track is
-  /// off until the app is back.
+  /// In the background without picture-in-picture nothing is drawn, so the
+  /// video track is disabled until the app returns.
   void _goSoundOnly() {
     if (_videoWhileAway != null) return;
     final player = backgroundPlayer;
@@ -91,13 +91,13 @@ mixin AnimePlayerBackgroundMixin<T extends riv.ConsumerStatefulWidget>
     _videoWhileAway = null;
     final player = backgroundPlayer;
     await player.setVideoTrack(video);
-    // Where the sound is, not where mpv's read-ahead is.
+    // Seek to where the audio is, not to mpv's read-ahead position.
     await player.seek(player.state.position);
     AppLogger.log('[player] back: video on');
   }
 
-  /// Play from the lock screen, Control Center or headphones; away from the
-  /// app without picture-in-picture, as sound alone.
+  /// Play from the lock screen, Control Center or headphones; in the
+  /// background without picture-in-picture, as audio only.
   void _playFromOutside() {
     if (_away && !backgroundInPip) _goSoundOnly();
     _pausedOnLeave = false;
@@ -135,8 +135,8 @@ mixin AnimePlayerBackgroundMixin<T extends riv.ConsumerStatefulWidget>
     NowPlaying.release(this);
   }
 
-  /// iOS moves the lock screen's clock on by itself, so it is told again
-  /// only when playback jumps.
+  /// iOS advances the lock screen's clock by itself, so the position is only
+  /// sent again when playback jumps.
   void _onPosition(Duration position) {
     final expected =
         _pushedPosition + DateTime.now().difference(_pushedAt) * _pushedRate;
@@ -215,8 +215,8 @@ mixin AnimePlayerBackgroundMixin<T extends riv.ConsumerStatefulWidget>
       case NowPlayingCommand.seek:
         if (value != null) player.seek(seconds(value));
       case NowPlayingCommand.next:
-        // The next episode is another screen, which iOS draws only with the
-        // app in front.
+        // The next episode is another screen, which iOS only draws with the app
+        // in the foreground.
         if (!_away && backgroundHasNext) playNextEpisode();
       case NowPlayingCommand.previous:
         break;

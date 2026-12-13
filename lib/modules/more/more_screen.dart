@@ -66,7 +66,7 @@ class MoreScreenState extends ConsumerState<MoreScreen> {
             ShioriSettingsGroup(
               title: l10n.library,
               children: [
-                // A tab taken out of the bar stays reachable from here.
+                // A tab removed from the bar stays reachable from here.
                 if (hiddenItems.contains("/updates"))
                   ListTileWidget(
                     onTap: () => context.push('/updates'),

@@ -28,7 +28,8 @@ void showCategorySelectionDialog({
   final bool isBulk = bulkMangas != null;
   final bool isFavorite = !isBulk && (singleManga!.favorite ?? false);
   List<int> categoryIds = [];
-  // a bulk change applies only the categories tapped, so each title keeps the rest
+  // A bulk change only applies the categories tapped; each title keeps its
+  // others.
   final touched = <int>{};
   if (!isBulk && isFavorite) {
     categoryIds = List<int>.from(singleManga.categories ?? []);

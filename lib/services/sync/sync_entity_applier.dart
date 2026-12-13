@@ -47,8 +47,8 @@ class SyncEntityApplier {
   /// were newer than the local copy), so the caller can invalidate whatever
   /// depends on them.
   ///
-  /// A row whose manga or chapter has not arrived yet waits in [waiting] and
-  /// is tried again with the next page: the hub pages each kind on its own.
+  /// A row whose manga or chapter hasn't arrived yet waits in [waiting] and
+  /// is retried with the next page, since the hub pages each kind separately.
   Future<bool> apply(
     Map<String, dynamic> response, {
     Map<String, List<Map<String, dynamic>>>? waiting,
@@ -176,8 +176,8 @@ class SyncEntityApplier {
           description: null,
           sourceId: null,
         );
-    // A field the row lacks takes the model's default, since screens read
-    // some of them unchecked (another app may send only what it knows).
+    // A missing field takes the model's default, since screens read some of
+    // them without checks (another app may send only the fields it knows).
     manga
       ..clientId = clientId
       ..source = wire['source'] as String?
@@ -204,7 +204,7 @@ class SyncEntityApplier {
     mangaRepository.putSync(manga);
   }
 
-  /// False when its manga is not here (yet).
+  /// False when its manga isn't here (yet).
   bool _applyChapter(Map<String, dynamic> wire) {
     final incoming = wire['updatedAt'] as int;
     final clientId = wire['clientId'] as int;
@@ -218,15 +218,16 @@ class SyncEntityApplier {
       (wire['url'] as String?) ?? '',
       mangaLocal.id!,
     );
-    // Highlights made on either device both stay, whichever row is newer.
-    // A row without the field (a host or server before 0.9.108, or a list
-    // too long to send) says nothing about them: ours stay as they are.
+    // Highlights made on either device are both kept, whichever row is newer.
+    // A row without the field (from a host or server before 0.9.108, or a
+    // list too long to send) says nothing about them, so ours stay as they
+    // are.
     final hasNotes = wire.containsKey('annotations');
     final remoteNotes = wire['annotations'] as String?;
     if (existing != null && (existing.updatedAt ?? 0) >= incoming) {
       final merged = mergeAnnotations(existing.annotations, remoteNotes);
       if (!identical(merged, existing.annotations)) {
-        // newer than both, so the merged list goes back up
+        // Newer than both, so the merged list is uploaded again.
         chapterRepository.putSync(
           existing
             ..annotations = merged
@@ -239,7 +240,7 @@ class SyncEntityApplier {
     final chapter =
         existing ??
         Chapter(mangaId: mangaLocal.id, name: wire['name'] as String?);
-    // A row from an app before 0.9.108 has neither: keep ours.
+    // A row from an app before 0.9.108 has neither, so keep ours.
     final position = wire.containsKey('position')
         ? wire['position'] as String?
         : chapter.position;
@@ -264,7 +265,7 @@ class SyncEntityApplier {
       ..position = position
       ..annotations = annotations
       ..manga.value = mangaLocal
-      // ours added to theirs: newer than both, so it goes back up
+      // Ours added to theirs: newer than both, so it's uploaded again.
       ..updatedAt = !hasNotes || identical(annotations, remoteNotes)
           ? incoming
           : DateTime.now().millisecondsSinceEpoch;
@@ -341,7 +342,7 @@ class SyncEntityApplier {
       ..mangaId = mangaLocal.id
       ..chapterId = chapterLocal.id
       ..itemType = itemTypeFromWire(wire['itemType'] as String)
-      // History groups and sorts by date, and cannot read an empty one
+      // History groups and sorts by date, and can't read an empty one.
       ..date = ((wire['date'] as int?) ?? incoming).toString()
       ..readingTimeSeconds = wire['readingTimeSeconds'] as int?
       ..chapter.value = chapterLocal

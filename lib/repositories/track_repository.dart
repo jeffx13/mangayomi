@@ -69,7 +69,7 @@ class TrackRepository {
       .mangaIdEqualTo(mangaId)
       .watch(fireImmediately: true);
 
-  /// The tracks whose last update did not reach their tracker.
+  /// The tracks whose last update didn't reach their tracker.
   List<Track> getPendingSync() =>
       isar.tracks.filter().pendingSyncEqualTo(true).findAllSync();
 

@@ -12,8 +12,8 @@ class SyncPreference {
 
   int? since;
 
-  /// The `since` of the last sync whose host took words: one before them
-  /// (0.9.108) drops them, so they go again until a host takes them.
+  /// The `since` of the last sync whose host accepted words. Hosts before
+  /// 0.9.108 drop them, so they are sent again until a host accepts them.
   int? wordsSince;
 
   String? sessionToken;

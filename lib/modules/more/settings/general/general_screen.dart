@@ -93,7 +93,7 @@ class _GeneralStateScreen extends ConsumerState<GeneralScreen> {
                 title: l10n.auto_library_update,
                 value: autoUpdateInterval,
                 // When it runs, whatever the interval: never while the app is
-                // closed, which the old wording left to be guessed.
+                // closed, which the old wording left unclear.
                 description: l10n.auto_library_update_when,
                 options: [
                   for (final hours in libraryUpdateIntervals)
@@ -389,7 +389,7 @@ class _GeneralStateScreen extends ConsumerState<GeneralScreen> {
       allowEmpty: true,
     );
     if (ua == null) return;
-    // empty is the way back to the default
+    // Empty resets it to the default.
     ref
         .read(userAgentStateProvider.notifier)
         .set(ua.trim().isEmpty ? defaultUserAgent : ua.trim());

@@ -184,8 +184,8 @@ extension MangaExtensions on Manga {
         break;
       case 2: // by upload date, none counting as the oldest
       case 3: // by name, its numbers as numbers ("Chapter 2" before "10")
-        // Ties keep the order by number: List.sort is not stable, and a
-        // comparison answering 0 for a missing date broke its order.
+        // Ties keep the order by number: List.sort isn't stable, and a
+        // comparison returning 0 for a missing date broke the order.
         final byNumber = {for (var i = 0; i < list.length; i++) list[i].id: i};
         int date(Chapter c) => int.tryParse(c.dateUpload ?? '') ?? 0;
         list.sort((a, b) {
@@ -232,13 +232,14 @@ extension MangaExtensions on Manga {
   /// copies of a chapter, and, with [current] given (the chapter being read,
   /// which always stays), read chapters. Among copies of a chapter, the one
   /// from [current]'s scanlator is kept. A variety show's extras are left
-  /// out, [current] aside: they are watched by choice, never next in line.
+  /// out, except [current]: they are watched by choice, never next in line.
   List<Chapter> getChapterListForReading({Chapter? current}) {
     final settings = settingsRepository.current;
     var base = (settings.skipFilteredChapters ?? true)
         ? getFilteredChapters(settings)
         : _chaptersByNumber();
-    // a filter hiding [current] (Unread, once it is read) lost the place to go on from
+    // A filter hiding [current] (Unread, once it's read) lost the position to
+    // continue from.
     if (current != null && !base.any((c) => c.id == current.id)) {
       final ids = {for (final c in base) c.id, current.id};
       base = [

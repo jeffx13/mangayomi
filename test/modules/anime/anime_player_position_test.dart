@@ -128,8 +128,8 @@ void main() {
     expect(saved?.lastPageRead, '300000');
   });
 
-  // Unmarked after it ended, it resumed at its end, ended at once and the
-  // next episode played.
+  // Marked unwatched after it ended, it resumed at its end, ended at once and
+  // played the next episode.
   test('an episode unmarked at its end starts again', () async {
     Duration resumeAt(String position) => container
         .read(

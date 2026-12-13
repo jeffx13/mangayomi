@@ -5,33 +5,33 @@ import 'package:mangayomi/modules/novel/novel_reader_controller_provider.dart';
 import 'package:mangayomi/modules/reader_common/reader_chapter_navigation.dart';
 import 'package:mangayomi/router/push_router.dart';
 
-/// A book from an EPUB file reads straight on, as one book: pulled past a
-/// section's last page the next opens at its first, and back past its
-/// first page the one before opens at its last, with no page between and
-/// no animation. A web novel's chapters keep the page between them.
+/// An EPUB book reads straight on, as one book: pulling past a section's
+/// last page opens the next at its first, and pulling back past its first
+/// page opens the previous one at its last, with no page between and no
+/// animation. A web novel's chapters keep the page between them.
 mixin NovelStraightOnMixin<T extends ConsumerStatefulWidget>
     on ConsumerState<T> {
   Chapter get chapter;
   NovelReaderController get readerController;
 
-  /// Where this section opens when the one before or after led here: 0 at
-  /// its start, 1 at its end; null where it was left.
+  /// Where this section opens when reached from the one before or after: 0
+  /// at its start, 1 at its end; null where it was left.
   final double? openAt = ReaderChapterNavigation.consumeOpenAt();
 
   bool get readsStraightOn => (chapter.archivePath ?? '').isNotEmpty;
 
-  /// Straight on into the next section, with no page after this one; read
-  /// once, from the first build on.
+  /// Whether to continue straight into the next section, with no page after
+  /// this one; read once, from the first build on.
   late final bool straightOnAtEnd =
       readsStraightOn && readerController.hasNextChapter;
 
   bool _turning = false;
   double _pulled = 0;
 
-  /// How far a pull past an edge goes before the section turns.
+  /// How far to pull past an edge before switching sections.
   static const _pull = 72.0;
 
-  /// Turns the section when [notification], from the section's page or
+  /// Switches sections when [notification], from the section's page or
   /// scroll view, pulls past its first or last page.
   void pullStraightOn(ScrollNotification notification) {
     if (!readsStraightOn || _turning || notification.depth != 0) return;
@@ -40,11 +40,11 @@ mixin NovelStraightOnMixin<T extends ConsumerStatefulWidget>
     final double past;
     if (notification is OverscrollNotification &&
         notification.dragDetails != null) {
-      // clamping physics: the pull is reported, not shown
+      // Clamping physics: the pull is reported, not shown.
       past = _pulled += notification.overscroll;
     } else if (notification is ScrollUpdateNotification &&
         notification.dragDetails != null) {
-      // bouncing physics: the view goes past its edge
+      // Bouncing physics: the view scrolls past its edge.
       past = m.pixels > m.maxScrollExtent
           ? m.pixels - m.maxScrollExtent
           : m.pixels < m.minScrollExtent

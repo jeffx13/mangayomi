@@ -80,9 +80,9 @@ class ReaderController extends _$ReaderController
     return ref.read(defaultReadingModeStateProvider);
   }
 
-  /// [save] keeps the mode for this series, as a pick does; opening a
-  /// chapter in the mode it reads in keeps nothing, so a later change of the
-  /// default still reaches the series.
+  /// [save] stores the mode for this series, as a pick does; opening a
+  /// chapter in its current mode stores nothing, so later changes to the
+  /// default still apply to the series.
   void setReaderMode(ReaderMode newReaderMode, {bool save = true}) {
     _cachedIsContinuousLike = null;
     if (!save) return;
@@ -124,8 +124,8 @@ class ReaderController extends _$ReaderController
         .where((element) => element.chapterId == chapter.id)
         .firstOrNull
         ?.index;
-    // the list is this device's; a page read elsewhere comes as lastPageRead,
-    // counted from 1
+    // The list is device-local; a page read elsewhere arrives as lastPageRead,
+    // counted from 1.
     return saved ??
         ((int.tryParse(chapter.lastPageRead ?? '') ?? 1) - 1).clamp(0, 1 << 30);
   }

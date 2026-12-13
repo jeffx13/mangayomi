@@ -146,9 +146,8 @@ class _ExtensionScreenState extends ConsumerState<ExtensionScreen> {
 
             for (var element in filteredData) {
               final isInstalled = element.isAdded ?? false;
-              // A hidden repository hides what it offers, not what is
-              // installed from it: that has to stay where it can be updated
-              // and uninstalled.
+              // Hiding a repository hides what it offers, not what's installed
+              // from it, which must stay visible to be updated and uninstalled.
               if (!isInstalled &&
                   (repositories
                           .firstWhereOrNull((e) => e == element.repo)
@@ -180,7 +179,8 @@ class _ExtensionScreenState extends ConsumerState<ExtensionScreen> {
               }
             }
 
-            // Nothing listed: a way to repositories, where extensions come from.
+            // Nothing listed: link to the repositories, where extensions come
+            // from.
             if (updateEntries.isEmpty &&
                 installedEntries.isEmpty &&
                 notInstalledEntries.isEmpty) {
@@ -191,7 +191,7 @@ class _ExtensionScreenState extends ConsumerState<ExtensionScreen> {
                   compact: true,
                 );
               }
-              // pullable, so the listing can be read again from here
+              // Pull to refresh the listing.
               return LayoutBuilder(
                 builder: (context, constraints) => SingleChildScrollView(
                   physics: const AlwaysScrollableScrollPhysics(),

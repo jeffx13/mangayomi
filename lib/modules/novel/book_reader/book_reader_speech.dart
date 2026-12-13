@@ -1,0 +1,143 @@
+part of 'book_reader_view.dart';
+
+/// Read aloud for the book reader, split out of book_reader_view.dart for
+/// length.
+extension _ReadAloud on BookReaderState {
+  /// Reads aloud from the paragraph at the top of the page.
+  Future<void> _readAloud() async {
+    final index = (_at?['index'] as num?)?.toInt();
+    if (index == null) return;
+    final html = await _speechOf(index);
+    if (html == null || !mounted) return;
+    final visible = await _page?.evaluateJavascript(
+      source: 'globalThis.reader?.visibleText()',
+    );
+    final paragraphs = NovelTtsService.instance.extractParagraphs(html);
+    final voice = ref.read(bookReaderOptionsProvider).voice;
+    if (voice.isNotEmpty) {
+      await NovelTtsService.instance.setVoice(
+        Map<String, String>.from(jsonDecode(voice) as Map),
+      );
+    }
+    if (!mounted) return;
+    _speechDone ??= NovelTtsService.instance.chapterDoneStream.listen(_readOn);
+    _describeSpeech(index);
+    _setState(() {
+      _chrome = false;
+      _speaking = index;
+      _speechHtml = html;
+      _speechFrom = paragraphOf(paragraphs, '${visible ?? ''}');
+    });
+  }
+
+  /// The text of a section to read aloud: from the EPUB, the web chapter, or
+  /// the page for other books.
+  Future<String?> _speechOf(int index) async {
+    try {
+      final epub = _epubPath;
+      final href = index < (_info?.sectionHrefs.length ?? 0)
+          ? _info!.sectionHrefs[index]
+          : '';
+      final String? html;
+      if (_web) {
+        html = await _sectionHtml(index);
+      } else if (epub != null && href.isNotEmpty) {
+        html = await readEpubEntryTextInIsolate(epub, href);
+      } else {
+        html =
+            (await _page?.callAsyncJavaScript(
+                  functionBody:
+                      'return await globalThis.reader.sectionHtml(index)',
+                  arguments: {'index': index},
+                ))?.value
+                as String?;
+      }
+      return html == null || html.isEmpty ? null : speakableHtml(html);
+    } catch (e) {
+      AppLogger.log('book reader: read aloud: $e', logLevel: LogLevel.warning);
+      return null;
+    }
+  }
+
+  /// Called when a section has been read to the end: moves on to the next,
+  /// unless the sleep timer or the read-on setting says to stop.
+  Future<void> _readOn(bool skipped) async {
+    final from = _speaking;
+    if (from == null || !mounted) return;
+    _readingOn = true;
+    try {
+      if (_sleep == sleepAtChapterEnd ||
+          (!skipped && !ref.read(ttsReadOnStateProvider))) {
+        _stopSpeech();
+        return;
+      }
+      final next = _nextSection(from);
+      final html = next == null ? null : await _speechOf(next);
+      if (next == null || html == null || !mounted) {
+        _stopSpeech();
+        return;
+      }
+      _describeSpeech(next);
+      _setState(() {
+        _speaking = next;
+        _speechHtml = html;
+        _speechFrom = 0;
+      });
+      unawaited(_call('goTo', [next]));
+    } finally {
+      _readingOn = false;
+    }
+  }
+
+  int? _nextSection(int from) {
+    final linear = _info?.linear ?? const [];
+    final count = _web ? _rows.length : linear.length;
+    for (var i = from + 1; i < count; i++) {
+      if (_web || linear[i]) return i;
+    }
+    return null;
+  }
+
+  void _stopSpeech() {
+    if (_speaking == null) return;
+    _sleepTimer?.cancel();
+    unawaited(NovelTtsService.instance.stop());
+    unawaited(_call('ttsClear'));
+    if (mounted) {
+      _setState(() {
+        _speaking = null;
+        _sleep = 0;
+      });
+    }
+  }
+
+  void _setSleep(int minutes) {
+    _sleepTimer?.cancel();
+    _setState(() => _sleep = minutes);
+    if (minutes > 0) {
+      _sleepTimer = Timer(Duration(minutes: minutes), _stopSpeech);
+    }
+  }
+
+  /// Sets the lock screen's Now Playing info: chapter, book and cover.
+  void _describeSpeech(int index) {
+    final manga = _manga;
+    NovelTtsService.instance.describe(
+      title: _rowAt(index).name ?? '',
+      artist: manga.name,
+      artworkKey: 'title-${manga.id}',
+      artwork: () => NowPlaying.coverOf(
+        manga,
+        headers: _web && mounted
+            ? ref.read(
+                headersProvider(
+                  source: manga.source!,
+                  lang: manga.lang!,
+                  sourceId: manga.sourceId,
+                ),
+              )
+            : null,
+      ),
+    );
+  }
+}

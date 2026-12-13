@@ -1,6 +1,6 @@
 import 'package:flutter/services.dart';
 
-/// Pictures saved to Photos on iOS (ios/Runner/AppDelegate.swift), with
+/// Saves images to Photos on iOS (ios/Runner/AppDelegate.swift), with
 /// add-only access.
 abstract final class SavedPhotos {
   static const _channel = MethodChannel('com.kodjodevf.mangayomi.photos');

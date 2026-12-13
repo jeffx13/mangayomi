@@ -13,9 +13,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:shiori/shiori.dart';
 
-/// The episode's bullet comments over the picture, under the controls. They
-/// run on the video's clock: they stop with it, start over after a seek and
-/// move faster at a faster speed.
+/// The episode's bullet comments over the video, under the controls. They
+/// follow the video's clock: they stop with it, restart after a seek, and
+/// move faster at higher speeds.
 class DanmakuLayer extends ConsumerStatefulWidget {
   const DanmakuLayer({
     super.key,
@@ -126,7 +126,7 @@ class _DanmakuLayerState extends ConsumerState<DanmakuLayer> {
   }
 
   DanmakuOption _option(DanmakuOptions o, double videoHeight, double rate) {
-    // AoWave's 48 px on 1080 lines, kept readable on a phone held upright
+    // AoWave's 48 px at 1080p, kept readable on a phone held upright.
     final base = (videoHeight * 48 / 1080).clamp(14.0, 40.0);
     return DanmakuOption(
       fontSize: base * o.fontScalePct / 100,
@@ -138,7 +138,8 @@ class _DanmakuLayerState extends ConsumerState<DanmakuLayer> {
       hideScroll: o.blockScroll,
       hideTop: o.blockTop,
       hideBottom: o.blockBottom,
-      // the renderer draws no shadow, so the shadow step is a heavier outline
+      // The renderer can't draw shadows, so the shadow option is a heavier
+      // outline.
       strokeWidth: const [0.0, 1.5, 3.0][o.outline.clamp(0, 2)],
     );
   }
@@ -173,7 +174,7 @@ class _DanmakuLayerState extends ConsumerState<DanmakuLayer> {
     return IgnorePointer(
       child: LayoutBuilder(
         builder: (context, box) {
-          // only the picture, not the bars around it
+          // Only the video area, not the bars around it.
           final screen = box.biggest;
           final video = state.width != null && state.height != null
               ? applyBoxFit(
@@ -213,7 +214,8 @@ class _DanmakuLayerState extends ConsumerState<DanmakuLayer> {
   }
 }
 
-/// The player settings' Danmaku section: AoWave's set, ranges and defaults.
+/// The player settings' Danmaku section, with AoWave's options, ranges and
+/// defaults.
 class DanmakuSettingsSection extends ConsumerWidget {
   const DanmakuSettingsSection({super.key});
 

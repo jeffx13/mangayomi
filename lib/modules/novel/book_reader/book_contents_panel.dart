@@ -7,31 +7,38 @@ import 'package:mangayomi/modules/novel/book_reader/book_reader_view.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/utils/share.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:super_sliver_list/super_sliver_list.dart';
 
 enum BookPanelTab { contents, bookmarks, highlights, search }
 
-/// A whole-book search as its results come in.
+/// A whole-book search, updated as results come in.
 class BookSearch {
   const BookSearch({
     this.query = '',
     this.progress = 0,
     this.done = false,
+    this.all = true,
     this.sections = const [],
   });
 
   final String query;
   final double progress;
   final bool done;
+
+  /// Whether every chapter was searched; a web novel's search first covers
+  /// only the loaded ones.
+  final bool all;
   final List<({String label, List<BookSearchHit> hits})> sections;
 
-  BookSearch copyWith({double? progress, bool? done}) => BookSearch(
+  BookSearch copyWith({double? progress, bool? done, bool? all}) => BookSearch(
     query: query,
     progress: progress ?? this.progress,
     done: done ?? this.done,
+    all: all ?? this.all,
     sections: sections,
   );
 
-  /// A section's results, from the page's `searchResults` message.
+  /// Adds a section's results from the page's `searchResults` message.
   BookSearch add(Map<String, dynamic> m) {
     if (m['query'] != query) return this;
     final hits = [
@@ -47,6 +54,7 @@ class BookSearch {
       query: query,
       progress: progress,
       done: done,
+      all: all,
       sections: [...sections, (label: '${m['label'] ?? ''}', hits: hits)],
     );
   }
@@ -62,7 +70,7 @@ class BookSearchHit {
   final String post;
 }
 
-/// The contents, bookmarks, highlights and search of the open book.
+/// Shows the open book's contents, bookmarks, highlights and search.
 void showBookContents(
   BuildContext context, {
   required BookPanelTab tab,
@@ -117,7 +125,7 @@ void showBookContents(
   );
 }
 
-/// The contents, nested, with the chapter being read marked.
+/// The nested table of contents, with the current chapter marked.
 class _Contents extends StatefulWidget {
   const _Contents({required this.reader, required this.info, this.currentHref});
   final BookReaderState reader;
@@ -130,7 +138,6 @@ class _Contents extends StatefulWidget {
 
 class _ContentsState extends State<_Contents> {
   final _collapsed = <String>{};
-  static const _height = 52.0;
 
   List<(Map item, int depth, String key)> get _rows {
     final rows = <(Map, int, String)>[];
@@ -149,16 +156,28 @@ class _ContentsState extends State<_Contents> {
     return rows;
   }
 
-  late final ScrollController _scroll = ScrollController(
-    initialScrollOffset: () {
-      final i = _rows.indexWhere((r) => r.$1['href'] == widget.currentHref);
-      return i > 3 ? (i - 3) * _height : 0.0;
-    }(),
-  );
+  final _scroll = ScrollController();
+
+  /// Scrolls to the current chapter. Rows can wrap to two lines and grow
+  /// with the system text size, so their heights aren't known in advance.
+  final _list = ListController();
+
+  @override
+  void initState() {
+    super.initState();
+    final i = _rows.indexWhere((r) => r.$1['href'] == widget.currentHref);
+    if (i > 3) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !_list.isAttached) return;
+        _list.jumpToItem(index: i, scrollController: _scroll, alignment: 0.2);
+      });
+    }
+  }
 
   @override
   void dispose() {
     _scroll.dispose();
+    _list.dispose();
     super.dispose();
   }
 
@@ -166,9 +185,9 @@ class _ContentsState extends State<_Contents> {
   Widget build(BuildContext context) {
     final rows = _rows;
     final scheme = Theme.of(context).colorScheme;
-    return ListView.builder(
+    return SuperListView.builder(
       controller: _scroll,
-      itemExtent: _height,
+      listController: _list,
       itemCount: rows.length,
       itemBuilder: (context, i) {
         final (item, depth, key) = rows[i];
@@ -350,8 +369,8 @@ class _NotesState extends State<_Notes> {
 Color _color(String name) =>
     highlightColors[name] ?? highlightColors['yellow']!;
 
-/// The whole book searched, results with their context as they come, and a
-/// page number gone to.
+/// Whole-book search, with results in context as they arrive, and going to
+/// a page number.
 class _Search extends StatefulWidget {
   const _Search({required this.reader, required this.autofocus});
   final BookReaderState reader;
@@ -423,7 +442,14 @@ class _SearchState extends State<_Search> {
             valueListenable: reader.searchResults,
             builder: (context, search, _) {
               if (search.query.isEmpty) return const SizedBox.shrink();
-              final rows = <Widget>[
+              // Built lazily: a common word can match thousands of times.
+              final entries = <Object>[
+                for (final section in search.sections) ...[
+                  section.label,
+                  ...section.hits,
+                ],
+              ];
+              final head = <Widget>[
                 if (!search.done)
                   LinearProgressIndicator(value: search.progress),
                 Padding(
@@ -433,42 +459,55 @@ class _SearchState extends State<_Search> {
                     style: TextStyle(color: scheme.onSurfaceVariant),
                   ),
                 ),
-                for (final section in search.sections) ...[
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                    child: Text(
-                      section.label,
-                      style: const TextStyle(fontWeight: FontWeight.w600),
-                    ),
+                if (search.done && !search.all)
+                  ListTile(
+                    leading: const Icon(Icons.manage_search),
+                    title: Text(l10n.book_search_all_chapters),
+                    subtitle: Text(l10n.book_search_opened_only),
+                    onTap: () => reader.search(search.query, all: true),
                   ),
-                  for (final hit in section.hits)
-                    ListTile(
-                      dense: true,
-                      title: Text.rich(
-                        TextSpan(
-                          children: [
-                            TextSpan(text: hit.pre),
-                            TextSpan(
-                              text: hit.match,
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                color: scheme.primary,
-                              ),
-                            ),
-                            TextSpan(text: hit.post),
-                          ],
-                        ),
-                        maxLines: 3,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      onTap: () {
-                        Navigator.pop(context);
-                        unawaited(reader.jump('goTo', [hit.cfi]));
-                      },
-                    ),
-                ],
               ];
-              return ListView(children: rows);
+              return ListView.builder(
+                itemCount: head.length + entries.length,
+                itemBuilder: (context, i) {
+                  if (i < head.length) return head[i];
+                  final entry = entries[i - head.length];
+                  if (entry is String) {
+                    return Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                      child: Text(
+                        entry,
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                    );
+                  }
+                  final hit = entry as BookSearchHit;
+                  return ListTile(
+                    dense: true,
+                    title: Text.rich(
+                      TextSpan(
+                        children: [
+                          TextSpan(text: hit.pre),
+                          TextSpan(
+                            text: hit.match,
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              color: scheme.primary,
+                            ),
+                          ),
+                          TextSpan(text: hit.post),
+                        ],
+                      ),
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    onTap: () {
+                      Navigator.pop(context);
+                      unawaited(reader.jump('goTo', [hit.cfi]));
+                    },
+                  );
+                },
+              );
             },
           ),
         ),

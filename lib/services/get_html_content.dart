@@ -63,8 +63,8 @@ Future<(String, EpubNovel?)> getHtmlContent(
         );
       }
 
-      // One iCloud Drive keeps off the device that did not come down says so;
-      // one gone says it is missing.
+      // A file iCloud Drive keeps off the device that failed to download says
+      // so; a deleted one says it's missing.
       final placeholder = LocalDirectoryAccess.notDownloaded.contains(
         archivePath,
       );
@@ -127,7 +127,7 @@ Future<(String, EpubNovel?)> getHtmlContent(
           chapter.manga.value!.sourceId,
           installedOnly: true,
         );
-        // said as such, not as a null check that failed
+        // Reported as such, not as a failed null check.
         if (source == null) throw localizedMessage((l) => l.source_not_added);
         final proxyServer = ref.read(androidProxyServerStateProvider);
         final html = await withExtensionService(
@@ -154,8 +154,9 @@ Future<(String, EpubNovel?)> getHtmlContent(
   }
 }
 
-/// [web] text comes from a source as an escaped string, its escapes left
-/// in; a book's text is markup as it is, its backslashes and quotes real.
+/// [web] text comes from a source as an escaped string, with its escapes
+/// left in; a book's text is markup as is, with real backslashes and
+/// quotes.
 String _buildHtml(String input, {bool web = false}) {
   // Decode basic escapes
   String cleaned = !web
@@ -193,9 +194,9 @@ String _buildHtml(String input, {bool web = false}) {
         '${quote.attributes['style'] ?? ''} border-left: 4px solid #ccc; padding-left: 15px; margin: 10px 0; font-style: italic;';
   });
 
-  // The parser's own markup: its entities are the page's to read. Decoded
-  // here, "&lt;Level Up&gt;" became a tag and vanished, and a quoted font in
-  // a style attribute ended the attribute.
+  // The parser's own markup: its entities are for the page to decode.
+  // Decoding them here turned "&lt;Level Up&gt;" into a tag that vanished,
+  // and a quoted font in a style attribute ended the attribute.
   final htmlContent = document.body?.innerHtml ?? cleaned;
   return '''<div id="readerViewContent">$htmlContent</div>''';
 }

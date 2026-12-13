@@ -78,6 +78,28 @@ html, body {
 #menu .swatch.on::before { box-shadow: 0 0 0 2px var(--menu-bg), 0 0 0 4px currentColor; }
 #menu .underline { text-decoration: underline 2px; text-underline-offset: 3px; }
 #menu .underline.on { color: var(--accent); }
+/* A highlight's menu: its note, its style and its actions */
+#menu.stack { flex-direction: column; }
+#menu .row { display: flex; }
+#menu .row > button { flex: 1 1 auto; }
+#menu .row + .row, #menu .preview + .row { border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent); }
+#menu .preview {
+  max-width: min(340px, calc(100vw - 32px));
+  padding: 10px 14px;
+  font-weight: 400;
+  line-height: 1.35;
+  text-align: start;
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+/* Five labels in a row on a narrow phone */
+@media (max-width: 400px) {
+  #menu button { padding: 12px 9px; }
+  #menu .swatch { width: 40px; }
+}
 
 /* A footnote's card */
 #note {

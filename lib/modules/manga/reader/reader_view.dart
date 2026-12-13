@@ -176,8 +176,8 @@ class _MangaChapterPageGalleryState
 
   @override
   void dispose() {
-    // On a chapter switch the new reader already holds the screen: volume
-    // key paging, orientation, brightness, kept awake, fullscreen.
+    // On a chapter switch the new reader already owns the screen: volume key
+    // paging, orientation, brightness, keep awake and fullscreen.
     final switching = ReaderChapterNavigation.consume();
     WidgetsBinding.instance.removeObserver(this);
     if (!switching) {
@@ -243,8 +243,9 @@ class _MangaChapterPageGalleryState
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     final keepOn = ref.read(keepScreenOnReaderStateProvider);
-    // Control Center, a notification or a call: the volume set there is not
-    // a page turn, so the buttons are the system's until the reader is back.
+    // Control Center, a notification or a call: volume changed there isn't a
+    // page turn, so the buttons go back to the system until the reader
+    // returns.
     if (state == AppLifecycleState.inactive) VolumeKeys.disable();
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.detached) {
@@ -391,8 +392,8 @@ class _MangaChapterPageGalleryState
       downloadAhead(ref, chapter);
     });
 
-    // before anything reads _currentIndex: a double-page index is counted
-    // over the pages, and without them the chapter opened at page 1
+    // Before anything reads _currentIndex: a double-page index is counted over
+    // the pages, and without them the chapter opened at page 1.
     initializePreloadManager(_chapterUrlModel, onPagesUpdated: () {});
     final saved = _savedPageIndex;
     if (saved > 0 && _cachedReaderMode.isContinuous) {
@@ -859,8 +860,8 @@ class _MangaChapterPageGalleryState
                           currentEffective == PageMode.onePage
                           ? PageMode.doublePage
                           : PageMode.onePage;
-                      // With Double page auto on, the pick holds while
-                      // reading; off, it is the page mode from now on.
+                      // With Double page auto on, the pick holds while reading;
+                      // with it off, it becomes the page mode from now on.
                       if (ref.read(doublePageAutoStateProvider)) {
                         ReaderDoublePageMixin.pickedWhileAuto = newPageMode;
                       } else {

@@ -605,7 +605,7 @@ Future<void> _downloadFile(
       // fileName has no extension at this point (see download_provider.dart)
       // - the real one is only knowable now that the bytes are in hand.
       final targetFile = File(path.setExtension(pageUrl.fileName!, realExt));
-      // moved into place whole: a page cut off by a pause or a kill was kept
+      // Moved into place whole: a page cut off by a pause or a kill was kept.
       final part = File('${targetFile.path}.part');
       await part.writeAsBytes(bytes, flush: true);
       await part.rename(targetFile.path);
@@ -649,8 +649,8 @@ Future<void> _downloadFile(
         final progressWatch = Stopwatch()..start();
 
         final file = File(pageUrl.fileName!);
-        // moved into place whole: a cancelled run left a short video that
-        // played as the download
+        // Moved into place whole: a cancelled run left a short video that
+        // played as the download.
         final part = File('${file.path}.part');
         final sink = part.openWrite();
         try {

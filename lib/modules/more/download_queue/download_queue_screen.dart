@@ -270,8 +270,8 @@ class _DownloadQueueScreenState extends ConsumerState<DownloadQueueScreen> {
                             ),
                           ),
                         ),
-                        // a queued download not under way waits for Wi-Fi, or
-                        // for the paused queue
+                        // A queued download that isn't running is waiting for
+                        // Wi-Fi or for the paused queue.
                         ListenableBuilder(
                           listenable: Listenable.merge([
                             waitingForWifi,
@@ -305,7 +305,7 @@ class _DownloadQueueScreenState extends ConsumerState<DownloadQueueScreen> {
                       style: tokens.caption,
                     ),
                     const SizedBox(height: ShioriSpace.s4),
-                    // why it failed, where its progress would be
+                    // Why it failed, in place of its progress.
                     if (failed && (element.error ?? '').isNotEmpty)
                       Text(
                         element.error!,
@@ -386,7 +386,7 @@ class _DownloadQueueScreenState extends ConsumerState<DownloadQueueScreen> {
     );
   }
 
-  /// What [element]'s menu offers: Retry only once it failed.
+  /// The actions in [element]'s menu; Retry only once it failed.
   List<_QueueAction> _actionsFor(Download element) => [
     for (final action in _QueueAction.values)
       if (action != _QueueAction.retry || (element.failed ?? 0) > 0) action,

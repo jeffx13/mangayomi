@@ -111,7 +111,7 @@ class NovelBottomBar extends ConsumerWidget {
   final PageController spreadController;
   final ScrollController scrollController;
 
-  /// How far the chapter's text scrolls, short of the page after it.
+  /// How far the chapter's text scrolls, without the page after it.
   final double Function() textScrollExtent;
   final double Function() offset;
   final double Function() maxOffset;

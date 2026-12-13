@@ -3,9 +3,10 @@ import 'dart:io';
 import 'package:archive/archive.dart' show Archive, ArchiveFile, ZipEncoder;
 import 'package:path/path.dart' as p;
 
-/// A book kept unpacked, as Apple Books keeps them (a folder named
-/// Book.epub), packed into the EPUB file it was, in a `packed` folder beside
-/// it: mimetype first and stored, as EPUB readers expect. Returns its path.
+/// Packs a book stored unpacked, as Apple Books does (a folder named
+/// Book.epub), into an EPUB file in a `packed` folder next to it, with the
+/// mimetype first and uncompressed, as EPUB readers expect. Returns its
+/// path.
 Future<String> packEpubFolder(String dir) async {
   if (!await File(p.join(dir, 'META-INF', 'container.xml')).exists()) {
     throw FileSystemException('A folder, not a book', dir);

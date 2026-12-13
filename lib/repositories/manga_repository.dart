@@ -104,7 +104,7 @@ class MangaRepository {
 
   List<Manga?> getAllByIds(List<int> ids) => isar.mangas.getAllSync(ids);
 
-  /// The library's titles of [itemType] whose name holds [search].
+  /// The library's titles of [itemType] whose name contains [search].
   Stream<List<int>> watchLibraryIdsByItemTypeAndSearch(
     ItemType itemType,
     String search,
@@ -320,8 +320,8 @@ class MangaRepository {
   }
 
   // Imports get fully wiped (via wipeManga); everything else just
-  // unfavorites, a title of a local folder included: its record keeps it out
-  // of the library at the next scan, with what was read in it.
+  // unfavorites, including a title from a local folder: its record keeps it
+  // out of the library at the next scan, along with its reading progress.
   Future<void> removeFromLibrary(Manga manga) => dbWriteQueue.run(() {
     isar.writeTxnSync(() {
       if ((manga.isLocalArchive ?? false) && manga.source != 'local') {

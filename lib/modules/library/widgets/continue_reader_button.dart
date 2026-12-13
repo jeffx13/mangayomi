@@ -34,7 +34,7 @@ class ContinueReaderButton extends ConsumerWidget {
     final tokens = context.shiori;
     final c = tokens.color;
     final size = tokens.scaled(32);
-    // A 32-point button in a tap area of the minimum target's size.
+    // A 32-point button inside a minimum-size tap target.
     return Semantics(
       button: true,
       label: context.l10n.resume,

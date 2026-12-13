@@ -358,7 +358,7 @@ Future<MassMigrationResolvedItem> _resolveMatchedPreview({
       searchResult: searchResult,
       selectedCandidate: selectedCandidate,
       destinationPreview: preview,
-      // a weak match is offered, not ticked
+      // A weak match is offered but not ticked.
       shouldMigrate: searchResult.selectedScore >= massMigrationPreselectScore,
     );
   } catch (error) {
@@ -433,8 +433,8 @@ double? _chapterNumber(String itemTitle, String? chapterName) {
   return (number ?? 0) > 0 ? number : null;
 }
 
-/// The score from which a match is ticked for migration: the same title, near
-/// enough the same, or most of its words with the same author.
+/// The score at which a match is ticked for migration: the same title, a
+/// near match, or most of its words with the same author.
 const massMigrationPreselectScore = 60.0;
 
 (MManga, double) _selectBestCandidate({
@@ -454,7 +454,7 @@ const massMigrationPreselectScore = 60.0;
   return (candidates.first, scores[candidates.first]!);
 }
 
-/// How well [candidate] matches [manga]: 100 for the same title, less for a
+/// How well [candidate] matches [manga]: 100 for the same title, less for
 /// part of it or some of its words, more for the same author or artist.
 @visibleForTesting
 double scoreMassMigrationCandidate({
@@ -511,8 +511,8 @@ double _tokenOverlapScore(String left, String right) {
   return (overlap / leftTokens.union(rightTokens).length) * 70;
 }
 
-/// Letters and digits of any script, lower case, single spaces: a Japanese
-/// or Chinese title used to come out empty and match nothing.
+/// Keeps letters and digits of any script, lowercased, with single spaces:
+/// a Japanese or Chinese title used to come out empty and match nothing.
 String _normalizeTitle(String? value) {
   return value
           ?.toLowerCase()

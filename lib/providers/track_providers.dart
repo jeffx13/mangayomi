@@ -14,7 +14,8 @@ class Tracks extends _$Tracks {
   }
 
   void setRefreshing(bool refreshing) {
-    // saved, a preference signed out meanwhile came back with its old token
+    // Saving a preference that was signed out meanwhile brought back its old
+    // token.
     if (state != null && trackRepository.getPreferenceById(syncId!) != null) {
       state!.refreshing = refreshing;
       trackRepository.savePreference(state!);

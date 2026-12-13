@@ -44,7 +44,7 @@ mixin AnimeMpvBridgeMixin<T extends riv.ConsumerStatefulWidget>
   ValueNotifier<String> get mpvSelectedShader;
   TextEditingController get mpvSubDelayController;
 
-  /// The series' picks, where the subtitle delay and speed are kept.
+  /// The series' saved choices, including subtitle delay and speed.
   SeriesPicks get seriesPicks;
   TextEditingController get mpvSubSpeedController;
   TextEditingController get mpvAudioDelayController;
@@ -69,13 +69,14 @@ mixin AnimeMpvBridgeMixin<T extends riv.ConsumerStatefulWidget>
     }
   }
 
-  /// mpv could not play the file, [mpvError] saying how; the track selection
-  /// mixin tells the viewer.
+  /// Called when mpv can't play the file, with [mpvError] saying why; the
+  /// track selection mixin tells the viewer.
   void reportPlaybackFailure(String mpvError);
 
   Future<void> handleMpvEvents(Pointer<generated.mpv_event> event) async {
     try {
-      // a dead subtitle or audio file never ends the video, so this is the video
+      // A broken subtitle or audio file never ends playback, so this is the
+      // video.
       if (event.ref.event_id == generated.mpv_event_id.MPV_EVENT_END_FILE) {
         final end = event.ref.data.cast<generated.mpv_event_end_file>().ref;
         if (end.reason ==

@@ -5571,6 +5571,49 @@ class AppLocalizationsFr extends AppLocalizations {
   String get book_lookup_all => 'All languages';
 
   @override
+  String get book_chapter_slow => 'This chapter is taking too long to load.';
+
+  @override
+  String get book_lookup_instant => 'Open a long-pressed word\'s card at once';
+
+  @override
+  String get book_lookup_edge => 'Card position';
+
+  @override
+  String get book_lookup_auto => 'Auto';
+
+  @override
+  String get book_lookup_top => 'Top';
+
+  @override
+  String get book_lookup_bottom => 'Bottom';
+
+  @override
+  String get book_lookup_to_top => 'Move the card to the top';
+
+  @override
+  String get book_lookup_to_bottom => 'Move the card to the bottom';
+
+  @override
+  String get book_lookup_in_sentence => 'In this sentence';
+
+  @override
+  String get book_lookup_by_meaning => 'By meaning';
+
+  @override
+  String get book_lookup_by_part => 'By part of speech';
+
+  @override
+  String get book_lookup_wiktionary_credit => 'Wiktionary · CC BY-SA';
+
+  @override
+  String get book_search_all_chapters => 'Search all chapters';
+
+  @override
+  String get book_search_opened_only =>
+      'Only chapters opened so far were searched; the rest are fetched from the source.';
+
+  @override
   String get vocabulary => 'Vocabulary';
 
   @override
@@ -5717,6 +5760,9 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get book_turn_slide => 'Slide';
+
+  @override
+  String get book_turn_curl => 'Curl';
 
   @override
   String get book_turn_fade => 'Fade';

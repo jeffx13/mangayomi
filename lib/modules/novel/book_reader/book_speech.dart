@@ -10,8 +10,8 @@ import 'package:mangayomi/modules/novel/tts/novel_tts_service.dart';
 import 'package:mangayomi/modules/novel/tts/tts_settings_tab.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 
-/// The paragraph of [paragraphs] that begins as [text] does: where read
-/// aloud starts from the text on screen.
+/// The index of the paragraph in [paragraphs] that starts like [text],
+/// where reading aloud starts from the text on screen.
 int paragraphOf(List<String> paragraphs, String text) {
   String norm(String s) => s.replaceAll(RegExp(r'\s+'), ' ').trim();
   final want = norm(text);
@@ -20,8 +20,8 @@ int paragraphOf(List<String> paragraphs, String text) {
   return max(paragraphs.indexWhere((p) => norm(p).startsWith(head)), 0);
 }
 
-/// [html] as it should be read aloud: without note marks, the links back
-/// from notes, or print page numbers.
+/// [html] prepared for reading aloud: without note markers, back links from
+/// notes, or print page numbers.
 String speakableHtml(String html) {
   final doc = html_parser.parse(html);
   bool marked(dom.Element e, String what) =>
@@ -38,11 +38,11 @@ String speakableHtml(String html) {
   return doc.outerHtml;
 }
 
-/// The sleep timer's choice for stopping at the end of the chapter; other
-/// values are minutes, 0 none.
+/// The sleep timer value for stopping at the end of the chapter; other
+/// values are minutes, and 0 is off.
 const sleepAtChapterEnd = -1;
 
-/// The sleep timer and the voice, beside the read-aloud bar.
+/// The sleep timer and voice controls next to the read-aloud bar.
 class BookSpeechControls extends ConsumerWidget {
   const BookSpeechControls({
     super.key,
@@ -55,7 +55,7 @@ class BookSpeechControls extends ConsumerWidget {
   final int sleep;
   final void Function(int) onSleep;
 
-  /// The book's language, for the voices offered first.
+  /// The book's language, whose voices are listed first.
   final String language;
 
   @override
@@ -96,8 +96,8 @@ class BookSpeechControls extends ConsumerWidget {
   }
 }
 
-/// The speech settings and the voices of [language] (others after), one
-/// kept for next time.
+/// Shows the speech settings and voices for [language] (others after); the
+/// chosen voice is remembered.
 void showVoicePicker(BuildContext context, WidgetRef ref, String language) {
   final want = language.toLowerCase().split(RegExp('[-_]')).first;
   final voices = NovelTtsService.instance.getVoices().then((all) {

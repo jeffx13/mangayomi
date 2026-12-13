@@ -91,8 +91,7 @@ Future<void> doRestore(
         // Listened to so the auto-dispose sub-provider lives until we're done.
         ref.listen(restoreProvider, (_, _) {}, onError: (_, _) {});
         await ref.read(restoreProvider.future);
-        // The backup's password comes with it, as its settings do, once it
-        // is restored.
+        // The backup's password is restored along with it, like its settings.
         final password = backup['backupEncryptionPassword'] as String?;
         if (password != null && context.mounted) {
           await persistResolvedPassword(password, context);
@@ -119,8 +118,8 @@ Future<void> doRestore(
       default:
     }
     if (backupType != BackupType.unknown) {
-      // Each caller says how it went (and offers the roll back), so no word
-      // of its own here.
+      // Each caller reports the result (and offers the rollback), so nothing is
+      // shown here.
       if (syncAfterRestore == false) {
         // User declined to push this restore to the server — turn sync off
         // rather than leave it running, since the next sync would otherwise

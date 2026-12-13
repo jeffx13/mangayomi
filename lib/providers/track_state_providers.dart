@@ -24,8 +24,9 @@ part 'track_state_providers.g.dart';
 /// player that asked may have closed: its Ref, which the answer used to be
 /// written through, was gone by then (#1079).
 ///
-/// An update that fails is kept, with its progress, marked to send again
-/// (Track.pendingSync), and said once a run: it used to fail unseen.
+/// A failed update is kept, with its progress, marked to be sent again
+/// (Track.pendingSync), and reported once per run: it used to fail
+/// silently.
 @Riverpod(keepAlive: true)
 class TrackerSync extends _$TrackerSync {
   @override
@@ -51,8 +52,8 @@ class TrackerSync extends _$TrackerSync {
           trackRepository.findPreferenceBySyncId(syncId) == null) {
         return;
       }
-      // Turned down for good (an entry gone, a request it rejects): said,
-      // and not sent again at every start.
+      // Permanently rejected (a deleted entry, an invalid request): report it,
+      // and don't send it again at every launch.
       if (_refused(e)) {
         toastError(e, stack: stack, source: 'tracker');
         return;
@@ -74,8 +75,8 @@ class TrackerSync extends _$TrackerSync {
 
   Future<void>? _retrying;
 
-  /// Sends again what did not reach the trackers before; one run at a time,
-  /// as the start and a network change can both ask at once.
+  /// Resends what didn't reach the trackers before; one run at a time, as
+  /// launch and a network change can both request it at once.
   Future<void> retryPending() => _retrying ??= () async {
     try {
       for (final track in trackRepository.getPendingSync()) {
@@ -86,7 +87,7 @@ class TrackerSync extends _$TrackerSync {
     }
   }();
 
-  /// An HTTP status the tracker gives for a request it will never take:
+  /// An HTTP status the tracker returns for a request it will never accept:
   /// a 4xx other than sign-in (401), timeout (408) and rate limit (429).
   static bool _refused(Object error) {
     final status = int.tryParse(
@@ -168,7 +169,7 @@ class TrackState extends _$TrackState {
 
   Future updateManga() async {
     final syncId = track!.syncId!;
-    // sent now: a later update that goes through is no longer "not sent"
+    // Sent now: a later update that succeeds is no longer "not sent".
     Track updateTrack = await getNotifier(syncId)
         .update(track!..pendingSync = false, _isManga);
     writeBack(updateTrack);

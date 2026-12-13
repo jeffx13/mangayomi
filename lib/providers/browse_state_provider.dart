@@ -167,7 +167,7 @@ class ExtensionsRepoState extends _$ExtensionsRepoState {
       }
       return e;
     }).toList();
-    // only what the tab shows: nothing to read again
+    // Only what the tab shows, so there's nothing to refetch.
     unawaited(set(value, refresh: false));
   }
 

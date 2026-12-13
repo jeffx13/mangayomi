@@ -33,14 +33,14 @@ mixin NovelPaginationAndTtsMixin<T extends ConsumerStatefulWidget>
   bool get scrollRestoreScheduled;
   set scrollRestoreScheduled(bool value);
 
-  /// Where the section opens when a book read straight on led here.
+  /// Where the section opens when reached by reading straight on.
   double? get openAt;
 
-  /// The height of the page after a continuous chapter's text, which is no
-  /// part of how far it is read.
+  /// The height of the page after a continuous chapter's text, which doesn't
+  /// count toward how far it's read.
   double endPageExtent = 0;
 
-  /// How far the text itself scrolls, short of the page after it.
+  /// How far the text itself scrolls, without the page after it.
   double get textScrollExtent => scrollController.hasClients
       ? math.max(0, scrollController.position.maxScrollExtent - endPageExtent)
       : 0;
@@ -76,8 +76,8 @@ mixin NovelPaginationAndTtsMixin<T extends ConsumerStatefulWidget>
   StreamSubscription<TtsState>? _ttsStateSub;
   StreamSubscription<TtsWordProgress>? _ttsWordSub;
 
-  /// False while the voice reads another chapter than this one, which it
-  /// went on to unseen: its paragraphs are not this chapter's.
+  /// False while the voice reads a different chapter, which it moved on to in
+  /// the background: its paragraphs aren't this chapter's.
   bool get readingAloudHere => true;
 
   void initTtsSubscriptions() {
@@ -140,8 +140,8 @@ mixin NovelPaginationAndTtsMixin<T extends ConsumerStatefulWidget>
     }
   }
 
-  /// [stopSpeech] false as a chapter read to its end hands the voice to the
-  /// next chapter's reader.
+  /// [stopSpeech] is false when a chapter read to its end hands the voice to
+  /// the next chapter's reader.
   void disposePaginationAndTts({bool stopSpeech = true}) {
     spreadController.dispose();
     _ttsIndexSub?.cancel();
@@ -151,8 +151,8 @@ mixin NovelPaginationAndTtsMixin<T extends ConsumerStatefulWidget>
     if (stopSpeech) NovelTtsService.instance.stop();
   }
 
-  /// The paragraph read aloud first: the one at the top of the page shown,
-  /// or as far into the chapter as it is scrolled.
+  /// The paragraph to start reading aloud from: the one at the top of the
+  /// page shown, or as far into the chapter as it's scrolled.
   int paragraphOnScreen(ReaderMode readerMode) {
     final pagination = cachedPagination;
     if (!readerMode.isContinuous && pagination != null) {
@@ -235,15 +235,15 @@ mixin NovelPaginationAndTtsMixin<T extends ConsumerStatefulWidget>
         });
       }
     }
-    // From the first build: saving the place and turning pages for the voice
-    // read them, and read single pages where it was a double page.
+    // Set from the first build: saving the position and turning pages for the
+    // voice read it, and used single pages where it was a double page.
     lastEffectivePageMode = effectivePageMode;
     lastReaderMode = readerMode;
   }
 
   /// The chapter's HTML with every block numbered as read-aloud counts them,
-  /// which pages are cut from: a page knows its paragraphs, and highlighting
-  /// one cuts no new pages.
+  /// which pages are cut from, so a page knows its paragraphs and
+  /// highlighting one doesn't re-paginate.
   String? _numberedSource;
   String? _numbered;
   String _numberedHtml(String html) {
@@ -254,9 +254,9 @@ mixin NovelPaginationAndTtsMixin<T extends ConsumerStatefulWidget>
     return _numbered!;
   }
 
-  /// [htmlData] without read-aloud highlighting, which pages get as they
-  /// are built; [endPage] after the last, as the next chapter's door, or
-  /// none when the book reads straight on.
+  /// [htmlData] without read-aloud highlighting, which pages get as they are
+  /// built; [endPage] after the last page leads to the next chapter, or is
+  /// omitted when the book reads straight on.
   Widget buildPaginatedSpreadView({
     required PageMode effectivePageMode,
     required String htmlData,
@@ -290,8 +290,8 @@ mixin NovelPaginationAndTtsMixin<T extends ConsumerStatefulWidget>
             _cachedPaginationFontFamily != fontFamily ||
             _cachedPaginationRemoveExtraSpacing != removeExtraSpacing ||
             _cachedPaginationTextAlign != textAlignEnum) {
-          // A new size or font cuts new pages: the paragraph at the top of
-          // the one shown stays in view.
+          // A new size or font re-paginates; keep the paragraph at the top of
+          // the current page in view.
           final previous = cachedPagination;
           final keepBlock = previous != null && scrollRestoreScheduled
               ? previous.blockAtPage(
@@ -367,7 +367,7 @@ mixin NovelPaginationAndTtsMixin<T extends ConsumerStatefulWidget>
             controller: spreadController,
             itemCount: totalCount + (endPage == null ? 0 : 1),
             onPageChanged: (index) {
-              // the end page counts as the last
+              // The end page counts as the last page.
               final int pageIndex = index.clamp(0, math.max(0, totalCount - 1));
               currentSpreadIndex = pageIndex;
               final progress = isDouble

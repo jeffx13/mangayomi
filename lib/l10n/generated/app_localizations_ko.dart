@@ -5369,6 +5369,48 @@ class AppLocalizationsKo extends AppLocalizations {
   String get book_lookup_all => '모든 언어';
 
   @override
+  String get book_chapter_slow => '이 챕터를 불러오는 데 시간이 너무 오래 걸립니다.';
+
+  @override
+  String get book_lookup_instant => '길게 누른 단어의 카드 바로 열기';
+
+  @override
+  String get book_lookup_edge => '카드 위치';
+
+  @override
+  String get book_lookup_auto => '자동';
+
+  @override
+  String get book_lookup_top => '위';
+
+  @override
+  String get book_lookup_bottom => '아래';
+
+  @override
+  String get book_lookup_to_top => '카드를 위로 이동';
+
+  @override
+  String get book_lookup_to_bottom => '카드를 아래로 이동';
+
+  @override
+  String get book_lookup_in_sentence => '이 문장에서';
+
+  @override
+  String get book_lookup_by_meaning => '뜻별';
+
+  @override
+  String get book_lookup_by_part => '품사별';
+
+  @override
+  String get book_lookup_wiktionary_credit => '위키낱말사전 · CC BY-SA';
+
+  @override
+  String get book_search_all_chapters => '모든 챕터 검색';
+
+  @override
+  String get book_search_opened_only => '지금까지 연 챕터만 검색했습니다. 나머지는 소스에서 가져옵니다.';
+
+  @override
   String get vocabulary => '단어장';
 
   @override
@@ -5510,6 +5552,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get book_turn_slide => '슬라이드';
+
+  @override
+  String get book_turn_curl => '말림';
 
   @override
   String get book_turn_fade => '페이드';

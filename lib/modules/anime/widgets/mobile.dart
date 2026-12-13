@@ -88,9 +88,9 @@ class _MobileControllerWidgetState extends ConsumerState<MobileControllerWidget>
   final ValueNotifier<bool> _brightnessIndicator = ValueNotifier(false);
   Timer? _brightnessTimer;
 
-  /// The screen is at the player's brightness, set by the gesture or
-  /// remembered: across episodes, as Next hands it to the next controls, until
-  /// the player closes and gives the system's back.
+  /// Whether the screen is at the player's brightness, set by the gesture or
+  /// remembered: it carries across episodes, as Next hands it to the next
+  /// controls, until the player closes and restores the system's.
   static bool _brightnessHeld = false;
 
   final ValueNotifier<double> _volumeValue = ValueNotifier(0.0);
@@ -233,7 +233,7 @@ class _MobileControllerWidgetState extends ConsumerState<MobileControllerWidget>
     _brightnessIndicator.dispose();
     _volumeController.removeListener();
 
-    // Only if the player set one, a reader's own is never left on; the
+    // Only if the player set one, so a reader's own is never left on; the
     // next episode keeps it.
     if (_brightnessHeld && !ReaderChapterNavigation.isNavigatingToChapter) {
       _brightnessHeld = false;
@@ -242,7 +242,8 @@ class _MobileControllerWidgetState extends ConsumerState<MobileControllerWidget>
     super.dispose();
   }
 
-  // The screen's brightness is the whole phone's: the system's while away.
+  // Brightness applies to the whole phone, so the system's is restored while
+  // the app is in the background.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (!_brightnessHeld) return;
@@ -408,8 +409,8 @@ class _MobileControllerWidgetState extends ConsumerState<MobileControllerWidget>
     });
   }
 
-  /// Keeps the volume and brightness set, for the next episode, when asked
-  /// to: as a gesture ends, before Next opens the next one.
+  /// Remembers the volume and brightness for the next episode, when set to:
+  /// as a gesture ends, and before Next opens the next episode.
   void _rememberVolumeAndBrightness() {
     final volume = _rememberVolume ? _volumeValue.value : null;
     final brightness = _brightnessHeld && _rememberBrightness
@@ -454,7 +455,7 @@ class _MobileControllerWidgetState extends ConsumerState<MobileControllerWidget>
   }
 
   void _startTemporaryPlaybackSpeed(LongPressStartDetails details) {
-    // A hold still speeds up while locked, as a double tap still seeks.
+    // Holding still speeds up while locked, as a double tap still seeks.
     if (previousPlaybackSpeed != -1) return;
 
     previousPlaybackSpeed = widget.videoController.player.state.rate;
@@ -509,15 +510,15 @@ class _MobileControllerWidgetState extends ConsumerState<MobileControllerWidget>
     }
   }
 
-  /// Subtitles risen clear of the timeline and pills, which show.
+  /// Whether subtitles are raised above the visible timeline and pills.
   bool _subtitlesLifted = false;
 
-  /// How far they rise: past the timeline, the pills and the panel's
-  /// margins, as for the rest that floats over the video.
+  /// How far subtitles are raised: past the timeline, the pills and the
+  /// panel's margins, like everything else floating over the video.
   double get _subtitleLift => MediaQuery.viewPaddingOf(context).bottom + 128;
 
-  /// mpv draws them itself (libass): moved up by a share of the player's
-  /// height, as mpv counts.
+  /// mpv draws them itself (libass), so they are moved up by a fraction of
+  /// the player's height, as mpv measures it.
   void _liftMpvSubtitles() {
     final player = widget.videoController.player.platform;
     final height = context.size?.height ?? 0;
@@ -712,14 +713,15 @@ class _MobileControllerWidgetState extends ConsumerState<MobileControllerWidget>
                         )
                       else
                         Listener(
-                          // A touch on any control keeps the controls up
-                          // for another while, as a tap on the video did.
+                          // Touching any control keeps the controls visible a
+                          // while longer, as a tap on the video does.
                           onPointerDown: (_) => _restartHideTimer(),
                           child: MobilePlayerControlsOverlayLayout(
                             compactPortrait: compactPortrait,
                             safeInsets: mobilePlayerControlInsets(context),
                             topControls: widget.topButtonBarWidget,
-                            // Only display [primaryButtonBar] if [buffering] is false.
+                            // Only display [primaryButtonBar] if [buffering] is
+                            // false.
                             primaryControls: AnimatedOpacity(
                               curve: Curves.easeInOut,
                               opacity: buffering
@@ -751,9 +753,10 @@ class _MobileControllerWidgetState extends ConsumerState<MobileControllerWidget>
                                 ),
                               ),
                             ),
-                            // The timeline and the settings in one panel
-                            // floating over the foot of the picture, as the
-                            // manga reader's: its own ground, so no gradient.
+                            // The timeline and settings in one panel floating
+                            // over the bottom of the video, like the manga
+                            // reader's: it has its own background, so no
+                            // gradient.
                             bottomControls: Column(
                               mainAxisSize: MainAxisSize.min,
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -815,9 +818,9 @@ class _MobileControllerWidgetState extends ConsumerState<MobileControllerWidget>
                   child: Column(
                     children: [
                       const Spacer(),
-                      // The timeline alone while a swipe seeks, in the same
-                      // panel as with the controls; a double tap shows only
-                      // its ripple.
+                      // Only the timeline while a swipe seeks, in the same
+                      // panel as with the controls; a double tap only shows its
+                      // ripple.
                       Padding(
                         padding: const EdgeInsets.fromLTRB(
                           ShioriSpace.s8,

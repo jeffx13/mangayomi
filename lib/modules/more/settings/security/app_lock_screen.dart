@@ -57,9 +57,9 @@ class _AppLockScreenState extends ConsumerState<AppLockScreen> {
         onUnlocked?.call();
       }
     } on LocalAuthException catch (error, stack) {
-      // With no passcode left on the device, nothing could unlock the app
-      // ever again: the lock goes, and says so. Taking the passcode away
-      // takes the passcode, so this opens nothing to anyone without it.
+      // With no passcode left on the device, nothing could ever unlock the app
+      // again, so the lock is turned off with a message. Removing the passcode
+      // requires the passcode, so this opens nothing to anyone without it.
       if (error.code == LocalAuthExceptionCode.noCredentialsSet) {
         lock.set(false);
         unlocked.unlock();

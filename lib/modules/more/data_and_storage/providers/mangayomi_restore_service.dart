@@ -101,9 +101,9 @@ class MangayomiRestoreService {
           );
           return;
         }
-        // Replace only what the backup holds: a kind it lacks stays as it
-        // is. One made with the library unticked wiped it, and one without
-        // the chapters wiped every read mark, history and download record.
+        // Only replace what the backup contains; anything it lacks stays as is.
+        // A backup made with the library unticked wiped it, and one without the
+        // chapters wiped every read mark, history and download record.
         if (manga != null) {
           mangaRepository.clearSync();
           mangaRepository.putAllSync(manga);
@@ -222,14 +222,14 @@ class MangayomiRestoreService {
           }
         }
       });
-      // A download mark without its files here (a backup from another
-      // device) showed a chapter downloaded that could not be opened.
+      // A download mark without its files here (a backup from another device)
+      // showed a downloaded chapter that couldn't be opened.
       if (full && downloads != null) {
         final missing = <int>[];
         for (final download in downloadRepository.getAll()) {
           if (!(download.isDownload ?? false)) continue;
           final chapter = download.chapter.value;
-          // a local archive is its own file, kept where it was added from
+          // A local archive is its own file, kept where it was added from.
           if (chapter?.manga.value?.isLocalArchive ?? false) continue;
           if (chapter == null || !await chapter.hasDownloadedFiles()) {
             missing.add(download.id!);

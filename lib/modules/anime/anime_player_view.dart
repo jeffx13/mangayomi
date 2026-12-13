@@ -79,8 +79,8 @@ class _AnimePlayerViewState extends riv.ConsumerState<AnimePlayerView> {
   bool desktopFullScreenPlayer = false;
   bool _episodeReplacementInProgress = false;
 
-  /// Opened by Next, autoplay or the episode list in place of another
-  /// episode's player, which is disposed only after this one has started.
+  /// Opened by Next, autoplay or the episode list to replace another
+  /// episode's player, which is only disposed once this one has started.
   bool _continuing = false;
 
   @override
@@ -519,9 +519,9 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
   );
   final ValueNotifier<Duration?> _currentTotalDuration = ValueNotifier(null);
 
-  /// Whether the media now open has played past its start. Until it has,
-  /// position 0 comes from a reload (a quality switch, Retry) or an open that
-  /// failed, not from the viewer, and is not saved over the saved place.
+  /// Whether the current media has played past its start. Until then,
+  /// position 0 comes from a reload (a quality switch, Retry) or a failed
+  /// open, not from the viewer, and doesn't overwrite the saved position.
   bool _reachedPosition = false;
   final ValueNotifier<bool> _showFitLabel = ValueNotifier(false);
   final ValueNotifier<bool> _isCompleted = ValueNotifier(false);
@@ -539,7 +539,7 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
     _AniSkipPhase.none,
   );
 
-  /// AniSkip's opening, ending and recap of the episode.
+  /// The episode's opening, ending and recap, from AniSkip.
   Map<_AniSkipPhase, Results> _skips = const {};
 
   /// The autoplay switch in the settings, mirroring its provider.
@@ -602,7 +602,7 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
     if (!mounted) return;
 
     final hasNext = hasNextEpisode;
-    // a stream cut off early is no reason to move on
+    // A stream that ends early shouldn't move on to the next episode.
     if (ended &&
         hasNext &&
         ref.read(autoPlayNextEpisodeProvider) &&
@@ -724,7 +724,8 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
     _fit.addListener(
       () => ref.read(playerVideoFitStateProvider.notifier).set(_fit.value),
     );
-    // Only a pick changes it: the series' next episodes start in it.
+    // Only the viewer's pick changes it; the series' next episodes start with
+    // it.
     _video.addListener(() {
       if (!widget.isLocal) _picks.quality = _video.value?.videoTrack?.title;
     });
@@ -775,10 +776,10 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
     }
     if (!isDesktop) {
       // Fullscreen on a phone is landscape only, which iOS's portrait lock
-      // cannot undo. Next and autoplay keep the mode the last episode was in
-      // (its player leaves the orientation alone when replaced); an episode
-      // opened from its page starts as a phone's screen is, unless Force
-      // landscape or Use fullscreen asks for landscape.
+      // can't undo. Next and autoplay keep the last episode's mode (its player
+      // leaves the orientation alone when replaced); an episode opened from its
+      // page starts in the phone's current orientation, unless Force landscape
+      // or Use fullscreen asks for landscape.
       final landscape =
           ref.read(forceLandscapePlayerStateProvider) ||
           (widget.continuing
@@ -839,15 +840,15 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
     WidgetsBinding.instance.addObserver(this);
   }
 
-  /// Whether the picture-in-picture window shows, or is about to.
+  /// Whether picture-in-picture is showing or about to.
   bool _inPip = false;
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) =>
       handleAppLifecycle(state);
 
-  // The Video widget plays, pauses and seeks for the window's buttons, and
-  // pauses when it is closed.
+  // The Video widget handles play, pause and seek for the window's buttons,
+  // and pauses when it's closed.
   void _onPipEvent(PipEvent event) {
     AppLogger.log('[pip] $event');
     switch (event) {
@@ -855,7 +856,7 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
         _inPip = true;
       case PipClosed():
         _inPip = false;
-        // closed from outside the app: the viewer stopped watching
+        // Closed from outside the app: the viewer stopped watching.
         if (WidgetsBinding.instance.lifecycleState !=
             AppLifecycleState.resumed) {
           _watchStopwatch.stop();
@@ -894,21 +895,21 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
   }
 
   Future<void> _initAniSkip() async {
-    // Waits for the media to buffer, which the reader can outlast; a player
-    // closed first ends the stream with no element.
+    // Waits for the media to buffer, which can take longer than the player
+    // stays open; closing the player first ends the stream without an element.
     try {
       await _player.stream.buffer.first;
     } on StateError {
       return;
     }
     if (!mounted) return;
-    // the lookup reads its provider after a delay the player may not outlast
+    // The lookup reads its provider after a delay the player may not survive.
     _streamController
         .getAniSkipResults((result) {
           Results? of(String type) =>
               result.where((r) => r.skipType == type).firstOrNull;
-          // a mixed opening or ending, the song over the episode's own
-          // footage, is skipped as one too
+          // A mixed opening or ending (the song over the episode's own footage)
+          // is skipped as one too.
           _skips = {
             _AniSkipPhase.opening: ?(of('op') ?? of('mixed-op')),
             _AniSkipPhase.ending: ?(of('ed') ?? of('mixed-ed')),
@@ -1080,14 +1081,14 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
     }
   }
 
-  /// [controls] above the comments and, for a software output, the layer
-  /// that adjusts its picture.
-  /// [docked] in the TV's split view, where the video is contained.
+  /// [controls] above the comments and, for software output, the layer that
+  /// adjusts its picture. [docked] is the TV's split view, where the video is
+  /// contained.
   Widget _overVideoFilters(Widget controls, {required bool docked}) => Stack(
     fit: StackFit.expand,
     children: [
       if (softwareVideoOutput) const SoftwareVideoFilterLayer(),
-      // the fit pill changes it with no rebuild of the page
+      // The fit pill changes it without rebuilding the page.
       ValueListenableBuilder(
         valueListenable: _fit,
         builder: (_, fit, _) => DanmakuLayer(
@@ -1114,8 +1115,8 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
       children: [
         if (_videoTextureVisible)
           Video(
-            // Picture-in-picture on leaving the app (a setting), or from the
-            // top bar's button; without it the app pauses on leaving.
+            // Picture-in-picture when leaving the app (a setting), or from the
+            // top bar's button; without it the app pauses when leaving.
             pip: PipConfig(autoEnter: ref.read(pipOnLeaveStateProvider)),
             onPipEvent: _onPipEvent,
             pauseUponEnteringBackgroundMode: false,

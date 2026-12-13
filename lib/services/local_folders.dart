@@ -49,8 +49,8 @@ Future<List<LocalFolder>> getAllLocalFolders({
   return [?defaultFolder, ...folders];
 }
 
-/// Where new books go (Add new books to): the local folder named so, else
-/// the app's own.
+/// Where new books go (Add new books to): the local folder marked for it,
+/// else the app's own.
 Future<LocalFolder?> getBooksFolder() async {
   final folders = await getAllLocalFolders();
   final name = settingsRepository.current.booksFolderName;
@@ -140,9 +140,9 @@ String localVirtualPathFromStoredPath(
   return normalized;
 }
 
-/// A file iCloud Drive (or another provider in Files) keeps off the device
-/// is downloaded before it is read, with a word when that takes a while;
-/// false when it cannot be.
+/// Downloads a file iCloud Drive (or another provider in Files) keeps off
+/// the device before it's read, with a message when that takes a while;
+/// false when it can't be downloaded.
 Future<bool> bringLocalFile(String path) async {
   if (!Platform.isIOS) return true;
   final slow = Timer(const Duration(milliseconds: 600), () {

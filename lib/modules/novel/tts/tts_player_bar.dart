@@ -12,7 +12,7 @@ class TtsPlayerBar extends ConsumerStatefulWidget {
   final VoidCallback onClose;
   final void Function(int paragraphIndex)? onParagraphChanged;
 
-  /// The paragraph to start from, as the bar opens.
+  /// The paragraph to start from when the bar opens.
   final int Function()? startParagraph;
 
   const TtsPlayerBar({
@@ -65,7 +65,7 @@ class _TtsPlayerBarState extends ConsumerState<TtsPlayerBar> {
     if (language != null) {
       await _tts.setLanguage(language);
     }
-    // closed while the voice was set up: speaking now would go on unseen
+    // Closed while the voice was being set up: speaking now would go on unseen.
     if (!mounted) return;
 
     final paragraphs = _tts.extractParagraphs(widget.htmlContent);
@@ -76,8 +76,8 @@ class _TtsPlayerBarState extends ConsumerState<TtsPlayerBar> {
     );
   }
 
-  // The reader stops the voice: closing the bar, leaving the chapter, but
-  // not handing it to the next chapter.
+  // The reader stops the voice when the bar closes or the chapter is left,
+  // but not when it's handed to the next chapter.
   @override
   void dispose() {
     _stateSub?.cancel();

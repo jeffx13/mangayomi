@@ -77,7 +77,7 @@ class _MangaDetailViewState extends ConsumerState<MangaDetailView>
         ref.read(offetProvider.notifier).state = _scrollController.offset;
       });
     // A local book with nothing read from it yet (iCloud Drive keeps it off
-    // the device, and it came in on cellular) comes down as it is opened.
+    // the device, and it arrived on cellular) is downloaded when opened.
     final manga = widget.manga!;
     if (manga.source == 'local' &&
         manga.link != null &&
@@ -163,9 +163,9 @@ class _MangaDetailViewState extends ConsumerState<MangaDetailView>
     return ChapterSelectionResetScope(
       child: chapters.when(
         data: (fresh) {
-          // The title's chapter links load once; a chapter changed on its own
-          // (a mark, a sync, an update's new chapters landing after the
-          // title) showed only once the page was opened again.
+          // The title's chapter links used to load once, so a chapter changed
+          // on its own (a mark, a sync, new chapters saved after the title)
+          // only showed after reopening the page.
           if (!identical(fresh, _linksFrom)) {
             _linksFrom = fresh;
             widget.manga!.chapters.loadSync();
@@ -189,7 +189,7 @@ class _MangaDetailViewState extends ConsumerState<MangaDetailView>
     BuildContext context,
     List<Chapter> chapters,
   ) async {
-    // Already downloaded or on its way: not queued again, nor counted.
+    // Already downloaded or queued: don't queue or count it again.
     final chaptersToDownload = chapters.where((chapter) {
       final entry = downloadRepository.getByChapterId(chapter.id);
       return entry == null ||
@@ -431,14 +431,14 @@ class _MangaDetailViewState extends ConsumerState<MangaDetailView>
               ],
             ),
           ),
-          // Its own Consumer: selecting rebuilds the bar, not the page with
+          // Its own Consumer, so selecting rebuilds the bar, not the page with
           // its sorted chapters.
           bottomNavigationBar: Consumer(
             builder: (context, ref, _) {
               final isLongPressed = ref.watch(isLongPressedStateProvider);
               final chap = ref.watch(chaptersListStateProvider);
               bool getLength1 = chap.length == 1;
-              // what the buttons will do to the whole selection
+              // What the buttons will do to the whole selection.
               final bookmark =
                   chap.isEmpty || !chap.every((c) => c.isBookmarked ?? false);
               final markAsRead = bulkChapterTargetReadState(chap);
@@ -499,7 +499,8 @@ class _MangaDetailViewState extends ConsumerState<MangaDetailView>
                       final now = DateTime.now().millisecondsSinceEpoch;
                       for (var chapter in chapters) {
                         chapter.isRead = markAsRead;
-                        // unread starts over, a book's place too
+                        // Marking unread starts over, including a book's
+                        // position.
                         if (!markAsRead) {
                           chapter.lastPageRead = "1";
                           chapter.position = null;
@@ -527,8 +528,8 @@ class _MangaDetailViewState extends ConsumerState<MangaDetailView>
                       tooltip: l10n.mark_previous_as_read,
                       icon: const Icon(Symbols.done_rounded),
                       onPressed: () {
-                        // The chapters before it by number, as listed now
-                        // (filters apply), whichever way the list is sorted.
+                        // The chapters before it by number, as currently listed
+                        // (with filters), whichever way the list is sorted.
                         final byNumber = widget.manga!.getFilteredChapters();
                         final index = byNumber.indexWhere(
                           (c) => c.id == chap.first.id,
@@ -559,8 +560,8 @@ class _MangaDetailViewState extends ConsumerState<MangaDetailView>
                         ref.read(chaptersListStateProvider.notifier).clear();
                       },
                     ),
-                  // Download for what is not downloaded yet, Delete for what
-                  // is: a mixed selection has both.
+                  // Download for what isn't downloaded yet, Delete for what is;
+                  // a mixed selection gets both.
                   if (!isLocalArchive &&
                       isDownloaded.length < chap.length &&
                       !isTv)

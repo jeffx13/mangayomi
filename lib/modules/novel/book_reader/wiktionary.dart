@@ -1,13 +1,46 @@
 // The book reader's Define: English Wiktionary's definitions, which cover
-// every language in English, with an inflected form ("walked") followed to
-// the word it comes from ("walk"). Pure Dart, so the parsing runs in VM tests.
+// every language in English, following an inflected form ("walked") to its
+// base word ("walk"). Pure Dart, so the parsing runs in VM tests.
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:html/parser.dart' show parseFragment;
 import 'package:http/http.dart' as http;
 
-/// One entry of a word: its part of speech and what it means. [lang] is
+/// One client for all lookups, so connections are reused.
+final lookupClient = http.Client();
+
+/// The body at [uri], or null on 404. Pages over a few megabytes are
+/// refused, since parsing them would take seconds.
+Future<String?> lookupGet(Uri uri, {Map<String, String>? headers}) async {
+  final response = await lookupClient
+      .get(
+        uri,
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+          ...?headers,
+        },
+      )
+      .timeout(const Duration(seconds: 12));
+  if (response.statusCode == 404) return null;
+  if (response.statusCode != 200) {
+    throw HttpException('${uri.host}: ${response.statusCode}');
+  }
+  if (response.bodyBytes.length > 4 << 20) {
+    throw HttpException('${uri.host}: too large');
+  }
+  return utf8.decode(response.bodyBytes);
+}
+
+/// Trims [cache] to its newest [size] entries.
+void trimCache(Map<Object, Object?> cache, [int size = 200]) {
+  while (cache.length > size) {
+    cache.remove(cache.keys.first);
+  }
+}
+
+/// One entry for a word: its part of speech and meanings. [lang] is
 /// Wiktionary's code for [language].
 typedef Sense = ({
   String word,
@@ -23,13 +56,13 @@ typedef WordForm = ({String note, String base, String lang});
 
 typedef Definitions = ({List<Sense> senses, List<WordForm> forms});
 
-/// The language part of a tag: `en` of `en-US`.
+/// The language subtag: `en` for `en-US`.
 String baseLanguage(String lang) =>
     lang.split(RegExp('[-_]')).first.toLowerCase();
 
-/// [json], the definition API's answer for [word], read with the book's
-/// [lang] first. In the first language, a meaning that only names the word
-/// this one is a form of becomes a [WordForm] instead.
+/// Parses the definition API's response [json] for [word], with the book's
+/// [lang] first. In that first language, a meaning that only names the word
+/// this is a form of becomes a [WordForm].
 Definitions parseDefinitions(
   String word,
   Map<String, dynamic> json,
@@ -81,8 +114,8 @@ Definitions parseDefinitions(
   return (senses: senses, forms: forms);
 }
 
-/// What to offer when the selection has no entry: each Chinese character
-/// of it, or each word of a phrase.
+/// What to offer when the selection has no entry: each of its Chinese
+/// characters, or each word of a phrase.
 List<String> partsToLookUp(String text) {
   final han = RegExp(r'\p{Script=Han}', unicode: true);
   final parts = han.hasMatch(text)
@@ -96,60 +129,64 @@ List<String> partsToLookUp(String text) {
       : out.take(10).toList();
 }
 
-final _pages = <String, Future<Map<String, dynamic>?>>{};
+/// Fetches [path] of Wiktionary's REST API for [word], or for its lowercase
+/// form when the word as written has no page; null when neither has one.
+/// Answers are cached; failures are retried next time.
+Future<String?> wiktionary(
+  String path,
+  String word,
+  Map<String, Future<String?>> cache,
+) {
+  final known = cache[word];
+  if (known != null) return known;
+  Future<String?> get(String w) => lookupGet(
+    Uri.https(
+      'en.wiktionary.org',
+      '/api/rest_v1/page/$path/${Uri.encodeComponent(w)}',
+      {'redirect': 'true'},
+    ),
+  );
+  final page = () async {
+    final page = await get(word);
+    if (page != null || word == word.toLowerCase()) return page;
+    return get(word.toLowerCase());
+  }();
+  cache[word] = page;
+  trimCache(cache);
+  page.catchError((Object _) {
+    cache.remove(word);
+    return null;
+  });
+  return page;
+}
 
-/// The definition API's answer for [word], or null when Wiktionary has no
-/// page for it, nor for it in lower case.
-Future<Map<String, dynamic>?> _page(String word) => _pages[word] ??=
-    () async {
-      Future<http.Response> get(String w) => http
-          .get(
-            Uri.https(
-              'en.wiktionary.org',
-              '/api/rest_v1/page/definition/${Uri.encodeComponent(w)}',
-              {'redirect': 'true'},
-            ),
-            headers: {
-              'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
-            },
-          )
-          .timeout(const Duration(seconds: 12));
-      var response = await get(word);
-      if (response.statusCode == 404 && word != word.toLowerCase()) {
-        response = await get(word.toLowerCase());
-      }
-      if (response.statusCode == 404) return null;
-      if (response.statusCode != 200) {
-        throw HttpException('Wiktionary: ${response.statusCode}');
-      }
-      return jsonDecode(utf8.decode(response.bodyBytes))
-          as Map<String, dynamic>;
-    }().catchError((Object e) {
-      _pages.remove(word); // a failure is tried again
-      throw e;
-    });
+final _definitions = <String, Future<String?>>{};
 
-/// [word]'s definitions, and after its own, those of the words it is a form
-/// of (two at most) in the same language.
+/// Parses [word]'s definitions off the UI isolate: some words have hundreds
+/// of kilobytes of markup.
+Future<Definitions?> _parsed(String word, String lang) async {
+  final body = await wiktionary('definition', word, _definitions);
+  if (body == null) return null;
+  return Isolate.run(
+    () =>
+        parseDefinitions(word, jsonDecode(body) as Map<String, dynamic>, lang),
+  );
+}
+
+/// [word]'s definitions, followed by those of the words it is a form of
+/// (two at most) in the same language.
 Future<Definitions> define(String word, String lang) async {
-  final page = await _page(word);
-  if (page == null) return (senses: <Sense>[], forms: <WordForm>[]);
-  final own = parseDefinitions(word, page, lang);
+  final own = await _parsed(word, lang);
+  if (own == null) return (senses: <Sense>[], forms: <WordForm>[]);
   final forms = own.forms.take(2).toList();
   final bases = await Future.wait([
     for (final form in forms)
-      _page(form.base).then(
-        (p) => p == null
-            ? <Sense>[]
-            : parseDefinitions(
-                form.base,
-                p,
-                form.lang,
-              ).senses.where((s) => s.lang == form.lang).toList(),
+      _parsed(form.base, form.lang).then(
+        (p) => [...?p?.senses.where((s) => s.lang == form.lang)],
         onError: (Object _) => <Sense>[],
       ),
   ]);
-  // its own meanings in that language, the base words', then the rest
+  // Its own meanings in that language, then the base words', then the rest.
   final key = forms.isEmpty ? null : forms.first.lang;
   return (
     senses: [

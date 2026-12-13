@@ -300,9 +300,9 @@ void applyStoredRequestHeaders(
   if (cookieHeaders.isNotEmpty &&
       request.headers[HttpHeaders.cookieHeader] == null) {
     request.headers.addAll(cookieHeaders);
-    // Cloudflare honours a clearance only with the user agent that earned it,
-    // saved with it: under a source's own one the check came back after every
-    // solve
+    // Cloudflare only honors a clearance with the user agent that earned it,
+    // which is saved with it: with a source's own user agent, the check came
+    // back after every solve.
     final ua = normalizeUserAgent(userAgent ?? '');
     if (_clearanceIn(cookieHeaders[HttpHeaders.cookieHeader]) != null &&
         ua.isNotEmpty) {
@@ -656,8 +656,8 @@ Future<void> _handleResolveCf(HttpRequest request) async {
     final body = await utf8.decoder.bind(request).join();
     final data = jsonDecode(body) as Map<String, dynamic>;
     final url = data['url'] as String?;
-    // the clearance the request just carried, which Cloudflare turned down:
-    // the webview keeps it after it lapses, and it is no sign of a solve
+    // The clearance the request just sent, which Cloudflare rejected: the
+    // webview keeps it after it expires, so it isn't a sign of a solve.
     final refused = data['refused'] as String?;
 
     if (url == null) {
@@ -717,8 +717,8 @@ Future<void> _handleResolveCf(HttpRequest request) async {
               ) ??
               "";
           await MClient.setCookie(url.toString(), ua, controller);
-          // only once saved: the retry reads the cookies, and the webview
-          // is disposed as soon as this is set
+          // Only once saved: the retry reads the cookies, and the webview is
+          // disposed as soon as this is set.
           solved = true;
         }
       },

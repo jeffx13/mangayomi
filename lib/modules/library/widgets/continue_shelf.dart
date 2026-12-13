@@ -46,9 +46,9 @@ class ContinueEntry {
 }
 
 /// The series to offer under "Continue": the most recently read first, each
-/// once, only those still in the library, at most [limit]. Each is at the
-/// chapter [pickUp] gives for the last one opened, and a series with nothing
-/// left to read there is not offered.
+/// once, only those still in the library, at most [limit]. Each opens at
+/// the chapter [pickUp] gives for the last one read; a series with nothing
+/// left to read there is left out.
 ///
 /// [chapterById] and [mangaById] are resolved in one batch by the caller,
 /// so building the shelf costs two reads rather than two per row.

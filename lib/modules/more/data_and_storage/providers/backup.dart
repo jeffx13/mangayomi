@@ -30,12 +30,12 @@ import 'package:path/path.dart' as p;
 import 'package:shiori/shiori.dart';
 part 'backup.g.dart';
 
-/// The backup files a scheduled backup leaves, by name: its own, so pruning
-/// them never touches a backup made by hand.
+/// The file name prefix for scheduled backups, so pruning them never
+/// touches a backup made by hand.
 const autoBackupPrefix = 'mangayomi_auto_';
 
-/// Of [fileNames], the scheduled backups past the newest [keep]: the ones to
-/// delete. Their names carry the time they were made, so they sort by it.
+/// The scheduled backups in [fileNames] beyond the newest [keep], to
+/// delete. Their names include their time, so they sort by it.
 List<String> autoBackupsToPrune(Iterable<String> fileNames, {int keep = 5}) {
   final auto = [
     for (final name in fileNames)
@@ -44,8 +44,8 @@ List<String> autoBackupsToPrune(Iterable<String> fileNames, {int keep = 5}) {
   return auto.length <= keep ? const [] : auto.sublist(0, auto.length - keep);
 }
 
-/// [scheduled] for the automatic backup: named as one, and the older ones
-/// beyond the newest five deleted once it is written.
+/// [scheduled] for the automatic backup: named as one, and backups beyond
+/// the newest five are deleted once it's written.
 @riverpod
 Future<void> doBackUp(
   Ref ref, {
@@ -105,7 +105,7 @@ Future<void> doBackUp(
       );
     }
   } catch (e, stack) {
-    // a scheduled backup has no context, and its failure went unseen
+    // A scheduled backup has no context, so its failure went unseen.
     toastError(
       e,
       stack: stack,
@@ -212,8 +212,8 @@ Future<String> writeMangayomiBackupZip({
     );
     return zipPath;
   }
-  // Encoding and deflating a large library take seconds: away from the
-  // isolate that draws the app.
+  // Encoding and compressing a large library takes seconds, so run it off
+  // the UI isolate.
   await Isolate.run(
     () => _writeBackupZip(
       datas,
@@ -227,8 +227,8 @@ Future<String> writeMangayomiBackupZip({
   return zipPath;
 }
 
-/// [datas] as JSON in the zip `<name>.backup` in [directory]; with no
-/// [zipEncoder], a new one, as on another isolate.
+/// Writes [datas] as JSON into the zip `<name>.backup` in [directory];
+/// without [zipEncoder] it creates one, as on another isolate.
 Future<void> _writeBackupZip(
   Map<String, dynamic> datas,
   String directory,
@@ -256,8 +256,8 @@ Future<void> _writeBackupZip(
     }
     completed = true;
   } finally {
-    // ponytail: cleanup failures go unlogged here, as this runs on its
-    // own isolate, with no logger
+    // Cleanup failures aren't logged here, as this runs on its own isolate
+    // without a logger.
     if (encoderOpened) {
       try {
         await encoder.close();

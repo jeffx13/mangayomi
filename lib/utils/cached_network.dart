@@ -3,10 +3,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 import 'package:mangayomi/services/http/custom_extended_image_provider.dart';
 
-/// The width, in pixels, a thumbnail decodes at: a cover of 180 points on a
-/// 3x screen, or 250 on a 2x one. A smaller source keeps its own size.
+/// The width in pixels thumbnails decode at: a 180-point cover on a 3x
+/// screen, or 250 on 2x. Smaller images keep their own size.
 ///
-/// The bound used to be the file's encoded size (200 KB), which most covers
+/// The limit used to be the encoded file size (200 KB), which most covers
 /// are under, so nearly all of them decoded at full size.
 const int coverDecodeWidth = 512;
 
@@ -57,7 +57,7 @@ Widget cachedNetworkImage({
   bool useCustomNetworkImage = true,
   Widget errorWidget = const Icon(Symbols.error_rounded, fill: 1, size: 50),
 }) {
-  // its callers are all cards and thumbnails: decoded at thumbnail size
+  // All callers are cards and thumbnails, so decode at thumbnail size.
   return ExtendedImage(
     image: ExtendedResizeImage(
       useCustomNetworkImage
@@ -92,8 +92,8 @@ Widget cachedCompressedNetworkImage({
   bool useCustomNetworkImage = true,
   Widget errorWidget = const Icon(Symbols.error_rounded, fill: 1, size: 50),
 }) {
-  // by width: a 5 KB bound decoded a cover as small as its file compressed,
-  // often blurred to a few dozen pixels
+  // Limit by width: a 5 KB limit decoded a cover as small as its compressed
+  // file, often blurred to a few dozen pixels.
   return ExtendedImage(
     image: ExtendedResizeImage(
       useCustomNetworkImage

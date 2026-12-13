@@ -59,17 +59,17 @@ extension ChapterExtension on Chapter {
       downloadRepository.deleteAll([id!, ?downloadId]);
       return;
     }
-    // What a download left half done goes with it. Its files are named
-    // while its record is there, which tells them from a namesake's.
+    // Delete what an unfinished download left behind. Its files are named
+    // while its record exists, which tells them from a namesake's.
     unawaited(() async {
       final leftovers = [
         for (final dir in await downloadedMangaDirectories(this))
           ...await downloadedEntitiesIn(dir),
       ];
       await downloadRepository.deleteAll([id!, ?downloadId]);
-      // the stopped download may still be writing its last file
+      // The stopped download may still be writing its last file.
       await Future<void>.delayed(const Duration(seconds: 1));
-      // queued again meanwhile: the files are the new download's now
+      // Queued again in the meantime: the files now belong to the new download.
       if (downloadRepository.getById(id!) != null) return;
       for (final entity in leftovers) {
         try {
@@ -135,14 +135,15 @@ extension ChapterExtension on Chapter {
       File(p.join(mangaDir.path, "$n.mp4.part")),
       File(p.join(mangaDir.path, "$n.danmaku.json")),
       Directory(p.join(mangaDir.path, "${n}_subtitles")),
-      // the raw name an older build saved a plain-named one under
+      // The raw name older builds saved plain-named downloads under.
       if (!n.endsWith(' [$id]') && name != null) ...[
         File(p.join(mangaDir.path, "$name.cbz")),
         File(p.join(mangaDir.path, "$name.html")),
       ],
       ?chapterDir,
     ].where((e) {
-      // Windows drops trailing dots and spaces, so "..." was the folder itself
+      // Windows drops trailing dots and spaces, so "..." matched the folder
+      // itself.
       final base = p.basename(e.path).replaceAll(RegExp(r'[ .]+$'), '');
       return base.isNotEmpty && p.isWithin(mangaDir.path, e.path);
     }).toList();
@@ -153,7 +154,7 @@ extension ChapterExtension on Chapter {
     final updateProgressAfterReading = ref.read(
       updateProgressAfterReadingStateProvider,
     );
-    // an extra is no step through the series
+    // An extra doesn't advance progress through the series.
     if (!updateProgressAfterReading || (isExtra ?? false)) return;
     final manga = this.manga.value!;
     final chapterNumber = ChapterRecognition().episodeNumberOf(

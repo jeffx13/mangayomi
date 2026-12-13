@@ -1,4 +1,4 @@
-/// How a book file's Chapter rows follow its contents. Pure, so the
+/// How a book file's Chapter rows follow its contents. Pure Dart, so the
 /// scanner, the import and the tests share it.
 library;
 
@@ -43,8 +43,8 @@ BookRowsPlan planBookRows(EpubStructure book, List<BookRow> existing) {
   );
 }
 
-/// The section a reader at [sectionId] is in, as a chapter: the last
-/// chapter at or before it in the spine, else the first.
+/// The chapter containing the section [sectionId]: the last chapter at or
+/// before it in the spine, or else the first.
 String? coveringChapter(EpubStructure book, String sectionId) {
   final chapters = book.chapterRows;
   if (chapters.isEmpty) return null;
@@ -55,9 +55,9 @@ String? coveringChapter(EpubStructure book, String sectionId) {
       chapters.first.id;
 }
 
-/// Numbers for a title holding several book files: the files in natural
-/// name order, each one's rows in their present order. Only the rows whose
-/// number changes.
+/// Numbers for a title with several book files: the files in natural name
+/// order, each one's rows in their current order. Returns only the rows
+/// whose number changes.
 Map<int, double> renumberAcrossFiles(
   List<({int id, String file, double? number})> rows,
 ) {

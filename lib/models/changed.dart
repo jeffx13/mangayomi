@@ -38,6 +38,6 @@ enum ActionType {
   removeUpdate,
   removeExtension,
   removeTrack,
-  // appended: Isar stores the index
+  // Appended at the end: Isar stores the enum's index.
   removeWord,
 }

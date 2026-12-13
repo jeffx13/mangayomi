@@ -1,12 +1,12 @@
 import 'dart:convert';
 import 'dart:math';
 
-/// A highlight (with its note) or a place bookmark in a book or web novel,
-/// kept in the JSON list of its chapter's `Chapter.annotations`.
+/// A highlight (with its note) or a bookmark in a book or web novel, stored
+/// in the JSON list of its chapter's `Chapter.annotations`.
 ///
-/// [cfi] is the exact place: the whole book's CFI for a book file, or one
-/// relative to its chapter (from `/` inside the section) for a web novel.
-/// A deleted one stays as a tombstone, so a sync cannot bring it back.
+/// [cfi] is the exact position: the whole book's CFI for a book file, or
+/// one relative to its chapter (from `/` inside the section) for a web
+/// novel. Deleted ones stay as tombstones, so a sync can't bring them back.
 class BookAnnotation {
   BookAnnotation({
     required this.id,
@@ -92,7 +92,7 @@ class BookAnnotation {
 }
 
 /// The annotations in a chapter's stored JSON, tombstones included.
-/// Anything unreadable (it arrives by sync too) is left out, never thrown.
+/// Anything unreadable (it also arrives by sync) is skipped, never thrown.
 List<BookAnnotation> decodeAnnotations(String? json) {
   if (json == null || json.isEmpty) return [];
   final Object? list;
@@ -108,7 +108,7 @@ List<BookAnnotation> decodeAnnotations(String? json) {
     try {
       out.add(BookAnnotation.fromJson(e));
     } catch (_) {
-      // a field of another type: that one is left out
+      // A field of the wrong type: skip this annotation.
     }
   }
   return out;
@@ -117,9 +117,9 @@ List<BookAnnotation> decodeAnnotations(String? json) {
 String? encodeAnnotations(List<BookAnnotation> list) =>
     list.isEmpty ? null : jsonEncode([for (final a in list) a.toJson()]);
 
-/// Two devices' lists of one chapter as one: every annotation either has,
-/// the later edit of one both have. [local] itself (same object) when the
-/// other adds nothing, so the caller can tell nothing changed.
+/// Merges two devices' lists for one chapter: every annotation in either,
+/// and the later edit of those in both. Returns [local] itself (the same
+/// object) when the other list adds nothing, so callers can tell.
 String? mergeAnnotations(String? local, String? remote) {
   final mine = decodeAnnotations(local);
   final theirs = decodeAnnotations(remote);

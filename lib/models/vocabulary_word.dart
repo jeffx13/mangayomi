@@ -14,7 +14,7 @@ class VocabularyWord {
 
   String word;
 
-  /// The word it is a form of: walk for walked.
+  /// The base form of the word: walk for walked.
   String? base;
 
   /// The book's language tag.
@@ -26,13 +26,13 @@ class VocabularyWord {
   /// Its first meanings, or the translation when it was saved from that.
   String meaning;
 
-  /// The sentence it was met in.
+  /// The sentence it was found in.
   String sentence;
 
   String bookTitle;
 
-  /// The title's source and link, the chapter's url and the place in it:
-  /// where Go to place opens.
+  /// The title's source and link, the chapter's url and the position in it,
+  /// which Go to place opens.
   String? source;
   String? link;
   String? chapterUrl;

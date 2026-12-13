@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 
 /// A file opened in Mangayomi from Files or another app: [path] is its copy
-/// in the app's temporary folder, or [error] says why it could not be read.
+/// in the app's temporary folder, or [error] says why it couldn't be read.
 typedef OpenedFile = ({String name, String? path, String? error});
 
 /// Files opened in Mangayomi from Files or another app on iOS (EPUB books,

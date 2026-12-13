@@ -2,8 +2,8 @@ import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/utils/log/logger.dart';
 
 class ChapterRecognition {
-  /// A number this large in a name is an air date or an id (a variety
-  /// show's `20261029期`), never a chapter's own.
+  /// A number this large in a name is an air date or an id (a variety show's
+  /// `20261029期`), never a chapter number.
   static const largestChapterNumber = 100000;
 
   static final _unwanted = RegExp(
@@ -16,14 +16,14 @@ class ChapterRecognition {
   static final _episodeKeyword = RegExp(
     r"\b(?:folge|episode|episodio|ep\.?)\s*([0-9]+(?:\.[0-9]+)?)",
   );
-  // 第2卷, 第3巻, 2권: a volume, which numbers like a season does. Its number
-  // was taken for the chapter's, so every chapter of a volume was one.
+  // 第2卷, 第3巻, 2권: a volume, numbered like a season. Its number used to be
+  // taken as the chapter's, so every chapter of a volume got the same one.
   static final _cjkVolume = RegExp(r"第\s*([0-9]+)\s*[卷巻部]|([0-9]+)\s*권");
   // 第5章, 第5话, 第5話, 第5回, 第5节, 5화, 5장: the chapter itself.
   static final _cjkChapter = RegExp(
     r"第\s*([0-9]+(?:\.[0-9]+)?)\s*[章话話回节節集]|([0-9]+(?:\.[0-9]+)?)\s*[화장]",
   );
-  // Vol. 2: part of a chapter's identity, though not of its place in the
+  // Vol. 2: part of a chapter's identity, but not of its position in the
   // list, where the newest chapters often have no volume yet.
   static final _volume = RegExp(r"\bvol(?:ume)?\.?\s*([0-9]+)");
   // lookbehind for "ch." then zero or more spaces.
@@ -51,8 +51,8 @@ class ChapterRecognition {
     return (ep ?? 0).toInt();
   }
 
-  /// [rawSeasonAndNumber] for a stored chapter: the number its source gave
-  /// it, when it gave one, before the one in its name.
+  /// [rawSeasonAndNumber] for a stored chapter: the source's number, when it
+  /// gave one, takes precedence over the one in its name.
   (int, double?) seasonAndNumberOf(String mangaTitle, Chapter chapter) =>
       chapter.number != null
       ? (0, chapter.number)
@@ -71,11 +71,11 @@ class ChapterRecognition {
   ///
   /// Null when the name carries no number at all, because "Special" and
   /// "Prologue" are not all the same chapter either. Callers skip the
-  /// composite check in that case rather than folding them together. Null
-  /// too for a date, which a variety show's main episode and that day's
-  /// extras share. Callers give a chapter that has a [Chapter.number] no key
-  /// at all: that number is its place in the list, which moves when rows
-  /// are added.
+  /// composite check in that case rather than folding them together. Also
+  /// null for a date, which a variety show's main episode and that day's
+  /// extras share. Callers pass no key at all for a chapter that has a
+  /// [Chapter.number]: that number is its position in the list, which
+  /// changes when rows are added.
   ///
   /// [scanlator] is omitted by callers deciding whether read state carries
   /// over, since the same episode from a different group is still that
@@ -87,7 +87,7 @@ class ChapterRecognition {
   ]) {
     final (season, ep) = rawSeasonAndNumber(mangaTitle, chapterName);
     if (ep == null || ep <= 0 || ep >= largestChapterNumber) return null;
-    // as a number: Vol.01 is Vol.1
+    // Compare as numbers: Vol.01 is Vol.1.
     final volume = int.tryParse(
       _volume
               .firstMatch(
@@ -141,7 +141,7 @@ class ChapterRecognition {
 
     final stripped = unvolumed.replaceAll(_unwanted, '');
     final ep = _extractNumber(stripped);
-    // a name that is only a volume (第2巻) is numbered by it, as it was
+    // A name that is only a volume (第2巻) is numbered by it, as before.
     if (ep == null && volumeNumber != null) {
       return (0, volumeNumber.toDouble());
     }

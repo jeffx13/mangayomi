@@ -187,7 +187,7 @@ void showMangaCoverViewer(
                                   final bytes = await imageProvider.getBytes(
                                     context,
                                   );
-                                  // a title may hold a / or a :
+                                  // A title may contain / or :.
                                   final name = (manga.name ?? 'cover')
                                       .replaceForbiddenCharacters('_');
                                   try {

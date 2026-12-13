@@ -110,7 +110,8 @@ class LibraryUpdateNotifier extends Notifier<LibraryUpdateState> {
                     chapter.id,
                 }
               : const <int?>{};
-          // one whose source is gone counted as updated, and never was
+          // One whose source was removed counted as updated, though it never
+          // was.
           if (!(manga.isLocalArchive ?? false) &&
               manga.lang != null &&
               manga.source != null &&

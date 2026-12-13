@@ -27,7 +27,7 @@ void main() {
     expect(seen, [1]);
     await tester.pump(const Duration(milliseconds: 1));
     expect(seen, [1, 4]);
-    // quiet for a window: the next event passes at once again
+    // Quiet for a window: the next event passes at once again.
     await tester.pump(const Duration(seconds: 1));
     source.add(5);
     await tester.pump();

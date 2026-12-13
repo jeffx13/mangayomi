@@ -22,8 +22,8 @@ Future<void> fetchItemSourcesList(
   required ItemType itemType,
 }) async {
   if (!(ref.watch(checkForExtensionsUpdateStateProvider) || reFresh)) return;
-  // Read again when the repositories themselves change: hiding one is how
-  // the tab shows them, and used to read every repository again.
+  // Refetch when the repositories themselves change: hiding one changes how
+  // the tab shows them, and used to refetch every repository.
   ref.watch(
     extensionsRepoStateProvider(itemType)
         .select((repos) => [for (final repo in repos) repo.jsonUrl].join('\n')),
@@ -63,7 +63,8 @@ Future<void> fetchItemSourcesList(
           itemType: itemType,
         )).where((s) => s.id == id).firstOrNull;
       } catch (e) {
-        // one repository out of reach must not stop the others being asked
+        // One unreachable repository mustn't stop the others from being
+        // fetched.
         AppLogger.log('fetchItemSources: $e', logLevel: LogLevel.error);
         continue;
       }
@@ -96,7 +97,7 @@ Future<void> fetchItemSourcesList(
       );
     }
   }
-  // named when someone asked: a pull to refresh used to end in silence
+  // Report failures when asked: a pull to refresh used to fail silently.
   if (reFresh && failed.isNotEmpty) {
     botToast(
       localizedMessage((l10n) => l10n.repositories_not_read(failed.join(', '))),

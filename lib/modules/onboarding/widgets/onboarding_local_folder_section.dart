@@ -81,7 +81,7 @@ class _OnboardingLocalFolderSectionState
 
   /// Adds a folder of the user's own files.
   Future<void> _addLocalFolder() async {
-    // iOS's own picker alone: cancelled, it opened a second one
+    // Only iOS's own picker: when cancelled, it opened a second one.
     final path = Platform.isIOS
         ? await LocalDirectoryAccess.pickDirectory(context)
         : await FilePicker.getDirectoryPath(

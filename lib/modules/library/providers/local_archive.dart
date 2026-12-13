@@ -43,8 +43,8 @@ Future importArchivesFromFile(
       },
       linuxOptions: const LinuxOptions(lockParentWindow: true),
     );
-    // A new book or volume goes into the books folder, where the scanner
-    // reads it, as every device with that folder does.
+    // New books and volumes go into the books folder, where the scanner reads
+    // them, as on every device using that folder.
     if (files.isNotEmpty && mManga == null && itemType != ItemType.anime) {
       await importIntoBooksFolder(ref, [
         for (final file in files)
@@ -117,7 +117,7 @@ Future importArchivesFromFile(
               );
             }
             if (rows.isEmpty) {
-              // the whole book as one
+              // The whole book as one chapter.
               chapters.add(
                 Chapter(
                   mangaId: mangaId,
@@ -155,9 +155,9 @@ Future importArchivesFromFile(
   }
 }
 
-/// A file opened in Mangayomi from Files or another app, taken into the
-/// books folder. [path] is the copy iOS's handover made in a folder of its
-/// own in tmp (ios/Runner/AppDelegate.swift, OpenedFiles), removed after.
+/// Imports a file opened in Mangayomi from Files or another app into the
+/// books folder. [path] is the copy iOS made in its own folder in tmp
+/// (ios/Runner/AppDelegate.swift, OpenedFiles); it is removed afterwards.
 @riverpod
 Future<Manga?> openedFile(Ref ref, String path) async {
   final keepAlive = ref.keepAlive();
@@ -175,9 +175,9 @@ Future<Manga?> openedFile(Ref ref, String path) async {
 }
 
 /// Puts [paths] into the books folder (Add new books to): one file as a
-/// title of its own, several in a folder of their own as one title, as the
-/// scanner reads them; scans them in and keeps the title in the library.
-/// Null when the books folder cannot be reached.
+/// title on its own, several in their own folder as one title, as the
+/// scanner reads them. Then scans them and adds the title to the library.
+/// Null when the books folder can't be reached.
 Future<Manga?> importIntoBooksFolder(Ref ref, List<String> paths) async {
   if (paths.isEmpty) return null;
   paths = [
@@ -211,10 +211,10 @@ Future<Manga?> importIntoBooksFolder(Ref ref, List<String> paths) async {
   return manga;
 }
 
-/// Where a file brought into a title is kept: past the picker's temporary
-/// copy, which iOS clears, in the app's own storage (`imports/<title id>`,
-/// beside the scanned `local` folder). A file chosen where it lives (a
-/// desktop's) stays there.
+/// Where a file imported into a title is kept: not the picker's temporary
+/// copy, which iOS clears, but the app's own storage (`imports/<title id>`,
+/// next to the scanned `local` folder). A file picked in place (on desktop)
+/// stays where it is.
 Future<String> _keepImported(String source, int mangaId) async {
   if (!await _isTemporary(source)) return source;
   final storage = await StorageProvider().getDefaultDirectory();
@@ -224,9 +224,9 @@ Future<String> _keepImported(String source, int mangaId) async {
   return _place(source, dir);
 }
 
-/// Titles imported before point at the picker's temporary copy, which iOS
-/// clears: each file still there moves to the app's own storage, once. One
-/// already gone stays as it is.
+/// Titles imported earlier point at the picker's temporary copy, which iOS
+/// clears: moves each file still there to the app's own storage, once.
+/// Files already gone are left as they are.
 Future<void> keepEarlierImports() async {
   for (final manga in mangaRepository.getLocalArchive()) {
     if (manga.source != 'archive' || manga.id == null) continue;
@@ -246,8 +246,8 @@ Future<void> keepEarlierImports() async {
   }
 }
 
-/// A copy the app was handed (by the picker, or Files through Open in) in
-/// its temporary folder or Documents/Inbox.
+/// Whether [path] is a copy the app was given (by the picker, or by Files
+/// through Open in) in its temporary folder or Documents/Inbox.
 Future<bool> _isTemporary(String path) async {
   String plain(String path) =>
       path.startsWith('/private/') ? path.substring('/private'.length) : path;
@@ -255,16 +255,16 @@ Future<bool> _isTemporary(String path) async {
   final temporary = plain((await getTemporaryDirectory()).path);
   final documents = plain((await getApplicationDocumentsDirectory()).path);
   return p.isWithin(temporary, file) ||
-      // iOS's tmp, where the pickers and Open in leave their copies:
-      // getTemporaryDirectory is Library/Caches there
+      // iOS's tmp, where the pickers and Open in put their copies
+      // (getTemporaryDirectory is Library/Caches there).
       (Platform.isIOS && p.isWithin(plain(Directory.systemTemp.path), file)) ||
       p.isWithin(p.join(documents, 'Inbox'), file);
 }
 
-/// [source] into [dir] under its own name, numbered past another one there
-/// ("Book 2.epub"); one of the same name and size there already is taken
-/// as the same file, and so is one iCloud Drive keeps off the device. A
-/// temporary copy is moved, anything else copied.
+/// Puts [source] into [dir] under its own name, numbered if another file
+/// has it ("Book 2.epub"). A file there with the same name and size, or one
+/// iCloud Drive keeps off the device, counts as the same file. Temporary
+/// copies are moved; anything else is copied.
 Future<String> _place(String source, String dir) async {
   final name = p.basenameWithoutExtension(source);
   final extension = p.extension(source);
@@ -288,7 +288,7 @@ Future<String> _place(String source, String dir) async {
       await File(source).rename(target);
       return target;
     } on FileSystemException {
-      // another volume, as iCloud Drive is: copied below
+      // Another volume, like iCloud Drive: copied below.
     }
   }
   await File(source).copy(target);

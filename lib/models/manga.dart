@@ -101,8 +101,8 @@ class Manga {
     customCoverImage = json['customCoverImage']?.cast<int>();
     dateAdded = json['dateAdded'];
     description = json['description'];
-    // A backup holds what the app wrote then: a field it lacks takes the
-    // constructor's default, since screens read some of them unchecked.
+    // A backup has what the app wrote at the time: a missing field takes the
+    // constructor's default, since screens read some of them without checks.
     favorite = json['favorite'] ?? false;
     genre = json['genre']?.cast<String>() ?? [];
     id = json['id'];

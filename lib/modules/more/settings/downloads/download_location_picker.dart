@@ -9,10 +9,10 @@ import 'package:mangayomi/repositories/download_repository.dart';
 import 'package:mangayomi/utils/local_directory_access.dart';
 import 'package:shiori/shiori.dart';
 
-/// Where downloads go: the app's own folder, or one picked on the device
-/// (on iOS a folder in Files the app keeps access to). Downloads made so
-/// far stay where they are, and that is said before it changes. The one
-/// picker for Downloads and Data and storage.
+/// Picks where downloads go: the app's own folder, or one on the device (on
+/// iOS a folder in Files the app keeps access to). Existing downloads stay
+/// where they are, which is explained before the change. The one picker for
+/// Downloads and Data and storage.
 Future<void> pickDownloadLocation(BuildContext context, WidgetRef ref) async {
   final l10n = context.l10n;
   final location = ref.read(downloadLocationStateProvider);

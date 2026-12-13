@@ -33,7 +33,7 @@ mixin AnimeTrackSelectionMixin<T extends riv.ConsumerStatefulWidget>
   ValueNotifier<VideoPrefs?> get selectedVideoPrefs;
   Future<void> openMediaFromTrackSelection(VideoPrefs prefs);
 
-  /// The series' picks by hand, which its episodes start with.
+  /// The viewer's choices for the series, which its episodes start with.
   SeriesPicks get seriesPicks;
 
   bool initSubtitleAndAudio = true;
@@ -76,7 +76,7 @@ mixin AnimeTrackSelectionMixin<T extends riv.ConsumerStatefulWidget>
             ? sourceSubs[picked]
             : findPreferredSourceSubtitleTrack(sourceSubs) ??
                   (_anySubtitleLanguage ? sourceSubs.first : null);
-        // none in the language asked for: an embedded one, else none
+        // None in the requested language: use an embedded one, or none.
         if (defaultTrack == null) {
           unawaited(
             setSubtitleTrack(_embeddedInLanguage() ?? SubtitleTrack.no()),
@@ -114,13 +114,13 @@ mixin AnimeTrackSelectionMixin<T extends riv.ConsumerStatefulWidget>
     _initializeDefaultAudioTrack();
   }
 
-  /// No subtitle language asked for: any will do.
+  /// Whether no subtitle language is set, so any will do.
   bool get _anySubtitleLanguage {
     final pref = defaultSubtitleLanguage.trim().toLowerCase();
     return pref.isEmpty || pref == 'auto';
   }
 
-  /// The stream's own subtitles in the language asked for.
+  /// The stream's embedded subtitles in the requested language.
   SubtitleTrack? _embeddedInLanguage() {
     if (_anySubtitleLanguage) return null;
     final pref = defaultSubtitleLanguage.trim().toLowerCase();
@@ -290,8 +290,8 @@ mixin AnimeTrackSelectionMixin<T extends riv.ConsumerStatefulWidget>
     await trackPlayer.setSubtitleTrack(track);
   }
 
-  /// A subtitle track picked by hand, which the series' other episodes start
-  /// with.
+  /// Picks a subtitle track by hand; the series' other episodes start with
+  /// it.
   Future<void> pickSubtitleTrack(SubtitleTrack track) {
     seriesPicks.subtitle = track;
     return setSubtitleTrack(track);
@@ -432,8 +432,7 @@ mixin AnimeTrackSelectionMixin<T extends riv.ConsumerStatefulWidget>
     await trackPlayer.setAudioTrack(track);
   }
 
-  /// An audio track picked by hand, which the series' other episodes start
-  /// with.
+  /// Picks an audio track by hand; the series' other episodes start with it.
   Future<void> pickAudioTrack(AudioTrack track) {
     seriesPicks.audio = track;
     return setAudioTrack(track);
@@ -537,8 +536,8 @@ mixin AnimeTrackSelectionMixin<T extends riv.ConsumerStatefulWidget>
     final message = error.trim();
     if (message.isEmpty) return;
     if (!isAudioDecoderInitializationError(message)) {
-      // "Failed to open <url>" only repeats the url, and a dead subtitle or
-      // audio file is not why the video failed
+      // "Failed to open <url>" only repeats the URL, and a broken subtitle or
+      // audio file isn't why the video failed.
       if (!message.startsWith('Failed to open') &&
           !message.startsWith('Can not open external file')) {
         _playbackErrorCause = message;
@@ -599,8 +598,8 @@ mixin AnimeTrackSelectionMixin<T extends riv.ConsumerStatefulWidget>
     }
   }
 
-  /// mpv gave up on the video, [mpvError] saying how in its own words: says
-  /// so, and offers the next video not tried yet and another try of this one.
+  /// mpv gave up on the video, with [mpvError] saying why in its own words:
+  /// tells the viewer, and offers the next untried video or a retry.
   void reportPlaybackFailure(String mpvError) {
     final failed = selectedVideoPrefs.value;
     final track = failed?.videoTrack;
@@ -630,8 +629,9 @@ mixin AnimeTrackSelectionMixin<T extends riv.ConsumerStatefulWidget>
     );
   }
 
-  /// Before each open and on dispose: a failure belongs to the video it was
-  /// for, and the video [opening] is worth offering again.
+  /// Called before each open and on dispose: a failure belongs to the video
+  /// it was for, and the video being opened ([opening]) is worth offering
+  /// again.
   void clearPlaybackFailure({String? opening}) {
     _playbackErrorCause = null;
     _failedVideoUrls.remove(opening);
@@ -645,10 +645,10 @@ mixin AnimeTrackSelectionMixin<T extends riv.ConsumerStatefulWidget>
     isLocal: false,
   );
 
-  /// [picked] from the TV's quality list, kept for the series' next
-  /// episodes; a way out of a failure is no pick.
+  /// Plays another video; when [picked] from the TV's quality list it is
+  /// kept for the series' next episodes, but a way out of a failure isn't.
   void _playInstead(VideoPrefs prefs, {bool picked = false}) {
-    // a toast button tapped while the player was closing
+    // A toast button tapped while the player was closing.
     if (!mounted) return;
     final kept = seriesPicks.quality;
     selectedVideoPrefs.value = prefs;

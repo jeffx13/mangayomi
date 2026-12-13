@@ -44,9 +44,9 @@ class Track {
 
   int? updatedAt;
 
-  /// Its last progress update did not reach the tracker: sent again as the
-  /// app opens and as the network comes back. This device's alone, so in
-  /// no backup and no sync.
+  /// Whether the last progress update failed to reach the tracker; it is
+  /// sent again when the app opens and when the network returns.
+  /// Device-local, so not in backups or sync.
   bool? pendingSync;
 
   Track({

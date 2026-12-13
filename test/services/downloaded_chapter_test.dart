@@ -271,11 +271,11 @@ void main() {
 
     test('the second takes its id and each keeps its own files', () async {
       expect(downloadName(sub), 'Episode 1');
-      // the plain name is the Sub's, so the Dub neither reads nor deletes it
+      // The plain name is the Sub's, so the Dub neither reads nor deletes it.
       expect(ownDownloadName(dub), isNull);
       expect(await entities(dub), isEmpty);
 
-      // what the downloader decides and keeps on the Dub's record
+      // What the downloader decides and stores on the Dub's record.
       expect(namesakeHoldsPlainName(dub), isTrue);
       await isar.writeTxn(
         () => isar.downloads.put(
@@ -294,8 +294,8 @@ void main() {
       expect(downloadName(dub), 'Episode 1 [${dub.id}]');
       expect(await entities(sub), ['Episode 1.mp4']);
       expect(await entities(dub), ['Episode 1 [${dub.id}].mp4']);
-      // its pages too, else a same-named chapter's folder was taken for its
-      // own and deleted once the archive was made
+      // Its pages too; otherwise a same-named chapter's folder was taken for
+      // its own and deleted once the archive was made.
       expect(
         p.basename(
           (await StorageProvider().getMangaChapterDirectory(

@@ -61,8 +61,8 @@ class NovelPaginationResult {
     return targetSpread.clamp(0, spreadCount - 1);
   }
 
-  // the last spread, or a lone page, shows the end: else a short chapter
-  // never reached the 90% that marks it read
+  // The last spread, or a lone page, shows the end; otherwise a short
+  // chapter never reached the 90% that marks it read.
   double progressForSpread(int spreadIndex) {
     if (pageCount == 0) return 0.0;
     if (spreadIndex >= spreadCount - 1) return 1.0;
@@ -102,8 +102,8 @@ class NovelPaginationResult {
     return page.clamp(0, math.max(0, pageCount - 1));
   }
 
-  /// The paragraph at the top of [page]: one going on from an earlier page,
-  /// else the first that starts on it.
+  /// The paragraph at the top of [page]: one continuing from an earlier page,
+  /// or else the first that starts on it.
   int blockAtPage(int page) {
     int? first, before;
     for (final MapEntry(key: block, value: start) in blockToPageMap.entries) {
@@ -278,7 +278,7 @@ class NovelPaginator {
     }
 
     void recordBlockIndices(dom.Element element, int pageIndex) {
-      // A paragraph split over pages is on the page it starts on.
+      // A paragraph split across pages belongs to the page it starts on.
       final ttsIdxAttr = element.attributes['data-tts-index'];
       if (ttsIdxAttr != null) {
         final idx = int.tryParse(ttsIdxAttr);
@@ -394,7 +394,7 @@ class NovelPaginator {
       dom.Element createChunkElement(String chunkText) {
         final newEl = dom.Element.tag(element.localName ?? 'p');
         element.attributes.forEach((k, v) => newEl.attributes[k] = v);
-        // plain text now: read-aloud highlights it whole, not by the word
+        // Plain text now: read-aloud highlights it whole, not word by word.
         newEl.attributes['data-tts-part'] = 'true';
         newEl.text = chunkText;
         return newEl;

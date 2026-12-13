@@ -491,13 +491,13 @@ class Settings {
 
   double? ttsPitch;
 
-  /// Read-aloud goes on into the next chapter; null is on.
+  /// Whether read-aloud continues into the next chapter; null means on.
   bool? ttsReadOn;
 
-  /// The download queue was paused, and stays so at launch.
+  /// Whether the download queue is paused; it stays paused after a restart.
   bool? downloadQueuePaused;
 
-  /// The app version put off with Later; launch offers none but a newer one.
+  /// The app version skipped with Later; launch only offers newer ones.
   String? skippedAppVersion;
 
   String? ttsLanguage;
@@ -537,29 +537,28 @@ class Settings {
 
   bool? rememberPlayerVolume;
 
-  /// Picture-in-picture as the app leaves the screen during a video; null
-  /// is on.
+  /// Whether to enter picture-in-picture when the app leaves the screen
+  /// during a video; null means on.
   bool? pipOnLeave;
 
-  /// The sound plays on, without the picture, when the app leaves the screen
-  /// with no picture-in-picture; null is off.
+  /// Whether audio keeps playing, without video, when the app leaves the
+  /// screen without picture-in-picture; null means off.
   bool? keepAudioInBackground;
 
-  /// The books library's version on this device: below 1, the next scan
-  /// names the local EPUB books' sections again and the Novel tab's
-  /// Continue button is turned on, once; below 2, each book's chapters are
-  /// made again from its contents (in the book's order, nested, footnote
-  /// files and unlisted pages left out), once. This device's own: sync
-  /// leaves it.
+  /// The version of the books library on this device. Below 1, the next scan
+  /// renames the local EPUB books' sections and turns on the Novel tab's
+  /// Continue button, once; below 2, each book's chapters are rebuilt from
+  /// its contents (in the book's order, nested, without footnote files and
+  /// unlisted pages), once. Device-local: sync doesn't change it.
   int? booksLibraryVersion;
 
-  /// Books whose sections are still to be named anew, by virtual path: in
-  /// iCloud Drive, off the device, when that was done for the rest. This
-  /// device's alone, so in no backup.
+  /// Books whose sections still need renaming, by virtual path: in iCloud
+  /// Drive and not downloaded when the rest were done. Device-local, so not
+  /// in backups.
   List<String>? booksToRename;
 
-  /// The local folder new books go into (Add new books to); null is the
-  /// app's own.
+  /// The local folder new books are added to (Add new books to); null means
+  /// the app's own.
   String? booksFolderName;
 
   bool? rememberPlayerBrightness;
@@ -610,8 +609,8 @@ class Settings {
   /// DanmakuOptions as JSON; null until the viewer changes one.
   String? danmakuOptions;
 
-  /// The book reader's options (BookReaderOptions) as JSON; null until the
-  /// reader changes one. This device's own: sync leaves it.
+  /// The book reader's options (BookReaderOptions) as JSON; null until one
+  /// is changed. Device-local: sync doesn't change it.
   String? bookReaderOptions;
 
   Settings({
@@ -952,8 +951,8 @@ class Settings {
     filterScanlatorList = (json['filterScanlatorList'] as List?)
         ?.map((e) => FilterScanlator.fromJson(e))
         .toList();
-    // a row saved before a field existed exports null, which failed the
-    // whole restore
+    // A row saved before a field existed exports null, which used to fail the
+    // whole restore.
     flexColorSchemeBlendLevel =
         (json['flexColorSchemeBlendLevel'] as num?)?.toDouble() ?? 10.0;
     appUiScale = (json['appUiScale'] as num?)?.toDouble() ?? 1.0;

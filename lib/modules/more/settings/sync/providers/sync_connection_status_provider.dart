@@ -21,8 +21,8 @@ enum SyncConnectionStatus {
 class SyncConnectionState extends _$SyncConnectionState {
   @override
   SyncConnectionStatus build({required int syncId}) {
-    // Checked again when what it connects to changes, not on each sync's
-    // watermark: that turned the status to checking, and the buttons grey,
+    // Checked again when the connection target changes, not on each sync's
+    // watermark, which set the status to checking and grayed out the buttons
     // after every sync. A host is itself whichever address answered.
     ref.watch(
       synchingProvider(syncId: syncId).select(

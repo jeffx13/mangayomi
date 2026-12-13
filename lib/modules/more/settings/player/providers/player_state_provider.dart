@@ -276,7 +276,7 @@ class DanmakuOptionsState extends _$DanmakuOptionsState {
     _save(next);
   }
 
-  /// Back to the defaults, keeping Show danmaku and the download choice.
+  /// Resets to the defaults, keeping Show danmaku and the download choice.
   void reset() => _save(
     DanmakuOptions()
       ..enabled = state.enabled

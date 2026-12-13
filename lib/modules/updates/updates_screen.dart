@@ -184,8 +184,8 @@ class UpdateTab extends ConsumerStatefulWidget {
   final ItemType itemType;
   final bool isLoading;
 
-  /// Updates the library; pulling the list down starts it, and its own
-  /// progress shows from there.
+  /// Updates the library; pulling the list down starts it, and its progress
+  /// shows from there.
   final VoidCallback onRefresh;
   const UpdateTab({
     required this.itemType,
@@ -204,8 +204,8 @@ class _UpdateTabState extends ConsumerState<UpdateTab>
   @override
   bool get wantKeepAlive => true;
 
-  /// Queues every chapter of a day that is neither downloaded nor queued, as
-  /// the detail page does for a selection, and says how many.
+  /// Queues every chapter of a day that isn't downloaded or queued, as the
+  /// detail page does for a selection, and reports how many.
   Future<void> _downloadDay(List<Chapter> chapters) async {
     final l10n = l10nLocalizations(context)!;
     final pending = chapters.where(_notQueued).toList();
@@ -224,8 +224,8 @@ class _UpdateTabState extends ConsumerState<UpdateTab>
     );
   }
 
-  /// Neither downloaded nor in the queue: a queued chapter showed Download
-  /// all again, and a second tap queued it twice.
+  /// Whether [c] is neither downloaded nor queued: a queued chapter showed
+  /// Download all again, and a second tap queued it twice.
   bool _notQueued(Chapter c) => downloadRepository.getByChapterId(c.id) == null;
 
   @override
@@ -331,7 +331,7 @@ class _UpdateTabState extends ConsumerState<UpdateTab>
                               for (final u in g.updates)
                                 chapterByUpdateId[u.id]!,
                         ];
-                        // Downloads are hidden on a TV, so is this.
+                        // Downloads are hidden on TV, so this is too.
                         final canDownload = !isTv && day.any(_notQueued);
                         return ShioriSectionHeader(
                           overline: true,
@@ -381,7 +381,7 @@ class _UpdateTabState extends ConsumerState<UpdateTab>
                 slivers: [
                   SliverFillRemaining(
                     hasScrollBody: false,
-                    // a search that matches nothing is not an empty list
+                    // A search with no matches isn't an empty list.
                     child: widget.query.isNotEmpty
                         ? ShioriEmptyState(
                             icon: Symbols.search_off_rounded,

@@ -39,9 +39,9 @@ Stream<Set<int>> downloadedChapterIds(Ref ref) {
   );
 }
 
-/// The downloads not finished yet, queued, running or failed, by chapter id:
-/// few, so one watch of them serves every chapter row, which used to query
-/// and watch its own.
+/// Unfinished downloads (queued, running or failed) by chapter id. There
+/// are few, so one watch serves every chapter row, instead of each row
+/// querying and watching its own.
 @riverpod
 Stream<Map<int, Download>> pendingDownloads(Ref ref) {
   return downloadRepository.watchPending().map(
@@ -105,12 +105,12 @@ List<Manga> filteredLibraryManga(
         if (!allNotDownloaded) return false;
       }
 
-      // Unread as the badge counts it: extras and hidden scanlators left out
+      // Unread as the badge counts it, without extras and hidden scanlators.
       if (unreadFilterType != 0) {
         final hasUnread = element.unreadChaptersCount(settings) > 0;
         if (hasUnread != (unreadFilterType == 1)) return false;
       }
-      // Started: a chapter read
+      // Started: at least one chapter read.
       if (startedFilterType != 0) {
         final started = element.chapters.any((chap) => chap.isRead ?? false);
         if (started != (startedFilterType == 1)) return false;

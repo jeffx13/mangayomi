@@ -59,9 +59,9 @@ Future<List<Source>> fetchRepoSources({
         .toList();
   } else {
     // Fallback parsing for non-Mihon direct JSON lists (LNReader or custom
-    // format). An index that cannot be fetched or read throws rather than
-    // reading as empty: as empty, a repository out of reach (a PC serving
-    // its own extensions, switched off) had its updates taken back.
+    // format). An index that can't be fetched or parsed throws rather than
+    // reading as empty: as empty, an unreachable repository (a PC serving its
+    // own extensions, switched off) had its updates withdrawn.
     final req = await http.get(Uri.parse(url));
     if (req.statusCode != 200) {
       throw Exception('The repository answered HTTP ${req.statusCode}: $url');
@@ -243,8 +243,8 @@ Future<void> applyExtensionUpdates({
         );
         continue;
       } catch (e, st) {
-        // the others still update, and this one stays offered below, where
-        // Update says what went wrong
+        // The others still update, and this one stays listed below, where
+        // Update says what went wrong.
         AppLogger.log(
           'applyExtensionUpdates: ${installed.name} did not update: $e\n$st',
           logLevel: LogLevel.error,
@@ -315,7 +315,7 @@ Future<void> updateSource(
 ) async {
   final http = MClient.init(reqcopyWith: {'useDartHttpClient': true});
   final req = await http.get(Uri.parse(source.sourceCodeUrl!));
-  // an error page installed as the code would break the extension
+  // An error page installed as the code would break the extension.
   if (req.statusCode != 200) {
     throw Exception(
       '${source.name} could not be downloaded (HTTP ${req.statusCode})',

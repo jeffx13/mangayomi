@@ -60,17 +60,17 @@ const _deviceLocalSettingsKeys = {
   'chapterNumberDisplayMangaIds',
   'downloadNewChaptersCategories',
   'downloadNewChaptersExcludedCategories',
-  // window fullscreen on a computer, landscape on a phone
+  // Window fullscreen on a computer, landscape on a phone.
   'fullScreenPlayer',
-  // each device indexes its own book files
+  // Each device indexes its own book files.
   'booksLibraryVersion',
-  // a phone and a computer read with different settings
+  // A phone and a computer read with different settings.
   'bookReaderOptions',
 };
 
 // Rows carry this device's clock and `since` the hub's, and an edit made
-// while the last sync ran is older than its `since`: rows changed this long
-// before it go again (the hub ignores one it already has).
+// during the last sync is older than its `since`: rows changed this long
+// before it are sent again (the hub ignores rows it already has).
 const _resendWindow = Duration(minutes: 10);
 
 class ChangedRows {
@@ -264,8 +264,8 @@ class ChangedRows {
   }
 
   /// Splits into requests of at most [maxRows] rows (and deleted ids) per
-  /// entity. Each entity starts in the request where the one before it ends:
-  /// the hub drops a row whose manga or chapter it does not have yet.
+  /// entity. Each entity starts in the request where the previous one ends,
+  /// since the hub drops a row whose manga or chapter it doesn't have yet.
   List<Map<String, dynamic>> chunked(int maxRows) {
     final chunks = <Map<String, dynamic>>[
       {'settings': ?settings},
@@ -305,7 +305,8 @@ class ChangedRows {
     return chunks;
   }
 
-  /// Clears the deletions this upload carried, and not one made while it ran.
+  /// Clears the deletions this upload carried, but not ones made while it
+  /// ran.
   Future<void> clearUploaded() =>
       changedPartRepository.deleteIds(_uploadedChangeIds);
 }
@@ -430,8 +431,8 @@ Map<String, dynamic>? _chapterToWire(Chapter c, {int? forcedUpdatedAt}) {
     'isRead': c.isRead ?? false,
     'isBookmarked': c.isBookmarked ?? false,
     'lastPageRead': c.lastPageRead,
-    // The book reader's exact place and highlights: apps before 0.9.108
-    // ignore them, and a host or server before it leaves them out.
+    // The book reader's exact position and highlights: apps before 0.9.108
+    // ignore them, and older hosts and servers leave them out.
     'position': c.position,
     'annotations': c.annotations,
     'updatedAt': forcedUpdatedAt ?? c.updatedAt ?? 0,

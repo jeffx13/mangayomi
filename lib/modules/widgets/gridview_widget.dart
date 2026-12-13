@@ -5,7 +5,7 @@ import 'package:mangayomi/utils/platform_utils.dart';
 class GridViewWidget extends StatelessWidget {
   final ScrollController? controller;
 
-  /// For a list that can be pulled to refresh however short it is.
+  /// Lets a list be pulled to refresh however short it is.
   final ScrollPhysics? physics;
   final int? itemCount;
   final bool reverse;

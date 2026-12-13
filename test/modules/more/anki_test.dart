@@ -25,7 +25,7 @@ void main() {
       ankiFront(word()),
       'walked<br><br>She <b>walked</b> to the &lt;old&gt; mill.',
     );
-    // met on its own: nothing to repeat
+    // Found on its own, so there's no sentence to repeat.
     expect(ankiFront(word()..sentence = 'walked'), 'walked');
   });
 

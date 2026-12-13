@@ -46,13 +46,13 @@ void main() {
         entry('English', 'Noun', [formOf('comparative degree of', 'good')]),
       ],
     }, 'en');
-    // the book's language first, though the API listed another before it
+    // The book's language first, though the API listed another before it.
     expect(
       [for (final s in d.senses) '${s.language} ${s.part}'],
       ['English Adjective', 'Middle English Adjective'],
     );
     expect(d.senses.first.meanings, ['Greater in amount or quantity']);
-    // another language's forms stay meanings: only the first is followed
+    // Another language's forms stay as meanings: only the first is followed.
     expect(d.senses.last.meanings, ['alternative form of bettre']);
     expect([for (final f in d.forms) f.base], ['good', 'well']);
   });

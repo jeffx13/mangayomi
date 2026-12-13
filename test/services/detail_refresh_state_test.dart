@@ -1142,8 +1142,8 @@ void main() {
         db.chapters.putSync(second);
         second.manga.saveSync();
       });
-      // newest first, as sources list them; read from the names, 第1期纯享
-      // and 第1期 are both episode 1, and one of the two used to be dropped
+      // Newest first, as sources list them; going by the names, 第1期纯享 and
+      // 第1期 are both episode 1, and one of the two used to be dropped.
       final container = ProviderContainer(
         overrides: [
           getDetailProvider.overrideWith(
@@ -1183,7 +1183,7 @@ void main() {
         (extra.number, extra.isExtra, extra.isRead, extra.dateUpload),
         (2.0, true, false, '1800000000000'),
       );
-      // an extra is new as its episodes are, in Updates too
+      // An extra is new like its episodes, in Updates too.
       expect(db.updates.where().findAllSync().map((u) => u.chapterName), [
         '第1期纯享',
       ]);

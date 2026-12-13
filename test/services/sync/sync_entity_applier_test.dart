@@ -114,7 +114,7 @@ void main() {
     });
     int chapterId(String url) =>
         isar.chapters.filter().urlEqualTo(url).findFirstSync()!.id!;
-    // a second row for the title, as an older sync left it
+    // A second row for the title, as an older sync left it.
     isar.writeTxnSync(
       () => isar.historys.putSync(
         History(
@@ -139,9 +139,9 @@ void main() {
     expect(rows.single.chapterId, chapterId('/show/2'));
   });
 
-  // A host or server before 0.9.108 leaves out the fields it does not list.
+  // A host or server before 0.9.108 leaves out the fields it doesn't list.
   // Taking that as "no highlights" sent the row back up with ours, and two
-  // devices with highlights in one chapter sent it to each other for ever.
+  // devices with highlights in one chapter sent it to each other forever.
   test('a row without highlights keeps ours and is not sent back', () async {
     const applier = SyncEntityApplier();
     Map<String, dynamic> row(int at, {Object? notes = #absent}) => {
@@ -167,7 +167,7 @@ void main() {
     expect(chapter.annotations, mine);
     expect(chapter.updatedAt, 5);
 
-    // a newer row from a device that has none: ours go back up to it
+    // A newer row from a device that has none: ours are sent back to it.
     await applier.apply({
       'chapters': [row(9, notes: null)],
     });
@@ -203,8 +203,8 @@ void main() {
     expect(isar.vocabularyWords.countSync(), 0);
   });
 
-  // The hub pages each kind on its own, so a history can come a page before
-  // its episode, and an episode before its title.
+  // The hub pages each kind separately, so a history can arrive a page
+  // before its episode, and an episode before its title.
   test('a row whose parent is on a later page waits for it', () async {
     const applier = SyncEntityApplier();
     final waiting = <String, List<Map<String, dynamic>>>{};

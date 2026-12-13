@@ -54,11 +54,11 @@ ImageProvider resolveCoverImage(Manga entry, WidgetRef ref) {
   );
 }
 
-/// Custom covers by title, decoded once at thumbnail size: each read of a
-/// title brings a new list of the same bytes, whose new key decoded the
-/// full picture again on every rebuild.
-// ponytail: keyed by length, so a new cover of the very same length shows
-// after a restart; hash the bytes if that is ever seen
+/// Custom covers by title, decoded once at thumbnail size. Each read of a
+/// title returns a new list of the same bytes, whose new key decoded the
+/// full image again on every rebuild.
+// Keyed by length, so a new cover of exactly the same length only shows
+// after a restart; hash the bytes if that ever happens.
 final _customCovers = <int, (int, ImageProvider)>{};
 
 ImageProvider _customCover(Manga entry) {
@@ -103,8 +103,8 @@ Future<void> onTapEntry({
   }
 
   final isLocalArchive = entry.isLocalArchive ?? false;
-  // A book of one's own opens where it was left, as a reader's shelf does;
-  // its details are a tap away in the reader.
+  // A local book opens where it was left, like a bookshelf; its details are
+  // a tap away in the reader.
   if (isLocalArchive && entry.itemType == ItemType.novel) {
     final chapter =
         resumeTargetFor(
@@ -164,7 +164,7 @@ class LibraryBadgeWidget extends ConsumerWidget {
       }
     }
 
-    // A book says how far it is read; its sections are not chapters to count.
+    // Books show percent read; their sections aren't chapters to count.
     final percentRead = isLocalArchive && entry.itemType == ItemType.novel
         ? bookPercentRead(entry.chapters)
         : null;
@@ -195,9 +195,9 @@ class LibraryBadgeWidget extends ConsumerWidget {
 }
 
 /// How much of a book is read, 0 to 100: all of it once every chapter is
-/// read, else the share of the whole book before the place last saved by the
-/// book reader; for a book read only before that, the chapters read and the
-/// part of each one begun. Null with no sections.
+/// read, else the fraction of the book before the position the book reader
+/// last saved; for a book only read before that, the chapters read and the
+/// part of each one started. Null without sections.
 int? bookPercentRead(Iterable<Chapter> sections) {
   if (sections.isEmpty) return null;
   if (sections.every((s) => s.isRead ?? false)) return 100;
@@ -211,16 +211,16 @@ int? bookPercentRead(Iterable<Chapter> sections) {
         return (f.clamp(0, 1) * 100).floor();
       }
     } on FormatException {
-      // not one the reader wrote
+      // Not a position the book reader saved.
     }
   }
-  // ponytail: each section counts the same, whatever its length
+  // Each section counts the same, whatever its length.
   var read = 0.0;
   for (final section in sections) {
     final at = section.lastPageRead;
     read += (section.isRead ?? false)
         ? 1
-        // "1" is an unread mark's start over, not a section read through
+        // "1" means marked unread (start over), not a section read to the end.
         : at == '1'
         ? 0
         : (double.tryParse(at ?? '') ?? 0).clamp(0.0, 1.0);

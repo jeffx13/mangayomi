@@ -12,18 +12,18 @@ Stream<List<Manga>> getAllMangaStream(
   required int? categoryId,
   required ItemType itemType,
 }) {
-  // A library update writes its titles one by one: at most two lists a
-  // second, each filtered with every title's chapters loaded again.
+  // A library update saves titles one by one, so emit at most two lists a
+  // second; each is filtered with every title's chapters loaded again.
   return throttleLatest(
     mangaRepository.watchFavorites(itemType, categoryId: categoryId),
     const Duration(milliseconds: 500),
   );
 }
 
-/// The library's titles of [categoryId], or of none with [withoutCategories],
-/// from the one list of them all: the same list until the library changes,
-/// so what is filtered from it is cached too. A new list on every build
-/// filtered the whole library again each time.
+/// The library titles in [categoryId], or without a category when
+/// [withoutCategories], filtered from the one list of all titles. That list
+/// stays the same until the library changes, so the filtered result is
+/// cached too; building a new list on every build refiltered the library.
 @riverpod
 AsyncValue<List<Manga>> libraryCategoryManga(
   Ref ref, {

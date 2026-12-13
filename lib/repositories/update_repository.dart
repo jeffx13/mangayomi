@@ -42,7 +42,7 @@ class UpdateRepository {
 
   /// The updates of [itemType] whose chapter is still unread: what the tab's
   /// count shows, as the navigation badge counts across every type.
-  /// Of the library's titles: a title taken out keeps its rows, unseen.
+  /// Only for titles in the library: a removed title keeps its rows, hidden.
   Stream<List<Update>> watchUnreadByItemType(ItemType itemType) => isar.updates
       .filter()
       .chapter(

@@ -63,7 +63,8 @@ class NovelReaderController extends _$NovelReaderController
   // Scroll-position tracking
   // ---------------------------------------------------------------------------
 
-  /// [of] another chapter than this one, as read-aloud reads on unseen.
+  /// [of] is another chapter than this one, when read-aloud continues in the
+  /// background.
   void setChapterOffset(
     double newOffset,
     double maxOffset,
@@ -74,7 +75,7 @@ class NovelReaderController extends _$NovelReaderController
     final isRead = (newOffset / (maxOffset != 0 ? maxOffset : 1)) >= 0.9;
     if (isRead || save) {
       final ch = of ?? chapter;
-      // a read chapter opened again stays read
+      // A read chapter opened again stays read.
       ch.isRead = (ch.isRead ?? false) || isRead;
       ch.lastPageRead = (maxOffset != 0 ? newOffset / maxOffset : 0).toString();
       chapterRepository.save(ch);

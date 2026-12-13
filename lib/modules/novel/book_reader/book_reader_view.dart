@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/eval/model/m_bridge.dart' show botToast;
 import 'package:mangayomi/models/book_annotation.dart';
@@ -48,14 +49,16 @@ import 'package:shiori/shiori.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
-/// The reader for books (EPUB, Kindle, FB2) and web novels: foliate-js in a
-/// WebView, its page served by [BookServer] (`assets/reader`). The page
-/// draws the book and what follows its text; this draws the rest. Linux has
-/// no WebView and keeps the old reader.
-/// Where the next reader opened on that chapter starts: a saved word's
-/// place, from the Vocabulary's Go to place.
+part 'book_reader_speech.dart';
+
+/// Where the next reader opened on that chapter should start: a saved
+/// word's position, set by Vocabulary's Go to place.
 ({int chapterId, String cfi})? pendingBookPlace;
 
+/// The reader for books (EPUB, Kindle, FB2) and web novels: foliate-js in a
+/// WebView, with its page served by [BookServer] (`assets/reader`). The page
+/// renders the book and the UI around its text; this widget draws the rest.
+/// Linux has no WebView and keeps the old reader.
 class BookReaderView extends ConsumerStatefulWidget {
   const BookReaderView({super.key, required this.chapterId});
 
@@ -65,7 +68,7 @@ class BookReaderView extends ConsumerStatefulWidget {
   ConsumerState<BookReaderView> createState() => BookReaderState();
 }
 
-/// What the page reports of the book once it is open.
+/// What the page reports about the book once it is open.
 class BookInfo {
   BookInfo(Map<String, dynamic> m)
     : toc = (m['toc'] as List? ?? const []).cast<Map>(),
@@ -100,7 +103,8 @@ class BookReaderState extends ConsumerState<BookReaderView>
   late final Chapter _opened = _controller.chapter;
   late final Manga _manga = _opened.manga.value!;
 
-  /// A web novel, its chapters the sections, rather than a book file.
+  /// Whether this is a web novel, whose chapters are the sections, rather
+  /// than a book file.
   late final bool _web = (_opened.archivePath ?? '').isEmpty;
   late final String _bookId = '${_opened.id}-${identityHashCode(this)}';
 
@@ -116,10 +120,10 @@ class BookReaderState extends ConsumerState<BookReaderView>
   BookInfo? _info;
   BookLookup? _lookup;
 
-  /// The row each section belongs to: its own, or the one before it.
+  /// The chapter each section belongs to: its own, or the previous one.
   List<Chapter> _rowOfSection = const [];
 
-  /// The page's last relocate.
+  /// The page's last relocate message.
   Map<String, dynamic>? _at;
   Chapter? _row;
   Chapter? _historyRow;
@@ -133,15 +137,15 @@ class BookReaderState extends ConsumerState<BookReaderView>
 
   final searchResults = ValueNotifier<BookSearch>(const BookSearch());
 
-  /// The EPUB's path, for the text of a section read aloud.
+  /// The EPUB's path, to read a section's text aloud.
   String? _epubPath;
 
-  /// The section read aloud, its markup, and the paragraph it starts at.
+  /// The section being read aloud, its HTML, and the paragraph to start from.
   int? _speaking;
   String _speechHtml = '';
   int _speechFrom = 0;
 
-  /// Going on to the next section: the voice stopping is not the end.
+  /// Moving on to the next section, so the voice stopping is not the end.
   bool _readingOn = false;
   int _sleep = 0;
   Timer? _sleepTimer;
@@ -200,6 +204,7 @@ class BookReaderState extends ConsumerState<BookReaderView>
           }
           return;
         }
+        if (!mounted) return; // gone meanwhile: nothing would unregister it
         _bookUrl = server.register(_bookId, File(path));
         if (path.toLowerCase().endsWith('.epub')) _epubPath = path;
       }
@@ -220,6 +225,22 @@ class BookReaderState extends ConsumerState<BookReaderView>
     unawaited(_call('endLookup'));
   }
 
+  /// The options the page was last sent, as JSON.
+  String? _sentOptions;
+  Timer? _metricsTimer;
+
+  /// Sends the options to the page only when they changed. Each change lays
+  /// the book out again, so repeats (app-only options, rebuilds, a keyboard
+  /// animating) are skipped.
+  void _sendOptions() {
+    if (!_ready || !mounted) return;
+    final options = _pageOptions();
+    final json = jsonEncode(options);
+    if (json == _sentOptions) return;
+    _sentOptions = json;
+    unawaited(_call('setOptions', [options]));
+  }
+
   Future<void> _call(String name, [List<Object?> args = const []]) async {
     final page = _page;
     if (page == null) return;
@@ -232,11 +253,12 @@ class BookReaderState extends ConsumerState<BookReaderView>
   }
 
   Map<String, dynamic> _pageOptions() {
-    final pad = MediaQuery.paddingOf(context);
+    // Safe areas without the keyboard, which only ever covers a sheet.
+    final pad = MediaQuery.viewPaddingOf(context);
     final l10n = context.l10n;
     return {
       ...ref.read(bookReaderOptionsProvider).forPage(web: _web),
-      // the size starts from the system's text size
+      // Scaled by the system text size.
       'fontSize':
           (ref.read(bookReaderOptionsProvider).fontSize *
                   MediaQuery.textScalerOf(context).scale(16) /
@@ -256,13 +278,15 @@ class BookReaderState extends ConsumerState<BookReaderView>
         'note': l10n.book_note,
         'delete': l10n.delete,
         'goToNote': l10n.book_go_to_note,
+        'retry': l10n.retry,
+        'slow': l10n.book_chapter_slow,
         'close': l10n.close,
       },
     };
   }
 
-  /// The opening place: where the page was (after a reload), this row's
-  /// saved place, its old section share, or the book's text start.
+  /// Where to open: the page's position (after a reload), this chapter's
+  /// saved position, its old section fraction, or the start of the text.
   Map<String, dynamic> _openingPlace() {
     final at = _at;
     if (at != null) {
@@ -280,7 +304,7 @@ class BookReaderState extends ConsumerState<BookReaderView>
     if (saved?['cfi'] case final String cfi when cfi.isNotEmpty) {
       return {'cfi': cfi, 'index': index};
     }
-    // carried over from a section the old index made a row of its own
+    // From an older index that gave this section a chapter of its own.
     if (saved?['section'] case final String s when s.isNotEmpty && !_web) {
       return {'section': s, 'fraction': (saved?['at'] as num?) ?? 0};
     }
@@ -307,6 +331,8 @@ class BookReaderState extends ConsumerState<BookReaderView>
         for (final a in decodeAnnotations(row.annotations))
           if (!a.deleted) {...a.toJson(), 'index': i},
     ];
+    final options = _pageOptions();
+    _sentOptions = jsonEncode(options);
     await _call('open', [
       {
         if (_web) ...{
@@ -320,12 +346,12 @@ class BookReaderState extends ConsumerState<BookReaderView>
         'position': place.isEmpty ? null : place,
         'textStart': place.isEmpty,
         'annotations': annotations,
-        'options': _pageOptions(),
+        'options': options,
       },
     ]);
   }
 
-  /// Everything the page tells the app; what it returns goes back to it.
+  /// Handles every message from the page; the return value is its reply.
   Future<Object?> _onMessage(List<dynamic> args) async {
     if (args.isEmpty || args.first is! Map || !mounted) return null;
     final m = Map<String, dynamic>.from(args.first as Map);
@@ -363,8 +389,11 @@ class BookReaderState extends ConsumerState<BookReaderView>
         final at = _at;
         if (at != null) _setBack(at);
       case 'image':
-        final data = base64Decode('${m['data']}');
-        if (mounted) showBookImage(context, data);
+        final url = m['url'] as String?;
+        final data = url == null
+            ? base64Decode('${m['data']}')
+            : await _picture(url);
+        if (data != null && mounted) showBookImage(context, data);
       case 'copy':
         await Clipboard.setData(ClipboardData(text: '${m['text']}'));
         if (mounted) botToast(context.l10n.book_copied, second: 2);
@@ -385,8 +414,25 @@ class BookReaderState extends ConsumerState<BookReaderView>
         }
       case 'lookupClose':
         setState(() => _lookup = null);
+      case 'prefetch':
+        prefetchLookup(
+          '${m['text'] ?? ''}',
+          '${m['lang'] ?? ''}',
+          ref.read(bookReaderOptionsProvider),
+        );
       case 'note':
-        await _editNote(Map<String, dynamic>.from(m['annotation'] as Map));
+        await _editNote(
+          Map<String, dynamic>.from(m['annotation'] as Map),
+          draft: m['draft'] == true,
+        );
+      case 'highlightStyle':
+        ref
+            .read(bookReaderOptionsProvider.notifier)
+            .set(
+              (o) => o
+                ..highlightColor = '${m['color'] ?? o.highlightColor}'
+                ..highlightUnderline = m['underline'] == true,
+            );
       case 'annotation':
         _storeAnnotation(Map<String, dynamic>.from(m['annotation'] as Map));
       case 'searchProgress':
@@ -399,6 +445,7 @@ class BookReaderState extends ConsumerState<BookReaderView>
         searchResults.value = searchResults.value.copyWith(
           done: true,
           progress: 1,
+          all: m['all'] != false,
         );
       case 'section':
         return _sectionHtml((m['index'] as num).toInt());
@@ -407,6 +454,11 @@ class BookReaderState extends ConsumerState<BookReaderView>
           'book reader page: ${m['message']}\n${m['stack'] ?? ''}',
           logLevel: LogLevel.error,
         );
+      case 'stall':
+        // Also in the device log on iOS, which can be read over USB.
+        final line = '[book reader] page busy ${m['ms']} ms after ${m['last']}';
+        AppLogger.log(line, logLevel: LogLevel.warning);
+        unawaited(lookupChannel<void>('log', line));
     }
     return null;
   }
@@ -422,15 +474,15 @@ class BookReaderState extends ConsumerState<BookReaderView>
           : byUrl[id] ?? current;
       rows.add(current);
     }
-    // the sections before the first chapter (a cover) count as the first
+    // Sections before the first chapter (a cover) count as the first chapter.
     setState(() {
       _info = info;
       _rowOfSection = rows;
       _ready = true;
     });
     unawaited(_takeDetails('${m['author'] ?? ''}'));
-    // CI's simulator run looks for this line, to know the book it handed in
-    // opened here (Dart sees no environment variables on iOS)
+    // CI's simulator run looks for this line to know the book it passed in
+    // opened (Dart can't read environment variables on iOS).
     if (kDebugMode) {
       debugPrint(
         '[book reader] opened "${info.title}": ${info.sectionIds.length} '
@@ -439,7 +491,8 @@ class BookReaderState extends ConsumerState<BookReaderView>
     }
   }
 
-  /// A Kindle or FB2 book's author and cover, which only the page reads.
+  /// Saves a Kindle or FB2 book's author and cover, which only the page can
+  /// read.
   Future<void> _takeDetails(String author) async {
     if (_web || _epubPath != null) return;
     List<int>? cover;
@@ -454,8 +507,8 @@ class BookReaderState extends ConsumerState<BookReaderView>
         AppLogger.log('book reader: cover: $e', logLevel: LogLevel.warning);
       }
     }
-    // onto the title as stored now (a scan or a sync may have changed it),
-    // where it has none
+    // Fill in only what the title lacks, on the title as stored now (a scan or
+    // a sync may have changed it).
     final manga = _manga.id == null
         ? null
         : mangaRepository.findById(_manga.id!);
@@ -472,8 +525,8 @@ class BookReaderState extends ConsumerState<BookReaderView>
     if (changed) await mangaRepository.save(manga);
   }
 
-  /// The chapter's page at its source, to pass a site's check or sign in
-  /// before Retry.
+  /// Opens the chapter at its source, to pass a site check or sign in before
+  /// retrying.
   Future<void> _openWebView() async {
     final row = _row ?? _opened;
     final source = getSource(
@@ -526,7 +579,7 @@ class BookReaderState extends ConsumerState<BookReaderView>
     _saveTimer = Timer(const Duration(seconds: 1), _save);
   }
 
-  /// Reading pace from the share of the book read between page turns.
+  /// Estimates the reading pace from progress between page turns.
   void _learnPace(Map<String, dynamic> m) {
     final f = (m['fraction'] as num?)?.toDouble() ?? 0;
     final total = ((m['location'] as Map?)?['total'] as num?)?.toDouble() ?? 0;
@@ -540,7 +593,7 @@ class BookReaderState extends ConsumerState<BookReaderView>
     final sample = bytes / seconds * 60;
     final options = ref.read(bookReaderOptionsProvider);
     final pace = options.pace <= 0 ? sample : options.pace * 0.9 + sample * 0.1;
-    // ponytail: kept in memory here, written with the place on leaving
+    // Kept in memory; saved with the position on leaving.
     options.pace = pace;
   }
 
@@ -555,15 +608,15 @@ class BookReaderState extends ConsumerState<BookReaderView>
     row.updateTrackChapterRead(ref);
   }
 
-  /// Rows this reader wrote that the write queue has not stored yet.
+  /// Chapters this reader wrote that the write queue hasn't stored yet.
   final _queued = <int, Chapter>{};
 
-  /// [change] made to [row] as stored now, which the reader's copy then
-  /// takes: the library scan or a sync may have changed the row since the
-  /// reader read it, or removed it, and then nothing is written.
+  /// Applies [change] to [row] as currently stored, and to the reader's copy.
+  /// A library scan or a sync may have changed or deleted the row since it
+  /// was read; a deleted row is not written.
   void _write(Chapter row, void Function(Chapter c) change) {
     final id = row.id;
-    // a write still queued is built on: the store, read again, would undo it
+    // Build on a write that is still queued; reading the store would undo it.
     final stored = id == null
         ? null
         : _queued[id] ?? chapterRepository.findByIdSync(id);
@@ -591,8 +644,9 @@ class BookReaderState extends ConsumerState<BookReaderView>
     }
   }
 
-  /// Keeps the place on its row: the exact spot, the share of the book, the
-  /// print page, and for older versions the share of the row's own section.
+  /// Saves the position on its chapter: the exact spot, the fraction of the
+  /// book, the print page and, for older versions, the fraction of the
+  /// chapter's own section.
   void _save() {
     _saveTimer?.cancel();
     final at = _at;
@@ -622,16 +676,52 @@ class BookReaderState extends ConsumerState<BookReaderView>
     }
   }
 
+  /// Whether the end-of-book sheet is showing, so turning past the end again
+  /// doesn't open another.
+  bool _ending = false;
+
   void _onEnd() {
     final last = _rows.last;
     _markRead(last);
-    if (!mounted) return;
-    showBookEnd(
-      context,
-      next: _web ? null : nextBookAfter(_rows, _opened, _manga.id),
-      onNext: (next) =>
-          context.pushReplacement('/novelReaderView', extra: next.id),
+    if (!mounted || _ending) return;
+    _ending = true;
+    unawaited(
+      showBookEnd(
+        context,
+        next: _web ? null : nextBookAfter(_rows, _opened, _manga.id),
+        onNext: (next) =>
+            context.pushReplacement('/novelReaderView', extra: next.id),
+      ).whenComplete(() => _ending = false),
     );
+  }
+
+  /// Downloads a web chapter's image, which the page can't fetch itself.
+  Future<Uint8List?> _picture(String url) async {
+    final manga = _manga;
+    try {
+      final response = await http
+          .get(
+            Uri.parse(url),
+            headers: _web
+                ? ref.read(
+                    headersProvider(
+                      source: manga.source!,
+                      lang: manga.lang!,
+                      sourceId: manga.sourceId,
+                    ),
+                  )
+                : null,
+          )
+          .timeout(const Duration(seconds: 20));
+      if (response.statusCode == 200) return response.bodyBytes;
+      AppLogger.log(
+        'book reader: picture ${response.statusCode}: $url',
+        logLevel: LogLevel.warning,
+      );
+    } catch (e) {
+      AppLogger.log('book reader: picture: $e', logLevel: LogLevel.warning);
+    }
+    return null;
   }
 
   Future<String> _sectionHtml(int index) async {
@@ -650,9 +740,9 @@ class BookReaderState extends ConsumerState<BookReaderView>
   void _storeAnnotation(Map<String, dynamic> a) {
     if (_controller.incognitoMode) return;
     final note = BookAnnotation.fromJson(a);
-    // a change stays with the row that holds it: the index that comes with
-    // it is a section, or the panel's row, and a book's rows are not its
-    // sections; only a new one is placed by its section
+    // Changes stay with the chapter that holds the annotation: the index sent
+    // with it is a section, or the panel's row, and a book's chapters are not
+    // its sections. Only a new annotation is placed by its section.
     final row =
         _rows.firstWhereOrNull(
           (r) => decodeAnnotations(r.annotations).any((x) => x.id == note.id),
@@ -666,13 +756,16 @@ class BookReaderState extends ConsumerState<BookReaderView>
     setState(() {});
   }
 
-  Future<void> _editNote(Map<String, dynamic> a) async {
+  /// Edits [a]'s note. A [draft] is a highlight created for a note: it is
+  /// only kept and drawn once a note is written.
+  Future<void> _editNote(Map<String, dynamic> a, {bool draft = false}) async {
     final text = await editBookNote(
       context,
       text: '${a['text'] ?? ''}',
       note: '${a['note'] ?? ''}',
+      color: highlightColors[a['color']],
     );
-    if (text == null) return;
+    if (text == null || (draft && text.isEmpty)) return;
     final next = {
       ...a,
       'note': text,
@@ -688,7 +781,7 @@ class BookReaderState extends ConsumerState<BookReaderView>
   String rowName(int index) =>
       index >= 0 && index < _rows.length ? _rows[index].name ?? '' : '';
 
-  /// Every live highlight and bookmark, with its row's place in the book.
+  /// All highlights and bookmarks not deleted, with their chapter's index.
   List<(BookAnnotation, int)> get annotations => [
     for (final (i, row) in _rows.indexed)
       for (final a in decodeAnnotations(row.annotations))
@@ -713,7 +806,8 @@ class BookReaderState extends ConsumerState<BookReaderView>
     if (cfi is String) setState(() => _backTo = (cfi, _hereLabel(from)));
   }
 
-  /// Jumps (contents, search, bookmarks, the scrubber) keep a way back.
+  /// Jumps (contents, search, bookmarks, the scrubber) remember where they
+  /// came from.
   Future<void> jump(String name, List<Object?> args) async {
     final at = _at;
     if (at != null) _setBack(at);
@@ -733,9 +827,12 @@ class BookReaderState extends ConsumerState<BookReaderView>
     );
   }
 
-  void search(String query) {
+  /// Searches the book. For a web novel only the loaded chapters are searched
+  /// unless [all] is set; the rest are fetched from the source, one request
+  /// each.
+  void search(String query, {bool all = false}) {
     searchResults.value = BookSearch(query: query);
-    unawaited(_call('search', [query]));
+    unawaited(_call('search', [query, all]));
   }
 
   void clearSearch() {
@@ -772,148 +869,6 @@ class BookReaderState extends ConsumerState<BookReaderView>
   }
 
   // -------------------------------------------------------------------------
-  // Read aloud
-  // -------------------------------------------------------------------------
-
-  /// Reads aloud from the paragraph at the top of the page.
-  Future<void> _readAloud() async {
-    final index = (_at?['index'] as num?)?.toInt();
-    if (index == null) return;
-    final html = await _speechOf(index);
-    if (html == null || !mounted) return;
-    final visible = await _page?.evaluateJavascript(
-      source: 'globalThis.reader?.visibleText()',
-    );
-    final paragraphs = NovelTtsService.instance.extractParagraphs(html);
-    final voice = ref.read(bookReaderOptionsProvider).voice;
-    if (voice.isNotEmpty) {
-      await NovelTtsService.instance.setVoice(
-        Map<String, String>.from(jsonDecode(voice) as Map),
-      );
-    }
-    if (!mounted) return;
-    _speechDone ??= NovelTtsService.instance.chapterDoneStream.listen(_readOn);
-    _describeSpeech(index);
-    setState(() {
-      _chrome = false;
-      _speaking = index;
-      _speechHtml = html;
-      _speechFrom = paragraphOf(paragraphs, '${visible ?? ''}');
-    });
-  }
-
-  /// A section's text to read: from the EPUB, the web chapter, or (for
-  /// other books) the page.
-  Future<String?> _speechOf(int index) async {
-    try {
-      final epub = _epubPath;
-      final href = index < (_info?.sectionHrefs.length ?? 0)
-          ? _info!.sectionHrefs[index]
-          : '';
-      final String? html;
-      if (_web) {
-        html = await _sectionHtml(index);
-      } else if (epub != null && href.isNotEmpty) {
-        html = await readEpubEntryTextInIsolate(epub, href);
-      } else {
-        html =
-            (await _page?.callAsyncJavaScript(
-                  functionBody:
-                      'return await globalThis.reader.sectionHtml(index)',
-                  arguments: {'index': index},
-                ))?.value
-                as String?;
-      }
-      return html == null || html.isEmpty ? null : speakableHtml(html);
-    } catch (e) {
-      AppLogger.log('book reader: read aloud: $e', logLevel: LogLevel.warning);
-      return null;
-    }
-  }
-
-  /// A section read to its end: on to the next, unless the sleep timer or
-  /// the read-on setting says stop.
-  Future<void> _readOn(bool skipped) async {
-    final from = _speaking;
-    if (from == null || !mounted) return;
-    _readingOn = true;
-    try {
-      if (_sleep == sleepAtChapterEnd ||
-          (!skipped && !ref.read(ttsReadOnStateProvider))) {
-        _stopSpeech();
-        return;
-      }
-      final next = _nextSection(from);
-      final html = next == null ? null : await _speechOf(next);
-      if (next == null || html == null || !mounted) {
-        _stopSpeech();
-        return;
-      }
-      _describeSpeech(next);
-      setState(() {
-        _speaking = next;
-        _speechHtml = html;
-        _speechFrom = 0;
-      });
-      unawaited(_call('goTo', [next]));
-    } finally {
-      _readingOn = false;
-    }
-  }
-
-  int? _nextSection(int from) {
-    final linear = _info?.linear ?? const [];
-    final count = _web ? _rows.length : linear.length;
-    for (var i = from + 1; i < count; i++) {
-      if (_web || linear[i]) return i;
-    }
-    return null;
-  }
-
-  void _stopSpeech() {
-    if (_speaking == null) return;
-    _sleepTimer?.cancel();
-    unawaited(NovelTtsService.instance.stop());
-    unawaited(_call('ttsClear'));
-    if (mounted) {
-      setState(() {
-        _speaking = null;
-        _sleep = 0;
-      });
-    }
-  }
-
-  void _setSleep(int minutes) {
-    _sleepTimer?.cancel();
-    setState(() => _sleep = minutes);
-    if (minutes > 0) {
-      _sleepTimer = Timer(Duration(minutes: minutes), _stopSpeech);
-    }
-  }
-
-  /// The lock screen's card: the chapter, the book, its cover.
-  void _describeSpeech(int index) {
-    final manga = _manga;
-    NovelTtsService.instance.describe(
-      title: _rowAt(index).name ?? '',
-      artist: manga.name,
-      artworkKey: 'title-${manga.id}',
-      artwork: () => NowPlaying.coverOf(
-        manga,
-        headers: _web && mounted
-            ? ref.read(
-                headersProvider(
-                  source: manga.source!,
-                  lang: manga.lang!,
-                  sourceId: manga.sourceId,
-                ),
-              )
-            : null,
-      ),
-    );
-  }
-
-  // -------------------------------------------------------------------------
   // Lifecycle
   // -------------------------------------------------------------------------
 
@@ -925,7 +880,9 @@ class BookReaderState extends ConsumerState<BookReaderView>
         state == AppLifecycleState.detached) {
       _stopwatch.stop();
       if (keepOn) WakelockPlus.disable();
-      _save(); // iOS may end the app while it is away
+      // iOS may kill the app in the background, without calling dispose.
+      _addReadingTime();
+      _save();
       _saveOptions();
       VolumeKeys.disable();
       applyReaderScreenBrightness(-1);
@@ -941,41 +898,47 @@ class BookReaderState extends ConsumerState<BookReaderView>
 
   @override
   void didChangeMetrics() {
-    // a rotation or a resized window moves the safe areas the page avoids
-    if (_ready) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) unawaited(_call('setOptions', [_pageOptions()]));
-      });
-    }
+    // Rotation or window resizing moves the safe areas the page avoids. An
+    // animation (the keyboard) reports every frame, so only the last counts.
+    _metricsTimer?.cancel();
+    _metricsTimer = Timer(const Duration(milliseconds: 150), _sendOptions);
   }
 
   @override
   void didChangePlatformBrightness() {
-    // the Auto theme follows the system's light and dark
+    // The Auto theme follows the system's light or dark mode.
     if (ref.read(bookReaderOptionsProvider).theme != 'auto') return;
     setState(() {});
-    if (_ready) unawaited(_call('setOptions', [_pageOptions()]));
+    _sendOptions();
   }
 
-  void _saveOptions() {
-    final pace = ref.read(bookReaderOptionsProvider).pace;
-    ref.read(bookReaderOptionsProvider.notifier).set((o) => o.pace = pace);
+  /// Adds the time read since the last call to the history, with the current
+  /// chapter; [always] writes the chapter even with no time to add.
+  void _addReadingTime({bool always = false}) {
+    final seconds = _stopwatch.elapsed.inSeconds;
+    if (seconds == 0 && !always) return;
+    _stopwatch.reset(); // running or not, it stays so
+    final row = _row ?? _opened;
+    // The only history write: one from _save at the same time made two rows.
+    _historyRow = row;
+    unawaited(_controller.setHistoryUpdate(elapsedSeconds: seconds, of: row));
   }
+
+  /// setState for the read-aloud extension (book_reader_speech.dart), which
+  /// can't call the protected original.
+  void _setState(VoidCallback change) => setState(change);
+
+  /// Saves the reading pace learned in this session.
+  void _saveOptions() => ref.read(bookReaderOptionsProvider.notifier).persist();
 
   @override
   void dispose() {
     _stopwatch.stop();
+    _metricsTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
-    final row = _row ?? _opened;
-    _historyRow = row; // one history write below: two at once made two rows
+    _addReadingTime(always: true);
     _save();
     _saveOptions();
-    unawaited(
-      _controller.setHistoryUpdate(
-        elapsedSeconds: _stopwatch.elapsed.inSeconds,
-        of: row,
-      ),
-    );
     _server?.unregister(_bookId);
     searchResults.dispose();
     _speechDone?.cancel();
@@ -1004,11 +967,9 @@ class BookReaderState extends ConsumerState<BookReaderView>
   @override
   Widget build(BuildContext context) {
     final options = ref.watch(bookReaderOptionsProvider);
-    ref.listen(bookReaderOptionsProvider, (_, _) {
-      if (_ready) unawaited(_call('setOptions', [_pageOptions()]));
-    });
+    ref.listen(bookReaderOptionsProvider, (_, _) => _sendOptions());
     final colors = options.colors;
-    final pad = MediaQuery.paddingOf(context);
+    final pad = MediaQuery.viewPaddingOf(context);
     final server = _server;
     final faint = colors.fg.withValues(alpha: 0.55);
     final text = context.shiori.text.meta.copyWith(color: faint, height: 1.2);
@@ -1132,7 +1093,8 @@ class BookReaderState extends ConsumerState<BookReaderView>
     },
     shouldOverrideUrlLoading: (controller, action) async {
       final url = action.request.url?.toString() ?? '';
-      // the page and the frames it makes; anything else opens outside
+      // Only the reader's page and its frames load here; other URLs open
+      // outside the app.
       final ours = server.page(web: _web);
       if (url.startsWith('${ours.scheme}://${ours.host}:${ours.port}/') ||
           url.startsWith('blob:') ||
@@ -1140,8 +1102,8 @@ class BookReaderState extends ConsumerState<BookReaderView>
           url.startsWith('data:')) {
         return NavigationActionPolicy.ALLOW;
       }
-      // a frame a book embeds (a video) stays empty; only a page-wide
-      // navigation is a link the reader followed
+      // A frame embedded in a book (a video) stays empty; only a top-level
+      // navigation is a link the reader followed.
       final uri = Uri.tryParse(url);
       if (uri != null && action.isForMainFrame) {
         unawaited(launchUrl(uri, mode: LaunchMode.externalApplication));
@@ -1156,7 +1118,7 @@ class BookReaderState extends ConsumerState<BookReaderView>
         );
       }
     },
-    // the system ended the page to free memory: load it again, where it was
+    // The system killed the page to free memory: reload it at the same place.
     onWebContentProcessDidTerminate: (controller) => controller.reload(),
     onRenderProcessGone: (controller, detail) => controller.reload(),
   );
@@ -1174,7 +1136,8 @@ class BookReaderState extends ConsumerState<BookReaderView>
     );
   }
 
-  /// Page x of y, pages and time left in the chapter, the share of the book.
+  /// The status line: page x of y, pages and time left in the chapter, and
+  /// progress through the book.
   Widget _statusLine(BookReaderOptions options, TextStyle style) {
     final at = _at;
     if (at == null) return const SizedBox.shrink();
@@ -1230,7 +1193,7 @@ class BookReaderState extends ConsumerState<BookReaderView>
   int? _minutesLeft(Map<String, dynamic> at, BookReaderOptions options) {
     final section = ((at['time'] as Map?)?['section'] as num?)?.toDouble();
     if (section == null) return null;
-    // foliate counts 1600 characters a minute
+    // foliate's default: 1600 characters a minute.
     final pace = options.pace > 0 ? options.pace : 1600;
     final minutes = (section * 1600 / pace).ceil();
     return minutes > 0 ? minutes : null;

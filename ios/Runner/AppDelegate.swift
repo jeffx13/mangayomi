@@ -10,22 +10,22 @@ import Translation
 import NaturalLanguage
 import os
 
-/// Native lines for the device log. NSLog no longer reaches it on iOS 26
-/// for an app not run from Xcode, and a Logger value shows only when public.
+/// Logger for native messages in the device log. On iOS 26, NSLog output no
+/// longer reaches it unless the app runs from Xcode, and Logger values only
+/// show when marked public.
 let nativeLog = Logger(subsystem: "com.kodjodevf.mangayomi", category: "native")
 
-/// The App ID this install is signed for, when it is not the app's own
-/// bundle ID. Some signing services (Signulous) sign under an App ID of
-/// their own and keep the bundle ID; iOS then refuses the app every file
-/// or folder opened in place: the folder picker's Open does nothing, and
-/// fileproviderd turns Files' Open in away for its "surprising bundle
-/// identifier". Nil when they match, for a wildcard profile, and with no
-/// profile (App Store, simulator).
+/// The App ID this install is signed with, when it differs from the bundle
+/// ID. Some signing services (Signulous) sign with their own App ID but keep
+/// the bundle ID; iOS then refuses the app any file or folder opened in
+/// place: the folder picker's Open does nothing, and fileproviderd rejects
+/// Files' Open in for a "surprising bundle identifier". Nil when they match,
+/// for a wildcard profile, and without a profile (App Store, simulator).
 enum Signing {
   static let signedAsOtherApp: String? = {
     guard let url = Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision"),
           let data = try? Data(contentsOf: url),
-          // the profile is a signed plist: its XML sits in the clear
+          // The profile is a signed plist whose XML is readable as plain text.
           let text = String(data: data, encoding: .isoLatin1),
           let start = text.range(of: "<?xml"),
           let end = text.range(of: "</plist>", range: start.upperBound..<text.endIndex),
@@ -58,24 +58,25 @@ enum Signing {
   private var volumeObservation: NSKeyValueObservation?
   private var volumeView: MPVolumeView?
   private var volumeBeforeReading: Float = 0.5
-  /// The volume this app is setting: the change it causes is not a press.
+  /// The volume this app is setting, so the change it causes is not taken
+  /// for a button press.
   private var volumeTarget: Float?
-  // Who has the sound (applyAudioSession): read-aloud, the volume buttons,
-  // and the session as it was before either took it.
+  // What owns the audio session (see applyAudioSession): read-aloud, the
+  // volume buttons, and the session as it was before either.
   private var spokenAudioOn = false
   private var volumeKeysOn = false
   private var sessionBefore: (AVAudioSession.Category, AVAudioSession.Mode, AVAudioSession.CategoryOptions)?
   // The screen's brightness before a reader set its own, given back on
   // "reset".
   private var brightnessBeforeReading: CGFloat?
-  // Which way the phone itself is held, for the video player (PhoneOrientation
-  // on the Dart side). iOS posts these turns even while the rotation lock is
-  // on; the player weighs them against what it knows of the lock.
+  // The phone's physical orientation, for the video player (PhoneOrientation
+  // in Dart). iOS reports it even when rotation lock is on; the player
+  // combines it with what it knows about the lock.
   private var deviceOrientationChannel: FlutterMethodChannel?
   private var orientationObserver: NSObjectProtocol?
-  // What plays, on the lock screen, in Control Center and on headphones, and
-  // their buttons (NowPlaying on the Dart side); also the interruptions (a
-  // call, Siri) and lost routes (headphones gone) that should pause it.
+  // Now Playing info on the lock screen, in Control Center and on headphones,
+  // and their buttons (NowPlaying in Dart); also interruptions (a call, Siri)
+  // and lost routes (headphones unplugged) that should pause playback.
   private var nowPlayingChannel: FlutterMethodChannel?
   private var nowPlayingTargets: [(MPRemoteCommand, Any)] = []
   private var nowPlayingCommandsKey = ""
@@ -245,7 +246,7 @@ enum Signing {
     })
     observeAudioSession()
 
-    // A page saved from the reader goes to Photos, asking only to add.
+    // Saves a reader page to Photos, asking for add-only access.
     let photos = FlutterMethodChannel(
       name: "com.kodjodevf.mangayomi.photos",
       binaryMessenger: messenger
@@ -283,8 +284,8 @@ enum Signing {
     })
     OpenedFiles.channel = openedFiles
 
-    // The book reader's Define and Translate: Apple's dictionary, and its
-    // translation on the device (iOS 18 and later) or in its sheet (17.4).
+    // The book reader's Define and Translate: Apple's dictionary, and on-device
+    // translation (iOS 18+) or the translation sheet (iOS 17.4).
     let lookup = FlutterMethodChannel(
       name: "com.kodjodevf.mangayomi.lookup",
       binaryMessenger: messenger
@@ -293,7 +294,7 @@ enum Signing {
       switch call.method {
       case "hasDefinition":
         guard let term = call.arguments as? String else { return result(false) }
-        result(UIReferenceLibraryViewController.dictionaryHasDefinition(forTerm: term))
+        Lookup.hasDefinition(term, result: result)
       case "showDefinition":
         guard let term = call.arguments as? String, let top = Lookup.top() else { return result(nil) }
         top.present(UIReferenceLibraryViewController(term: term), animated: true)
@@ -330,6 +331,9 @@ enum Signing {
       case "showTranslation":
         guard #available(iOS 17.4, *), let text = call.arguments as? String else { return result(nil) }
         Lookup.showTranslation(text: text)
+        result(nil)
+      case "log":
+        nativeLog.notice("\(call.arguments as? String ?? "", privacy: .public)")
         result(nil)
       default:
         result(FlutterMethodNotImplemented)
@@ -387,9 +391,9 @@ enum Signing {
       guard let new = change.newValue, let old = change.oldValue, new != old else { return }
       DispatchQueue.main.async {
         guard let self, self.volumeObservation != nil else { return }
-        // The change this app made is no press; any other is, however soon
-        // after the last: a timed window lost quick presses and left the
-        // volume where they took it.
+        // Ignore the change this app made. Any other change is a press, however
+        // soon after the last one: a time window missed quick presses and left the
+        // volume changed.
         if let target = self.volumeTarget, abs(new - target) < 0.01 {
           self.volumeTarget = nil
           return
@@ -407,8 +411,8 @@ enum Signing {
     setSystemVolume(volumeBeforeReading)
     volumeKeysOn = false
     applyAudioSession()
-    // Let the slider apply the volume before the view goes: this view, not
-    // whichever is there by then, which an enable meanwhile made anew.
+    // Let the slider apply the volume before removing the view. Capture this
+    // view: enabling again in the meantime creates a new one.
     let old = volumeView
     DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
       old?.removeFromSuperview()
@@ -451,12 +455,13 @@ enum Signing {
     UIDevice.current.endGeneratingDeviceOrientationNotifications()
   }
 
-  /// The session for what has the sound. Read-aloud: spoken audio, which
-  /// plays on with the phone locked, another app open or the ring switch on
-  /// silent, and pauses what other apps play. Else the volume buttons:
-  /// ambient and mixing, so nothing another app plays is cut, and active, so
-  /// presses are heard. Else the session as it was before either, so the
-  /// video player keeps its own.
+  /// Configures the audio session for whatever owns the audio. Read-aloud
+  /// uses spoken audio, which keeps playing when the phone is locked, another
+  /// app is open or the ring switch is on silent, and pauses other apps'
+  /// audio. Otherwise the volume buttons use an active ambient session that
+  /// mixes with other apps, so presses are detected without cutting their
+  /// audio. Otherwise the earlier session is restored, so the video player
+  /// keeps its own.
   private func applyAudioSession() {
     let session = AVAudioSession.sharedInstance()
     guard spokenAudioOn || volumeKeysOn else {
@@ -472,8 +477,8 @@ enum Signing {
     if spokenAudioOn {
       try? session.setCategory(.playback, mode: .spokenAudio, options: [])
     } else {
-      // A mode left by the video player (movie playback) is no mode for
-      // ambient: the category would not change.
+      // Reset the mode the video player may have set (movie playback): with it,
+      // the ambient category would not apply.
       try? session.setCategory(.ambient, mode: .default, options: [.mixWithOthers])
     }
     try? session.setActive(true)
@@ -495,7 +500,7 @@ enum Signing {
     if let duration = args["duration"] as? Double, duration > 0 {
       info[MPMediaItemPropertyPlaybackDuration] = duration
     }
-    // The picture is sent once per key, decoded once.
+    // The artwork is sent and decoded once per key.
     let key = args["artworkKey"] as? String
     if key != nowPlayingArtworkKey {
       nowPlayingArtworkKey = key
@@ -522,8 +527,8 @@ enum Signing {
     setNowPlayingCommands([], skip: 10)
   }
 
-  /// Turns on the named buttons only: the lock screen shows skip buttons when
-  /// they are on, and headphones send next and previous.
+  /// Enables only the named commands: the lock screen shows skip buttons when
+  /// they are enabled, and headphones send next and previous.
   private func setNowPlayingCommands(_ names: [String], skip: Double) {
     let key = names.joined(separator: ",") + "|\(skip)"
     guard key != nowPlayingCommandsKey else { return }
@@ -568,9 +573,10 @@ enum Signing {
     if names.contains("previous") { on(center.previousTrackCommand, "previous") }
   }
 
-  /// A call or Siri takes the sound ("interrupted"), and gives it back, with
-  /// iOS saying whether playback should go on ("resume"); headphones or a
-  /// speaker going away ("routeLost") should pause, as iOS players do.
+  /// Observes interruptions and route changes. A call or Siri interrupts
+  /// playback ("interrupted") and gives it back, with iOS saying whether to
+  /// resume ("resume"); unplugged headphones or speakers ("routeLost") pause
+  /// it, as iOS players do.
   private func observeAudioSession() {
     let center = NotificationCenter.default
     audioSessionObservers.append(center.addObserver(
@@ -613,8 +619,8 @@ enum Signing {
   }
 
   private func pickLocalDirectory(result: @escaping FlutterResult) {
-    // Signed under another App ID, the app is refused every folder: the
-    // picker's Open would do nothing (Signing). Dart says why instead.
+    // Signed with another App ID, the app can't open folders: the picker's
+    // Open would do nothing (see Signing). Dart explains why instead.
     if let signed = Signing.signedAsOtherApp {
       let bundleId = Bundle.main.bundleIdentifier ?? ""
       nativeLog.notice("[LocalDirectoryAccess] no picker: signed as \(signed, privacy: .public), not \(bundleId, privacy: .public)")
@@ -641,8 +647,8 @@ enum Signing {
     picker.delegate = self
     picker.presentationController?.delegate = self
     localDirectoryPickerController = picker
-    // Over whatever is on screen: the root view controller cannot present
-    // while it already shows something.
+    // Present from the topmost view controller: the root can't present while
+    // it is already presenting something.
     var presenter = keyWindow()?.rootViewController
     while let shown = presenter?.presentedViewController, !shown.isBeingDismissed {
       presenter = shown
@@ -722,8 +728,8 @@ enum Signing {
   private func listLocalDirectory(path: String) -> [[String: String]] {
     let access = securityScopedUrl(for: path)
     let url = access.url
-    // A picked folder is open for the app's life already: starting it
-    // again on each call would leak a grant each time.
+    // A picked folder stays accessible for the app's lifetime; starting access
+    // again on each call would leak a grant every time.
     let accessed = !access.keepAccessing && url.startAccessingSecurityScopedResource()
     defer {
       if accessed { url.stopAccessingSecurityScopedResource() }
@@ -739,8 +745,8 @@ enum Signing {
         options: []
       )
       return children.map { child in
-        // iCloud Drive keeps a file that is not on the device as
-        // ".Name.ext.icloud": listed as Name.ext, not downloaded.
+        // iCloud Drive lists a file that isn't downloaded as ".Name.ext.icloud";
+        // report it as Name.ext, not downloaded.
         let name = child.lastPathComponent
         if name.hasPrefix("."), name.hasSuffix(".icloud"), name.count > 8 {
           let real = String(name.dropFirst().dropLast(".icloud".count))
@@ -770,9 +776,8 @@ enum Signing {
     }
   }
 
-  /// A file in iCloud Drive that is not on the device is downloaded by a
-  /// coordinated read, which waits for it, off the main thread; true once
-  /// it can be read.
+  /// Downloads an iCloud Drive file that isn't on the device, with a
+  /// coordinated read off the main thread; returns true once it is readable.
   private func ensureDownloaded(path: String, result: @escaping FlutterResult) {
     let access = securityScopedUrl(for: path)
     let file = access.url
@@ -784,8 +789,8 @@ enum Signing {
       try? FileManager.default.startDownloadingUbiquitousItem(at: file)
       var readable = false
       var coordinationError: NSError?
-      // without first asking the apps that have it open to save, as
-      // OpenedFiles reads
+      // Without asking apps that have the file open to save first, as
+      // OpenedFiles does.
       NSFileCoordinator().coordinate(readingItemAt: file, options: .withoutChanges, error: &coordinationError) { url in
         readable = FileManager.default.isReadableFile(atPath: url.path)
       }
@@ -807,7 +812,7 @@ enum Signing {
     if let key = longestMatchingPrefix(normalizedPath, in: bookmarks.keys),
        let bookmark = bookmarks[key],
        let rootUrl = resolveBookmark(bookmark) {
-      // opened once, for the app's life, as a folder just picked is
+      // Started once for the app's lifetime, like a newly picked folder.
       if !rootUrl.startAccessingSecurityScopedResource() {
         nativeLog.error("[LocalDirectoryAccess] bookmark gave no access path=\(key, privacy: .public)")
       }
@@ -863,19 +868,10 @@ enum Signing {
 // warm links itself. The old AppLinks.shared.getLink(launchOptions:) block read
 // launch options that UIScene never populates.
 
-/// Files opened in Mangayomi from Files or another app (an EPUB book, a CBZ
-/// volume). iOS copies each into Documents/Inbox first
-/// (LSSupportsOpeningDocumentsInPlace is NO): an original opened in place
-/// reaches an install signed under another App ID only as a bookmark that
-/// fileproviderd will not resolve for it, and UIKit drops it unseen. Each
-/// is copied on into the app's temporary folder, off the main thread, for
-/// Dart to take into the books folder; it asks for them ("take") when told,
-/// and once it starts. Dart hears of every file: its copy ("path"), or why
-/// it could not be read ("error"), so an open never ends in silence.
 /// Apple's dictionary, readings and translation for the book reader's
-/// lookup card. The Translation framework works only from SwiftUI before
-/// iOS 26, so a view too small to see hosts it while it translates; its
-/// download prompt needs one the reader sees ([download]).
+/// lookup card. Before iOS 26 the Translation framework only works from
+/// SwiftUI, so an invisible view hosts it while it translates; its download
+/// prompt needs a visible one ([download]).
 enum Lookup {
   static func top() -> UIViewController? {
     let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
@@ -885,9 +881,28 @@ enum Lookup {
     return top
   }
 
-  /// Puts [view] under the front screen, out of sight; [remove] takes it away.
-  static func host<V: View>(_ view: (@escaping () -> Void) -> V) {
-    guard let top = top() else { return }
+  /// Cached dictionary answers by term (main thread only).
+  private static var definitions: [String: Bool] = [:]
+
+  /// Whether Apple's dictionary has [term]. The check can take seconds (it
+  /// loads the dictionaries) and froze the app on the main thread, so it runs
+  /// on a background queue and its answers are cached.
+  static func hasDefinition(_ term: String, result: @escaping FlutterResult) {
+    if let known = definitions[term] { return result(known) }
+    DispatchQueue.global(qos: .userInitiated).async {
+      let has = UIReferenceLibraryViewController.dictionaryHasDefinition(forTerm: term)
+      DispatchQueue.main.async {
+        definitions[term] = has
+        result(has)
+      }
+    }
+  }
+
+  /// Adds [view] behind the front screen, out of sight. Returns, and passes
+  /// to the view, a closure that removes it; nil when there is no screen.
+  @discardableResult
+  static func host<V: View>(_ view: (@escaping () -> Void) -> V) -> (() -> Void)? {
+    guard let top = top() else { return nil }
     var hosting: UIViewController?
     let remove = {
       DispatchQueue.main.async {
@@ -905,10 +920,11 @@ enum Lookup {
     top.addChild(controller)
     top.view.addSubview(controller.view)
     controller.didMove(toParent: top)
+    return remove
   }
 
-  /// [text]'s reading: pinyin for Chinese, hiragana for Japanese; nil when
-  /// it has no Chinese characters to read.
+  /// The reading of [text]: pinyin for Chinese, hiragana for Japanese; nil
+  /// when it has no Chinese characters.
   static func reading(_ text: String, lang: String) -> String? {
     let han = text.unicodeScalars.contains {
       (0x3400...0x9FFF).contains($0.value) || (0xF900...0xFAFF).contains($0.value)
@@ -917,8 +933,8 @@ enum Lookup {
     guard han else { return nil }
     let kana = text.unicodeScalars.contains { (0x3040...0x30FF).contains($0.value) }
     if lang.lowercased().hasPrefix("ja") || kana {
-      // ponytail: the tokenizer's romaji turned back into kana; a reading
-      // dictionary if its guesses at names fall short
+      // The tokenizer's romaji converted back to kana. A reading dictionary
+      // would do better if its guesses at names fall short.
       let string = text as NSString
       let tokenizer = CFStringTokenizerCreate(
         nil, text as CFString, CFRange(location: 0, length: string.length),
@@ -941,8 +957,8 @@ enum Lookup {
     return text.applyingTransform(.mandarinToLatin, reverse: false)
   }
 
-  /// [text]'s language: what NaturalLanguage hears, the book's [hint]
-  /// weighing in for a word too short to tell.
+  /// Detects the language of [text] with NaturalLanguage, using the book's
+  /// language [hint] for words too short to tell.
   static func detect(_ text: String, hint: String) -> String? {
     let recognizer = NLLanguageRecognizer()
     let tag = hint.lowercased()
@@ -960,7 +976,7 @@ enum Lookup {
     return hint.isEmpty ? nil : hint
   }
 
-  /// One language in the form Dart keeps: `en`, `zh-Hans`.
+  /// A language code in the form Dart uses: `en`, `zh-Hans`.
   @available(iOS 16.0, *)
   static func code(of language: Locale.Language) -> String {
     let full = Locale.Language(identifier: language.maximalIdentifier)
@@ -969,10 +985,10 @@ enum Lookup {
     return base
   }
 
-  /// [text] translated on the device, answered as a map: `text`, or a
-  /// `status` of download (the pair is not on the device yet), unsupported,
-  /// same (already in that language), unknown or error; with the `source`
-  /// it was taken to be in. Never a download prompt: that is [download]'s.
+  /// Translates [text] on the device. Answers a map with `text`, or a
+  /// `status` of download (the language pair isn't downloaded), unsupported,
+  /// same (already in that language), unknown or error, plus the `source`
+  /// language detected. Never prompts to download; that is [download]'s job.
   @available(iOS 18.0, *)
   static func translate(text: String, lang: String, target: String, result: @escaping FlutterResult) {
     let answer = Once(result)
@@ -995,6 +1011,11 @@ enum Lookup {
           answer(["status": "error", "message": failure ?? "", "source": source])
         }
       }
+      // Time out, so a translation that never answers shows an error instead of
+      // a spinner.
+      DispatchQueue.main.asyncAfter(deadline: .now() + 10) {
+        answer(["status": "error", "source": source])
+      }
       if #available(iOS 26.0, *) {
         do {
           let session = TranslationSession(installedSource: from, target: to)
@@ -1004,20 +1025,21 @@ enum Lookup {
         }
         return
       }
-      // before iOS 26 a session comes only from SwiftUI; the languages are
-      // on the device, so it asks nothing
-      host { remove in
+      // Before iOS 26 a session is only available from SwiftUI. The languages are
+      // downloaded, so it shows no prompt.
+      let hide = host { remove in
         TranslateTask(configuration: .init(source: from, target: to), text: text) { translated, failure in
           done(translated, failure)
           remove()
         }
       }
-      DispatchQueue.main.asyncAfter(deadline: .now() + 10) { answer(["status": "error", "source": source]) }
+      guard let hide else { return done(nil, "no screen to translate from") }
+      DispatchQueue.main.asyncAfter(deadline: .now() + 10) { hide() }
     }
   }
 
-  /// Asks to download the [source] to [target] pair, over a sheet the
-  /// reader sees, which waits for the languages; true once they are here.
+  /// Asks to download the [source]-[target] language pair, over a sheet the
+  /// reader sees, and waits for it; true once it is downloaded.
   @available(iOS 18.0, *)
   static func download(source: String, target: String, title: String, result: @escaping FlutterResult) {
     guard let top = top() else { return result(false) }
@@ -1037,8 +1059,8 @@ enum Lookup {
     top.present(hosting, animated: true)
   }
 
-  /// The languages Apple translates into, each by its own name, `installed`
-  /// when the pair from [source] is on the device.
+  /// The languages Apple can translate into, each by its own name, with
+  /// `installed` when the pair from [source] is downloaded.
   @available(iOS 18.0, *)
   static func languages(source: String, result: @escaping FlutterResult) {
     Task { @MainActor in
@@ -1069,7 +1091,7 @@ enum Lookup {
   }
 }
 
-/// A method call's result, answered once: the first answer wins.
+/// Wraps a FlutterResult so it is answered only once; the first answer wins.
 final class Once {
   private var result: FlutterResult?
   init(_ result: @escaping FlutterResult) { self.result = result }
@@ -1099,8 +1121,8 @@ private struct TranslateTask: View {
   }
 }
 
-/// The sheet over which iOS asks to download a language pair; it stays
-/// until the languages are on the device, or the reader closes it.
+/// The sheet iOS shows its download prompt over; it stays until the
+/// languages are downloaded or the reader closes it.
 @available(iOS 18.0, *)
 private struct DownloadSheet: View {
   let source: Locale.Language
@@ -1118,7 +1140,7 @@ private struct DownloadSheet: View {
     .translationTask(TranslationSession.Configuration(source: source, target: target)) { session in
       do {
         try await session.prepareTranslation()
-        // it returns once the reader says yes: wait for the languages
+        // This returns once the reader accepts; then wait for the download.
         let availability = LanguageAvailability()
         for _ in 0..<240 {
           if await availability.status(from: source, to: target) == .installed { return done(true) }
@@ -1150,6 +1172,15 @@ private struct TranslateSheet: View {
   }
 }
 
+/// Files opened in Mangayomi from Files or another app (an EPUB book, a CBZ
+/// volume). iOS first copies each into Documents/Inbox
+/// (LSSupportsOpeningDocumentsInPlace is NO): an original opened in place
+/// reaches an install signed with another App ID only as a bookmark that
+/// fileproviderd won't resolve, and UIKit drops it silently. Each file is
+/// then copied into the app's temporary folder, off the main thread, for
+/// Dart to move into the books folder; Dart asks for them ("take") when
+/// notified and at startup. Dart hears about every file, its copy ("path")
+/// or why it couldn't be read ("error"), so an open never fails silently.
 enum OpenedFiles {
   static var channel: FlutterMethodChannel?
   static var pending: [[String: String]] = []
@@ -1161,7 +1192,7 @@ enum OpenedFiles {
   static func take(_ opened: [(url: URL, inPlace: Bool)]) {
     let files = opened.filter { $0.url.isFileURL }
     guard !files.isEmpty else { return }
-    // The grant comes with the call: taken now, given back once copied.
+    // Access is granted for this call: start it now and stop once copied.
     let accessed = files.map { $0.url.startAccessingSecurityScopedResource() }
     let described = files.map { "\($0.url.path) inPlace=\($0.inPlace)" }.joined(separator: ", ")
     nativeLog.notice("[OpenedFiles] opened \(described, privacy: .public)")
@@ -1170,7 +1201,7 @@ enum OpenedFiles {
       for (file, scoped) in zip(files, accessed) {
         results.append(copyIn(file.url))
         if scoped { file.url.stopAccessingSecurityScopedResource() }
-        // a copy iOS made for the app (Documents/Inbox) is the app's to remove
+        // Remove the copy iOS made for the app (Documents/Inbox).
         if !file.inPlace {
           try? FileManager.default.removeItem(at: file.url)
         }
@@ -1182,11 +1213,11 @@ enum OpenedFiles {
     }
   }
 
-  /// [url] copied into a folder of its own (two files of one name opened
-  /// together both arrive). Read coordinated, which brings down a file
-  /// iCloud Drive keeps off the device, without first asking the apps that
-  /// have it open to save: that request is what fails for files opened from
-  /// Files, per Apple. Refused coordination still tries the file as it is.
+  /// Copies [url] into a folder of its own, so two files with the same name
+  /// opened together both arrive. The read is coordinated, which downloads a
+  /// file iCloud Drive keeps off the device, without asking apps that have it
+  /// open to save first: Apple documents that request as failing for files
+  /// opened from Files. If coordination is refused, the file is read as is.
   private static func copyIn(_ url: URL) -> [String: String] {
     let name = url.lastPathComponent
     let dir = FileManager.default.temporaryDirectory
@@ -1219,8 +1250,8 @@ enum OpenedFiles {
   }
 }
 
-/// The scene: Flutter's, plus the files opened in the app, which no plugin
-/// takes; links (mangayomi://) go on to the plugins as before.
+/// The scene delegate: Flutter's, plus files opened in the app, which no
+/// plugin handles; links (mangayomi://) still go to the plugins.
 class SceneDelegate: FlutterSceneDelegate {
   override func scene(
     _ scene: UIScene,
@@ -1230,8 +1261,8 @@ class SceneDelegate: FlutterSceneDelegate {
     super.scene(scene, willConnectTo: session, options: connectionOptions)
     OpenedFiles.take(connectionOptions.urlContexts)
     #if targetEnvironment(simulator)
-    // CI's simulator run: a book opened in the app, as Files' Open in does.
-    // Not in a device build, so not in the IPA.
+    // CI's simulator run opens a book as Files' Open in does. Simulator
+    // builds only, so it is not in the IPA.
     if let path = ProcessInfo.processInfo.environment["MANGAYOMI_OPEN_FILE"] {
       OpenedFiles.take([(url: URL(fileURLWithPath: path), inPlace: true)])
     }

@@ -86,7 +86,7 @@ class _PairingInviteDialogState extends ConsumerState<_PairingInviteDialog> {
         child: Center(child: ShioriLoading.inline()),
       );
     } else if (invite == null) {
-      // the host could not open it; no network is for no address alone
+      // The host couldn't open it; "no network" is only for a missing address.
       content = Text(l10n.device_sync_invite_failed);
     } else if (invite.addresses.isEmpty) {
       content = Text(l10n.device_sync_no_network);

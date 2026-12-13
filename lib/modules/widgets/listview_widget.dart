@@ -6,7 +6,7 @@ import 'package:super_sliver_list/super_sliver_list.dart';
 class SuperListViewWidget extends StatelessWidget {
   final ScrollController? controller;
 
-  /// For a list that can be pulled to refresh however short it is.
+  /// Lets a list be pulled to refresh however short it is.
   final ScrollPhysics? physics;
   final int? itemCount;
   final bool reverse;

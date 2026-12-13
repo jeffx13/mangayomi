@@ -75,8 +75,8 @@ abstract final class BackgroundWork {
   static bool get showsDetail =>
       !(settingsRepository.currentOrNull?.hideNotificationContent ?? false);
 
-  /// iOS's grant of time to finish after the app leaves the screen, asked for
-  /// as the first work begins and given back as the last ends.
+  /// iOS's grant of time to finish after the app goes to the background,
+  /// requested when the first work begins and returned when the last ends.
   static Future<String?>? _iosTask;
 
   static void begin(BackgroundWorkKind kind) {
@@ -103,14 +103,15 @@ abstract final class BackgroundWork {
     }
   }
 
-  /// Asks iOS for time again as the app leaves the screen with work under
-  /// way. A grant that ran out on an earlier trip away is over for good, and
-  /// without a new one the app is suspended at once.
+  /// Requests time from iOS again as the app goes to the background with work
+  /// in progress. A grant that expired during an earlier trip to the
+  /// background is over for good, and without a new one the app is suspended
+  /// at once.
   static void renewIosTask() {
     if (!Platform.isIOS || _work.isEmpty) return;
     final previous = _iosTask;
     _iosTask = beginIosBackgroundTask('Mangayomi');
-    // given back only once the new one is held, so there is no gap
+    // Returned only once the new one is held, so there's no gap.
     if (previous != null) {
       unawaited(_iosTask!.then((_) => previous.then(endIosBackgroundTask)));
     }
@@ -247,10 +248,10 @@ const _iosBackgroundTask = MethodChannel(
   'com.kodjodevf.mangayomi.background_task',
 );
 
-/// Asks iOS for the time it lets an app finish work after leaving the screen,
-/// and returns the handle to give [endIosBackgroundTask]. iOS takes the time
-/// back by itself once it runs out (ios/Runner/AppDelegate.swift). Null off
-/// iOS, or when iOS gives none.
+/// Requests the time iOS lets an app finish work after going to the
+/// background, and returns the handle to pass to [endIosBackgroundTask].
+/// iOS reclaims the time itself once it runs out
+/// (ios/Runner/AppDelegate.swift). Null off iOS, or when iOS grants none.
 Future<String?> beginIosBackgroundTask(String name) async {
   if (!Platform.isIOS) return null;
   try {

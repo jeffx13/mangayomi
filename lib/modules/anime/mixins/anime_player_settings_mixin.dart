@@ -90,8 +90,8 @@ mixin AnimePlayerSettingsMixin<T extends riv.ConsumerStatefulWidget>
       currentVideo: selectedVideoPrefs.value,
       onSelect: (quality) {
         selectedVideoPrefs.value = quality;
-        // a local file switches its track in place: a stop unloaded it, and
-        // the position 0 it left was saved
+        // A local file switches its track in place: a stop unloaded it, and the
+        // position 0 it left behind was saved.
         if (quality.isLocal && isLocalForTracks) {
           trackPlayer.setVideoTrack(quality.videoTrack!);
         } else {

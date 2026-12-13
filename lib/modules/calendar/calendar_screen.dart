@@ -89,8 +89,8 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
       ),
       body: data.when(
         data: (mangaList) {
-          // once per list: a month turned or a type picked rebuilds, and the
-          // dates used to be worked out again each time
+          // Once per list: changing the month or type rebuilds, and the dates
+          // used to be recomputed each time.
           if (!identical(mangaList, _upcomingOf)) {
             _upcomingOf = mangaList;
             _upcoming = _buildUpcomingData(mangaList);

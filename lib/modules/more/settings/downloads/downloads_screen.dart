@@ -26,11 +26,11 @@ class DownloadsScreen extends ConsumerStatefulWidget {
 }
 
 class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
-  /// A read of the local folders under way, started here.
+  /// Whether a rescan of the local folders started here is in progress.
   bool _scanning = false;
 
-  /// Reads the local folders again, saying when it is done; the row used to
-  /// give no sign at all.
+  /// Rescans the local folders and reports when done; the row used to give
+  /// no feedback at all.
   Future<void> _rescan() async {
     if (_scanning) return;
     final l10n = context.l10n;
@@ -237,7 +237,7 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
     );
   }
 
-  // iOS's own picker alone: cancelled, it opened a second one
+  // Only iOS's own picker: when cancelled, it opened a second one.
   Future<String?> _pickDirectory() async => Platform.isIOS
       ? await LocalDirectoryAccess.pickDirectory(context)
       : await FilePicker.getDirectoryPath(
@@ -264,7 +264,7 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
       ...localFolders,
       LocalFolder(name: name.trim(), path: result),
     ]);
-    // its books show up now, not at the next start
+    // Its books show up now, not at the next launch.
     await _rescan();
   }
 

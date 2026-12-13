@@ -17,6 +17,6 @@ Future<MPages> localSourcePage(
     max(0, page - 1) * 50,
     50,
   )).map((e) => MManga(name: e.name)).toList();
-  // a short page is the last: no Load more after it
+  // A short page is the last one: no Load more after it.
   return MPages(list: result, hasNextPage: result.length == 50);
 }

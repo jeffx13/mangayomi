@@ -659,7 +659,7 @@ class _WatchOrderScreenState extends State<WatchOrderScreen> {
     );
   }
 
-  // two lines, then cut short, in place of a marquee
+  // Two lines, then truncated, instead of a marquee.
   Widget _buildTitle(String text, BuildContext context) => Text(
     text,
     style: context.shiori.text.row.copyWith(

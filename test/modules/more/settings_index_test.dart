@@ -6,7 +6,8 @@ import 'package:mangayomi/l10n/generated/app_localizations_fr.dart';
 import 'package:mangayomi/modules/more/settings/settings_index.dart';
 import 'package:mangayomi/modules/more/settings/settings_search.dart';
 
-/// Rows that act or report rather than set something: nothing to look up.
+/// Rows that perform an action or show information rather than change a
+/// setting, so there's nothing to search for.
 const _notIndexed = {
   'reset',
   'installed_version',

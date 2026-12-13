@@ -30,7 +30,7 @@ List<ChapterNumberRange> missingNumberRanges(Iterable<double> numbers) {
 }
 
 /// The chapter numbers of [chapters] that [ChapterRecognition] can read,
-/// season set aside. An air date in a name (`20261029期`) is not one.
+/// ignoring the season. An air date in a name (`20261029期`) doesn't count.
 Iterable<double> recognizedChapterNumbers(
   String mangaTitle,
   Iterable<Chapter> chapters,

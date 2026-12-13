@@ -63,7 +63,7 @@ class LocalFoldersState extends _$LocalFoldersState {
   }
 }
 
-/// Where new books go: the name of a local folder, the app's own by default.
+/// The local folder new books are added to; the app's own by default.
 @riverpod
 class BooksFolderNameState extends _$BooksFolderNameState {
   @override
@@ -88,8 +88,8 @@ class DownloadLocalFolderNameState extends _$DownloadLocalFolderNameState {
   }
 }
 
-/// Titles, by link, whose files a scan downloads whatever the network:
-/// the ones opened with nothing read from them yet.
+/// Links of titles whose files a scan downloads on any network: the ones
+/// opened before anything was read from them.
 final _downloadNow = <String>{};
 
 /// Scans `Mangayomi/local` folder (if exists) for Mangas/Animes and imports in library.
@@ -101,10 +101,10 @@ final _downloadNow = <String>{};
 /// Mangayomi/local/MangaName/Chapter2.cbz
 /// Mangayomi/local/AnimeName/Episode1.mp4
 /// Mangayomi/local/NovelName/NovelName.epub
-/// Mangayomi/local/Book.epub (a title of its own, as a CBZ or video there)
+/// Mangayomi/local/Book.epub (a title on its own; also a CBZ or a video)
 /// ```
-/// A new EPUB book goes into the library; one removed from it stays out. A
-/// missing file is never removed: opening it says so.
+/// New EPUB books are added to the library; one removed from it stays out.
+/// A missing file is never removed: opening it shows that it's missing.
 /// **Supported filetypes:** (taken from lib/modules/library/providers/local_archive.dart, line 98)
 /// ```
 /// Videotypes:   mp4, mov, avi, flv, wmv, mpeg, mkv
@@ -124,8 +124,8 @@ Future<void> scanLocalLibrary(Ref ref) async {
   }
 }
 
-/// The same, asked for (a pull to refresh): a failure, and books still
-/// coming down from iCloud Drive, are said.
+/// The same scan, when requested (pull to refresh): failures and books
+/// still downloading from iCloud Drive are reported.
 @riverpod
 Future<void> refreshLocalLibrary(Ref ref) async {
   final keepAlive = ref.keepAlive();
@@ -136,8 +136,8 @@ Future<void> refreshLocalLibrary(Ref ref) async {
   }
 }
 
-/// Reads the local folders again now, after any scan running: one that
-/// started before a book was added may have missed it.
+/// Rescans the local folders now, after any scan in progress, which may
+/// have started before a book was added and missed it.
 Future<void> rescanLocalLibrary(WidgetRef ref) {
   ref.invalidate(refreshLocalLibraryProvider);
   return ref.read(refreshLocalLibraryProvider.future);
@@ -145,15 +145,15 @@ Future<void> rescanLocalLibrary(WidgetRef ref) {
 
 Future<void> _lastScan = Future.value();
 
-/// Books left off the device by this scan: iCloud Drive brings them down on
+/// Books this scan found not downloaded: iCloud Drive downloads them on
 /// Wi-Fi, or when opened.
 int _waiting = 0;
 
 /// Books this scan could not read.
 final _unreadable = <String>[];
 
-/// Scans the local folders after any scan still running, so files just put
-/// there are read, and no title is made twice.
+/// Scans the local folders after any scan in progress, so files just added
+/// are read and no title is created twice.
 Future<void> scanLocalFolders(Ref ref, {bool asked = false}) {
   final scan = _lastScan.then((_) => _scanAll(ref, asked));
   _lastScan = scan.catchError((_) {});
@@ -171,7 +171,7 @@ Future<void> _scanAll(Ref ref, bool asked) async {
     final version = settingsRepository.current.booksLibraryVersion ?? 0;
     final renameAll = version < 2;
     final pending = {...?settingsRepository.current.booksToRename};
-    // books off the device this time, named when they come down
+    // Books not downloaded yet, reported by name once they arrive.
     final stillPending = <String>[];
     for (final folder in localFolders) {
       await _scanDirectory(
@@ -203,9 +203,9 @@ Future<void> _scanAll(Ref ref, bool asked) async {
   }
 }
 
-/// Downloads the files of the local title at [link] that iCloud Drive keeps
-/// off the device, on any network, and reads them in: opening a book that
-/// came in on cellular.
+/// Downloads the iCloud Drive files of the local title at [link] that
+/// aren't on the device, on any network, and imports them: used when
+/// opening a book that arrived on cellular.
 @riverpod
 Future<void> downloadLocalTitle(Ref ref, String link) async {
   final keepAlive = ref.keepAlive();
@@ -222,13 +222,13 @@ Future<void> downloadLocalTitle(Ref ref, String link) async {
   }
 }
 
-/// A file at a folder's top level that is a title of its own.
+/// Whether a file at the top level of a folder is a title on its own.
 bool _isLooseTitle(String path) =>
     !p.basename(path).startsWith('.') &&
     (isBookFile(path) || isArchiveFile(path) || isVideoFile(path));
 
-/// A book iCloud Drive keeps off the device comes down on Wi-Fi, or when
-/// asked for.
+/// Whether the device is on Wi-Fi: iCloud Drive files are only downloaded
+/// on Wi-Fi, unless requested.
 Future<bool> _onWifi() async {
   try {
     final links = await Connectivity().checkConnectivity();
@@ -239,9 +239,9 @@ Future<bool> _onWifi() async {
   }
 }
 
-/// [path], a file of the title at [title], on the device to read:
-/// downloaded first if iCloud Drive keeps it off, on Wi-Fi or when the
-/// title is being opened.
+/// Makes [path], a file of the title at [title], available to read,
+/// downloading it first if iCloud Drive keeps it off the device (on Wi-Fi,
+/// or when the title is being opened).
 Future<bool> _onDevice(String path, String title) async {
   if (!LocalDirectoryAccess.notDownloaded.contains(path)) return true;
   if (!_downloadNow.contains(title) && !await _onWifi()) return false;
@@ -339,7 +339,8 @@ Future<void> _scanDirectory(
   List<Manga> processedMangas = <Manga>[];
   // [path, is an image folder, its virtual path, its title's virtual path]
   final List<List<dynamic>> newChapters = [];
-  // Books already in, to name their sections anew once: [path, virtual path]
+  // Books already imported whose sections are renamed once: [path, virtual
+  // path]
   final List<List<String>> booksToRename = [];
 
   // If newMangas > 0, save all collected Mangas in library first to get a Manga ID
@@ -368,7 +369,7 @@ Future<void> _scanDirectory(
   Manga newTitle(String name, String link, ItemType itemType) {
     newMangas++;
     return Manga(
-      // a book goes on the shelf as it arrives
+      // New books are added to the library right away.
       favorite: itemType == ItemType.novel,
       source: 'local',
       author: '',
@@ -536,7 +537,7 @@ Future<void> _scanDirectory(
     } else if (itemType == ItemType.anime &&
         imageFiles.isEmpty &&
         manga.customCoverImage != null) {
-      // its cover image was taken away; a book's comes from the book
+      // The cover image was removed; a book's cover comes from the book itself.
       manga.customCoverImage = null;
     }
 
@@ -552,7 +553,7 @@ Future<void> _scanDirectory(
             index != null && index >= 0 && index < Status.values.length
             ? Status.values[index]
             : Status.unknown;
-        // read on every scan: only a change makes the title updated
+        // Read on every scan, but only a change marks the title as updated.
         if (manga.name != name ||
             manga.description != data?["description"] ||
             manga.artist != data?["artist"] ||
@@ -646,11 +647,11 @@ Future<void> _scanDirectory(
   }
 
   final chaptersToSave = <Chapter>[];
-  // A book's rows that are not chapters, with the chapter now covering them
+  // A book's rows that aren't chapters, with the chapter that now covers each.
   final notChapters = <(Chapter, Chapter)>[];
   final touchedBooks = <Manga>{};
-  // the titles this scan changed: only they are written back, as copies read
-  // when it started would undo what was done to the others meanwhile
+  // Titles this scan changed. Only these are saved: copies read when the
+  // scan started would undo changes made to the others in the meantime.
   final mangasToSave = <Manga>{};
   final mangaByPath = {
     for (var m in processedMangas)
@@ -668,14 +669,15 @@ Future<void> _scanDirectory(
     final manga = mangaByPath[mangaPath];
     if (manga != null) {
       if (manga.itemType == ItemType.novel) {
-        // Off the device on cellular: its name shows, its sections come on
-        // Wi-Fi or when it is opened.
+        // Not downloaded and on cellular: the book is listed, and its sections
+        // are read on Wi-Fi or when it's opened.
         if (!await _onDevice(chapterPath, mangaPath)) {
           _waiting++;
           continue;
         }
         if (!isEpubFile(chapterPath)) {
-          // Kindle and FB2: one chapter; the reader reads their contents
+          // Kindle and FB2 books get one chapter; the reader reads their
+          // contents.
           chaptersToSave.add(
             Chapter(
               mangaId: manga.id,
@@ -707,10 +709,10 @@ Future<void> _scanDirectory(
         _takeBookDetails(manga, book, loose: mangaPath == virtualChapterPath);
         mangasToSave.add(manga);
         touchedBooks.add(manga);
-        // Chapters that came by sync from another device, which knows the
-        // book by the same sections: theirs, with their progress, read here.
-        // Only this file's (a title's other volumes keep theirs), and none
-        // dropped: rows matched by url alone may be another device's.
+        // Chapters synced from another device that splits the book into the
+        // same sections: use theirs, with their progress. Only this file's
+        // chapters (a title's other volumes keep theirs), and none are dropped,
+        // since rows matched by URL alone may belong to another device.
         final sections = {for (final c in book.chapterRows) c.id};
         final synced = [
           for (final c in chaptersByManga[manga.id] ?? const <Chapter>[])
@@ -759,8 +761,8 @@ Future<void> _scanDirectory(
       }
     }
   }
-  // Books already in, their chapters made again from their contents once
-  // (an update reads books better); a chapter's progress stays with it.
+  // Rebuild the chapters of books already imported from their contents,
+  // once (an update reads books better); each chapter keeps its progress.
   for (final [bookPath, virtualPath] in booksToRename) {
     if (LocalDirectoryAccess.notDownloaded.contains(bookPath)) {
       stillPending.add(virtualPath);
@@ -843,9 +845,9 @@ Future<void> _scanDirectory(
   }
 }
 
-/// [existing] rows of [book] made to follow its contents, into [save]: one
-/// per chapter, in the book's order, nested, keeping each one's id and
-/// progress; the rest into [drop], with the chapter now covering them.
+/// Matches [existing] rows of [book] to its contents, into [save]: one per
+/// chapter, in the book's order, nested, keeping each one's id and
+/// progress. The rest go into [drop], with the chapter that now covers them.
 void _followContents(
   EpubStructure book,
   List<Chapter> existing,
@@ -884,10 +886,10 @@ void _followContents(
   }
 }
 
-/// Rows that are not chapters (footnote files, unlisted pages, a section
-/// the old index named on its own) go, on every device. What was on one
-/// moves to the chapter now covering it: the history, with the place in the
-/// book it marked, and a bookmark.
+/// Removes rows that aren't chapters (footnote files, unlisted pages,
+/// sections the old index listed on their own) on every device. What they
+/// had moves to the chapter that now covers them: the history, with its
+/// position in the book, and bookmarks.
 Future<void> _dropNotChapters(List<(Chapter, Chapter)> rows) =>
     chapterRepository.writeTransaction(() {
       final now = DateTime.now().millisecondsSinceEpoch;
@@ -899,8 +901,8 @@ Future<void> _dropNotChapters(List<(Chapter, Chapter)> rows) =>
         }
         for (final history in historyRepository.getAllByMangaId(row.mangaId)) {
           if (history.chapterId != row.id) continue;
-          // the reader opens the covering chapter in this section, where
-          // the history left off (its own place, once saved, replaces it)
+          // Open the covering chapter at this section, where the history
+          // left off; its own position replaces this once saved.
           if (covering.position == null && (row.url ?? '').isNotEmpty) {
             final at = double.tryParse(row.lastPageRead ?? '') ?? 0;
             covering.position = jsonEncode({
@@ -930,8 +932,8 @@ Future<void> _dropNotChapters(List<(Chapter, Chapter)> rows) =>
       }
     });
 
-/// A title of several book files numbered as one: the files in natural
-/// name order, each one's chapters in the book's order.
+/// Numbers a title's book files as one: the files in natural name order,
+/// each one's chapters in the book's order.
 Future<void> numberBookFilesAsOne(
   Manga manga,
   List<LocalFolder> localFolders,
@@ -955,8 +957,8 @@ Future<void> numberBookFilesAsOne(
   ]);
 }
 
-/// A book's authors and description from the book itself, where no
-/// details.json gave them; a book on its own takes its title too.
+/// Takes a book's authors and description from the book itself when no
+/// details.json gave them; a book on its own also takes its title.
 void _takeBookDetails(Manga manga, EpubStructure book, {required bool loose}) {
   final author = book.authors.join(', ');
   if ((manga.author ?? '').isEmpty && author.isNotEmpty) {

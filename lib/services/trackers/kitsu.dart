@@ -136,7 +136,7 @@ class Kitsu extends _$Kitsu with ExpiringOAuthTracker implements BaseTracker {
       final jsonData = jsonDecode(response.body) as Map<String, dynamic>;
       track.libraryId = int.parse(jsonData['data']['id']);
     } else {
-      // an update Kitsu turned down used to pass for done
+      // An update Kitsu rejected used to count as done.
       final response = await http.patch(url, headers: headers, body: payload);
       if (response.statusCode != 200) {
         throw Exception('Kitsu update: HTTP ${response.statusCode}');
@@ -374,8 +374,8 @@ class Kitsu extends _$Kitsu with ExpiringOAuthTracker implements BaseTracker {
   @override
   String get trackerName => "Kitsu";
 
-  /// A new token for Kitsu's refresh token: it was stored and never used,
-  /// so the account was signed out as its token expired.
+  /// Gets a new token with Kitsu's refresh token: it was stored but never
+  /// used, so the account was signed out when its token expired.
   @override
   Future<OAuth?> refreshOAuth(OAuth expired) async {
     final response = await http.post(

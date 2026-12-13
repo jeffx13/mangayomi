@@ -102,9 +102,9 @@ class _OnboardingScreenState extends ConsumerState<_OnboardingBody>
   bool _forward = true;
 
   /// A television only ever reads anime, so the question is not asked there
-  /// and this is the answer. Everywhere else it starts on the libraries in
-  /// the bar: all of them on a new install, and on a replay the ones the
-  /// reader kept, which stepping through used to turn back on.
+  /// and this is the answer. Elsewhere it starts with the libraries in the
+  /// bar: all of them on a new install, and on a replay the ones the user
+  /// kept, which stepping through used to turn back on.
   late final Set<ItemType> _libraries = isTv
       ? {ItemType.anime}
       : _shownLibraries();

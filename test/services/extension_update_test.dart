@@ -238,7 +238,7 @@ void main() {
       expect(stored().updateRepo, _fork);
     });
 
-    // under flutter_test every request answers HTTP 400
+    // Under flutter_test every request returns HTTP 400.
     test(
       'Update with the repository out of reach keeps the update and says why',
       () async {

@@ -87,7 +87,7 @@ mixin ChapterControllerMixin {
     return list[idx.$1];
   }
 
-  /// The chapter Next opens after [from], which need not be this one; null
+  /// The chapter Next opens after [from], which may not be this one; null
   /// after the last.
   Chapter? chapterAfter(Chapter from) {
     final list = getManga().getChapterListForReading(current: from);
@@ -108,8 +108,8 @@ mixin ChapterControllerMixin {
   ///
   /// [elapsedSeconds] accumulates watch/reading time; pass 0 to skip that
   /// field (the caller is responsible for tracking wall-clock deltas).
-  /// [of] another chapter of the title than this one, as read-aloud reads on
-  /// unseen.
+  /// [of] is another chapter of the title, when read-aloud continues in the
+  /// background.
   Future<void> setHistoryUpdate({int elapsedSeconds = 0, Chapter? of}) async {
     if (incognitoMode) return;
     final chapter = of ?? this.chapter;

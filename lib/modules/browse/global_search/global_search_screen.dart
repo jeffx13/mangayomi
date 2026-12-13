@@ -74,7 +74,7 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
   void initState() {
     super.initState();
     _textEditingController.text = widget.search ?? "";
-    // cleared, the field searches nothing, not the term it opened with
+    // Once cleared, the field searches nothing, not the term it opened with.
     _query = widget.search ?? "";
   }
 
@@ -102,8 +102,8 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
             },
             onFieldSubmitted: (value) async {
               if (!(_query == _textEditingController.text)) {
-                // a new query: the sources with nothing for the last one
-                // may have something now
+                // A new query: sources with no results for the last one may
+                // have some now.
                 setState(() {
                   _query = "";
                   _nothingToShow.clear();

@@ -5355,6 +5355,48 @@ class AppLocalizationsJa extends AppLocalizations {
   String get book_lookup_all => 'すべての言語';
 
   @override
+  String get book_chapter_slow => 'この章の読み込みに時間がかかりすぎています。';
+
+  @override
+  String get book_lookup_instant => '長押しした単語のカードをすぐに開く';
+
+  @override
+  String get book_lookup_edge => 'カードの位置';
+
+  @override
+  String get book_lookup_auto => '自動';
+
+  @override
+  String get book_lookup_top => '上';
+
+  @override
+  String get book_lookup_bottom => '下';
+
+  @override
+  String get book_lookup_to_top => 'カードを上に移動';
+
+  @override
+  String get book_lookup_to_bottom => 'カードを下に移動';
+
+  @override
+  String get book_lookup_in_sentence => 'この文では';
+
+  @override
+  String get book_lookup_by_meaning => '意味別';
+
+  @override
+  String get book_lookup_by_part => '品詞別';
+
+  @override
+  String get book_lookup_wiktionary_credit => 'ウィクショナリー · CC BY-SA';
+
+  @override
+  String get book_search_all_chapters => 'すべての章を検索';
+
+  @override
+  String get book_search_opened_only => 'これまでに開いた章だけを検索しました。残りはソースから取得します。';
+
+  @override
   String get vocabulary => '単語帳';
 
   @override
@@ -5496,6 +5538,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get book_turn_slide => 'スライド';
+
+  @override
+  String get book_turn_curl => 'めくり';
 
   @override
   String get book_turn_fade => 'フェード';

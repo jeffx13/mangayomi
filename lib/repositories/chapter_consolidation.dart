@@ -144,7 +144,7 @@ Future<ChapterConsolidation> consolidateChapterDuplicates(
                 folder,
                 '$archiveName.mp4',
                 '$name.html',
-                // a download beside a same-named chapter's carries its id
+                // A download next to a same-named chapter's includes its id.
                 '$archiveName [${c.id}].cbz',
                 '$archiveName [${c.id}].mp4',
                 '$folder [${c.id}]',
@@ -396,10 +396,10 @@ Future<ChapterConsolidation> consolidateChapterDuplicates(
   );
 }
 
-// Exactly the labels used by the existing folder/CBZ lookup. Only a download
-// beside a same-named chapter's has its ID in its name, and the physical paths
-// keep such a pair apart, so consolidating compatible records needs no file
-// writes.
+// Exactly the labels used by the existing folder/CBZ lookup. Only a
+// download next to a same-named chapter's has its ID in its name, and the
+// physical paths keep such a pair apart, so consolidating compatible
+// records needs no file writes.
 (String, String, String) _storageIdentity(Chapter c) => (
   '${(c.scanlator ?? '').isEmpty ? '' : '${c.scanlator!.replaceForbiddenCharacters('_')}_'}${(c.name ?? '').replaceForbiddenCharacters('_').trim()}',
   (c.name ?? '').replaceForbiddenCharacters(' '),

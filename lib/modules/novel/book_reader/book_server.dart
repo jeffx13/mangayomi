@@ -6,35 +6,39 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_inappwebview/flutter_inappwebview.dart' show WebUri;
 import 'package:path/path.dart' as p;
 
-/// Serves the book reader's page (`assets/reader`) and the books open in it
-/// on 127.0.0.1, under a random token so nothing else on the device can ask
-/// for them. The page needs http for its modules, and a secure context
+/// Serves the book reader's page (`assets/reader`) and the open books on
+/// 127.0.0.1, under a random token so nothing else on the device can
+/// request them. The page needs http for its modules, and a secure context
 /// (loopback is one) for the fonts some books obfuscate.
 class BookServer {
-  BookServer._(this._server, this._token);
+  BookServer._(this._server, this._token) : _port = _server.port {
+    _listen();
+  }
 
   static Future<BookServer>? _instance;
 
-  /// Started on first use and kept for the app's life: it costs a socket.
+  /// Started on first use and kept for the app's lifetime; it only costs a
+  /// socket.
   static Future<BookServer> get instance =>
       _instance ??= _start().catchError((Object e, StackTrace s) {
         _instance = null; // tried again next time
         return Future<BookServer>.error(e, s);
       });
 
-  final HttpServer _server;
+  HttpServer _server;
+  final int _port; // read once: a closed server's may throw
   final String _token;
   final _books = <String, File>{};
 
-  String get _base => 'http://127.0.0.1:${_server.port}/$_token';
+  String get _base => 'http://127.0.0.1:$_port/$_token';
 
-  /// The reader's page, told it runs in the app. A book's own pictures and
-  /// media are all it may show; a web novel's come from its site.
+  /// The reader's page URL, flagged as running in the app. A book may only
+  /// show its own images and media; a web novel's come from its site.
   WebUri page({required bool web}) =>
       WebUri('$_base/reader/index.html?app${web ? '&web' : ''}');
 
-  /// Serves [file] as [id] until [unregister]. The URL ends in the file's
-  /// name: the page tells an FB2 or a comic from an EPUB by it.
+  /// Serves [file] as [id] until [unregister]. The URL ends with the file
+  /// name, which the page uses to tell an FB2 or a comic from an EPUB.
   String register(String id, File file) {
     _books[id] = file;
     return '$_base/book/$id/${Uri.encodeComponent(p.basename(file.path))}';
@@ -49,9 +53,25 @@ class BookServer {
       24,
       (_) => random.nextInt(36).toRadixString(36),
     ).join();
-    final books = BookServer._(server, token);
-    server.listen((r) => unawaited(books._handle(r)), onError: (Object _) {});
-    return books;
+    return BookServer._(server, token);
+  }
+
+  /// iOS can reclaim the socket while the app is in the background, so the
+  /// same port is bound again and pages already open (or reloaded) still
+  /// reach the server.
+  void _listen() => _server.listen(
+    (r) => unawaited(_handle(r)),
+    onError: (Object _) {},
+    onDone: () => unawaited(_bindAgain()),
+  );
+
+  Future<void> _bindAgain() async {
+    try {
+      _server = await HttpServer.bind(InternetAddress.loopbackIPv4, _port);
+      _listen();
+    } catch (_) {
+      _instance = null; // the port is gone: a new one for the next book
+    }
   }
 
   Future<void> _handle(HttpRequest request) async {
@@ -72,10 +92,10 @@ class BookServer {
           await response.addStream(file.openRead());
         }
       } else if (path[1] == 'reader' &&
-          // segments come decoded: `..%2F` is a `../` inside one
+          // Segments are decoded, so `..%2F` becomes a `../` inside one.
           !path.any((s) => s.contains('..') || s.contains(r'\'))) {
         final name = path.skip(2).join('/');
-        // the app's own OpenDyslexic, not a second copy
+        // Serve the app's bundled OpenDyslexic instead of a second copy.
         final asset = name.startsWith('fonts/OpenDyslexic-')
             ? 'assets/fonts/OpenDyslexic/${p.basename(name)}'
             : 'assets/reader/$name';
@@ -83,8 +103,8 @@ class BookServer {
         response.headers
           ..contentType = _type(name)
           ..set(HttpHeaders.cacheControlHeader, 'no-cache');
-        // enforced with the page's own policy, so a picture a book file
-        // links on the web cannot tell anyone the book was opened
+        // Enforced by the page's own CSP, so an image a book links on the web
+        // can't reveal that the book was opened.
         if (name == 'index.html' &&
             !request.uri.queryParameters.containsKey('web')) {
           response.headers.set(
@@ -99,7 +119,7 @@ class BookServer {
         response.statusCode = HttpStatus.notFound;
       }
     } catch (_) {
-      // an asset that is not there, or a book file gone meanwhile
+      // A missing asset, or a book file deleted in the meantime.
       try {
         response.statusCode = HttpStatus.notFound;
       } catch (_) {}

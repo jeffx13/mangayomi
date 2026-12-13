@@ -6,7 +6,7 @@ import 'package:mangayomi/eval/model/m_bridge.dart' show botToast;
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/vocabulary_word.dart';
 import 'package:mangayomi/modules/more/vocabulary/anki.dart';
-import 'package:mangayomi/modules/novel/book_reader/book_lookup_card.dart'
+import 'package:mangayomi/modules/novel/book_reader/book_lookup_settings.dart'
     show languageName;
 import 'package:mangayomi/modules/novel/book_reader/book_reader_options.dart';
 import 'package:mangayomi/modules/novel/book_reader/book_reader_view.dart'
@@ -28,7 +28,7 @@ final vocabularyProvider = StreamProvider<List<VocabularyWord>>(
   (ref) => vocabularyRepository.watchAll(),
 );
 
-/// The reader's Anki settings, a field left empty taken as its default.
+/// The reader's Anki settings, with empty fields set to their defaults.
 AnkiTarget ankiTarget(BookReaderOptions o) {
   final d = BookReaderOptions();
   String or(String v, String fallback) => v.isEmpty ? fallback : v;
@@ -67,7 +67,7 @@ Future<void> addToAnki(
   }
 }
 
-/// [words] as a file Anki imports, through the share sheet.
+/// Shares [words] as a file Anki can import.
 Future<void> exportForAnki(WidgetRef ref, List<VocabularyWord> words) async {
   final dir = await getTemporaryDirectory();
   final file = File('${dir.path}/mangayomi-vocabulary.txt');
@@ -79,7 +79,8 @@ Future<void> exportForAnki(WidgetRef ref, List<VocabularyWord> words) async {
   );
 }
 
-/// Opens the reader where [w] was met, when its book is still here.
+/// Opens the reader where [w] was found, if its book is still in the
+/// library.
 Future<void> goToPlace(BuildContext context, VocabularyWord w) async {
   final link = w.link;
   final url = w.chapterUrl;
@@ -88,7 +89,7 @@ Future<void> goToPlace(BuildContext context, VocabularyWord w) async {
       : mangaRepository.findByLinkAndItemType(link, ItemType.novel);
   final chapter = switch ((manga, url)) {
     (null, _) => null,
-    // a Kindle or FB2 book is one chapter, with no link of its own
+    // A Kindle or FB2 book is a single chapter without its own link.
     (final m?, null) => chapterRepository.getAllByMangaId(m.id).singleOrNull,
     (final m?, final u?) => chapterRepository.findByUrlAndMangaId(u, m.id!),
   };
@@ -102,13 +103,13 @@ Future<void> goToPlace(BuildContext context, VocabularyWord w) async {
   try {
     await chapter.pushToReaderView(context, ignoreIsRead: true);
   } finally {
-    // taken by the reader this opened, or by none: never by a later one
+    // Consumed by the reader this opened, or by none, never by a later one.
     pendingBookPlace = null;
   }
 }
 
-/// The words saved from books' Define cards: searched, filtered by book and
-/// language, sent to Anki.
+/// The words saved from books' Define cards, to search, filter by book and
+/// language, and send to Anki.
 class VocabularyScreen extends ConsumerStatefulWidget {
   const VocabularyScreen({super.key});
 
@@ -134,6 +135,9 @@ class _VocabularyScreenState extends ConsumerState<VocabularyScreen> {
       for (final w in words)
         if (w.lang.isNotEmpty) baseLanguage(w.lang),
     }.toList()..sort();
+    // A filter whose words were all deleted has no chip left to clear it.
+    if (books.length < 2 || !books.contains(_book)) _book = null;
+    if (langs.length < 2 || !langs.contains(_lang)) _lang = null;
     final query = _query.trim().toLowerCase();
     final shown = [
       for (final w in words)
@@ -400,11 +404,14 @@ class _VocabularyScreenState extends ConsumerState<VocabularyScreen> {
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  FilledButton.tonalIcon(
-                    icon: const Icon(Icons.style_outlined),
-                    label: Text(l10n.anki_add),
-                    onPressed: () => addToAnki(sheet, ref, w),
-                  ),
+                  // AnkiDroid supports neither AnkiMobile's links nor
+                  // AnkiConnect, so Android only gets the export.
+                  if (!Platform.isAndroid)
+                    FilledButton.tonalIcon(
+                      icon: const Icon(Icons.style_outlined),
+                      label: Text(l10n.anki_add),
+                      onPressed: () => addToAnki(sheet, ref, w),
+                    ),
                   if (w.link != null && w.chapterUrl != null)
                     OutlinedButton.icon(
                       icon: const Icon(Icons.menu_book_outlined),
@@ -432,8 +439,8 @@ class _VocabularyScreenState extends ConsumerState<VocabularyScreen> {
   }
 }
 
-/// The deck, note type and fields cards go to; the AnkiMobile profile on
-/// iOS. In the Vocabulary and in Settings.
+/// The deck, note type and fields for new cards, and the AnkiMobile profile
+/// on iOS. Shown in Vocabulary and in Settings.
 class AnkiSettings extends ConsumerWidget {
   const AnkiSettings({super.key});
 

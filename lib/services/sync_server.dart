@@ -80,12 +80,12 @@ class SyncServer extends _$SyncServer {
   /// Where this sync's requests go; set when it starts.
   late SyncTransport _transport;
 
-  /// A sync asked for by [syncIfIdle] while this one ran, to run once it
-  /// ends.
+  /// Whether [syncIfIdle] asked for another sync while this one ran, to run
+  /// once it ends.
   bool _again = false;
 
-  /// [syncIfIdle] past its lock check, which a run asked for while another
-  /// ran has already passed.
+  /// [syncIfIdle] after its lock check, which a run requested during another
+  /// has already passed.
   Future<void> _syncUnlessBusy() async {
     final syncPrefs = ref.read(synchingProvider(syncId: syncId));
     if (!syncPrefs.syncOn) return;
@@ -221,8 +221,8 @@ class SyncServer extends _$SyncServer {
     }
     final progress = ref.read(syncProgressProvider(syncId: syncId).notifier);
     progress.begin();
-    // On iOS this also asks for the time to finish a sync started as the app
-    // left the screen, or one running then.
+    // On iOS this also requests time to finish a sync started as the app went
+    // to the background, or one already running then.
     BackgroundWork.begin(BackgroundWorkKind.sync);
     try {
       _transport = await _openTransport();
@@ -289,13 +289,14 @@ class SyncServer extends _$SyncServer {
           error,
           stack: stack,
           source: 'sync',
-          // why, in words: a raw code or exception said nothing
+          // Explain why in words: a raw code or exception told the user
+          // nothing.
           message: l10n == null
               ? null
               : error is _SyncRefusedOf && error.refused.invalidRequest
               ? l10n.sync_refused(error.what)
               : status == 401 || status == 403
-              // a host has no sign in: it forgot this device
+              // A host has no sign-in: it forgot this device.
               ? (_transport is PeerSyncTransport
                     ? l10n.sync_pair_again
                     : l10n.sync_sign_in_again)
@@ -349,7 +350,7 @@ class SyncServer extends _$SyncServer {
     String? sessionToken;
     var chunkIndex = 0;
     final waiting = <String, List<Map<String, dynamic>>>{};
-    // a host before words (0.9.108) leaves them out of its answer
+    // Hosts before 0.9.108 leave saved words out of their response.
     var tookWords = false;
 
     while (true) {
@@ -552,12 +553,12 @@ Future<void> autoSyncIfDue(dynamic ref, {int syncId = 1}) async {
   await syncIfIdle(ref, syncId: syncId);
 }
 
-/// Syncs, quietly, whatever the auto-sync interval, if sync is on and
-/// connected and no restore holds it. Nothing syncs behind the lock screen;
-/// main.dart asks as the app leaves before it locks, so what was done here
-/// still goes. Asked while a sync runs, it runs once that one ends: the run
-/// under way may have read its rows before the last change here, or have
-/// been cut off when iOS suspended the app.
+/// Syncs quietly, whatever the auto-sync interval, if sync is on and
+/// connected and no restore is blocking it. Nothing syncs behind the lock
+/// screen, so main.dart calls this as the app goes to the background,
+/// before it locks, so recent changes still go. Called while a sync runs,
+/// it runs once that one ends: the current run may have read its rows
+/// before the last change here, or been cut off when iOS suspended the app.
 Future<void> syncIfIdle(dynamic ref, {int syncId = 1}) async {
   if (!ref.read(appUnlockedStateProvider)) return;
   final SyncServer server = ref.read(

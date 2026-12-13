@@ -1,7 +1,8 @@
 name: CI
 
-# Analysis and tests on every push and pull request, a Windows debug build for the local
-# test bed, and on demand an iPhone simulator run that launches the app and screenshots it.
+# Analysis and tests on every push and pull request, a Windows debug build
+# for local testing, and on demand an iPhone simulator run that launches the
+# app and takes screenshots.
 on:
   push:
     branches: [main]
@@ -14,7 +15,7 @@ on:
         type: boolean
         default: false
 
-# by event too, so a push landing just after a run by hand does not cancel it
+# Grouped by event too, so a push right after a manual run doesn't cancel it.
 concurrency:
   group: ci-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
@@ -72,6 +73,16 @@ jobs:
       - name: Run tests
         run: flutter test
 
+      # For the book reader's page tests (assets/reader) in headless Chrome,
+      # which the runner image includes.
+      - name: Set up Node
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 24
+
+      - name: Run the reader's page tests
+        run: node test/reader/run.mjs
+
   shiori:
     name: Shiori design system
     runs-on: ubuntu-latest
@@ -111,7 +122,7 @@ jobs:
     if: github.event_name == 'workflow_dispatch' && inputs.ios
     runs-on: macos-26
     env:
-      # as in release.yml: Rust 1.100 crashes Xcode 26.6's linker
+      # As in release.yml: Rust 1.100 crashes Xcode 26.6's linker.
       CARGOKIT_TOOLCHAIN: "1.99.1"
     steps:
       - name: Checkout
@@ -151,15 +162,15 @@ jobs:
           sleep 40
           xcrun simctl io "$udid" screenshot shots/launch-60s.png
           xcrun simctl spawn "$udid" log show --last 2m --predicate 'process == "Runner"' > shots/log.txt || true
-          # a crash takes the process with it
+          # A crash takes the process with it.
           xcrun simctl spawn "$udid" launchctl list | grep -q com.kodjodevf.mangayomi \
             || { echo "the app is not running: it crashed or never started (see shots/log.txt)"; exit 1; }
 
-      # The app started anew with a book handed to it as Files' Open in does
+      # Relaunch the app with a book passed in the way Files' Open in does
       # (MANGAYOMI_OPEN_FILE, read by simulator builds only): the book must
-      # reach the books folder (Documents/local) with no failure logged; the
-      # screenshots should show it open in the reader (a debug build skips
-      # the first-run screens).
+      # reach the books folder (Documents/local) with no failure logged, and the
+      # screenshots should show it open in the reader (a debug build skips the
+      # first-run screens).
       - name: Open a book in the app
         run: |
           book="$RUNNER_TEMP/book"
@@ -203,7 +214,7 @@ jobs:
             <navMap><navPoint id="p1" playOrder="1"><navLabel><text>Chapter One</text></navLabel><content src="ch1.xhtml"/></navPoint></navMap>
           </ncx>
           EOF
-          # nested contents, print pages, and where the text starts
+          # Nested contents, print page numbers, and where the text starts.
           cat > "$book/OEBPS/nav.xhtml" <<'EOF'
           <?xml version="1.0" encoding="UTF-8"?>
           <html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>Contents</title></head>
@@ -242,7 +253,8 @@ jobs:
           <body><aside epub:type="footnote" id="n1"><p>A note, not a chapter.</p></aside></body></html>
           EOF
           (cd "$book" && zip -X0 "$RUNNER_TEMP/Sample.epub" mimetype && zip -rX9 "$RUNNER_TEMP/Sample.epub" META-INF OEBPS)
-          # inside the app's own container, which the simulator's app can read
+          # Inside the app's own container, which the app in the simulator can
+          # read.
           data=$(xcrun simctl get_app_container "$udid" com.kodjodevf.mangayomi data)
           mkdir -p "$data/tmp/ci"
           cp "$RUNNER_TEMP/Sample.epub" "$data/tmp/ci/Sample.epub"
@@ -250,8 +262,8 @@ jobs:
           SIMCTL_CHILD_MANGAYOMI_OPEN_FILE="$data/tmp/ci/Sample.epub" xcrun simctl launch "$udid" com.kodjodevf.mangayomi
           sleep 12
           xcrun simctl io "$udid" screenshot shots/open-in-12s.png
-          # until the reader says it opened the book, for up to 3 minutes:
-          # WebKit's own processes have taken 22 s to start on a runner
+          # Wait until the reader says it opened the book, for up to 3 minutes:
+          # WebKit's processes have taken 22 s to start on a runner.
           SECONDS=0
           until grep -q "\[book reader\] opened" shots/log-open-in.txt 2>/dev/null || [ "$SECONDS" -ge 180 ]; do
             sleep 10
@@ -264,7 +276,7 @@ jobs:
           grep -q "\[OpenedFiles\] opened" shots/log-open-in.txt || fail="the app was not handed the book"
           grep -q "\[open in\]" shots/log-open-in.txt && fail="opening the book failed"
           test -f "$data/Documents/local/Sample.epub" || fail="${fail:-the book did not reach the books folder}"
-          # the reader logs what it opened (debug builds)
+          # The reader logs what it opened (debug builds).
           grep "\[book reader\] opened" shots/log-open-in.txt || fail="${fail:-the reader did not open the book}"
           xcrun simctl spawn "$udid" launchctl list | grep -q com.kodjodevf.mangayomi || fail="the app crashed opening the book"
           if [ -n "$fail" ]; then echo "$fail (see shots/log-open-in.txt and the screenshots)"; exit 1; fi
@@ -285,8 +297,8 @@ jobs:
         with:
           persist-credentials: false
 
-      # flutter-action unpacks the SDK with unzip, which the Windows image
-      # lacks; it is needed whenever a new Flutter release misses the cache
+      # flutter-action extracts the SDK with unzip, which the Windows image
+      # lacks; it's needed whenever a new Flutter release isn't cached.
       - name: Install unzip
         run: choco install unzip --no-progress -y
 

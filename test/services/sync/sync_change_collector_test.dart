@@ -42,8 +42,8 @@ void main() {
     }
   });
 
-  // The hub drops a row whose parent it does not have yet, so slicing each
-  // kind on its own lost histories whose episode went in a later request.
+  // The hub drops a row whose parent it doesn't have yet, so slicing each
+  // kind separately lost histories whose episode went in a later request.
   test('a row goes out with or after its parent', () {
     final changed = ChangedRows.fromRows(
       categories: const [],

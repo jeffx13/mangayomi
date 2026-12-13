@@ -9,7 +9,7 @@ import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:photo_view/photo_view.dart';
 
-/// A picture of the book, full screen: pinch or double-tap to zoom.
+/// Shows a book image full screen; pinch or double-tap to zoom.
 void showBookImage(BuildContext context, Uint8List data) {
   Navigator.of(context).push(
     PageRouteBuilder<void>(
@@ -43,71 +43,104 @@ void showBookImage(BuildContext context, Uint8List data) {
 // Notes and the end of the book
 // ---------------------------------------------------------------------------
 
-/// The note on a highlight, edited; null when left unchanged.
+/// Edits the note on a highlight of [color]; null when left unchanged.
 Future<String?> editBookNote(
   BuildContext context, {
   required String text,
   required String note,
-}) {
-  final field = TextEditingController(text: note);
-  return showModalBottomSheet<String>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    showDragHandle: true,
-    constraints: const BoxConstraints(maxWidth: 640),
-    builder: (context) => Padding(
-      padding: EdgeInsets.fromLTRB(
-        20,
-        0,
-        20,
-        MediaQuery.viewInsetsOf(context).bottom + 16,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            padding: const EdgeInsetsDirectional.only(start: 12),
-            decoration: BoxDecoration(
-              border: BorderDirectional(
-                start: BorderSide(color: highlightColors['yellow']!, width: 3),
-              ),
-            ),
-            child: Text(text, maxLines: 4, overflow: TextOverflow.ellipsis),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: field,
-            autofocus: true,
-            minLines: 3,
-            maxLines: 8,
-            decoration: InputDecoration(
-              hintText: context.l10n.book_note_hint,
-              border: const OutlineInputBorder(),
-            ),
-          ),
-          const SizedBox(height: 8),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: Text(context.l10n.cancel),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.pop(context, field.text.trim()),
-                child: Text(context.l10n.save),
-              ),
-            ],
-          ),
-        ],
-      ),
-    ),
-  ).whenComplete(field.dispose);
+  Color? color,
+}) => showModalBottomSheet<String>(
+  context: context,
+  isScrollControlled: true,
+  useSafeArea: true,
+  showDragHandle: true,
+  constraints: const BoxConstraints(maxWidth: 640),
+  builder: (context) => _NoteSheet(
+    text: text,
+    note: note,
+    color: color ?? highlightColors['yellow']!,
+  ),
+);
+
+/// Owns its text controller, so it outlives the sheet's closing animation.
+class _NoteSheet extends StatefulWidget {
+  const _NoteSheet({
+    required this.text,
+    required this.note,
+    required this.color,
+  });
+  final String text;
+  final String note;
+  final Color color;
+
+  @override
+  State<_NoteSheet> createState() => _NoteSheetState();
 }
 
-/// The end of the book, with the next one of the title when there is one.
+class _NoteSheetState extends State<_NoteSheet> {
+  late final _field = TextEditingController(text: widget.note);
+
+  @override
+  void dispose() {
+    _field.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.fromLTRB(
+      20,
+      0,
+      20,
+      MediaQuery.viewInsetsOf(context).bottom + 16,
+    ),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          padding: const EdgeInsetsDirectional.only(start: 12),
+          decoration: BoxDecoration(
+            border: BorderDirectional(
+              start: BorderSide(color: widget.color, width: 3),
+            ),
+          ),
+          child: Text(
+            widget.text,
+            maxLines: 4,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _field,
+          autofocus: true,
+          minLines: 3,
+          maxLines: 8,
+          decoration: InputDecoration(
+            hintText: context.l10n.book_note_hint,
+            border: const OutlineInputBorder(),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(context.l10n.cancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, _field.text.trim()),
+              child: Text(context.l10n.save),
+            ),
+          ],
+        ),
+      ],
+    ),
+  );
+}
+
 /// The first chapter of the next book file in the title after [rows], the
 /// chapters of [opened]'s file, if any.
 Chapter? nextBookAfter(List<Chapter> rows, Chapter opened, int? mangaId) {
@@ -123,47 +156,44 @@ Chapter? nextBookAfter(List<Chapter> rows, Chapter opened, int? mangaId) {
       .firstOrNull;
 }
 
-void showBookEnd(
+/// The end-of-book sheet, offering the title's next book when there is one.
+Future<void> showBookEnd(
   BuildContext context, {
   required Chapter? next,
   required void Function(Chapter next) onNext,
-}) {
-  unawaited(
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      constraints: const BoxConstraints(maxWidth: 640),
-      builder: (sheet) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.auto_stories_outlined, size: 40),
-              const SizedBox(height: 12),
-              Text(
-                sheet.l10n.book_finished,
-                style: Theme.of(sheet).textTheme.titleLarge,
-              ),
-              const SizedBox(height: 20),
-              if (next != null)
-                FilledButton.icon(
-                  icon: const Icon(Icons.arrow_forward),
-                  label: Text(sheet.l10n.book_next(next.name ?? '')),
-                  onPressed: () {
-                    Navigator.pop(sheet);
-                    onNext(next);
-                  },
-                )
-              else
-                FilledButton(
-                  onPressed: () => Navigator.pop(sheet),
-                  child: Text(sheet.l10n.close),
-                ),
-            ],
+}) => showModalBottomSheet<void>(
+  context: context,
+  showDragHandle: true,
+  constraints: const BoxConstraints(maxWidth: 640),
+  builder: (sheet) => SafeArea(
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.auto_stories_outlined, size: 40),
+          const SizedBox(height: 12),
+          Text(
+            sheet.l10n.book_finished,
+            style: Theme.of(sheet).textTheme.titleLarge,
           ),
-        ),
+          const SizedBox(height: 20),
+          if (next != null)
+            FilledButton.icon(
+              icon: const Icon(Icons.arrow_forward),
+              label: Text(sheet.l10n.book_next(next.name ?? '')),
+              onPressed: () {
+                Navigator.pop(sheet);
+                onNext(next);
+              },
+            )
+          else
+            FilledButton(
+              onPressed: () => Navigator.pop(sheet),
+              child: Text(sheet.l10n.close),
+            ),
+        ],
       ),
     ),
-  );
-}
+  ),
+);

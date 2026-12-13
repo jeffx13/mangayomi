@@ -76,10 +76,11 @@ class _MangaHomeScreenState extends ConsumerState<MangaHomeScreen> {
   int _page = 1;
   bool _hasNextPage = true;
 
-  /// Why the last next page failed, shown with Retry at the list's end.
+  /// Why loading the last next page failed, shown with Retry at the list's
+  /// end.
   Object? _pageError;
 
-  /// Counts the lists shown: a page arriving for an earlier one is dropped.
+  /// Counts the lists shown, so a page arriving for an earlier one is dropped.
   int _listGeneration = 0;
   late int _selectedIndex = widget.isLatest
       ? 1
@@ -93,8 +94,8 @@ class _MangaHomeScreenState extends ConsumerState<MangaHomeScreen> {
   late StreamSubscription<List<Manga>> _mangaStreamSub;
   Map<String, Manga> _libraryIndex = {};
 
-  /// The local titles listed, and their names, to start the list over when a
-  /// scan changes them: the local source lists the library itself.
+  /// The number of local titles listed, and their names, to restart the list
+  /// when a scan changes them: the local source lists the library itself.
   int? _localTitles;
   List<TypeMangaSelector> _types(BuildContext context) {
     final l10n = l10nLocalizations(context)!;
@@ -105,8 +106,8 @@ class _MangaHomeScreenState extends ConsumerState<MangaHomeScreen> {
     ];
   }
 
-  /// The page after [_page] of what is shown; none for a source that hands
-  /// over everything at once, which shows 50 more of it instead.
+  /// Loads the page after [_page]; for a source that returns everything at
+  /// once, shows 50 more of it instead.
   Future<MPages?> _loadMore() async {
     if (source.isFullData!) {
       await Future.delayed(const Duration(milliseconds: 500));
@@ -134,8 +135,8 @@ class _MangaHomeScreenState extends ConsumerState<MangaHomeScreen> {
     return null;
   }
 
-  /// Adds the next page to the list. An empty page, or none, ends it; a
-  /// failure leaves Retry at its end.
+  /// Adds the next page to the list. An empty or missing page ends it; a
+  /// failure shows Retry at its end.
   Future<void> _loadNextPage() async {
     if (_isLoading) return;
     final generation = _listGeneration;
@@ -166,7 +167,7 @@ class _MangaHomeScreenState extends ConsumerState<MangaHomeScreen> {
     }
   }
 
-  /// Back to the first page, for whatever is shown next.
+  /// Goes back to the first page, for whatever is shown next.
   void _restartList() {
     _listGeneration++;
     _mangaList.clear();
@@ -202,7 +203,7 @@ class _MangaHomeScreenState extends ConsumerState<MangaHomeScreen> {
             });
           }
         });
-    // books put in the folder since the last scan
+    // Pick up books added to the folder since the last scan.
     if (isLocal) unawaited(ref.read(scanLocalLibraryProvider.future));
   }
 
@@ -310,7 +311,7 @@ class _MangaHomeScreenState extends ConsumerState<MangaHomeScreen> {
     _textEditingController.text = query;
     setState(() {
       _restartList();
-      // the saved search alone, not with the filters set before it
+      // Apply the saved search alone, without the filters set before it.
       filters = isLocal ? [] : getFilterList(source: source);
       _isFiltering = false;
       _isSearch = true;
@@ -420,7 +421,8 @@ class _MangaHomeScreenState extends ConsumerState<MangaHomeScreen> {
                     }
                   },
                   onChanged: (value) {},
-                  // a cleared search shows Popular again, or the filters set
+                  // Clearing the search shows Popular again, or the filters
+                  // set.
                   onSuffixPressed: () {
                     _textEditingController.clear();
                     setState(() {
@@ -595,7 +597,7 @@ class _MangaHomeScreenState extends ConsumerState<MangaHomeScreen> {
                           filters = filterList;
                         }
                         if (index == 2) {
-                          // edited on a copy: only Filter applies it
+                          // Edited on a copy: only Filter applies it.
                           var draft = fromJsonFilterValuesToList(
                             filterValuesListToJson(filters).nonNulls.toList(),
                           );
@@ -689,7 +691,7 @@ class _MangaHomeScreenState extends ConsumerState<MangaHomeScreen> {
                         ))
                 : _getManga!.when(
                     data: (data) {
-                      // the first page says whether a second follows
+                      // The first page says whether a second one follows.
                       if (_page == 1 && !data!.hasNextPage) {
                         _hasNextPage = false;
                       }
@@ -835,7 +837,7 @@ class _MangaHomeScreenState extends ConsumerState<MangaHomeScreen> {
                           ],
                         ),
                       );
-                      // the local folders read again
+                      // Rescan the local folders.
                       return isLocal
                           ? RefreshIndicator(
                               onRefresh: () => rescanLocalLibrary(ref),
@@ -853,7 +855,7 @@ class _MangaHomeScreenState extends ConsumerState<MangaHomeScreen> {
                       onRetry: _retry,
                       secondaryLabel: l10n.webview,
                       secondaryIcon: Symbols.public_rounded,
-                      // past the check in the browser, the page loads again
+                      // Once past the check in the browser, reload the page.
                       onSecondary: () async {
                         final baseUrl = ref.read(
                           sourceBaseUrlProvider(source: source),

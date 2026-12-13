@@ -20,8 +20,8 @@ const syncEntities = [
   'tracks',
   'histories',
   'updates',
-  // the book reader's saved words (0.9.109); a host before them leaves the
-  // key out of its answer, which the device reads as not taken
+  // The book reader's saved words (0.9.109); hosts before then leave the key
+  // out of their response, which the device reads as not accepted.
   'words',
 ];
 
@@ -37,7 +37,7 @@ const _maxCategoriesPerManga = 200;
 /// a whole request is limited apart.
 const _maxLink = 65536;
 
-/// A book reader's exact place in a chapter: a CFI and two numbers.
+/// A book reader's exact position in a chapter: a CFI and two numbers.
 const _maxPosition = 4096;
 
 /// A chapter's highlights, notes and bookmarks, as JSON.
@@ -90,8 +90,8 @@ enum _Fit {
   /// Leaves it out. For an optional address, such as a cover.
   drop,
 
-  /// Leaves the field out of the row, which a device reads as nothing known
-  /// rather than as empty, keeping its own. For a value it merges.
+  /// Leaves the field out of the row, which a device reads as unknown rather
+  /// than empty, keeping its own value. For values that merge.
   omit,
 }
 
@@ -209,8 +209,8 @@ const _fields = <String, List<_Field>>{
     _Field('isRead', _Kind.boolean, nullable: false),
     _Field('isBookmarked', _Kind.boolean, nullable: false),
     _Field('lastPageRead', _Kind.text, max: 50),
-    // The book reader's (0.9.108): a host or server before it leaves them
-    // out, as it does any field it does not list.
+    // The book reader's (0.9.108): older hosts and servers leave them out, as
+    // they do any field they don't list.
     _Field('position', _Kind.text, max: _maxPosition, fit: _Fit.omit),
     _Field('annotations', _Kind.text, max: _maxAnnotations, fit: _Fit.omit),
     _updatedAt,
@@ -264,7 +264,7 @@ const _fields = <String, List<_Field>>{
     _Field('meaning', _Kind.text, max: 4000, fit: _Fit.clip),
     _Field('sentence', _Kind.text, max: 2000, fit: _Fit.clip),
     _Field('bookTitle', _Kind.text, max: 500, fit: _Fit.clip),
-    // where Go to place opens: left out rather than cut
+    // Where Go to place opens: dropped rather than truncated.
     _Field('source', _Kind.text, max: 200, fit: _Fit.drop),
     _Field('link', _Kind.text, max: _maxLink, fit: _Fit.drop),
     _Field('chapterUrl', _Kind.text, max: _maxLink, fit: _Fit.drop),

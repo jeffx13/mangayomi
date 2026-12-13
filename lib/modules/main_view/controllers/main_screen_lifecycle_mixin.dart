@@ -109,8 +109,8 @@ mixin MainScreenLifecycleMixin<T extends ConsumerStatefulWidget>
     });
   }
 
-  /// The update dialog, held back while a reader or the player is open and
-  /// shown once it closes.
+  /// Shows the update dialog, held back while a reader or the player is open
+  /// until it closes.
   void _offerUpdate(UpdateInfo update) {
     final delegate = ref.read(routerProvider).routerDelegate;
     void attempt() {

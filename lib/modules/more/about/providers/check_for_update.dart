@@ -81,14 +81,14 @@ UpdateAsset? pickApk(
 @riverpod
 Future<UpdateInfo?> checkForUpdate(Ref ref) async {
   if (!ref.read(checkForAppUpdatesProvider)) return null;
-  // quiet at launch: a failed check waits for the next one
+  // Quiet at launch: a failed check waits for the next one.
   final UpdateInfo? update;
   try {
     update = await _getUpdateIfAvailable();
   } catch (_) {
     return null;
   }
-  // a version put off with Later waits for the next one
+  // A version skipped with Later waits for a newer one.
   if (update?.version == settingsRepository.current.skippedAppVersion) {
     return null;
   }
@@ -155,12 +155,12 @@ bool _hasPlatformAssets(List<UpdateAsset> assets) {
   return true;
 }
 
-/// Performs an update check unconditionally, ignoring the auto-update setting
-/// and a version put off with Later. Throws when the check fails.
+/// Performs an update check unconditionally, ignoring the auto-update
+/// setting and a version skipped with Later. Throws when the check fails.
 Future<UpdateInfo?> performManualUpdateCheck() => _getUpdateIfAvailable();
 
-/// The latest release, or null when it names no version. Throws when GitHub
-/// cannot be reached or answers with an error.
+/// The latest release, or null when it has no version. Throws when GitHub
+/// can't be reached or returns an error.
 Future<UpdateInfo?> _fetchLatestRelease() async {
   try {
     final http = MClient.init(reqcopyWith: {'useDartHttpClient': true});

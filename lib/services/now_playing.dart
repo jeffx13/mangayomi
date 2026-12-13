@@ -5,8 +5,8 @@ import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/services/http/custom_extended_image_provider.dart';
 import 'package:mangayomi/utils/log/logger.dart';
 
-/// What the lock screen, Control Center or headphones asked for, or what
-/// happened to the sound.
+/// A request from the lock screen, Control Center or headphones, or a
+/// change to the audio session.
 enum NowPlayingCommand {
   play,
   pause,
@@ -17,16 +17,16 @@ enum NowPlayingCommand {
   next,
   previous,
 
-  /// A call or Siri took the sound.
+  /// A call or Siri took over the audio.
   interrupted,
 
-  /// It gave it back, and iOS says playback should go on.
+  /// The interruption ended, and iOS says playback should resume.
   resume,
 
-  /// It gave it back, without that.
+  /// The interruption ended, without that.
   interruptionEnded,
 
-  /// Headphones or a speaker went away: pause, as iOS players do.
+  /// Headphones or a speaker disconnected: pause, as iOS players do.
   routeLost,
 }
 
@@ -35,13 +35,13 @@ typedef NowPlayingHandler = void Function(
   double? value,
 );
 
-/// iOS's Now Playing: what plays, on the lock screen, in Control Center and
-/// on headphones, and their buttons; with the interruptions and lost routes
-/// that should pause it.
+/// iOS's Now Playing: what's playing, on the lock screen, in Control Center
+/// and on headphones, with their buttons, and the interruptions and lost
+/// routes that should pause it.
 ///
 /// One owner at a time, the video player or read-aloud: a player replacing
 /// another on Next takes over before the old one is disposed, so [release]
-/// acts only for the current owner.
+/// only acts for the current owner.
 abstract final class NowPlaying {
   static const _channel = MethodChannel('com.kodjodevf.mangayomi.now_playing');
   static Object? _owner;
@@ -63,9 +63,9 @@ abstract final class NowPlaying {
     });
   }
 
-  /// Shows [title] and the rest. [artwork] goes along only when
-  /// [artworkKey] changes; [commands] are the buttons to offer, from play,
-  /// pause, toggle, skip (by [skip]), seek, next and previous.
+  /// Shows [title] and the rest. [artwork] is sent only when [artworkKey]
+  /// changes; [commands] are the buttons to offer, from play, pause, toggle,
+  /// skip (by [skip]), seek, next and previous.
   static void update(
     Object owner, {
     required String title,
@@ -80,8 +80,8 @@ abstract final class NowPlaying {
     bool video = false,
   }) {
     if (!supported || _owner != owner) return;
-    // Until its picture is loaded, the key is held back, or iOS would keep
-    // no picture under it.
+    // Hold back the key until its image is loaded, or iOS would keep no image
+    // under it.
     final hasArtwork = artworkKey != null && artwork != null;
     final sendArtwork = hasArtwork && artworkKey != _artworkKey;
     if (sendArtwork) _artworkKey = artworkKey;
@@ -99,9 +99,9 @@ abstract final class NowPlaying {
     }).ignore();
   }
 
-  /// iOS's sound for reading aloud, while [on]: it plays on with the phone
-  /// locked, another app open or the ring switch on silent, and pauses what
-  /// other apps play. Off, the sound is as it was before.
+  /// iOS's spoken-audio session while [on]: it keeps playing with the phone
+  /// locked, another app open or the ring switch on silent, and pauses other
+  /// apps' audio. Off, the session goes back to what it was.
   static Future<void> spokenAudio(bool on) async {
     if (!supported) return;
     try {
@@ -109,7 +109,7 @@ abstract final class NowPlaying {
     } catch (_) {}
   }
 
-  /// [manga]'s cover for the lock screen: the one set for it, else its
+  /// [manga]'s cover for the lock screen: its custom cover, else its
   /// source's, fetched with [headers].
   static Future<Uint8List?> coverOf(
     Manga manga, {

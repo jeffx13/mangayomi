@@ -16,7 +16,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:mangayomi/modules/library/providers/library_filter_provider.dart';
 
 class ChapterPageDownload extends ConsumerWidget {
-  /// What a finished download shows: its record holds nothing more.
+  /// Shown for a finished download, whose record has nothing more to show.
   static final _finished = Download(
     succeeded: 0,
     failed: 0,
@@ -84,7 +84,7 @@ class ChapterPageDownload extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = l10nLocalizations(context)!;
-    // null until the watch answers
+    // Null until the watch emits.
     final downloaded = ref.watch(
       downloadedChapterIdsProvider.select(
         (ids) => ids.asData?.value.contains(chapter.id),
@@ -96,8 +96,8 @@ class ChapterPageDownload extends ConsumerWidget {
     final pending = ref.watch(
       pendingDownloadsProvider.select((map) => map.asData?.value[chapter.id]),
     );
-    // Before the shared watches answer, the row's own record, as it was read
-    // before: a downloaded chapter flashed as not downloaded for a frame.
+    // Until the shared watches emit, use the row's own record, as before:
+    // otherwise a downloaded chapter flashed as not downloaded for a frame.
     final Download? download = downloaded == null || !pendingReady
         ? downloadRepository.getByChapterId(chapter.id)
         : downloaded

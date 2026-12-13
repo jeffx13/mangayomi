@@ -59,9 +59,8 @@ Future<Map<String, dynamic>> decodeMangayomiBackup(
         }
       });
 
-      // Its password ('backupEncryptionPassword') is kept only once the
-      // restore went through (doRestore): a preview or a cancel keeps this
-      // device's own.
+      // Its password ('backupEncryptionPassword') is only kept once the restore
+      // succeeds (doRestore): a preview or a cancel keeps this device's own.
       return backup;
     } catch (error) {
       if (!isBackupPasswordError(error, triedPassword: passwordToTry != null)) {

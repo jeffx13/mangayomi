@@ -75,8 +75,9 @@ void showDeleteMangaDialog({
                         : () async {
                             for (var manga in mangasList) {
                               final local = manga.isLocalArchive ?? false;
-                              // Files first: a local title's are its
-                              // chapters, read before its records go.
+                              // Delete files first: a local title's files are
+                              // its chapters, read before its records are
+                              // deleted.
                               if (deleteDownloads) {
                                 String mangaDirectory = "";
                                 if (local) {
@@ -130,10 +131,11 @@ void showDeleteMangaDialog({
 }
 
 /// Deletes the files of a local or imported title (zip, cbz, mp4, epub, an
-/// image folder), from the folder and so from every device that shares it,
-/// one iCloud Drive keeps off the device included. Returns the title's own
-/// folder, for the caller to remove once empty: never a local folder itself
-/// nor one the files were only kept in, as a desktop's Downloads.
+/// image folder) from its folder, and so from every device sharing it,
+/// including files iCloud Drive keeps off the device. Returns the title's
+/// own folder for the caller to remove once empty; never a local folder
+/// itself, or a folder the files were only kept in, like Downloads on
+/// desktop.
 Future<String> _deleteImport(Manga manga) async {
   final own = manga.source == 'local'
       ? await resolveLocalArchivePath(manga.link ?? '')
@@ -144,7 +146,7 @@ Future<String> _deleteImport(Manga manga) async {
     if (path == null || path.isEmpty) continue;
     final resolvedPath = await resolveLocalArchivePath(path);
     final dir = p.dirname(resolvedPath);
-    // on iOS this opens the folder for the app, as reading it does
+    // On iOS this grants the app access to the folder, as reading it does.
     await LocalDirectoryAccess.listDirectory(dir);
     if (p.basename(p.dirname(dir)) == 'imports' &&
         p.basename(dir) == '${manga.id}') {
@@ -152,7 +154,7 @@ Future<String> _deleteImport(Manga manga) async {
     }
     try {
       if (FileSystemEntity.isDirectorySync(resolvedPath)) {
-        // an image folder, inside the title's own
+        // An image folder inside the title's own folder.
         if (own != null && p.isWithin(own, resolvedPath)) {
           Directory(resolvedPath).deleteSync(recursive: true);
         }
@@ -168,9 +170,9 @@ Future<String> _deleteImport(Manga manga) async {
   return importDir;
 }
 
-/// Asks how the local book [manga] goes: out of the library (false), or
-/// with its file deleted from the folder too, on every device that shares
-/// it (true); null when kept.
+/// Asks how to remove the local book [manga]: from the library only
+/// (false), or also deleting its file from the folder, on every device
+/// sharing it (true); null to keep it.
 Future<bool?> askRemoveLocalTitle(BuildContext context, Manga manga) {
   final l10n = l10nLocalizations(context)!;
   return showDialog<bool>(
@@ -197,8 +199,8 @@ Future<bool?> askRemoveLocalTitle(BuildContext context, Manga manga) {
   );
 }
 
-/// Takes the local book [manga] out of the library, where the next scan
-/// leaves it, or with [deleteFile] deletes its file and forgets it.
+/// Removes the local book [manga] from the library, where the next scan
+/// leaves it out, or with [deleteFile] deletes its file and forgets it.
 Future<void> removeLocalTitle(Manga manga, {required bool deleteFile}) async {
   if (!deleteFile) {
     await mangaRepository.save(
@@ -292,7 +294,7 @@ void showImportLocalDialog(BuildContext context, ItemType itemType) {
                   onPressed: () async {
                     setState(() => isLoading = true);
                     try {
-                      // watched, as before: the provider is autoDispose
+                      // Watched, not read: the provider is autoDispose.
                       await ref.watch(
                         importArchivesFromFileProvider(
                           itemType: itemType,
@@ -302,8 +304,8 @@ void showImportLocalDialog(BuildContext context, ItemType itemType) {
                         ).future,
                       );
                     } catch (e, stack) {
-                      // said, and the dialog left to close: a failure used to
-                      // keep it spinning with Cancel off
+                      // Report the error and let the dialog close; a failure
+                      // used to leave it spinning with Cancel disabled.
                       toastError(e, stack: stack, source: 'local import');
                       if (context.mounted) setState(() => isLoading = false);
                       return;

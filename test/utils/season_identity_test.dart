@@ -94,8 +94,8 @@ void main() {
     });
 
     test('a number before a CJK chapter marker is the chapter', () {
-      // a translation keeping the original's per-volume marker after its
-      // own running number: two volumes' 第5章 are two chapters
+      // A translation that keeps the original's per-volume marker after its own
+      // running number: two volumes' 第5章 are two chapters.
       expect(parsed('Chapter 125 – 第5章'), (0, 125.0));
       expect(
         identity('Book', 'Chapter 125 – 第5章'),

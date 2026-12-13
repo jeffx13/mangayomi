@@ -844,7 +844,8 @@ void addTorrent(BuildContext context, {Manga? manga}) {
                 ).future,
               );
             } catch (e) {
-              // said, and the dialog stays to fix the link or pick again
+              // Show the error; the dialog stays open to fix the link or pick
+              // again.
               botToast(errorToastMessage(e, maxLength: 120), second: 4);
               if (context.mounted) setState(() => isLoading = false);
               return;

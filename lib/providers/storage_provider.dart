@@ -172,7 +172,7 @@ class StorageProvider {
       // The documents dir in iOS is already named "Mangayomi".
       // Appending "Mangayomi" to the documents dir would create
       // unnecessarily nested Mangayomi/Mangayomi/ folder.
-      // a folder from an older install or another device is not on this one
+      // A folder from an older install or another device isn't on this one.
       if (Platform.isIOS) {
         return Directory(Directory(p).existsSync() ? p : dir.path);
       }
@@ -214,12 +214,12 @@ class StorageProvider {
         : "";
     final folder =
         scanlator + (chapter.name ?? '').replaceForbiddenCharacters('_').trim();
-    // its id too when its download's files carry it (Download.namedById)
+    // Include its id when its download's files have it (Download.namedById).
     final byId =
         chapter.id != null &&
         (downloadRepository.getById(chapter.id!)?.namedById ?? false);
-    // a name of only dots or spaces was the title's own folder, or above it
-    // (Windows drops trailing ones)
+    // A name of only dots or spaces was the title's own folder, or its parent
+    // (Windows drops trailing ones).
     return Directory(
       path.join(
         basedir!.path,

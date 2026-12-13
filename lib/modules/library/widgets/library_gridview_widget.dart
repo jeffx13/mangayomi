@@ -95,7 +95,7 @@ class _LibraryGridViewWidgetState extends State<LibraryGridViewWidget> {
                       Stack(
                         children: [
                           // ── Top-left: Local + download count + unread count ──
-                          // the source under them, clear of the title below
+                          // The source below them, clear of the title.
                           PositionedDirectional(
                             top: ShioriSpace.s4,
                             start: ShioriSpace.s4,
@@ -137,12 +137,12 @@ class _LibraryGridViewWidgetState extends State<LibraryGridViewWidget> {
                       if (!widget.isComfortableGrid && !widget.isCoverOnlyGrid)
                         BottomTextWidget(
                           text: entry.name!,
-                          // the Continue button's place stays clear
+                          // Leave room for the Continue button.
                           endInset: widget.continueReaderBtn ? 40 : 0,
                         ),
 
-                      // its 44-point tap area around the 32-point button
-                      // drawn 8 points in
+                      // Its 44-point tap area around the 32-point button, drawn
+                      // 8 points in.
                       if (widget.continueReaderBtn)
                         PositionedDirectional(
                           bottom: 2,

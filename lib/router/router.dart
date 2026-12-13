@@ -257,7 +257,7 @@ class RouterNotifier extends ChangeNotifier {
     ),
     _genericRoute<int>(
       name: "novelReaderView",
-      // Linux has no WebView; Windows without WebView2 neither
+      // Linux has no WebView, and neither does Windows without WebView2.
       builder: (id) =>
           Platform.isLinux || (Platform.isWindows && webViewEnvironment == null)
           ? NovelReaderView(key: ValueKey('novelReader-$id'), chapterId: id)
@@ -435,8 +435,9 @@ class RouterNotifier extends ChangeNotifier {
   }
 }
 
-/// A reader's page: it moves as [transitionPage]'s, but comes in at once
-/// when a book read straight on turns to its next or previous section.
+/// A reader page: it animates like [transitionPage]'s, but appears
+/// instantly when a book read straight on moves to its next or previous
+/// section.
 class _ReaderPage<T> extends MaterialPage<T> {
   const _ReaderPage({required super.key, required super.child});
 
@@ -449,7 +450,7 @@ class _ReaderPage<T> extends MaterialPage<T> {
       settings: this,
       transitionDuration: Duration.zero,
       pageBuilder: (_, _, _) => child,
-      // going back moves, and swipes on Apple, as any page
+      // Going back animates, and swipes on Apple platforms, like any page.
       transitionsBuilder: (context, animation, secondaryAnimation, child) =>
           Theme.of(context).pageTransitionsTheme.buildTransitions<T>(
             ModalRoute.of(context)! as PageRoute<T>,

@@ -20,7 +20,7 @@ class SettingsEntry {
   /// The screen the setting lives on, shown as its path.
   final String Function(AppLocalizations) section;
 
-  /// The titled group on that screen that holds it, if any.
+  /// The titled group on that screen that contains it, if any.
   final String Function(AppLocalizations)? group;
   final String route;
 
@@ -1296,7 +1296,7 @@ final settingsIndex = <SettingsEntry>[
     group: (l) => l.book_lookup,
     route: '/novelReaderMode',
   ),
-  // read aloud, where the device can
+  // Read aloud, where the device supports it.
   if (!Platform.isLinux) ...[
     SettingsEntry(
       title: (l) => l.tts_speed,

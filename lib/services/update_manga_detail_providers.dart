@@ -205,7 +205,7 @@ Future<dynamic> updateMangaDetail(
         if (url == null || url.isEmpty) continue;
         final key = url.getUrlWithoutDomain;
 
-        // the source's own number is a place in its list, no identity
+        // The source's own number is a position in its list, not an identity.
         final named = chap.name != null && chap.number == null;
         final compositeKey = named
             ? recognition.chapterIdentityKey(
@@ -365,9 +365,9 @@ Future<dynamic> updateMangaDetail(
   }
 }
 
-// What other devices see of a row. A refresh that leaves it as it was keeps
-// the row's stamp: a newer stamp would carry this device's read marks and
-// library state over newer ones made elsewhere.
+// What other devices see of a row. A refresh that leaves it unchanged
+// keeps the row's timestamp: a newer one would carry this device's read
+// marks and library state over newer ones made elsewhere.
 Object _synced(Manga m) => (
   m.imageUrl,
   m.name,

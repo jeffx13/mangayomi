@@ -77,7 +77,7 @@ class TotalChapterCacheSizeState extends _$TotalChapterCacheSizeState {
   }
 }
 
-/// What the downloads take in the download folder, formatted.
+/// The space downloads take in the download folder, formatted.
 @riverpod
 Future<String> downloadsSize(Ref ref) async {
   final dir = await StorageProvider().getDirectory();
@@ -86,15 +86,15 @@ Future<String> downloadsSize(Ref ref) async {
       .formattedFileSize();
 }
 
-/// Deletes every downloaded chapter and episode, its files and its record,
-/// through the chapter, so nothing beside its own files goes.
+/// Deletes every downloaded chapter and episode, files and records,
+/// through the chapter, so nothing besides their own files is deleted.
 Future<void> deleteAllDownloads() async {
   final ids = await downloadRepository.getAllIds();
   for (final chapter in chapterRepository.getAllByIds(ids)) {
     if (chapter == null || chapter.manga.value == null) continue;
     await chapter.deleteDownloadedFiles();
   }
-  // records whose chapter is gone
+  // Records whose chapter no longer exists.
   for (final id in await downloadRepository.getAllIds()) {
     await downloadRepository.delete(id);
   }

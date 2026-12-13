@@ -105,7 +105,7 @@ class ChapterRepository {
   List<Chapter> getAllByMangaIdIndex(int? mangaId) =>
       isar.chapters.where().mangaIdEqualToAnyIsRead(mangaId).findAllSync();
 
-  /// Fires as a chapter of [mangaIds] is read or unread.
+  /// Emits when a chapter of [mangaIds] is marked read or unread.
   Stream<void> watchReadChangesOf(List<int> mangaIds) => isar.chapters
       .filter()
       .anyOf(mangaIds, (q, int id) => q.mangaIdEqualTo(id))
@@ -130,8 +130,8 @@ class ChapterRepository {
     () => isar.writeTxnSync(() => isar.chapters.putAllSync(chapters)),
   );
 
-  // Same transaction as putAll, plus the parent Manga, so what watches titles
-  // (the library's unread counts) sees the change. The title as stored: the
+  // Same transaction as putAll, plus the parent Manga, so watchers of titles
+  // (the library's unread counts) see the change. Uses the stored title: the
   // caller's copy may predate a sync or the reader, whose changes it undid.
   Future<void> putAllWithManga(List<Chapter> chapters, Manga manga) =>
       dbWriteQueue.run(() {

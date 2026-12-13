@@ -25,8 +25,8 @@ class SyncApiClient {
   static const supportedProtocolVersion = '1';
 
   /// Whether [server] speaks this build's protocol: false when it answered
-  /// without it, a throw when it could not be reached, so the two are told
-  /// apart (an older server was said to be out of reach).
+  /// without it, and a throw when it couldn't be reached, so the two can be
+  /// told apart (an older server was reported as unreachable).
   Future<bool> checkVersion(String server) async {
     final http.Response response;
     try {
@@ -37,7 +37,7 @@ class SyncApiClient {
       recordError(error, stack: stackTrace, source: 'sync_api_client');
       rethrow;
     }
-    // a proxy in front of a server that is down
+    // A proxy in front of a server that's down.
     if (response.statusCode >= 500) {
       throw HttpException('Sync server: HTTP ${response.statusCode}');
     }
@@ -47,7 +47,7 @@ class SyncApiClient {
       final supported = (body['supported'] as List?)?.cast<String>() ?? [];
       return supported.contains(supportedProtocolVersion);
     } catch (_) {
-      // an answer that is no version list: a page, not a sync server
+      // A response that isn't a version list: a web page, not a sync server.
       return false;
     }
   }

@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/modules/manga/detail/providers/state_providers.dart';
 
-// a new copy each time, as the page gets once the title is written
+// A new copy each time, as the page gets after the title is saved.
 Chapter _c(int id) => Chapter(mangaId: 1, name: 'Chapter $id')..id = id;
 
 void main() {

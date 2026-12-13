@@ -22,7 +22,7 @@ import 'package:protobuf/protobuf.dart';
 enum BackupType { unknown, mangayomi, mihon, aniyomi, kotatsu, neko }
 
 BackupType checkBackupType(String path, Archive archive) {
-  // by what it holds: a renamed backup was not recognised
+  // Detect by content: a renamed backup wasn't recognized.
   if ((archive.files.firstOrNull?.name ?? "").endsWith(".backup.db")) {
     return BackupType.mangayomi;
   } else if (path.toLowerCase().contains("kotatsu") &&

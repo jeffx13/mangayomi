@@ -25,7 +25,7 @@ jobs:
       # (Segmentation fault: 11); 1.99.1 links. Cargokit builds with this
       # one too. Move up once a newer Rust or Xcode links again.
       CARGOKIT_TOOLCHAIN: "1.99.1"
-      # logs each cargo command, toolchain included
+      # Logs each cargo command, including the toolchain.
       CARGOKIT_VERBOSE: "1"
     steps:
       - name: Checkout
@@ -57,8 +57,8 @@ jobs:
       - name: Print Xcode version
         run: xcodebuild -version
 
-      # The verbose log goes to a file, kept when the build fails; the job shows its
-      # errors, and which toolchain built each Rust crate.
+      # The verbose log goes to a file, kept when the build fails; the job shows
+      # its errors, and which toolchain built each Rust crate.
       - name: Build the IPA
         run: |
           if ! flutter build ios --release --no-codesign --verbose > build-ios.log 2>&1; then
@@ -92,5 +92,6 @@ jobs:
           artifacts: build/ios/iphoneos/Mangayomi-*.ipa
           generateReleaseNotes: true
           allowUpdates: true
-          # v0.9.107-test.1: a build to try, which the update check skips
+          # A tag like v0.9.107-test.1 is a test build, which the update check
+          # skips.
           prerelease: ${{ contains(github.ref_name, '-') }}

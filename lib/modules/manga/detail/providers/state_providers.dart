@@ -8,9 +8,9 @@ import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 part 'state_providers.g.dart';
 
-/// The chapters selected on a title's page, told apart by id: the page's
-/// chapters are new copies each time the title is written, as marking one
-/// read does, and the selection outlives them.
+/// The chapters selected on a title's page, by id: the page's chapters are
+/// new copies each time the title is saved (as marking one read does), and
+/// the selection outlives them.
 @riverpod
 class ChaptersListState extends _$ChaptersListState {
   @override
@@ -34,7 +34,7 @@ class ChaptersListState extends _$ChaptersListState {
     state = newList;
   }
 
-  /// Adds [chapters] to the selection, at once.
+  /// Adds [chapters] to the selection in one update.
   void selectMany(Iterable<Chapter> chapters) {
     final ids = {for (final c in state) c.id};
     state = [
@@ -44,8 +44,8 @@ class ChaptersListState extends _$ChaptersListState {
     ];
   }
 
-  /// The chapters of [chapters] not selected, in place of those that were;
-  /// none left ends the selection.
+  /// Selects the chapters of [chapters] that aren't selected, instead of
+  /// those that are; none left ends the selection.
   void invert(List<Chapter> chapters) {
     final ids = {for (final c in state) c.id};
     state = [
@@ -75,8 +75,8 @@ class ChaptersListState extends _$ChaptersListState {
     selectMany(allChapters.sublist(start, end + 1));
   }
 
-  /// The selected chapters as stored now, of [manga], to change: the
-  /// selection's own copies may be older than what was written since.
+  /// The selected chapters of [manga] as currently stored, to modify: the
+  /// selection's own copies may be older than later saves.
   List<Chapter> fresh(Manga? manga) => [
     for (final c in chapterRepository.getAllByIds([
       for (final c in state)
@@ -277,7 +277,7 @@ class ChaptersListttState extends _$ChaptersListttState {
 class ScanlatorsFilterState extends _$ScanlatorsFilterState {
   @override
   (List<String>, List<String>, List<String>) build(Manga manga) {
-    // again as the chapters change, for a refresh's new groups
+    // Recomputed as the chapters change, to pick up a refresh's new groups.
     final chapters = ref
         .watch(getChaptersStreamProvider(mangaId: manga.id!))
         .asData

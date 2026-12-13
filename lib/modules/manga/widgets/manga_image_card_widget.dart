@@ -342,8 +342,8 @@ Future<void> pushToMangaReaderDetail({
       }
     }
   } else {
-    // Added as from the title's page, with its categories and a check for
-    // the same title from another source; taken out only once confirmed.
+    // Added as from the title's page, with its categories and a check for the
+    // same title from another source; removed only once confirmed.
     final manga = await mangaRepository.findByIdAsync(mangaId);
     if (manga == null || !context.mounted) return;
     if ((manga.favorite ?? false) && manga.source == 'local') {

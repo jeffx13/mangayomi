@@ -44,7 +44,7 @@ class DetailGenreChip extends StatelessWidget {
   }
 }
 
-/// "+N": the genres not shown, shown on a tap.
+/// "+N": the hidden genres, shown on tap.
 class DetailMoreGenresChip extends StatelessWidget {
   const DetailMoreGenresChip({
     super.key,
@@ -60,7 +60,7 @@ class DetailMoreGenresChip extends StatelessWidget {
       _GenreChipFace(label: label, onTap: onTap);
 }
 
-/// A genre chip's look, 32 points tall, in a tap area 44 points tall.
+/// A genre chip's appearance: 32 points tall, in a 44-point tap area.
 class _GenreChipFace extends StatelessWidget {
   const _GenreChipFace({required this.label, required this.onTap});
 

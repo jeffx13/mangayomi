@@ -25,8 +25,9 @@ class LibraryCleanupRows extends ConsumerWidget {
           title: l10n.clean_database,
           subtitle: l10n.clean_database_desc,
           destructive: true,
-          // Local titles stay: a removed book's record keeps it off the
-          // shelf, and the next scan made any other back, progress lost.
+          // Local titles stay: a removed book's record keeps it out of the
+          // library, and the next scan brought any other back with its progress
+          // lost.
           onTap: () => _wipe(context, ref, [
             for (final manga in mangaRepository.getNonFavorites())
               if (manga.source != 'local') manga,
@@ -76,8 +77,8 @@ Future<void> _clearLibrary(BuildContext context, WidgetRef ref) async {
 
 /// Removes [mangas] after saying how many, which is the one number the
 /// reader needs before an action that can't be undone; with
-/// [offerDownloads], their downloaded files too, unless unticked: with the
-/// records gone, nothing would find those files again.
+/// [offerDownloads], their downloaded files too, unless unticked, since
+/// nothing would find those files again once the records are gone.
 Future<void> _wipe(
   BuildContext context,
   WidgetRef ref,

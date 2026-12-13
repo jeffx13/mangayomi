@@ -93,8 +93,8 @@ class MyAnimeList extends _$MyAnimeList
           'refresh_token': oldOAuth.refreshToken,
         },
       );
-      // refused: tried with the other client, then signed out; anything
-      // else is passing, and throws
+      // Rejected: retry with the other client, then sign out; any other failure
+      // is temporary, and throws.
       if (response.statusCode == 400 || response.statusCode == 401) {
         return null;
       }

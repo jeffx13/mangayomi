@@ -442,9 +442,9 @@ class TachiyomiRestoreService {
   return (seconds: durationMs ~/ 1000, lastReadMs: lastReadMs);
 }
 
-/// Brings a backup's marks onto a chapter already here, which a merge used to
-/// skip whole: read and bookmarked are only ever raised, and a position only
-/// fills an empty one.
+/// Merges a backup's marks into a chapter that already exists, which a
+/// merge used to skip entirely: read and bookmarked are only ever set, and
+/// a position only fills an empty one.
 void _mergeMarks(
   Chapter chapter, {
   required bool read,

@@ -4,24 +4,24 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:mangayomi/utils/log/logger.dart';
 
-/// What the app can tell of iOS's rotation lock, which no API reads.
+/// What the app can tell about iOS's rotation lock, which no API exposes.
 ///
-/// iOS turning the screen by itself proves the lock off. The app going
-/// inactive (Control Center, where the lock is switched, a call, the
+/// iOS rotating the screen by itself proves the lock is off. The app going
+/// inactive (Control Center, where the lock is toggled, a call, the
 /// notification shade, leaving the app) makes it unknown again. An
-/// orientation the app forces holds whatever the lock says, so every request
-/// goes through [setOrientations], which keeps the turns it causes from
-/// counting.
+/// orientation the app forces applies whatever the lock says, so every
+/// request goes through [setOrientations], which keeps the rotations it
+/// causes from counting.
 abstract final class RotationLock {
   static final _state = RotationLockState();
   static final _listeners = <void Function(bool landscape)>{};
   static bool _started = false;
 
-  /// True once iOS has turned the screen by itself since the app was last
+  /// True once iOS has rotated the screen by itself since the app was last
   /// inactive.
   static bool get knownOff => _state.knownOff;
 
-  /// Watches the screen from now on. iOS only, where the lock exists.
+  /// Starts watching the screen. iOS only, where the lock exists.
   static void start() {
     if (_started || !Platform.isIOS) return;
     _started = true;
@@ -29,14 +29,15 @@ abstract final class RotationLock {
     WidgetsBinding.instance.addObserver(_Observer());
   }
 
-  /// [onTurned] gets the screen's new way each time iOS turns it by itself.
+  /// Calls [onTurned] with the new orientation each time iOS rotates the
+  /// screen by itself.
   static void addListener(void Function(bool landscape) onTurned) =>
       _listeners.add(onTurned);
 
   static void removeListener(void Function(bool landscape) onTurned) =>
       _listeners.remove(onTurned);
 
-  /// Asks for [orientations]; empty means every one the app allows.
+  /// Requests [orientations]; empty means all the app allows.
   static Future<void> setOrientations(List<DeviceOrientation> orientations) {
     final landscape = _screenIsLandscape;
     if (landscape != null &&
@@ -82,7 +83,7 @@ class _Observer with WidgetsBindingObserver {
   }
 }
 
-/// [RotationLock]'s reckoning, apart from the platform for tests.
+/// [RotationLock]'s logic, separate from the platform for tests.
 @visibleForTesting
 class RotationLockState {
   /// Long enough for a forced turn to finish.
@@ -92,13 +93,13 @@ class RotationLockState {
   bool? _landscape;
   DateTime? _forcedAt;
 
-  /// The screen as it is when watching starts.
+  /// The screen orientation when watching starts.
   void seen(bool? landscape) => _landscape = landscape;
 
-  /// The app just forced the screen to turn.
+  /// The app just forced a rotation.
   void forced(DateTime now) => _forcedAt = now;
 
-  /// The screen is now [landscape]: true when that is iOS turning it by
+  /// The screen is now [landscape]; returns true when iOS rotated it by
   /// itself.
   bool screenChanged(bool landscape, DateTime now) {
     final was = _landscape;

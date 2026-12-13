@@ -1,9 +1,10 @@
-// The book reader's page: foliate-js's <foliate-view> and what follows the
-// text (the selection and highlight menus, the footnote card, the line
-// guide). It talks to the app through flutter_inappwebview's
-// `callHandler('reader', message)`; the app calls `window.reader.*` back.
-// Opened in a plain browser (dev/reader_serve.py) it logs its messages to the
-// console and `window.__messages`, and opens `?book=`.
+// The book reader's page. It hosts foliate-js's <foliate-view> and the
+// reader's own UI around the text: the selection and highlight menus, the
+// footnote card and the line guide. It sends messages to the app with
+// flutter_inappwebview's callHandler('reader', message), and the app calls
+// back through window.reader. Opened in a normal browser
+// (dev/reader_serve.py), it logs its messages to the console and
+// window.__messages, and opens the book given by ?book=.
 import './foliate/view.js'
 import { Overlayer } from './foliate/overlayer.js'
 import { FootnoteHandler } from './foliate/footnotes.js'
@@ -19,7 +20,10 @@ const platformReady = inApp
     : Promise.resolve()
 globalThis.__messages = []
 
-/** Sends [type] to the app; resolves with its answer. */
+/** The last message exchanged with the app, reported with a stall. */
+let lastActivity = ''
+
+/** Sends a message of [type] to the app and returns its reply. */
 const post = async (type, data = {}) => {
     const message = { type, ...data }
     if (!inApp) {
@@ -28,6 +32,7 @@ const post = async (type, data = {}) => {
         return globalThis.__answer?.(message) ?? null
     }
     await platformReady
+    if (type !== 'stall') lastActivity = type
     return globalThis.flutter_inappwebview.callHandler('reader', message)
 }
 
@@ -36,11 +41,22 @@ const report = (where, e) => post('error', {
     stack: String(e?.stack ?? '').slice(0, 1500),
 })
 addEventListener('error', e => {
-    // a layout that settles over two frames, not a fault
+    // Benign: the layout settled over two frames.
     if (/ResizeObserver loop/.test(e.message)) return
     report('error', e.error ?? e.message)
 })
 addEventListener('unhandledrejection', e => report('promise', e.reason))
+
+// Report stalls. A page that is busy for seconds looks frozen, so each
+// stall is logged with the last message exchanged with the app.
+let tick = performance.now()
+setInterval(() => {
+    const now = performance.now()
+    if (!document.hidden && now - tick > 2000)
+        post('stall', { ms: Math.round(now - tick), last: lastActivity })
+    tick = now
+}, 500)
+document.addEventListener('visibilitychange', () => { tick = performance.now() })
 
 const $ = s => document.querySelector(s)
 const bookEl = $('#book')
@@ -69,16 +85,21 @@ const defaults = {
     publisherStyles: true,
     view: 'paged', // paged | scrolled
     continuous: true, // scrolled: straight across chapter ends
-    pageTurn: 'slide', // slide | fade | none
+    pageTurn: 'slide', // slide | curl | fade | none
     taps: 'margins', // margins | forward | none
     spread: 'auto', // auto | off
     horizontal: false, // vertical books laid out horizontally
     lineGuide: false,
+    instantLookup: true, // a long-pressed word opens its card at once
+    // New highlights use the last color and style chosen.
+    highlightColor: 'yellow',
+    highlightUnderline: false,
     insets: { top: 44, bottom: 40, left: 0, right: 0 },
     labels: {
         copy: 'Copy', define: 'Define', translate: 'Translate',
         highlight: 'Highlight', note: 'Note', delete: 'Delete',
-        goToNote: 'Go to note', close: 'Close',
+        goToNote: 'Go to note', close: 'Close', retry: 'Retry',
+        slow: 'This chapter is taking too long to load.',
     },
 }
 let options = structuredClone(defaults)
@@ -113,7 +134,7 @@ const fontFaces = () => {
 
 const isCJK = lang => /^(zh|ja|ko)\b/i.test(lang ?? '')
 
-/** The CSS on top of a section: [before the book's, after it]. */
+/** Returns the CSS added to each section: [before the book's, after it]. */
 const bookStyles = () => {
     const o = options
     const web = kind === 'web'
@@ -144,13 +165,16 @@ const bookStyles = () => {
         body { color: inherit !important; background: transparent !important;
             -webkit-touch-callout: none; }
         body ${text} { color: inherit !important; }
+        body :where(h1, h2, h3, h4, h5, h6, em, i, strong, b, cite, small, code, kbd,
+            samp, font, sub, sup, u, q, abbr, dfn, label, caption, section, article,
+            aside, header, footer, nav, figure) { color: inherit !important; }
         a:any-link, a:any-link * { color: ${t.link} !important; }
         ${t.dark ? `body :where(div, p, span, section, article, aside, table, tr, td, th,
             blockquote, pre, code, ul, ol, li, dl, dd, dt, header, footer, figure, figcaption)
             { background-color: transparent !important; border-color: color-mix(in srgb,
             currentColor 25%, transparent) !important; }
             hr { border-color: color-mix(in srgb, currentColor 30%, transparent) !important; }
-            /* line art drawn for white paper would vanish on a dark page */
+            /* line art drawn for white paper disappears on a dark page */
             body img { background-color: #f2f2f2; }`
             : ''}
         ${o.horizontal ? 'body, body * { writing-mode: horizontal-tb !important; }' : ''}
@@ -180,8 +204,8 @@ const bookStyles = () => {
     return [before, after]
 }
 
-/** Marks a section's lines centred or right-aligned by the book, before our
- * justify or start applies, so they stay as the book has them. */
+/** Marks the lines a book centers or right-aligns, so our justify or start
+ * alignment does not override them. */
 const markAlignment = doc => {
     const ours = [...doc.querySelectorAll('style')]
         .filter(s => s.textContent.startsWith('/* mangayomi */'))
@@ -198,29 +222,47 @@ const markAlignment = doc => {
     }
 }
 
+/** Sets attribute [name] on [el] to [value] (null removes it), only when it
+ * changes: the paginator lays the book out again on every set, even to the
+ * same value. */
+const setAttribute = (el, name, value) => {
+    if (value == null) {
+        if (el.hasAttribute(name)) el.removeAttribute(name)
+    } else if (el.getAttribute(name) !== value) el.setAttribute(name, value)
+}
+
 const applyLayout = () => {
     const r = view?.renderer
     if (!r) return
     const o = options
     const { top, bottom, left, right } = o.insets
-    r.setAttribute('flow', o.view === 'scrolled' ? 'scrolled' : 'paginated')
-    r.setAttribute('gap', `${Math.max(0, o.margin) * 2}%`)
-    r.setAttribute('margin-top', `${top}px`)
-    r.setAttribute('margin-bottom', `${bottom}px`)
-    r.setAttribute('margin-left', `${left}px`)
-    r.setAttribute('margin-right', `${right}px`)
-    r.setAttribute('max-inline-size', o.maxWidth > 0 ? `${o.maxWidth}px` : '9999px')
-    // one column when scrolled, or the line runs twice as long
-    r.setAttribute('max-column-count', o.view === 'scrolled' || o.spread === 'off' ? '1' : '2')
-    if (o.view === 'scrolled' && !o.continuous) r.setAttribute('no-continuous-scroll', '')
-    else r.removeAttribute('no-continuous-scroll')
-    if (o.pageTurn === 'slide') {
-        r.setAttribute('animated', '')
-        r.setAttribute('turn-style', 'slide')
-    } else {
-        r.removeAttribute('animated')
-        r.removeAttribute('turn-style')
-    }
+    setAttribute(r, 'flow', o.view === 'scrolled' ? 'scrolled' : 'paginated')
+    setAttribute(r, 'gap', `${Math.max(0, o.margin) * 2}%`)
+    setAttribute(r, 'margin-top', `${top}px`)
+    setAttribute(r, 'margin-bottom', `${bottom}px`)
+    setAttribute(r, 'margin-left', `${left}px`)
+    setAttribute(r, 'margin-right', `${right}px`)
+    setAttribute(r, 'max-inline-size', o.maxWidth > 0 ? `${o.maxWidth}px` : '9999px')
+    // One column when scrolling, otherwise lines get twice as long.
+    setAttribute(r, 'max-column-count', o.view === 'scrolled' || o.spread === 'off' ? '1' : '2')
+    setAttribute(r, 'no-continuous-scroll', o.view === 'scrolled' && !o.continuous ? '' : null)
+    // The paginator animates slide and curl; fade is done in onRelocate.
+    const layered = o.pageTurn === 'slide' || o.pageTurn === 'curl'
+    setAttribute(r, 'animated', layered ? '' : null)
+    setAttribute(r, 'turn-style', layered ? o.pageTurn : null)
+}
+
+/** The CSS last applied. setStyles reflows every loaded section, so an
+ * unchanged style is not applied again. */
+let appliedStyles = null
+const applyStyles = () => {
+    const r = view?.renderer
+    if (!r) return
+    const styles = bookStyles()
+    const key = styles.join('\n')
+    if (key === appliedStyles) return
+    appliedStyles = key
+    r.setStyles(styles)
 }
 
 const applyTheme = () => {
@@ -248,7 +290,7 @@ const setOptions = (next = {}) => {
     applyTheme()
     applyLayout()
     applyGuide()
-    if (view?.renderer) view.renderer.setStyles(bookStyles())
+    applyStyles()
 }
 
 // ---------------------------------------------------------------------------
@@ -260,26 +302,32 @@ let kind = 'book' // or 'web'
 let webSections = []
 const footnotes = new FootnoteHandler()
 const annotations = new Map() // full CFI -> annotation
-let lastColor = 'yellow'
-let lastUnderline = false
 let lastTapOnAnnotation = 0
 let selectionCleared = 0
 let lastJumpPage = null
 
-/** A web novel as a foliate book: each chapter a section, its HTML asked of
- * the app as it comes into view (and the next ones ahead). */
+// While set, a web novel's search only covers the chapters already loaded.
+let searchingLoaded = false
+
+/** Wraps a web novel as a foliate book: each chapter is a section whose
+ * HTML is requested from the app when it comes into view, and for the next
+ * ones ahead. */
 const makeWebBook = ({ sections, title, language }) => {
     const cache = new Map()
     const html = index => {
         if (!cache.has(index)) {
-            const p = post('section', { index }).then(page => {
+            // Time out: a source that never answers would block every page turn.
+            const late = new Promise((_, reject) =>
+                setTimeout(() => reject(new Error(options.labels.slow)), 45000))
+            const p = Promise.race([post('section', { index }), late]).then(page => {
                 if (typeof page !== 'string') throw new Error('no text')
                 return page
             }).catch(e => {
                 cache.delete(index)
+                const text = s => String(s).replace(/[<&]/g, '')
                 return `<!DOCTYPE html><html><body><p class="mg-error">${
-                    String(e?.message ?? e).replace(/[<&]/g, '')}</p>
-                    <p><a href="#mg-retry-${index}">Retry</a></p></body></html>`
+                    text(e?.message ?? e)}</p><p><a href="#mg-retry-${index}">${
+                    text(options.labels.retry)}</a></p></body></html>`
             })
             cache.set(index, p)
         }
@@ -294,22 +342,27 @@ const makeWebBook = ({ sections, title, language }) => {
             id: `${i}`,
             linear: 'yes',
             size: 3000,
+            // A chapter can be loaded twice (the page and a footnote card).
             load: async () => {
                 const url = URL.createObjectURL(new Blob([await html(i)], { type: 'text/html' }))
-                urls.set(i, url)
+                if (!urls.has(i)) urls.set(i, new Set())
+                urls.get(i).add(url)
                 return url
             },
             unload: () => {
-                const url = urls.get(i)
-                if (url) URL.revokeObjectURL(url)
+                for (const url of urls.get(i) ?? []) URL.revokeObjectURL(url)
                 urls.delete(i)
             },
-            createDocument: async () =>
-                new DOMParser().parseFromString(await html(i), 'text/html'),
+            // Searching loaded chapters only gives the others an empty document.
+            createDocument: async () => new DOMParser().parseFromString(
+                searchingLoaded && !cache.has(i) ? '<!DOCTYPE html><html><body></body></html>' : await html(i),
+                'text/html'),
+            // Resolve in-chapter links ("#note1") against this chapter.
+            resolveHref: href => String(href).startsWith('#') ? `${i}${href}` : href,
         })),
         resolveHref: href => {
             const [i, frag] = String(href).split('#')
-            const index = Number(i)
+            const index = i === '' ? NaN : Number(i)
             if (!Number.isInteger(index)) return null
             return { index, anchor: frag ? doc => doc.getElementById(frag) : () => 0 }
         },
@@ -320,8 +373,8 @@ const makeWebBook = ({ sections, title, language }) => {
     }
 }
 
-/** Web novels keep places relative to their chapter: these turn one into
- * the book's whole CFI and back. */
+/** Web novels store positions relative to their chapter; these convert
+ * between that and a CFI for the whole book. */
 const toFull = (cfi, index) => kind === 'web' && cfi && index != null
     ? CFI.joinIndir(view.getCFI(index), cfi) : cfi
 const toStored = (cfi, index, range) => kind === 'web'
@@ -336,7 +389,7 @@ const tocOf = items => (items ?? []).map(({ label, href, subitems }) => ({
     ...(subitems?.length ? { subitems: tocOf(subitems) } : {}),
 }))
 
-/** Print page labels by section start, for the contents. */
+/** The print page label at the start of each section, for the contents. */
 const firstPages = () => {
     const pages = view.book.pageList ?? []
     const out = new Map()
@@ -355,6 +408,7 @@ const open = async ({ url, sections, title, language, position, textStart,
     kind = sections ? 'web' : 'book'
     webSections = sections ?? []
     if (view) { view.close(); view.remove() }
+    appliedStyles = null
     view = document.createElement('foliate-view')
     bookEl.replaceChildren(view)
     view.addEventListener('relocate', onRelocate)
@@ -374,16 +428,16 @@ const open = async ({ url, sections, title, language, position, textStart,
         post('failed', { message: String(e?.message ?? e), name: e?.name ?? '' })
         return
     }
-    // the view's relocate leaves out why it moved and the section's share
+    // The view's relocate event lacks the reason and the section fraction.
     view.renderer.addEventListener('relocate', e => {
         sectionFraction = e.detail.fraction ?? 0
         lastReason = e.detail.reason ?? null
     })
     applyLayout()
-    view.renderer.setStyles(bookStyles())
+    applyStyles()
 
-    // An exact place; else a section and the share of it read (as versions
-    // before 0.9.108 kept it); else the book's text start, or its beginning.
+    // Where to open: an exact position, else a section and the fraction read in
+    // it (as stored before 0.9.108), else the start of the text or the book.
     let lastLocation = null
     let placed = false
     if (position?.cfi) lastLocation = toFull(position.cfi, position.index)
@@ -444,13 +498,13 @@ const open = async ({ url, sections, title, language, position, textStart,
     })
 }
 
-/** The id the app's rows know [index] by: the spine's idref for an EPUB. */
+/** The id the app stores for section [index]: the spine idref for an EPUB. */
 const sectionIdOf = index => {
     const href = view.book.sections[index]?.id
     return view.book.resources?.getItemByHref?.(href)?.id ?? href ?? `${index}`
 }
 
-/** A section by its id: the path foliate knows it by, or its manifest id. */
+/** Finds a section by id: its path in foliate, or its manifest id. */
 const sectionIndex = id => {
     const sections = view.book.sections
     let i = sections.findIndex(s => s.id === id)
@@ -462,8 +516,8 @@ const sectionIndex = id => {
     return i
 }
 
-/** The app's copy of the book's cover and details, for a book it cannot
- * read itself (Kindle, FB2). */
+/** Gets the cover and details from the app, for books whose metadata
+ * foliate can't read (Kindle, FB2). */
 const details = async () => {
     const blob = await view.book.getCover?.()
     let cover = null
@@ -493,7 +547,7 @@ const onRelocate = e => {
         void bookEl.offsetWidth
         bookEl.classList.add('fade')
     }
-    // the renderer's own relocate, with this section's share, comes after
+    // The renderer's relocate, which has the section fraction, comes after.
     queueMicrotask(() => sendRelocate(d))
 }
 
@@ -531,8 +585,9 @@ const bookmarkHere = (range, index) => {
             const point = anchor(range.startContainer.ownerDocument)
             const at = point?.startContainer ? point : null
             if (!at) continue
+            // On this page: at or after its start and before its end.
             if (range.compareBoundaryPoints(Range.START_TO_START, at) <= 0
-                && range.compareBoundaryPoints(Range.END_TO_START, at) >= 0) return a.id
+                && range.compareBoundaryPoints(Range.START_TO_END, at) > 0) return a.id
         } catch {}
     }
     return null
@@ -547,6 +602,8 @@ const onLoad = ({ detail: { doc, index } }) => {
     doc.addEventListener('click', e => setTimeout(() => onTap(e, doc), 0))
     doc.addEventListener('keydown', onKey)
     doc.addEventListener('selectionchange', () => onSelection(doc, index))
+    doc.addEventListener('touchstart', () => { touchDownAt = performance.now() }, { passive: true })
+    doc.addEventListener('touchend', () => { touchUpAt = performance.now() }, { passive: true })
     doc.addEventListener('contextmenu', e => e.preventDefault())
     bindRetry(doc, index)
 }
@@ -561,9 +618,9 @@ const bindRetry = (doc, index) => {
     }
 }
 
-/** A web chapter that failed is asked for again and put into its page in
- * place: foliate keeps a section it has loaded, so going to it again would
- * show the same error. */
+/** Fetches a failed web chapter again and puts it into its page. Going to
+ * the section again would show the same error, since foliate keeps loaded
+ * sections. */
 const refill = async (doc, index) => {
     view.book.retry?.(index)
     const page = await view.book.sections[index].createDocument()
@@ -571,11 +628,14 @@ const refill = async (doc, index) => {
     doc.body.replaceChildren(...[...page.body.childNodes].map(n => doc.importNode(n, true)))
     markAlignment(doc)
     bindRetry(doc, index)
+    for (const [key, a] of annotations) {
+        if (a.index === index && a.kind === 'highlight') view.addAnnotation({ value: key })
+    }
 }
 
 const frameOf = doc => doc.defaultView?.frameElement
 
-/** [rect] of something in [doc], in this page's coordinates. */
+/** Converts [rect] from [doc]'s coordinates to this page's. */
 const outerRect = (doc, rect) => {
     const frame = frameOf(doc)?.getBoundingClientRect() ?? { left: 0, top: 0 }
     return {
@@ -589,7 +649,7 @@ const onTap = (e, doc) => {
     if (e.target?.closest?.('a[href]')) return
     if (performance.now() - lastTapOnAnnotation < 400) return
     if (lookup) {
-        // a second click picking another word comes within this
+        // Wait for a second click that selects another word.
         lookupEnding(400)
         return
     }
@@ -656,6 +716,11 @@ const zoomImage = async img => {
         const src = img.currentSrc || img.src || img.getAttribute?.('href')
             || img.getAttributeNS?.('http://www.w3.org/1999/xlink', 'href')
         if (!src) return
+        // The page can only fetch from its own origin; the app downloads web images.
+        if (/^https?:/i.test(src) && new URL(src).origin !== location.origin) {
+            post('image', { url: src })
+            return
+        }
         const blob = await (await fetch(src)).blob()
         post('image', { data: await toBase64(blob), type: blob.type })
     } catch (e) {
@@ -669,59 +734,83 @@ const zoomImage = async img => {
 
 let selectionTimer
 let menuFor = null // { doc, index, range } or { annotation }
-// While the app's lookup card is open: { doc, text }. The looked-up words
-// stay selected, a new selection goes to the card instead of the menu, and
-// a tap on the page closes the card.
+// The open lookup card, if any: { doc, text, range, marked }. The words
+// looked up stay selected, or get a light mark once iOS clears the
+// selection. A new selection updates the card; a tap on the page closes it.
 let lookup = null
 let lookupTimer
 let lookupDeadline = Infinity
+// On iOS a tap on the menu can clear the book's selection; that should not
+// close the card.
+let menuTapAt = -Infinity
+// The last touch on the page, to tell a tap from a long press elsewhere.
+let touchDownAt = -Infinity
+let touchUpAt = -Infinity
+const LOOKUP_MARK = 'mg-lookup'
+
+/** Whether [text] is a single word, which opens the card without the menu. */
+const isWord = text => text.length <= 24 && /^[\p{L}\p{M}\p{N}'’-]+$/u.test(text)
 
 const onSelection = (doc, index) => {
     clearTimeout(selectionTimer)
-    // a word being picked keeps the card, before it settles
+    // Keep the card while a new selection is being made.
     if (lookup && !doc.getSelection()?.isCollapsed) keepLookup()
     selectionTimer = setTimeout(() => {
         const sel = doc.getSelection()
         if (!sel || sel.isCollapsed || sel.rangeCount === 0 || !sel.toString().trim()) {
+            if (lookup?.doc === doc && performance.now() - menuTapAt < 1000) {
+                markLookup()
+                return
+            }
             if (menuFor?.doc === doc) {
                 hideMenu()
                 selectionCleared = performance.now()
             }
-            // a tap that clears the selection may send no click; picking
-            // another word clears it too, and selects that in time
-            if (lookup?.doc === doc) lookupEnding(1200)
+            // A tap that clears the selection may not fire a click. A long press on
+            // another word also clears it, then selects the new word shortly after.
+            const tapped = touchUpAt > touchDownAt && touchUpAt - touchDownAt < 350
+                && performance.now() - touchUpAt < 1000
+            if (lookup?.doc === doc) lookupEnding(tapped ? 150 : 1200)
             return
         }
-        const range = sel.getRangeAt(0)
-        if (lookup) lookUp('lookup', doc, index, range)
-        else showSelectionMenu(doc, index, range)
+        // Clone it: the selection's range is live.
+        const range = sel.getRangeAt(0).cloneRange()
+        const text = selectionText(range)
+        const words = text.split(' ').length
+        if (lookup || (options.instantLookup && isWord(text))) lookUp('lookup', doc, index, range)
+        else if (words <= 3 && text.length <= 60) post('prefetch', { text, lang: langOf(doc) })
+        showSelectionMenu(doc, index, range)
     }, lookup ? 400 : 140)
 }
 
-/** Sends [range] to the app's lookup card as [type], keeping it selected. */
+const langOf = doc => doc.documentElement.lang || view.language?.canonical || ''
+
+/** Opens the app's lookup card for [range] as [type], keeping it selected. */
 const lookUp = (type, doc, index, range) => {
     keepLookup()
     hideMenu()
     const text = selectionText(range)
+    if (!text) return
     if (type === 'lookup' && lookup?.doc === doc && lookup.text === text) return
-    lookup = { doc, text }
+    unmarkLookup()
+    lookup = { doc, text, range, marked: null }
     const rects = [...range.getClientRects()].filter(r => r.width || r.height)
     const middle = rects.length
         ? (outerRect(doc, rects[0]).top + outerRect(doc, rects.at(-1)).bottom) / 2
         : innerHeight / 2
     post(type, {
         text,
-        lang: doc.documentElement.lang || view.language?.canonical || '',
+        lang: langOf(doc),
         context: sentenceOf(range),
-        // the card goes to the other half of the screen
+        // Show the card on the other half of the screen.
         lower: middle > innerHeight / 2,
-        // where a saved word was met, as highlights keep it
+        // Where the word was found, stored like a highlight's position.
         index, cfi: toStored(view.getCFI(index, range), index, range),
     })
 }
 
-/** Closes the card in [ms] unless a new selection comes first; never later
- * than a close already on its way. */
+/** Closes the card in [ms] unless a new selection comes first, but never
+ * later than a close already scheduled. */
 const lookupEnding = ms => {
     const at = performance.now() + ms
     if (at >= lookupDeadline) return
@@ -740,12 +829,33 @@ const keepLookup = () => {
     lookupDeadline = Infinity
 }
 
+/** Lightly marks the looked-up words once iOS has cleared the selection. */
+const markLookup = () => {
+    if (!lookup || lookup.marked) return
+    const overlayer = view.renderer.getContents().find(c => c.doc === lookup.doc)?.overlayer
+    overlayer?.add(LOOKUP_MARK, lookup.range, Overlayer.highlight, { color: options.theme.link })
+    lookup.marked = overlayer ?? null
+}
+
+const unmarkLookup = () => {
+    lookup?.marked?.remove(LOOKUP_MARK)
+    if (lookup) lookup.marked = null
+}
+
 const endLookup = () => {
     keepLookup()
+    unmarkLookup()
     const doc = lookup?.doc
     lookup = null
     doc?.getSelection()?.removeAllRanges()
     selectionCleared = performance.now()
+}
+
+/** Closes the lookup card; Copy, Highlight and Note end the lookup. */
+const closeLookup = () => {
+    if (!lookup) return
+    endLookup()
+    post('lookupClose')
 }
 
 const button = (label, action, cls) => {
@@ -753,8 +863,11 @@ const button = (label, action, cls) => {
     b.type = 'button'
     b.textContent = label
     if (cls) b.className = cls
-    // keeps the book's selection: no focus moves to the menu
-    b.addEventListener('pointerdown', e => e.preventDefault())
+    // Keep focus, and so the book's selection, off the menu.
+    b.addEventListener('pointerdown', e => {
+        e.preventDefault()
+        menuTapAt = performance.now()
+    })
     b.addEventListener('mousedown', e => e.preventDefault())
     b.addEventListener('click', e => { e.preventDefault(); action() })
     return b
@@ -777,16 +890,21 @@ const place = rects => {
 
 const selectionText = range => range.toString().replace(/\s+/g, ' ').trim()
 
-/** The sentence around [range], for the dictionary card. */
+const sentenceStops = ['.', '!', '?', '。', '！', '？']
+
+/** Returns the sentence containing [range], for the dictionary card. */
 const sentenceOf = range => {
-    const block = range.startContainer.parentElement?.closest('p, li, dd, blockquote, h1, h2, h3, h4, h5, h6, div')
-    const text = (block?.textContent ?? '').replace(/\s+/g, ' ')
     const word = selectionText(range)
-    const at = text.indexOf(word)
-    if (at < 0) return word
-    const start = Math.max(text.lastIndexOf('.', at), text.lastIndexOf('。', at),
-        text.lastIndexOf('!', at), text.lastIndexOf('?', at)) + 1
-    const ends = ['.', '。', '!', '?'].map(c => text.indexOf(c, at + word.length)).filter(i => i >= 0)
+    const block = range.startContainer.parentElement?.closest('p, li, dd, blockquote, h1, h2, h3, h4, h5, h6, div')
+    if (!block) return word
+    const text = block.textContent.replace(/\s+/g, ' ')
+    // The offset of this selection, not of the word's first occurrence.
+    const before = range.cloneRange()
+    before.setStart(block, 0)
+    before.setEnd(range.startContainer, range.startOffset)
+    const at = before.toString().replace(/\s+/g, ' ').length
+    const start = Math.max(...sentenceStops.map(c => text.lastIndexOf(c, at - 1))) + 1
+    const ends = sentenceStops.map(c => text.indexOf(c, at + word.length)).filter(i => i >= 0)
     const end = ends.length ? Math.min(...ends) + 1 : text.length
     return text.slice(start, end).trim().slice(0, 400)
 }
@@ -795,19 +913,28 @@ const showSelectionMenu = (doc, index, range) => {
     const l = options.labels
     const text = selectionText(range)
     menuFor = { doc, index, range }
+    menu.classList.remove('stack')
     menu.replaceChildren(
-        button(l.copy, () => { post('copy', { text }); clearSelection(doc) }),
+        button(l.copy, () => {
+            post('copy', { text })
+            closeLookup()
+            clearSelection(doc)
+        }),
         button(l.define, () => lookUp('define', doc, index, range)),
         button(l.translate, () => lookUp('translate', doc, index, range)),
         button(l.highlight, () => {
             const a = highlight(doc, index, range)
+            closeLookup()
             clearSelection(doc)
             if (a) showAnnotationMenu(a)
         }),
+        // Nothing is drawn until the app saves a note for it.
         button(l.note, () => {
-            const a = highlight(doc, index, range)
+            const a = newHighlight(index, range)
+            const there = sameHighlight(a)
+            closeLookup()
             clearSelection(doc)
-            if (a) post('note', { annotation: a })
+            post('note', there ? { annotation: there } : { annotation: a, draft: true })
         }),
     )
     const rects = [...range.getClientRects()]
@@ -823,6 +950,7 @@ const clearSelection = doc => {
 
 const hideMenu = () => {
     menu.hidden = true
+    menu.classList.remove('stack')
     menuFor = null
 }
 
@@ -833,16 +961,31 @@ const hideMenu = () => {
 const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(12)),
     b => (b % 36).toString(36)).join('')
 
-const highlight = (doc, index, range) => {
+/** Creates a highlight of [range] without drawing or saving it. */
+const newHighlight = (index, range) => {
     const cfi = view.getCFI(index, range)
     const now = Date.now()
-    const a = {
+    return {
         id: newId(), kind: 'highlight', cfi: toStored(cfi, index, range), index,
         sectionId: sectionIdOf(index),
         text: selectionText(range).slice(0, 1000),
-        color: lastColor, underline: lastUnderline, note: '',
-        created: now, updated: now,
+        color: options.highlightColor, underline: options.highlightUnderline,
+        note: '', created: now, updated: now,
     }
+}
+
+/** Returns the existing highlight on exactly the same words as [a]. */
+const sameHighlight = a => {
+    const full = toFull(a.cfi, a.index)
+    return [...annotations.values()].find(x => x.kind === 'highlight' && x.id !== a.id
+        && toFull(x.cfi, x.index) === full)
+}
+
+const highlight = (doc, index, range) => {
+    const a = newHighlight(index, range)
+    // One highlight per range: show the existing one's menu.
+    const there = sameHighlight(a)
+    if (there) return there
     addAnnotation(a)
     post('annotation', { op: 'add', annotation: a })
     return a
@@ -872,8 +1015,26 @@ const onDrawAnnotation = e => {
     const a = annotations.get(annotation.value)
     if (!a) return
     const color = colors[a.color] ?? colors.yellow
-    if (a.underline) draw(Overlayer.underline, { color, width: 3, padding: 2 })
-    else draw(Overlayer.highlight, { color })
+    const mark = a.underline ? Overlayer.underline : Overlayer.highlight
+    draw(a.note ? withNoteDot(mark) : mark,
+        a.underline ? { color, width: 3, padding: 2 } : { color })
+}
+
+/** Draws [mark] with a dot after its last line, for a highlight with a note. */
+const withNoteDot = mark => (rects, opts) => {
+    const svg = 'http://www.w3.org/2000/svg'
+    const g = document.createElementNS(svg, 'g')
+    g.append(mark(rects, opts))
+    const last = rects.at(-1)
+    if (last) {
+        const dot = document.createElementNS(svg, 'circle')
+        dot.setAttribute('cx', last.right + 4)
+        dot.setAttribute('cy', last.top + 3)
+        dot.setAttribute('r', 3.5)
+        dot.setAttribute('fill', opts.color)
+        g.append(dot)
+    }
+    return g
 }
 
 const onShowAnnotation = e => {
@@ -887,30 +1048,46 @@ const showAnnotationMenu = (a, { range } = {}) => {
     const l = options.labels
     const update = change => {
         Object.assign(a, change, { updated: Date.now() })
-        if (change.color) lastColor = change.color
-        if ('underline' in change) lastUnderline = change.underline
         addAnnotation(a)
         post('annotation', { op: 'update', annotation: a })
+        // Remember the style for the next highlight.
+        options.highlightColor = a.color
+        options.highlightUnderline = a.underline
+        post('highlightStyle', { color: a.color, underline: a.underline })
         showAnnotationMenu(a)
     }
+    const row = (...buttons) => {
+        const div = document.createElement('div')
+        div.className = 'row'
+        div.append(...buttons)
+        return div
+    }
+    const editNote = () => { hideMenu(); post('note', { annotation: a }) }
     menuFor = { annotation: a }
     menu.replaceChildren(
-        ...Object.keys(colors).map(name => {
-            const b = button('', () => update({ color: name, underline: false }),
-                `swatch${a.color === name && !a.underline ? ' on' : ''}`)
-            b.style.setProperty('--c', colors[name])
-            b.setAttribute('aria-label', name)
-            return b
-        }),
-        button('U', () => update({ underline: !a.underline }), `underline${a.underline ? ' on' : ''}`),
-        button(l.note, () => { hideMenu(); post('note', { annotation: a }) }),
-        button(l.copy, () => { hideMenu(); post('copy', { text: a.text }) }),
-        button(l.delete, () => {
-            hideMenu()
-            removeAnnotation(a.id)
-            post('annotation', { op: 'delete', annotation: { ...a, deleted: true, updated: Date.now() } })
-        }),
+        // A preview of the note.
+        ...(a.note ? [button(a.note, editNote, 'preview')] : []),
+        row(
+            ...Object.keys(colors).map(name => {
+                const b = button('', () => update({ color: name, underline: false }),
+                    `swatch${a.color === name && !a.underline ? ' on' : ''}`)
+                b.style.setProperty('--c', colors[name])
+                b.setAttribute('aria-label', name)
+                return b
+            }),
+            button('U', () => update({ underline: !a.underline }), `underline${a.underline ? ' on' : ''}`),
+        ),
+        row(
+            button(l.note, editNote),
+            button(l.copy, () => { hideMenu(); post('copy', { text: a.text }) }),
+            button(l.delete, () => {
+                hideMenu()
+                removeAnnotation(a.id)
+                post('annotation', { op: 'delete', annotation: { ...a, deleted: true, updated: Date.now() } })
+            }),
+        ),
     )
+    menu.classList.add('stack')
     let rects
     try {
         const r = range ?? (() => {
@@ -925,7 +1102,7 @@ const showAnnotationMenu = (a, { range } = {}) => {
     place([rects[0], rects.at(-1)])
 }
 
-/** A place bookmark on the page shown, or off it when it has one. */
+/** Adds a bookmark to the current page, or removes the one it has. */
 const toggleBookmark = () => {
     const loc = view.lastLocation
     if (!loc) return
@@ -961,11 +1138,13 @@ const onLink = e => {
     const { href } = e.detail
     if (String(href).startsWith(`${location.origin}`) && String(href).includes('#mg-retry-')) return
     const from = view.lastLocation
-    // a note reference opens its note in a card
+    // Footnote references open the note in a card.
     const handled = footnotes.handle(view.book, e)
     if (handled) {
+        const asked = ++noteAsked
         handled.catch(err => {
-            // not a note after all, or it could not be shown: follow it
+            if (asked !== noteAsked) return
+            // Not a footnote, or it failed to load: follow the link instead.
             console.warn(err)
             closeNote()
             jumpTo(href, from)
@@ -983,8 +1162,9 @@ const jumpTo = async (href, from) => {
 }
 
 let noteView = null
-// The note's own view must be on the page to load: it goes in the card,
-// which shows once the note is in.
+let noteAsked = 0
+// The note's view must be in the document to load, so it goes into the
+// card, which is shown once the note has loaded.
 footnotes.addEventListener('before-render', e => {
     const { view: nv } = e.detail
     closeNote()
@@ -1002,7 +1182,7 @@ footnotes.addEventListener('before-render', e => {
     note.classList.add('loading')
     note.hidden = false
     nv.renderer.setAttribute('flow', 'scrolled')
-    // the note alone, not the sections around it
+    // Show only the note, not the sections around it.
     nv.renderer.setAttribute('no-continuous-scroll', '')
     nv.renderer.setAttribute('no-preload', '')
     nv.renderer.setAttribute('margin-top', '12px')
@@ -1012,12 +1192,13 @@ footnotes.addEventListener('before-render', e => {
 })
 footnotes.addEventListener('render', e => {
     const { view: nv, href } = e.detail
+    if (nv !== noteView) return
     const l = options.labels
     note.querySelector('.actions').replaceChildren(
         button(l.goToNote, () => { closeNote(); jumpTo(href, view.lastLocation) }),
         button(l.close, closeNote),
     )
-    // as tall as the note, up to just over half the screen
+    // Fit the note's height, up to just over half the screen.
     const body = note.querySelector('.body')
     const h = nv.renderer.getContents()[0]?.doc?.documentElement?.getBoundingClientRect().height
     if (h) body.style.height = `${Math.min(Math.ceil(h) + 28, innerHeight * 0.55)}px`
@@ -1055,14 +1236,21 @@ const closeNote = () => {
 // Search and read aloud
 // ---------------------------------------------------------------------------
 
-let searchRun = 0
-const search = async query => {
-    const run = ++searchRun
+let searchStop = null
+/** Searches the book for [query]. For a web novel only the loaded chapters
+ * are searched, unless [all] is set. */
+const search = async (query, all = false) => {
+    searchStop?.abort()
+    const stop = searchStop = new AbortController()
     view.clearSearch()
     if (!query?.trim()) return
+    searchingLoaded = kind === 'web' && !all
     try {
-        for await (const result of view.search({ query, matchCase: false, matchDiacritics: false, matchWholeWords: false })) {
-            if (run !== searchRun) return
+        for await (const result of view.search({
+            query, matchCase: false, matchDiacritics: false, matchWholeWords: false,
+            signal: stop.signal,
+        })) {
+            if (stop.signal.aborted) return
             if (result === 'done') break
             if (result.progress != null) post('searchProgress', { progress: result.progress })
             if (result.subitems) post('searchResults', {
@@ -1072,39 +1260,42 @@ const search = async query => {
         }
     } catch (e) {
         report('search', e)
+    } finally {
+        if (stop === searchStop) searchingLoaded = false
     }
-    if (run === searchRun) post('searchDone', { query })
+    if (!stop.signal.aborted) post('searchDone', { query, all: kind !== 'web' || all })
 }
 
 const blocks = doc => [...doc.body?.querySelectorAll('p, li, h1, h2, h3, h4, h5, h6, blockquote, dd, dt, pre, td') ?? []]
     .filter(el => !el.querySelector('p, li, blockquote, h1, h2, h3, h4, h5, h6'))
 const norm = s => (s ?? '').replace(/\s+/g, ' ').trim()
 
-let ttsKey = null
-/** Marks the block of the section on show that reads [text], and shows it. */
+const TTS_MARK = 'mg-tts'
+// The block read last, so a repeated line is matched after it.
+let ttsLast = null
+/** Highlights the block that starts with [text] and scrolls to it. */
 const ttsMark = text => {
     ttsClear()
     const want = norm(text).slice(0, 60)
     if (!want) return false
-    for (const { doc, index, overlayer } of view.renderer.getContents()) {
-        const el = blocks(doc).find(b => norm(b.textContent).startsWith(want))
+    for (const { doc, overlayer } of view.renderer.getContents()) {
+        const all = blocks(doc).filter(b => norm(b.textContent).startsWith(want))
+        const el = all.find(b => ttsLast?.ownerDocument === doc
+            && ttsLast.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) ?? all[0]
         if (!el) continue
         const range = doc.createRange()
         range.selectNodeContents(el)
-        const cfi = view.getCFI(index, range)
-        ttsKey = cfi
-        overlayer?.add(cfi, range, Overlayer.highlight, { color: options.theme.link })
+        ttsLast = el
+        overlayer?.add(TTS_MARK, range, Overlayer.highlight, { color: options.theme.link })
         view.renderer.scrollToAnchor?.(range, false)
         return true
     }
     return false
 }
 const ttsClear = () => {
-    if (!ttsKey) return
-    for (const { overlayer } of view.renderer.getContents()) overlayer?.remove(ttsKey)
-    ttsKey = null
+    for (const { overlayer } of view.renderer.getContents()) overlayer?.remove(TTS_MARK)
 }
-/** The text of the first block on show, for reading aloud from here. */
+/** The text of the first visible block, to start reading aloud from. */
 const visibleText = () => {
     const range = view.lastLocation?.range
     if (!range) return ''
@@ -1128,7 +1319,7 @@ globalThis.reader = {
     goToStored: (cfi, index) => view.goTo(toFull(cfi, index), { focus: true }),
     goToFraction: f => view.goToFraction(Math.min(Math.max(f, 0), 1)),
     goToTextStart: () => view.goToTextStart(),
-    // a print page by its label, else the nth of the book's locations
+    // A print page by its label, or else the nth location.
     goToPage: label => {
         const want = String(label).trim().toLowerCase()
         const item = (view.book.pageList ?? []).find(p => String(p.label).trim().toLowerCase() === want)
@@ -1139,25 +1330,34 @@ globalThis.reader = {
     back: () => view.history.back(),
     canGoBack: () => view.history.canGoBack,
     search,
-    clearSearch: () => { searchRun++; view.clearSearch() },
+    clearSearch: () => {
+        searchStop?.abort()
+        view.clearSearch()
+    },
     addAnnotation: a => addAnnotation(a),
     removeAnnotation: id => removeAnnotation(id),
     toggleBookmark,
     details,
     ttsMark, ttsClear, visibleText,
-    // a section's markup, for reading aloud a book the app cannot unzip
+    // A section's HTML, to read aloud books the app can't unzip.
     sectionHtml: async index => {
         const doc = await view.book.sections[index]?.createDocument?.()
         return doc ? new XMLSerializer().serializeToString(doc) : ''
     },
     hideMenu: () => { hideMenu(); closeNote() },
-    // the app closed its lookup card
+    // Called when the app closes its lookup card.
     endLookup,
-    // the web chapters on screen that failed, as the app comes back from
-    // the source's page
+    // Reloads the failed web chapters on screen, when the app comes back from
+    // the source's page.
     retry: () => Promise.all(view.renderer.getContents()
         .filter(c => c.doc.querySelector('.mg-error'))
         .map(c => refill(c.doc, c.index))),
+}
+for (const [name, fn] of Object.entries(globalThis.reader)) {
+    globalThis.reader[name] = (...args) => {
+        lastActivity = name
+        return fn(...args)
+    }
 }
 
 await platformReady

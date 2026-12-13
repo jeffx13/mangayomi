@@ -27,7 +27,7 @@ class ActiveHistoryItemTypeState extends _$ActiveHistoryItemTypeState {
   void set(ItemType type) => state = type;
 }
 
-/// The updates of the library's titles.
+/// Updates for the titles in the library.
 @riverpod
 Stream<List<Update>> getAllUpdateStream(
   Ref ref, {
@@ -38,9 +38,9 @@ Stream<List<Update>> getAllUpdateStream(
   // deserialize the linked Chapter+Manga for every Update row on every watch
   // re-evaluation. Resolving matching manga ids up front (indexed) and
   // filtering Updates by mangaId (also indexed) avoids that link traversal.
-  // Each new list of titles replaces the watch on the one before, so a title
-  // just added shows its updates; a chapter read or unread reads the rows
-  // again, which show it.
+  // Each new list of titles replaces the watch on the previous one, so a newly
+  // added title shows its updates; marking a chapter read or unread reloads
+  // the rows that show it.
   final controller = StreamController<List<Update>>();
   StreamSubscription<List<Update>>? rows;
   StreamSubscription<void>? reads;
@@ -72,9 +72,10 @@ Stream<List<Update>> getAllUpdateStream(
   return controller.stream;
 }
 
-/// The [updatesShown] newest of [all]: the tab loads each row's chapter as
-/// it builds, and rows are never pruned, so the whole feed grew without end.
-// ponytail: a cap, not a page; Load more when someone misses older rows
+/// The newest [updatesShown] of [all]: the tab loads each row's chapter as
+/// it builds, and rows are never pruned, so the full feed grew without
+/// limit.
+// A cap, not paging; add Load more if older rows are missed.
 List<Update> _newestUpdates(List<Update> all) {
   if (all.length <= updatesShown) return all;
   int date(Update u) => int.tryParse(u.date ?? '') ?? 0;

@@ -2,13 +2,13 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mangayomi/modules/novel/book_reader/book_lookup_card.dart';
+import 'package:mangayomi/modules/novel/book_reader/book_lookup_settings.dart';
 import 'package:mangayomi/modules/novel/book_reader/book_reader_options.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:shiori/shiori.dart';
 
-/// The Aa panel: theme, size, font, layout and what the status line shows.
-/// Every change shows on the page at once.
+/// The Aa panel: theme, size, font, layout and the status line. Changes
+/// apply to the page immediately.
 void showBookOptions(BuildContext context, {required bool web}) {
   unawaited(
     showModalBottomSheet<void>(
@@ -111,7 +111,7 @@ class _Options extends ConsumerWidget {
       controller: scroll,
       padding: const EdgeInsets.only(bottom: 24),
       children: [
-        // Themes, each drawn in its colours
+        // Themes, each drawn in its own colors
         SizedBox(
           height: 84,
           child: ListView(
@@ -204,6 +204,7 @@ class _Options extends ConsumerWidget {
           heading(l10n.book_page_turn),
           choice(o.pageTurn, {
             'slide': l10n.book_turn_slide,
+            'curl': l10n.book_turn_curl,
             'fade': l10n.book_turn_fade,
             'none': l10n.book_turn_none,
           }, (v) => set((x) => x.pageTurn = v)),

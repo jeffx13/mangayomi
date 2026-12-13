@@ -50,7 +50,7 @@ Future<bool> performRestore(BuildContext context, WidgetRef ref) async {
     if (backupType == BackupType.mangayomi) {
       return await _performMangayomiRestore(context, ref, path);
     }
-    // it restored nothing, then counted as restored
+    // It restored nothing but counted as restored.
     if (backupType == BackupType.unknown) {
       botToast(context.l10n.backup_unrecognized);
       return false;
@@ -72,7 +72,7 @@ Future<bool> performRestore(BuildContext context, WidgetRef ref) async {
       final resultDescription = context.l10n.backup_restored;
       showBusyDialog(context, context.l10n.restoring_backup);
       try {
-        // as the other formats: the library as it was, to roll back to
+        // As for the other formats: keep the current library to roll back to.
         safetyBackupPath = await _takeSafetyBackup(resultDescription);
         if (!context.mounted) return false;
         await ref.watch(
@@ -459,8 +459,9 @@ Future<bool?> _confirmReplaceSummary(
   );
 }
 
-/// The library as it is, kept to roll back to after the restore described
-/// by [description]; null when it could not be kept, which holds nothing up.
+/// Saves the current library to roll back to after the restore described
+/// by [description]; null when it couldn't be saved, which doesn't block
+/// the restore.
 Future<String?> _takeSafetyBackup(String description) async {
   try {
     final path = await createLibrarySafetyBackup();

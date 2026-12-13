@@ -85,13 +85,13 @@ class MDownloader {
         final subtitleFile = File(
           path.join('${subDownloadDir}_subtitles', '${element.label}.srt'),
         );
-        // an empty one is what a failed fetch used to leave
+        // An empty file is what a failed fetch used to leave.
         if (subtitleFile.existsSync() && subtitleFile.lengthSync() > 0) {
           _log('Subtitle file already exists: ${element.label}');
           continue;
         }
         _log('Downloading subtitle file: ${element.label}');
-        // a subtitle is extra: its failure never fails the finished video
+        // Subtitles are optional: their failure never fails the finished video.
         try {
           final response = await _withRetryStatic(
             () => httpClient.get(Uri.parse(element.file ?? '')),

@@ -2,8 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/modules/novel/book_reader/book_reader_options.dart';
 import 'package:shiori/shiori.dart';
 
-/// The whole book along a slider, each chapter marked on it: dragging shows
-/// the share of the book, letting go goes there.
+/// A slider over the whole book with each chapter marked: dragging shows
+/// the progress, and releasing goes there.
 class BookScrubber extends StatefulWidget {
   const BookScrubber({
     super.key,
@@ -14,10 +14,10 @@ class BookScrubber extends StatefulWidget {
     required this.onJump,
   });
 
-  /// The place the page last reported.
+  /// The position the page last reported.
   final Map<String, dynamic>? at;
 
-  /// Where each chapter starts, as a share of the book, with its depth.
+  /// Where each chapter starts, as a fraction of the book, with its depth.
   final List<(double, int)> ticks;
   final bool rtl;
   final BookTheme colors;
@@ -28,7 +28,7 @@ class BookScrubber extends StatefulWidget {
 }
 
 class _BookScrubberState extends State<BookScrubber> {
-  /// Where the thumb is held, until the page reports a place again.
+  /// The thumb's position while held, until the page reports a new position.
   double? _held;
 
   @override
@@ -87,7 +87,7 @@ class _Ticks extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    // the slider's track runs between its 24 px end pads
+    // The slider's track sits between 24 px of padding at each end.
     const pad = 24.0;
     final width = size.width - pad * 2;
     final paint = Paint()

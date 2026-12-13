@@ -27,8 +27,8 @@ void showChapterFilterSortBottomSheet({
     children: [
       Consumer(
         builder: (context, ref, child) {
-          // watched: the row says what a choice just made, and a refresh's
-          // new groups are offered
+          // Watched, so the row reflects a choice just made, and a refresh's
+          // new groups are offered.
           final scanlators = ref.watch(scanlatorsFilterStateProvider(manga));
           return Column(
             children: [

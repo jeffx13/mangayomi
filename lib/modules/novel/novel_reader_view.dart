@@ -133,9 +133,9 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
     }
   }
 
-  /// Saves how far the chapter was read, once its place came back: one left
-  /// before that saved 0 over its progress, and one shorter than the screen
-  /// was read whole.
+  /// Saves how far the chapter was read, once its position was restored:
+  /// leaving before that saved 0 over its progress, and a chapter shorter
+  /// than the screen counts as read.
   void _saveProgress() {
     updatePaginatedOffsetBeforeDispose(_readerMode);
     if (!scrolled) return;
@@ -149,8 +149,8 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
 
   @override
   void dispose() {
-    // On a chapter switch the new reader already holds the screen: volume
-    // key paging, orientation, brightness, kept awake, fullscreen.
+    // On a chapter switch the new reader already owns the screen: volume key
+    // paging, orientation, brightness, keep awake and fullscreen.
     final switching = ReaderChapterNavigation.consume();
     _readingStopwatch.stop();
     WidgetsBinding.instance.removeObserver(this);
@@ -192,8 +192,9 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     final keepOn = ref.read(keepScreenOnReaderStateProvider);
-    // Control Center, a notification or a call: the volume set there is not
-    // a page turn, so the buttons are the system's until the reader is back.
+    // Control Center, a notification or a call: volume changed there isn't a
+    // page turn, so the buttons go back to the system until the reader
+    // returns.
     if (state == AppLifecycleState.inactive) VolumeKeys.disable();
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.detached) {
@@ -201,7 +202,7 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
       if (keepOn) {
         WakelockPlus.disable();
       }
-      // iOS may end the app while it is away, and dispose never runs
+      // iOS may kill the app in the background, without calling dispose.
       _saveProgress();
       // The volume buttons are the system's again while away.
       VolumeKeys.disable();
@@ -250,25 +251,26 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
   final StreamController<double> rebuildDetail =
       StreamController<double>.broadcast();
 
-  /// This chapter, read aloud to its end, gave the voice to the next one.
+  /// Whether this chapter, read aloud to its end, handed the voice to the
+  /// next.
   bool _handingOffSpeech = false;
 
-  /// Opened to read on aloud: from this paragraph, not the screen's.
+  /// Opened to continue reading aloud from this paragraph, not the screen's.
   int? _readOnAt;
 
-  /// Opened by the chapter read aloud before it: this one reads on from this
-  /// paragraph once its text is in.
+  /// Opened by the chapter read aloud before it: continues reading from this
+  /// paragraph once the text has loaded.
   int? _readingOnFrom;
   StreamSubscription<bool>? _ttsDoneSub;
 
-  /// The chapter read aloud: this one, or one the voice went on to while the
-  /// app was away, which opens on return.
+  /// The chapter being read aloud: this one, or one the voice moved on to
+  /// while the app was in the background, which opens on return.
   late Chapter _spoken = readerController.chapter;
 
   @override
   bool get readingAloudHere => _spoken.id == chapter.id;
 
-  /// Off the screen, where nothing is drawn.
+  /// Whether the app is in the background, where nothing is drawn.
   bool get _away => switch (WidgetsBinding.instance.lifecycleState) {
     AppLifecycleState.paused ||
     AppLifecycleState.hidden ||
@@ -313,14 +315,15 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
 
     initTtsSubscriptions();
     // Taken at once, so a chapter that fails to load, or is left before it
-    // does, leaves no read-on for a later one.
+    // loads, leaves no read-on position for a later one.
     _readingOnFrom = NovelTtsService.instance.readOnFrom;
     NovelTtsService.instance.readOnFrom = null;
     _ttsDoneSub = NovelTtsService.instance.chapterDoneStream.listen(_readOn);
     _describeSpeech(_spoken);
   }
 
-  /// The lock screen's card while reading aloud: [ch], the book, its cover.
+  /// Sets the lock screen's Now Playing info while reading aloud: [ch], the
+  /// book and its cover.
   void _describeSpeech(Chapter ch) {
     final manga = readerController.getManga();
     NovelTtsService.instance.describe(
@@ -343,7 +346,7 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
   }
 
   // Read aloud to its end, or past it with ⏭, the chapter opens the next,
-  // which reads on.
+  // which continues reading.
   Future<void> _readOn(bool skipped) async {
     if (!mounted || _handingOffSpeech) return;
     if (!skipped && !ref.read(ttsReadOnStateProvider)) return;
@@ -357,13 +360,13 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
     }
   }
 
-  // Away, nothing is drawn, so no chapter opens: the voice reads on by
-  // itself, marking each chapter it finishes read, and the screen catches up
-  // on return.
+  // In the background nothing is drawn, so no chapter opens: the voice reads
+  // on by itself, marking each chapter it finishes as read, and the screen
+  // catches up on return.
   Future<void> _readOnUnseen() async {
     final tts = NovelTtsService.instance;
-    // iOS keeps the app running away only while it plays: the next
-    // chapter's text may take a while to come.
+    // iOS only keeps the app running in the background while audio plays, and
+    // the next chapter's text may take a while to load.
     final task = await beginIosBackgroundTask('read aloud');
     try {
       var from = _spoken;
@@ -378,7 +381,7 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
         );
         if (!mounted) return;
         from = next;
-        // a page of pictures has nothing to read
+        // A page of images has nothing to read.
         if (tts.extractParagraphs(html).isEmpty) continue;
         _spoken = next;
         unawaited(readerController.setHistoryUpdate(of: next));
@@ -395,8 +398,8 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
     if (mounted && !_away) _catchUp();
   }
 
-  /// Back on screen after the voice read on unseen: the chapter it reads
-  /// opens where it is, reading on if it was.
+  /// Back in the foreground after reading on in the background: opens the
+  /// chapter being read at its position, still reading if it was.
   void _catchUp() {
     if (!mounted || _handingOffSpeech || readingAloudHere) return;
     final tts = NovelTtsService.instance;
@@ -467,7 +470,7 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
   ///
   /// If the reader is already at the first or last chapter (depending on
   /// the direction), the method returns without navigating.
-  /// Whether it went.
+  /// Returns whether it moved to the chapter.
   Future<bool> _goToChapter(bool next) async {
     if (next && !readerController.hasNextChapter) return false;
     if (!next && !readerController.hasPreviousChapter) return false;
@@ -637,7 +640,8 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
                                           .then((value) {
                                             if (!mounted) return;
                                             scrolled = true;
-                                            // measured, as no scroll may follow
+                                            // Measure now, as no scroll may
+                                            // follow.
                                             onScroll();
                                             if (_autoScroll.value &&
                                                 _isContinuousMode()) {
@@ -770,7 +774,7 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
                           ),
                       ],
                     ),
-                    // the end page's buttons stay tappable under the zones
+                    // Keep the end page's buttons tappable under the tap zones.
                     ReaderInteractiveHitTestBlocker(
                       child: NovelTapZones(
                         usePageTapZones: ref.watch(

@@ -116,7 +116,7 @@ class DefaultExtension extends MProvider {
               'entryValues: ["480", "720", "1080"] }',
           '"new"',
         );
-      // as 1.0.0 stored them: 720p picked, the token left at its default
+      // As 1.0.0 stored them: 720p picked, the token left at its default.
       final stored = getSourcePreference(source: previous);
       stored.firstWhere((p) => p.key == 'quality').listPreference!.valueIndex =
           1;

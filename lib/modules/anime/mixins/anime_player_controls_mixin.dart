@@ -144,8 +144,8 @@ mixin AnimePlayerControlsMixin<T extends riv.ConsumerStatefulWidget>
     );
   }
 
-  /// 弹, lit while comments show; a long press opens their settings. Shown
-  /// only for an episode that has comments.
+  /// 弹, lit while comments are shown; a long press opens their settings.
+  /// Only shown for episodes with comments.
   Widget danmakuButton({bool iconOnly = false}) => riv.Consumer(
     builder: (context, ref, _) {
       final provider = getDanmakuProvider(episode: settingsEpisode);
@@ -475,7 +475,7 @@ mixin AnimePlayerControlsMixin<T extends riv.ConsumerStatefulWidget>
       child: ChapterBarTitle(chapter: settingsEpisode, onImage: true),
     );
 
-    // The video in a small window that stays over other apps.
+    // Picture-in-picture: the video in a small window over other apps.
     Widget pipButton() => IconButton(
       tooltip: context.l10n.picture_in_picture,
       icon: const Icon(

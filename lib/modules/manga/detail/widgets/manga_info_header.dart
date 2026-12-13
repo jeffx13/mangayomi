@@ -76,7 +76,7 @@ class _MangaInfoHeaderState extends ConsumerState<MangaInfoHeader> {
   bool _expanded = false;
   bool _allGenres = false;
 
-  // ponytail: a count, not a measured two rows; most genres are short
+  // A count, not two measured rows; most genres are short.
   int _genresShown(BuildContext context) =>
       _allGenres || _expanded || context.isTablet
       ? widget.manga.genre!.length
@@ -156,8 +156,8 @@ class _MangaInfoHeaderState extends ConsumerState<MangaInfoHeader> {
                     padding: const EdgeInsets.symmetric(
                       horizontal: ShioriSpace.s12,
                     ),
-                    // Wrapped, the first few and "+N" for the rest: a
-                    // sideways row hid them with no sign, and only a long
+                    // Wrapped, showing the first few and "+N" for the rest: a
+                    // horizontal row hid them without any sign, and only a long
                     // description's expander showed them all.
                     child: widget.manga.genre!.isEmpty
                         ? const SizedBox(height: ShioriSpace.s32)

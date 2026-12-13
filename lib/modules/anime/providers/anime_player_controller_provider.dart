@@ -63,8 +63,8 @@ class AnimeStreamController extends _$AnimeStreamController
     if (incognitoMode || (episode.isRead ?? false)) return Duration.zero;
     final position = int.tryParse(episode.lastPageRead ?? '') ?? 0;
     final total = int.tryParse(episode.duration ?? '') ?? 0;
-    // an episode unmarked after it ended resumed at its end, ended at once
-    // and played the next
+    // An episode marked unread after it ended resumed at its end, ended at
+    // once and played the next.
     if (total > 0 && position >= total - 10000) return Duration.zero;
     return Duration(milliseconds: position);
   }
@@ -99,11 +99,11 @@ class AnimeStreamController extends _$AnimeStreamController
     }
   }
 
-  /// Persists the terminal playback state before the player route is replaced,
-  /// and says whether the episode ended. Some backends emit `completed` before
-  /// their final position event, so [reached] within 10 s of the total, or past
-  /// the watched mark, ends it at the total; a stream that broke off before
-  /// that keeps the position it reached.
+  /// Persists the final playback state before the player route is replaced,
+  /// and returns whether the episode ended. Some backends emit `completed`
+  /// before their final position event, so [reached] within 10 s of the
+  /// total, or past the watched mark, ends it at the total; a stream that
+  /// broke off before that keeps the position it reached.
   Future<bool> completeEpisode(
     Duration totalDuration, {
     Duration? reached,

@@ -32,9 +32,9 @@ class DownloadsPausedException implements Exception {
   String toString() => 'Downloads are paused';
 }
 
-/// Whether downloads wait for Wi-Fi: set as one finds the device off it with
-/// Downloads only on Wi-Fi on, cleared as Wi-Fi comes back and the queue
-/// starts again.
+/// Whether downloads are waiting for Wi-Fi: set when a download finds the
+/// device off Wi-Fi with Downloads only on Wi-Fi on, and cleared when Wi-Fi
+/// returns and the queue restarts.
 final waitingForWifi = ValueNotifier<bool>(false);
 
 bool isDownloadScheduled(int? id) => _scheduledDownloadIds.contains(id);

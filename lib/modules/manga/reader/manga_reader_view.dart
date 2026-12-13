@@ -16,8 +16,8 @@ import 'package:mangayomi/utils/system_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 
-/// The manga reader's route: the chapter's pages once they are in, and until
-/// then the loading, failure and no-page states.
+/// The manga reader's route: the chapter's pages once loaded, and until
+/// then the loading, error and no-pages states.
 class MangaReaderView extends ConsumerWidget {
   final int chapterId;
   const MangaReaderView({super.key, required this.chapterId});
@@ -26,8 +26,8 @@ class MangaReaderView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = l10nLocalizations(context)!;
     final chapterData = ref.watch(mangaReaderProvider(chapterId));
-    // The chapter as stored, for the bar and the way to the web while its
-    // pages are not there yet.
+    // The chapter as stored, for the bar and the web view link while its pages
+    // haven't loaded.
     final stored = chapterRepository.findByIdSync(chapterId);
     Future<void> retry() async {
       final chapter = await chapterRepository.findById(chapterId);
@@ -39,7 +39,7 @@ class MangaReaderView extends ConsumerWidget {
     }
 
     // The source's own page for the chapter, where a reader can see why it
-    // gives nothing; local archives have none.
+    // returns nothing; local archives have none.
     final webView =
         stored == null || (stored.manga.value?.isLocalArchive ?? true)
         ? null
@@ -74,8 +74,8 @@ class MangaReaderView extends ConsumerWidget {
 
         if (model.pageUrls.isEmpty &&
             !(chapter.manga.value?.isLocalArchive ?? false)) {
-          // No pages is a failure like another: say so, and offer to try
-          // again or to look at the source's page.
+          // No pages is a failure like any other: say so, and offer to retry or
+          // to open the source's page.
           return scaffoldWith(
             context,
             ref,
@@ -99,8 +99,8 @@ class MangaReaderView extends ConsumerWidget {
     );
   }
 
-  /// The loading, failure and no-page states, under a bar that says which
-  /// chapter is being opened, as the reader's own top bar does.
+  /// The loading, error and no-pages states, under a bar showing which
+  /// chapter is opening, like the reader's own top bar.
   Widget scaffoldWith(
     BuildContext context,
     WidgetRef ref,

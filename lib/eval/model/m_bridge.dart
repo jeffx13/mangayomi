@@ -920,8 +920,8 @@ void Function() botToast(
   ShioriToastTone? tone,
   List<ShioriToastAction> actions = const [],
 }) {
-  // No widget tree yet (before runApp, or a test without one): nothing can
-  // host a toast, and BotToast would throw into whoever asked for it.
+  // No widget tree yet (before runApp, or in a test without one): nothing can
+  // host a toast, and BotToast would throw into the caller.
   if (WidgetsBinding.instance.rootElement == null) return () {};
   final context = navigatorKey.currentState?.context;
   return BotToast.showCustomNotification(

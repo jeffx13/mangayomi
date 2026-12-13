@@ -168,7 +168,7 @@ class _DownloadFileScreenState extends ConsumerState<DownloadFileScreen> {
                 );
               }
             } else {
-              // launch offers it no more; About's check still does
+              // Launch won't offer it again; About's check still does.
               settingsRepository.update(
                 (s) => s.skippedAppVersion = widget.updateAvailable.version,
               );

@@ -116,7 +116,7 @@ class _MangaDetailsViewState extends ConsumerState<MangaDetailsView> {
                 active: true,
                 onPressed: () async {
                   final model = widget.manga;
-                  // a local book may go with its file
+                  // A local book can be removed along with its file.
                   if (model.source == 'local') {
                     final deleteFile = await askRemoveLocalTitle(
                       context,

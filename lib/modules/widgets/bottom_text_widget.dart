@@ -10,7 +10,7 @@ class BottomTextWidget extends StatelessWidget {
   final Color? textColor;
   final bool? isTorrent;
 
-  /// Room kept at the end, over the cover, for a button there.
+  /// Space kept at the end, over the cover, for a button.
   final double endInset;
   const BottomTextWidget({
     super.key,

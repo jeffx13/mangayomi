@@ -9680,6 +9680,90 @@ abstract class AppLocalizations {
   /// **'All languages'**
   String get book_lookup_all;
 
+  /// No description provided for @book_chapter_slow.
+  ///
+  /// In en, this message translates to:
+  /// **'This chapter is taking too long to load.'**
+  String get book_chapter_slow;
+
+  /// No description provided for @book_lookup_instant.
+  ///
+  /// In en, this message translates to:
+  /// **'Open a long-pressed word\'s card at once'**
+  String get book_lookup_instant;
+
+  /// No description provided for @book_lookup_edge.
+  ///
+  /// In en, this message translates to:
+  /// **'Card position'**
+  String get book_lookup_edge;
+
+  /// No description provided for @book_lookup_auto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto'**
+  String get book_lookup_auto;
+
+  /// No description provided for @book_lookup_top.
+  ///
+  /// In en, this message translates to:
+  /// **'Top'**
+  String get book_lookup_top;
+
+  /// No description provided for @book_lookup_bottom.
+  ///
+  /// In en, this message translates to:
+  /// **'Bottom'**
+  String get book_lookup_bottom;
+
+  /// No description provided for @book_lookup_to_top.
+  ///
+  /// In en, this message translates to:
+  /// **'Move the card to the top'**
+  String get book_lookup_to_top;
+
+  /// No description provided for @book_lookup_to_bottom.
+  ///
+  /// In en, this message translates to:
+  /// **'Move the card to the bottom'**
+  String get book_lookup_to_bottom;
+
+  /// No description provided for @book_lookup_in_sentence.
+  ///
+  /// In en, this message translates to:
+  /// **'In this sentence'**
+  String get book_lookup_in_sentence;
+
+  /// No description provided for @book_lookup_by_meaning.
+  ///
+  /// In en, this message translates to:
+  /// **'By meaning'**
+  String get book_lookup_by_meaning;
+
+  /// No description provided for @book_lookup_by_part.
+  ///
+  /// In en, this message translates to:
+  /// **'By part of speech'**
+  String get book_lookup_by_part;
+
+  /// No description provided for @book_lookup_wiktionary_credit.
+  ///
+  /// In en, this message translates to:
+  /// **'Wiktionary · CC BY-SA'**
+  String get book_lookup_wiktionary_credit;
+
+  /// No description provided for @book_search_all_chapters.
+  ///
+  /// In en, this message translates to:
+  /// **'Search all chapters'**
+  String get book_search_all_chapters;
+
+  /// No description provided for @book_search_opened_only.
+  ///
+  /// In en, this message translates to:
+  /// **'Only chapters opened so far were searched; the rest are fetched from the source.'**
+  String get book_search_opened_only;
+
   /// No description provided for @vocabulary.
   ///
   /// In en, this message translates to:
@@ -9919,6 +10003,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Slide'**
   String get book_turn_slide;
+
+  /// No description provided for @book_turn_curl.
+  ///
+  /// In en, this message translates to:
+  /// **'Curl'**
+  String get book_turn_curl;
 
   /// No description provided for @book_turn_fade.
   ///

@@ -300,7 +300,7 @@ Future<void> _showDialogLogin(BuildContext context, WidgetRef ref) async {
   passwordFocusNode.dispose();
 }
 
-/// A sign in that failed says so; a cancelled one (null) says nothing.
+/// Signs in, reporting a failure; a cancelled sign-in (null) shows nothing.
 Future<void> _signIn(int syncId, Future<bool?> Function() login) async {
   if (await login() == false) {
     botToast(

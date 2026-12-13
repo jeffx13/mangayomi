@@ -42,12 +42,12 @@ class NovelTtsService {
       _wordProgressController.stream;
   final _chapterDoneController = StreamController<bool>.broadcast();
 
-  /// The text given to [speak] was read to its end: true when ⏭ went past
-  /// its last paragraph, which asks for the next chapter.
+  /// Emits when the text given to [speak] was read to its end: true when ⏭
+  /// went past its last paragraph, which asks for the next chapter.
   Stream<bool> get chapterDoneStream => _chapterDoneController.stream;
 
-  /// Set as a reader opens the chapter read aloud next: it reads on from
-  /// this paragraph, and the reader closing leaves the voice alone.
+  /// Set when a reader opens the next chapter to read aloud: it continues
+  /// from this paragraph, and closing the reader leaves the voice alone.
   int? readOnFrom;
 
   TtsState _state = TtsState.stopped;
@@ -195,7 +195,8 @@ class NovelTtsService {
     );
   }
 
-  /// ⏮ and ⏭ go a paragraph back or on, ⏭ past the last to the next chapter.
+  /// ⏮ and ⏭ move back or forward a paragraph; ⏭ past the last one moves to
+  /// the next chapter.
   void _onNowPlayingCommand(NowPlayingCommand command, double? _) {
     switch (command) {
       case NowPlayingCommand.play:
@@ -302,7 +303,7 @@ class NovelTtsService {
 
   Future<void> setLanguage(String language) async {
     _language = language;
-    // a voice of another language would read this one wrongly
+    // A voice for another language would mispronounce this one.
     final voice = _voice?['locale']?.toLowerCase().replaceAll('_', '-');
     if (voice != null &&
         !voice.startsWith(language.toLowerCase().split(RegExp('[-_]')).first)) {
@@ -313,7 +314,7 @@ class NovelTtsService {
     await _flutterTts!.setLanguage(language);
   }
 
-  /// The voice chosen, set again whenever the language is.
+  /// The chosen voice, applied again whenever the language is set.
   Map<String, String>? _voice;
 
   Future<void> setVoice(Map<String, String> voice) async {
@@ -455,15 +456,15 @@ class NovelTtsService {
     }
   }
 
-  /// [word] said once in [language], for the book reader's lookup card; not
-  /// while something is read aloud. Its completion is ignored: this is
-  /// stopped.
+  /// Speaks [word] once in [language], for the book reader's lookup card,
+  /// but not during read-aloud. Its completion is ignored, since the service
+  /// stays stopped.
   Future<void> speakWord(String word, String language) async {
     if (!_isSupported || _state != TtsState.stopped || word.isEmpty) return;
     await _ensureInitialized();
     if (language.isNotEmpty) await _flutterTts!.setLanguage(language);
     await _flutterTts!.speak(word);
-    // read-aloud sets its own language as it starts, when it has one
+    // Restore read-aloud's language, if it set one.
     if (_language case final l?) await _flutterTts!.setLanguage(l);
   }
 
@@ -570,9 +571,9 @@ class NovelTtsService {
     return (doc.outerHtml, blocks.length);
   }
 
-  /// [highlightHtml] for HTML whose blocks it numbered already, as a page cut
-  /// from it is: marks the blocks numbered [activeIndex], and the word in
-  /// one that is whole (a paragraph split over pages loses its markup).
+  /// [highlightHtml] for HTML whose blocks are already numbered, like a page
+  /// cut from it: marks the blocks numbered [activeIndex], and the current
+  /// word in a whole one (a paragraph split across pages loses its markup).
   String highlightNumberedHtml(
     String html,
     int activeIndex, {

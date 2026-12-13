@@ -5468,24 +5468,29 @@ export class Paginator extends HTMLElement {
         if (this.#pagePreview) await this.#pagePreview
         if (this.#locked) return
         this.#locked = true
-        const prev = dir === -1
-        const shouldGo = await (prev ? this.#scrollPrev(distance) : this.#scrollNext(distance))
-        if (shouldGo) {
-            // Wait for any in-progress background pre-loading to complete —
-            // it may already be loading the section we need, so awaiting
-            // it lets #goTo reuse the view instead of loading from scratch
-            if (this.#fillPromise) await this.#fillPromise
-            const sorted = this.#sortedViews
-            const edgeIndex = prev
-                ? sorted[0]?.[0] ?? this.#primaryIndex
-                : sorted[sorted.length - 1]?.[0] ?? this.#primaryIndex
-            await this.#goTo({
-                index: await this.#adjacentUnit(dir, edgeIndex),
-                anchor: prev ? () => 1 : () => 0,
-            })
+        // Released however the turn ends: a turn that throws would otherwise
+        // leave every later turn ignored.
+        try {
+            const prev = dir === -1
+            const shouldGo = await (prev ? this.#scrollPrev(distance) : this.#scrollNext(distance))
+            if (shouldGo) {
+                // Wait for any in-progress background pre-loading to complete —
+                // it may already be loading the section we need, so awaiting
+                // it lets #goTo reuse the view instead of loading from scratch
+                if (this.#fillPromise) await this.#fillPromise
+                const sorted = this.#sortedViews
+                const edgeIndex = prev
+                    ? sorted[0]?.[0] ?? this.#primaryIndex
+                    : sorted[sorted.length - 1]?.[0] ?? this.#primaryIndex
+                await this.#goTo({
+                    index: await this.#adjacentUnit(dir, edgeIndex),
+                    anchor: prev ? () => 1 : () => 0,
+                })
+            }
+            if (!nativeCommit && (shouldGo || !this.hasAttribute('animated'))) await wait(100)
+        } finally {
+            this.#locked = false
         }
-        if (!nativeCommit && (shouldGo || !this.hasAttribute('animated'))) await wait(100)
-        this.#locked = false
     }
     async prev(distance) {
         return await this.#turnPage(-1, distance)

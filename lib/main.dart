@@ -267,8 +267,8 @@ Future<void> _postLaunchInit(StorageProvider storage) async {
   // launch rather than gating on a version check - once caught up it's just
   // six empty indexed lookups, so there's no real cost to checking again.
   unawaited(backfillMissingClientIds());
-  // six workers, started by the first download: spawning them at every
-  // launch cost start-up for nothing
+  // Six workers, started by the first download: spawning them at launch
+  // slowed startup for nothing.
   DownloadIsolatePool.configure(poolSize: 6);
   unawaited(_deleteLegacyHiveCache());
   if (isDesktop && !kDebugMode) {
@@ -320,7 +320,7 @@ class _MyAppState extends ConsumerState<MyApp>
       fireImmediately: true,
     );
     _initBackgroundWork();
-    // The custom DNS row is gone: it sent every host to that one address.
+    // The custom DNS setting was removed: it sent every host to one address.
     if ((settingsRepository.current.customDns ?? '').isNotEmpty) {
       unawaited(settingsRepository.update((s) => s.customDns = ''));
     }
@@ -339,15 +339,15 @@ class _MyAppState extends ConsumerState<MyApp>
       });
     });
 
-    // The scheduled library refresh, when due, and a sync, which brings what
-    // the other devices did while the app was closed. They go last and stay
-    // quiet: launch is already busy, and these walk data or hit network.
+    // The scheduled library refresh, when due, and a sync, which brings in what
+    // other devices did while the app was closed. They run last and quietly:
+    // launch is already busy, and they read data or use the network.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       Future.delayed(const Duration(seconds: 5), () {
         if (!mounted) return;
         unawaited(_autoUpdateLibrary());
         unawaited(syncIfIdle(ref));
-        // what the queue held when the app last closed, unless paused
+        // Resume what the queue held when the app last closed, unless paused.
         _startDownloadQueue();
       });
     });
@@ -371,9 +371,9 @@ class _MyAppState extends ConsumerState<MyApp>
   DateTime? _backgroundedAt;
   DateTime? _localScannedAt;
 
-  /// Reads the local folders again, at most every 30 seconds: books put in
-  /// a folder in Files, or on another device, show up as the app comes back.
-  /// An unchanged folder costs a listing.
+  /// Rescans the local folders, at most every 30 seconds, so books added to
+  /// a folder in Files or on another device show up when the app returns.
+  /// An unchanged folder only costs a listing.
   void _scanLocalFolders() {
     final now = DateTime.now();
     final last = _localScannedAt;
@@ -384,7 +384,8 @@ class _MyAppState extends ConsumerState<MyApp>
     unawaited(ref.read(scanLocalLibraryProvider.future));
   }
 
-  /// Downloads paused before iOS suspends the app, to go on as it returns.
+  /// Whether downloads were paused before iOS suspended the app, to resume
+  /// on return.
   bool _downloadsPausedForBackground = false;
   Timer? _backgroundPauseTimer;
   StreamSubscription<List<ConnectivityResult>>? _connectivity;
@@ -421,13 +422,13 @@ class _MyAppState extends ConsumerState<MyApp>
       if (Platform.isLinux) {
         return;
       }
-      // The first of the two on the way out sends what was done here before
-      // iOS suspends the app. Asked before the lock below, it goes even when
-      // the app locks as it leaves, and not when it was locked all along.
+      // The first of the two events when leaving sends this device's changes
+      // before iOS suspends the app. Checked before the lock below, so it runs
+      // even when the app locks on leaving, but not when it was already locked.
       if (_backgroundedAt == null) unawaited(syncIfIdle(ref));
-      // iOS suspends the app some 30 seconds after it leaves, which fails the
-      // downloads under way: they stop before that, still queued, and go on
-      // as it comes back.
+      // iOS suspends the app about 30 seconds after it leaves, which fails
+      // running downloads, so stop them first, still queued, and resume on
+      // return.
       if (Platform.isIOS && _backgroundedAt == null) {
         BackgroundWork.renewIosTask();
         _backgroundPauseTimer?.cancel();
@@ -467,9 +468,9 @@ class _MyAppState extends ConsumerState<MyApp>
       // never run one. The interval check makes this a no-op the rest of the
       // time.
       unawaited(_autoUpdateLibrary());
-      // Back from the background, what the other devices did comes in (once
+      // Back from the background, sync in other devices' changes (once
       // unlocked, if the app locked); back from a call, the app switcher or
-      // Face ID alone, the interval decides.
+      // Face ID alone, the sync interval decides.
       unawaited(wasAway ? syncIfIdle(ref) : autoSyncIfDue(ref));
       if (wasAway) _scanLocalFolders();
     }
@@ -560,8 +561,8 @@ class _MyAppState extends ConsumerState<MyApp>
           app: withBackHandler,
           covers: [
             // Nothing syncs or updates behind the lock screen, so a launch or
-            // a return into the locked app does both once it is unlocked: the
-            // scheduled library refresh otherwise never ran with a lock on.
+            // return into the locked app does both once unlocked; otherwise the
+            // scheduled library refresh never ran with a lock on.
             if (locked)
               AppLockScreen(
                 key: const ValueKey(AppLockScreen),
@@ -604,7 +605,7 @@ class _MyAppState extends ConsumerState<MyApp>
         settingsRepository.current.downloadQueuePaused ?? false;
     // Downloads waiting for Wi-Fi start as it connects.
     _connectivity = Connectivity().onConnectivityChanged.listen((results) {
-      // tracker updates that failed for want of a network
+      // Retry tracker updates that failed for lack of a network.
       if (!results.contains(ConnectivityResult.none) && mounted) {
         unawaited(ref.read(trackerSyncProvider.notifier).retryPending());
       }
@@ -670,16 +671,16 @@ class _MyAppState extends ConsumerState<MyApp>
     if (Platform.isLinux) exit(0);
   }
 
-  /// A book or volume opened in Mangayomi from Files: into the books folder
-  /// and the library, then open where it was left. It says so as it comes
-  /// in, and says why when it cannot.
+  /// Imports a book or volume opened in Mangayomi from Files into the books
+  /// folder and the library, then opens it where it was left. Shows progress
+  /// as it arrives, and why when it can't.
   Future<void> _openFiles(List<OpenedFile> files) async {
-    // On a cold start the files can come before the app's first frame,
-    // which is what a toast needs.
+    // On a cold start the files can arrive before the first frame, which a
+    // toast needs.
     await WidgetsBinding.instance.endOfFrame;
     Manga? manga;
     void Function() hideAdding = () {};
-    // Said together once all are in: each toast replaces the one before.
+    // Report failures together at the end: each toast replaces the previous.
     final failures = <(Object, StackTrace?)>[];
     final messages = <String>[];
     void failed(String name, String reason, Object error, [StackTrace? s]) {
@@ -728,7 +729,7 @@ class _MyAppState extends ConsumerState<MyApp>
     }
     if (manga == null) return;
     final context = navigatorKey.currentContext;
-    // None while the first-run screens are up: the book waits in the library.
+    // Not during first-run setup: the book stays in the library.
     if (context == null || !context.mounted) {
       if (failures.isEmpty) {
         botToast(localizedMessage((l10n) => l10n.added_to_library));
@@ -1060,7 +1061,7 @@ class _MyAppState extends ConsumerState<MyApp>
           )
           .checkRefresh();
     }
-    // what did not reach a tracker before, with tokens renewed meanwhile
+    // Retry tracker updates that failed before, with refreshed tokens.
     await Future<void>.delayed(const Duration(seconds: 3));
     if (mounted) {
       unawaited(ref.read(trackerSyncProvider.notifier).retryPending());

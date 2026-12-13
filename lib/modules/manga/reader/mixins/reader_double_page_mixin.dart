@@ -63,8 +63,8 @@ mixin ReaderDoublePageMixin<T extends ConsumerStatefulWidget>
   );
 
   /// The page mode picked with the reader's button while Double page auto is
-  /// on: it holds until the reader closes, chapter switches included, and
-  /// leaves the setting as it is.
+  /// on: it holds until the reader closes, across chapter switches, and
+  /// doesn't change the setting.
   static PageMode? pickedWhileAuto;
 
   /// Effective [PageMode] accounting for automatic double-page orientation detection.

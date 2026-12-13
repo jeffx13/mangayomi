@@ -136,7 +136,7 @@ List<String> _convertToCBZ(
     archive.add(ArchiveFile.bytes('ComicInfo.xml', utf8.encode(xml)));
   }
 
-  // moved into place whole: a cut-off archive counted as downloaded
+  // Moved into place whole: a truncated archive counted as downloaded.
   final part = File('$cbzPath.part');
   try {
     final cbzData = ZipEncoder().encode(archive);

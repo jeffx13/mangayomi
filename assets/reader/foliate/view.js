@@ -713,6 +713,8 @@ export class View extends HTMLElement {
         }
 
         for await (const result of iter) {
+            // stopped while a section loaded: nothing more is drawn
+            if (opts.signal?.aborted) return
             if (result.subitems){
                 const sectionList = []
                 const sectionSeen = new Set()

@@ -103,7 +103,7 @@ Future<void> handleDetailOverflowAction({
       context.push("/massMigration", extra: (manga.itemType, manga));
       break;
     case 7:
-      // No app can pin a file in iCloud Drive; Files can.
+      // Apps can't pin a file in iCloud Drive; only Files can.
       await showDialog<void>(
         context: context,
         builder: (dialogContext) => ShioriDialog(

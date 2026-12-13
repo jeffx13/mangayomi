@@ -214,7 +214,7 @@ class _HistoryTabState extends ConsumerState<HistoryTab>
                       children: [
                         Expanded(
                           child: TvRowButton(
-                            // the chapter the row names
+                            // The chapter named in the row.
                             onTap: () => chapter.pushToReaderView(
                               context,
                               ignoreIsRead: true,
@@ -240,7 +240,7 @@ class _HistoryTabState extends ConsumerState<HistoryTab>
                     chapter.name!,
                     element.date!,
                     openDetail: true,
-                    // the chapter the row names
+                    // The chapter named in the row.
                     onTap: () =>
                         chapter.pushToReaderView(context, ignoreIsRead: true),
                     trailing: IconButton(
@@ -257,7 +257,7 @@ class _HistoryTabState extends ConsumerState<HistoryTab>
             ],
           );
         }
-        // a search that matches nothing is not an empty history
+        // A search with no matches isn't an empty history.
         if (widget.query.isNotEmpty) {
           return ShioriEmptyState(
             icon: Symbols.search_off_rounded,

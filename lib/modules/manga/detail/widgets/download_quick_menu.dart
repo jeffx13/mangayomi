@@ -28,7 +28,7 @@ class DownloadQuickMenu extends StatelessWidget {
     final l10n = context.l10n;
     final anime = itemType == ItemType.anime;
     Future<void> download(int value) async {
-      // one copy of each chapter, as reading goes: not every group's
+      // One copy of each chapter, as in reading order, not every group's.
       final chapters = manga.getChapterListForReading();
       final chaptersToDownload = value <= 3
           ? selectNextDownloads(

@@ -64,7 +64,7 @@ void main() {
     });
 
     test('an air date identifies nothing', () {
-      // a variety show's main episode and that day's extras share the date
+      // A variety show's main episode and that day's extras share the date.
       String? identity(String name) =>
           recognition.chapterIdentityKey('Show', name);
       expect(identity('20261029(第3期下)'), isNull);

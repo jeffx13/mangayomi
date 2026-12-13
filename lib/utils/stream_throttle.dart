@@ -1,8 +1,8 @@
 import 'dart:async';
 
-/// [source] with bursts collapsed: its first event at once, then at most one
-/// per [window], always ending on the latest. A library update writes every
-/// title in turn, and each write used to rebuild the library from scratch.
+/// [source] with bursts collapsed: the first event at once, then at most
+/// one per [window], always ending with the latest. A library update saves
+/// every title in turn, and each save used to rebuild the library.
 Stream<T> throttleLatest<T>(Stream<T> source, Duration window) {
   late final StreamController<T> out;
   StreamSubscription<T>? sub;

@@ -123,7 +123,7 @@ void main() {
       expect(request.headers, isEmpty);
     });
 
-    // Cloudflare refuses a clearance under another user agent, so a source
+    // Cloudflare rejects a clearance sent with another user agent, so a source
     // sending its own got the check again after every solve.
     test('sends a saved clearance with the user agent that earned it', () {
       final request = http.Request(

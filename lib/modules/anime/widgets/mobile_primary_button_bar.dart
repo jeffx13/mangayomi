@@ -24,8 +24,8 @@ List<Widget> mobilePrimaryButtonBar(
   final hasNextEpisode = streamController.hasNextEpisode;
   final isFullScreen = isFullscreen(context);
   final l10n = context.l10n;
-  // through the player, which guards against a double tap and lets the
-  // video go before the next episode's player takes its place
+  // Opens [episode] through the player, which guards against a double tap and
+  // releases the video before the next episode's player takes its place.
   void open(Chapter episode) {
     if (isFullScreen) key.currentState?.exitFullscreen();
     openEpisode(episode);

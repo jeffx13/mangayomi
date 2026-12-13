@@ -8,10 +8,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 
-// shiori-file: the page's themes and highlight colours, palettes the reader
+// shiori-file: the page's themes and highlight colors, which the reader
 // picks from and the page paints with
 
-/// The highlight colours, as the page draws them (reader.js).
+/// The highlight colors, as the page draws them (reader.js).
 const highlightColors = {
   'yellow': Color(0xFFFFD60A),
   'green': Color(0xFF30D158),
@@ -20,7 +20,7 @@ const highlightColors = {
   'purple': Color(0xFFBF8CFF),
 };
 
-/// A page colour scheme of the book reader.
+/// A color scheme for the book reader's page.
 class BookTheme {
   const BookTheme(this.id, this.bg, this.fg, this.link, {this.dark = false});
   final String id;
@@ -51,19 +51,20 @@ const bookThemes = [
   ),
 ];
 
-/// A typeface: [css] is what the page sets, `original` the book's own.
+/// A font: [css] is what the page sets; `original` keeps the book's own.
 class BookFont {
   const BookFont(this.label, this.css);
   final String label;
   final String css;
 
-  /// The first family named, for drawing the font's own name in the app.
+  /// The first font family, to show the font's name in its own face.
   String? get family => css == 'original'
       ? null
       : css.split(',').first.replaceAll('"', '').trim();
 }
 
-/// The book's own fonts, this system's reading faces, then the bundled ones.
+/// The book's own fonts, then the system's reading fonts, then the bundled
+/// ones.
 final List<BookFont> bookFonts = [
   const BookFont('Original', 'original'),
   if (Platform.isIOS || Platform.isMacOS) ...const [
@@ -93,7 +94,7 @@ final List<BookFont> bookFonts = [
   const BookFont('OpenDyslexic', '"OpenDyslexic", sans-serif'),
 ];
 
-/// How the book reader lays out and shows text; kept on this device only.
+/// The book reader's layout and display options, stored on this device only.
 class BookReaderOptions {
   BookReaderOptions();
 
@@ -115,7 +116,7 @@ class BookReaderOptions {
   String bookView = 'paged'; // paged or scrolled, for book files
   String webView = 'scrolled'; // the same, for web novels
   bool stopAtChapterEnds = false;
-  String pageTurn = 'slide'; // slide, fade, none
+  String pageTurn = 'slide'; // slide, curl, fade, none
   String taps = 'margins'; // margins, forward, none
   String spread = 'auto'; // auto, off
   bool horizontal = false; // lay vertical books out across
@@ -127,8 +128,13 @@ class BookReaderOptions {
   String translateTo = ''; // a language code; empty: the device's
   List<String> recentTranslateTo = []; // the last few chosen
   String dictionary = 'wiktionary'; // what Define opens first: or apple
-  // Anki cards made from saved words: AnkiMobile's add-note link on iOS,
-  // AnkiConnect elsewhere
+  bool instantLookup = true; // a long-pressed word opens its card at once
+  String lookupEdge = 'auto'; // the card's edge: auto, top or bottom
+  String lookupSide = 'meaning'; // what a card opens on: or translation
+  String highlightColor = 'yellow'; // a new highlight's: the last chosen
+  bool highlightUnderline = false;
+  // Anki cards from saved words: AnkiMobile's add-note link on iOS,
+  // AnkiConnect elsewhere.
   String ankiDeck = 'Default';
   String ankiNoteType = 'Basic';
   String ankiFront = 'Front';
@@ -137,7 +143,7 @@ class BookReaderOptions {
   String voice =
       ''; // read-aloud's, as JSON name and locale; empty: the system's
 
-  /// Reading pace in characters a minute, learnt as pages are read.
+  /// Reading pace in characters per minute, learned as pages are read.
   double pace = 0;
 
   factory BookReaderOptions.fromJson(Map<String, dynamic> j) {
@@ -177,6 +183,11 @@ class BookReaderOptions {
         ...?(j['recentTranslateTo'] as List?)?.whereType<String>(),
       ]
       ..dictionary = v('dictionary', o.dictionary)
+      ..instantLookup = v('instantLookup', o.instantLookup)
+      ..lookupEdge = v('lookupEdge', o.lookupEdge)
+      ..lookupSide = v('lookupSide', o.lookupSide)
+      ..highlightColor = v('highlightColor', o.highlightColor)
+      ..highlightUnderline = v('highlightUnderline', o.highlightUnderline)
       ..ankiDeck = v('ankiDeck', o.ankiDeck)
       ..ankiNoteType = v('ankiNoteType', o.ankiNoteType)
       ..ankiFront = v('ankiFront', o.ankiFront)
@@ -217,6 +228,11 @@ class BookReaderOptions {
     'translateTo': translateTo,
     'recentTranslateTo': recentTranslateTo,
     'dictionary': dictionary,
+    'instantLookup': instantLookup,
+    'lookupEdge': lookupEdge,
+    'lookupSide': lookupSide,
+    'highlightColor': highlightColor,
+    'highlightUnderline': highlightUnderline,
     'ankiDeck': ankiDeck,
     'ankiNoteType': ankiNoteType,
     'ankiFront': ankiFront,
@@ -228,7 +244,7 @@ class BookReaderOptions {
 
   BookReaderOptions copy() => BookReaderOptions.fromJson(toJson());
 
-  /// The colours in use: [theme], with Auto following the system.
+  /// The colors in use: [theme], with Auto following the system.
   BookTheme get colors {
     if (theme == 'custom') {
       final bg = Color(customBg);
@@ -256,7 +272,7 @@ class BookReaderOptions {
 
   String view(bool web) => web ? webView : bookView;
 
-  /// What the page applies: see `defaults` in assets/reader/reader.js.
+  /// The options the page applies; see `defaults` in assets/reader/reader.js.
   Map<String, dynamic> forPage({required bool web}) {
     final c = colors;
     String hex(Color x) =>
@@ -287,10 +303,14 @@ class BookReaderOptions {
       'spread': spread,
       'horizontal': horizontal,
       'lineGuide': lineGuide,
+      'instantLookup': instantLookup,
+      'highlightColor': highlightColor,
+      'highlightUnderline': highlightUnderline,
     };
   }
 
-  /// The old reader's choices, where they differ from its defaults.
+  /// Options carried over from the old reader where they differ from its
+  /// defaults.
   factory BookReaderOptions.fromNovelSettings(Settings s) {
     final o = BookReaderOptions();
     final size = s.novelFontSize ?? 14;
@@ -347,8 +367,8 @@ class BookReaderOptionsNotifier extends Notifier<BookReaderOptions> {
     _save(next);
   }
 
-  /// The defaults again, keeping each kind's view, how words are looked up
-  /// and sent to Anki, the learnt pace and the custom colours.
+  /// Restores the defaults, keeping each kind's view, the lookup and Anki
+  /// settings, the learned pace and custom colors.
   void reset() {
     final keep = state.toJson();
     _save(
@@ -360,6 +380,11 @@ class BookReaderOptionsNotifier extends Notifier<BookReaderOptions> {
           'translateTo',
           'recentTranslateTo',
           'dictionary',
+          'instantLookup',
+          'lookupEdge',
+          'lookupSide',
+          'highlightColor',
+          'highlightUnderline',
           'ankiDeck',
           'ankiNoteType',
           'ankiFront',
@@ -375,10 +400,17 @@ class BookReaderOptionsNotifier extends Notifier<BookReaderOptions> {
     );
   }
 
+  /// Saves the options without a new state: the reading pace is updated in
+  /// place as pages turn.
+  void persist() => _write(state);
+
   void _save(BookReaderOptions next) {
     state = next;
-    settingsRepository.update(
-      (s) => s.bookReaderOptions = jsonEncode(next.toJson()),
-    );
+    _write(next);
   }
+
+  // Device-local: saving must not make these settings win a sync.
+  void _write(BookReaderOptions o) => settingsRepository.updateLocalState(
+    (s) => s.bookReaderOptions = jsonEncode(o.toJson()),
+  );
 }

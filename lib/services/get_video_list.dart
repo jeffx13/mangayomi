@@ -50,8 +50,8 @@ Future<(List<Video>, bool, List<String>, Directory?)> getVideoList(
     // are still in that folder, so look there as well as in the downloads
     // directory rather than only where new downloads land.
     final candidateDirectories = await downloadedMangaDirectories(episode);
-    // A partial file from a failed download is not a playable local source,
-    // nor is a same-named episode's.
+    // A partial file from a failed download isn't a playable local source, and
+    // neither is a same-named episode's.
     final downloadedName =
         downloadRepository.getByChapterId(episode.id)?.isDownload == false
         ? null
@@ -67,7 +67,7 @@ Future<(List<Video>, bool, List<String>, Directory?)> getVideoList(
     final resolvedArchivePath = episode.archivePath?.isNotEmpty ?? false
         ? await resolveLocalArchivePath(episode.archivePath!)
         : null;
-    // one iCloud Drive keeps off the device comes down before it plays
+    // A file iCloud Drive keeps off the device is downloaded before it plays.
     if (resolvedArchivePath != null && isLocalArchive) {
       await bringLocalFile(resolvedArchivePath);
     }
@@ -80,7 +80,7 @@ Future<(List<Video>, bool, List<String>, Directory?)> getVideoList(
       final path = isLocalArchive
           ? resolvedArchivePath
           : p.join(downloadedDirectory!.path, '$downloadedName.mp4');
-      // a download keeps them beside its video, under the video's name
+      // A download keeps them next to its video, under the video's name.
       final subtitlesDir = Directory(
         isLocalArchive
             ? '${(await storageProvider.getMangaChapterDirectory(episode, mangaMainDirectory: animeDir ?? candidateDirectories.first))!.path}_subtitles'
@@ -221,7 +221,7 @@ Future<(List<Video>, bool, List<String>, Directory?)> getVideoList(
   }
 }
 
-/// A downloaded episode's comments, saved beside its video under its name.
+/// A downloaded episode's comments, saved next to its video under its name.
 String danmakuFileName(String downloadName) => "$downloadName.danmaku.json";
 
 /// The episode's bullet comments: its downloaded copy, else the source's.
@@ -234,7 +234,8 @@ Future<List<Danmaku>> getDanmaku(Ref ref, {required Chapter episode}) =>
       quiet: false,
     );
 
-/// The episode's comments; a failure is recorded and, [quiet], is none.
+/// The episode's comments; a failure is recorded and, when [quiet], returns
+/// none.
 Future<List<Danmaku>> loadDanmaku(
   Chapter episode,
   String proxyServer, {
@@ -271,14 +272,14 @@ Future<List<Danmaku>> loadDanmaku(
       proxyServer: proxyServer,
     );
   } catch (e, stack) {
-    // comments are extra: a failure never holds up the episode
+    // Comments are optional: a failure never holds up the episode.
     recordError(e, stack: stack, source: 'get_danmaku');
     if (!quiet) rethrow;
     return const [];
   }
 }
 
-/// Saves the episode's comments beside its download, under [name], when it
+/// Saves the episode's comments next to its download, under [name], if it
 /// has any.
 Future<void> saveDanmaku(
   Chapter episode,

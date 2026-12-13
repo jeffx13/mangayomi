@@ -28,9 +28,9 @@ Future<void> updateLibrary({
   if (ref.read(libraryUpdateProvider).running) return;
   final notifier = ref.read(libraryUpdateProvider.notifier);
   notifier.begin();
-  // Cancel stops the run after the entry under way, and the failures dialog
-  // with it, even pressed in the second the last count stays up. Each
-  // progress toast closes the one before, so pressing it leaves none showing.
+  // Cancel stops the run after the current entry, along with the failures
+  // dialog, even if pressed while the last count is still shown. Each
+  // progress toast replaces the previous one, so pressing it leaves none.
   var cancelPressed = false;
   final cancel = [
     ShioriToastAction(context.l10n.cancel, () {
@@ -41,14 +41,15 @@ Future<void> updateLibrary({
   var dismissToast = botToast(
     context.l10n.updating_library("0", "0", "0"),
     fontSize: 13, // shiori: compact toast typography for library update HUD
-    // up until the next count replaces it, Cancel with it, however long a
-    // title takes
+    // Shown until the next count replaces it, along with Cancel, however long
+    // a title takes.
     second: 3600,
     alignY: !context.isTablet ? 0.85 : 1,
     actions: cancel,
   );
   final LibraryUpdateResult result;
-  // a throw left the run marked running, and no update could start again
+  // An exception used to leave the run marked as running, blocking later
+  // updates.
   try {
     result = await notifier.runUpdate(
       mangaList: mangaList,
@@ -86,7 +87,7 @@ Future<void> updateLibrary({
     ref.invalidate(processDownloadsProvider());
     ref.read(processDownloadsProvider());
   }
-  // The last count stays up a moment; a cancelled run has none showing.
+  // Keep the last count up for a moment; a cancelled run shows none.
   if (!result.cancelled) await Future.delayed(const Duration(seconds: 1));
   BotToast.cleanAll();
   // Persist this run's failures (empty list clears any previous ones) so they

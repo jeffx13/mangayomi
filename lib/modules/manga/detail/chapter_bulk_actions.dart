@@ -11,8 +11,8 @@ bool bulkChapterTargetReadState(Iterable<Chapter> chapters) {
       !selected.every((chapter) => chapter.isRead == true);
 }
 
-/// The read main episode with the highest number, the one to tell a tracker
-/// of, since a tracker only moves forward.
+/// The highest-numbered read main episode, the one to report to a tracker,
+/// since trackers only move forward.
 Chapter? highestReadEpisode(String mangaTitle, Iterable<Chapter> chapters) {
   final recognition = ChapterRecognition();
   Chapter? highest;
