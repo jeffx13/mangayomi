@@ -5243,16 +5243,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get book_ios_dictionary => 'iOS 词典';
 
   @override
-  String get book_lookup_failed => '无法连接词典。请检查网络后重试。';
-
-  @override
   String get book_translate_into => '翻译为';
 
   @override
   String get book_lookup => '查词';
-
-  @override
-  String get book_define_opens => '“查词”打开';
 
   @override
   String get book_device_language => '设备语言';
@@ -5270,15 +5264,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get book_lookup_removed => '已从生词本移除';
 
   @override
-  String book_lookup_no_entry(String word) {
-    return '没有“$word”的词条。';
-  }
-
-  @override
   String get book_lookup_try_part => '查其中一部分：';
-
-  @override
-  String get book_lookup_translate_ios => '用 iOS 翻译';
 
   @override
   String book_lookup_needs_download(String languages) {
@@ -5294,15 +5280,9 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get book_lookup_unsupported => 'Apple 无法在设备上翻译这两种语言。';
-
-  @override
   String book_lookup_same(String language) {
     return '这已经是$language。可在上方选择其他语言。';
   }
-
-  @override
-  String get book_lookup_translate_failed => '无法翻译。';
 
   @override
   String get book_lookup_search_languages => '搜索语言';
@@ -5347,6 +5327,181 @@ class AppLocalizationsZh extends AppLocalizations {
   String get book_lookup_remove => '从生词本移除';
 
   @override
+  String get book_translate => '翻译';
+
+  @override
+  String get book_dictionary => '词典';
+
+  @override
+  String get book_translator => '翻译服务';
+
+  @override
+  String get book_lookup_translation => '翻译';
+
+  @override
+  String get book_lookup_back => '返回';
+
+  @override
+  String get book_pronunciation => '发音';
+
+  @override
+  String book_lookup_similar(String words) {
+    return '近义词：$words';
+  }
+
+  @override
+  String book_lookup_instead(String chosen, String used) {
+    return '无法连接$chosen，以下来自$used。';
+  }
+
+  @override
+  String book_lookup_no_entry_in(String word, String dictionary) {
+    return '$dictionary中没有“$word”。';
+  }
+
+  @override
+  String book_lookup_unreachable(String dictionary) {
+    return '无法连接$dictionary，请检查网络。';
+  }
+
+  @override
+  String get book_offline_missing => '离线词典尚未下载到此设备。';
+
+  @override
+  String book_lookup_phrase(String phrase) {
+    return '查询 $phrase';
+  }
+
+  @override
+  String book_lookup_needs_key(String name) {
+    return '$name需要你的密钥：请在查词设置的“翻译服务”中填写。';
+  }
+
+  @override
+  String book_lookup_key_refused(String name, String detail) {
+    return '$name拒绝了密钥$detail。';
+  }
+
+  @override
+  String book_lookup_quota(String name, String detail) {
+    return '$name：请求过多或额度已用完$detail。';
+  }
+
+  @override
+  String book_lookup_cannot_reach(String name) {
+    return '无法连接$name。';
+  }
+
+  @override
+  String book_lookup_timeout(String name) {
+    return '$name未及时响应。';
+  }
+
+  @override
+  String book_lookup_cannot_translate(String name, String languages) {
+    return '$name无法翻译$languages。';
+  }
+
+  @override
+  String book_lookup_translate_error(String name, String detail) {
+    return '$name无法翻译这段内容$detail。';
+  }
+
+  @override
+  String book_lookup_try(String name) {
+    return '改用$name';
+  }
+
+  @override
+  String get book_lookup_not_saved => '未保存：没有找到释义。';
+
+  @override
+  String get book_dictionary_cambridge_zh => '剑桥英汉';
+
+  @override
+  String get book_dictionaries_bilingual => '英汉';
+
+  @override
+  String get book_dictionaries_english => '英英';
+
+  @override
+  String get book_dictionaries_note =>
+      '无法连接所选词典时，查词卡片会使用已下载的离线词典，在 iPhone 上还会使用 iOS 词典。';
+
+  @override
+  String get book_dictionary_about_youdao => '中文释义，附柯林斯英文解释';
+
+  @override
+  String get book_dictionary_about_bing => '中文释义，附英文解释和例句';
+
+  @override
+  String get book_dictionary_about_cambridge_zh => '剑桥学习词典的释义，附中文';
+
+  @override
+  String get book_dictionary_about_offline => '设备上的 ECDICT：无需联网';
+
+  @override
+  String get book_dictionary_about_cambridge => '学习型释义，附义项提示词和 CEFR 等级';
+
+  @override
+  String get book_dictionary_about_oxford => '牛津高阶英语词典';
+
+  @override
+  String get book_dictionary_about_longman => '朗文当代英语词典';
+
+  @override
+  String get book_dictionary_about_google => '牛津语言的简明释义，附同义词';
+
+  @override
+  String get book_dictionary_about_vocabulary => '先用一段话讲解单词，再列出义项';
+
+  @override
+  String get book_dictionary_about_apple => '此 iPhone 上已下载的词典';
+
+  @override
+  String get book_translator_apple => 'Apple 翻译';
+
+  @override
+  String get book_translator_ai => 'AI 模型';
+
+  @override
+  String get book_translator_about_google => '免费，无需密钥';
+
+  @override
+  String get book_translator_about_apple => '在此 iPhone 上翻译，文本不会离开设备';
+
+  @override
+  String get book_translator_about_deepl => '你的 DeepL API 密钥；免费版每月 50 万字符';
+
+  @override
+  String get book_translator_about_azure => '你的 Azure 翻译密钥；免费层每月 200 万字符';
+
+  @override
+  String get book_translator_about_ai =>
+      '任意兼容 OpenAI 的模型：填写地址、模型和密钥；还会说明这个词在此处的意思';
+
+  @override
+  String get book_translator_key => '密钥';
+
+  @override
+  String get book_translator_region => '区域';
+
+  @override
+  String get book_translator_url => 'API 地址';
+
+  @override
+  String get book_translator_model => '模型';
+
+  @override
+  String get book_translator_keys_stay => '密钥保存在此设备的安全存储中，不会同步或备份。';
+
+  @override
+  String get book_translator_show_key => '显示密钥';
+
+  @override
+  String get book_translator_hide_key => '隐藏密钥';
+
+  @override
   String get book_form_plural => '复数';
 
   @override
@@ -5381,37 +5536,17 @@ class AppLocalizationsZh extends AppLocalizations {
   String get book_lookup_apple_model => 'Apple 智能';
 
   @override
-  String get book_lookup_source_youdao => '有道';
-
-  @override
   String get book_lookup_more => '更多';
 
   @override
   String get book_lookup_less => '收起';
 
   @override
-  String get book_lookup_google_translate => 'Google 翻译';
-
-  @override
-  String get book_lookup_card_choice => '卡片';
-
-  @override
-  String get book_speak => '朗读';
-
-  @override
   String get book_offline_dictionary => '离线词典';
-
-  @override
-  String get book_offline_about => '英汉词典（ECDICT），连不上有道时查英文单词用。';
 
   @override
   String book_offline_download(String size) {
     return '下载（$size）';
-  }
-
-  @override
-  String book_offline_on_device(String size) {
-    return '已下载 · $size';
   }
 
   @override

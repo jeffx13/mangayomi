@@ -200,6 +200,12 @@ class MobilePlayerUnlockControl extends StatelessWidget {
   }
 }
 
+/// The seconds a custom button's title names when it names only that, as
+/// the skip button's "+85 s" does; null for any other title.
+int? titleSeconds(String title) => int.tryParse(
+  RegExp(r'^\+?\s*(\d{1,3})\s*s?$').firstMatch(title.trim())?.group(1) ?? '',
+);
+
 class MobilePlayerCompactSeekControl extends StatelessWidget {
   const MobilePlayerCompactSeekControl({
     super.key,

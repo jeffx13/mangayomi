@@ -9620,12 +9620,6 @@ abstract class AppLocalizations {
   /// **'iOS Dictionary'**
   String get book_ios_dictionary;
 
-  /// No description provided for @book_lookup_failed.
-  ///
-  /// In en, this message translates to:
-  /// **'The dictionary couldn\'t be reached. Check your connection and try again.'**
-  String get book_lookup_failed;
-
   /// No description provided for @book_translate_into.
   ///
   /// In en, this message translates to:
@@ -9637,12 +9631,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Look up'**
   String get book_lookup;
-
-  /// No description provided for @book_define_opens.
-  ///
-  /// In en, this message translates to:
-  /// **'Look up opens'**
-  String get book_define_opens;
 
   /// No description provided for @book_device_language.
   ///
@@ -9674,23 +9662,11 @@ abstract class AppLocalizations {
   /// **'Removed from Vocabulary'**
   String get book_lookup_removed;
 
-  /// No description provided for @book_lookup_no_entry.
-  ///
-  /// In en, this message translates to:
-  /// **'No entry for “{word}”.'**
-  String book_lookup_no_entry(String word);
-
   /// No description provided for @book_lookup_try_part.
   ///
   /// In en, this message translates to:
   /// **'Look up part of it:'**
   String get book_lookup_try_part;
-
-  /// No description provided for @book_lookup_translate_ios.
-  ///
-  /// In en, this message translates to:
-  /// **'Translate in iOS'**
-  String get book_lookup_translate_ios;
 
   /// No description provided for @book_lookup_needs_download.
   ///
@@ -9710,23 +9686,11 @@ abstract class AppLocalizations {
   /// **'Getting {languages} ready to translate on this device'**
   String book_lookup_downloading(String languages);
 
-  /// No description provided for @book_lookup_unsupported.
-  ///
-  /// In en, this message translates to:
-  /// **'Apple can\'t translate between these languages on the device.'**
-  String get book_lookup_unsupported;
-
   /// No description provided for @book_lookup_same.
   ///
   /// In en, this message translates to:
   /// **'This is already in {language}. Pick another language above.'**
   String book_lookup_same(String language);
-
-  /// No description provided for @book_lookup_translate_failed.
-  ///
-  /// In en, this message translates to:
-  /// **'Couldn\'t translate this.'**
-  String get book_lookup_translate_failed;
 
   /// No description provided for @book_lookup_search_languages.
   ///
@@ -9812,6 +9776,300 @@ abstract class AppLocalizations {
   /// **'Remove from Vocabulary'**
   String get book_lookup_remove;
 
+  /// No description provided for @book_translate.
+  ///
+  /// In en, this message translates to:
+  /// **'Translate'**
+  String get book_translate;
+
+  /// No description provided for @book_dictionary.
+  ///
+  /// In en, this message translates to:
+  /// **'Dictionary'**
+  String get book_dictionary;
+
+  /// No description provided for @book_translator.
+  ///
+  /// In en, this message translates to:
+  /// **'Translator'**
+  String get book_translator;
+
+  /// No description provided for @book_lookup_translation.
+  ///
+  /// In en, this message translates to:
+  /// **'Translation'**
+  String get book_lookup_translation;
+
+  /// No description provided for @book_lookup_back.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get book_lookup_back;
+
+  /// No description provided for @book_pronunciation.
+  ///
+  /// In en, this message translates to:
+  /// **'Pronunciation'**
+  String get book_pronunciation;
+
+  /// No description provided for @book_lookup_similar.
+  ///
+  /// In en, this message translates to:
+  /// **'Similar: {words}'**
+  String book_lookup_similar(String words);
+
+  /// No description provided for @book_lookup_instead.
+  ///
+  /// In en, this message translates to:
+  /// **'{chosen} couldn\'t be reached, so this is from {used}.'**
+  String book_lookup_instead(String chosen, String used);
+
+  /// No description provided for @book_lookup_no_entry_in.
+  ///
+  /// In en, this message translates to:
+  /// **'No entry for “{word}” in {dictionary}.'**
+  String book_lookup_no_entry_in(String word, String dictionary);
+
+  /// No description provided for @book_lookup_unreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'{dictionary} couldn\'t be reached. Check your connection.'**
+  String book_lookup_unreachable(String dictionary);
+
+  /// No description provided for @book_offline_missing.
+  ///
+  /// In en, this message translates to:
+  /// **'The offline dictionary isn\'t on this device yet.'**
+  String get book_offline_missing;
+
+  /// No description provided for @book_lookup_phrase.
+  ///
+  /// In en, this message translates to:
+  /// **'Look up {phrase}'**
+  String book_lookup_phrase(String phrase);
+
+  /// No description provided for @book_lookup_needs_key.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} needs your key: add it under Translator in the lookup settings.'**
+  String book_lookup_needs_key(String name);
+
+  /// No description provided for @book_lookup_key_refused.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} refused the key{detail}.'**
+  String book_lookup_key_refused(String name, String detail);
+
+  /// No description provided for @book_lookup_quota.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: too many requests, or the quota is used up{detail}.'**
+  String book_lookup_quota(String name, String detail);
+
+  /// No description provided for @book_lookup_cannot_reach.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} couldn\'t be reached.'**
+  String book_lookup_cannot_reach(String name);
+
+  /// No description provided for @book_lookup_timeout.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} didn\'t answer in time.'**
+  String book_lookup_timeout(String name);
+
+  /// No description provided for @book_lookup_cannot_translate.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} can\'t translate {languages}.'**
+  String book_lookup_cannot_translate(String name, String languages);
+
+  /// No description provided for @book_lookup_translate_error.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} couldn\'t translate this{detail}.'**
+  String book_lookup_translate_error(String name, String detail);
+
+  /// No description provided for @book_lookup_try.
+  ///
+  /// In en, this message translates to:
+  /// **'Try {name}'**
+  String book_lookup_try(String name);
+
+  /// No description provided for @book_lookup_not_saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Not saved: no meaning was found for it.'**
+  String get book_lookup_not_saved;
+
+  /// No description provided for @book_dictionary_cambridge_zh.
+  ///
+  /// In en, this message translates to:
+  /// **'Cambridge English–Chinese'**
+  String get book_dictionary_cambridge_zh;
+
+  /// No description provided for @book_dictionaries_bilingual.
+  ///
+  /// In en, this message translates to:
+  /// **'English–Chinese'**
+  String get book_dictionaries_bilingual;
+
+  /// No description provided for @book_dictionaries_english.
+  ///
+  /// In en, this message translates to:
+  /// **'English'**
+  String get book_dictionaries_english;
+
+  /// No description provided for @book_dictionaries_note.
+  ///
+  /// In en, this message translates to:
+  /// **'When the dictionary can\'t be reached, the card uses the offline dictionary if it is downloaded, and on iPhone the iOS dictionaries.'**
+  String get book_dictionaries_note;
+
+  /// No description provided for @book_dictionary_about_youdao.
+  ///
+  /// In en, this message translates to:
+  /// **'Chinese senses with Collins\' English definitions'**
+  String get book_dictionary_about_youdao;
+
+  /// No description provided for @book_dictionary_about_bing.
+  ///
+  /// In en, this message translates to:
+  /// **'Chinese senses with English definitions and examples'**
+  String get book_dictionary_about_bing;
+
+  /// No description provided for @book_dictionary_about_cambridge_zh.
+  ///
+  /// In en, this message translates to:
+  /// **'Cambridge\'s learner\'s senses, each with its Chinese'**
+  String get book_dictionary_about_cambridge_zh;
+
+  /// No description provided for @book_dictionary_about_offline.
+  ///
+  /// In en, this message translates to:
+  /// **'ECDICT on this device: works without a connection'**
+  String get book_dictionary_about_offline;
+
+  /// No description provided for @book_dictionary_about_cambridge.
+  ///
+  /// In en, this message translates to:
+  /// **'Learner\'s definitions with guidewords and CEFR levels'**
+  String get book_dictionary_about_cambridge;
+
+  /// No description provided for @book_dictionary_about_oxford.
+  ///
+  /// In en, this message translates to:
+  /// **'Oxford Advanced Learner\'s Dictionary'**
+  String get book_dictionary_about_oxford;
+
+  /// No description provided for @book_dictionary_about_longman.
+  ///
+  /// In en, this message translates to:
+  /// **'Longman Dictionary of Contemporary English'**
+  String get book_dictionary_about_longman;
+
+  /// No description provided for @book_dictionary_about_google.
+  ///
+  /// In en, this message translates to:
+  /// **'Oxford Languages\' short definitions, with synonyms'**
+  String get book_dictionary_about_google;
+
+  /// No description provided for @book_dictionary_about_vocabulary.
+  ///
+  /// In en, this message translates to:
+  /// **'A friendly paragraph about the word, then its senses'**
+  String get book_dictionary_about_vocabulary;
+
+  /// No description provided for @book_dictionary_about_apple.
+  ///
+  /// In en, this message translates to:
+  /// **'The dictionaries downloaded on this iPhone'**
+  String get book_dictionary_about_apple;
+
+  /// No description provided for @book_translator_apple.
+  ///
+  /// In en, this message translates to:
+  /// **'Apple Translate'**
+  String get book_translator_apple;
+
+  /// No description provided for @book_translator_ai.
+  ///
+  /// In en, this message translates to:
+  /// **'AI model'**
+  String get book_translator_ai;
+
+  /// No description provided for @book_translator_about_google.
+  ///
+  /// In en, this message translates to:
+  /// **'Free, no key needed'**
+  String get book_translator_about_google;
+
+  /// No description provided for @book_translator_about_apple.
+  ///
+  /// In en, this message translates to:
+  /// **'On this iPhone: the text stays on it'**
+  String get book_translator_about_apple;
+
+  /// No description provided for @book_translator_about_deepl.
+  ///
+  /// In en, this message translates to:
+  /// **'Your DeepL API key; the free plan gives 500,000 characters a month'**
+  String get book_translator_about_deepl;
+
+  /// No description provided for @book_translator_about_azure.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Azure Translator key; the free tier gives 2 million characters a month'**
+  String get book_translator_about_azure;
+
+  /// No description provided for @book_translator_about_ai.
+  ///
+  /// In en, this message translates to:
+  /// **'Any OpenAI-compatible model: its address, model and key; it also says what the word means here'**
+  String get book_translator_about_ai;
+
+  /// No description provided for @book_translator_key.
+  ///
+  /// In en, this message translates to:
+  /// **'Key'**
+  String get book_translator_key;
+
+  /// No description provided for @book_translator_region.
+  ///
+  /// In en, this message translates to:
+  /// **'Region'**
+  String get book_translator_region;
+
+  /// No description provided for @book_translator_url.
+  ///
+  /// In en, this message translates to:
+  /// **'API address'**
+  String get book_translator_url;
+
+  /// No description provided for @book_translator_model.
+  ///
+  /// In en, this message translates to:
+  /// **'Model'**
+  String get book_translator_model;
+
+  /// No description provided for @book_translator_keys_stay.
+  ///
+  /// In en, this message translates to:
+  /// **'Keys stay in this device\'s secure storage: they are not synced or backed up.'**
+  String get book_translator_keys_stay;
+
+  /// No description provided for @book_translator_show_key.
+  ///
+  /// In en, this message translates to:
+  /// **'Show key'**
+  String get book_translator_show_key;
+
+  /// No description provided for @book_translator_hide_key.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide key'**
+  String get book_translator_hide_key;
+
   /// No description provided for @book_form_plural.
   ///
   /// In en, this message translates to:
@@ -9872,12 +10130,6 @@ abstract class AppLocalizations {
   /// **'Apple Intelligence'**
   String get book_lookup_apple_model;
 
-  /// No description provided for @book_lookup_source_youdao.
-  ///
-  /// In en, this message translates to:
-  /// **'Youdao'**
-  String get book_lookup_source_youdao;
-
   /// No description provided for @book_lookup_more.
   ///
   /// In en, this message translates to:
@@ -9890,47 +10142,17 @@ abstract class AppLocalizations {
   /// **'Less'**
   String get book_lookup_less;
 
-  /// No description provided for @book_lookup_google_translate.
-  ///
-  /// In en, this message translates to:
-  /// **'Google Translate'**
-  String get book_lookup_google_translate;
-
-  /// No description provided for @book_lookup_card_choice.
-  ///
-  /// In en, this message translates to:
-  /// **'Card'**
-  String get book_lookup_card_choice;
-
-  /// No description provided for @book_speak.
-  ///
-  /// In en, this message translates to:
-  /// **'Speak'**
-  String get book_speak;
-
   /// No description provided for @book_offline_dictionary.
   ///
   /// In en, this message translates to:
   /// **'Offline dictionary'**
   String get book_offline_dictionary;
 
-  /// No description provided for @book_offline_about.
-  ///
-  /// In en, this message translates to:
-  /// **'English–Chinese (ECDICT), for English words when Youdao can\'t be reached.'**
-  String get book_offline_about;
-
   /// No description provided for @book_offline_download.
   ///
   /// In en, this message translates to:
   /// **'Download ({size})'**
   String book_offline_download(String size);
-
-  /// No description provided for @book_offline_on_device.
-  ///
-  /// In en, this message translates to:
-  /// **'On this device · {size}'**
-  String book_offline_on_device(String size);
 
   /// No description provided for @book_offline_downloading.
   ///

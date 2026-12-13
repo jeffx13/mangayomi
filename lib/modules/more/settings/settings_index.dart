@@ -1277,15 +1277,14 @@ final settingsIndex = <SettingsEntry>[
     section: (l) => l.novel_reader,
     route: '/novelReaderMode',
   ),
-  SettingsEntry(
-    title: (l) => l.book_translate_into,
-    section: (l) => l.novel_reader,
-    group: (l) => l.book_lookup,
-    route: '/novelReaderMode',
-  ),
-  if (Platform.isIOS)
+  for (final title in [
+    (AppLocalizations l) => l.book_dictionary,
+    (AppLocalizations l) => l.book_translator,
+    (AppLocalizations l) => l.book_translate_into,
+    (AppLocalizations l) => l.book_pronunciation,
+  ])
     SettingsEntry(
-      title: (l) => l.book_define_opens,
+      title: title,
       section: (l) => l.novel_reader,
       group: (l) => l.book_lookup,
       route: '/novelReaderMode',

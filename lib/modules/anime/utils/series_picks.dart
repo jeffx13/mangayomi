@@ -2,11 +2,14 @@ import 'package:mangayomi/models/video.dart' as vid;
 import 'package:mangayomi/modules/anime/utils/audio_track_label.dart';
 import 'package:media_kit/media_kit.dart';
 
+/// The mpv property the skip button reads its length from, in seconds.
+const introLengthProperty = 'user-data/current-anime/intro-length';
+
 /// The viewer's choices while watching a series, kept while the app runs:
 /// its other episodes (Next, Previous, autoplay, or opened again) start
-/// with the same quality, subtitles (or none), audio, speed, and subtitle
-/// delay and speed. A relaunch, or another series, starts from the
-/// settings.
+/// with the same quality, subtitles (or none), audio, speed, subtitle
+/// delay and speed, and skip length. A relaunch, or another series, starts
+/// from the settings.
 class SeriesPicks {
   String? quality;
   SubtitleTrack? subtitle;
@@ -14,6 +17,7 @@ class SeriesPicks {
   double? speed;
   int? subDelayMs;
   double? subSpeed;
+  int? introLength;
 
   static final _bySeries = <int, SeriesPicks>{};
 

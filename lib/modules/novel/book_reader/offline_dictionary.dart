@@ -28,24 +28,28 @@ class OfflineDictionaryFiles {
   /// Bumped when the dictionary is downloaded or deleted.
   final changed = ValueNotifier<int>(0);
 
-  OfflineDictionary? _open;
+  Future<OfflineDictionary?>? _opening;
   Future<File>? _file;
 
   Future<File> get file => _file ??= getApplicationSupportDirectory().then(
     (d) => File('${d.path}/dictionaries/ecdict.bin'),
   );
 
-  /// The dictionary, opened on first use; null when it isn't downloaded or
-  /// can't be read.
-  Future<OfflineDictionary?> get dictionary async {
-    if (_open case final open?) return open;
+  /// The dictionary, opened once however many ask at a time; null when it
+  /// isn't downloaded or can't be read.
+  Future<OfflineDictionary?> get dictionary => _opening ??= () async {
     try {
       final f = await file;
-      if (!f.existsSync()) return null;
-      return _open = OfflineDictionary.open(f.path);
+      return f.existsSync() ? OfflineDictionary.open(f.path) : null;
     } catch (_) {
       return null;
     }
+  }();
+
+  Future<void> _close() async {
+    final opening = _opening;
+    _opening = null;
+    (await opening)?.close();
   }
 
   /// Its size on the device in bytes, or null when it isn't downloaded.
@@ -88,8 +92,7 @@ class OfflineDictionaryFiles {
       final check = OfflineDictionary.open(part.path);
       if (check == null) throw const FormatException('not a dictionary');
       check.close();
-      _open?.close();
-      _open = null;
+      await _close();
       part.renameSync(f.path);
       changed.value++;
     } finally {
@@ -104,8 +107,7 @@ class OfflineDictionaryFiles {
   }
 
   Future<void> delete() async {
-    _open?.close();
-    _open = null;
+    await _close();
     final f = await file;
     if (f.existsSync()) f.deleteSync();
     changed.value++;

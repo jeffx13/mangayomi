@@ -1,9 +1,7 @@
-import 'dart:io';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/eval/model/m_bridge.dart' show botToast;
-import 'package:mangayomi/modules/novel/book_reader/book_lookup_card.dart';
+import 'package:mangayomi/modules/novel/book_reader/lookup_sources.dart';
 import 'package:mangayomi/modules/novel/book_reader/book_reader_options.dart';
 import 'package:mangayomi/modules/novel/book_reader/offline_dictionary.dart';
 import 'package:mangayomi/modules/novel/book_reader/wiktionary.dart';
@@ -153,6 +151,7 @@ class _LanguageSheetState extends State<_LanguageSheet> {
         Widget tile(_Language l) => ListTile(
           dense: true,
           title: Text(l.name),
+          selected: l.code == widget.current,
           trailing: l.code == widget.current
               ? Icon(Icons.check, color: scheme.primary)
               : null,
@@ -223,9 +222,338 @@ class _LanguageSheetState extends State<_LanguageSheet> {
   }
 }
 
-/// Lookup settings, in the Aa panel and in Settings: whether Look up opens
-/// the card or Apple's dictionary, the card's edge, the translation
-/// language and, for Chinese, the offline dictionary.
+/// A dictionary's name, as the card and Settings show it.
+String dictionaryLabel(BuildContext context, String id) => switch (id) {
+  'youdao' => 'Youdao',
+  'bing' => 'Bing',
+  'cambridge-zh' => context.l10n.book_dictionary_cambridge_zh,
+  'offline' => context.l10n.book_offline_dictionary,
+  'cambridge' => 'Cambridge',
+  'oxford' => "Oxford Learner's",
+  'longman' => 'Longman',
+  'google' => 'Google',
+  'vocabulary' => 'Vocabulary.com',
+  'apple' => context.l10n.book_ios_dictionary,
+  'wiktionary' => 'Wiktionary',
+  _ => id,
+};
+
+String _dictionaryAbout(BuildContext context, String id) {
+  final l10n = context.l10n;
+  return switch (id) {
+    'youdao' => l10n.book_dictionary_about_youdao,
+    'bing' => l10n.book_dictionary_about_bing,
+    'cambridge-zh' => l10n.book_dictionary_about_cambridge_zh,
+    'offline' => l10n.book_dictionary_about_offline,
+    'cambridge' => l10n.book_dictionary_about_cambridge,
+    'oxford' => l10n.book_dictionary_about_oxford,
+    'longman' => l10n.book_dictionary_about_longman,
+    'google' => l10n.book_dictionary_about_google,
+    'vocabulary' => l10n.book_dictionary_about_vocabulary,
+    'apple' => l10n.book_dictionary_about_apple,
+    _ => '',
+  };
+}
+
+/// A translator's name; an AI model's is the model's.
+String translatorLabel(BuildContext context, String id, BookReaderOptions o) =>
+    switch (id) {
+      'google' => 'Google Translate',
+      'apple' => context.l10n.book_translator_apple,
+      'deepl' => 'DeepL',
+      'azure' => 'Microsoft Translator',
+      'ai' =>
+        o.aiModel.trim().isEmpty
+            ? context.l10n.book_translator_ai
+            : o.aiModel.trim(),
+      _ => id,
+    };
+
+String _translatorAbout(BuildContext context, String id) {
+  final l10n = context.l10n;
+  return switch (id) {
+    'google' => l10n.book_translator_about_google,
+    'apple' => l10n.book_translator_about_apple,
+    'deepl' => l10n.book_translator_about_deepl,
+    'azure' => l10n.book_translator_about_azure,
+    'ai' => l10n.book_translator_about_ai,
+    _ => '',
+  };
+}
+
+Future<void> _sheet(BuildContext context, Widget child) =>
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      constraints: BoxConstraints(
+        maxWidth: 640,
+        maxHeight: MediaQuery.sizeOf(context).height * 0.85,
+      ),
+      builder: (_) => child,
+    );
+
+/// Picks the dictionary, which the card uses from then on.
+Future<void> pickDictionary(BuildContext context, WidgetRef ref) =>
+    _sheet(context, const _DictionarySheet());
+
+/// Picks the translator, with the key a keyed one needs.
+Future<void> pickTranslator(BuildContext context, WidgetRef ref) async {
+  await LookupKeys.load();
+  if (context.mounted) await _sheet(context, const _TranslatorSheet());
+}
+
+Widget _heading(BuildContext context, String text) => Padding(
+  padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+  child: Text(
+    text,
+    style: TextStyle(
+      color: Theme.of(context).colorScheme.primary,
+      fontWeight: FontWeight.w600,
+    ),
+  ),
+);
+
+/// A choice in a picker: its name, what it is, a check when chosen.
+Widget _choice(
+  BuildContext context, {
+  required String title,
+  required String about,
+  required bool selected,
+  required VoidCallback onTap,
+  Widget? trailing,
+}) => ListTile(
+  title: Text(title),
+  subtitle: about.isEmpty ? null : Text(about),
+  selected: selected,
+  trailing:
+      trailing ??
+      (selected
+          ? Icon(Icons.check, color: Theme.of(context).colorScheme.primary)
+          : null),
+  onTap: onTap,
+);
+
+class _DictionarySheet extends ConsumerWidget {
+  const _DictionarySheet();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final o = ref.watch(bookReaderOptionsProvider);
+    final l10n = context.l10n;
+    void pick(String id) {
+      ref
+          .read(bookReaderOptionsProvider.notifier)
+          .set((x) => x.dictionary = id);
+      Navigator.pop(context);
+    }
+
+    Widget item(String id) => _choice(
+      context,
+      title: dictionaryLabel(context, id),
+      about: _dictionaryAbout(context, id),
+      selected: o.dictionary == id,
+      onTap: () => pick(id),
+      trailing: id == 'offline'
+          ? _OfflineDictionaryTile(selected: o.dictionary == id)
+          : null,
+    );
+
+    return ListView(
+      shrinkWrap: true,
+      children: [
+        _heading(context, l10n.book_dictionaries_bilingual),
+        for (final id in bilingualDictionaries)
+          if (availableHere(id)) item(id),
+        _heading(context, l10n.book_dictionaries_english),
+        for (final id in englishDictionaries)
+          if (availableHere(id)) item(id),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+          child: Text(
+            l10n.book_dictionaries_note,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _TranslatorSheet extends ConsumerWidget {
+  const _TranslatorSheet();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final o = ref.watch(bookReaderOptionsProvider);
+    void pick(String id) => ref
+        .read(bookReaderOptionsProvider.notifier)
+        .set((x) => x.translator = id);
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: ListView(
+        shrinkWrap: true,
+        children: [
+          for (final id in translators)
+            if (availableHere(id)) ...[
+              _choice(
+                context,
+                title: translatorLabel(context, id, o),
+                about: _translatorAbout(context, id),
+                selected: o.translator == id,
+                onTap: () {
+                  pick(id);
+                  // A keyed one stays open for its key.
+                  if (translatorReady(id, o) ||
+                      id == 'google' ||
+                      id == 'apple') {
+                    Navigator.pop(context);
+                  }
+                },
+              ),
+              if (o.translator == id) ?_keyFields(context, ref, id, o),
+            ],
+          const SizedBox(height: 16),
+        ],
+      ),
+    );
+  }
+
+  Widget? _keyFields(
+    BuildContext context,
+    WidgetRef ref,
+    String id,
+    BookReaderOptions o,
+  ) {
+    final l10n = context.l10n;
+    void option(void Function(BookReaderOptions x) change) =>
+        ref.read(bookReaderOptionsProvider.notifier).set(change);
+    final fields = switch (id) {
+      'deepl' => [
+        _KeyField(
+          label: l10n.book_translator_key,
+          initial: LookupKeys.get(LookupKeys.deepl),
+          secret: true,
+          onChanged: (v) => LookupKeys.set(LookupKeys.deepl, v),
+        ),
+      ],
+      'azure' => [
+        _KeyField(
+          label: l10n.book_translator_key,
+          initial: LookupKeys.get(LookupKeys.azure),
+          secret: true,
+          onChanged: (v) => LookupKeys.set(LookupKeys.azure, v),
+        ),
+        _KeyField(
+          label: l10n.book_translator_region,
+          hint: 'eastasia',
+          initial: o.azureRegion,
+          onChanged: (v) => option((x) => x.azureRegion = v.trim()),
+        ),
+      ],
+      'ai' => [
+        _KeyField(
+          label: l10n.book_translator_url,
+          hint: 'https://api.openai.com/v1',
+          initial: o.aiUrl,
+          onChanged: (v) => option((x) => x.aiUrl = v.trim()),
+        ),
+        _KeyField(
+          label: l10n.book_translator_model,
+          initial: o.aiModel,
+          onChanged: (v) => option((x) => x.aiModel = v.trim()),
+        ),
+        _KeyField(
+          label: l10n.book_translator_key,
+          initial: LookupKeys.get(LookupKeys.ai),
+          secret: true,
+          onChanged: (v) => LookupKeys.set(LookupKeys.ai, v),
+        ),
+      ],
+      _ => null,
+    };
+    if (fields == null) return null;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ...fields,
+          Text(
+            l10n.book_translator_keys_stay,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A key or address for a translator, saved as it is typed.
+class _KeyField extends StatefulWidget {
+  const _KeyField({
+    required this.label,
+    required this.initial,
+    required this.onChanged,
+    this.hint,
+    this.secret = false,
+  });
+  final String label;
+  final String initial;
+  final String? hint;
+  final bool secret;
+  final ValueChanged<String> onChanged;
+
+  @override
+  State<_KeyField> createState() => _KeyFieldState();
+}
+
+class _KeyFieldState extends State<_KeyField> {
+  late final _field = TextEditingController(text: widget.initial);
+  late bool _hidden = widget.secret;
+
+  @override
+  void dispose() {
+    _field.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: TextField(
+      controller: _field,
+      obscureText: _hidden,
+      autocorrect: false,
+      enableSuggestions: false,
+      onChanged: widget.onChanged,
+      decoration: InputDecoration(
+        isDense: true,
+        labelText: widget.label,
+        hintText: widget.hint,
+        border: const OutlineInputBorder(),
+        suffixIcon: widget.secret
+            ? IconButton(
+                tooltip: _hidden
+                    ? context.l10n.book_translator_show_key
+                    : context.l10n.book_translator_hide_key,
+                icon: Icon(_hidden ? Icons.visibility : Icons.visibility_off),
+                onPressed: () => setState(() => _hidden = !_hidden),
+              )
+            : null,
+      ),
+    ),
+  );
+}
+
+/// Lookup settings, in the Aa panel and in Settings: the dictionary and
+/// the translator, the language to translate into, the pronunciation, and
+/// how the card opens.
 class LookupSettings extends ConsumerWidget {
   const LookupSettings({super.key});
 
@@ -233,41 +561,61 @@ class LookupSettings extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final o = ref.watch(bookReaderOptionsProvider);
     final l10n = context.l10n;
+    void set(void Function(BookReaderOptions x) change) =>
+        ref.read(bookReaderOptionsProvider.notifier).set(change);
+    Widget value(String text) => ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 180),
+      child: Text(
+        text,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        textAlign: TextAlign.end,
+      ),
+    );
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (Platform.isIOS)
-          ListTile(
-            dense: true,
-            title: Text(l10n.book_define_opens),
-            subtitle: Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: SegmentedButton<String>(
-                showSelectedIcon: false,
-                segments: [
-                  ButtonSegment(
-                    value: 'wiktionary',
-                    label: Text(l10n.book_lookup_card_choice),
-                  ),
-                  ButtonSegment(
-                    value: 'apple',
-                    label: Text(l10n.book_ios_dictionary),
-                  ),
-                ],
-                selected: {o.dictionary},
-                onSelectionChanged: (s) => ref
-                    .read(bookReaderOptionsProvider.notifier)
-                    .set((x) => x.dictionary = s.first),
-              ),
-            ),
+        ListTile(
+          dense: true,
+          title: Text(l10n.book_dictionary),
+          trailing: value(dictionaryLabel(context, o.dictionary)),
+          onTap: () => pickDictionary(context, ref),
+        ),
+        ListTile(
+          dense: true,
+          title: Text(l10n.book_translator),
+          trailing: value(translatorLabel(context, o.translator, o)),
+          onTap: () => pickTranslator(context, ref),
+        ),
+        ListTile(
+          dense: true,
+          title: Text(l10n.book_translate_into),
+          trailing: value(
+            o.translateTo.isEmpty
+                ? '${l10n.book_device_language} · ${languageName(deviceLanguage())}'
+                : languageName(translateTarget(o)),
           ),
+          onTap: () => pickTranslateLanguage(context, ref),
+        ),
+        ListTile(
+          dense: true,
+          title: Text(l10n.book_pronunciation),
+          trailing: SegmentedButton<String>(
+            showSelectedIcon: false,
+            style: const ButtonStyle(visualDensity: VisualDensity.compact),
+            segments: const [
+              ButtonSegment(value: 'uk', label: Text('UK')),
+              ButtonSegment(value: 'us', label: Text('US')),
+            ],
+            selected: {o.accent},
+            onSelectionChanged: (s) => set((x) => x.accent = s.first),
+          ),
+        ),
         SwitchListTile(
           dense: true,
           title: Text(l10n.book_lookup_instant),
           value: o.instantLookup,
-          onChanged: (v) => ref
-              .read(bookReaderOptionsProvider.notifier)
-              .set((x) => x.instantLookup = v),
+          onChanged: (v) => set((x) => x.instantLookup = v),
         ),
         ListTile(
           dense: true,
@@ -288,32 +636,20 @@ class LookupSettings extends ConsumerWidget {
                 ),
               ],
               selected: {o.lookupEdge},
-              onSelectionChanged: (s) => ref
-                  .read(bookReaderOptionsProvider.notifier)
-                  .set((x) => x.lookupEdge = s.first),
+              onSelectionChanged: (s) => set((x) => x.lookupEdge = s.first),
             ),
           ),
         ),
-        ListTile(
-          dense: true,
-          title: Text(l10n.book_translate_into),
-          trailing: Text(
-            o.translateTo.isEmpty
-                ? '${l10n.book_device_language} · ${languageName(deviceLanguage())}'
-                : languageName(translateTarget(o)),
-          ),
-          onTap: () => pickTranslateLanguage(context, ref),
-        ),
-        if (baseLanguage(translateTarget(o)) == 'zh')
-          const _OfflineDictionaryTile(),
       ],
     );
   }
 }
 
-/// Downloads or deletes the offline English-Chinese dictionary.
+/// Downloads or deletes the offline English-Chinese dictionary, at the end
+/// of its row in the dictionary picker.
 class _OfflineDictionaryTile extends StatefulWidget {
-  const _OfflineDictionaryTile();
+  const _OfflineDictionaryTile({required this.selected});
+  final bool selected;
 
   @override
   State<_OfflineDictionaryTile> createState() => _OfflineDictionaryTileState();
@@ -337,7 +673,10 @@ class _OfflineDictionaryTileState extends State<_OfflineDictionaryTile> {
   }
 
   Future<void> _refresh() async {
-    final size = await _files.size();
+    final size = await _files.size().then<int?>(
+      (s) => s,
+      onError: (Object _) => null,
+    );
     if (mounted) setState(() => _size = size);
   }
 
@@ -355,35 +694,36 @@ class _OfflineDictionaryTileState extends State<_OfflineDictionaryTile> {
     final size = _size;
     return ValueListenableBuilder<double?>(
       valueListenable: _files.progress,
-      builder: (context, progress, _) => ListTile(
-        dense: true,
-        title: Text(l10n.book_offline_dictionary),
-        subtitle: Text(switch ((progress, size)) {
-          (final p?, _) => l10n.book_offline_downloading((p * 100).round()),
-          (_, final s?) => l10n.book_offline_on_device(
-            '${(s / 1e6).toStringAsFixed(1)} MB',
-          ),
-          _ => l10n.book_offline_about,
-        }),
-        trailing: switch ((progress, size)) {
-          (final p?, _) => SizedBox.square(
-            dimension: 24,
-            child: CircularProgressIndicator(
-              value: p == 0 ? null : p,
-              strokeWidth: 2.5,
+      builder: (context, progress, _) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          switch ((progress, size)) {
+            (final p?, _) => Tooltip(
+              message: l10n.book_offline_downloading((p * 100).round()),
+              child: SizedBox.square(
+                dimension: 24,
+                child: CircularProgressIndicator(
+                  value: p == 0 ? null : p,
+                  strokeWidth: 2.5,
+                ),
+              ),
             ),
-          ),
-          (_, _?) => TextButton(
-            onPressed: _files.delete,
-            child: Text(l10n.delete),
-          ),
-          _ => TextButton(
-            onPressed: _download,
-            child: Text(
-              l10n.book_offline_download(OfflineDictionaryFiles.downloadSize),
+            (_, final s?) => TextButton(
+              onPressed: _files.delete,
+              child: Text(
+                '${l10n.delete} · ${(s / 1e6).toStringAsFixed(1)} MB',
+              ),
             ),
-          ),
-        },
+            _ => TextButton(
+              onPressed: _download,
+              child: Text(
+                l10n.book_offline_download(OfflineDictionaryFiles.downloadSize),
+              ),
+            ),
+          },
+          if (widget.selected)
+            Icon(Icons.check, color: Theme.of(context).colorScheme.primary),
+        ],
       ),
     );
   }

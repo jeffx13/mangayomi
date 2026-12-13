@@ -88,7 +88,9 @@ mixin AnimePlayerControlsMixin<T extends riv.ConsumerStatefulWidget>
             tooltip:
                 value?.currentTitle ??
                 context.l10n.shortcut_seek_forward(defaultSkipIntroLength),
-            seconds: value == null ? defaultSkipIntroLength : null,
+            seconds: value == null
+                ? defaultSkipIntroLength
+                : titleSeconds(value.currentTitle),
             onPressed: onPressed,
             onLongPress: onLongPress,
           );

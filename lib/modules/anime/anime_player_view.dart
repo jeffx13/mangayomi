@@ -754,8 +754,8 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
         defaultSkipIntroLengthStateProvider,
       );
       (_player.platform as NativePlayer).setProperty(
-        "user-data/current-anime/intro-length",
-        "$defaultSkipIntroLength",
+        introLengthProperty,
+        "${_picks.introLength ?? defaultSkipIntroLength}",
       );
     } catch (_) {}
     if (isDesktop) {

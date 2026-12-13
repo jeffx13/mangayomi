@@ -86,6 +86,7 @@ const defaults = {
     view: 'paged', // paged | scrolled
     continuous: true, // scrolled: straight across chapter ends
     pageTurn: 'slide', // slide | curl | fade | none
+    nativeCurl: false, // the app draws the curl (iOS, Android): see appCurl
     taps: 'margins', // margins | forward | none
     spread: 'auto', // auto | off
     horizontal: false, // vertical books laid out horizontally
@@ -96,7 +97,7 @@ const defaults = {
     highlightUnderline: false,
     insets: { top: 44, bottom: 40, left: 0, right: 0 },
     labels: {
-        copy: 'Copy', lookup: 'Look up', speak: 'Speak',
+        copy: 'Copy', lookup: 'Look up', translate: 'Translate',
         highlight: 'Highlight', note: 'Note', delete: 'Delete',
         goToNote: 'Go to note', close: 'Close', retry: 'Retry',
         slow: 'This chapter is taking too long to load.',
@@ -246,11 +247,20 @@ const applyLayout = () => {
     // One column when scrolling, otherwise lines get twice as long.
     setAttribute(r, 'max-column-count', o.view === 'scrolled' || o.spread === 'off' ? '1' : '2')
     setAttribute(r, 'no-continuous-scroll', o.view === 'scrolled' && !o.continuous ? '' : null)
-    // The paginator animates slide and curl; fade is done in onRelocate.
-    const layered = o.pageTurn === 'slide' || o.pageTurn === 'curl'
+    // The paginator animates slide and curl; fade is done in onRelocate. When
+    // the app draws the curl, the page turns at once and its drags are the
+    // app's.
+    const own = appCurl()
+    const layered = !own && (o.pageTurn === 'slide' || o.pageTurn === 'curl')
     setAttribute(r, 'animated', layered ? '' : null)
     setAttribute(r, 'turn-style', layered ? o.pageTurn : null)
+    setAttribute(r, 'no-swipe', own ? '' : null)
 }
+
+/** Whether the app draws the page curl, over a capture of the page: on iOS
+ * and Android, for pages that reflow (book_curl.dart). */
+const appCurl = () => options.nativeCurl && options.pageTurn === 'curl'
+    && options.view !== 'scrolled' && !view?.isFixedLayout
 
 /** The CSS last applied. setStyles reflows every loaded section, so an
  * unchanged style is not applied again. */
@@ -433,6 +443,7 @@ const open = async ({ url, sections, title, language, position, textStart,
     view.renderer.addEventListener('relocate', e => {
         sectionFraction = e.detail.fraction ?? 0
         lastReason = e.detail.reason ?? null
+        relocations++
     })
     applyLayout()
     applyStyles()
@@ -607,6 +618,10 @@ const onLoad = ({ detail: { doc, index } }) => {
     doc.addEventListener('selectionchange', () => onSelection(doc, index))
     doc.addEventListener('touchstart', () => { touchDownAt = performance.now() }, { passive: true })
     doc.addEventListener('touchend', () => { touchUpAt = performance.now() }, { passive: true })
+    doc.addEventListener('touchstart', e => onCurlStart(e, doc), { passive: true })
+    doc.addEventListener('touchmove', e => onCurlMove(e, doc), { passive: false })
+    doc.addEventListener('touchend', () => onCurlEnd(doc, false), { passive: true })
+    doc.addEventListener('touchcancel', () => onCurlEnd(doc, true), { passive: true })
     doc.addEventListener('contextmenu', e => e.preventDefault())
     bindRetry(doc, index)
 }
@@ -681,8 +696,91 @@ const onTap = (e, doc) => {
     }
     // A page turned from an edge hides the app's bars.
     post('edgeTap')
+    if (appCurl()) {
+        const rtl = view.book.dir === 'rtl'
+        const forward = options.taps === 'forward' || (zone === 'right') !== rtl
+        return post('curl', { phase: 'tap', forward, rtl })
+    }
     if (options.taps === 'forward') return next()
     return zone === 'left' ? goLeft() : goRight()
+}
+
+// ---------------------------------------------------------------------------
+// The app's page curl: drags reported, pages turned at once when asked
+// ---------------------------------------------------------------------------
+
+/** The drag under way, from touchstart; `on` once it is a page turn. */
+let curlDrag = null
+
+/** How many times the page has moved: turnNow tells a turn from one the
+ * paginator ignored (locked, or the next section still rendering). */
+let relocations = 0
+
+/** [touch]'s place in this page, out of its section's frame. */
+const pagePoint = (doc, touch) => {
+    const frame = frameOf(doc)?.getBoundingClientRect() ?? { left: 0, top: 0 }
+    return { x: frame.left + touch.clientX, y: frame.top + touch.clientY }
+}
+
+const onCurlStart = (e, doc) => {
+    curlDrag = null
+    if (!appCurl() || e.touches.length !== 1 || lookup || !menu.hidden) return
+    const p = pagePoint(doc, e.touches[0])
+    curlDrag = { doc, start: p, last: p, at: performance.now(), v: 0, on: false }
+}
+
+const onCurlMove = (e, doc) => {
+    const d = curlDrag
+    if (!d || d.doc !== doc) return
+    const sel = doc.getSelection()
+    if (e.touches.length !== 1 || (sel && !sel.isCollapsed)) {
+        if (d.on) post('curl', { phase: 'cancel', ...d.last })
+        curlDrag = null
+        return
+    }
+    const p = pagePoint(doc, e.touches[0])
+    const now = performance.now()
+    if (!d.on) {
+        // Sideways, and far enough not to be a tap or a press.
+        const dx = p.x - d.start.x, dy = p.y - d.start.y
+        if (Math.abs(dx) < 12 || Math.abs(dx) < Math.abs(dy) * 1.2) return
+        d.on = true
+        hideMenu()
+        const rtl = view.book.dir === 'rtl'
+        post('curl', { phase: 'start', ...d.start, forward: (dx < 0) !== rtl, rtl })
+    }
+    e.preventDefault()
+    d.v = (p.x - d.last.x) / Math.max(1, now - d.at)
+    d.last = p
+    d.at = now
+    post('curl', { phase: 'move', ...p })
+}
+
+const onCurlEnd = (doc, cancelled) => {
+    const d = curlDrag
+    if (!d || d.doc !== doc) return
+    curlDrag = null
+    if (!d.on) return
+    // A finger that rested before lifting has no flick.
+    const v = performance.now() - d.at > 80 ? 0 : d.v
+    post('curl', { phase: cancelled ? 'cancel' : 'end', ...d.last, v })
+}
+
+/** Turns the page at once, under the app's curl. Resolves once the new page
+ * is painted, with whether there was one. */
+const turnNow = async forward => {
+    hideMenu()
+    if (forward && view.renderer.atEnd) {
+        post('end')
+        return false
+    }
+    if (!forward && view.renderer.atStart) return false
+    const moves = relocations
+    await (forward ? view.next() : view.prev())
+    // Counted before painting, so a move from elsewhere has no time to count.
+    const moved = relocations !== moves
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))
+    return moved
 }
 
 const atEndThen = async go => {
@@ -737,7 +835,7 @@ const zoomImage = async img => {
 }
 
 // ---------------------------------------------------------------------------
-// The menu by a selection: Copy, Look up, Speak, Highlight, Note
+// The menu by a selection: Copy, Look up, Highlight, Note
 // ---------------------------------------------------------------------------
 
 let selectionTimer
@@ -758,6 +856,16 @@ const LOOKUP_MARK = 'mg-lookup'
 
 /** Whether [text] is a single word, which opens the card without the menu. */
 const isWord = text => text.length <= 24 && /^[\p{L}\p{M}\p{N}'’-]+$/u.test(text)
+
+/** Whether [text] has a letter or digit: punctuation alone has nothing to
+ * look up or translate. */
+const hasWords = text => /[\p{L}\p{N}]/u.test(text)
+
+/** Whether [text] is short enough for a dictionary, as the app decides:
+ * three words at most, or eight characters of Chinese, Japanese or Korean. */
+const isShort = text => /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u.test(text)
+    ? [...text].length <= 8
+    : text.length <= 60 && text.split(/\s+/).length <= 3
 
 const onSelection = (doc, index) => {
     clearTimeout(selectionTimer)
@@ -784,9 +892,8 @@ const onSelection = (doc, index) => {
         // Clone it: the selection's range is live.
         const range = sel.getRangeAt(0).cloneRange()
         const text = selectionText(range)
-        const words = text.split(' ').length
-        if (lookup || (options.instantLookup && isWord(text))) lookUp(doc, index, range, false)
-        else if (words <= 3 && text.length <= 60) {
+        if (lookup || (options.instantLookup && isWord(text))) lookUp(doc, index, range, null)
+        else if (hasWords(text) && isShort(text)) {
             post('prefetch', { text, lang: langOf(doc), context: tryOr(() => sentenceOf(range), text) })
         }
         showSelectionMenu(doc, index, range)
@@ -805,14 +912,27 @@ const tryOr = (f, fallback) => {
     }
 }
 
-/** Opens the app's lookup card for [range], keeping it selected; [chosen]
- * when Look up in the menu asked for it. */
-const lookUp = (doc, index, range, chosen) => {
+/** Whether ranges [a] and [b] cover the same text. */
+const samePlace = (a, b) => {
+    try {
+        return a.compareBoundaryPoints(Range.START_TO_START, b) === 0
+            && a.compareBoundaryPoints(Range.END_TO_END, b) === 0
+    } catch {
+        return false
+    }
+}
+
+/** Opens the app's lookup card for [range], keeping it selected, on the
+ * [side] the menu asked for ('dictionary' or 'translate'); null for a
+ * long-pressed word, which the app opens on the side used last. */
+const lookUp = (doc, index, range, side) => {
     keepLookup()
     hideMenu()
     const text = selectionText(range)
-    if (!text) return
-    if (!chosen && lookup?.doc === doc && lookup.text === text) return
+    if (!hasWords(text)) return
+    // The same words again, as iOS reselects them, change nothing; the same
+    // word elsewhere is a new lookup.
+    if (!side && lookup?.doc === doc && lookup.text === text && samePlace(lookup.range, range)) return
     // All of it before the lookup starts: a section that has just unloaded
     // throws, which must not leave a lookup without a card.
     const rects = tryOr(() => [...range.getClientRects()]
@@ -823,7 +943,7 @@ const lookUp = (doc, index, range, chosen) => {
     lookup = { doc, text, range, marked: null }
     const top = rects[0]?.top, bottom = rects.at(-1)?.bottom
     post('lookup', {
-        text, chosen, context,
+        text, side, context,
         lang: langOf(doc),
         // Show the card on the other half of the screen, clear of the words.
         lower: rects.length > 0 && (top + bottom) / 2 > innerHeight / 2,
@@ -962,18 +1082,15 @@ const showSelectionMenu = (doc, index, range) => {
     const text = selectionText(range)
     menuFor = { doc, index, range }
     menu.classList.remove('stack')
-    menu.replaceChildren(
+    menu.replaceChildren(...[
         button(l.copy, () => {
             post('copy', { text })
             closeLookup()
             clearSelection(doc)
         }),
-        button(l.lookup, () => lookUp(doc, index, range, true)),
-        button(l.speak, () => {
-            post('speak', { index, text: blockText(range.startContainer) })
-            closeLookup()
-            clearSelection(doc)
-        }),
+        // A passage is for translating; punctuation, for neither.
+        hasWords(text) && isShort(text) && button(l.lookup, () => lookUp(doc, index, range, 'dictionary')),
+        hasWords(text) && button(l.translate, () => lookUp(doc, index, range, 'translate')),
         button(l.highlight, () => {
             const a = highlight(doc, index, range)
             closeLookup()
@@ -988,7 +1105,7 @@ const showSelectionMenu = (doc, index, range) => {
             clearSelection(doc)
             post('note', there ? { annotation: there } : { annotation: a, draft: true })
         }),
-    )
+    ].filter(Boolean))
     const rects = [...range.getClientRects()]
         .filter(r => r.width || r.height).map(r => outerRect(doc, r))
     if (rects.length) place([rects[0], rects.at(-1)])
@@ -1383,7 +1500,7 @@ const visibleText = () => {
 globalThis.reader = {
     open,
     setOptions,
-    next, prev, goLeft, goRight,
+    next, prev, goLeft, goRight, turnNow,
     goTo: target => view.goTo(target, { focus: true }),
     goToSection: (id, fraction) => {
         const index = sectionIndex(id)

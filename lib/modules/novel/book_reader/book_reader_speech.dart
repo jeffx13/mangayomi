@@ -3,18 +3,15 @@ part of 'book_reader_view.dart';
 /// Read aloud for the book reader, split out of book_reader_view.dart for
 /// length.
 extension _ReadAloud on BookReaderState {
-  /// Reads aloud from the paragraph at the top of the page, or from the
-  /// paragraph [from] in [section], which Speak in the menu gives.
-  Future<void> _readAloud({int? section, String? from}) async {
-    final index = section ?? (_at?['index'] as num?)?.toInt();
+  /// Reads aloud from the paragraph at the top of the page.
+  Future<void> _readAloud() async {
+    final index = (_at?['index'] as num?)?.toInt();
     if (index == null) return;
     final html = await _speechOf(index);
     if (html == null || !mounted) return;
-    final visible =
-        from ??
-        await _page?.evaluateJavascript(
-          source: 'globalThis.reader?.visibleText()',
-        );
+    final visible = await _page?.evaluateJavascript(
+      source: 'globalThis.reader?.visibleText()',
+    );
     final paragraphs = NovelTtsService.instance.extractParagraphs(html);
     final voice = ref.read(bookReaderOptionsProvider).voice;
     if (voice.isNotEmpty) {

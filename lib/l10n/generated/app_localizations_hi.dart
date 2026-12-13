@@ -5464,17 +5464,10 @@ class AppLocalizationsHi extends AppLocalizations {
   String get book_ios_dictionary => 'iOS Dictionary';
 
   @override
-  String get book_lookup_failed =>
-      'The dictionary couldn\'t be reached. Check your connection and try again.';
-
-  @override
   String get book_translate_into => 'Translate into';
 
   @override
   String get book_lookup => 'Look up';
-
-  @override
-  String get book_define_opens => 'Look up opens';
 
   @override
   String get book_device_language => 'Device language';
@@ -5492,15 +5485,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get book_lookup_removed => 'Removed from Vocabulary';
 
   @override
-  String book_lookup_no_entry(String word) {
-    return 'No entry for “$word”.';
-  }
-
-  @override
   String get book_lookup_try_part => 'Look up part of it:';
-
-  @override
-  String get book_lookup_translate_ios => 'Translate in iOS';
 
   @override
   String book_lookup_needs_download(String languages) {
@@ -5516,16 +5501,9 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
-  String get book_lookup_unsupported =>
-      'Apple can\'t translate between these languages on the device.';
-
-  @override
   String book_lookup_same(String language) {
     return 'This is already in $language. Pick another language above.';
   }
-
-  @override
-  String get book_lookup_translate_failed => 'Couldn\'t translate this.';
 
   @override
   String get book_lookup_search_languages => 'Search languages';
@@ -5570,6 +5548,196 @@ class AppLocalizationsHi extends AppLocalizations {
   String get book_lookup_remove => 'Remove from Vocabulary';
 
   @override
+  String get book_translate => 'Translate';
+
+  @override
+  String get book_dictionary => 'Dictionary';
+
+  @override
+  String get book_translator => 'Translator';
+
+  @override
+  String get book_lookup_translation => 'Translation';
+
+  @override
+  String get book_lookup_back => 'Back';
+
+  @override
+  String get book_pronunciation => 'Pronunciation';
+
+  @override
+  String book_lookup_similar(String words) {
+    return 'Similar: $words';
+  }
+
+  @override
+  String book_lookup_instead(String chosen, String used) {
+    return '$chosen couldn\'t be reached, so this is from $used.';
+  }
+
+  @override
+  String book_lookup_no_entry_in(String word, String dictionary) {
+    return 'No entry for “$word” in $dictionary.';
+  }
+
+  @override
+  String book_lookup_unreachable(String dictionary) {
+    return '$dictionary couldn\'t be reached. Check your connection.';
+  }
+
+  @override
+  String get book_offline_missing =>
+      'The offline dictionary isn\'t on this device yet.';
+
+  @override
+  String book_lookup_phrase(String phrase) {
+    return 'Look up $phrase';
+  }
+
+  @override
+  String book_lookup_needs_key(String name) {
+    return '$name needs your key: add it under Translator in the lookup settings.';
+  }
+
+  @override
+  String book_lookup_key_refused(String name, String detail) {
+    return '$name refused the key$detail.';
+  }
+
+  @override
+  String book_lookup_quota(String name, String detail) {
+    return '$name: too many requests, or the quota is used up$detail.';
+  }
+
+  @override
+  String book_lookup_cannot_reach(String name) {
+    return '$name couldn\'t be reached.';
+  }
+
+  @override
+  String book_lookup_timeout(String name) {
+    return '$name didn\'t answer in time.';
+  }
+
+  @override
+  String book_lookup_cannot_translate(String name, String languages) {
+    return '$name can\'t translate $languages.';
+  }
+
+  @override
+  String book_lookup_translate_error(String name, String detail) {
+    return '$name couldn\'t translate this$detail.';
+  }
+
+  @override
+  String book_lookup_try(String name) {
+    return 'Try $name';
+  }
+
+  @override
+  String get book_lookup_not_saved => 'Not saved: no meaning was found for it.';
+
+  @override
+  String get book_dictionary_cambridge_zh => 'Cambridge English–Chinese';
+
+  @override
+  String get book_dictionaries_bilingual => 'English–Chinese';
+
+  @override
+  String get book_dictionaries_english => 'English';
+
+  @override
+  String get book_dictionaries_note =>
+      'When the dictionary can\'t be reached, the card uses the offline dictionary if it is downloaded, and on iPhone the iOS dictionaries.';
+
+  @override
+  String get book_dictionary_about_youdao =>
+      'Chinese senses with Collins\' English definitions';
+
+  @override
+  String get book_dictionary_about_bing =>
+      'Chinese senses with English definitions and examples';
+
+  @override
+  String get book_dictionary_about_cambridge_zh =>
+      'Cambridge\'s learner\'s senses, each with its Chinese';
+
+  @override
+  String get book_dictionary_about_offline =>
+      'ECDICT on this device: works without a connection';
+
+  @override
+  String get book_dictionary_about_cambridge =>
+      'Learner\'s definitions with guidewords and CEFR levels';
+
+  @override
+  String get book_dictionary_about_oxford =>
+      'Oxford Advanced Learner\'s Dictionary';
+
+  @override
+  String get book_dictionary_about_longman =>
+      'Longman Dictionary of Contemporary English';
+
+  @override
+  String get book_dictionary_about_google =>
+      'Oxford Languages\' short definitions, with synonyms';
+
+  @override
+  String get book_dictionary_about_vocabulary =>
+      'A friendly paragraph about the word, then its senses';
+
+  @override
+  String get book_dictionary_about_apple =>
+      'The dictionaries downloaded on this iPhone';
+
+  @override
+  String get book_translator_apple => 'Apple Translate';
+
+  @override
+  String get book_translator_ai => 'AI model';
+
+  @override
+  String get book_translator_about_google => 'Free, no key needed';
+
+  @override
+  String get book_translator_about_apple =>
+      'On this iPhone: the text stays on it';
+
+  @override
+  String get book_translator_about_deepl =>
+      'Your DeepL API key; the free plan gives 500,000 characters a month';
+
+  @override
+  String get book_translator_about_azure =>
+      'Your Azure Translator key; the free tier gives 2 million characters a month';
+
+  @override
+  String get book_translator_about_ai =>
+      'Any OpenAI-compatible model: its address, model and key; it also says what the word means here';
+
+  @override
+  String get book_translator_key => 'Key';
+
+  @override
+  String get book_translator_region => 'Region';
+
+  @override
+  String get book_translator_url => 'API address';
+
+  @override
+  String get book_translator_model => 'Model';
+
+  @override
+  String get book_translator_keys_stay =>
+      'Keys stay in this device\'s secure storage: they are not synced or backed up.';
+
+  @override
+  String get book_translator_show_key => 'Show key';
+
+  @override
+  String get book_translator_hide_key => 'Hide key';
+
+  @override
   String get book_form_plural => 'plural';
 
   @override
@@ -5604,38 +5772,17 @@ class AppLocalizationsHi extends AppLocalizations {
   String get book_lookup_apple_model => 'Apple Intelligence';
 
   @override
-  String get book_lookup_source_youdao => 'Youdao';
-
-  @override
   String get book_lookup_more => 'More';
 
   @override
   String get book_lookup_less => 'Less';
 
   @override
-  String get book_lookup_google_translate => 'Google Translate';
-
-  @override
-  String get book_lookup_card_choice => 'Card';
-
-  @override
-  String get book_speak => 'Speak';
-
-  @override
   String get book_offline_dictionary => 'Offline dictionary';
-
-  @override
-  String get book_offline_about =>
-      'English–Chinese (ECDICT), for English words when Youdao can\'t be reached.';
 
   @override
   String book_offline_download(String size) {
     return 'Download ($size)';
-  }
-
-  @override
-  String book_offline_on_device(String size) {
-    return 'On this device · $size';
   }
 
   @override

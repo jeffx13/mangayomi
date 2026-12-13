@@ -299,9 +299,22 @@ enum Signing {
       case "hasDefinition":
         guard let term = call.arguments as? String else { return result(false) }
         Lookup.hasDefinition(term, result: result)
+      case "canDefine":
+        result(Lookup.canDefine)
+      case "definitions":
+        guard let term = call.arguments as? String else { return result(nil) }
+        Lookup.definitions(term, result: result)
       case "showDefinition":
+        // Where the card can't show the entries: Apple's view, half the
+        // screen high so the page stays in sight, pulled up for more.
         guard let term = call.arguments as? String, let top = Lookup.top() else { return result(nil) }
-        top.present(UIReferenceLibraryViewController(term: term), animated: true)
+        let controller = UIReferenceLibraryViewController(term: term)
+        controller.modalPresentationStyle = .pageSheet
+        if let sheet = controller.sheetPresentationController {
+          sheet.detents = [.medium(), .large()]
+          sheet.prefersGrabberVisible = true
+        }
+        top.present(controller, animated: true)
         result(nil)
       case "readings":
         guard let args = call.arguments as? [String: Any],
@@ -343,7 +356,13 @@ enum Signing {
         guard let args = call.arguments as? [String: Any],
               let word = args["word"] as? String,
               let sentence = args["sentence"] as? String else { return result(nil) }
-        Lookup.explain(word: word, sentence: sentence, target: args["target"] as? String ?? "", result: result)
+        Lookup.explain(
+          word: word,
+          sentence: sentence,
+          target: args["target"] as? String ?? "",
+          lang: args["lang"] as? String ?? "",
+          result: result
+        )
       case "log":
         nativeLog.notice("\(call.arguments as? String ?? "", privacy: .public)")
         result(nil)
@@ -474,7 +493,7 @@ enum Signing {
   /// mixes with other apps, so presses are detected without cutting their
   /// audio. Otherwise the earlier session is restored, so the video player
   /// keeps its own.
-  private func applyAudioSession() {
+  fileprivate func applyAudioSession() {
     let session = AVAudioSession.sharedInstance()
     guard spokenAudioOn || volumeKeysOn else {
       if let (category, mode, options) = sessionBefore {
@@ -893,21 +912,116 @@ enum Lookup {
     return top
   }
 
-  /// Cached dictionary answers by term (main thread only).
-  private static var definitions: [String: Bool] = [:]
+  /// The terms Apple's dictionary has (main thread only). A "no" isn't
+  /// kept: a dictionary downloaded since may have the word.
+  private static var defined: Set<String> = []
+  /// The calls waiting on a check under way, by term (main thread only).
+  private static var checking: [String: [FlutterResult]] = [:]
 
   /// Whether Apple's dictionary has [term]. The check can take seconds (it
   /// loads the dictionaries) and froze the app on the main thread, so it runs
-  /// on a background queue and its answers are cached.
+  /// on a background queue, once for the calls that ask meanwhile.
   static func hasDefinition(_ term: String, result: @escaping FlutterResult) {
-    if let known = definitions[term] { return result(known) }
+    if defined.contains(term) { return result(true) }
+    if checking[term] != nil {
+      checking[term]?.append(result)
+      return
+    }
+    checking[term] = [result]
     DispatchQueue.global(qos: .userInitiated).async {
       let has = UIReferenceLibraryViewController.dictionaryHasDefinition(forTerm: term)
       DispatchQueue.main.async {
-        definitions[term] = has
-        result(has)
+        if has { defined.insert(term) }
+        for waiting in checking.removeValue(forKey: term) ?? [] { waiting(has) }
       }
     }
+  }
+
+  // The dictionaries' entries in the card. UIKit's dictionary view reads them
+  // through a private class, the same from iOS 10 to 26.1 (class dumps in the
+  // research ledger, r0419-r0427); each piece is looked up by name and used
+  // only if it is there, so a change in iOS shows Apple's view instead.
+  private static let managerClass: AnyClass? = NSClassFromString("_UIDictionaryManager")
+  private static let makeManager = NSSelectorFromString("assetManager")
+  private static let valuesForTerm = NSSelectorFromString("_definitionValuesForTerm:")
+  private typealias MakeManager = @convention(c) (AnyClass, Selector) -> Unmanaged<AnyObject>?
+
+  /// Whether this iOS lets the card show the dictionaries' entries.
+  static var canDefine: Bool {
+    guard let type = managerClass else { return false }
+    return class_getClassMethod(type, makeManager) != nil
+      && class_getInstanceMethod(type, valuesForTerm) != nil
+  }
+
+  /// Made once, off the main thread: making it loads the dictionaries.
+  private static var manager: NSObject?
+  private static let dictionaryQueue = DispatchQueue(
+    label: "com.kodjodevf.mangayomi.lookup.dictionary", qos: .userInitiated
+  )
+
+  /// The entries the dictionaries turned on in Settings have for [term], one
+  /// per dictionary: its `name` and its text as `runs` of one style each; nil
+  /// when this iOS has no way in.
+  static func definitions(_ term: String, result: @escaping FlutterResult) {
+    guard canDefine, let type = managerClass else { return result(nil) }
+    let started = Date()
+    dictionaryQueue.async {
+      if manager == nil, let method = class_getClassMethod(type, makeManager) {
+        let make = unsafeBitCast(method_getImplementation(method), to: MakeManager.self)
+        manager = make(type, makeManager)?.takeUnretainedValue() as? NSObject
+      }
+      let current = manager
+      // The entries' text is made from HTML, which belongs on the main thread,
+      // as in Apple's own view.
+      DispatchQueue.main.async {
+        guard let current, current.responds(to: valuesForTerm) else {
+          nativeLog.notice("[lookup] definitions: the dictionaries can't be read")
+          return result(nil)
+        }
+        let values = current.perform(valuesForTerm, with: term)?.takeUnretainedValue() as? [NSObject] ?? []
+        let entries: [[String: Any]] = values.compactMap { value in
+          guard let text = property(value, "definition") as? NSAttributedString, text.length > 0 else {
+            return nil
+          }
+          return [
+            "name": property(value, "localizedDictionaryName") as? String ?? "",
+            "runs": runs(of: text),
+          ]
+        }
+        let ms = Int(Date().timeIntervalSince(started) * 1000)
+        nativeLog.notice("[lookup] definitions: \(entries.count, privacy: .public) in \(ms, privacy: .public) ms")
+        result(entries)
+      }
+    }
+  }
+
+  /// [object]'s property [name], when it has one.
+  private static func property(_ object: NSObject, _ name: String) -> Any? {
+    object.responds(to: NSSelectorFromString(name)) ? object.value(forKey: name) : nil
+  }
+
+  /// [text] as runs of one style each: `t` the text, `b` bold, `i` italic,
+  /// `s` its size against the body's, the size most of the text is in.
+  static func runs(of text: NSAttributedString) -> [[String: Any]] {
+    let all = NSRange(location: 0, length: text.length)
+    var sizes: [CGFloat: Int] = [:]
+    text.enumerateAttribute(.font, in: all) { value, range, _ in
+      if let font = value as? UIFont { sizes[font.pointSize, default: 0] += range.length }
+    }
+    let body = sizes.max { $0.value < $1.value }?.key ?? UIFont.systemFontSize
+    let string = text.string as NSString
+    var out: [[String: Any]] = []
+    text.enumerateAttribute(.font, in: all) { value, range, _ in
+      var run: [String: Any] = ["t": string.substring(with: range)]
+      if let font = value as? UIFont {
+        let traits = font.fontDescriptor.symbolicTraits
+        if traits.contains(.traitBold) { run["b"] = true }
+        if traits.contains(.traitItalic) { run["i"] = true }
+        if abs(font.pointSize - body) > 0.5 { run["s"] = Double(font.pointSize / body) }
+      }
+      out.append(run)
+    }
+    return out
   }
 
   /// Adds [view] behind the front screen, out of sight. Returns, and passes
@@ -973,7 +1087,7 @@ enum Lookup {
   /// language [hint] for words too short to tell.
   static func detect(_ text: String, hint: String) -> String? {
     let recognizer = NLLanguageRecognizer()
-    let tag = hint.lowercased()
+    let tag = hint.lowercased().replacingOccurrences(of: "_", with: "-")
     if tag.hasPrefix("zh") {
       let traditional = ["hant", "tw", "hk", "mo"].contains { tag.contains($0) }
       let chinese: NLLanguage = traditional ? .traditionalChinese : .simplifiedChinese
@@ -1003,7 +1117,23 @@ enum Lookup {
   /// language detected. Never prompts to download; that is [download]'s job.
   @available(iOS 18.0, *)
   static func translate(text: String, lang: String, target: String, result: @escaping FlutterResult) {
-    let answer = Once(result)
+    let once = Once(result)
+    let started = Date()
+    // Every outcome goes to the device log, which can be read over USB; the
+    // first one is the answer (main thread only).
+    var answered = false
+    let answer: ([String: Any]) -> Void = { value in
+      guard !answered else { return }
+      answered = true
+      let ms = Int(Date().timeIntervalSince(started) * 1000)
+      let status = value["status"] as? String ?? "done"
+      let source = value["source"] as? String ?? "?"
+      let message = value["message"] as? String ?? ""
+      nativeLog.notice(
+        "[lookup] translate \(status, privacy: .public) from \(source, privacy: .public) in \(ms, privacy: .public) ms \(message, privacy: .public)"
+      )
+      once(value)
+    }
     Task { @MainActor in
       guard let source = detect(text, hint: lang) else { return answer(["status": "unknown"]) }
       let from = Locale.Language(identifier: source)
@@ -1023,17 +1153,18 @@ enum Lookup {
           answer(["status": "error", "message": failure ?? "", "source": source])
         }
       }
-      // Time out, so a translation that never answers shows an error instead of
-      // a spinner.
-      DispatchQueue.main.asyncAfter(deadline: .now() + 10) {
-        answer(["status": "error", "source": source])
+      // From when the session starts: a translation that never answers shows
+      // an error instead of a spinner.
+      DispatchQueue.main.asyncAfter(deadline: .now() + 20) {
+        answer(["status": "error", "message": "no answer in 20 s", "source": source])
       }
       if #available(iOS 26.0, *) {
         do {
           let session = TranslationSession(installedSource: from, target: to)
           done(try await session.translate(text).targetText, nil)
         } catch {
-          done(nil, error.localizedDescription)
+          let e = error as NSError
+          done(nil, "\(e.domain) \(e.code): \(e.localizedDescription)")
         }
         return
       }
@@ -1046,7 +1177,7 @@ enum Lookup {
         }
       }
       guard let hide else { return done(nil, "no screen to translate from") }
-      DispatchQueue.main.asyncAfter(deadline: .now() + 10) { hide() }
+      DispatchQueue.main.asyncAfter(deadline: .now() + 20) { hide() }
     }
   }
 
@@ -1169,31 +1300,43 @@ enum Lookup {
       try? session.setActive(false, options: .notifyOthersOnDeactivation)
       try? session.setCategory(category, mode: mode, options: options)
       sessionBefore = nil
+      // Turning pages with the volume buttons, or reading aloud, needs it
+      // active again.
+      (UIApplication.shared.delegate as? AppDelegate)?.applyAudioSession()
     }
   }
 
   /// What [word] means in [sentence], in a few words of the [target]
   /// language, from Apple's on-device model (iOS 26 with Apple Intelligence
   /// on); nil where it isn't available or fails.
-  static func explain(word: String, sentence: String, target: String, result: @escaping FlutterResult) {
+  static func explain(word: String, sentence: String, target: String, lang: String, result: @escaping FlutterResult) {
     #if canImport(FoundationModels)
     if #available(iOS 26.0, *) {
+      let answer = Once(result)
+      // A model that doesn't answer in time leaves the line out.
+      DispatchQueue.main.asyncAfter(deadline: .now() + 15) { answer(nil) }
       Task { @MainActor in
-        guard case .available = SystemLanguageModel.default.availability else { return result(nil) }
-        let language = Locale(identifier: "en").localizedString(forIdentifier: target) ?? target
-        let instructions = "You help someone reading a book in English. Given a sentence and one word or phrase from it, "
+        let availability = SystemLanguageModel.default.availability
+        guard case .available = availability else {
+          nativeLog.notice("[lookup] explain unavailable: \(String(describing: availability), privacy: .public)")
+          return answer(nil)
+        }
+        let english = Locale(identifier: "en")
+        let language = english.localizedString(forIdentifier: target) ?? target
+        let book = lang.isEmpty ? "a book" : "a book in \(english.localizedString(forIdentifier: lang) ?? lang)"
+        let instructions = "You help someone reading \(book). Given a sentence and one word or phrase from it, "
           + "answer with what that word means in that sentence, in \(language), in a few words. "
           + "Answer with the meaning only: no explanation, no quotes, no other language."
         let session = LanguageModelSession(instructions: instructions)
         do {
-          let answer = try await session.respond(
+          let reply = try await session.respond(
             to: "Sentence: \(sentence)\nWord: \(word)",
             options: GenerationOptions(temperature: 0.2, maximumResponseTokens: 40)
           )
-          result(answer.content)
+          answer(reply.content)
         } catch {
           nativeLog.error("[lookup] explain failed: \(error.localizedDescription, privacy: .public)")
-          result(nil)
+          answer(nil)
         }
       }
       return

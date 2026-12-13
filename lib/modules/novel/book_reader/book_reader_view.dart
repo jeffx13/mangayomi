@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
@@ -15,8 +16,11 @@ import 'package:mangayomi/models/book_annotation.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/novel/book_reader/book_contents_panel.dart';
+import 'package:mangayomi/modules/novel/book_reader/book_curl.dart';
 import 'package:mangayomi/modules/novel/book_reader/book_lookup.dart';
 import 'package:mangayomi/modules/novel/book_reader/book_lookup_card.dart';
+import 'package:mangayomi/modules/novel/book_reader/book_lookup_settings.dart';
+import 'package:mangayomi/modules/novel/book_reader/lookup_sources.dart';
 import 'package:mangayomi/modules/novel/book_reader/book_options_sheet.dart';
 import 'package:mangayomi/modules/novel/book_reader/book_reader_options.dart';
 import 'package:mangayomi/modules/novel/book_reader/book_scrubber.dart';
@@ -86,7 +90,8 @@ class BookInfo {
       linear = (m['linear'] as List? ?? const []).cast<bool>(),
       title = m['title'] as String? ?? '',
       lastPage = m['lastPage'] as String?,
-      rtl = m['dir'] == 'rtl';
+      rtl = m['dir'] == 'rtl',
+      fixed = m['fixedLayout'] == true;
 
   final List<Map> toc;
 
@@ -103,6 +108,9 @@ class BookInfo {
   final String title;
   final String? lastPage;
   final bool rtl;
+
+  /// Whether its pages are laid out fixed, like a picture book's.
+  final bool fixed;
 }
 
 class BookReaderState extends ConsumerState<BookReaderView>
@@ -127,6 +135,9 @@ class BookReaderState extends ConsumerState<BookReaderView>
   bool _chrome = false;
   BookInfo? _info;
   BookLookup? _lookup;
+
+  /// The page curl the app draws over the page (iOS, Android).
+  final _curl = GlobalKey<BookCurlState>();
 
   /// Counts lookups and closes, so a slow answer about Apple's dictionary
   /// can't act on a lookup that has ended.
@@ -265,6 +276,14 @@ class BookReaderState extends ConsumerState<BookReaderView>
   /// Sends the options to the page only when they changed. Each change lays
   /// the book out again, so repeats (app-only options, rebuilds, a keyboard
   /// animating) are skipped.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Reduce Motion, among others, changes what the page is told: the app's
+    // curl is off with it (_appCurl).
+    _sendOptions();
+  }
+
   void _sendOptions() {
     if (!_ready || !mounted) return;
     final options = _pageOptions();
@@ -272,6 +291,59 @@ class BookReaderState extends ConsumerState<BookReaderView>
     if (json == _sentOptions) return;
     _sentOptions = json;
     unawaited(_call('setOptions', [options]));
+    _curl.currentState?.changed();
+  }
+
+  /// Whether the app draws the page curl, over a capture of the page: on
+  /// iOS and Android, for pages that reflow, unless the system asks for
+  /// less motion. The page script decides the same (appCurl in reader.js).
+  bool _appCurl(BookReaderOptions o) =>
+      appCurl &&
+      o.pageTurn == 'curl' &&
+      o.view(_web) != 'scrolled' &&
+      _info?.fixed != true &&
+      !ShioriMotion.reducedOf(context);
+
+  /// The web view as it shows now, for the curl: at twice the page's
+  /// resolution at most, which is plenty for a page in motion.
+  Future<ui.Image?> _capturePage() async {
+    final page = _page;
+    if (page == null || !mounted) return null;
+    final width = MediaQuery.sizeOf(context).width;
+    final scale = MediaQuery.devicePixelRatioOf(context);
+    try {
+      final bytes = await page.takeScreenshot(
+        screenshotConfiguration: ScreenshotConfiguration(
+          compressFormat: CompressFormat.JPEG,
+          quality: 90,
+          snapshotWidth: width * (scale > 2 ? 2 / scale : 1),
+        ),
+      );
+      if (bytes == null) return null;
+      final codec = await ui.instantiateImageCodec(bytes);
+      try {
+        return (await codec.getNextFrame()).image;
+      } finally {
+        codec.dispose();
+      }
+    } catch (e) {
+      AppLogger.log('book reader: capture: $e', logLevel: LogLevel.warning);
+      return null;
+    }
+  }
+
+  /// Turns the page at once, under the curl; whether there was one.
+  Future<bool> _turnNow(bool forward) async {
+    try {
+      final result = await _page?.callAsyncJavaScript(
+        functionBody: 'return await globalThis.reader.turnNow(forward)',
+        arguments: {'forward': forward},
+      );
+      return result?.value == true;
+    } catch (e) {
+      AppLogger.log('book reader: turn: $e', logLevel: LogLevel.warning);
+      return false;
+    }
   }
 
   Future<void> _call(String name, [List<Object?> args = const []]) async {
@@ -291,6 +363,7 @@ class BookReaderState extends ConsumerState<BookReaderView>
     final l10n = context.l10n;
     return {
       ...ref.read(bookReaderOptionsProvider).forPage(web: _web),
+      'nativeCurl': _appCurl(ref.read(bookReaderOptionsProvider)),
       // Scaled by the system text size.
       'fontSize':
           (ref.read(bookReaderOptionsProvider).fontSize *
@@ -306,7 +379,7 @@ class BookReaderState extends ConsumerState<BookReaderView>
       'labels': {
         'copy': l10n.book_copy,
         'lookup': l10n.book_lookup,
-        'speak': l10n.book_speak,
+        'translate': l10n.book_translate,
         'highlight': l10n.book_highlight,
         'note': l10n.book_note,
         'delete': l10n.delete,
@@ -396,7 +469,21 @@ class BookReaderState extends ConsumerState<BookReaderView>
   Future<Object?> _onMessage(List<dynamic> args) async {
     if (args.isEmpty || args.first is! Map || !mounted) return null;
     final m = Map<String, dynamic>.from(args.first as Map);
+    // What the page looks like changed: the curl captures it again.
+    // (Not chrome or edgeTap: the app's bars are not in the page.)
+    if (const {
+      'relocate',
+      'annotation',
+      'menu',
+      'footnote',
+      'lookup',
+      'lookupClose',
+    }.contains(m['type'])) {
+      _curl.currentState?.changed();
+    }
     switch (m['type']) {
+      case 'curl':
+        _curl.currentState?.onMessage(m);
       case 'ready':
         unawaited(_open());
       case 'opened':
@@ -450,8 +537,11 @@ class BookReaderState extends ConsumerState<BookReaderView>
           manga: _manga,
           row: _rowAt((m['index'] as num?)?.toInt()),
         );
-        // Look up in the menu, not a long-pressed word, may open Apple's.
-        if (m['chosen'] == true && await appleDictionaryFirst(ref, lookup)) {
+        if (lookup.term.isEmpty) return null;
+        // The dictionary side, with iOS Dictionary chosen, may be Apple's.
+        final side =
+            lookup.side ?? ref.read(bookReaderOptionsProvider).lookupSide;
+        if (side == 'dictionary' && await appleDictionaryFirst(ref, lookup)) {
           if (seq == _lookupSeq && mounted) {
             setState(() => _lookup = null);
             unawaited(_call('endLookup'));
@@ -460,24 +550,17 @@ class BookReaderState extends ConsumerState<BookReaderView>
         } else if (seq == _lookupSeq && mounted) {
           setState(() => _lookup = lookup);
         }
-      case 'speak':
-        // A new bar, so it starts at the paragraph picked.
-        _stopSpeech();
-        unawaited(
-          _readAloud(
-            section: (m['index'] as num?)?.toInt(),
-            from: '${m['text'] ?? ''}',
-          ),
-        );
       case 'lookupClose':
         _lookupSeq++;
         setState(() => _lookup = null);
       case 'prefetch':
+        final o = ref.read(bookReaderOptionsProvider);
         prefetchLookup(
           '${m['text'] ?? ''}',
           '${m['context'] ?? ''}',
           '${m['lang'] ?? ''}',
-          ref.read(bookReaderOptionsProvider),
+          o,
+          translateTarget(o),
         );
       case 'note':
         await _editNote(
@@ -983,7 +1066,12 @@ class BookReaderState extends ConsumerState<BookReaderView>
     VolumeKeys.enable((up) {
       if (!mounted) return;
       final inverted = ref.read(volumeKeysInvertedStateProvider);
-      unawaited(_call((inverted ? up : !up) ? 'next' : 'prev'));
+      final forward = inverted ? up : !up;
+      if (_curl.currentState case final curl?) {
+        curl.turnPage(forward: forward, rtl: _info?.rtl ?? false);
+      } else {
+        unawaited(_call(forward ? 'next' : 'prev'));
+      }
     });
   }
 
@@ -1122,6 +1210,18 @@ class BookReaderState extends ConsumerState<BookReaderView>
             children: [
               if (server != null && _failure == null)
                 Positioned.fill(child: _webView(server)),
+              // Touches go through to the page, which reports its drags.
+              if (server != null && _failure == null && _appCurl(options))
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: BookCurl(
+                      key: _curl,
+                      paper: colors.bg,
+                      capture: _capturePage,
+                      turn: _turnNow,
+                    ),
+                  ),
+                ),
               if (!_ready && _failure == null)
                 Center(child: CircularProgressIndicator(color: faint)),
               if (_failure != null)

@@ -144,7 +144,14 @@ class BookReaderOptions {
       'chapter'; // tapped through: chapter, book, pages, percent
   String translateTo = ''; // a language code; empty: the device's
   List<String> recentTranslateTo = []; // the last few chosen
-  String dictionary = 'wiktionary'; // what Look up opens: the card, or apple
+  String dictionary = 'youdao'; // an id in lookup_sources.dart
+  String translator = 'google'; // google, apple, deepl, azure or ai
+  String accent = 'uk'; // the pronunciation shown and played: uk or us
+  String lookupSide =
+      'dictionary'; // the side a long press opens: the last used
+  String azureRegion = ''; // the Azure Translator resource's region
+  String aiUrl = ''; // an OpenAI-compatible API's base URL
+  String aiModel = ''; // the model it runs
   bool instantLookup = true; // a long-pressed word opens its card at once
   String lookupEdge = 'auto'; // the card's edge: auto, top or bottom
   String highlightColor = 'yellow'; // a new highlight's: the last chosen
@@ -199,7 +206,17 @@ class BookReaderOptions {
       ..recentTranslateTo = [
         ...?(j['recentTranslateTo'] as List?)?.whereType<String>(),
       ]
-      ..dictionary = v('dictionary', o.dictionary)
+      ..dictionary = switch (v('dictionary', o.dictionary)) {
+        // The card before 0.9.109 ("Card"), Youdao's since.
+        'wiktionary' => 'youdao',
+        final d => d,
+      }
+      ..translator = v('translator', o.translator)
+      ..accent = v('accent', o.accent)
+      ..lookupSide = v('lookupSide', o.lookupSide)
+      ..azureRegion = v('azureRegion', o.azureRegion)
+      ..aiUrl = v('aiUrl', o.aiUrl)
+      ..aiModel = v('aiModel', o.aiModel)
       ..instantLookup = v('instantLookup', o.instantLookup)
       ..lookupEdge = v('lookupEdge', o.lookupEdge)
       ..highlightColor = v('highlightColor', o.highlightColor)
@@ -245,6 +262,12 @@ class BookReaderOptions {
     'translateTo': translateTo,
     'recentTranslateTo': recentTranslateTo,
     'dictionary': dictionary,
+    'translator': translator,
+    'accent': accent,
+    'lookupSide': lookupSide,
+    'azureRegion': azureRegion,
+    'aiUrl': aiUrl,
+    'aiModel': aiModel,
     'instantLookup': instantLookup,
     'lookupEdge': lookupEdge,
     'highlightColor': highlightColor,
@@ -398,6 +421,12 @@ class BookReaderOptionsNotifier extends Notifier<BookReaderOptions> {
           'translateTo',
           'recentTranslateTo',
           'dictionary',
+          'translator',
+          'accent',
+          'lookupSide',
+          'azureRegion',
+          'aiUrl',
+          'aiModel',
           'instantLookup',
           'lookupEdge',
           'highlightColor',

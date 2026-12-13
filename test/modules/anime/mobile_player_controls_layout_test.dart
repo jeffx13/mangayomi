@@ -604,6 +604,14 @@ void main() {
     },
   );
 
+  test('a custom button titled with seconds shows them on its icon', () {
+    expect(titleSeconds('+85 s'), 85);
+    expect(titleSeconds('+120s'), 120);
+    expect(titleSeconds(' 90 '), 90);
+    expect(titleSeconds('Skip OP'), isNull);
+    expect(titleSeconds('+1:30'), isNull);
+  });
+
   testWidgets('keeps one row in landscape', (tester) async {
     const size = Size(568, 320);
     await _setSurfaceSize(tester, size);

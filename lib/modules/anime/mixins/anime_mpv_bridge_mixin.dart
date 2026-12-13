@@ -172,7 +172,7 @@ mixin AnimeMpvBridgeMixin<T extends riv.ConsumerStatefulWidget>
         if (text == null) break;
         final temp = mpvCustomButton.value;
         if (temp == null) break;
-        mpvCustomButton.value = temp..currentTitle = text;
+        mpvCustomButton.value = temp.copyWith(currentTitle: text);
         nativePlayer.setProperty("user-data/aniyomi/set_button_title", "");
         break;
       case "aniyomi/reset_button_title":
@@ -180,7 +180,9 @@ mixin AnimeMpvBridgeMixin<T extends riv.ConsumerStatefulWidget>
         if (text == null) break;
         final temp = mpvCustomButton.value;
         if (temp == null) break;
-        mpvCustomButton.value = temp..currentTitle = temp.button.title ?? "";
+        mpvCustomButton.value = temp.copyWith(
+          currentTitle: temp.button.title ?? "",
+        );
         nativePlayer.setProperty("user-data/aniyomi/reset_button_title", "");
         break;
       case "aniyomi/toggle_button":
@@ -190,13 +192,13 @@ mixin AnimeMpvBridgeMixin<T extends riv.ConsumerStatefulWidget>
         if (temp == null) break;
         switch (text) {
           case "show":
-            mpvCustomButton.value = temp..visible = true;
+            mpvCustomButton.value = temp.copyWith(visible: true);
             break;
           case "hide":
-            mpvCustomButton.value = temp..visible = false;
+            mpvCustomButton.value = temp.copyWith(visible: false);
             break;
           case "toggle":
-            mpvCustomButton.value = temp..visible = !temp.visible;
+            mpvCustomButton.value = temp.copyWith(visible: !temp.visible);
             break;
         }
         nativePlayer.setProperty("user-data/aniyomi/toggle_button", "");
@@ -273,7 +275,12 @@ mixin AnimeMpvBridgeMixin<T extends riv.ConsumerStatefulWidget>
         final start = int.parse(data[2]);
         final stop = int.parse(data[3]);
         final step = int.parse(data[4]);
-        int currentValue = start;
+        final property = data[5];
+        // Opens at the value set last, not at the bottom of the range.
+        final now = num.tryParse(await nativePlayer.getProperty(property))
+            ?.round();
+        int currentValue = now == null ? start : max(start, min(stop, now));
+        if (!mounted) break;
         await showDialog(
           context: context,
           builder: (context) {
@@ -305,7 +312,10 @@ mixin AnimeMpvBridgeMixin<T extends riv.ConsumerStatefulWidget>
                 ShioriButton(
                   label: context.l10n.ok,
                   onPressed: () async {
-                    final namePtr = data[5].toNativeUtf8();
+                    if (property == introLengthProperty) {
+                      seriesPicks.introLength = currentValue;
+                    }
+                    final namePtr = property.toNativeUtf8();
                     final valuePtr = calloc<Int64>(1)..value = currentValue;
                     nativePlayer.mpv.mpv_set_property(
                       nativePlayer.ctx,

@@ -5337,16 +5337,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get book_ios_dictionary => 'iOS 사전';
 
   @override
-  String get book_lookup_failed => '사전에 연결할 수 없습니다. 연결을 확인한 뒤 다시 시도하세요.';
-
-  @override
   String get book_translate_into => '번역할 언어';
 
   @override
   String get book_lookup => '찾아보기';
-
-  @override
-  String get book_define_opens => '‘찾아보기’로 열기';
 
   @override
   String get book_device_language => '기기 언어';
@@ -5364,15 +5358,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get book_lookup_removed => '단어장에서 삭제했습니다';
 
   @override
-  String book_lookup_no_entry(String word) {
-    return '“$word” 항목이 없습니다.';
-  }
-
-  @override
   String get book_lookup_try_part => '일부를 찾아보기:';
-
-  @override
-  String get book_lookup_translate_ios => 'iOS에서 번역';
 
   @override
   String book_lookup_needs_download(String languages) {
@@ -5388,15 +5374,9 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get book_lookup_unsupported => 'Apple은 이 언어 조합을 기기에서 번역할 수 없습니다.';
-
-  @override
   String book_lookup_same(String language) {
     return '이미 $language입니다. 위에서 다른 언어를 고르세요.';
   }
-
-  @override
-  String get book_lookup_translate_failed => '번역하지 못했습니다.';
 
   @override
   String get book_lookup_search_languages => '언어 검색';
@@ -5441,6 +5421,183 @@ class AppLocalizationsKo extends AppLocalizations {
   String get book_lookup_remove => '단어장에서 삭제';
 
   @override
+  String get book_translate => '번역';
+
+  @override
+  String get book_dictionary => '사전';
+
+  @override
+  String get book_translator => '번역기';
+
+  @override
+  String get book_lookup_translation => '번역';
+
+  @override
+  String get book_lookup_back => '뒤로';
+
+  @override
+  String get book_pronunciation => '발음';
+
+  @override
+  String book_lookup_similar(String words) {
+    return '유의어: $words';
+  }
+
+  @override
+  String book_lookup_instead(String chosen, String used) {
+    return '$chosen에 연결할 수 없어 $used의 결과입니다.';
+  }
+
+  @override
+  String book_lookup_no_entry_in(String word, String dictionary) {
+    return '$dictionary에 “$word” 항목이 없습니다.';
+  }
+
+  @override
+  String book_lookup_unreachable(String dictionary) {
+    return '$dictionary에 연결할 수 없습니다. 연결을 확인하세요.';
+  }
+
+  @override
+  String get book_offline_missing => '오프라인 사전이 아직 이 기기에 없습니다.';
+
+  @override
+  String book_lookup_phrase(String phrase) {
+    return '$phrase 찾아보기';
+  }
+
+  @override
+  String book_lookup_needs_key(String name) {
+    return '$name에는 키가 필요합니다. 찾아보기 설정의 번역기에서 입력하세요.';
+  }
+
+  @override
+  String book_lookup_key_refused(String name, String detail) {
+    return '$name이(가) 키를 거부했습니다$detail.';
+  }
+
+  @override
+  String book_lookup_quota(String name, String detail) {
+    return '$name: 요청이 너무 많거나 한도를 다 썼습니다$detail.';
+  }
+
+  @override
+  String book_lookup_cannot_reach(String name) {
+    return '$name에 연결할 수 없습니다.';
+  }
+
+  @override
+  String book_lookup_timeout(String name) {
+    return '$name이(가) 제때 응답하지 않았습니다.';
+  }
+
+  @override
+  String book_lookup_cannot_translate(String name, String languages) {
+    return '$name은(는) $languages을(를) 번역할 수 없습니다.';
+  }
+
+  @override
+  String book_lookup_translate_error(String name, String detail) {
+    return '$name이(가) 이것을 번역하지 못했습니다$detail.';
+  }
+
+  @override
+  String book_lookup_try(String name) {
+    return '$name로 시도';
+  }
+
+  @override
+  String get book_lookup_not_saved => '저장되지 않았습니다: 뜻을 찾지 못했습니다.';
+
+  @override
+  String get book_dictionary_cambridge_zh => '케임브리지 영중';
+
+  @override
+  String get book_dictionaries_bilingual => '영중';
+
+  @override
+  String get book_dictionaries_english => '영영';
+
+  @override
+  String get book_dictionaries_note =>
+      '사전에 연결할 수 없으면 다운로드한 오프라인 사전을, iPhone에서는 iOS 사전도 사용합니다.';
+
+  @override
+  String get book_dictionary_about_youdao => '중국어 뜻과 콜린스 영어 정의';
+
+  @override
+  String get book_dictionary_about_bing => '중국어 뜻과 영어 정의, 예문';
+
+  @override
+  String get book_dictionary_about_cambridge_zh => '케임브리지 학습 사전의 뜻과 중국어';
+
+  @override
+  String get book_dictionary_about_offline => '기기의 ECDICT: 연결 없이 작동';
+
+  @override
+  String get book_dictionary_about_cambridge => '학습자용 정의, 가이드워드와 CEFR 등급';
+
+  @override
+  String get book_dictionary_about_oxford => '옥스퍼드 고급 학습자 사전';
+
+  @override
+  String get book_dictionary_about_longman => '롱맨 현대 영어 사전';
+
+  @override
+  String get book_dictionary_about_google => 'Oxford Languages의 짧은 정의와 동의어';
+
+  @override
+  String get book_dictionary_about_vocabulary => '단어에 대한 친절한 설명과 뜻';
+
+  @override
+  String get book_dictionary_about_apple => '이 iPhone에 다운로드된 사전';
+
+  @override
+  String get book_translator_apple => 'Apple 번역';
+
+  @override
+  String get book_translator_ai => 'AI 모델';
+
+  @override
+  String get book_translator_about_google => '무료, 키 필요 없음';
+
+  @override
+  String get book_translator_about_apple => '이 iPhone에서 번역: 텍스트가 기기 밖으로 나가지 않음';
+
+  @override
+  String get book_translator_about_deepl => '내 DeepL API 키, 무료 플랜은 월 50만 자';
+
+  @override
+  String get book_translator_about_azure =>
+      '내 Azure Translator 키, 무료 등급은 월 200만 자';
+
+  @override
+  String get book_translator_about_ai =>
+      'OpenAI 호환 모델: 주소, 모델, 키. 이 문장에서의 뜻도 알려 줌';
+
+  @override
+  String get book_translator_key => '키';
+
+  @override
+  String get book_translator_region => '지역';
+
+  @override
+  String get book_translator_url => 'API 주소';
+
+  @override
+  String get book_translator_model => '모델';
+
+  @override
+  String get book_translator_keys_stay =>
+      '키는 이 기기의 보안 저장소에 있으며 동기화되거나 백업되지 않습니다.';
+
+  @override
+  String get book_translator_show_key => '키 보기';
+
+  @override
+  String get book_translator_hide_key => '키 숨기기';
+
+  @override
   String get book_form_plural => '복수형';
 
   @override
@@ -5475,38 +5632,17 @@ class AppLocalizationsKo extends AppLocalizations {
   String get book_lookup_apple_model => 'Apple Intelligence';
 
   @override
-  String get book_lookup_source_youdao => 'Youdao';
-
-  @override
   String get book_lookup_more => '더 보기';
 
   @override
   String get book_lookup_less => '접기';
 
   @override
-  String get book_lookup_google_translate => 'Google 번역';
-
-  @override
-  String get book_lookup_card_choice => '카드';
-
-  @override
-  String get book_speak => '읽기';
-
-  @override
   String get book_offline_dictionary => '오프라인 사전';
-
-  @override
-  String get book_offline_about =>
-      '영중 사전(ECDICT). Youdao에 연결할 수 없을 때 영어 단어를 찾는 데 사용합니다.';
 
   @override
   String book_offline_download(String size) {
     return '다운로드 ($size)';
-  }
-
-  @override
-  String book_offline_on_device(String size) {
-    return '다운로드됨 · $size';
   }
 
   @override

@@ -45,8 +45,8 @@ test('a long-pressed word opens its card at once, and the menu shows', async (pa
     await page.shot('selection-menu')
     assert.equal(r.lookup.text, 'coaches')
     assert.match(r.lookup.context, /^The coaches left London at dawn, and by noon/)
-    assert.deepEqual(r.buttons, ['Copy', 'Look up', 'Speak', 'Highlight', 'Note'])
-    assert.equal(r.lookup.chosen, false)
+    assert.deepEqual(r.buttons, ['Copy', 'Look up', 'Translate', 'Highlight', 'Note'])
+    assert.equal(r.lookup.side, null, 'the side used last')
     assert.ok(r.lookup.top < r.lookup.bottom, 'where the words are')
 })
 
@@ -86,12 +86,64 @@ test("the menu's own tap keeps the card, and marks the word once the selection g
         doc.getSelection().removeAllRanges()
         await t.sleep(1700)
         return {
-            sent: t.since(at).map(m => `${m.type}:${m.chosen}`),
+            sent: t.since(at).map(m => `${m.type}:${m.side}`),
             added: marks() - before,
         }
     })
-    assert.deepEqual(r.sent, ['lookup:true'])
+    assert.deepEqual(r.sent, ['lookup:dictionary'])
     assert.equal(r.added, 1, 'the looked-up word is marked')
+})
+
+test('Translate opens the card on its translation side', async (page, assert) => {
+    const r = await page.evaluate(async () => {
+        reader.setOptions({ instantLookup: false })
+        t.select(t.doc(0), 'coaches')
+        await t.until(() => !t.menu().hidden, 'the menu')
+        const at = t.at()
+        t.press('Translate')
+        const lookup = await t.until(() => t.since(at, 'lookup')[0], 'the card')
+        return { text: lookup.text, side: lookup.side }
+    })
+    assert.deepEqual(r, { text: 'coaches', side: 'translate' })
+})
+
+test('a passage gets Translate but not Look up, and punctuation neither', async (page, assert) => {
+    const r = await page.evaluate(async () => {
+        reader.setOptions({ instantLookup: false })
+        const doc = t.doc(0)
+        const menuFor = async text => {
+            t.select(doc, text)
+            await t.sleep(250)
+            await t.until(() => !t.menu().hidden, 'the menu')
+            return t.buttons()
+        }
+        const passage = await menuFor('left London at dawn, and by noon')
+        const at = t.at()
+        const comma = await menuFor(', ')
+        return { passage, comma, sent: t.since(at).map(m => m.type).filter(m => m !== 'relocate') }
+    })
+    assert.deepEqual(r.passage, ['Copy', 'Translate', 'Highlight', 'Note'])
+    assert.deepEqual(r.comma, ['Copy', 'Highlight', 'Note'])
+    assert.deepEqual(r.sent, ['menu'], 'nothing looked up ahead')
+})
+
+test('the same word elsewhere opens its card again, and the same place does not', async (page, assert) => {
+    const r = await page.evaluate(async () => {
+        const doc = t.doc(0)
+        const at = t.at()
+        t.select(doc, 'coaches', 1)
+        await t.until(() => t.since(at, 'lookup').length === 1, 'the first card')
+        t.select(doc, 'coaches', 1)
+        await t.sleep(600)
+        const again = t.since(at, 'lookup').length
+        t.select(doc, 'coaches', 2)
+        await t.until(() => t.since(at, 'lookup').length === 2, 'the second card')
+        const [first, second] = t.since(at, 'lookup')
+        return { again, first: first.cfi, second: second.cfi, context: second.context }
+    })
+    assert.equal(r.again, 1, 'reselecting the same words sends nothing')
+    assert.notEqual(r.first, r.second, 'a new place')
+    assert.equal(r.context, 'The coaches were empty.')
 })
 
 test('a tap on the page closes the card within a moment', async (page, assert) => {
@@ -108,26 +160,6 @@ test('a tap on the page closes the card within a moment', async (page, assert) =
         return Math.round(performance.now() - t0)
     })
     assert.ok(r < 800, `closed after ${r} ms`)
-})
-
-test('Speak reads aloud from the paragraph picked, and ends the lookup', async (page, assert) => {
-    const r = await page.evaluate(async () => {
-        const doc = t.doc(0)
-        t.select(doc, 'travellers')
-        await t.until(() => !t.menu().hidden, 'the menu')
-        const at = t.at()
-        t.press('Speak')
-        await t.sleep(300)
-        return {
-            sent: t.since(at).map(m => `${m.type}:${m.index ?? ''}:${m.text ?? ''}`),
-            selected: doc.getSelection().toString(),
-        }
-    })
-    assert.deepEqual(r.sent, [
-        'speak:0:The coaches left London at dawn, and by noon the travellers had reached Bath.',
-        'lookupClose::',
-    ])
-    assert.equal(r.selected, '')
 })
 
 test('a page-turn key closes the card instead of turning the page', async (page, assert) => {
@@ -414,4 +446,83 @@ test('Curl turns the page', async (page, assert) => {
         return { style, moved: after > before }
     })
     assert.deepEqual(r, { style: 'curl', moved: true })
+})
+
+test("with the app's curl, a sideways drag is the app's and the page stays", async (page, assert) => {
+    const r = await page.evaluate(async () => {
+        reader.setOptions({ pageTurn: 'curl', nativeCurl: true })
+        const renderer = t.view().renderer
+        const doc = t.doc(0)
+        const touch = (x, y) => new Touch({ identifier: 1, target: doc.body, clientX: x, clientY: y })
+        const send = (type, x, y) => doc.dispatchEvent(new TouchEvent(type, {
+            bubbles: true,
+            cancelable: true,
+            touches: type === 'touchend' ? [] : [touch(x, y)],
+            changedTouches: [touch(x, y)],
+        }))
+        const before = renderer.page
+        const at = t.at()
+        send('touchstart', 300, 400)
+        for (const x of [290, 250, 200, 150]) {
+            send('touchmove', x, 405)
+            await t.sleep(16)
+        }
+        send('touchend', 150, 405)
+        await t.sleep(300)
+        const sent = t.since(at, 'curl')
+        return {
+            attributes: ['no-swipe', 'animated', 'turn-style'].map(a => renderer.hasAttribute(a)),
+            phases: sent.map(m => m.phase),
+            start: { forward: sent[0]?.forward, rtl: sent[0]?.rtl },
+            flicked: sent.at(-1)?.v < 0,
+            stayed: renderer.page === before,
+        }
+    })
+    assert.deepEqual(r.attributes, [true, false, false], 'turns at once, drags left to the app')
+    assert.deepEqual(r.phases, ['start', 'move', 'move', 'move', 'end'], 'a tap-sized move is not a drag')
+    assert.deepEqual(r.start, { forward: true, rtl: false })
+    assert.ok(r.flicked, 'its speed')
+    assert.ok(r.stayed, 'the page turns only when the app asks')
+})
+
+test('turnNow turns at once and says whether there was a page', async (page, assert) => {
+    const r = await page.evaluate(async () => {
+        reader.setOptions({ pageTurn: 'curl', nativeCurl: true })
+        const fraction = () => __messages.filter(m => m.type === 'relocate').at(-1)?.fraction
+        const before = fraction()
+        const back = await reader.turnNow(false)
+        const forward = await reader.turnNow(true)
+        const after = await t.until(() => fraction() > before ? fraction() : null, 'the next page')
+        const again = await reader.turnNow(false)
+        return { back, forward, again, moved: after > before }
+    })
+    assert.deepEqual(r, { back: false, forward: true, again: true, moved: true })
+})
+
+test('turnNow says no when the paginator ignores the turn', async (page, assert) => {
+    const r = await page.evaluate(async () => {
+        // A slide holds the paginator's lock until it ends.
+        reader.setOptions({ pageTurn: 'slide', nativeCurl: false })
+        const sliding = reader.next()
+        const ignored = await reader.turnNow(true)
+        await sliding
+        reader.setOptions({ pageTurn: 'curl', nativeCurl: true })
+        const turned = await reader.turnNow(true)
+        return { ignored, turned }
+    })
+    assert.deepEqual(r, { ignored: false, turned: true })
+})
+
+test("with the app's curl, an edge tap asks the app to turn", async (page, assert) => {
+    const r = await page.evaluate(async () => {
+        reader.setOptions({ pageTurn: 'curl', nativeCurl: true })
+        const doc = t.doc(0)
+        const at = t.at()
+        await t.tap(doc, innerWidth - 10, 300)
+        await t.sleep(100)
+        return t.since(at)
+            .filter(m => m.type === 'curl' || m.type === 'edgeTap')
+            .map(m => m.type === 'curl' ? `${m.phase}:${m.forward}` : m.type)
+    })
+    assert.deepEqual(r, ['edgeTap', 'tap:true'])
 })
