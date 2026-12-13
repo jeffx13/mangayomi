@@ -41,6 +41,8 @@ class _FixturePaths extends PathProviderPlatform {
   final String path;
   @override
   Future<String?> getApplicationDocumentsPath() async => path;
+  @override
+  Future<String?> getTemporaryPath() async => p.join(path, 'tmp');
 }
 
 final _image = base64Decode(
