@@ -20,6 +20,8 @@ import 'package:mangayomi/modules/history/providers/isar_providers.dart';
 import 'package:mangayomi/modules/updates/updates_screen.dart';
 import 'package:shiori/shiori.dart';
 
+import '../support/pump_until.dart';
+
 /// A chapter can outlive its series, and an entry its chapter. Those entries
 /// have nothing to show and are dropped; the tab must still build.
 void main() {
@@ -71,7 +73,7 @@ void main() {
   });
 
   tearDown(() async {
-    await isar.close(deleteFromDisk: true);
+    if (isar.isOpen) await isar.close(deleteFromDisk: true);
     if (directory.existsSync()) directory.deleteSync(recursive: true);
   });
 
@@ -108,6 +110,7 @@ void main() {
     );
     await tester.pump();
     expect(tester.takeException(), isNull);
+    await unmountAndClose(tester, isar);
   });
 
   testWidgets('history: a chapter or a series that is gone', (tester) async {
@@ -136,5 +139,6 @@ void main() {
     );
     await tester.pump();
     expect(tester.takeException(), isNull);
+    await unmountAndClose(tester, isar);
   });
 }

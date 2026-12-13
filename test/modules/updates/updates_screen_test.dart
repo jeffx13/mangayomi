@@ -67,7 +67,7 @@ void main() {
   });
 
   tearDownAll(() async {
-    await db.close(deleteFromDisk: true);
+    if (db.isOpen) await db.close(deleteFromDisk: true);
     if (await dir.exists()) await dir.delete(recursive: true);
   });
 
@@ -98,5 +98,6 @@ void main() {
     await pumpUntil(tester, () => find.text('Coverless').evaluate().isNotEmpty);
     expect(tester.takeException(), isNull);
     expect(find.text('Coverless'), findsOneWidget);
+    await unmountAndClose(tester, db);
   });
 }

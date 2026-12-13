@@ -55,7 +55,7 @@ void main() {
   });
 
   tearDownAll(() async {
-    await db.close(deleteFromDisk: true);
+    if (db.isOpen) await db.close(deleteFromDisk: true);
     if (await dir.exists()) await dir.delete(recursive: true);
   });
 
@@ -95,5 +95,6 @@ void main() {
     expect(find.text('Series'), findsWidgets);
     expect(find.textContaining('Chapter 2'), findsWidgets);
     expect(find.text('No estimate'), findsOneWidget);
+    await unmountAndClose(tester, db);
   });
 }
