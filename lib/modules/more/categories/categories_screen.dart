@@ -7,7 +7,7 @@ import 'package:mangayomi/repositories/category_repository.dart';
 import 'package:mangayomi/models/category.dart';
 import 'package:mangayomi/models/changed.dart';
 import 'package:mangayomi/models/manga.dart';
-import 'package:mangayomi/modules/more/categories/providers/isar_providers.dart';
+import 'package:mangayomi/providers/category_providers.dart';
 import 'package:mangayomi/modules/more/categories/widgets/custom_textfield.dart';
 import 'package:mangayomi/providers/reader_state_provider.dart';
 import 'package:mangayomi/providers/sync_providers.dart';

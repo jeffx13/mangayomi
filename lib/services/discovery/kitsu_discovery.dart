@@ -3,7 +3,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 import 'package:mangayomi/models/manga.dart';
-import 'package:mangayomi/services/anilist_discovery.dart';
+import 'package:mangayomi/services/discovery/anilist_discovery.dart';
 import 'package:mangayomi/services/discovery/title_match.dart';
 import 'package:mangayomi/services/discovery/service_availability.dart';
 import 'package:mangayomi/utils/constant.dart';

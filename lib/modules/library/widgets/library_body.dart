@@ -18,7 +18,7 @@ import 'package:mangayomi/modules/library/widgets/library_update_runner.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 import 'package:shiori/shiori.dart';
-import 'package:mangayomi/modules/library/providers/file_scanner.dart';
+import 'package:mangayomi/services/local_books/file_scanner.dart';
 
 /// Displays the library body content for a given category (or uncategorized).
 ///

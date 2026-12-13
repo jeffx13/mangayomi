@@ -30,7 +30,7 @@ import 'package:mangayomi/modules/novel/tts/tts_player_bar.dart';
 import 'package:mangayomi/modules/novel/tts/tts_settings_tab.dart';
 import 'package:mangayomi/modules/reader_common/widgets/chapter_transition_page.dart';
 import 'package:mangayomi/modules/reader_common/widgets/reader_interactive_region.dart';
-import 'package:mangayomi/modules/more/settings/appearance/providers/app_font_family.dart';
+import 'package:mangayomi/providers/app_font_family.dart';
 import 'package:mangayomi/modules/novel/utils/novel_reader_fonts.dart';
 import 'package:mangayomi/modules/novel/widgets/novel_bottom_bar.dart';
 import 'package:mangayomi/modules/novel/widgets/novel_general_settings_tab.dart';

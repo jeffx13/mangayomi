@@ -7,8 +7,8 @@ import 'package:isar_community/isar.dart';
 import 'package:mangayomi/main.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/models/source.dart';
-import 'package:mangayomi/modules/more/settings/player/providers/player_decoder_state_provider.dart';
-import 'package:mangayomi/modules/more/settings/player/providers/player_state_provider.dart';
+import 'package:mangayomi/providers/player_decoder_state_provider.dart';
+import 'package:mangayomi/providers/player_state_provider.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 
 /// The player's fit outlives the episode (#996), subtitles can start off

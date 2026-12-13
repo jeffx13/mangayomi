@@ -12,7 +12,7 @@ import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/services/discovery/media_catalog_resolver.dart';
 import 'package:mangayomi/services/discovery/media_lookup_context.dart';
 import 'package:mangayomi/services/discovery/western_watch_order.dart';
-import 'package:mangayomi/services/fetch_watch_order.dart';
+import 'package:mangayomi/services/discovery/fetch_watch_order.dart';
 import 'package:mangayomi/utils/constant.dart';
 import 'package:photo_view/photo_view.dart';
 import 'package:photo_view/photo_view_gallery.dart';

@@ -3,7 +3,7 @@ import 'package:shiori/shiori.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:mangayomi/modules/more/settings/appearance/providers/app_font_family.dart';
+import 'package:mangayomi/providers/app_font_family.dart';
 import 'package:mangayomi/providers/floating_navigation_bar_state_provider.dart';
 import 'package:mangayomi/providers/theme_mode_state_provider.dart';
 import 'package:mangayomi/providers/tint_surfaces_state_provider.dart';
@@ -20,7 +20,7 @@ import 'package:mangayomi/modules/main_view/providers/tv_mode_provider.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/utils/language.dart';
-import 'package:mangayomi/modules/more/settings/appearance/providers/app_ui_scale_state_provider.dart';
+import 'package:mangayomi/providers/app_ui_scale_state_provider.dart';
 
 final navigationItems = {
   "/MangaLibrary": "Manga",

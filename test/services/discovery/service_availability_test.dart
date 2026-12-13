@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/services/discovery/service_availability.dart';
-import 'package:mangayomi/services/anilist_discovery.dart';
+import 'package:mangayomi/services/discovery/anilist_discovery.dart';
 import 'package:mangayomi/services/discovery/kitsu_discovery.dart';
 
 /// AniList disabled their public API on 2026-08-22, answering every request

@@ -3,10 +3,10 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mangayomi/modules/more/settings/downloads/providers/downloads_state_provider.dart';
+import 'package:mangayomi/providers/downloads_state_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/repositories/download_repository.dart';
-import 'package:mangayomi/utils/local_directory_access.dart';
+import 'package:mangayomi/services/local_books/local_directory_access.dart';
 import 'package:shiori/shiori.dart';
 
 /// Picks where downloads go: the app's own folder, or one on the device (on

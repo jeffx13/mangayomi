@@ -10,7 +10,7 @@ import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/providers/flex_scheme_color_state_provider.dart';
 import 'package:mangayomi/providers/floating_navigation_bar_state_provider.dart';
 import 'package:mangayomi/providers/theme_mode_state_provider.dart';
-import 'package:mangayomi/modules/more/settings/appearance/providers/theme_provider.dart';
+import 'package:mangayomi/providers/theme_provider.dart';
 import 'package:mangayomi/providers/browse_state_provider.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 

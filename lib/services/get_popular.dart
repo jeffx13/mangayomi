@@ -3,7 +3,7 @@ import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/providers/browse_state_provider.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/services/isolate_service.dart';
-import 'package:mangayomi/services/local_source_page.dart';
+import 'package:mangayomi/services/local_books/local_source_page.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 part 'get_popular.g.dart';
 

@@ -20,7 +20,7 @@ import 'package:mangayomi/modules/anime/utils/video_filters.dart';
 import 'package:mangayomi/modules/anime/widgets/video_filters_section.dart';
 import 'package:mangayomi/modules/anime/widgets/unified_settings_sheet.dart';
 import 'package:mangayomi/modules/reader_common/key_bindings.dart';
-import 'package:mangayomi/modules/more/settings/player/providers/player_state_provider.dart';
+import 'package:mangayomi/providers/player_state_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/services/get_video_list.dart';
 import 'package:mangayomi/utils/platform_utils.dart';

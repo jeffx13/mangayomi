@@ -5,8 +5,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 import 'package:mangayomi/models/vocabulary_word.dart';
-import 'package:mangayomi/modules/novel/book_reader/dictionary.dart'
-    show findWord;
+import 'package:mangayomi/modules/lookup/dictionary.dart' show findWord;
 
 /// Where cards go: the reader's Anki settings.
 typedef AnkiTarget = ({

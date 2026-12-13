@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart' as riv;
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/modules/anime/providers/anime_player_controller_provider.dart';
 import 'package:mangayomi/modules/anime/utils/phone_orientation.dart';
-import 'package:mangayomi/modules/more/settings/player/providers/player_state_provider.dart';
+import 'package:mangayomi/providers/player_state_provider.dart';
 import 'package:mangayomi/modules/reader_common/reader_chapter_navigation.dart';
 import 'package:mangayomi/utils/log/logger.dart';
 import 'package:mangayomi/utils/rotation_lock.dart';

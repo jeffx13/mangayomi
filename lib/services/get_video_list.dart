@@ -7,7 +7,7 @@ import 'package:mangayomi/repositories/download_repository.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/danmaku.dart';
 import 'package:mangayomi/models/video.dart';
-import 'package:mangayomi/services/local_folders.dart';
+import 'package:mangayomi/services/local_books/local_folders.dart';
 import 'package:mangayomi/providers/browse_state_provider.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/providers/storage_provider.dart';

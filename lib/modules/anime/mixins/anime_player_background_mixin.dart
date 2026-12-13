@@ -5,7 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' as riv;
 import 'package:media_kit/media_kit.dart';
 import 'package:mangayomi/models/chapter.dart';
-import 'package:mangayomi/modules/more/settings/player/providers/player_state_provider.dart';
+import 'package:mangayomi/providers/player_state_provider.dart';
 import 'package:mangayomi/services/now_playing.dart';
 import 'package:mangayomi/utils/headers.dart';
 import 'package:mangayomi/utils/log/logger.dart';

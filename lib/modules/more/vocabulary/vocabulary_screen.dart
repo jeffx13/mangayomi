@@ -7,15 +7,13 @@ import 'package:mangayomi/eval/model/m_bridge.dart' show botToast;
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/vocabulary_word.dart';
 import 'package:mangayomi/modules/more/vocabulary/anki.dart';
-import 'package:mangayomi/modules/novel/book_reader/book_lookup_settings.dart'
+import 'package:mangayomi/modules/lookup/book_lookup_settings.dart'
     show languageName;
 import 'package:mangayomi/modules/novel/book_reader/book_reader_options.dart';
 import 'package:mangayomi/modules/novel/book_reader/book_reader_view.dart'
     show pendingBookPlace;
-import 'package:mangayomi/modules/novel/book_reader/dictionary.dart'
-    show findWord;
-import 'package:mangayomi/modules/novel/book_reader/wiktionary.dart'
-    show baseLanguage;
+import 'package:mangayomi/modules/lookup/dictionary.dart' show findWord;
+import 'package:mangayomi/modules/lookup/wiktionary.dart' show baseLanguage;
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
