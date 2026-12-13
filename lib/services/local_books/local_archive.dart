@@ -17,6 +17,7 @@ import 'package:mangayomi/services/local_books/local_directory_resolver.dart';
 import 'package:mangayomi/services/local_books/epub_package.dart';
 import 'package:mangayomi/services/local_books/local_directory_access.dart';
 import 'package:mangayomi/services/local_books/place_file.dart';
+import 'package:mangayomi/services/local_books/scan_rules.dart' show isStoredId;
 import 'package:mangayomi/utils/localized_message.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -88,7 +89,7 @@ Future<ImportResult> importArchivesFromFile(
           );
 
       for (var file in files.reversed) {
-        if (manga.id == null) await mangaRepository.save(manga);
+        if (!isStoredId(manga.id)) await mangaRepository.save(manga);
         final mangaId = manga.id!;
         final path = await _keepImported(file.path!, mangaId);
         (String, LocalExtensionType, Uint8List, String)? data =
