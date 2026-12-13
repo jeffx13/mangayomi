@@ -3,9 +3,29 @@ import 'package:shiori/shiori.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:mangayomi/eval/model/m_bridge.dart';
+import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/providers/security_state_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/utils/error_toast.dart';
+
+/// What to tell the user when the device's authentication failed with
+/// [error]; null when they backed out themselves.
+String? authFailureMessage(Object error, AppLocalizations l10n) {
+  if (error is LocalAuthException) {
+    switch (error.code) {
+      case LocalAuthExceptionCode.userCanceled:
+      case LocalAuthExceptionCode.systemCanceled:
+      case LocalAuthExceptionCode.userRequestedFallback:
+      case LocalAuthExceptionCode.authInProgress:
+        return null;
+      case LocalAuthExceptionCode.biometricLockout:
+      case LocalAuthExceptionCode.temporaryLockout:
+        return l10n.auth_locked_out;
+      default:
+    }
+  }
+  return l10n.auth_failed;
+}
 
 class AppLockScreen extends ConsumerStatefulWidget {
   const AppLockScreen({super.key, this.authenticate, this.onUnlocked});
@@ -67,16 +87,23 @@ class _AppLockScreenState extends ConsumerState<AppLockScreen> {
         botToast(turnedOff, tone: ShioriToastTone.warning, second: 6);
       } else {
         recordError(error, stack: stack, source: 'app_lock');
+        _tell(error);
       }
     } catch (error, stack) {
       // No way to authenticate, or a prompt already up: the button stays
       // for another try, and the reason is kept.
       recordError(error, stack: stack, source: 'app_lock');
+      _tell(error);
     } finally {
       if (mounted) {
         setState(() => _isAuthenticating = false);
       }
     }
+  }
+
+  void _tell(Object error) {
+    final message = authFailureMessage(error, l10n);
+    if (message != null) botToast(message, tone: ShioriToastTone.warning);
   }
 
   @override

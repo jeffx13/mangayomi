@@ -97,3 +97,15 @@ class VocabularyWord {
     'updatedAt': updatedAt,
   };
 }
+
+/// Whether [query] (already lower-cased) is in the word, its base form,
+/// reading, meaning or sentence.
+bool vocabularyWordMatches(VocabularyWord w, String query) =>
+    query.isEmpty ||
+    [
+      w.word,
+      w.base,
+      w.reading,
+      w.meaning,
+      w.sentence,
+    ].any((field) => (field ?? '').toLowerCase().contains(query));

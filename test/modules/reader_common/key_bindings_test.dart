@@ -22,6 +22,18 @@ void main() {
     ]);
   });
 
+  test('the player\'s fixed keys count as taken for the player only', () {
+    const f1 = KeyCombo(LogicalKeyboardKey.f1);
+    expect(
+      shortcutFor(defaultKeyBindings, f1, sameKindAs: PlayerShortcut.skipIntro),
+      PlayerShortcut.showShortcuts,
+    );
+    expect(
+      shortcutFor(defaultKeyBindings, f1, sameKindAs: ReaderShortcut.leave),
+      isNull,
+    );
+  });
+
   testWidgets('the reader follows a rebound key', (tester) async {
     final calls = <String>[];
     await tester.pumpWidget(

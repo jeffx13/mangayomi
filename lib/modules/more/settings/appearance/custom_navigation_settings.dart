@@ -8,6 +8,7 @@ import 'package:mangayomi/modules/main_view/providers/tv_mode_provider.dart';
 import 'package:mangayomi/modules/more/settings/appearance/appearance_screen.dart';
 import 'package:mangayomi/providers/reader_state_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
+import 'package:mangayomi/utils/reorder.dart';
 
 class CustomNavigationSettings extends ConsumerStatefulWidget {
   const CustomNavigationSettings({super.key});
@@ -93,23 +94,9 @@ class _CustomNavigationSettingsState
               ],
             );
           },
-          onReorderItem: (oldIndex, newIndex) {
-            final reordered = navigationOrder.toList();
-            if (oldIndex < newIndex) {
-              final draggedItem = reordered[oldIndex];
-              for (var i = oldIndex; i < newIndex - 1; i++) {
-                reordered[i] = reordered[i + 1];
-              }
-              reordered[newIndex - 1] = draggedItem;
-            } else {
-              final draggedItem = reordered[oldIndex];
-              for (var i = oldIndex; i > newIndex; i--) {
-                reordered[i] = reordered[i - 1];
-              }
-              reordered[newIndex] = draggedItem;
-            }
-            ref.read(navigationOrderStateProvider.notifier).set(reordered);
-          },
+          onReorderItem: (oldIndex, newIndex) => ref
+              .read(navigationOrderStateProvider.notifier)
+              .set(moveItem(navigationOrder, oldIndex, newIndex)),
         ),
       ),
     );

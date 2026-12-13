@@ -66,4 +66,12 @@ void main() {
     expect(link, isNot(contains('profile=')));
     expect(link, endsWith('x-success=mangayomi%3A%2F%2Fanki'));
   });
+
+  test('the word list search finds the base form and the sentence', () {
+    final w = word()..base = 'walk';
+    expect(vocabularyWordMatches(w, 'walk'), isTrue);
+    expect(vocabularyWordMatches(w, 'old'), isTrue);
+    expect(vocabularyWordMatches(w, 'harbor'), isFalse);
+    expect(vocabularyWordMatches(w, ''), isTrue);
+  });
 }

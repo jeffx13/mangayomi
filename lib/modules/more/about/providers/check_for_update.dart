@@ -98,7 +98,7 @@ Future<UpdateInfo?> checkForUpdate(Ref ref) async {
 /// Compares the running version against the latest release.
 /// Returns [UpdateInfo] when an update is available and assets for the current
 /// platform are ready, or `null` when already up-to-date or assets are still building.
-Future<UpdateInfo?> _getUpdateIfAvailable() async {
+Future<UpdateInfo?> _getUpdateIfAvailable({bool requireAssets = true}) async {
   final info = await PackageInfo.fromPlatform();
   if (kDebugMode) {
     log(info.data.toString());
@@ -110,7 +110,7 @@ Future<UpdateInfo?> _getUpdateIfAvailable() async {
   if (compareVersions(info.version, latest.version) >= 0) {
     return null;
   }
-  if (!_hasPlatformAssets(latest.assets)) {
+  if (requireAssets && !_hasPlatformAssets(latest.assets)) {
     return null;
   }
   return latest;
@@ -156,8 +156,11 @@ bool _hasPlatformAssets(List<UpdateAsset> assets) {
 }
 
 /// Performs an update check unconditionally, ignoring the auto-update
-/// setting and a version skipped with Later. Throws when the check fails.
-Future<UpdateInfo?> performManualUpdateCheck() => _getUpdateIfAvailable();
+/// setting and a version skipped with Later. A release whose file for this
+/// device is not attached yet is still returned, for the release page. Throws
+/// when the check fails.
+Future<UpdateInfo?> performManualUpdateCheck() =>
+    _getUpdateIfAvailable(requireAssets: false);
 
 /// The latest release, or null when it has no version. Throws when GitHub
 /// can't be reached or returns an error.

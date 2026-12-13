@@ -778,6 +778,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get check_for_update => '업데이트 확인';
 
   @override
+  String get release_notes => '릴리스 노트';
+
+  @override
   String get logs_on => '로깅 활성화';
 
   @override
@@ -1978,6 +1981,11 @@ class AppLocalizationsKo extends AppLocalizations {
   String get font => '글꼴';
 
   @override
+  String font_download_failed(String name) {
+    return '$name 글꼴을 다운로드할 수 없습니다';
+  }
+
+  @override
   String get color => '색상';
 
   @override
@@ -2137,21 +2145,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get recommendations_similar => '비슷한 작품';
-
-  @override
-  String get recommendations_weights => '추천 가중치';
-
-  @override
-  String get recommendations_weights_genre => '장르 유사성';
-
-  @override
-  String get recommendations_weights_setting => '배경 유사성';
-
-  @override
-  String get recommendations_weights_synopsis => '스토리 유사성';
-
-  @override
-  String get recommendations_weights_theme => '테마 유사성';
 
   @override
   String get manga_extensions_repo => '만화 확장 프로그램 저장소';
@@ -2352,6 +2345,16 @@ class AppLocalizationsKo extends AppLocalizations {
   String get mpv_download => 'MPV 설정 파일이 필요합니다!\n지금 다운로드하시겠습니까?';
 
   @override
+  String get mpv_reset_message =>
+      'mpv.conf, input.conf, 셰이더, 스크립트를 앱에 포함된 파일로 교체합니다. 직접 수정한 내용은 사라집니다.';
+
+  @override
+  String get mpv_config_ready => 'MPV 설정 파일이 준비되었습니다';
+
+  @override
+  String get mpv_config_folder_failed => 'mpv 폴더를 열 수 없습니다. 앱의 저장소 권한을 확인하세요.';
+
+  @override
   String get custom_buttons => '사용자 정의 버튼';
 
   @override
@@ -2434,6 +2437,18 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get audio_channels => '오디오 채널';
+
+  @override
+  String get audio_channel_auto_safe => '자동(안전)';
+
+  @override
+  String get audio_channel_mono => '모노';
+
+  @override
+  String get audio_channel_stereo => '스테레오';
+
+  @override
+  String get audio_channel_reverse_stereo => '리버스 스테레오';
 
   @override
   String get volume_boost_cap => '볼륨 부스트 제한';
@@ -2797,6 +2812,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get auth_to_change_security_setting => '보안 설정을 변경하려면 인증하세요';
 
   @override
+  String get auth_locked_out => '시도 횟수가 너무 많습니다. 잠시 기다리거나 먼저 기기 암호로 잠금을 해제하세요.';
+
+  @override
+  String get auth_failed => '본인 확인에 실패했습니다. 다시 시도하세요.';
+
+  @override
   String get app_lock => '앱 잠금';
 
   @override
@@ -2954,13 +2975,18 @@ class AppLocalizationsKo extends AppLocalizations {
   String get reading_time => '읽은 시간';
 
   @override
-  String reading_time_hours(int hours) {
-    return '$hours시간';
+  String duration_days(int count) {
+    return '$count일';
   }
 
   @override
-  String reading_time_minutes(int minutes) {
-    return '$minutes분';
+  String duration_hours(int count) {
+    return '$count시간';
+  }
+
+  @override
+  String duration_minutes(int count) {
+    return '$count분';
   }
 
   @override
@@ -4807,7 +4833,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get shortcut_reset_all => '모든 단축키 초기화';
 
   @override
-  String get shortcut_press_key => '키를 누르세요…';
+  String get shortcut_press_key => '키를 누르면 현재 키를 대체합니다…';
 
   @override
   String shortcut_key_in_use(String action) {

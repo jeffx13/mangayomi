@@ -226,9 +226,29 @@ const defaultKeyBindings = <Enum, List<KeyCombo>>{
 List<String> keyLabels(Iterable<KeyCombo> keys) =>
     keys.map((k) => k.label).toSet().toList();
 
+/// The player's keys that cannot be rebound, and what they do.
+final fixedPlayerKeys = <KeyCombo, PlayerShortcut>{
+  KeyCombo(LogicalKeyboardKey.comma): PlayerShortcut.previousFrame,
+  KeyCombo(LogicalKeyboardKey.period): PlayerShortcut.nextFrame,
+  KeyCombo(LogicalKeyboardKey.slash, shift: true): PlayerShortcut.showShortcuts,
+  KeyCombo(LogicalKeyboardKey.f1): PlayerShortcut.showShortcuts,
+  KeyCombo(LogicalKeyboardKey.digit0, control: true): PlayerShortcut.shadersOff,
+  KeyCombo(LogicalKeyboardKey.digit1, control: true): PlayerShortcut.shaders,
+  KeyCombo(LogicalKeyboardKey.digit2, control: true): PlayerShortcut.shaders,
+  KeyCombo(LogicalKeyboardKey.digit3, control: true): PlayerShortcut.shaders,
+  KeyCombo(LogicalKeyboardKey.digit4, control: true): PlayerShortcut.shaders,
+  KeyCombo(LogicalKeyboardKey.digit5, control: true): PlayerShortcut.shaders,
+  KeyCombo(LogicalKeyboardKey.digit6, control: true): PlayerShortcut.shaders,
+};
+
 /// The shortcut [combo] triggers, if any; with [sameKindAs], only among the
-/// reader's or the player's, whichever that one is.
+/// reader's or the player's, whichever that one is. The player's fixed keys
+/// count for the player.
 Enum? shortcutFor(KeyBindings bindings, KeyCombo combo, {Enum? sameKindAs}) {
+  if (sameKindAs is PlayerShortcut) {
+    final fixed = fixedPlayerKeys[combo];
+    if (fixed != null) return fixed;
+  }
   for (final MapEntry(key: action, value: keys) in bindings.entries) {
     if (sameKindAs != null && action.runtimeType != sameKindAs.runtimeType) {
       continue;

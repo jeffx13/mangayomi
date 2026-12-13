@@ -10,7 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:mangayomi/eval/model/m_bridge.dart';
 import 'package:mangayomi/modules/more/about/providers/check_for_update.dart';
-import 'package:mangayomi/modules/more/about/providers/download_file_screen.dart';
+import 'package:mangayomi/modules/more/about/update_dialog.dart';
 import 'package:mangayomi/modules/more/about/providers/get_package_info.dart';
 import 'package:mangayomi/modules/more/about/providers/logs_state.dart';
 import 'package:go_router/go_router.dart';
@@ -75,6 +75,16 @@ class AboutScreen extends ConsumerWidget {
                       title: l10n.check_for_update,
                       onTap: () => _checkNow(context),
                     ),
+                    ShioriSettingRow(
+                      icon: Symbols.new_releases_rounded,
+                      title: l10n.release_notes,
+                      onTap: () => _launchInBrowser(
+                        context,
+                        Uri.parse(
+                          'https://github.com/jeffx13/mangayomi/releases/tag/v${data.version}',
+                        ),
+                      ),
+                    ),
                   ],
                 ),
                 ShioriSettingsGroup(
@@ -84,8 +94,9 @@ class AboutScreen extends ConsumerWidget {
                       icon: Symbols.bug_report_rounded,
                       title: l10n.error_reports,
                       subtitle: l10n.error_reports_subtitle,
-                      trailing: ShioriBadge(
-                        CrashReports.reports.where(isReportableFailure).length,
+                      trailing: ValueListenableBuilder<int>(
+                        valueListenable: CrashReports.count,
+                        builder: (_, count, _) => ShioriBadge(count),
                       ),
                       onTap: () => context.push('/errorReports'),
                     ),
@@ -101,12 +112,11 @@ class AboutScreen extends ConsumerWidget {
                         }
                       },
                     ),
-                    if (enableLogs)
-                      ShioriSettingRow(
-                        icon: Symbols.share_rounded,
-                        title: l10n.share_app_logs,
-                        onTap: () => _shareLogs(context),
-                      ),
+                    ShioriSettingRow(
+                      icon: Symbols.share_rounded,
+                      title: l10n.share_app_logs,
+                      onTap: () => _shareLogs(context),
+                    ),
                   ],
                 ),
                 ShioriSettingsGroup(
@@ -125,6 +135,7 @@ class AboutScreen extends ConsumerWidget {
                     IconButton(
                       tooltip: 'GitHub',
                       onPressed: () => _launchInBrowser(
+                        context,
                         Uri.parse('https://github.com/jeffx13/mangayomi'),
                       ),
                       icon: const FaIcon(FontAwesomeIcons.github),
@@ -175,15 +186,16 @@ class AboutScreen extends ConsumerWidget {
     await shareOrCopy(
       ShareParams(
         files: [XFile(file.path)],
-        text: "log.txt",
-        sharePositionOrigin: box!.localToGlobal(Offset.zero) & box.size,
+        text: 'logs.txt',
+        sharePositionOrigin: box == null
+            ? null
+            : box.localToGlobal(Offset.zero) & box.size,
       ),
     );
   }
 }
 
-Future<void> _launchInBrowser(Uri url) async {
-  if (!await ExternalBrowser.open(url.toString())) {
-    throw 'Could not launch $url';
-  }
+Future<void> _launchInBrowser(BuildContext context, Uri url) async {
+  final message = context.l10n.could_not_launch_url(url.toString());
+  if (!await ExternalBrowser.open(url.toString())) botToast(message);
 }

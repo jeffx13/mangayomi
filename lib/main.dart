@@ -219,11 +219,13 @@ class _StartupErrorApp extends StatelessWidget {
                   Symbols.error_outline_rounded,
                   fill: 1,
                   size: 64,
+                  // shiori: the startup failure screen shows before any theme loads
                   color: Colors.red,
                 ),
                 const SizedBox(height: 16),
                 const Text(
                   'Failed to start Mangayomi',
+                  // shiori: the startup failure screen shows before any theme loads
                   style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                 ),
                 if (startupErrorHint(error) case final hint?) ...[
@@ -236,6 +238,7 @@ class _StartupErrorApp extends StatelessWidget {
                 const SizedBox(height: 8),
                 SelectableText(
                   error,
+                  // shiori: the startup failure screen shows before any theme loads
                   style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
                 ),
               ],
@@ -511,6 +514,7 @@ class _MyAppState extends ConsumerState<MyApp>
         // the flow was the roughest part of it.
         final onboarding = !ref.watch(onboardingCompletedStateProvider);
         content = AnimatedSwitcher(
+          // shiori: the onboarding hand-off is tuned to its own fade curves
           duration: const Duration(milliseconds: 380),
           // The app fades up over most of the window while the first run
           // holds, then leaves. Crossing them evenly showed both at half
@@ -947,6 +951,7 @@ class _MyAppState extends ConsumerState<MyApp>
                                 code!,
                                 style: const TextStyle(
                                   fontFamily: 'monospace',
+                                  // shiori: monospace crash details
                                   fontSize: 12,
                                 ),
                               ),

@@ -27,9 +27,8 @@ class ListTileWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // On TV, a plain menu row gets the same lit band and accent focus as the
-    // Browse / Updates / History lists, so settings and the other menus read
-    // like the rest of the TV UI. Rows with an interactive trailing (a toggle)
-    // keep the plain tile so that control stays reachable.
+    // Browse / Updates / History lists. Rows with an interactive trailing (a
+    // toggle) keep the plain row so that control stays reachable.
     if (isTv && trailing == null) {
       return TvListRow(
         children: [
@@ -37,32 +36,22 @@ class ListTileWidget extends StatelessWidget {
             child: TvRowButton(
               autofocus: autofocus,
               onTap: onTap,
-              child: ListTile(
-                leading: SizedBox(
-                  height: 40,
-                  child: Icon(icon, color: context.shiori.color.accentInk),
-                ),
-                title: Text(title),
-                subtitle: subtitle != null
-                    ? Text(subtitle!, style: context.shiori.caption)
-                    : null,
+              child: ShioriSettingRow(
+                title: title,
+                subtitle: subtitle,
+                icon: icon,
               ),
             ),
           ),
         ],
       );
     }
-    return ListTile(
+    return ShioriSettingRow(
       autofocus: autofocus,
       onTap: onTap,
-      leading: SizedBox(
-        height: 40,
-        child: Icon(icon, color: context.shiori.color.accentInk),
-      ),
-      title: Text(title),
-      subtitle: subtitle != null
-          ? Text(subtitle!, style: context.shiori.caption)
-          : null,
+      title: title,
+      subtitle: subtitle,
+      icon: icon,
       trailing: trailing,
     );
   }

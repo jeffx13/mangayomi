@@ -446,35 +446,6 @@ class PlayerSubtitleSettings {
 }
 
 @embedded
-class AlgorithmWeights {
-  int? genre;
-  int? setting;
-  int? synopsis;
-  int? theme;
-
-  AlgorithmWeights({
-    this.genre = 30,
-    this.setting = 15,
-    this.synopsis = 40,
-    this.theme = 20,
-  });
-
-  AlgorithmWeights.fromJson(Map<String, dynamic> json) {
-    genre = json['genre'];
-    setting = json['setting'];
-    synopsis = json['synopsis'];
-    theme = json['theme'];
-  }
-
-  Map<String, dynamic> toJson() => {
-    'genre': genre,
-    'setting': setting,
-    'synopsis': synopsis,
-    'theme': theme,
-  };
-}
-
-@embedded
 class LocalFolder {
   String? name;
   String? path;

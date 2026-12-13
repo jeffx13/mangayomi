@@ -6,8 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/services/discord_rpc.dart';
 import 'package:mangayomi/services/external_browser.dart';
 import 'package:mangayomi/modules/more/settings/general/providers/memory_probe_provider.dart';
-import 'package:mangayomi/models/settings.dart';
-import 'package:mangayomi/modules/more/providers/algorithm_weights_state_provider.dart';
 import 'package:mangayomi/providers/browse_state_provider.dart';
 import 'package:mangayomi/providers/general_state_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
@@ -28,22 +26,12 @@ class GeneralScreen extends ConsumerStatefulWidget {
 }
 
 class _GeneralStateScreen extends ConsumerState<GeneralScreen> {
-  int _genre = 0;
-  int _setting = 0;
-  int _synopsis = 0;
-  int _theme = 0;
-
   @override
   void initState() {
     super.initState();
     // The browser list is cached across the app for the cost of every external
     // link; clear it here so a browser installed since the last visit shows.
     ExternalBrowser.refreshAvailable();
-    final algorithmWeights = ref.read(algorithmWeightsStateProvider);
-    _genre = algorithmWeights.genre!;
-    _setting = algorithmWeights.setting!;
-    _synopsis = algorithmWeights.synopsis!;
-    _theme = algorithmWeights.theme!;
   }
 
   @override
@@ -70,16 +58,6 @@ class _GeneralStateScreen extends ConsumerState<GeneralScreen> {
     );
     final doHState = ref.watch(doHProviderStateProvider);
     final availableProviders = ref.watch(availableDoHProvidersProvider);
-    final weights = [
-      (l10n.recommendations_weights_genre, _genre, (int v) => _genre = v),
-      (l10n.recommendations_weights_setting, _setting, (int v) => _setting = v),
-      (
-        l10n.recommendations_weights_synopsis,
-        _synopsis,
-        (int v) => _synopsis = v,
-      ),
-      (l10n.recommendations_weights_theme, _theme, (int v) => _theme = v),
-    ];
     return Scaffold(
       appBar: AppBar(title: Text(l10n.general)),
       body: ListView(
@@ -154,45 +132,6 @@ class _GeneralStateScreen extends ConsumerState<GeneralScreen> {
                     ? l10n.cloudflare_bypass_proxy_hint
                     : CfProxyStore.url,
                 onTap: _editCfProxy,
-              ),
-            ],
-          ),
-          ShioriSettingsGroup(
-            title: l10n.recommendations_weights,
-            children: [
-              for (final (title, value, assign) in weights)
-                ShioriSliderRow(
-                  title: title,
-                  value: value.toDouble(),
-                  min: 0,
-                  max: 100,
-                  divisions: 100,
-                  valueLabel: (v) => (v / 100).toStringAsFixed(2),
-                  onChanged: (v) => setState(() => assign(v.round())),
-                  onChangeEnd: (_) => ref
-                      .read(algorithmWeightsStateProvider.notifier)
-                      .setWeights(
-                        genre: _genre,
-                        setting: _setting,
-                        synopsis: _synopsis,
-                        theme: _theme,
-                      ),
-                ),
-              ShioriSettingRow(
-                icon: Symbols.restore_rounded,
-                title: l10n.reset,
-                onTap: () {
-                  final defaultWeights = AlgorithmWeights();
-                  setState(() {
-                    _genre = defaultWeights.genre!;
-                    _setting = defaultWeights.setting!;
-                    _synopsis = defaultWeights.synopsis!;
-                    _theme = defaultWeights.theme!;
-                  });
-                  ref
-                      .read(algorithmWeightsStateProvider.notifier)
-                      .set(defaultWeights);
-                },
               ),
             ],
           ),
@@ -278,6 +217,11 @@ class _GeneralStateScreen extends ConsumerState<GeneralScreen> {
                     .read(showNavDoubleTapTooltipStateProvider.notifier)
                     .set(v),
               ),
+            ],
+          ),
+          ShioriSettingsGroup(
+            title: l10n.advanced,
+            children: [
               ShioriSwitchRow(
                 title: l10n.memory_overlay,
                 subtitle: l10n.memory_overlay_subtitle,

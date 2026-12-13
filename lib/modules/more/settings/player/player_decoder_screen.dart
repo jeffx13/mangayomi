@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -76,18 +78,22 @@ class _PlayerDecoderScreenState extends ConsumerState<PlayerDecoderScreen> {
                     .read(hwdecModeStateProvider(rawValue: true).notifier)
                     .set(v),
               ),
-              ShioriSwitchRow(
-                title: l10n.enable_gpu_next,
-                subtitle: l10n.enable_gpu_next_info,
-                value: useGpuNext,
-                onChanged: (v) =>
-                    ref.read(useGpuNextStateProvider.notifier).set(v),
-              ),
+              if (Platform.isAndroid)
+                ShioriSwitchRow(
+                  title: l10n.enable_gpu_next,
+                  subtitle: l10n.enable_gpu_next_info,
+                  value: useGpuNext,
+                  onChanged: (v) =>
+                      ref.read(useGpuNextStateProvider.notifier).set(v),
+                ),
               ShioriValueRow<DebandingType>(
                 title: l10n.debanding,
                 value: debandingType,
-                options: const [
-                  ShioriChoice(DebandingType.none, 'None'),
+                options: [
+                  ShioriChoice(
+                    DebandingType.none,
+                    l10n.library_update_restrictions_none,
+                  ),
                   ShioriChoice(DebandingType.cpu, 'CPU'),
                   ShioriChoice(DebandingType.gpu, 'GPU'),
                 ],

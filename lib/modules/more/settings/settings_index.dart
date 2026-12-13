@@ -1,5 +1,8 @@
 import 'dart:io';
 
+import 'package:mangayomi/modules/reader_common/utils/reader_orientation.dart';
+import 'package:mangayomi/services/screen_brightness.dart';
+import 'package:mangayomi/services/volume_keys.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
 
@@ -73,12 +76,6 @@ final settingsIndex = <SettingsEntry>[
     route: '/general',
   ),
   SettingsEntry(
-    title: (l) => l.custom_dns_title,
-    section: (l) => l.general,
-    group: (l) => l.group_network,
-    route: '/general',
-  ),
-  SettingsEntry(
     title: (l) => l.default_user_agent,
     section: (l) => l.general,
     group: (l) => l.group_network,
@@ -88,7 +85,7 @@ final settingsIndex = <SettingsEntry>[
     title: (l) => l.onboarding_replay,
     subtitle: (l) => l.onboarding_replay_subtitle,
     section: (l) => l.general,
-    group: (l) => l.other,
+    group: (l) => l.advanced,
     route: '/general',
   ),
   SettingsEntry(
@@ -101,7 +98,7 @@ final settingsIndex = <SettingsEntry>[
     title: (l) => l.memory_overlay,
     subtitle: (l) => l.memory_overlay_subtitle,
     section: (l) => l.general,
-    group: (l) => l.other,
+    group: (l) => l.advanced,
     route: '/general',
   ),
   SettingsEntry(
@@ -366,18 +363,20 @@ final settingsIndex = <SettingsEntry>[
     route: '/readerSettingsSection',
     extra: 0,
   ),
-  SettingsEntry(
-    title: (l) => l.reader_orientation,
-    section: (l) => l.reader,
-    route: '/readerSettingsSection',
-    extra: 0,
-  ),
-  SettingsEntry(
-    title: (l) => l.screen_brightness,
-    section: (l) => l.reader,
-    route: '/readerSettingsSection',
-    extra: 0,
-  ),
+  if (readerOrientationSupported)
+    SettingsEntry(
+      title: (l) => l.reader_orientation,
+      section: (l) => l.reader,
+      route: '/readerSettingsSection',
+      extra: 0,
+    ),
+  if (ScreenBrightness.isSupported)
+    SettingsEntry(
+      title: (l) => l.screen_brightness,
+      section: (l) => l.reader,
+      route: '/readerSettingsSection',
+      extra: 0,
+    ),
   SettingsEntry(
     title: (l) => l.split_wide_pages,
     section: (l) => l.reader,
@@ -531,18 +530,20 @@ final settingsIndex = <SettingsEntry>[
     route: '/readerSettingsSection',
     extra: 2,
   ),
-  SettingsEntry(
-    title: (l) => l.volume_keys_paging,
-    section: (l) => l.reader,
-    route: '/readerSettingsSection',
-    extra: 2,
-  ),
-  SettingsEntry(
-    title: (l) => l.volume_keys_inverted,
-    section: (l) => l.reader,
-    route: '/readerSettingsSection',
-    extra: 2,
-  ),
+  if (VolumeKeys.isSupported) ...[
+    SettingsEntry(
+      title: (l) => l.volume_keys_paging,
+      section: (l) => l.reader,
+      route: '/readerSettingsSection',
+      extra: 2,
+    ),
+    SettingsEntry(
+      title: (l) => l.volume_keys_inverted,
+      section: (l) => l.reader,
+      route: '/readerSettingsSection',
+      extra: 2,
+    ),
+  ],
   SettingsEntry(
     title: (l) => l.flash_on_page_change,
     subtitle: (l) => l.flash_on_page_change_subtitle,
@@ -552,6 +553,18 @@ final settingsIndex = <SettingsEntry>[
   ),
   SettingsEntry(
     title: (l) => l.flash_color,
+    section: (l) => l.reader,
+    route: '/readerSettingsSection',
+    extra: 2,
+  ),
+  SettingsEntry(
+    title: (l) => l.flash_interval('…'),
+    section: (l) => l.reader,
+    route: '/readerSettingsSection',
+    extra: 2,
+  ),
+  SettingsEntry(
+    title: (l) => l.flash_duration('…'),
     section: (l) => l.reader,
     route: '/readerSettingsSection',
     extra: 2,
@@ -648,12 +661,14 @@ final settingsIndex = <SettingsEntry>[
     group: (l) => l.group_screen,
     route: '/playerMode',
   ),
-  SettingsEntry(
-    title: (l) => l.forceLandscapeMode,
-    section: (l) => l.internal_player,
-    group: (l) => l.group_screen,
-    route: '/playerMode',
-  ),
+  if (!isDesktop)
+    SettingsEntry(
+      title: (l) => l.forceLandscapeMode,
+      subtitle: (l) => l.forceLandscapeModeSubtitle,
+      section: (l) => l.internal_player,
+      group: (l) => l.group_screen,
+      route: '/playerMode',
+    ),
   SettingsEntry(
     title: (l) => l.remember_player_volume,
     subtitle: (l) => l.remember_player_volume_subtitle,
@@ -676,12 +691,6 @@ final settingsIndex = <SettingsEntry>[
       group: (l) => l.group_screen,
       route: '/playerMode',
     ),
-  SettingsEntry(
-    title: (l) => l.forceLandscapeModeSubtitle,
-    section: (l) => l.internal_player,
-    group: (l) => l.group_screen,
-    route: '/playerMode',
-  ),
   SettingsEntry(
     title: (l) => l.player,
     section: (l) => l.player,
@@ -716,12 +725,13 @@ final settingsIndex = <SettingsEntry>[
     section: (l) => l.decoder,
     route: '/playerDecoderScreen',
   ),
-  SettingsEntry(
-    title: (l) => l.enable_gpu_next,
-    subtitle: (l) => l.enable_gpu_next_info,
-    section: (l) => l.decoder,
-    route: '/playerDecoderScreen',
-  ),
+  if (Platform.isAndroid)
+    SettingsEntry(
+      title: (l) => l.enable_gpu_next,
+      subtitle: (l) => l.enable_gpu_next_info,
+      section: (l) => l.decoder,
+      route: '/playerDecoderScreen',
+    ),
   SettingsEntry(
     title: (l) => l.debanding,
     section: (l) => l.decoder,
@@ -1107,11 +1117,6 @@ final settingsIndex = <SettingsEntry>[
       route: '/general',
     ),
   SettingsEntry(
-    title: (l) => l.recommendations_weights,
-    section: (l) => l.general,
-    route: '/general',
-  ),
-  SettingsEntry(
     title: (l) => l.dark_mode,
     section: (l) => l.appearance,
     group: (l) => l.theme,
@@ -1180,6 +1185,12 @@ final settingsIndex = <SettingsEntry>[
   ),
   SettingsEntry(
     title: (l) => l.download_new_chapters_included,
+    section: (l) => l.downloads,
+    group: (l) => l.auto_download,
+    route: '/downloads',
+  ),
+  SettingsEntry(
+    title: (l) => l.download_new_chapters_excluded,
     section: (l) => l.downloads,
     group: (l) => l.auto_download,
     route: '/downloads',
@@ -1296,34 +1307,33 @@ final settingsIndex = <SettingsEntry>[
     ),
   SettingsEntry(
     title: (l) => l.anki_settings,
-    section: (l) => l.novel_reader,
-    group: (l) => l.book_lookup,
-    route: '/novelReaderMode',
+    section: (l) => l.vocabulary,
+    route: '/vocabulary',
   ),
   // Read aloud, where the device supports it.
   if (!Platform.isLinux) ...[
     SettingsEntry(
       title: (l) => l.tts_speed,
       section: (l) => l.novel_reader,
-      group: (l) => l.tts,
+      group: (l) => l.book_read_aloud,
       route: '/novelReaderMode',
     ),
     SettingsEntry(
       title: (l) => l.tts_pitch,
       section: (l) => l.novel_reader,
-      group: (l) => l.tts,
+      group: (l) => l.book_read_aloud,
       route: '/novelReaderMode',
     ),
     SettingsEntry(
       title: (l) => l.tts_read_on,
       section: (l) => l.novel_reader,
-      group: (l) => l.tts,
+      group: (l) => l.book_read_aloud,
       route: '/novelReaderMode',
     ),
     SettingsEntry(
       title: (l) => l.tts_language,
       section: (l) => l.novel_reader,
-      group: (l) => l.tts,
+      group: (l) => l.book_read_aloud,
       route: '/novelReaderMode',
     ),
   ],

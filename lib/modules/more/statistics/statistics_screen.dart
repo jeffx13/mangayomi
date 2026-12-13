@@ -7,6 +7,7 @@ import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/providers/reader_state_provider.dart';
 import 'package:mangayomi/modules/more/statistics/statistics_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
+import 'package:mangayomi/utils/duration_text.dart';
 import 'package:mangayomi/utils/item_type_filters.dart';
 import 'package:mangayomi/utils/item_type_localization.dart';
 import 'package:mangayomi/modules/main_view/providers/tv_mode_provider.dart';
@@ -72,7 +73,8 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen>
       body: TabBarView(
         controller: _tabController,
         children: _visibleTabTypes.map((type) {
-          return _buildStatisticsTab(itemType: type);
+          // A Builder defers each tab's queries until the tab is shown.
+          return Builder(builder: (_) => _buildStatisticsTab(itemType: type));
         }).toList(),
       ),
     );
@@ -342,18 +344,6 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen>
     };
   }
 
-  String _formatDuration(int totalSeconds) {
-    if (totalSeconds <= 0) return '0m';
-    final days = totalSeconds ~/ 86400;
-    final hours = (totalSeconds % 86400) ~/ 3600;
-    final minutes = (totalSeconds % 3600) ~/ 60;
-    final parts = <String>[];
-    if (days > 0) parts.add('${days}d');
-    if (hours > 0) parts.add('${hours}h');
-    if (minutes > 0 || parts.isEmpty) parts.add('${minutes}m');
-    return parts.join(' ');
-  }
-
   Widget _buildTrackingTimeCard({
     required int totalSeconds,
     required int totalItems,
@@ -370,14 +360,14 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen>
         child: Row(
           children: [
             _buildStatisticColumn(
-              value: _formatDuration(totalSeconds),
+              value: durationText(l10n, totalSeconds),
               label: l10n.total,
               icon: isAnime
                   ? Symbols.play_circle_rounded
                   : Symbols.auto_stories_rounded,
             ),
             _buildStatisticColumn(
-              value: _formatDuration(averagePerTitle),
+              value: durationText(l10n, averagePerTitle),
               label: l10n.mean_per_title,
               icon: Symbols.timer_rounded,
             ),

@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/track.dart';
 import 'package:mangayomi/modules/manga/detail/widgets/detail_header_action.dart';
-import 'package:mangayomi/modules/more/providers/algorithm_weights_state_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/repositories/track_repository.dart';
 import 'package:mangayomi/services/discovery/media_lookup_context.dart';
@@ -63,10 +62,7 @@ class DetailExplorePlaces extends ConsumerWidget {
           icon: Symbols.auto_awesome_rounded,
           label: l10n.recommendations,
           description: l10n.explore_recommendations_subtitle,
-          onPressed: () => router.push(
-            "/recommendations",
-            extra: (media, ref.read(algorithmWeightsStateProvider)),
-          ),
+          onPressed: () => router.push("/recommendations", extra: media),
         );
     final related = DetailExploreAction(
       icon: Symbols.account_tree_rounded,

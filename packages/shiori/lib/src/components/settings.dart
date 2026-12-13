@@ -278,6 +278,7 @@ class ShioriSliderRow extends StatelessWidget {
     this.onReset,
     this.resetTooltip,
     this.stepTooltips,
+    this.saveOnEnd = false,
   });
 
   final String title;
@@ -294,6 +295,10 @@ class ShioriSliderRow extends StatelessWidget {
   final ValueChanged<double>? onChanged;
   final ValueChanged<double>? onChangeEnd;
 
+  /// Keeps the value being dragged in the row and calls [onChanged] once,
+  /// when the drag ends, for a value that is saved with every change.
+  final bool saveOnEnd;
+
   /// How the value reads: "1.5×", "120 %". Defaults to the number; an
   /// empty label shows none, for a title that already says the value.
   final String Function(double value)? valueLabel;
@@ -309,6 +314,31 @@ class ShioriSliderRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (saveOnEnd) {
+      return _SaveOnEndSlider(
+        value: value,
+        builder: (shown, live, end) => ShioriSliderRow(
+          title: title,
+          subtitle: subtitle,
+          icon: icon,
+          value: shown,
+          min: min,
+          max: max,
+          divisions: divisions,
+          onChanged: onChanged == null ? null : live,
+          onChangeEnd: (v) {
+            end(v);
+            onChanged?.call(v);
+            onChangeEnd?.call(v);
+          },
+          valueLabel: valueLabel,
+          defaultValue: defaultValue,
+          onReset: onReset,
+          resetTooltip: resetTooltip,
+          stepTooltips: stepTooltips,
+        ),
+      );
+    }
     final tokens = context.shiori;
     final c = tokens.color;
     final enabled = onChanged != null;
@@ -549,4 +579,30 @@ class _LeadingIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) =>
       Icon(icon, color: color, size: context.shiori.scaled(24));
+}
+
+class _SaveOnEndSlider extends StatefulWidget {
+  const _SaveOnEndSlider({required this.value, required this.builder});
+
+  final double value;
+  final Widget Function(
+    double shown,
+    ValueChanged<double> live,
+    ValueChanged<double> end,
+  )
+  builder;
+
+  @override
+  State<_SaveOnEndSlider> createState() => _SaveOnEndSliderState();
+}
+
+class _SaveOnEndSliderState extends State<_SaveOnEndSlider> {
+  double? _dragging;
+
+  @override
+  Widget build(BuildContext context) => widget.builder(
+    _dragging ?? widget.value,
+    (v) => setState(() => _dragging = v),
+    (_) => setState(() => _dragging = null),
+  );
 }

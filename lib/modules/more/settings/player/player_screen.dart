@@ -74,6 +74,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
               ),
               ShioriSliderRow(
                 title: l10n.default_skip_intro_length,
+                saveOnEnd: true,
                 value: defaultSkipIntroLength.toDouble(),
                 min: 1,
                 max: 255,
@@ -172,13 +173,15 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                 onChanged: (v) =>
                     ref.read(fullScreenPlayerStateProvider.notifier).set(v),
               ),
-              ShioriSwitchRow(
-                title: l10n.forceLandscapeMode,
-                subtitle: l10n.forceLandscapeModeSubtitle,
-                value: forceLandscapePlayer,
-                onChanged: (v) =>
-                    ref.read(forceLandscapePlayerStateProvider.notifier).set(v),
-              ),
+              if (!isDesktop)
+                ShioriSwitchRow(
+                  title: l10n.forceLandscapeMode,
+                  subtitle: l10n.forceLandscapeModeSubtitle,
+                  value: forceLandscapePlayer,
+                  onChanged: (v) => ref
+                      .read(forceLandscapePlayerStateProvider.notifier)
+                      .set(v),
+                ),
               ShioriSwitchRow(
                 title: l10n.remember_player_volume,
                 subtitle: l10n.remember_player_volume_subtitle,

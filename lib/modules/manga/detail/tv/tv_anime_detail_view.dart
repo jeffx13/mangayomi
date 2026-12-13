@@ -15,7 +15,6 @@ import 'package:mangayomi/modules/manga/detail/tv/widgets/tv_detail_episodes_pan
 import 'package:mangayomi/modules/manga/detail/tv/widgets/tv_detail_left_info.dart';
 import 'package:mangayomi/modules/manga/detail/tv/widgets/tv_detail_top_bar.dart';
 import 'package:mangayomi/modules/manga/detail/widgets/tracking_menu.dart';
-import 'package:mangayomi/modules/more/providers/algorithm_weights_state_provider.dart';
 import 'package:mangayomi/repositories/history_repository.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/repositories/track_repository.dart';
@@ -230,10 +229,7 @@ class _TvAnimeDetailViewState extends ConsumerState<TvAnimeDetailView> {
                               onRecommendations: () {
                                 context.push(
                                   '/recommendations',
-                                  extra: (
-                                    _mediaContext(),
-                                    ref.read(algorithmWeightsStateProvider),
-                                  ),
+                                  extra: _mediaContext(),
                                 );
                               },
                               onWatchOrder: () {

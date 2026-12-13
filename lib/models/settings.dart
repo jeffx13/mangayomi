@@ -426,8 +426,6 @@ class Settings {
 
   bool? downloadedOnlyMode;
 
-  late AlgorithmWeights? algorithmWeights;
-
   /// Legacy custom local folders stored before folders had user-facing names.
   List<String>? localFolders;
 
@@ -776,7 +774,6 @@ class Settings {
     this.audioChannels = AudioChannel.autoSafe,
     this.volumeBoostCap,
     this.downloadedOnlyMode = false,
-    this.algorithmWeights,
     this.localFolders,
     this.namedLocalFolders,
     this.appLockEnabled = false,
@@ -1162,9 +1159,6 @@ class Settings {
         .values[json['audioChannels'] ?? AudioChannel.autoSafe.index];
     volumeBoostCap = json['volumeBoostCap'];
     downloadedOnlyMode = json['downloadedOnlyMode'];
-    algorithmWeights = json['algorithmWeights'] != null
-        ? AlgorithmWeights.fromJson(json['algorithmWeights'])
-        : null;
     localFolders = (json['localFolders'] as List?)
         ?.whereType<String>()
         .toList();
@@ -1458,8 +1452,6 @@ class Settings {
     'audioChannels': audioChannels.index,
     'volumeBoostCap': volumeBoostCap,
     'downloadedOnlyMode': downloadedOnlyMode,
-    if (algorithmWeights != null)
-      'algorithmWeights': algorithmWeights!.toJson(),
     'localFolders': localFolders,
     'namedLocalFolders': namedLocalFolders?.map((e) => e.toJson()).toList(),
     'appLockEnabled': appLockEnabled,

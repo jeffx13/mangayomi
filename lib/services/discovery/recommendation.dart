@@ -1,5 +1,4 @@
 import 'package:mangayomi/models/manga.dart';
-import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/services/discovery/anilist_discovery.dart';
 import 'package:mangayomi/services/discovery/media_catalog_resolver.dart';
 import 'package:mangayomi/services/discovery/media_lookup_context.dart';
@@ -16,12 +15,8 @@ import 'package:mangayomi/utils/extensions/string_extensions.dart';
 ///
 /// Errors propagate so the screen can show the provider's real failure instead
 /// of pretending that an unavailable service found no matches.
-///
-/// [algorithmWeights] is retained for call-site compatibility. Neither AniList
-/// nor Trakt exposes compatible weighting controls, so it is unused.
 Future<List<RecommendationResult>> getRecommendations(
-  MediaLookupContext media,
-  AlgorithmWeights algorithmWeights, {
+  MediaLookupContext media, {
   TraktDiscovery? trakt,
   MediaCatalogResolver? catalogResolver,
 }) async {

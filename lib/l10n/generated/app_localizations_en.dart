@@ -794,6 +794,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get check_for_update => 'Check for update';
 
   @override
+  String get release_notes => 'Release notes';
+
+  @override
   String get logs_on => 'Enable logging';
 
   @override
@@ -2018,6 +2021,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get font => 'Font';
 
   @override
+  String font_download_failed(String name) {
+    return 'Could not download the font $name';
+  }
+
+  @override
   String get color => 'Color';
 
   @override
@@ -2182,21 +2190,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recommendations_similar => 'similar';
-
-  @override
-  String get recommendations_weights => 'Recommendation weights';
-
-  @override
-  String get recommendations_weights_genre => 'Genre similarity';
-
-  @override
-  String get recommendations_weights_setting => 'Setting similarity';
-
-  @override
-  String get recommendations_weights_synopsis => 'Story similarity';
-
-  @override
-  String get recommendations_weights_theme => 'Theme similarity';
 
   @override
   String get manga_extensions_repo => 'Manga extensions repo';
@@ -2406,6 +2399,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mpv_download => 'MPV config files are required!\nDownload now?';
 
   @override
+  String get mpv_reset_message =>
+      'This replaces mpv.conf, input.conf, the shaders and the scripts with the ones that ship with the app. Your changes to them are lost.';
+
+  @override
+  String get mpv_config_ready => 'MPV config files are ready';
+
+  @override
+  String get mpv_config_folder_failed =>
+      'Could not open the mpv folder. Check that the app may use storage.';
+
+  @override
   String get custom_buttons => 'Custom buttons';
 
   @override
@@ -2489,6 +2493,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get audio_channels => 'Audio channels';
+
+  @override
+  String get audio_channel_auto_safe => 'Auto-safe';
+
+  @override
+  String get audio_channel_mono => 'Mono';
+
+  @override
+  String get audio_channel_stereo => 'Stereo';
+
+  @override
+  String get audio_channel_reverse_stereo => 'Reverse stereo';
 
   @override
   String get volume_boost_cap => 'Volume boost cap';
@@ -2857,6 +2873,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Authenticate to change security settings';
 
   @override
+  String get auth_locked_out =>
+      'Too many attempts. Wait a moment, or unlock your device with its passcode first.';
+
+  @override
+  String get auth_failed => 'Couldn\'t verify it\'s you. Try again.';
+
+  @override
   String get app_lock => 'App lock';
 
   @override
@@ -3014,13 +3037,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reading_time => 'Reading time';
 
   @override
-  String reading_time_hours(int hours) {
-    return '$hours h';
+  String duration_days(int count) {
+    return '$count d';
   }
 
   @override
-  String reading_time_minutes(int minutes) {
-    return '$minutes min';
+  String duration_hours(int count) {
+    return '$count h';
+  }
+
+  @override
+  String duration_minutes(int count) {
+    return '$count min';
   }
 
   @override
@@ -4907,7 +4935,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shortcut_reset_all => 'Reset all shortcuts';
 
   @override
-  String get shortcut_press_key => 'Press a key…';
+  String get shortcut_press_key => 'Press a key to replace the current ones…';
 
   @override
   String shortcut_key_in_use(String action) {

@@ -396,6 +396,14 @@ void main() {
     });
   });
 
+  test('the count follows what is recorded and cleared', () {
+    CrashReports.resetForTest();
+    CrashReports.record(source: 'FlutterError', error: 'first');
+    expect(CrashReports.count.value, 1);
+    CrashReports.clear();
+    expect(CrashReports.count.value, 0);
+  });
+
   group('a reportable failure', () {
     test('must be an app failure rather than network or extension noise', () {
       expect(

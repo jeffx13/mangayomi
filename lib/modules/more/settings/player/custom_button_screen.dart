@@ -8,6 +8,7 @@ import 'package:mangayomi/modules/more/settings/player/providers/custom_buttons_
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/providers/player_state_provider.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mangayomi/utils/reorder.dart';
 
 class CustomButtonScreen extends ConsumerStatefulWidget {
   const CustomButtonScreen({super.key});
@@ -90,20 +91,11 @@ class _CustomButtonScreenState extends ConsumerState<CustomButtonScreen> {
             );
           },
           onReorderItem: (oldIndex, newIndex) async {
-            if (oldIndex < newIndex) {
-              final draggedItemPos = data[oldIndex].pos;
-              for (var i = oldIndex; i < newIndex - 1; i++) {
-                data[i].pos = data[i + 1].pos;
-              }
-              data[newIndex - 1].pos = draggedItemPos;
-            } else {
-              final draggedItemPos = data[oldIndex].pos;
-              for (var i = oldIndex; i > newIndex; i--) {
-                data[i].pos = data[i - 1].pos;
-              }
-              data[newIndex].pos = draggedItemPos;
+            final moved = moveItem(data, oldIndex, newIndex);
+            for (var i = 0; i < moved.length; i++) {
+              moved[i].pos = i;
             }
-            await customButtonRepository.putAll(data);
+            await customButtonRepository.putAll(moved);
           },
         );
       },
@@ -200,27 +192,35 @@ class _CustomButtonFormState extends State<_CustomButtonForm> {
   bool get _complete =>
       _title.text.trim().isNotEmpty && _press.text.trim().isNotEmpty;
 
+  bool _saving = false;
+
   Future<void> _save() async {
-    final existing = await customButtonRepository.findById(
-      widget.customButton?.id,
-    );
-    final button =
-        existing ??
-        CustomButton(
-          title: "",
-          codePress: "",
-          codeLongPress: "",
-          codeStartup: "",
-          pos: await customButtonRepository.count(),
-        );
-    await customButtonRepository.save(
-      button
-        ..title = _title.text
-        ..codePress = _press.text
-        ..codeLongPress = _longPress.text
-        ..codeStartup = _startup.text,
-    );
-    if (mounted) Navigator.pop(context);
+    if (_saving) return;
+    _saving = true;
+    try {
+      final existing = await customButtonRepository.findById(
+        widget.customButton?.id,
+      );
+      final button =
+          existing ??
+          CustomButton(
+            title: "",
+            codePress: "",
+            codeLongPress: "",
+            codeStartup: "",
+            pos: await customButtonRepository.nextPos(),
+          );
+      await customButtonRepository.save(
+        button
+          ..title = _title.text
+          ..codePress = _press.text
+          ..codeLongPress = _longPress.text
+          ..codeStartup = _startup.text,
+      );
+      if (mounted) Navigator.pop(context);
+    } finally {
+      _saving = false;
+    }
   }
 
   @override

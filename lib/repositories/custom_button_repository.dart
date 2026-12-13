@@ -18,6 +18,13 @@ class CustomButtonRepository {
 
   Future<int> count() => isar.customButtons.count();
 
+  /// After the last button; a deleted button leaves a gap, so the count
+  /// would collide with a later one.
+  Future<int> nextPos() async {
+    final last = await isar.customButtons.where().sortByPosDesc().findFirst();
+    return last == null ? 0 : (last.pos ?? 0) + 1;
+  }
+
   Future<CustomButton?> findById(int? id) =>
       isar.customButtons.filter().idEqualTo(id).findFirst();
 

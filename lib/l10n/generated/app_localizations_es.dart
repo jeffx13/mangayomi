@@ -798,6 +798,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get check_for_update => 'Buscar actualizaciones';
 
   @override
+  String get release_notes => 'Release notes';
+
+  @override
   String get logs_on => 'Activar registro';
 
   @override
@@ -2034,6 +2037,11 @@ class AppLocalizationsEs extends AppLocalizations {
   String get font => 'Fuente';
 
   @override
+  String font_download_failed(String name) {
+    return 'Could not download the font $name';
+  }
+
+  @override
   String get color => 'Color';
 
   @override
@@ -2199,21 +2207,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get recommendations_similar => 'similar';
-
-  @override
-  String get recommendations_weights => 'Pesos de recomendación';
-
-  @override
-  String get recommendations_weights_genre => 'Similaridad de género';
-
-  @override
-  String get recommendations_weights_setting => 'Similaridad de escenario';
-
-  @override
-  String get recommendations_weights_synopsis => 'Similaridad de historia';
-
-  @override
-  String get recommendations_weights_theme => 'Similaridad de tema';
 
   @override
   String get manga_extensions_repo => 'Repositorio de extensiones de manga';
@@ -2434,6 +2427,17 @@ class AppLocalizationsEs extends AppLocalizations {
       '¡Se requieren archivos de configuración MPV!\n¿Descargar ahora?';
 
   @override
+  String get mpv_reset_message =>
+      'This replaces mpv.conf, input.conf, the shaders and the scripts with the ones that ship with the app. Your changes to them are lost.';
+
+  @override
+  String get mpv_config_ready => 'MPV config files are ready';
+
+  @override
+  String get mpv_config_folder_failed =>
+      'Could not open the mpv folder. Check that the app may use storage.';
+
+  @override
   String get custom_buttons => 'Botones personalizados';
 
   @override
@@ -2519,6 +2523,18 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get audio_channels => 'Canales de audio';
+
+  @override
+  String get audio_channel_auto_safe => 'Auto-safe';
+
+  @override
+  String get audio_channel_mono => 'Mono';
+
+  @override
+  String get audio_channel_stereo => 'Stereo';
+
+  @override
+  String get audio_channel_reverse_stereo => 'Reverse stereo';
 
   @override
   String get volume_boost_cap => 'Límite de amplificación de volumen';
@@ -2890,6 +2906,13 @@ class AppLocalizationsEs extends AppLocalizations {
       'Autentifícate para cambiar la configuración de seguridad';
 
   @override
+  String get auth_locked_out =>
+      'Too many attempts. Wait a moment, or unlock your device with its passcode first.';
+
+  @override
+  String get auth_failed => 'Couldn\'t verify it\'s you. Try again.';
+
+  @override
   String get app_lock => 'Bloqueo de aplicación';
 
   @override
@@ -3048,13 +3071,18 @@ class AppLocalizationsEs extends AppLocalizations {
   String get reading_time => 'Tiempo dedicado (Manga)';
 
   @override
-  String reading_time_hours(int hours) {
-    return '$hours h';
+  String duration_days(int count) {
+    return '$count d';
   }
 
   @override
-  String reading_time_minutes(int minutes) {
-    return '$minutes min';
+  String duration_hours(int count) {
+    return '$count h';
+  }
+
+  @override
+  String duration_minutes(int count) {
+    return '$count min';
   }
 
   @override
@@ -8403,21 +8431,6 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
 
   @override
   String get recommendations_similar => 'similar';
-
-  @override
-  String get recommendations_weights => 'Pesos de recomendación';
-
-  @override
-  String get recommendations_weights_genre => 'Similaridad de género';
-
-  @override
-  String get recommendations_weights_setting => 'Similaridad de escenario';
-
-  @override
-  String get recommendations_weights_synopsis => 'Similaridad de historia';
-
-  @override
-  String get recommendations_weights_theme => 'Similaridad de tema';
 
   @override
   String get manga_extensions_repo => 'Repositorio de extensiones de manga';

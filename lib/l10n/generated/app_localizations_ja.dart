@@ -785,6 +785,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get check_for_update => '更新を確認';
 
   @override
+  String get release_notes => 'リリースノート';
+
+  @override
   String get logs_on => 'ログを有効にする';
 
   @override
@@ -1984,6 +1987,11 @@ class AppLocalizationsJa extends AppLocalizations {
   String get font => 'フォント';
 
   @override
+  String font_download_failed(String name) {
+    return 'フォント $name をダウンロードできませんでした';
+  }
+
+  @override
   String get color => '色';
 
   @override
@@ -2142,21 +2150,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get recommendations_similar => '類似';
-
-  @override
-  String get recommendations_weights => 'おすすめの重み';
-
-  @override
-  String get recommendations_weights_genre => 'ジャンル類似度';
-
-  @override
-  String get recommendations_weights_setting => '設定類似度';
-
-  @override
-  String get recommendations_weights_synopsis => 'あらすじ類似度';
-
-  @override
-  String get recommendations_weights_theme => 'テーマ類似度';
 
   @override
   String get manga_extensions_repo => 'マンガ拡張機能リポジトリ';
@@ -2358,6 +2351,17 @@ class AppLocalizationsJa extends AppLocalizations {
   String get mpv_download => 'MPV設定ファイルが必要です！\n今すぐダウンロードしますか？';
 
   @override
+  String get mpv_reset_message =>
+      'mpv.conf、input.conf、シェーダー、スクリプトをアプリ付属のものに置き換えます。変更した内容は失われます。';
+
+  @override
+  String get mpv_config_ready => 'MPV設定ファイルの準備ができました';
+
+  @override
+  String get mpv_config_folder_failed =>
+      'mpvフォルダを開けませんでした。アプリにストレージの権限があるか確認してください。';
+
+  @override
   String get custom_buttons => 'カスタムボタン';
 
   @override
@@ -2440,6 +2444,18 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get audio_channels => 'オーディオチャンネル';
+
+  @override
+  String get audio_channel_auto_safe => '自動（セーフ）';
+
+  @override
+  String get audio_channel_mono => 'モノラル';
+
+  @override
+  String get audio_channel_stereo => 'ステレオ';
+
+  @override
+  String get audio_channel_reverse_stereo => '逆ステレオ';
 
   @override
   String get volume_boost_cap => '音量ブーストキャップ';
@@ -2801,6 +2817,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get auth_to_change_security_setting => 'セキュリティ設定を変更するために認証してください';
 
   @override
+  String get auth_locked_out => '試行回数が多すぎます。しばらく待つか、先にデバイスのパスコードでロックを解除してください。';
+
+  @override
+  String get auth_failed => '本人確認ができませんでした。もう一度お試しください。';
+
+  @override
   String get app_lock => 'アプリのロック';
 
   @override
@@ -2958,13 +2980,18 @@ class AppLocalizationsJa extends AppLocalizations {
   String get reading_time => '読書時間';
 
   @override
-  String reading_time_hours(int hours) {
-    return '$hours 時間';
+  String duration_days(int count) {
+    return '$count 日';
   }
 
   @override
-  String reading_time_minutes(int minutes) {
-    return '$minutes 分';
+  String duration_hours(int count) {
+    return '$count 時間';
+  }
+
+  @override
+  String duration_minutes(int count) {
+    return '$count 分';
   }
 
   @override
@@ -4795,7 +4822,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get shortcut_reset_all => 'すべてのショートカットをリセット';
 
   @override
-  String get shortcut_press_key => 'キーを押してください…';
+  String get shortcut_press_key => 'キーを押すと現在のキーと置き換わります…';
 
   @override
   String shortcut_key_in_use(String action) {

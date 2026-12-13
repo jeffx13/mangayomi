@@ -322,6 +322,11 @@ class CrashReports {
   /// The route the app is on, fed by [recordCrashScreen].
   static set screen(String? value) => _screen = value;
 
+  static final ValueNotifier<int> _count = ValueNotifier(0);
+
+  /// How many reports there are to send, for a badge that follows them.
+  static ValueListenable<int> get count => _count;
+
   /// Everything kept, newest last.
   static List<CrashReport> get reports => List.unmodifiable(_reports);
 
@@ -382,8 +387,12 @@ class CrashReports {
     _pending.clear();
     _loaded = true;
     _trim();
+    _recount();
     if (hadPending) _flush();
   }
+
+  static void _recount() =>
+      _count.value = _reports.where(isReportableFailure).length;
 
   /// Records one caught error.
   ///
@@ -409,6 +418,7 @@ class CrashReports {
       final isNew = _recordOccurrence(_reports, report);
       if (!_loaded) _recordOccurrence(_pending, report);
       _trim();
+      _recount();
       // A new error is written at once, in case it is the last thing the
       // process does; a repeat only moves a count, which can wait.
       if (!_loaded) return;
@@ -430,6 +440,7 @@ class CrashReports {
   static void clear() {
     _reports.clear();
     _pending.clear();
+    _count.value = 0;
     _flush();
   }
 
@@ -446,6 +457,7 @@ class CrashReports {
     _screen = null;
     _loaded = false;
     _ready = null;
+    _count.value = 0;
   }
 
   static void _trim() {

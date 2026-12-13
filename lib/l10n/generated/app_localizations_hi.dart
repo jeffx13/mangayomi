@@ -792,6 +792,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String get check_for_update => 'अपडेट के लिए जांचें';
 
   @override
+  String get release_notes => 'Release notes';
+
+  @override
   String get logs_on => 'लॉगिंग सक्षम करें';
 
   @override
@@ -2016,6 +2019,11 @@ class AppLocalizationsHi extends AppLocalizations {
   String get font => 'फ़ॉन्ट';
 
   @override
+  String font_download_failed(String name) {
+    return 'Could not download the font $name';
+  }
+
+  @override
   String get color => 'रंग';
 
   @override
@@ -2180,21 +2188,6 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get recommendations_similar => 'समान';
-
-  @override
-  String get recommendations_weights => 'सिफ़ारिश भार';
-
-  @override
-  String get recommendations_weights_genre => 'शैली समानता';
-
-  @override
-  String get recommendations_weights_setting => 'सेटिंग समानता';
-
-  @override
-  String get recommendations_weights_synopsis => 'कहानी समानता';
-
-  @override
-  String get recommendations_weights_theme => 'थीम समानता';
 
   @override
   String get manga_extensions_repo => 'मंगा एक्सटेंशन रेपो';
@@ -2408,6 +2401,17 @@ class AppLocalizationsHi extends AppLocalizations {
       'MPV कॉन्फ़िग फ़ाइलें आवश्यक हैं!\nअभी डाउनलोड करें?';
 
   @override
+  String get mpv_reset_message =>
+      'This replaces mpv.conf, input.conf, the shaders and the scripts with the ones that ship with the app. Your changes to them are lost.';
+
+  @override
+  String get mpv_config_ready => 'MPV config files are ready';
+
+  @override
+  String get mpv_config_folder_failed =>
+      'Could not open the mpv folder. Check that the app may use storage.';
+
+  @override
   String get custom_buttons => 'कस्टम बटन';
 
   @override
@@ -2490,6 +2494,18 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get audio_channels => 'ऑडियो चैनल';
+
+  @override
+  String get audio_channel_auto_safe => 'Auto-safe';
+
+  @override
+  String get audio_channel_mono => 'Mono';
+
+  @override
+  String get audio_channel_stereo => 'Stereo';
+
+  @override
+  String get audio_channel_reverse_stereo => 'Reverse stereo';
 
   @override
   String get volume_boost_cap => 'वॉल्यूम बूस्ट कैप';
@@ -2859,6 +2875,13 @@ class AppLocalizationsHi extends AppLocalizations {
       'सुरक्षा सेटिंग्स बदलने के लिए प्रमाणित करें';
 
   @override
+  String get auth_locked_out =>
+      'Too many attempts. Wait a moment, or unlock your device with its passcode first.';
+
+  @override
+  String get auth_failed => 'Couldn\'t verify it\'s you. Try again.';
+
+  @override
   String get app_lock => 'ऐप लॉक';
 
   @override
@@ -3016,13 +3039,18 @@ class AppLocalizationsHi extends AppLocalizations {
   String get reading_time => 'पढ़ने का समय';
 
   @override
-  String reading_time_hours(int hours) {
-    return '$hours h';
+  String duration_days(int count) {
+    return '$count d';
   }
 
   @override
-  String reading_time_minutes(int minutes) {
-    return '$minutes min';
+  String duration_hours(int count) {
+    return '$count h';
+  }
+
+  @override
+  String duration_minutes(int count) {
+    return '$count min';
   }
 
   @override

@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 import 'package:mangayomi/modules/widgets/entry_badge_chip.dart';
 import 'package:go_router/go_router.dart';
-import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/modules/widgets/error_state.dart';
 import 'package:mangayomi/modules/widgets/progress_center.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
@@ -32,13 +31,8 @@ const double _twoColumnBreakpoint = 700;
 
 class RecommendationScreen extends StatefulWidget {
   final MediaLookupContext media;
-  final AlgorithmWeights algorithmWeights;
 
-  const RecommendationScreen({
-    super.key,
-    required this.media,
-    required this.algorithmWeights,
-  });
+  const RecommendationScreen({super.key, required this.media});
 
   @override
   State<RecommendationScreen> createState() => _RecommendationScreenState();
@@ -58,7 +52,7 @@ class _RecommendationScreenState extends State<RecommendationScreen> {
   Future<void> _init() async {
     try {
       _errorMessage = "";
-      data = await getRecommendations(widget.media, widget.algorithmWeights);
+      data = await getRecommendations(widget.media);
       if (mounted) {
         setState(() {
           _isLoading = false;

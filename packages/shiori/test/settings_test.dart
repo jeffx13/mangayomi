@@ -284,6 +284,30 @@ void main() {
       expect(find.text('1.5x'), findsOneWidget);
     });
 
+    testWidgets('saveOnEnd reports the value once, when the drag ends', (
+      tester,
+    ) async {
+      final saved = <double>[];
+      await tester.pumpWidget(
+        _host(
+          ShioriSliderRow(
+            title: 'Speed',
+            value: 1,
+            min: 0,
+            max: 10,
+            saveOnEnd: true,
+            onChanged: saved.add,
+          ),
+        ),
+      );
+
+      await tester.drag(find.byType(Slider), const Offset(120, 0));
+      await tester.pump();
+
+      expect(saved, hasLength(1));
+      expect(saved.single, greaterThan(1));
+    });
+
     testWidgets('offers a reset only away from the default', (tester) async {
       var resets = 0;
       Widget row(double value) => _host(

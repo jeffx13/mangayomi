@@ -10,7 +10,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mangayomi/modules/main_view/nav_groups.dart';
 import 'package:mangayomi/models/manga.dart';
-import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/models/track.dart';
 import 'package:mangayomi/models/track_preference.dart';
@@ -396,10 +395,9 @@ class RouterNotifier extends ChangeNotifier {
       name: "related",
       builder: (data) => RelatedScreen(name: data.$1, itemType: data.$2),
     ),
-    _genericRoute<(MediaLookupContext, AlgorithmWeights)>(
+    _genericRoute<MediaLookupContext>(
       name: "recommendations",
-      builder: (data) =>
-          RecommendationScreen(media: data.$1, algorithmWeights: data.$2),
+      builder: (media) => RecommendationScreen(media: media),
     ),
     _genericRoute<(MediaLookupContext, Track?)>(
       name: "watchOrder",

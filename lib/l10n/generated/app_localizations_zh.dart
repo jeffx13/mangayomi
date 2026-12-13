@@ -770,6 +770,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get check_for_update => '检查更新';
 
   @override
+  String get release_notes => '发行说明';
+
+  @override
   String get logs_on => '启用日志';
 
   @override
@@ -1957,6 +1960,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get font => '字体';
 
   @override
+  String font_download_failed(String name) {
+    return '无法下载字体 $name';
+  }
+
+  @override
   String get color => '颜色';
 
   @override
@@ -2113,21 +2121,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get recommendations_similar => '相似';
-
-  @override
-  String get recommendations_weights => '推荐权重';
-
-  @override
-  String get recommendations_weights_genre => '类型相似度';
-
-  @override
-  String get recommendations_weights_setting => '设定相似度';
-
-  @override
-  String get recommendations_weights_synopsis => '故事相似度';
-
-  @override
-  String get recommendations_weights_theme => '主题相似度';
 
   @override
   String get manga_extensions_repo => '漫画扩展库';
@@ -2325,6 +2318,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mpv_download => '需要 MPV 配置文件！\n现在下载？';
 
   @override
+  String get mpv_reset_message =>
+      '这会用应用自带的文件替换 mpv.conf、input.conf、着色器和脚本，你对它们的修改将丢失。';
+
+  @override
+  String get mpv_config_ready => 'MPV 配置文件已就绪';
+
+  @override
+  String get mpv_config_folder_failed => '无法打开 mpv 文件夹。请检查应用是否有存储权限。';
+
+  @override
   String get custom_buttons => '自定义按钮';
 
   @override
@@ -2405,6 +2408,18 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get audio_channels => '音频通道';
+
+  @override
+  String get audio_channel_auto_safe => '自动（安全）';
+
+  @override
+  String get audio_channel_mono => '单声道';
+
+  @override
+  String get audio_channel_stereo => '立体声';
+
+  @override
+  String get audio_channel_reverse_stereo => '反向立体声';
 
   @override
   String get volume_boost_cap => '音量增强上限';
@@ -2762,6 +2777,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get auth_to_change_security_setting => '验证以更改安全设置';
 
   @override
+  String get auth_locked_out => '尝试次数过多。请稍候，或先用设备密码解锁设备。';
+
+  @override
+  String get auth_failed => '无法验证身份，请重试。';
+
+  @override
   String get app_lock => '应用锁';
 
   @override
@@ -2914,13 +2935,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get reading_time => '阅读时间';
 
   @override
-  String reading_time_hours(int hours) {
-    return '$hours 小时';
+  String duration_days(int count) {
+    return '$count 天';
   }
 
   @override
-  String reading_time_minutes(int minutes) {
-    return '$minutes 分钟';
+  String duration_hours(int count) {
+    return '$count 小时';
+  }
+
+  @override
+  String duration_minutes(int count) {
+    return '$count 分钟';
   }
 
   @override
@@ -4728,7 +4754,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get shortcut_reset_all => '重置所有快捷键';
 
   @override
-  String get shortcut_press_key => '请按一个键…';
+  String get shortcut_press_key => '请按一个键，替换当前按键…';
 
   @override
   String shortcut_key_in_use(String action) {

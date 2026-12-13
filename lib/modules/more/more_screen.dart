@@ -13,6 +13,7 @@ import 'package:mangayomi/modules/main_view/providers/tv_mode_provider.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/history_repository.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
+import 'package:mangayomi/utils/duration_text.dart';
 import 'package:mangayomi/utils/item_type_filters.dart';
 import 'package:mangayomi/router/router.dart';
 
@@ -134,19 +135,9 @@ class MoreScreenState extends ConsumerState<MoreScreen> {
               title: l10n.group_app,
               children: [
                 ListTileWidget(
-                  onTap: () => context.push('/dataAndStorage'),
-                  icon: Symbols.storage_rounded,
-                  title: l10n.data_and_storage,
-                ),
-                ListTileWidget(
                   onTap: () => context.push('/settings'),
                   icon: Symbols.settings_rounded,
                   title: l10n.settings,
-                ),
-                ListTileWidget(
-                  onTap: () => context.push('/about'),
-                  icon: Symbols.info_rounded,
-                  title: l10n.about,
                 ),
               ],
             ),
@@ -186,16 +177,10 @@ class _ReadingSummary extends ConsumerWidget {
     final (series, read, seconds) = summary;
     final l10n = context.l10n;
     final tokens = context.shiori;
-    final hours = seconds ~/ 3600;
     final stats = [
       ('$series', l10n.series),
       ('$read', l10n.chapters_read),
-      (
-        hours > 0
-            ? l10n.reading_time_hours(hours)
-            : l10n.reading_time_minutes(seconds ~/ 60),
-        l10n.reading_time,
-      ),
+      (durationText(l10n, seconds), l10n.reading_time),
     ];
     return Padding(
       padding: const EdgeInsets.fromLTRB(

@@ -4,10 +4,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:local_auth/local_auth.dart';
+import 'package:mangayomi/modules/more/settings/security/app_lock_screen.dart';
 import 'package:mangayomi/providers/security_state_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/services/secure_screen.dart';
 import 'package:mangayomi/utils/app_lock.dart';
+import 'package:mangayomi/eval/model/m_bridge.dart';
+import 'package:mangayomi/utils/error_toast.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 
 class SecurityScreen extends ConsumerStatefulWidget {
@@ -50,7 +53,12 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
         biometricOnly: false,
         persistAcrossBackgrounding: true,
       );
-    } catch (_) {
+    } catch (error, stack) {
+      final message = authFailureMessage(error, l10n);
+      if (message != null) {
+        recordError(error, stack: stack, source: 'security');
+        botToast(message, tone: ShioriToastTone.warning);
+      }
       return false;
     }
   }

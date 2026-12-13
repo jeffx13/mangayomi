@@ -1455,6 +1455,12 @@ abstract class AppLocalizations {
   /// **'Check for update'**
   String get check_for_update;
 
+  /// No description provided for @release_notes.
+  ///
+  /// In en, this message translates to:
+  /// **'Release notes'**
+  String get release_notes;
+
   /// No description provided for @logs_on.
   ///
   /// In en, this message translates to:
@@ -3699,6 +3705,12 @@ abstract class AppLocalizations {
   /// **'Font'**
   String get font;
 
+  /// No description provided for @font_download_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not download the font {name}'**
+  String font_download_failed(String name);
+
   /// No description provided for @color.
   ///
   /// In en, this message translates to:
@@ -3980,36 +3992,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'similar'**
   String get recommendations_similar;
-
-  /// No description provided for @recommendations_weights.
-  ///
-  /// In en, this message translates to:
-  /// **'Recommendation weights'**
-  String get recommendations_weights;
-
-  /// No description provided for @recommendations_weights_genre.
-  ///
-  /// In en, this message translates to:
-  /// **'Genre similarity'**
-  String get recommendations_weights_genre;
-
-  /// No description provided for @recommendations_weights_setting.
-  ///
-  /// In en, this message translates to:
-  /// **'Setting similarity'**
-  String get recommendations_weights_setting;
-
-  /// No description provided for @recommendations_weights_synopsis.
-  ///
-  /// In en, this message translates to:
-  /// **'Story similarity'**
-  String get recommendations_weights_synopsis;
-
-  /// No description provided for @recommendations_weights_theme.
-  ///
-  /// In en, this message translates to:
-  /// **'Theme similarity'**
-  String get recommendations_weights_theme;
 
   /// No description provided for @manga_extensions_repo.
   ///
@@ -4395,6 +4377,24 @@ abstract class AppLocalizations {
   /// **'MPV config files are required!\nDownload now?'**
   String get mpv_download;
 
+  /// No description provided for @mpv_reset_message.
+  ///
+  /// In en, this message translates to:
+  /// **'This replaces mpv.conf, input.conf, the shaders and the scripts with the ones that ship with the app. Your changes to them are lost.'**
+  String get mpv_reset_message;
+
+  /// No description provided for @mpv_config_ready.
+  ///
+  /// In en, this message translates to:
+  /// **'MPV config files are ready'**
+  String get mpv_config_ready;
+
+  /// No description provided for @mpv_config_folder_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the mpv folder. Check that the app may use storage.'**
+  String get mpv_config_folder_failed;
+
   /// No description provided for @custom_buttons.
   ///
   /// In en, this message translates to:
@@ -4550,6 +4550,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Audio channels'**
   String get audio_channels;
+
+  /// No description provided for @audio_channel_auto_safe.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-safe'**
+  String get audio_channel_auto_safe;
+
+  /// No description provided for @audio_channel_mono.
+  ///
+  /// In en, this message translates to:
+  /// **'Mono'**
+  String get audio_channel_mono;
+
+  /// No description provided for @audio_channel_stereo.
+  ///
+  /// In en, this message translates to:
+  /// **'Stereo'**
+  String get audio_channel_stereo;
+
+  /// No description provided for @audio_channel_reverse_stereo.
+  ///
+  /// In en, this message translates to:
+  /// **'Reverse stereo'**
+  String get audio_channel_reverse_stereo;
 
   /// No description provided for @volume_boost_cap.
   ///
@@ -5157,6 +5181,18 @@ abstract class AppLocalizations {
   /// **'Authenticate to change security settings'**
   String get auth_to_change_security_setting;
 
+  /// No description provided for @auth_locked_out.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts. Wait a moment, or unlock your device with its passcode first.'**
+  String get auth_locked_out;
+
+  /// No description provided for @auth_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t verify it\'s you. Try again.'**
+  String get auth_failed;
+
   /// No description provided for @app_lock.
   ///
   /// In en, this message translates to:
@@ -5457,17 +5493,23 @@ abstract class AppLocalizations {
   /// **'Reading time'**
   String get reading_time;
 
-  /// No description provided for @reading_time_hours.
+  /// No description provided for @duration_days.
   ///
   /// In en, this message translates to:
-  /// **'{hours} h'**
-  String reading_time_hours(int hours);
+  /// **'{count} d'**
+  String duration_days(int count);
 
-  /// No description provided for @reading_time_minutes.
+  /// No description provided for @duration_hours.
   ///
   /// In en, this message translates to:
-  /// **'{minutes} min'**
-  String reading_time_minutes(int minutes);
+  /// **'{count} h'**
+  String duration_hours(int count);
+
+  /// No description provided for @duration_minutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} min'**
+  String duration_minutes(int count);
 
   /// No description provided for @average_chapters_per_title.
   ///
@@ -8718,7 +8760,7 @@ abstract class AppLocalizations {
   /// No description provided for @shortcut_press_key.
   ///
   /// In en, this message translates to:
-  /// **'Press a key…'**
+  /// **'Press a key to replace the current ones…'**
   String get shortcut_press_key;
 
   /// No description provided for @shortcut_key_in_use.

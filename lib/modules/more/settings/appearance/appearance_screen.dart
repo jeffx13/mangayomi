@@ -17,6 +17,7 @@ import 'package:mangayomi/modules/more/settings/appearance/widgets/blend_level_s
 import 'package:mangayomi/modules/more/settings/appearance/widgets/dark_mode_button.dart';
 import 'package:mangayomi/modules/more/settings/appearance/widgets/theme_selector.dart';
 import 'package:mangayomi/modules/main_view/providers/tv_mode_provider.dart';
+import 'package:mangayomi/eval/model/m_bridge.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/utils/language.dart';
@@ -213,6 +214,7 @@ class AppearanceScreen extends ConsumerWidget {
     // The choice sheet answers null when dismissed, so the default font
     // needs a value of its own.
     const defaultFont = '';
+    final l10n = context.l10n;
     final picked = await showShioriChoice<String>(
       context,
       title: context.l10n.font,
@@ -224,6 +226,14 @@ class AppearanceScreen extends ConsumerWidget {
       ],
     );
     if (picked == null) return;
+    if (picked != defaultFont) {
+      try {
+        await GoogleFonts.pendingFonts([GoogleFonts.getFont(picked)]);
+      } catch (_) {
+        botToast(l10n.font_download_failed(picked));
+        return;
+      }
+    }
     ref
         .read(appFontFamilyProvider.notifier)
         .set(picked == defaultFont ? null : picked);

@@ -135,6 +135,11 @@ class SettingsScreen extends StatelessWidget {
             ShioriSettingsGroup(
               children: [
                 ListTileWidget(
+                  title: l10n.data_and_storage,
+                  icon: Symbols.storage_rounded,
+                  onTap: () => context.push('/dataAndStorage'),
+                ),
+                ListTileWidget(
                   title: l10n.about,
                   subtitle: l10n.settings_about_summary,
                   icon: Symbols.info_rounded,

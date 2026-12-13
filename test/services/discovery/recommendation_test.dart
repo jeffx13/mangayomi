@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:mangayomi/models/manga.dart';
-import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/services/discovery/anilist_discovery.dart';
 import 'package:mangayomi/services/discovery/media_lookup_context.dart';
 import 'package:mangayomi/services/discovery/trakt_discovery.dart';
@@ -63,7 +62,6 @@ void main() {
           catalog: DiscoveryCatalog.trakt,
           tmdbId: 1396,
         ),
-        AlgorithmWeights(),
         trakt: discovery,
       );
 
@@ -104,7 +102,6 @@ void main() {
         catalog: DiscoveryCatalog.trakt,
         tmdbId: 0,
       ),
-      AlgorithmWeights(),
       trakt: discovery,
     );
 

@@ -12,8 +12,8 @@ import 'package:shiori/shiori.dart';
 
 /// The reader's and the player's keys, each rebound in place: tap a row,
 /// press the keys, and the row shows them. The fixed keys (? and F1, the
-/// frame steps, Anime4K) are left out; the lists in the reader and the
-/// player still show them.
+/// frame steps, Anime4K) are left out, and cannot be taken; the lists in the
+/// reader and the player still show them.
 class KeyboardShortcutsScreen extends ConsumerStatefulWidget {
   const KeyboardShortcutsScreen({super.key});
 
@@ -117,9 +117,17 @@ class _KeyboardShortcutsScreenState
           IconButton(
             tooltip: l10n.shortcut_reset_all,
             icon: const Icon(Symbols.restart_alt_rounded),
-            onPressed: () {
+            onPressed: () async {
               _listen(null);
-              ref.read(keyBindingsStateProvider.notifier).resetAll();
+              final confirmed = await showShioriConfirm(
+                context,
+                title: l10n.shortcut_reset_all,
+                confirmLabel: l10n.reset,
+                destructive: true,
+              );
+              if (confirmed && mounted) {
+                ref.read(keyBindingsStateProvider.notifier).resetAll();
+              }
             },
           ),
         ],

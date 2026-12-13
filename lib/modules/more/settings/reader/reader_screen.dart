@@ -148,6 +148,7 @@ class ReaderScreen extends ConsumerWidget {
             ),
             ShioriSliderRow(
               title: l10n.page_preload_amount,
+              saveOnEnd: true,
               subtitle: l10n.page_preload_amount_subtitle,
               value: pagePreloadAmount.toDouble(),
               min: 1,
@@ -183,6 +184,7 @@ class ReaderScreen extends ConsumerWidget {
             const ReaderSwitchRow(ReaderSwitch.splitTallImages),
             ShioriSliderRow(
               title: l10n.webtoon_side_padding,
+              saveOnEnd: true,
               value: webtoonSidePadding.toDouble(),
               min: 0,
               max: 50,
@@ -453,12 +455,12 @@ String getColorFilterBlendModeName(
   };
 }
 
-BlendMode? getColorFilterBlendMode(
+BlendMode getColorFilterBlendMode(
   ColorFilterBlendMode backgroundColor,
   BuildContext context,
 ) {
   return switch (backgroundColor) {
-    ColorFilterBlendMode.none => null,
+    ColorFilterBlendMode.none => BlendMode.srcOver,
     ColorFilterBlendMode.multiply => BlendMode.multiply,
     ColorFilterBlendMode.screen => BlendMode.screen,
     ColorFilterBlendMode.overlay => BlendMode.overlay,

@@ -55,13 +55,15 @@ Future<StatisticsData> getStatistics(
     itemType,
   );
 
-  int completedItems = 0;
-  for (final id in completedFavouriteIds) {
-    final total = await chapterRepository.countByMangaIdAsync(id);
-    if (total == 0) continue;
-    final unread = await chapterRepository.countUnreadByMangaId(id);
-    if (unread == 0) completedItems++;
-  }
+  final finished = await Future.wait([
+    for (final id in completedFavouriteIds)
+      () async {
+        final total = await chapterRepository.countByMangaIdAsync(id);
+        if (total == 0) return false;
+        return await chapterRepository.countUnreadByMangaId(id) == 0;
+      }(),
+  ]);
+  final completedItems = finished.where((done) => done).length;
 
   // Sum reading time without loading full History rows. Project just the
   // int field — Isar returns a List<int?> of plain ints, far cheaper than

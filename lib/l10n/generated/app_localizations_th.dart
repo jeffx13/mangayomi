@@ -791,6 +791,9 @@ class AppLocalizationsTh extends AppLocalizations {
   String get check_for_update => 'ตรวจสอบการอัพเดท';
 
   @override
+  String get release_notes => 'Release notes';
+
+  @override
   String get logs_on => 'เปิดการบันทึก';
 
   @override
@@ -2012,6 +2015,11 @@ class AppLocalizationsTh extends AppLocalizations {
   String get font => 'อักษร';
 
   @override
+  String font_download_failed(String name) {
+    return 'Could not download the font $name';
+  }
+
+  @override
   String get color => 'สี';
 
   @override
@@ -2175,21 +2183,6 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get recommendations_similar => 'คล้ายกัน';
-
-  @override
-  String get recommendations_weights => 'น้ำหนักคำแนะนำ';
-
-  @override
-  String get recommendations_weights_genre => 'ความคล้ายคลึงของประเภท';
-
-  @override
-  String get recommendations_weights_setting => 'ความคล้ายคลึงของฉาก';
-
-  @override
-  String get recommendations_weights_synopsis => 'ความคล้ายคลึงของเรื่องราว';
-
-  @override
-  String get recommendations_weights_theme => 'ความคล้ายคลึงของธีม';
 
   @override
   String get manga_extensions_repo => 'ที่เก็บส่วนขยายมังงะ';
@@ -2398,6 +2391,17 @@ class AppLocalizationsTh extends AppLocalizations {
   String get mpv_download => 'ต้องการไฟล์กำหนดค่า MPV!\nดาวน์โหลดตอนนี้?';
 
   @override
+  String get mpv_reset_message =>
+      'This replaces mpv.conf, input.conf, the shaders and the scripts with the ones that ship with the app. Your changes to them are lost.';
+
+  @override
+  String get mpv_config_ready => 'MPV config files are ready';
+
+  @override
+  String get mpv_config_folder_failed =>
+      'Could not open the mpv folder. Check that the app may use storage.';
+
+  @override
   String get custom_buttons => 'ปุ่มกำหนดเอง';
 
   @override
@@ -2480,6 +2484,18 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get audio_channels => 'ช่องเสียง';
+
+  @override
+  String get audio_channel_auto_safe => 'Auto-safe';
+
+  @override
+  String get audio_channel_mono => 'Mono';
+
+  @override
+  String get audio_channel_stereo => 'Stereo';
+
+  @override
+  String get audio_channel_reverse_stereo => 'Reverse stereo';
 
   @override
   String get volume_boost_cap => 'ขีดจำกัดการเพิ่มระดับเสียง';
@@ -2848,6 +2864,13 @@ class AppLocalizationsTh extends AppLocalizations {
       'ยืนยันตัวตนเพื่อเปลี่ยนการตั้งค่าความปลอดภัย';
 
   @override
+  String get auth_locked_out =>
+      'Too many attempts. Wait a moment, or unlock your device with its passcode first.';
+
+  @override
+  String get auth_failed => 'Couldn\'t verify it\'s you. Try again.';
+
+  @override
   String get app_lock => 'ล็อกแอป';
 
   @override
@@ -3005,13 +3028,18 @@ class AppLocalizationsTh extends AppLocalizations {
   String get reading_time => 'เวลาการอ่าน';
 
   @override
-  String reading_time_hours(int hours) {
-    return '$hours h';
+  String duration_days(int count) {
+    return '$count d';
   }
 
   @override
-  String reading_time_minutes(int minutes) {
-    return '$minutes min';
+  String duration_hours(int count) {
+    return '$count h';
+  }
+
+  @override
+  String duration_minutes(int count) {
+    return '$count min';
   }
 
   @override

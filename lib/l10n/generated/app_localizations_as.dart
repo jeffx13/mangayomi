@@ -794,6 +794,9 @@ class AppLocalizationsAs extends AppLocalizations {
   String get check_for_update => 'আপডেটৰ বাবে পৰীক্ষা কৰক';
 
   @override
+  String get release_notes => 'Release notes';
+
+  @override
   String get logs_on => 'লগিং সক্ষম কৰক';
 
   @override
@@ -2014,6 +2017,11 @@ class AppLocalizationsAs extends AppLocalizations {
   String get font => 'ফণ্ট';
 
   @override
+  String font_download_failed(String name) {
+    return 'Could not download the font $name';
+  }
+
+  @override
   String get color => 'ৰং';
 
   @override
@@ -2177,21 +2185,6 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String get recommendations_similar => 'সমান';
-
-  @override
-  String get recommendations_weights => 'পৰামৰ্শ ওজন';
-
-  @override
-  String get recommendations_weights_genre => 'ধাৰা সাদৃশ্য';
-
-  @override
-  String get recommendations_weights_setting => 'ছেটিং সাদৃশ্য';
-
-  @override
-  String get recommendations_weights_synopsis => 'কাহিনী সাদৃশ্য';
-
-  @override
-  String get recommendations_weights_theme => 'থিম সাদৃশ্য';
 
   @override
   String get manga_extensions_repo => 'মাংগা এক্সটেনশ্বন ৰিপ\'';
@@ -2405,6 +2398,17 @@ class AppLocalizationsAs extends AppLocalizations {
       'MPV কনফিগ ফাইলসমূহ প্ৰয়োজনীয়!\nএতিয়াই ডাউনলোড কৰিবনে?';
 
   @override
+  String get mpv_reset_message =>
+      'This replaces mpv.conf, input.conf, the shaders and the scripts with the ones that ship with the app. Your changes to them are lost.';
+
+  @override
+  String get mpv_config_ready => 'MPV config files are ready';
+
+  @override
+  String get mpv_config_folder_failed =>
+      'Could not open the mpv folder. Check that the app may use storage.';
+
+  @override
   String get custom_buttons => 'কাষ্টম বুটাম';
 
   @override
@@ -2487,6 +2491,18 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String get audio_channels => 'অডিঅ\' চেনেলসমূহ';
+
+  @override
+  String get audio_channel_auto_safe => 'Auto-safe';
+
+  @override
+  String get audio_channel_mono => 'Mono';
+
+  @override
+  String get audio_channel_stereo => 'Stereo';
+
+  @override
+  String get audio_channel_reverse_stereo => 'Reverse stereo';
 
   @override
   String get volume_boost_cap => 'ভলিউম বুষ্ট কেপ';
@@ -2857,6 +2873,13 @@ class AppLocalizationsAs extends AppLocalizations {
       'নিৰাপত্তা সেটিং পৰিৱৰ্তন কৰিবলৈ প্রমাণ কৰক';
 
   @override
+  String get auth_locked_out =>
+      'Too many attempts. Wait a moment, or unlock your device with its passcode first.';
+
+  @override
+  String get auth_failed => 'Couldn\'t verify it\'s you. Try again.';
+
+  @override
   String get app_lock => 'এপ্লিকেশন লক';
 
   @override
@@ -3014,13 +3037,18 @@ class AppLocalizationsAs extends AppLocalizations {
   String get reading_time => 'পঢ়াৰ সময়';
 
   @override
-  String reading_time_hours(int hours) {
-    return '$hours h';
+  String duration_days(int count) {
+    return '$count d';
   }
 
   @override
-  String reading_time_minutes(int minutes) {
-    return '$minutes min';
+  String duration_hours(int count) {
+    return '$count h';
+  }
+
+  @override
+  String duration_minutes(int count) {
+    return '$count min';
   }
 
   @override

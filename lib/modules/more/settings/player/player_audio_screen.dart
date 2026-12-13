@@ -1,10 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/providers/player_audio_state_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
+import 'package:mangayomi/utils/language_codes.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 
 class PlayerAudioScreen extends ConsumerStatefulWidget {
@@ -49,18 +49,25 @@ class _PlayerAudioScreenState extends ConsumerState<PlayerAudioScreen> {
               ShioriValueRow<AudioChannel>(
                 title: l10n.audio_channels,
                 value: audioChannel,
-                options: const [
-                  ShioriChoice(AudioChannel.auto, 'Auto'),
-                  ShioriChoice(AudioChannel.autoSafe, 'Auto-safe'),
-                  ShioriChoice(AudioChannel.mono, 'Mono'),
-                  ShioriChoice(AudioChannel.stereo, 'Stereo'),
-                  ShioriChoice(AudioChannel.reverseStereo, 'Reverse stereo'),
+                options: [
+                  ShioriChoice(AudioChannel.auto, l10n.automaic),
+                  ShioriChoice(
+                    AudioChannel.autoSafe,
+                    l10n.audio_channel_auto_safe,
+                  ),
+                  ShioriChoice(AudioChannel.mono, l10n.audio_channel_mono),
+                  ShioriChoice(AudioChannel.stereo, l10n.audio_channel_stereo),
+                  ShioriChoice(
+                    AudioChannel.reverseStereo,
+                    l10n.audio_channel_reverse_stereo,
+                  ),
                 ],
                 onChanged: (v) =>
                     ref.read(audioChannelStateProvider.notifier).set(v),
               ),
               ShioriSliderRow(
                 title: l10n.volume_boost_cap,
+                saveOnEnd: true,
                 value: volumeBoostCap.toDouble(),
                 min: 0,
                 max: 200,
@@ -78,6 +85,7 @@ class _PlayerAudioScreenState extends ConsumerState<PlayerAudioScreen> {
               ),
               ShioriSliderRow(
                 title: l10n.audio_delay,
+                saveOnEnd: true,
                 subtitle: l10n.audio_delay_subtitle,
                 value: ref.watch(audioDelayStateProvider).toDouble(),
                 min: -5000,
@@ -101,12 +109,9 @@ class _PlayerAudioScreenState extends ConsumerState<PlayerAudioScreen> {
     );
   }
 
-  /// Comma-separated language codes; each must be one the app knows.
+  /// Comma-separated 2 or 3 letter language codes, passed on to mpv's alang.
   Future<void> _editPreferredLanguages() async {
     final l10n = context.l10n;
-    final known = AppLocalizations.supportedLocales
-        .map((e) => e.languageCode)
-        .toSet();
     final codes = await showShioriPrompt(
       context,
       title: l10n.audio_preferred_languages,
@@ -116,13 +121,8 @@ class _PlayerAudioScreenState extends ConsumerState<PlayerAudioScreen> {
       hint: 'en, ja',
       allowEmpty: true,
       validator: (text) {
-        final unknown = text
-            .split(',')
-            .map((e) => e.trim())
-            .where((e) => e.isNotEmpty && !known.contains(e));
-        return unknown.isEmpty
-            ? null
-            : l10n.unknown_language_codes(unknown.join(', '));
+        final bad = malformedLanguageCodes(text);
+        return bad.isEmpty ? null : l10n.unknown_language_codes(bad.join(', '));
       },
     );
     if (codes == null) return;

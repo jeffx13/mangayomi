@@ -7,7 +7,6 @@ import 'dart:math' as math;
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart' show DateFormat;
@@ -18,6 +17,7 @@ import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:mangayomi/modules/more/about/apk_installer.dart';
 import 'package:mangayomi/services/external_browser.dart';
 import 'package:mangayomi/utils/error_toast.dart';
 
@@ -93,7 +93,7 @@ class _DownloadFileScreenState extends ConsumerState<DownloadFileScreen> {
         });
       }
     } catch (error, stackTrace) {
-      recordError(error, stack: stackTrace, source: 'download_file_screen');
+      recordError(error, stack: stackTrace, source: 'update_dialog');
     }
   }
 
@@ -103,7 +103,7 @@ class _DownloadFileScreenState extends ConsumerState<DownloadFileScreen> {
       final apk = await _apkForDevice();
       if (mounted) setState(() => _apk = apk);
     } catch (error, stackTrace) {
-      recordError(error, stack: stackTrace, source: 'download_file_screen');
+      recordError(error, stack: stackTrace, source: 'update_dialog');
     }
   }
 
@@ -161,11 +161,7 @@ class _DownloadFileScreenState extends ConsumerState<DownloadFileScreen> {
               try {
                 await _subscription?.cancel();
               } catch (error, stackTrace) {
-                recordError(
-                  error,
-                  stack: stackTrace,
-                  source: 'download_file_screen',
-                );
+                recordError(error, stack: stackTrace, source: 'update_dialog');
               }
             } else {
               // Launch won't offer it again; About's check still does.
@@ -500,7 +496,7 @@ class _DownloadFileScreenState extends ConsumerState<DownloadFileScreen> {
           Navigator.pop(context);
         }
       } catch (e, stackTrace) {
-        recordError(e, stack: stackTrace, source: 'download_file_screen');
+        recordError(e, stack: stackTrace, source: 'update_dialog');
         _fail(l10n.update_browser_failed);
       }
       return;
@@ -517,7 +513,7 @@ class _DownloadFileScreenState extends ConsumerState<DownloadFileScreen> {
       }
       await _downloadApk(apk.url);
     } catch (e, stackTrace) {
-      recordError(e, stack: stackTrace, source: 'download_file_screen');
+      recordError(e, stack: stackTrace, source: 'update_dialog');
       _fail(l10n.update_download_failed('$e'));
     }
   }
@@ -551,7 +547,7 @@ class _DownloadFileScreenState extends ConsumerState<DownloadFileScreen> {
       } catch (error, stackTrace) {
         // Network unavailable: fall back to assuming the file is valid so the
         // user can at least attempt installation while offline.
-        recordError(error, stack: stackTrace, source: 'download_file_screen');
+        recordError(error, stack: stackTrace, source: 'update_dialog');
         fileIsValid = true;
       }
 
@@ -567,7 +563,7 @@ class _DownloadFileScreenState extends ConsumerState<DownloadFileScreen> {
         try {
           await file.delete();
         } catch (error, stackTrace) {
-          recordError(error, stack: stackTrace, source: 'download_file_screen');
+          recordError(error, stack: stackTrace, source: 'update_dialog');
         }
       }
     }
@@ -592,7 +588,7 @@ class _DownloadFileScreenState extends ConsumerState<DownloadFileScreen> {
         });
       },
       onError: (Object e, StackTrace stackTrace) {
-        recordError(e, stack: stackTrace, source: 'download_file_screen');
+        recordError(e, stack: stackTrace, source: 'update_dialog');
         _fail(l10n.update_network_error);
       },
       cancelOnError: true,
@@ -606,7 +602,7 @@ class _DownloadFileScreenState extends ConsumerState<DownloadFileScreen> {
       try {
         await file.writeAsBytes(_bytes);
       } catch (e, stackTrace) {
-        recordError(e, stack: stackTrace, source: 'download_file_screen');
+        recordError(e, stack: stackTrace, source: 'update_dialog');
         _fail(l10n.update_write_failed);
         return;
       }
@@ -627,7 +623,7 @@ class _DownloadFileScreenState extends ConsumerState<DownloadFileScreen> {
         Navigator.pop(context);
       }
     } catch (e, stackTrace) {
-      recordError(e, stack: stackTrace, source: 'download_file_screen');
+      recordError(e, stack: stackTrace, source: 'update_dialog');
       _fail(l10n.update_install_failed);
     }
   }
@@ -636,12 +632,5 @@ class _DownloadFileScreenState extends ConsumerState<DownloadFileScreen> {
     if (!await ExternalBrowser.open(url.toString())) {
       throw 'Could not launch $url';
     }
-  }
-}
-
-class ApkInstaller {
-  static const _platform = MethodChannel('com.kodjodevf.mangayomi.apk_install');
-  static Future<void> installApk(String filePath) async {
-    await _platform.invokeMethod('installApk', {'filePath': filePath});
   }
 }

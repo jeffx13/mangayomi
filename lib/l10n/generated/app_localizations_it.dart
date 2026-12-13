@@ -800,6 +800,9 @@ class AppLocalizationsIt extends AppLocalizations {
   String get check_for_update => 'Controlla aggiornamenti';
 
   @override
+  String get release_notes => 'Release notes';
+
+  @override
   String get logs_on => 'Abilita registrazione';
 
   @override
@@ -2034,6 +2037,11 @@ class AppLocalizationsIt extends AppLocalizations {
   String get font => 'Carattere';
 
   @override
+  String font_download_failed(String name) {
+    return 'Could not download the font $name';
+  }
+
+  @override
   String get color => 'Colore';
 
   @override
@@ -2199,21 +2207,6 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get recommendations_similar => 'simile';
-
-  @override
-  String get recommendations_weights => 'Pesi di raccomandazione';
-
-  @override
-  String get recommendations_weights_genre => 'Similarità di genere';
-
-  @override
-  String get recommendations_weights_setting => 'Similarità di ambientazione';
-
-  @override
-  String get recommendations_weights_synopsis => 'Similarità di storia';
-
-  @override
-  String get recommendations_weights_theme => 'Similarità di tema';
 
   @override
   String get manga_extensions_repo => 'Repository delle estensioni manga';
@@ -2432,6 +2425,17 @@ class AppLocalizationsIt extends AppLocalizations {
       'I file di configurazione MPV sono richiesti!\nScarica ora?';
 
   @override
+  String get mpv_reset_message =>
+      'This replaces mpv.conf, input.conf, the shaders and the scripts with the ones that ship with the app. Your changes to them are lost.';
+
+  @override
+  String get mpv_config_ready => 'MPV config files are ready';
+
+  @override
+  String get mpv_config_folder_failed =>
+      'Could not open the mpv folder. Check that the app may use storage.';
+
+  @override
   String get custom_buttons => 'Pulsanti personalizzati';
 
   @override
@@ -2517,6 +2521,18 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get audio_channels => 'Canali audio';
+
+  @override
+  String get audio_channel_auto_safe => 'Auto-safe';
+
+  @override
+  String get audio_channel_mono => 'Mono';
+
+  @override
+  String get audio_channel_stereo => 'Stereo';
+
+  @override
+  String get audio_channel_reverse_stereo => 'Reverse stereo';
 
   @override
   String get volume_boost_cap => 'Limite amplificazione volume';
@@ -2887,6 +2903,13 @@ class AppLocalizationsIt extends AppLocalizations {
       'Autenticati per modificare le impostazioni di sicurezza';
 
   @override
+  String get auth_locked_out =>
+      'Too many attempts. Wait a moment, or unlock your device with its passcode first.';
+
+  @override
+  String get auth_failed => 'Couldn\'t verify it\'s you. Try again.';
+
+  @override
   String get app_lock => 'Blocco app';
 
   @override
@@ -3044,13 +3067,18 @@ class AppLocalizationsIt extends AppLocalizations {
   String get reading_time => 'Tempo di lettura';
 
   @override
-  String reading_time_hours(int hours) {
-    return '$hours h';
+  String duration_days(int count) {
+    return '$count d';
   }
 
   @override
-  String reading_time_minutes(int minutes) {
-    return '$minutes min';
+  String duration_hours(int count) {
+    return '$count h';
+  }
+
+  @override
+  String duration_minutes(int count) {
+    return '$count min';
   }
 
   @override

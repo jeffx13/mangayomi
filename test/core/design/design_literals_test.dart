@@ -43,7 +43,7 @@ final _allow = RegExp(r'//\s*shiori:\s*\S');
 final _allowFile = RegExp(r'//\s*shiori-file:\s*\S');
 
 void main() {
-  final files = Directory('lib/modules')
+  final files = Directory('lib')
       .listSync(recursive: true)
       .whereType<File>()
       .where(
@@ -55,7 +55,7 @@ void main() {
       .toList();
 
   for (final MapEntry(key: name, value: pattern) in _patterns.entries) {
-    test('no $name in lib/modules without a reason', () {
+    test('no $name in lib without a reason', () {
       final regex = RegExp(pattern);
       final offenders = <String>[];
       for (final file in files) {

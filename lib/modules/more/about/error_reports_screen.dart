@@ -166,16 +166,19 @@ class _ReportTile extends StatelessWidget {
   }
 
   Future<void> _report(BuildContext context) async {
-    CrashReports.markReported(report);
-    onReported();
+    final copied = context.l10n.error_reports_copied;
     final url = buildIssueUrl(
       report,
       appVersion: await appVersionDescription(),
       device: await deviceDescription(),
       logs: recentErrorsText(CrashReports.reports),
     );
-    if (!await ExternalBrowser.open(url.toString())) {
+    if (await ExternalBrowser.open(url.toString())) {
+      CrashReports.markReported(report);
+      onReported();
+    } else {
       await Clipboard.setData(ClipboardData(text: url.toString()));
+      botToast(copied, second: 2);
     }
   }
 }

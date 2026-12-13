@@ -160,14 +160,11 @@ class _VocabularyScreenState extends ConsumerState<VocabularyScreen> {
       for (final w in words)
         if ((_book == null || w.bookTitle == _book) &&
             (_lang == null || baseLanguage(w.lang) == _lang) &&
-            (query.isEmpty ||
-                w.word.toLowerCase().contains(query) ||
-                w.meaning.toLowerCase().contains(query) ||
-                (w.reading ?? '').toLowerCase().contains(query)))
+            vocabularyWordMatches(w, query))
           w,
     ];
     final selected = [
-      for (final w in words)
+      for (final w in shown)
         if (_selected.contains(w.id)) w,
     ];
     final selecting = selected.isNotEmpty;
@@ -446,7 +443,7 @@ class _VocabularyScreenState extends ConsumerState<VocabularyScreen> {
                       label: Text(l10n.anki_add),
                       onPressed: () => addToAnki(sheet, ref, w),
                     ),
-                  if (w.link != null && w.chapterUrl != null)
+                  if (w.link != null)
                     OutlinedButton.icon(
                       icon: const Icon(Icons.menu_book_outlined),
                       label: Text(l10n.vocabulary_go_to_place),
@@ -542,7 +539,7 @@ class AnkiSettings extends ConsumerWidget {
         field(l10n.anki_back_field, o.ankiBack, (x, v) => x.ankiBack = v),
         if (Platform.isIOS)
           field(l10n.anki_profile, o.ankiProfile, (x, v) => x.ankiProfile = v),
-        const SizedBox(height: 16),
+        SizedBox(height: 16 + MediaQuery.viewInsetsOf(context).bottom),
       ],
     );
   }
