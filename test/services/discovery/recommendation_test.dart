@@ -87,6 +87,30 @@ void main() {
     },
   );
 
+  test('a zero TMDB id is not sent to Trakt', () async {
+    final requested = <Uri>[];
+    final discovery = TraktDiscovery(
+      get: (uri, {headers}) async {
+        requested.add(uri);
+        return _json([]);
+      },
+    );
+
+    await getRecommendations(
+      const MediaLookupContext(
+        title: '',
+        itemType: ItemType.anime,
+        kind: MediaKind.show,
+        catalog: DiscoveryCatalog.trakt,
+        tmdbId: 0,
+      ),
+      AlgorithmWeights(),
+      trakt: discovery,
+    );
+
+    expect(requested, isEmpty);
+  });
+
   test('AniList mapping preserves its scale and hides a missing rating', () {
     final rated = RecommendationResult.fromDiscovery(
       DiscoveryMedia(

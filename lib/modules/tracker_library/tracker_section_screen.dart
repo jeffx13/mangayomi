@@ -27,6 +27,7 @@ class _TrackerSectionScreenState extends State<TrackerSectionScreen> {
   List<TrackSearch> _tracks = [];
   late StreamSubscription<List<Track>> _trackStreamSub;
   Map<int, Track> _trackIndex = {};
+  int _fetchGeneration = 0;
 
   @override
   void initState() {
@@ -57,16 +58,6 @@ class _TrackerSectionScreenState extends State<TrackerSectionScreen> {
   }
 
   @override
-  void didUpdateWidget(covariant TrackerSectionScreen oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.section.itemType != widget.section.itemType) {
-      _trackStreamSub.cancel();
-      _subscribeToTracks();
-    }
-    _fetchData();
-  }
-
-  @override
   void dispose() {
     _trackStreamSub.cancel();
     super.dispose();
@@ -80,7 +71,10 @@ class _TrackerSectionScreenState extends State<TrackerSectionScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            ListTile(dense: true, title: Text(widget.section.name)),
+            ListTile(
+              dense: true,
+              title: Text(trackerShelfTitle(l10n, widget.section.name)),
+            ),
             _isLoading
                 ? const SizedBox(
                     height: 60,
@@ -133,36 +127,43 @@ class _TrackerSectionScreenState extends State<TrackerSectionScreen> {
   }
 
   Future<void> _fetchData() async {
-    final key =
-        "${widget.section.syncId}-${widget.section.itemType.name}-${widget.section.name}";
-    if (await _checkCache(key)) return;
+    final section = widget.section;
+    final key = "${section.syncId}-${section.itemType.name}-${section.name}";
+    final generation = ++_fetchGeneration;
+    bool current() => mounted && generation == _fetchGeneration;
     try {
-      _errorMessage = "";
-      _tracks = await widget.section.func() ?? [];
-      if (widget.section.cache) {
-        await trackerLibraryCacheRepository.put(key, _tracks);
+      if (!section.isSearch && section.cache) {
+        final cached = await trackerLibraryCacheRepository.get(key);
+        if (cached != null) {
+          if (current()) {
+            setState(() {
+              _errorMessage = "";
+              _tracks = cached;
+              _isLoading = false;
+            });
+          }
+          return;
+        }
       }
-      if (mounted) {
-        setState(() => _isLoading = false);
+      final tracks = await section.func() ?? [];
+      if (section.cache) {
+        await trackerLibraryCacheRepository.put(key, tracks);
+      }
+      if (current()) {
+        setState(() {
+          _errorMessage = "";
+          _tracks = tracks;
+          _isLoading = false;
+        });
       }
     } catch (e) {
-      if (mounted) {
+      if (current()) {
         setState(() {
           _errorMessage = e.toString();
           _isLoading = false;
         });
       }
     }
-  }
-
-  Future<bool> _checkCache(String key) async {
-    if (widget.section.isSearch || !widget.section.cache) return false;
-    final cached = await trackerLibraryCacheRepository.get(key);
-    if (cached == null) return false;
-    _errorMessage = "";
-    _tracks = cached;
-    if (mounted) setState(() => _isLoading = false);
-    return true;
   }
 }
 

@@ -42,6 +42,14 @@ Future<Map<String, dynamic>?> _get(
         )
         .timeout(_kitsuTimeout);
 
+    if (res.statusCode == 429) {
+      final wait = int.tryParse(res.headers['retry-after'] ?? '') ?? 30;
+      throw ServiceAvailability.markDown(
+        DiscoveryService.kitsu,
+        "is rate limiting requests (HTTP 429)",
+        cooldown: Duration(seconds: wait.clamp(5, 120)),
+      );
+    }
     if (res.statusCode == 403 || res.statusCode >= 500) {
       throw ServiceAvailability.markDown(
         DiscoveryService.kitsu,
@@ -58,11 +66,16 @@ Future<Map<String, dynamic>?> _get(
       "did not answer within ${_kitsuTimeout.inSeconds}s",
       cooldown: const Duration(minutes: 2),
     );
+  } on DiscoveryUnavailable {
+    rethrow;
   } on Exception catch (e) {
-    // Covers DNS failure, refused connection, TLS errors, etc.
+    // This device being offline says nothing about Kitsu, so it is not recorded.
+    if (isNetworkFailure(e)) {
+      throw DiscoveryUnavailable(DiscoveryService.kitsu, "network failure: $e");
+    }
     throw ServiceAvailability.markDown(
       DiscoveryService.kitsu,
-      "network failure: $e",
+      "answered something unreadable: $e",
       cooldown: const Duration(minutes: 2),
     );
   } finally {
@@ -164,6 +177,9 @@ Future<(DiscoveryMedia?, List<DiscoveryRelation>)> kitsuMediaWithRelations(
   return (media, kitsuRelationsFrom(body));
 }
 
+/// Kitsu roles whose upper-cased name differs from AniList's.
+const _relationNames = {'spinoff': 'SPIN_OFF', 'parent_story': 'PARENT'};
+
 /// Kitsu returns the relationships and the media they point at in separate
 /// arrays, joined by id, so this stitches them back together.
 List<DiscoveryRelation> kitsuRelationsFrom(Map<String, dynamic>? body) {
@@ -189,8 +205,7 @@ List<DiscoveryRelation> kitsuRelationsFrom(Map<String, dynamic>? body) {
         (entry["attributes"] as Map<String, dynamic>?)?["role"] as String?;
     relations.add(
       DiscoveryRelation(
-        // Kitsu says side_story where AniList says SIDE_STORY.
-        relationType: (role ?? '').toUpperCase(),
+        relationType: _relationNames[role] ?? (role ?? '').toUpperCase(),
         media: kitsuMediaFrom(media),
       ),
     );

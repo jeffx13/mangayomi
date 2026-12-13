@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_web_auth_2/flutter_web_auth_2.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -157,7 +159,7 @@ class ExternalBrowser {
   static Timer? _oauthTimer;
 
   /// Runs an OAuth login and returns the callback URI (the code is in its
-  /// query), or null on failure/timeout.
+  /// query), or null on failure, timeout or a dismissed sign-in.
   static Future<Uri?> openOAuth(
     String authUrl, {
     required int port,
@@ -225,13 +227,25 @@ class ExternalBrowser {
   static Future<Uri?> _openOAuthDefault(
     String authUrl, {
     required String callbackUrlScheme,
-  }) async {
-    return Uri.parse(
-      await FlutterWebAuth2.authenticate(
-        url: authUrl,
-        callbackUrlScheme: callbackUrlScheme,
-      ),
-    );
+  }) => oAuthCallback(
+    () => FlutterWebAuth2.authenticate(
+      url: authUrl,
+      callbackUrlScheme: callbackUrlScheme,
+    ),
+  );
+
+  /// The callback [authenticate] returns, or null when the user dismissed the
+  /// sign-in sheet.
+  @visibleForTesting
+  static Future<Uri?> oAuthCallback(
+    Future<String> Function() authenticate,
+  ) async {
+    try {
+      return Uri.parse(await authenticate());
+    } on PlatformException catch (e) {
+      if (e.code == 'CANCELED') return null;
+      rethrow;
+    }
   }
 
   // --- linux desktop files ------------------------------------------------

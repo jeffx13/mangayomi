@@ -19,6 +19,24 @@ void main() {
     });
   });
 
+  group('folding', () {
+    test(
+      'full-width forms, accents and curly quotes match their plain form',
+      () {
+        for (final (a, b) in [
+          ('Pokémon', 'Pokemon'),
+          ('ONE PIECE！', 'ONE PIECE'),
+          ('Re：Zero', 'Re:Zero'),
+          ('Fate／stay night', 'Fate/stay night'),
+          ('ＯＮＥ　ＰＩＥＣＥ', 'ONE PIECE'),
+          ('Frieren Beyond Journey’s End', "Frieren: Beyond Journey's End"),
+        ]) {
+          expect(titleSimilarity(a, b), 1, reason: '$a / $b');
+        }
+      },
+    );
+  });
+
   group('similarity', () {
     test('the same title, differently punctuated, is the same title', () {
       expect(titleSimilarity('Chainsaw Man', 'chainsaw-man'), 1);

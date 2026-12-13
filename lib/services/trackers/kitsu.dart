@@ -15,8 +15,22 @@ import 'expiring_oauth_tracker.dart';
 import 'tracker_account.dart';
 
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:mangayomi/services/trackers/tracker_response.dart';
 import 'package:mangayomi/utils/error_toast.dart';
 part 'kitsu.g.dart';
+
+/// The media a library entry points to, from its `relationships`.
+int? kitsuMediaId(Map<String, dynamic> entry, String type) {
+  final id = entry['relationships']?[type]?['data']?['id'];
+  return id == null ? null : int.tryParse(id.toString());
+}
+
+/// A response's `included` media by id: Kitsu dedupes and reorders them, so
+/// they do not line up with `data`.
+Map<int, Map<String, dynamic>> kitsuIncludedById(Map<String, dynamic> body) => {
+  for (final e in (body['included'] as List? ?? const []))
+    ?int.tryParse(e['id'].toString()): e['attributes'] as Map<String, dynamic>,
+};
 
 @riverpod
 class Kitsu extends _$Kitsu with ExpiringOAuthTracker implements BaseTracker {
@@ -47,7 +61,9 @@ class Kitsu extends _$Kitsu with ExpiringOAuthTracker implements BaseTracker {
     required dynamic widgetRef,
   }) {}
 
-  Future<(bool, String)> login(String username, String password) async {
+  /// True when signed in, false when Kitsu rejected the credentials, null
+  /// for any other failure.
+  Future<bool?> login(String username, String password) async {
     try {
       final request = MultipartRequest('POST', Uri.parse(_loginUrl));
       request.fields.addAll({
@@ -59,7 +75,9 @@ class Kitsu extends _$Kitsu with ExpiringOAuthTracker implements BaseTracker {
       });
       final response = await request.send();
       if (response.statusCode != 200) {
-        return (false, "${response.reasonPhrase!} ${response.statusCode}");
+        return response.statusCode == 400 || response.statusCode == 401
+            ? false
+            : null;
       }
       final res = jsonDecode(
         await response.stream.bytesToString(),
@@ -82,10 +100,10 @@ class Kitsu extends _$Kitsu with ExpiringOAuthTracker implements BaseTracker {
             ),
           );
 
-      return (true, "");
+      return true;
     } catch (e, stackTrace) {
       recordError(e, stack: stackTrace, source: 'kitsu');
-      return (false, e.toString());
+      return null;
     }
   }
 
@@ -125,7 +143,7 @@ class Kitsu extends _$Kitsu with ExpiringOAuthTracker implements BaseTracker {
     });
     if (isNew) {
       final response = await http.post(url, headers: headers, body: payload);
-      if (response.statusCode != 200) {
+      if (response.statusCode != 200 && response.statusCode != 201) {
         final found = await findLibItem(track, isManga);
         if (found == null) {
           throw Exception('Could not add $type entry for ${track.mediaId}');
@@ -139,7 +157,10 @@ class Kitsu extends _$Kitsu with ExpiringOAuthTracker implements BaseTracker {
       // An update Kitsu rejected used to count as done.
       final response = await http.patch(url, headers: headers, body: payload);
       if (response.statusCode != 200) {
-        throw Exception('Kitsu update: HTTP ${response.statusCode}');
+        throw TrackerHttpException(
+          'Kitsu update: HTTP ${response.statusCode}',
+          response.statusCode,
+        );
       }
     }
     return track;
@@ -183,12 +204,7 @@ class Kitsu extends _$Kitsu with ExpiringOAuthTracker implements BaseTracker {
             title: jsonRes['canonicalTitle'],
             startDate: "",
             publishingType: (jsonRes["subtype"] ?? ""),
-            publishingStatus: jsonRes['endDate'] == null
-                ? "Publishing"
-                : "Finished",
-            score: jsonRes['averageRating'] is String
-                ? double.parse(jsonRes['averageRating'])
-                : jsonRes['averageRating'],
+            score: kitsuRatingOutOfTen(jsonRes['averageRating']),
           ),
         )
         .toList();
@@ -213,9 +229,6 @@ class Kitsu extends _$Kitsu with ExpiringOAuthTracker implements BaseTracker {
           ? int.parse(jsonRes['id'])
           : jsonRes['id'];
       final attributes = jsonRes['attributes'];
-      final score = attributes['averageRating'] is String
-          ? double.parse(attributes['averageRating'])
-          : attributes['averageRating'];
       return TrackSearch(
         libraryId: mediaId,
         syncId: syncId,
@@ -226,11 +239,8 @@ class Kitsu extends _$Kitsu with ExpiringOAuthTracker implements BaseTracker {
         coverUrl: attributes['posterImage']?['original'] ?? "",
         title: attributes['canonicalTitle'],
         startDate: "",
-        score: score,
+        score: kitsuRatingOutOfTen(attributes['averageRating']),
         publishingType: (attributes['subtype'] ?? ""),
-        publishingStatus: attributes['endDate'] == null
-            ? "Publishing"
-            : "Finished",
       );
     }).toList();
   }
@@ -240,54 +250,49 @@ class Kitsu extends _$Kitsu with ExpiringOAuthTracker implements BaseTracker {
     final type = isManga ? "manga" : "anime";
     final userId = _getUserId();
     final accessToken = await getAccessToken();
-    final response = await _makeGetRequest(
-      Uri.parse("${_baseUrl}library-entries").replace(
-        queryParameters: {
-          'filter[user_id]': userId,
-          'filter[kind]': type,
-          'page[limit]': "100",
-          'sort': "status,-progressed_at",
-          'include': type,
-        },
-      ),
-      accessToken,
-    );
-    final data = json.decode(utf8.decode(response.bodyBytes));
-
     final totalChapter = type == 'manga' ? "chapterCount" : "episodeCount";
-
     final List<TrackSearch> result = [];
-    final List<dynamic> dataList = data['data'];
-    final List<dynamic> includedList = data['included'];
-    for (int i = 0; i < dataList.length; i++) {
-      final obj = dataList[i];
-      final attributes = obj["attributes"];
-      final included = includedList[i]["attributes"];
-      final id = int.parse(obj["id"]);
-      result.add(
-        TrackSearch(
-          libraryId: id,
-          mediaId: id,
-          syncId: syncId,
-          trackingUrl: _mediaUrl(type, id),
-          summary: included['synopsis'] ?? "",
-          totalChapter: included[totalChapter] ?? 0,
-          coverUrl: included['posterImage']?['original'] ?? "",
-          title: included['canonicalTitle'],
-          startDate: "",
-          publishingType: (included["subtype"] ?? ""),
-          publishingStatus: included['endDate'] == null
-              ? "Publishing"
-              : "Finished",
-          score: included['averageRating'] is String
-              ? double.parse(included['averageRating'])
-              : included['averageRating'],
-          status: getKitsuTrackStatus(attributes["status"], type).name,
-          lastChapterRead: attributes["progress"],
-          startedReadingDate: _parseDate(attributes["startedAt"]),
-          finishedReadingDate: _parseDate(attributes["finishedAt"]),
-        ),
-      );
+    Uri? next = Uri.parse("${_baseUrl}library-entries").replace(
+      queryParameters: {
+        'filter[user_id]': userId,
+        'filter[kind]': type,
+        'filter[status]': "current",
+        'page[limit]': "100",
+        'sort': "-progressed_at",
+        'include': type,
+      },
+    );
+    while (next != null) {
+      final response = await _makeGetRequest(next, accessToken);
+      final data = json.decode(utf8.decode(response.bodyBytes));
+      final includedById = kitsuIncludedById(data);
+      for (final obj in data['data'] as List) {
+        final attributes = obj["attributes"];
+        final mediaId = kitsuMediaId(obj, type);
+        final included = includedById[mediaId];
+        if (mediaId == null || included == null) continue;
+        result.add(
+          TrackSearch(
+            libraryId: int.parse(obj["id"]),
+            mediaId: mediaId,
+            syncId: syncId,
+            trackingUrl: _mediaUrl(type, mediaId),
+            summary: included['synopsis'] ?? "",
+            totalChapter: included[totalChapter] ?? 0,
+            coverUrl: included['posterImage']?['original'] ?? "",
+            title: included['canonicalTitle'],
+            startDate: "",
+            publishingType: (included["subtype"] ?? ""),
+            score: kitsuRatingOutOfTen(included['averageRating']),
+            status: getKitsuTrackStatus(attributes["status"], type).name,
+            lastChapterRead: attributes["progress"],
+            startedReadingDate: _parseDate(attributes["startedAt"]),
+            finishedReadingDate: _parseDate(attributes["finishedAt"]),
+          ),
+        );
+      }
+      final link = data['links']?['next'];
+      next = link is String ? Uri.tryParse(link) : null;
     }
     return result;
   }
@@ -322,7 +327,8 @@ class Kitsu extends _$Kitsu with ExpiringOAuthTracker implements BaseTracker {
   Future<Track?> getItem(Track track, String type) async {
     final accessToken = await getAccessToken();
     final url = Uri.parse(
-      '${_baseUrl}library-entries?filter[id]=${track.mediaId}&include=$type',
+      '${_baseUrl}library-entries?filter[id]=${track.mediaId}'
+      '&filter[user_id]=${_getUserId()}&include=$type',
     );
     Response response = await _makeGetRequest(url, accessToken);
     if (response.statusCode == 200) {
@@ -340,14 +346,15 @@ class Kitsu extends _$Kitsu with ExpiringOAuthTracker implements BaseTracker {
 
     final obj = data[0];
     final attributes = obj["attributes"];
-    final included = jsonResponse['included'][0]["attributes"];
-    final id = int.parse(obj["id"]);
+    final mediaId = kitsuMediaId(obj, type);
+    final included = kitsuIncludedById(jsonResponse)[mediaId];
+    if (mediaId == null || included == null) return null;
     final totalChapter = type == 'manga' ? "chapterCount" : "episodeCount";
     return track
-      ..mediaId = id
-      ..libraryId = id
+      ..mediaId = mediaId
+      ..libraryId = int.parse(obj["id"])
       ..syncId = syncId
-      ..trackingUrl = _mediaUrl(type, id)
+      ..trackingUrl = _mediaUrl(type, mediaId)
       ..totalChapter = included[totalChapter] ?? 0
       ..status = getKitsuTrackStatus(attributes["status"], type)
       ..score = ((attributes["ratingTwenty"] ?? 0) / 2).toInt()
@@ -395,15 +402,6 @@ class Kitsu extends _$Kitsu with ExpiringOAuthTracker implements BaseTracker {
       jsonDecode(response.body) as Map<String, dynamic>,
       _clientId,
     );
-  }
-
-  @override
-  Future<void> saveRefreshedOAuth(OAuth oAuth) async {
-    final account = widgetRef.read(tracksProvider(syncId: syncId));
-    if (account == null) return;
-    widgetRef
-        .read(tracksProvider(syncId: syncId).notifier)
-        .login(account..oAuth = jsonEncode(oAuth.toJson()));
   }
 
   String _getUserId() {
@@ -470,7 +468,7 @@ class Kitsu extends _$Kitsu with ExpiringOAuthTracker implements BaseTracker {
   @override
   Future<bool> checkRefresh() async {
     try {
-      await getAccessToken(bypass: true);
+      await getAccessToken();
       return true;
     } catch (e, stack) {
       recordError(e, stack: stack, source: 'kitsu');
@@ -481,4 +479,10 @@ class Kitsu extends _$Kitsu with ExpiringOAuthTracker implements BaseTracker {
           .setRefreshing(false);
     }
   }
+}
+
+/// Kitsu's 0-100 average rating (a string or a number) on a 0-10 scale.
+double? kitsuRatingOutOfTen(Object? rating) {
+  final value = rating is String ? double.tryParse(rating) : rating;
+  return value is num ? value / 10 : null;
 }

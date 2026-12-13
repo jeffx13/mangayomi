@@ -30,7 +30,7 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen>
   @override
   void initState() {
     super.initState();
-    var types = hiddenItemTypes(ref.read(hideItemsStateProvider));
+    var types = visibleItemTypes(ref.read(hideItemsStateProvider));
     // Anime-only layout: only manage anime categories.
     if (ref.read(animeOnlyTvModeProvider)) {
       types = types.where((t) => t == ItemType.anime).toList();

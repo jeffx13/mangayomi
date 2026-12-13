@@ -23,9 +23,16 @@ mixin ExpiringOAuthTracker {
   @protected
   Future<OAuth?> refreshOAuth(OAuth expired);
 
-  /// Stores a refreshed token along with the account it belongs to.
+  /// Stores a refreshed token on the signed-in account. The refresh token it
+  /// replaces is spent, so nothing that can fail runs before this.
   @protected
-  Future<void> saveRefreshedOAuth(OAuth oAuth);
+  Future<void> saveRefreshedOAuth(OAuth oAuth) async {
+    final account = widgetRef.read(tracksProvider(syncId: syncId));
+    if (account == null) return;
+    await widgetRef
+        .read(tracksProvider(syncId: syncId).notifier)
+        .login(account..oAuth = jsonEncode(oAuth.toJson()));
+  }
 
   /// An [OAuth] from a token response, with `expires_in` turned into an
   /// absolute expiry and the client id that issued it.
@@ -41,18 +48,19 @@ mixin ExpiringOAuthTracker {
   /// Refreshes in progress, by tracker: callers wait for the running one.
   static final _refreshes = <int, Future<String>>{};
 
-  /// The access token, refreshed first if it expired. [bypass] is kept for
-  /// the startup check; a refresh in progress is shared either way.
+  /// The access token, refreshed first if it expired; a refresh in progress
+  /// is shared.
   @protected
-  Future<String> getAccessToken({bool bypass = false}) async {
+  Future<String> getAccessToken() async {
     final track = widgetRef.read(tracksProvider(syncId: syncId));
     final oAuth = OAuth.fromJson(
       jsonDecode(track!.oAuth!) as Map<String, dynamic>,
     );
     final expiresIn = DateTime.fromMillisecondsSinceEpoch(oAuth.expiresIn!);
     if (DateTime.now().isBefore(expiresIn)) return oAuth.accessToken!;
-    return _refreshes[syncId] ??= _refresh(oAuth)
-        .whenComplete(() => _refreshes.remove(syncId));
+    return _refreshes[syncId] ??= _refresh(oAuth).whenComplete(() {
+      _refreshes.remove(syncId);
+    });
   }
 
   /// Signs out only when the tracker rejected the refresh token: a server or
@@ -60,11 +68,11 @@ mixin ExpiringOAuthTracker {
   /// is cleared either way.
   Future<String> _refresh(OAuth expired) async {
     final tracks = widgetRef.read(tracksProvider(syncId: syncId).notifier);
-    tracks.setRefreshing(true);
+    await tracks.setRefreshing(true);
     try {
       final refreshed = await refreshOAuth(expired);
       if (refreshed == null) {
-        tracks.logout();
+        await tracks.logout();
         botToast(
           localizedMessage((l10n) => l10n.tracker_token_expired(trackerName)),
         );
@@ -73,7 +81,7 @@ mixin ExpiringOAuthTracker {
       await saveRefreshedOAuth(refreshed);
       return refreshed.accessToken!;
     } finally {
-      tracks.setRefreshing(false);
+      await tracks.setRefreshing(false);
     }
   }
 }

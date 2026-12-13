@@ -5,7 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:mangayomi/services/discovery/title_match.dart';
 
 const String _traktBaseUrl = 'https://api.trakt.tv';
-const String _traktClientId =
+const String traktClientId =
     '5520c7e24da0d8d73ec80315b61b9849483583b013cb7f296c6db723eb9886a1';
 const String _traktUserAgent = 'Mangayomi Trakt Discovery';
 
@@ -252,7 +252,7 @@ class TraktDiscovery {
   static const _headers = {
     'Accept': 'application/json',
     'Content-Type': 'application/json',
-    'trakt-api-key': _traktClientId,
+    'trakt-api-key': traktClientId,
     'trakt-api-version': '2',
     'User-Agent': _traktUserAgent,
   };

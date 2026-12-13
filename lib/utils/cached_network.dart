@@ -55,6 +55,7 @@ Widget cachedNetworkImage({
   required BoxFit? fit,
   AlignmentGeometry? alignment,
   bool useCustomNetworkImage = true,
+  bool clearMemoryCacheWhenDispose = false,
   Widget errorWidget = const Icon(Symbols.error_rounded, fill: 1, size: 50),
 }) {
   // All callers are cards and thumbnails, so decode at thumbnail size.
@@ -73,43 +74,7 @@ Widget cachedNetworkImage({
     filterQuality: FilterQuality.medium,
     mode: ExtendedImageMode.none,
     handleLoadingProgress: true,
-    loadStateChanged: (state) {
-      if (state.extendedImageLoadState == LoadState.failed) {
-        return errorWidget;
-      }
-      return null;
-    },
-  );
-}
-
-Widget cachedCompressedNetworkImage({
-  Map<String, String>? headers,
-  required String imageUrl,
-  required double? width,
-  required double? height,
-  required BoxFit? fit,
-  AlignmentGeometry? alignment,
-  bool useCustomNetworkImage = true,
-  Widget errorWidget = const Icon(Symbols.error_rounded, fill: 1, size: 50),
-}) {
-  // Limit by width: a 5 KB limit decoded a cover as small as its compressed
-  // file, often blurred to a few dozen pixels.
-  return ExtendedImage(
-    image: ExtendedResizeImage(
-      useCustomNetworkImage
-          ? CustomExtendedNetworkImageProvider(imageUrl, headers: headers)
-          : ExtendedNetworkImageProvider(imageUrl, headers: headers),
-      width: coverDecodeWidth,
-      maxBytes: null,
-      policy: ResizeImagePolicy.fit,
-    ),
-    width: width,
-    height: height,
-    fit: fit,
-    filterQuality: FilterQuality.medium,
-    mode: ExtendedImageMode.none,
-    handleLoadingProgress: true,
-    clearMemoryCacheWhenDispose: true,
+    clearMemoryCacheWhenDispose: clearMemoryCacheWhenDispose,
     loadStateChanged: (state) {
       if (state.extendedImageLoadState == LoadState.failed) {
         return errorWidget;

@@ -1551,6 +1551,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get email_adress => 'メールアドレス';
 
   @override
+  String get wrong_email_or_password => 'メールアドレスまたはパスワードが違います';
+
+  @override
   String get password => 'パスワード';
 
   @override
@@ -2245,6 +2248,12 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get track_library_not_logged => 'この機能を使用するには、対応するトラッカーにログインしてください！';
+
+  @override
+  String get tracker_not_signed_in => 'サインインしていません。「設定 > トラッキング」でサインインしてください。';
+
+  @override
+  String get tracker_tab_series_movies => 'シリーズと映画';
 
   @override
   String get track_library_switch => '別のトラッカーに切り替え';
@@ -5095,6 +5104,87 @@ class AppLocalizationsJa extends AppLocalizations {
   String tracker_login_failed(String tracker) {
     return '$tracker にサインインできませんでした。もう一度お試しください。';
   }
+
+  @override
+  String get shelf_search_results => '検索結果';
+
+  @override
+  String get shelf_continue_watching_series => '視聴中のシリーズ';
+
+  @override
+  String get shelf_continue_watching_movies => '視聴中の映画';
+
+  @override
+  String get shelf_watchlist_series => 'ウォッチリストのシリーズ';
+
+  @override
+  String get shelf_watchlist_movies => 'ウォッチリストの映画';
+
+  @override
+  String get shelf_trending_series => '注目のシリーズ';
+
+  @override
+  String get shelf_trending_movies => '注目の映画';
+
+  @override
+  String get shelf_popular_series => '人気のシリーズ';
+
+  @override
+  String get shelf_popular_movies => '人気の映画';
+
+  @override
+  String get shelf_top_series => '歴代トップのシリーズ';
+
+  @override
+  String get shelf_top_movies => '歴代トップの映画';
+
+  @override
+  String get shelf_airing_series => '放送中のシリーズ';
+
+  @override
+  String get shelf_airing_anime => '放送中のアニメ';
+
+  @override
+  String get shelf_popular_anime => '人気のアニメ';
+
+  @override
+  String get shelf_upcoming_anime => '配信予定のアニメ';
+
+  @override
+  String get shelf_latest_anime => '最新のアニメ';
+
+  @override
+  String get shelf_best_rated_anime => '高評価のアニメ';
+
+  @override
+  String get shelf_trending_anime => '注目のアニメ';
+
+  @override
+  String get shelf_continue_reading => '読書中';
+
+  @override
+  String get shelf_popular_manga => '人気のマンガ';
+
+  @override
+  String get shelf_top_manga => 'トップのマンガ';
+
+  @override
+  String get shelf_top_manhwa => 'トップの韓国マンガ';
+
+  @override
+  String get shelf_top_manhua => 'トップの中国マンガ';
+
+  @override
+  String get shelf_upcoming_manga => '発売予定のマンガ';
+
+  @override
+  String get shelf_trending_manga => '注目のマンガ';
+
+  @override
+  String get shelf_latest_manga => '最新のマンガ';
+
+  @override
+  String get shelf_best_rated_manga => '高評価のマンガ';
 
   @override
   String repositories_not_read(String names) {

@@ -122,6 +122,19 @@ void main() {
       expect(parsed.first.media.english, 'Knockin on Heavens Door');
     });
 
+    test('Kitsu role names become the AniList names the UI ranks by', () {
+      for (final (role, expected) in [
+        ('spinoff', 'SPIN_OFF'),
+        ('parent_story', 'PARENT'),
+        ('alternative_version', 'ALTERNATIVE_VERSION'),
+      ]) {
+        final body = jsonDecode(
+          jsonEncode(relations).replaceFirst('side_story', role),
+        ) as Map<String, dynamic>;
+        expect(kitsuRelationsFrom(body).first.relationType, expected);
+      }
+    });
+
     test('what it produces is tagged as Kitsu, because the ids differ', () {
       final media = kitsuRelationsFrom(relations).first.media;
 

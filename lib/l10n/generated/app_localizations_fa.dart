@@ -1575,6 +1575,9 @@ class AppLocalizationsFa extends AppLocalizations {
   String get email_adress => 'آدرس ایمیل';
 
   @override
+  String get wrong_email_or_password => 'Wrong email or password';
+
+  @override
   String get password => 'رمز عبور';
 
   @override
@@ -2300,6 +2303,13 @@ class AppLocalizationsFa extends AppLocalizations {
   @override
   String get track_library_not_logged =>
       'برای استفاده از این ویژگی، وارد سرویس پیگیری مربوطه شوید!';
+
+  @override
+  String get tracker_not_signed_in =>
+      'Not signed in. Sign in under Settings > Tracking.';
+
+  @override
+  String get tracker_tab_series_movies => 'Series and movies';
 
   @override
   String get track_library_switch => 'تغییر به یک سرویس پیگیری دیگر';
@@ -5239,6 +5249,87 @@ class AppLocalizationsFa extends AppLocalizations {
   String tracker_login_failed(String tracker) {
     return 'Could not sign in to $tracker. Try again.';
   }
+
+  @override
+  String get shelf_search_results => 'Search results';
+
+  @override
+  String get shelf_continue_watching_series => 'Continue watching series';
+
+  @override
+  String get shelf_continue_watching_movies => 'Continue watching movies';
+
+  @override
+  String get shelf_watchlist_series => 'Watchlist series';
+
+  @override
+  String get shelf_watchlist_movies => 'Watchlist movies';
+
+  @override
+  String get shelf_trending_series => 'Trending series';
+
+  @override
+  String get shelf_trending_movies => 'Trending movies';
+
+  @override
+  String get shelf_popular_series => 'Popular series';
+
+  @override
+  String get shelf_popular_movies => 'Popular movies';
+
+  @override
+  String get shelf_top_series => 'Top series of all time';
+
+  @override
+  String get shelf_top_movies => 'Top movies of all time';
+
+  @override
+  String get shelf_airing_series => 'Airing series';
+
+  @override
+  String get shelf_airing_anime => 'Airing anime';
+
+  @override
+  String get shelf_popular_anime => 'Popular anime';
+
+  @override
+  String get shelf_upcoming_anime => 'Upcoming anime';
+
+  @override
+  String get shelf_latest_anime => 'Latest anime';
+
+  @override
+  String get shelf_best_rated_anime => 'Best rated anime';
+
+  @override
+  String get shelf_trending_anime => 'Trending anime';
+
+  @override
+  String get shelf_continue_reading => 'Continue reading';
+
+  @override
+  String get shelf_popular_manga => 'Popular manga';
+
+  @override
+  String get shelf_top_manga => 'Top manga';
+
+  @override
+  String get shelf_top_manhwa => 'Top manhwa';
+
+  @override
+  String get shelf_top_manhua => 'Top manhua';
+
+  @override
+  String get shelf_upcoming_manga => 'Upcoming manga';
+
+  @override
+  String get shelf_trending_manga => 'Trending manga';
+
+  @override
+  String get shelf_latest_manga => 'Latest manga';
+
+  @override
+  String get shelf_best_rated_manga => 'Best rated manga';
 
   @override
   String repositories_not_read(String names) {

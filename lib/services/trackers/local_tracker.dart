@@ -62,7 +62,7 @@ class LocalTracker extends _$LocalTracker implements BaseTracker {
     return track;
   }
 
-  /// Read by kind rather than [isManga], which is false for a novel too.
+  /// Read by kind: the local tracker lists a novel with manga.
   @override
   List<TrackStatus> statusList(bool isManga) =>
       localTrackStatuses(itemType != ItemType.anime);

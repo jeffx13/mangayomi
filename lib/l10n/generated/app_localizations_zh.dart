@@ -1531,6 +1531,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get email_adress => '电子邮件地址';
 
   @override
+  String get wrong_email_or_password => '邮箱或密码错误';
+
+  @override
   String get password => '密码';
 
   @override
@@ -2215,6 +2218,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get track_library_not_logged => '请登录相应的跟踪器以使用此功能！';
+
+  @override
+  String get tracker_not_signed_in => '未登录。请在“设置 > 追踪”中登录。';
+
+  @override
+  String get tracker_tab_series_movies => '剧集和电影';
 
   @override
   String get track_library_switch => '切换到另一个跟踪器';
@@ -5018,6 +5027,87 @@ class AppLocalizationsZh extends AppLocalizations {
   String tracker_login_failed(String tracker) {
     return '无法登录 $tracker。请重试。';
   }
+
+  @override
+  String get shelf_search_results => '搜索结果';
+
+  @override
+  String get shelf_continue_watching_series => '继续观看剧集';
+
+  @override
+  String get shelf_continue_watching_movies => '继续观看电影';
+
+  @override
+  String get shelf_watchlist_series => '待看剧集';
+
+  @override
+  String get shelf_watchlist_movies => '待看电影';
+
+  @override
+  String get shelf_trending_series => '热门剧集';
+
+  @override
+  String get shelf_trending_movies => '热门电影';
+
+  @override
+  String get shelf_popular_series => '人气剧集';
+
+  @override
+  String get shelf_popular_movies => '人气电影';
+
+  @override
+  String get shelf_top_series => '历史最佳剧集';
+
+  @override
+  String get shelf_top_movies => '历史最佳电影';
+
+  @override
+  String get shelf_airing_series => '正在播出的剧集';
+
+  @override
+  String get shelf_airing_anime => '正在播出的动画';
+
+  @override
+  String get shelf_popular_anime => '热门动画';
+
+  @override
+  String get shelf_upcoming_anime => '即将播出的动画';
+
+  @override
+  String get shelf_latest_anime => '最新动画';
+
+  @override
+  String get shelf_best_rated_anime => '高分动画';
+
+  @override
+  String get shelf_trending_anime => '热门趋势动画';
+
+  @override
+  String get shelf_continue_reading => '继续阅读';
+
+  @override
+  String get shelf_popular_manga => '热门漫画';
+
+  @override
+  String get shelf_top_manga => '顶级漫画';
+
+  @override
+  String get shelf_top_manhwa => '顶级韩国漫画';
+
+  @override
+  String get shelf_top_manhua => '顶级国产漫画';
+
+  @override
+  String get shelf_upcoming_manga => '即将发行的漫画';
+
+  @override
+  String get shelf_trending_manga => '热门趋势漫画';
+
+  @override
+  String get shelf_latest_manga => '最新漫画';
+
+  @override
+  String get shelf_best_rated_manga => '高分漫画';
 
   @override
   String repositories_not_read(String names) {

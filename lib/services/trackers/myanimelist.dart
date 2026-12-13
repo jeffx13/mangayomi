@@ -19,8 +19,58 @@ import 'expiring_oauth_tracker.dart';
 import 'tracker_account.dart';
 
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:mangayomi/services/trackers/tracker_response.dart';
 import 'package:mangayomi/utils/error_toast.dart';
 part 'myanimelist.g.dart';
+
+/// MAL's search, which returns each hit with everything a card shows.
+Uri malSearchUri(String baseApiUrl, String query, bool isManga) {
+  final item = isManga ? "manga" : "anime";
+  return Uri.parse('$baseApiUrl/$item').replace(
+    queryParameters: {
+      'q': query.trim(),
+      'nsfw': 'true',
+      'limit': '20',
+      'fields': _malFields(isManga),
+    },
+  );
+}
+
+String _malFields(bool isManga) =>
+    'id,title,synopsis,${isManga ? "num_chapters" : "num_episodes"},'
+    'main_picture,status,media_type,start_date,mean';
+
+TrackSearch _malTrackSearch(
+  Map<String, dynamic> node,
+  bool isManga,
+  int syncId,
+) {
+  final item = isManga ? "manga" : "anime";
+  String clean(String? s) => (s ?? '').replaceAll('_', ' ');
+  return TrackSearch(
+    mediaId: node["id"],
+    summary: node["synopsis"] ?? "",
+    totalChapter: node[isManga ? "num_chapters" : "num_episodes"],
+    coverUrl: node["main_picture"]?["large"] ?? "",
+    title: node["title"],
+    score: (node["mean"] as num?)?.toDouble(),
+    startDate: node["start_date"] ?? "",
+    publishingType: clean(node["media_type"].toString()),
+    publishingStatus: clean(node["status"].toString()),
+    trackingUrl: "https://myanimelist.net/$item/${node["id"]}",
+    syncId: syncId,
+  );
+}
+
+/// The shelf entries of a MAL list response.
+List<TrackSearch> malSearchResults(
+  Map<String, dynamic> res,
+  bool isManga,
+  int syncId,
+) => [
+  for (final e in (res['data'] as List? ?? const []))
+    _malTrackSearch(e["node"] as Map<String, dynamic>, isManga, syncId),
+];
 
 @riverpod
 class MyAnimeList extends _$MyAnimeList
@@ -77,10 +127,6 @@ class MyAnimeList extends _$MyAnimeList
   String get trackerName => "MyAnimeList";
 
   @override
-  Future<void> saveRefreshedOAuth(OAuth oAuth) async =>
-      _saveOAuth(await _getUserName(oAuth.accessToken!), oAuth);
-
-  @override
   Future<OAuth?> refreshOAuth(OAuth oldOAuth) async {
     String primaryClientId = oldOAuth.clientId ?? _clientId;
 
@@ -127,53 +173,16 @@ class MyAnimeList extends _$MyAnimeList
   @override
   Future<List<TrackSearch>> search(String query, isManga) async {
     final accessToken = await getAccessToken();
-    final url = Uri.parse('$_baseApiUrl/${isManga ? "manga" : "anime"}')
-        .replace(queryParameters: {'q': query.trim(), 'nsfw': 'true'});
-    final result = await _makeGetRequest(url, accessToken);
+    final result = await _makeGetRequest(
+      malSearchUri(_baseApiUrl, query, isManga),
+      accessToken,
+    );
     final res = jsonDecode(result.body) as Map<String, dynamic>;
-
-    List<int> mangaIds = res['data'] == null
-        ? []
-        : (res['data'] as List).map((e) => e['node']["id"] as int).toList();
-    final trackSearchResult = await Future.wait(
-      mangaIds.map((id) => getDetails(id, accessToken, isManga)),
-    );
-
-    return trackSearchResult
-        .where((element) => !element.publishingType!.contains("novel"))
-        .toList();
-  }
-
-  Future<TrackSearch> getDetails(
-    int id,
-    String accessToken,
-    bool isManga,
-  ) async {
-    final item = isManga ? "manga" : "anime";
-    final contentUnit = isManga ? "num_chapters" : "num_episodes";
-    final url = Uri.parse('$_baseApiUrl/$item/$id').replace(
-      queryParameters: {
-        'fields':
-            'id,title,synopsis,$contentUnit,main_picture,status,media_type,start_date,mean',
-      },
-    );
-
-    final result = await _makeGetRequest(url, accessToken);
-    final res = jsonDecode(result.body) as Map<String, dynamic>;
-
-    return TrackSearch(
-      mediaId: res["id"],
-      summary: res["synopsis"] ?? "",
-      totalChapter: res[contentUnit],
-      coverUrl: res["main_picture"]?["large"] ?? "",
-      title: res["title"],
-      startDate: res["start_date"] ?? "",
-      publishingType: res["media_type"].toString().replaceAll("_", " "),
-      publishingStatus: res["status"].toString().replaceAll("_", " "),
-      trackingUrl: "https://myanimelist.net/$item/${res["id"]}",
-      score: (res["mean"] as num?)?.toDouble(),
-      syncId: syncId,
-    );
+    return malSearchResults(
+      res,
+      isManga,
+      syncId,
+    ).where((element) => !element.publishingType!.contains("novel")).toList();
   }
 
   @override
@@ -183,37 +192,19 @@ class MyAnimeList extends _$MyAnimeList
   }) async {
     final accessToken = await getAccessToken();
     final item = isManga ? "manga" : "anime";
-    final contentUnit = isManga ? "num_chapters" : "num_episodes";
     final url = Uri.parse('$_baseApiUrl/$item/ranking').replace(
       queryParameters: {
         'ranking_type': rankingType,
         'limit': '15',
-        'fields':
-            'id,title,synopsis,$contentUnit,main_picture,status,media_type,start_date,mean',
+        'fields': _malFields(isManga),
       },
     );
     final result = await _makeGetRequest(url, accessToken);
-    final res = jsonDecode(result.body) as Map<String, dynamic>;
-
-    return res['data'] == null
-        ? []
-        : (res['data'] as List).map((e) {
-            final node = e["node"] as Map<String, dynamic>;
-            String clean(String? s) => (s ?? '').replaceAll('_', ' ');
-            return TrackSearch(
-              mediaId: node["id"],
-              summary: node["synopsis"] ?? "",
-              totalChapter: node[contentUnit],
-              coverUrl: node["main_picture"]?["large"] ?? "",
-              title: node["title"],
-              score: (node["mean"] as num?)?.toDouble(),
-              startDate: node["start_date"] ?? "",
-              publishingType: clean(node["media_type"].toString()),
-              publishingStatus: clean(node["status"].toString()),
-              trackingUrl: "https://myanimelist.net/$item/${node["id"]}",
-              syncId: syncId,
-            );
-          }).toList();
+    return malSearchResults(
+      jsonDecode(result.body) as Map<String, dynamic>,
+      isManga,
+      syncId,
+    );
   }
 
   @override
@@ -225,7 +216,7 @@ class MyAnimeList extends _$MyAnimeList
     final url = Uri.parse('$_baseApiUrl/users/@me/$item').replace(
       queryParameters: {
         'status': currentStatus,
-        utf8.decode([110, 115, 102, 119]): 'true',
+        'nsfw': 'true',
         'sort': 'list_updated_at',
         'limit': '1000',
         'fields':
@@ -285,19 +276,6 @@ class MyAnimeList extends _$MyAnimeList
   String _authUrl() {
     _codeVerifier();
     return '$_baseOAuthUrl/authorize?client_id=$_clientId&code_challenge=$codeVerifier&response_type=code';
-  }
-
-  TrackStatus _getMALTrackStatus(String status, bool isManga) {
-    return switch (status) {
-      "reading" when isManga => TrackStatus.reading,
-      "watching" when !isManga => TrackStatus.watching,
-      "completed" => TrackStatus.completed,
-      "on_hold" => TrackStatus.onHold,
-      "dropped" => TrackStatus.dropped,
-      "plan_to_read" when isManga => TrackStatus.planToRead,
-      "plan_to_watch" when !isManga => TrackStatus.planToWatch,
-      _ => isManga ? TrackStatus.reReading : TrackStatus.planToWatch,
-    };
   }
 
   @override
@@ -388,7 +366,7 @@ class MyAnimeList extends _$MyAnimeList
         mJson[isManga ? "is_rereading" : "is_rewatching"] ?? false;
     track.status = isRepeating
         ? (isManga ? TrackStatus.reReading : TrackStatus.reWatching)
-        : _getMALTrackStatus(mJson["status"], isManga);
+        : fromMyAnimeListStatus(mJson["status"], isManga);
     track.lastChapterRead = int.parse(
       mJson[isManga ? "num_chapters_read" : "num_episodes_watched"].toString(),
     );
@@ -436,14 +414,17 @@ class MyAnimeList extends _$MyAnimeList
     );
     request.bodyFields = formBody;
     request.headers.addAll({'Authorization': 'Bearer $accessToken'});
-    final response = await Client().send(request);
+    final response = await http.send(request);
     final bodyStr = await response.stream.bytesToString();
     if (response.statusCode != 200) {
       AppLogger.log(
         "MAL update failed (${response.statusCode}): $bodyStr",
         logLevel: LogLevel.error,
       );
-      throw Exception("Failed to update MAL entry: ${response.statusCode}");
+      throw TrackerHttpException(
+        "MAL update: HTTP ${response.statusCode}",
+        response.statusCode,
+      );
     }
     final mJson = jsonDecode(bodyStr);
     return _parseItem(mJson, track, isManga);
@@ -469,7 +450,7 @@ class MyAnimeList extends _$MyAnimeList
   @override
   Future<bool> checkRefresh() async {
     try {
-      await getAccessToken(bypass: true);
+      await getAccessToken();
       AppLogger.log("Refreshed MAL token!");
       return true;
     } catch (e) {

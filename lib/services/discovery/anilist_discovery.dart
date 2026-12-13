@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:mangayomi/services/discovery/kitsu_discovery.dart';
 import 'package:mangayomi/services/discovery/service_availability.dart';
+import 'package:mangayomi/services/discovery/title_match.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/utils/constant.dart';
 import 'package:mangayomi/utils/error_toast.dart';
@@ -11,14 +12,9 @@ import 'package:mangayomi/utils/error_toast.dart';
 /// AniList public GraphQL discovery client. No login required for browsing, so
 /// this is separate from the AniList *tracker* (which is OAuth'd).
 ///
-/// This slice powers recommendations, replacing the dead anibrain.ai backend
-/// (shut down 2026, its API now redirects to a farewell page). The feed tab
-/// (trending / seasonal / upcoming) and watch-order relations extend this client
-/// in a follow-up PR. Unlike the old scrapers, failures are NOT silently
-/// swallowed here: [_executeGraphQL] throws so callers can surface a real error
+/// Powers recommendations, relations and watch orders. Failures are not
+/// swallowed: [_executeGraphQL] throws so callers can surface a real error
 /// instead of a blank "No result".
-///
-/// Queries verified against https://graphql.anilist.co (2026-07).
 const String _anilistEndpoint = "https://graphql.anilist.co/";
 
 /// Shared media selection set. Keep every media query returning the same fields
@@ -86,7 +82,7 @@ Future<Map<String, dynamic>?> _executeGraphQL(
   // their website would be claiming to be their website.
   final client = http.Client();
   try {
-    final res = await client
+    Future<http.Response> post() => client
         .post(
           Uri.parse(_anilistEndpoint),
           headers: const {
@@ -98,6 +94,16 @@ Future<Map<String, dynamic>?> _executeGraphQL(
         )
         .timeout(_anilistTimeout);
 
+    var res = await post();
+    if (res.statusCode == 429) {
+      final wait = int.tryParse(res.headers['retry-after'] ?? '') ?? 2;
+      await Future<void>.delayed(Duration(seconds: wait.clamp(1, 10)));
+      res = await post();
+      if (res.statusCode == 429) {
+        throw Exception("AniList is rate limiting requests, try again shortly");
+      }
+    }
+
     final decoded = _decodeOrNull(res.body);
     final refusal = anilistRefusal(res.statusCode, decoded);
     if (refusal != null) {
@@ -107,7 +113,9 @@ Future<Map<String, dynamic>?> _executeGraphQL(
       throw Exception("AniList returned something that is not JSON");
     }
     if (decoded["errors"] != null) {
-      throw Exception("AniList error: ${jsonEncode(decoded["errors"])}");
+      throw Exception(
+        "AniList error: ${anilistErrorMessage(decoded) ?? jsonEncode(decoded["errors"])}",
+      );
     }
     ServiceAvailability.markUp(DiscoveryService.anilist);
     return decoded["data"] as Map<String, dynamic>?;
@@ -117,6 +125,18 @@ Future<Map<String, dynamic>?> _executeGraphQL(
       "did not answer within ${_anilistTimeout.inSeconds}s",
       cooldown: const Duration(minutes: 2),
     );
+  } on DiscoveryUnavailable {
+    rethrow;
+  } on Exception catch (e) {
+    // Not recorded as an outage: the failure may be this device's connection,
+    // and the caller can still try Kitsu.
+    if (isNetworkFailure(e)) {
+      throw DiscoveryUnavailable(
+        DiscoveryService.anilist,
+        "network failure: $e",
+      );
+    }
+    rethrow;
   } finally {
     client.close();
   }
@@ -134,7 +154,7 @@ Map<String, dynamic>? _decodeOrNull(String body) {
 
 /// One page of media, filtered/sorted by what the caller passes. Novels are
 /// MANGA with format NOVEL on AniList, so item type maps to a type plus a format
-/// filter. The feed PR extends this with season/status filters.
+/// filter.
 Future<List<DiscoveryMedia>> fetchDiscoveryPage({
   required ItemType itemType,
   List<String>? sort,
@@ -190,9 +210,9 @@ Future<(DiscoveryService, int)?> searchMediaRef(
       itemType: itemType,
       search: title,
       sort: const ["SEARCH_MATCH"],
-      perPage: 1,
+      perPage: _searchHits,
     );
-    final id = results.firstOrNull?.id;
+    final id = _bestHit(title, results);
     if (id != null) return (DiscoveryService.anilist, id);
   } on DiscoveryUnavailable {
     final id = await kitsuSearchMediaId(itemType, title);
@@ -209,9 +229,20 @@ Future<int?> searchMediaId(ItemType itemType, String title) async {
     itemType: itemType,
     search: title,
     sort: const ["SEARCH_MATCH"],
-    perPage: 1,
+    perPage: _searchHits,
   );
-  return results.firstOrNull?.id;
+  return _bestHit(title, results);
+}
+
+const int _searchHits = 5;
+
+/// The id of the hit whose own titles match [title], or null when none does:
+/// the first hit alone can be a different series.
+int? _bestHit(String title, List<DiscoveryMedia> hits) {
+  final best = bestTitleMatch(title, [
+    for (final m in hits) [?m.romaji, ?m.english, ?m.native],
+  ]);
+  return best == null ? null : hits[best].id;
 }
 
 /// "More like this" for a given AniList media id.

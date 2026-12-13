@@ -2871,6 +2871,12 @@ abstract class AppLocalizations {
   /// **'Email address'**
   String get email_adress;
 
+  /// No description provided for @wrong_email_or_password.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong email or password'**
+  String get wrong_email_or_password;
+
   /// No description provided for @password.
   ///
   /// In en, this message translates to:
@@ -4190,6 +4196,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Login to the corresponding tracker to use this feature!'**
   String get track_library_not_logged;
+
+  /// No description provided for @tracker_not_signed_in.
+  ///
+  /// In en, this message translates to:
+  /// **'Not signed in. Sign in under Settings > Tracking.'**
+  String get tracker_not_signed_in;
+
+  /// No description provided for @tracker_tab_series_movies.
+  ///
+  /// In en, this message translates to:
+  /// **'Series and movies'**
+  String get tracker_tab_series_movies;
 
   /// No description provided for @track_library_switch.
   ///
@@ -9229,6 +9247,168 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not sign in to {tracker}. Try again.'**
   String tracker_login_failed(String tracker);
+
+  /// No description provided for @shelf_search_results.
+  ///
+  /// In en, this message translates to:
+  /// **'Search results'**
+  String get shelf_search_results;
+
+  /// No description provided for @shelf_continue_watching_series.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue watching series'**
+  String get shelf_continue_watching_series;
+
+  /// No description provided for @shelf_continue_watching_movies.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue watching movies'**
+  String get shelf_continue_watching_movies;
+
+  /// No description provided for @shelf_watchlist_series.
+  ///
+  /// In en, this message translates to:
+  /// **'Watchlist series'**
+  String get shelf_watchlist_series;
+
+  /// No description provided for @shelf_watchlist_movies.
+  ///
+  /// In en, this message translates to:
+  /// **'Watchlist movies'**
+  String get shelf_watchlist_movies;
+
+  /// No description provided for @shelf_trending_series.
+  ///
+  /// In en, this message translates to:
+  /// **'Trending series'**
+  String get shelf_trending_series;
+
+  /// No description provided for @shelf_trending_movies.
+  ///
+  /// In en, this message translates to:
+  /// **'Trending movies'**
+  String get shelf_trending_movies;
+
+  /// No description provided for @shelf_popular_series.
+  ///
+  /// In en, this message translates to:
+  /// **'Popular series'**
+  String get shelf_popular_series;
+
+  /// No description provided for @shelf_popular_movies.
+  ///
+  /// In en, this message translates to:
+  /// **'Popular movies'**
+  String get shelf_popular_movies;
+
+  /// No description provided for @shelf_top_series.
+  ///
+  /// In en, this message translates to:
+  /// **'Top series of all time'**
+  String get shelf_top_series;
+
+  /// No description provided for @shelf_top_movies.
+  ///
+  /// In en, this message translates to:
+  /// **'Top movies of all time'**
+  String get shelf_top_movies;
+
+  /// No description provided for @shelf_airing_series.
+  ///
+  /// In en, this message translates to:
+  /// **'Airing series'**
+  String get shelf_airing_series;
+
+  /// No description provided for @shelf_airing_anime.
+  ///
+  /// In en, this message translates to:
+  /// **'Airing anime'**
+  String get shelf_airing_anime;
+
+  /// No description provided for @shelf_popular_anime.
+  ///
+  /// In en, this message translates to:
+  /// **'Popular anime'**
+  String get shelf_popular_anime;
+
+  /// No description provided for @shelf_upcoming_anime.
+  ///
+  /// In en, this message translates to:
+  /// **'Upcoming anime'**
+  String get shelf_upcoming_anime;
+
+  /// No description provided for @shelf_latest_anime.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest anime'**
+  String get shelf_latest_anime;
+
+  /// No description provided for @shelf_best_rated_anime.
+  ///
+  /// In en, this message translates to:
+  /// **'Best rated anime'**
+  String get shelf_best_rated_anime;
+
+  /// No description provided for @shelf_trending_anime.
+  ///
+  /// In en, this message translates to:
+  /// **'Trending anime'**
+  String get shelf_trending_anime;
+
+  /// No description provided for @shelf_continue_reading.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue reading'**
+  String get shelf_continue_reading;
+
+  /// No description provided for @shelf_popular_manga.
+  ///
+  /// In en, this message translates to:
+  /// **'Popular manga'**
+  String get shelf_popular_manga;
+
+  /// No description provided for @shelf_top_manga.
+  ///
+  /// In en, this message translates to:
+  /// **'Top manga'**
+  String get shelf_top_manga;
+
+  /// No description provided for @shelf_top_manhwa.
+  ///
+  /// In en, this message translates to:
+  /// **'Top manhwa'**
+  String get shelf_top_manhwa;
+
+  /// No description provided for @shelf_top_manhua.
+  ///
+  /// In en, this message translates to:
+  /// **'Top manhua'**
+  String get shelf_top_manhua;
+
+  /// No description provided for @shelf_upcoming_manga.
+  ///
+  /// In en, this message translates to:
+  /// **'Upcoming manga'**
+  String get shelf_upcoming_manga;
+
+  /// No description provided for @shelf_trending_manga.
+  ///
+  /// In en, this message translates to:
+  /// **'Trending manga'**
+  String get shelf_trending_manga;
+
+  /// No description provided for @shelf_latest_manga.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest manga'**
+  String get shelf_latest_manga;
+
+  /// No description provided for @shelf_best_rated_manga.
+  ///
+  /// In en, this message translates to:
+  /// **'Best rated manga'**
+  String get shelf_best_rated_manga;
 
   /// No description provided for @repositories_not_read.
   ///

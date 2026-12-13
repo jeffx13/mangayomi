@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:http/http.dart' show ClientException;
+
 /// A metadata service that discovery can ask.
 enum DiscoveryService {
   anilist('AniList'),
@@ -85,6 +87,7 @@ class ServiceAvailability {
 bool isNetworkFailure(Object error) =>
     error is SocketException ||
     error is HttpException ||
+    error is ClientException ||
     error.toString().toLowerCase().contains('failed host lookup');
 
 /// The reason AniList is refusing, or null when this is a normal answer.
@@ -95,14 +98,20 @@ bool isNetworkFailure(Object error) =>
 /// it is preferred over anything this code could invent.
 String? anilistRefusal(int statusCode, Map<String, dynamic>? body) {
   if (statusCode != 403 && statusCode < 500) return null;
-  final errors = body?["errors"];
-  if (errors is List) {
-    for (final error in errors) {
-      final message = (error is Map ? error["message"] : null) as String?;
-      if (message != null && message.trim().isNotEmpty) return message.trim();
-    }
-  }
+  final message = anilistErrorMessage(body);
+  if (message != null) return message;
   return statusCode == 403
       ? "refused the request (HTTP 403)"
       : "is having server trouble (HTTP $statusCode)";
+}
+
+/// The first message in a GraphQL answer's `errors`, or null when it has none.
+String? anilistErrorMessage(Map<String, dynamic>? body) {
+  final errors = body?["errors"];
+  if (errors is! List) return null;
+  for (final error in errors) {
+    final message = (error is Map ? error["message"] : null) as String?;
+    if (message != null && message.trim().isNotEmpty) return message.trim();
+  }
+  return null;
 }

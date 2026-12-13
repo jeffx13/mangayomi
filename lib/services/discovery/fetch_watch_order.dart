@@ -109,10 +109,18 @@ Future<WatchOrderPlan> fetchWatchOrder(
     final current = queue.removeAt(0);
     if (!visited.add(current)) continue;
     queries++;
-    final (self, relations) = await fetchMediaWithRelations(
-      current,
-      source: source,
-    );
+    final DiscoveryMedia? self;
+    final List<DiscoveryRelation> relations;
+    try {
+      (self, relations) = await fetchMediaWithRelations(
+        current,
+        source: source,
+      );
+    } on Exception {
+      // A late failure keeps what was already found.
+      if (collected.isEmpty) rethrow;
+      break;
+    }
     if (self != null && self.isAnime) collected[self.id] = self;
     for (final r in relations) {
       if (!r.media.isAnime) continue;

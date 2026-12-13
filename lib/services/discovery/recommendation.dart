@@ -31,11 +31,11 @@ Future<List<RecommendationResult>> getRecommendations(
         media,
       );
   if (resolved.catalog == DiscoveryCatalog.trakt) {
-    final traktType = _traktType(media.kind);
+    final traktType = traktTypeOf(media.kind);
     if (traktType == null) return const [];
     final root =
         resolved.traktRoot ??
-        await _resolveTraktRoot(media, discovery, traktType);
+        await resolveTraktRoot(media, discovery, traktType);
     if (root == null) return const [];
     final recommendations = await discovery.fetchRecommendations(root);
     return recommendations
@@ -56,36 +56,6 @@ Future<List<RecommendationResult>> getRecommendations(
       )
       .toList(growable: false);
 }
-
-Future<TraktRootMedia?> _resolveTraktRoot(
-  MediaLookupContext media,
-  TraktDiscovery discovery,
-  TraktMediaType type,
-) async {
-  if (media.tmdbId case final int tmdbId) {
-    final exact = await discovery.resolveByTmdbId(tmdbId: tmdbId, type: type);
-    if (exact != null) return exact;
-  }
-  if (media.traktId case final int traktId) {
-    final exact = await discovery.resolveByTraktId(
-      traktId: traktId,
-      type: type,
-    );
-    if (exact != null) return exact;
-  }
-  if (media.title.trim().isEmpty) return null;
-  return discovery.resolveByTitle(
-    title: media.title,
-    year: media.year,
-    type: type,
-  );
-}
-
-TraktMediaType? _traktType(MediaKind kind) => switch (kind) {
-  MediaKind.movie => TraktMediaType.movie,
-  MediaKind.show => TraktMediaType.show,
-  MediaKind.unknown || MediaKind.anime => null,
-};
 
 enum RecommendationProvider { anilist, trakt }
 

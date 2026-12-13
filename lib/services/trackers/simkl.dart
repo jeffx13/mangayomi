@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter_qjs/quickjs/ffi.dart';
+import 'package:collection/collection.dart';
 import 'package:mangayomi/services/external_browser.dart';
 import 'package:http_interceptor/http_interceptor.dart';
 import 'package:mangayomi/models/manga.dart';
@@ -14,6 +14,8 @@ import 'package:mangayomi/services/http/m_client.dart';
 
 import 'base_tracker.dart';
 import 'tracker_account.dart';
+import 'tracker_cover.dart';
+import 'tracker_response.dart';
 
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:mangayomi/utils/error_toast.dart';
@@ -34,6 +36,15 @@ String simklMediaType(bool isManga) => isManga ? "movies" : "anime";
 /// URL.
 String simklSearchType(bool isManga) => isManga ? "tv" : "anime";
 
+/// The `episodes` entry for a show update; none when no progress is known,
+/// so a status change marks nothing watched.
+Map<String, Object> simklEpisodes(int? lastChapterRead) => {
+  if ((lastChapterRead ?? 0) > 0)
+    'episodes': [
+      for (var i = 1; i <= lastChapterRead!; i++) {'number': i},
+    ],
+};
+
 @riverpod
 class Simkl extends _$Simkl implements BaseTracker {
   final http = MClient.init(reqcopyWith: {'useDartHttpClient': true});
@@ -47,10 +58,6 @@ class Simkl extends _$Simkl implements BaseTracker {
       '1e0a52930b1bdface4e30c1a94a44641475f3c80b69a5ea939562153fccffb68';
   static const _clientSecret =
       'aed1dc0fa8b9906c493b87c513b430fde75ea5cdad0087e8d129fbc5d36f9be0';
-
-  String getFallbackClientId(String usedId) {
-    return _clientId;
-  }
 
   @override
   void build({
@@ -112,14 +119,14 @@ class Simkl extends _$Simkl implements BaseTracker {
     return data?.map((e) {
           return TrackSearch(
             mediaId: e['ids']?['simkl_id'] ?? e['ids']?['simkl'],
-            summary: e['overview'] ?? 'No summary available.',
+            summary: e['overview'] ?? '',
             totalChapter: 0,
             coverUrl: e['fanart'] != null
-                ? 'https://wsrv.nl/?url=https://simkl.in/fanart/${e['fanart']}_medium.jpg'
+                ? simklFanartUrl(e['fanart'])
                 : e['poster'] != null
-                ? 'https://wsrv.nl/?url=https://simkl.in/posters/${e['poster']}_m.webp'
+                ? simklPosterUrl(e['poster'])
                 : '',
-            title: e['title'] ?? 'Unknown Title',
+            title: e['title'] ?? '',
             score: (e["ratings"]?["simkl"]?["rating"] as num?)?.toDouble(),
             startDate: e["release_date"] ?? "",
             publishingType: isManga ? "movie" : "tv",
@@ -146,12 +153,12 @@ class Simkl extends _$Simkl implements BaseTracker {
           final node = e['anime'] ?? e['show'] ?? e['movie'];
           return TrackSearch(
             mediaId: node['ids']?['simkl'],
-            summary: 'No summary available.',
+            summary: '',
             totalChapter: isManga ? 1 : e['total_episodes_count'],
             coverUrl: node['poster'] != null
-                ? "https://wsrv.nl/?url=https://simkl.in/posters/${node['poster']}_m.jpg"
+                ? simklPosterUrl(node['poster'], ext: 'jpg')
                 : "",
-            title: node['title'] ?? 'Unknown Title',
+            title: node['title'] ?? '',
             score: 0,
             startDate: "",
             publishingType: isManga ? "movie" : "anime",
@@ -202,67 +209,39 @@ class Simkl extends _$Simkl implements BaseTracker {
   @override
   Future<List<TrackSearch>> search(String query, bool isManga) async {
     final accessToken = await _getAccessToken();
-    final urlMovies = Uri.parse('$_baseApiUrl/search/movies').replace(
-      queryParameters: {
-        'q': query,
-        'extended': 'full',
-        'clientId': _clientId,
-        'limit': '15',
-      },
-    );
-    final resultMovies = await _makeGetRequest(urlMovies, accessToken);
-    final dataMovies = jsonDecode(resultMovies.body) as List?;
-    final movies =
-        dataMovies?.map((e) {
-          return TrackSearch(
+    Future<List<TrackSearch>> run(String path, String type) async {
+      final url = Uri.parse('$_baseApiUrl/search/$path').replace(
+        queryParameters: {
+          'q': query,
+          'extended': 'full',
+          'clientId': _clientId,
+          'limit': '15',
+        },
+      );
+      final result = await _makeGetRequest(url, accessToken);
+      final data = jsonDecode(result.body) as List?;
+      return [
+        for (final e in data ?? const [])
+          TrackSearch(
             mediaId: e['ids']?['simkl_id'] ?? e['ids']?['simkl'],
-            summary: e['overview'] ?? 'No summary available.',
+            summary: e['overview'] ?? '',
             totalChapter: 0,
-            coverUrl: e['poster'] != null
-                ? 'https://wsrv.nl/?url=https://simkl.in/posters/${e['poster']}_m.webp'
-                : '',
-            title: e['title'] ?? 'Unknown Title',
+            coverUrl: e['poster'] != null ? simklPosterUrl(e['poster']) : '',
+            title: e['title'] ?? '',
             score: (e["ratings"]?["simkl"]?["rating"] as num?)?.toDouble(),
             startDate: e["release_date"] ?? "",
-            publishingType: "movie",
+            publishingType: type,
             publishingStatus: e["status"],
             trackingUrl:
-                "https://simkl.com/movie/${e['ids']?['simkl_id'] ?? e['ids']?['simkl']}",
+                "https://simkl.com/$type/${e['ids']?['simkl_id'] ?? e['ids']?['simkl']}",
             syncId: syncId,
-          );
-        }).toList() ??
-        [];
-    final urlSeries =
-        Uri.parse('$_baseApiUrl/search/${simklSearchType(isManga)}').replace(
-          queryParameters: {
-            'q': query,
-            'extended': 'full',
-            'clientId': _clientId,
-            'limit': '15',
-          },
-        );
-    final resultSeries = await _makeGetRequest(urlSeries, accessToken);
-    final dataSeries = jsonDecode(resultSeries.body) as List?;
-    final series =
-        dataSeries?.map((e) {
-          return TrackSearch(
-            mediaId: e['ids']?['simkl_id'] ?? e['ids']?['simkl'],
-            summary: e['overview'] ?? 'No summary available.',
-            totalChapter: 0,
-            coverUrl: e['poster'] != null
-                ? 'https://wsrv.nl/?url=https://simkl.in/posters/${e['poster']}_m.webp'
-                : '',
-            title: e['title'] ?? 'Unknown Title',
-            score: (e["ratings"]?["simkl"]?["rating"] as num?)?.toDouble(),
-            startDate: e["release_date"] ?? "",
-            publishingType: simklSearchType(isManga),
-            publishingStatus: e["status"],
-            trackingUrl:
-                "https://simkl.com/${simklSearchType(isManga)}/${e['ids']?['simkl_id'] ?? e['ids']?['simkl']}",
-            syncId: syncId,
-          );
-        }).toList() ??
-        [];
+          ),
+      ];
+    }
+
+    final movies = await run('movies', 'movie');
+    final type = simklSearchType(isManga);
+    final series = await run(type, type);
     return movies + series;
   }
 
@@ -310,21 +289,18 @@ class Simkl extends _$Simkl implements BaseTracker {
                 if (!existRemote) 'to': _trackToSimklStatus(track),
                 if (existRemote) 'status': _trackToSimklStatus(track),
                 'ids': {'simkl': track.mediaId},
-                'episodes': [
-                  for (int i = 1; i <= (track.lastChapterRead ?? 1); i++)
-                    {'number': i},
-                ],
+                ...simklEpisodes(track.lastChapterRead),
               },
             ],
           };
     final result = await _makePostRequest(url, accessToken, body);
-    if (result.statusCode >= 200 && result.statusCode < 300) {
-      track.libraryId = 1;
-    }
+    ensureTrackerUpdateAccepted('Simkl', result);
+    track.libraryId = 1;
     if (result.statusCode == 201) {
       return track;
     }
-    final temp = (jsonDecode(result.body) as Map<String, dynamic>?)?["added"];
+    final decoded = jsonDecode(result.body);
+    final temp = decoded is Map<String, dynamic> ? decoded["added"] : null;
     final data = _extractTrackData(
       temp?[isMovie ? "movies" : "shows"] as List?,
       track.mediaId,

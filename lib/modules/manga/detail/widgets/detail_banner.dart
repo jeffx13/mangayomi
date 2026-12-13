@@ -41,7 +41,8 @@ class DetailBanner extends ConsumerWidget {
                     // The banner renders at 300 px behind an overlay;
                     // decode it resized instead of at full cover
                     // resolution.
-                    : cachedCompressedNetworkImage(
+                    : cachedNetworkImage(
+                        clearMemoryCacheWhenDispose: true,
                         headers: manga.isLocalArchive!
                             ? null
                             : ref.watch(

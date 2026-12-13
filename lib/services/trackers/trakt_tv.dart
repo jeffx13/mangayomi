@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:mangayomi/services/external_browser.dart';
 import 'package:http_interceptor/http_interceptor.dart';
@@ -10,14 +11,54 @@ import 'package:mangayomi/models/track_search.dart';
 import 'package:mangayomi/models/oauth.dart';
 import 'package:mangayomi/providers/track_providers.dart';
 import 'package:mangayomi/services/http/m_client.dart';
+import 'package:mangayomi/services/discovery/trakt_discovery.dart';
 import 'package:mangayomi/utils/log/logger.dart';
 
 import 'base_tracker.dart';
 import 'expiring_oauth_tracker.dart';
+import 'tracker_cover.dart';
+import 'tracker_response.dart';
 
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:mangayomi/utils/error_toast.dart';
 part 'trakt_tv.g.dart';
+
+/// How many distinct episodes a /sync/history response lists.
+int traktWatchedEpisodes(List history) => history
+    .where((e) => e["type"] == "episode")
+    .map((e) => e["episode"]?["ids"]?["trakt"])
+    .whereType<int>()
+    .toSet()
+    .length;
+
+/// The season/episode payload for absolute episodes `from + 1` through [to],
+/// given each season's episode count (the whole run is season 1 when none).
+/// Trakt keeps every play, so only episodes the account lacks are sent.
+List<Map<String, dynamic>> traktSeasonPayload(
+  int from,
+  int to,
+  List<(int, int)> seasons,
+  String watchedAt,
+) {
+  final result = <Map<String, dynamic>>[];
+  var before = 0;
+  for (final (seasonNum, epCount) in seasons.isEmpty ? [(1, to)] : seasons) {
+    final first = max(from, before);
+    final last = min(to, before + epCount);
+    if (last > first) {
+      result.add({
+        'number': seasonNum,
+        'episodes': [
+          for (var i = first + 1; i <= last; i++)
+            {'watched_at': watchedAt, 'number': i - before},
+        ],
+      });
+    }
+    before += epCount;
+    if (before >= to) break;
+  }
+  return result;
+}
 
 @riverpod
 class TraktTv extends _$TraktTv
@@ -30,14 +71,9 @@ class TraktTv extends _$TraktTv
   static final _redirectUri = _isDesktop
       ? 'http://localhost:43824'
       : 'mangayomi://';
-  static const _clientId =
-      '5520c7e24da0d8d73ec80315b61b9849483583b013cb7f296c6db723eb9886a1';
+  static const _clientId = traktClientId;
   static const _clientSecret =
       'b512565ad92d4179290de257b6e435d03ee47b2e4371b3bd918081beb6121734';
-
-  String getFallbackClientId(String usedId) {
-    return _clientId;
-  }
 
   @override
   void build({
@@ -95,22 +131,11 @@ class TraktTv extends _$TraktTv
           final typeName = type == 'movie' ? 'movies' : 'shows';
           return TrackSearch(
             mediaId: e['ids']?['trakt'] ?? e[type]?['ids']?['trakt'],
-            summary:
-                e['overview'] ??
-                e[type]?['overview'] ??
-                'No summary available.',
+            summary: e['overview'] ?? e[type]?['overview'] ?? '',
             totalChapter:
                 e['aired_episodes'] ?? e[type]?['aired_episodes'] ?? 1,
-            coverUrl: (e['images']?['fanart'] as List?)?.isNotEmpty ?? false
-                ? 'https://wsrv.nl/?url=${e['images']?['fanart'][0]}'
-                : (e[type]?['images']?['fanart'] as List?)?.isNotEmpty ?? false
-                ? 'https://wsrv.nl/?url=${e[type]?['images']?['fanart'][0]}'
-                : (e['images']?['poster'] as List?)?.isNotEmpty ?? false
-                ? 'https://wsrv.nl/?url=${e['images']?['poster'][0]}'
-                : (e[type]?['images']?['poster'] as List?)?.isNotEmpty ?? false
-                ? 'https://wsrv.nl/?url=${e[type]?['images']?['poster'][0]}'
-                : '',
-            title: e['title'] ?? e[type]?['title'] ?? 'Unknown Title',
+            coverUrl: traktCoverUrl(e, type),
+            title: e['title'] ?? e[type]?['title'] ?? '',
             score: double.tryParse(
               (e["rating"] ?? e[type]?["rating"] as num?)
                       ?.toDouble()
@@ -174,20 +199,10 @@ class TraktTv extends _$TraktTv
       resultList.add(
         TrackSearch(
           mediaId: mediaId,
-          summary: e[itemType]?['overview'] ?? 'No summary available.',
+          summary: e[itemType]?['overview'] ?? '',
           totalChapter: e[itemType]?['aired_episodes'] ?? 1,
-          coverUrl: (e['images']?['fanart'] as List?)?.isNotEmpty ?? false
-              ? 'https://wsrv.nl/?url=${e['images']?['fanart'][0]}'
-              : (e[itemType]?['images']?['fanart'] as List?)?.isNotEmpty ??
-                    false
-              ? 'https://wsrv.nl/?url=${e[itemType]?['images']?['fanart'][0]}'
-              : (e['images']?['poster'] as List?)?.isNotEmpty ?? false
-              ? 'https://wsrv.nl/?url=${e['images']?['poster'][0]}'
-              : (e[itemType]?['images']?['poster'] as List?)?.isNotEmpty ??
-                    false
-              ? 'https://wsrv.nl/?url=${e[itemType]?['images']?['poster'][0]}'
-              : '',
-          title: e[itemType]['title'] ?? 'Unknown Title',
+          coverUrl: traktCoverUrl(e, itemType),
+          title: e[itemType]['title'] ?? '',
           score: double.tryParse(
             (e[itemType]?["rating"] as num?)?.toDouble().toStringAsFixed(2) ??
                 "",
@@ -213,11 +228,10 @@ class TraktTv extends _$TraktTv
     final type = isMovie ? "movies" : "shows";
 
     // Check history first
-    final historyUrl =
-        Uri.parse('$_baseApiUrl/sync/history/$type/${track.mediaId}').replace(
-          queryParameters: {"extended": "full", "page": "1", "limit": "3000"},
-        );
-    final historyResult = await _makeGetRequest(historyUrl, accessToken);
+    final historyResult = await _makeGetRequest(
+      _historyUri(type, track.mediaId!),
+      accessToken,
+    );
     final historyData = jsonDecode(historyResult.body) as List?;
 
     if (historyData?.isNotEmpty ?? false) {
@@ -226,12 +240,7 @@ class TraktTv extends _$TraktTv
         track.lastChapterRead = 1;
         track.status = TrackStatus.completed;
       } else {
-        track.lastChapterRead = data
-            .where((e) => e["type"] == "episode")
-            .map((e) => e["episode"]?["ids"]?["trakt"])
-            .whereType<int>()
-            .toSet()
-            .length;
+        track.lastChapterRead = traktWatchedEpisodes(data);
         if ((track.totalChapter ?? 0) > 0 &&
             (track.lastChapterRead ?? 0) >= (track.totalChapter ?? 0)) {
           track.status = TrackStatus.completed;
@@ -272,6 +281,11 @@ class TraktTv extends _$TraktTv
     return track;
   }
 
+  Uri _historyUri(String type, int mediaId) =>
+      Uri.parse('$_baseApiUrl/sync/history/$type/$mediaId').replace(
+        queryParameters: {"extended": "full", "page": "1", "limit": "3000"},
+      );
+
   @override
   Future<List<TrackSearch>> search(String query, bool isManga) async {
     final accessToken = await getAccessToken();
@@ -290,18 +304,10 @@ class TraktTv extends _$TraktTv
           final typeName = e['type'] == 'movie' ? 'movies' : 'shows';
           return TrackSearch(
             mediaId: e[type]?['ids']?['trakt'],
-            summary: e[type]?['overview'] ?? 'No summary available.',
+            summary: e[type]?['overview'] ?? '',
             totalChapter: e[type]?['aired_episodes'] ?? 1,
-            coverUrl: (e['images']?['fanart'] as List?)?.isNotEmpty ?? false
-                ? 'https://wsrv.nl/?url=${e['images']?['fanart'][0]}'
-                : (e[type]?['images']?['fanart'] as List?)?.isNotEmpty ?? false
-                ? 'https://wsrv.nl/?url=${e[type]?['images']?['fanart'][0]}'
-                : (e['images']?['poster'] as List?)?.isNotEmpty ?? false
-                ? 'https://wsrv.nl/?url=${e['images']?['poster'][0]}'
-                : (e[type]?['images']?['poster'] as List?)?.isNotEmpty ?? false
-                ? 'https://wsrv.nl/?url=${e[type]?['images']?['poster'][0]}'
-                : '',
-            title: e[type]['title'] ?? 'Unknown Title',
+            coverUrl: traktCoverUrl(e, type),
+            title: e[type]['title'] ?? '',
             score: double.tryParse(
               (e["rating"] ?? e[type]?["rating"] as num?)
                       ?.toDouble()
@@ -333,7 +339,7 @@ class TraktTv extends _$TraktTv
         track.trackingUrl?.replaceAll("https://trakt.tv/", "").split("/")[0] ==
         "movies";
 
-    // 1. planToWatch 상태 -> Watchlist에 추가
+    // planToWatch goes to the watchlist.
     if (track.status == TrackStatus.planToWatch) {
       final watchlistUrl = Uri.parse("$_baseApiUrl/sync/watchlist")
           .replace(queryParameters: {'clientId': _clientId});
@@ -354,58 +360,66 @@ class TraktTv extends _$TraktTv
             };
       await _makePostRequest(watchlistUrl, accessToken, watchlistBody);
     } else {
-      // 2. watching / completed -> History에 동기화
-      // 실제로 본 에피소드 수를 결정: completed이고 totalChapter가 있으면 전체 수, 아니면 lastChapterRead
+      // watching and completed go to the history.
+      // Completed with a known total counts every episode, otherwise the ones read.
       final lastRead = track.lastChapterRead ?? 0;
       final episodesCount =
           track.status == TrackStatus.completed && (track.totalChapter ?? 0) > 0
           ? track.totalChapter!
           : lastRead;
 
-      // 에피소드가 0개이면 Trakt API가 빈 배열 에러를 냄 -> 건너뜀
+      // Trakt rejects an empty episode list, so there is nothing to send.
       if (!isMovie && episodesCount <= 0) return track;
 
       List<Map<String, dynamic>> seasonPayload = [];
       if (!isMovie) {
-        final seasons = await _getSeasonStructure(track.mediaId!, accessToken);
-        seasonPayload = seasons.isNotEmpty
-            ? _mapAbsoluteToSeasons(episodesCount, seasons)
-            : [
-                {
-                  'number': 1,
-                  'episodes': [
-                    for (int i = 1; i <= episodesCount; i++)
-                      {
-                        'watched_at': DateTime.timestamp().toIso8601String(),
-                        'number': i,
-                      },
-                  ],
-                },
-              ];
+        final historyResult = await _makeGetRequest(
+          _historyUri("shows", track.mediaId!),
+          accessToken,
+        );
+        if (historyResult.statusCode != 200) {
+          throw TrackerHttpException(
+            'Trakt history: HTTP ${historyResult.statusCode}',
+            historyResult.statusCode,
+          );
+        }
+        final watched = traktWatchedEpisodes(
+          jsonDecode(historyResult.body) as List,
+        );
+        if (episodesCount > watched) {
+          seasonPayload = traktSeasonPayload(
+            watched,
+            episodesCount,
+            await _getSeasonStructure(track.mediaId!, accessToken),
+            DateTime.timestamp().toIso8601String(),
+          );
+        }
       }
 
-      final historyUrl = Uri.parse(
-        "$_baseApiUrl/sync/history",
-      ).replace(queryParameters: {'extended': 'full', 'clientId': _clientId});
+      if (isMovie || seasonPayload.isNotEmpty) {
+        final historyUrl = Uri.parse(
+          "$_baseApiUrl/sync/history",
+        ).replace(queryParameters: {'extended': 'full', 'clientId': _clientId});
 
-      final historyBody = isMovie
-          ? {
-              'movies': [
-                {
-                  'watched_at': DateTime.timestamp().toIso8601String(),
-                  'ids': {'trakt': track.mediaId},
-                },
-              ],
-            }
-          : {
-              'shows': [
-                {
-                  'ids': {'trakt': track.mediaId},
-                  'seasons': seasonPayload,
-                },
-              ],
-            };
-      await _makePostRequest(historyUrl, accessToken, historyBody);
+        final historyBody = isMovie
+            ? {
+                'movies': [
+                  {
+                    'watched_at': DateTime.timestamp().toIso8601String(),
+                    'ids': {'trakt': track.mediaId},
+                  },
+                ],
+              }
+            : {
+                'shows': [
+                  {
+                    'ids': {'trakt': track.mediaId},
+                    'seasons': seasonPayload,
+                  },
+                ],
+              };
+        await _makePostRequest(historyUrl, accessToken, historyBody);
+      }
     }
 
     // 3. Sync rating if user set a score (1-10)
@@ -453,13 +467,13 @@ class TraktTv extends _$TraktTv
       if (data == null) return [];
 
       return data
-          .where((s) => (s['number'] as int? ?? 0) > 0) // 시즌 0(스페셜) 제외
+          .where((s) => (s['number'] as int? ?? 0) > 0) // season 0 is specials
           .map((s) {
             final seasonNum = s['number'] as int;
             final episodes = (s['episodes'] as List?)?.length ?? 0;
             return (seasonNum, episodes);
           })
-          .where((s) => s.$2 > 0) // 에피소드가 없는 시즌 제외
+          .where((s) => s.$2 > 0) // seasons without episodes
           .toList();
     } catch (e) {
       AppLogger.log("Trakt getSeasonStructure error: $e");
@@ -467,71 +481,33 @@ class TraktTv extends _$TraktTv
     }
   }
 
-  /// Maps an absolute episode count to a list of season/episode payloads for Trakt API.
-  /// e.g. absoluteEp=27, seasons=[(1,26),(2,11)] → [{season:1, episodes:[1..26]}, {season:2, episodes:[1]}]
-  List<Map<String, dynamic>> _mapAbsoluteToSeasons(
-    int absoluteEp,
-    List<(int, int)> seasons,
-  ) {
-    final result = <Map<String, dynamic>>[];
-    int remaining = absoluteEp;
-    final now = DateTime.timestamp().toIso8601String();
-
-    for (final (seasonNum, epCount) in seasons) {
-      if (remaining <= 0) break;
-
-      final watchCount = remaining >= epCount ? epCount : remaining;
-      result.add({
-        'number': seasonNum,
-        'episodes': [
-          for (int i = 1; i <= watchCount; i++)
-            {'watched_at': now, 'number': i},
-        ],
-      });
-      remaining -= watchCount;
-    }
-
-    return result;
-  }
-
   @override
   String get trackerName => "Trakt.tv";
 
   @override
-  Future<void> saveRefreshedOAuth(OAuth oAuth) async =>
-      _saveOAuth(await _getUserName(oAuth.accessToken!), oAuth);
-
-  @override
   Future<OAuth?> refreshOAuth(OAuth oldOAuth) async {
-    String primaryClientId = oldOAuth.clientId ?? _clientId;
-
-    Future<OAuth?> tryRefresh(String cid) async {
-      final params = {
-        'refresh_token': oldOAuth.refreshToken,
-        'client_id': cid,
-        'client_secret': _clientSecret,
-        'redirect_uri': _redirectUri,
-        'grant_type': 'refresh_token',
-      };
-      final response = await http.post(
-        Uri.parse('$_baseOAuthUrl/token'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode(params),
-      );
-      // Rejected: retry with the other client, then sign out; any other failure
-      // is temporary, and throws.
-      if (response.statusCode == 400 || response.statusCode == 401) {
-        return null;
-      }
-      if (response.statusCode != 200) {
-        throw Exception('Token refresh: HTTP ${response.statusCode}');
-      }
-      final body = jsonDecode(response.body) as Map<String, dynamic>;
-      return buildExpiringOAuth(body, cid);
+    final cid = oldOAuth.clientId ?? _clientId;
+    final params = {
+      'refresh_token': oldOAuth.refreshToken,
+      'client_id': cid,
+      'client_secret': _clientSecret,
+      'redirect_uri': _redirectUri,
+      'grant_type': 'refresh_token',
+    };
+    final response = await http.post(
+      Uri.parse('$_baseOAuthUrl/token'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode(params),
+    );
+    // Rejected: sign out; any other failure is temporary, and throws.
+    if (response.statusCode == 400 || response.statusCode == 401) {
+      return null;
     }
-
-    return await tryRefresh(primaryClientId) ??
-        await tryRefresh(getFallbackClientId(primaryClientId));
+    if (response.statusCode != 200) {
+      throw Exception('Token refresh: HTTP ${response.statusCode}');
+    }
+    final body = jsonDecode(response.body) as Map<String, dynamic>;
+    return buildExpiringOAuth(body, cid);
   }
 
   void _saveOAuth(String username, OAuth oAuth) {
@@ -592,7 +568,7 @@ class TraktTv extends _$TraktTv
     String accessToken,
     Object? body,
   ) async {
-    return await http.post(
+    final response = await http.post(
       url,
       headers: {
         'Authorization': 'Bearer $accessToken',
@@ -602,6 +578,8 @@ class TraktTv extends _$TraktTv
       },
       body: jsonEncode(body),
     );
+    ensureTrackerUpdateAccepted('Trakt', response);
+    return response;
   }
 
   @override
@@ -617,7 +595,7 @@ class TraktTv extends _$TraktTv
   @override
   Future<bool> checkRefresh() async {
     try {
-      await getAccessToken(bypass: true);
+      await getAccessToken();
       AppLogger.log("Refreshed Trakt.tv token!");
       return true;
     } catch (e) {

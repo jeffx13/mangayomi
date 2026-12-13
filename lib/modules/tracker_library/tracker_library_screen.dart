@@ -1,5 +1,3 @@
-// ignore_for_file: use_build_context_synchronously
-
 import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -40,6 +38,7 @@ class _TrackerLibraryScreenState extends ConsumerState<TrackerLibraryScreen> {
   late bool _isSearch = false;
   List<TrackLibrarySection> _sections = [];
   List<TrackPreference> _preferences = [];
+  int _revision = 0;
 
   @override
   void dispose() {
@@ -101,11 +100,7 @@ class _TrackerLibraryScreenState extends ConsumerState<TrackerLibraryScreen> {
           _isSearch
               ? SeachFormTextField(
                   onFieldSubmitted: (submit) {
-                    setState(() {
-                      if (submit.isNotEmpty) {
-                        _query = submit;
-                      }
-                    });
+                    setState(() => _query = submit);
                   },
                   onChanged: (value) {},
                   onSuffixPressed: () {
@@ -196,7 +191,11 @@ class _TrackerLibraryScreenState extends ConsumerState<TrackerLibraryScreen> {
                         return SizedBox(
                           height: 260,
                           child: TrackerSectionScreen(
-                            key: ValueKey(section.name),
+                            key: ValueKey(
+                              '$_revision-${trackerProvider.syncId}-'
+                              '${itemType.name}-${section.name}-'
+                              '${section.isSearch ? _query : ''}',
+                            ),
                             section: section,
                           ),
                         );
@@ -238,6 +237,6 @@ class _TrackerLibraryScreenState extends ConsumerState<TrackerLibraryScreen> {
     await trackerLibraryCacheRepository.deleteByPrefix(
       "${trackerProvider.syncId}-${itemType.name}-",
     );
-    setState(() {});
+    if (mounted) setState(() => _revision++);
   }
 }

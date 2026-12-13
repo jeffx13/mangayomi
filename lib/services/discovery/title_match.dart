@@ -6,14 +6,35 @@
 /// lookup ends up confidently describing a different series.
 library;
 
-/// Lowercased, punctuation dropped, whitespace collapsed.
+/// Lowercased, accents and width folded, punctuation dropped, whitespace
+/// collapsed.
 ///
-/// Only the separators are removed, so scripts that do not use spaces are
-/// left as one token rather than being erased.
-String normalizeTitle(String title) => title
-    .toLowerCase()
-    .replaceAll(RegExp(r'''[\s\-_:;,.!?'"()\[\]{}~/\\|+*&#@]+'''), ' ')
-    .trim();
+/// Only separators and marks are removed, so scripts that do not use spaces
+/// are left as one token rather than being erased.
+String normalizeTitle(String title) =>
+    _foldWidthAndAccents(title.toLowerCase())
+        .replaceAll(RegExp(r'[^\p{L}\p{N}\p{M}]+', unicode: true), ' ')
+        .trim();
+
+const _accentSource = 'àáâãäåçèéêëìíîïñòóôõöùúûüýÿ';
+const _accentTarget = 'aaaaaaceeeeiiiinooooouuuuyy';
+
+String _foldWidthAndAccents(String text) {
+  final out = StringBuffer();
+  for (final unit in text.runes) {
+    if (unit == 0x3000) {
+      out.write(' ');
+    } else if (unit >= 0xFF01 && unit <= 0xFF5E) {
+      out.writeCharCode(unit - 0xFEE0);
+    } else if (unit >= 0x300 && unit <= 0x36F) {
+      continue;
+    } else {
+      final accent = _accentSource.indexOf(String.fromCharCode(unit));
+      out.write(accent < 0 ? String.fromCharCode(unit) : _accentTarget[accent]);
+    }
+  }
+  return out.toString();
+}
 
 List<String> _tokens(String normalized) =>
     normalized.split(' ').where((t) => t.isNotEmpty).toList();

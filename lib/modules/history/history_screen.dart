@@ -319,7 +319,8 @@ class _HistoryTabState extends ConsumerState<HistoryTab>
       height: _thumbHeight,
       builder: (context) => manga.customCoverImage != null
           ? Image.memory(manga.customCoverImage as Uint8List, fit: BoxFit.cover)
-          : cachedCompressedNetworkImage(
+          : cachedNetworkImage(
+              clearMemoryCacheWhenDispose: true,
               headers: ref.watch(
                 headersProvider(
                   source: manga.source!,

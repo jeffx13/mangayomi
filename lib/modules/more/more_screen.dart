@@ -165,7 +165,7 @@ final readingSummaryProvider = FutureProvider.autoDispose<(int, int, int)>((
 ) async {
   final types = ref.watch(animeOnlyTvModeProvider)
       ? const [ItemType.anime]
-      : hiddenItemTypes(ref.watch(hideItemsStateProvider));
+      : visibleItemTypes(ref.watch(hideItemsStateProvider));
   var series = 0, read = 0, seconds = 0;
   for (final type in types) {
     series += await mangaRepository.countFavoritesByItemType(type);

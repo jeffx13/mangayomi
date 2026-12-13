@@ -218,7 +218,7 @@ class _RelatedScreenState extends State<RelatedScreen> {
   }
 }
 
-/// Both services name relations the same way once upper-cased. Anything not
+/// Relations use AniList's names; Kitsu's are mapped to them. Anything not
 /// named here is still shown, under a neutral label, rather than hidden.
 String _relationLabel(AppLocalizations l10n, String relation) =>
     switch (relation) {

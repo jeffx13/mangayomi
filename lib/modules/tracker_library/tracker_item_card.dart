@@ -48,7 +48,7 @@ class TrackerItemCard extends StatelessWidget {
     final tokens = context.shiori;
     final c = tokens.color;
     final meta = [
-      if (track.score != null) '★ ${track.score}',
+      if (track.scoreLabel != null) '★ ${track.scoreLabel}',
       if (track.totalChapter != null && track.totalChapter! > 0)
         '${track.totalChapter} ${itemType == ItemType.anime ? l10n.episodes : l10n.chapters}',
       ?track.publishingType,

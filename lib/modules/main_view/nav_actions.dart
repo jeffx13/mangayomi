@@ -91,7 +91,7 @@ void openNavDestination(
   );
   if (isDoubleTap &&
       (target == '/history' || destination == NavGroup.activity)) {
-    final visibleTypes = hiddenItemTypes(ref.read(hideItemsStateProvider));
+    final visibleTypes = visibleItemTypes(ref.read(hideItemsStateProvider));
     final activeType = ref.read(activeHistoryItemTypeStateProvider);
     final effectiveType = visibleTypes.contains(activeType)
         ? activeType

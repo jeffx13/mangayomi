@@ -27,7 +27,7 @@ class _TrackingDetailState extends State<TrackingDetail>
   @override
   void initState() {
     super.initState();
-    _tabBarController = TabController(length: isMovies ? 1 : 2, vsync: this);
+    _tabBarController = TabController(length: isMovies ? 1 : 3, vsync: this);
   }
 
   @override
@@ -40,38 +40,40 @@ class _TrackingDetailState extends State<TrackingDetail>
   Widget build(BuildContext context) {
     final l10n = l10nLocalizations(context)!;
 
-    return DefaultTabController(
-      animationDuration: Duration.zero,
-      length: isMovies ? 1 : 2,
-      child: Scaffold(
-        appBar: AppBar(
-          title: Text(
-            widget.trackerPref.syncId == -1
-                ? context.l10n.local
-                : trackInfos(widget.trackerPref.syncId!).$2,
-          ),
-          bottom: TabBar(
-            controller: _tabBarController,
-            tabs: [
-              if (!isMovies) Tab(text: l10n.manga),
-              Tab(text: l10n.anime),
-            ],
-          ),
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(
+          widget.trackerPref.syncId == -1
+              ? context.l10n.local
+              : trackInfos(widget.trackerPref.syncId!).$2,
         ),
-        body: TabBarView(
+        bottom: TabBar(
           controller: _tabBarController,
-          children: [
-            if (!isMovies)
-              TrackingTab(
-                itemType: ItemType.manga,
-                syncId: widget.trackerPref.syncId!,
-              ),
-            TrackingTab(
-              itemType: ItemType.anime,
-              syncId: widget.trackerPref.syncId!,
-            ),
+          tabs: [
+            if (!isMovies) Tab(text: l10n.manga),
+            Tab(text: isMovies ? l10n.tracker_tab_series_movies : l10n.anime),
+            if (!isMovies) Tab(text: l10n.novel),
           ],
         ),
+      ),
+      body: TabBarView(
+        controller: _tabBarController,
+        children: [
+          if (!isMovies)
+            TrackingTab(
+              itemType: ItemType.manga,
+              syncId: widget.trackerPref.syncId!,
+            ),
+          TrackingTab(
+            itemType: ItemType.anime,
+            syncId: widget.trackerPref.syncId!,
+          ),
+          if (!isMovies)
+            TrackingTab(
+              itemType: ItemType.novel,
+              syncId: widget.trackerPref.syncId!,
+            ),
+        ],
       ),
     );
   }

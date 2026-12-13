@@ -91,3 +91,11 @@ class TrackSearch {
     'publishingStatus': publishingStatus,
   };
 }
+
+extension TrackSearchScore on TrackSearch {
+  /// The score for a badge, or null when the tracker has none.
+  String? get scoreLabel {
+    final s = score;
+    return s == null || s <= 0 ? null : s.toStringAsFixed(1);
+  }
+}

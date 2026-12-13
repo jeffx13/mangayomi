@@ -21,8 +21,35 @@ import 'base_tracker.dart';
 import 'tracker_account.dart';
 
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:mangayomi/services/trackers/tracker_response.dart';
 import 'package:mangayomi/utils/error_toast.dart';
 part 'anilist.g.dart';
+
+/// Milliseconds of an AniList fuzzy date, 0 when the entry has none.
+int parseAnilistDate(Map<String, dynamic> json, String dateKey) {
+  try {
+    final date = json[dateKey];
+    return DateTime(
+      date['year'],
+      date['month'],
+      date['day'],
+    ).millisecondsSinceEpoch;
+  } catch (_) {
+    return 0;
+  }
+}
+
+/// The fuzzy date AniList takes; null fields clear it. Nothing, 0 and a 1970
+/// date all mean no date.
+Map<String, dynamic> anilistFuzzyDate(int? dateValue) {
+  final date = dateValue == null || dateValue <= 0
+      ? null
+      : DateTime.fromMillisecondsSinceEpoch(dateValue);
+  if (date == null || date.year <= 1970) {
+    return {"year": null, "month": null, "day": null};
+  }
+  return {"year": date.year, "month": date.month, "day": date.day};
+}
 
 @riverpod
 class Anilist extends _$Anilist implements BaseTracker {
@@ -123,9 +150,9 @@ class Anilist extends _$Anilist implements BaseTracker {
       idVarName: idVarValue,
       'progress': track.lastChapterRead,
       'status': toAniListStatus(track.status, isManga),
-      if (!isNew) 'score': track.score!,
-      if (!isNew) 'startedAt': createDate(track.startedReadingDate!),
-      if (!isNew) 'completedAt': createDate(track.finishedReadingDate!),
+      if (!isNew) 'score': track.score ?? 0,
+      if (!isNew) 'startedAt': anilistFuzzyDate(track.startedReadingDate),
+      if (!isNew) 'completedAt': anilistFuzzyDate(track.finishedReadingDate),
     };
 
     final data = await _executeGraphQL(document, vars);
@@ -221,8 +248,8 @@ class Anilist extends _$Anilist implements BaseTracker {
       ..title = jsonRes['media']['title']['userPreferred'] ?? ''
       ..score = jsonRes['scoreRaw'] as int?
       ..lastChapterRead = jsonRes['progress'] as int? ?? 0
-      ..startedReadingDate = parseDate(jsonRes, 'startedAt')
-      ..finishedReadingDate = parseDate(jsonRes, 'completedAt')
+      ..startedReadingDate = parseAnilistDate(jsonRes, 'startedAt')
+      ..finishedReadingDate = parseAnilistDate(jsonRes, 'completedAt')
       ..totalChapter = jsonRes['media'][contentUnit] as int? ?? 0;
   }
 
@@ -280,11 +307,12 @@ class Anilist extends _$Anilist implements BaseTracker {
     title: jsonRes['title']['userPreferred'],
     startDate:
         jsonRes["start_date"] ??
-        DateTime.fromMillisecondsSinceEpoch(parseDate(jsonRes, 'startDate'))
-            .toString(),
+        DateTime.fromMillisecondsSinceEpoch(
+          parseAnilistDate(jsonRes, 'startDate'),
+        ).toString(),
     publishingType: "",
     publishingStatus: jsonRes['status'],
-    score: jsonRes["averageScore"] != null ? jsonRes["averageScore"] * 1.0 : 0,
+    score: anilistAverageOutOfTen(jsonRes["averageScore"]),
   );
 
   @override
@@ -356,17 +384,15 @@ class Anilist extends _$Anilist implements BaseTracker {
             startDate:
                 jsonRes['media']["start_date"] ??
                 DateTime.fromMillisecondsSinceEpoch(
-                  parseDate(jsonRes['media'], 'startDate'),
+                  parseAnilistDate(jsonRes['media'], 'startDate'),
                 ).toString(),
             publishingType: "",
             publishingStatus: jsonRes['media']['status'],
-            score: jsonRes['media']['averageScore'] != null
-                ? jsonRes['media']['averageScore'] * 1.0
-                : 0,
+            score: anilistAverageOutOfTen(jsonRes['media']['averageScore']),
             status: _getALTrackStatus(jsonRes['status'], isManga).name,
             lastChapterRead: jsonRes['progress'] as int? ?? 0,
-            startedReadingDate: parseDate(jsonRes, 'startedAt'),
-            finishedReadingDate: parseDate(jsonRes, 'completedAt'),
+            startedReadingDate: parseAnilistDate(jsonRes, 'startedAt'),
+            finishedReadingDate: parseAnilistDate(jsonRes, 'completedAt'),
           ),
         )
         .toList();
@@ -432,7 +458,17 @@ class Anilist extends _$Anilist implements BaseTracker {
 
       final data = decoded?['data'];
       if (data is! Map<String, dynamic>) {
-        throw Exception('AniList returned no data: ${response.statusCode}');
+        final message = anilistErrorMessage(decoded);
+        if (response.statusCode == 401 ||
+            (message?.toLowerCase().contains('invalid token') ?? false)) {
+          _signOutRejectedToken();
+        }
+        throw TrackerHttpException(
+          message == null
+              ? 'AniList returned no data: HTTP ${response.statusCode}'
+              : 'AniList: $message',
+          response.statusCode,
+        );
       }
       ServiceAvailability.markUp(DiscoveryService.anilist);
       return data;
@@ -479,6 +515,11 @@ class Anilist extends _$Anilist implements BaseTracker {
     );
   }
 
+  void _signOutRejectedToken() {
+    widgetRef.read(tracksProvider(syncId: syncId).notifier).logout();
+    botToast(localizedMessage((l10n) => l10n.tracker_token_expired("AniList")));
+  }
+
   Future<String> _getAccessToken() async {
     final track = widgetRef.read(tracksProvider(syncId: syncId));
     final mALOAuth = OAuth.fromJson(
@@ -486,10 +527,7 @@ class Anilist extends _$Anilist implements BaseTracker {
     );
     final expiresIn = DateTime.fromMillisecondsSinceEpoch(mALOAuth.expiresIn!);
     if (DateTime.now().isAfter(expiresIn)) {
-      widgetRef.read(tracksProvider(syncId: syncId).notifier).logout();
-      botToast(
-        localizedMessage((l10n) => l10n.tracker_token_expired("AniList")),
-      );
+      _signOutRejectedToken();
       throw Exception("Token expired");
     }
     return mALOAuth.accessToken!;
@@ -554,27 +592,6 @@ class Anilist extends _$Anilist implements BaseTracker {
     };
   }
 
-  int parseDate(Map<String, dynamic> json, String dateKey) {
-    try {
-      final year = json[dateKey]['year'];
-      final month = json[dateKey]['month'];
-      final day = json[dateKey]['day'];
-      final date = DateTime(year, month, day);
-      return date.millisecondsSinceEpoch;
-    } catch (_) {
-      return DateTime(1970, 01, 01).millisecondsSinceEpoch;
-    }
-  }
-
-  Map<String, dynamic> createDate(int dateValue) {
-    if (dateValue == 0) {
-      return {"year": null, "month": null, "day": null};
-    }
-
-    final date = DateTime.fromMillisecondsSinceEpoch(dateValue);
-    return {"year": date.year, "month": date.month, "day": date.day};
-  }
-
   @override
   String displayScore(int score) {
     final prefs = trackRepository.getPreferenceById(syncId)!.prefs;
@@ -615,3 +632,7 @@ class Anilist extends _$Anilist implements BaseTracker {
     return true;
   }
 }
+
+/// AniList's 0-100 average on the 0-10 scale the other trackers use.
+double? anilistAverageOutOfTen(Object? average) =>
+    average is num ? average / 10 : null;

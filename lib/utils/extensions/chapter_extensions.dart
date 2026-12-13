@@ -178,7 +178,7 @@ extension ChapterExtension on Chapter {
             track.status = TrackStatus.completed;
             track.finishedReadingDate = DateTime.now().millisecondsSinceEpoch;
           } else {
-            track.status = manga.itemType == ItemType.manga
+            track.status = manga.itemType != ItemType.anime
                 ? TrackStatus.reading
                 : TrackStatus.watching;
             if (isFirstRead) {

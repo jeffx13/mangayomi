@@ -15,6 +15,7 @@ import 'package:mangayomi/services/trackers/kitsu.dart';
 import 'package:mangayomi/services/trackers/local_tracker.dart';
 import 'package:mangayomi/services/trackers/myanimelist.dart';
 import 'package:mangayomi/services/trackers/simkl.dart';
+import 'package:mangayomi/services/trackers/tracker_response.dart';
 import 'package:mangayomi/services/trackers/trakt_tv.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 part 'track_state_providers.g.dart';
@@ -33,8 +34,31 @@ class TrackerSync extends _$TrackerSync {
   void build() {}
 
   bool _told = false;
+  final _inFlight = <(int?, int?), Future<void>>{};
 
-  Future<void> update(Track track, ItemType itemType) async {
+  /// One update at a time per tracked entry, so a slow older update cannot
+  /// land after, or be stored over, a newer one.
+  Future<void> update(Track track, ItemType itemType) {
+    final key = (track.syncId, track.mangaId);
+    final run = (_inFlight[key] ?? Future<void>.value()).then(
+      (_) => _send(track, itemType),
+    );
+    _inFlight[key] = run;
+    return run.whenComplete(() {
+      if (identical(_inFlight[key], run)) _inFlight.remove(key);
+    });
+  }
+
+  Future<void> _send(Track track, ItemType itemType) async {
+    // Progress only moves forward here, so a stored row ahead of this one
+    // holds the newer state.
+    final stored = trackRepository
+        .getBySyncIdAndMangaId(track.syncId, track.mangaId)
+        .firstOrNull;
+    if (stored != null &&
+        (stored.lastChapterRead ?? 0) > (track.lastChapterRead ?? 0)) {
+      track = stored;
+    }
     try {
       await ref
           .read(
@@ -54,7 +78,7 @@ class TrackerSync extends _$TrackerSync {
       }
       // Permanently rejected (a deleted entry, an invalid request): report it,
       // and don't send it again at every launch.
-      if (_refused(e)) {
+      if (e is TrackerHttpException && e.isRefusal) {
         toastError(e, stack: stack, source: 'tracker');
         return;
       }
@@ -86,20 +110,6 @@ class TrackerSync extends _$TrackerSync {
       _retrying = null;
     }
   }();
-
-  /// An HTTP status the tracker returns for a request it will never accept:
-  /// a 4xx other than sign-in (401), timeout (408) and rate limit (429).
-  static bool _refused(Object error) {
-    final status = int.tryParse(
-      RegExp(r'HTTP (\d{3})').firstMatch('$error')?.group(1) ?? '',
-    );
-    return status != null &&
-        status >= 400 &&
-        status < 500 &&
-        status != 401 &&
-        status != 408 &&
-        status != 429;
-  }
 }
 
 @riverpod
@@ -215,7 +225,8 @@ class TrackState extends _$TrackState {
     }
   }
 
-  bool get _isManga => itemType == ItemType.manga;
+  // A novel is tracked as a manga: the trackers list novels with them.
+  bool get _isManga => itemType != null && itemType != ItemType.anime;
 
   Future setTrackSearch(
     TrackSearch trackSearch,

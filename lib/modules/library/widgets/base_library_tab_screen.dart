@@ -69,7 +69,7 @@ abstract class BaseLibraryTabScreenState<T extends ConsumerStatefulWidget>
     List<String>? hideItems,
     bool? animeOnly,
   ]) {
-    final types = hiddenItemTypes(
+    final types = visibleItemTypes(
       hideItems ?? ref.read(hideItemsStateProvider),
     );
 
