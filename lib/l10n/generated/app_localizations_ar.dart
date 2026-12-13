@@ -168,7 +168,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get empty_library => 'مكتبة فارغة';
 
   @override
-  String get search => 'بحث...';
+  String get search => 'بحث';
 
   @override
   String get no_recent_updates => 'لا تحديثات حديثة';

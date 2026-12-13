@@ -168,7 +168,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get empty_library => 'खाली पुस्तकालय';
 
   @override
-  String get search => 'खोजें...';
+  String get search => 'खोजें';
 
   @override
   String get no_recent_updates => 'कोई हालिया अपडेट नहीं';

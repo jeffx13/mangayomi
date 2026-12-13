@@ -167,7 +167,7 @@ class AppLocalizationsFa extends AppLocalizations {
   String get empty_library => 'کتابخانه خالی است';
 
   @override
-  String get search => 'جستجو...';
+  String get search => 'جستجو';
 
   @override
   String get no_recent_updates => 'هیچ به‌روزرسانی اخیری وجود ندارد';

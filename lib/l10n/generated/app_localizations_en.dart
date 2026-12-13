@@ -168,7 +168,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get empty_library => 'Empty library';
 
   @override
-  String get search => 'Search...';
+  String get search => 'Search';
 
   @override
   String get no_recent_updates => 'No recent updates';

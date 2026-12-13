@@ -170,7 +170,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get empty_library => 'Biblioteca vuota';
 
   @override
-  String get search => 'Cerca...';
+  String get search => 'Cerca';
 
   @override
   String get no_recent_updates => 'Nessun aggiornamento recente';

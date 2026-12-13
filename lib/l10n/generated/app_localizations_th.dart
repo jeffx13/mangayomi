@@ -167,7 +167,7 @@ class AppLocalizationsTh extends AppLocalizations {
   String get empty_library => 'ชั้นหนังสือว่างเปล่า';
 
   @override
-  String get search => 'ค้นหา...';
+  String get search => 'ค้นหา';
 
   @override
   String get no_recent_updates => 'ยังไม่มีการอัพเดท';

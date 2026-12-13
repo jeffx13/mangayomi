@@ -169,7 +169,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get empty_library => 'Boş Kütüphane';
 
   @override
-  String get search => 'Ara...';
+  String get search => 'Ara';
 
   @override
   String get no_recent_updates => 'Yakın Zamanda Güncelleme Yok';

@@ -170,7 +170,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get empty_library => 'Perpustakaan Kosong';
 
   @override
-  String get search => 'Cari...';
+  String get search => 'Cari';
 
   @override
   String get no_recent_updates => 'Tidak Ada Pembaruan Terbaru';

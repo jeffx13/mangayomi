@@ -166,7 +166,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get empty_library => '보관함이 비어있음';
 
   @override
-  String get search => '검색...';
+  String get search => '검색';
 
   @override
   String get no_recent_updates => '최근 업데이트 없음';

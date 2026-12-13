@@ -166,7 +166,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get empty_library => '空图书馆';
 
   @override
-  String get search => '搜索...';
+  String get search => '搜索';
 
   @override
   String get no_recent_updates => '无最近更新';

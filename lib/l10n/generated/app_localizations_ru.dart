@@ -170,7 +170,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get empty_library => 'Пустая библиотека';
 
   @override
-  String get search => 'Поиск...';
+  String get search => 'Поиск';
 
   @override
   String get no_recent_updates => 'Нет недавних обновлений';

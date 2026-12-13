@@ -420,7 +420,7 @@ abstract class AppLocalizations {
   /// No description provided for @search.
   ///
   /// In en, this message translates to:
-  /// **'Search...'**
+  /// **'Search'**
   String get search;
 
   /// No description provided for @no_recent_updates.

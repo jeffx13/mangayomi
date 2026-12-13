@@ -170,7 +170,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get empty_library => 'Biblioteca vacía';
 
   @override
-  String get search => 'Buscar...';
+  String get search => 'Buscar';
 
   @override
   String get no_recent_updates => 'No hay actualizaciones recientes';
@@ -6279,7 +6279,7 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
   String get empty_library => 'Biblioteca vacía';
 
   @override
-  String get search => 'Buscar...';
+  String get search => 'Buscar';
 
   @override
   String get no_recent_updates => 'No hay actualizaciones recientes';

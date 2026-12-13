@@ -170,7 +170,7 @@ class AppLocalizationsAs extends AppLocalizations {
   String get empty_library => 'খালী পুথিভঁৰাল';
 
   @override
-  String get search => 'সন্ধান...';
+  String get search => 'সন্ধান';
 
   @override
   String get no_recent_updates => 'শেহতীয়া আপডেট নাই';
