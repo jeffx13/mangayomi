@@ -5394,6 +5394,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get local_book_in_icloud => 'この本はまだ iCloud にあり、このデバイスにはありません。';
 
   @override
+  String get local_book_in_icloud_short => 'iCloud 上';
+
+  @override
+  String get local_book_cant_read => '読み込めません';
+
+  @override
   String local_book_unreadable_error(Object name, Object error) {
     return '$name を読み込めませんでした: $error';
   }

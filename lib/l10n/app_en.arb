@@ -2080,6 +2080,8 @@
   "local_formats_manga": "Each title is a folder of chapters: image folders, or CBZ, ZIP, CBT and TAR files. Images are JPG, PNG and WebP.",
   "local_formats_anime": "Each title is a folder of video files: MP4, MKV, MOV, AVI, FLV, WMV or MPEG.",
   "local_book_in_icloud": "This book is still in iCloud and is not on this device yet.",
+  "local_book_in_icloud_short": "In iCloud",
+  "local_book_cant_read": "Can't be read",
   "local_book_unreadable_error": "Couldn't read {name}: {error}",
   "@local_book_unreadable_error": {"placeholders": {"name": {}, "error": {}}},
   "local_source_summary": "{titles, plural, =1{1 title} other{{titles} titles}} in {folders, plural, =1{1 folder} other{{folders} folders}}",

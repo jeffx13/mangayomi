@@ -247,6 +247,7 @@ class _LocalSourceScreenState extends ConsumerState<LocalSourceScreen> {
             return UnreadableCard(
               name: unreadableName(file),
               reason: file.reason,
+              isComfortableGrid: isComfortable,
               onTap: () => _explain(file),
             );
           }
@@ -304,6 +305,7 @@ class _LocalSourceScreenState extends ConsumerState<LocalSourceScreen> {
             : Symbols.error_rounded,
       ),
       title: Text(unreadableName(file), maxLines: 2),
+      subtitle: Text(unreadableReasonLabel(context, file.reason)),
     ),
   );
 

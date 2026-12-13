@@ -1973,6 +1973,8 @@
   "local_formats_manga": "每部作品是一个包含章节的文件夹：图片文件夹，或 CBZ、ZIP、CBT、TAR 文件。图片为 JPG、PNG 和 WebP。",
   "local_formats_anime": "每部作品是一个视频文件夹：MP4、MKV、MOV、AVI、FLV、WMV 或 MPEG。",
   "local_book_in_icloud": "这本书还在 iCloud 中，尚未下载到此设备。",
+  "local_book_in_icloud_short": "在 iCloud 中",
+  "local_book_cant_read": "无法读取",
   "local_book_unreadable_error": "无法读取 {name}：{error}",
   "local_source_summary": "{folders}个文件夹中的 {titles} 部作品",
   "local_source_empty": "尚未找到内容",

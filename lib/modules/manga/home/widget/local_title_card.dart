@@ -154,44 +154,78 @@ class LocalTitleTile extends ConsumerWidget {
   }
 }
 
-/// A book the scan found but could not read: greyed, and a tap says why.
+/// A book the scan found but could not read: greyed, laid out as the
+/// grid's other cards, with why under its icon; a tap tells more.
 class UnreadableCard extends StatelessWidget {
   const UnreadableCard({
     super.key,
     required this.name,
     required this.reason,
+    required this.isComfortableGrid,
     required this.onTap,
   });
 
   final String name;
   final UnreadableReason reason;
+  final bool isComfortableGrid;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final tokens = context.shiori;
+    final box = ColoredBox(
+      color: tokens.color.ink2,
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(ShioriSpace.s8),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            spacing: ShioriSpace.s4,
+            children: [
+              Icon(
+                reason == UnreadableReason.notDownloaded
+                    ? Symbols.cloud_download_rounded
+                    : Symbols.error_rounded,
+                color: tokens.color.fgMuted,
+                size: tokens.scaled(32),
+              ),
+              Text(
+                unreadableReasonLabel(context, reason),
+                style: tokens.text.meta.copyWith(color: tokens.color.fgMuted),
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
     return Opacity(
       opacity: 0.55,
       child: CoverViewWidget(
         onTap: onTap,
+        isComfortableGrid: isComfortableGrid,
+        bottomTextWidget: BottomTextWidget(
+          maxLines: 1,
+          text: name,
+          isComfortableGrid: true,
+        ),
         children: [
-          SizedBox.expand(
-            child: ColoredBox(
-              color: tokens.color.ink2,
-              child: Center(
-                child: Icon(
-                  reason == UnreadableReason.notDownloaded
-                      ? Symbols.cloud_download_rounded
-                      : Symbols.error_rounded,
-                  color: tokens.color.fgMuted,
-                  size: tokens.scaled(32),
-                ),
-              ),
-            ),
-          ),
-          BottomTextWidget(text: name),
+          // Without an image the comfortable card lays its children out in a
+          // column, the compact one stacks them.
+          if (isComfortableGrid)
+            Expanded(child: box)
+          else ...[
+            SizedBox.expand(child: box),
+            BottomTextWidget(text: name),
+          ],
         ],
       ),
     );
   }
 }
+
+/// Why an unreadable book is greyed, in a few words.
+String unreadableReasonLabel(BuildContext context, UnreadableReason reason) =>
+    reason == UnreadableReason.notDownloaded
+    ? context.l10n.local_book_in_icloud_short
+    : context.l10n.local_book_cant_read;

@@ -9716,6 +9716,18 @@ abstract class AppLocalizations {
   /// **'This book is still in iCloud and is not on this device yet.'**
   String get local_book_in_icloud;
 
+  /// No description provided for @local_book_in_icloud_short.
+  ///
+  /// In en, this message translates to:
+  /// **'In iCloud'**
+  String get local_book_in_icloud_short;
+
+  /// No description provided for @local_book_cant_read.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t be read'**
+  String get local_book_cant_read;
+
   /// No description provided for @local_book_unreadable_error.
   ///
   /// In en, this message translates to:

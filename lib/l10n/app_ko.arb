@@ -1932,6 +1932,8 @@
   "local_formats_manga": "각 작품은 챕터가 들어 있는 폴더입니다. 이미지 폴더 또는 CBZ, ZIP, CBT, TAR 파일. 이미지는 JPG, PNG, WebP입니다.",
   "local_formats_anime": "각 작품은 동영상 파일이 들어 있는 폴더입니다. MP4, MKV, MOV, AVI, FLV, WMV, MPEG.",
   "local_book_in_icloud": "이 책은 아직 iCloud에 있고 이 기기에는 없습니다.",
+  "local_book_in_icloud_short": "iCloud에 있음",
+  "local_book_cant_read": "읽을 수 없음",
   "local_book_unreadable_error": "{name}을(를) 읽을 수 없습니다: {error}",
   "local_source_summary": "폴더 {folders}개에 작품 {titles}개",
   "local_source_empty": "아직 찾은 항목이 없습니다",

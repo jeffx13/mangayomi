@@ -5585,6 +5585,12 @@ class AppLocalizationsEs extends AppLocalizations {
       'This book is still in iCloud and is not on this device yet.';
 
   @override
+  String get local_book_in_icloud_short => 'In iCloud';
+
+  @override
+  String get local_book_cant_read => 'Can\'t be read';
+
+  @override
   String local_book_unreadable_error(Object name, Object error) {
     return 'Couldn\'t read $name: $error';
   }

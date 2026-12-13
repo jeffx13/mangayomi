@@ -5329,6 +5329,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get local_book_in_icloud => '这本书还在 iCloud 中，尚未下载到此设备。';
 
   @override
+  String get local_book_in_icloud_short => '在 iCloud 中';
+
+  @override
+  String get local_book_cant_read => '无法读取';
+
+  @override
   String local_book_unreadable_error(Object name, Object error) {
     return '无法读取 $name：$error';
   }

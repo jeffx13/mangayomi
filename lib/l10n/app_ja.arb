@@ -2034,6 +2034,8 @@
   "local_formats_manga": "各作品は章のフォルダです。画像フォルダ、または CBZ、ZIP、CBT、TAR ファイル。画像は JPG、PNG、WebP です。",
   "local_formats_anime": "各作品は動画ファイルのフォルダです。MP4、MKV、MOV、AVI、FLV、WMV、MPEG。",
   "local_book_in_icloud": "この本はまだ iCloud にあり、このデバイスにはありません。",
+  "local_book_in_icloud_short": "iCloud 上",
+  "local_book_cant_read": "読み込めません",
   "local_book_unreadable_error": "{name} を読み込めませんでした: {error}",
   "local_source_summary": "{folders} 個のフォルダに {titles} 作品",
   "local_source_empty": "まだ何も見つかりません",
