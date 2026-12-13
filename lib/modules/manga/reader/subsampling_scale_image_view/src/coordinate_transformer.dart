@@ -1,5 +1,10 @@
 import 'dart:ui' as ui;
 
+/// The rotation a page is shown at: [wideRotation] when it is wider than
+/// tall, none otherwise.
+int rotationForPage(int wideRotation, int width, int height) =>
+    width > height ? wideRotation : 0;
+
 /// Manages calculations and coordinate transformations between the following spaces:
 /// - View (v): real pixels on the screen
 /// - Source (s): logical coordinates in the image (oriented/rotated)
@@ -75,6 +80,14 @@ class CoordinateTransformer {
         return sRect;
     }
   }
+
+  /// The part of the file that a view rectangle shows, in file pixels
+  ui.Rect viewToFileRect(ui.Rect vRect) => fileSRect(
+    ui.Rect.fromPoints(
+      viewToSource(vRect.topLeft),
+      viewToSource(vRect.bottomRight),
+    ),
+  );
 
   /// Effective width of the source, taking rotation into account
   int get effectiveSWidth {

@@ -191,6 +191,9 @@ class ReaderScreen extends ConsumerWidget {
               resetTooltip: l10n.reset,
               onChanged: (v) => ref
                   .read(webtoonSidePaddingStateProvider.notifier)
+                  .set(v.round(), persist: false),
+              onChangeEnd: (v) => ref
+                  .read(webtoonSidePaddingStateProvider.notifier)
                   .set(v.round()),
             ),
           ],
@@ -305,6 +308,9 @@ class ReaderScreen extends ConsumerWidget {
                 resetTooltip: l10n.reset,
                 onChanged: (v) => ref
                     .read(flashIntervalStateProvider.notifier)
+                    .set(v.round(), persist: false),
+                onChangeEnd: (v) => ref
+                    .read(flashIntervalStateProvider.notifier)
                     .set(v.round()),
               ),
               ShioriSliderRow(
@@ -319,6 +325,9 @@ class ReaderScreen extends ConsumerWidget {
                     ref.read(flashDurationStateProvider.notifier).set(100),
                 resetTooltip: l10n.reset,
                 onChanged: (v) => ref
+                    .read(flashDurationStateProvider.notifier)
+                    .set(v.round(), persist: false),
+                onChangeEnd: (v) => ref
                     .read(flashDurationStateProvider.notifier)
                     .set(v.round()),
               ),

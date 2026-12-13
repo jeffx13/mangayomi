@@ -61,15 +61,15 @@ abstract class _$LocalFoldersState extends $Notifier<List<LocalFolder>> {
   }
 }
 
-/// Where new books go: the name of a local folder, the app's own by default.
+/// The local folder new books are added to; the app's own by default.
 
 @ProviderFor(BooksFolderNameState)
 final booksFolderNameStateProvider = BooksFolderNameStateProvider._();
 
-/// Where new books go: the name of a local folder, the app's own by default.
+/// The local folder new books are added to; the app's own by default.
 final class BooksFolderNameStateProvider
     extends $NotifierProvider<BooksFolderNameState, String> {
-  /// Where new books go: the name of a local folder, the app's own by default.
+  /// The local folder new books are added to; the app's own by default.
   BooksFolderNameStateProvider._()
     : super(
         from: null,
@@ -100,7 +100,7 @@ final class BooksFolderNameStateProvider
 String _$booksFolderNameStateHash() =>
     r'e13c38875ba82881eb829cef0e48a7a240cdce0d';
 
-/// Where new books go: the name of a local folder, the app's own by default.
+/// The local folder new books are added to; the app's own by default.
 
 abstract class _$BooksFolderNameState extends $Notifier<String> {
   String build();
@@ -183,10 +183,10 @@ abstract class _$DownloadLocalFolderNameState extends $Notifier<String?> {
 /// Mangayomi/local/MangaName/Chapter2.cbz
 /// Mangayomi/local/AnimeName/Episode1.mp4
 /// Mangayomi/local/NovelName/NovelName.epub
-/// Mangayomi/local/Book.epub (a title of its own, as a CBZ or video there)
+/// Mangayomi/local/Book.epub (a title on its own; also a CBZ or a video)
 /// ```
-/// A new EPUB book goes into the library; one removed from it stays out. A
-/// missing file is never removed: opening it says so.
+/// New EPUB books are added to the library; one removed from it stays out.
+/// A missing file is never removed: opening it shows that it's missing.
 /// **Supported filetypes:** (taken from lib/modules/library/providers/local_archive.dart, line 98)
 /// ```
 /// Videotypes:   mp4, mov, avi, flv, wmv, mpeg, mkv
@@ -207,10 +207,10 @@ final scanLocalLibraryProvider = ScanLocalLibraryProvider._();
 /// Mangayomi/local/MangaName/Chapter2.cbz
 /// Mangayomi/local/AnimeName/Episode1.mp4
 /// Mangayomi/local/NovelName/NovelName.epub
-/// Mangayomi/local/Book.epub (a title of its own, as a CBZ or video there)
+/// Mangayomi/local/Book.epub (a title on its own; also a CBZ or a video)
 /// ```
-/// A new EPUB book goes into the library; one removed from it stays out. A
-/// missing file is never removed: opening it says so.
+/// New EPUB books are added to the library; one removed from it stays out.
+/// A missing file is never removed: opening it shows that it's missing.
 /// **Supported filetypes:** (taken from lib/modules/library/providers/local_archive.dart, line 98)
 /// ```
 /// Videotypes:   mp4, mov, avi, flv, wmv, mpeg, mkv
@@ -231,10 +231,10 @@ final class ScanLocalLibraryProvider
   /// Mangayomi/local/MangaName/Chapter2.cbz
   /// Mangayomi/local/AnimeName/Episode1.mp4
   /// Mangayomi/local/NovelName/NovelName.epub
-  /// Mangayomi/local/Book.epub (a title of its own, as a CBZ or video there)
+  /// Mangayomi/local/Book.epub (a title on its own; also a CBZ or a video)
   /// ```
-  /// A new EPUB book goes into the library; one removed from it stays out. A
-  /// missing file is never removed: opening it says so.
+  /// New EPUB books are added to the library; one removed from it stays out.
+  /// A missing file is never removed: opening it shows that it's missing.
   /// **Supported filetypes:** (taken from lib/modules/library/providers/local_archive.dart, line 98)
   /// ```
   /// Videotypes:   mp4, mov, avi, flv, wmv, mpeg, mkv
@@ -269,20 +269,20 @@ final class ScanLocalLibraryProvider
 
 String _$scanLocalLibraryHash() => r'3e0d87f81daa32bae0ff00408972a8823d636fc2';
 
-/// The same, asked for (a pull to refresh): a failure, and books still
-/// coming down from iCloud Drive, are said.
+/// The same scan, when requested (pull to refresh): failures and books
+/// still downloading from iCloud Drive are reported.
 
 @ProviderFor(refreshLocalLibrary)
 final refreshLocalLibraryProvider = RefreshLocalLibraryProvider._();
 
-/// The same, asked for (a pull to refresh): a failure, and books still
-/// coming down from iCloud Drive, are said.
+/// The same scan, when requested (pull to refresh): failures and books
+/// still downloading from iCloud Drive are reported.
 
 final class RefreshLocalLibraryProvider
     extends $FunctionalProvider<AsyncValue<void>, void, FutureOr<void>>
     with $FutureModifier<void>, $FutureProvider<void> {
-  /// The same, asked for (a pull to refresh): a failure, and books still
-  /// coming down from iCloud Drive, are said.
+  /// The same scan, when requested (pull to refresh): failures and books
+  /// still downloading from iCloud Drive are reported.
   RefreshLocalLibraryProvider._()
     : super(
         from: null,
@@ -311,23 +311,23 @@ final class RefreshLocalLibraryProvider
 String _$refreshLocalLibraryHash() =>
     r'84aeb13a9a160ee891c3d2cb9658a86b81aa940b';
 
-/// Downloads the files of the local title at [link] that iCloud Drive keeps
-/// off the device, on any network, and reads them in: opening a book that
-/// came in on cellular.
+/// Downloads the iCloud Drive files of the local title at [link] that
+/// aren't on the device, on any network, and imports them: used when
+/// opening a book that arrived on cellular.
 
 @ProviderFor(downloadLocalTitle)
 final downloadLocalTitleProvider = DownloadLocalTitleFamily._();
 
-/// Downloads the files of the local title at [link] that iCloud Drive keeps
-/// off the device, on any network, and reads them in: opening a book that
-/// came in on cellular.
+/// Downloads the iCloud Drive files of the local title at [link] that
+/// aren't on the device, on any network, and imports them: used when
+/// opening a book that arrived on cellular.
 
 final class DownloadLocalTitleProvider
     extends $FunctionalProvider<AsyncValue<void>, void, FutureOr<void>>
     with $FutureModifier<void>, $FutureProvider<void> {
-  /// Downloads the files of the local title at [link] that iCloud Drive keeps
-  /// off the device, on any network, and reads them in: opening a book that
-  /// came in on cellular.
+  /// Downloads the iCloud Drive files of the local title at [link] that
+  /// aren't on the device, on any network, and imports them: used when
+  /// opening a book that arrived on cellular.
   DownloadLocalTitleProvider._({
     required DownloadLocalTitleFamily super.from,
     required String super.argument,
@@ -374,9 +374,9 @@ final class DownloadLocalTitleProvider
 String _$downloadLocalTitleHash() =>
     r'f3bf9b572da15bc0c0af4380bb5f30fbeef1b835';
 
-/// Downloads the files of the local title at [link] that iCloud Drive keeps
-/// off the device, on any network, and reads them in: opening a book that
-/// came in on cellular.
+/// Downloads the iCloud Drive files of the local title at [link] that
+/// aren't on the device, on any network, and imports them: used when
+/// opening a book that arrived on cellular.
 
 final class DownloadLocalTitleFamily extends $Family
     with $FunctionalFamilyOverride<FutureOr<void>, String> {
@@ -389,9 +389,9 @@ final class DownloadLocalTitleFamily extends $Family
         isAutoDispose: true,
       );
 
-  /// Downloads the files of the local title at [link] that iCloud Drive keeps
-  /// off the device, on any network, and reads them in: opening a book that
-  /// came in on cellular.
+  /// Downloads the iCloud Drive files of the local title at [link] that
+  /// aren't on the device, on any network, and imports them: used when
+  /// opening a book that arrived on cellular.
 
   DownloadLocalTitleProvider call(String link) =>
       DownloadLocalTitleProvider._(argument: link, from: this);

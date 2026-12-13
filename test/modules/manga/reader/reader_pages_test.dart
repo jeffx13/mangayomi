@@ -125,6 +125,30 @@ void main() {
     });
   });
 
+  group('forgetting decoded pages', () {
+    test('whole pages lose their measured size, slices keep theirs', () {
+      final manager = ChapterPreloadManager()..initialize(chapterPages(ch1, 2));
+      manager.pages[0]
+        ..loadedWidth = 1000
+        ..loadedHeight = 1400;
+      manager.splitPage(
+        1,
+        UChapDataPreload(ch1, null, null, null, null, 1, null, 1)
+          ..srcRect = const Rect.fromLTWH(0, 0, 500, 1400)
+          ..loadedWidth = 500
+          ..loadedHeight = 1400,
+        UChapDataPreload(ch1, null, null, null, null, 1, null, 1)
+          ..srcRect = const Rect.fromLTWH(500, 0, 500, 1400),
+      );
+
+      manager.forgetDecodedPages();
+
+      expect(manager.pages[0].loadedWidth, isNull);
+      expect(manager.pages[0].loadedHeight, isNull);
+      expect(manager.pages[1].loadedWidth, 500);
+    });
+  });
+
   group('preloading', () {
     test('the next chapter follows a transition page', () async {
       final manager = ChapterPreloadManager()..initialize(chapterPages(ch1, 3));

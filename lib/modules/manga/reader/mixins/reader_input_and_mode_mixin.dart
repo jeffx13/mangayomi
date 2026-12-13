@@ -74,8 +74,9 @@ mixin ReaderInputAndModeMixin<T extends ConsumerStatefulWidget>
     );
     final curIdx = currentDoublePageViewIndex;
     if (readerMode == null || curIdx == null) return;
+    onUserNavigated();
 
-    if (readerMode == ReaderMode.webtoon) {
+    if (readerMode.isContinuous) {
       final isHorizontal = readerMode.isHorizontalContinuous;
       final viewportSize = MediaQuery.sizeOf(context);
       final dimension = isHorizontal ? viewportSize.width : viewportSize.height;

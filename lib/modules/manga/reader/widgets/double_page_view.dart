@@ -30,9 +30,6 @@ class DoublePageView extends StatefulWidget {
   /// Background color setting.
   final BackgroundColor backgroundColor;
 
-  /// Callback for image load failure state.
-  final Function(bool)? onFailedToLoadImage;
-
   /// Whether to use the paged mode (with PhotoView zoom) or vertical mode.
   ///
   /// - `true`: Paged mode with pinch-to-zoom support (uses PhotoViewGallery)
@@ -64,7 +61,6 @@ class DoublePageView extends StatefulWidget {
     required this.pages,
     required this.backgroundColor,
     this.onLongPressData,
-    this.onFailedToLoadImage,
     this.isPagedMode = true,
     this.addTopPadding = true,
     this.scrollDirection = Axis.horizontal,
@@ -80,7 +76,6 @@ class DoublePageView extends StatefulWidget {
     required this.pages,
     required this.backgroundColor,
     this.onLongPressData,
-    this.onFailedToLoadImage,
     required this.scrollDirection,
     this.onZoomChanged,
     this.onControllerChanged,
@@ -95,7 +90,6 @@ class DoublePageView extends StatefulWidget {
     required this.pages,
     required this.backgroundColor,
     this.onLongPressData,
-    this.onFailedToLoadImage,
     this.addTopPadding = true,
   }) : isPagedMode = false,
        scrollDirection = Axis.vertical,
@@ -293,9 +287,6 @@ class _DoublePageViewState extends State<DoublePageView>
 
     return ImageViewVertical(
       data: pageData,
-      failedToLoadImage: (val) {
-        widget.onFailedToLoadImage?.call(val);
-      },
       onLongPressData: onLongPress,
       isHorizontal: true,
       onImageLoaded: (width, height) {
@@ -335,22 +326,14 @@ class _DoublePageViewState extends State<DoublePageView>
   }
 
   Widget? _buildCompletedState(SubsamplingImageState state) {
-    widget.onFailedToLoadImage?.call(false);
     return null; // Affiche l'image via MinSubsamplingImage
   }
 
   Widget _buildFailedState(SubsamplingImageState state, dynamic l10n) {
-    widget.onFailedToLoadImage?.call(true);
-
     return Container(
       color: getBackgroundColor(widget.backgroundColor),
       height: context.height(0.8),
-      child: ReaderPageError(
-        onRetry: () {
-          state.reLoadImage();
-          widget.onFailedToLoadImage?.call(false);
-        },
-      ),
+      child: ReaderPageError(onRetry: state.reLoadImage),
     );
   }
 }

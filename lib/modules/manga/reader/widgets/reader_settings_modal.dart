@@ -30,27 +30,10 @@ String _navLayoutName(int index, BuildContext context) {
   };
 }
 
-/// Settings modal for the manga reader using Riverpod providers directly.
-///
-/// This is a complete replacement for the _showModalSettings() method.
-/// It uses the same providers and matches the exact behavior.
+/// The manga reader's settings sheet.
 class ReaderSettingsModal {
-  /// Shows the settings modal.
-  ///
-  /// Parameters:
-  /// - [context]: The build context
-  /// - [vsync]: The ticker provider (usually the State object)
-  /// - [currentReaderModeProvider]: The provider for current reader mode
-  /// - [autoScrollPage]: ValueNotifier for auto-scroll page state
-  /// - [autoScroll]: ValueNotifier for auto-scroll running state
-  /// - [pageOffset]: ValueNotifier for page offset (scroll speed)
-  /// - [onReaderModeChanged]: Callback when reader mode changes
-  /// - [onAutoScrollSave]: Callback to save auto-scroll settings
-  /// - [onFullScreenToggle]: Callback to toggle fullscreen
-  /// - [onAutoPageScroll]: Callback to trigger auto-scroll
   static Future<void> show({
     required BuildContext context,
-    required TickerProvider vsync,
     required ProviderListenable<ReaderMode?> currentReaderModeProvider,
     required ValueNotifier<bool> autoScrollPage,
     required ValueNotifier<bool> autoScroll,
@@ -99,7 +82,6 @@ class ReaderSettingsModal {
         _CustomFilterTab(filterOn: filterOn),
       ],
       context: context,
-      vsync: vsync,
       fullWidth: true,
       // The page stays in sight: every setting here changes it.
       dimBehind: false,
@@ -198,40 +180,44 @@ class _ReadingModeTab extends ConsumerWidget {
                   resetTooltip: l10n.reset,
                   onChanged: (v) => ref
                       .read(webtoonSidePaddingStateProvider.notifier)
+                      .set(v.round(), persist: false),
+                  onChangeEnd: (v) => ref
+                      .read(webtoonSidePaddingStateProvider.notifier)
                       .set(v.round()),
                 ),
-                ValueListenableBuilder(
-                  valueListenable: autoScrollPage,
-                  builder: (context, enabled, _) => Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      ShioriSwitchRow(
-                        icon: Symbols.timer_rounded,
-                        title: l10n.auto_scroll,
-                        value: enabled,
-                        onChanged: (val) {
-                          onAutoScrollSave(val, pageOffset.value);
-                          autoScrollPage.value = val;
-                          onAutoScroll(val);
-                        },
-                      ),
-                      if (enabled)
-                        ValueListenableBuilder(
-                          valueListenable: pageOffset,
-                          builder: (context, speed, _) => ShioriSliderRow(
-                            title: l10n.speed,
-                            value: speed,
-                            min: 2,
-                            max: 30,
-                            divisions: 28,
-                            onChanged: (val) => pageOffset.value = val,
-                            onChangeEnd: (val) =>
-                                onAutoScrollSave(enabled, val),
-                          ),
+                if (readerMode.isVerticalContinuous)
+                  ValueListenableBuilder(
+                    valueListenable: autoScrollPage,
+                    builder: (context, enabled, _) => Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        ShioriSwitchRow(
+                          icon: Symbols.timer_rounded,
+                          title: l10n.auto_scroll,
+                          value: enabled,
+                          onChanged: (val) {
+                            onAutoScrollSave(val, pageOffset.value);
+                            autoScrollPage.value = val;
+                            onAutoScroll(val);
+                          },
                         ),
-                    ],
+                        if (enabled)
+                          ValueListenableBuilder(
+                            valueListenable: pageOffset,
+                            builder: (context, speed, _) => ShioriSliderRow(
+                              title: l10n.speed,
+                              value: speed.clamp(2.0, 30.0),
+                              min: 2,
+                              max: 30,
+                              divisions: 28,
+                              onChanged: (val) => pageOffset.value = val,
+                              onChangeEnd: (val) =>
+                                  onAutoScrollSave(enabled, val),
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
-                ),
               ],
             ),
           ShioriSettingsGroup(
@@ -440,6 +426,9 @@ class _GeneralTab extends ConsumerWidget {
                   resetTooltip: l10n.reset,
                   onChanged: (v) => ref
                       .read(flashIntervalStateProvider.notifier)
+                      .set(v.round(), persist: false),
+                  onChangeEnd: (v) => ref
+                      .read(flashIntervalStateProvider.notifier)
                       .set(v.round()),
                 ),
                 ShioriSliderRow(
@@ -454,6 +443,9 @@ class _GeneralTab extends ConsumerWidget {
                       ref.read(flashDurationStateProvider.notifier).set(100),
                   resetTooltip: l10n.reset,
                   onChanged: (v) => ref
+                      .read(flashDurationStateProvider.notifier)
+                      .set(v.round(), persist: false),
+                  onChangeEnd: (v) => ref
                       .read(flashDurationStateProvider.notifier)
                       .set(v.round()),
                 ),
@@ -502,7 +494,7 @@ class _CustomFilterTab extends ConsumerWidget {
       double min,
       double max,
       double defaultValue,
-      ValueChanged<double> set,
+      void Function(double value, {bool persist}) set,
     ) => ShioriSliderRow(
       title: label,
       value: value,
@@ -512,7 +504,8 @@ class _CustomFilterTab extends ConsumerWidget {
       defaultValue: defaultValue,
       onReset: () => set(defaultValue),
       resetTooltip: l10n.reset,
-      onChanged: set,
+      onChanged: (v) => set(v, persist: false),
+      onChangeEnd: set,
     );
 
     // The sheet scrolls; a tab is a column, not a list of its own.
@@ -543,7 +536,7 @@ class _CustomFilterTab extends ConsumerWidget {
                 -1,
                 1,
                 0,
-                (v) => ref.read(readerBrightnessStateProvider.notifier).set(v),
+                ref.read(readerBrightnessStateProvider.notifier).set,
               ),
               enhancement(
                 l10n.contrast,
@@ -551,7 +544,7 @@ class _CustomFilterTab extends ConsumerWidget {
                 0,
                 2,
                 1,
-                (v) => ref.read(readerContrastStateProvider.notifier).set(v),
+                ref.read(readerContrastStateProvider.notifier).set,
               ),
               enhancement(
                 l10n.saturation,
@@ -559,7 +552,7 @@ class _CustomFilterTab extends ConsumerWidget {
                 0,
                 2,
                 1,
-                (v) => ref.read(readerSaturationStateProvider.notifier).set(v),
+                ref.read(readerSaturationStateProvider.notifier).set,
               ),
             ],
           ),

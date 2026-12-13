@@ -154,6 +154,11 @@ Future<void> _scanDirectoryRecursive(
   }
 }
 
+/// Whether an archive entry is the cover: its file name starts with
+/// "cover", so "recovered_03.jpg" and "discover/01.png" are not.
+bool isArchiveCoverName(String path) =>
+    p.basename(path).toLowerCase().startsWith('cover');
+
 /// Check if a file is an image based on extension
 bool _isImageFile(String path) {
   if (_isHiddenSystemFile(path)) return false;
@@ -351,8 +356,8 @@ LocalArchive _extractFromArchiveFile(String path) {
       final filename = file.name;
       final data = file.content;
 
-      if (filename.toLowerCase().contains('cover')) {
-        localArchive.coverImage = data;
+      if (isArchiveCoverName(filename)) {
+        localArchive.coverImage ??= data;
       }
 
       localArchive.images!.add(
@@ -436,7 +441,7 @@ _extractMetadataFromImageFolder(String path) async {
       (file) =>
           file.isFile &&
           _isImageFile(file.name) &&
-          file.name.toLowerCase().contains('cover'),
+          isArchiveCoverName(file.name),
       orElse: () {
         // If no cover, get first image alphabetically
         final imageFiles =

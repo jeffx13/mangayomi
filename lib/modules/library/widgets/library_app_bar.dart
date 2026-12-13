@@ -46,7 +46,6 @@ class LibraryAppBar extends ConsumerWidget implements PreferredSizeWidget {
   final VoidCallback onSearchToggle;
   final VoidCallback onSearchClear;
   final ValueChanged<bool> onIgnoreFiltersChanged;
-  final TickerProvider vsync;
 
   /// Whether the library's switcher has scrolled out of sight; grouped, the
   /// title then names the media instead of the group.
@@ -69,7 +68,6 @@ class LibraryAppBar extends ConsumerWidget implements PreferredSizeWidget {
     required this.onSearchToggle,
     required this.onSearchClear,
     required this.onIgnoreFiltersChanged,
-    required this.vsync,
     this.headerCollapsed,
   });
 
@@ -246,7 +244,6 @@ class LibraryAppBar extends ConsumerWidget implements PreferredSizeWidget {
           onPressed: () {
             showLibrarySettingsSheet(
               context: context,
-              vsync: vsync,
               settings: settings,
               itemType: itemType,
               entries: libraryEntries,

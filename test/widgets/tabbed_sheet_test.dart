@@ -147,13 +147,12 @@ class _Host extends StatefulWidget {
   State<_Host> createState() => _HostState();
 }
 
-class _HostState extends State<_Host> with TickerProviderStateMixin {
+class _HostState extends State<_Host> {
   @override
   Widget build(BuildContext context) => Scaffold(
     body: TextButton(
       onPressed: () => customDraggableTabBar(
         context: context,
-        vsync: this,
         seeThroughTab: 1,
         seeThrough: widget.seeThrough,
         tabs: const [

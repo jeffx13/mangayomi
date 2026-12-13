@@ -105,23 +105,23 @@ final class ImportArchivesFromFileFamily extends $Family
   String toString() => r'importArchivesFromFileProvider';
 }
 
-/// A file opened in Mangayomi from Files or another app, taken into the
-/// books folder. [path] is the copy iOS's handover made in a folder of its
-/// own in tmp (ios/Runner/AppDelegate.swift, OpenedFiles), removed after.
+/// Imports a file opened in Mangayomi from Files or another app into the
+/// books folder. [path] is the copy iOS made in its own folder in tmp
+/// (ios/Runner/AppDelegate.swift, OpenedFiles); it is removed afterwards.
 
 @ProviderFor(openedFile)
 final openedFileProvider = OpenedFileFamily._();
 
-/// A file opened in Mangayomi from Files or another app, taken into the
-/// books folder. [path] is the copy iOS's handover made in a folder of its
-/// own in tmp (ios/Runner/AppDelegate.swift, OpenedFiles), removed after.
+/// Imports a file opened in Mangayomi from Files or another app into the
+/// books folder. [path] is the copy iOS made in its own folder in tmp
+/// (ios/Runner/AppDelegate.swift, OpenedFiles); it is removed afterwards.
 
 final class OpenedFileProvider
     extends $FunctionalProvider<AsyncValue<Manga?>, Manga?, FutureOr<Manga?>>
     with $FutureModifier<Manga?>, $FutureProvider<Manga?> {
-  /// A file opened in Mangayomi from Files or another app, taken into the
-  /// books folder. [path] is the copy iOS's handover made in a folder of its
-  /// own in tmp (ios/Runner/AppDelegate.swift, OpenedFiles), removed after.
+  /// Imports a file opened in Mangayomi from Files or another app into the
+  /// books folder. [path] is the copy iOS made in its own folder in tmp
+  /// (ios/Runner/AppDelegate.swift, OpenedFiles); it is removed afterwards.
   OpenedFileProvider._({
     required OpenedFileFamily super.from,
     required String super.argument,
@@ -167,9 +167,9 @@ final class OpenedFileProvider
 
 String _$openedFileHash() => r'5d533e197b0162b5d3b88d1d68fc06eec265e9bc';
 
-/// A file opened in Mangayomi from Files or another app, taken into the
-/// books folder. [path] is the copy iOS's handover made in a folder of its
-/// own in tmp (ios/Runner/AppDelegate.swift, OpenedFiles), removed after.
+/// Imports a file opened in Mangayomi from Files or another app into the
+/// books folder. [path] is the copy iOS made in its own folder in tmp
+/// (ios/Runner/AppDelegate.swift, OpenedFiles); it is removed afterwards.
 
 final class OpenedFileFamily extends $Family
     with $FunctionalFamilyOverride<FutureOr<Manga?>, String> {
@@ -182,9 +182,9 @@ final class OpenedFileFamily extends $Family
         isAutoDispose: true,
       );
 
-  /// A file opened in Mangayomi from Files or another app, taken into the
-  /// books folder. [path] is the copy iOS's handover made in a folder of its
-  /// own in tmp (ios/Runner/AppDelegate.swift, OpenedFiles), removed after.
+  /// Imports a file opened in Mangayomi from Files or another app into the
+  /// books folder. [path] is the copy iOS made in its own folder in tmp
+  /// (ios/Runner/AppDelegate.swift, OpenedFiles); it is removed afterwards.
 
   OpenedFileProvider call(String path) =>
       OpenedFileProvider._(argument: path, from: this);

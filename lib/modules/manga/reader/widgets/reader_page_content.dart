@@ -7,6 +7,7 @@ import 'package:mangayomi/modules/manga/reader/image_view_paged.dart';
 import 'package:mangayomi/modules/manga/reader/image_view_webtoon.dart';
 import 'package:mangayomi/modules/manga/reader/subsampling_scale_image_view/subsampling_scale_image_view.dart'
     as ssiv;
+import 'package:mangayomi/services/reader/tall_image_slices.dart';
 import 'package:mangayomi/services/reader/u_chap_data_preload.dart';
 import 'package:mangayomi/modules/manga/reader/utils/reader_page_index_math.dart';
 import 'package:mangayomi/modules/manga/reader/utils/webtoon_scroll_physics.dart';
@@ -62,7 +63,6 @@ class ReaderPageContent extends ConsumerWidget {
   final ssiv.SubsamplingScaleImageViewController Function(int index)
   pageControllerFor;
 
-  final void Function(int index, bool failed) onFailedToLoadImage;
   final void Function(int index, double width, double height) onWidePage;
 
   /// A page read top to bottom loaded much taller than wide.
@@ -96,7 +96,6 @@ class ReaderPageContent extends ConsumerWidget {
     required this.extendedController,
     required this.scrollDirection,
     required this.pageControllerFor,
-    required this.onFailedToLoadImage,
     required this.onWidePage,
     required this.onTallPage,
     required this.onPageImageLoaded,
@@ -109,6 +108,13 @@ class ReaderPageContent extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final bool isHorizontalContinuous = readerMode.isHorizontalContinuous;
+    // Cropping borders reads the whole image to find them, and reports the
+    // cropped size, which a slice cannot be cut from.
+    bool splitsTallPages() =>
+        !isHorizontalContinuous &&
+        pageMode != PageMode.doublePage &&
+        ref.read(splitTallImagesStateProvider) &&
+        !ref.read(cropBordersStateProvider);
 
     if (readerMode.isContinuous) {
       return ImageViewWebtoon(
@@ -131,9 +137,7 @@ class ReaderPageContent extends ConsumerWidget {
           context: context,
           data: data,
           manga: chapter.manga.value!,
-          chapterName: chapter.name!,
         ),
-        onFailedToLoadImage: onFailedToLoadImage,
         backgroundColor: backgroundColor,
         isDoublePageMode:
             pageMode == PageMode.doublePage && !isHorizontalContinuous,
@@ -149,15 +153,17 @@ class ReaderPageContent extends ConsumerWidget {
         onImageLoaded: (index, width, height) {
           if (ref.read(splitWidePagesStateProvider) && width > height * 1.2) {
             onWidePage(index, width, height);
-          } else if (!isHorizontalContinuous &&
-              pageMode != PageMode.doublePage &&
-              ref.read(splitTallImagesStateProvider) &&
-              // Cropping borders reads the whole image to find them, and
-              // reports the cropped size, which a slice cannot be cut from.
-              !ref.read(cropBordersStateProvider)) {
+          } else if (splitsTallPages()) {
             onTallPage(index, width, height);
           }
           onPageImageLoaded(index);
+        },
+        onImageSize: (index, width, height) {
+          if (!splitsTallPages() || tallImageSlices(width, height).isEmpty) {
+            return false;
+          }
+          onTallPage(index, width, height);
+          return true;
         },
       );
     }
@@ -213,9 +219,6 @@ class ReaderPageContent extends ConsumerWidget {
                   onControllerChanged: (controller, attached) {
                     onDoublePageControllerChanged(index, controller, attached);
                   },
-                  onFailedToLoadImage: (val) {
-                    onFailedToLoadImage(index, val);
-                  },
                   onImageLoaded: (pIdx, width, height) {
                     if (ref.read(splitWidePagesStateProvider) &&
                         width > height * 1.2) {
@@ -228,7 +231,6 @@ class ReaderPageContent extends ConsumerWidget {
                       context: context,
                       data: datas,
                       manga: chapter.manga.value!,
-                      chapterName: chapter.name!,
                     );
                   },
                 );
@@ -259,7 +261,6 @@ class ReaderPageContent extends ConsumerWidget {
                   controller: pageControllerFor(index),
                   isVisible: index == currentPageViewIndex,
                   backgroundColor: backgroundColor,
-                  onFailedToLoadImage: onFailedToLoadImage,
                   onWidePage: onWidePage,
                   onWideSinglePageLoaded: onWideSinglePageLoaded,
                 );
@@ -281,7 +282,6 @@ class ReaderPagedItem extends ConsumerWidget {
   final ssiv.SubsamplingScaleImageViewController controller;
   final bool isVisible;
   final BackgroundColor backgroundColor;
-  final void Function(int index, bool failed) onFailedToLoadImage;
   final void Function(int index, double width, double height) onWidePage;
   final void Function(int index) onWideSinglePageLoaded;
 
@@ -294,7 +294,6 @@ class ReaderPagedItem extends ConsumerWidget {
     required this.controller,
     required this.isVisible,
     required this.backgroundColor,
-    required this.onFailedToLoadImage,
     required this.onWidePage,
     required this.onWideSinglePageLoaded,
   });
@@ -332,22 +331,15 @@ class ReaderPagedItem extends ConsumerWidget {
           );
         }
         if (state.loadState == ssiv.LoadState.completed) {
-          onFailedToLoadImage(index, false);
           return null; // Dessine l'image via SubsamplingScaleImageView
         }
         if (state.loadState == ssiv.LoadState.failed) {
-          onFailedToLoadImage(index, true);
           return Container(
             color:
                 getBackgroundColor(backgroundColor) ??
                 context.shiori.color.ink0,
             height: context.height(0.8),
-            child: ReaderPageError(
-              onRetry: () {
-                state.reLoadImage();
-                onFailedToLoadImage(index, false);
-              },
-            ),
+            child: ReaderPageError(onRetry: state.reLoadImage),
           );
         }
         return const SizedBox.shrink();
@@ -356,7 +348,6 @@ class ReaderPagedItem extends ConsumerWidget {
         context: context,
         data: datas,
         manga: chapter.manga.value!,
-        chapterName: chapter.name!,
       ),
     );
   }

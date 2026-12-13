@@ -2,6 +2,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/modules/novel/utils/reading_time.dart';
 
 void main() {
+  int readingMinutesLeft(String html, double progress) =>
+      minutesLeft(readingMinutes(html), progress);
+
   final page = '<p>${List.filled(2300, 'word').join(' ')}</p>';
 
   test('words at 230 a minute, tags ignored', () {

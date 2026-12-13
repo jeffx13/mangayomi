@@ -413,7 +413,6 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
                     },
                     onIgnoreFiltersChanged: (val) =>
                         setState(() => _ignoreFiltersOnSearch = val),
-                    vsync: this,
                     headerCollapsed: _headerCollapsed,
                   ),
                   body: _withLibraryHeader(bodyForCategory()),
@@ -532,7 +531,6 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
           },
           onIgnoreFiltersChanged: (val) =>
               setState(() => _ignoreFiltersOnSearch = val),
-          vsync: this,
           headerCollapsed: _headerCollapsed,
         ),
         // A single category doesn't need the tab bar + TabBarView. The

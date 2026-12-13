@@ -42,13 +42,12 @@ class _Opener extends StatefulWidget {
   State<_Opener> createState() => _OpenerState();
 }
 
-class _OpenerState extends State<_Opener> with TickerProviderStateMixin {
+class _OpenerState extends State<_Opener> {
   @override
   Widget build(BuildContext context) => Scaffold(
     body: TextButton(
       onPressed: () => showLibrarySettingsSheet(
         context: context,
-        vsync: this,
         settings: widget.settings,
         itemType: ItemType.manga,
         entries: widget.entries,

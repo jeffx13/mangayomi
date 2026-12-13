@@ -1,107 +1,137 @@
+import 'dart:math';
 import 'dart:ui' as ui;
+
+import 'package:flutter/foundation.dart';
 
 import 'ffi_image_decoder.dart';
 
-/// Represents an image tile in the grid
+/// A piece of the page decoded at [sampleSize]. [sRect] is in the image
+/// file's own pixels, whatever rotation the page is shown at.
 class Tile {
   final ui.Rect sRect;
   final int sampleSize;
   bool visible = false;
   bool loading = false;
+  bool failed = false;
   ui.Image? image;
+
+  /// Counts the times the tile was released, so a decode that started before
+  /// can tell its result is no longer wanted.
+  int generation = 0;
 
   Tile({required this.sRect, required this.sampleSize});
 
-  /// Releases the graphical memory of the tile
-  void dispose() {
-    image?.dispose();
-    image = null;
+  /// Drops a decode in flight; its result is freed when it arrives.
+  void cancelLoad() {
+    generation++;
     if (loading) {
       ffiImageDecoder.cancel(this);
       loading = false;
     }
   }
+
+  /// Releases the graphical memory of the tile
+  void dispose() {
+    image?.dispose();
+    image = null;
+    failed = false;
+    cancelLoad();
+  }
 }
 
-/// Manages tiling partition and memory recycling
+/// The coarsest power-of-two sample size that still gives every screen pixel
+/// at least one decoded pixel. [scale] is screen pixels per image pixel;
+/// [smallestSide] keeps a decoded side from shrinking to nothing.
+int sampleSizeForScale(double scale, int smallestSide) {
+  var sample = 1;
+  while (sample * 2 * scale <= 1 && sample * 2 <= smallestSide) {
+    sample *= 2;
+  }
+  return sample;
+}
+
+/// The side of a tile along [length] image pixels, a multiple of [sample] so
+/// neighbours meet on decoded pixels. Tiles decode to about [maxTile] pixels
+/// a side, never a sliver: a side 1.4 tiles long stays one tile.
+@visibleForTesting
+int tileSide(int length, int sample, int maxTile) {
+  final decoded = length / sample;
+  final count = max(1, (decoded / maxTile).round());
+  return (decoded / count).ceil() * sample;
+}
+
+/// Splits the page into tiles at each power-of-two sample size from
+/// [baseSampleSize] down to 1, and keeps in memory only those the screen
+/// needs.
 class TilingEngine {
   Map<int, List<Tile>> tileMap = {};
-  int fullImageSampleSize = 1;
+
+  /// The coarsest layer: it lies under the sharper ones while they decode.
+  int baseSampleSize = 1;
   List<int> sortedKeys = [];
 
-  /// Initializes the tile grid for different sampleSizes (powers of 2)
   void initialiseTileMap({
     required int sWidth,
     required int sHeight,
-    required double maxTileWidth,
-    required double maxTileHeight,
+    required int maxTile,
     required int baseSampleSize,
-    required double viewWidth,
-    required double viewHeight,
   }) {
-    // Clears the old grid
     dispose();
+    this.baseSampleSize = baseSampleSize;
 
-    tileMap = {};
-    sortedKeys = [];
-    fullImageSampleSize = baseSampleSize;
-    int sampleSize = fullImageSampleSize;
-
-    while (true) {
-      final tile = Tile(
-        sRect: ui.Rect.fromLTRB(0, 0, sWidth.toDouble(), sHeight.toDouble()),
-        sampleSize: sampleSize,
-      );
-
-      tile.visible = (sampleSize == fullImageSampleSize);
-      tileMap[sampleSize] = [tile];
-
-      if (sampleSize == 1) {
-        break;
-      } else {
-        sampleSize = sampleSize ~/ 2;
-      }
+    for (var sample = baseSampleSize; sample >= 1; sample ~/= 2) {
+      final w = tileSide(sWidth, sample, maxTile);
+      final h = tileSide(sHeight, sample, maxTile);
+      tileMap[sample] = [
+        for (var top = 0; top < sHeight; top += h)
+          for (var left = 0; left < sWidth; left += w)
+            Tile(
+              sRect: ui.Rect.fromLTRB(
+                left.toDouble(),
+                top.toDouble(),
+                min(left + w, sWidth).toDouble(),
+                min(top + h, sHeight).toDouble(),
+              ),
+              sampleSize: sample,
+            ),
+      ];
     }
     sortedKeys = tileMap.keys.toList()..sort((a, b) => b.compareTo(a));
   }
 
-  /// Updates visibility and loads tiles.
-  /// Keeps loaded tiles visible without disposing them on scroll to ensure 0 FFI overhead during panning.
+  /// Loads the tiles of the base layer and of [targetSampleSize] that are on
+  /// screen or about to be, and frees the rest. [visible] is the part of the
+  /// page on screen, in file pixels. Tiles of other layers stay until the
+  /// target layer covers the screen, so zooming never drops to a blurrier
+  /// picture.
   void refreshRequiredTiles({
-    required double scale,
-    required ui.Offset vTranslate,
-    required ui.Size viewSize,
-    required int rotation,
-    required int sWidth,
-    required int sHeight,
+    required ui.Rect visible,
     required int targetSampleSize,
-    required Function(Tile tile) loadTileCallback,
+    required void Function(Tile tile) loadTile,
   }) {
-    for (final entry in tileMap.entries) {
-      final tiles = entry.value;
+    final window = visible.inflate(max(visible.width, visible.height) / 2);
+    final covered = (tileMap[targetSampleSize] ?? const <Tile>[])
+        .where((tile) => tile.sRect.overlaps(visible))
+        .every((tile) => tile.image != null);
 
-      for (final tile in tiles) {
-        if (tile.sampleSize == targetSampleSize) {
+    for (final grid in tileMap.values) {
+      for (final tile in grid) {
+        final inLayer =
+            tile.sampleSize == baseSampleSize ||
+            tile.sampleSize == targetSampleSize;
+        if (inLayer && tile.sRect.overlaps(window)) {
           tile.visible = true;
-          if (!tile.loading && tile.image == null) {
-            loadTileCallback(tile);
+          if (!tile.loading && !tile.failed && tile.image == null) {
+            loadTile(tile);
           }
-        } else if (tile.sampleSize != fullImageSampleSize) {
+        } else if (!inLayer && !covered && tile.image != null) {
+          continue;
+        } else {
           tile.visible = false;
           tile.dispose();
         }
       }
     }
-  }
-
-  /// Determines if the base layer is completely loaded
-  bool isBaseLayerReady() {
-    final baseGrid = tileMap[fullImageSampleSize];
-    if (baseGrid == null || baseGrid.isEmpty) return false;
-    for (final tile in baseGrid) {
-      if (tile.image == null) return false;
-    }
-    return true;
   }
 
   /// Disposes of all tiles
@@ -111,7 +141,7 @@ class TilingEngine {
         tile.dispose();
       }
     }
-    tileMap.clear();
-    sortedKeys.clear();
+    tileMap = {};
+    sortedKeys = [];
   }
 }

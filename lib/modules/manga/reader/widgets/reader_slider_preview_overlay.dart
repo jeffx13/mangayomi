@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -38,14 +40,9 @@ class ReaderSliderPreviewOverlay extends ConsumerWidget {
           return const SizedBox.shrink();
         }
         final actual = actualIndexOfChapterPage(index);
-        ImageProvider? image;
-        if (actual >= 0 && actual < pages.length) {
-          try {
-            image = pages[actual].getImageProvider(ref, false);
-          } catch (_) {
-            image = null;
-          }
-        }
+        final page = actual >= 0 && actual < pages.length
+            ? pages[actual]
+            : null;
         // Over the slider's thumb, as a video's frame follows
         // the finger: the slider's share of the way, mirrored
         // when reading right to left.
@@ -66,8 +63,9 @@ class ReaderSliderPreviewOverlay extends ConsumerWidget {
                 ),
                 child: Align(
                   alignment: Alignment(fraction * 2 - 1, 0),
-                  child: ReaderPagePreview(
-                    image: image,
+                  child: _PagePreview(
+                    key: ValueKey(actual),
+                    page: page,
                     label: '${currentIndexLabel(index)} / $totalPages',
                   ),
                 ),
@@ -77,5 +75,52 @@ class ReaderSliderPreviewOverlay extends ConsumerWidget {
         );
       },
     );
+  }
+}
+
+/// Fetches a remote page only once the slider rests on it, so a fast scrub
+/// does not download every page it passes.
+class _PagePreview extends ConsumerStatefulWidget {
+  const _PagePreview({super.key, required this.page, required this.label});
+
+  final UChapDataPreload? page;
+  final String label;
+
+  @override
+  ConsumerState<_PagePreview> createState() => _PagePreviewState();
+}
+
+class _PagePreviewState extends ConsumerState<_PagePreview> {
+  static const _settle = Duration(milliseconds: 200);
+
+  Timer? _timer;
+  late bool _settled = widget.page?.isLocale ?? false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!_settled) {
+      _timer = Timer(_settle, () => setState(() => _settled = true));
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ImageProvider? image;
+    final page = widget.page;
+    if (_settled && page != null) {
+      try {
+        image = page.getImageProvider(ref, false);
+      } catch (_) {
+        image = null;
+      }
+    }
+    return ReaderPagePreview(image: image, label: widget.label);
   }
 }

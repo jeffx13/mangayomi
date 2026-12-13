@@ -149,6 +149,10 @@ class PageNavigationService {
 mixin PageNavigationMixin<T extends StatefulWidget> on State<T> {
   PageNavigationService? _navigationService;
 
+  /// The reader's own keys, taps, wheel and slider call this when the user
+  /// takes the view somewhere, so nothing holds it to where the chapter opened.
+  void onUserNavigated() {}
+
   /// Initializes the navigation service with the required controllers.
   void initPageNavigation({
     required ListController listController,

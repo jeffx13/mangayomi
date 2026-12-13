@@ -1018,7 +1018,6 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
             if (ttsSupported) const TtsSettingsTab(),
           ],
           context: context,
-          vsync: this,
         );
         if (!autoScrollAlreadyFalse || _autoScroll.value) {
           if (_autoScrollPage.value && _isContinuousMode()) {

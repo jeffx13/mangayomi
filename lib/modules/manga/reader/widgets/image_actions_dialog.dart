@@ -30,17 +30,17 @@ class ImageActionsDialog {
   /// - [context]: Build context
   /// - [data]: The page data containing the image
   /// - [manga]: The manga the image belongs to
-  /// - [chapterName]: Name of the chapter (for file naming)
   static Future<void> show({
     required BuildContext context,
     required UChapDataPreload data,
     required Manga manga,
-    required String chapterName,
   }) async {
     final imageBytes = await data.getImageBytes;
     if (imageBytes == null || !context.mounted) return;
 
-    final name = "${manga.name} $chapterName - ${data.pageIndex}".replaceAll(
+    final chapterName = data.chapter?.name ?? '';
+    final pageNumber = (data.index ?? 0) + 1;
+    final name = "${manga.name} $chapterName - $pageNumber".replaceAll(
       RegExp(r'[^a-zA-Z0-9 .()\-\s]'),
       '_',
     );

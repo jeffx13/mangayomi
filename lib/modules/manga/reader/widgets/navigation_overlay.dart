@@ -117,19 +117,9 @@ class ReaderNavigationOverlay extends StatelessWidget {
   }
 
   Widget _buildLShaped() {
-    final leftAction = (_shouldInvertHorizontal ^ _shouldInvertVertical)
-        ? _nextText
-        : _prevText;
-    final leftColor = (_shouldInvertHorizontal ^ _shouldInvertVertical)
-        ? _nextColor
-        : _prevColor;
-
-    final rightAction = (_shouldInvertHorizontal ^ _shouldInvertVertical)
-        ? _prevText
-        : _nextText;
-    final rightColor = (_shouldInvertHorizontal ^ _shouldInvertVertical)
-        ? _prevColor
-        : _nextColor;
+    final flipped = _shouldInvertHorizontal ^ _shouldInvertVertical;
+    final (leftColor, leftAction) = flipped ? _hRight : _hLeft;
+    final (rightColor, rightAction) = flipped ? _hLeft : _hRight;
 
     return Column(
       children: [
@@ -213,6 +203,9 @@ class _Zone extends StatelessWidget {
   final _Tint tint;
   final _Action action;
 
+  // Below this width the pill has no room for a label beside its icon.
+  static const _labelMinWidth = 80.0;
+
   @override
   Widget build(BuildContext context) {
     final c = context.shiori.color;
@@ -227,43 +220,48 @@ class _Zone extends StatelessWidget {
       _Action.previous => (Symbols.arrow_back_rounded, l10n.tap_zone_previous),
       _Action.menu => (Symbols.menu_rounded, l10n.tap_zone_menu),
     };
+    final icon0 = Icon(
+      icon,
+      size: context.shiori.scaled(18),
+      color: Colors.white,
+    );
     return DecoratedBox(
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.35),
         border: Border.all(color: c.ink0.withValues(alpha: 0.4), width: 0.5),
       ),
-      child: Center(
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: ShioriScrim.underText,
-            borderRadius: BorderRadius.circular(ShioriShape.pill),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: ShioriSpace.s12,
-              vertical: ShioriSpace.s4,
+      child: LayoutBuilder(
+        builder: (context, box) => Center(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: ShioriScrim.underText,
+              borderRadius: BorderRadius.circular(ShioriShape.pill),
             ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              spacing: ShioriSpace.s4,
-              children: [
-                Icon(
-                  icon,
-                  size: context.shiori.scaled(18),
-                  color: Colors.white,
-                ),
-                Flexible(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.shiori.text.row.copyWith(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w700,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: ShioriSpace.s12,
+                vertical: ShioriSpace.s4,
+              ),
+              child: box.maxWidth < _labelMinWidth
+                  ? Semantics(label: label, child: icon0)
+                  : Row(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: ShioriSpace.s4,
+                      children: [
+                        icon0,
+                        Flexible(
+                          child: Text(
+                            label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: context.shiori.text.row.copyWith(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                ),
-              ],
             ),
           ),
         ),

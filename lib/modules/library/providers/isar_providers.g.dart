@@ -97,18 +97,18 @@ final class GetAllMangaStreamFamily extends $Family
   String toString() => r'getAllMangaStreamProvider';
 }
 
-/// The library's titles of [categoryId], or of none with [withoutCategories],
-/// from the one list of them all: the same list until the library changes,
-/// so what is filtered from it is cached too. A new list on every build
-/// filtered the whole library again each time.
+/// The library titles in [categoryId], or without a category when
+/// [withoutCategories], filtered from the one list of all titles. That list
+/// stays the same until the library changes, so the filtered result is
+/// cached too; building a new list on every build refiltered the library.
 
 @ProviderFor(libraryCategoryManga)
 final libraryCategoryMangaProvider = LibraryCategoryMangaFamily._();
 
-/// The library's titles of [categoryId], or of none with [withoutCategories],
-/// from the one list of them all: the same list until the library changes,
-/// so what is filtered from it is cached too. A new list on every build
-/// filtered the whole library again each time.
+/// The library titles in [categoryId], or without a category when
+/// [withoutCategories], filtered from the one list of all titles. That list
+/// stays the same until the library changes, so the filtered result is
+/// cached too; building a new list on every build refiltered the library.
 
 final class LibraryCategoryMangaProvider
     extends
@@ -118,10 +118,10 @@ final class LibraryCategoryMangaProvider
           AsyncValue<List<Manga>>
         >
     with $Provider<AsyncValue<List<Manga>>> {
-  /// The library's titles of [categoryId], or of none with [withoutCategories],
-  /// from the one list of them all: the same list until the library changes,
-  /// so what is filtered from it is cached too. A new list on every build
-  /// filtered the whole library again each time.
+  /// The library titles in [categoryId], or without a category when
+  /// [withoutCategories], filtered from the one list of all titles. That list
+  /// stays the same until the library changes, so the filtered result is
+  /// cached too; building a new list on every build refiltered the library.
   LibraryCategoryMangaProvider._({
     required LibraryCategoryMangaFamily super.from,
     required ({ItemType itemType, int? categoryId, bool withoutCategories})
@@ -185,10 +185,10 @@ final class LibraryCategoryMangaProvider
 String _$libraryCategoryMangaHash() =>
     r'2fb37bd8c6ea986961024443f615da34c56c6894';
 
-/// The library's titles of [categoryId], or of none with [withoutCategories],
-/// from the one list of them all: the same list until the library changes,
-/// so what is filtered from it is cached too. A new list on every build
-/// filtered the whole library again each time.
+/// The library titles in [categoryId], or without a category when
+/// [withoutCategories], filtered from the one list of all titles. That list
+/// stays the same until the library changes, so the filtered result is
+/// cached too; building a new list on every build refiltered the library.
 
 final class LibraryCategoryMangaFamily extends $Family
     with
@@ -205,10 +205,10 @@ final class LibraryCategoryMangaFamily extends $Family
         isAutoDispose: true,
       );
 
-  /// The library's titles of [categoryId], or of none with [withoutCategories],
-  /// from the one list of them all: the same list until the library changes,
-  /// so what is filtered from it is cached too. A new list on every build
-  /// filtered the whole library again each time.
+  /// The library titles in [categoryId], or without a category when
+  /// [withoutCategories], filtered from the one list of all titles. That list
+  /// stays the same until the library changes, so the filtered result is
+  /// cached too; building a new list on every build refiltered the library.
 
   LibraryCategoryMangaProvider call({
     required ItemType itemType,

@@ -18,7 +18,7 @@ extension SubsamplingPan on SubsamplingScaleImageViewController {
     final transformer = CoordinateTransformer(
       scale: s._scale,
       vTranslate: s._vTranslate,
-      rotation: s.widget.rotation,
+      rotation: s._rotation,
       sWidth: s._sWidth,
       sHeight: s._sHeight,
     );
@@ -64,7 +64,7 @@ extension SubsamplingPan on SubsamplingScaleImageViewController {
     final transformer = CoordinateTransformer(
       scale: s._scale,
       vTranslate: s._vTranslate,
-      rotation: s.widget.rotation,
+      rotation: s._rotation,
       sWidth: s._sWidth,
       sHeight: s._sHeight,
     );

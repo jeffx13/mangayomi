@@ -63,17 +63,17 @@ abstract class _$TotalChapterCacheSizeState extends $Notifier<String> {
   }
 }
 
-/// What the downloads take in the download folder, formatted.
+/// The space downloads take in the download folder, formatted.
 
 @ProviderFor(downloadsSize)
 final downloadsSizeProvider = DownloadsSizeProvider._();
 
-/// What the downloads take in the download folder, formatted.
+/// The space downloads take in the download folder, formatted.
 
 final class DownloadsSizeProvider
     extends $FunctionalProvider<AsyncValue<String>, String, FutureOr<String>>
     with $FutureModifier<String>, $FutureProvider<String> {
-  /// What the downloads take in the download folder, formatted.
+  /// The space downloads take in the download folder, formatted.
   DownloadsSizeProvider._()
     : super(
         from: null,

@@ -14,7 +14,6 @@ class SubsamplingImageRenderWidget extends LeafRenderObjectWidget {
   final int rotation;
   final int sWidth;
   final int sHeight;
-  final bool showDebug;
   final Color? color;
   final BlendMode? colorBlendMode;
   final FilterQuality filterQuality;
@@ -28,7 +27,6 @@ class SubsamplingImageRenderWidget extends LeafRenderObjectWidget {
     required this.rotation,
     required this.sWidth,
     required this.sHeight,
-    required this.showDebug,
     this.color,
     this.colorBlendMode,
     required this.filterQuality,
@@ -166,7 +164,8 @@ class RenderSubsamplingImage extends RenderBox {
     markNeedsLayout();
   }
 
-  final Paint _paint = Paint()..isAntiAlias = true;
+  // Smoothed edges would leave a faint seam between neighbouring tiles.
+  final Paint _paint = Paint()..isAntiAlias = false;
 
   @override
   void performLayout() {

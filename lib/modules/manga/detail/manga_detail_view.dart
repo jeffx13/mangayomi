@@ -64,8 +64,7 @@ class MangaDetailView extends ConsumerStatefulWidget {
   ConsumerState<MangaDetailView> createState() => _MangaDetailViewState();
 }
 
-class _MangaDetailViewState extends ConsumerState<MangaDetailView>
-    with TickerProviderStateMixin {
+class _MangaDetailViewState extends ConsumerState<MangaDetailView> {
   /// The chapter list the links were last loaded for.
   List<Chapter>? _linksFrom;
 
@@ -690,7 +689,6 @@ class _MangaDetailViewState extends ConsumerState<MangaDetailView>
       manga: widget.manga!,
       itemType: widget.itemType,
       isLocalArchive: isLocalArchive,
-      vsync: this,
     );
   }
 }

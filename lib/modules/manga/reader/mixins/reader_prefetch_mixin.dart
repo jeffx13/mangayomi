@@ -15,7 +15,9 @@ import 'package:mangayomi/providers/reader_state_provider.dart';
 import 'package:mangayomi/services/http/custom_extended_image_provider.dart';
 import 'package:mangayomi/services/downloaded_chapter.dart';
 import 'package:mangayomi/services/get_chapter_pages.dart';
+import 'package:mangayomi/utils/error_toast.dart';
 import 'package:mangayomi/utils/extensions/others.dart';
+import 'package:mangayomi/utils/log/logger.dart';
 
 /// Handles background chapter preloading, evicted archive page reloading,
 /// ordered image prefetching, and wide-page splitting for the manga reader.
@@ -24,7 +26,6 @@ mixin ReaderPrefetchMixin<T extends ConsumerStatefulWidget>
   bool isNextChapterPreloading = false;
   int _prefetchSessionId = 0;
   bool isLastPageTransition = false;
-  final List<int> cropBorderCheckList = [];
   Timer? evictionAndPrefetchDebounce;
 
   int get pagePreloadAmount => ref.read(pagePreloadAmountStateProvider);
@@ -56,7 +57,14 @@ mixin ReaderPrefetchMixin<T extends ConsumerStatefulWidget>
           isLastPageTransition = true;
         });
       }
-    } catch (_) {}
+    } catch (e, st) {
+      recordError(
+        e,
+        stack: st,
+        source: 'reader_prefetch',
+        level: LogLevel.warning,
+      );
+    }
   }
 
   void preloadNextChapterData(GetChapterPagesModel chapterData, Chapter chap) {
@@ -71,7 +79,14 @@ mixin ReaderPrefetchMixin<T extends ConsumerStatefulWidget>
           setState(() {});
         }
       });
-    } catch (_) {}
+    } catch (e, st) {
+      recordError(
+        e,
+        stack: st,
+        source: 'reader_prefetch',
+        level: LogLevel.warning,
+      );
+    }
   }
 
   /// Proactively starts loading adjacent chapters at reader init.
@@ -89,6 +104,11 @@ mixin ReaderPrefetchMixin<T extends ConsumerStatefulWidget>
         isNextChapterPreloading = false;
         return;
       }
+      if (!activeReaderControllerForPrefetch.hasNextChapter) {
+        isNextChapterPreloading = false;
+        addLastPageTransition(chapter);
+        return;
+      }
       final nextChapter = activeReaderControllerForPrefetch.getNextChapter();
       if (isChapterLoaded(nextChapter)) {
         isNextChapterPreloading = false;
@@ -101,11 +121,14 @@ mixin ReaderPrefetchMixin<T extends ConsumerStatefulWidget>
         preloadNextChapterData(value, chapter);
       }
       isNextChapterPreloading = false;
-    } on RangeError {
+    } catch (e, st) {
       isNextChapterPreloading = false;
-      addLastPageTransition(chapter);
-    } catch (_) {
-      isNextChapterPreloading = false;
+      recordError(
+        e,
+        stack: st,
+        source: 'reader_prefetch',
+        level: LogLevel.warning,
+      );
     }
   }
 
@@ -202,6 +225,18 @@ mixin ReaderPrefetchMixin<T extends ConsumerStatefulWidget>
 
           final provider = page.getImageProvider(ref, true);
           if (provider is CustomExtendedNetworkImageProvider) {
+            final cached = page.resolvedFilePath;
+            if (cached != null) {
+              final file = File(cached);
+              if (await file.exists()) {
+                // Already on disk: only keep it fresh for the cache's LRU.
+                unawaited(
+                  file.setLastModified(DateTime.now()).catchError((_) {}),
+                );
+                continue;
+              }
+              page.resolvedFilePath = null;
+            }
             await provider.getNetworkImageData();
             if (page.resolvedFilePath == null) {
               final path = await page.getLocalFilePath;
@@ -221,10 +256,7 @@ mixin ReaderPrefetchMixin<T extends ConsumerStatefulWidget>
     final chapter = activeChapterForPrefetch;
     await checkAndReloadEvictedPages(chapter);
 
-    final evictedIndices = preloadManager.evictOldChapters(chapter);
-    for (final evictedIdx in evictedIndices) {
-      cropBorderCheckList.remove(evictedIdx);
-    }
+    preloadManager.evictOldChapters(chapter);
 
     unawaited(prefetchPagesInOrder());
   }

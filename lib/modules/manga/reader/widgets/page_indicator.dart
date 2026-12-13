@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -43,8 +45,16 @@ class PageIndicator extends ConsumerWidget {
       child: ValueListenableBuilder<int>(
         valueListenable: currentPageListenable,
         builder: (context, currentIndex, child) {
+          final mediaQuery = MediaQuery.of(context);
           return Padding(
-            padding: const EdgeInsets.only(bottom: ShioriSpace.s8),
+            padding: EdgeInsets.only(
+              bottom:
+                  max(
+                    mediaQuery.viewPadding.bottom,
+                    mediaQuery.systemGestureInsets.bottom,
+                  ) +
+                  ShioriSpace.s8,
+            ),
             child: ShioriOverlayLabel(
               '${formatCurrentIndex(currentIndex)} / $totalPages',
             ),

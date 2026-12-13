@@ -12,7 +12,6 @@ import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/services/chapter_cache.dart';
 import 'package:mangayomi/services/get_chapter_pages.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
-import 'package:mangayomi/utils/system_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 
@@ -55,6 +54,22 @@ class MangaReaderView extends ConsumerWidget {
         if (chapterData.isRefreshing || chapterData.isReloading) {
           return scaffoldWith(context, ref, stored, const ProgressCenter());
         }
+        final manga = stored?.manga.value;
+        if (error is SourceNotInstalled && manga != null) {
+          // Retrying cannot install the extension: offer to move the series
+          // to a source that is.
+          return scaffoldWith(
+            context,
+            ref,
+            stored,
+            ErrorState(
+              message: l10n.source_not_added,
+              secondaryLabel: l10n.migrate,
+              secondaryIcon: Symbols.swap_horiz_rounded,
+              onSecondary: () => context.push('/migrate', extra: manga),
+            ),
+          );
+        }
         return scaffoldWith(
           context,
           ref,
@@ -87,7 +102,6 @@ class MangaReaderView extends ConsumerWidget {
               secondaryIcon: Symbols.public_rounded,
               onSecondary: webView == null ? null : openWebView,
             ),
-            restoreUi: true,
           );
         }
 
@@ -105,32 +119,33 @@ class MangaReaderView extends ConsumerWidget {
     BuildContext context,
     WidgetRef ref,
     Chapter? chapter,
-    Widget body, {
-    bool restoreUi = false,
-  }) {
-    return Scaffold(
-      backgroundColor: context.shiori.color.ink0,
-      appBar: AppBar(
-        titleSpacing: 0,
-        centerTitle: false,
-        title: ChapterBarTitle(chapter: chapter),
-        // scaffoldWith is only the loading / error / no-pages states, whose
-        // bodies have nothing focusable. Without this the d-pad has no starting
-        // point on TV and cannot even reach the back button. IconButton, not
-        // BackButton, because only IconButton takes autofocus.
-        leading: IconButton(
-          tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-          autofocus: isTv,
-          icon: const BackButtonIcon(),
-          onPressed: () {
-            if (restoreUi) {
-              restoreSystemUI();
-            }
-            Navigator.of(context).pop();
-          },
+    Widget body,
+  ) {
+    // A chapter switch leaves the previous reader's screen state held for this
+    // route; backing out before the pages load must give it back.
+    return PopScope(
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) releaseReaderScreen();
+      },
+      child: Scaffold(
+        backgroundColor: context.shiori.color.ink0,
+        appBar: AppBar(
+          titleSpacing: 0,
+          centerTitle: false,
+          title: ChapterBarTitle(chapter: chapter),
+          // scaffoldWith is only the loading / error / no-pages states, whose
+          // bodies have nothing focusable. Without this the d-pad has no starting
+          // point on TV and cannot even reach the back button. IconButton, not
+          // BackButton, because only IconButton takes autofocus.
+          leading: IconButton(
+            tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+            autofocus: isTv,
+            icon: const BackButtonIcon(),
+            onPressed: () => Navigator.of(context).pop(),
+          ),
         ),
+        body: body,
       ),
-      body: body,
     );
   }
 }

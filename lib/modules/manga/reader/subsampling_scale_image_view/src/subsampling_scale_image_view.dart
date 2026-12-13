@@ -1,15 +1,13 @@
 import 'dart:async';
-import 'dart:ffi';
 import 'dart:math';
 import 'dart:ui' as ui;
 
-import 'package:ffi/ffi.dart';
-import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 
 import 'coordinate_transformer.dart';
 import 'page_pan_forwarding.dart';
+import 'pinch_translation.dart';
 import 'row_pan.dart';
 import 'ffi_image_decoder.dart';
 import 'subsampling_image_painter.dart';
@@ -55,10 +53,8 @@ class SubsamplingScaleImageViewController extends ChangeNotifier {
   int get sWidth => _state?._sWidth ?? 0;
   int get sHeight => _state?._sHeight ?? 0;
 
-  ui.Size get imageSize {
-    if (_state == null) return ui.Size.zero;
-    return ui.Size(_state!._sWidth.toDouble(), _state!._sHeight.toDouble());
-  }
+  /// The rotation the page is shown at: 0, 90, 180 or 270 degrees.
+  int get rotation => _state?._rotation ?? 0;
 
   /// Current visible center (in source coordinates)
   ui.Offset? get center {
@@ -67,7 +63,7 @@ class SubsamplingScaleImageViewController extends ChangeNotifier {
     final transformer = CoordinateTransformer(
       scale: s._scale,
       vTranslate: s._vTranslate,
-      rotation: s.widget.rotation,
+      rotation: s._rotation,
       sWidth: s._sWidth,
       sHeight: s._sHeight,
     );
@@ -107,52 +103,6 @@ class SubsamplingScaleImageViewController extends ChangeNotifier {
     Duration duration = ShioriMotion.enter,
   }) {
     _state?._animateScaleAndTranslation(targetScale, targetTranslate, duration);
-  }
-
-  // ── Coordinate Conversion ────────────────────────────────────────────────
-
-  /// Converts a view (screen) point to image source coordinates.
-  ui.Offset? viewToSourceCoord(ui.Offset viewPoint) {
-    final s = _state;
-    if (s == null || !s._isInitialized) return null;
-    return CoordinateTransformer(
-      scale: s._scale,
-      vTranslate: s._vTranslate,
-      rotation: s.widget.rotation,
-      sWidth: s._sWidth,
-      sHeight: s._sHeight,
-    ).vCoordToSCoord(viewPoint);
-  }
-
-  /// Converts an image source point to view (screen) coordinates.
-  ui.Offset? sourceToViewCoord(ui.Offset sourcePoint) {
-    final s = _state;
-    if (s == null || !s._isInitialized) return null;
-    return CoordinateTransformer(
-      scale: s._scale,
-      vTranslate: s._vTranslate,
-      rotation: s.widget.rotation,
-      sWidth: s._sWidth,
-      sHeight: s._sHeight,
-    ).sCoordToVCoord(sourcePoint);
-  }
-
-  /// Returns the visible rectangle of the source (in source coordinates).
-  ui.Rect? visibleSourceRect() {
-    final s = _state;
-    if (s == null || !s._isInitialized) return null;
-    final transformer = CoordinateTransformer(
-      scale: s._scale,
-      vTranslate: s._vTranslate,
-      rotation: s.widget.rotation,
-      sWidth: s._sWidth,
-      sHeight: s._sHeight,
-    );
-    final topLeft = transformer.vCoordToSCoord(ui.Offset.zero);
-    final bottomRight = transformer.vCoordToSCoord(
-      ui.Offset(s._viewSize.width, s._viewSize.height),
-    );
-    return ui.Rect.fromPoints(topLeft, bottomRight);
   }
 }
 
@@ -198,19 +148,18 @@ class SubsamplingScaleImageView extends StatefulWidget {
 
   // ── Rotation and gestures ───────────────────────────────────────────────────────
 
-  /// Image rotation: 0, 90, 180, or 270 degrees.
-  final int rotation;
+  /// The rotation of a page wider than tall (0, 90, 180 or 270 degrees),
+  /// decided from the page's real size; 0 leaves every page upright.
+  final int wideRotation;
   final bool panEnabled;
   final bool zoomEnabled;
   final bool quickScaleEnabled;
-  final bool showDebug;
   final bool isVisible;
 
   // ── Image processing ───────────────────────────────────────────────────────
 
   /// Automatically crops white/black/transparent borders.
   final bool cropBorders;
-  final double parentScale;
 
   // ── Layout ──────────────────────────────────────────────────────────────
 
@@ -226,16 +175,11 @@ class SubsamplingScaleImageView extends StatefulWidget {
 
   // ── Zoom limits ────────────────────────────────────────────────────────
 
-  /// Maximum allowed scale. null = 8× minimum scale.
-  final double? maxScale;
-
   /// Minimum scale (used only if [minimumScaleType] == [ScaleType.custom]).
   final double? minScale;
 
   // ── Double tap ────────────────────────────────────────────────────────────────
 
-  /// Target double-tap scale. null = 2.5× minimum scale.
-  final double? doubleTapZoomScale;
   final Duration doubleTapZoomDuration;
 
   // ── Visual rendering ─────────────────────────────────────────────────────────────
@@ -271,30 +215,23 @@ class SubsamplingScaleImageView extends StatefulWidget {
   /// Called in case of error loading the image.
   final ValueChanged<String>? onError;
 
-  /// Called in case of error loading a tile.
-  final ValueChanged<String>? onTileError;
-
   const SubsamplingScaleImageView({
     super.key,
     required this.image,
     this.resolvedFilePath,
     this.preloadData,
     this.loadStateChanged,
-    this.rotation = 0,
+    this.wideRotation = 0,
     this.panEnabled = true,
     this.zoomEnabled = true,
     this.quickScaleEnabled = true,
-    this.showDebug = false,
     this.cropBorders = false,
-    this.parentScale = 1.0,
     this.isVisible = true,
     this.srcRect,
     this.fit,
     this.minimumScaleType = ScaleType.centerInside,
     this.panLimit = PanLimit.inside,
-    this.maxScale,
     this.minScale,
-    this.doubleTapZoomScale,
     this.doubleTapZoomDuration = ShioriMotion.enter,
     this.color,
     this.colorBlendMode,
@@ -306,7 +243,6 @@ class SubsamplingScaleImageView extends StatefulWidget {
     this.onScaleChanged,
     this.onCenterChanged,
     this.onError,
-    this.onTileError,
   });
 
   /// A source sub-region (srcRect) to display.
@@ -328,11 +264,13 @@ class _SubsamplingScaleImageViewState extends State<SubsamplingScaleImageView>
   bool _rebuildScheduled = false;
   int _sWidth = 0;
   int _sHeight = 0;
+  int get _rotation => rotationForPage(widget.wideRotation, _sWidth, _sHeight);
 
   // View
   double _scale = 1.0;
   ui.Offset _vTranslate = ui.Offset.zero;
   ui.Size _viewSize = ui.Size.zero;
+  double _pixelRatio = 1.0;
 
   // ImageProvider loading
   LoadState _loadState = LoadState.loading;
@@ -349,6 +287,9 @@ class _SubsamplingScaleImageViewState extends State<SubsamplingScaleImageView>
 
   // Quick scale (1-finger zoom)
   bool _isQuickScaling = false;
+  // A double-tap's second finger is down: a drag now becomes quick scaling.
+  bool _doubleTapPending = false;
+  bool _quickScaleMoved = false;
   double _quickScaleLastY = 0;
   double _quickScaleLastDistance = -1;
   ui.Offset? _quickScaleSCenter;
@@ -378,12 +319,7 @@ class _SubsamplingScaleImageViewState extends State<SubsamplingScaleImageView>
           _vTranslate = _translateAnimation!.value;
         });
         _notifyStateChanged();
-        _refreshTiles(load: false);
-      }
-    });
-    _animationController.addStatusListener((status) {
-      if (status == AnimationStatus.completed) {
-        _refreshTiles(load: true);
+        _refreshTiles();
       }
     });
     widget.controller?._attach(this);
@@ -420,7 +356,8 @@ class _SubsamplingScaleImageViewState extends State<SubsamplingScaleImageView>
     final cropChanged = widget.cropBorders != oldWidget.cropBorders;
     final scaleTypeChanged =
         widget.minimumScaleType != oldWidget.minimumScaleType ||
-        widget.fit != oldWidget.fit;
+        widget.fit != oldWidget.fit ||
+        widget.wideRotation != oldWidget.wideRotation;
 
     if (imageChanged || cropChanged) {
       _isInitialized = false;
@@ -435,28 +372,20 @@ class _SubsamplingScaleImageViewState extends State<SubsamplingScaleImageView>
       });
     }
 
-    final parentScaleChanged = widget.parentScale != oldWidget.parentScale;
-    if (parentScaleChanged && _isInitialized) {
-      _refreshTiles(load: true);
-    }
-
     final visibilityChanged = widget.isVisible != oldWidget.isVisible;
     if (visibilityChanged) {
       if (!widget.isVisible) {
         // Cancel all pending decodes for this page
         for (final grid in _tilingEngine.tileMap.values) {
           for (final tile in grid) {
-            if (tile.loading) {
-              ffiImageDecoder.cancel(tile);
-              tile.loading = false;
-            }
+            tile.cancelLoad();
           }
         }
       } else {
         // Trigger tile refresh when it becomes visible
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) {
-            _refreshTiles(load: true);
+            _refreshTiles();
           }
         });
       }
@@ -491,8 +420,12 @@ class _SubsamplingScaleImageViewState extends State<SubsamplingScaleImageView>
       } catch (_) {}
     }
 
-    if (widget.resolvedFilePath != null) {
-      _resolvedFilePath = widget.resolvedFilePath;
+    // A retry fetches the page again: the path resolved before it is the file
+    // just deleted.
+    final resolvedFilePath = evictCache ? null : widget.resolvedFilePath;
+    if (evictCache) widget.preloadData?.resolvedFilePath = null;
+    if (resolvedFilePath != null) {
+      _resolvedFilePath = resolvedFilePath;
       await _initImage();
       return;
     }
@@ -566,9 +499,7 @@ class _SubsamplingScaleImageViewState extends State<SubsamplingScaleImageView>
         await _initImage();
       }
     } catch (e, st) {
-      if (kDebugMode) {
-        debugPrint('SubsamplingScaleImageView: Failed to load image: $e\n$st');
-      }
+      _recordPageError(e, st);
       _cancelImageStream();
       if (mounted) {
         setState(() => _loadState = LoadState.failed);
@@ -578,6 +509,13 @@ class _SubsamplingScaleImageViewState extends State<SubsamplingScaleImageView>
       }
     }
   }
+
+  void _recordPageError(Object error, [StackTrace? stack]) => recordError(
+    error,
+    stack: stack,
+    source: 'reader_page',
+    detail: widget.preloadData?.pageUrl?.url ?? _resolvedFilePath,
+  );
 
   SubsamplingImageState _makeImageState() => SubsamplingImageState(
     loadState: _loadState,
@@ -590,7 +528,7 @@ class _SubsamplingScaleImageViewState extends State<SubsamplingScaleImageView>
   void _reset() {
     if (!mounted || !_isInitialized) return;
     setState(() => _setupInitialViewState());
-    _refreshTiles(load: true);
+    _refreshTiles();
   }
 
   void _setScaleAndTranslation(double scale, ui.Offset translation) {
@@ -600,7 +538,7 @@ class _SubsamplingScaleImageViewState extends State<SubsamplingScaleImageView>
       _vTranslate = _clampTranslate(translation, _scale);
     });
     _notifyStateChanged();
-    _refreshTiles(load: true);
+    _refreshTiles();
   }
 
   void _setScaleAndCenter(double scale, ui.Offset sCenter) {
@@ -615,7 +553,7 @@ class _SubsamplingScaleImageViewState extends State<SubsamplingScaleImageView>
       _vTranslate = targetTranslate;
     });
     _notifyStateChanged();
-    _refreshTiles(load: true);
+    _refreshTiles();
   }
 
   ui.Offset _translationForScaleAndCenter(
@@ -625,7 +563,7 @@ class _SubsamplingScaleImageViewState extends State<SubsamplingScaleImageView>
     final transformer = CoordinateTransformer(
       scale: targetScale,
       vTranslate: ui.Offset.zero,
-      rotation: widget.rotation,
+      rotation: _rotation,
       sWidth: _sWidth,
       sHeight: _sHeight,
     );
@@ -710,7 +648,7 @@ class _SubsamplingScaleImageViewState extends State<SubsamplingScaleImageView>
       final transformer = CoordinateTransformer(
         scale: _scale,
         vTranslate: _vTranslate,
-        rotation: widget.rotation,
+        rotation: _rotation,
         sWidth: _sWidth,
         sHeight: _sHeight,
       );
@@ -730,10 +668,18 @@ class _SubsamplingScaleImageViewState extends State<SubsamplingScaleImageView>
     var path = _resolvedFilePath;
     if (path == null) return;
 
-    var outSize = await ffiImageDecoder.getImageDimensionsAsync(
-      path,
-      cropBorders: widget.cropBorders,
-    );
+    Future<List<int>?> probe(String file) async {
+      try {
+        return await ffiImageDecoder.getImageDimensionsAsync(
+          file,
+          cropBorders: widget.cropBorders,
+        );
+      } catch (_) {
+        return null;
+      }
+    }
+
+    var outSize = await probe(path);
 
     if (!mounted || _resolvedFilePath != path) return;
 
@@ -743,15 +689,12 @@ class _SubsamplingScaleImageViewState extends State<SubsamplingScaleImageView>
         // decoded by Flutter.
         final convertedPath =
             await convertLegacyIosAvifToPng(path) ??
-            await convertLinuxJpegToPng(path);
+            await convertWithFlutterToPng(path);
         if (!mounted || _resolvedFilePath != path) return;
         if (convertedPath != null) {
           path = convertedPath;
           _resolvedFilePath = path;
-          outSize = await ffiImageDecoder.getImageDimensionsAsync(
-            path,
-            cropBorders: widget.cropBorders,
-          );
+          outSize = await probe(path);
         }
       } catch (e, st) {
         recordError(e, stack: st, source: 'reader image conversion');
@@ -762,9 +705,7 @@ class _SubsamplingScaleImageViewState extends State<SubsamplingScaleImageView>
 
     if (outSize == null || outSize[0] == 0 || outSize[1] == 0) {
       final msg = 'Failed to analyze image: $path';
-      if (kDebugMode) {
-        debugPrint('SubsamplingScaleImageView: $msg');
-      }
+      _recordPageError(msg);
       if (mounted) {
         setState(() => _loadState = LoadState.failed);
         WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -790,11 +731,13 @@ class _SubsamplingScaleImageViewState extends State<SubsamplingScaleImageView>
     }
   }
 
-  void _setupInitialViewState() {
+  /// Fits the page to the view. [keepTiles] leaves the decoded tiles alone
+  /// when the view's size does not change which layers they are cut for.
+  void _setupInitialViewState({bool keepTiles = false}) {
     final transformer = CoordinateTransformer(
       scale: 1.0,
       vTranslate: ui.Offset.zero,
-      rotation: widget.rotation,
+      rotation: _rotation,
       sWidth: _sWidth,
       sHeight: _sHeight,
     );
@@ -808,20 +751,20 @@ class _SubsamplingScaleImageViewState extends State<SubsamplingScaleImageView>
     final double ty = (_viewSize.height - (effHeight * _scale)) / 2;
     _vTranslate = ui.Offset(tx, ty);
 
-    const int baseSampleSize = 1;
-
-    _tilingEngine.initialiseTileMap(
-      sWidth: _sWidth,
-      sHeight: _sHeight,
-      maxTileWidth: 4096.0,
-      maxTileHeight: 4096.0,
-      baseSampleSize: baseSampleSize,
-      viewWidth: _viewSize.width,
-      viewHeight: _viewSize.height,
-    );
+    final baseSampleSize = _sampleSizeAt(_scale);
+    if (!(keepTiles &&
+        _isInitialized &&
+        baseSampleSize == _tilingEngine.baseSampleSize)) {
+      _tilingEngine.initialiseTileMap(
+        sWidth: _sWidth,
+        sHeight: _sHeight,
+        maxTile: 2048,
+        baseSampleSize: baseSampleSize,
+      );
+    }
 
     _isInitialized = true;
-    _refreshTiles(load: true);
+    _refreshTiles();
   }
 
   // ── Scale and Type Calculations ────────────────────────────────────────────
@@ -842,7 +785,7 @@ class _SubsamplingScaleImageViewState extends State<SubsamplingScaleImageView>
     final transformer = CoordinateTransformer(
       scale: 1.0,
       vTranslate: ui.Offset.zero,
-      rotation: widget.rotation,
+      rotation: _rotation,
       sWidth: _sWidth,
       sHeight: _sHeight,
     );
@@ -852,7 +795,7 @@ class _SubsamplingScaleImageViewState extends State<SubsamplingScaleImageView>
     );
   }
 
-  double _getMaxScale() => widget.maxScale ?? _getMinScale() * 8.0;
+  double _getMaxScale() => _getMinScale() * 8.0;
 
   double _clampScale(double scale) =>
       max(_getMinScale(), min(_getMaxScale(), scale));
@@ -863,7 +806,7 @@ class _SubsamplingScaleImageViewState extends State<SubsamplingScaleImageView>
       clampPanTranslation(
         translate: translate,
         scale: scale,
-        rotation: widget.rotation,
+        rotation: _rotation,
         sWidth: _sWidth,
         sHeight: _sHeight,
         viewSize: _viewSize,
@@ -872,58 +815,37 @@ class _SubsamplingScaleImageViewState extends State<SubsamplingScaleImageView>
 
   // ── Tile loading ─────────────────────────────────────────────────────────────
 
-  void _refreshTiles({required bool load}) {
+  /// The sample size that gives each screen pixel a decoded pixel at [scale].
+  int _sampleSizeAt(double scale) =>
+      sampleSizeForScale(scale * _pixelRatio, min(_sWidth, _sHeight));
+
+  void _refreshTiles() {
     if (!_isInitialized || _resolvedFilePath == null) return;
 
     final transformer = CoordinateTransformer(
       scale: _scale,
       vTranslate: _vTranslate,
-      rotation: widget.rotation,
+      rotation: _rotation,
       sWidth: _sWidth,
       sHeight: _sHeight,
     );
 
-    final effWidth = transformer.effectiveSWidth;
-    final double reqWidth = effWidth * _scale * widget.parentScale;
-
-    int targetSampleSize = 1;
-    if (effWidth > reqWidth) {
-      targetSampleSize = (effWidth / reqWidth).round();
-      int power = 1;
-      while (power * 2 < targetSampleSize) {
-        power *= 2;
-      }
-      targetSampleSize = power;
-    }
-    targetSampleSize = min(targetSampleSize, _tilingEngine.fullImageSampleSize);
-
     _tilingEngine.refreshRequiredTiles(
-      scale: _scale,
-      vTranslate: _vTranslate,
-      viewSize: _viewSize,
-      rotation: widget.rotation,
-      sWidth: _sWidth,
-      sHeight: _sHeight,
-      targetSampleSize: targetSampleSize,
-      loadTileCallback: (tile) {
-        if (load) _loadTile(tile);
-      },
+      visible: transformer.viewToFileRect(ui.Offset.zero & _viewSize),
+      targetSampleSize: min(
+        _sampleSizeAt(_scale),
+        _tilingEngine.baseSampleSize,
+      ),
+      loadTile: _loadTile,
     );
   }
 
   void _loadTile(Tile tile) {
     if (_resolvedFilePath == null) return;
     tile.loading = true;
+    final generation = tile.generation;
 
-    final transformer = CoordinateTransformer(
-      scale: _scale,
-      vTranslate: _vTranslate,
-      rotation: widget.rotation,
-      sWidth: _sWidth,
-      sHeight: _sHeight,
-    );
-
-    var fileRect = transformer.fileSRect(tile.sRect);
+    var fileRect = tile.sRect;
     if (widget.srcRect != null) {
       fileRect = fileRect.translate(widget.srcRect!.left, widget.srcRect!.top);
     }
@@ -937,66 +859,65 @@ class _SubsamplingScaleImageViewState extends State<SubsamplingScaleImageView>
       sampleSize: tile.sampleSize,
       cropBorders: widget.cropBorders,
     );
-    ffiImageDecoder.decodeRegionAsync(params, cancelToken: tile).then((result) {
-      if (result == null) return;
-      if (result.pointerAddress != null) {
-        final int left = fileRect.left.toInt();
-        final int top = fileRect.top.toInt();
-        final int right = fileRect.right.toInt();
-        final int bottom = fileRect.bottom.toInt();
-        final int destWidth = (right - left) ~/ tile.sampleSize;
-        final int destHeight = (bottom - top) ~/ tile.sampleSize;
-
-        final pointer = Pointer<Uint8>.fromAddress(result.pointerAddress!);
-        final bytes = pointer.asTypedList(destWidth * destHeight * 4);
-
-        if (!mounted) {
-          calloc.free(pointer);
-          return;
+    ffiImageDecoder.decodeRegionAsync(params, cancelToken: tile).then((
+      result,
+    ) async {
+      // The tile was released while it decoded.
+      if (tile.generation != generation) {
+        if (result.pointerAddress != null) {
+          freeNativePixels(result.pointerAddress!);
         }
-
-        try {
-          ui.decodeImageFromPixels(
-            bytes,
-            destWidth,
-            destHeight,
-            ui.PixelFormat.rgba8888,
-            (ui.Image img) {
-              calloc.free(pointer);
-              if (!mounted) {
-                img.dispose();
-                return;
-              }
-              tile.image = img;
-              tile.loading = false;
-              if (_loadState != LoadState.completed) {
-                _loadState = LoadState.completed;
-                _notifyStateChanged();
-                widget.onReady?.call();
-                widget.onImageLoaded?.call(_sWidth, _sHeight);
-              }
-              _scheduleBatchRebuild();
-            },
-          );
-        } catch (e) {
-          calloc.free(pointer);
-          tile.loading = false;
-          if (mounted) {
-            setState(() {});
-          }
-        }
-      } else {
+        return;
+      }
+      if (result.pointerAddress == null) {
         tile.loading = false;
         final msg = result.error ?? 'Unknown error';
-        if (msg != 'Cancelled') {
-          if (kDebugMode) {
-            debugPrint('SubsamplingScaleImageView: Tile decoding failed: $msg');
-          }
-          widget.onTileError?.call(msg);
-        }
+        if (msg != 'Cancelled') _tileFailed(tile, msg);
+        return;
       }
+      final destWidth =
+          (fileRect.right.toInt() - fileRect.left.toInt()) ~/ tile.sampleSize;
+      final destHeight =
+          (fileRect.bottom.toInt() - fileRect.top.toInt()) ~/ tile.sampleSize;
+      final ui.Image img;
+      try {
+        img = await imageFromNativePixels(
+          result.pointerAddress!,
+          destWidth,
+          destHeight,
+        );
+      } catch (e) {
+        if (tile.generation != generation) return;
+        tile.loading = false;
+        if (mounted) _tileFailed(tile, e.toString());
+        return;
+      }
+      if (!mounted || tile.generation != generation) {
+        img.dispose();
+        return;
+      }
+      tile.image = img;
+      tile.loading = false;
+      if (_loadState != LoadState.completed) {
+        _loadState = LoadState.completed;
+        _notifyStateChanged();
+        widget.onReady?.call();
+        widget.onImageLoaded?.call(_sWidth, _sHeight);
+      }
+      _scheduleBatchRebuild();
     });
   }
+
+  /// A tile that cannot be decoded is not asked again; a page with no tile at
+  /// all shows its error and Retry.
+  void _tileFailed(Tile tile, String message) {
+    tile.failed = true;
+    if (!mounted || _loadState == LoadState.completed) return;
+    _recordPageError(message);
+    setState(() => _loadState = LoadState.failed);
+    widget.onError?.call(message);
+  }
+
   // ── Batch Rebuild ──────────────────────────────────────────────────────────
 
   /// Coalesces multiple tile-completion setState calls into a single rebuild
@@ -1009,7 +930,7 @@ class _SubsamplingScaleImageViewState extends State<SubsamplingScaleImageView>
         if (!mounted) return;
         _rebuildScheduled = false;
         setState(() {});
-        _refreshTiles(load: true);
+        _refreshTiles();
       });
     }
   }
@@ -1017,16 +938,23 @@ class _SubsamplingScaleImageViewState extends State<SubsamplingScaleImageView>
   // ── Gesture handlers ─────────────────────────────────────────────────────────
 
   void _handleScaleStart(ScaleStartDetails details) {
-    if (_animationController.isAnimating) {
+    final bool quick = _doubleTapPending && widget.quickScaleEnabled;
+    _doubleTapPending = false;
+    // The double-tap zoom keeps running into a quick scale until the drag
+    // takes over, so a drag too small to scale still ends at the tap's zoom.
+    if (!quick && _animationController.isAnimating) {
       _animationController.stop();
     }
     _scaleStart = _scale;
     _vTranslateStart = _vTranslate;
     _focalPointStart = details.localFocalPoint;
     _lastGlobalFocalPoint = details.focalPoint;
-    _isQuickScaling = false;
-    _quickScaleLastDistance = -1;
-    _quickScaleSCenter = null;
+    _isQuickScaling = quick;
+    _quickScaleMoved = false;
+    if (!quick) {
+      _quickScaleLastDistance = -1;
+      _quickScaleSCenter = null;
+    }
   }
 
   void _handleScaleUpdate(ScaleUpdateDetails details) {
@@ -1052,7 +980,9 @@ class _SubsamplingScaleImageViewState extends State<SubsamplingScaleImageView>
 
       final double spanDiff =
           (1 - (dist / _quickScaleLastDistance)).abs() * 0.5;
-      if (spanDiff > 0.03) {
+      if (spanDiff > 0.03 || _quickScaleMoved) {
+        _quickScaleMoved = true;
+        _animationController.stop();
         final double multiplier = isUpwards ? (1 + spanDiff) : (1 - spanDiff);
         newScale = _clampScale(_scale * multiplier);
         if (_quickScaleSCenter != null) {
@@ -1090,11 +1020,15 @@ class _SubsamplingScaleImageViewState extends State<SubsamplingScaleImageView>
         }
         newTranslate = clampedTranslate;
       } else if (details.pointerCount > 1) {
-        // Multi-finger pinch-to-zoom using standard local focal anchor
-        final ui.Offset focalPoint = details.localFocalPoint;
-        final ui.Offset relativeFocal = focalPoint - _vTranslateStart;
-        newTranslate = focalPoint - relativeFocal * (newScale / _scaleStart);
-        newTranslate = _clampTranslate(newTranslate, newScale);
+        newTranslate = _clampTranslate(
+          pinchTranslation(
+            translateStart: _vTranslateStart,
+            focalStart: _focalPointStart,
+            focal: details.localFocalPoint,
+            scaleRatio: newScale / _scaleStart,
+          ),
+          newScale,
+        );
       }
     }
 
@@ -1103,7 +1037,7 @@ class _SubsamplingScaleImageViewState extends State<SubsamplingScaleImageView>
       _vTranslate = newTranslate;
     });
     _notifyStateChanged();
-    _refreshTiles(load: false);
+    _refreshTiles();
   }
 
   void _handleScaleEnd(ScaleEndDetails details) {
@@ -1127,7 +1061,7 @@ class _SubsamplingScaleImageViewState extends State<SubsamplingScaleImageView>
       }
     }
     _isQuickScaling = false;
-    _refreshTiles(load: true);
+    _refreshTiles();
 
     // Coordinate PageController snapping
     if (widget.pageController != null &&
@@ -1164,20 +1098,20 @@ class _SubsamplingScaleImageViewState extends State<SubsamplingScaleImageView>
     if (!_isInitialized) return;
 
     final double minScale = _getMinScale();
-    final double dtScale = widget.doubleTapZoomScale ?? (minScale * 2.5);
+    final double dtScale = minScale * 2.5;
     final double clampedDtScale = min(_getMaxScale(), dtScale);
     final double targetScale = (_scale > minScale * 1.5)
         ? minScale
         : clampedDtScale;
 
     if (widget.quickScaleEnabled) {
-      _isQuickScaling = true;
+      _doubleTapPending = true;
       _quickScaleLastY = details.localPosition.dy;
       _quickScaleLastDistance = -1;
       final transformer = CoordinateTransformer(
         scale: _scale,
         vTranslate: _vTranslate,
-        rotation: widget.rotation,
+        rotation: _rotation,
         sWidth: _sWidth,
         sHeight: _sHeight,
       );
@@ -1214,6 +1148,7 @@ class _SubsamplingScaleImageViewState extends State<SubsamplingScaleImageView>
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
+        _pixelRatio = MediaQuery.maybeOf(context)?.devicePixelRatio ?? 1.0;
         final double screenWidth =
             MediaQuery.maybeOf(context)?.size.width ?? 300.0;
         final double screenHeight =
@@ -1248,7 +1183,7 @@ class _SubsamplingScaleImageViewState extends State<SubsamplingScaleImageView>
             _resizeTimer = Timer(const Duration(milliseconds: 150), () {
               if (!mounted) return;
               if (_sWidth > 0 && _sHeight > 0) {
-                _setupInitialViewState();
+                setState(() => _setupInitialViewState(keepTiles: true));
               } else if (_resolvedFilePath != null) {
                 _initImage();
               }
@@ -1297,15 +1232,21 @@ class _SubsamplingScaleImageViewState extends State<SubsamplingScaleImageView>
               ? _handleScaleEnd
               : null,
           onDoubleTapDown: widget.zoomEnabled ? _handleDoubleTapDown : null,
+          onDoubleTap: widget.zoomEnabled
+              ? () => _doubleTapPending = false
+              : null,
+          // A scale start follows the cancel in the same turn; clearing later keeps it.
+          onDoubleTapCancel: widget.zoomEnabled
+              ? () => scheduleMicrotask(() => _doubleTapPending = false)
+              : null,
           child: ClipRect(
             child: SubsamplingImageRenderWidget(
               tilingEngine: _tilingEngine,
               scale: _scale,
               vTranslate: _vTranslate,
-              rotation: widget.rotation,
+              rotation: _rotation,
               sWidth: _sWidth,
               sHeight: _sHeight,
-              showDebug: widget.showDebug,
               color: widget.color,
               colorBlendMode: widget.colorBlendMode,
               filterQuality: widget.filterQuality,

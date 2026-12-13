@@ -11,20 +11,20 @@ class ImageViewVertical extends ConsumerWidget {
   final UChapDataPreload data;
   final Function(UChapDataPreload data) onLongPressData;
   final bool isHorizontal;
-  final Function(bool) failedToLoadImage;
   final Widget? Function(SubsamplingImageState)? loadStateChanged;
   final int rotation;
   final Function(double width, double height)? onImageLoaded;
+  final bool Function(double width, double height)? onImageSize;
 
   const ImageViewVertical({
     super.key,
     required this.data,
     required this.onLongPressData,
-    required this.failedToLoadImage,
     required this.isHorizontal,
     this.loadStateChanged,
     this.rotation = 0,
     this.onImageLoaded,
+    this.onImageSize,
   });
 
   @override
@@ -39,10 +39,10 @@ class ImageViewVertical extends ConsumerWidget {
       colorBlendMode: colorBlendMode,
       cropBorders: cropBorders,
       isHorizontal: isHorizontal,
-      failedToLoadImage: failedToLoadImage,
       loadStateChanged: loadStateChanged,
       rotation: rotation,
       onImageLoaded: onImageLoaded,
+      onImageSize: onImageSize,
     );
 
     return applyReaderColorFilter(

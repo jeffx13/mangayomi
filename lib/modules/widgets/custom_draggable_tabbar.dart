@@ -22,12 +22,10 @@ import 'package:shiori/shiori.dart';
 /// height and must not scroll on its own (a Column, not a ListView): the
 /// sheet scrolls. [fullWidth] lets the sheet take the whole width on a wide
 /// screen, for a reader; elsewhere it keeps a comfortable reading width.
-/// [vsync] is kept for the callers that pass it.
 Future<void> customDraggableTabBar({
   required List<Widget> tabs,
   required List<Widget> children,
   required BuildContext context,
-  required TickerProvider vsync,
   bool fullWidth = false,
   Widget? moreWidget,
   bool dimBehind = true,

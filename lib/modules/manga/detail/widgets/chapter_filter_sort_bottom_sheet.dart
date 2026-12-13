@@ -15,7 +15,6 @@ void showChapterFilterSortBottomSheet({
   required Manga manga,
   required ItemType itemType,
   required bool isLocalArchive,
-  required TickerProvider vsync,
 }) {
   final l10n = l10nLocalizations(context)!;
   customDraggableTabBar(
@@ -185,7 +184,6 @@ void showChapterFilterSortBottomSheet({
       ),
     ],
     context: context,
-    vsync: vsync,
   );
 }
 

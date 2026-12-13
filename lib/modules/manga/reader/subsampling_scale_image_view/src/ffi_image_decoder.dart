@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:ffi';
 import 'dart:io';
 import 'dart:isolate';
+import 'dart:ui' as ui;
 
 import 'package:ffi/ffi.dart';
 import 'package:flutter/foundation.dart';
@@ -76,9 +77,9 @@ class FfiImageDecoder {
   SendPort? _sendPort;
 
   final List<_DecodeJob> _queue = [];
-  // Max concurrent decode jobs sent to the isolate.
-  // 3 parallel jobs keeps tile throughput high without overloading memory.
-  static const int _maxConcurrent = 3;
+  // The isolate runs its jobs one after another, so a second queued job only
+  // waits there, out of reach of priority and cancel.
+  static const int _maxConcurrent = 1;
   int _activeJobs = 0;
 
   void cancel(Object token) {
@@ -246,126 +247,171 @@ class FfiImageDecoder {
     final receivePort = ReceivePort();
     mainSendPort.send(receivePort.sendPort);
 
-    // LRU Cache using LinkedHashMap for O(1) access, insertion, and ordering.
-    // Keys are inserted in access order; to evict, remove first entry.
+    // LRU cache: keys are kept in access order and eviction drops the first.
     final Map<String, Pointer<Opaque>> cachedContexts = {};
     final Map<String, List<int>> cachedDimensions = {};
-    // lruOrder tracks insertion order; LinkedHashMap isn't directly available in isolate
-    // so we use a plain Map (Dart Maps maintain insertion order since Dart 2) as O(1) ordered set.
+    final Map<String, String> cachedStamps = {};
+    // Insertion-ordered set of the keys, oldest first.
     final Map<String, bool> lruOrder = {};
     const int maxCacheSize = 5;
+    // Native contexts keep the decoded page (about width x height x 4 bytes),
+    // so the cache is also bounded by that estimate.
+    const int maxCacheBytes = 128 * 1024 * 1024;
+
+    void evict(String key) {
+      lruOrder.remove(key);
+      cachedDimensions.remove(key);
+      cachedStamps.remove(key);
+      final ctx = cachedContexts.remove(key);
+      if (ctx != null && ctx.address != 0) _freeDecoder(ctx);
+    }
+
+    Future<void> serve(
+      Map<String, dynamic> message,
+      SendPort responsePort,
+    ) async {
+      final action = message['action'] as String?;
+      final params = DecodeParams.fromJson(message['params']);
+
+      final key = "${params.filePath}_${params.cropBorders}";
+      // A file rewritten at the same path (a retry) must not reuse old pixels.
+      final stat = FileStat.statSync(params.filePath);
+      final stamp = "${stat.size}_${stat.modified.microsecondsSinceEpoch}";
+      if (cachedStamps[key] != stamp) {
+        evict(key);
+        cachedStamps[key] = stamp;
+      }
+      Pointer<Opaque> ctx = cachedContexts[key] ?? Pointer.fromAddress(0);
+      int imgWidth = 0;
+      int imgHeight = 0;
+
+      if (ctx.address == 0) {
+        // LRU Eviction: O(1) — remove first (oldest) entry from ordered map
+        if (cachedContexts.length >= maxCacheSize) {
+          evict(lruOrder.keys.first);
+        }
+
+        final Pointer<Utf8> pathPtr = params.filePath.toNativeUtf8();
+        final Pointer<Int32> wPtr = calloc<Int32>();
+        final Pointer<Int32> hPtr = calloc<Int32>();
+        try {
+          final Pointer<Opaque> newCtx = _initDecoder(
+            pathPtr,
+            params.cropBorders,
+            wPtr,
+            hPtr,
+          );
+          if (newCtx.address == 0) {
+            responsePort.send({
+              'success': false,
+              'error':
+                  "Failed to initialize decoder for file: ${params.filePath}",
+            });
+            return;
+          }
+          ctx = newCtx;
+          cachedContexts[key] = ctx;
+          lruOrder[key] = true; // O(1) insertion at end
+          imgWidth = wPtr.value;
+          imgHeight = hPtr.value;
+          cachedDimensions[key] = [imgWidth, imgHeight];
+          var cachedBytes = 0;
+          for (final d in cachedDimensions.values) {
+            cachedBytes += d[0] * d[1] * 4;
+          }
+          for (final oldKey in lruOrder.keys.toList()) {
+            if (cachedBytes <= maxCacheBytes || oldKey == key) break;
+            final d = cachedDimensions[oldKey]!;
+            cachedBytes -= d[0] * d[1] * 4;
+            evict(oldKey);
+          }
+        } catch (e) {
+          responsePort.send({
+            'success': false,
+            'error': "Error initializing FFI decoder: $e",
+          });
+          return;
+        } finally {
+          calloc.free(pathPtr);
+          calloc.free(wPtr);
+          calloc.free(hPtr);
+        }
+      } else {
+        // Update LRU order: O(1) — remove and re-insert at end
+        lruOrder.remove(key);
+        lruOrder[key] = true;
+        final dims = cachedDimensions[key]!;
+        imgWidth = dims[0];
+        imgHeight = dims[1];
+      }
+
+      if (action == 'getDimensions') {
+        responsePort.send({
+          'success': true,
+          'width': imgWidth,
+          'height': imgHeight,
+        });
+        return;
+      }
+
+      // Calculates required size for destination pixel buffer (RGBA)
+      final int rectWidth = params.right - params.left;
+      final int rectHeight = params.bottom - params.top;
+      final int destWidth = rectWidth ~/ params.sampleSize;
+      final int destHeight = rectHeight ~/ params.sampleSize;
+      if (destWidth <= 0 || destHeight <= 0) {
+        responsePort.send({
+          'success': false,
+          'error': 'Empty region ${params.filePath}',
+        });
+        return;
+      }
+      final int bufferSize = destWidth * destHeight * 4;
+
+      final Pointer<Uint8> rgbaBuffer = calloc<Uint8>(bufferSize);
+
+      try {
+        final bool success = _decodeRegion(
+          ctx,
+          params.left,
+          params.top,
+          params.right,
+          params.bottom,
+          params.sampleSize,
+          rgbaBuffer,
+        );
+
+        if (!success) {
+          calloc.free(rgbaBuffer);
+          responsePort.send({'error': "Region decoding failed."});
+          return;
+        }
+
+        responsePort.send({
+          'success': true,
+          'pointerAddress': rgbaBuffer.address,
+          'width': imgWidth,
+          'height': imgHeight,
+        });
+      } catch (e) {
+        calloc.free(rgbaBuffer);
+        responsePort.send({'success': false, 'error': "FFI error: $e"});
+      }
+    }
 
     receivePort.listen((message) async {
       if (message is Map<String, dynamic>) {
         final responsePort = message['responsePort'] as SendPort;
-        final action = message['action'] as String?;
-        final params = DecodeParams.fromJson(message['params']);
-
-        final key = "${params.filePath}_${params.cropBorders}";
-        Pointer<Opaque> ctx = cachedContexts[key] ?? Pointer.fromAddress(0);
-        int imgWidth = 0;
-        int imgHeight = 0;
-
-        if (ctx.address == 0) {
-          // LRU Eviction: O(1) — remove first (oldest) entry from ordered map
-          if (cachedContexts.length >= maxCacheSize) {
-            final oldestKey = lruOrder.keys.first;
-            lruOrder.remove(oldestKey);
-            final oldestCtx = cachedContexts.remove(oldestKey);
-            cachedDimensions.remove(oldestKey);
-            if (oldestCtx != null && oldestCtx.address != 0) {
-              _freeDecoder(oldestCtx);
-            }
-          }
-
-          final Pointer<Utf8> pathPtr = params.filePath.toNativeUtf8();
-          final Pointer<Int32> wPtr = calloc<Int32>();
-          final Pointer<Int32> hPtr = calloc<Int32>();
-          try {
-            final Pointer<Opaque> newCtx = _initDecoder(
-              pathPtr,
-              params.cropBorders,
-              wPtr,
-              hPtr,
-            );
-            if (newCtx.address == 0) {
-              responsePort.send({
-                'success': false,
-                'error':
-                    "Failed to initialize decoder for file: ${params.filePath}",
-              });
-              return;
-            }
-            ctx = newCtx;
-            cachedContexts[key] = ctx;
-            lruOrder[key] = true; // O(1) insertion at end
-            imgWidth = wPtr.value;
-            imgHeight = hPtr.value;
-            cachedDimensions[key] = [imgWidth, imgHeight];
-          } catch (e) {
-            responsePort.send({
-              'success': false,
-              'error': "Error initializing FFI decoder: $e",
-            });
-            return;
-          } finally {
-            calloc.free(pathPtr);
-            calloc.free(wPtr);
-            calloc.free(hPtr);
-          }
-        } else {
-          // Update LRU order: O(1) — remove and re-insert at end
-          lruOrder.remove(key);
-          lruOrder[key] = true;
-          final dims = cachedDimensions[key]!;
-          imgWidth = dims[0];
-          imgHeight = dims[1];
-        }
-
-        if (action == 'getDimensions') {
-          responsePort.send({
-            'success': true,
-            'width': imgWidth,
-            'height': imgHeight,
-          });
-          return;
-        }
-
-        // Calculates required size for destination pixel buffer (RGBA)
-        final int rectWidth = params.right - params.left;
-        final int rectHeight = params.bottom - params.top;
-        final int destWidth = rectWidth ~/ params.sampleSize;
-        final int destHeight = rectHeight ~/ params.sampleSize;
-        final int bufferSize = destWidth * destHeight * 4;
-
-        final Pointer<Uint8> rgbaBuffer = calloc<Uint8>(bufferSize);
-
+        // An error left uncaught would end this isolate and leave every job
+        // unanswered, so each job gets a reply whatever fails.
         try {
-          final bool success = _decodeRegion(
-            ctx,
-            params.left,
-            params.top,
-            params.right,
-            params.bottom,
-            params.sampleSize,
-            rgbaBuffer,
-          );
-
-          if (!success) {
-            calloc.free(rgbaBuffer);
-            responsePort.send({'error': "Region decoding failed."});
-            return;
-          }
-
-          responsePort.send({
-            'success': true,
-            'pointerAddress': rgbaBuffer.address,
-            'width': imgWidth,
-            'height': imgHeight,
-          });
+          await serve(message, responsePort);
         } catch (e) {
-          calloc.free(rgbaBuffer);
-          responsePort.send({'success': false, 'error': "FFI error: $e"});
+          responsePort.send({'success': false, 'error': 'FFI error: $e'});
+        }
+      } else if (message == 'clear') {
+        for (final key in lruOrder.keys.toList()) {
+          evict(key);
         }
       } else if (message == 'dispose') {
         for (final ctx in cachedContexts.values) {
@@ -381,7 +427,7 @@ class FfiImageDecoder {
     });
   }
 
-  Future<DecodeResult?> decodeRegionAsync(
+  Future<DecodeResult> decodeRegionAsync(
     DecodeParams params, {
     Object? cancelToken,
   }) async {
@@ -390,10 +436,10 @@ class FfiImageDecoder {
       if (kDebugMode) {
         print('FfiImageDecoder isolate is not running');
       }
-      return null;
+      return DecodeResult(error: 'The image decoder is not running');
     }
 
-    final completer = Completer<DecodeResult?>();
+    final completer = Completer<DecodeResult>();
     final job = _DecodeJob(
       params: params,
       completer: completer,
@@ -406,6 +452,8 @@ class FfiImageDecoder {
     return completer.future;
   }
 
+  /// The width and height of [filePath], or null when the job was cancelled.
+  /// Completes with an error when the file cannot be read.
   Future<List<int>?> getImageDimensionsAsync(
     String filePath, {
     bool cropBorders = false,
@@ -416,7 +464,7 @@ class FfiImageDecoder {
       if (kDebugMode) {
         print('FfiImageDecoder isolate is not running');
       }
-      return null;
+      throw StateError('The image decoder is not running');
     }
 
     final completer = Completer<List<int>?>();
@@ -442,24 +490,10 @@ class FfiImageDecoder {
   }
 
   void _processNext() {
-    // Sort once before dispatching, not per iteration.
-    // Priority: getDimensions first, then high sampleSize (base layer), LIFO within.
-    if (_queue.length > 1) {
-      _queue.sort((a, b) {
-        final aPriority = a.action == 'getDimensions'
-            ? 1000
-            : a.params.sampleSize;
-        final bPriority = b.action == 'getDimensions'
-            ? 1000
-            : b.params.sampleSize;
-        return bPriority.compareTo(
-          aPriority,
-        ); // descending: highest priority last for removeLast
-      });
-    }
-
     while (_activeJobs < _maxConcurrent && _queue.isNotEmpty) {
-      final job = _queue.removeLast();
+      final job = _queue.removeAt(
+        highestPriorityIndex([for (final j in _queue) j.priority]),
+      );
       _activeJobs++;
 
       final responsePort = ReceivePort();
@@ -490,13 +524,21 @@ class FfiImageDecoder {
                 print('Image job failed: ${response['error']}');
               }
               if (job.action == 'getDimensions') {
-                job.completer.complete(null);
+                job.completer.completeError(
+                  StateError('Could not read the image: ${response['error']}'),
+                );
               } else {
                 job.completer.complete(DecodeResult(error: response['error']));
               }
             }
+          } else if (job.action == 'getDimensions') {
+            job.completer.completeError(
+              StateError('The image decoder gave no answer'),
+            );
           } else {
-            job.completer.complete(null);
+            job.completer.complete(
+              DecodeResult(error: 'The image decoder gave no answer'),
+            );
           }
         }
 
@@ -511,35 +553,11 @@ class FfiImageDecoder {
     }
   }
 
-  bool getImageDimensions(
-    String filePath,
-    List<int> outSize, {
-    bool cropBorders = false,
-  }) {
-    final Pointer<Utf8> pathPtr = filePath.toNativeUtf8();
-    final Pointer<Int32> wPtr = calloc<Int32>();
-    final Pointer<Int32> hPtr = calloc<Int32>();
-
+  /// Frees the images the decoder holds open, leaving it ready for the next.
+  void clearCache() {
     try {
-      final Pointer<Opaque> ctx = _initDecoder(
-        pathPtr,
-        cropBorders,
-        wPtr,
-        hPtr,
-      );
-      if (ctx.address == 0) return false;
-
-      outSize[0] = wPtr.value;
-      outSize[1] = hPtr.value;
-      _freeDecoder(ctx);
-      return true;
-    } catch (_) {
-      return false;
-    } finally {
-      calloc.free(pathPtr);
-      calloc.free(wPtr);
-      calloc.free(hPtr);
-    }
+      _sendPort?.send('clear');
+    } catch (_) {}
   }
 
   Future<void> stop() async {
@@ -584,6 +602,63 @@ class _DecodeJob {
     this.cancelToken,
     this.action,
   });
+
+  /// Size probes first: they open the file the tile decodes then reuse. Then
+  /// the coarser the sample, the sooner.
+  int get priority => action == 'getDimensions' ? 1000 : params.sampleSize;
+}
+
+/// The index of the first of the highest [priorities], so jobs of equal
+/// priority run in the order they were queued.
+@visibleForTesting
+int highestPriorityIndex(List<int> priorities) {
+  var best = 0;
+  for (var i = 1; i < priorities.length; i++) {
+    if (priorities[i] > priorities[best]) best = i;
+  }
+  return best;
+}
+
+/// Frees RGBA pixels from a decode whose image is no longer wanted.
+void freeNativePixels(int pointerAddress) =>
+    calloc.free(Pointer<Uint8>.fromAddress(pointerAddress));
+
+/// [pointerAddress]'s RGBA pixels as an image. The native buffer is freed
+/// once Flutter has copied it, whether or not the image is made.
+Future<ui.Image> imageFromNativePixels(
+  int pointerAddress,
+  int width,
+  int height,
+) async {
+  final pointer = Pointer<Uint8>.fromAddress(pointerAddress);
+  final ui.ImmutableBuffer buffer;
+  try {
+    buffer = await ui.ImmutableBuffer.fromUint8List(
+      pointer.asTypedList(width * height * 4),
+    );
+  } finally {
+    calloc.free(pointer);
+  }
+  try {
+    final descriptor = ui.ImageDescriptor.raw(
+      buffer,
+      width: width,
+      height: height,
+      pixelFormat: ui.PixelFormat.rgba8888,
+    );
+    try {
+      final codec = await descriptor.instantiateCodec();
+      try {
+        return (await codec.getNextFrame()).image;
+      } finally {
+        codec.dispose();
+      }
+    } finally {
+      descriptor.dispose();
+    }
+  } finally {
+    buffer.dispose();
+  }
 }
 
 final ffiImageDecoder = FfiImageDecoder();

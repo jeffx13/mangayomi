@@ -8,20 +8,20 @@ part of 'backup.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// [scheduled] for the automatic backup: named as one, and the older ones
-/// beyond the newest five deleted once it is written.
+/// [scheduled] for the automatic backup: named as one, and backups beyond
+/// the newest five are deleted once it's written.
 
 @ProviderFor(doBackUp)
 final doBackUpProvider = DoBackUpFamily._();
 
-/// [scheduled] for the automatic backup: named as one, and the older ones
-/// beyond the newest five deleted once it is written.
+/// [scheduled] for the automatic backup: named as one, and backups beyond
+/// the newest five are deleted once it's written.
 
 final class DoBackUpProvider
     extends $FunctionalProvider<AsyncValue<void>, void, FutureOr<void>>
     with $FutureModifier<void>, $FutureProvider<void> {
-  /// [scheduled] for the automatic backup: named as one, and the older ones
-  /// beyond the newest five deleted once it is written.
+  /// [scheduled] for the automatic backup: named as one, and backups beyond
+  /// the newest five are deleted once it's written.
   DoBackUpProvider._({
     required DoBackUpFamily super.from,
     required ({
@@ -86,8 +86,8 @@ final class DoBackUpProvider
 
 String _$doBackUpHash() => r'233cf89835314c9427020f694ec06613b3c53533';
 
-/// [scheduled] for the automatic backup: named as one, and the older ones
-/// beyond the newest five deleted once it is written.
+/// [scheduled] for the automatic backup: named as one, and backups beyond
+/// the newest five are deleted once it's written.
 
 final class DoBackUpFamily extends $Family
     with
@@ -104,8 +104,8 @@ final class DoBackUpFamily extends $Family
         isAutoDispose: true,
       );
 
-  /// [scheduled] for the automatic backup: named as one, and the older ones
-  /// beyond the newest five deleted once it is written.
+  /// [scheduled] for the automatic backup: named as one, and backups beyond
+  /// the newest five are deleted once it's written.
 
   DoBackUpProvider call({
     required List<int> list,

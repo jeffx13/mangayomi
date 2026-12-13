@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:ffi';
 import 'dart:io';
 
@@ -7,14 +6,13 @@ import 'package:ffi/ffi.dart';
 import 'generated_bindings.dart';
 
 Future<int> start(String mcfg) async {
-  var completer = Completer<int>();
-  var res = _bindings.Start(mcfg.toNativeUtf8().cast());
+  final res = using(
+    (arena) => _bindings.Start(mcfg.toNativeUtf8(allocator: arena).cast()),
+  );
   if (res.r1 != nullptr) {
-    completer.completeError(Exception(res.r1.cast<Utf8>().toDartString()));
-  } else {
-    completer.complete(res.r0);
+    throw Exception(res.r1.cast<Utf8>().toDartString());
   }
-  return completer.future;
+  return res.r0;
 }
 
 const String _libName = 'libmtorrentserver';

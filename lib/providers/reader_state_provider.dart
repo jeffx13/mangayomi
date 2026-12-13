@@ -406,9 +406,10 @@ class WebtoonSidePaddingState extends _$WebtoonSidePaddingState {
     return settingsRepository.current.webtoonSidePadding ?? 0;
   }
 
-  void set(int value) {
+  /// A slider being dragged passes `persist: false` and saves once let go.
+  void set(int value, {bool persist = true}) {
     state = value;
-    settingsRepository.update((s) => s.webtoonSidePadding = value);
+    if (persist) settingsRepository.update((s) => s.webtoonSidePadding = value);
   }
 }
 
@@ -471,9 +472,10 @@ class ReaderBrightnessState extends _$ReaderBrightnessState {
     return settingsRepository.current.readerBrightness ?? 0.0;
   }
 
-  void set(double value) {
+  /// A slider being dragged passes `persist: false` and saves once let go.
+  void set(double value, {bool persist = true}) {
     state = value;
-    settingsRepository.update((s) => s.readerBrightness = value);
+    if (persist) settingsRepository.update((s) => s.readerBrightness = value);
   }
 }
 
@@ -484,9 +486,10 @@ class ReaderContrastState extends _$ReaderContrastState {
     return settingsRepository.current.readerContrast ?? 1.0;
   }
 
-  void set(double value) {
+  /// A slider being dragged passes `persist: false` and saves once let go.
+  void set(double value, {bool persist = true}) {
     state = value;
-    settingsRepository.update((s) => s.readerContrast = value);
+    if (persist) settingsRepository.update((s) => s.readerContrast = value);
   }
 }
 
@@ -497,9 +500,10 @@ class ReaderSaturationState extends _$ReaderSaturationState {
     return settingsRepository.current.readerSaturation ?? 1.0;
   }
 
-  void set(double value) {
+  /// A slider being dragged passes `persist: false` and saves once let go.
+  void set(double value, {bool persist = true}) {
     state = value;
-    settingsRepository.update((s) => s.readerSaturation = value);
+    if (persist) settingsRepository.update((s) => s.readerSaturation = value);
   }
 }
 
@@ -731,9 +735,10 @@ class FlashDurationState extends _$FlashDurationState {
     return settingsRepository.current.flashDuration ?? 100;
   }
 
-  void set(int value) {
+  /// A slider being dragged passes `persist: false` and saves once let go.
+  void set(int value, {bool persist = true}) {
     state = value;
-    settingsRepository.update((s) => s.flashDuration = value);
+    if (persist) settingsRepository.update((s) => s.flashDuration = value);
   }
 }
 
@@ -744,9 +749,10 @@ class FlashIntervalState extends _$FlashIntervalState {
     return settingsRepository.current.flashInterval ?? 1;
   }
 
-  void set(int value) {
+  /// A slider being dragged passes `persist: false` and saves once let go.
+  void set(int value, {bool persist = true}) {
     state = value;
-    settingsRepository.update((s) => s.flashInterval = value);
+    if (persist) settingsRepository.update((s) => s.flashInterval = value);
   }
 }
 

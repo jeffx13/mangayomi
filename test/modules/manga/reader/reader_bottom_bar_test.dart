@@ -63,8 +63,8 @@ void main() {
                   hasPreviousChapter: false,
                   hasNextChapter: true,
                   onNextChapter: () => calls.add('next'),
-                  onSliderChanged: (_, _) {},
-                  onSliderChangeEnd: (_) {},
+                  onSliderChanged: (page, _) => calls.add('slide $page'),
+                  onSliderChangeEnd: (page) => calls.add('slid $page'),
                   onReaderModeChanged: (m, _) => calls.add('mode ${m.name}'),
                   onPageModeToggle: () => calls.add('double'),
                   onSettingsPressed: () => calls.add('settings'),
@@ -107,6 +107,19 @@ void main() {
     await tester.tap(find.byTooltip(l10n.next_chapter));
     await tester.tap(find.byTooltip(l10n.settings));
     expect(calls, ['next', 'settings']);
+  });
+
+  testWidgets('the slider goes to the page it stops on, not the one before', (
+    tester,
+  ) async {
+    final calls = await pump(tester);
+    // What a 24-page slider reports for page 14: a hair under 13.
+    final value = 23 * (13 / 23);
+    expect(value, lessThan(13));
+    final slider = tester.widget<Slider>(find.byType(Slider));
+    slider.onChanged!(value);
+    slider.onChangeEnd!(value);
+    expect(calls, ['slide 13', 'slid 13']);
   });
 
   testWidgets('hidden, it slides down and takes no taps', (tester) async {

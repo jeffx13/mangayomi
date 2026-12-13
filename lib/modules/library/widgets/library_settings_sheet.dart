@@ -19,7 +19,6 @@ import 'package:mangayomi/utils/platform_utils.dart';
 /// ones offered, and its filters are the ones the library screen applies.
 void showLibrarySettingsSheet({
   required BuildContext context,
-  required TickerProvider vsync,
   required Settings settings,
   required ItemType itemType,
   required List<Manga> entries,
@@ -37,7 +36,6 @@ void showLibrarySettingsSheet({
       _DisplayTab(itemType: itemType, settings: settings),
     ],
     context: context,
-    vsync: vsync,
   );
 }
 

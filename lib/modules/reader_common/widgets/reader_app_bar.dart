@@ -16,7 +16,8 @@ import 'package:shiori/shiori.dart';
 /// nothing, and it is as tall as a toolbar plus the status bar when the
 /// reader is full screen, instead of a height guessed per platform. The
 /// chapter list moved to the bottom panel in the manga reader, within
-/// reach of a thumb; [showChapterList] keeps it here for the novel reader.
+/// reach of a thumb; [showChapterList] shows it here for a reader that
+/// lacks that panel.
 class ReaderAppBar extends ConsumerWidget {
   /// The chapter being read
   final Chapter chapter;

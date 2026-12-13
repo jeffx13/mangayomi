@@ -8,21 +8,21 @@ part of 'state_providers.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// The chapters selected on a title's page, told apart by id: the page's
-/// chapters are new copies each time the title is written, as marking one
-/// read does, and the selection outlives them.
+/// The chapters selected on a title's page, by id: the page's chapters are
+/// new copies each time the title is saved (as marking one read does), and
+/// the selection outlives them.
 
 @ProviderFor(ChaptersListState)
 final chaptersListStateProvider = ChaptersListStateProvider._();
 
-/// The chapters selected on a title's page, told apart by id: the page's
-/// chapters are new copies each time the title is written, as marking one
-/// read does, and the selection outlives them.
+/// The chapters selected on a title's page, by id: the page's chapters are
+/// new copies each time the title is saved (as marking one read does), and
+/// the selection outlives them.
 final class ChaptersListStateProvider
     extends $NotifierProvider<ChaptersListState, List<Chapter>> {
-  /// The chapters selected on a title's page, told apart by id: the page's
-  /// chapters are new copies each time the title is written, as marking one
-  /// read does, and the selection outlives them.
+  /// The chapters selected on a title's page, by id: the page's chapters are
+  /// new copies each time the title is saved (as marking one read does), and
+  /// the selection outlives them.
   ChaptersListStateProvider._()
     : super(
         from: null,
@@ -52,9 +52,9 @@ final class ChaptersListStateProvider
 
 String _$chaptersListStateHash() => r'dde0f746e54761ea866b125810e07aab8b8694a5';
 
-/// The chapters selected on a title's page, told apart by id: the page's
-/// chapters are new copies each time the title is written, as marking one
-/// read does, and the selection outlives them.
+/// The chapters selected on a title's page, by id: the page's chapters are
+/// new copies each time the title is saved (as marking one read does), and
+/// the selection outlives them.
 
 abstract class _$ChaptersListState extends $Notifier<List<Chapter>> {
   List<Chapter> build();

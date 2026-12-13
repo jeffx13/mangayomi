@@ -11,6 +11,8 @@ import 'package:mangayomi/modules/manga/reader/providers/reader_controller_provi
 import 'package:mangayomi/providers/reader_state_provider.dart';
 import 'package:mangayomi/modules/manga/reader/subsampling_scale_image_view/subsampling_scale_image_view.dart'
     as ssiv;
+import 'package:mangayomi/modules/manga/reader/widgets/reader_page_states.dart';
+import 'package:mangayomi/utils/extensions/build_context_extensions.dart';
 import 'package:mangayomi/utils/extensions/others.dart';
 
 class ImageViewPaged extends ConsumerStatefulWidget {
@@ -48,6 +50,7 @@ class _ImageViewPagedState extends ConsumerState<ImageViewPaged> {
 
   String? _resolvedFilePath;
   bool _isAnimated = false;
+  int _animatedRetry = 0;
 
   @override
   void initState() {
@@ -184,7 +187,7 @@ class _ImageViewPagedState extends ConsumerState<ImageViewPaged> {
 
     final sWidth = controller.sWidth;
     final sHeight = controller.sHeight;
-    if (sWidth <= sHeight) return;
+    if (sWidth <= sHeight || controller.rotation != 0) return;
 
     final currentScale = controller.scale;
     final minScale = controller.minScale;
@@ -251,15 +254,9 @@ class _ImageViewPagedState extends ConsumerState<ImageViewPaged> {
     // Determine background color
     Color? pageBgColor = _autoBgColor;
 
-    // rotation calculation
-    int rotation = 0;
-    if (dualPageRotateToFit &&
-        widget.data.loadedWidth != null &&
-        widget.data.loadedHeight != null) {
-      if (widget.data.loadedWidth! > widget.data.loadedHeight!) {
-        rotation = dualPageRotateToFitInvert ? 270 : 90;
-      }
-    }
+    final wideRotation = dualPageRotateToFit
+        ? (dualPageRotateToFitInvert ? 270 : 90)
+        : 0;
 
     // Mappe le scaleType de Mangayomi vers le BoxFit
     final effectiveFit = switch (scaleType) {
@@ -288,10 +285,31 @@ class _ImageViewPagedState extends ConsumerState<ImageViewPaged> {
     Widget content;
     if (isAnimated) {
       content = Image(
+        key: ValueKey(_animatedRetry),
         image: image,
         fit: effectiveFit,
         color: color,
         colorBlendMode: colorBlendMode,
+        frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
+          if (frame == null && !wasSynchronouslyLoaded) {
+            return SizedBox(
+              height: context.height(0.8),
+              child: const ReaderPageLoading(progress: 0),
+            );
+          }
+          return child;
+        },
+        errorBuilder: (context, error, stackTrace) {
+          return SizedBox(
+            height: context.height(0.8),
+            child: ReaderPageError(
+              onRetry: () async {
+                await image.evict();
+                if (mounted) setState(() => _animatedRetry++);
+              },
+            ),
+          );
+        },
       );
     } else {
       content = ssiv.SubsamplingScaleImageView(
@@ -309,7 +327,7 @@ class _ImageViewPagedState extends ConsumerState<ImageViewPaged> {
         onImageLoaded: widget.onImageLoaded,
         loadStateChanged: widget.loadStateChanged,
         pageController: widget.pageController,
-        rotation: rotation,
+        wideRotation: wideRotation,
         controller: widget.controller,
         isVisible: widget.isVisible,
         doubleTapZoomDuration: _doubleTapAnimationDuration(),

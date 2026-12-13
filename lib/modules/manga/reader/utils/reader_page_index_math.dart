@@ -216,6 +216,15 @@ class ReaderPageIndexMath {
     return 0;
   }
 
+  /// The actual index of the last page on the spread that shows [actualIndex].
+  int lastActualIndexOnSpread(int actualIndex) {
+    if (!isDoublePageActive || pageCount == 0) return actualIndex;
+    final s = spreads;
+    if (s.isEmpty) return actualIndex;
+    final spread = s[actualToPageViewIndex(actualIndex)];
+    return spread.secondIndex ?? spread.firstIndex;
+  }
+
   /// Total page count as seen by the page-view controller.
   int get pageViewPageCount {
     if (!isDoublePageActive) return pageCount;

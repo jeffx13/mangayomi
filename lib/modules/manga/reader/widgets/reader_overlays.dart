@@ -13,8 +13,6 @@ import 'package:mangayomi/providers/reader_state_provider.dart';
 /// the caller still owns the flash/overlay-visibility state.
 class ReaderOverlays extends ConsumerWidget {
   final bool isReverseHorizontal;
-  final bool hasCurrentPageImageError;
-  final bool isContinuousMode;
   final VoidCallback onToggleUI;
   final VoidCallback onPreviousPage;
   final VoidCallback onNextPage;
@@ -28,8 +26,6 @@ class ReaderOverlays extends ConsumerWidget {
   const ReaderOverlays({
     super.key,
     required this.isReverseHorizontal,
-    required this.hasCurrentPageImageError,
-    required this.isContinuousMode,
     required this.onToggleUI,
     required this.onPreviousPage,
     required this.onNextPage,
@@ -41,11 +37,11 @@ class ReaderOverlays extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final usePageTapZones = ref.watch(usePageTapZonesStateProvider);
     return Stack(
       children: [
         Consumer(
           builder: (context, ref, child) {
-            final usePageTapZones = ref.watch(usePageTapZonesStateProvider);
             final navigationLayout = ref.watch(
               readerNavigationLayoutStateProvider,
             );
@@ -56,8 +52,6 @@ class ReaderOverlays extends ConsumerWidget {
                 navigationLayout: navigationLayout,
                 tappingInversion: tappingInversion,
                 isRTL: isReverseHorizontal,
-                hasImageError: hasCurrentPageImageError,
-                isContinuousMode: isContinuousMode,
                 onToggleUI: onToggleUI,
                 onPreviousPage: onPreviousPage,
                 onNextPage: onNextPage,
@@ -78,7 +72,10 @@ class ReaderOverlays extends ConsumerWidget {
         if (showNavigationOverlay)
           Positioned.fill(
             child: ReaderNavigationOverlay(
-              navigationLayout: ref.watch(readerNavigationLayoutStateProvider),
+              // With tap zones off every tap only toggles the bars.
+              navigationLayout: usePageTapZones
+                  ? ref.watch(readerNavigationLayoutStateProvider)
+                  : 5,
               tappingInversion: ref.watch(tappingInversionStateProvider),
               isRTL: isReverseHorizontal,
               onClose: onCloseNavigationOverlay,

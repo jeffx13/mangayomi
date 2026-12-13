@@ -51,16 +51,16 @@ final class DownloadedChapterIdsProvider
 String _$downloadedChapterIdsHash() =>
     r'65a652cb30e42b989e2e67eb9dae24992afe26f1';
 
-/// The downloads not finished yet, queued, running or failed, by chapter id:
-/// few, so one watch of them serves every chapter row, which used to query
-/// and watch its own.
+/// Unfinished downloads (queued, running or failed) by chapter id. There
+/// are few, so one watch serves every chapter row, instead of each row
+/// querying and watching its own.
 
 @ProviderFor(pendingDownloads)
 final pendingDownloadsProvider = PendingDownloadsProvider._();
 
-/// The downloads not finished yet, queued, running or failed, by chapter id:
-/// few, so one watch of them serves every chapter row, which used to query
-/// and watch its own.
+/// Unfinished downloads (queued, running or failed) by chapter id. There
+/// are few, so one watch serves every chapter row, instead of each row
+/// querying and watching its own.
 
 final class PendingDownloadsProvider
     extends
@@ -72,9 +72,9 @@ final class PendingDownloadsProvider
     with
         $FutureModifier<Map<int, Download>>,
         $StreamProvider<Map<int, Download>> {
-  /// The downloads not finished yet, queued, running or failed, by chapter id:
-  /// few, so one watch of them serves every chapter row, which used to query
-  /// and watch its own.
+  /// Unfinished downloads (queued, running or failed) by chapter id. There
+  /// are few, so one watch serves every chapter row, instead of each row
+  /// querying and watching its own.
   PendingDownloadsProvider._()
     : super(
         from: null,

@@ -767,6 +767,27 @@ void main() {
         expect(spreads[1], const DoublePageSpread(1));
       });
 
+      test('the last page on a spread is its second page, or the lone one', () {
+        final pages = [
+          makePage(ch1, 0, 0),
+          makePage(ch1, 1, 1),
+          makePage(ch1, 2, 2),
+          makeTransition(ch1, ch2, 3),
+        ];
+        ReaderPageIndexMath math(bool double) => ReaderPageIndexMath(
+          isDoublePageActive: double,
+          singleFirst: false,
+          pageCount: pages.length,
+          pages: pages,
+        );
+
+        expect(math(true).lastActualIndexOnSpread(0), 1);
+        expect(math(true).lastActualIndexOnSpread(1), 1);
+        expect(math(true).lastActualIndexOnSpread(2), 2);
+        expect(math(true).lastActualIndexOnSpread(3), 3);
+        expect(math(false).lastActualIndexOnSpread(0), 0);
+      });
+
       test(
         'ReaderPageIndexMath round-trip indexing with chapter transitions',
         () {

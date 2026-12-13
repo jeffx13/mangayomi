@@ -291,10 +291,10 @@ class ReaderBottomBar extends ConsumerWidget {
               ),
               child: Slider(
                 onChanged: (value) {
-                  onSliderChanged(value.toInt(), ref);
+                  onSliderChanged(value.round(), ref);
                 },
                 onChangeEnd: (newValue) {
-                  onSliderChangeEnd(newValue.toInt());
+                  onSliderChangeEnd(newValue.round());
                 },
                 divisions: divisions,
                 value: currentValue,

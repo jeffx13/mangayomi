@@ -91,7 +91,6 @@ class ImageViewWebtoon extends ConsumerStatefulWidget {
   final int initialScrollIndex;
   final ScrollPhysics physics;
   final Function(UChapDataPreload data) onLongPressData;
-  final Function(int index, bool failed) onFailedToLoadImage;
   final BackgroundColor backgroundColor;
   final bool isDoublePageMode;
   final bool isHorizontalContinuous;
@@ -113,7 +112,6 @@ class ImageViewWebtoon extends ConsumerStatefulWidget {
     required this.initialScrollIndex,
     required this.physics,
     required this.onLongPressData,
-    required this.onFailedToLoadImage,
     required this.backgroundColor,
     required this.isDoublePageMode,
     required this.isHorizontalContinuous,
@@ -124,10 +122,14 @@ class ImageViewWebtoon extends ConsumerStatefulWidget {
     this.zoomOutDisabled = false,
     this.doubleTapZoomEnabled = true,
     this.onImageLoaded,
+    this.onImageSize,
     this.onPageImageLoaded,
   });
 
   final Function(int index, double width, double height)? onImageLoaded;
+
+  /// Told a page's size before it is decoded; true when the page is replaced.
+  final bool Function(int index, double width, double height)? onImageSize;
 
   @override
   ConsumerState<ImageViewWebtoon> createState() => _ImageViewWebtoonState();
@@ -659,8 +661,6 @@ class _ImageViewWebtoonState extends ConsumerState<ImageViewWebtoon>
           : EdgeInsets.symmetric(horizontal: sidePad),
       child: ImageViewVertical(
         data: currentPage,
-        failedToLoadImage: (failed) =>
-            widget.onFailedToLoadImage(index, failed),
         onLongPressData: widget.onLongPressData,
         isHorizontal: widget.isHorizontalContinuous,
         rotation: rotation,
@@ -668,6 +668,9 @@ class _ImageViewWebtoonState extends ConsumerState<ImageViewWebtoon>
           widget.onImageLoaded?.call(index, width, height);
           widget.onPageImageLoaded?.call(index);
         },
+        onImageSize: widget.onImageSize == null
+            ? null
+            : (width, height) => widget.onImageSize!(index, width, height),
       ),
     );
   }
@@ -711,8 +714,6 @@ class _ImageViewWebtoonState extends ConsumerState<ImageViewWebtoon>
       child: DoublePageView.vertical(
         pages: datas,
         backgroundColor: widget.backgroundColor,
-        onFailedToLoadImage: (failed) =>
-            widget.onFailedToLoadImage(index1, failed),
         onLongPressData: widget.onLongPressData,
       ),
     );

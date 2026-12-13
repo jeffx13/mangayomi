@@ -1,8 +1,7 @@
 import 'dart:async';
-import 'dart:ffi';
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:ffi/ffi.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/services/reader/u_chap_data_preload.dart';
@@ -10,8 +9,12 @@ import 'package:mangayomi/modules/manga/reader/widgets/reader_page_states.dart';
 import 'package:mangayomi/providers/reader_state_provider.dart';
 import 'package:mangayomi/modules/more/settings/reader/reader_screen.dart';
 import 'package:mangayomi/utils/extensions/build_context_extensions.dart';
+import 'package:mangayomi/utils/error_toast.dart';
 import 'package:mangayomi/utils/extensions/others.dart';
 import 'package:mangayomi/modules/manga/reader/subsampling_scale_image_view/subsampling_scale_image_view.dart';
+import 'package:mangayomi/modules/manga/reader/subsampling_scale_image_view/src/ffi_image_decoder.dart'
+    show imageFromNativePixels;
+import 'package:mangayomi/modules/manga/reader/subsampling_scale_image_view/src/subsampling_image_resolver.dart';
 
 class MinSubsamplingImage extends ConsumerStatefulWidget {
   final UChapDataPreload data;
@@ -20,11 +23,14 @@ class MinSubsamplingImage extends ConsumerStatefulWidget {
   final BlendMode? colorBlendMode;
   final bool cropBorders;
   final bool isHorizontal;
-  final Function(bool) failedToLoadImage;
 
   final Widget? Function(SubsamplingImageState)? loadStateChanged;
   final int rotation;
   final Function(double width, double height)? onImageLoaded;
+
+  /// Told the size of a page from its file before the page is decoded.
+  /// Returns true when the page is being replaced, so it is not decoded.
+  final bool Function(double width, double height)? onImageSize;
 
   const MinSubsamplingImage({
     super.key,
@@ -34,10 +40,10 @@ class MinSubsamplingImage extends ConsumerStatefulWidget {
     this.colorBlendMode,
     required this.cropBorders,
     required this.isHorizontal,
-    required this.failedToLoadImage,
     this.loadStateChanged,
     this.rotation = 0,
     this.onImageLoaded,
+    this.onImageSize,
   });
 
   @override
@@ -52,6 +58,10 @@ class _MinSubsamplingImageState extends ConsumerState<MinSubsamplingImage> {
   ImageStreamListener? _streamListener;
   ImageStream? _imageStream;
   ImageChunkEvent? _loadingProgress;
+
+  /// The bytes the last load started from. An evicted archive page has none
+  /// until its chapter is read again, and then it must load again.
+  Uint8List? _loadedFromBytes;
 
   @override
   void initState() {
@@ -87,6 +97,14 @@ class _MinSubsamplingImageState extends ConsumerState<MinSubsamplingImage> {
       _loadImage(refresh: true, evictCache: false);
       return;
     }
+    final bytes = widget.data.archiveImage;
+    if (_uiImage == null &&
+        bytes != null &&
+        !identical(bytes, _loadedFromBytes) &&
+        widget.data.decodedImage == null) {
+      _loadImage();
+      return;
+    }
     final bool imageLoaded =
         _uiImage == null && widget.data.decodedImage != null;
     if (imageLoaded) {
@@ -120,6 +138,7 @@ class _MinSubsamplingImageState extends ConsumerState<MinSubsamplingImage> {
   }) async {
     _cleanStream();
     ffiImageDecoder.cancel(this);
+    _loadedFromBytes = widget.data.archiveImage;
 
     if (evictCache) {
       widget.data.decodedImage?.dispose();
@@ -144,7 +163,6 @@ class _MinSubsamplingImageState extends ConsumerState<MinSubsamplingImage> {
           _hasError = false;
           _loadingProgress = null;
         });
-        widget.failedToLoadImage(false);
       }
       return;
     }
@@ -165,6 +183,11 @@ class _MinSubsamplingImageState extends ConsumerState<MinSubsamplingImage> {
     if (path != null && (widget.cropBorders || widget.data.srcRect != null)) {
       await _loadFromPath(path);
     } else {
+      if (path != null && widget.onImageSize != null) {
+        final size = await _headerSize(path);
+        if (!mounted) return;
+        if (size != null && widget.onImageSize!(size.$1, size.$2)) return;
+      }
       final provider = widget.data.getImageProvider(ref, true);
       _imageStream = provider.resolve(ImageConfiguration.empty);
       _streamListener = ImageStreamListener(
@@ -194,7 +217,6 @@ class _MinSubsamplingImageState extends ConsumerState<MinSubsamplingImage> {
               _loadingProgress = null;
             });
             old?.dispose();
-            widget.failedToLoadImage(false);
             widget.onImageLoaded?.call(
               info.image.width.toDouble(),
               info.image.height.toDouble(),
@@ -210,17 +232,44 @@ class _MinSubsamplingImageState extends ConsumerState<MinSubsamplingImage> {
         },
         onError: (err, stack) {
           _cleanStream();
+          _recordPageError(err, stack);
           if (mounted) {
             setState(() {
               _hasError = true;
               _isLoading = false;
               _loadingProgress = null;
             });
-            widget.failedToLoadImage(true);
           }
         },
       );
       _imageStream!.addListener(_streamListener!);
+    }
+  }
+
+  void _recordPageError(Object error, StackTrace? stack) => recordError(
+    error,
+    stack: stack,
+    source: 'reader_page',
+    detail: widget.data.pageUrl?.url ?? widget.data.localImagePath,
+  );
+
+  /// The size of the image at [path] from its header, without decoding it.
+  Future<(double, double)?> _headerSize(String path) async {
+    try {
+      final buffer = await ui.ImmutableBuffer.fromFilePath(path);
+      try {
+        final descriptor = await ui.ImageDescriptor.encoded(buffer);
+        final size = (
+          descriptor.width.toDouble(),
+          descriptor.height.toDouble(),
+        );
+        descriptor.dispose();
+        return size;
+      } finally {
+        buffer.dispose();
+      }
+    } catch (_) {
+      return null;
     }
   }
 
@@ -232,18 +281,30 @@ class _MinSubsamplingImageState extends ConsumerState<MinSubsamplingImage> {
       // cropped: cropping needs the whole image to find them.
       final region = widget.data.srcRect;
       final cropBorders = widget.cropBorders && region == null;
+      Future<List<int>?> probe(String file) =>
+          ffiImageDecoder.getImageDimensionsAsync(
+            file,
+            cropBorders: cropBorders,
+            cancelToken: this,
+          );
+      var readPath = path;
+      List<int>? size;
+      try {
+        size = await probe(path);
+      } catch (_) {
+        // What the platform's decoder cannot read, as a PNG Flutter decoded.
+        final converted =
+            await convertLegacyIosAvifToPng(path) ??
+            await convertWithFlutterToPng(path);
+        if (converted == null || !mounted) rethrow;
+        readPath = converted;
+        size = await probe(converted);
+      }
+      // Cancelled by a quick toggle: the next load answers.
+      if (size == null || size.length < 2) return;
       final dims = region != null
           ? [region.width.round(), region.height.round()]
-          : await ffiImageDecoder.getImageDimensionsAsync(
-              path,
-              cropBorders: cropBorders,
-              cancelToken: this,
-            );
-
-      if (dims == null || dims.length < 2) {
-        // If operation was cancelled by a quick toggle, return quietly without error
-        return;
-      }
+          : size;
 
       final int croppedWidth = dims[0];
       final int croppedHeight = dims[1];
@@ -279,7 +340,7 @@ class _MinSubsamplingImageState extends ConsumerState<MinSubsamplingImage> {
 
       final result = await ffiImageDecoder.decodeRegionAsync(
         DecodeParams(
-          filePath: path,
+          filePath: readPath,
           left: left,
           top: top,
           right: left + croppedWidth,
@@ -290,38 +351,17 @@ class _MinSubsamplingImageState extends ConsumerState<MinSubsamplingImage> {
         cancelToken: this,
       );
 
-      if (result == null || result.error == 'Cancelled') {
-        return;
-      }
+      if (result.error == 'Cancelled') return;
 
       if (result.pointerAddress == null || result.error != null) {
         throw Exception(result.error ?? "Failed to decode region");
       }
 
-      final decodedWidth = croppedWidth ~/ sampleSize;
-      final decodedHeight = croppedHeight ~/ sampleSize;
-
-      final pointer = Pointer<Uint8>.fromAddress(result.pointerAddress!);
-      final bytes = pointer.asTypedList(decodedWidth * decodedHeight * 4);
-
-      final Completer<ui.Image> completer = Completer<ui.Image>();
-      try {
-        ui.decodeImageFromPixels(
-          bytes,
-          decodedWidth,
-          decodedHeight,
-          ui.PixelFormat.rgba8888,
-          (ui.Image img) {
-            calloc.free(pointer);
-            completer.complete(img);
-          },
-        );
-      } catch (e) {
-        calloc.free(pointer);
-        rethrow;
-      }
-
-      final ui.Image img = await completer.future;
+      final ui.Image img = await imageFromNativePixels(
+        result.pointerAddress!,
+        croppedWidth ~/ sampleSize,
+        croppedHeight ~/ sampleSize,
+      );
 
       if (mounted) {
         widget.data.resolvedFilePath = path;
@@ -334,7 +374,6 @@ class _MinSubsamplingImageState extends ConsumerState<MinSubsamplingImage> {
           _hasError = false;
         });
         old?.dispose();
-        widget.failedToLoadImage(false);
         widget.onImageLoaded?.call(
           croppedWidth.toDouble(),
           croppedHeight.toDouble(),
@@ -342,15 +381,15 @@ class _MinSubsamplingImageState extends ConsumerState<MinSubsamplingImage> {
       } else {
         img.dispose();
       }
-    } catch (e) {
+    } catch (e, st) {
       if (e.toString().contains('Cancelled')) return;
+      _recordPageError(e, st);
       if (mounted) {
         setState(() {
           _hasError = true;
           _isLoading = false;
           _loadingProgress = null;
         });
-        widget.failedToLoadImage(true);
       }
     }
   }
@@ -373,7 +412,6 @@ class _MinSubsamplingImageState extends ConsumerState<MinSubsamplingImage> {
           : LoadState.completed,
       loadingProgress: _loadingProgress,
       reLoadCallback: () {
-        widget.failedToLoadImage(false);
         _loadImage(refresh: true, evictCache: true);
       },
     );
@@ -422,7 +460,6 @@ class _MinSubsamplingImageState extends ConsumerState<MinSubsamplingImage> {
         width: placeholderWidth,
         child: ReaderPageError(
           onRetry: () {
-            widget.failedToLoadImage(false);
             _loadImage(refresh: true, evictCache: true);
           },
         ),

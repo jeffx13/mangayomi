@@ -152,12 +152,12 @@ abstract class _$ActiveHistoryItemTypeState extends $Notifier<ItemType> {
   }
 }
 
-/// The updates of the library's titles.
+/// Updates for the titles in the library.
 
 @ProviderFor(getAllUpdateStream)
 final getAllUpdateStreamProvider = GetAllUpdateStreamFamily._();
 
-/// The updates of the library's titles.
+/// Updates for the titles in the library.
 
 final class GetAllUpdateStreamProvider
     extends
@@ -167,7 +167,7 @@ final class GetAllUpdateStreamProvider
           Stream<List<Update>>
         >
     with $FutureModifier<List<Update>>, $StreamProvider<List<Update>> {
-  /// The updates of the library's titles.
+  /// Updates for the titles in the library.
   GetAllUpdateStreamProvider._({
     required GetAllUpdateStreamFamily super.from,
     required ({ItemType itemType, String search}) super.argument,
@@ -219,7 +219,7 @@ final class GetAllUpdateStreamProvider
 String _$getAllUpdateStreamHash() =>
     r'9bd66637e29f972d554ae6669867770bc06a1c27';
 
-/// The updates of the library's titles.
+/// Updates for the titles in the library.
 
 final class GetAllUpdateStreamFamily extends $Family
     with
@@ -236,7 +236,7 @@ final class GetAllUpdateStreamFamily extends $Family
         isAutoDispose: true,
       );
 
-  /// The updates of the library's titles.
+  /// Updates for the titles in the library.
 
   GetAllUpdateStreamProvider call({
     required ItemType itemType,

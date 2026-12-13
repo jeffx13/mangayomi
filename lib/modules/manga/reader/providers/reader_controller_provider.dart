@@ -11,6 +11,7 @@ import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/providers/downloads_state_provider.dart';
 import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
 import 'package:mangayomi/services/download_manager/delete_after_reading.dart';
+import 'package:mangayomi/services/reader/chapter_progress.dart';
 import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 part 'reader_controller_provider.g.dart';
@@ -80,11 +81,11 @@ class ReaderController extends _$ReaderController
     return ref.read(defaultReadingModeStateProvider);
   }
 
-  /// [save] stores the mode for this series, as a pick does; opening a
-  /// chapter in its current mode stores nothing, so later changes to the
-  /// default still apply to the series.
+  /// [save] stores the mode for this series, as a pick does, unless it is the
+  /// default, which clears the series' own; opening a chapter in its current
+  /// mode stores nothing, so later changes to the default still apply to the
+  /// series.
   void setReaderMode(ReaderMode newReaderMode, {bool save = true}) {
-    _cachedIsContinuousLike = null;
     if (!save) return;
     List<PersonalReaderMode>? personalReaderModeLists = [];
     for (var personalReaderMode
@@ -93,11 +94,14 @@ class ReaderController extends _$ReaderController
         personalReaderModeLists.add(personalReaderMode);
       }
     }
-    personalReaderModeLists.add(
-      PersonalReaderMode()
-        ..mangaId = getManga().id
-        ..readerMode = newReaderMode,
-    );
+    // The default itself is no override: the series follows it again.
+    if (newReaderMode != ref.read(defaultReadingModeStateProvider)) {
+      personalReaderModeLists.add(
+        PersonalReaderMode()
+          ..mangaId = getManga().id
+          ..readerMode = newReaderMode,
+      );
+    }
     settingsRepository.save(
       getIsarSetting()..personalReaderModeList = personalReaderModeLists,
     );
@@ -113,21 +117,14 @@ class ReaderController extends _$ReaderController
     return _cachedPageLength ??= getPageLength(fallback);
   }
 
-  bool? _cachedIsContinuousLike;
-  bool getCachedIsContinuousLike() {
-    return _cachedIsContinuousLike ??= getReaderMode().isVerticalContinuous;
-  }
-
   int getPageIndex() {
     if (incognitoMode || (chapter.isRead ?? false)) return 0;
-    final saved = (getIsarSetting().chapterPageIndexList ?? [])
-        .where((element) => element.chapterId == chapter.id)
-        .firstOrNull
-        ?.index;
-    // The list is device-local; a page read elsewhere arrives as lastPageRead,
-    // counted from 1.
-    return saved ??
-        ((int.tryParse(chapter.lastPageRead ?? '') ?? 1) - 1).clamp(0, 1 << 30);
+    // lastPageRead is counted from 1 and syncs; every save writes it, so it is
+    // also what another device last read.
+    return ((int.tryParse(chapter.lastPageRead ?? '') ?? 1) - 1).clamp(
+      0,
+      1 << 30,
+    );
   }
 
   int getPageLength(List pages) {
@@ -144,10 +141,7 @@ class ReaderController extends _$ReaderController
     final pageLength = getCachedPageLength(pageUrlsFallback);
     if (pageLength == 0 || (!save && newIndex == _lastSavedIndex)) return;
     _lastSavedIndex = newIndex;
-    final isContinuousLike = getCachedIsContinuousLike();
-    final isRead = isContinuousLike
-        ? (newIndex + 2) >= pageLength - 1
-        : (newIndex + 2) >= pageLength;
+    final isRead = reachedChapterEnd(newIndex, pageLength);
     if (isRead || save) {
       void executeSave() {
         if (chapter.isRead! || incognitoMode) return;

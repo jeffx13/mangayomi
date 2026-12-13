@@ -22,6 +22,14 @@ import 'package:mangayomi/providers/incognito_mode_state_provider.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 part 'get_chapter_pages.g.dart';
 
+/// The chapter's source is not among the installed extensions.
+class SourceNotInstalled implements Exception {
+  const SourceNotInstalled();
+
+  @override
+  String toString() => localizedMessage((l) => l.source_not_added);
+}
+
 class GetChapterPagesModel {
   Directory? path;
   List<PageUrl> pageUrls = [];
@@ -117,7 +125,7 @@ Future<GetChapterPagesModel> getChapterPages(
           chapter.manga.value!.sourceId,
           installedOnly: true,
         );
-        if (source == null) throw localizedMessage((l) => l.source_not_added);
+        if (source == null) throw const SourceNotInstalled();
         pageUrls = await getIsolateService.get<List<PageUrl>>(
           url: chapter.url!,
           source: source,

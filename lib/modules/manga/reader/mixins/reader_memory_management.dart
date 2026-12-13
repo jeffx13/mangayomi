@@ -23,20 +23,14 @@ mixin ReaderMemoryManagement {
   /// Initializes the preload manager with initial chapter data.
   ///
   /// [chapterData] - The initial chapter pages to load.
-  /// [onPagesUpdated] - Callback when pages are added/removed.
   /// [onIndexAdjusted] - Callback when current index needs adjustment.
-  void initializePreloadManager(
-    GetChapterPagesModel chapterData, {
-    VoidCallback? onPagesUpdated,
-  }) {
+  void initializePreloadManager(GetChapterPagesModel chapterData) {
     if (_isPreloadManagerInitialized) {
       if (kDebugMode) {
         debugPrint('[ReaderMemoryManagement] Already initialized, skipping');
       }
       return;
     }
-
-    _preloadManager.onPagesUpdated = onPagesUpdated;
 
     _preloadManager.initialize(chapterData.uChapDataPreload);
 
@@ -64,20 +58,6 @@ mixin ReaderMemoryManagement {
     Chapter currentChapter,
   ) async {
     return await _preloadManager.preloadNextChapter(
-      chapterData,
-      currentChapter,
-    );
-  }
-
-  /// Preloads the previous chapter by **prepending** its pages.
-  ///
-  /// Returns the number of pages prepended (> 0 means all existing indices
-  /// shifted by that amount). The caller must adjust the scroll / page index.
-  Future<int> preloadPreviousChapter(
-    GetChapterPagesModel chapterData,
-    Chapter currentChapter,
-  ) async {
-    return await _preloadManager.preloadPrevChapter(
       chapterData,
       currentChapter,
     );
