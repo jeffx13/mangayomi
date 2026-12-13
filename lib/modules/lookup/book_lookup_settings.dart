@@ -133,7 +133,7 @@ class _LanguageSheetState extends State<_LanguageSheet> {
           title: Text(l.name),
           selected: l.code == widget.current,
           trailing: l.code == widget.current
-              ? Icon(Icons.check, color: scheme.primary)
+              ? Icon(Symbols.check_rounded, color: scheme.primary)
               : null,
           onTap: () => Navigator.pop(context, l.code),
         );
@@ -164,7 +164,7 @@ class _LanguageSheetState extends State<_LanguageSheet> {
                 child: TextField(
                   decoration: InputDecoration(
                     isDense: true,
-                    prefixIcon: const Icon(Icons.search),
+                    prefixIcon: const Icon(Symbols.search_rounded),
                     hintText: l10n.book_lookup_search_languages,
                     border: const OutlineInputBorder(),
                   ),
@@ -310,7 +310,10 @@ Widget _choice(
   trailing:
       trailing ??
       (selected
-          ? Icon(Icons.check, color: Theme.of(context).colorScheme.primary)
+          ? Icon(
+              Symbols.check_rounded,
+              color: Theme.of(context).colorScheme.primary,
+            )
           : null),
   onTap: onTap,
 );
@@ -544,7 +547,12 @@ class _KeyFieldState extends State<_KeyField> {
                 tooltip: _hidden
                     ? context.l10n.book_translator_show_key
                     : context.l10n.book_translator_hide_key,
-                icon: Icon(_hidden ? Icons.visibility : Icons.visibility_off),
+                icon: Icon(
+                  _hidden
+                      ? Symbols.visibility_rounded
+                      : Symbols.visibility_off_rounded,
+                  fill: 1,
+                ),
                 onPressed: () => setState(() => _hidden = !_hidden),
               )
             : null,
@@ -745,7 +753,10 @@ class _OfflineDictionaryTileState extends State<_OfflineDictionaryTile> {
             ),
           },
           if (widget.selected)
-            Icon(Icons.check, color: Theme.of(context).colorScheme.primary),
+            Icon(
+              Symbols.check_rounded,
+              color: Theme.of(context).colorScheme.primary,
+            ),
         ],
       ),
     );

@@ -157,8 +157,7 @@ Future<void> _checkDownload(
     db.settings.putSync(
       Settings()
         ..downloadLocation = directory.path
-        ..saveAsCBZArchive = true
-        ..chapterPageIndexList = [ChapterPageIndex(chapterId: 1, index: 6)],
+        ..saveAsCBZArchive = true,
     );
     final manga = Manga(
       id: 1,
@@ -310,7 +309,6 @@ Future<void> _checkDownload(
   }
   expect(db.chapters.getSync(1)!.lastPageRead, '7');
   expect(db.chapters.getSync(1)!.isBookmarked, true);
-  expect(db.settings.getSync(227)!.chapterPageIndexList!.single.index, 6);
 }
 
 bool _sameBytes(List<int> a, List<int> b) =>

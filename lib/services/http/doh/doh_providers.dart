@@ -19,6 +19,9 @@ class DoHProvider {
   /// Region/category info
   final String region;
 
+  /// The provider refuses HTTP/1.1, so it is asked through the native client.
+  final bool http2Only;
+
   const DoHProvider({
     required this.id,
     required this.name,
@@ -26,6 +29,7 @@ class DoHProvider {
     required this.bootstrapIPs,
     required this.description,
     required this.region,
+    this.http2Only = false,
   });
 
   @override
@@ -109,6 +113,7 @@ final class DoHProviders {
     bootstrapIPs: ['9.9.9.9', '149.112.112.112', '2620:fe::fe', '2620:fe::9'],
     description: 'Privacy-focused with security',
     region: 'Global',
+    http2Only: true,
   );
 
   /// AliDNS - Optimized for Asia
@@ -172,6 +177,7 @@ final class DoHProviders {
     bootstrapIPs: ['194.242.2.2', '2a07:e340::2'],
     description: 'Privacy-focused VPN provider',
     region: 'Global',
+    http2Only: true,
   );
 
   /// ControlD DNS - Unfiltered free option

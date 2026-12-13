@@ -135,7 +135,7 @@ class AidokuExtensionService implements ExtensionService {
       source.baseUrl,
       ...?_aidokuSource?.urls,
       if (_aidokuSource case final s?)
-        aidoku.SettingsStore.shared.object('${s.key}.url')?.toString(),
+        aidoku.SettingsStore.shared.object('${s.settingsKey}.url')?.toString(),
     ]) {
       final host = Uri.tryParse(url ?? '')?.host.toLowerCase();
       if (host != null && host.isNotEmpty) yield host;
@@ -229,7 +229,7 @@ class AidokuExtensionService implements ExtensionService {
         }
         if (val != null) {
           aidoku.SettingsStore.shared.setValue(
-            '${_aidokuSource!.key}.$key',
+            '${_aidokuSource!.settingsKey}.$key',
             val,
           );
         }
@@ -269,7 +269,7 @@ class AidokuExtensionService implements ExtensionService {
   Map<String, String> getHeaders() {
     final headers = <String, String>{};
 
-    final key = _aidokuSource?.key;
+    final key = _aidokuSource?.settingsKey;
     final activeUrl = key != null
         ? aidoku.SettingsStore.shared.object('$key.url')?.toString()
         : null;
@@ -672,7 +672,7 @@ class AidokuExtensionService implements ExtensionService {
     return m_filter.FilterList(list);
   }
 
-  /// The id the source's own code files its settings under, read from the
+  /// The namespace the source's settings are filed under, read from the
   /// package without loading the source; null when it has none.
   static String? settingsKeyOf(Source source) {
     final code = source.sourceCode ?? '';
@@ -688,10 +688,11 @@ class AidokuExtensionService implements ExtensionService {
           .firstWhere(
             (f) => f.name == 'source.json' || f.name.endsWith('/source.json'),
           );
-      return aidoku.SourceInfo.fromJson(
+      final id = aidoku.SourceInfo.fromJson(
         jsonDecode(utf8.decode(info.content as List<int>))
             as Map<String, dynamic>,
       ).info.id;
+      return aidoku.Source.settingsNamespace(id, source.lang);
     } catch (_) {
       return null;
     }
@@ -726,7 +727,10 @@ class AidokuExtensionService implements ExtensionService {
               .toList();
         }
       }
-      final key = sourceInfo.info.id;
+      final key = aidoku.Source.settingsNamespace(
+        sourceInfo.info.id,
+        source.lang,
+      );
       final allUrls = <String>[?sourceInfo.info.url, ...?sourceInfo.info.urls];
       return (
         settings: aidoku.Source.initSettings(
@@ -748,7 +752,7 @@ class AidokuExtensionService implements ExtensionService {
   List<SourcePreference> getSourcePreferences() {
     var s = _aidokuSource;
     List<aidoku.Setting> settings = s?.getSettingsSync() ?? [];
-    String sourceKey = s?.key ?? '';
+    String sourceKey = s?.settingsKey ?? '';
 
     if (settings.isEmpty) {
       final fromPackage = _settingsFromArchive ??= _settingsFromPackage();

@@ -39,6 +39,13 @@ class MClient {
   static const defaultRequestTimeout = Duration(seconds: 60);
   static const defaultConnectTimeout = Duration(seconds: 15);
 
+  /// For clients that stream large bodies: a connect deadline and no total
+  /// one; the caller bounds the response headers and the idle time.
+  static const downloadSettings = rhttp.ClientSettings(
+    throwOnStatusCode: false,
+    timeoutSettings: TimeoutSettings(connectTimeout: defaultConnectTimeout),
+  );
+
   // Keyed by the options that shape a client, so equal options share one
   // native client with its connection pool and TLS sessions.
   static final Map<Object, Client> rhttpPool = {};

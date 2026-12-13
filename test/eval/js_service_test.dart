@@ -34,6 +34,16 @@ void main() {
     service.dispose();
   });
 
+  test('Element parent is the enclosing element', () {
+    final service = _service();
+    final result = service.runtime.evaluate('''
+      const p = new Document('<div id="d"><p>hi</p></div>').selectFirst('p');
+      p.parent.attr('id');
+    ''').stringResult;
+    expect(result, 'd');
+    service.dispose();
+  });
+
   test('dispose closes the engine and a later call starts a new one', () {
     final service = _service();
     final old = service.runtime;

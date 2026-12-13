@@ -283,17 +283,8 @@ Future<ChapterConsolidation> consolidateChapterDuplicates(
       final timestamp = int.tryParse(h.date ?? '') ?? h.updatedAt ?? 0;
       if (timestamp > (historyTimes[id] ?? 0)) historyTimes[id!] = timestamp;
     }
-    final indices = <int, int>{};
-    for (final index
-        in settings?.chapterPageIndexList ?? <ChapterPageIndex>[]) {
-      if (index.chapterId != null && index.index != null) {
-        indices.putIfAbsent(index.chapterId!, () => index.index!);
-      }
-    }
     final progress = group
-        .where(
-          (c) => (c.lastPageRead ?? '').isNotEmpty || indices.containsKey(c.id),
-        )
+        .where((c) => (c.lastPageRead ?? '').isNotEmpty)
         .toList();
     progress.sort((a, b) {
       final recent = (historyTimes[b.id] ?? 0).compareTo(
@@ -302,18 +293,16 @@ Future<ChapterConsolidation> consolidateChapterDuplicates(
       if (recent != 0) return recent;
       final stamp = (b.updatedAt ?? 0).compareTo(a.updatedAt ?? 0);
       if (stamp != 0) return stamp;
-      final page = (double.tryParse(b.lastPageRead ?? '') ?? indices[b.id] ?? 0)
-          .compareTo(
-            double.tryParse(a.lastPageRead ?? '') ?? indices[a.id] ?? 0,
-          );
+      final page = (double.tryParse(b.lastPageRead ?? '') ?? 0).compareTo(
+        double.tryParse(a.lastPageRead ?? '') ?? 0,
+      );
       return page != 0 ? page : a.id!.compareTo(b.id!);
     });
     final owner = progress.isEmpty ? keep : progress.first;
-    final ownerPage = owner.lastPageRead;
     keep
       ..isRead = group.any((c) => c.isRead == true)
       ..isBookmarked = group.any((c) => c.isBookmarked == true)
-      ..lastPageRead = ownerPage
+      ..lastPageRead = owner.lastPageRead
       ..position = [owner, ...group].map((c) => c.position).nonNulls.firstOrNull
       ..annotations = group
           .map((c) => c.annotations)
@@ -366,18 +355,6 @@ Future<ChapterConsolidation> consolidateChapterDuplicates(
       await database.downloads.deleteAll(drops.toList());
     }
     if (settings != null) {
-      final oldIndices = settings.chapterPageIndexList;
-      if (oldIndices?.any((i) => ids.contains(i.chapterId)) ?? false) {
-        final page = int.tryParse(ownerPage ?? '');
-        final index =
-            indices[owner.id] ?? (page != null && page > 0 ? page - 1 : null);
-        settings.chapterPageIndexList = [
-          for (final i in oldIndices!)
-            if (!ids.contains(i.chapterId)) i,
-          if (index != null) ChapterPageIndex(chapterId: keep.id, index: index),
-        ];
-        settingsChanged = true;
-      }
       final order = settings.downloadQueueOrder;
       if (order?.any(drops.contains) ?? false) {
         settings.downloadQueueOrder = {

@@ -51,6 +51,20 @@ class GetChapterPagesModel {
   });
 }
 
+Future<Directory> _archivePagesRoot() async =>
+    Directory(p.join((await getTemporaryDirectory()).path, 'archive_pages'));
+
+/// Deletes every archive's unpacked pages. Windows never purges its temp
+/// folder, so this runs once at startup, before a reader can be using them.
+Future<void> clearArchivePages() async {
+  try {
+    final root = await _archivePagesRoot();
+    if (await root.exists()) await root.delete(recursive: true);
+  } catch (_) {
+    // A file still held open is deleted on a later start.
+  }
+}
+
 /// A folder for the pages of one archive, named for the file and its state so
 /// a replaced archive never reads the old pages.
 Future<Directory> _archivePagesDirectory(String archivePath) async {
@@ -58,11 +72,7 @@ Future<Directory> _archivePagesDirectory(String archivePath) async {
   final key =
       '$archivePath|${stat.size}|${stat.modified.millisecondsSinceEpoch}';
   final directory = Directory(
-    p.join(
-      (await getTemporaryDirectory()).path,
-      'archive_pages',
-      keyToMd5(key),
-    ),
+    p.join((await _archivePagesRoot()).path, keyToMd5(key)),
   );
   await directory.create(recursive: true);
   return directory;

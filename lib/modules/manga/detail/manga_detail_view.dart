@@ -384,12 +384,9 @@ class _MangaDetailViewState extends ConsumerState<MangaDetailView> {
                       final now = DateTime.now().millisecondsSinceEpoch;
                       for (var chapter in chapters) {
                         chapter.isRead = markAsRead;
-                        // Marking unread starts over, including a book's
-                        // position.
-                        if (!markAsRead) {
-                          chapter.lastPageRead = "1";
-                          chapter.position = null;
-                        }
+                        // Either way it next opens at the start.
+                        chapter.lastPageRead = "1";
+                        chapter.position = null;
                         chapter.updatedAt = now;
                         chapter.manga.value = widget.manga;
                         updatedChapters.add(chapter);

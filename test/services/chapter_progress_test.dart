@@ -15,4 +15,13 @@ void main() {
   test('a chapter with no pages is never finished', () {
     expect(reachedChapterEnd(0, 0), isFalse);
   });
+
+  test('a chapter opens on its saved page, a finished one at its start', () {
+    expect(resumePageIndex('7'), 6);
+    expect(resumePageIndex('1'), 0);
+    expect(resumePageIndex(''), 0);
+    expect(resumePageIndex(null), 0);
+    expect(resumePageIndex('0'), 0);
+    expect(resumePageIndex('-4'), 0);
+  });
 }

@@ -3,6 +3,8 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:mangayomi/services/http/doh/doh_providers.dart';
 import 'package:mangayomi/services/http/doh/doh_resolver.dart';
 
@@ -87,5 +89,32 @@ void main() {
     }
     expect(seen, isEmpty);
     expect(systemLookups, hasLength(3));
+  });
+
+  test('an HTTP/2-only provider is asked through the native client', () async {
+    final original = DoHResolver.createHttp2Client;
+    final urls = <Uri>[];
+    DoHResolver.createHttp2Client = (_) => MockClient((request) async {
+      urls.add(request.url);
+      final query = base64Url.decode(
+        base64Url.normalize(request.url.queryParameters['dns']!),
+      );
+      final answer = [0xc0, 12, 0, 1, 0, 1, 0, 0, 1, 0, 0, 4, 10, 9, 8, 7];
+      return http.Response.bytes([
+        ...[0, 0, 0x81, 0x80, 0, 1, 0, 1, 0, 0, 0, 0],
+        ...query.sublist(12),
+        ...answer,
+      ], 200);
+    });
+    addTearDown(() => DoHResolver.createHttp2Client = original);
+    expect(
+      await DoHResolver.resolve(
+        'cdn.example.com',
+        provider: DoHProviders.quad9,
+      ),
+      ['10.9.8.7'],
+    );
+    expect(urls.single.host, 'dns.quad9.net');
+    expect(systemLookups, isEmpty);
   });
 }

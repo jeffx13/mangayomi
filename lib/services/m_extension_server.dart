@@ -14,7 +14,7 @@ class MExtensionServerPlatform {
   final dynamic ref;
   MExtensionServerPlatform([this.ref]);
 
-  Future<bool> check() => _check(_baseUrl);
+  Future<bool> check() async => mihonRuntimeAvailable && await _check(_baseUrl);
 
   Future<bool> _check(String baseUrl) async {
     if (baseUrl == "http://127.0.0.1:0") return false;
@@ -30,6 +30,7 @@ class MExtensionServerPlatform {
   }
 
   Future<void> startServer({bool forceLocal = false}) {
+    if (!mihonRuntimeAvailable) return Future.value();
     if (!Platform.isIOS) return _startServer();
 
     return _iosStartOperation ??=
@@ -124,6 +125,7 @@ class MExtensionServerPlatform {
   }
 
   Future<void> stopServer() async {
+    if (!mihonRuntimeAvailable) return;
     try {
       if (Platform.isIOS) await _iosStartOperation;
       await MExtensionServer().stopServer();
@@ -132,7 +134,9 @@ class MExtensionServerPlatform {
   }
 
   Future<bool> checkLocalServer() async =>
-      _iosActiveBaseUrl != null && await _check(_iosActiveBaseUrl!);
+      mihonRuntimeAvailable &&
+      _iosActiveBaseUrl != null &&
+      await _check(_iosActiveBaseUrl!);
 
   String get _baseUrl => ref != null
       ? ref.read(androidProxyServerStateProvider) as String

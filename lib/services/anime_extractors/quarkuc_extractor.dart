@@ -156,9 +156,12 @@ class QuarkUcExtractor {
     return null;
   }
 
-  Future<void> getShareToken(Map<String, String> shareData) async {
+  Future<void> getShareToken(
+    Map<String, String> shareData, {
+    bool refresh = false,
+  }) async {
+    if (refresh) shareTokenCache.remove(shareData['shareId']);
     if (!shareTokenCache.containsKey(shareData['shareId'])) {
-      shareTokenCache.remove(shareData['shareId']);
       final shareToken = await api('share/sharepage/token?$pr', {
         'pwd_id': shareData['shareId'],
         'passcode': shareData['sharePwd'] ?? '',
@@ -166,6 +169,30 @@ class QuarkUcExtractor {
       if (shareToken['data'] != null && shareToken['data']['stoken'] != null) {
         shareTokenCache[shareData['shareId']!] = shareToken['data'];
       }
+    }
+  }
+
+  /// Runs [call] with the share's token ([stoken], or the cached one); a
+  /// token the drive rejects is fetched again, and [call] runs once more.
+  Future<T?> _withShareToken<T>(
+    Map<String, String> shareData,
+    String stoken,
+    Future<T> Function(String stoken) call,
+  ) async {
+    final shareId = shareData['shareId'];
+    var token = stoken;
+    if (token.isEmpty) {
+      await getShareToken(shareData);
+      token = shareTokenCache[shareId]?['stoken'] ?? '';
+      if (token.isEmpty) return null;
+    }
+    try {
+      return await call(token);
+    } on QuarkUcException {
+      await getShareToken(shareData, refresh: true);
+      final fresh = shareTokenCache[shareId]?['stoken'];
+      if (fresh == null || fresh == token) rethrow;
+      return call(fresh);
     }
   }
 
@@ -179,11 +206,16 @@ class QuarkUcExtractor {
     int page = 1,
   }) async {
     const int prePage = 200;
-    final listData = await api(
-      'share/sharepage/detail?$pr&pwd_id=$shareId&stoken=${Uri.encodeComponent(shareTokenCache[shareId]['stoken'])}&pdir_fid=$folderId&force=0&_page=$page&_size=$prePage&_sort=file_type:asc,file_name:desc',
-      null,
-      'get',
+    final listData = await _withShareToken(
+      shareData,
+      '',
+      (stoken) => api(
+        'share/sharepage/detail?$pr&pwd_id=$shareId&stoken=${Uri.encodeComponent(stoken)}&pdir_fid=$folderId&force=0&_page=$page&_size=$prePage&_sort=file_type:asc,file_name:desc',
+        null,
+        'get',
+      ),
     );
+    if (listData == null) return;
     final items = listData['data']?['list'];
     if (items == null) return;
     final subDir = [];
@@ -236,24 +268,6 @@ class QuarkUcExtractor {
     }
   }
 
-  Map<String, dynamic> findBestLCS(Item mainItem, List<Item> targetItems) {
-    final results = [];
-    var bestMatchIndex = 0;
-    for (var i = 0; i < targetItems.length; i++) {
-      final currentLCS = lcs(mainItem.name, targetItems[i].name);
-      results.add({'target': targetItems[i], 'lcs': currentLCS});
-      if (currentLCS['length'] > results[bestMatchIndex]['lcs']['length']) {
-        bestMatchIndex = i;
-      }
-    }
-    final bestMatch = results[bestMatchIndex];
-    return {
-      'allLCS': results,
-      'bestMatch': bestMatch,
-      'bestMatchIndex': bestMatchIndex,
-    };
-  }
-
   Future<void> getFilesByShareUrl(
     int shareIndex,
     dynamic shareInfo,
@@ -272,14 +286,6 @@ class QuarkUcExtractor {
       shareData['shareId']!,
       shareData['folderId']!,
     );
-    if (subtitles.isNotEmpty) {
-      for (var item in videos) {
-        var matchSubtitle = findBestLCS(item, subtitles as List<Item>);
-        if (matchSubtitle['bestMatch'] != null) {
-          item.subtitle = matchSubtitle['bestMatch']['target'];
-        }
-      }
-    }
   }
 
   void clean() {
@@ -347,19 +353,20 @@ class QuarkUcExtractor {
       this.clean();
     }
     if (saveDirId == null) return null;
-    if (stoken.isEmpty) {
-      await getShareToken({'shareId': shareId});
-      if (!shareTokenCache.containsKey(shareId)) return null;
-    }
-    final saveResult = await api('share/sharepage/save?$pr', {
-      'fid_list': [fileId],
-      'fid_token_list': [fileToken],
-      'to_pdir_fid': saveDirId,
-      'pwd_id': shareId,
-      'stoken': stoken.isNotEmpty ? stoken : shareTokenCache[shareId]['stoken'],
-      'pdir_fid': '0',
-      'scene': 'link',
-    }, 'post');
+    final saveResult = await _withShareToken(
+      {'shareId': shareId},
+      stoken,
+      (stoken) => api('share/sharepage/save?$pr', {
+        'fid_list': [fileId],
+        'fid_token_list': [fileToken],
+        'to_pdir_fid': saveDirId,
+        'pwd_id': shareId,
+        'stoken': stoken,
+        'pdir_fid': '0',
+        'scene': 'link',
+      }, 'post'),
+    );
+    if (saveResult == null) return null;
     if (saveResult['data'] != null && saveResult['data']['task_id'] != null) {
       var retry = 0;
       while (true) {
@@ -559,43 +566,6 @@ class QuarkUcExtractor {
   String removeExt(String text) {
     return text.contains('.') ? text.substring(0, text.lastIndexOf(".")) : text;
   }
-
-  Map<String, dynamic> lcs(String str1, String str2) {
-    if (str1.isEmpty || str2.isEmpty) {
-      return {'length': 0, 'sequence': '', 'offset': 0};
-    }
-    var sequence = '';
-    var str1Length = str1.length;
-    var str2Length = str2.length;
-    var num = List.generate(str1Length, (_) => List<int>.filled(str2Length, 0));
-    var maxlen = 0;
-    var lastSubsBegin = 0;
-    var thisSubsBegin = 0;
-    for (var i = 0; i < str1Length; i++) {
-      for (var j = 0; j < str2Length; j++) {
-        if (str1[i] != str2[j]) {
-          num[i][j] = 0;
-        } else {
-          if (i == 0 || j == 0) {
-            num[i][j] = 1;
-          } else {
-            num[i][j] = 1 + num[i - 1][j - 1];
-          }
-          if (num[i][j] > maxlen) {
-            maxlen = num[i][j];
-            thisSubsBegin = i - num[i][j] + 1;
-            if (lastSubsBegin == thisSubsBegin) {
-              sequence += str1[i];
-            } else {
-              lastSubsBegin = thisSubsBegin;
-              sequence = str1.substring(lastSubsBegin, i + 1);
-            }
-          }
-        }
-      }
-    }
-    return {'length': maxlen, 'sequence': sequence, 'offset': thisSubsBegin};
-  }
 }
 
 class Item {
@@ -612,7 +582,6 @@ class Item {
   dynamic shareData;
   int shareIndex = 0;
   int lastUpdateAt = 0;
-  dynamic subtitle;
   late CloudDriveType cloudDriveType;
 
   static Item objectFrom(

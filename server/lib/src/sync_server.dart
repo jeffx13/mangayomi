@@ -85,6 +85,10 @@ class SyncServer {
   final int Function() _clock;
   final _events = StreamController<ServerEvent>.broadcast();
   final _pending = <String, PendingPairing>{};
+
+  /// What a device was paired as before it asked to pair again, until the
+  /// host's answer is known to have reached it.
+  final _replaced = <String, PairedDevice>{};
   final _stopped = Completer<void>();
   var _nextPairing = 0;
   PairingInvite? _invite;
@@ -233,9 +237,17 @@ class SyncServer {
       response = _plain(500);
     }
     final delivered = _host.respond(id: request.id, answer: response);
+    final replaced = response.approvePeer
+        ? _replaced.remove(request.peerFingerprint)
+        : null;
     if (!delivered && response.approvePeer) {
-      // The device hung up before it heard yes, so it never finished pairing.
-      _database.removeDevice(request.peerFingerprint);
+      // The device hung up before it heard yes, so it never finished pairing:
+      // it is back to what it was, paired as before or not at all.
+      if (replaced != null) {
+        _database.addDevice(replaced);
+      } else {
+        _database.removeDevice(request.peerFingerprint);
+      }
       _log.info(
         'Dropped the pairing from ${request.peerAddress}: it left before '
         'hearing the answer',
@@ -316,6 +328,11 @@ class SyncServer {
       name: pairing.deviceName,
       pairedAt: _clock(),
     );
+    final earlier = _database
+        .devices()
+        .where((d) => d.fingerprint == device.fingerprint)
+        .firstOrNull;
+    if (earlier != null) _replaced[device.fingerprint] = earlier;
     _database.addDevice(device);
     // Unless the admin has opened a newer window meanwhile, which is not ours
     // to close.

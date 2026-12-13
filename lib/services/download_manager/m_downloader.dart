@@ -6,7 +6,6 @@ import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/page.dart';
 import 'package:mangayomi/models/video.dart';
 import 'package:mangayomi/services/http/m_client.dart';
-import 'package:mangayomi/services/http/rhttp/src/model/settings.dart';
 import 'package:mangayomi/services/download_manager/download_failure.dart';
 import 'package:mangayomi/services/download_manager/download_isolate_pool.dart';
 import 'package:mangayomi/services/download_manager/download_retry.dart';
@@ -21,7 +20,7 @@ class MDownloader {
   final String? subDownloadDir;
 
   static var httpClient = MClient.httpClient(
-    settings: const ClientSettings(throwOnStatusCode: false),
+    settings: MClient.downloadSettings,
   );
 
   MDownloader({

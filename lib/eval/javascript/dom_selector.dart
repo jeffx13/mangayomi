@@ -84,6 +84,11 @@ class JsDomSelector {
       _elements[_elementKey] = element;
       return _elementKey;
     });
+    runtime.onMessage('ele_parent', (dynamic args) {
+      _elementKey++;
+      _elements[_elementKey] = _elements[args[0]]?.parent;
+      return _elementKey;
+    });
     runtime.onMessage('ele_attr', (dynamic args) {
       final attr = args[0];
       final key = args[1];
@@ -348,6 +353,9 @@ class Element {
     }
     get nextElementSibling() {
         return this.getElementSibling("nextElementSibling");
+    }
+    get parent() {
+        return new Element(sendMessage("ele_parent", JSON.stringify([this.key])));
     }
     getElementsListBy(type, name) {
         name = name || '';

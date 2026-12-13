@@ -125,6 +125,31 @@ void main() {
     expect(server.devices(), isEmpty);
   });
 
+  test(
+    'a paired device that hangs up while pairing again stays paired',
+    () async {
+      final phone = await paired('Phone');
+      final before = server.devices().single;
+      final invite = await server.openPairing();
+      final again = TestPeer(
+        phone.identity,
+        server.port,
+        phone.serverFingerprint,
+      );
+      peers.add(again);
+      final asked = requested();
+      unawaited(statusOrRefused(again.pair(invite.code, 'Renamed')));
+      final pairing = (await asked).pairing;
+      again.close();
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      server.answer(pairing.id, accept: true);
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      final after = server.devices().single;
+      expect(after.name, 'Phone');
+      expect(after.pairedAt, before.pairedAt);
+    },
+  );
+
   test('a wrong code does not pair', () async {
     await server.openPairing();
     final device = await peer();

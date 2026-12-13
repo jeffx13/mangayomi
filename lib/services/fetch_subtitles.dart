@@ -37,14 +37,27 @@ Future<List<ImdbEpisode>?> fetchImdbEpisodes(String imdbId) async {
         "User-Agent": metadataApiUserAgent,
       },
     );
-    final data = json.decode(res.body) as Map<String, dynamic>;
-    return (data["episodes"] as List?)
-        ?.map((e) => ImdbEpisode.fromJson(e))
-        .toList();
+    return parseImdbEpisodes(res.body);
   } catch (error, stackTrace) {
     recordError(error, stack: stackTrace, source: 'fetch_subtitles');
     rethrow;
   }
+}
+
+/// The episodes in [body], or null when it is not a JSON object with them: a
+/// title without episode data answers with something else, and the caller
+/// then offers the title's own subtitles.
+List<ImdbEpisode>? parseImdbEpisodes(String body) {
+  final Object? data;
+  try {
+    data = json.decode(body);
+  } on FormatException {
+    return null;
+  }
+  if (data is! Map<String, dynamic>) return null;
+  return (data["episodes"] as List?)
+      ?.map((e) => ImdbEpisode.fromJson(e))
+      .toList();
 }
 
 Future<List<ImdbSubtitle>?> fetchImdbSubtitles(String imdbId) async {

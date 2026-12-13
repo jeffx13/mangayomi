@@ -48,6 +48,12 @@ class SubsamplingScaleImageViewController extends ChangeNotifier {
       _state?._loadState == LoadState.completed &&
       (_state?._isInitialized ?? false);
   double get scale => _state?._scale ?? 1.0;
+
+  /// Whether a double tap's one-finger drag-to-zoom may start or is running:
+  /// the surrounding PageView must not take the drag.
+  bool get isQuickZooming =>
+      (_state?._doubleTapPending ?? false) ||
+      (_state?._isQuickScaling ?? false);
   double get minScale => _state?._getMinScale() ?? 1.0;
   ui.Offset get translation => _state?._vTranslate ?? ui.Offset.zero;
   int get sWidth => _state?._sWidth ?? 0;
@@ -1061,6 +1067,7 @@ class _SubsamplingScaleImageViewState extends State<SubsamplingScaleImageView>
       }
     }
     _isQuickScaling = false;
+    _notifyStateChanged();
     _refreshTiles();
 
     // Coordinate PageController snapping
@@ -1094,6 +1101,12 @@ class _SubsamplingScaleImageViewState extends State<SubsamplingScaleImageView>
     }
   }
 
+  void _endDoubleTapPending() {
+    if (!_doubleTapPending) return;
+    _doubleTapPending = false;
+    _notifyStateChanged();
+  }
+
   void _handleDoubleTapDown(TapDownDetails details) {
     if (!_isInitialized) return;
 
@@ -1106,6 +1119,7 @@ class _SubsamplingScaleImageViewState extends State<SubsamplingScaleImageView>
 
     if (widget.quickScaleEnabled) {
       _doubleTapPending = true;
+      _notifyStateChanged();
       _quickScaleLastY = details.localPosition.dy;
       _quickScaleLastDistance = -1;
       final transformer = CoordinateTransformer(
@@ -1232,12 +1246,10 @@ class _SubsamplingScaleImageViewState extends State<SubsamplingScaleImageView>
               ? _handleScaleEnd
               : null,
           onDoubleTapDown: widget.zoomEnabled ? _handleDoubleTapDown : null,
-          onDoubleTap: widget.zoomEnabled
-              ? () => _doubleTapPending = false
-              : null,
+          onDoubleTap: widget.zoomEnabled ? _endDoubleTapPending : null,
           // A scale start follows the cancel in the same turn; clearing later keeps it.
           onDoubleTapCancel: widget.zoomEnabled
-              ? () => scheduleMicrotask(() => _doubleTapPending = false)
+              ? () => scheduleMicrotask(_endDoubleTapPending)
               : null,
           child: ClipRect(
             child: SubsamplingImageRenderWidget(

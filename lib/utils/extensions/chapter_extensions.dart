@@ -103,16 +103,26 @@ extension ChapterExtension on Chapter {
   Future<void> deleteDownloadedFiles() async {
     final download = downloadRepository.getById(id!);
     if (download == null) return;
-
-    for (final mangaDir in await downloadedMangaDirectories(this)) {
-      for (final entity in await downloadedEntitiesIn(mangaDir)) {
-        try {
-          if (entity.existsSync()) entity.deleteSync(recursive: true);
-        } catch (_) {}
-      }
-    }
-
+    await deleteDownloadedEntities(await downloadedFilesOnDisk());
     cancelDownloads(download.id);
+  }
+
+  /// What this chapter's download left on disk; empty without a download record.
+  Future<List<FileSystemEntity>> downloadedFilesOnDisk() async {
+    if (downloadRepository.getById(id!) == null) return const [];
+    final found = <FileSystemEntity>[];
+    for (final mangaDir in await downloadedMangaDirectories(this)) {
+      found.addAll(await downloadedEntitiesIn(mangaDir));
+    }
+    return found;
+  }
+
+  Future<void> deleteDownloadedEntities(List<FileSystemEntity> entities) async {
+    for (final entity in entities) {
+      try {
+        if (entity.existsSync()) entity.deleteSync(recursive: true);
+      } catch (_) {}
+    }
   }
 
   /// What a download of this chapter left in [mangaDir]: its archive, video,

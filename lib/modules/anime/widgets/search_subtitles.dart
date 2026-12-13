@@ -13,7 +13,6 @@ import 'package:mangayomi/providers/storage_provider.dart';
 import 'package:mangayomi/services/downloaded_chapter.dart';
 import 'package:mangayomi/services/fetch_subtitles.dart';
 import 'package:mangayomi/services/http/m_client.dart';
-import 'package:mangayomi/services/http/rhttp/src/model/settings.dart';
 import 'package:mangayomi/utils/log/logger.dart';
 import 'package:path/path.dart' as path;
 
@@ -329,9 +328,7 @@ class _SubtitlesWidgetSearchState extends ConsumerState<SubtitlesWidgetSearch> {
           path.join(subtitlesDirectory, '$name $n.$extension'),
         );
       }
-      final client = MClient.httpClient(
-        settings: const ClientSettings(throwOnStatusCode: false),
-      );
+      final client = MClient.httpClient(settings: MClient.downloadSettings);
       final response = await _withRetry(
         () => client.get(Uri.parse(subtitle.url ?? '')),
       );
@@ -364,7 +361,7 @@ class _SubtitlesWidgetSearchState extends ConsumerState<SubtitlesWidgetSearch> {
     while (true) {
       try {
         attempts++;
-        return await operation();
+        return await operation().timeout(const Duration(seconds: 30));
       } catch (e) {
         if (attempts >= 3) {
           AppLogger.log("Request retries failed", logLevel: LogLevel.error);

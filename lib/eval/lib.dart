@@ -57,10 +57,15 @@ Future<T> withExtensionService<T>(
   String proxyServer,
   Future<T> Function(ExtensionService service) action,
 ) async {
-  final service = getExtensionService(source, proxyServer);
+  // An Aidoku service unzips the package and compiles its WASM, which a call
+  // must not pay for every time; the cache disposes it when it is evicted.
+  final shared = source.sourceCodeLanguage == SourceCodeLanguage.aidoku;
+  final service = shared
+      ? getCachedExtensionService(source, proxyServer)
+      : getExtensionService(source, proxyServer);
   try {
     return await action(service);
   } finally {
-    service.dispose();
+    if (!shared) service.dispose();
   }
 }

@@ -77,7 +77,6 @@ const titleKeyedSettingsKeys = {
   'chapterFilterDownloadedList',
   'chapterFilterUnreadList',
   'chapterFilterBookmarkedList',
-  'chapterPageIndexList',
   'updateErrorsList',
   'personalReaderModeList',
   'downloadQueueOrder',

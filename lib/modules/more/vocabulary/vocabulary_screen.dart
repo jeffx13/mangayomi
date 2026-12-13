@@ -173,7 +173,7 @@ class _VocabularyScreenState extends ConsumerState<VocabularyScreen> {
         leading: selecting
             ? IconButton(
                 tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
-                icon: const Icon(Icons.close),
+                icon: const Icon(Symbols.close_rounded),
                 onPressed: () => setState(_selected.clear),
               )
             : null,
@@ -185,18 +185,18 @@ class _VocabularyScreenState extends ConsumerState<VocabularyScreen> {
                 IconButton(
                   tooltip: MaterialLocalizations.of(context)
                       .selectAllButtonLabel,
-                  icon: const Icon(Icons.select_all),
+                  icon: const Icon(Symbols.select_all_rounded),
                   onPressed: () =>
                       setState(() => _selected.addAll(shown.map((w) => w.id!))),
                 ),
                 IconButton(
                   tooltip: l10n.anki_export,
-                  icon: const Icon(Icons.ios_share),
+                  icon: const Icon(Symbols.ios_share_rounded),
                   onPressed: () => exportForAnki(ref, selected),
                 ),
                 IconButton(
                   tooltip: l10n.delete,
-                  icon: const Icon(Icons.delete_outline),
+                  icon: const Icon(Symbols.delete_rounded),
                   onPressed: () => _delete(selected),
                 ),
               ]
@@ -204,12 +204,12 @@ class _VocabularyScreenState extends ConsumerState<VocabularyScreen> {
                 if (shown.isNotEmpty)
                   IconButton(
                     tooltip: l10n.anki_export,
-                    icon: const Icon(Icons.ios_share),
+                    icon: const Icon(Symbols.ios_share_rounded),
                     onPressed: () => exportForAnki(ref, shown),
                   ),
                 IconButton(
                   tooltip: l10n.anki_settings,
-                  icon: const Icon(Icons.tune),
+                  icon: const Icon(Symbols.tune_rounded),
                   onPressed: () => showModalBottomSheet<void>(
                     context: context,
                     isScrollControlled: true,
@@ -237,7 +237,7 @@ class _VocabularyScreenState extends ConsumerState<VocabularyScreen> {
                     controller: _search,
                     decoration: InputDecoration(
                       isDense: true,
-                      prefixIcon: const Icon(Icons.search),
+                      prefixIcon: const Icon(Symbols.search_rounded),
                       hintText: l10n.search,
                       border: const OutlineInputBorder(),
                     ),
@@ -316,7 +316,7 @@ class _VocabularyScreenState extends ConsumerState<VocabularyScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
-            const Icon(Icons.arrow_drop_down, size: 18),
+            const Icon(Symbols.arrow_drop_down_rounded, size: 18),
           ],
         ),
       ),
@@ -331,7 +331,10 @@ class _VocabularyScreenState extends ConsumerState<VocabularyScreen> {
     return ListTile(
       selected: picked,
       leading: selecting
-          ? Icon(picked ? Icons.check_circle : Icons.circle_outlined)
+          ? Icon(
+              picked ? Symbols.check_circle_rounded : Symbols.circle_rounded,
+              fill: picked ? 1 : 0,
+            )
           : null,
       title: Text.rich(
         TextSpan(
@@ -439,13 +442,13 @@ class _VocabularyScreenState extends ConsumerState<VocabularyScreen> {
                   // AnkiConnect, so Android only gets the export.
                   if (!Platform.isAndroid)
                     FilledButton.tonalIcon(
-                      icon: const Icon(Icons.style_outlined),
+                      icon: const Icon(Symbols.style_rounded),
                       label: Text(l10n.anki_add),
                       onPressed: () => addToAnki(sheet, ref, w),
                     ),
                   if (w.link != null)
                     OutlinedButton.icon(
-                      icon: const Icon(Icons.menu_book_outlined),
+                      icon: const Icon(Symbols.menu_book_rounded),
                       label: Text(l10n.vocabulary_go_to_place),
                       onPressed: () {
                         Navigator.pop(sheet);
@@ -453,7 +456,7 @@ class _VocabularyScreenState extends ConsumerState<VocabularyScreen> {
                       },
                     ),
                   TextButton.icon(
-                    icon: const Icon(Icons.delete_outline),
+                    icon: const Icon(Symbols.delete_rounded),
                     label: Text(l10n.delete),
                     onPressed: () {
                       Navigator.pop(sheet);

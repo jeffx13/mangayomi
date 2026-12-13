@@ -8,6 +8,7 @@ import 'package:mangayomi/modules/novel/book_reader/book_reader_options.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:photo_view/photo_view.dart';
+import 'package:shiori/shiori.dart';
 
 /// Shows a book image full screen; pinch or double-tap to zoom.
 void showBookImage(BuildContext context, Uint8List data) {
@@ -28,7 +29,7 @@ void showBookImage(BuildContext context, Uint8List data) {
             SafeArea(
               child: IconButton(
                 tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
-                icon: const Icon(Icons.close, color: Colors.white),
+                icon: const Icon(Symbols.close_rounded, color: Colors.white),
                 onPressed: () => Navigator.pop(context),
               ),
             ),
@@ -189,7 +190,7 @@ Future<void> showBookEnd(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.auto_stories_outlined, size: 40),
+          const Icon(Symbols.auto_stories_rounded, size: 40),
           const SizedBox(height: 12),
           Text(
             sheet.l10n.book_finished,
@@ -198,7 +199,7 @@ Future<void> showBookEnd(
           const SizedBox(height: 20),
           if (next != null)
             FilledButton.icon(
-              icon: const Icon(Icons.arrow_forward),
+              icon: const Icon(Symbols.arrow_forward_rounded),
               label: Text(sheet.l10n.book_next(next.name ?? '')),
               onPressed: () {
                 Navigator.pop(sheet);

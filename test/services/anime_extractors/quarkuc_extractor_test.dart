@@ -61,4 +61,72 @@ void main() {
       expect(eps.single['url']!.split('++'), hasLength(5));
     });
   });
+
+  group('share token', () {
+    test('a token the drive rejects is fetched again once', () async {
+      final extractor = _FakeDrive(rejected: {'old'});
+      final videos = [];
+      await extractor.getFilesByShareUrl(
+        1,
+        {'shareId': 'share', 'folderId': '0'},
+        videos,
+        [],
+      );
+      expect(extractor.tokensFetched, 2);
+      expect(videos.single.name, 'ep1.mkv');
+      expect(videos.single.shareToken, 'new');
+    });
+
+    test('a token rejected again is not fetched a third time', () async {
+      final extractor = _FakeDrive(rejected: {'old', 'new'});
+      await expectLater(
+        extractor.getFilesByShareUrl(
+          1,
+          {'shareId': 'share', 'folderId': '0'},
+          [],
+          [],
+        ),
+        throwsA(isA<QuarkUcException>()),
+      );
+      expect(extractor.tokensFetched, 2);
+    });
+  });
+}
+
+class _FakeDrive extends QuarkUcExtractor {
+  _FakeDrive({required this.rejected}) {
+    cloudDriveType = CloudDriveType.quark;
+  }
+
+  final Set<String> rejected;
+  int tokensFetched = 0;
+
+  @override
+  Future<Map<String, dynamic>> api(
+    String url,
+    dynamic data,
+    String method,
+  ) async {
+    if (url.startsWith('share/sharepage/token')) {
+      return {
+        'data': {'stoken': tokensFetched++ == 0 ? 'old' : 'new'},
+      };
+    }
+    final token = Uri.parse(url).queryParameters['stoken'];
+    if (rejected.contains(token)) throw QuarkUcException('stoken expired');
+    return {
+      'data': {
+        'list': [
+          {
+            'fid': 'v1',
+            'file': true,
+            'obj_category': 'video',
+            'size': 10 * 1024 * 1024,
+            'file_name': 'ep1.mkv',
+          },
+        ],
+      },
+      'metadata': {'_total': 1},
+    };
+  }
 }

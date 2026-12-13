@@ -133,10 +133,7 @@ void main() {
     );
     app.isar = db;
     db.writeTxnSync(() {
-      db.settings.putSync(
-        Settings()
-          ..chapterPageIndexList = [ChapterPageIndex(chapterId: 10, index: 2)],
-      );
+      db.settings.putSync(Settings());
       db.sources.putSync(
         Source(id: 1, name: 'Fixture', lang: 'en', isAdded: true),
       );
@@ -219,12 +216,6 @@ void main() {
             ..lastRead = 1234
             ..favorite = false,
         );
-        db.settings.putSync(
-          db.settings.getSync(227)!
-            ..chapterPageIndexList = [
-              ChapterPageIndex(chapterId: 10, index: 16),
-            ],
-        );
       });
       response.complete(_catalog());
       await Future.wait([a, b]);
@@ -236,7 +227,6 @@ void main() {
       expect(chapter.lastPageRead, '17');
       expect(db.mangas.getSync(1)!.lastRead, 1234);
       expect(db.mangas.getSync(1)!.favorite, false);
-      expect(db.settings.getSync(227)!.chapterPageIndexList!.single.index, 16);
     },
   );
 
@@ -302,10 +292,6 @@ void main() {
     download.chapter.loadSync();
     expect(download.chapter.value?.id, 11);
     expect(download.isDownload, true);
-    expect(
-      db.settings.getSync(227)!.chapterPageIndexList!.single.chapterId,
-      11,
-    );
   });
 
   for (final asArchive in [true, false]) {
@@ -362,13 +348,6 @@ void main() {
           )..chapter.value = duplicate;
           db.downloads.putSync(download);
           download.chapter.saveSync();
-          db.settings.putSync(
-            db.settings.getSync(227)!
-              ..chapterPageIndexList = [
-                ChapterPageIndex(chapterId: 10, index: 11),
-                ChapterPageIndex(chapterId: 11, index: 2),
-              ],
-          );
         });
         final container = ProviderContainer(
           overrides: [
@@ -413,8 +392,6 @@ void main() {
         final update = db.updates.getSync(40)!;
         update.chapter.loadSync();
         expect(update.chapter.value?.id, 11);
-        final index = db.settings.getSync(227)!.chapterPageIndexList!.single;
-        expect((index.chapterId, index.index), (11, 2));
         expect(await file.readAsBytes(), bytes);
         db.writeTxnSync(() => db.sources.clearSync());
         final pages = await container.read(
@@ -538,12 +515,6 @@ void main() {
         )..chapter.value = db.chapters.getSync(12);
         db.updates.putSync(update);
         update.chapter.saveSync();
-        db.settings.putSync(
-          db.settings.getSync(227)!
-            ..chapterPageIndexList = [
-              ChapterPageIndex(chapterId: 12, index: 3),
-            ],
-        );
       });
       final container = ProviderContainer(
         overrides: [
@@ -580,10 +551,6 @@ void main() {
       expect(
         (update.chapterName, update.chapter.value?.id),
         ('Chapter 1 revised', 10),
-      );
-      expect(
-        db.settings.getSync(227)!.chapterPageIndexList!.single.chapterId,
-        10,
       );
     },
   );
@@ -735,10 +702,6 @@ void main() {
       final history = db.historys.getSync(30)!;
       history.chapter.loadSync();
       expect((history.chapterId, history.chapter.value?.id), (11, 11));
-      expect(
-        db.settings.getSync(227)!.chapterPageIndexList!.single.chapterId,
-        10,
-      );
     },
   );
 
@@ -883,8 +846,6 @@ void main() {
       expect(db.chapters.getSync(10), isNull);
       expect(db.chapters.getSync(11)!.lastPageRead, '8');
       expect(db.downloads.getSync(11)!.isDownload, true);
-      final index = db.settings.getSync(227)!.chapterPageIndexList!.single;
-      expect((index.chapterId, index.index), (11, 7));
       final history = db.historys.where().findFirstSync()!;
       history.chapter.loadSync();
       expect((history.chapterId, history.chapter.value?.id), (11, 11));

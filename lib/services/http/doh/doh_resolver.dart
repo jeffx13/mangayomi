@@ -3,8 +3,12 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
 import 'package:mangayomi/services/http/doh/dns_wire.dart';
 import 'package:mangayomi/services/http/doh/doh_providers.dart';
+import 'package:mangayomi/services/http/rhttp/rhttp.dart'
+    show RhttpCompatibleClient;
+import 'package:mangayomi/services/http/rhttp/src/model/settings.dart';
 
 class _CacheEntry {
   final List<String> ips;
@@ -16,17 +20,25 @@ class _CacheEntry {
   bool get isFresh => DateTime.now().isBefore(expires);
 }
 
-/// One provider's HTTP client, which connects to the provider's bootstrap
-/// addresses (TLS still checks the provider's hostname), so a network that
-/// poisons the provider's name cannot break the lookup.
+/// One provider's HTTP client. A provider with bootstrap addresses is reached
+/// at them (TLS still checks its hostname), so a network that poisons the
+/// provider's name cannot break the lookup.
 class _Endpoint {
-  final HttpClient client = HttpClient()
-    ..connectionTimeout = DoHResolver._requestTimeout;
+  final HttpClient? _io;
+  final http.Client? _http2;
   int _current = 0;
 
-  _Endpoint(List<String> bootstrapIPs) {
+  _Endpoint(DoHProvider provider)
+    : _http2 = provider.http2Only
+          ? DoHResolver.createHttp2Client(provider)
+          : null,
+      _io = provider.http2Only ? null : HttpClient() {
+    final io = _io;
+    final bootstrapIPs = provider.bootstrapIPs;
+    if (io == null) return;
+    io.connectionTimeout = DoHResolver._requestTimeout;
     if (bootstrapIPs.isEmpty) return;
-    client.connectionFactory = (uri, proxyHost, proxyPort) {
+    io.connectionFactory = (uri, proxyHost, proxyPort) {
       if (proxyHost != null) return Socket.startConnect(proxyHost, proxyPort!);
       final ip = bootstrapIPs[_current % bootstrapIPs.length];
       return Socket.startConnect(InternetAddress(ip), uri.port).then(
@@ -39,6 +51,33 @@ class _Endpoint {
   }
 
   void useNextAddress() => _current++;
+
+  Future<Uint8List> get(Uri url, Map<String, String> headers) async {
+    final http2 = _http2;
+    if (http2 != null) {
+      final response = await http2
+          .get(url, headers: headers)
+          .timeout(DoHResolver._requestTimeout);
+      if (response.statusCode != 200) {
+        throw HttpException('HTTP ${response.statusCode}', uri: url);
+      }
+      return response.bodyBytes;
+    }
+    final request = await _io!.getUrl(url);
+    headers.forEach(request.headers.set);
+    final response = await request.close().timeout(DoHResolver._requestTimeout);
+    final body = await consolidateHttpClientResponseBytes(response)
+        .timeout(DoHResolver._requestTimeout);
+    if (response.statusCode != 200) {
+      throw HttpException('HTTP ${response.statusCode}', uri: url);
+    }
+    return body;
+  }
+
+  void close() {
+    _io?.close(force: true);
+    _http2?.close();
+  }
 }
 
 /// DoH (DNS-over-HTTPS, RFC 8484) resolver. The chosen provider is the only
@@ -111,11 +150,11 @@ class DoHResolver {
         DateTime.now().difference(failures.last) < _circuitOpenFor) {
       return [];
     }
-    final endpoint = _endpoints.putIfAbsent(
-      provider.url,
-      () => _Endpoint(provider.bootstrapIPs),
-    );
     try {
+      final endpoint = _endpoints.putIfAbsent(
+        provider.url,
+        () => _Endpoint(provider),
+      );
       var answers = await _query(endpoint, provider, host, dnsTypeA);
       if (answers.isEmpty) {
         answers = await _query(endpoint, provider, host, dnsTypeAAAA);
@@ -127,7 +166,7 @@ class DoHResolver {
         count: (failures?.count ?? 0) + 1,
         last: DateTime.now(),
       );
-      endpoint.useNextAddress();
+      _endpoints[provider.url]?.useNextAddress();
       _log('${provider.name} failed for $host: $e');
       return [];
     }
@@ -140,25 +179,34 @@ class DoHResolver {
     int type,
   ) async {
     final url = Uri.parse(provider.url);
-    final request = await endpoint.client.getUrl(
+    final body = await endpoint.get(
       url.replace(
         queryParameters: {
           ...url.queryParameters,
           'dns': encodeDnsQuery(host, type),
         },
       ),
+      {'Accept': 'application/dns-message', 'User-Agent': 'Mangayomi/1.0'},
     );
-    request.headers
-      ..set('Accept', 'application/dns-message')
-      ..set('User-Agent', 'Mangayomi/1.0');
-    final response = await request.close().timeout(_requestTimeout);
-    final body = await consolidateHttpClientResponseBytes(response)
-        .timeout(_requestTimeout);
-    if (response.statusCode != 200) {
-      throw HttpException('HTTP ${response.statusCode}', uri: url);
-    }
     return decodeDnsResponse(body);
   }
+
+  /// The native client for providers that need HTTP/2, bound to the
+  /// provider's bootstrap addresses.
+  @visibleForTesting
+  static http.Client Function(DoHProvider provider) createHttp2Client =
+      (provider) => RhttpCompatibleClient.createSync(
+        settings: ClientSettings(
+          throwOnStatusCode: false,
+          timeout: _requestTimeout,
+          timeoutSettings: const TimeoutSettings(
+            connectTimeout: _requestTimeout,
+          ),
+          dnsSettings: DnsSettings.static(
+            overrides: {Uri.parse(provider.url).host: provider.bootstrapIPs},
+          ),
+        ),
+      );
 
   @visibleForTesting
   static Future<List<String>> Function(String host) systemLookup =
@@ -182,7 +230,7 @@ class DoHResolver {
     _inFlight.clear();
     _failures.clear();
     for (final e in _endpoints.values) {
-      e.client.close(force: true);
+      e.close();
     }
     _endpoints.clear();
   }

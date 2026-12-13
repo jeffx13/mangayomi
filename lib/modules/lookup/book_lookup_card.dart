@@ -796,7 +796,7 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
       width: context.shiori.density.minTarget,
       height: context.shiori.density.minTarget,
     ),
-    icon: Icon(icon, color: color),
+    icon: Icon(icon, color: color, fill: selected == true ? 1 : 0),
     onPressed: onPressed,
   );
 
@@ -825,7 +825,11 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
         child: Row(
           children: [
             if (_back.isNotEmpty)
-              _iconButton(Icons.arrow_back, l10n.book_lookup_back, _goBack),
+              _iconButton(
+                Symbols.arrow_back_rounded,
+                l10n.book_lookup_back,
+                _goBack,
+              ),
             Expanded(
               child: FutureBuilder<String?>(
                 future: _sound,
@@ -856,7 +860,7 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
             ),
             if (short && (tts.isSupported || onIOS))
               _iconButton(
-                Icons.volume_up_outlined,
+                Symbols.volume_up_rounded,
                 l10n.book_lookup_speak,
                 _speak,
               ),
@@ -864,8 +868,8 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
             if (_fromBook && short)
               _iconButton(
                 _saved == null
-                    ? Icons.bookmark_add_outlined
-                    : Icons.bookmark_added,
+                    ? Symbols.bookmark_add_rounded
+                    : Symbols.bookmark_added_rounded,
                 _saved == null
                     ? l10n.book_lookup_save
                     : l10n.book_lookup_remove,
@@ -875,7 +879,7 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
               ),
             if (short) _sideSwitch(context),
             _iconButton(
-              Icons.close,
+              Symbols.close_rounded,
               MaterialLocalizations.of(context).closeButtonTooltip,
               _dismiss,
             ),
@@ -911,8 +915,12 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
           mainAxisSize: MainAxisSize.min,
           children: [
             for (final (side, icon, tip) in [
-              ('dictionary', Icons.menu_book_outlined, l10n.book_dictionary),
-              ('translate', Icons.translate, l10n.book_lookup_translation),
+              ('dictionary', Symbols.menu_book_rounded, l10n.book_dictionary),
+              (
+                'translate',
+                Symbols.translate_rounded,
+                l10n.book_lookup_translation,
+              ),
             ])
               Semantics(
                 button: true,
@@ -1025,7 +1033,7 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
-                        const Icon(Icons.arrow_drop_down, size: 20),
+                        const Icon(Symbols.arrow_drop_down_rounded, size: 20),
                       ],
                     ),
                   ),
@@ -1053,7 +1061,7 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
               ),
             ),
           _iconButton(
-            Icons.swap_vert,
+            Symbols.swap_vert_rounded,
             _top ? l10n.book_lookup_to_bottom : l10n.book_lookup_to_top,
             _flip,
           ),

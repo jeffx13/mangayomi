@@ -9,7 +9,6 @@ import 'package:http/http.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/page.dart';
 import 'package:mangayomi/services/http/m_client.dart';
-import 'package:mangayomi/services/http/rhttp/src/model/settings.dart';
 import 'package:mangayomi/services/download_manager/download_failure.dart';
 import 'package:mangayomi/services/download_manager/download_retry.dart';
 import 'package:mangayomi/services/download_manager/m3u8/models/download.dart';
@@ -493,15 +492,17 @@ void _workerEntryPoint(SendPort mainPort) async {
   // Initialize dependencies in the Isolate
   await RustLib.init();
 
-  final httpClient = MClient.httpClient(
-    settings: const ClientSettings(throwOnStatusCode: false),
+  await _runWorker(
+    mainPort,
+    MClient.httpClient(settings: MClient.downloadSettings),
   );
-
-  await _runWorker(mainPort, httpClient);
 }
 
 void _dartHttpWorkerEntryPoint(SendPort mainPort) async {
-  await _runWorker(mainPort, Client());
+  await _runWorker(
+    mainPort,
+    MClient.httpClient(reqcopyWith: {'useDartHttpClient': true}),
+  );
 }
 
 Future<void> _runWorker(SendPort mainPort, Client httpClient) async {

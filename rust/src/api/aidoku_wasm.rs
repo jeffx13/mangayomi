@@ -12,7 +12,7 @@
 //! wrapping a `!Send` resource behind an async API.
 
 use std::sync::mpsc::Sender;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use flutter_rust_bridge::DartFnFuture;
@@ -32,7 +32,8 @@ const RUN_TIMEOUT: Duration = Duration::from_secs(120);
 /// expose this as an opaque Dart class with methods mirroring the `impl`
 /// block below.
 pub struct AidokuSource {
-    tx: Sender<Job>,
+    /// Dropped by `dispose` so the engine thread ends once its queue is empty.
+    tx: Mutex<Option<Sender<Job>>>,
 }
 
 impl AidokuSource {
@@ -130,7 +131,9 @@ impl AidokuSource {
             .await
             .map_err(|_| "aidoku engine thread panicked during init".to_string())??;
 
-        Ok(AidokuSource { tx })
+        Ok(AidokuSource {
+            tx: Mutex::new(Some(tx)),
+        })
     }
 
     async fn run<T: Send + 'static>(
@@ -138,7 +141,13 @@ impl AidokuSource {
         f: impl FnOnce(&mut AidokuInterpreter) -> T + Send + 'static,
     ) -> Result<T, String> {
         let (tx, rx) = tokio::sync::oneshot::channel();
-        self.tx
+        let sender = self
+            .tx
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone()
+            .ok_or_else(|| "aidoku engine thread is no longer running".to_string())?;
+        sender
             .send(Box::new(move |interp| {
                 // A panic in a host import must not end the thread for good.
                 let out = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| f(interp)))
@@ -294,6 +303,7 @@ impl AidokuSource {
 
     pub async fn dispose(&self) {
         let _ = self.run(|i| i.dispose()).await;
+        self.tx.lock().unwrap_or_else(|e| e.into_inner()).take();
     }
 }
 

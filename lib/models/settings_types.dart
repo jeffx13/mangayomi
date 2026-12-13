@@ -170,20 +170,6 @@ class ChapterPageurls {
 }
 
 @embedded
-class ChapterPageIndex {
-  int? chapterId;
-  int? index;
-
-  ChapterPageIndex({this.chapterId, this.index});
-  ChapterPageIndex.fromJson(Map<String, dynamic> json) {
-    chapterId = json['chapterId'];
-    index = json['index'];
-  }
-
-  Map<String, dynamic> toJson() => {'chapterId': chapterId, 'index': index};
-}
-
-@embedded
 class PersonalReaderMode {
   int? mangaId;
 

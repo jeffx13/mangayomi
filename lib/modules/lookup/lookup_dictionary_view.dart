@@ -237,7 +237,7 @@ class LookupDictionaryView extends StatelessWidget {
                       ? Padding(
                           padding: const EdgeInsets.only(top: 3),
                           child: Icon(
-                            Icons.check,
+                            Symbols.check_rounded,
                             size: 16,
                             color: scheme.primary,
                             semanticLabel: context.l10n.book_lookup_in_sentence,
@@ -568,7 +568,7 @@ class _OfflineDownload extends StatelessWidget {
             LinearProgressIndicator(value: progress == 0 ? null : progress)
           else
             FilledButton.tonalIcon(
-              icon: const Icon(Icons.download, size: 18),
+              icon: const Icon(Symbols.download_rounded, size: 18),
               label: Text(
                 l10n.book_offline_download(
                   OfflineDictionaryFiles.downloadBytes.formattedFileSize(),
@@ -642,7 +642,11 @@ class _PhraseChip extends StatelessWidget {
                       ),
                     ),
                   ),
-                  Icon(Icons.chevron_right, size: 18, color: scheme.primary),
+                  Icon(
+                    Symbols.chevron_right_rounded,
+                    size: 18,
+                    color: scheme.primary,
+                  ),
                 ],
               ),
             ),

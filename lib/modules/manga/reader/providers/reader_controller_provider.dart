@@ -117,56 +117,41 @@ class ReaderController extends _$ReaderController
     return _cachedPageLength ??= getPageLength(fallback);
   }
 
-  int getPageIndex() {
-    if (incognitoMode || (chapter.isRead ?? false)) return 0;
-    // lastPageRead is counted from 1 and syncs; every save writes it, so it is
-    // also what another device last read.
-    return ((int.tryParse(chapter.lastPageRead ?? '') ?? 1) - 1).clamp(
-      0,
-      1 << 30,
-    );
-  }
+  // A read chapter holds its start, so only a re-read in progress resumes.
+  int getPageIndex() =>
+      incognitoMode ? 0 : resumePageIndex(chapter.lastPageRead);
 
   int getPageLength(List pages) {
     return pages.length;
   }
 
   int? _lastSavedIndex;
+
+  // Once the last page has been shown, the rest of this viewing saves nothing:
+  // the chapter keeps its start as the position.
+  bool _viewingFinished = false;
+
   void setPageIndex(
     int newIndex,
     bool save, [
     List pageUrlsFallback = const [],
   ]) {
-    if (chapter.isRead! || incognitoMode) return;
+    if (_viewingFinished || incognitoMode) return;
     final pageLength = getCachedPageLength(pageUrlsFallback);
     if (pageLength == 0 || (!save && newIndex == _lastSavedIndex)) return;
     _lastSavedIndex = newIndex;
     final isRead = reachedChapterEnd(newIndex, pageLength);
     if (isRead || save) {
       void executeSave() {
-        if (chapter.isRead! || incognitoMode) return;
-        List<ChapterPageIndex>? chapterPageIndexs = [];
-        for (var chapterPageIndex
-            in getIsarSetting().chapterPageIndexList ?? []) {
-          if (chapterPageIndex.chapterId != chapter.id &&
-              (chapterPageIndex.index ?? 0) > 0) {
-            chapterPageIndexs.add(chapterPageIndex);
-          }
-        }
-        if (!isRead && newIndex > 0) {
-          chapterPageIndexs.add(
-            ChapterPageIndex()
-              ..chapterId = chapter.id
-              ..index = newIndex,
-          );
-        }
-        if (!ref.mounted) return;
+        if (_viewingFinished || incognitoMode || !ref.mounted) return;
+        _viewingFinished = isRead;
+        final wasRead = chapter.isRead ?? false;
         final autoReadDuplChap = ref.read(
           autoReadDuplicateChaptersStateProvider,
         );
         final now = DateTime.now().millisecondsSinceEpoch;
         final List<Chapter> siblings = [];
-        if (isRead && autoReadDuplChap) {
+        if (isRead && !wasRead && autoReadDuplChap) {
           for (final c in chapter.manga.value?.copiesOf(chapter) ?? []) {
             if (c.isRead ?? false) continue;
             c.isRead = true;
@@ -177,19 +162,13 @@ class ReaderController extends _$ReaderController
         }
         final chap = chapter;
         chapterRepository.writeTransaction(() {
-          settingsRepository.putSync(
-            getIsarSetting()
-              ..chapterPageIndexList = chapterPageIndexs
-              ..updatedAt = now,
-          );
-          chap.isRead = isRead;
+          chap.isRead = wasRead || isRead;
           chap.lastPageRead = isRead ? '1' : (newIndex + 1).toString();
           chap.updatedAt = now;
           chapterRepository.putSync(chap);
           if (siblings.isNotEmpty) chapterRepository.putAllSync(siblings);
         });
-        onSettingsMutated();
-        if (isRead) {
+        if (isRead && !wasRead) {
           chapter.updateTrackChapterRead(ref);
           if (ref.read(deleteDownloadAfterReadingStateProvider)) {
             // Not now: the reader still shows this chapter, and may still

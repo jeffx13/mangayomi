@@ -175,11 +175,10 @@ Future<void> performChapterSwipeAction(
       await chapterRepository.save(chapter);
     case ChapterSwipeAction.toggleRead:
       chapter.isRead = !chapter.isRead!;
-      // Marking unread starts over, including a book's position.
-      if (!chapter.isRead!) {
-        chapter.lastPageRead = "1";
-        chapter.position = null;
-      } else if (chapter.manga.value != null) {
+      // Either way it next opens at the start.
+      chapter.lastPageRead = "1";
+      chapter.position = null;
+      if (chapter.isRead! && chapter.manga.value != null) {
         chapter.updateTrackChapterRead(ref);
       }
       await chapterRepository.save(chapter);

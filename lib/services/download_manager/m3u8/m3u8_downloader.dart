@@ -11,7 +11,6 @@ import 'package:flutter/foundation.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/video.dart';
 import 'package:mangayomi/services/http/m_client.dart';
-import 'package:mangayomi/services/http/rhttp/src/model/settings.dart';
 import 'package:mangayomi/services/download_manager/download_failure.dart';
 import 'package:mangayomi/services/download_manager/download_retry.dart';
 import 'package:mangayomi/services/download_manager/m3u8/models/download.dart';
@@ -38,7 +37,7 @@ class M3u8Downloader {
   final bool Function()? shouldStop;
 
   static var httpClient = MClient.httpClient(
-    settings: const ClientSettings(throwOnStatusCode: false),
+    settings: MClient.downloadSettings,
   );
 
   M3u8Downloader({
@@ -266,7 +265,9 @@ class M3u8Downloader {
   }
 
   Future<String> _getM3u8Body(String url) async {
-    final response = await httpClient.get(Uri.parse(url), headers: headers);
+    final response = await httpClient
+        .get(Uri.parse(url), headers: headers)
+        .timeout(const Duration(seconds: 30));
     if (response.statusCode != 200) {
       throw M3u8DownloaderException('Failed to load m3u8 body');
     }

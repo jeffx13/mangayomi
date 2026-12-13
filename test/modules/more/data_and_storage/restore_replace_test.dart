@@ -198,12 +198,7 @@ void main() {
           )..chapter.value = chapter;
           await isar.downloads.put(download);
           await download.chapter.save();
-          await isar.settings.put(
-            Settings()
-              ..chapterPageIndexList = [
-                ChapterPageIndex(chapterId: 20, index: 6),
-              ],
-          );
+          await isar.settings.put(Settings());
         });
         final path = await writeMangayomiBackupZip(
           list: const [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
@@ -249,10 +244,6 @@ void main() {
         download.chapter.loadSync();
         expect(download.chapter.value?.id, 20);
         expect(download.isDownload, true);
-        expect(
-          isar.settings.getSync(227)!.chapterPageIndexList!.single.index,
-          6,
-        );
         expect(await localFile.readAsBytes(), originalBytes);
       });
     },

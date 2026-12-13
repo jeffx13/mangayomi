@@ -35,16 +35,23 @@ class Source {
     List<Setting> staticSettings = const [],
     String? defaultLanguage,
     required this.runner,
-  }) : staticSettings = initSettings(
+  }) : settingsKey = settingsNamespace(key, defaultLanguage),
+       staticSettings = initSettings(
          config,
          languages,
          urls,
          staticSettings,
-         key,
+         settingsNamespace(key, defaultLanguage),
          defaultLanguage: defaultLanguage,
        );
 
+  /// Where a source's settings are filed. The language rows of one
+  /// multi-language package are separate sources, so each gets its own.
+  static String settingsNamespace(String id, String? language) =>
+      language == null || language.isEmpty ? id : '$id.$language';
+
   final String key;
+  final String settingsKey;
   final String name;
   final int version;
   final List<String> languages;
@@ -150,7 +157,10 @@ class Source {
       'loadFromAixBytes: found main.wasm (${wasmBytes.length} bytes)',
     );
 
-    final runner = await runnerFactory(wasmBytes, sourceInfo.info.id);
+    final runner = await runnerFactory(
+      wasmBytes,
+      settingsNamespace(sourceInfo.info.id, defaultLanguage),
+    );
 
     // Load static filters
     final filtersFile = findFile('filters.json');
@@ -269,7 +279,10 @@ class Source {
     }
     final bytes = await wasmFile.readAsBytes();
 
-    final runner = await runnerFactory(bytes, sourceInfo.info.id);
+    final runner = await runnerFactory(
+      bytes,
+      settingsNamespace(sourceInfo.info.id, defaultLanguage),
+    );
 
     // Static filters
     final filtersFile = File('${directory.path}/filters.json');

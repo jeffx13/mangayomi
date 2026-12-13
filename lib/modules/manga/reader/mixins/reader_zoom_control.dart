@@ -129,7 +129,11 @@ mixin ReaderZoomControl<T extends ConsumerStatefulWidget>
     }
     final controller = pageControllers[index];
     if (controller == null) return;
-    final bool isZoomed = controller.scale > controller.minScale * 1.01;
+    // A double tap's drag-to-zoom counts as zoomed so the PageView leaves
+    // the drag to the image.
+    final bool isZoomed =
+        controller.scale > controller.minScale * 1.01 ||
+        controller.isQuickZooming;
     if (isCurrentPageZoomed != isZoomed) {
       setState(() {
         isCurrentPageZoomed = isZoomed;

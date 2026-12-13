@@ -752,7 +752,10 @@ void main() {
         rect('youdao', find.textContaining('n. 长途大巴')).top,
         lessThan(rect('youdao', find.textContaining('n. 四轮大马车')).top),
       );
-      expect(inFrame('youdao', find.byIcon(Icons.check)), findsOneWidget);
+      expect(
+        inFrame('youdao', find.byIcon(Symbols.check_rounded)),
+        findsOneWidget,
+      );
       // Each card keeps to the half away from its words.
       final card = find.byType(BookLookupCard);
       expect(

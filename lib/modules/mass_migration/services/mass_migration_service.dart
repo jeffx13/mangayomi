@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/eval/model/m_manga.dart';
@@ -35,9 +37,11 @@ Future<void> migrateLibraryItem({
   if (preview.chapters?.isEmpty ?? true) {
     throw StateError('The destination lists no chapters.');
   }
-  // The files go first: where they live depends on the item's old source.
+  // Found before the rewrite, since where they live depends on the old source;
+  // deleted only once the migration has committed.
+  final oldFiles = <Chapter, List<FileSystemEntity>>{};
   for (final chapter in oldManga.chapters) {
-    await chapter.deleteDownloadedFiles();
+    oldFiles[chapter] = await chapter.downloadedFilesOnDisk();
   }
   await mangaRepository.writeTransaction(() {
     final migrationSnapshot = _captureMigrationSnapshot(
@@ -57,6 +61,10 @@ Future<void> migrateLibraryItem({
     );
     _restoreMigrationProgress(oldManga: oldManga, snapshot: migrationSnapshot);
   });
+  for (final e in oldFiles.entries) {
+    await e.key.deleteDownloadedEntities(e.value);
+    e.key.cancelDownloads(e.key.id);
+  }
   ref.read(updateErrorsProvider.notifier).remove(oldManga.id!);
   ref.invalidate(getMangaDetailStreamProvider(mangaId: oldManga.id!));
 }

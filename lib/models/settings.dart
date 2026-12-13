@@ -71,8 +71,6 @@ class Settings {
 
   bool? showPagesNumber;
 
-  List<ChapterPageIndex>? chapterPageIndexList;
-
   String? userAgent;
 
   List<MCookie>? cookiesList;
@@ -631,7 +629,6 @@ class Settings {
     this.incognitoMode = false,
     this.onboardingCompleted,
     this.showPagesNumber = true,
-    this.chapterPageIndexList,
     this.userAgent = defaultUserAgent,
     this.cookiesList,
     this.updateErrorsList,
@@ -893,11 +890,6 @@ class Settings {
     if (json['chapterFilterUnreadList'] != null) {
       chapterFilterUnreadList = (json['chapterFilterUnreadList'] as List)
           .map((e) => ChapterFilterUnread.fromJson(e))
-          .toList();
-    }
-    if (json['chapterPageIndexList'] != null) {
-      chapterPageIndexList = (json['chapterPageIndexList'] as List)
-          .map((e) => ChapterPageIndex.fromJson(e))
           .toList();
     }
     enableLogs = json['enableLogs'];
@@ -1283,9 +1275,6 @@ class Settings {
         ?.map((v) => v.toJson())
         .toList(),
     'chapterFilterUnreadList': chapterFilterUnreadList
-        ?.map((v) => v.toJson())
-        .toList(),
-    'chapterPageIndexList': chapterPageIndexList
         ?.map((v) => v.toJson())
         .toList(),
     'enableLogs': enableLogs,

@@ -247,7 +247,8 @@ class LookupTranslationView extends StatelessWidget {
             Padding(
               padding: const EdgeInsetsDirectional.only(top: 2, end: 6),
               child: Icon(
-                Icons.auto_awesome,
+                Symbols.auto_awesome_rounded,
+                fill: 1,
                 size: 15,
                 color: theme.colorScheme.primary,
                 semanticLabel: context.l10n.book_lookup_apple_model,
@@ -344,7 +345,7 @@ class LookupTranslationView extends StatelessWidget {
               children: [
                 if (f.kind == 'download')
                   FilledButton.tonalIcon(
-                    icon: const Icon(Icons.download, size: 18),
+                    icon: const Icon(Symbols.download_rounded, size: 18),
                     label: Text(l10n.book_lookup_download),
                     onPressed: () async {
                       final ready = await lookupChannel<bool>('download', {
