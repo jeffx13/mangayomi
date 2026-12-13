@@ -142,7 +142,7 @@ pub mod imp {
         }
         PATH_LEN.store(bytes.len(), Ordering::SeqCst);
 
-        if INSTALLED.swap(true, Ordering::SeqCst) {
+        if INSTALLED.load(Ordering::SeqCst) {
             return true;
         }
 
@@ -159,6 +159,9 @@ pub mod imp {
                 libc::sigaction(sig, &action, std::ptr::null_mut());
             }
         }
+        // Only now: a process forked while the handlers were going in must
+        // see it unfinished and install its own. Installing twice is harmless.
+        INSTALLED.store(true, Ordering::SeqCst);
         true
     }
 
