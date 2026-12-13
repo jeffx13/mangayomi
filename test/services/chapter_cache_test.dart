@@ -131,8 +131,11 @@ void main() {
       final pages = [PageUrl('https://example.com/1.jpg')];
 
       await cache.putPageListToCache(chapter1, pages);
-      // Small pause to ensure differing modification times
-      await Future.delayed(const Duration(milliseconds: 20));
+      for (final file in tempDir.listSync().whereType<File>()) {
+        file.setLastModifiedSync(
+          DateTime.now().subtract(const Duration(hours: 1)),
+        );
+      }
       await cache.putPageListToCache(chapter2, pages);
 
       expect(await cache.getPageListFromCache(chapter1), isNotNull);

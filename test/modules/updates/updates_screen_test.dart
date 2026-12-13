@@ -17,6 +17,8 @@ import 'package:mangayomi/providers/storage_provider.dart';
 import 'package:mangayomi/utils/constant.dart';
 import 'package:shiori/shiori.dart';
 
+import '../../support/pump_until.dart';
+
 void main() {
   test('a missing cover is drawn without a request', () {
     // It was a white image fetched from Wikimedia.
@@ -93,12 +95,7 @@ void main() {
         ),
       ),
     );
-    for (var i = 0; i < 10; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 50)),
-      );
-      await tester.pump(const Duration(milliseconds: 50));
-    }
+    await pumpUntil(tester, () => find.text('Coverless').evaluate().isNotEmpty);
     expect(tester.takeException(), isNull);
     expect(find.text('Coverless'), findsOneWidget);
   });

@@ -365,31 +365,50 @@ const helpers = () => {
 // Running
 // ---------------------------------------------------------------------------
 
+const TEST_TIMEOUT_MS = 60000
 const only = flag('--only')
 const shots = flag('--shots')
 if (shots) mkdirSync(shots, { recursive: true })
 const chosen = tests.filter(x => !only || x.name.includes(only))
 let failed = 0
 const started = performance.now()
-for (const { name, run } of chosen) {
-    const page = await openPage()
-    const t0 = performance.now()
-    try {
-        await run(page, assert)
-        assert.deepEqual(page.errors, [], 'errors in the page')
-        console.log(`ok   ${name} (${Math.round(performance.now() - t0)} ms)`)
-    } catch (e) {
-        failed++
-        console.log(`FAIL ${name}\n     ${String(e?.message ?? e).split('\n').join('\n     ')}`)
-    } finally {
-        await page.close()
+try {
+    if (!chosen.length) throw new Error(`no page test matches ${only}`)
+    for (const { name, run } of chosen) {
+        const t0 = performance.now()
+        let page
+        try {
+            let timer
+            const timeout = new Promise((_, reject) => {
+                timer = setTimeout(() => reject(new Error(`timed out after ${TEST_TIMEOUT_MS / 1000} s`)), TEST_TIMEOUT_MS)
+            })
+            try {
+                await Promise.race([timeout, (async () => {
+                    page = await openPage()
+                    await run(page, assert)
+                })()])
+            } finally {
+                clearTimeout(timer)
+            }
+            assert.deepEqual(page.errors, [], 'errors in the page')
+            console.log(`ok   ${name} (${Math.round(performance.now() - t0)} ms)`)
+        } catch (e) {
+            failed++
+            console.log(`FAIL ${name}\n     ${String(e?.message ?? e).split('\n').join('\n     ')}`)
+        } finally {
+            await page?.close()
+        }
     }
+    console.log(`${chosen.length - failed} passed, ${failed} failed (${((performance.now() - started) / 1000).toFixed(1)} s)`)
+} catch (e) {
+    failed++
+    console.log(String(e?.message ?? e))
+} finally {
+    socket.close()
+    chrome.kill()
+    server.close()
+    // Chrome may hold the profile for a moment after being told to quit.
+    await new Promise(r => setTimeout(r, 300))
+    try { rmSync(profile, { recursive: true, force: true }) } catch {}
 }
-console.log(`${chosen.length - failed} passed, ${failed} failed (${((performance.now() - started) / 1000).toFixed(1)} s)`)
-socket.close()
-chrome.kill()
-server.close()
-// Chrome may hold the profile for a moment after being told to quit.
-await new Promise(r => setTimeout(r, 300))
-try { rmSync(profile, { recursive: true, force: true }) } catch {}
 process.exit(failed ? 1 : 0)

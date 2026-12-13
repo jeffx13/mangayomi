@@ -72,12 +72,22 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: stable
+
       - name: Install dependencies
         run: flutter pub get
 
+      # test/rust loads this build to run the sync host through the bridge.
+      - name: Build the Rust crate
+        working-directory: rust
+        run: cargo build --lib
+
       # Repository tests open a real Isar database and download its native
       # core on first use; the C++ image decoder is built by hook/build.dart
-      # with the runner's clang. Neither needs the Rust toolchain.
+      # with the runner's clang.
       - name: Run tests
         run: flutter test
 
@@ -120,6 +130,14 @@ jobs:
           flutter pub get
           flutter analyze
           flutter test
+
+      # analysis_options.yaml excludes packages/**, so the iOS WebView
+      # interceptor's Dart side is analysed here.
+      - name: Analyze the WebView interceptor
+        working-directory: packages/remote_webview_interceptor
+        run: |
+          flutter pub get
+          flutter analyze
 
       # Every use case in the catalogue is opened once.
       - name: Analyze and test the catalogue

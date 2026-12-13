@@ -14,6 +14,8 @@ import 'package:mangayomi/modules/manga/detail/manga_detail_main.dart';
 import 'package:mangayomi/providers/storage_provider.dart';
 import 'package:shiori/shiori.dart';
 
+import '../../../support/pump_until.dart';
+
 void main() {
   late Directory dir;
   late Isar db;
@@ -83,12 +85,12 @@ void main() {
         ),
       ),
     );
-    for (var i = 0; i < 10; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 50)),
-      );
-      await tester.pump(const Duration(milliseconds: 50));
-    }
+    await pumpUntil(
+      tester,
+      () =>
+          find.text('No estimate').evaluate().isNotEmpty &&
+          find.textContaining('Chapter 2').evaluate().isNotEmpty,
+    );
     expect(tester.takeException(), isNull);
     expect(find.text('Series'), findsWidgets);
     expect(find.textContaining('Chapter 2'), findsWidgets);

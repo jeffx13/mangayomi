@@ -499,12 +499,11 @@ class MBridge {
     }
   }
 
-  static int _parseRelativeDate(String date, String lowerDate) {
+  static int _parseRelativeDate(String date, String lowerDate, DateTime cal) {
     final match = _digitsRegExp.firstMatch(date);
     if (match == null) return 0;
     final number = int.tryParse(match.group(0)!);
     if (number == null) return 0;
-    final cal = DateTime.now();
     final tokens = _wordRegExp
         .allMatches(lowerDate)
         .map((m) => m.group(0)!)
@@ -534,8 +533,10 @@ class MBridge {
     String date,
     String dateFormat,
     String dateFormatLocale,
-    Function((String, String, bool)) newLocale,
-  ) {
+    Function((String, String, bool)) newLocale, {
+    DateTime? now,
+  }) {
+    final clock = now ?? DateTime.now();
     final trimmedDate = date.trim();
     if (trimmedDate.isEmpty) return '';
 
@@ -563,32 +564,29 @@ class MBridge {
 
     // 3. Fast relative dates
     if (_todayWords.startsWith(lowerDate)) {
-      final cal = DateTime.now();
       return DateTime(
-        cal.year,
-        cal.month,
-        cal.day,
+        clock.year,
+        clock.month,
+        clock.day,
       ).millisecondsSinceEpoch.toString();
     }
     if (_yesterdayWords.startsWith(lowerDate)) {
-      final cal = DateTime.now().subtract(const Duration(days: 1));
       return DateTime(
-        cal.year,
-        cal.month,
-        cal.day,
+        clock.year,
+        clock.month,
+        clock.day - 1,
       ).millisecondsSinceEpoch.toString();
     }
     if (_twoDaysAgoWords.startsWith(lowerDate)) {
-      final cal = DateTime.now().subtract(const Duration(days: 2));
       return DateTime(
-        cal.year,
-        cal.month,
-        cal.day,
+        clock.year,
+        clock.month,
+        clock.day - 2,
       ).millisecondsSinceEpoch.toString();
     }
     if (_agoSuffixWords.endsWith(lowerDate) ||
         _agoPrefixWords.startsWith(lowerDate)) {
-      final rel = _parseRelativeDate(trimmedDate, lowerDate);
+      final rel = _parseRelativeDate(trimmedDate, lowerDate, clock);
       if (rel > 0) return rel.toString();
     }
 
@@ -673,7 +671,7 @@ class MBridge {
     }
 
     // 7. Fallback to relative date if relative keywords were somewhere inside the string
-    final rel = _parseRelativeDate(trimmedDate, lowerDate);
+    final rel = _parseRelativeDate(trimmedDate, lowerDate, clock);
     if (rel > 0) return rel.toString();
 
     // 8. Fallback to ISO-8601 parsing

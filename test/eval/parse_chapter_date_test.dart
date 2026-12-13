@@ -35,33 +35,27 @@ void main() {
     });
 
     test('parses relative dates in various languages', () {
-      final today = MBridge.parseChapterDate('today', '', '', (_) {});
-      final now = DateTime.now();
+      // Just after midnight, where a separate clock read would differ.
+      final now = DateTime(2023, 3, 12, 0, 30);
+      String parse(String text) =>
+          MBridge.parseChapterDate(text, '', '', (_) {}, now: now);
+
       expect(
-        int.parse(today),
-        DateTime(now.year, now.month, now.day).millisecondsSinceEpoch,
+        int.parse(parse('today')),
+        DateTime(2023, 3, 12).millisecondsSinceEpoch,
       );
-
-      final yesterday = MBridge.parseChapterDate('yesterday', '', '', (_) {});
-      final yCal = DateTime.now().subtract(const Duration(days: 1));
       expect(
-        int.parse(yesterday),
-        DateTime(yCal.year, yCal.month, yCal.day).millisecondsSinceEpoch,
+        int.parse(parse('yesterday')),
+        DateTime(2023, 3, 11).millisecondsSinceEpoch,
       );
-
-      final twoHoursAgo = MBridge.parseChapterDate(
-        '2 hours ago',
-        '',
-        '',
-        (_) {},
+      expect(
+        int.parse(parse('2 hours ago')),
+        now.subtract(const Duration(hours: 2)).millisecondsSinceEpoch,
       );
-      final diffH =
-          DateTime.now().millisecondsSinceEpoch - int.parse(twoHoursAgo);
-      expect(diffH >= Duration(hours: 1, minutes: 59).inMilliseconds, isTrue);
-
-      final haceDias = MBridge.parseChapterDate('hace 3 días', '', '', (_) {});
-      final diffD = DateTime.now().millisecondsSinceEpoch - int.parse(haceDias);
-      expect(diffD >= Duration(days: 2, hours: 23).inMilliseconds, isTrue);
+      expect(
+        int.parse(parse('hace 3 días')),
+        now.subtract(const Duration(days: 3)).millisecondsSinceEpoch,
+      );
     });
 
     test('parses numeric dates with and without provided format', () {
