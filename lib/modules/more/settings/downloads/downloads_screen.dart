@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/services/local_books/file_scanner.dart';
+import 'package:mangayomi/services/local_books/local_titles.dart'
+    show folderLabel;
 import 'package:mangayomi/services/local_books/folder_rules.dart';
 import 'package:mangayomi/services/local_books/local_folder_edits.dart';
 import 'package:mangayomi/services/local_books/scan_report.dart';
@@ -232,7 +234,7 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
                     : null,
                 value: ref.watch(booksFolderNameStateProvider),
                 options: [
-                  const ShioriChoice('local', 'local'),
+                  ShioriChoice('local', l10n.on_this_device),
                   for (final folder in localFolders)
                     if (folder.name != null)
                       ShioriChoice(folder.name!, folder.name!),
@@ -370,7 +372,9 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
     return ShioriSettingRow(
       key: Key('folder_${folderName}_${folderPath.hashCode}'),
       icon: isDefault ? Symbols.home_rounded : Symbols.folder_rounded,
-      title: isDefault ? '$folderName · ${l10n.default0}' : folderName,
+      title: isDefault
+          ? '${folderLabel(l10n, folderName)} · ${l10n.default0}'
+          : folderName,
       subtitle: status == null ? location : '$location\n$status',
       trailing: isDefault
           ? null

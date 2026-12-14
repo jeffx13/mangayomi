@@ -114,7 +114,32 @@ void main() {
     expect(find.byType(InLibraryBadge), findsOneWidget);
     expect(find.byTooltip('Add to library'), findsNothing);
     expect(find.text('Books'), findsOneWidget);
-    expect(find.text('local'), findsOneWidget);
+    expect(find.text('On this device'), findsOneWidget);
+  });
+
+  testWidgets('a chip that goes takes its filter with it', (tester) async {
+    List<String?> names() => [
+      for (final c in tester.widgetList<LocalTitleCard>(
+        find.byType(LocalTitleCard),
+      ))
+        c.manga.name,
+    ];
+    // ignore: close_sinks
+    final titles = await pump(tester, [
+      _book(1, 'Zen', 'local'),
+      _book(2, 'Alpha', 'Books'),
+    ]);
+    await tester.ensureVisible(find.text('Books'));
+    await tester.pump();
+    await tester.tap(find.text('Books'));
+    await tester.pump();
+    expect(names(), ['Alpha']);
+
+    titles.add([_book(1, 'Zen', 'local')]);
+    await tester.pump();
+    await tester.pump();
+
+    expect(names(), ['Zen'], reason: 'the last Books title left');
   });
 
   testWidgets('a scan that adds titles keeps the page where it was', (

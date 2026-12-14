@@ -184,13 +184,19 @@ class _LocalSourceScreenState extends ConsumerState<LocalSourceScreen> {
       for (final m in ref.watch(localTitlesProvider(_type)).value ?? <Manga>[])
         m.link ?? '',
     };
+    // The chip picked, while a title is left in its folder.
+    final chips = foldersWithTitles([
+      for (final m in rows) m.link ?? '',
+      for (final u in report.unreadable) u.title,
+    ], folderNames);
+    final folder = chips.contains(_folder) ? _folder : null;
     // A scan that has not run yet reports nothing: only titles then.
     final unreadable = _type == ItemType.novel
         ? unreadableToShow(
             report.unreadable,
             titleLinks: knownLinks,
             folders: folderNames.toSet(),
-            folder: _folder,
+            folder: folder,
             query: _query,
           )
         : const <UnreadableFile>[];
@@ -205,15 +211,10 @@ class _LocalSourceScreenState extends ConsumerState<LocalSourceScreen> {
             lastUpdate: m.lastUpdate ?? 0,
           ),
       ],
-      folder: _folder,
+      folder: folder,
       query: _query,
       latest: _latest,
     );
-    final chips = foldersWithTitles([
-      for (final m in rows) m.link ?? '',
-      for (final u in report.unreadable) u.title,
-    ], folderNames);
-    final folder = chips.contains(_folder) ? _folder : null;
     final count = order.length + unreadable.length;
     final isComfortable = display == DisplayType.comfortableGrid;
     final gridSize = ref.watch(libraryGridSizeStateProvider(itemType: _type));
@@ -279,7 +280,7 @@ class _LocalSourceScreenState extends ConsumerState<LocalSourceScreen> {
                   MangasCardSelector(
                     icon: Symbols.folder_rounded,
                     selected: folder == name,
-                    text: name,
+                    text: folderLabel(l10n, name),
                     onPressed: () => setState(() => _folder = name),
                   ),
               ],

@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
@@ -14,6 +15,10 @@ final localTitlesProvider = StreamProvider.autoDispose
     .family<List<Manga>, ItemType>(
       (ref, type) => mangaRepository.watchLocalByItemType(type),
     );
+
+/// How a folder is named on screen: the app's own as On this device.
+String folderLabel(AppLocalizations l10n, String name) =>
+    name == 'local' ? l10n.on_this_device : name;
 
 /// The names of the folders set up here, the app's own first.
 final localFolderNamesProvider = Provider.autoDispose<List<String>>(

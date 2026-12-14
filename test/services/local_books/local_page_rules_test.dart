@@ -53,8 +53,8 @@ void main() {
   });
 
   group('unreadableToShow', () {
-    UnreadableFile file(String title) => UnreadableFile(
-      path: '$title/x.epub',
+    UnreadableFile file(String title, {String? path}) => UnreadableFile(
+      path: path ?? '$title/x.epub',
       title: title,
       reason: UnreadableReason.notDownloaded,
     );
@@ -66,12 +66,17 @@ void main() {
           file('Books/New'),
           file('Books/New'),
           file('Gone/Other'),
-          file('Books/Book.epub'),
+          file('Books/Book.epub', path: 'Books/Book.epub'),
+          file('Books/Dr. Stone'),
         ],
         titleLinks: {'Books/Saved'},
         folders: {'local', 'Books'},
       );
-      expect([for (final f in shown) unreadableName(f)], ['New', 'Book']);
+      expect(
+        [for (final f in shown) unreadableName(f)],
+        ['New', 'Book', 'Dr. Stone'],
+        reason: "a folder's name keeps what follows a dot",
+      );
     });
 
     test('follows the chip and the search', () {

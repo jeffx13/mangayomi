@@ -73,11 +73,12 @@ List<UnreadableFile> unreadableToShow(
   ];
 }
 
-/// The name a greyed card carries: its title's folder or file name.
+/// The name a greyed card carries: its title's folder name, or a loose
+/// book's file name without its extension.
 String unreadableName(UnreadableFile file) {
   final name = file.title.split('/').last;
   final dot = name.lastIndexOf('.');
-  return dot > 0 ? name.substring(0, dot) : name;
+  return file.title == file.path && dot > 0 ? name.substring(0, dot) : name;
 }
 
 /// The folders to offer as chips: those of [order] that hold one of
