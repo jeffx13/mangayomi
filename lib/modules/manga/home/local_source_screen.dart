@@ -53,7 +53,7 @@ class _LocalSourceScreenState extends ConsumerState<LocalSourceScreen> {
   @override
   void initState() {
     super.initState();
-    unawaited(ref.read(scanLocalLibraryProvider.future));
+    unawaited(ref.read(localScanProvider)());
   }
 
   @override

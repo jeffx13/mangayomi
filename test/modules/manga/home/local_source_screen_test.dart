@@ -71,7 +71,9 @@ void main() {
         overrides: [
           mangaHomeDisplayTypeStateProvider.overrideWith(_Display.new),
           libraryGridSizeStateProvider.overrideWith2((_) => _GridSize()),
-          scanLocalLibraryProvider.overrideWith((ref) async {}),
+          localScanProvider.overrideWithValue(
+            ({asked = false}) async => const [],
+          ),
           localFolderNamesProvider.overrideWithValue(folders),
           localTitlesProvider(ItemType.novel)
               .overrideWith((ref) => titles.stream),

@@ -217,7 +217,7 @@ Future<void> _checkDownload(
   final container = ProviderContainer(
     overrides: [
       headersProvider.overrideWith((ref, args) => {}),
-      scanLocalLibraryProvider.overrideWith((ref) async {}),
+      localScanProvider.overrideWithValue(({asked = false}) async => const []),
       getChapterPagesProvider.overrideWith(
         (ref, args) => GetChapterPagesModel(
           path: pagesDirectory,

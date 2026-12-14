@@ -90,7 +90,7 @@ class _OnboardingLocalFolderSectionState
     final path = picked.folder.path ?? '';
     if (!picked.added) {
       // A folder set up before: only its access comes back.
-      await ref.read(refreshLocalLibraryProvider.future);
+      await ref.read(localScanProvider)(asked: true);
       if (mounted) botToast(context.l10n.local_folder_access_restored(name));
       return;
     }
@@ -108,7 +108,7 @@ class _OnboardingLocalFolderSectionState
     widget.onFolderChanged?.call(true);
 
     try {
-      await ref.read(scanLocalLibraryProvider.future);
+      await ref.read(localScanProvider)();
     } finally {
       if (mounted) {
         setState(() {

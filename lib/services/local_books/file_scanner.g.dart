@@ -141,9 +141,14 @@ abstract class _$BooksFolderNameState extends $Notifier<String> {
 /// Archivetypes: cbz, zip, cbt, tar
 /// Other types: epub
 /// ```
+///
+/// `ref.read(localScanProvider)()` runs it, with `asked: true` when the user
+/// asked (pull to refresh) so failures and books still in iCloud Drive are
+/// reported. Its Ref outlives every scan, so one asked for while another
+/// runs follows it, as [scanLocalFolders] does.
 
-@ProviderFor(scanLocalLibrary)
-final scanLocalLibraryProvider = ScanLocalLibraryProvider._();
+@ProviderFor(localScan)
+final localScanProvider = LocalScanProvider._();
 
 /// Scans the local folders for manga, anime and books and saves them as
 /// titles; a title joins the library only when the user adds it.
@@ -166,10 +171,20 @@ final scanLocalLibraryProvider = ScanLocalLibraryProvider._();
 /// Archivetypes: cbz, zip, cbt, tar
 /// Other types: epub
 /// ```
+///
+/// `ref.read(localScanProvider)()` runs it, with `asked: true` when the user
+/// asked (pull to refresh) so failures and books still in iCloud Drive are
+/// reported. Its Ref outlives every scan, so one asked for while another
+/// runs follows it, as [scanLocalFolders] does.
 
-final class ScanLocalLibraryProvider
-    extends $FunctionalProvider<AsyncValue<void>, void, FutureOr<void>>
-    with $FutureModifier<void>, $FutureProvider<void> {
+final class LocalScanProvider
+    extends
+        $FunctionalProvider<
+          Future<List<String>> Function({bool asked}),
+          Future<List<String>> Function({bool asked}),
+          Future<List<String>> Function({bool asked})
+        >
+    with $Provider<Future<List<String>> Function({bool asked})> {
   /// Scans the local folders for manga, anime and books and saves them as
   /// titles; a title joins the library only when the user adds it.
   ///
@@ -191,74 +206,51 @@ final class ScanLocalLibraryProvider
   /// Archivetypes: cbz, zip, cbt, tar
   /// Other types: epub
   /// ```
-  ScanLocalLibraryProvider._()
+  ///
+  /// `ref.read(localScanProvider)()` runs it, with `asked: true` when the user
+  /// asked (pull to refresh) so failures and books still in iCloud Drive are
+  /// reported. Its Ref outlives every scan, so one asked for while another
+  /// runs follows it, as [scanLocalFolders] does.
+  LocalScanProvider._()
     : super(
         from: null,
         argument: null,
         retry: null,
-        name: r'scanLocalLibraryProvider',
-        isAutoDispose: true,
+        name: r'localScanProvider',
+        isAutoDispose: false,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
 
   @override
-  String debugGetCreateSourceHash() => _$scanLocalLibraryHash();
+  String debugGetCreateSourceHash() => _$localScanHash();
 
   @$internal
   @override
-  $FutureProviderElement<void> $createElement($ProviderPointer pointer) =>
-      $FutureProviderElement(pointer);
+  $ProviderElement<Future<List<String>> Function({bool asked})> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
 
   @override
-  FutureOr<void> create(Ref ref) {
-    return scanLocalLibrary(ref);
+  Future<List<String>> Function({bool asked}) create(Ref ref) {
+    return localScan(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(
+    Future<List<String>> Function({bool asked}) value,
+  ) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride:
+          $SyncValueProvider<Future<List<String>> Function({bool asked})>(
+            value,
+          ),
+    );
   }
 }
 
-String _$scanLocalLibraryHash() => r'3e0d87f81daa32bae0ff00408972a8823d636fc2';
-
-/// The same scan, when requested (pull to refresh): failures and books
-/// still downloading from iCloud Drive are reported.
-
-@ProviderFor(refreshLocalLibrary)
-final refreshLocalLibraryProvider = RefreshLocalLibraryProvider._();
-
-/// The same scan, when requested (pull to refresh): failures and books
-/// still downloading from iCloud Drive are reported.
-
-final class RefreshLocalLibraryProvider
-    extends $FunctionalProvider<AsyncValue<void>, void, FutureOr<void>>
-    with $FutureModifier<void>, $FutureProvider<void> {
-  /// The same scan, when requested (pull to refresh): failures and books
-  /// still downloading from iCloud Drive are reported.
-  RefreshLocalLibraryProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: null,
-        name: r'refreshLocalLibraryProvider',
-        isAutoDispose: true,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
-
-  @override
-  String debugGetCreateSourceHash() => _$refreshLocalLibraryHash();
-
-  @$internal
-  @override
-  $FutureProviderElement<void> $createElement($ProviderPointer pointer) =>
-      $FutureProviderElement(pointer);
-
-  @override
-  FutureOr<void> create(Ref ref) {
-    return refreshLocalLibrary(ref);
-  }
-}
-
-String _$refreshLocalLibraryHash() =>
-    r'84aeb13a9a160ee891c3d2cb9658a86b81aa940b';
+String _$localScanHash() => r'06aaf2aeacc9ee805f40d5e9309ff3f43a89ebbb';
 
 /// The scan's report, for the screens: replaced by each scan.
 

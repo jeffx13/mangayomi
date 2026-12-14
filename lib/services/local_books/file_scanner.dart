@@ -160,29 +160,14 @@ class BooksFolderNameState extends _$BooksFolderNameState {
 /// Archivetypes: cbz, zip, cbt, tar
 /// Other types: epub
 /// ```
-@riverpod
-Future<void> scanLocalLibrary(Ref ref) async {
-  // Callers often await/ignore .future without listening, which would dispose
-  // this auto-dispose provider mid-scan and break every ref use below.
-  final keepAlive = ref.keepAlive();
-  try {
-    await scanLocalFolders(ref);
-  } finally {
-    keepAlive.close();
-  }
-}
-
-/// The same scan, when requested (pull to refresh): failures and books
-/// still downloading from iCloud Drive are reported.
-@riverpod
-Future<void> refreshLocalLibrary(Ref ref) async {
-  final keepAlive = ref.keepAlive();
-  try {
-    await scanLocalFolders(ref, asked: true);
-  } finally {
-    keepAlive.close();
-  }
-}
+///
+/// `ref.read(localScanProvider)()` runs it, with `asked: true` when the user
+/// asked (pull to refresh) so failures and books still in iCloud Drive are
+/// reported. Its Ref outlives every scan, so one asked for while another
+/// runs follows it, as [scanLocalFolders] does.
+@Riverpod(keepAlive: true)
+Future<List<String>> Function({bool asked}) localScan(Ref ref) =>
+    ({bool asked = false}) => scanLocalFolders(ref, asked: asked);
 
 final _gate = ScanGate<List<String>>();
 

@@ -41,8 +41,7 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
     setState(() => _scanning = true);
     try {
       // After any scan already running, which may have missed a new folder.
-      ref.invalidate(refreshLocalLibraryProvider);
-      await ref.read(refreshLocalLibraryProvider.future);
+      await ref.read(localScanProvider)(asked: true);
       final folders = ref.read(localScanReportStateProvider).folders;
       final back =
           restored != null &&

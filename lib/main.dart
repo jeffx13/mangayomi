@@ -387,10 +387,9 @@ class _MyAppState extends ConsumerState<MyApp>
 
   /// Rescans the local folders, so books added to a folder in Files or on
   /// another device show up when the app returns, even a moment after the
-  /// last scan. An unchanged folder only costs a listing, and requests made
-  /// while a scan runs share the next one.
-  void _scanLocalFolders() =>
-      unawaited(ref.read(scanLocalLibraryProvider.future));
+  /// last scan; a return while a scan runs gets the next one. An unchanged
+  /// folder only costs a listing.
+  void _scanLocalFolders() => unawaited(ref.read(localScanProvider)());
 
   /// Whether downloads were paused before iOS suspended the app, to resume
   /// on return.

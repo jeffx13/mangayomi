@@ -76,7 +76,7 @@ final class ImportArchivesFromFileProvider
 }
 
 String _$importArchivesFromFileHash() =>
-    r'7e2dcddd730f57c754c6e0e8a1e6262b5d316113';
+    r'b0e53011f5c4ed2ef18d0e932282811466ed183e';
 
 /// What an import of books made of the files.
 
