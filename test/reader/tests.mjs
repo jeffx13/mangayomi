@@ -268,6 +268,43 @@ test('a link jump says where it left, for the Back chip', async (page, assert) =
     assert.notEqual(r.now, r.from, 'the jump went somewhere')
 })
 
+test('scrolled, the text runs between the header and footer and fades at both ends', async (page, assert) => {
+    const r = await page.evaluate(async () => {
+        reader.setOptions({ view: 'scrolled', maxWidth: 200 })
+        const renderer = t.view().renderer
+        const box = renderer.shadowRoot.getElementById('container')
+        await t.until(() => renderer.scrolled && t.doc(0) && box.scrollHeight > box.clientHeight * 2,
+            'the scrolled layout')
+        const rect = box.getBoundingClientRect()
+        const frame = t.doc(0).defaultView.frameElement.getBoundingClientRect()
+        const first = t.doc(0).body.firstElementChild.getBoundingClientRect().top + frame.top
+        const before = box.scrollTop
+        await t.view().next()
+        let last = NaN
+        await t.until(async () => {
+            const now = box.scrollTop
+            const settled = now === last && now !== before
+            last = now
+            await t.sleep(40)
+            return settled
+        }, 'the next page')
+        const style = getComputedStyle(box)
+        return {
+            top: rect.top, bottom: innerHeight - rect.bottom, height: rect.height,
+            mask: style.maskImage || style.webkitMaskImage, first, moved: box.scrollTop - before,
+        }
+    })
+    await page.shot('scrolled')
+    // The page's default insets: 44 above for the chapter's name, 40 below
+    // for the progress line.
+    assert.equal(r.top, 44)
+    assert.equal(r.bottom, 40)
+    assert.match(r.mask, /linear-gradient/)
+    assert.ok(r.first >= 44 + 14, `the chapter's first line, at ${r.first}, is past the fade`)
+    assert.ok(Math.abs(r.moved - (r.height - 28)) <= 2,
+        `a page moves the text that shows whole: moved ${r.moved} of ${r.height}`)
+})
+
 test('a tap beside a narrow text column turns the page', async (page, assert) => {
     const r = await page.evaluate(async () => {
         reader.setOptions({ view: 'scrolled', maxWidth: 200 })

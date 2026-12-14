@@ -69,6 +69,9 @@ const fontsBase = new URL('fonts/', import.meta.url).href
 // Options
 // ---------------------------------------------------------------------------
 
+/** How far scrolled text fades out at the top and bottom of the page. */
+const scrollFade = 14
+
 const defaults = {
     theme: { bg: '#ffffff', fg: '#1c1c1e', link: '#1a64c8', dark: false },
     font: 'original', // or a CSS font-family list
@@ -265,6 +268,9 @@ const applyLayout = () => {
     // One column when scrolling, otherwise lines get twice as long.
     setAttribute(r, 'max-column-count', o.view === 'scrolled' || o.spread === 'off' ? '1' : '2')
     setAttribute(r, 'no-continuous-scroll', o.view === 'scrolled' && !o.continuous ? '' : null)
+    // Scrolled text fades out where it meets the chapter's name and the
+    // progress line, in a strip short enough to leave the text its room.
+    setAttribute(r, 'scroll-fade', o.view === 'scrolled' ? `${scrollFade}px` : null)
     // The paginator animates slide and curl; fade is done in onRelocate. When
     // the app draws the curl, the page turns at once and its drags are the
     // app's.

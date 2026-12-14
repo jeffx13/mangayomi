@@ -1169,11 +1169,11 @@ class View {
             // The strip scrolls along a vertical section's block axis, so its
             // side margins can only show before its first and after its last line.
             'padding': vertical
-                ? `${marginTop * 1.5}px ${marginRight}px ${marginBottom * 1.5}px ${marginLeft}px`
-                : `0px ${sidePaddingRight}px 0px ${sidePaddingLeft}px`,
-            '--page-margin-top': `${vertical ? marginTop * 1.5 : marginTop}px`,
+                ? `${marginTop}px ${marginRight}px ${marginBottom}px ${marginLeft}px`
+                : `${marginTop}px ${sidePaddingRight}px ${marginBottom}px ${sidePaddingLeft}px`,
+            '--page-margin-top': `${marginTop}px`,
             '--page-margin-right': `${vertical ? marginRight : sidePaddingRight}px`,
-            '--page-margin-bottom': `${vertical ? marginBottom * 1.5 : marginBottom}px`,
+            '--page-margin-bottom': `${marginBottom}px`,
             '--page-margin-left': `${vertical ? marginLeft : sidePaddingLeft}px`,
             '--full-width': `${Math.trunc(width)}`,
             '--full-height': `${Math.trunc(height)}`,
@@ -2123,7 +2123,7 @@ export const getColumnGapHostTracks = ({ columnGap, marginLeft, marginRight, hos
 export class Paginator extends HTMLElement {
     static observedAttributes = [
         'flow', 'gap', 'column-gap', 'margin-top', 'margin-bottom', 'margin-left', 'margin-right',
-        'max-inline-size', 'max-block-size', 'max-column-count',
+        'max-inline-size', 'max-block-size', 'max-column-count', 'scroll-fade',
         'no-preload', 'no-background', 'no-continuous-scroll',
     ]
     #root = this.attachShadow({ mode: 'open' })
@@ -2240,6 +2240,7 @@ export class Paginator extends HTMLElement {
             --_margin-right: 48px;
             --_margin-bottom: 48px;
             --_margin-left: 48px;
+            --_scroll-fade: 0px;
             --_max-inline-size: 720px;
             --_max-block-size: 1440px;
             --_max-column-count: 2;
@@ -2315,9 +2316,14 @@ export class Paginator extends HTMLElement {
         :host([gpu-composite]:not([flow="scrolled"])) #container > * {
             transform: translateZ(0);
         }
+        /* Scrolled, the text runs between the top and bottom margins, which
+           hold the header and footer, and fades out over --_scroll-fade at
+           both ends when the host sets scroll-fade (not vertical text, which
+           scrolls across). */
         :host([flow="scrolled"]) #container {
             grid-column: 2 / 5;
             grid-row: 1 / -1;
+            margin-block: var(--_margin-top) var(--_margin-bottom);
             overflow: auto;
             overflow-anchor: auto;
             flex-direction: column;
@@ -2329,6 +2335,12 @@ export class Paginator extends HTMLElement {
                (readest#4470). Scoped to scrolled mode to leave the paginated
                page-turn path un-composited. */
             transform: translateZ(0);
+        }
+        :host([flow="scrolled"][scroll-fade]) #container:not(.vertical) {
+            -webkit-mask-image: linear-gradient(transparent, #000 var(--_scroll-fade),
+                #000 calc(100% - var(--_scroll-fade)), transparent);
+            mask-image: linear-gradient(transparent, #000 var(--_scroll-fade),
+                #000 calc(100% - var(--_scroll-fade)), transparent);
         }
         :host([flow="scrolled"]) #container.vertical {
             flex-direction: row;
@@ -2617,6 +2629,7 @@ export class Paginator extends HTMLElement {
             case 'margin-right':
             case 'max-block-size':
             case 'max-column-count':
+            case 'scroll-fade':
                 this.#top.style.setProperty('--_' + name, value)
                 this.render()
                 break
@@ -3130,7 +3143,14 @@ export class Paginator extends HTMLElement {
             this.columnCount = 1
             this.#replaceBackground()
 
-            const layout = { width, height, flow, marginTop, marginRight, marginBottom, marginLeft, gap, columnWidth, columnCount: 1, rtl: this.#rtl }
+            // The container sits between the top and bottom margins. Inside
+            // it a section keeps clear of the fade, or, written vertically,
+            // keeps the half margin more it has in pages; a place lands past
+            // the fade, and a page down moves the text that shows whole.
+            const fade = vertical ? 0 : parseFloat(style.getPropertyValue('--_scroll-fade')) || 0
+            this.#marginTop = this.#marginBottom = fade
+            const layout = { width, height, flow, marginTop: vertical ? marginTop / 2 : fade, marginRight,
+                marginBottom: vertical ? marginBottom / 2 : fade, marginLeft, gap, columnWidth, columnCount: 1, rtl: this.#rtl }
             this.#lastLayout = layout
             return layout
         }
@@ -3295,6 +3315,11 @@ export class Paginator extends HTMLElement {
     }
     get #renderedEnd() {
         return this.#renderedStart + this.size
+    }
+    // Scrolled, a page is the text that shows whole: the line half under the
+    // bottom fade comes to the top, past the top one.
+    get #scrolledPage() {
+        return this.size - this.#marginTop - this.#marginBottom
     }
     get #renderedPage() {
         return Math.floor(((this.#renderedStart + this.#renderedEnd) / 2) / this.size)
@@ -5399,7 +5424,7 @@ export class Paginator extends HTMLElement {
         if (this.#views.size === 0) return true
         if (this.scrolled) {
             if (this.#renderedStart > 0) return this.#scrollTo(
-                Math.max(0, this.#renderedStart - (distance ?? this.size)), null, true)
+                Math.max(0, this.#renderedStart - (distance ?? this.#scrolledPage)), null, true)
             return !this.atStart
         }
         const page = this.#currentPage - 1
@@ -5413,7 +5438,7 @@ export class Paginator extends HTMLElement {
         if (this.#views.size === 0) return true
         if (this.scrolled) {
             if (this.#renderedViewSize - this.#renderedEnd > 2) return this.#scrollTo(
-                Math.min(this.#renderedViewSize, distance ? this.#renderedStart + distance : this.#renderedEnd), null, true)
+                Math.min(this.#renderedViewSize, this.#renderedStart + (distance || this.#scrolledPage)), null, true)
             return !this.atEnd
         }
         // A section still loading shows one blank page: turning on from it
