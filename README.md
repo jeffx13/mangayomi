@@ -35,7 +35,7 @@ This is a fork of Mangayomi 0.9.97 by Moustapha Kodjo Amadou, continued from [ma
 
 Each release carries an unsigned IPA (`Mangayomi-v<version>-ios.ipa`): sign it with a signing service or Xcode. It keeps the official bundle id, so it installs over the official app, and signed with the same certificate as the copy it replaces it keeps that copy's library.
 
-A service that signs under an App ID of its own (Signulous does) leaves iOS refusing the app any folder or file opened in place: books then go in Mangayomi's own folder in Files, and Import and Open in still work, as both copy the file in. Mihon (Java) extensions are not available on iOS.
+A service that signs under an App ID of its own (Signulous does) leaves iOS refusing the app any folder or file opened in place: folders can't be picked and Open in fails, so books go in Mangayomi's own folder in Files, which it reads by itself, or come in through Import. Mihon (Java) extensions are not available on iOS.
 
 ## For extension authors
 
