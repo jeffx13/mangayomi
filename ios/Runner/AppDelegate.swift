@@ -776,30 +776,33 @@ enum Signing {
       return FlutterError(code: "not_directory", message: "The selected item is not a directory", details: url.path)
     }
 
-    let key = Self.canonicalPath(url.path)
-    let alreadyHeld = activeSecurityScopedUrls[key] != nil
-    if alreadyHeld {
-      // The scope started earlier stays; a second start would never be stopped.
-      if accessed { url.stopAccessingSecurityScopedResource() }
-    } else {
-      activeSecurityScopedUrls[key] = url
-    }
     if !accessed {
       nativeLog.error("[LocalDirectoryAccess] selected directory did not grant security scope path=\(url.path, privacy: .public)")
     }
 
+    let key = Self.canonicalPath(url.path)
     do {
+      // Made while the pick's access is open, so the bookmark carries it.
       let bookmark = try url.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil)
       var bookmarks = localDirectoryBookmarks()
       bookmarks[key] = bookmark
       UserDefaults.standard.set(bookmarks, forKey: localDirectoryBookmarksKey)
     } catch {
-      nativeLog.error("[LocalDirectoryAccess] bookmark save failed path=\(url.path, privacy: .public) error=\(error.localizedDescription, privacy: .public)")
-      if !alreadyHeld {
-        activeSecurityScopedUrls[key] = nil
-        if accessed { url.stopAccessingSecurityScopedResource() }
-      }
+      nativeLog.error("[LocalDirectoryAccess] bookmark save failed path=\(url.path, privacy: .public) error=\(Self.describe(error), privacy: .public)")
+      if accessed { url.stopAccessingSecurityScopedResource() }
       return FlutterError(code: "bookmark_failed", message: error.localizedDescription, details: url.path)
+    }
+    if let held = activeSecurityScopedUrls[key] {
+      // A new pick's access replaces the one held, which may have stopped
+      // working; the held one is stopped, so each start keeps one stop.
+      if accessed {
+        for (alias, kept) in activeSecurityScopedUrls where kept == held {
+          activeSecurityScopedUrls[alias] = url
+        }
+        held.stopAccessingSecurityScopedResource()
+      }
+    } else {
+      activeSecurityScopedUrls[key] = url
     }
     return url.path
   }
@@ -838,6 +841,10 @@ enum Signing {
         includingPropertiesForKeys: keys,
         options: []
       )
+      // A folder opened through its bookmark may spell its path otherwise
+      // than the caller, who matches entries against its own spelling; a
+      // folder moved in Files lists where it now is.
+      let base = (canonicalPath(url.path) == canonicalPath(path) ? path : url.path) as NSString
       let entries: [[String: String]] = children.map { child in
         // iCloud Drive lists a file that isn't downloaded as ".Name.ext.icloud";
         // report it as Name.ext, not downloaded.
@@ -845,7 +852,7 @@ enum Signing {
         if name.hasPrefix("."), name.hasSuffix(".icloud"), name.count > 8 {
           let real = String(name.dropFirst().dropLast(".icloud".count))
           return [
-            "path": child.deletingLastPathComponent().appendingPathComponent(real).path,
+            "path": base.appendingPathComponent(real),
             "type": "file",
             "downloaded": "no",
           ]
@@ -862,11 +869,11 @@ enum Signing {
             downloaded = "no"
           }
         }
-        return ["path": child.path, "type": type, "downloaded": downloaded]
+        return ["path": base.appendingPathComponent(name), "type": type, "downloaded": downloaded]
       }
       return entries
     } catch {
-      nativeLog.error("[LocalDirectoryAccess] list failed path=\(path, privacy: .public) resolved=\(url.path, privacy: .public) scoped=\(keepAccessing, privacy: .public) error=\(error.localizedDescription, privacy: .public)")
+      nativeLog.error("[LocalDirectoryAccess] list failed path=\(path, privacy: .public) resolved=\(url.path, privacy: .public) scoped=\(keepAccessing, privacy: .public) error=\(describe(error), privacy: .public)")
       return FlutterError(code: "list_failed", message: error.localizedDescription, details: path)
     }
   }
@@ -964,7 +971,7 @@ enum Signing {
     var bookmarks = localDirectoryBookmarks()
     var keys = Set(activeSecurityScopedUrls.keys).union(bookmarks.keys).filter(within)
     for (key, data) in bookmarks where !keys.contains(key) {
-      if let url = resolveBookmark(data)?.url, within(Self.canonicalPath(url.path)) {
+      if let url = resolveBookmark(data, key: key)?.url, within(Self.canonicalPath(url.path)) {
         keys.insert(key)
       }
     }
@@ -975,6 +982,11 @@ enum Signing {
       if stopped.insert(Self.canonicalPath(url.path)).inserted {
         url.stopAccessingSecurityScopedResource()
       }
+    }
+    // A name the folder had before a move holds the same, now stopped, access.
+    for (alias, url) in activeSecurityScopedUrls where stopped.contains(Self.canonicalPath(url.path)) {
+      activeSecurityScopedUrls[alias] = nil
+      bookmarks[alias] = nil
     }
     UserDefaults.standard.set(bookmarks, forKey: localDirectoryBookmarksKey)
     nativeLog.notice("[LocalDirectoryAccess] released path=\(path, privacy: .public) keys=\(keys.count, privacy: .public)")
@@ -991,15 +1003,16 @@ enum Signing {
     let bookmarks = localDirectoryBookmarks()
     if let key = longestMatchingPrefix(normalizedPath, in: bookmarks.keys),
        let bookmark = bookmarks[key] {
-      guard let resolved = resolveBookmark(bookmark) else {
+      guard let resolved = resolveBookmark(bookmark, key: key) else {
         return (URL(fileURLWithPath: path), false, true)
       }
       let rootUrl = resolved.url
       // Started once for the app's lifetime, like a newly picked folder.
       guard rootUrl.startAccessingSecurityScopedResource() else {
-        nativeLog.error("[LocalDirectoryAccess] bookmark gave no access path=\(key, privacy: .public)")
+        nativeLog.error("[LocalDirectoryAccess] bookmark gave no access path=\(key, privacy: .public) resolved=\(rootUrl.path, privacy: .public)")
         return (appendSuffix(from: key, to: normalizedPath, rootUrl: rootUrl), false, false)
       }
+      nativeLog.notice("[LocalDirectoryAccess] bookmark opened path=\(key, privacy: .public) resolved=\(rootUrl.path, privacy: .public) stale=\(resolved.stale, privacy: .public)")
       // A folder renamed or moved in Files resolves to its new place. Both
       // paths keep working: the stored one until the app saves the new one.
       let rootKey = Self.canonicalPath(rootUrl.path)
@@ -1033,7 +1046,7 @@ enum Signing {
     return keys.filter { path == $0 || path.hasPrefix($0 + "/") }.max { $0.count < $1.count }
   }
 
-  private func resolveBookmark(_ data: Data) -> (url: URL, stale: Bool)? {
+  private func resolveBookmark(_ data: Data, key: String) -> (url: URL, stale: Bool)? {
     var stale = false
     do {
       let url = try URL(
@@ -1047,7 +1060,7 @@ enum Signing {
       }
       return (url, stale)
     } catch {
-      nativeLog.error("[LocalDirectoryAccess] bookmark resolve failed: \(error.localizedDescription, privacy: .public)")
+      nativeLog.error("[LocalDirectoryAccess] bookmark resolve failed path=\(key, privacy: .public) error=\(Self.describe(error), privacy: .public)")
       return nil
     }
   }
@@ -1056,6 +1069,12 @@ enum Signing {
     let saved = UserDefaults.standard.dictionary(forKey: localDirectoryBookmarksKey) as? [String: Data] ?? [:]
     // Keys saved by older versions may keep /private.
     return Dictionary(saved.map { (Self.canonicalPath($0.key), $0.value) }) { first, _ in first }
+  }
+
+  /// [error] as "domain code: description", for the log.
+  private static func describe(_ error: Error) -> String {
+    let e = error as NSError
+    return "\(e.domain) \(e.code): \(e.localizedDescription)"
   }
 
   /// [path] spelled one way whether or not it can be reached now.
