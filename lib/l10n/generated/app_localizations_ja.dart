@@ -5073,7 +5073,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String folders_unavailable_why(String signed, String bundle) {
-    return '署名サービスが Mangayomi を $signed として署名しましたが、アプリ本来の ID は $bundle です。iOS はこの 2 つが一致するときだけアプリにフォルダを開かせるため、ここではどのフォルダも拒否されます。代わりに本を Mangayomi 専用のフォルダ（ファイル › このiPhone内 › Mangayomi › local）に入れてください。Mangayomi が自動で読み込みます。「ファイル」から Mangayomi で本を開く操作と「インポート」も使えます。';
+    return '署名サービスが Mangayomi を $signed として署名しましたが、アプリ本来の ID は $bundle です。iOS はこの 2 つが一致するときだけアプリにフォルダやファイルをその場で開かせるため、ここではフォルダを選べず、「ファイル」から Mangayomi で本を開くこともできません。代わりに本を Mangayomi 専用のフォルダ（ファイル › このiPhone内 › Mangayomi › local）に入れてください。Mangayomi が自動で読み込みます。「インポート」でも追加できます。';
   }
 
   @override

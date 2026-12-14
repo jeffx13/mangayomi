@@ -5011,7 +5011,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String folders_unavailable_why(String signed, String bundle) {
-    return '你的签名服务以 $signed 的身份签名了 Mangayomi，而应用自身的 ID 是 $bundle。只有两者一致时，iOS 才允许应用打开文件夹，因此这里的每个文件夹都会被拒绝。请改为把书放进 Mangayomi 自己的文件夹（文件 › 我的 iPhone › Mangayomi › local），Mangayomi 会自动读取。在“文件”中用 Mangayomi 打开书籍以及“导入”也都可用。';
+    return '你的签名服务以 $signed 的身份签名了 Mangayomi，而应用自身的 ID 是 $bundle。只有两者一致时，iOS 才允许应用就地打开文件夹和文件，因此这里无法选择文件夹，在“文件”中用 Mangayomi 打开书籍也会失败。请改为把书放进 Mangayomi 自己的文件夹（文件 › 我的 iPhone › Mangayomi › local），Mangayomi 会自动读取；也可以用“导入”添加。';
   }
 
   @override

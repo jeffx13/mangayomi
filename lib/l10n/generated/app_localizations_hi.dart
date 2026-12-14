@@ -5200,7 +5200,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String folders_unavailable_why(String signed, String bundle) {
-    return 'Your signing service signed Mangayomi as $signed, while the app\'s own ID is $bundle. iOS only lets an app open folders when the two match, so it refuses every folder here. Put your books in Mangayomi\'s own folder instead (Files › On My iPhone › Mangayomi › local): Mangayomi reads it by itself. Opening a book with Mangayomi from Files, and Import, work too.';
+    return 'Your signing service signed Mangayomi as $signed, while the app\'s own ID is $bundle. iOS only lets an app open folders and files in place when the two match, so here folders can\'t be picked and opening a book from Files with Mangayomi fails. Put your books in Mangayomi\'s own folder instead (Files › On My iPhone › Mangayomi › local), which it reads by itself, or add them with Import.';
   }
 
   @override

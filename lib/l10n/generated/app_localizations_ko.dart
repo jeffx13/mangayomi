@@ -5097,7 +5097,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String folders_unavailable_why(String signed, String bundle) {
-    return '서명 서비스가 Mangayomi를 $signed(으)로 서명했지만 앱 자체의 ID는 $bundle입니다. iOS는 두 ID가 일치할 때만 앱이 폴더를 열 수 있게 하므로 여기서는 모든 폴더가 거부됩니다. 대신 책을 Mangayomi 전용 폴더(파일 › 나의 iPhone › Mangayomi › local)에 넣으세요. Mangayomi가 알아서 읽습니다. 파일 앱에서 Mangayomi로 책 열기와 가져오기도 사용할 수 있습니다.';
+    return '서명 서비스가 Mangayomi를 $signed(으)로 서명했지만 앱 자체의 ID는 $bundle입니다. iOS는 두 ID가 일치할 때만 앱이 폴더와 파일을 제자리에서 열 수 있게 하므로, 여기서는 폴더를 선택할 수 없고 파일 앱에서 Mangayomi로 책을 열 수도 없습니다. 대신 책을 Mangayomi 전용 폴더(파일 › 나의 iPhone › Mangayomi › local)에 넣으세요. Mangayomi가 알아서 읽습니다. 가져오기로도 추가할 수 있습니다.';
   }
 
   @override
