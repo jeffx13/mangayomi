@@ -56,6 +56,17 @@ Future<({String path, bool existed})> placeFile(
   return (path: target, existed: false);
 }
 
+/// Whether [other] is [source] again: the same bytes, or, for a file iCloud
+/// Drive keeps off the device, of [offDeviceSize], the same size.
+Future<bool> sameFile(String source, String other, {int? offDeviceSize}) async {
+  final size = await File(source).length();
+  if (offDeviceSize != null) return offDeviceSize == size;
+  final there = File(other);
+  return await there.exists() &&
+      await there.length() == size &&
+      await _sameBytes(source, other);
+}
+
 /// Whether the two files, of one size, hold the same bytes.
 Future<bool> _sameBytes(String a, String b) async {
   final left = StreamIterator(File(a).openRead());

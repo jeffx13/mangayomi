@@ -296,8 +296,18 @@ Future<ImportResult> importIntoBooksFolder(
   final madeDir = !await Directory(dir).exists();
   await Directory(dir).create(recursive: true);
   final placed = <({String path, bool existed})>[];
+  // Books one of the folders already holds: their titles, and their names.
+  final saved = <Manga>[];
+  final savedNames = <String>[];
   try {
     for (final path in paths) {
+      final manga = series == null ? await _savedTitleOf(path) : null;
+      if (manga != null) {
+        saved.add(manga);
+        savedNames.add(p.basename(path));
+        if (await _isTemporary(path)) await _discard([path], dir, false);
+        continue;
+      }
       placed.add(await _place(path, dir));
     }
   } catch (_) {
@@ -315,7 +325,7 @@ Future<ImportResult> importIntoBooksFolder(
   final folders = await getAllLocalFolders();
   final locals = await mangaRepository.getAllLocal();
   final home = LocalFolder(name: folder.name, path: root);
-  final titles = <Manga>[];
+  final titles = <Manga>[...saved];
   final failed = <String>[];
   final discard = <String>[];
   for (final file in placed) {
@@ -339,12 +349,37 @@ Future<ImportResult> importIntoBooksFolder(
   return ImportResult(
     titles: titles,
     alreadyThere: [
+      ...savedNames,
       for (final file in placed)
         if (file.existed && !failed.contains(p.basename(file.path)))
           p.basename(file.path),
     ],
     unreadable: failed,
   );
+}
+
+/// The saved title whose book [source] is, in any folder set up: a file of
+/// the same name holding the same book. Importing it again adds that title
+/// to the library instead of a second copy.
+Future<Manga?> _savedTitleOf(String source) async {
+  final name = p.basename(source);
+  final locals = await mangaRepository.getAllLocal();
+  final files = {
+    for (final c in await chapterRepository.getAllByMangaIds(
+      locals.map((m) => m.id),
+    ))
+      if (p.basename(c.archivePath ?? '') == name) c.archivePath!: c.mangaId,
+  };
+  for (final MapEntry(key: file, value: id) in files.entries) {
+    final path = await resolveLocalArchivePath(file);
+    final offDevice = LocalDirectoryAccess.notDownloaded.contains(path)
+        ? await LocalDirectoryAccess.fileSize(path) ?? -1
+        : null;
+    if (await sameFile(source, path, offDeviceSize: offDevice)) {
+      return locals.where((m) => m.id == id).firstOrNull;
+    }
+  }
+  return null;
 }
 
 /// Deletes the copies an import made of books that could not be read, and the

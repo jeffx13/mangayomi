@@ -367,4 +367,24 @@ void main() {
     expect(titles().map((m) => m.id), [title.id]);
     expect(chaptersOf(title), isNotEmpty);
   });
+
+  test('Open in of a book a folder holds adds that title, no copy', () async {
+    addFolder('Shelf');
+    final book = writeEpub(p.join(root.path, 'Shelf', 'Dune.epub'), 'Dune');
+    await scanLocalFolders(ref);
+    final dune = titles().single;
+    final inbox = Directory(p.join(root.path, 'tmp', 'Opened'))
+      ..createSync(recursive: true);
+    final opened = book.copySync(p.join(inbox.path, 'Dune.epub'));
+
+    final result = await importIntoBooksFolder(ref, [opened.path]);
+
+    expect(result.titles.map((m) => m.id), [dune.id]);
+    expect(result.alreadyThere, ['Dune.epub']);
+    expect(db.mangas.getSync(dune.id!)!.favorite, isTrue);
+    final books = (await getDefaultLocalFolder())!.path!;
+    expect(File(p.join(books, 'Dune.epub')).existsSync(), isFalse);
+    expect(opened.existsSync(), isFalse, reason: "iOS's copy is let go");
+    expect(titles(), hasLength(1));
+  });
 }
