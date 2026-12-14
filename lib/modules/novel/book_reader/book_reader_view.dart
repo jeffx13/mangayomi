@@ -11,6 +11,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
+import 'package:mangayomi/services/local_books/local_file_classifier.dart'
+    show isBookFile;
 import 'package:mangayomi/eval/model/m_bridge.dart' show botToast;
 import 'package:mangayomi/models/book_annotation.dart';
 import 'package:mangayomi/models/chapter.dart';
@@ -858,7 +860,7 @@ class BookReaderState extends ConsumerState<BookReaderView>
       _rowOfSection = rows;
       _ready = true;
     });
-    unawaited(_takeDetails('${m['author'] ?? ''}'));
+    unawaited(_takeDetails(info.title, '${m['author'] ?? ''}'));
     // CI's simulator run looks for this line to know the book it passed in
     // opened (Dart can't read environment variables on iOS).
     if (kDebugMode) {
@@ -869,9 +871,9 @@ class BookReaderState extends ConsumerState<BookReaderView>
     }
   }
 
-  /// Saves a Kindle or FB2 book's author and cover, which only the page can
-  /// read.
-  Future<void> _takeDetails(String author) async {
+  /// Saves a Kindle or FB2 book's title, author and cover, which only the
+  /// page can read.
+  Future<void> _takeDetails(String title, String author) async {
     if (_web || _epubPath != null) return;
     List<int>? cover;
     if (_manga.customCoverImage == null) {
@@ -892,6 +894,14 @@ class BookReaderState extends ConsumerState<BookReaderView>
         : mangaRepository.findById(_manga.id!);
     if (manga == null) return;
     var changed = false;
+    // A book on its own in the folder that the scan named after its file.
+    final link = manga.link ?? '';
+    if (title.isNotEmpty &&
+        isBookFile(link) &&
+        manga.name == p.basenameWithoutExtension(link)) {
+      manga.name = title;
+      changed = true;
+    }
     if ((manga.author ?? '').isEmpty && author.isNotEmpty) {
       manga.author = author;
       changed = true;
