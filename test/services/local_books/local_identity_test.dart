@@ -17,6 +17,27 @@ void main() {
     });
   });
 
+  group('listedFile', () {
+    test('a file kept off the device is found with no stamp', () {
+      expect(listedFile(exists: false, offDevice: true), (
+        stamp: '',
+        modified: null,
+      ));
+      expect(listedFile(exists: true, offDevice: true, size: 5, modified: 9), (
+        stamp: '',
+        modified: 9,
+      ));
+    });
+
+    test('a file on the device is stamped; a vanished one is gone', () {
+      expect(listedFile(exists: true, offDevice: false, size: 5, modified: 9), (
+        stamp: fileStamp(5, 9),
+        modified: 9,
+      ));
+      expect(listedFile(exists: false, offDevice: false), isNull);
+    });
+  });
+
   group('planTitleFiles', () {
     FileRow row(int id, String path, String stamp) =>
         (id: id, path: path, stamp: stamp);

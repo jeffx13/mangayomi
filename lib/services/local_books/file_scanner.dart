@@ -536,16 +536,20 @@ Future<_Found?> _found(
 ) async {
   try {
     final stat = await entity.stat();
-    if (stat.type == FileSystemEntityType.notFound) return null;
-    final modified = stat.modified.millisecondsSinceEpoch;
+    final exists = stat.type != FileSystemEntityType.notFound;
+    final listed = listedFile(
+      exists: exists,
+      offDevice: LocalDirectoryAccess.notDownloaded.contains(entity.path),
+      size: stat.size,
+      modified: exists ? stat.modified.millisecondsSinceEpoch : null,
+    );
+    if (listed == null) return null;
     return (
       path: entity.path,
       imageFolder: imageFolder,
       virtualPath: virtualPath,
-      stamp: LocalDirectoryAccess.notDownloaded.contains(entity.path)
-          ? ''
-          : fileStamp(stat.size, modified),
-      modified: modified,
+      stamp: listed.stamp,
+      modified: listed.modified,
     );
   } catch (_) {
     return null;

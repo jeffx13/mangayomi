@@ -27,6 +27,23 @@ String rebaseFolder(String path, String from, String to) {
 /// What a file's size and modification time (ms) say about its contents.
 String fileStamp(int size, int modifiedMs) => '$size:$modifiedMs';
 
+/// What a scan knows of a file it listed: its stamp, '' when iCloud Drive
+/// keeps it [offDevice], and its modification time; null when it is gone.
+/// iOS lists a file kept off the device by its own name while only its
+/// placeholder is there, so it is found without being on disk.
+({String stamp, int? modified})? listedFile({
+  required bool exists,
+  required bool offDevice,
+  int size = 0,
+  int? modified,
+}) {
+  if (!exists) return offDevice ? (stamp: '', modified: null) : null;
+  return (
+    stamp: offDevice || modified == null ? '' : fileStamp(size, modified),
+    modified: modified,
+  );
+}
+
 typedef SeenFile = ({String path, String stamp});
 typedef FileRow = ({int id, String path, String stamp});
 
