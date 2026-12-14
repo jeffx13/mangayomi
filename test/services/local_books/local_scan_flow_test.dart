@@ -213,6 +213,65 @@ void main() {
     expect(read.archivePath, startsWith('Novels/'));
   });
 
+  test('a book renamed in Files keeps its title and progress', () async {
+    addFolder('Shelf');
+    final file = writeEpub(p.join(root.path, 'Shelf', 'Dune.epub'), 'Dune');
+    await scanLocalFolders(ref);
+    final dune = titles().single;
+    final first = chaptersOf(dune).first;
+    db.writeTxnSync(() => db.chapters.putSync(first..isRead = true));
+
+    file.renameSync(p.join(root.path, 'Shelf', 'Dune (2021).epub'));
+    await scanLocalFolders(ref);
+
+    expect(titles().map((m) => m.id), [dune.id]);
+    expect(titles().single.link, 'Shelf/Dune (2021).epub');
+    final read = db.chapters.getSync(first.id!)!;
+    expect(read.isRead, isTrue);
+    expect(read.archivePath, 'Shelf/Dune (2021).epub');
+  });
+
+  test(
+    'a title folder renamed in Files keeps its title and progress',
+    () async {
+      addFolder('Shelf');
+      for (final v in [1, 2]) {
+        writeEpub(
+          p.join(root.path, 'Shelf', 'Series', 'Volume $v.epub'),
+          'V$v',
+        );
+      }
+      await scanLocalFolders(ref);
+      final series = titles().single;
+      final first = chaptersOf(series).first;
+      db.writeTxnSync(() => db.chapters.putSync(first..isRead = true));
+
+      Directory(p.join(root.path, 'Shelf', 'Series'))
+          .renameSync(p.join(root.path, 'Shelf', 'The Series'));
+      await scanLocalFolders(ref);
+
+      expect(titles().map((m) => m.id), [series.id]);
+      expect(titles().single.link, 'Shelf/The Series');
+      expect(titles().single.name, 'The Series');
+      final read = db.chapters.getSync(first.id!)!;
+      expect(read.isRead, isTrue);
+      expect(read.archivePath, startsWith('Shelf/The Series/'));
+    },
+  );
+
+  test('a copy of a book is a title of its own', () async {
+    addFolder('Shelf');
+    final file = writeEpub(p.join(root.path, 'Shelf', 'Dune.epub'), 'Dune');
+    await scanLocalFolders(ref);
+
+    file
+        .copySync(p.join(root.path, 'Shelf', 'Dune copy.epub'))
+        .setLastModifiedSync(file.lastModifiedSync());
+    await scanLocalFolders(ref);
+
+    expect(titles(), hasLength(2));
+  });
+
   test('a library book whose file is gone stays, reported missing', () async {
     addFolder('Library');
     final file = writeEpub(p.join(root.path, 'Library', 'Gamma.epub'), 'Gamma');

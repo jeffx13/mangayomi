@@ -157,6 +157,28 @@ String? reattachSource({
   return found.length == 1 ? found.single : null;
 }
 
+/// A title that is gone from where it was: its [link], type and the
+/// stamps of the files its chapters were read from.
+typedef GoneTitle = ({String link, ItemType type, Set<String> stamps});
+
+/// The [gone] title a new title of [type] was before a rename or move in
+/// Files: the only one whose files' stamps are all among the new title's
+/// [stamps] (a rename keeps a file's size and date). Null when none or
+/// several match, or nothing is stamped.
+String? renamedSource({
+  required ItemType type,
+  required Set<String> stamps,
+  required Iterable<GoneTitle> gone,
+}) {
+  if (stamps.isEmpty) return null;
+  final found = [
+    for (final t in gone)
+      if (t.type == type && t.stamps.isNotEmpty && stamps.containsAll(t.stamps))
+        t.link,
+  ];
+  return found.length == 1 ? found.single : null;
+}
+
 /// The links of [titles] that are missing: in a folder [reachable] in this
 /// scan, with none of its files found. A title in [unsure] (its own folder
 /// could not be listed) is neither missing nor seen.

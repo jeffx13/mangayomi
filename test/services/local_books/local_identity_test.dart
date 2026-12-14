@@ -164,6 +164,72 @@ void main() {
     });
   });
 
+  group('renamedSource', () {
+    GoneTitle gone(String link, Set<String> stamps, [ItemType? type]) =>
+        (link: link, type: type ?? ItemType.novel, stamps: stamps);
+
+    test('a file found under a new name takes its old title', () {
+      expect(
+        renamedSource(
+          type: ItemType.novel,
+          stamps: {'10:1'},
+          gone: [
+            gone('S/Dune.epub', {'10:1'}),
+            gone('S/Other.epub', {'7:2'}),
+          ],
+        ),
+        'S/Dune.epub',
+      );
+      // A title folder renamed with a volume added keeps its title too.
+      expect(
+        renamedSource(
+          type: ItemType.novel,
+          stamps: {'10:1', '11:1', '12:1'},
+          gone: [
+            gone('S/Series', {'10:1', '11:1'}),
+          ],
+        ),
+        'S/Series',
+      );
+    });
+
+    test('no title, two titles or another type is no match', () {
+      expect(
+        renamedSource(type: ItemType.novel, stamps: {'10:1'}, gone: []),
+        isNull,
+      );
+      expect(
+        renamedSource(
+          type: ItemType.novel,
+          stamps: {'10:1'},
+          gone: [
+            gone('S/A.epub', {'10:1'}),
+            gone('S/B.epub', {'10:1'}),
+          ],
+        ),
+        isNull,
+      );
+      expect(
+        renamedSource(
+          type: ItemType.anime,
+          stamps: {'10:1'},
+          gone: [
+            gone('S/Dune.epub', {'10:1'}),
+          ],
+        ),
+        isNull,
+      );
+      expect(
+        renamedSource(
+          type: ItemType.novel,
+          stamps: {},
+          gone: [gone('S/Dune.epub', {})],
+        ),
+        isNull,
+      );
+    });
+  });
+
   group('missing titles', () {
     test('only titles of reachable folders with no files found', () {
       final missing = missingTitles(

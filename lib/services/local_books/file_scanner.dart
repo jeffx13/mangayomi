@@ -721,6 +721,69 @@ Future<_Listing> _scanDirectory(
     onError: (_) => listed = false,
   );
   if (!listed) return _Listing.failed;
+  final listedHere = {
+    for (final e in titleEntities) getLocalVirtualPath(localFolder, e.path),
+  };
+
+  // A title renamed or moved in Files: the files its chapters were read
+  // from turn up under the new name with their size and date, and bring its
+  // progress along.
+  Future<Manga?> renamed(
+    String path,
+    ItemType type,
+    Iterable<FileSystemEntity> files,
+    String Function(String link) nameOf,
+    List<Chapter> carried,
+  ) async {
+    final stamps = <String>{
+      for (final f in files)
+        if (!LocalDirectoryAccess.notDownloaded.contains(f.path))
+          await _stamp(f.path),
+    }..remove('');
+    if (stamps.isEmpty) return null;
+    final missing = {
+      ..._lastMissing,
+      ...missingTitles(
+        titles: mangaMap.keys,
+        reachable: outcome.reachable,
+        seen: outcome.seen,
+      ),
+    };
+    final here = folderOf(path);
+    final from = renamedSource(
+      type: type,
+      stamps: stamps,
+      gone: [
+        for (final e in mangaMap.entries)
+          if (e.key != path &&
+              (missing.contains(e.key) ||
+                  !configured.contains(folderOf(e.key)) ||
+                  (folderOf(e.key) == here && !listedHere.contains(e.key))))
+            (
+              link: e.key,
+              type: e.value.itemType,
+              stamps: {
+                for (final c
+                    in existing.chaptersByManga[e.value.id] ??
+                        const <Chapter>[])
+                  if ((c.fileStamp ?? '').isNotEmpty) c.fileStamp!,
+              },
+            ),
+      ],
+    );
+    if (from == null) return null;
+    final manga = mangaMap.remove(from)!;
+    if (manga.name == nameOf(from)) manga.name = nameOf(path);
+    manga.link = path;
+    for (final c in existing.chaptersByManga[manga.id] ?? const <Chapter>[]) {
+      final old = localVirtualPathFromStoredPath(c.archivePath, localFolders);
+      if (old.isEmpty) continue;
+      c.archivePath = rebaseFolder(old, from, path);
+      carried.add(c);
+    }
+    return mangaMap[path] = manga;
+  }
+
   final titleFolders = await localDirectories(
     titleEntities,
     logContext: '_scanDirectory root',
@@ -754,6 +817,13 @@ Future<_Listing> _scanDirectory(
     final manga =
         mangaMap[relativePath] ??
         reattached(relativePath, itemType, carried) ??
+        await renamed(
+          relativePath,
+          itemType,
+          [file],
+          p.basenameWithoutExtension,
+          carried,
+        ) ??
         newTitle(p.basenameWithoutExtension(file.path), relativePath, itemType);
     final plan = planFor(manga, relativePath);
     if (carried.isNotEmpty || manga.link != relativePath) plan.changed = true;
@@ -837,7 +907,9 @@ Future<_Listing> _scanDirectory(
     }
     final carried = <Chapter>[];
     final existingManga =
-        mangaMap[relativePath] ?? reattached(relativePath, folderType, carried);
+        mangaMap[relativePath] ??
+        reattached(relativePath, folderType, carried) ??
+        await renamed(relativePath, folderType, files, p.basename, carried);
     final manga = existingManga ?? newTitle(title, relativePath, folderType);
     final plan = planFor(manga, relativePath);
     plan.moved.addAll(carried);
