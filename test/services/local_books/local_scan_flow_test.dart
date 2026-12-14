@@ -13,6 +13,7 @@ import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/providers/storage_provider.dart';
 import 'package:mangayomi/services/local_books/file_scanner.dart';
 import 'package:mangayomi/services/local_books/local_archive.dart';
+import 'package:mangayomi/services/local_books/local_directory_access.dart';
 import 'package:mangayomi/services/local_books/scan_rules.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
@@ -80,6 +81,13 @@ ${chapters.map((i) => '<li><a href="c$i.xhtml">Chapter $i</a></li>').join()}
     ..createSync(recursive: true)
     ..writeAsBytesSync(ZipEncoder().encode(archive));
 }
+
+/// A one-page CBZ at [path] whose page holds [page].
+File writeCbz(String path, List<int> page) => File(path)
+  ..createSync(recursive: true)
+  ..writeAsBytesSync(
+    ZipEncoder().encode(Archive()..addFile(ArchiveFile.bytes('p1.png', page))),
+  );
 
 void main() {
   late Directory root;
@@ -312,6 +320,23 @@ void main() {
     expect(titles(), hasLength(2), reason: 'its progress is kept');
     final report = container.read(localScanReportStateProvider);
     expect(report.unlistedIds, {read.id});
+  });
+
+  test('a manga waits for volume 1 in iCloud to take its cover', () async {
+    addFolder('Comics');
+    final saga = p.join(root.path, 'Comics', 'Saga');
+    final one = writeCbz(p.join(saga, 'Vol 1.cbz'), [1, 1, 1]);
+    writeCbz(p.join(saga, 'Vol 2.cbz'), [2, 2, 2]);
+    LocalDirectoryAccess.notDownloaded.add(one.path);
+    addTearDown(() => LocalDirectoryAccess.notDownloaded.remove(one.path));
+
+    await scanLocalFolders(ref);
+    final title = titles().single;
+    expect(title.customCoverImage, isNull, reason: 'not the page of volume 2');
+
+    LocalDirectoryAccess.notDownloaded.remove(one.path);
+    await scanLocalFolders(ref);
+    expect(db.mangas.getSync(title.id!)!.customCoverImage, [1, 1, 1]);
   });
 
   test('a copy of a book is a title of its own', () async {

@@ -521,6 +521,17 @@ bool _onDevice(String path) {
   return false;
 }
 
+Timer? _downloadScan;
+
+/// A scan for the files downloads brought in, at most one every few seconds,
+/// so a run of downloads is read by a few scans rather than one each.
+void _scanForDownloads(Ref ref) {
+  _downloadScan ??= Timer(const Duration(seconds: 3), () {
+    _downloadScan = null;
+    unawaited(scanLocalFolders(ref));
+  });
+}
+
 /// Downloads the files the scan found iCloud Drive keeps off the device, on
 /// Wi-Fi, a few at a time and the first volume first; each one in starts a
 /// scan, which reads it. One still downloading after a minute is tried again
@@ -536,7 +547,7 @@ Future<void> _downloadThenScan(Ref ref) async {
       final path = queue.removeAt(0);
       try {
         if (await LocalDirectoryAccess.ensureDownloaded(path)) {
-          unawaited(scanLocalFolders(ref));
+          _scanForDownloads(ref);
         }
       } finally {
         _downloading.remove(path);
@@ -1577,9 +1588,12 @@ Future<Uint8List?> _readMangaFolderCover(
   final chapterDirs =
       subDirs.where((dir) => !dir.path.endsWith("_subtitles")).toList()
         ..sort((a, b) => a.path.compareTo(b.path));
+  // The first chapter or volume gives it: one iCloud keeps off the device
+  // is waited for.
   for (final dir in chapterDirs) {
     final imageFile = await _firstImageFileInDirectory(dir);
     if (imageFile == null) continue;
+    if (!_onDevice(imageFile.path)) return null;
     try {
       return await imageFile.readAsBytes();
     } catch (e) {
@@ -1594,9 +1608,8 @@ Future<Uint8List?> _readMangaFolderCover(
   final archives = files.where((file) => isArchiveFile(file.path)).toList()
     ..sort((a, b) => a.path.compareTo(b.path));
   for (final archive in archives) {
-    if (!_onDevice(archive.path) || await _knownUnreadable(archive.path)) {
-      continue;
-    }
+    if (!_onDevice(archive.path)) return null;
+    if (await _knownUnreadable(archive.path)) continue;
     try {
       final data = await ref.read(
         getArchivesDataFromFileProvider(archive.path).future,
