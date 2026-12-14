@@ -748,7 +748,7 @@ const onTap = (e, doc) => {
     if (performance.now() - lastTapOnAnnotation < 400) return
     if (lookup) {
         // Wait for a second click that selects another word.
-        lookupEnding(400)
+        lookupEnding(300)
         return
     }
     if (!menu.hidden || performance.now() - selectionCleared < 350) {
@@ -956,8 +956,9 @@ const isShort = text => CJK.test(text)
 
 const onSelection = (doc, index) => {
     clearTimeout(selectionTimer)
+    const collapsed = doc.getSelection()?.isCollapsed ?? true
     // Keep the card while a new selection is being made.
-    if (lookup && !doc.getSelection()?.isCollapsed) keepLookup()
+    if (lookup && !collapsed) keepLookup()
     selectionTimer = setTimeout(() => {
         const sel = doc.getSelection()
         if (!sel || sel.isCollapsed || sel.rangeCount === 0 || !sel.toString().trim()) {
@@ -969,11 +970,10 @@ const onSelection = (doc, index) => {
                 hideMenu()
                 selectionCleared = performance.now()
             }
-            // A tap that clears the selection may not fire a click. A long press on
-            // another word also clears it, then selects the new word shortly after.
-            const tapped = touchUpAt > touchDownAt && touchUpAt - touchDownAt < 350
-                && performance.now() - touchUpAt < 1000
-            if (lookup?.doc === doc) lookupEnding(tapped ? 150 : 1200)
+            // A tap that clears the selection may fire no click, nor even a
+            // touch. A long press on another word clears it too, then selects
+            // the new word once held: the card waits while a finger is down.
+            if (lookup?.doc === doc) lookupEnding(touchDownAt > touchUpAt ? 1200 : 100)
             return
         }
         // Clone it: the selection's range is live.
@@ -984,7 +984,7 @@ const onSelection = (doc, index) => {
             post('prefetch', { text, lang: langOf(doc), context: tryOr(() => sentenceOf(range), text) })
         }
         showSelectionMenu(doc, index, range)
-    }, lookup ? 400 : 140)
+    }, lookup && !collapsed ? 400 : 140)
 }
 
 const langOf = doc => doc.documentElement.lang || view.language?.canonical || ''

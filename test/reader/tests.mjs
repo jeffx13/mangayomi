@@ -195,7 +195,42 @@ test('a tap on the page closes the card within a moment', async (page, assert) =
         await t.until(() => t.since(at, 'lookupClose').length, 'the card to close', 3000)
         return Math.round(performance.now() - t0)
     })
-    assert.ok(r < 800, `closed after ${r} ms`)
+    assert.ok(r < 400, `closed after ${r} ms`)
+})
+
+test('a selection that goes with no touch seen closes the card as soon', async (page, assert) => {
+    const r = await page.evaluate(async () => {
+        const doc = t.doc(0)
+        t.select(doc, 'coaches')
+        await t.until(() => __messages.some(m => m.type === 'lookup'), 'the card')
+        const at = t.at()
+        doc.getSelection().removeAllRanges()
+        const t0 = performance.now()
+        await t.until(() => t.since(at, 'lookupClose').length, 'the card to close', 3000)
+        return Math.round(performance.now() - t0)
+    })
+    assert.ok(r < 400, `closed after ${r} ms`)
+})
+
+test('a long press on another word keeps the card for it', async (page, assert) => {
+    const r = await page.evaluate(async () => {
+        const doc = t.doc(0)
+        t.select(doc, 'coaches')
+        await t.until(() => __messages.some(m => m.type === 'lookup'), 'the card')
+        const at = t.at()
+        // The finger goes down, iOS clears the selection, and selects the
+        // word under it once held.
+        doc.dispatchEvent(new TouchEvent('touchstart', { bubbles: true }))
+        doc.getSelection().removeAllRanges()
+        await t.sleep(600)
+        t.select(doc, 'London')
+        const lookup = await t.until(() => t.since(at, 'lookup')[0], 'the new word')
+        doc.dispatchEvent(new TouchEvent('touchend', { bubbles: true }))
+        await t.sleep(300)
+        return { word: lookup.text, sent: t.since(at).map(m => m.type) }
+    })
+    assert.equal(r.word, 'London')
+    assert.ok(!r.sent.includes('lookupClose'), r.sent.join())
 })
 
 test('a page-turn key closes the card instead of turning the page', async (page, assert) => {
