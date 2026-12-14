@@ -776,7 +776,7 @@ enum Signing {
       return FlutterError(code: "not_directory", message: "The selected item is not a directory", details: url.path)
     }
 
-    let key = url.standardizedFileURL.path
+    let key = Self.canonicalPath(url.path)
     let alreadyHeld = activeSecurityScopedUrls[key] != nil
     if alreadyHeld {
       // The scope started earlier stays; a second start would never be stopped.
@@ -791,7 +791,7 @@ enum Signing {
     do {
       let bookmark = try url.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil)
       var bookmarks = localDirectoryBookmarks()
-      bookmarks[url.standardizedFileURL.path] = bookmark
+      bookmarks[key] = bookmark
       UserDefaults.standard.set(bookmarks, forKey: localDirectoryBookmarksKey)
     } catch {
       nativeLog.error("[LocalDirectoryAccess] bookmark save failed path=\(url.path, privacy: .public) error=\(error.localizedDescription, privacy: .public)")
@@ -866,7 +866,7 @@ enum Signing {
       }
       return entries
     } catch {
-      nativeLog.error("[LocalDirectoryAccess] list failed path=\(path, privacy: .public) resolved=\(url.path, privacy: .public) error=\(error.localizedDescription, privacy: .public)")
+      nativeLog.error("[LocalDirectoryAccess] list failed path=\(path, privacy: .public) resolved=\(url.path, privacy: .public) scoped=\(keepAccessing, privacy: .public) error=\(error.localizedDescription, privacy: .public)")
       return FlutterError(code: "list_failed", message: error.localizedDescription, details: path)
     }
   }
@@ -946,7 +946,7 @@ enum Signing {
   /// where [path] says when the folder was renamed or moved in Files; nil
   /// when no bookmark covers [path] or it no longer resolves.
   private func resolvedLocalPath(path: String) -> String? {
-    let normalized = URL(fileURLWithPath: path).standardizedFileURL.path
+    let normalized = Self.canonicalPath(path)
     let covered = longestMatchingPrefix(normalized, in: activeSecurityScopedUrls.keys) != nil
       || longestMatchingPrefix(normalized, in: localDirectoryBookmarks().keys) != nil
     guard covered else { return nil }
@@ -957,14 +957,14 @@ enum Signing {
   /// Stops access to the folder at [path] and forgets its bookmarks, the
   /// aliases a move left included.
   private func releaseLocalDirectory(path: String) {
-    let normalized = URL(fileURLWithPath: path).standardizedFileURL.path
+    let normalized = Self.canonicalPath(path)
     func within(_ inner: String) -> Bool {
       return inner == normalized || inner.hasPrefix(normalized + "/")
     }
     var bookmarks = localDirectoryBookmarks()
     var keys = Set(activeSecurityScopedUrls.keys).union(bookmarks.keys).filter(within)
     for (key, data) in bookmarks where !keys.contains(key) {
-      if let url = resolveBookmark(data)?.url, within(url.standardizedFileURL.path) {
+      if let url = resolveBookmark(data)?.url, within(Self.canonicalPath(url.path)) {
         keys.insert(key)
       }
     }
@@ -972,7 +972,7 @@ enum Signing {
     for key in keys {
       bookmarks[key] = nil
       guard let url = activeSecurityScopedUrls.removeValue(forKey: key) else { continue }
-      if stopped.insert(url.standardizedFileURL.path).inserted {
+      if stopped.insert(Self.canonicalPath(url.path)).inserted {
         url.stopAccessingSecurityScopedResource()
       }
     }
@@ -982,7 +982,7 @@ enum Signing {
 
   /// bookmarkLost: a saved bookmark covers [path] but no longer resolves.
   private func securityScopedUrl(for path: String) -> (url: URL, keepAccessing: Bool, bookmarkLost: Bool) {
-    let normalizedPath = URL(fileURLWithPath: path).standardizedFileURL.path
+    let normalizedPath = Self.canonicalPath(path)
     if let key = longestMatchingPrefix(normalizedPath, in: activeSecurityScopedUrls.keys),
        let rootUrl = activeSecurityScopedUrls[key] {
       return (appendSuffix(from: key, to: normalizedPath, rootUrl: rootUrl), true, false)
@@ -1002,7 +1002,7 @@ enum Signing {
       }
       // A folder renamed or moved in Files resolves to its new place. Both
       // paths keep working: the stored one until the app saves the new one.
-      let rootKey = rootUrl.standardizedFileURL.path
+      let rootKey = Self.canonicalPath(rootUrl.path)
       if resolved.stale || rootKey != key {
         let fresh = (try? rootUrl.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil)) ?? bookmark
         var saved = bookmarks
@@ -1053,7 +1053,18 @@ enum Signing {
   }
 
   private func localDirectoryBookmarks() -> [String: Data] {
-    return UserDefaults.standard.dictionary(forKey: localDirectoryBookmarksKey) as? [String: Data] ?? [:]
+    let saved = UserDefaults.standard.dictionary(forKey: localDirectoryBookmarksKey) as? [String: Data] ?? [:]
+    // Keys saved by older versions may keep /private.
+    return Dictionary(saved.map { (Self.canonicalPath($0.key), $0.value) }) { first, _ in first }
+  }
+
+  /// [path] spelled one way whether or not it can be reached now.
+  /// standardizedFileURL drops a leading /private only when the path without
+  /// it can be seen, which a folder outside the app can't until its bookmark
+  /// is opened, so a key saved at the pick would be missed after a restart.
+  private static func canonicalPath(_ path: String) -> String {
+    let standard = URL(fileURLWithPath: path).standardized.path
+    return standard.hasPrefix("/private/") ? String(standard.dropFirst("/private".count)) : standard
   }
 }
 
