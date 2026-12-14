@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
@@ -13,6 +14,26 @@ const _maxCoverBytes = 5000000;
 extension Uint8ListExtensions on Uint8List {
   /// This image as a cover, or null (silently) when it is 5 MB or more.
   Uint8List? get coverIfSmall => lengthInBytes < _maxCoverBytes ? this : null;
+
+  /// This image as a cover: as it is under 5 MB, else scaled down to fit;
+  /// null when it can't be decoded.
+  Future<Uint8List?> fitCover() async {
+    if (lengthInBytes < _maxCoverBytes) return this;
+    try {
+      final codec = await ui.instantiateImageCodec(
+        this,
+        targetWidth: 1000,
+        allowUpscaling: false,
+      );
+      final frame = await codec.getNextFrame();
+      final png = await frame.image.toByteData(format: ui.ImageByteFormat.png);
+      frame.image.dispose();
+      codec.dispose();
+      return png?.buffer.asUint8List().coverIfSmall;
+    } catch (_) {
+      return null;
+    }
+  }
 
   Uint8List? get getCoverImage {
     final cover = coverIfSmall;

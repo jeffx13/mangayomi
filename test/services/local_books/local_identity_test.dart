@@ -325,5 +325,18 @@ void main() {
         isFalse,
       );
     });
+
+    test('the first volume gives the cover, whichever is read first', () {
+      bool takes(String file, String from, String stamp) => takeBookCover(
+        hasCover: true,
+        coverStamp: epubCoverTag(from, stamp),
+        file: file,
+      );
+      expect(takes('T/Vol 2.epub', 'T/Vol 10.epub', '5:7'), isTrue);
+      expect(takes('T/Vol 10.epub', 'T/Vol 2.epub', '5:7'), isFalse);
+      expect(takes('T/Vol 1.epub', 'T/Vol 2.epub', ''), isTrue);
+      expect(epubCoverFile(epubCoverTag('T/a:b.epub', '5:7')), 'T/a:b.epub');
+      expect(epubCoverFile('derived'), isNull);
+    });
   });
 }

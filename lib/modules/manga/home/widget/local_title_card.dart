@@ -1,9 +1,9 @@
-import 'dart:typed_data';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/models/manga.dart';
+import 'package:mangayomi/modules/library/widgets/library_entry_utils.dart'
+    show customCoverThumbnail;
 import 'package:mangayomi/modules/manga/detail/add_to_library.dart';
 import 'package:mangayomi/modules/manga/widgets/manga_image_card_widget.dart';
 import 'package:mangayomi/modules/widgets/bottom_text_widget.dart';
@@ -16,7 +16,7 @@ import 'package:mangayomi/utils/constant.dart';
 import 'package:shiori/shiori.dart';
 
 ImageProvider _cover(Manga manga) => manga.customCoverImage != null
-    ? MemoryImage(manga.customCoverImage as Uint8List)
+    ? customCoverThumbnail(manga)
     : coverProvider(
         toImgUrl(manga.customCoverFromTracker ?? manga.imageUrl ?? ''),
         cacheMaxAge: const Duration(days: 7),

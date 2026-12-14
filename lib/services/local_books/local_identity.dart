@@ -3,6 +3,7 @@
 /// tests share it.
 library;
 
+import 'package:collection/collection.dart' show compareNatural;
 import 'package:mangayomi/models/manga.dart' show ItemType;
 
 /// The first segment of a virtual path: the folder's name.
@@ -250,10 +251,26 @@ bool readFolderCover({
 }) =>
     coverStamp == null ? !hasCover : coverStamp != folderCoverTag(folderStamp);
 
+/// The book a cover tagged by [epubCoverTag] was read from, or null.
+String? epubCoverFile(String? coverStamp) {
+  if (coverStamp == null || !coverStamp.startsWith('epub:')) return null;
+  final rest = coverStamp.substring('epub:'.length);
+  // The book's stamp follows it: "size:modified", or nothing.
+  if (rest.endsWith(':')) return rest.substring(0, rest.length - 1);
+  final last = rest.lastIndexOf(':');
+  final cut = last <= 0 ? -1 : rest.lastIndexOf(':', last - 1);
+  return cut < 0 ? null : rest.substring(0, cut);
+}
+
 /// Whether the cover of the book at [file] may become the title's: when it
-/// has none, or the one it has came from this same book.
+/// has none, or the one it has came from this book or a later volume, so
+/// the first volume gives it whichever was read first.
 bool takeBookCover({
   required bool hasCover,
   required String? coverStamp,
   required String file,
-}) => !hasCover || (coverStamp?.startsWith('epub:$file:') ?? false);
+}) {
+  if (!hasCover) return true;
+  final from = epubCoverFile(coverStamp);
+  return from != null && compareNatural(file, from) <= 0;
+}

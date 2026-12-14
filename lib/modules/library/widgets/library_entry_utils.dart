@@ -32,7 +32,7 @@ export 'package:mangayomi/modules/widgets/entry_badge_chip.dart';
 /// [coverProvider] so they decode at thumbnail resolution rather than the
 /// source resolution — see refs #609.
 ImageProvider resolveCoverImage(Manga entry, WidgetRef ref) {
-  if (entry.customCoverImage != null) return _customCover(entry);
+  if (entry.customCoverImage != null) return customCoverThumbnail(entry);
   // An orphaned/corrupted entry can have a null source or lang (e.g. its
   // source was uninstalled, or a legacy record). Skip source headers in that
   // case instead of force-unwrapping — otherwise the whole tile throws while
@@ -62,7 +62,7 @@ ImageProvider resolveCoverImage(Manga entry, WidgetRef ref) {
 // after a restart; hash the bytes if that ever happens.
 final _customCovers = <int, (int, ImageProvider)>{};
 
-ImageProvider _customCover(Manga entry) {
+ImageProvider customCoverThumbnail(Manga entry) {
   final bytes = entry.customCoverImage!;
   final id = entry.id ?? -1;
   final cached = _customCovers[id];

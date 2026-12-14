@@ -741,9 +741,9 @@ Future<_Listing> _scanDirectory(
     if (itemType == ItemType.manga &&
         manga.customCoverImage == null &&
         await _onDevice(file.path)) {
-      final cover = (await _readMangaFolderCover(ref, const [], [
+      final cover = await (await _readMangaFolderCover(ref, const [], [
         file,
-      ]))?.coverIfSmall;
+      ]))?.fitCover();
       if (cover != null) {
         manga
           ..customCoverImage = cover
@@ -882,7 +882,7 @@ Future<_Listing> _scanDirectory(
       coverTag = 'derived';
     }
 
-    final coverImage = coverBytes?.coverIfSmall;
+    final coverImage = await coverBytes?.fitCover();
     if (coverImage != null &&
         (!_sameBytes(manga.customCoverImage, coverImage) ||
             manga.coverStamp != coverTag)) {
@@ -1163,12 +1163,15 @@ Future<void> _saveTitle(
       _unreadableStamps.remove(chapterPath);
       _unreadableErrors.remove(chapterPath);
 
-      if (book.cover?.coverIfSmall case final cover?
-          when takeBookCover(
+      final cover =
+          takeBookCover(
             hasCover: manga.customCoverImage != null,
             coverStamp: manga.coverStamp,
             file: virtualChapterPath,
-          )) {
+          )
+          ? await book.cover?.fitCover()
+          : null;
+      if (cover != null) {
         manga
           ..customCoverImage = cover
           ..coverStamp = epubCoverTag(virtualChapterPath, file.stamp);
