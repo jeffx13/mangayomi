@@ -162,8 +162,6 @@ build_android() {
         log_warning "Then: export JAVA_HOME=\$(brew --prefix openjdk@11)"
     fi
     
-    go get golang.org/x/mobile
-    
     log_info "Building Android AAR..."
     
     mkdir -p ../android/app/libs
@@ -219,8 +217,6 @@ build_ios() {
     fi
     
     install_gomobile
-    
-    go get golang.org/x/mobile
     
     log_info "Building iOS XCFramework..."
     
