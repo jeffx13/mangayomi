@@ -8,6 +8,7 @@ Manga title({
   required String source,
   required ItemType type,
   bool? favorite = true,
+  int updatedAt = localNovelsAskedFrom - 1,
 }) => Manga(
   source: source,
   itemType: type,
@@ -22,7 +23,7 @@ Manga title({
   status: Status.unknown,
   description: '',
   sourceId: null,
-);
+)..updatedAt = updatedAt;
 
 void main() {
   group('ScanGate', () {
@@ -76,24 +77,32 @@ void main() {
     expect(isStoredId(7), isTrue);
   });
 
-  test('only a favorite local novel leaves the library once', () {
+  test('only a local novel in the library since before the change leaves', () {
+    expect(leftInLibrary(title(source: 'local', type: ItemType.novel)), isTrue);
     expect(
-      leavesLibraryOnce(title(source: 'local', type: ItemType.novel)),
-      isTrue,
-    );
-    expect(
-      leavesLibraryOnce(title(source: 'local', type: ItemType.manga)),
+      leftInLibrary(title(source: 'local', type: ItemType.manga)),
       isFalse,
     );
     expect(
-      leavesLibraryOnce(title(source: 'archive', type: ItemType.novel)),
+      leftInLibrary(title(source: 'archive', type: ItemType.novel)),
       isFalse,
     );
     expect(
-      leavesLibraryOnce(
+      leftInLibrary(
         title(source: 'local', type: ItemType.novel, favorite: false),
       ),
       isFalse,
+    );
+    expect(
+      leftInLibrary(
+        title(
+          source: 'local',
+          type: ItemType.novel,
+          updatedAt: localNovelsAskedFrom,
+        ),
+      ),
+      isFalse,
+      reason: 'added or changed since',
     );
   });
 

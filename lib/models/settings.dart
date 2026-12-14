@@ -536,9 +536,9 @@ class Settings {
   /// screen without picture-in-picture; null means off.
   bool? keepAudioInBackground;
 
-  /// The version of the books library on this device: below 2, the next scan
-  /// takes the local novels out of the library, once. Device-local: sync
-  /// doesn't change it.
+  /// Older builds' books library migrations, by version; this one leaves it
+  /// as they wrote it, so going back to one doesn't run them again.
+  /// Device-local: sync doesn't change it.
   int? booksLibraryVersion;
 
   /// The local folder new books are added to (Add new books to); null means

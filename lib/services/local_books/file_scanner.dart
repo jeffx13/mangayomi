@@ -267,25 +267,19 @@ Future<List<String>> scanLocalFolders(Ref ref, {bool asked = false}) {
   });
 }
 
-/// Local novels that an older version put in the library on its own leave it,
-/// once; their chapters, progress and history stay.
-Future<void> _leaveLibraryOnce() async {
-  if ((settingsRepository.current.booksLibraryVersion ?? 0) >=
-      booksLibraryVersion) {
-    return;
-  }
-  final now = DateTime.now().millisecondsSinceEpoch;
+/// Local novels an older build put in the library on its own leave it; their
+/// chapters, progress and history stay. Checked on every scan, as sync can
+/// bring one in, and dated [localNovelsAskedFrom], so that a book added again
+/// on another device since wins over this in sync.
+Future<void> _leaveOldLibrary() async {
   final novels = [
     for (final m in await mangaRepository.getAllLocal())
-      if (leavesLibraryOnce(m))
+      if (leftInLibrary(m))
         m
           ..favorite = false
-          ..updatedAt = now,
+          ..updatedAt = localNovelsAskedFrom,
   ];
   if (novels.isNotEmpty) await mangaRepository.putAll(novels);
-  await settingsRepository.updateLocalState(
-    (s) => s.booksLibraryVersion = booksLibraryVersion,
-  );
 }
 
 /// What the scan saw of the folders, for deciding which titles are missing.
@@ -311,7 +305,7 @@ Future<List<String>> _scanAll(Ref ref, bool asked) async {
   _badDetails.clear();
   _archiveCoverError = null;
   try {
-    await _leaveLibraryOnce();
+    await _leaveOldLibrary();
     final defaultFolder = await getDefaultLocalFolder();
     final customFolders = ref.read(localFoldersStateProvider);
     final localFolders = [?defaultFolder, ...customFolders];

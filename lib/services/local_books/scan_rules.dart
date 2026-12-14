@@ -6,17 +6,18 @@ import 'package:path/path.dart' as p;
 /// [Isar.autoIncrement], which is what its constructors give it.
 bool isStoredId(int? id) => id != null && id != Isar.autoIncrement;
 
-/// The books library version this app writes; below it, the next scan
-/// takes the local novels out of the library once. Older builds stored 1
-/// and 2 here for another step, so the value starts at 3.
-const booksLibraryVersion = 3;
+/// From 2026-12-14 01:00 UTC on, a local novel joins the library only when
+/// added. One that was in it, and has not changed since, was put there by an
+/// older build on its own.
+const localNovelsAskedFrom = 1797210000000;
 
-/// Whether [manga] is a local novel an older version put in the library on
-/// its own.
-bool leavesLibraryOnce(Manga manga) =>
+/// Whether [manga] is a local novel an older build put in the library on its
+/// own.
+bool leftInLibrary(Manga manga) =>
     manga.favorite == true &&
     manga.source == 'local' &&
-    manga.itemType == ItemType.novel;
+    manga.itemType == ItemType.novel &&
+    (manga.updatedAt ?? 0) < localNovelsAskedFrom;
 
 /// Runs one scan at a time. A scan asked for while another runs waits for
 /// it, and every request made in the meantime shares that one scan: files

@@ -11,9 +11,9 @@ import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/providers/storage_provider.dart';
-import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/services/local_books/file_scanner.dart';
 import 'package:mangayomi/services/local_books/local_archive.dart';
+import 'package:mangayomi/services/local_books/scan_rules.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 
@@ -122,6 +122,11 @@ void main() {
   List<Chapter> chaptersOf(Manga manga) =>
       db.chapters.filter().mangaIdEqualTo(manga.id).findAllSync();
 
+  /// [manga] put in the library as the app does it, stamped with the time.
+  Manga added(Manga manga) => manga
+    ..favorite = true
+    ..updatedAt = localNovelsAskedFrom;
+
   test('a book is listed, not added, and a second scan adds nothing', () async {
     final folder = addFolder('Shelf');
     writeEpub(p.join(root.path, 'Shelf', 'Alpha.epub'), 'Alpha');
@@ -143,29 +148,33 @@ void main() {
     expect(chaptersOf(alpha), hasLength(chapters.length));
   });
 
-  test(
-    'a local novel an older build put in the library leaves it once',
-    () async {
-      addFolder('Shelf');
-      writeEpub(p.join(root.path, 'Shelf', 'Old.epub'), 'Old');
-      await scanLocalFolders(ref);
-      final id = titles().single.id!;
-      Manga row() => db.mangas.getSync(id)!;
-      // As 0.9.105 to 0.9.109-test.4 leave a phone: the novel put in the
-      // library by a scan, and their own step's version stored.
-      db.writeTxnSync(() => db.mangas.putSync(row()..favorite = true));
-      await settingsRepository.updateLocalState(
-        (s) => s.booksLibraryVersion = 2,
-      );
+  test('a local novel an older build put in the library leaves it', () async {
+    addFolder('Shelf');
+    writeEpub(p.join(root.path, 'Shelf', 'Old.epub'), 'Old');
+    await scanLocalFolders(ref);
+    final id = titles().single.id!;
+    Manga row() => db.mangas.getSync(id)!;
+    // As an older build leaves it, or sync brings it from one.
+    db.writeTxnSync(
+      () => db.mangas.putSync(
+        row()
+          ..favorite = true
+          ..updatedAt = localNovelsAskedFrom - 1,
+      ),
+    );
 
-      await scanLocalFolders(ref);
-      expect(row().favorite, isNot(true));
+    await scanLocalFolders(ref);
+    expect(row().favorite, isNot(true));
+    expect(
+      row().updatedAt,
+      localNovelsAskedFrom,
+      reason: 'a book added again on another device since wins in sync',
+    );
 
-      db.writeTxnSync(() => db.mangas.putSync(row()..favorite = true));
-      await scanLocalFolders(ref);
-      expect(row().favorite, isTrue, reason: 'added again by hand, it stays');
-    },
-  );
+    db.writeTxnSync(() => db.mangas.putSync(added(row())));
+    await scanLocalFolders(ref);
+    expect(row().favorite, isTrue, reason: 'added again, it stays');
+  });
 
   test('a folder removed and added back under another name keeps its '
       'books, their place in the library and their progress', () async {
@@ -175,7 +184,7 @@ void main() {
     final beta = titles().single;
     final first = chaptersOf(beta).first;
     db.writeTxnSync(() {
-      db.mangas.putSync(beta..favorite = true);
+      db.mangas.putSync(added(beta));
       db.chapters.putSync(
         first
           ..isRead = true
@@ -277,7 +286,7 @@ void main() {
     final file = writeEpub(p.join(root.path, 'Library', 'Gamma.epub'), 'Gamma');
     await scanLocalFolders(ref);
     final gamma = titles().single;
-    db.writeTxnSync(() => db.mangas.putSync(gamma..favorite = true));
+    db.writeTxnSync(() => db.mangas.putSync(added(gamma)));
 
     file.deleteSync();
     await scanLocalFolders(ref);
