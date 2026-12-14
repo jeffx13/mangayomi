@@ -63,9 +63,8 @@ install_gomobile() {
 
         # Add GOPATH/bin to PATH if necessary
         export PATH=$PATH:$(go env GOPATH)/bin
-
-        log_info "Initializing gomobile..."
-        gomobile init -v
+        # No `gomobile init`: it installs gobind@latest, which can need a newer
+        # Go than go.mod's, and bind needs only the pinned gobind above.
     fi
 }
 
@@ -129,6 +128,8 @@ build_windows() {
         # Cross-compilation from Unix
         if command -v x86_64-w64-mingw32-gcc &> /dev/null; then
             export CC=x86_64-w64-mingw32-gcc
+            # go-libutp is C++.
+            export CXX=x86_64-w64-mingw32-g++
             export GOOS=windows
             go build -buildmode=c-shared -ldflags="-s -w -extldflags=-static" -trimpath -o ../windows/libmtorrentserver.dll ./binding/desktop
         else

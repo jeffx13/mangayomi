@@ -98,7 +98,7 @@ jobs:
         if: matrix.name == 'linux-windows'
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends gcc-mingw-w64-x86-64
+          sudo apt-get install -y --no-install-recommends gcc-mingw-w64-x86-64 g++-mingw-w64-x86-64
 
       # The runner image sets ANDROID_NDK_HOME.
       - name: Build
