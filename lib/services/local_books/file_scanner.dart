@@ -495,7 +495,8 @@ typedef _Found = ({
 class _TitlePlan {
   _TitlePlan(this.manga, this.path);
 
-  final Manga manga;
+  /// The title; a renamed one's new title gives way to the old one.
+  Manga manga;
 
   /// The title's virtual path.
   final String path;
@@ -700,69 +701,6 @@ Future<_Listing> _scanDirectory(
     onError: (_) => listed = false,
   );
   if (!listed) return _Listing.failed;
-  final listedHere = {
-    for (final e in titleEntities) getLocalVirtualPath(localFolder, e.path),
-  };
-
-  // A title renamed or moved in Files: the files its chapters were read
-  // from turn up under the new name with their size and date, and bring its
-  // progress along.
-  Future<Manga?> renamed(
-    String path,
-    ItemType type,
-    Iterable<FileSystemEntity> files,
-    String Function(String link) nameOf,
-    List<Chapter> carried,
-  ) async {
-    final stamps = <String>{
-      for (final f in files)
-        if (!LocalDirectoryAccess.notDownloaded.contains(f.path))
-          await _stamp(f.path),
-    }..remove('');
-    if (stamps.isEmpty) return null;
-    final missing = {
-      ..._lastMissing,
-      ...missingTitles(
-        titles: mangaMap.keys,
-        reachable: outcome.reachable,
-        seen: outcome.seen,
-      ),
-    };
-    final here = folderOf(path);
-    final from = renamedSource(
-      type: type,
-      stamps: stamps,
-      gone: [
-        for (final e in mangaMap.entries)
-          if (e.key != path &&
-              (missing.contains(e.key) ||
-                  !configured.contains(folderOf(e.key)) ||
-                  (folderOf(e.key) == here && !listedHere.contains(e.key))))
-            (
-              link: e.key,
-              type: e.value.itemType,
-              stamps: {
-                for (final c
-                    in existing.chaptersByManga[e.value.id] ??
-                        const <Chapter>[])
-                  if ((c.fileStamp ?? '').isNotEmpty) c.fileStamp!,
-              },
-            ),
-      ],
-    );
-    if (from == null) return null;
-    final manga = mangaMap.remove(from)!;
-    if (manga.name == nameOf(from)) manga.name = nameOf(path);
-    manga.link = path;
-    for (final c in existing.chaptersByManga[manga.id] ?? const <Chapter>[]) {
-      final old = localVirtualPathFromStoredPath(c.archivePath, localFolders);
-      if (old.isEmpty) continue;
-      c.archivePath = rebaseFolder(old, from, path);
-      carried.add(c);
-    }
-    return mangaMap[path] = manga;
-  }
-
   final titleFolders = await localDirectories(
     titleEntities,
     logContext: '_scanDirectory root',
@@ -796,13 +734,6 @@ Future<_Listing> _scanDirectory(
     final manga =
         mangaMap[relativePath] ??
         reattached(relativePath, itemType, carried) ??
-        await renamed(
-          relativePath,
-          itemType,
-          [file],
-          p.basenameWithoutExtension,
-          carried,
-        ) ??
         newTitle(p.basenameWithoutExtension(file.path), relativePath, itemType);
     final plan = planFor(manga, relativePath);
     if (carried.isNotEmpty || manga.link != relativePath) plan.changed = true;
@@ -886,9 +817,7 @@ Future<_Listing> _scanDirectory(
     }
     final carried = <Chapter>[];
     final existingManga =
-        mangaMap[relativePath] ??
-        reattached(relativePath, folderType, carried) ??
-        await renamed(relativePath, folderType, files, p.basename, carried);
+        mangaMap[relativePath] ?? reattached(relativePath, folderType, carried);
     final manga = existingManga ?? newTitle(title, relativePath, folderType);
     final plan = planFor(manga, relativePath);
     plan.moved.addAll(carried);
@@ -1006,6 +935,65 @@ Future<_Listing> _scanDirectory(
         files.where((f) => isBookFile(f.path)).toList(),
         false,
       );
+    }
+  }
+
+  // A title renamed or moved in Files: the files its chapters were read from
+  // turn up under a new name with their size and date. A new title that
+  // matches one vanished title, the only new one to, is that title, with its
+  // progress; a copy made alongside leaves it unclear, so both stay new.
+  final fresh = [
+    for (final plan in plans)
+      if (!isStoredId(plan.manga.id)) plan,
+  ];
+  if (fresh.isNotEmpty) {
+    final missing = missingTitles(
+      titles: mangaMap.keys,
+      reachable: {...outcome.reachable, folderOf(fresh.first.path)},
+      seen: {...outcome.seen, for (final plan in plans) plan.path},
+      unsure: outcome.unsure,
+    );
+    final gone = [
+      for (final MapEntry(key: link, value: manga) in mangaMap.entries)
+        if (missing.contains(link) || !configured.contains(folderOf(link)))
+          (
+            link: link,
+            type: manga.itemType,
+            stamps: {
+              for (final c
+                  in existing.chaptersByManga[manga.id] ?? const <Chapter>[])
+                if (c.fileStamp case final stamp? when stamp.isNotEmpty) stamp,
+            },
+          ),
+    ];
+    final sources = {
+      for (final plan in fresh)
+        plan: ?renamedSource(
+          type: plan.manga.itemType,
+          stamps: {for (final f in plan.found) f.stamp}..remove(''),
+          gone: gone,
+        ),
+    };
+    for (final MapEntry(key: plan, value: from) in sources.entries) {
+      if (sources.values.where((f) => f == from).length > 1) continue;
+      final made = plan.manga;
+      final manga = mangaMap.remove(from)!..link = plan.path;
+      if (manga.name == p.basename(from) ||
+          manga.name == p.basenameWithoutExtension(from)) {
+        manga.name = made.name;
+      }
+      if (manga.customCoverImage == null) {
+        manga
+          ..customCoverImage = made.customCoverImage
+          ..coverStamp = made.coverStamp;
+      }
+      for (final c in existing.chaptersByManga[manga.id] ?? const <Chapter>[]) {
+        final old = localVirtualPathFromStoredPath(c.archivePath, localFolders);
+        if (old.isEmpty) continue;
+        plan.moved.add(c..archivePath = rebaseFolder(old, from, plan.path));
+      }
+      mangaMap[plan.path] = plan.manga = manga;
+      plan.changed = true;
     }
   }
 

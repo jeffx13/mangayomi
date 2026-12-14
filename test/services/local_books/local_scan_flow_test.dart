@@ -281,6 +281,42 @@ void main() {
     expect(titles(), hasLength(2));
   });
 
+  test('a book renamed with a copy made alongside starts over', () async {
+    addFolder('Shelf');
+    final file = writeEpub(p.join(root.path, 'Shelf', 'Dune.epub'), 'Dune');
+    await scanLocalFolders(ref);
+    final dune = titles().single;
+
+    final modified = file.lastModifiedSync();
+    file
+        .renameSync(p.join(root.path, 'Shelf', 'Dune (2021).epub'))
+        .copySync(p.join(root.path, 'Shelf', 'Dune copy.epub'))
+        .setLastModifiedSync(modified);
+    await scanLocalFolders(ref);
+
+    expect(titles(), hasLength(3), reason: 'which one was renamed is unclear');
+    expect(db.mangas.getSync(dune.id!)!.link, 'Shelf/Dune.epub');
+  });
+
+  test('a copy of a book a scan missed does not take its place', () async {
+    addFolder('Shelf');
+    final file = writeEpub(p.join(root.path, 'Shelf', 'Dune.epub'), 'Dune');
+    await scanLocalFolders(ref);
+    final dune = titles().single;
+
+    final modified = file.lastModifiedSync();
+    final away = file.renameSync(p.join(root.path, 'Dune.epub'));
+    await scanLocalFolders(ref);
+    away
+        .renameSync(p.join(root.path, 'Shelf', 'Dune.epub'))
+        .copySync(p.join(root.path, 'Shelf', 'Dune copy.epub'))
+        .setLastModifiedSync(modified);
+    await scanLocalFolders(ref);
+
+    expect(titles(), hasLength(2));
+    expect(db.mangas.getSync(dune.id!)!.link, 'Shelf/Dune.epub');
+  });
+
   test('a library book whose file is gone stays, reported missing', () async {
     addFolder('Library');
     final file = writeEpub(p.join(root.path, 'Library', 'Gamma.epub'), 'Gamma');
