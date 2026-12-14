@@ -112,6 +112,9 @@ const require = (package) => {
           isTextValue: isTextValue,
           isXCheckboxValue: isXCheckboxValue
         };
+    case "@libs/pluginError":
+        // Plugins bundle their own copy and fall back to it when this is empty.
+        return undefined;
     case "@libs/defaultCover":
         return {defaultCover: 'https://raw.githubusercontent.com/LNReader/lnreader-plugins/refs/heads/master/public/static/coverNotAvailable.webp'};
     case "@libs/storage":

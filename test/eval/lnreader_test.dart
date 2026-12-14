@@ -478,6 +478,25 @@ void main() {
       service.dispose();
     });
 
+    test('a plugin falls back to the @libs/pluginError it bundles', () {
+      final source = Source()
+        ..id = 890
+        ..name = 'BundledErrors'
+        ..sourceCodeLanguage = SourceCodeLanguage.lnreader
+        ..sourceCode = '''
+          var e = {checkResponse: (r) => r + " checked"};
+          var i = require("@libs/pluginError") || e;
+          exports.default = {checked: (0, i.checkResponse)("ok")};
+        ''';
+      final service = LNReaderExtensionService(source);
+      service.getHeaders();
+      expect(
+        service.runtime.evaluate('JSON.stringify(extension)').stringResult,
+        '{"checked":"ok checked"}',
+      );
+      service.dispose();
+    });
+
     test('@libs/fetch exports fetchText and fetchApi', () async {
       final source = Source()
         ..id = 888
