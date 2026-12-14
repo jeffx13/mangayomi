@@ -335,6 +335,11 @@ void main() {
       expect(takes('T/Vol 2.epub', 'T/Vol 10.epub', '5:7'), isTrue);
       expect(takes('T/Vol 10.epub', 'T/Vol 2.epub', '5:7'), isFalse);
       expect(takes('T/Vol 1.epub', 'T/Vol 2.epub', ''), isTrue);
+      expect(
+        takes('Books/T/Vol 2.epub', 'Novels/T/Vol 1.epub', '5:7'),
+        isFalse,
+        reason: 'the cover keeps the path it had before a folder rename',
+      );
       expect(epubCoverFile(epubCoverTag('T/a:b.epub', '5:7')), 'T/a:b.epub');
       expect(epubCoverFile('derived'), isNull);
     });

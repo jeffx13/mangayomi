@@ -272,5 +272,8 @@ bool takeBookCover({
 }) {
   if (!hasCover) return true;
   final from = epubCoverFile(coverStamp);
-  return from != null && compareNatural(file, from) <= 0;
+  // By file name: a cover keeps the path its book had before a folder
+  // rename.
+  String name(String path) => path.substring(path.lastIndexOf('/') + 1);
+  return from != null && compareNatural(name(file), name(from)) <= 0;
 }

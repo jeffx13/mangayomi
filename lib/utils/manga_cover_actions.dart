@@ -1,3 +1,4 @@
+import 'dart:math' show min;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -15,20 +16,24 @@ extension Uint8ListExtensions on Uint8List {
   /// This image as a cover, or null (silently) when it is 5 MB or more.
   Uint8List? get coverIfSmall => lengthInBytes < _maxCoverBytes ? this : null;
 
-  /// This image as a cover: as it is under 5 MB, else scaled down to fit;
-  /// null when it can't be decoded.
+  /// This image as a cover: as it is under 5 MB, else scaled down to fit
+  /// within 1000 x 1500, its shape kept; null when it can't be decoded.
   Future<Uint8List?> fitCover() async {
     if (lengthInBytes < _maxCoverBytes) return this;
     try {
-      final codec = await ui.instantiateImageCodec(
-        this,
-        targetWidth: 1000,
-        allowUpscaling: false,
+      final buffer = await ui.ImmutableBuffer.fromUint8List(this);
+      final image = await ui.ImageDescriptor.encoded(buffer);
+      final scale = min(1.0, min(1000 / image.width, 1500 / image.height));
+      final codec = await image.instantiateCodec(
+        targetWidth: (image.width * scale).ceil(),
+        targetHeight: (image.height * scale).ceil(),
       );
       final frame = await codec.getNextFrame();
       final png = await frame.image.toByteData(format: ui.ImageByteFormat.png);
       frame.image.dispose();
       codec.dispose();
+      image.dispose();
+      buffer.dispose();
       return png?.buffer.asUint8List().coverIfSmall;
     } catch (_) {
       return null;
