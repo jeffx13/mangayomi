@@ -297,13 +297,16 @@ Future<ImportResult> importIntoBooksFolder(
   await Directory(dir).create(recursive: true);
   final placed = <({String path, bool existed})>[];
   // Books one of the folders already holds: their titles, and their names.
-  final saved = <Manga>[];
+  final saved = <int>[];
   final savedNames = <String>[];
+  final savedFiles = series == null ? await _savedFiles() : null;
   try {
     for (final path in paths) {
-      final manga = series == null ? await _savedTitleOf(path) : null;
-      if (manga != null) {
-        saved.add(manga);
+      final id = savedFiles == null
+          ? null
+          : await _savedTitleOf(path, savedFiles);
+      if (id != null) {
+        saved.add(id);
         savedNames.add(p.basename(path));
         if (await _isTemporary(path)) await _discard([path], dir, false);
         continue;
@@ -325,7 +328,11 @@ Future<ImportResult> importIntoBooksFolder(
   final folders = await getAllLocalFolders();
   final locals = await mangaRepository.getAllLocal();
   final home = LocalFolder(name: folder.name, path: root);
-  final titles = <Manga>[...saved];
+  // As the scan left them; one it dropped as a second row is gone.
+  final titles = [
+    for (final m in locals)
+      if (saved.contains(m.id)) m,
+  ];
   final failed = <String>[];
   final discard = <String>[];
   for (final file in placed) {
@@ -358,26 +365,35 @@ Future<ImportResult> importIntoBooksFolder(
   );
 }
 
-/// The saved title whose book [source] is, in any folder set up: a file of
-/// the same name holding the same book. Importing it again adds that title
-/// to the library instead of a second copy.
-Future<Manga?> _savedTitleOf(String source) async {
-  final name = p.basename(source);
+/// The files of the saved local titles, by name: each one's path in its
+/// folder and its title's id.
+Future<Map<String, Map<String, int>>> _savedFiles() async {
   final locals = await mangaRepository.getAllLocal();
-  final files = {
-    for (final c in await chapterRepository.getAllByMangaIds(
-      locals.map((m) => m.id),
-    ))
-      if (p.basename(c.archivePath ?? '') == name) c.archivePath!: c.mangaId,
-  };
+  final byName = <String, Map<String, int>>{};
+  for (final c in await chapterRepository.getAllByMangaIds(
+    locals.map((m) => m.id),
+  )) {
+    final file = c.archivePath ?? '';
+    if (file.isEmpty || c.mangaId == null) continue;
+    byName.putIfAbsent(p.basename(file), () => {})[file] = c.mangaId!;
+  }
+  return byName;
+}
+
+/// The id of the saved title whose book [source] is, in any folder set up:
+/// a file of the same name holding the same book. Importing it again adds
+/// that title to the library instead of a second copy.
+Future<int?> _savedTitleOf(
+  String source,
+  Map<String, Map<String, int>> savedFiles,
+) async {
+  final files = savedFiles[p.basename(source)] ?? const {};
   for (final MapEntry(key: file, value: id) in files.entries) {
     final path = await resolveLocalArchivePath(file);
     final offDevice = LocalDirectoryAccess.notDownloaded.contains(path)
         ? await LocalDirectoryAccess.fileSize(path) ?? -1
         : null;
-    if (await sameFile(source, path, offDeviceSize: offDevice)) {
-      return locals.where((m) => m.id == id).firstOrNull;
-    }
+    if (await sameFile(source, path, offDeviceSize: offDevice)) return id;
   }
   return null;
 }
