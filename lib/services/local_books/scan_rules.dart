@@ -7,8 +7,9 @@ import 'package:path/path.dart' as p;
 bool isStoredId(int? id) => id != null && id != Isar.autoIncrement;
 
 /// The books library version this app writes; below it, the next scan
-/// takes the local novels out of the library once.
-const booksLibraryVersion = 2;
+/// takes the local novels out of the library once. Older builds stored 1
+/// and 2 here for another step, so the value starts at 3.
+const booksLibraryVersion = 3;
 
 /// Whether [manga] is a local novel an older version put in the library on
 /// its own.

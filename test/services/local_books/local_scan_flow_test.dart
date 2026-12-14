@@ -11,6 +11,7 @@ import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/providers/storage_provider.dart';
+import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/services/local_books/file_scanner.dart';
 import 'package:mangayomi/services/local_books/local_archive.dart';
 import 'package:path/path.dart' as p;
@@ -141,6 +142,30 @@ void main() {
     expect(titles().map((m) => m.id), [alpha.id]);
     expect(chaptersOf(alpha), hasLength(chapters.length));
   });
+
+  test(
+    'a local novel an older build put in the library leaves it once',
+    () async {
+      addFolder('Shelf');
+      writeEpub(p.join(root.path, 'Shelf', 'Old.epub'), 'Old');
+      await scanLocalFolders(ref);
+      final id = titles().single.id!;
+      Manga row() => db.mangas.getSync(id)!;
+      // As 0.9.105 to 0.9.109-test.4 leave a phone: the novel put in the
+      // library by a scan, and their own step's version stored.
+      db.writeTxnSync(() => db.mangas.putSync(row()..favorite = true));
+      await settingsRepository.updateLocalState(
+        (s) => s.booksLibraryVersion = 2,
+      );
+
+      await scanLocalFolders(ref);
+      expect(row().favorite, isNot(true));
+
+      db.writeTxnSync(() => db.mangas.putSync(row()..favorite = true));
+      await scanLocalFolders(ref);
+      expect(row().favorite, isTrue, reason: 'added again by hand, it stays');
+    },
+  );
 
   test('a folder removed and added back under another name keeps its '
       'books, their place in the library and their progress', () async {
