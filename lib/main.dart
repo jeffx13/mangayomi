@@ -384,20 +384,13 @@ class _MyAppState extends ConsumerState<MyApp>
 
   /// When the app last left the screen, for the lock delay.
   DateTime? _backgroundedAt;
-  DateTime? _localScannedAt;
 
-  /// Rescans the local folders, at most every 30 seconds, so books added to
-  /// a folder in Files or on another device show up when the app returns.
-  /// An unchanged folder only costs a listing.
-  void _scanLocalFolders() {
-    final now = DateTime.now();
-    final last = _localScannedAt;
-    if (last != null && now.difference(last) < const Duration(seconds: 30)) {
-      return;
-    }
-    _localScannedAt = now;
-    unawaited(ref.read(scanLocalLibraryProvider.future));
-  }
+  /// Rescans the local folders, so books added to a folder in Files or on
+  /// another device show up when the app returns, even a moment after the
+  /// last scan. An unchanged folder only costs a listing, and requests made
+  /// while a scan runs share the next one.
+  void _scanLocalFolders() =>
+      unawaited(ref.read(scanLocalLibraryProvider.future));
 
   /// Whether downloads were paused before iOS suspended the app, to resume
   /// on return.
