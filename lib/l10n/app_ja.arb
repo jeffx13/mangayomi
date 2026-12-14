@@ -1927,6 +1927,7 @@
   "book_not_added": "「{folder}」にアクセスできないため、何も追加されませんでした。設定の「ダウンロード」でフォルダを選び直してください。",
   "book_folder_not_set_up": "このデバイスにはありません。フォルダ「{folder}」が設定されていません。この本があるフォルダを追加すると開けます。",
   "book_still_downloading": "iCloud がまだこの本をダウンロード中です。しばらくしてからもう一度お試しください。",
+  "local_icloud_download_failed": "iCloud からこの本をダウンロードできませんでした。接続を確認して、もう一度お試しください。",
   "book_downloading": "{name}（{size}）をダウンロード中…",
   "book_downloading_name": "{name} をダウンロード中…",
   "book_format_unsupported": "{format} 形式の本には対応していません：{message}",

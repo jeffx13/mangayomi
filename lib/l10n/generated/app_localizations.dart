@@ -9062,6 +9062,12 @@ abstract class AppLocalizations {
   /// **'iCloud is still downloading this book. Try again in a moment.'**
   String get book_still_downloading;
 
+  /// No description provided for @local_icloud_download_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'iCloud couldn\'t download this book. Check the connection and try again.'**
+  String get local_icloud_download_failed;
+
   /// No description provided for @book_downloading.
   ///
   /// In en, this message translates to:

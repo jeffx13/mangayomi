@@ -5028,6 +5028,10 @@ class AppLocalizationsKo extends AppLocalizations {
       'iCloud가 아직 이 책을 다운로드하는 중입니다. 잠시 후 다시 시도하세요.';
 
   @override
+  String get local_icloud_download_failed =>
+      'iCloud에서 이 책을 다운로드하지 못했습니다. 연결을 확인하고 다시 시도하세요.';
+
+  @override
   String book_downloading(String name, String size) {
     return '$name($size) 다운로드 중…';
   }

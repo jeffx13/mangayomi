@@ -11,6 +11,39 @@ bool isStoredId(int? id) => id != null && id != Isar.autoIncrement;
 /// older build on its own.
 const localNovelsAskedFrom = 1797210000000;
 
+/// A saved local title, for [oneRowPerTitle]: [used] when it was opened,
+/// read, marked or annotated.
+typedef TitleRow = ({int id, String link, bool favorite, bool used});
+
+/// One row per title: of rows with one link, the one in the library, else
+/// the one read, else the oldest. The others are dropped, or, in the library
+/// or read too, [shadowed]: kept off the Local page. A row with no link is
+/// left alone.
+({Map<String, int> keep, List<int> drop, Set<int> shadowed}) oneRowPerTitle(
+  Iterable<TitleRow> rows,
+) {
+  final byLink = <String, List<TitleRow>>{};
+  for (final r in rows) {
+    if (r.link.isNotEmpty) byLink.putIfAbsent(r.link, () => []).add(r);
+  }
+  int rank(TitleRow r) => (r.favorite ? 2 : 0) + (r.used ? 1 : 0);
+  final keep = <String, int>{};
+  final drop = <int>[];
+  final shadowed = <int>{};
+  for (final MapEntry(key: link, value: group) in byLink.entries) {
+    group.sort(
+      (a, b) => rank(a) != rank(b)
+          ? rank(b).compareTo(rank(a))
+          : a.id.compareTo(b.id),
+    );
+    keep[link] = group.first.id;
+    for (final r in group.skip(1)) {
+      (rank(r) > 0 ? shadowed.add : drop.add)(r.id);
+    }
+  }
+  return (keep: keep, drop: drop, shadowed: shadowed);
+}
+
 /// Whether [manga] is a local novel an older build put in the library on its
 /// own.
 bool leftInLibrary(Manga manga) =>

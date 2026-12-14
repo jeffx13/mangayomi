@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io'; // For I/O-operations
 import 'dart:math' show max;
 import 'dart:ui' as ui;
@@ -27,6 +28,8 @@ import 'package:mangayomi/services/archive_reader/providers/archive_reader_provi
 import 'package:mangayomi/utils/error_toast.dart';
 import 'package:mangayomi/utils/extensions/others.dart';
 import 'package:mangayomi/services/local_books/local_directory_access.dart';
+import 'package:mangayomi/services/local_books/open_rules.dart'
+    show DownloadResult;
 import 'package:mangayomi/utils/localized_message.dart';
 import 'package:mangayomi/utils/log/logger.dart';
 import 'package:path/path.dart' as p; // For manipulating file system paths
@@ -214,7 +217,7 @@ final _badDetails = <String>[];
 Object? _archiveCoverError;
 
 /// Books that failed to parse, by path, with the size and date they had: one
-/// is not parsed again until it changes.
+/// is not parsed again until it changes, or the user asks for a scan.
 final _unreadableStamps = <String, String>{};
 
 Future<String> _stamp(String path) async {
@@ -289,6 +292,12 @@ Future<List<String>> _scanAll(Ref ref, bool asked) async {
   _unreachable.clear();
   _badDetails.clear();
   _archiveCoverError = null;
+  _toDownload.clear();
+  _syncedMeanwhile = false;
+  if (asked) {
+    _unreadableStamps.clear();
+    _unreadableErrors.clear();
+  }
   try {
     await _leaveOldLibrary();
     final defaultFolder = await getDefaultLocalFolder();
@@ -297,13 +306,22 @@ Future<List<String>> _scanAll(Ref ref, bool asked) async {
     final existing = await _loadExisting(localFolders);
     final outcome = _Outcome();
     for (final folder in localFolders) {
-      final listing = await _scanDirectory(
-        ref,
-        folder,
-        localFolders,
-        existing,
-        outcome,
-      );
+      _Listing listing;
+      try {
+        listing = await _scanDirectory(
+          ref,
+          folder,
+          localFolders,
+          existing,
+          outcome,
+        );
+      } catch (e, st) {
+        AppLogger.log(
+          '[local] scan of ${_debugLocalFolder(folder)} failed: $e\n$st',
+          logLevel: LogLevel.error,
+        );
+        listing = _Listing.failed;
+      }
       final name = folder.name?.trim() ?? p.basename(folder.path ?? '');
       // The app's own folder may not exist yet; that is no fault.
       final own = identical(folder, defaultFolder);
@@ -337,9 +355,11 @@ Future<List<String>> _scanAll(Ref ref, bool asked) async {
             unreadable: [..._unreadable],
             skipped: [..._skipped],
             missingIds: missingIds,
-            unlistedIds: unlistedIds,
+            unlistedIds: {...unlistedIds, ...existing.shadowed},
           ),
         );
+    unawaited(_downloadThenScan(ref));
+    if (_syncedMeanwhile) unawaited(scanLocalFolders(ref));
     final waiting = _unreadable
         .where((u) => u.reason == UnreadableReason.notDownloaded)
         .length;
@@ -443,13 +463,27 @@ Future<(Set<int>, Set<int>)> _settleMissing(
 Future<void> downloadLocalTitle(Ref ref, String link) async {
   final keepAlive = ref.keepAlive();
   try {
-    final path = await resolveLocalArchivePath(link);
+    String same(String path) =>
+        comparablePath(path, ignoreCase: foldersIgnoreCase);
+    final path = same(await resolveLocalArchivePath(link));
     final waiting = [
       for (final f in LocalDirectoryAccess.notDownloaded)
-        if (f == path || p.isWithin(path, f)) f,
+        if (same(f) == path || p.isWithin(path, same(f))) f,
     ];
-    if (waiting.isEmpty) return;
-    await Future.wait(waiting.map(LocalDirectoryAccess.ensureDownloaded));
+    if (waiting.isNotEmpty) {
+      botToast(localizedMessage((l) => l.downloading_file));
+      final results = await Future.wait(
+        waiting.map(LocalDirectoryAccess.download),
+      );
+      if (results.contains(DownloadResult.timedOut)) {
+        botToast(localizedMessage((l) => l.book_still_downloading));
+      } else if (results.contains(DownloadResult.failed)) {
+        botToast(
+          localizedMessage((l) => l.local_icloud_download_failed),
+          tone: ShioriToastTone.error,
+        );
+      }
+    }
     await scanLocalFolders(ref);
   } finally {
     keepAlive.close();
@@ -472,12 +506,45 @@ Future<bool> _onWifi() async {
   }
 }
 
-/// Makes [path] available to read, downloading it first if iCloud Drive
-/// keeps it off the device (on Wi-Fi).
-Future<bool> _onDevice(String path) async {
+/// Files this scan found iCloud Drive keeps off the device, to download once
+/// it is over.
+final _toDownload = <String>{};
+
+/// The files being downloaded for the scans.
+final _downloading = <String>{};
+
+/// Whether [path] is on the device to read. One iCloud Drive keeps off it is
+/// downloaded after the scan, so a slow download holds up no other book.
+bool _onDevice(String path) {
   if (!LocalDirectoryAccess.notDownloaded.contains(path)) return true;
-  if (!await _onWifi()) return false;
-  return LocalDirectoryAccess.ensureDownloaded(path);
+  _toDownload.add(path);
+  return false;
+}
+
+/// Downloads the files the scan found iCloud Drive keeps off the device, on
+/// Wi-Fi, a few at a time and the first volume first; each one in starts a
+/// scan, which reads it. One still downloading after a minute is tried again
+/// by a later scan.
+Future<void> _downloadThenScan(Ref ref) async {
+  final queue = _toDownload.difference(_downloading).toList()
+    ..sort(compareNatural);
+  _toDownload.clear();
+  if (queue.isEmpty || !await _onWifi()) return;
+  _downloading.addAll(queue);
+  Future<void> next() async {
+    while (queue.isNotEmpty) {
+      final path = queue.removeAt(0);
+      try {
+        if (await LocalDirectoryAccess.ensureDownloaded(path)) {
+          unawaited(scanLocalFolders(ref));
+        }
+      } finally {
+        _downloading.remove(path);
+      }
+    }
+  }
+
+  await Future.wait([for (var i = 0; i < 3; i++) next()]);
 }
 
 /// A file or image folder found in a title's folder: its stamp ('' when
@@ -538,13 +605,20 @@ Future<_Found?> _found(
 
 /// The local titles and chapters already saved, read once per scan.
 class _Existing {
-  _Existing(this.mangas, this.chaptersByManga);
+  _Existing(this.mangas, this.chaptersByManga, this.shadowed);
 
   /// Titles by virtual path.
   final Map<String, Manga> mangas;
   final Map<int, List<Chapter>> chaptersByManga;
+
+  /// Second rows of a title that were read or are in the library, so not
+  /// dropped: kept off the Local page.
+  final Set<int> shadowed;
 }
 
+/// The saved titles, one row per file: of two (a scan and a sync that met, or
+/// a folder renamed onto one that left), the one in the library or read is
+/// kept, and the other dropped unless it was used too.
 Future<_Existing> _loadExisting(List<LocalFolder> localFolders) async {
   final mangas = await mangaRepository.getAllLocal();
   final chapters = await chapterRepository.getAllByMangaIds(
@@ -554,10 +628,29 @@ Future<_Existing> _loadExisting(List<LocalFolder> localFolders) async {
   for (final chap in chapters) {
     chaptersByManga.putIfAbsent(chap.mangaId!, () => []).add(chap);
   }
-  return _Existing({
+  final rows = [
     for (final m in mangas)
-      localVirtualPathFromStoredPath(m.link!, localFolders): m,
-  }, chaptersByManga);
+      (
+        id: m.id!,
+        link: localVirtualPathFromStoredPath(m.link!, localFolders),
+        favorite: m.favorite == true,
+        used: titleHasProgress(m, chaptersByManga[m.id] ?? const <Chapter>[]),
+      ),
+  ];
+  final (:keep, :drop, :shadowed) = oneRowPerTitle(rows);
+  final byId = {for (final m in mangas) m.id!: m};
+  if (drop.isNotEmpty) {
+    AppLogger.log('[local] dropping ${drop.length} second rows of a title');
+    await mangaRepository.wipeMangas([for (final id in drop) byId[id]!]);
+  }
+  return _Existing(
+    {
+      for (final MapEntry(key: link, value: id) in keep.entries)
+        link: byId[id]!,
+    },
+    chaptersByManga,
+    shadowed,
+  );
 }
 
 /// Scans one folder and saves what it holds, title by title.
@@ -740,7 +833,7 @@ Future<_Listing> _scanDirectory(
     plan.moved.addAll(carried);
     if (itemType == ItemType.manga &&
         manga.customCoverImage == null &&
-        await _onDevice(file.path)) {
+        _onDevice(file.path)) {
       final cover = await (await _readMangaFolderCover(ref, const [], [
         file,
       ]))?.fitCover();
@@ -860,7 +953,7 @@ Future<_Listing> _scanDirectory(
           coverStamp: manga.coverStamp,
           folderStamp: folderStamp,
         ) &&
-        await _onDevice(coverFile.path)) {
+        _onDevice(coverFile.path)) {
       coverTag = folderCoverTag(folderStamp);
       try {
         coverBytes = await coverFile.readAsBytes();
@@ -893,7 +986,7 @@ Future<_Listing> _scanDirectory(
     }
 
     final detailsFile = files.where((f) => isDetailsFile(f.path)).firstOrNull;
-    if (detailsFile != null) {
+    if (detailsFile != null && _onDevice(detailsFile.path)) {
       try {
         final details = TitleDetails.parse(await detailsFile.readAsString());
         // Read on every scan, but only a change marks the title as changed.
@@ -1120,9 +1213,9 @@ Future<void> _saveTitle(
     final chapterPath = file.path;
     final virtualChapterPath = file.virtualPath;
     if (manga.itemType == ItemType.novel) {
-      // Not downloaded and on cellular: the book is listed, and its sections
-      // are read on Wi-Fi or when it's opened.
-      if (!await _onDevice(chapterPath)) {
+      // Not downloaded: the book is listed, and its sections are read once it
+      // is (after the scan on Wi-Fi, or when it's opened).
+      if (!_onDevice(chapterPath)) {
         _unreadable.add(
           UnreadableFile(
             path: virtualChapterPath,
@@ -1150,12 +1243,17 @@ Future<void> _saveTitle(
         _unreadable.add(_cantRead(chapterPath, virtualChapterPath, plan.path));
         continue;
       }
+      // The size and date it had when read: a book still arriving is read
+      // again once it has changed.
+      final read = file.stamp.isNotEmpty
+          ? file.stamp
+          : await _stamp(chapterPath);
       try {
         book = await readEpubStructureInIsolate(chapterPath);
       } catch (e) {
         AppLogger.log('[local] cannot read the book $chapterPath: $e');
         debugPrint('[LocalLibraryScanner] cannot read the book: $e');
-        _unreadableStamps[chapterPath] = await _stamp(chapterPath);
+        _unreadableStamps[chapterPath] = read;
         _unreadableErrors[chapterPath] = '$e';
         _unreadable.add(_cantRead(chapterPath, virtualChapterPath, plan.path));
         continue;
@@ -1261,9 +1359,12 @@ Future<void> _saveTitle(
   if (saved && readBooks) await numberBookFilesAsOne(manga, localFolders);
 }
 
+/// Whether a title this scan found new came by sync while it ran.
+var _syncedMeanwhile = false;
+
 /// Writes [chapters] and, when [saveTitle], [scanned] in one transaction, so
 /// a title never exists without the chapters read for it. False when the
-/// title was deleted while the scan ran. A title in the library has what the
+/// title was deleted, or a new one came by sync, while the scan ran. A title in the library has what the
 /// scan changed in it for sync stamped: outside it the scan's writes are not
 /// edits to upload.
 Future<bool> _saveRows(
@@ -1281,6 +1382,15 @@ Future<bool> _saveRows(
       if (stored == null) return false;
       titleChanged = titleSyncedFieldsChanged(stored, scanned);
       title = _withScan(stored, scanned);
+    } else if (await mangaRepository.findLocalByLink(
+          scanned.link!,
+          scanned.itemType,
+        ) !=
+        null) {
+      // It came by sync while the scan ran: the next scan reads the book
+      // into that row, with the chapters and progress it brought.
+      _syncedMeanwhile = true;
+      return false;
     }
     final now = title.favorite == true
         ? DateTime.now().millisecondsSinceEpoch
@@ -1484,8 +1594,7 @@ Future<Uint8List?> _readMangaFolderCover(
   final archives = files.where((file) => isArchiveFile(file.path)).toList()
     ..sort((a, b) => a.path.compareTo(b.path));
   for (final archive in archives) {
-    if (!await _onDevice(archive.path) ||
-        await _knownUnreadable(archive.path)) {
+    if (!_onDevice(archive.path) || await _knownUnreadable(archive.path)) {
       continue;
     }
     try {

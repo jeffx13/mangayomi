@@ -1823,6 +1823,7 @@
   "book_not_added": "“{folder}”에 접근할 수 없어 아무것도 추가하지 못했습니다. 설정의 다운로드에서 폴더를 다시 선택하세요.",
   "book_folder_not_set_up": "이 기기에 없음: 폴더 “{folder}”이(가) 설정되어 있지 않습니다. 이 책이 있는 폴더를 추가하면 열립니다.",
   "book_still_downloading": "iCloud가 아직 이 책을 다운로드하는 중입니다. 잠시 후 다시 시도하세요.",
+  "local_icloud_download_failed": "iCloud에서 이 책을 다운로드하지 못했습니다. 연결을 확인하고 다시 시도하세요.",
   "book_downloading": "{name}({size}) 다운로드 중…",
   "book_downloading_name": "{name} 다운로드 중…",
   "book_format_unsupported": "{format} 책은 지원되지 않습니다: {message}",

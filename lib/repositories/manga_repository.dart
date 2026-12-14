@@ -107,6 +107,16 @@ class MangaRepository {
       .itemTypeEqualTo(itemType)
       .findFirstSync();
 
+  /// The local title of [itemType] saved at [link], for a write transaction.
+  Future<Manga?> findLocalByLink(String link, ItemType itemType) => isar.mangas
+      .filter()
+      .sourceEqualTo('local')
+      .and()
+      .linkEqualTo(link)
+      .and()
+      .itemTypeEqualTo(itemType)
+      .findFirst();
+
   /// The titles of the local folders of [itemType].
   List<Manga> getLocalByItemType(ItemType itemType) => isar.mangas
       .filter()

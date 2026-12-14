@@ -4943,6 +4943,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get book_still_downloading => 'iCloud 仍在下载这本书。请稍后再试。';
 
   @override
+  String get local_icloud_download_failed => 'iCloud 无法下载这本书。请检查网络连接后重试。';
+
+  @override
   String book_downloading(String name, String size) {
     return '正在下载 $name（$size）…';
   }

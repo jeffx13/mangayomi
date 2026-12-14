@@ -5004,6 +5004,10 @@ class AppLocalizationsJa extends AppLocalizations {
       'iCloud がまだこの本をダウンロード中です。しばらくしてからもう一度お試しください。';
 
   @override
+  String get local_icloud_download_failed =>
+      'iCloud からこの本をダウンロードできませんでした。接続を確認して、もう一度お試しください。';
+
+  @override
   String book_downloading(String name, String size) {
     return '$name（$size）をダウンロード中…';
   }

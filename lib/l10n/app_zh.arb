@@ -1864,6 +1864,7 @@
   "book_not_added": "无法访问“{folder}”，所以没有添加任何内容。请在“设置”“下载”中重新选择该文件夹。",
   "book_folder_not_set_up": "不在此设备上：此设备尚未设置文件夹“{folder}”。添加这本书所在的文件夹后即可打开。",
   "book_still_downloading": "iCloud 仍在下载这本书。请稍后再试。",
+  "local_icloud_download_failed": "iCloud 无法下载这本书。请检查网络连接后重试。",
   "book_downloading": "正在下载 {name}（{size}）…",
   "book_downloading_name": "正在下载 {name}…",
   "book_format_unsupported": "不支持 {format} 格式的书：{message}",

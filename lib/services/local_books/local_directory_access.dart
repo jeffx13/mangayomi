@@ -76,18 +76,27 @@ class LocalDirectoryAccess {
       'path': path,
     });
     if (result == null) return null;
-    final entries = [
-      for (final entry in result.whereType<Map>())
+    // A file iCloud Drive is downloading can be listed twice, as itself and
+    // as its placeholder: the file itself is the one.
+    final byPath = <String, Map>{};
+    for (final entry in result.whereType<Map>()) {
+      final file = entry['path'] as String? ?? '';
+      final seen = byPath[file];
+      if (file.isNotEmpty && (seen == null || seen['downloaded'] == 'no')) {
+        byPath[file] = entry;
+      }
+    }
+    refreshNotDownloaded(notDownloaded, path, [
+      for (final MapEntry(key: file, value: entry) in byPath.entries)
+        if (entry['downloaded'] == 'no') file,
+    ]);
+    return [
+      for (final MapEntry(key: file, value: entry) in byPath.entries)
         LocalDirectoryEntry(
-          path: entry['path'] as String? ?? '',
+          path: file,
           type: entry['type'] as String? ?? 'other',
         ),
-    ].where((entry) => entry.path.isNotEmpty).toList();
-    refreshNotDownloaded(notDownloaded, path, [
-      for (final entry in result.whereType<Map>())
-        if (entry['downloaded'] == 'no') entry['path'] as String? ?? '',
-    ]);
-    return entries;
+    ];
   }
 
   /// Where iOS's saved access now places the folder at [path] (a folder

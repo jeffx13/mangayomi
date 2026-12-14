@@ -268,6 +268,52 @@ void main() {
     },
   );
 
+  /// A second row of [manga]'s book, as a sync that met a scan leaves one.
+  Manga secondRow(Manga manga) => Manga(
+    source: 'local',
+    author: '',
+    artist: '',
+    genre: [],
+    imageUrl: '',
+    lang: '',
+    link: manga.link,
+    name: manga.name,
+    status: Status.unknown,
+    description: '',
+    isLocalArchive: true,
+    itemType: manga.itemType,
+    sourceId: null,
+  );
+
+  test('two rows of one book become the one in the library', () async {
+    addFolder('Shelf');
+    writeEpub(p.join(root.path, 'Shelf', 'Dune.epub'), 'Dune');
+    await scanLocalFolders(ref);
+    final synced = added(secondRow(titles().single));
+    db.writeTxnSync(() => db.mangas.putSync(synced));
+
+    await scanLocalFolders(ref);
+
+    final kept = titles().single;
+    expect(kept.id, synced.id, reason: 'the row nobody used goes');
+    expect(chaptersOf(kept), hasLength(2), reason: 'the book is read into it');
+  });
+
+  test('a second row someone read stays, off the Local page', () async {
+    addFolder('Shelf');
+    writeEpub(p.join(root.path, 'Shelf', 'Dune.epub'), 'Dune');
+    await scanLocalFolders(ref);
+    final read = titles().single..lastRead = 1;
+    final synced = added(secondRow(read));
+    db.writeTxnSync(() => db.mangas.putAllSync([read, synced]));
+
+    await scanLocalFolders(ref);
+
+    expect(titles(), hasLength(2), reason: 'its progress is kept');
+    final report = container.read(localScanReportStateProvider);
+    expect(report.unlistedIds, {read.id});
+  });
+
   test('a copy of a book is a title of its own', () async {
     addFolder('Shelf');
     final file = writeEpub(p.join(root.path, 'Shelf', 'Dune.epub'), 'Dune');

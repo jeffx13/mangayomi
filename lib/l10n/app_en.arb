@@ -1952,6 +1952,7 @@
   "book_folder_not_set_up": "Not on this device: the folder “{folder}” isn't set up here. Add the folder this book is in, and it opens.",
   "@book_folder_not_set_up": {"placeholders": {"folder": {"type": "String"}}},
   "book_still_downloading": "iCloud is still downloading this book. Try again in a moment.",
+  "local_icloud_download_failed": "iCloud couldn't download this book. Check the connection and try again.",
   "book_downloading": "Downloading {name} ({size})…",
   "@book_downloading": {"placeholders": {"name": {"type": "String"}, "size": {"type": "String"}}},
   "book_downloading_name": "Downloading {name}…",

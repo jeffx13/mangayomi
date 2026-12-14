@@ -26,6 +26,32 @@ Manga title({
 )..updatedAt = updatedAt;
 
 void main() {
+  test('one row per title: the one in the library or read stays', () {
+    TitleRow row(
+      int id,
+      String link, {
+      bool favorite = false,
+      bool used = false,
+    }) => (id: id, link: link, favorite: favorite, used: used);
+    final r = oneRowPerTitle([
+      row(1, 'Books/Dune.epub'),
+      row(2, 'Books/Dune.epub', favorite: true),
+      row(3, 'Books/Emma.epub', used: true),
+      row(4, 'Books/Emma.epub'),
+      row(5, 'Books/Emma.epub', used: true),
+      row(6, 'Books/Solo.epub'),
+      row(7, ''),
+      row(8, ''),
+    ]);
+    expect(r.keep, {
+      'Books/Dune.epub': 2,
+      'Books/Emma.epub': 3,
+      'Books/Solo.epub': 6,
+    });
+    expect(r.drop, unorderedEquals([1, 4]));
+    expect(r.shadowed, {5});
+  });
+
   group('ScanGate', () {
     test('requests made during a scan share one more scan', () async {
       final gate = ScanGate<int>();

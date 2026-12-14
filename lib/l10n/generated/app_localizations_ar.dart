@@ -5116,6 +5116,10 @@ class AppLocalizationsAr extends AppLocalizations {
       'iCloud is still downloading this book. Try again in a moment.';
 
   @override
+  String get local_icloud_download_failed =>
+      'iCloud couldn\'t download this book. Check the connection and try again.';
+
+  @override
   String book_downloading(String name, String size) {
     return 'Downloading $name ($size)…';
   }
