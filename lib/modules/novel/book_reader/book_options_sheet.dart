@@ -7,6 +7,7 @@ import 'package:mangayomi/modules/novel/book_reader/book_reader_options.dart';
 import 'package:mangayomi/modules/novel/widgets/novel_settings_controls.dart';
 import 'package:mangayomi/modules/reader_common/utils/reader_orientation.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
+import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:shiori/shiori.dart';
 
 /// The Aa panel: theme, size, font, layout and the status line. Changes
@@ -25,7 +26,7 @@ void showBookOptions(BuildContext context, {required bool web}) {
         initialChildSize: 0.5,
         minChildSize: 0.3,
         maxChildSize: 0.92,
-        builder: (context, scroll) => _Options(scroll: scroll, web: web),
+        builder: (context, scroll) => BookOptions(scroll: scroll, web: web),
       ),
     ),
   );
@@ -36,10 +37,13 @@ String _hex(int argb) =>
 
 int _argb(String hex) => 0xFF000000 | int.parse(hex.substring(1), radix: 16);
 
-class _Options extends ConsumerWidget {
-  const _Options({required this.scroll, required this.web});
-  final ScrollController scroll;
-  final bool web;
+/// The panel's options; Settings shows them too.
+class BookOptions extends ConsumerWidget {
+  const BookOptions({super.key, this.scroll, this.web});
+  final ScrollController? scroll;
+
+  /// Whether the open book is a web novel; null in Settings, for both kinds.
+  final bool? web;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -47,7 +51,8 @@ class _Options extends ConsumerWidget {
     final notifier = ref.read(bookReaderOptionsProvider.notifier);
     void set(void Function(BookReaderOptions o) change) => notifier.set(change);
     final l10n = context.l10n;
-    final paged = o.view(web) == 'paged';
+    final kinds = web == null ? const [false, true] : [web!];
+    final views = {for (final kind in kinds) o.view(kind)};
     final themeNames = {
       'auto': l10n.book_theme_auto,
       'white': l10n.book_theme_white,
@@ -59,6 +64,11 @@ class _Options extends ConsumerWidget {
       'custom': l10n.book_theme_custom,
     };
     final scheme = Theme.of(context).colorScheme;
+    // A letter is taller than it is wide, and would make an oval.
+    final round = IconButton.styleFrom(
+      fixedSize: const Size.square(44),
+      padding: EdgeInsets.zero,
+    );
 
     Widget heading(String text) => Padding(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 6),
@@ -80,11 +90,10 @@ class _Options extends ConsumerWidget {
           for (final e in labels.entries)
             ButtonSegment(
               value: e.key,
-              label: Text(
-                e.value,
-                maxLines: 1,
-                softWrap: false,
-                overflow: TextOverflow.ellipsis,
+              // Smaller rather than cut short.
+              label: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(e.value, softWrap: false),
               ),
             ),
         ],
@@ -130,9 +139,12 @@ class _Options extends ConsumerWidget {
 
     return ListView(
       controller: scroll,
-      padding: const EdgeInsets.only(bottom: 24),
+      padding: web == null
+          ? pageInsets(context) + const EdgeInsets.symmetric(vertical: 8)
+          : const EdgeInsets.only(bottom: 24),
       children: [
-        const ReaderScreenBrightnessRow(),
+        // Settings has it, and the lookup's options, in tabs of their own.
+        if (web != null) const ReaderScreenBrightnessRow(),
         // Themes, each drawn in its own colors, as tall as their labels
         SizedBox(
           height: 68 + MediaQuery.textScalerOf(context).scale(16),
@@ -180,9 +192,14 @@ class _Options extends ConsumerWidget {
           child: Row(
             children: [
               IconButton.filledTonal(
+                style: round,
                 tooltip: l10n.decrease,
-                // shiori: a small and a large A stand for the text size
-                icon: const Text('A', style: TextStyle(fontSize: 14)),
+                icon: const Text(
+                  'A',
+                  // shiori: a small and a large A stand for the text size
+                  style: TextStyle(fontSize: 14),
+                  textScaler: TextScaler.noScaling,
+                ),
                 onPressed: o.fontSize <= 50
                     ? null
                     : () => set((x) => x.fontSize -= 10),
@@ -194,9 +211,14 @@ class _Options extends ConsumerWidget {
                 ),
               ),
               IconButton.filledTonal(
+                style: round,
                 tooltip: l10n.increase,
-                // shiori: a small and a large A stand for the text size
-                icon: const Text('A', style: TextStyle(fontSize: 22)),
+                icon: const Text(
+                  'A',
+                  // shiori: a small and a large A stand for the text size
+                  style: TextStyle(fontSize: 22),
+                  textScaler: TextScaler.noScaling,
+                ),
                 onPressed: o.fontSize >= 300
                     ? null
                     : () => set((x) => x.fontSize += 10),
@@ -228,21 +250,26 @@ class _Options extends ConsumerWidget {
           ),
         ),
         // Views and movement
-        heading(l10n.book_view),
-        choice(
-          o.view(web),
-          {'paged': l10n.book_view_pages, 'scrolled': l10n.book_view_scroll},
-          (v) {
-            set((x) => web ? x.webView = v : x.bookView = v);
-          },
-        ),
-        if (!paged)
+        for (final kind in kinds) ...[
+          heading(
+            web != null
+                ? l10n.book_view
+                : kind
+                ? l10n.book_view_web
+                : l10n.book_view_books,
+          ),
+          choice(o.view(kind), {
+            'paged': l10n.book_view_pages,
+            'scrolled': l10n.book_view_scroll,
+          }, (v) => set((x) => kind ? x.webView = v : x.bookView = v)),
+        ],
+        if (views.contains('scrolled'))
           toggle(
             l10n.book_stop_at_chapter_ends,
             o.stopAtChapterEnds,
             (v) => set((x) => x.stopAtChapterEnds = v),
           ),
-        if (paged) ...[
+        if (views.contains('paged')) ...[
           heading(l10n.book_page_turn),
           choice(o.pageTurn, {
             'slide': l10n.book_turn_slide,
@@ -331,7 +358,7 @@ class _Options extends ConsumerWidget {
           (v) => set((x) => x.hyphenate = v),
         ),
         toggle(l10n.book_bold, o.bold, (v) => set((x) => x.bold = v)),
-        if (!web)
+        if (web != true)
           toggle(
             l10n.book_publisher_styles,
             o.publisherStyles,
@@ -369,8 +396,7 @@ class _Options extends ConsumerWidget {
           o.showPercent,
           (v) => set((x) => x.showPercent = v),
         ),
-        heading(l10n.book_lookup),
-        const LookupSettings(),
+        if (web != null) ...[heading(l10n.book_lookup), const LookupSettings()],
         const SizedBox(height: 8),
         const Center(child: _ResetButton()),
       ],
@@ -464,10 +490,12 @@ class _ThemeSwatch extends StatelessWidget {
                 ),
                 alignment: Alignment.center,
                 child: selected
-                    ? Icon(
-                        Symbols.check_rounded,
-                        // shiori: readable on both halves of the Auto swatch
-                        color: auto ? Colors.grey : colors.fg,
+                    // On a disc of its own, to show on both halves of Auto.
+                    ? CircleAvatar(
+                        radius: 14,
+                        backgroundColor: scheme.primary,
+                        foregroundColor: scheme.onPrimary,
+                        child: const Icon(Symbols.check_rounded, size: 20),
                       )
                     : auto
                     ? null

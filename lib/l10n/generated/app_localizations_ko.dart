@@ -6150,6 +6150,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get book_view => '보기';
 
   @override
+  String get book_view_books => '책 보기';
+
+  @override
+  String get book_view_web => '웹소설 보기';
+
+  @override
   String get book_view_pages => '페이지';
 
   @override

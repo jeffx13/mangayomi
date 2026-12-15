@@ -6313,6 +6313,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get book_view => 'View';
 
   @override
+  String get book_view_books => 'View of books';
+
+  @override
+  String get book_view_web => 'View of web novels';
+
+  @override
   String get book_view_pages => 'Pages';
 
   @override

@@ -6052,6 +6052,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get book_view => '阅读方式';
 
   @override
+  String get book_view_books => '书籍的阅读方式';
+
+  @override
+  String get book_view_web => '网络小说的阅读方式';
+
+  @override
   String get book_view_pages => '翻页';
 
   @override

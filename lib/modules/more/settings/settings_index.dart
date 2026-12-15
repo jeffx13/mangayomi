@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:mangayomi/modules/reader_common/utils/reader_orientation.dart';
+import 'package:mangayomi/services/http/m_client.dart' show hasWebView;
 import 'package:mangayomi/services/screen_brightness.dart';
 import 'package:mangayomi/services/volume_keys.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
@@ -1243,51 +1244,54 @@ final settingsIndex = <SettingsEntry>[
     section: (l) => l.novel_reader,
     route: '/novelReaderMode',
   ),
-  SettingsEntry(
-    title: (l) => l.font_size,
-    section: (l) => l.novel_reader,
-    route: '/novelReaderMode',
-  ),
-  SettingsEntry(
-    title: (l) => l.line_height,
-    section: (l) => l.novel_reader,
-    route: '/novelReaderMode',
-  ),
-  SettingsEntry(
-    title: (l) => l.padding,
-    section: (l) => l.novel_reader,
-    route: '/novelReaderMode',
-  ),
-  SettingsEntry(
-    title: (l) => l.text_align,
-    section: (l) => l.novel_reader,
-    route: '/novelReaderMode',
-  ),
-  SettingsEntry(
-    title: (l) => l.reading_mode,
-    section: (l) => l.novel_reader,
-    route: '/novelReaderMode',
-  ),
-  SettingsEntry(
-    title: (l) => l.page_mode,
-    section: (l) => l.novel_reader,
-    route: '/novelReaderMode',
-  ),
-  SettingsEntry(
-    title: (l) => l.show_scroll_percentage,
-    section: (l) => l.novel_reader,
-    route: '/novelReaderMode',
-  ),
-  SettingsEntry(
-    title: (l) => l.auto_scroll,
-    section: (l) => l.novel_reader,
-    route: '/novelReaderMode',
-  ),
-  SettingsEntry(
-    title: (l) => l.remove_extra_paragraph_spacing,
-    section: (l) => l.novel_reader,
-    route: '/novelReaderMode',
-  ),
+  // The book reader's options, or the old reader's where no web view can show
+  // a book's page.
+  for (final title
+      in hasWebView
+          ? [
+              (AppLocalizations l) => l.theme,
+              (AppLocalizations l) => l.font_size,
+              (AppLocalizations l) => l.book_font,
+              (AppLocalizations l) => l.book_view_books,
+              (AppLocalizations l) => l.book_view_web,
+              (AppLocalizations l) => l.book_stop_at_chapter_ends,
+              (AppLocalizations l) => l.book_page_turn,
+              (AppLocalizations l) => l.book_two_pages,
+              (AppLocalizations l) => l.book_taps,
+              (AppLocalizations l) => l.book_line_spacing,
+              (AppLocalizations l) => l.book_margins,
+              (AppLocalizations l) => l.book_line_length,
+              (AppLocalizations l) => l.book_character_spacing,
+              (AppLocalizations l) => l.book_word_spacing,
+              (AppLocalizations l) => l.book_paragraphs,
+              (AppLocalizations l) => l.book_justify,
+              (AppLocalizations l) => l.book_hyphenate,
+              (AppLocalizations l) => l.book_bold,
+              (AppLocalizations l) => l.book_publisher_styles,
+              (AppLocalizations l) => l.book_horizontal_text,
+              (AppLocalizations l) => l.book_line_guide,
+              (AppLocalizations l) => l.book_show_page,
+              (AppLocalizations l) => l.book_show_pages_left,
+              (AppLocalizations l) => l.book_show_time_left,
+              (AppLocalizations l) => l.book_show_percent,
+            ]
+          : [
+              (AppLocalizations l) => l.theme,
+              (AppLocalizations l) => l.font_size,
+              (AppLocalizations l) => l.line_height,
+              (AppLocalizations l) => l.padding,
+              (AppLocalizations l) => l.text_align,
+              (AppLocalizations l) => l.reading_mode,
+              (AppLocalizations l) => l.page_mode,
+              (AppLocalizations l) => l.show_scroll_percentage,
+              (AppLocalizations l) => l.auto_scroll,
+              (AppLocalizations l) => l.remove_extra_paragraph_spacing,
+            ])
+    SettingsEntry(
+      title: title,
+      section: (l) => l.novel_reader,
+      route: '/novelReaderMode',
+    ),
   for (final title in [
     (AppLocalizations l) => l.book_dictionary,
     (AppLocalizations l) => l.book_translator,

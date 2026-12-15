@@ -8,6 +8,7 @@ import 'package:mangayomi/modules/novel/novel_reader_controller_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/modules/novel/widgets/novel_settings_controls.dart';
 import 'package:mangayomi/modules/more/settings/reader/reader_switches.dart';
+import 'package:mangayomi/services/http/m_client.dart' show hasWebView;
 import 'package:mangayomi/services/volume_keys.dart';
 import 'package:mangayomi/modules/reader_common/utils/reader_orientation.dart';
 
@@ -53,15 +54,17 @@ class GeneralSettingsTab extends ConsumerWidget {
               ref.read(keepScreenOnReaderStateProvider.notifier).set(value);
             },
           ),
-          NovelSwitchSetting(
-            title: context.l10n.show_scroll_percentage,
-            value: ref.watch(novelShowScrollPercentageStateProvider),
-            onChanged: (value) {
-              ref
-                  .read(novelShowScrollPercentageStateProvider.notifier)
-                  .set(value);
-            },
-          ),
+          // The book reader has its own status line, spacing and taps.
+          if (!hasWebView)
+            NovelSwitchSetting(
+              title: context.l10n.show_scroll_percentage,
+              value: ref.watch(novelShowScrollPercentageStateProvider),
+              onChanged: (value) {
+                ref
+                    .read(novelShowScrollPercentageStateProvider.notifier)
+                    .set(value);
+              },
+            ),
           if (hasActiveSession)
             ListenableBuilder(
               listenable: Listenable.merge([
@@ -112,23 +115,26 @@ class GeneralSettingsTab extends ConsumerWidget {
                 );
               },
             ),
-          NovelSwitchSetting(
-            title: context.l10n.remove_extra_paragraph_spacing,
-            value: ref.watch(novelRemoveExtraParagraphSpacingStateProvider),
-            onChanged: (value) {
-              ref
-                  .read(novelRemoveExtraParagraphSpacingStateProvider.notifier)
-                  .set(value);
-            },
-          ),
-
-          NovelSwitchSetting(
-            title: context.l10n.use_page_tap_zones,
-            value: ref.watch(novelTapToScrollStateProvider),
-            onChanged: (value) {
-              ref.read(novelTapToScrollStateProvider.notifier).set(value);
-            },
-          ),
+          if (!hasWebView) ...[
+            NovelSwitchSetting(
+              title: context.l10n.remove_extra_paragraph_spacing,
+              value: ref.watch(novelRemoveExtraParagraphSpacingStateProvider),
+              onChanged: (value) {
+                ref
+                    .read(
+                      novelRemoveExtraParagraphSpacingStateProvider.notifier,
+                    )
+                    .set(value);
+              },
+            ),
+            NovelSwitchSetting(
+              title: context.l10n.use_page_tap_zones,
+              value: ref.watch(novelTapToScrollStateProvider),
+              onChanged: (value) {
+                ref.read(novelTapToScrollStateProvider.notifier).set(value);
+              },
+            ),
+          ],
           // The same switches as the manga reader's: one setting for both.
           if (VolumeKeys.isSupported) ...[
             const ReaderSwitchRow(ReaderSwitch.volumeKeysPaging),

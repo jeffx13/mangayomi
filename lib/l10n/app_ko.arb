@@ -2136,6 +2136,8 @@
   "book_font": "글꼴",
   "book_font_original": "원본",
   "book_view": "보기",
+  "book_view_books": "책 보기",
+  "book_view_web": "웹소설 보기",
   "book_view_pages": "페이지",
   "book_view_scroll": "스크롤",
   "book_stop_at_chapter_ends": "장 끝에서 멈추기",

@@ -2177,6 +2177,8 @@
   "book_font": "字体",
   "book_font_original": "原书字体",
   "book_view": "阅读方式",
+  "book_view_books": "书籍的阅读方式",
+  "book_view_web": "网络小说的阅读方式",
   "book_view_pages": "翻页",
   "book_view_scroll": "滚动",
   "book_stop_at_chapter_ends": "在章节末尾停下",

@@ -24,6 +24,7 @@ import 'package:mangayomi/services/http/doh/doh_custom_store.dart';
 import 'package:mangayomi/services/http/cf_proxy_store.dart';
 import 'package:mangayomi/services/remote_webview/remote_webview_host.dart';
 import 'package:mangayomi/utils/localized_message.dart';
+import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:mangayomi/utils/constant.dart';
 import 'package:mangayomi/utils/error_toast.dart';
 
@@ -31,8 +32,7 @@ flutter_inappwebview.WebViewEnvironment? webViewEnvironment;
 
 /// Whether pages can be shown in a web view: Linux has none, and neither does
 /// Windows without WebView2.
-bool get hasWebView =>
-    !Platform.isLinux && (!Platform.isWindows || webViewEnvironment != null);
+bool get hasWebView => isMobile || isApple || webViewEnvironment != null;
 
 class MClient {
   MClient();

@@ -2332,6 +2332,8 @@
   "book_font": "Font",
   "book_font_original": "Original",
   "book_view": "View",
+  "book_view_books": "View of books",
+  "book_view_web": "View of web novels",
   "book_view_pages": "Pages",
   "book_view_scroll": "Scroll",
   "book_stop_at_chapter_ends": "Stop at chapter ends",

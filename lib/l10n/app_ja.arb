@@ -2238,6 +2238,8 @@
   "book_font": "フォント",
   "book_font_original": "オリジナル",
   "book_view": "表示",
+  "book_view_books": "本の表示",
+  "book_view_web": "ウェブ小説の表示",
   "book_view_pages": "ページ",
   "book_view_scroll": "スクロール",
   "book_stop_at_chapter_ends": "章の終わりで止める",

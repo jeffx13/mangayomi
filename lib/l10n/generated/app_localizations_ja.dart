@@ -6121,6 +6121,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get book_view => '表示';
 
   @override
+  String get book_view_books => '本の表示';
+
+  @override
+  String get book_view_web => 'ウェブ小説の表示';
+
+  @override
   String get book_view_pages => 'ページ';
 
   @override

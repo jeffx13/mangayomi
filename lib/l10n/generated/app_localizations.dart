@@ -10940,6 +10940,18 @@ abstract class AppLocalizations {
   /// **'View'**
   String get book_view;
 
+  /// No description provided for @book_view_books.
+  ///
+  /// In en, this message translates to:
+  /// **'View of books'**
+  String get book_view_books;
+
+  /// No description provided for @book_view_web.
+  ///
+  /// In en, this message translates to:
+  /// **'View of web novels'**
+  String get book_view_web;
+
   /// No description provided for @book_view_pages.
   ///
   /// In en, this message translates to:

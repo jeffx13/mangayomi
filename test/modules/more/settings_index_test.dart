@@ -33,7 +33,7 @@ void main() {
 
   // A row left out of the index cannot be found by search (#search-2).
   test('every settings row is in the index', () {
-    final indexed = RegExp(r'\(l\)\s*=>\s*l\.(\w+)')
+    final indexed = RegExp(r'\((?:AppLocalizations )?l\)\s*=>\s*l\.(\w+)')
         .allMatches(
           File('lib/modules/more/settings/settings_index.dart')
               .readAsStringSync(),
@@ -108,8 +108,10 @@ void main() {
       File('lib/modules/novel/widgets/novel_reader_settings_sheet.dart'),
       File('lib/modules/novel/widgets/novel_general_settings_tab.dart'),
       File('lib/modules/novel/tts/tts_settings_tab.dart'),
+      File('lib/modules/novel/book_reader/book_options_sheet.dart'),
+      File('lib/modules/lookup/book_lookup_settings.dart'),
     ].map((f) => f.readAsStringSync()).join('\n');
-    final stale = RegExp(r'\(l\)\s*=>\s*l\.(\w+)')
+    final stale = RegExp(r'\((?:AppLocalizations )?l\)\s*=>\s*l\.(\w+)')
         .allMatches(
           File('lib/modules/more/settings/settings_index.dart')
               .readAsStringSync(),
