@@ -6,7 +6,6 @@ import 'package:mangayomi/modules/manga/detail/widgets/chapter_selection_reset_s
 import 'package:mangayomi/modules/manga/detail/widgets/chapter_quick_filters.dart';
 import 'package:shiori/shiori.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mangayomi/eval/model/m_bridge.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/library/providers/library_filter_provider.dart';
@@ -24,7 +23,6 @@ import 'package:mangayomi/modules/manga/detail/widgets/manga_info_header.dart';
 import 'package:mangayomi/modules/manga/detail/widgets/chapter_list_tile_widget.dart';
 import 'package:mangayomi/modules/manga/download/providers/download_provider.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
-import 'package:mangayomi/repositories/download_repository.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/modules/widgets/bottom_select_bar.dart';
 import 'package:mangayomi/modules/widgets/error_state.dart';
@@ -167,34 +165,12 @@ class _MangaDetailViewState extends ConsumerState<MangaDetailView> {
     );
   }
 
-  Future<void> _downloadChaptersWithDestination(
-    BuildContext context,
-    List<Chapter> chapters,
-  ) async {
-    // Already downloaded or queued: don't queue or count it again.
-    final chaptersToDownload = chapters
-        .where((c) => needsDownload(downloadRepository.getByChapterId(c.id)))
-        .toList();
-    if (chaptersToDownload.isEmpty) {
-      if (context.mounted) {
-        botToast(context.l10n.already_downloaded_or_queued, second: 3);
-      }
-      return;
-    }
-
-    // The container outlives the page, which may be left while this runs.
-    final container = ProviderScope.containerOf(context);
-    final queued = await downloadRepository.enqueueAll(chaptersToDownload);
-    container.invalidate(processDownloadsProvider());
-    container.read(processDownloadsProvider());
-    if (queued.isNotEmpty && context.mounted) {
-      botToast(
-        context.l10n.n_chapters_queued(queued.length),
-        second: 3,
-        tone: ShioriToastTone.success,
+  // The container outlives the page, which may be left while this runs.
+  Future<void> _download(BuildContext context, List<Chapter> chapters) =>
+      queueDownloads(
+        ProviderScope.containerOf(context, listen: false),
+        chapters,
       );
-    }
-  }
 
   Widget _buildWidget({required List<Chapter> chapters}) {
     final current = resumeChapterFor(
@@ -217,7 +193,7 @@ class _MangaDetailViewState extends ConsumerState<MangaDetailView> {
             isLocalArchive: isLocalArchive,
             chapters: chapters,
             offsetProvider: offetProvider,
-            onDownload: _downloadChaptersWithDestination,
+            onDownload: _download,
             onShowFilterMenu: _showDraggableMenu,
             onOverflowAction: _onDetailOverflow,
           ),
@@ -332,6 +308,13 @@ class _MangaDetailViewState extends ConsumerState<MangaDetailView> {
               final isDownloaded = chap
                   .where((c) => downloadedIds.contains(c.id))
                   .toSet();
+              final pending = ref.watch(pendingDownloadsProvider).asData?.value;
+              // Downloaded, or in the queue: Delete takes either away.
+              final withDownload = {
+                ...isDownloaded,
+                for (final c in chap)
+                  if (pending?.containsKey(c.id) ?? false) c,
+              };
               final selection = BottomSelectBar(
                 isVisible: isLongPressed,
                 actions: [
@@ -442,8 +425,8 @@ class _MangaDetailViewState extends ConsumerState<MangaDetailView> {
                         ref.read(chaptersListStateProvider.notifier).clear();
                       },
                     ),
-                  // Download for what isn't downloaded yet, Delete for what is;
-                  // a mixed selection gets both.
+                  // Download for what isn't downloaded yet, Delete for what is
+                  // or waits to be; a mixed selection gets both.
                   if (!isLocalArchive &&
                       isDownloaded.length < chap.length &&
                       !isTv)
@@ -451,7 +434,7 @@ class _MangaDetailViewState extends ConsumerState<MangaDetailView> {
                       tooltip: l10n.download,
                       icon: const Icon(Symbols.download_rounded),
                       onPressed: () async {
-                        await _downloadChaptersWithDestination(
+                        await _download(
                           context,
                           ref
                               .read(chaptersListStateProvider.notifier)
@@ -464,7 +447,7 @@ class _MangaDetailViewState extends ConsumerState<MangaDetailView> {
                       },
                     ),
                   // show delete button if local archive or downloaded
-                  if (isLocalArchive || isDownloaded.isNotEmpty)
+                  if (isLocalArchive || withDownload.isNotEmpty)
                     BottomSelectButton(
                       tooltip: l10n.delete,
                       icon: const Icon(Symbols.delete_rounded),
@@ -529,7 +512,7 @@ class _MangaDetailViewState extends ConsumerState<MangaDetailView> {
                                         idsToDelete,
                                       );
                                     }
-                                    for (final chapter in isDownloaded) {
+                                    for (final chapter in withDownload) {
                                       await chapter.deleteDownloadedFiles();
                                     }
                                     if (!mounted) return;

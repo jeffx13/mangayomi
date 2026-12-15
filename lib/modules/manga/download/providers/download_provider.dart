@@ -10,6 +10,7 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/widgets.dart';
 import 'package:mangayomi/eval/lib.dart';
 import 'package:mangayomi/eval/model/m_bridge.dart';
+import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/page.dart';
 import 'package:mangayomi/repositories/download_repository.dart';
@@ -47,16 +48,27 @@ import 'package:mangayomi/utils/utils.dart';
 import 'package:path/path.dart' as p;
 import 'package:flutter_riverpod/flutter_riverpod.dart' show WidgetRef;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:shiori/shiori.dart' show ShioriToastAction, ShioriToastTone;
 part 'download_provider.g.dart';
+
+/// What a download must wait for now, or null to go ahead, which it also does
+/// where the system cannot tell (Linux without NetworkManager).
+Future<DownloadWait?> _connectionWait(bool onlyOnWifi) async {
+  try {
+    return downloadWaitFor(
+      await Connectivity().checkConnectivity(),
+      onlyOnWifi: onlyOnWifi,
+    );
+  } catch (_) {
+    return null;
+  }
+}
 
 /// Holds the queue when the device cannot download now: reports it once and
 /// returns true, so the caller leaves the chapter queued. The queue restarts
 /// when the connection comes back.
 Future<bool> _holdForConnection(bool onlyOnWifi) async {
-  final wait = downloadWaitFor(
-    await Connectivity().checkConnectivity(),
-    onlyOnWifi: onlyOnWifi,
-  );
+  final wait = await _connectionWait(onlyOnWifi);
   if (wait == null) return false;
   if (downloadWait.value != wait) {
     downloadWait.value = wait;
@@ -79,6 +91,7 @@ Future<void> downloadChapter(
   VoidCallback? callback,
 }) async {
   final keepAlive = ref.keepAlive();
+  final container = ref.container;
   Future<void> progressWrites = Future.value();
   // Enqueue under the same write queue as consolidation before claiming an ID.
   // An old Updates/detail widget may still carry an ID merged during its click.
@@ -99,16 +112,18 @@ Future<void> downloadChapter(
   // start delay/jitter (#621) apply no matter how the download was started.
   final sourceKey = chapterSourceKey(chapter);
   var acquired = false;
+  var startAgain = false;
+  bool onlyOnWifi() => useWifi ?? ref.read(onlyOnWifiStateProvider) ?? false;
+  StreamSubscription<Object>? connection;
   try {
     final maxConcurrent = ref.read(allowConcurrentDownloadsStateProvider)
         ? ref.read(concurrentDownloadsStateProvider)
         : 1;
     final delaySeconds = ref.read(downloadDelaySecondsStateProvider);
     if (downloadRepository.getById(chapter.id!)?.isDownload == true) return;
-    final onlyOnWifi = useWifi ?? ref.read(onlyOnWifiStateProvider) ?? false;
     // Before the gate, so a queue that cannot run leaves at once instead of
     // taking a slot and the start delay for each chapter.
-    if (await _holdForConnection(onlyOnWifi)) {
+    if (await _holdForConnection(onlyOnWifi())) {
       keepAlive.close();
       return;
     }
@@ -126,10 +141,24 @@ Future<void> downloadChapter(
       return;
     }
     // The connection may have gone while it waited for its slot.
-    if (await _holdForConnection(onlyOnWifi)) {
+    if (await _holdForConnection(onlyOnWifi())) {
       keepAlive.close();
       return;
     }
+    // Off Wi-Fi, or asked to keep to it, while this runs: it stops where it is
+    // and waits in the queue, below.
+    var offWifi = false;
+    Future<void> stopOffWifi() async {
+      offWifi =
+          onlyOnWifi() && await _connectionWait(true) == DownloadWait.wifi;
+      if (offWifi) _stopDownload(chapter.id);
+    }
+
+    connection = Connectivity().onConnectivityChanged.listen(
+      (_) => stopOffWifi(),
+      onError: (Object _) {},
+    );
+    ref.listen(onlyOnWifiStateProvider, (_, _) => stopOffWifi());
 
     List<PageUrl> pageUrls = [];
     List<PageUrl> pages = [];
@@ -360,7 +389,9 @@ Future<void> downloadChapter(
             fileName: p.join(mangaMainDirectory.path, "$chapterName.mp4"),
             chapter: chapter,
             shouldStop: () =>
-                isDownloadPausedFor(chapter.id) || isDownloadCancelled(chapter),
+                offWifi ||
+                isDownloadPausedFor(chapter.id) ||
+                isDownloadCancelled(chapter),
           );
         } else {
           pageUrls = [PageUrl(videosUrls.first.url)];
@@ -387,9 +418,11 @@ Future<void> downloadChapter(
           throw localizedMessage((l10n) => l10n.download_source_timeout),
     );
 
-    // Cancelled or paused during the (up to 45s) prep wait? Bail before
-    // writing files.
-    if (isDownloadCancelled(chapter) || isDownloadPausedFor(chapter.id)) {
+    // Cancelled, paused or off its connection during the (up to 45s) prep
+    // wait? Bail before writing files.
+    if (isDownloadCancelled(chapter) ||
+        isDownloadPausedFor(chapter.id) ||
+        await _holdForConnection(onlyOnWifi())) {
       keepAlive.close();
       return;
     }
@@ -499,13 +532,27 @@ Future<void> downloadChapter(
         await setProgress(DownloadProgress(1, 1, itemType, isCompleted: true));
       } else {
         savePageUrls();
+        // The pages an earlier attempt left count too, so a resumed chapter
+        // goes on from where it was.
+        final kept = itemType == ItemType.manga
+            ? pageUrls.length - pages.length
+            : 0;
         await MDownloader(
           chapter: chapter,
           pageUrls: pages,
           subtitles: subtitles,
           subDownloadDir: subtitleDirectoryBase,
         ).download((progress) {
-          progressWrites = progressWrites.then((_) => setProgress(progress));
+          progressWrites = progressWrites.then(
+            (_) => setProgress(
+              DownloadProgress(
+                kept + progress.completed,
+                kept + progress.total,
+                itemType,
+                isCompleted: progress.isCompleted,
+              ),
+            ),
+          );
         });
         // Worker callbacks are synchronous, but archive creation and writes are not.
         await progressWrites;
@@ -536,13 +583,10 @@ Future<void> downloadChapter(
               chapterPageUrl(source.baseUrl, chapter.url),
             ),
             chapterDirectory,
-            (url) async {
-              final response = await MClient.init().get(
-                url,
-                headers: metadataHeaders,
-              );
-              return response.statusCode < 400 ? response.bodyBytes : null;
-            },
+            pictureFetcher(
+              (url) => MClient.init().get(url, headers: metadataHeaders),
+              offline: () async => await _connectionWait(false) != null,
+            ),
           ),
         );
         // Moved into place whole, so a truncated write never counts as done.
@@ -575,46 +619,140 @@ Future<void> downloadChapter(
     keepAlive.close();
   } catch (e) {
     await progressWrites.catchError((Object _) {});
-    // Stopped by a pause: not a failure. The record stays queued, so the
-    // download starts again when the queue is resumed. Cancelled while it
-    // waited for a slot: nothing to report.
-    if (e is! DownloadsPausedException &&
-        e is! DownloadCancelledException &&
-        !isDownloadPausedFor(chapter.id)) {
-      // Surface the failure instead of swallowing it — a silent catch here
-      // is exactly how "downloads just don't start" stays invisible.
-      if (!isDownloadCancelled(chapter)) {
+    // Cancelled: nothing to report. Stopped by a pause, or for want of the
+    // connection it needs: not a failure. The record stays queued, so the
+    // download starts again when the queue is resumed or the connection
+    // returns.
+    if (!isDownloadCancelled(chapter) &&
+        !isDownloadPausedFor(chapter.id) &&
+        !await _holdForConnection(onlyOnWifi())) {
+      final cause = downloadFailureCause(e);
+      if (cause is DownloadCancelledException ||
+          cause is DownloadsPausedException) {
+        // What stopped it is over already, and the queue was started while
+        // this one was still ending.
+        startAgain = true;
+      } else if (isDiskFull(e)) {
+        // Every other chapter would fail on it too: the queue stops instead.
+        pauseDownloads(remember: false);
+        toastError(
+          e,
+          source: 'download',
+          message: localizedMessage((l10n) => l10n.downloads_disk_full),
+        );
+      } else {
+        // Surface the failure instead of swallowing it — a silent catch here
+        // is exactly how "downloads just don't start" stays invisible.
+        final reason = errorToastMessage(
+          downloadFailureReason(e),
+          maxLength: 120,
+        );
         toastError(
           e,
           source: 'download',
           message: localizedMessage(
-            (l10n) => l10n.download_failed_for(
-              chapter.name ?? '',
-              errorToastMessage(downloadFailureReason(e), maxLength: 120),
-            ),
+            (l10n) => l10n.download_failed_for(chapter.name ?? '', reason),
           ),
         );
+        await markDownloadFailed(chapter, reason: reason);
       }
-      await markDownloadFailed(
-        chapter,
-        reason: errorToastMessage(downloadFailureReason(e), maxLength: 120),
-      );
     }
     if (callback != null) callback();
     keepAlive.close();
   } finally {
+    await connection?.cancel();
     await progressWrites.catchError((Object _) {});
     if (acquired) DownloadGate.instance.release(sourceKey);
     unscheduleDownload(chapter.id);
     keepAlive.close();
+    if (startAgain) {
+      container.invalidate(processDownloadsProvider());
+      container.read(processDownloadsProvider());
+    }
   }
 }
 
+/// Starts [chapter]'s download, asked for by itself: a paused queue does not
+/// hold it, and stays paused.
+Future<void> startDownload(
+  ProviderContainer container,
+  Chapter chapter, {
+  bool? useWifi,
+}) async {
+  if (isDownloadScheduled(chapter.id)) return;
+  final queued = await downloadRepository.enqueue(chapter);
+  if (queued == null) return;
+  if (downloadsPaused.value) startDespitePause(queued.id!);
+  final provider = downloadChapterProvider(chapter: queued, useWifi: useWifi);
+  container.invalidate(provider);
+  container.read(provider);
+}
+
+/// Queues those of [chapters] that have no download yet and says how many; on
+/// a paused queue also that they wait, with the way to resume it.
+Future<void> queueDownloads(
+  ProviderContainer container,
+  List<Chapter> chapters,
+) async {
+  final wanted = [
+    for (final c in chapters)
+      if (needsDownload(downloadRepository.getByChapterId(c.id))) c,
+  ];
+  if (wanted.isEmpty) {
+    botToast(
+      localizedMessage((l10n) => l10n.already_downloaded_or_queued),
+      second: 3,
+    );
+    return;
+  }
+  final count = (await downloadRepository.enqueueAll(wanted)).length;
+  container.invalidate(processDownloadsProvider());
+  container.read(processDownloadsProvider());
+  if (count == 0) return;
+  if (downloadsPaused.value) {
+    botToast(
+      localizedMessage((l10n) => l10n.n_chapters_queued_paused(count)),
+      actions: [
+        ShioriToastAction(
+          localizedMessage((l10n) => l10n.resume_all_downloads),
+          () => resumeDownloads(container),
+        ),
+      ],
+    );
+  } else {
+    botToast(
+      localizedMessage((l10n) => l10n.n_chapters_queued(count)),
+      second: 3,
+      tone: ShioriToastTone.success,
+    );
+  }
+}
+
+/// What keeps the queued download [id] from starting, for its row: the pause
+/// or the connection. Null when nothing does. Changes with [downloadsPaused],
+/// [downloadWait] and [scheduledDownloads].
+String? downloadHeldBy(AppLocalizations l10n, int? id) =>
+    isDownloadPausedFor(id)
+    ? l10n.paused
+    : isDownloadScheduled(id)
+    ? null
+    : switch (downloadWait.value) {
+        DownloadWait.wifi => l10n.waiting_for_wifi,
+        DownloadWait.network => l10n.waiting_for_network,
+        null => null,
+      };
+
+/// Stops the download [id] where it is.
+void _stopDownload(int? id) {
+  DownloadIsolatePool.instance.cancelTask('$id');
+  DownloadIsolatePool.instance.cancelTask('m3u8_$id');
+}
+
 /// Pauses the download queue: no download starts, and the running ones stop
-/// where they are and stay queued. Downloads asked for while it is paused
-/// join the queue and wait; only [resumeDownloads] starts it again. The
-/// pause persists across launches unless [remember] is false, as for the
-/// pause made when iOS suspends the app.
+/// where they are and stay queued. Downloads queued while it is paused wait;
+/// only [resumeDownloads] starts it again. The pause persists across launches
+/// unless [remember] is false, as for the pause made when iOS suspends the
+/// app.
 void pauseDownloads({bool remember = true}) {
   if (downloadsPaused.value) return;
   downloadsPaused.value = true;
@@ -622,10 +760,7 @@ void pauseDownloads({bool remember = true}) {
     settingsRepository.update((s) => s.downloadQueuePaused = true);
   }
   DownloadGate.instance.pause();
-  for (final id in scheduledDownloads.value) {
-    DownloadIsolatePool.instance.cancelTask('$id');
-    DownloadIsolatePool.instance.cancelTask('m3u8_$id');
-  }
+  scheduledDownloads.value.forEach(_stopDownload);
 }
 
 /// Starts a queue that was waiting for Wi-Fi, once Downloads only on Wi-Fi is
@@ -640,12 +775,12 @@ void releaseWifiWait(WidgetRef ref) {
 
 /// Resumes the queue after [pauseDownloads]: every queued download starts
 /// again, from the top of the list.
-void resumeDownloads(WidgetRef ref) {
+void resumeDownloads(ProviderContainer container) {
   downloadsPaused.value = false;
   clearStartedDespitePause();
   settingsRepository.update((s) => s.downloadQueuePaused = false);
-  ref.invalidate(processDownloadsProvider());
-  ref.read(processDownloadsProvider());
+  container.invalidate(processDownloadsProvider());
+  container.read(processDownloadsProvider());
 }
 
 @riverpod

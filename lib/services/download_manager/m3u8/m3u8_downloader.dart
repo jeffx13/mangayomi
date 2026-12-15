@@ -12,6 +12,7 @@ import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/video.dart';
 import 'package:mangayomi/services/http/m_client.dart';
 import 'package:mangayomi/services/download_manager/download_failure.dart';
+import 'package:mangayomi/services/download_manager/download_gate.dart';
 import 'package:mangayomi/services/download_manager/download_retry.dart';
 import 'package:mangayomi/services/download_manager/m3u8/models/download.dart';
 import 'package:mangayomi/services/download_manager/m3u8/models/ts_info.dart';
@@ -118,7 +119,7 @@ class M3u8Downloader {
         throw M3u8DownloaderException('Playlist contains no media segments');
       }
       if (shouldStop?.call() ?? false) {
-        throw M3u8DownloaderException('Download stopped');
+        throw const DownloadCancelledException();
       }
       final tsListToDownload = await _filterExistingSegments(tsList, tempDir);
       _log('Downloading ${tsListToDownload.length} segments...');

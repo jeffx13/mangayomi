@@ -461,7 +461,7 @@ class _MyAppState extends ConsumerState<MyApp>
       _backgroundPauseTimer?.cancel();
       if (_downloadsPausedForBackground) {
         _downloadsPausedForBackground = false;
-        resumeDownloads(ref);
+        resumeDownloads(ProviderScope.containerOf(context, listen: false));
       }
       ref.read(libraryUpdateProvider.notifier).release();
       if (ref.read(appLockEnabledStateProvider) &&

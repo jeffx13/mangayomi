@@ -217,7 +217,7 @@ class _DownloadQueueScreenState extends ConsumerState<DownloadQueueScreen> {
       }
     }
     if (!mounted) return;
-    resumeDownloads(ref);
+    resumeDownloads(ProviderScope.containerOf(context, listen: false));
   }
 
   Widget _buildRow(
@@ -284,16 +284,10 @@ class _DownloadQueueScreenState extends ConsumerState<DownloadQueueScreen> {
                           builder: (context, _) => Text(
                             failed
                                 ? l10n.download_failed
-                                : isDownloadPausedFor(element.id)
-                                ? l10n.paused
-                                : downloadWait.value != null &&
-                                      !isDownloadScheduled(element.id)
-                                ? downloadWait.value == DownloadWait.wifi
-                                      ? l10n.waiting_for_wifi
-                                      : l10n.waiting_for_network
-                                : progress > 0
-                                ? '${(progress * 100).round()}%'
-                                : l10n.queued,
+                                : downloadHeldBy(l10n, element.id) ??
+                                      (progress > 0
+                                          ? '${(progress * 100).round()}%'
+                                          : l10n.queued),
                             style: tokens.text.meta.copyWith(
                               color: failed
                                   ? tokens.color.error.foreground
@@ -415,10 +409,10 @@ class _DownloadQueueScreenState extends ConsumerState<DownloadQueueScreen> {
         // Only this chapter starts; a paused queue stays paused.
         final chapter = element.chapter.value;
         if (chapter == null) return;
-        if (downloadsPaused.value) startDespitePause(chapter.id!);
-        final provider = downloadChapterProvider(chapter: chapter);
-        ref.invalidate(provider);
-        ref.read(provider);
+        startDownload(
+          ProviderScope.containerOf(context, listen: false),
+          chapter,
+        );
       case _QueueAction.moveToTop:
       case _QueueAction.moveToBottom:
       case _QueueAction.moveSeriesToTop:

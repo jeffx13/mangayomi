@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 import 'package:mangayomi/services/web_chapter_files.dart';
 import 'package:mangayomi/services/web_chapter_html.dart';
 
@@ -102,6 +104,53 @@ void main() {
     test('that cannot be fetched stay links', () async {
       const html = '<img src="https://img.test/gone.png">';
       expect(await keepChapterImages(html, dir, (_) async => null), html);
+    });
+
+    /// Its waits between two attempts are over at once.
+    Future<Uint8List?> Function(Uri) fetcher(
+      Future<http.Response> Function(Uri) get, {
+      required bool offline,
+    }) {
+      final fetch = pictureFetcher(get, offline: () async => offline);
+      return (url) => runZoned(
+        () => fetch(url),
+        zoneSpecification: ZoneSpecification(
+          createTimer: (self, parent, zone, _, f) =>
+              parent.createTimer(zone, Duration.zero, f),
+        ),
+      );
+    }
+
+    test('are asked for again, until one was asked for in vain', () async {
+      final asked = <String>[];
+      final fetch = fetcher((url) async {
+        asked.add(url.path);
+        if (url.path == '/a' && asked.length < 3) throw 'timed out';
+        return switch (url.path) {
+          '/a' => http.Response.bytes(_png, 200),
+          '/gone' => http.Response('', 404),
+          _ => http.Response('', 500),
+        };
+      }, offline: false);
+      expect(await fetch(Uri.parse('https://img.test/a')), _png);
+      expect(asked, ['/a', '/a', '/a']);
+      expect(await fetch(Uri.parse('https://img.test/gone')), isNull);
+      expect(asked, hasLength(4));
+      expect(await fetch(Uri.parse('https://img.test/down')), isNull);
+      expect(asked, hasLength(7));
+      expect(await fetch(Uri.parse('https://img.test/down')), isNull);
+      expect(asked, hasLength(8));
+    });
+
+    test('are left for later without a connection', () async {
+      final fetch = fetcher(
+        (_) async => throw const SocketException('offline'),
+        offline: true,
+      );
+      await expectLater(
+        fetch(Uri.parse('https://img.test/a')),
+        throwsA(isA<SocketException>()),
+      );
     });
   });
 }

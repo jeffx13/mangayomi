@@ -194,11 +194,10 @@ Future<void> performChapterSwipeAction(
           second: 3,
         );
       } else {
-        await downloadRepository.enqueue(chapter);
-        if (ref.context.mounted) {
-          ref.invalidate(downloadChapterProvider(chapter: chapter));
-          ref.read(downloadChapterProvider(chapter: chapter));
-        }
+        await startDownload(
+          ProviderScope.containerOf(ref.context, listen: false),
+          chapter,
+        );
       }
     case ChapterSwipeAction.disabled:
       break;

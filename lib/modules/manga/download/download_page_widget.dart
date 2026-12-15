@@ -40,17 +40,13 @@ class ChapterPageDownload extends ConsumerWidget {
   const ChapterPageDownload({super.key, required this.chapter});
 
   Future<void> _startDownload(WidgetRef ref, {bool? useWifi}) async {
-    if (isDownloadScheduled(chapter.id)) return;
-    // The row may be gone once the write finishes; the container is not.
-    final container = ProviderScope.containerOf(ref.context);
     try {
-      await downloadRepository.enqueue(chapter);
-      final provider = downloadChapterProvider(
-        chapter: chapter,
+      // The row may be gone once the write finishes; the container is not.
+      await startDownload(
+        ProviderScope.containerOf(ref.context),
+        chapter,
         useWifi: useWifi,
       );
-      container.invalidate(provider);
-      container.read(provider);
     } catch (error, stack) {
       toastError(error, stack: stack, source: 'download');
     }
@@ -251,17 +247,30 @@ class ChapterPageDownload extends ConsumerWidget {
                   );
                 }
 
-                // Started / queued with zero progress yet
-                return _statusMenu(
-                  context,
-                  tooltip: l10n.download,
-                  icon: const _DownloadProgressIcon(isLoading: true),
-                  items: _activeItems(
-                    context,
-                    ref,
-                    download,
-                    l10n.start_downloading,
-                  ),
+                // Started / queued with zero progress yet: a ring turns only
+                // while it can start.
+                return ListenableBuilder(
+                  listenable: Listenable.merge([
+                    downloadsPaused,
+                    downloadWait,
+                    scheduledDownloads,
+                  ]),
+                  builder: (context, _) {
+                    final heldBy = downloadHeldBy(l10n, chapter.id);
+                    return _statusMenu(
+                      context,
+                      tooltip: heldBy ?? l10n.download,
+                      icon: heldBy == null
+                          ? const _DownloadProgressIcon(isLoading: true)
+                          : _waitingIcon(context),
+                      items: _activeItems(
+                        context,
+                        ref,
+                        download,
+                        l10n.start_downloading,
+                      ),
+                    );
+                  },
                 );
               }
 
@@ -269,10 +278,7 @@ class ChapterPageDownload extends ConsumerWidget {
               return _statusMenu(
                 context,
                 tooltip: l10n.queued,
-                icon: Icon(
-                  Symbols.schedule_rounded,
-                  color: context.shiori.color.fgMuted,
-                ),
+                icon: _waitingIcon(context),
                 items: _activeItems(
                   context,
                   ref,
@@ -297,6 +303,9 @@ class ChapterPageDownload extends ConsumerWidget {
       ),
     );
   }
+
+  Widget _waitingIcon(BuildContext context) =>
+      Icon(Symbols.schedule_rounded, color: context.shiori.color.fgMuted);
 
   void _cancelTasks({int? downloadId}) {
     chapter.cancelDownloads(downloadId);

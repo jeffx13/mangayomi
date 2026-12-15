@@ -22,7 +22,9 @@ import 'package:mangayomi/services/local_books/file_scanner.dart';
 import 'package:mangayomi/modules/manga/download/providers/convert_to_cbz.dart';
 import 'package:mangayomi/modules/manga/download/providers/download_provider.dart';
 import 'package:mangayomi/repositories/db_write_queue.dart';
+import 'package:mangayomi/repositories/download_repository.dart';
 import 'package:mangayomi/services/chapter_cache.dart';
+import 'package:mangayomi/services/download_manager/download_gate.dart';
 import 'package:mangayomi/services/download_manager/download_isolate_pool.dart';
 import 'package:mangayomi/services/get_chapter_pages.dart';
 import 'package:mangayomi/utils/headers.dart';
@@ -65,6 +67,14 @@ void main() {
     'a failed page leaves cached files and reading progress intact',
     (tester) => _runDownloadTest(tester, 1, failPages: true),
   );
+  testWidgets(
+    'a download that loses the connection waits for it and has not failed',
+    (tester) => _runDownloadTest(tester, 1, failPages: true, goesOffline: true),
+  );
+  testWidgets(
+    'a download stopped by a pause that is over at once starts again',
+    (tester) => _runDownloadTest(tester, 1, pausedBriefly: true),
+  );
 }
 
 Future<void> _runDownloadTest(
@@ -73,6 +83,8 @@ Future<void> _runDownloadTest(
   bool stalledCover = false,
   bool holdPacking = false,
   bool failPages = false,
+  bool goesOffline = false,
+  bool pausedBriefly = false,
 }) async {
   await tester.pumpWidget(
     MaterialApp(builder: BotToastInit(), home: const SizedBox()),
@@ -85,6 +97,8 @@ Future<void> _runDownloadTest(
         stalledCover: stalledCover,
         holdPacking: holdPacking,
         failPages: failPages,
+        goesOffline: goesOffline,
+        pausedBriefly: pausedBriefly,
       ),
     );
   } finally {
@@ -98,6 +112,8 @@ Future<void> _checkDownload(
   bool stalledCover = false,
   bool holdPacking = false,
   bool failPages = false,
+  bool goesOffline = false,
+  bool pausedBriefly = false,
 }) async {
   final directory = await Directory.systemTemp.createTemp('chapter-download-');
   addTearDown(() => directory.delete(recursive: true));
@@ -109,8 +125,15 @@ Future<void> _checkDownload(
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
   const connectivity = MethodChannel('dev.fluttercommunity.plus/connectivity');
-  messenger.setMockMethodCallHandler(connectivity, (_) async => ['wifi']);
+  var connection = 'wifi';
+  messenger.setMockMethodCallHandler(connectivity, (_) async => [connection]);
   addTearDown(() => messenger.setMockMethodCallHandler(connectivity, null));
+  const changes = MethodChannel(
+    'dev.fluttercommunity.plus/connectivity_status',
+  );
+  messenger.setMockMethodCallHandler(changes, (_) async => null);
+  addTearDown(() => messenger.setMockMethodCallHandler(changes, null));
+  addTearDown(() => downloadWait.value = null);
   final db = await Isar.open(
     [
       MangaSchema,
@@ -132,6 +155,7 @@ Future<void> _checkDownload(
   final packingStarted = Completer<void>();
   var imageRequests = 0;
   var coverRequests = 0;
+  late final ProviderContainer container;
   final image = base64Decode(
     'iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAI0lEQVR4nGP8//8/AymAiSTVDKMaiANMRKqDg1ENxACSQwkAVW0DHeN02ZEAAAAASUVORK5CYII=',
   );
@@ -143,6 +167,11 @@ Future<void> _checkDownload(
       await releaseCover.future;
     } else {
       imageRequests++;
+      if (goesOffline) connection = 'none';
+      if (pausedBriefly && imageRequests == 1) {
+        pauseDownloads(remember: false);
+        resumeDownloads(container);
+      }
       if (failPages) {
         request.response.statusCode = HttpStatus.internalServerError;
         await request.response.close();
@@ -214,7 +243,7 @@ Future<void> _checkDownload(
   final cbz = File(p.join(mangaDirectory.path, 'Chapter 1.cbz'));
   DownloadIsolatePool.configureForTesting();
   addTearDown(() => DownloadIsolatePool.instance.dispose());
-  final container = ProviderContainer(
+  container = ProviderContainer(
     overrides: [
       headersProvider.overrideWith((ref, args) => {}),
       localScanProvider.overrideWithValue(({asked = false}) async => const []),
@@ -263,6 +292,12 @@ Future<void> _checkDownload(
     releasePacking.complete();
   }
   await download.timeout(const Duration(seconds: 10));
+  if (pausedBriefly) {
+    await downloadRepository
+        .watchDownloaded()
+        .firstWhere((done) => done.isNotEmpty)
+        .timeout(const Duration(seconds: 10));
+  }
   // Completion must include packing and persistence; no post-download polling.
   expect(db.downloads.getSync(1)?.isDownload, !failPages);
   if (stalledCover) {
@@ -281,6 +316,10 @@ Future<void> _checkDownload(
     expect(coverRequests, 0);
   }
   if (failPages) {
+    final record = db.downloads.getSync(1)!;
+    expect(record.failed, goesOffline ? 0 : 1);
+    expect(record.isStartDownload, goesOffline);
+    expect(downloadWait.value, goesOffline ? DownloadWait.network : isNull);
     expect(imageRequests, greaterThan(0));
     expect(await cbz.exists(), false);
     expect(
@@ -289,7 +328,7 @@ Future<void> _checkDownload(
       image,
     );
   } else {
-    expect(imageRequests, 2 - cachedPages);
+    expect(imageRequests, pausedBriefly ? 2 : 2 - cachedPages);
   }
   if (!holdPacking && !failPages) {
     final archive = ZipDecoder().decodeBytes(

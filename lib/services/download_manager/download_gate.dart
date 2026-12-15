@@ -27,6 +27,7 @@ final scheduledDownloads = ValueNotifier<Set<int>>(const {});
 final downloadsPaused = ValueNotifier<bool>(false);
 
 final _startedDespitePause = <int>{};
+final _cancelled = <int>{};
 
 /// Lets download [id] run although the queue is paused, until the queue is
 /// resumed or the download ends.
@@ -47,8 +48,7 @@ class DownloadsPausedException implements Exception {
   String toString() => 'Downloads are paused';
 }
 
-/// Thrown by [DownloadGate.acquire] when the download is cancelled while it
-/// waits for a slot.
+/// Ends a download that was stopped, whether it waited for a slot or ran.
 class DownloadCancelledException implements Exception {
   const DownloadCancelledException();
 
@@ -88,6 +88,7 @@ bool scheduleDownload(int id) {
 
 void unscheduleDownload(int? id) {
   _startedDespitePause.remove(id);
+  _cancelled.remove(id);
   if (_scheduledDownloadIds.remove(id)) {
     scheduledDownloads.value = Set.unmodifiable(_scheduledDownloadIds);
   }
@@ -123,11 +124,12 @@ Future<void> markDownloadFailed(Chapter chapter, {String? reason}) async {
 }
 
 /// True when a download was cancelled while it was queued. cancelDownloads
-/// deletes the record, so a missing record for a chapter we were about to
-/// download means "cancelled" — bail instead of resurrecting it. This matters
+/// deletes the record, after it has found the files to delete with it, so
+/// either says "cancelled" — bail instead of resurrecting it. This matters
 /// because every download is fired up front and then waits in the gate; a
 /// cancel that lands while it waits must actually stop it.
 bool isDownloadCancelled(Chapter chapter) =>
+    _cancelled.contains(chapter.id) ||
     downloadRepository.getById(chapter.id!) == null;
 
 /// Key identifying the source a chapter belongs to, used to serialize
@@ -207,6 +209,7 @@ class DownloadGate {
   /// Drops the download [id] from the waiting list at once, so a cancelled
   /// chapter neither takes a slot nor waits out the start delay.
   void cancel(int id) {
+    if (isDownloadScheduled(id)) _cancelled.add(id);
     final cancelled = _waiters.where((w) => w.id == id).toList();
     _waiters.removeWhere((w) => w.id == id);
     for (final waiter in cancelled) {

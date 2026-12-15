@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/services/download_manager/download_failure.dart';
 import 'package:mangayomi/services/download_manager/download_isolate_pool.dart';
@@ -29,5 +31,17 @@ void main() {
     );
     expect(downloadFailureReason(error), contains('bad playlist'));
     expect(downloadFailureReason('No video'), 'No video');
+  });
+
+  test('a full disk is told from other failures', () {
+    FileSystemException failed(int code) =>
+        FileSystemException('write failed', '/a', OSError('', code));
+    final full = Platform.isWindows ? 112 : 28;
+    expect(
+      isDiskFull(DownloadPoolException('Task failed', failed(full))),
+      isTrue,
+    );
+    expect(isDiskFull(failed(2)), isFalse);
+    expect(isDiskFull('No video'), isFalse);
   });
 }

@@ -1,7 +1,6 @@
 import 'package:mangayomi/utils/item_type_localization.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
-import 'package:mangayomi/eval/model/m_bridge.dart';
 import 'package:mangayomi/repositories/download_repository.dart';
 import 'package:mangayomi/models/download.dart';
 import 'package:mangayomi/modules/library/providers/library_filter_provider.dart';
@@ -221,25 +220,8 @@ class _UpdateTabState extends ConsumerState<UpdateTab>
   var _shown = _page;
   static const _page = 500;
 
-  /// Queues the chapters of a day that aren't downloaded or queued, as the
-  /// detail page does for a selection, and reports how many.
-  Future<void> _downloadDay(List<Chapter> chapters) async {
-    final l10n = l10nLocalizations(context)!;
-    final pending = chapters
-        .where((c) => needsDownload(downloadRepository.getByChapterId(c.id)))
-        .toList();
-    if (pending.isEmpty) return;
-    final container = ProviderScope.containerOf(context);
-    final queued = await downloadRepository.enqueueAll(pending);
-    container.invalidate(processDownloadsProvider());
-    container.read(processDownloadsProvider());
-    if (!mounted) return;
-    botToast(
-      l10n.n_chapters_queued(queued.length),
-      second: 3,
-      tone: ShioriToastTone.success,
-    );
-  }
+  Future<void> _downloadDay(List<Chapter> chapters) =>
+      queueDownloads(ProviderScope.containerOf(context), chapters);
 
   @override
   Widget build(BuildContext context) {

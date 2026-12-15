@@ -258,7 +258,7 @@ class DownloadIsolatePool {
       }
       final worker = _workers[workerIndex];
       if (downloadTaskCancellation[task.taskId] == true) {
-        task.sendPort.send(Exception('Download cancelled'));
+        task.sendPort.send(const DownloadCancelledException());
       } else {
         _runningTasks[task.taskId] = worker;
         await worker.executeTask(task);
@@ -685,7 +685,7 @@ Future<void> _downloadFile(
           );
           if (limited != null) throw limited;
           throw DownloadPoolException(
-            'Failed to download file: ${pageUrl.fileName!} '
+            'Failed to download file: ${path.basename(pageUrl.fileName!)} '
             '(status ${response.statusCode})',
           );
         }
@@ -762,7 +762,7 @@ Future<void> _downloadFile(
     }
   } catch (e) {
     throw DownloadPoolException(
-      'Failed to process file: ${pageUrl.fileName!}',
+      'Failed to process file: ${path.basename(pageUrl.fileName!)}',
       e,
     );
   }
