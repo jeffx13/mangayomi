@@ -250,7 +250,7 @@ class _SourceRepositoriesState extends ConsumerState<SourceRepositories> {
 
   Future<void> _showAddRepoDialog(BuildContext context) async {
     bool isLoading = false;
-    final controller = TextEditingController();
+    var url = '';
     await showDialog(
       context: context,
       builder: (context) {
@@ -261,7 +261,6 @@ class _SourceRepositoriesState extends ConsumerState<SourceRepositories> {
               return ShioriDialog(
                 title: l10n.add_extensions_repo,
                 content: TextFormField(
-                  controller: controller,
                   // On Android TV, don't autofocus: it instantly pops the
                   // full-screen leanback keyboard over the dialog before the
                   // user can even see the Cancel/Add buttons. Let them navigate
@@ -269,7 +268,7 @@ class _SourceRepositoriesState extends ConsumerState<SourceRepositories> {
                   // Phones keep autofocus for the usual ready-to-type flow.
                   autofocus: !isTv,
                   keyboardType: TextInputType.url,
-                  onChanged: (value) => setState(() {}),
+                  onChanged: (value) => setState(() => url = value),
                   validator: (value) {
                     if (value == null || value.trim().isEmpty) {
                       return l10n.url_cannot_be_empty;
@@ -300,7 +299,7 @@ class _SourceRepositoriesState extends ConsumerState<SourceRepositories> {
                   ),
                   StatefulBuilder(
                     builder: (context, setState) {
-                      final text = controller.text.trim();
+                      final text = url.trim();
                       final clean = text.toLowerCase();
                       final alreadyExists = _entries.any((r) {
                         final rUrl = r.jsonUrl?.trim().toLowerCase();
@@ -362,7 +361,9 @@ class _SourceRepositoriesState extends ConsumerState<SourceRepositories> {
                                         r == repo;
                                   });
                                   if (isDuplicate) {
-                                    setState(() => isLoading = false);
+                                    if (context.mounted) {
+                                      setState(() => isLoading = false);
+                                    }
                                     botToast(l10n.repo_already_exists);
                                     return;
                                   }
@@ -397,6 +398,5 @@ class _SourceRepositoriesState extends ConsumerState<SourceRepositories> {
         );
       },
     );
-    controller.dispose();
   }
 }
