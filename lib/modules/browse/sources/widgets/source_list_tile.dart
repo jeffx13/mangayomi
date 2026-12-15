@@ -59,11 +59,12 @@ class SourceListTile extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           spacing: ShioriSpace.s4,
           children: [
-            ShioriButton.quiet(
-              label: context.l10n.latest,
-              onPressed: () =>
-                  openSource(context, source, itemType, latest: true),
-            ),
+            if (source.supportLatest ?? true)
+              ShioriButton.quiet(
+                label: context.l10n.latest,
+                onPressed: () =>
+                    openSource(context, source, itemType, latest: true),
+              ),
             if (!isLocal)
               IconButton(
                 padding: const EdgeInsets.all(0),

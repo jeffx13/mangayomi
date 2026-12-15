@@ -180,16 +180,7 @@ class _ExtensionScreenState extends ConsumerState<ExtensionScreen> {
               if (element.sourceCodeLanguage == SourceCodeLanguage.mihon) {
                 showWarning = true;
               }
-              final hasUpdate =
-                  isInstalled &&
-                  !(element.isObsolete ?? false) &&
-                  compareVersions(
-                        element.version ?? '',
-                        element.versionLast ?? '',
-                      ) <
-                      0;
-
-              if (hasUpdate) {
+              if (hasUpdate(element)) {
                 updateEntries.add(element);
               } else if (isInstalled) {
                 installedEntries.add(element);

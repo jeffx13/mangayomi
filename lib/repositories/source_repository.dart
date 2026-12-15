@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:collection/collection.dart';
 import 'package:isar_community/isar.dart';
 import 'package:mangayomi/eval/model/source_preference.dart';
 import 'package:mangayomi/repositories/changed_part_repository.dart';
@@ -61,66 +62,38 @@ class SourceRepository {
       .itemTypeEqualTo(itemType)
       .watch(fireImmediately: true);
 
-  bool isNotEmptyActiveByItemTypeLangName(
-    ItemType itemType,
-    String lang,
-    String name,
-  ) => isar.sources
-      .where()
-      .itemTypeIsAddedEqualTo(itemType, true)
-      .filter()
-      .langContains(lang, caseSensitive: false)
-      .and()
-      .nameContains(name, caseSensitive: false)
-      .and()
-      .isActiveEqualTo(true)
-      .isNotEmptySync();
+  /// The installed source [manga] came from: its id, or, when the id is gone
+  /// (a reinstall gives the same source another), its exact name and language.
+  /// One hidden in Browse counts: it still opens its titles.
+  QueryBuilder<Source, Source, QAfterFilterCondition> _sourceOf(Manga manga) =>
+      isar.sources
+          .where()
+          .itemTypeIsAddedEqualTo(manga.itemType, true)
+          .filter()
+          .group(
+            (q) => q
+                .idEqualTo(manga.sourceId)
+                .or()
+                .group(
+                  (q) => q
+                      .nameEqualTo(manga.source, caseSensitive: false)
+                      .langEqualTo(manga.lang),
+                ),
+          );
 
-  List<Source> getActiveByItemTypeLangName(
-    ItemType itemType,
-    String lang,
-    String name,
-  ) => isar.sources
-      .where()
-      .itemTypeIsAddedEqualTo(itemType, true)
-      .filter()
-      .langContains(lang, caseSensitive: false)
-      .and()
-      .nameContains(name, caseSensitive: false)
-      .and()
-      .isActiveEqualTo(true)
-      .findAllSync();
+  bool hasSourceOf(Manga manga) => _sourceOf(manga).isNotEmptySync();
 
-  Stream<List<Source>> watchActiveByItemTypeLangName(
-    ItemType itemType,
-    String lang,
-    String name,
-  ) => isar.sources
-      .where()
-      .itemTypeIsAddedEqualTo(itemType, true)
-      .filter()
-      .langContains(lang, caseSensitive: false)
-      .and()
-      .nameContains(name, caseSensitive: false)
-      .and()
-      .isActiveEqualTo(true)
-      .watch(fireImmediately: true);
+  Stream<bool> watchHasSourceOf(Manga manga) =>
+      _sourceOf(manga)
+          .watch(fireImmediately: true)
+          .map((found) => found.isNotEmpty);
 
-  Stream<List<Source>> watchActiveExcludingHiddenItemTypes({
-    required bool hideManga,
-    required bool hideAnime,
-    required bool hideNovel,
-  }) => isar.sources
-      .where()
-      .isActiveEqualTo(true)
-      .filter()
-      .optional(hideManga, (q) => q.not().itemTypeEqualTo(ItemType.manga))
-      .optional(hideAnime, (q) => q.not().itemTypeEqualTo(ItemType.anime))
-      .optional(hideNovel, (q) => q.not().itemTypeEqualTo(ItemType.novel))
-      .watch(fireImmediately: true);
+  Stream<List<Source>> watchInstalled() =>
+      isar.sources.filter().isAddedEqualTo(true).watch(fireImmediately: true);
 
   /// The installed sources of [itemType] to search or migrate through: those
-  /// their language switch leaves on and this device can run.
+  /// their language switch leaves on and this device can run, the pinned ones
+  /// first, then the last used, then by name.
   List<Source> getUsableByItemType(
     ItemType itemType, {
     bool pinnedOnly = false,
@@ -131,7 +104,14 @@ class SourceRepository {
             (!pinnedOnly || (s.isPinned ?? false)) &&
             sourceRunsHere(s),
       )
-      .toList();
+      .sortedBy(
+        (s) =>
+            '${s.isPinned ?? false
+                ? 0
+                : s.lastUsed ?? false
+                ? 1
+                : 2}${s.name?.toLowerCase()}',
+      );
 
   List<Source> getAddedByItemType(ItemType itemType) =>
       isar.sources.where().itemTypeIsAddedEqualTo(itemType, true).findAllSync();
@@ -140,13 +120,6 @@ class SourceRepository {
       isar.sources.filter().itemTypeEqualTo(itemType).findAllSync();
 
   Stream<List<Source>> watchByItemType(ItemType itemType) => isar.sources
-      .filter()
-      .itemTypeEqualTo(itemType)
-      .watch(fireImmediately: true);
-
-  Stream<List<Source>> watchActiveByItemType(ItemType itemType) => isar.sources
-      .where()
-      .isActiveEqualTo(true)
       .filter()
       .itemTypeEqualTo(itemType)
       .watch(fireImmediately: true);

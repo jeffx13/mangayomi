@@ -35,7 +35,7 @@ class SourcesFilterScreen extends ConsumerWidget {
                 slivers: [
                   CustomSliverGroupedListView<Source, String>(
                     elements: entries,
-                    groupBy: (element) => element.lang!,
+                    groupBy: (element) => element.lang!.toLowerCase(),
                     groupSeparatorBuilder: (String groupByValue) =>
                         ShioriSwitchRow(
                           value: entries
@@ -69,7 +69,8 @@ class SourcesFilterScreen extends ConsumerWidget {
                       if (entries
                           .where(
                             (s) =>
-                                s.lang!.toLowerCase() == element.lang &&
+                                s.lang!.toLowerCase() ==
+                                    element.lang!.toLowerCase() &&
                                 s.isActive! &&
                                 s.itemType == itemType,
                           )

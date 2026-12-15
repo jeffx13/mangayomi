@@ -1,5 +1,6 @@
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/models/source.dart';
+import 'package:mangayomi/repositories/source_repository.dart';
 import 'package:mangayomi/services/fetch_sources_list.dart';
 
 /// One repository's listing of an extension.
@@ -22,6 +23,14 @@ String _indexKey(Repo? repo) {
   final url = (repo?.jsonUrl ?? '').trim().toLowerCase();
   return url.endsWith('/') ? url.substring(0, url.length - 1) : url;
 }
+
+/// Whether [source] is installed and its repositories have a newer version
+/// this device can run.
+bool hasUpdate(Source source) =>
+    (source.isAdded ?? false) &&
+    !(source.isObsolete ?? false) &&
+    sourceRunsHere(source) &&
+    compareVersions(source.version ?? '', source.versionLast ?? '') < 0;
 
 /// The update to offer for [installed] among [offers], or null when none is
 /// newer than what is installed.

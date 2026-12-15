@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/modules/manga/detail/manga_details_view.dart';
 import 'package:mangayomi/services/update_manga_detail_providers.dart';
 import 'package:mangayomi/modules/manga/detail/providers/isar_providers.dart';
@@ -61,24 +60,11 @@ class _MangaReaderDetailState extends ConsumerState<MangaReaderDetail> {
             return const ProgressCenter();
           }
           _hadManga = true;
-          final hasSourceInfo = manga.lang != null && manga.source != null;
-          return StreamBuilder<List<Source>>(
-            initialData: hasSourceInfo
-                ? sourceRepository.getActiveByItemTypeLangName(
-                    manga.itemType,
-                    manga.lang!,
-                    manga.source!,
-                  )
-                : const [],
-            stream: hasSourceInfo
-                ? sourceRepository.watchActiveByItemTypeLangName(
-                    manga.itemType,
-                    manga.lang!,
-                    manga.source!,
-                  )
-                : const Stream.empty(),
+          return StreamBuilder<bool>(
+            initialData: sourceRepository.hasSourceOf(manga),
+            stream: sourceRepository.watchHasSourceOf(manga),
             builder: (context, snapshot) {
-              final sourceExist = snapshot.hasData && snapshot.data!.isNotEmpty;
+              final sourceExist = snapshot.data!;
               return RefreshIndicator(
                 onRefresh: () async {
                   if (manga.isLocalArchive ?? false) {

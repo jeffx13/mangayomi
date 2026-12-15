@@ -6,7 +6,6 @@ import 'package:shiori/shiori.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
-import 'package:mangayomi/repositories/source_repository.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/providers/reader_state_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
@@ -16,12 +15,12 @@ import 'package:mangayomi/modules/widgets/entry_badge_chip.dart';
 import 'package:mangayomi/modules/widgets/tv_row_button.dart';
 import 'package:mangayomi/modules/main_view/providers/tv_mode_provider.dart';
 import 'package:mangayomi/modules/library/widgets/search_text_form_field.dart';
-import 'package:mangayomi/services/fetch_sources_list.dart';
 import 'package:mangayomi/utils/item_type_localization.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:mangayomi/modules/browse/providers/browse_initial_tab_provider.dart';
 import 'package:mangayomi/modules/browse/widgets/tv_browse_tab_strip.dart';
 import 'package:mangayomi/providers/browse_state_provider.dart';
+import 'package:mangayomi/providers/installed_sources_provider.dart';
 
 class BrowseScreen extends ConsumerStatefulWidget {
   const BrowseScreen({super.key});
@@ -510,13 +509,7 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen>
                           label: type.localized(l10n),
                           badge: type == currentTab.type
                               ? 0
-                              : ref
-                                        .watch(
-                                          extensionUpdateCountProvider(type),
-                                        )
-                                        .asData
-                                        ?.value ??
-                                    0,
+                              : ref.watch(extensionUpdateCountProvider(type)),
                         ),
                     ],
                     selected: currentTab.type,
@@ -531,12 +524,15 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen>
               tabs: [
                 Tab(text: l10n.sources),
                 Tab(
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(l10n.extensions),
-                      ExtensionUpdateNumbersBadge(itemType: currentTab.type),
-                    ],
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(l10n.extensions),
+                        ExtensionUpdateNumbersBadge(itemType: currentTab.type),
+                      ],
+                    ),
                   ),
                 ),
               ],
@@ -596,49 +592,21 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen>
   }
 }
 
-final extensionUpdateCountProvider = StreamProvider.family<int, ItemType>((
-  ref,
-  itemType,
-) {
-  return sourceRepository
-      .watchActiveByItemType(itemType)
-      .map(
-        (list) => list
-            .where(
-              (element) =>
-                  (element.isAdded ?? false) &&
-                  !(element.isObsolete ?? false) &&
-                  compareVersions(
-                        element.version ?? '',
-                        element.versionLast ?? '',
-                      ) <
-                      0,
-            )
-            .length,
-      );
-});
-
 class ExtensionUpdateNumbersBadge extends ConsumerWidget {
   final ItemType itemType;
   const ExtensionUpdateNumbersBadge({required this.itemType, super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final countAsync = ref.watch(extensionUpdateCountProvider(itemType));
-    return countAsync.when(
-      data: (count) {
-        if (count == 0) return const SizedBox.shrink();
-        // The gap lives here so a tab with no badge keeps no trailing space.
-        return Padding(
-          padding: const EdgeInsetsDirectional.only(start: ShioriSpace.s8),
-          child: EntryBadgeChip(
-            label: count.toString(),
-            tone: context.shiori.color.unread,
-          ),
-        );
-      },
-      error: (error, stackTrace) => const SizedBox.shrink(),
-      loading: () => const SizedBox.shrink(),
+    final count = ref.watch(extensionUpdateCountProvider(itemType));
+    if (count == 0) return const SizedBox.shrink();
+    // The gap lives here so a tab with no badge keeps no trailing space.
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(start: ShioriSpace.s8),
+      child: EntryBadgeChip(
+        label: count.toString(),
+        tone: context.shiori.color.unread,
+      ),
     );
   }
 }

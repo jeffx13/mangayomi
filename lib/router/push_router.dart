@@ -3,19 +3,10 @@ import 'package:go_router/go_router.dart';
 import 'package:mangayomi/eval/model/m_bridge.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
-import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/repositories/download_repository.dart';
 import 'package:mangayomi/repositories/source_repository.dart';
 import 'package:shiori/shiori.dart';
-
-/// Whether [source] is the one [manga] came from: its id, or, when the id is
-/// gone (a reinstall gives the same source another), its exact name and
-/// language.
-bool isSourceOf(Source source, Manga manga) =>
-    (manga.sourceId != null && source.id == manga.sourceId) ||
-    (source.name?.toLowerCase() == manga.source?.toLowerCase() &&
-        source.lang == manga.lang);
 
 Future<void> pushMangaReaderView({
   required BuildContext context,
@@ -27,13 +18,7 @@ Future<void> pushMangaReaderView({
   final opens =
       (manga.isLocalArchive ?? false) ||
       downloadRepository.getByChapterId(chapter.id)?.isDownload == true ||
-      sourceRepository
-          .getActiveByItemTypeLangName(
-            manga.itemType,
-            manga.lang!,
-            manga.source!,
-          )
-          .any((source) => isSourceOf(source, manga));
+      sourceRepository.hasSourceOf(manga);
   if (opens) {
     switch (manga.itemType) {
       case ItemType.manga:

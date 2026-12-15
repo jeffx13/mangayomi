@@ -127,15 +127,9 @@ bool _isDownloaded(Chapter chapter) {
 /// installed.
 bool _canDownload(Chapter chapter) {
   final manga = chapter.manga.value;
-  final lang = manga?.lang;
-  final source = manga?.source;
-  if (manga == null || (manga.isLocalArchive ?? false)) return false;
-  if (lang == null || source == null) return false;
-  return sourceRepository.isNotEmptyActiveByItemTypeLangName(
-    manga.itemType,
-    lang,
-    source,
-  );
+  return manga != null &&
+      !(manga.isLocalArchive ?? false) &&
+      sourceRepository.hasSourceOf(manga);
 }
 
 final _pendingDownloadDeletes = <int, Timer>{};
