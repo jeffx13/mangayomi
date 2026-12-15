@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -65,18 +66,43 @@ void applyReaderScreenBrightness(int value) {
 }
 
 /// The screen brightness setting as a slider row; nothing where the screen
-/// cannot be set. Following the system, the slider rests at the middle and
+/// cannot be set. Following the system, the slider rests at its brightness and
 /// says so; once set, the reset goes back to the system.
-class ReaderScreenBrightnessRow extends ConsumerWidget {
+class ReaderScreenBrightnessRow extends ConsumerStatefulWidget {
   const ReaderScreenBrightnessRow({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ReaderScreenBrightnessRow> createState() =>
+      _ReaderScreenBrightnessRowState();
+}
+
+class _ReaderScreenBrightnessRowState
+    extends ConsumerState<ReaderScreenBrightnessRow> {
+  /// The system's brightness, so a drag starts from what is on the screen.
+  double _system = 50;
+
+  @override
+  void initState() {
+    super.initState();
+    if (ref.read(readerScreenBrightnessStateProvider) < 0) {
+      unawaited(_askSystem());
+    }
+  }
+
+  Future<void> _askSystem() async {
+    final now = await ScreenBrightness.current();
+    if (now != null && mounted) {
+      setState(() => _system = (now * 100).clamp(1, 100));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     if (!ScreenBrightness.isSupported) return const SizedBox.shrink();
     final l10n = context.l10n;
     final value = ref.watch(readerScreenBrightnessStateProvider);
     final system = value < 0;
-    final shown = system ? 50.0 : value.toDouble();
+    final shown = system ? _system : value.toDouble();
     final notifier = ref.read(readerScreenBrightnessStateProvider.notifier);
     return ShioriSliderRow(
       title: l10n.screen_brightness,
@@ -88,7 +114,11 @@ class ReaderScreenBrightnessRow extends ConsumerWidget {
       valueLabel: (v) => system ? '' : '${v.round()} %',
       // The reset shows only once a brightness is chosen.
       defaultValue: system ? shown : -1,
-      onReset: () => notifier.set(-1),
+      onReset: () async {
+        notifier.set(-1);
+        await ScreenBrightness.reset();
+        await _askSystem();
+      },
       resetTooltip: l10n.reset,
       onChanged: (v) => notifier.set(v.round(), end: false),
       onChangeEnd: (v) => notifier.set(v.round()),
