@@ -1,9 +1,15 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/more/data_and_storage/providers/backup_format.dart';
+import 'package:mangayomi/modules/more/data_and_storage/providers/delete_source.dart';
 
 void main() {
-  Manga title({String? source, String? link, String? lang}) => Manga(
+  Manga title({
+    String? source,
+    String? link,
+    String? lang,
+    String name = 'Solo',
+  }) => Manga(
     source: source,
     author: null,
     artist: null,
@@ -11,7 +17,7 @@ void main() {
     imageUrl: null,
     lang: lang,
     link: link,
-    name: 'Solo',
+    name: name,
     status: Status.unknown,
     description: null,
     sourceId: null,
@@ -25,6 +31,29 @@ void main() {
     expect(
       mangaIdentity(title(source: 'A', link: '/manga/solo', lang: 'en')),
       isNot(mangaIdentity(title(source: 'A', link: '/manga/solo', lang: 'ja'))),
+    );
+  });
+
+  test('duplicates are told by the whole title, in any script', () {
+    final found = findDuplicateMangaClusters([
+      for (final name in const [
+        '斗破苍穹',
+        '斗破苍穹！',
+        '斗罗大陆 2',
+        '武动乾坤 2',
+        'One-Piece',
+        'one piece',
+      ])
+        title(name: name),
+    ]);
+    expect(
+      [
+        for (final c in found) [for (final m in c.mangaList) m.name],
+      ],
+      [
+        ['斗破苍穹', '斗破苍穹！'],
+        ['One-Piece', 'one piece'],
+      ],
     );
   });
 

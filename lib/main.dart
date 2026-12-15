@@ -377,7 +377,7 @@ class _MyAppState extends ConsumerState<MyApp>
         );
         ref
             .read(totalChapterCacheSizeStateProvider.notifier)
-            .clearCache(showToast: false)
+            .clearCache(atLaunch: true)
             .whenComplete(keepAlive.close);
       }
     });

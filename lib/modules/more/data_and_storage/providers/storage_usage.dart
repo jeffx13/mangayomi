@@ -20,26 +20,24 @@ class TotalChapterCacheSizeState extends _$TotalChapterCacheSizeState {
       if (!ref.mounted) return;
       state = value.formattedFileSize();
     });
-    return "0.00 B";
+    return 0.formattedFileSize();
   }
 
   final _storage = StorageProvider();
 
-  Future<void> clearCache({bool showToast = true}) async {
-    String? msg;
-    try {
-      final dir = await _storage.getCacheDirectory('cacheimagemanga');
-      if (dir.existsSync()) {
-        await dir.delete(recursive: true);
-      }
-      final chapterCacheDir = await _storage.getCacheDirectory(
-        'chapter_disk_cache',
-      );
-      if (chapterCacheDir.existsSync()) {
-        await chapterCacheDir.delete(recursive: true);
-      }
-      msg = "0.00 B";
-    } catch (_) {}
+  static const _chapterCaches = ['cacheimagemanga', 'chapter_disk_cache'];
+  static const _coverCache = 'cacheimagecover';
+
+  /// [atLaunch] for the switch that clears the chapters on every start: it
+  /// says nothing, and leaves the covers, which the library would only fetch
+  /// again.
+  Future<void> clearCache({bool atLaunch = false}) async {
+    for (final name in [..._chapterCaches, if (!atLaunch) _coverCache]) {
+      try {
+        final directory = await _storage.getCacheDirectory(name);
+        if (await directory.exists()) await directory.delete(recursive: true);
+      } catch (_) {}
+    }
     try {
       final pageTmp = pageTempDirectory();
       if (await pageTmp.exists()) await pageTmp.delete(recursive: true);
@@ -47,38 +45,18 @@ class TotalChapterCacheSizeState extends _$TotalChapterCacheSizeState {
     try {
       await _storage.deleteTmpDirectory();
     } catch (_) {}
-    if (msg != null && showToast) {
-      state = msg;
-      botToast(localizedMessage((l10n) => l10n.cache_cleared));
-    }
+    if (atLaunch) return;
+    botToast(localizedMessage((l10n) => l10n.cache_cleared));
+    final left = await _getTotalDiskSpace();
+    if (ref.mounted) state = left.formattedFileSize();
   }
 
   Future<int> _getTotalDiskSpace() async {
-    try {
-      final imageCacheSize = await _getdirectorySize(
-        await _storage.getCacheDirectory('cacheimagemanga'),
-      );
-      final chapterCacheSize = await _getdirectorySize(
-        await _storage.getCacheDirectory('chapter_disk_cache'),
-      );
-      return imageCacheSize + chapterCacheSize;
-    } catch (_) {}
-    return 0;
-  }
-
-  Future<int> _getdirectorySize(Directory directory) async {
-    try {
-      if (await directory.exists()) {
-        return await directory
-            .list(recursive: true, followLinks: false)
-            .where((entity) => entity is File)
-            .cast<File>()
-            .fold(0, (total, file) {
-              return total + file.lengthSync();
-            });
-      }
-    } catch (_) {}
-    return 0;
+    var total = 0;
+    for (final name in const [..._chapterCaches, _coverCache]) {
+      total += await _directorySize(await _storage.getCacheDirectory(name));
+    }
+    return total;
   }
 }
 
@@ -91,8 +69,10 @@ Future<String> downloadsSize(Ref ref) async {
       .formattedFileSize();
 }
 
-/// Deletes every downloaded chapter and episode, files and records,
-/// through the chapter, so nothing besides their own files is deleted.
+/// Deletes every downloaded chapter and episode, files and records, through
+/// the chapter. In the app's own folder the files no record names any more go
+/// too (a restore, or a source deleted with its downloads kept, leaves some);
+/// a folder the user chose may hold more than downloads.
 Future<void> deleteAllDownloads() async {
   final ids = await downloadRepository.getAllIds();
   for (final chapter in chapterRepository.getAllByIds(ids)) {
@@ -102,6 +82,13 @@ Future<void> deleteAllDownloads() async {
   // Records whose chapter no longer exists.
   for (final id in await downloadRepository.getAllIds()) {
     await downloadRepository.delete(id);
+  }
+  if ((settingsRepository.current.downloadLocation ?? '').isNotEmpty) return;
+  final root = await StorageProvider().getDirectory();
+  for (final kind in const ['Manga', 'Anime', 'Novel']) {
+    try {
+      await Directory('${root!.path}/downloads/$kind').delete(recursive: true);
+    } catch (_) {}
   }
 }
 

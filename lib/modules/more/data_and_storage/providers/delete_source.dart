@@ -174,7 +174,7 @@ class DuplicateMangaCluster {
 }
 
 String _normalizeMangaTitle(String name) =>
-    name.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
+    name.toLowerCase().replaceAll(RegExp(r'[^\p{L}\p{N}]', unicode: true), '');
 
 bool _looksLikeSameManga(Manga a, Manga b) {
   final ta = _normalizeMangaTitle(a.name ?? '');
