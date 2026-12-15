@@ -262,7 +262,7 @@
   "mass_migration_unknown_chapter": "Unknown chapter",
   "migrate_confirm": "Migrate to another source",
   "clean_database": "Clean database",
-  "cleaned_database": "Database cleaned! {x} entries removed",
+  "cleaned_database": "Database cleaned! {x, plural, =1{1 entry} other{{x} entries}} removed",
   "clean_database_desc": "This will remove all items that are not added to the library!",
   "incognito_mode": "Incognito mode",
   "incognito_mode_description": "Pauses reading history",
@@ -334,7 +334,7 @@
   "delete_download_after_reading": "Delete download after reading",
   "delete_after_reading_slot": "Delete which chapter",
   "delete_after_reading_last": "The chapter just read",
-  "delete_after_reading_nth": "{n} chapters back",
+  "delete_after_reading_nth": "{n, plural, =1{1 chapter back} other{{n} chapters back}}",
   "@delete_after_reading_nth": {"placeholders": {"n": {"type": "int"}}},
   "delete_after_reading_slot_subtitle": "Keeping a few read chapters lets you go back to them offline.",
   "delete_bookmarked_after_reading": "Also delete bookmarked chapters",
@@ -346,7 +346,7 @@
   "download_new_chapters_all_categories": "All categories",
   "download_ahead": "Download ahead while reading",
   "download_ahead_subtitle": "While reading a downloaded chapter of a series in the library, download the next unread ones.",
-  "download_ahead_count": "Next {n} chapters",
+  "download_ahead_count": "{n, plural, =1{Next chapter} other{Next {n} chapters}}",
   "@download_ahead_count": {"placeholders": {"n": {"type": "int"}}},
   "concurrent_downloads": "Concurrent downloads",
   "only_include_pinned_sources": "Only include pinned sources",
@@ -423,8 +423,8 @@
   "chapter_number": "Chapter number",
   "episode_number": "Episode number",
   "share": "Share",
-  "n_chapters": "{n} chapters",
-  "missing_chapters": "Missing {count} chapters",
+  "n_chapters": "{n, plural, =1{1 chapter} other{{n} chapters}}",
+  "missing_chapters": "{count, plural, =1{Missing 1 chapter} other{Missing {count} chapters}}",
   "no_description": "No description",
   "resume": "Resume",
   "read": "Read",
@@ -557,7 +557,7 @@
       }
     }
   },
-  "missing_episodes": "Missing {count} episodes",
+  "missing_episodes": "{count, plural, =1{Missing 1 episode} other{Missing {count} episodes}}",
   "manga_sources": "Manga sources",
   "anime_sources": "Anime sources",
   "novel_sources": "Novel sources",
@@ -780,7 +780,7 @@
   "data_and_storage": "Data and storage",
   "download_location_info": "Used for chapter downloads",
   "storage": "Storage",
-  "clear_chapter_and_episode_cache": "Clear chapter and episode cache",
+  "clear_chapter_and_episode_cache": "Clear cache",
   "cache_cleared": "Cache cleared",
   "clear_chapter_or_episode_cache_on_app_launch": "Clear chapter/episode cache on app launch",
   "app_settings": "App settings",
@@ -1298,7 +1298,7 @@
   "import_mode_title": "How should this be imported?",
   "import_mode_message": "Choose whether to merge this backup into your current library, or replace your entire library with it.",
   "import_mode_keep_existing": "Merge",
-  "import_mode_keep_existing_subtitle": "Adds new series and updates matching ones. Nothing in your current library is removed.",
+  "import_mode_keep_existing_subtitle": "Adds new series and updates matching ones. Nothing in your current library is removed, and your settings and extensions stay as they are.",
   "import_mode_replace": "Replace",
   "import_mode_replace_subtitle": "Deletes your entire current library and replaces it with this backup.",
   "replace_summary_title": "Ready to replace your library",
@@ -1322,7 +1322,7 @@
   "source_conflict_message": "These backup sources don't match an installed extension. Keep the original name (imported without a working source), or migrate to an installed extension so these series can be updated.",
   "source_conflict_keep": "Keep original name (no live source)",
   "import_summary_title": "Ready to import",
-  "import_summary_message": "{newSeries} new series, {updatedSeries} existing series will be updated, and {newChapters} new chapters will be added. Nothing already in your library will be removed.",
+  "import_summary_message": "{newSeries} new series, {updatedSeries} existing series will be updated, and {newChapters, plural, =1{1 new chapter} other{{newChapters} new chapters}} will be added. Nothing already in your library will be removed.",
   "@import_summary_message": {
     "placeholders": {
       "newSeries": {},
@@ -1331,13 +1331,13 @@
     }
   },
   "import_summary_confirm": "Import",
-  "restore_preview_kinds": "{manga} manga, {anime} anime, {novels} novels in this backup.",
+  "restore_preview_kinds": "{manga} manga, {anime} anime, {novels, plural, =1{1 novel} other{{novels} novels}} in this backup.",
   "@restore_preview_kinds": {"placeholders": {"manga": {}, "anime": {}, "novels": {}}},
-  "restore_preview_local_books": "{count} local books.",
+  "restore_preview_local_books": "{count, plural, =1{1 local book} other{{count} local books}}.",
   "@restore_preview_local_books": {"placeholders": {"count": {}}},
-  "restore_preview_local_folders": "{count} local books; folders not set up here: {folders}.",
+  "restore_preview_local_folders": "{count, plural, =1{1 local book} other{{count} local books}}; folders not set up here: {folders}.",
   "@restore_preview_local_folders": {"placeholders": {"count": {}, "folders": {}}},
-  "import_result_message": "Imported {newSeries} new series, updated {updatedSeries} existing, added {newChapters} new chapters.",
+  "import_result_message": "Imported {newSeries} new series, updated {updatedSeries} existing, added {newChapters, plural, =1{1 new chapter} other{{newChapters} new chapters}}.",
   "@import_result_message": {
     "placeholders": {
       "newSeries": {},
@@ -1378,7 +1378,7 @@
       "sourceName": {}
     }
   },
-  "delete_source_confirm_message": "This permanently deletes {mangaCount} manga, {chapterCount} chapters, {historyCount} history entries and {updateCount} update entries. Tracking links are kept. This cannot be undone except by rolling back.",
+  "delete_source_confirm_message": "This permanently deletes {mangaCount} manga, {chapterCount, plural, =1{1 chapter} other{{chapterCount} chapters}}, {historyCount, plural, =1{1 history entry} other{{historyCount} history entries}} and {updateCount, plural, =1{1 update entry} other{{updateCount} update entries}}. Tracking links are kept. This cannot be undone except by rolling back.",
   "@delete_source_confirm_message": {
     "placeholders": {
       "mangaCount": {},
@@ -1462,11 +1462,11 @@
   "onboarding_restore": "Restore a backup",
   "onboarding_or_local": "Or use files you already have",
   "onboarding_local_folder": "Add a folder",
-  "onboarding_local_existing": "{count} folders already set up",
+  "onboarding_local_existing": "{count, plural, =1{1 folder already set up} other{{count} folders already set up}}",
   "@onboarding_local_existing": { "placeholders": { "count": {} } },
   "onboarding_local_any_type": "Manga, anime and novels all work. Each title goes to the right library based on what is inside it.",
   "onboarding_local_scanning": "Scanning the folder",
-  "onboarding_local_found": "{count} titles found",
+  "onboarding_local_found": "{count, plural, =1{1 title found} other{{count} titles found}}",
   "@onboarding_local_found": { "placeholders": { "count": {} } },
   "onboarding_local_remove": "Remove that folder",
   "onboarding_local_in_downloads": "That is the app's downloads folder. Adding it makes a second, local copy of a library the app already manages.",
@@ -1690,7 +1690,7 @@
   "invalid_url": "Enter a URL starting with {scheme}",
   "@invalid_url": {"placeholders": {"scheme": {"type": "String"}}},
   "group_cleanup": "Clean up",
-  "remove_entries_confirm": "Remove {n} entries and their history? This can't be undone.",
+  "remove_entries_confirm": "{n, plural, =1{Remove 1 entry and its history? This can't be undone.} other{Remove {n} entries and their history? This can't be undone.}}",
   "@remove_entries_confirm": {"placeholders": {"n": {"type": "int"}}},
   "group_library_maintenance": "Library maintenance",
   "group_diagnostics": "Diagnostics",
@@ -2413,5 +2413,13 @@
   "danmaku_outline_thick": "Thick",
   "danmaku_no_limit": "No limit",
   "danmaku_white": "All in white",
-  "reload_chapter": "Reload chapter"
+  "reload_chapter": "Reload chapter",
+  "downloads_disk_full": "Not enough storage. Downloads are paused.",
+  "n_chapters_queued_paused": "{count, plural, =1{1 chapter queued. Downloads are paused.} other{{count} chapters queued. Downloads are paused.}}",
+  "@n_chapters_queued_paused": {"placeholders": {"count": {"type": "int"}}},
+  "last_backup": "Last backup: {when}",
+  "@last_backup": {"placeholders": {"when": {"type": "String"}}},
+  "replace_summary_current_kinds": "{manga} manga, {anime} anime, {novels, plural, =1{1 novel} other{{novels} novels}} in your library now.",
+  "@replace_summary_current_kinds": {"placeholders": {"manga": {}, "anime": {}, "novels": {}}},
+  "device_sync_leave_message": "Nothing is deleted, here or there. What you delete here in the meantime comes back if this device joins again."
 }

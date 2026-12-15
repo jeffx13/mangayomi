@@ -1169,20 +1169,6 @@
       "count": {}
     }
   },
-  "@import_summary_message": {
-    "placeholders": {
-      "newSeries": {},
-      "updatedSeries": {},
-      "newChapters": {}
-    }
-  },
-  "@import_result_message": {
-    "placeholders": {
-      "newSeries": {},
-      "updatedSeries": {},
-      "newChapters": {}
-    }
-  },
   "@roll_back_last_change_subtitle": {
     "placeholders": {
       "date": {},
@@ -1197,14 +1183,6 @@
   "@delete_source_confirm_title": {
     "placeholders": {
       "sourceName": {}
-    }
-  },
-  "@delete_source_confirm_message": {
-    "placeholders": {
-      "mangaCount": {},
-      "chapterCount": {},
-      "historyCount": {},
-      "updateCount": {}
     }
   },
   "@delete_source_result_message": {
@@ -1232,16 +1210,6 @@
       "duplicateChapters": {},
       "keptChapters": {},
       "duplicateTracks": {}
-    }
-  },
-  "@onboarding_local_existing": {
-    "placeholders": {
-      "count": {}
-    }
-  },
-  "@onboarding_local_found": {
-    "placeholders": {
-      "count": {}
     }
   },
   "@missing_source_check_result_title": {

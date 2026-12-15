@@ -156,7 +156,7 @@ class _OnboardingLocalFolderSectionState
   /// out to hold more than one kind.
   String _typeBreakdown(AppLocalizations l10n) {
     if (_foundByType.length <= 1) {
-      return l10n.onboarding_local_found('$_foundTitles');
+      return l10n.onboarding_local_found(_foundTitles!);
     }
     return _foundByType.entries
         .map((entry) => '${entry.value} ${_libraryLabel(l10n, entry.key)}')
@@ -192,9 +192,7 @@ class _OnboardingLocalFolderSectionState
         if (_addedFolderPath == null && _existingFolders.isNotEmpty) ...[
           const SizedBox(height: ShioriSpace.s12),
           OnboardingFolderStatus(
-            message: l10n.onboarding_local_existing(
-              '${_existingFolders.length}',
-            ),
+            message: l10n.onboarding_local_existing(_existingFolders.length),
             titles: _existingFolders
                 .map((folder) => folder.name ?? '')
                 .where((name) => name.isNotEmpty)

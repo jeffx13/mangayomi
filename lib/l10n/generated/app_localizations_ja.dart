@@ -469,7 +469,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get clean_database => 'データベースをクリーン';
 
   @override
-  String cleaned_database(Object x) {
+  String cleaned_database(num x) {
     return 'データベースがクリーンされました！$x個のエントリが削除されました';
   }
 
@@ -932,12 +932,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get share => '共有';
 
   @override
-  String n_chapters(Object n) {
+  String n_chapters(num n) {
     return '$n チャプター';
   }
 
   @override
-  String missing_chapters(Object count) {
+  String missing_chapters(num count) {
     return '不足している話数: $count';
   }
 
@@ -1321,7 +1321,7 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String missing_episodes(Object count) {
+  String missing_episodes(num count) {
     return '不足しているエピソード: $count';
   }
 
@@ -2031,7 +2031,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get storage => 'ストレージ';
 
   @override
-  String get clear_chapter_and_episode_cache => 'チャプターとエピソードキャッシュをクリア';
+  String get clear_chapter_and_episode_cache => 'キャッシュをクリア';
 
   @override
   String get cache_cleared => 'キャッシュをクリアしました';
@@ -3260,7 +3260,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String get import_mode_keep_existing => '統合';
 
   @override
-  String get import_mode_keep_existing_subtitle => '新しい作品を追加し、一致するものを更新します。';
+  String get import_mode_keep_existing_subtitle =>
+      '新しい作品を追加し、一致するものを更新します。今のライブラリからは何も削除されず、設定と拡張機能はそのままです。';
 
   @override
   String get import_mode_replace => '置換';
@@ -3306,7 +3307,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String import_summary_message(
     Object newSeries,
     Object updatedSeries,
-    Object newChapters,
+    num newChapters,
   ) {
     return '新規$newSeries作品、更新$updatedSeries作品、新規$newChapters話を追加します。';
   }
@@ -3315,17 +3316,17 @@ class AppLocalizationsJa extends AppLocalizations {
   String get import_summary_confirm => 'インポート';
 
   @override
-  String restore_preview_kinds(Object manga, Object anime, Object novels) {
+  String restore_preview_kinds(Object manga, Object anime, num novels) {
     return 'このバックアップには漫画 $manga 件、アニメ $anime 件、小説 $novels 件があります。';
   }
 
   @override
-  String restore_preview_local_books(Object count) {
+  String restore_preview_local_books(num count) {
     return 'ローカルの本 $count 冊。';
   }
 
   @override
-  String restore_preview_local_folders(Object count, Object folders) {
+  String restore_preview_local_folders(num count, Object folders) {
     return 'ローカルの本 $count 冊。この端末で未設定のフォルダ: $folders。';
   }
 
@@ -3333,7 +3334,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String import_result_message(
     Object newSeries,
     Object updatedSeries,
-    Object newChapters,
+    num newChapters,
   ) {
     return '新規$newSeries作品、更新$updatedSeries作品、$newChapters話を追加しました。';
   }
@@ -3397,9 +3398,9 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String delete_source_confirm_message(
     Object mangaCount,
-    Object chapterCount,
-    Object historyCount,
-    Object updateCount,
+    num chapterCount,
+    num historyCount,
+    num updateCount,
   ) {
     return '$mangaCount作品、$chapterCount話、$historyCount件の履歴、$updateCount件の更新が完全に削除されます。トラッキングリンクは保持されます。ロールバックしない限り元に戻せません。';
   }
@@ -3570,7 +3571,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get onboarding_local_folder => 'フォルダを追加';
 
   @override
-  String onboarding_local_existing(Object count) {
+  String onboarding_local_existing(num count) {
     return '設定済みフォルダ: $count個';
   }
 
@@ -3581,7 +3582,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get onboarding_local_scanning => 'フォルダをスキャン中';
 
   @override
-  String onboarding_local_found(Object count) {
+  String onboarding_local_found(num count) {
     return '$count作品見つかりました';
   }
 
@@ -6390,4 +6391,32 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get reload_chapter => 'チャプターを再読み込み';
+
+  @override
+  String get downloads_disk_full => '空き容量が足りません。ダウンロードを一時停止しました。';
+
+  @override
+  String n_chapters_queued_paused(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count チャプターをキューに追加しました。ダウンロードは一時停止中です。',
+      one: '1 チャプターをキューに追加しました。ダウンロードは一時停止中です。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String last_backup(String when) {
+    return '最終バックアップ: $when';
+  }
+
+  @override
+  String replace_summary_current_kinds(Object manga, Object anime, num novels) {
+    return '今のライブラリには漫画 $manga 件、アニメ $anime 件、小説 $novels 件があります。';
+  }
+
+  @override
+  String get device_sync_leave_message =>
+      'こちらでもあちらでも、何も削除されません。その間にここで削除したものは、このデバイスが再び参加すると戻ります。';
 }

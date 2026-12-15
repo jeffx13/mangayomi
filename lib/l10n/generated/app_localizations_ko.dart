@@ -473,7 +473,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get clean_database => '데이터베이스 정리';
 
   @override
-  String cleaned_database(Object x) {
+  String cleaned_database(num x) {
     return '데이터베이스가 정리되었습니다! $x개의 항목이 삭제되었습니다.';
   }
 
@@ -936,12 +936,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get share => '공유';
 
   @override
-  String n_chapters(Object n) {
+  String n_chapters(num n) {
     return '$n화';
   }
 
   @override
-  String missing_chapters(Object count) {
+  String missing_chapters(num count) {
     return '$count화 누락됨';
   }
 
@@ -1326,7 +1326,7 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String missing_episodes(Object count) {
+  String missing_episodes(num count) {
     return '$count개 에피소드 누락됨';
   }
 
@@ -2036,7 +2036,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get storage => '저장소';
 
   @override
-  String get clear_chapter_and_episode_cache => '화 및 에피소드 캐시 지우기';
+  String get clear_chapter_and_episode_cache => '캐시 지우기';
 
   @override
   String get cache_cleared => '캐시 지워짐';
@@ -3268,7 +3268,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get import_mode_keep_existing_subtitle =>
-      '새로운 시리즈를 추가하고 일치하는 시리즈를 업데이트합니다. 현재 보관함의 항목은 제거되지 않습니다.';
+      '새로운 시리즈를 추가하고 일치하는 시리즈를 업데이트합니다. 현재 보관함의 항목은 제거되지 않으며, 설정과 확장 프로그램은 그대로입니다.';
 
   @override
   String get import_mode_replace => '덮어쓰기';
@@ -3316,7 +3316,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String import_summary_message(
     Object newSeries,
     Object updatedSeries,
-    Object newChapters,
+    num newChapters,
   ) {
     return '새로운 시리즈 $newSeries개, 업데이트할 기존 시리즈 $updatedSeries개, 새로 추가될 화 $newChapters개입니다. 보관함에 이미 있는 항목은 제거되지 않습니다.';
   }
@@ -3325,17 +3325,17 @@ class AppLocalizationsKo extends AppLocalizations {
   String get import_summary_confirm => '가져오기';
 
   @override
-  String restore_preview_kinds(Object manga, Object anime, Object novels) {
+  String restore_preview_kinds(Object manga, Object anime, num novels) {
     return '이 백업에는 만화 $manga개, 애니메이션 $anime개, 소설 $novels개가 있습니다.';
   }
 
   @override
-  String restore_preview_local_books(Object count) {
+  String restore_preview_local_books(num count) {
     return '로컬 책 $count권.';
   }
 
   @override
-  String restore_preview_local_folders(Object count, Object folders) {
+  String restore_preview_local_folders(num count, Object folders) {
     return '로컬 책 $count권. 이 기기에 설정되지 않은 폴더: $folders.';
   }
 
@@ -3343,7 +3343,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String import_result_message(
     Object newSeries,
     Object updatedSeries,
-    Object newChapters,
+    num newChapters,
   ) {
     return '새로운 시리즈 $newSeries개 가져옴, 기존 시리즈 $updatedSeries개 업데이트됨, 화 $newChapters개 추가됨.';
   }
@@ -3409,9 +3409,9 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String delete_source_confirm_message(
     Object mangaCount,
-    Object chapterCount,
-    Object historyCount,
-    Object updateCount,
+    num chapterCount,
+    num historyCount,
+    num updateCount,
   ) {
     return '만화 $mangaCount개, 챕터 $chapterCount개, 기록 $historyCount개, 업데이트 $updateCount개가 영구적으로 삭제됩니다. 트래킹 링크는 유지됩니다. 롤백하지 않는 한 되돌릴 수 없습니다.';
   }
@@ -3588,7 +3588,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get onboarding_local_folder => '폴더 추가';
 
   @override
-  String onboarding_local_existing(Object count) {
+  String onboarding_local_existing(num count) {
     return '폴더 $count개가 이미 설정됨';
   }
 
@@ -3600,7 +3600,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get onboarding_local_scanning => '폴더 스캔 중';
 
   @override
-  String onboarding_local_found(Object count) {
+  String onboarding_local_found(num count) {
     return '작품 $count개 찾음';
   }
 
@@ -6421,4 +6421,32 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get reload_chapter => '챕터 다시 불러오기';
+
+  @override
+  String get downloads_disk_full => '저장 공간이 부족하여 다운로드를 일시 정지했습니다.';
+
+  @override
+  String n_chapters_queued_paused(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '챕터 $count개를 대기열에 추가했습니다. 다운로드가 일시 정지되어 있습니다.',
+      one: '챕터 1개를 대기열에 추가했습니다. 다운로드가 일시 정지되어 있습니다.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String last_backup(String when) {
+    return '마지막 백업: $when';
+  }
+
+  @override
+  String replace_summary_current_kinds(Object manga, Object anime, num novels) {
+    return '현재 보관함에는 만화 $manga개, 애니메이션 $anime개, 소설 $novels개가 있습니다.';
+  }
+
+  @override
+  String get device_sync_leave_message =>
+      '이곳이나 그곳에서 아무것도 삭제되지 않습니다. 그동안 여기에서 삭제한 항목은 이 기기가 다시 참여하면 돌아옵니다.';
 }

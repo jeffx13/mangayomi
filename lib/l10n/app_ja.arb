@@ -481,7 +481,7 @@
   "library_last_updated": "ライブラリ最終更新: {lastUpdated}",
   "data_and_storage": "データとストレージ",
   "storage": "ストレージ",
-  "clear_chapter_and_episode_cache": "チャプターとエピソードキャッシュをクリア",
+  "clear_chapter_and_episode_cache": "キャッシュをクリア",
   "cache_cleared": "キャッシュをクリアしました",
   "clear_chapter_or_episode_cache_on_app_launch": "アプリ起動時にチャプター/エピソードキャッシュをクリア",
   "app_settings": "アプリ設定",
@@ -1075,7 +1075,7 @@
   "import_mode_title": "どのようにインポートしますか？",
   "import_mode_message": "現在のライブラリに統合するか、完全に置き換えるか選択してください。",
   "import_mode_keep_existing": "統合",
-  "import_mode_keep_existing_subtitle": "新しい作品を追加し、一致するものを更新します。",
+  "import_mode_keep_existing_subtitle": "新しい作品を追加し、一致するものを更新します。今のライブラリからは何も削除されず、設定と拡張機能はそのままです。",
   "import_mode_replace": "置換",
   "import_mode_replace_subtitle": "現在のライブラリを削除しバックアップで置き換えます。",
   "replace_summary_title": "ライブラリを置き換える準備ができました",
@@ -1383,20 +1383,6 @@
       "count": {}
     }
   },
-  "@import_summary_message": {
-    "placeholders": {
-      "newSeries": {},
-      "updatedSeries": {},
-      "newChapters": {}
-    }
-  },
-  "@import_result_message": {
-    "placeholders": {
-      "newSeries": {},
-      "updatedSeries": {},
-      "newChapters": {}
-    }
-  },
   "@roll_back_last_change_subtitle": {
     "placeholders": {
       "date": {},
@@ -1411,14 +1397,6 @@
   "@delete_source_confirm_title": {
     "placeholders": {
       "sourceName": {}
-    }
-  },
-  "@delete_source_confirm_message": {
-    "placeholders": {
-      "mangaCount": {},
-      "chapterCount": {},
-      "historyCount": {},
-      "updateCount": {}
     }
   },
   "@delete_source_result_message": {
@@ -1446,16 +1424,6 @@
       "duplicateChapters": {},
       "keptChapters": {},
       "duplicateTracks": {}
-    }
-  },
-  "@onboarding_local_existing": {
-    "placeholders": {
-      "count": {}
-    }
-  },
-  "@onboarding_local_found": {
-    "placeholders": {
-      "count": {}
     }
   },
   "@missing_source_check_result_title": {
@@ -2312,5 +2280,10 @@
   "danmaku_outline_thick": "太い",
   "danmaku_no_limit": "無制限",
   "danmaku_white": "すべて白色",
-  "reload_chapter": "チャプターを再読み込み"
+  "reload_chapter": "チャプターを再読み込み",
+  "downloads_disk_full": "空き容量が足りません。ダウンロードを一時停止しました。",
+  "n_chapters_queued_paused": "{count, plural, =1{1 チャプターをキューに追加しました。ダウンロードは一時停止中です。} other{{count} チャプターをキューに追加しました。ダウンロードは一時停止中です。}}",
+  "last_backup": "最終バックアップ: {when}",
+  "replace_summary_current_kinds": "今のライブラリには漫画 {manga} 件、アニメ {anime} 件、小説 {novels} 件があります。",
+  "device_sync_leave_message": "こちらでもあちらでも、何も削除されません。その間にここで削除したものは、このデバイスが再び参加すると戻ります。"
 }

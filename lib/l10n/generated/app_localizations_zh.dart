@@ -470,7 +470,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get clean_database => '清理数据库';
 
   @override
-  String cleaned_database(Object x) {
+  String cleaned_database(num x) {
     return '数据库已清理！已移除 $x 条目';
   }
 
@@ -929,12 +929,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get share => '分享';
 
   @override
-  String n_chapters(Object n) {
+  String n_chapters(num n) {
     return '$n章';
   }
 
   @override
-  String missing_chapters(Object count) {
+  String missing_chapters(num count) {
     return '缺少 $count 个章节';
   }
 
@@ -1311,7 +1311,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String missing_episodes(Object count) {
+  String missing_episodes(num count) {
     return '缺少 $count 集';
   }
 
@@ -2013,7 +2013,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get storage => '存储';
 
   @override
-  String get clear_chapter_and_episode_cache => '清除章节和剧集缓存';
+  String get clear_chapter_and_episode_cache => '清除缓存';
 
   @override
   String get cache_cleared => '缓存已清除';
@@ -3217,7 +3217,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get import_mode_keep_existing => '合并';
 
   @override
-  String get import_mode_keep_existing_subtitle => '添加新条目并更新匹配条目。不会删除现有内容。';
+  String get import_mode_keep_existing_subtitle =>
+      '添加新条目并更新匹配条目。不会删除现有内容，设置和扩展保持不变。';
 
   @override
   String get import_mode_replace => '替换';
@@ -3263,7 +3264,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String import_summary_message(
     Object newSeries,
     Object updatedSeries,
-    Object newChapters,
+    num newChapters,
   ) {
     return '将导入 $newSeries 个新条目，更新 $updatedSeries 个已有条目，并添加 $newChapters 个章节。';
   }
@@ -3272,17 +3273,17 @@ class AppLocalizationsZh extends AppLocalizations {
   String get import_summary_confirm => '导入';
 
   @override
-  String restore_preview_kinds(Object manga, Object anime, Object novels) {
+  String restore_preview_kinds(Object manga, Object anime, num novels) {
     return '此备份包含 $manga 部漫画、$anime 部动画、$novels 本小说。';
   }
 
   @override
-  String restore_preview_local_books(Object count) {
+  String restore_preview_local_books(num count) {
     return '$count 本本地书籍。';
   }
 
   @override
-  String restore_preview_local_folders(Object count, Object folders) {
+  String restore_preview_local_folders(num count, Object folders) {
     return '$count 本本地书籍;此设备上未设置的文件夹:$folders。';
   }
 
@@ -3290,7 +3291,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String import_result_message(
     Object newSeries,
     Object updatedSeries,
-    Object newChapters,
+    num newChapters,
   ) {
     return '已导入 $newSeries 个新条目，更新 $updatedSeries 个条目，添加 $newChapters 个章节。';
   }
@@ -3354,9 +3355,9 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String delete_source_confirm_message(
     Object mangaCount,
-    Object chapterCount,
-    Object historyCount,
-    Object updateCount,
+    num chapterCount,
+    num historyCount,
+    num updateCount,
   ) {
     return '将永久删除 $mangaCount 部漫画、$chapterCount 个章节、$historyCount 条历史记录和 $updateCount 条更新记录。追踪链接会保留。除非回滚，否则无法撤销。';
   }
@@ -3526,7 +3527,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get onboarding_local_folder => '添加文件夹';
 
   @override
-  String onboarding_local_existing(Object count) {
+  String onboarding_local_existing(num count) {
     return '已设置 $count 个文件夹';
   }
 
@@ -3537,7 +3538,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get onboarding_local_scanning => '正在扫描文件夹';
 
   @override
-  String onboarding_local_found(Object count) {
+  String onboarding_local_found(num count) {
     return '找到 $count 个作品';
   }
 
@@ -6321,4 +6322,32 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get reload_chapter => '重新加载章节';
+
+  @override
+  String get downloads_disk_full => '存储空间不足，下载已暂停。';
+
+  @override
+  String n_chapters_queued_paused(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 章已加入队列，下载已暂停。',
+      one: '1 章已加入队列，下载已暂停。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String last_backup(String when) {
+    return '上次备份：$when';
+  }
+
+  @override
+  String replace_summary_current_kinds(Object manga, Object anime, num novels) {
+    return '图书馆现有 $manga 部漫画、$anime 部动画、$novels 本小说。';
+  }
+
+  @override
+  String get device_sync_leave_message =>
+      '两边都不会删除任何内容。在此期间你在这里删除的内容，会在此设备重新加入后恢复。';
 }

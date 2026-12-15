@@ -900,8 +900,8 @@ abstract class AppLocalizations {
   /// No description provided for @cleaned_database.
   ///
   /// In en, this message translates to:
-  /// **'Database cleaned! {x} entries removed'**
-  String cleaned_database(Object x);
+  /// **'Database cleaned! {x, plural, =1{1 entry} other{{x} entries}} removed'**
+  String cleaned_database(num x);
 
   /// No description provided for @clean_database_desc.
   ///
@@ -1296,7 +1296,7 @@ abstract class AppLocalizations {
   /// No description provided for @delete_after_reading_nth.
   ///
   /// In en, this message translates to:
-  /// **'{n} chapters back'**
+  /// **'{n, plural, =1{1 chapter back} other{{n} chapters back}}'**
   String delete_after_reading_nth(int n);
 
   /// No description provided for @delete_after_reading_slot_subtitle.
@@ -1362,7 +1362,7 @@ abstract class AppLocalizations {
   /// No description provided for @download_ahead_count.
   ///
   /// In en, this message translates to:
-  /// **'Next {n} chapters'**
+  /// **'{n, plural, =1{Next chapter} other{Next {n} chapters}}'**
   String download_ahead_count(int n);
 
   /// No description provided for @concurrent_downloads.
@@ -1788,14 +1788,14 @@ abstract class AppLocalizations {
   /// No description provided for @n_chapters.
   ///
   /// In en, this message translates to:
-  /// **'{n} chapters'**
-  String n_chapters(Object n);
+  /// **'{n, plural, =1{1 chapter} other{{n} chapters}}'**
+  String n_chapters(num n);
 
   /// No description provided for @missing_chapters.
   ///
   /// In en, this message translates to:
-  /// **'Missing {count} chapters'**
-  String missing_chapters(Object count);
+  /// **'{count, plural, =1{Missing 1 chapter} other{Missing {count} chapters}}'**
+  String missing_chapters(num count);
 
   /// No description provided for @no_description.
   ///
@@ -2484,8 +2484,8 @@ abstract class AppLocalizations {
   /// No description provided for @missing_episodes.
   ///
   /// In en, this message translates to:
-  /// **'Missing {count} episodes'**
-  String missing_episodes(Object count);
+  /// **'{count, plural, =1{Missing 1 episode} other{Missing {count} episodes}}'**
+  String missing_episodes(num count);
 
   /// No description provided for @manga_sources.
   ///
@@ -3804,7 +3804,7 @@ abstract class AppLocalizations {
   /// No description provided for @clear_chapter_and_episode_cache.
   ///
   /// In en, this message translates to:
-  /// **'Clear chapter and episode cache'**
+  /// **'Clear cache'**
   String get clear_chapter_and_episode_cache;
 
   /// No description provided for @cache_cleared.
@@ -6030,7 +6030,7 @@ abstract class AppLocalizations {
   /// No description provided for @import_mode_keep_existing_subtitle.
   ///
   /// In en, this message translates to:
-  /// **'Adds new series and updates matching ones. Nothing in your current library is removed.'**
+  /// **'Adds new series and updates matching ones. Nothing in your current library is removed, and your settings and extensions stay as they are.'**
   String get import_mode_keep_existing_subtitle;
 
   /// No description provided for @import_mode_replace.
@@ -6108,11 +6108,11 @@ abstract class AppLocalizations {
   /// No description provided for @import_summary_message.
   ///
   /// In en, this message translates to:
-  /// **'{newSeries} new series, {updatedSeries} existing series will be updated, and {newChapters} new chapters will be added. Nothing already in your library will be removed.'**
+  /// **'{newSeries} new series, {updatedSeries} existing series will be updated, and {newChapters, plural, =1{1 new chapter} other{{newChapters} new chapters}} will be added. Nothing already in your library will be removed.'**
   String import_summary_message(
     Object newSeries,
     Object updatedSeries,
-    Object newChapters,
+    num newChapters,
   );
 
   /// No description provided for @import_summary_confirm.
@@ -6124,29 +6124,29 @@ abstract class AppLocalizations {
   /// No description provided for @restore_preview_kinds.
   ///
   /// In en, this message translates to:
-  /// **'{manga} manga, {anime} anime, {novels} novels in this backup.'**
-  String restore_preview_kinds(Object manga, Object anime, Object novels);
+  /// **'{manga} manga, {anime} anime, {novels, plural, =1{1 novel} other{{novels} novels}} in this backup.'**
+  String restore_preview_kinds(Object manga, Object anime, num novels);
 
   /// No description provided for @restore_preview_local_books.
   ///
   /// In en, this message translates to:
-  /// **'{count} local books.'**
-  String restore_preview_local_books(Object count);
+  /// **'{count, plural, =1{1 local book} other{{count} local books}}.'**
+  String restore_preview_local_books(num count);
 
   /// No description provided for @restore_preview_local_folders.
   ///
   /// In en, this message translates to:
-  /// **'{count} local books; folders not set up here: {folders}.'**
-  String restore_preview_local_folders(Object count, Object folders);
+  /// **'{count, plural, =1{1 local book} other{{count} local books}}; folders not set up here: {folders}.'**
+  String restore_preview_local_folders(num count, Object folders);
 
   /// No description provided for @import_result_message.
   ///
   /// In en, this message translates to:
-  /// **'Imported {newSeries} new series, updated {updatedSeries} existing, added {newChapters} new chapters.'**
+  /// **'Imported {newSeries} new series, updated {updatedSeries} existing, added {newChapters, plural, =1{1 new chapter} other{{newChapters} new chapters}}.'**
   String import_result_message(
     Object newSeries,
     Object updatedSeries,
-    Object newChapters,
+    num newChapters,
   );
 
   /// No description provided for @roll_back.
@@ -6248,12 +6248,12 @@ abstract class AppLocalizations {
   /// No description provided for @delete_source_confirm_message.
   ///
   /// In en, this message translates to:
-  /// **'This permanently deletes {mangaCount} manga, {chapterCount} chapters, {historyCount} history entries and {updateCount} update entries. Tracking links are kept. This cannot be undone except by rolling back.'**
+  /// **'This permanently deletes {mangaCount} manga, {chapterCount, plural, =1{1 chapter} other{{chapterCount} chapters}}, {historyCount, plural, =1{1 history entry} other{{historyCount} history entries}} and {updateCount, plural, =1{1 update entry} other{{updateCount} update entries}}. Tracking links are kept. This cannot be undone except by rolling back.'**
   String delete_source_confirm_message(
     Object mangaCount,
-    Object chapterCount,
-    Object historyCount,
-    Object updateCount,
+    num chapterCount,
+    num historyCount,
+    num updateCount,
   );
 
   /// No description provided for @delete_source_also_remove_extension.
@@ -6540,8 +6540,8 @@ abstract class AppLocalizations {
   /// No description provided for @onboarding_local_existing.
   ///
   /// In en, this message translates to:
-  /// **'{count} folders already set up'**
-  String onboarding_local_existing(Object count);
+  /// **'{count, plural, =1{1 folder already set up} other{{count} folders already set up}}'**
+  String onboarding_local_existing(num count);
 
   /// No description provided for @onboarding_local_any_type.
   ///
@@ -6558,8 +6558,8 @@ abstract class AppLocalizations {
   /// No description provided for @onboarding_local_found.
   ///
   /// In en, this message translates to:
-  /// **'{count} titles found'**
-  String onboarding_local_found(Object count);
+  /// **'{count, plural, =1{1 title found} other{{count} titles found}}'**
+  String onboarding_local_found(num count);
 
   /// No description provided for @onboarding_local_remove.
   ///
@@ -7758,7 +7758,7 @@ abstract class AppLocalizations {
   /// No description provided for @remove_entries_confirm.
   ///
   /// In en, this message translates to:
-  /// **'Remove {n} entries and their history? This can\'t be undone.'**
+  /// **'{n, plural, =1{Remove 1 entry and its history? This can\'t be undone.} other{Remove {n} entries and their history? This can\'t be undone.}}'**
   String remove_entries_confirm(int n);
 
   /// No description provided for @group_library_maintenance.
@@ -11413,6 +11413,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Reload chapter'**
   String get reload_chapter;
+
+  /// No description provided for @downloads_disk_full.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough storage. Downloads are paused.'**
+  String get downloads_disk_full;
+
+  /// No description provided for @n_chapters_queued_paused.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 chapter queued. Downloads are paused.} other{{count} chapters queued. Downloads are paused.}}'**
+  String n_chapters_queued_paused(int count);
+
+  /// No description provided for @last_backup.
+  ///
+  /// In en, this message translates to:
+  /// **'Last backup: {when}'**
+  String last_backup(String when);
+
+  /// No description provided for @replace_summary_current_kinds.
+  ///
+  /// In en, this message translates to:
+  /// **'{manga} manga, {anime} anime, {novels, plural, =1{1 novel} other{{novels} novels}} in your library now.'**
+  String replace_summary_current_kinds(Object manga, Object anime, num novels);
+
+  /// No description provided for @device_sync_leave_message.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is deleted, here or there. What you delete here in the meantime comes back if this device joins again.'**
+  String get device_sync_leave_message;
 }
 
 class _AppLocalizationsDelegate

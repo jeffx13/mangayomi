@@ -483,8 +483,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get clean_database => 'Clean database';
 
   @override
-  String cleaned_database(Object x) {
-    return 'Database cleaned! $x entries removed';
+  String cleaned_database(num x) {
+    String _temp0 = intl.Intl.pluralLogic(
+      x,
+      locale: localeName,
+      other: '$x entries',
+      one: '1 entry',
+    );
+    return 'Database cleaned! $_temp0 removed';
   }
 
   @override
@@ -694,7 +700,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String delete_after_reading_nth(int n) {
-    return '$n chapters back';
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n chapters back',
+      one: '1 chapter back',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -733,7 +745,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String download_ahead_count(int n) {
-    return 'Next $n chapters';
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Next $n chapters',
+      one: 'Next chapter',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -954,13 +972,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get share => 'Share';
 
   @override
-  String n_chapters(Object n) {
-    return '$n chapters';
+  String n_chapters(num n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n chapters',
+      one: '1 chapter',
+    );
+    return '$_temp0';
   }
 
   @override
-  String missing_chapters(Object count) {
-    return 'Missing $count chapters';
+  String missing_chapters(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Missing $count chapters',
+      one: 'Missing 1 chapter',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1356,8 +1386,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String missing_episodes(Object count) {
-    return 'Missing $count episodes';
+  String missing_episodes(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Missing $count episodes',
+      one: 'Missing 1 episode',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -2076,8 +2112,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get storage => 'Storage';
 
   @override
-  String get clear_chapter_and_episode_cache =>
-      'Clear chapter and episode cache';
+  String get clear_chapter_and_episode_cache => 'Clear cache';
 
   @override
   String get cache_cleared => 'Cache cleared';
@@ -3337,7 +3372,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get import_mode_keep_existing_subtitle =>
-      'Adds new series and updates matching ones. Nothing in your current library is removed.';
+      'Adds new series and updates matching ones. Nothing in your current library is removed, and your settings and extensions stay as they are.';
 
   @override
   String get import_mode_replace => 'Replace';
@@ -3386,36 +3421,66 @@ class AppLocalizationsEn extends AppLocalizations {
   String import_summary_message(
     Object newSeries,
     Object updatedSeries,
-    Object newChapters,
+    num newChapters,
   ) {
-    return '$newSeries new series, $updatedSeries existing series will be updated, and $newChapters new chapters will be added. Nothing already in your library will be removed.';
+    String _temp0 = intl.Intl.pluralLogic(
+      newChapters,
+      locale: localeName,
+      other: '$newChapters new chapters',
+      one: '1 new chapter',
+    );
+    return '$newSeries new series, $updatedSeries existing series will be updated, and $_temp0 will be added. Nothing already in your library will be removed.';
   }
 
   @override
   String get import_summary_confirm => 'Import';
 
   @override
-  String restore_preview_kinds(Object manga, Object anime, Object novels) {
-    return '$manga manga, $anime anime, $novels novels in this backup.';
+  String restore_preview_kinds(Object manga, Object anime, num novels) {
+    String _temp0 = intl.Intl.pluralLogic(
+      novels,
+      locale: localeName,
+      other: '$novels novels',
+      one: '1 novel',
+    );
+    return '$manga manga, $anime anime, $_temp0 in this backup.';
   }
 
   @override
-  String restore_preview_local_books(Object count) {
-    return '$count local books.';
+  String restore_preview_local_books(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count local books',
+      one: '1 local book',
+    );
+    return '$_temp0.';
   }
 
   @override
-  String restore_preview_local_folders(Object count, Object folders) {
-    return '$count local books; folders not set up here: $folders.';
+  String restore_preview_local_folders(num count, Object folders) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count local books',
+      one: '1 local book',
+    );
+    return '$_temp0; folders not set up here: $folders.';
   }
 
   @override
   String import_result_message(
     Object newSeries,
     Object updatedSeries,
-    Object newChapters,
+    num newChapters,
   ) {
-    return 'Imported $newSeries new series, updated $updatedSeries existing, added $newChapters new chapters.';
+    String _temp0 = intl.Intl.pluralLogic(
+      newChapters,
+      locale: localeName,
+      other: '$newChapters new chapters',
+      one: '1 new chapter',
+    );
+    return 'Imported $newSeries new series, updated $updatedSeries existing, added $_temp0.';
   }
 
   @override
@@ -3479,11 +3544,29 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String delete_source_confirm_message(
     Object mangaCount,
-    Object chapterCount,
-    Object historyCount,
-    Object updateCount,
+    num chapterCount,
+    num historyCount,
+    num updateCount,
   ) {
-    return 'This permanently deletes $mangaCount manga, $chapterCount chapters, $historyCount history entries and $updateCount update entries. Tracking links are kept. This cannot be undone except by rolling back.';
+    String _temp0 = intl.Intl.pluralLogic(
+      chapterCount,
+      locale: localeName,
+      other: '$chapterCount chapters',
+      one: '1 chapter',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      historyCount,
+      locale: localeName,
+      other: '$historyCount history entries',
+      one: '1 history entry',
+    );
+    String _temp2 = intl.Intl.pluralLogic(
+      updateCount,
+      locale: localeName,
+      other: '$updateCount update entries',
+      one: '1 update entry',
+    );
+    return 'This permanently deletes $mangaCount manga, $_temp0, $_temp1 and $_temp2. Tracking links are kept. This cannot be undone except by rolling back.';
   }
 
   @override
@@ -3662,8 +3745,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onboarding_local_folder => 'Add a folder';
 
   @override
-  String onboarding_local_existing(Object count) {
-    return '$count folders already set up';
+  String onboarding_local_existing(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count folders already set up',
+      one: '1 folder already set up',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -3674,8 +3763,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onboarding_local_scanning => 'Scanning the folder';
 
   @override
-  String onboarding_local_found(Object count) {
-    return '$count titles found';
+  String onboarding_local_found(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count titles found',
+      one: '1 title found',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -4354,7 +4449,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String remove_entries_confirm(int n) {
-    return 'Remove $n entries and their history? This can\'t be undone.';
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Remove $n entries and their history? This can\'t be undone.',
+      one: 'Remove 1 entry and its history? This can\'t be undone.',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -6593,4 +6694,38 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reload_chapter => 'Reload chapter';
+
+  @override
+  String get downloads_disk_full => 'Not enough storage. Downloads are paused.';
+
+  @override
+  String n_chapters_queued_paused(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count chapters queued. Downloads are paused.',
+      one: '1 chapter queued. Downloads are paused.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String last_backup(String when) {
+    return 'Last backup: $when';
+  }
+
+  @override
+  String replace_summary_current_kinds(Object manga, Object anime, num novels) {
+    String _temp0 = intl.Intl.pluralLogic(
+      novels,
+      locale: localeName,
+      other: '$novels novels',
+      one: '1 novel',
+    );
+    return '$manga manga, $anime anime, $_temp0 in your library now.';
+  }
+
+  @override
+  String get device_sync_leave_message =>
+      'Nothing is deleted, here or there. What you delete here in the meantime comes back if this device joins again.';
 }
