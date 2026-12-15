@@ -172,4 +172,31 @@ void main() {
     );
     service.dispose();
   });
+
+  // Left running, the engine's timer woke the app 50 times a second for every
+  // call that had failed. The framework fails a test that ends with a timer.
+  testWidgets('a call that fails or never answers leaves no timer', (
+    tester,
+  ) async {
+    final service = _service('''
+      class DefaultExtension extends MProvider {
+        async getHtmlContent(name, url) { throw new Error('site changed'); }
+        async cleanHtmlContent(html) { return new Promise(() => {}); }
+      }
+    ''');
+    final failed = expectLater(
+      service.getHtmlContent('n', '/u'),
+      throwsA(predicate((e) => e.toString().contains('site changed'))),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+    await failed;
+
+    final silent = expectLater(
+      service.cleanHtmlContent('<p>x</p>'),
+      throwsA(predicate((e) => e.toString().contains('no answer'))),
+    );
+    await tester.pump(const Duration(minutes: 3));
+    await silent;
+    service.dispose();
+  });
 }

@@ -80,7 +80,7 @@ dependencies:
   flutter_qjs:
     git:
       url: https://github.com/jeffx13/flutter_qjs.git
-      ref: b64d2e3a8b2bf3b32ab4c3acef34a11636d5b87f
+      ref: 8e85be29805b1bb52f36aecedff81535603fb8bc
   http: ^1.6.0
   re_editor: ^0.10.0
   re_highlight: ^0.0.3
