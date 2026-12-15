@@ -17,7 +17,7 @@ void main() {
     expect(backgroundWorkTitle(l10n, work.keys), 'Downloading');
     expect(
       backgroundWorkText(l10n, work, showDetail: true),
-      '5 / 12 · 42 % · One Piece - Chapter 1100',
+      '5 / 12 · 42% · One Piece - Chapter 1100',
     );
   });
 
