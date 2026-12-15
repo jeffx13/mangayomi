@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' as riv;
-import 'package:mangayomi/eval/model/m_bridge.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/video.dart' as vid;
 import 'package:mangayomi/modules/anime/utils/audio_track_fallback.dart';
@@ -16,7 +15,15 @@ import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/services/get_video_list.dart';
 import 'package:mangayomi/utils/log/logger.dart';
 import 'package:media_kit/media_kit.dart';
-import 'package:shiori/shiori.dart';
+
+/// What to say of a video that can't be played, and the ways out: the same
+/// one again, or the [other] quality or server not tried yet.
+typedef PlaybackFailure = ({
+  String reason,
+  VoidCallback retry,
+  String? other,
+  VoidCallback? playOther,
+});
 
 /// Manages audio and subtitle track resolution, language preference matching,
 /// libmpv active track synchronization, audio decoder fallback recovery,
@@ -49,7 +56,9 @@ mixin AnimeTrackSelectionMixin<T extends riv.ConsumerStatefulWidget>
   bool _audioFallbackErrorQueued = false;
   String? _playbackErrorCause;
   final Set<String> _failedVideoUrls = {};
-  void Function()? _dismissPlaybackFailure;
+
+  /// Why the video can't be played, shown until another one is opened.
+  final ValueNotifier<PlaybackFailure?> playbackFailure = ValueNotifier(null);
 
   void initializeDefaultSubtitleAndAudioTracks() {
     if (!initSubtitleAndAudio) return;
@@ -618,28 +627,20 @@ mixin AnimeTrackSelectionMixin<T extends riv.ConsumerStatefulWidget>
         : trackVideos
               .where((v) => !_failedVideoUrls.contains(v.url))
               .firstOrNull;
-    final l10n = l10nLocalizations(context)!;
-    _dismissPlaybackFailure = botToast(
-      l10n.error_with_message(reason),
-      second: 30,
-      alignY: -0.99,
-      tone: ShioriToastTone.error,
-      actions: [
-        if (next != null)
-          ShioriToastAction(next.quality, () => _playInstead(_prefsOf(next))),
-        ShioriToastAction(l10n.retry, () => _retry(failed)),
-      ],
+    playbackFailure.value = (
+      reason: reason,
+      retry: () => _retry(failed),
+      other: next?.quality,
+      playOther: next == null ? null : () => _playInstead(_prefsOf(next)),
     );
   }
 
-  /// Called before each open and on dispose: a failure belongs to the video
-  /// it was for, and the video being opened ([opening]) is worth offering
-  /// again.
+  /// Called before each open: a failure belongs to the video it was for, and
+  /// the video being opened ([opening]) is worth offering again.
   void clearPlaybackFailure({String? opening}) {
     _playbackErrorCause = null;
     _failedVideoUrls.remove(opening);
-    _dismissPlaybackFailure?.call();
-    _dismissPlaybackFailure = null;
+    playbackFailure.value = null;
   }
 
   VideoPrefs _prefsOf(vid.Video video) => VideoPrefs(
@@ -649,11 +650,19 @@ mixin AnimeTrackSelectionMixin<T extends riv.ConsumerStatefulWidget>
   );
 
   /// A remote episode asks its source for the videos again, since a signed
-  /// link may have expired; the player reopens at the saved position.
-  void _retry(VideoPrefs failed) {
-    if (!mounted) return;
+  /// link may have expired, and plays the same quality where it stopped.
+  Future<void> _retry(VideoPrefs failed) async {
     if (isLocalForTracks) return _playInstead(failed);
-    ref.invalidate(getVideoListProvider(episode: trackEpisode));
+    clearPlaybackFailure();
+    try {
+      final (videos, _, _, _) = await ref.refresh(
+        getVideoListProvider(episode: trackEpisode).future,
+      );
+      if (videos.isEmpty) return;
+      _playInstead(_prefsOf(videoOfQuality(videos, failed.videoTrack?.title)));
+    } catch (_) {
+      // The page shows a source's error, or that it has no video, itself.
+    }
   }
 
   /// Plays the quality picked from a list. A local file switches its track
@@ -672,7 +681,6 @@ mixin AnimeTrackSelectionMixin<T extends riv.ConsumerStatefulWidget>
   /// Plays another video; when [picked] from the TV's quality list it is
   /// kept for the series' next episodes, but a way out of a failure isn't.
   void _playInstead(VideoPrefs prefs, {bool picked = false}) {
-    // A toast button tapped while the player was closing.
     if (!mounted) return;
     final kept = seriesPicks.quality;
     selectedVideoPrefs.value = prefs;

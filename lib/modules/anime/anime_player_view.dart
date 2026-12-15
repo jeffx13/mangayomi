@@ -33,6 +33,7 @@ import 'package:mangayomi/modules/reader_common/reader_chapter_navigation.dart';
 import 'package:mangayomi/modules/anime/widgets/anime_screenshot_sheet.dart';
 import 'package:mangayomi/modules/anime/widgets/aniskip_countdown_btn.dart';
 import 'package:mangayomi/modules/anime/widgets/gesture_hint_overlay.dart';
+import 'package:mangayomi/modules/anime/widgets/playback_failure_card.dart';
 import 'package:mangayomi/modules/anime/widgets/up_next_chip.dart';
 import 'package:mangayomi/modules/anime/widgets/tv_player_settings_panel.dart';
 import 'package:mangayomi/modules/main_view/providers/tv_mode_provider.dart';
@@ -183,6 +184,7 @@ class _AnimePlayerViewState extends riv.ConsumerState<AnimePlayerView> {
         _infoHashList = infoHashList;
         MTorrentServer().settleHandOver(infoHashList);
         if (videos.isEmpty) {
+          if (serversData.isLoading) return _buildLoading();
           // No video is a failure like another: say so, and offer to try
           // again or to look at the source's page.
           final openWebView = _openWebView;
@@ -513,7 +515,9 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
     animeStreamControllerProvider(episode: widget.episode).notifier,
   );
   final Stopwatch _watchStopwatch = Stopwatch();
-  late final _firstVid = widget.isLocal
+
+  /// The video the episode starts with; Retry's fresh links replace it.
+  vid.Video get _firstVid => widget.isLocal
       ? widget.videos.first
       : videoOfQuality(widget.videos, _picks.quality);
   late final ValueNotifier<VideoPrefs?> _video = ValueNotifier(
@@ -899,8 +903,13 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
     }
   }
 
+  /// Where the media being opened starts. One that never played leaves the
+  /// player at 0, which is not where its replacement should begin.
+  Duration _start = Duration.zero;
+
   Future<void> _openMedia(VideoPrefs prefs, [Duration? position]) async {
-    final start = position ?? _currentPosition.value;
+    final start = _start =
+        position ?? (_reachedPosition ? _currentPosition.value : _start);
     _reachedPosition = false;
     resetAudioFallbackState(resetRequestedLanguage: true);
     clearPlaybackFailure(opening: prefs.videoTrack!.id);
@@ -974,7 +983,7 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
 
   @override
   void dispose() {
-    clearPlaybackFailure();
+    playbackFailure.dispose();
     _revealControls.dispose();
     _tvVideoFocus.dispose();
     _tvPanelFocus.dispose();
@@ -1313,6 +1322,12 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
               },
             ),
           ),
+        ValueListenableBuilder(
+          valueListenable: playbackFailure,
+          builder: (_, failure, _) => failure == null
+              ? const SizedBox.shrink()
+              : PlaybackFailureCard(failure: failure),
+        ),
         if (_showGestureHint)
           Positioned.fill(
             child: GestureHintOverlay(

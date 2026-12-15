@@ -1,0 +1,142 @@
+import 'dart:async';
+
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mangayomi/models/chapter.dart';
+import 'package:mangayomi/models/video.dart';
+import 'package:mangayomi/modules/anime/mixins/anime_track_selection_mixin.dart';
+import 'package:mangayomi/modules/anime/utils/series_picks.dart';
+import 'package:mangayomi/modules/anime/utils/video_prefs.dart';
+import 'package:mangayomi/services/get_video_list.dart';
+import 'package:media_kit/media_kit.dart' hide Track;
+
+void main() {
+  Future<_HostState> pump(WidgetTester tester) async {
+    var asked = 0;
+    final host = GlobalKey<_HostState>();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          // Signed links: another one each time they are asked for.
+          getVideoListProvider.overrideWith((ref, _) async {
+            asked++;
+            return (
+              [
+                Video('1080-$asked', '1080p', ''),
+                Video('720-$asked', '720p', ''),
+              ],
+              false,
+              <String>[],
+              null,
+            );
+          }),
+        ],
+        child: _Host(key: host),
+      ),
+    );
+    return host.currentState!;
+  }
+
+  testWidgets('Retry plays the same quality again from a fresh link', (
+    tester,
+  ) async {
+    final host = await pump(tester);
+    host.reportPlaybackFailure('loading failed');
+    final failure = host.playbackFailure.value!;
+    expect(failure.reason, 'loading failed (720p)');
+    expect(failure.other, '1080p');
+
+    failure.retry();
+    expect(host.playbackFailure.value, isNull, reason: 'gone as it tries');
+    await tester.pump();
+    expect(host.opened, ['720-1']);
+  });
+
+  testWidgets('a failed video offers one not tried yet', (tester) async {
+    final host = await pump(tester);
+    host.reportPlaybackFailure('loading failed');
+    host.playbackFailure.value!.playOther!();
+    expect(host.opened, ['1080-0']);
+    host.reportPlaybackFailure('loading failed');
+    expect(host.playbackFailure.value!.other, isNull, reason: 'both failed');
+  });
+}
+
+class _Host extends ConsumerStatefulWidget {
+  const _Host({super.key});
+
+  @override
+  ConsumerState<_Host> createState() => _HostState();
+}
+
+class _HostState extends ConsumerState<_Host>
+    with AnimeTrackSelectionMixin<_Host> {
+  final player = _Player();
+  final opened = <String>[];
+
+  @override
+  Player get trackPlayer => player;
+  @override
+  final trackEpisode = Chapter(mangaId: 1, name: 'Episode 1');
+  @override
+  final trackVideos = [
+    Video('1080-0', '1080p', ''),
+    Video('720-0', '720p', ''),
+  ];
+  @override
+  Video get firstVideoForTracks => trackVideos.first;
+  @override
+  bool get isLocalForTracks => false;
+  @override
+  String get defaultSubtitleLanguage => 'English';
+  @override
+  bool get subtitlesOnByDefault => true;
+  @override
+  String get preferredAudioLanguagesCsv => '';
+  @override
+  final selectedVideoPrefs = ValueNotifier(
+    VideoPrefs(videoTrack: const VideoTrack('720-0', '720p', '720p')),
+  );
+  @override
+  final seriesPicks = SeriesPicks();
+
+  @override
+  Future<void> openMediaFromTrackSelection(VideoPrefs prefs) async {
+    clearPlaybackFailure(opening: prefs.videoTrack!.id);
+    opened.add(prefs.videoTrack!.id);
+  }
+
+  @override
+  Widget build(BuildContext context) => const SizedBox();
+}
+
+/// A player that has opened nothing until it [say]s which tracks it has.
+class _Player extends Fake implements Player {
+  final _tracks = StreamController<Tracks>.broadcast();
+  final subtitles = <String>[];
+
+  void say(Tracks tracks) {
+    state = state.copyWith(tracks: tracks);
+    _tracks.add(tracks);
+  }
+
+  @override
+  PlayerState state = const PlayerState();
+  @override
+  late final PlayerStream stream = _Stream(_tracks.stream);
+  @override
+  PlatformPlayer? get platform => null;
+  @override
+  Future<void> stop() async {}
+  @override
+  Future<void> setSubtitleTrack(SubtitleTrack track) async =>
+      subtitles.add(track.id);
+}
+
+class _Stream extends Fake implements PlayerStream {
+  _Stream(this.tracks);
+
+  @override
+  final Stream<Tracks> tracks;
+}
