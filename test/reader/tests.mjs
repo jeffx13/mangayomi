@@ -794,6 +794,7 @@ test('a web highlight whose words moved follows them, and one whose words are go
         const v2 = chapter('<p>Translator note: this chapter is long.</p><p>He opened the door slowly.</p>'
             + '<p>Nobody was there at all.</p><p>The rain fell.</p>')
         const v3 = chapter('<p>Somebody else was there.</p>')
+        const v4 = chapter('<p>Nobody was there at all.</p>')
         const open = async (html, annotations = []) => {
             globalThis.__answer = m => m.type === 'section' ? html : null
             reader.setOptions({ instantLookup: false })
@@ -831,12 +832,18 @@ test('a web highlight whose words moved follows them, and one whose words are go
             onWords: !!there(), onOther: !!content.overlayer.hitTest(centre(content.doc, 'He opened the'))[0],
         }
 
+        // Cut above them: the place the words had is past the chapter's end.
+        at = t.at()
+        content = await open(v4, [{ ...update.annotation }])
+        const back = await t.until(there, 'the mark after a cut', 3000).then(() => t.since(at, 'annotation').length, () => null)
+
         at = t.at()
         content = await open(v3, [{ ...a }])
         await t.sleep(500)
-        return { moved, gone: { messages: t.since(at, 'annotation').length, marks: content.overlayer.element.querySelectorAll('g').length } }
+        return { moved, back, gone: { messages: t.since(at, 'annotation').length, marks: content.overlayer.element.querySelectorAll('g').length } }
     })
     assert.deepEqual(r.moved, { op: 'update', text: 'Nobody was', cfi: true, updates: 1, onWords: true, onOther: false })
+    assert.equal(r.back, 1, 'a mark whose place is gone follows its words')
     assert.deepEqual(r.gone, { messages: 0, marks: 0 })
 })
 

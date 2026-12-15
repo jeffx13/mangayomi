@@ -456,11 +456,10 @@ export class View extends HTMLElement {
             const { overlayer, doc } = obj
             overlayer.remove(value)
             if (!remove) {
+                // No range when its place is gone from the chapter.
                 const range = doc ? anchor(doc) : anchor
-                if (range) {
-                    const draw = (func, opts) => overlayer.add(value, range, func, opts)
-                    this.#emit('draw-annotation', { draw, annotation, doc, range })
-                }
+                const draw = (func, opts) => overlayer.add(value, range, func, opts)
+                this.#emit('draw-annotation', { draw, annotation, doc, range })
             }
         }
         const label = this.#tocProgress?.getProgress(index)?.label ?? ''

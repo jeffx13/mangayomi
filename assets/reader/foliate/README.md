@@ -29,6 +29,8 @@ Changed here:
 - `view.js`: the app draws the search hits (`draw-annotation`, with
   `current` for the one `showHit` went to), `redrawSearch` draws them again
   in new colors, and both touch the loaded sections only;
+- `view.js`: `draw-annotation` also comes, without a range, for an annotation
+  whose place the section no longer has;
 - `search.js` and `text-walker.js`: an excerpt has a space where a block or a
   line ends.
 
