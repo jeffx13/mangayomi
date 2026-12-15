@@ -3146,6 +3146,37 @@ class AppLocalizationsRu extends AppLocalizations {
   String get tts_default => 'По умолчанию';
 
   @override
+  String get tts_azure => 'Azure voices';
+
+  @override
+  String get tts_azure_key => 'Speech key';
+
+  @override
+  String get tts_azure_region => 'Region';
+
+  @override
+  String get tts_azure_check => 'Check';
+
+  @override
+  String tts_azure_ok(int count) {
+    return 'The key works: $count voices are available.';
+  }
+
+  @override
+  String tts_azure_usage(String used) {
+    return 'This month: $used of 500,000 free characters';
+  }
+
+  @override
+  String get tts_azure_help =>
+      'Create a Speech resource in the Azure portal; its free F0 tier covers 500,000 characters a month.';
+
+  @override
+  String tts_azure_fallback(String message) {
+    return 'Azure voice unavailable, reading in Apple\'s voice: $message';
+  }
+
+  @override
   String image_not_loaded(String name) {
     return 'Image not loaded: $name';
   }

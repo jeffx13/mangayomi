@@ -3009,6 +3009,36 @@ class AppLocalizationsZh extends AppLocalizations {
   String get tts_default => '默认';
 
   @override
+  String get tts_azure => 'Azure 语音';
+
+  @override
+  String get tts_azure_key => '语音密钥';
+
+  @override
+  String get tts_azure_region => '区域';
+
+  @override
+  String get tts_azure_check => '检查';
+
+  @override
+  String tts_azure_ok(int count) {
+    return '密钥有效，可用 $count 种语音。';
+  }
+
+  @override
+  String tts_azure_usage(String used) {
+    return '本月：已用 $used 个字符，免费额度 500,000 个';
+  }
+
+  @override
+  String get tts_azure_help => '在 Azure 门户创建语音资源；免费的 F0 层每月含 500,000 个字符。';
+
+  @override
+  String tts_azure_fallback(String message) {
+    return 'Azure 语音不可用，改用 Apple 语音朗读：$message';
+  }
+
+  @override
   String image_not_loaded(String name) {
     return '图片未加载：$name';
   }

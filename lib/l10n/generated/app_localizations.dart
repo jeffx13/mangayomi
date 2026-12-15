@@ -5643,6 +5643,54 @@ abstract class AppLocalizations {
   /// **'Default'**
   String get tts_default;
 
+  /// No description provided for @tts_azure.
+  ///
+  /// In en, this message translates to:
+  /// **'Azure voices'**
+  String get tts_azure;
+
+  /// No description provided for @tts_azure_key.
+  ///
+  /// In en, this message translates to:
+  /// **'Speech key'**
+  String get tts_azure_key;
+
+  /// No description provided for @tts_azure_region.
+  ///
+  /// In en, this message translates to:
+  /// **'Region'**
+  String get tts_azure_region;
+
+  /// No description provided for @tts_azure_check.
+  ///
+  /// In en, this message translates to:
+  /// **'Check'**
+  String get tts_azure_check;
+
+  /// No description provided for @tts_azure_ok.
+  ///
+  /// In en, this message translates to:
+  /// **'The key works: {count} voices are available.'**
+  String tts_azure_ok(int count);
+
+  /// No description provided for @tts_azure_usage.
+  ///
+  /// In en, this message translates to:
+  /// **'This month: {used} of 500,000 free characters'**
+  String tts_azure_usage(String used);
+
+  /// No description provided for @tts_azure_help.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a Speech resource in the Azure portal; its free F0 tier covers 500,000 characters a month.'**
+  String get tts_azure_help;
+
+  /// No description provided for @tts_azure_fallback.
+  ///
+  /// In en, this message translates to:
+  /// **'Azure voice unavailable, reading in Apple\'s voice: {message}'**
+  String tts_azure_fallback(String message);
+
   /// No description provided for @image_not_loaded.
   ///
   /// In en, this message translates to:

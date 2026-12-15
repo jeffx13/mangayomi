@@ -3050,6 +3050,37 @@ class AppLocalizationsKo extends AppLocalizations {
   String get tts_default => '기본';
 
   @override
+  String get tts_azure => 'Azure 음성';
+
+  @override
+  String get tts_azure_key => 'Speech 키';
+
+  @override
+  String get tts_azure_region => '지역';
+
+  @override
+  String get tts_azure_check => '확인';
+
+  @override
+  String tts_azure_ok(int count) {
+    return '키가 정상입니다. 사용할 수 있는 음성은 $count개입니다.';
+  }
+
+  @override
+  String tts_azure_usage(String used) {
+    return '이번 달: 무료 500,000자 중 $used자';
+  }
+
+  @override
+  String get tts_azure_help =>
+      'Azure 포털에서 Speech 리소스를 만드세요. 무료 F0 요금제는 월 500,000자까지입니다.';
+
+  @override
+  String tts_azure_fallback(String message) {
+    return 'Azure 음성을 사용할 수 없어 Apple 음성으로 읽습니다: $message';
+  }
+
+  @override
   String image_not_loaded(String name) {
     return '이미지를 불러오지 못했습니다: $name';
   }
