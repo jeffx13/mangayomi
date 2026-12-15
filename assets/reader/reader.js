@@ -661,11 +661,16 @@ const onRelocate = e => {
     queueMicrotask(() => sendRelocate(d))
 }
 
-/** Minutes left in a web chapter at 1600 characters a minute, from the text
- * on screen; the rest of the book is unknown. */
+const textBytes = new WeakMap()
+
+/** Minutes left in a web chapter at 1600 bytes of text a minute, the unit of
+ * an EPUB's sizes, from the text on screen; the rest of the book is unknown. */
 const webTime = index => {
-    const text = view.renderer.getContents().find(c => c.index === index)?.doc.body?.textContent
-    return text ? { section: text.length * (1 - sectionFraction) / 1600, total: null } : null
+    const doc = view.renderer.getContents().find(c => c.index === index)?.doc
+    if (!doc?.body) return null
+    if (!textBytes.has(doc)) textBytes.set(doc, new TextEncoder().encode(doc.body.textContent).length)
+    const bytes = textBytes.get(doc)
+    return bytes ? { section: bytes * (1 - sectionFraction) / 1600, total: null } : null
 }
 
 // Where the book's contents items start, as fractions of the book.
@@ -792,6 +797,7 @@ const refill = async (doc, index) => {
     doc.head.append(...[...page.head.querySelectorAll('style')].map(n => doc.importNode(n, true)))
     doc.body.replaceChildren(...[...page.body.childNodes].map(n => doc.importNode(n, true)))
     textIndexes.delete(doc)
+    textBytes.delete(doc)
     if (ttsUnit?.doc === doc) eraseVoice()
     markAlignment(doc)
     bindRetry(doc, index)

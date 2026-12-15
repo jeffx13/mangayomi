@@ -891,6 +891,31 @@ test("a web novel's counts are not made up", async (page, assert) => {
     assert.ok(r.time.section > 1 && r.time.section <= 2.5, `${r.time.section} min`)
 })
 
+test("a web chapter's time left counts bytes, as an EPUB's does, once per chapter", async (page, assert) => {
+    const r = await page.evaluate(async () => {
+        const chapter = `<!DOCTYPE html><html><body>${`<p>${'汉字'.repeat(750)}</p>`.repeat(2)}</body></html>`
+        globalThis.__answer = m => m.type === 'section' ? chapter : null
+        let encoded = 0
+        const encode = TextEncoder.prototype.encode
+        TextEncoder.prototype.encode = function (...a) { encoded++; return encode.apply(this, a) }
+        const at = t.at()
+        await reader.open({ sections: [{ title: 'One' }], title: 'Web', language: 'zh' })
+        await t.until(() => t.since(at, 'relocate')[0], 'the first page')
+        for (let i = 0; i < 3; i++) {
+            const n = t.since(at, 'relocate').length
+            await reader.next()
+            await t.until(() => t.since(at, 'relocate').length > n, 'the next page').catch(() => {})
+        }
+        await t.sleep(100)
+        TextEncoder.prototype.encode = encode
+        return { first: t.since(at, 'relocate')[0], count: t.since(at, 'relocate').length, encoded }
+    })
+    // 3,000 characters, each 3 bytes, at 1,600 bytes a minute
+    assert.ok(Math.abs(r.first.time.section - 9000 / 1600) < 1e-6, `${r.first.time.section} min`)
+    assert.ok(r.count > 1, 'the chapter turned pages')
+    assert.equal(r.encoded, 1)
+})
+
 test('a page busy for seconds is reported as a stall', async (page, assert) => {
     const r = await page.evaluate(async () => {
         const at = t.at()
