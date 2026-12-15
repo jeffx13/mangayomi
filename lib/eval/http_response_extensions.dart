@@ -46,12 +46,47 @@ String? _contentType(Map<String, String> headers) {
   return null;
 }
 
+/// Content types whose body is text even when it is not quite UTF-8: text/*,
+/// and JSON, XML, JavaScript, form data and HLS playlists under any type.
+final _textType = RegExp(
+  r'^\s*(text/|[^/;]+/([^;]*[.+-])?(json|xml|javascript|ecmascript|urlencoded|mpegurl)\s*(;|$))',
+  caseSensitive: false,
+);
+final _charset = RegExp(
+  r'(?:^|;)\s*charset\s*=\s*"?([^";,\s]+)',
+  caseSensitive: false,
+);
+
 extension ResponseExtexsion on Response {
-  // package:http decodes a charset-less body as Latin-1; pages without one are
-  // almost always UTF-8.
-  String get _text => (headers['content-type'] ?? '').contains('charset')
-      ? body
-      : utf8.decode(bodyBytes, allowMalformed: true);
+  // What the JS side reads as the body. package:http takes one without a
+  // charset as Latin-1 (JSON as UTF-8), and throws on a charset or header it
+  // cannot read. Here a charset Dart knows is honoured; otherwise UTF-8 is
+  // read as UTF-8, and a body that is not stays one character per byte, which
+  // sources parsing binary bodies rely on (Bilibili's protobuf danmaku),
+  // unless it says it is UTF-8 or is text without a charset: those keep what
+  // they can.
+  String get _text {
+    final type = headers['content-type'] ?? '';
+    final charset = _charset.firstMatch(type)?[1]!.toLowerCase();
+    final declared = charset == null ? null : Encoding.getByName(charset);
+    if (declared != null && declared != utf8) {
+      try {
+        return declared.decode(bodyBytes);
+      } on FormatException {
+        // us-ascii with bytes above 127: the bytes decide
+      }
+    }
+    try {
+      return utf8.decode(bodyBytes);
+    } on FormatException {
+      final text = charset == null
+          ? _textType.hasMatch(type)
+          : declared == utf8 || charset == 'utf8';
+      return text
+          ? utf8.decode(bodyBytes, allowMalformed: true)
+          : latin1.decode(bodyBytes);
+    }
+  }
 
   Map<String, dynamic> toJson() => {
     'body': _text,
