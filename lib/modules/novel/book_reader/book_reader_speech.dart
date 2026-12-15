@@ -3,20 +3,23 @@ part of 'book_reader_view.dart';
 /// Read aloud for the book reader, split out of book_reader_view.dart for
 /// length.
 extension _ReadAloud on BookReaderState {
-  /// Reads aloud from the paragraph at the top of the page.
+  /// Reads aloud from the paragraph at the top of the page, or from the next
+  /// section with text when this one has none (a cover, a title page).
   Future<void> _readAloud() async {
     final index = (_at?['index'] as num?)?.toInt();
     if (index == null) return;
-    final html = await _speechOf(index);
+    final found = await firstReadable(index, _nextSection, _speechOf);
     if (!mounted) return;
-    if (html == null) {
+    if (found == null) {
       botToast(context.l10n.book_nothing_to_read, second: 3);
       return;
     }
-    final visible = await _page?.evaluateJavascript(
-      source: 'globalThis.reader?.visibleText()',
-    );
-    final paragraphs = NovelTtsService.instance.extractParagraphs(html);
+    final (at, html, paragraphs) = found;
+    final visible = at == index
+        ? await _page?.evaluateJavascript(
+            source: 'globalThis.reader?.visibleText()',
+          )
+        : null;
     final voice = ref.read(bookReaderOptionsProvider).voice;
     if (voice.isNotEmpty) {
       await NovelTtsService.instance.setVoice(
@@ -25,10 +28,10 @@ extension _ReadAloud on BookReaderState {
     }
     if (!mounted) return;
     _speechDone ??= NovelTtsService.instance.chapterDoneStream.listen(_readOn);
-    _describeSpeech(index);
+    _describeSpeech(at);
     _setState(() {
       _chrome = false;
-      _speaking = index;
+      _speaking = at;
       _speechRun++;
       _speechHtml = html;
       _speechFrom = paragraphOf(
@@ -37,6 +40,7 @@ extension _ReadAloud on BookReaderState {
         before: (visible?['before'] as num?)?.toInt() ?? 0,
       );
     });
+    if (at != index) unawaited(_call('goTo', [at]));
   }
 
   /// The text of a section to read aloud: from the EPUB, the web chapter, or
@@ -84,20 +88,23 @@ extension _ReadAloud on BookReaderState {
         _stopSpeech();
         return;
       }
-      final html = next == null ? null : await _speechOf(next);
+      final found = next == null
+          ? null
+          : await firstReadable(next, _nextSection, _speechOf);
       // Stopped, or the sleep timer ran out, while the next section loaded.
       if (_speaking != from || !mounted) return;
-      if (next == null || html == null) {
+      if (found == null) {
         _stopSpeech();
         return;
       }
-      _describeSpeech(next);
+      final (at, html, _) = found;
+      _describeSpeech(at);
       _setState(() {
-        _speaking = next;
+        _speaking = at;
         _speechHtml = html;
         _speechFrom = 0;
       });
-      unawaited(_call('goTo', [next]));
+      unawaited(_call('goTo', [at]));
     } finally {
       _readingOn = false;
     }

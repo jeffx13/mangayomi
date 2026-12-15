@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/modules/novel/book_reader/book_reader_options.dart';
 import 'package:mangayomi/modules/novel/book_reader/book_server.dart';
 import 'package:mangayomi/modules/novel/book_reader/book_speech.dart';
+import 'package:mangayomi/modules/novel/tts/novel_tts_service.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -162,5 +163,35 @@ void main() {
     expect(out, isNot(contains('noteref')));
     expect(out, isNot(contains('<sup')));
     expect(out, isNot(contains('doc-pagebreak')));
+  });
+
+  test('speakableHtml keeps the text after XHTML\'s self-closed tags', () {
+    // A publisher's chapter: an anchor and page numbers written <x/>.
+    final html = speakableHtml(
+      '<html xmlns="http://www.w3.org/1999/xhtml"><head><title/></head><body>'
+      '<a id="d1"/><span epub:type="pagebreak" id="p9" title="9"/>'
+      '<p>One.<br/></p><p>Two<span epub:type="pagebreak" title="10"/> on.</p>'
+      '</body></html>',
+    );
+    expect(NovelTtsService.instance.extractParagraphs(html), [
+      'One.',
+      'Two on.',
+    ]);
+  });
+
+  test('firstReadable passes over sections with no text', () async {
+    final sections = [
+      '<body><img src="cover.jpg"/></body>',
+      '<body><div><img src="title.png"/></div></body>',
+      null,
+      '<body><p>Chapter one.</p></body>',
+    ];
+    int? next(int i) => i + 1 < sections.length ? i + 1 : null;
+    Future<String?> htmlOf(int i) async => sections[i];
+
+    final found = await firstReadable(0, next, htmlOf);
+    expect(found?.$1, 3);
+    expect(found?.$3, ['Chapter one.']);
+    expect(await firstReadable(0, (i) => i < 1 ? i + 1 : null, htmlOf), isNull);
   });
 }

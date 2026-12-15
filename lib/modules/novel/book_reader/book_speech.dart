@@ -28,10 +28,44 @@ int paragraphOf(List<String> paragraphs, String text, {int before = 0}) {
   return hits[min(before, hits.length - 1)];
 }
 
+/// HTML's void elements, the only ones an HTML parser lets close themselves.
+const _voidElements = {
+  'area',
+  'base',
+  'br',
+  'col',
+  'embed',
+  'hr',
+  'img',
+  'input',
+  'link',
+  'meta',
+  'param',
+  'source',
+  'track',
+  'wbr',
+};
+
+/// A tag that closes itself, `<span id="p9"/>`, its quoted values kept whole.
+final _selfClosed = RegExp(
+  r'''<([A-Za-z][\w:.-]*)((?:[^<>"']|"[^"]*"|'[^']*')*?)\s*/>''',
+);
+
 /// [html] prepared for reading aloud: without note markers, back links from
 /// notes, or print page numbers.
+///
+/// An EPUB's sections are XHTML, where `<a id="x"/>` is an empty element; an
+/// HTML parser reads it as an open one holding the rest of the section, which
+/// went with it when it was a page number, so it is written out first.
 String speakableHtml(String html) {
-  final doc = html_parser.parse(html);
+  final doc = html_parser.parse(
+    html.replaceAllMapped(_selfClosed, (m) {
+      final name = m[1]!;
+      return _voidElements.contains(name.toLowerCase())
+          ? m[0]!
+          : '<$name${m[2]}></$name>';
+    }),
+  );
   bool marked(dom.Element e, String what) =>
       (e.attributes['epub:type'] ?? '').split(' ').contains(what) ||
       e.attributes['role'] == 'doc-$what';
@@ -44,6 +78,23 @@ String speakableHtml(String html) {
     }
   }
   return doc.outerHtml;
+}
+
+/// The first section from [index] on, stepping with [next], that has
+/// something to read aloud (a cover or a page of pictures has not), with its
+/// HTML from [htmlOf] and its paragraphs.
+Future<(int, String, List<String>)?> firstReadable(
+  int index,
+  int? Function(int) next,
+  Future<String?> Function(int) htmlOf,
+) async {
+  for (int? i = index; i != null; i = next(i)) {
+    final html = await htmlOf(i);
+    if (html == null) continue;
+    final paragraphs = NovelTtsService.instance.extractParagraphs(html);
+    if (paragraphs.isNotEmpty) return (i, html, paragraphs);
+  }
+  return null;
 }
 
 /// The sleep timer value for stopping at the end of the chapter; other
