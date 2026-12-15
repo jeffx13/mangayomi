@@ -89,7 +89,8 @@ dependencies:
   flutter_rust_bridge: ^2.13.0
   rust_lib_mangayomi:
     path: rust_builder
-  pseudom: ^1.0.1
+  pseudom:
+    path: packages/pseudom
   path: ^1.9.0
   freezed_annotation: ^3.0.0
   desktop_webview_window: ^0.4.0

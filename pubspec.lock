@@ -1509,10 +1509,9 @@ packages:
   pseudom:
     dependency: "direct main"
     description:
-      name: pseudom
-      sha256: "3df7b5aa28adc8e035820db8954e34466aa94353a02e28fd72e54d0ed68b0ecf"
-      url: "https://pub.dev"
-    source: hosted
+      path: "packages/pseudom"
+      relative: true
+    source: path
     version: "1.0.1"
   pub_semver:
     dependency: transitive
