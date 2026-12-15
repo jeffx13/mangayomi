@@ -19,6 +19,7 @@ import 'package:mangayomi/modules/anime/widgets/player_shortcut_pills.dart';
 import 'package:mangayomi/modules/anime/widgets/tv_player_controls.dart';
 import 'package:mangayomi/modules/anime/widgets/unified_settings_sheet.dart';
 import 'package:mangayomi/modules/reader_common/providers/chapter_display.dart';
+import 'package:mangayomi/modules/reader_common/reader_chapter_navigation.dart';
 import 'package:mangayomi/modules/reader_common/widgets/btn_chapter_list_dialog.dart';
 import 'package:mangayomi/modules/reader_common/widgets/chapter_bar_title.dart';
 import 'package:mangayomi/modules/reader_common/key_bindings.dart';
@@ -53,9 +54,10 @@ mixin AnimePlayerControlsMixin<T extends riv.ConsumerStatefulWidget>
   bool _playAfterOverlay = false;
 
   /// Pauses while the episode list or the share sheet is open
-  /// ([closed] true once it has closed), and plays again only if it was playing.
+  /// ([closed] true once it has closed), and plays again only if it was
+  /// playing, and no other episode was picked: that one's player takes over.
   void pauseWhileOpen(bool closed) {
-    if (!closed) {
+    if (!closed || ReaderChapterNavigation.isNavigatingToChapter) {
       _playAfterOverlay = mpvBridgePlayer.state.playing;
       mpvBridgePlayer.pause();
     } else if (_playAfterOverlay) {

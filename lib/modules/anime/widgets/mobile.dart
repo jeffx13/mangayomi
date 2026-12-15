@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/modules/anime/widgets/seek_indicator_text.dart';
 import 'package:mangayomi/modules/anime/providers/anime_player_controller_provider.dart';
+import 'package:mangayomi/modules/anime/utils/seek_clamp.dart';
 import 'package:mangayomi/modules/anime/utils/temporary_playback_speed.dart';
 import 'package:mangayomi/modules/anime/widgets/custom_seekbar.dart';
 import 'package:mangayomi/modules/anime/widgets/indicator_builder.dart';
@@ -24,7 +25,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
-import 'package:media_kit_video/media_kit_video_controls/src/controls/extensions/duration.dart';
 import 'package:mangayomi/modules/anime/widgets/temporary_playback_speed_selector.dart';
 import 'package:mangayomi/modules/anime/widgets/mobile_seek_indicator.dart';
 
@@ -165,15 +165,11 @@ class _MobileControllerWidgetState extends ConsumerState<MobileControllerWidget>
             }
           });
         }),
+        widget.videoController.player.stream.playing.listen((playing) {
+          if (playing && visible) _restartHideTimer();
+        }),
       ]);
-
-      _timer = Timer(controlsHoverDuration, () {
-        if (mounted) {
-          setState(() {
-            visible = false;
-          });
-        }
-      });
+      _restartHideTimer();
     }
   }
 
@@ -268,16 +264,7 @@ class _MobileControllerWidgetState extends ConsumerState<MobileControllerWidget>
         mount = true;
         visible = true;
       });
-
-      _timer?.cancel();
-      _timer = Timer(controlsHoverDuration, () {
-        if (mounted) {
-          setState(() {
-            visible = false;
-          });
-          SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersive);
-        }
-      });
+      _restartHideTimer();
     } else {
       setState(() {
         visible = false;
@@ -287,23 +274,17 @@ class _MobileControllerWidgetState extends ConsumerState<MobileControllerWidget>
     }
   }
 
+  /// Hides the controls after a while, but not over a paused video: the way
+  /// to play it again would go with them.
   void _restartHideTimer() {
     _timer?.cancel();
     _timer = Timer(controlsHoverDuration, () {
-      if (mounted) {
-        setState(() {
-          visible = false;
-        });
-        SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersive);
-      }
+      if (!mounted || !widget.videoController.player.state.playing) return;
+      setState(() {
+        visible = false;
+      });
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersive);
     });
-  }
-
-  Duration _doubleTapSeekTarget(Duration offset, {required bool forward}) {
-    final position = widget.videoController.player.state.position;
-    final duration = widget.videoController.player.state.duration;
-    final target = forward ? position + offset : position - offset;
-    return target.clamp(Duration.zero, duration);
   }
 
   void _startDoubleTapSeek({required bool forward}) {
@@ -329,6 +310,7 @@ class _MobileControllerWidgetState extends ConsumerState<MobileControllerWidget>
 
   void onHorizontalDragUpdate(DragUpdateDetails details) {
     if (_dragInitialDelta == Offset.zero) {
+      _timer?.cancel();
       _dragInitialDelta = details.localPosition;
       swipeDuration = 0;
       return;
@@ -355,15 +337,11 @@ class _MobileControllerWidgetState extends ConsumerState<MobileControllerWidget>
 
   void onHorizontalDragEnd({bool seek = true}) {
     if (seek && swipeDuration != 0) {
-      Duration newPosition =
-          widget.videoController.player.state.position +
-          Duration(seconds: swipeDuration);
-      newPosition = newPosition.clamp(
-        Duration.zero,
-        widget.videoController.player.state.duration,
+      widget.videoController.player.seekClamped(
+        Duration(seconds: swipeDuration),
       );
-      widget.videoController.player.seek(newPosition);
     }
+    if (visible) _restartHideTimer();
 
     setState(() {
       _dragInitialDelta = Offset.zero;
@@ -785,6 +763,7 @@ class _MobileControllerWidgetState extends ConsumerState<MobileControllerWidget>
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
                                         CustomSeekBar(
+                                          delta: _seekBarDeltaValueNotifier,
                                           onSeekStart: (value) {
                                             setState(() {
                                               swipeDuration = value.inSeconds;
@@ -793,16 +772,7 @@ class _MobileControllerWidgetState extends ConsumerState<MobileControllerWidget>
                                             _timer?.cancel();
                                           },
                                           onSeekEnd: (value) {
-                                            _timer = Timer(
-                                              controlsHoverDuration,
-                                              () {
-                                                if (mounted) {
-                                                  setState(() {
-                                                    visible = false;
-                                                  });
-                                                }
-                                              },
-                                            );
+                                            _restartHideTimer();
                                             setState(() {
                                               swipeDuration = 0;
                                               showSwipeDuration = false;
@@ -986,11 +956,8 @@ class _MobileControllerWidgetState extends ConsumerState<MobileControllerWidget>
                                       setState(() {
                                         _hideSeekBackwardButton = true;
                                       });
-                                      widget.videoController.player.seek(
-                                        _doubleTapSeekTarget(
-                                          value,
-                                          forward: false,
-                                        ),
+                                      widget.videoController.player.seekClamped(
+                                        -value,
                                       );
                                     },
                                     skipDuration: skipDuration,
@@ -1026,11 +993,8 @@ class _MobileControllerWidgetState extends ConsumerState<MobileControllerWidget>
                                       setState(() {
                                         _hideSeekForwardButton = true;
                                       });
-                                      widget.videoController.player.seek(
-                                        _doubleTapSeekTarget(
-                                          value,
-                                          forward: true,
-                                        ),
+                                      widget.videoController.player.seekClamped(
+                                        value,
                                       );
                                     },
                                     skipDuration: skipDuration,

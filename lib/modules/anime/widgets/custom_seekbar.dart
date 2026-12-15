@@ -157,7 +157,9 @@ class CustomSeekBarState extends State<CustomSeekBar> {
       fontFeatures: const [FontFeature.tabularFigures()],
     );
     return SizedBox(
-      height: isDesktop ? 20 : 32,
+      height: isDesktop
+          ? 20
+          : max(32, 8 + MediaQuery.textScalerOf(context).scale(16)),
       child: Row(
         children: [
           if (!isDesktop)

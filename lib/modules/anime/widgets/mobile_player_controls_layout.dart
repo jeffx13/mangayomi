@@ -245,6 +245,8 @@ class MobilePlayerCompactSeekControl extends StatelessWidget {
                   child: Text(
                     secondsLabel,
                     maxLines: 1,
+                    // Part of the icon, which does not grow with the text.
+                    textScaler: TextScaler.noScaling,
                     style: TextStyle(
                       color: Colors.white,
                       fontSize: secondsLabel.length > 2 ? 6 : 7.5,

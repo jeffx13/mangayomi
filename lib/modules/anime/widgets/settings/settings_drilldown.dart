@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 
@@ -650,9 +651,8 @@ class _SettingsDrilldownState extends State<SettingsDrilldown> {
                             padding: const EdgeInsets.only(
                               bottom: ShioriSpace.s8,
                             ),
-                            // Below the scope, so a section can find it.
-                            child: Builder(
-                              builder: widget.entries[active].contentBuilder!,
+                            child: _Section(
+                              widget.entries[active].contentBuilder!,
                             ),
                           ),
                   ),
@@ -664,4 +664,46 @@ class _SettingsDrilldownState extends State<SettingsDrilldown> {
       ),
     );
   }
+}
+
+/// An open section, below the scope so that its options can find it. A long
+/// one, of subtitles or chapters, starts with its chosen row in view.
+class _Section extends StatefulWidget {
+  const _Section(this.builder);
+
+  final WidgetBuilder builder;
+
+  @override
+  State<_Section> createState() => _SectionState();
+}
+
+class _SectionState extends State<_Section> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _showChosen());
+  }
+
+  void _showChosen() {
+    if (!mounted) return;
+    Element? chosen;
+    void visit(Element element) {
+      if (chosen != null) return;
+      if (element.widget case SettingsOptionRow(selected: true)) {
+        chosen = element;
+      } else {
+        element.visitChildren(visit);
+      }
+    }
+
+    context.visitChildElements(visit);
+    final row = chosen?.renderObject;
+    if (row == null) return;
+    // Nothing to do for a row that shows without scrolling.
+    final end = RenderAbstractViewport.of(row).getOffsetToReveal(row, 1).offset;
+    if (end > 0) Scrollable.ensureVisible(chosen!, alignment: 0.5);
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(context);
 }
