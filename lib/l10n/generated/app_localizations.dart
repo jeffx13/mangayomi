@@ -11131,6 +11131,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'For a natural voice, download an Enhanced or Premium one in Settings › Accessibility › Read & Speak › Voices'**
   String get book_voice_download;
+
+  /// No description provided for @speech_rules.
+  ///
+  /// In en, this message translates to:
+  /// **'Pronunciation rules'**
+  String get speech_rules;
+
+  /// No description provided for @speech_rules_empty.
+  ///
+  /// In en, this message translates to:
+  /// **'A rule replaces a name, word or reading with how it should sound, before any voice reads it.'**
+  String get speech_rules_empty;
+
+  /// No description provided for @speech_rule_add.
+  ///
+  /// In en, this message translates to:
+  /// **'Add rule'**
+  String get speech_rule_add;
+
+  /// No description provided for @speech_rule_edit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit rule'**
+  String get speech_rule_edit;
+
+  /// No description provided for @speech_rule_find.
+  ///
+  /// In en, this message translates to:
+  /// **'Find'**
+  String get speech_rule_find;
+
+  /// No description provided for @speech_rule_replace.
+  ///
+  /// In en, this message translates to:
+  /// **'Say instead'**
+  String get speech_rule_replace;
+
+  /// No description provided for @speech_rule_regex.
+  ///
+  /// In en, this message translates to:
+  /// **'Regular expression'**
+  String get speech_rule_regex;
+
+  /// No description provided for @speech_rule_sample.
+  ///
+  /// In en, this message translates to:
+  /// **'Sample sentence'**
+  String get speech_rule_sample;
+
+  /// No description provided for @speech_rule_sounds.
+  ///
+  /// In en, this message translates to:
+  /// **'Spoken as: {text}'**
+  String speech_rule_sounds(String text);
+
+  /// No description provided for @speech_rule_deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Rule deleted'**
+  String get speech_rule_deleted;
 }
 
 class _AppLocalizationsDelegate

@@ -6211,4 +6211,36 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get book_voice_download =>
       'より自然な声にするには、iPhone の「設定 › アクセシビリティ」で拡張またはプレミアムの声をダウンロードしてください';
+
+  @override
+  String get speech_rules => '読み方のルール';
+
+  @override
+  String get speech_rules_empty => 'ルールは、音声が読み上げる前に、名前や語句を指定した読み方に置き換えます。';
+
+  @override
+  String get speech_rule_add => 'ルールを追加';
+
+  @override
+  String get speech_rule_edit => 'ルールを編集';
+
+  @override
+  String get speech_rule_find => '検索';
+
+  @override
+  String get speech_rule_replace => '読み替え';
+
+  @override
+  String get speech_rule_regex => '正規表現';
+
+  @override
+  String get speech_rule_sample => 'サンプル文';
+
+  @override
+  String speech_rule_sounds(String text) {
+    return '読み上げ：$text';
+  }
+
+  @override
+  String get speech_rule_deleted => 'ルールを削除しました';
 }

@@ -2269,5 +2269,16 @@
   "book_voice": "音声",
   "book_voice_premium": "プレミアム",
   "book_voice_enhanced": "拡張",
-  "book_voice_download": "より自然な声にするには、iPhone の「設定 › アクセシビリティ」で拡張またはプレミアムの声をダウンロードしてください"
+  "book_voice_download": "より自然な声にするには、iPhone の「設定 › アクセシビリティ」で拡張またはプレミアムの声をダウンロードしてください",
+  "speech_rules": "読み方のルール",
+  "speech_rules_empty": "ルールは、音声が読み上げる前に、名前や語句を指定した読み方に置き換えます。",
+  "speech_rule_add": "ルールを追加",
+  "speech_rule_edit": "ルールを編集",
+  "speech_rule_find": "検索",
+  "speech_rule_replace": "読み替え",
+  "speech_rule_regex": "正規表現",
+  "speech_rule_sample": "サンプル文",
+  "speech_rule_sounds": "読み上げ：{text}",
+  "@speech_rule_sounds": {"placeholders": {"text": {"type": "String"}}},
+  "speech_rule_deleted": "ルールを削除しました"
 }

@@ -6239,4 +6239,37 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get book_voice_download =>
       '더 자연스러운 음성을 원하면 iPhone의 설정 › 손쉬운 사용에서 향상된 음성이나 프리미엄 음성을 다운로드하세요';
+
+  @override
+  String get speech_rules => '발음 규칙';
+
+  @override
+  String get speech_rules_empty =>
+      '규칙은 음성이 읽기 전에 이름, 단어 또는 읽는 법을 원하는 발음으로 바꿔 줍니다.';
+
+  @override
+  String get speech_rule_add => '규칙 추가';
+
+  @override
+  String get speech_rule_edit => '규칙 편집';
+
+  @override
+  String get speech_rule_find => '찾기';
+
+  @override
+  String get speech_rule_replace => '대신 읽기';
+
+  @override
+  String get speech_rule_regex => '정규식';
+
+  @override
+  String get speech_rule_sample => '예문';
+
+  @override
+  String speech_rule_sounds(String text) {
+    return '읽는 소리: $text';
+  }
+
+  @override
+  String get speech_rule_deleted => '규칙을 삭제했습니다';
 }

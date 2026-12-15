@@ -6438,4 +6438,37 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get book_voice_download =>
       'For a natural voice, download an Enhanced or Premium one in Settings › Accessibility › Read & Speak › Voices';
+
+  @override
+  String get speech_rules => 'Pronunciation rules';
+
+  @override
+  String get speech_rules_empty =>
+      'A rule replaces a name, word or reading with how it should sound, before any voice reads it.';
+
+  @override
+  String get speech_rule_add => 'Add rule';
+
+  @override
+  String get speech_rule_edit => 'Edit rule';
+
+  @override
+  String get speech_rule_find => 'Find';
+
+  @override
+  String get speech_rule_replace => 'Say instead';
+
+  @override
+  String get speech_rule_regex => 'Regular expression';
+
+  @override
+  String get speech_rule_sample => 'Sample sentence';
+
+  @override
+  String speech_rule_sounds(String text) {
+    return 'Spoken as: $text';
+  }
+
+  @override
+  String get speech_rule_deleted => 'Rule deleted';
 }

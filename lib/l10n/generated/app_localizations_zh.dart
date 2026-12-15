@@ -6142,4 +6142,36 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get book_voice_download => '如需更自然的声音，请在 iPhone 的“设置 › 辅助功能”中下载增强或高级声音';
+
+  @override
+  String get speech_rules => '发音规则';
+
+  @override
+  String get speech_rules_empty => '规则会在朗读前，把人名、词语或读音替换成你希望听到的说法。';
+
+  @override
+  String get speech_rule_add => '添加规则';
+
+  @override
+  String get speech_rule_edit => '编辑规则';
+
+  @override
+  String get speech_rule_find => '查找';
+
+  @override
+  String get speech_rule_replace => '改读为';
+
+  @override
+  String get speech_rule_regex => '正则表达式';
+
+  @override
+  String get speech_rule_sample => '示例句子';
+
+  @override
+  String speech_rule_sounds(String text) {
+    return '读作：$text';
+  }
+
+  @override
+  String get speech_rule_deleted => '已删除规则';
 }

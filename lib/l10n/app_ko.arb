@@ -2167,5 +2167,16 @@
   "book_voice": "음성",
   "book_voice_premium": "프리미엄",
   "book_voice_enhanced": "향상됨",
-  "book_voice_download": "더 자연스러운 음성을 원하면 iPhone의 설정 › 손쉬운 사용에서 향상된 음성이나 프리미엄 음성을 다운로드하세요"
+  "book_voice_download": "더 자연스러운 음성을 원하면 iPhone의 설정 › 손쉬운 사용에서 향상된 음성이나 프리미엄 음성을 다운로드하세요",
+  "speech_rules": "발음 규칙",
+  "speech_rules_empty": "규칙은 음성이 읽기 전에 이름, 단어 또는 읽는 법을 원하는 발음으로 바꿔 줍니다.",
+  "speech_rule_add": "규칙 추가",
+  "speech_rule_edit": "규칙 편집",
+  "speech_rule_find": "찾기",
+  "speech_rule_replace": "대신 읽기",
+  "speech_rule_regex": "정규식",
+  "speech_rule_sample": "예문",
+  "speech_rule_sounds": "읽는 소리: {text}",
+  "@speech_rule_sounds": {"placeholders": {"text": {"type": "String"}}},
+  "speech_rule_deleted": "규칙을 삭제했습니다"
 }

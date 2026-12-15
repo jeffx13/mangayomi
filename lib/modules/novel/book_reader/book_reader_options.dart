@@ -6,6 +6,7 @@ import 'dart:ui' show Brightness;
 import 'package:flutter/painting.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mangayomi/modules/novel/tts/speech_rules.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 
 // shiori-file: the page's themes and highlight colors, which the reader
@@ -176,6 +177,7 @@ class BookReaderOptions {
   String ankiProfile = ''; // AnkiMobile's; empty: the open one
   String voice =
       ''; // read-aloud's, as JSON name and locale; empty: the system's
+  List<SpeechRule> speechRules = []; // read-aloud's pronunciation rules
 
   /// Reading pace in characters per minute, learned as pages are read.
   double pace = 0;
@@ -238,6 +240,10 @@ class BookReaderOptions {
       ..ankiBack = v('ankiBack', o.ankiBack)
       ..ankiProfile = v('ankiProfile', o.ankiProfile)
       ..voice = v('voice', o.voice)
+      ..speechRules = [
+        for (final r in (j['speechRules'] as List?) ?? const [])
+          if (r is Map<String, dynamic>) SpeechRule.fromJson(r),
+      ]
       ..pace = n('pace', o.pace);
   }
 
@@ -289,6 +295,7 @@ class BookReaderOptions {
     'ankiBack': ankiBack,
     'ankiProfile': ankiProfile,
     'voice': voice,
+    'speechRules': [for (final r in speechRules) r.toJson()],
     'pace': pace,
   };
 
@@ -423,6 +430,7 @@ class BookReaderOptionsNotifier extends Notifier<BookReaderOptions> {
           'ankiBack',
           'ankiProfile',
           'voice',
+          'speechRules',
           'pace',
           'customBg',
           'customFg',

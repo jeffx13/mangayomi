@@ -2361,5 +2361,16 @@
   "book_voice": "Voice",
   "book_voice_premium": "Premium",
   "book_voice_enhanced": "Enhanced",
-  "book_voice_download": "For a natural voice, download an Enhanced or Premium one in Settings › Accessibility › Read & Speak › Voices"
+  "book_voice_download": "For a natural voice, download an Enhanced or Premium one in Settings › Accessibility › Read & Speak › Voices",
+  "speech_rules": "Pronunciation rules",
+  "speech_rules_empty": "A rule replaces a name, word or reading with how it should sound, before any voice reads it.",
+  "speech_rule_add": "Add rule",
+  "speech_rule_edit": "Edit rule",
+  "speech_rule_find": "Find",
+  "speech_rule_replace": "Say instead",
+  "speech_rule_regex": "Regular expression",
+  "speech_rule_sample": "Sample sentence",
+  "speech_rule_sounds": "Spoken as: {text}",
+  "@speech_rule_sounds": {"placeholders": {"text": {"type": "String"}}},
+  "speech_rule_deleted": "Rule deleted"
 }
