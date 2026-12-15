@@ -7,14 +7,11 @@
 // all of them as PNGs, in the app's fonts; LIVE=1 asks the real services
 // instead of the canned answers.
 //
-//   flutter test test/modules/novel/book_lookup_card_test.dart
-//   SHOTS=shots LIVE=1 flutter test test/modules/novel/book_lookup_card_test.dart
+//   flutter test test/modules/lookup/book_lookup_card_test.dart
+//   SHOTS=shots LIVE=1 flutter test test/modules/lookup/book_lookup_card_test.dart
 import 'dart:convert';
 import 'dart:io';
-import 'dart:ui' as ui;
 
-import 'package:bot_toast/bot_toast.dart';
-import 'package:flex_color_scheme/flex_color_scheme.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -23,8 +20,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mangayomi/l10n/generated/app_localizations.dart';
-import 'package:mangayomi/l10n/l10n_delegates.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/vocabulary_word.dart';
@@ -37,11 +32,11 @@ import 'package:mangayomi/modules/lookup/lookup_http.dart';
 import 'package:mangayomi/repositories/vocabulary_repository.dart';
 import 'package:shiori/shiori.dart';
 
+import '../../support/shots.dart';
 import 'dictionary_fixtures.dart';
 
 const phone = Size(393, 852);
 const landscape = Size(852, 393);
-final shots = Platform.environment['SHOTS'];
 final live = Platform.environment['LIVE'] == '1';
 
 const _night = 5, _white = 0, _paper = 1;
@@ -331,67 +326,6 @@ Future<Object?> _ios(MethodCall call) async => switch (call.method) {
   _ => null,
 };
 
-Future<void> _loadFonts() async {
-  final manifest =
-      jsonDecode(await rootBundle.loadString('FontManifest.json')) as List;
-  for (final f in manifest.cast<Map<String, dynamic>>()) {
-    final loader = FontLoader(f['family'] as String);
-    for (final a in (f['fonts'] as List).cast<Map<String, dynamic>>()) {
-      loader.addFont(rootBundle.load(a['asset'] as String));
-    }
-    await loader.load();
-  }
-  // Chinese, which iOS draws in PingFang, and a serif for the page.
-  Future<void> family(String name, List<List<String>> choices) async {
-    for (final files in choices) {
-      if (!files.every((f) => File(f).existsSync())) continue;
-      final loader = FontLoader(name);
-      for (final f in files) {
-        loader.addFont(
-          Future.value(ByteData.sublistView(File(f).readAsBytesSync())),
-        );
-      }
-      return loader.load();
-    }
-  }
-
-  await family('CJK', [
-    [r'C:\Windows\Fonts\msyh.ttc', r'C:\Windows\Fonts\msyhbd.ttc'],
-    [r'C:\Windows\Fonts\NotoSansSC-VF.ttf'],
-    ['/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc'],
-  ]);
-  // IPA, which the app's font lacks and iOS falls back for.
-  await family('Symbols', [
-    [r'C:\Windows\Fonts\segoeui.ttf'],
-    ['/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'],
-  ]);
-  await family('Serif', [
-    [r'C:\Windows\Fonts\georgia.ttf', r'C:\Windows\Fonts\georgiab.ttf'],
-  ]);
-}
-
-/// [theme] with Chinese glyphs wherever its own font has none: the test
-/// has no system fallback, which iOS has.
-ThemeData _withChinese(ThemeData theme) {
-  const cjk = ['CJK', 'Symbols'];
-  TextStyle? add(TextStyle? s) => s?.copyWith(fontFamilyFallback: cjk);
-  return theme.copyWith(
-    textTheme: theme.textTheme.apply(fontFamilyFallback: cjk),
-    primaryTextTheme: theme.primaryTextTheme.apply(fontFamilyFallback: cjk),
-    chipTheme: theme.chipTheme.copyWith(
-      labelStyle: add(theme.chipTheme.labelStyle),
-      secondaryLabelStyle: add(theme.chipTheme.secondaryLabelStyle),
-    ),
-    listTileTheme: theme.listTileTheme.copyWith(
-      titleTextStyle: add(theme.listTileTheme.titleTextStyle),
-      subtitleTextStyle: add(theme.listTileTheme.subtitleTextStyle),
-      leadingAndTrailingTextStyle: add(
-        theme.listTileTheme.leadingAndTrailingTextStyle,
-      ),
-    ),
-  );
-}
-
 const _fontSize = 19.0, _lineHeight = 1.55;
 const _line = _fontSize * _lineHeight;
 
@@ -539,17 +473,6 @@ Future<void> _warm(List<Shot> shots) async {
   ]);
 }
 
-Future<void> _save(WidgetTester tester, Key key, String path) async {
-  final boundary = tester.renderObject<RenderRepaintBoundary>(find.byKey(key));
-  await tester.runAsync(() async {
-    final image = await boundary.toImage(pixelRatio: 2);
-    final png = await image.toByteData(format: ui.ImageByteFormat.png);
-    File(path)
-      ..parent.createSync(recursive: true)
-      ..writeAsBytesSync(png!.buffer.asUint8List());
-  });
-}
-
 /// Taps [word] where it is drawn in the first [TappableText] that has it.
 Future<void> _tapWord(WidgetTester tester, Finder within, String word) async {
   final text = find
@@ -572,70 +495,6 @@ Future<void> _tapWord(WidgetTester tester, Finder within, String word) async {
       .first;
   await tester.tapAt(paragraph.localToGlobal(box.toRect().center));
 }
-
-Future<void> _settle(WidgetTester tester, {int times = 12}) async {
-  for (var i = 0; i < times; i++) {
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 100)),
-    );
-    await tester.pump(const Duration(milliseconds: 100));
-  }
-}
-
-/// The app around [child], in its theme with Chinese glyphs.
-Widget _app(Widget child, {ShioriDensity density = ShioriDensity.phone}) =>
-    MaterialApp(
-      debugShowCheckedModeBanner: false,
-      theme: _withChinese(
-        buildShioriTheme(
-          brightness: Brightness.light,
-          colors: FlexColor.schemesList[2].light,
-          tintSurfaces: false,
-          blendLevel: 10,
-          density: density,
-        ),
-      ),
-      locale: const Locale('en'),
-      localizationsDelegates: appLocalizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      builder: BotToastInit(),
-      home: child,
-    );
-
-/// [frames] side by side, each under its name, on grey.
-Widget _grid(Key key, List<(String, Widget)> frames) => RepaintBoundary(
-  key: key,
-  child: Material(
-    color: const Color(0xFF8E8E93),
-    child: Padding(
-      padding: const EdgeInsets.all(_gap / 2),
-      child: Wrap(
-        children: [
-          for (final (name, frame) in frames)
-            Padding(
-              padding: const EdgeInsets.all(_gap / 2),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SizedBox(
-                    height: _label,
-                    child: Text(
-                      name,
-                      style: const TextStyle(color: Colors.white, fontSize: 16),
-                    ),
-                  ),
-                  frame,
-                ],
-              ),
-            ),
-        ],
-      ),
-    ),
-  ),
-);
-
-const _gap = 24.0, _label = 28.0;
 
 /// The lookup settings as the Aa panel shows them, with [open] tapped: a
 /// picker opens over them, inside the frame.
@@ -689,7 +548,7 @@ void main() {
         () => MockClient((r) async => _canned(r)),
       );
     }
-    if (shots != null) await _loadFonts();
+    if (shots != null) await loadShotFonts();
   });
 
   testWidgets('every state of the card builds on a phone', (tester) async {
@@ -701,11 +560,11 @@ void main() {
     const columns = 6;
     final portrait = cases.where((s) => s.size == phone).length;
     tester.view.physicalSize = Size(
-      columns * (phone.width + _gap) + _gap,
-      (portrait / columns).ceil() * (phone.height + _label + _gap) +
+      columns * (phone.width + shotGap) + shotGap,
+      (portrait / columns).ceil() * (phone.height + shotLabel + shotGap) +
           landscape.height +
-          _label +
-          3 * _gap,
+          shotLabel +
+          3 * shotGap,
     );
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -716,14 +575,14 @@ void main() {
     final keys = [for (final s in cases) ValueKey(s.name)];
     const sheet = ValueKey('sheet');
     await tester.pumpWidget(
-      _app(
-        _grid(sheet, [
+      shotApp(
+        shotGrid(sheet, [
           for (final (i, s) in cases.indexed) (s.name, _frame(s, keys[i])),
         ]),
       ),
     );
     // Let the cards slide in and their answers arrive.
-    await _settle(tester);
+    await settle(tester);
     expect(find.byType(BookLookupCard), findsNWidgets(cases.length));
     Finder inFrame(String name, Finder f) =>
         find.descendant(of: find.byKey(ValueKey(name)), matching: f);
@@ -737,13 +596,13 @@ void main() {
           await _tapWord(tester, find.byKey(ValueKey(s.name)), 'aware');
       }
     }
-    await _settle(tester, times: 6);
+    await settle(tester, times: 6);
     // The frames first, so a failure below can be looked at.
     if (shots case final dir?) {
       for (final (i, s) in cases.indexed) {
-        await _save(tester, keys[i], '$dir/${s.name}.png');
+        await saveShot(tester, keys[i], '$dir/${s.name}.png');
       }
-      await _save(tester, sheet, '$dir/sheet.png');
+      await saveShot(tester, sheet, '$dir/sheet.png');
     }
     if (!live) {
       Rect rect(String name, Finder f) => tester.getRect(inFrame(name, f));
@@ -840,7 +699,7 @@ void main() {
       await tester.tap(
         inFrame('unreachable', find.byTooltip('Save to Vocabulary')),
       );
-      await _settle(tester, times: 6);
+      await settle(tester, times: 6);
       await tester.pump(const Duration(seconds: 5));
       expect(words.saved.map((w) => (w.word, w.meaning)), [
         ('xyzzy', '[xyzzy]'),
@@ -857,9 +716,9 @@ void main() {
     addTearDown(tester.view.reset);
     const key = ValueKey('desktop');
     await tester.pumpWidget(
-      _app(_frame(cases.first, key), density: ShioriDensity.desktop),
+      shotApp(_frame(cases.first, key), density: ShioriDensity.desktop),
     );
-    await _settle(tester, times: 4);
+    await settle(tester, times: 4);
     expect(tester.takeException(), isNull);
     expect(find.byType(BookLookupCard), findsOneWidget);
   });
@@ -873,36 +732,36 @@ void main() {
       ('translators', const Shot('', '', '', translator: 'ai'), 'Translator'),
     ];
     tester.view.physicalSize = Size(
-      frames.length * (phone.width + _gap) + _gap,
-      phone.height + _label + 2 * _gap,
+      frames.length * (phone.width + shotGap) + shotGap,
+      phone.height + shotLabel + 2 * shotGap,
     );
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final keys = [for (final f in frames) ValueKey('settings-${f.$1}')];
     const sheet = ValueKey('settings-sheet');
     await tester.pumpWidget(
-      _app(
-        _grid(sheet, [
+      shotApp(
+        shotGrid(sheet, [
           for (final (i, f) in frames.indexed)
             (f.$1, _settingsFrame(keys[i], f.$2, f.$3)),
         ]),
       ),
     );
-    await _settle(tester, times: 2);
+    await settle(tester, times: 2);
     for (final (i, f) in frames.indexed) {
       if (f.$3.isEmpty) continue;
       await tester.tap(
         find.descendant(of: find.byKey(keys[i]), matching: find.text(f.$3)),
       );
     }
-    await _settle(tester, times: 6);
+    await settle(tester, times: 6);
     Finder inFrame(int i, Finder f) =>
         find.descendant(of: find.byKey(keys[i]), matching: f);
     if (shots case final dir?) {
       for (final (i, f) in frames.indexed) {
-        await _save(tester, keys[i], '$dir/settings-${f.$1}.png');
+        await saveShot(tester, keys[i], '$dir/settings-${f.$1}.png');
       }
-      await _save(tester, sheet, '$dir/settings.png');
+      await saveShot(tester, sheet, '$dir/settings.png');
     }
     // Both groups of dictionaries, and the model's fields under it.
     expect(inFrame(1, find.text('English–Chinese')), findsOneWidget);
