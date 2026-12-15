@@ -2410,5 +2410,7 @@
   "scale_type_fill_screen": "Fill screen",
   "scale_type_shrink": "Shrink only",
   "danmaku_outline_thin": "Thin",
-  "danmaku_outline_thick": "Thick"
+  "danmaku_outline_thick": "Thick",
+  "danmaku_no_limit": "No limit",
+  "danmaku_white": "All in white"
 }

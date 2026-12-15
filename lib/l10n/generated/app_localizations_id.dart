@@ -6586,4 +6586,10 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get danmaku_outline_thick => 'Thick';
+
+  @override
+  String get danmaku_no_limit => 'No limit';
+
+  @override
+  String get danmaku_white => 'All in white';
 }

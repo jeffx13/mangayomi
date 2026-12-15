@@ -1,3 +1,7 @@
+import 'dart:math';
+
+import 'package:collection/collection.dart';
+
 /// A bullet comment, as an extension's `getDanmaku(url)` returns it:
 /// `{time, text, mode?, color?, weight?, colorful?}`.
 class Danmaku {
@@ -148,7 +152,8 @@ List<Danmaku> filterDanmaku(List<Danmaku> all, DanmakuOptions o) {
       ),
     );
   }
-  kept.sort((a, b) => a.time.compareTo(b.time));
+  // Stable, so that comments of the same second keep the site's order.
+  mergeSort(kept, compare: (a, b) => a.time.compareTo(b.time));
 
   var shown = kept;
   if (o.blockRepeat) {
@@ -201,7 +206,7 @@ List<Danmaku> _capByWeight(List<Danmaku> sorted) {
 
 /// Walks a time-sorted comment list along the video's clock: each call to
 /// [advance] hands over the comments that came due, and a seek, or a gap in
-/// the clock's events, starts over from where the video now is.
+/// the clock's events, starts over with those on screen at the new time.
 class DanmakuCursor {
   static const _unsynced = -1e9;
 
@@ -218,23 +223,27 @@ class DanmakuCursor {
   /// The next [advance] resyncs, whatever the clock says.
   void unsync() => _last = _unsynced;
 
-  /// [clear] runs on a resync; [add] runs for each due comment unless
-  /// [cap] is above 0 and [onScreen] is at it.
+  /// [clear] runs on a resync; [add] runs for each due comment, with the
+  /// share of its [scrollSecs] (or [staticSecs], for one that stands still)
+  /// that has passed, unless [cap] is above 0 and [onScreen] is at it.
   void advance(
     double now, {
+    required double scrollSecs,
+    required double staticSecs,
     required int cap,
     required int Function() onScreen,
     required void Function() clear,
-    required void Function(Danmaku d) add,
+    required void Function(Danmaku d, double elapsed) add,
   }) {
     if (now < _last || now - _last > 2) {
       clear();
-      _next = _firstAfter(now);
-    } else {
-      for (; _next < _shown.length && _shown[_next].time <= now; _next++) {
-        if (cap > 0 && onScreen() >= cap) continue;
-        add(_shown[_next]);
-      }
+      _next = _firstAfter(now - max(scrollSecs, staticSecs));
+    }
+    for (; _next < _shown.length && _shown[_next].time <= now; _next++) {
+      final d = _shown[_next];
+      final elapsed = (now - d.time) / (d.scrolls ? scrollSecs : staticSecs);
+      if (elapsed >= 1 || (cap > 0 && onScreen() >= cap)) continue;
+      add(d, elapsed);
     }
     _last = now;
   }

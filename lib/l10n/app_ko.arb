@@ -2207,5 +2207,7 @@
   "scale_type_fill_screen": "화면 채우기",
   "scale_type_shrink": "축소만",
   "danmaku_outline_thin": "얇게",
-  "danmaku_outline_thick": "굵게"
+  "danmaku_outline_thick": "굵게",
+  "danmaku_no_limit": "제한 없음",
+  "danmaku_white": "모두 흰색"
 }

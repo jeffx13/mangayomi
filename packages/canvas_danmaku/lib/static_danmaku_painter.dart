@@ -54,6 +54,7 @@ final class StaticDanmakuPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant StaticDanmakuPainter oldDelegate) =>
+      length != 0 ||
       oldDelegate.length != length ||
       oldDelegate.fontSize != fontSize ||
       oldDelegate.fontWeight != fontWeight ||

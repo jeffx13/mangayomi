@@ -6312,4 +6312,10 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get danmaku_outline_thick => '粗';
+
+  @override
+  String get danmaku_no_limit => '不限';
+
+  @override
+  String get danmaku_white => '统一为白色';
 }

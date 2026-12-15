@@ -6381,3 +6381,9 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get danmaku_outline_thick => '太い';
 }
+
+  @override
+  String get danmaku_no_limit => '無制限';
+
+  @override
+  String get danmaku_white => 'すべて白色';

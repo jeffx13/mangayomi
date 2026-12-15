@@ -6412,3 +6412,9 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get danmaku_outline_thick => '굵게';
 }
+
+  @override
+  String get danmaku_no_limit => '제한 없음';
+
+  @override
+  String get danmaku_white => '모두 흰색';

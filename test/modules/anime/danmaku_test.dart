@@ -55,6 +55,13 @@ void main() {
     ], reason: 'sorted by time; a repeat inside 5 s goes');
   });
 
+  test('comments of the same second keep the order they came in', () {
+    final shown = filterDanmaku([
+      for (var i = 0; i < 40; i++) Danmaku(10, 'c$i'),
+    ], DanmakuOptions());
+    expect(shown.map((d) => d.text), [for (var i = 0; i < 40; i++) 'c$i']);
+  });
+
   test('Colour off whitens every comment', () {
     final shown = filterDanmaku([
       const Danmaku(1, 'red', color: 0xFF0000, colorful: true),
@@ -85,10 +92,15 @@ void main() {
         var cleared = 0;
         cursor.advance(
           now,
+          scrollSecs: 10,
+          staticSecs: 5,
           cap: cap,
           onScreen: () => onScreen,
-          clear: () => cleared++,
-          add: (d) => added.add(d.text),
+          clear: () {
+            cleared++;
+            added.clear();
+          },
+          add: (d, _) => added.add(d.text),
         );
         return cleared;
       }
@@ -106,17 +118,38 @@ void main() {
       expect(added, ['1.0', '2.0']);
     });
 
-    test('a seek back or a long gap resyncs from the new time', () {
+    test('a seek back or a long gap starts over at the new time', () {
       final (_, added, run) = rig([1, 2, 10, 11]);
       run(0);
       run(1.5);
       expect(run(0.5), 1, reason: 'backwards');
+      expect(added, isEmpty);
       run(1.5);
-      expect(added, ['1.0', '1.0'], reason: 'the one at 1 shows again');
-      expect(run(10.5), 1, reason: 'forward past 2 s');
-      expect(added.length, 2, reason: 'the skipped ones are not replayed');
-      run(11.2);
-      expect(added.last, '11.0');
+      expect(added, ['1.0'], reason: 'the one at 1 shows again');
+      expect(run(11.5), 1, reason: 'forward past 2 s');
+      expect(added, ['2.0', '10.0', '11.0'], reason: 'those still on screen');
+    });
+
+    test('a comment comes with the share of its time that has passed', () {
+      final cursor = DanmakuCursor()
+        ..setShown(const [
+          Danmaku(1, 'gone'),
+          Danmaku(6, 'top, gone', mode: 5),
+          Danmaku(7, 'scroll'),
+          Danmaku(11, 'top', mode: 5),
+          Danmaku(12, 'now'),
+        ]);
+      final at = <String, double>{};
+      cursor.advance(
+        12,
+        scrollSecs: 10,
+        staticSecs: 5,
+        cap: 0,
+        onScreen: () => 0,
+        clear: () {},
+        add: (d, elapsed) => at[d.text] = elapsed,
+      );
+      expect(at, {'scroll': 0.5, 'top': 0.2, 'now': 0.0});
     });
 
     test('a comment due while the screen is full is dropped, not delayed', () {
@@ -130,9 +163,10 @@ void main() {
     test('unsync makes the next event a resync', () {
       final (cursor, added, run) = rig([1, 2]);
       run(0);
+      run(1.5);
       cursor.unsync();
-      expect(run(1.5), 1);
-      expect(added, isEmpty);
+      expect(run(1.6), 1);
+      expect(added, ['1.0'], reason: 'cleared, then back on screen');
     });
 
     test('a new list keeps the clock\'s place', () {

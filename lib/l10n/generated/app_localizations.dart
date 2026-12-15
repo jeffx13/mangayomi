@@ -11395,6 +11395,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Thick'**
   String get danmaku_outline_thick;
+
+  /// No description provided for @danmaku_no_limit.
+  ///
+  /// In en, this message translates to:
+  /// **'No limit'**
+  String get danmaku_no_limit;
+
+  /// No description provided for @danmaku_white.
+  ///
+  /// In en, this message translates to:
+  /// **'All in white'**
+  String get danmaku_white;
 }
 
 class _AppLocalizationsDelegate

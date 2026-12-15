@@ -4,7 +4,10 @@ import 'package:canvas_danmaku/models/danmaku_option.dart';
 import 'package:flutter/material.dart';
 
 class DanmakuController<T> {
-  final ValueChanged<DanmakuContentItem<T>> addDanmaku;
+  /// Puts a comment on screen with [elapsed], from 0 to 1, of its way or its
+  /// time behind it.
+  final void Function(DanmakuContentItem<T> content, {double elapsed})
+      addDanmaku;
   final ValueChanged<DanmakuOption> updateOption;
   final VoidCallback pause;
   final VoidCallback resume;

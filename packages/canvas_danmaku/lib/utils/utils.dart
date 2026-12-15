@@ -100,7 +100,10 @@ abstract final class DmUtils {
         ..strokeWidth = strokeWidth;
 
       if (!content.isColorful) {
-        strokePaint.color = Colors.black;
+        // White around a color that black would drown.
+        strokePaint.color = content.color.computeLuminance() < 0.18
+            ? Colors.white
+            : Colors.black;
       }
 
       if (content.count case final count?) {

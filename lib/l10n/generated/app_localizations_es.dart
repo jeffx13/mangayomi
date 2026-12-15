@@ -6634,6 +6634,12 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get danmaku_outline_thick => 'Thick';
+
+  @override
+  String get danmaku_no_limit => 'No limit';
+
+  @override
+  String get danmaku_white => 'All in white';
 }
 
 /// The translations for Spanish Castilian, as used in Latin America and the Caribbean (`es_419`).

@@ -2309,5 +2309,7 @@
   "scale_type_fill_screen": "画面いっぱい",
   "scale_type_shrink": "縮小のみ",
   "danmaku_outline_thin": "細い",
-  "danmaku_outline_thick": "太い"
+  "danmaku_outline_thick": "太い",
+  "danmaku_no_limit": "無制限",
+  "danmaku_white": "すべて白色"
 }

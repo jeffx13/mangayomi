@@ -2248,5 +2248,7 @@
   "scale_type_fill_screen": "填满屏幕",
   "scale_type_shrink": "仅缩小",
   "danmaku_outline_thin": "细",
-  "danmaku_outline_thick": "粗"
+  "danmaku_outline_thick": "粗",
+  "danmaku_no_limit": "不限",
+  "danmaku_white": "统一为白色"
 }

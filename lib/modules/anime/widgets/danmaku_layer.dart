@@ -82,13 +82,16 @@ class _DanmakuLayerState extends ConsumerState<DanmakuLayer>
   void _onPosition(Duration position) {
     final controller = _controller;
     if (controller == null || !_visible) return;
+    final options = ref.read(danmakuOptionsStateProvider);
     _cursor.advance(
       position.inMilliseconds / 1000,
-      cap: ref.read(danmakuOptionsStateProvider).maxOnScreen,
+      scrollSecs: _scrollSecs(options),
+      staticSecs: _staticSecs,
+      cap: options.maxOnScreen,
       onScreen: () =>
           controller.scrollDanmaku.length + controller.staticDanmaku.length,
       clear: controller.clear,
-      add: (d) => controller.addDanmaku(
+      add: (d, elapsed) => controller.addDanmaku(
         DanmakuContentItem(
           d.text,
           color: Color(0xFF000000 | d.color),
@@ -99,6 +102,7 @@ class _DanmakuLayerState extends ConsumerState<DanmakuLayer>
           },
           isColorful: d.colorful,
         ),
+        elapsed: elapsed,
       ),
     );
   }
@@ -117,6 +121,10 @@ class _DanmakuLayerState extends ConsumerState<DanmakuLayer>
     if (!visible) _cursor.unsync();
   }
 
+  // How long a comment stays on screen, in the video's time.
+  double _scrollSecs(DanmakuOptions o) => 10 * 100 / o.speedPct;
+  static const _staticSecs = 5.0;
+
   DanmakuOption _option(DanmakuOptions o, double videoHeight, double rate) {
     // AoWave's 48 px at 1080p, kept readable on a phone held upright.
     final base = (videoHeight * 48 / 1080).clamp(14.0, 40.0);
@@ -124,8 +132,8 @@ class _DanmakuLayerState extends ConsumerState<DanmakuLayer>
       fontSize: base * o.fontScalePct / 100,
       fontWeight: o.bold ? 6 : 3,
       area: o.areaPct / 100,
-      duration: 10 * 100 / o.speedPct / rate,
-      staticDuration: 5 / rate,
+      duration: _scrollSecs(o) / rate,
+      staticDuration: _staticSecs / rate,
       opacity: o.opacityPct / 100,
       hideScroll: o.blockScroll,
       hideTop: o.blockTop,
@@ -216,13 +224,46 @@ class DanmakuSettingsSection extends ConsumerWidget {
     final notifier = ref.read(danmakuOptionsStateProvider.notifier);
     String percent(int v) => '$v%';
 
-    Widget named(String label) => SizedBox(
-      width: 96,
-      child: Text(
+    /// [control] beside its name, or below it where large text leaves the
+    /// two no room on one line.
+    Widget named(String label, Widget control, {String? value}) {
+      final name = Text(
         label,
         style: tokens.text.row.copyWith(color: tokens.color.fgMuted),
-      ),
-    );
+      );
+      final figure = value == null
+          ? null
+          : Text(
+              value,
+              textAlign: TextAlign.end,
+              style: tokens.caption.copyWith(
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            );
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: ShioriSpace.s16),
+        child: MediaQuery.textScalerOf(context).scale(10) > 13
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(child: name),
+                      ?figure,
+                    ],
+                  ),
+                  control,
+                ],
+              )
+            : Row(
+                children: [
+                  SizedBox(width: 96, child: name),
+                  Expanded(child: control),
+                  if (figure != null) SizedBox(width: 48, child: figure),
+                ],
+              ),
+      );
+    }
 
     Widget slider(
       String label,
@@ -232,34 +273,21 @@ class DanmakuSettingsSection extends ConsumerWidget {
       int step,
       void Function(DanmakuOptions o, int v) apply, [
       String Function(int v)? text,
-    ]) => Padding(
-      padding: const EdgeInsets.symmetric(horizontal: ShioriSpace.s16),
-      child: Row(
-        children: [
-          named(label),
-          Expanded(
-            child: Slider(
-              value: value.clamp(from, to).toDouble(),
-              min: from.toDouble(),
-              max: to.toDouble(),
-              divisions: (to - from) ~/ step,
-              label: (text ?? (v) => '$v')(value),
-              onChanged: (v) => notifier.set((o) => apply(o, v.round())),
-            ),
-          ),
-          SizedBox(
-            width: 48,
-            child: Text(
-              (text ?? (v) => '$v')(value),
-              textAlign: TextAlign.end,
-              style: tokens.caption.copyWith(
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
+    ]) {
+      final figure = (text ?? (v) => '$v')(value);
+      return named(
+        label,
+        Slider(
+          value: value.clamp(from, to).toDouble(),
+          min: from.toDouble(),
+          max: to.toDouble(),
+          divisions: (to - from) ~/ step,
+          label: figure,
+          onChanged: (v) => notifier.set((o) => apply(o, v.round())),
+        ),
+        value: figure,
+      );
+    }
 
     Widget hide(
       String label,
@@ -284,28 +312,18 @@ class DanmakuSettingsSection extends ConsumerWidget {
             onChanged: (v) => notifier.set((o) => o.enabled = v),
           ),
           Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: ShioriSpace.s16,
-              vertical: ShioriSpace.s8,
-            ),
-            child: Row(
-              children: [
-                named(l10n.danmaku_outline),
-                Expanded(
-                  child: ShioriSegmentedControl<int>(
-                    segments: [
-                      ShioriSegment(value: 0, label: l10n.danmaku_outline_none),
-                      ShioriSegment(value: 1, label: l10n.danmaku_outline_thin),
-                      ShioriSegment(
-                        value: 2,
-                        label: l10n.danmaku_outline_thick,
-                      ),
-                    ],
-                    selected: o.outline,
-                    onSelected: (v) => notifier.set((o) => o.outline = v),
-                  ),
-                ),
-              ],
+            padding: const EdgeInsets.symmetric(vertical: ShioriSpace.s8),
+            child: named(
+              l10n.danmaku_outline,
+              ShioriSegmentedControl<int>(
+                segments: [
+                  ShioriSegment(value: 0, label: l10n.danmaku_outline_none),
+                  ShioriSegment(value: 1, label: l10n.danmaku_outline_thin),
+                  ShioriSegment(value: 2, label: l10n.danmaku_outline_thick),
+                ],
+                selected: o.outline,
+                onSelected: (v) => notifier.set((o) => o.outline = v),
+              ),
             ),
           ),
           slider(
@@ -344,14 +362,15 @@ class DanmakuSettingsSection extends ConsumerWidget {
             (o, v) => o.areaPct = v,
             percent,
           ),
+          // No limit, stored as 0, is the most comments: at the right end.
           slider(
             l10n.danmaku_density,
-            o.maxOnScreen,
-            0,
-            200,
+            o.maxOnScreen == 0 ? 210 : o.maxOnScreen,
             10,
-            (o, v) => o.maxOnScreen = v,
-            (v) => v == 0 ? l10n.off : '$v',
+            210,
+            10,
+            (o, v) => o.maxOnScreen = v > 200 ? 0 : v,
+            (v) => v > 200 ? l10n.danmaku_no_limit : '$v',
           ),
           slider(
             l10n.danmaku_hide_spam,
@@ -365,6 +384,11 @@ class DanmakuSettingsSection extends ConsumerWidget {
             title: l10n.bold,
             value: o.bold,
             onChanged: (v) => notifier.set((o) => o.bold = v),
+          ),
+          ShioriSwitchRow(
+            title: l10n.danmaku_white,
+            value: o.blockColour,
+            onChanged: (v) => notifier.set((o) => o.blockColour = v),
           ),
           SettingsSectionLabel(l10n.danmaku_hide_types),
           Padding(
@@ -384,7 +408,6 @@ class DanmakuSettingsSection extends ConsumerWidget {
                   o.blockBottom,
                   (o, v) => o.blockBottom = v,
                 ),
-                hide(l10n.color, o.blockColour, (o, v) => o.blockColour = v),
                 hide(
                   l10n.danmaku_repeats,
                   o.blockRepeat,

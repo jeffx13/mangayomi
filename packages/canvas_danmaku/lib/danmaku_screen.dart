@@ -145,6 +145,7 @@ class _DanmakuScreenState<T> extends State<DanmakuScreen<T>>
 
   void _handleAddDanmaku(
     DanmakuContentItem<T> content,
+    double elapsed,
     bool Function(double, double) canAdd,
   ) {
     bool added = false;
@@ -169,9 +170,31 @@ class _DanmakuScreenState<T> extends State<DanmakuScreen<T>>
         _option.strokeWidth;
     final danmakuHeight = paragraph.height + _option.strokeWidth;
 
+    final scrolls = content.type == DanmakuItemType.scroll;
+    if (!scrolls && danmakuWidth > _viewWidth) {
+      // Standing still, it would be cut off at both ends.
+      paragraph.dispose();
+      _addDanmaku(
+        DanmakuContentItem<T>(
+          content.text,
+          color: content.color,
+          selfSend: content.selfSend,
+          isColorful: content.isColorful,
+          count: content.count,
+          extra: content.extra,
+        ),
+        elapsed: elapsed * _option.staticDuration / _option.duration,
+      );
+      return;
+    }
+
     DanmakuItem<T> getItem(double yPos) => DanmakuItem<T>(
         yPosition: yPos,
-        xPosition: _viewWidth,
+        xPosition: _viewWidth - elapsed * (_viewWidth + danmakuWidth),
+        drawTick: scrolls
+            ? null
+            : _tickNotifier.value -
+                (elapsed * _option.staticDurationInMilliseconds).round(),
         width: danmakuWidth,
         height: danmakuHeight,
         content: content,
@@ -222,15 +245,18 @@ class _DanmakuScreenState<T> extends State<DanmakuScreen<T>>
 
     paragraph.dispose();
 
-    if (_running && added) {
-      if (!_ticker.isActive) {
-        _ticker.start();
-      }
+    if (!added) return;
+    if (!_running) {
+      // A seek while paused shows the comments of the new place.
+      _tickNotifier.refresh();
+      _staticDanmakuItems.refresh();
+    } else if (!_ticker.isActive) {
+      _ticker.start();
     }
   }
 
   /// 添加弹幕
-  void _addDanmaku(DanmakuContentItem<T> content) {
+  void _addDanmaku(DanmakuContentItem<T> content, {double elapsed = 0}) {
     if (!mounted) {
       return;
     }
@@ -238,12 +264,18 @@ class _DanmakuScreenState<T> extends State<DanmakuScreen<T>>
     switch (content.type) {
       case DanmakuItemType.scroll:
         if (_option.hideScroll) return;
-        _handleAddDanmaku(content, _scrollCanAddToTrack);
+        _handleAddDanmaku(
+          content,
+          elapsed,
+          (yPosition, danmakuWidth) =>
+              _scrollCanAddToTrack(yPosition, danmakuWidth, elapsed),
+        );
         break;
       case DanmakuItemType.top:
         if (_option.hideTop) return;
         _handleAddDanmaku(
           content,
+          elapsed,
           (yPosition, danmakuWidth) {
             return _topCanAddToTrack(yPosition);
           },
@@ -253,6 +285,7 @@ class _DanmakuScreenState<T> extends State<DanmakuScreen<T>>
         if (_option.hideBottom) return;
         _handleAddDanmaku(
           content,
+          elapsed,
           (yPosition, danmakuWidth) {
             if (_option.safeArea && yPosition <= _danmakuHeight) {
               return false;
@@ -439,18 +472,23 @@ class _DanmakuScreenState<T> extends State<DanmakuScreen<T>>
   }
 
   /// 确定滚动弹幕是否可以添加
-  bool _scrollCanAddToTrack(double yPosition, double newDanmakuWidth) {
+  bool _scrollCanAddToTrack(
+    double yPosition,
+    double newDanmakuWidth,
+    double elapsed,
+  ) {
+    final start = _viewWidth - elapsed * (_viewWidth + newDanmakuWidth);
     for (DanmakuItem item in _scrollDanmakuItems) {
       if (item.yPosition == yPosition) {
         final existingEndPosition = item.xPosition + item.width;
         // 首先保证进入屏幕时不发生重叠，其次保证知道移出屏幕前不与速度慢的弹幕(弹幕宽度较小)发生重叠
-        if (_viewWidth - existingEndPosition < 0) {
+        if (start < existingEndPosition) {
           return false;
         }
         if (item.width < newDanmakuWidth) {
           if ((1 -
                   ((_viewWidth - item.xPosition) / (item.width + _viewWidth))) >
-              ((_viewWidth) / (_viewWidth + newDanmakuWidth))) {
+              ((_viewWidth) / (_viewWidth + newDanmakuWidth)) - elapsed) {
             return false;
           }
         }
@@ -508,6 +546,8 @@ class _DanmakuScreenState<T> extends State<DanmakuScreen<T>>
     if (_option.safeArea && _option.area == 1.0) {
       _trackCount = _trackCount - 1;
     }
+    // A small share of a small picture still has room for a line.
+    _trackCount = max(1, _trackCount);
 
     _trackYPositions = List<double>.generate(
         _trackCount, (i) => i * _danmakuHeight,

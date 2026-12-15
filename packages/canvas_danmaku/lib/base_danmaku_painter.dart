@@ -73,7 +73,7 @@ abstract base class BaseDanmakuPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant BaseDanmakuPainter oldDelegate) {
-    return (running && length != 0) ||
+    return length != 0 ||
         oldDelegate.length != length ||
         oldDelegate.fontSize != fontSize ||
         oldDelegate.fontWeight != fontWeight ||
