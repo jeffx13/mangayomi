@@ -2657,11 +2657,6 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String unrecognized_chapter_numbers(Object count) {
-    return '$count capítulo(s) no se pudieron numerar automáticamente y pueden estar desordenados o faltar en el lector.';
-  }
-
-  @override
   String get cloudflare_resolution_webview_server_start_failed =>
       'No se pudo iniciar el servidor Webview de resolución de Cloudflare.';
 
@@ -8938,11 +8933,6 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
   @override
   String failed_to_export_metadata(Object error) {
     return 'Error al exportar metadatos: $error';
-  }
-
-  @override
-  String unrecognized_chapter_numbers(Object count) {
-    return '$count capítulo(s) no se pudieron numerar automáticamente y pueden estar desordenados o faltar en el lector.';
   }
 
   @override

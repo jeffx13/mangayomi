@@ -56,9 +56,13 @@ class Chapter {
   /// position in the list, used instead of the number in the name.
   double? number;
 
-  /// A variety show extra (加更, 纯享, 花絮…), left out of reading order, the
-  /// unread count and Updates.
+  /// A variety show extra (加更, 纯享, 花絮…): an episode like the others, but
+  /// one that doesn't advance a tracker.
   bool? isExtra;
+
+  /// Where the source lists the chapter, counted from the first one. Null in
+  /// a local title, and until a refresh has seen it.
+  int? place;
 
   /// A book chapter's nesting depth in the contents, 0 at the top.
   int? depth;
@@ -119,6 +123,7 @@ class Chapter {
     updatedAt = json['updatedAt'] ?? 0;
     number = (json['number'] as num?)?.toDouble();
     isExtra = json['isExtra'] ?? false;
+    place = json['place'];
     depth = json['depth'];
     position = json['position'];
     annotations = json['annotations'];
@@ -144,6 +149,7 @@ class Chapter {
     'updatedAt': updatedAt ?? 0,
     'number': number,
     'isExtra': isExtra ?? false,
+    'place': place,
     'depth': depth,
     'position': position,
     'annotations': annotations,

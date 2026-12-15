@@ -853,7 +853,6 @@
   "error_reading_archive_cover_image": "เกิดข้อผิดพลาดในการอ่านหน้าปกไฟล์เก็บถาวร: {error}",
   "error_getting_local_library": "เกิดข้อผิดพลาดในการรับคลังในเครื่อง: {error}",
   "failed_to_export_metadata": "ส่งออกข้อมูลเมตาล้มเหลว: {error}",
-  "unrecognized_chapter_numbers": "มี {count} ตอนที่ไม่สามารถใส่หมายเลขอัตโนมัติได้",
   "cloudflare_resolution_webview_server_start_failed": "ไม่สามารถเริ่มเซิร์ฟเวอร์แก้ปัญหา Cloudflare ได้",
   "tracker_token_expired": "โทเค็น {tracker} หมดอายุ",
   "video_list_empty": "รายการวิดีโอว่างเปล่า",
@@ -1134,11 +1133,6 @@
   "@failed_to_export_metadata": {
     "placeholders": {
       "error": {}
-    }
-  },
-  "@unrecognized_chapter_numbers": {
-    "placeholders": {
-      "count": {}
     }
   },
   "@tracker_token_expired": {

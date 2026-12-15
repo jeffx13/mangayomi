@@ -974,7 +974,6 @@
   "error_reading_archive_cover_image": "Gagal membaca sampul arsip: {error}",
   "error_getting_local_library": "Gagal memuat pustaka lokal: {error}",
   "failed_to_export_metadata": "Gagal mengekspor metadata: {error}",
-  "unrecognized_chapter_numbers": "{count} bab tidak dapat diberi nomor otomatis.",
   "cloudflare_resolution_webview_server_start_failed": "Gagal memulai server webview Cloudflare.",
   "tracker_token_expired": "Token {tracker} kedaluwarsa",
   "video_list_empty": "Daftar video kosong",
@@ -1131,11 +1130,6 @@
   "@failed_to_export_metadata": {
     "placeholders": {
       "error": {}
-    }
-  },
-  "@unrecognized_chapter_numbers": {
-    "placeholders": {
-      "count": {}
     }
   },
   "@tracker_token_expired": {

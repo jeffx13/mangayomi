@@ -2636,11 +2636,6 @@ class AppLocalizationsFa extends AppLocalizations {
   }
 
   @override
-  String unrecognized_chapter_numbers(Object count) {
-    return '$count فصل به‌طور خودکار شماره‌گذاری نشدند و ممکن است ترتیب آن‌ها به هم ریخته باشد یا در خواننده موجود نباشند.';
-  }
-
-  @override
   String get cloudflare_resolution_webview_server_start_failed =>
       'راه‌اندازی Cloudflare Resolution Webview Server ناموفق بود.';
 

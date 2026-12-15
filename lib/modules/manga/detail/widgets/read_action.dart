@@ -81,7 +81,7 @@ class ReadActionButton extends ConsumerWidget {
     // Every chapter is read, whatever the page's filters hide: start from the
     // first again.
     final again = chapters.every((c) => c.isRead ?? false)
-        ? manga.chaptersByNumber().first
+        ? manga.chaptersInOrder().first
         : null;
     return Padding(
       padding: const EdgeInsets.fromLTRB(

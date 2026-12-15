@@ -974,7 +974,6 @@
   "error_reading_archive_cover_image": "আৰ্কাইভ কভাৰ পঢ়াত ত্ৰুটি: {error}",
   "error_getting_local_library": "স্থানীয় লাইব্ৰেৰী পোৱাত ত্ৰুটি: {error}",
   "failed_to_export_metadata": "মেটাডেটা এক্সপোৰ্ট কৰাত ব্যৰ্থ: {error}",
-  "unrecognized_chapter_numbers": "{count} টা অধ্যায় স্বয়ংক্ৰিয়ভাৱে নম্বৰ দিব পৰা নগ'ল।",
   "cloudflare_resolution_webview_server_start_failed": "Cloudflare সমাধান চাৰ্ভাৰ আৰম্ভ নহ'ল।",
   "tracker_token_expired": "{tracker} টোকেনৰ ম্যাদ উকলিল",
   "video_list_empty": "ভিডিঅ' তালিকা খালী",
@@ -1131,11 +1130,6 @@
   "@failed_to_export_metadata": {
     "placeholders": {
       "error": {}
-    }
-  },
-  "@unrecognized_chapter_numbers": {
-    "placeholders": {
-      "count": {}
     }
   },
   "@tracker_token_expired": {

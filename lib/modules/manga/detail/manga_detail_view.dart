@@ -91,22 +91,7 @@ class _MangaDetailViewState extends ConsumerState<MangaDetailView> {
     super.dispose();
   }
 
-  /// One-time notice (per screen open) when some chapters have no
-  /// detectable number — sort/dedup can't place them reliably.
-  void _notifyUnrecognizedChapterNumbers() {
-    if (_shownUnrecognizedNotice) return;
-    final count = widget.manga!.unrecognizedChapterNumberCount();
-    if (count == 0) return;
-    _shownUnrecognizedNotice = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      final l10n = l10nLocalizations(context)!;
-      botToast(l10n.unrecognized_chapter_numbers(count), second: 5);
-    });
-  }
-
   final offetProvider = StateProvider(() => 0.0);
-  bool _shownUnrecognizedNotice = false;
   late final ScrollController _scrollController;
 
   /// Lets "Current chapter" scroll a list of a thousand chapters to the one
@@ -170,7 +155,6 @@ class _MangaDetailViewState extends ConsumerState<MangaDetailView> {
             widget.manga!.chapters.loadSync();
           }
           List<Chapter> chapters = widget.manga!.getSortedFilteredChapters();
-          _notifyUnrecognizedChapterNumbers();
           return _buildWidget(chapters: chapters);
         },
         error: (Object error, StackTrace stackTrace) {

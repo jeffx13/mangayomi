@@ -974,7 +974,6 @@
   "error_reading_archive_cover_image": "Arşiv kapağı okunamadı: {error}",
   "error_getting_local_library": "Yerel kitaplık alınamadı: {error}",
   "failed_to_export_metadata": "Meta veri dışa aktarılamadı: {error}",
-  "unrecognized_chapter_numbers": "{count} bölüm otomatik numaralandırılamadı.",
   "cloudflare_resolution_webview_server_start_failed": "Cloudflare çözüm sunucusu başlatılamadı.",
   "tracker_token_expired": "{tracker} belirtecinin süresi doldu",
   "video_list_empty": "Video listesi boş",
@@ -1131,11 +1130,6 @@
   "@failed_to_export_metadata": {
     "placeholders": {
       "error": {}
-    }
-  },
-  "@unrecognized_chapter_numbers": {
-    "placeholders": {
-      "count": {}
     }
   },
   "@tracker_token_expired": {

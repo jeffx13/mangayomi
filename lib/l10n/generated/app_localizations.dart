@@ -4773,12 +4773,6 @@ abstract class AppLocalizations {
   /// **'Failed to export metadata: {error}'**
   String failed_to_export_metadata(Object error);
 
-  /// No description provided for @unrecognized_chapter_numbers.
-  ///
-  /// In en, this message translates to:
-  /// **'{count} chapter(s) couldn\'t be auto-numbered and may be out of order or missing from the reader.'**
-  String unrecognized_chapter_numbers(Object count);
-
   /// No description provided for @cloudflare_resolution_webview_server_start_failed.
   ///
   /// In en, this message translates to:

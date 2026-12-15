@@ -1036,12 +1036,6 @@
       "error": {}
     }
   },
-  "unrecognized_chapter_numbers": "{count} chapter(s) couldn't be auto-numbered and may be out of order or missing from the reader.",
-  "@unrecognized_chapter_numbers": {
-    "placeholders": {
-      "count": {}
-    }
-  },
   "cloudflare_resolution_webview_server_start_failed": "Couldn't start Cloudflare Resolution Webview Server.",
   "cloudflare_add_bypass_url": "Cloudflare check. Add a bypass URL in Settings > General.",
   "cloudflare_verification_required": "Cloudflare verification required (HTTP {code})",

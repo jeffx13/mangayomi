@@ -2571,11 +2571,6 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String unrecognized_chapter_numbers(Object count) {
-    return '$count개 화에 자동으로 번호를 매길 수 없으며 순서가 잘못되었거나 리더에서 누락될 수 있습니다.';
-  }
-
-  @override
   String get cloudflare_resolution_webview_server_start_failed =>
       'Cloudflare 확인 웹뷰 서버를 시작할 수 없습니다.';
 

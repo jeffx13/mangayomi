@@ -977,7 +977,6 @@
   "error_reading_archive_cover_image": "Fehler beim Lesen des Archiv-Covers: {error}",
   "error_getting_local_library": "Fehler beim Laden der lokalen Bibliothek: {error}",
   "failed_to_export_metadata": "Fehler beim Exportieren der Metadaten: {error}",
-  "unrecognized_chapter_numbers": "{count} Kapitel konnten nicht nummeriert werden und fehlen möglicherweise im Reader.",
   "cloudflare_resolution_webview_server_start_failed": "Cloudflare Resolution Webview Server konnte nicht gestartet werden.",
   "tracker_token_expired": "{tracker}-Token abgelaufen",
   "video_list_empty": "Videoliste ist leer",
@@ -1134,11 +1133,6 @@
   "@failed_to_export_metadata": {
     "placeholders": {
       "error": {}
-    }
-  },
-  "@unrecognized_chapter_numbers": {
-    "placeholders": {
-      "count": {}
     }
   },
   "@tracker_token_expired": {

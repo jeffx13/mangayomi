@@ -1006,7 +1006,6 @@
   "error_reading_archive_cover_image": "خطأ في قراءة غلاف الأرشيف: {error}",
   "error_getting_local_library": "خطأ في جلب المكتبة المحلية: {error}",
   "failed_to_export_metadata": "فشل تصدير البيانات الوصفية: {error}",
-  "unrecognized_chapter_numbers": "تعذر ترقيم {count} فصول تلقائياً.",
   "cloudflare_resolution_webview_server_start_failed": "تعذر بدء خادم حل Cloudflare.",
   "tracker_token_expired": "انتهت صلاحية رمز {tracker}",
   "video_list_empty": "قائمة الفيديو فارغة",
@@ -1163,11 +1162,6 @@
   "@failed_to_export_metadata": {
     "placeholders": {
       "error": {}
-    }
-  },
-  "@unrecognized_chapter_numbers": {
-    "placeholders": {
-      "count": {}
     }
   },
   "@tracker_token_expired": {

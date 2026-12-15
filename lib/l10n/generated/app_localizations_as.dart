@@ -2627,11 +2627,6 @@ class AppLocalizationsAs extends AppLocalizations {
   }
 
   @override
-  String unrecognized_chapter_numbers(Object count) {
-    return '$count টা অধ্যায় স্বয়ংক্ৰিয়ভাৱে নম্বৰ দিব পৰা নগ\'ল।';
-  }
-
-  @override
   String get cloudflare_resolution_webview_server_start_failed =>
       'Cloudflare সমাধান চাৰ্ভাৰ আৰম্ভ নহ\'ল।';
 

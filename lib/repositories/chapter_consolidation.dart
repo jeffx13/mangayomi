@@ -190,7 +190,7 @@ Future<ChapterConsolidation> consolidateChapterDuplicates(
     final url = c.url?.trim();
     final label = c.name == null || c.number != null
         ? null
-        : recognition.chapterIdentityKey(mangaName, c.name!, c.scanlator ?? '');
+        : recognition.sameChapterKey(mangaName, c.name!, c.scanlator ?? '');
     for (final (key, map) in [
       (url == null || url.isEmpty ? null : url.getUrlWithoutDomain, urls),
       (label, labels),

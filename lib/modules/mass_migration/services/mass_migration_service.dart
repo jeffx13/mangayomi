@@ -1,8 +1,11 @@
 import 'dart:io';
+import 'dart:math' as math;
 
+import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/eval/model/m_manga.dart';
+import 'package:mangayomi/models/book_annotation.dart';
 import 'package:mangayomi/models/changed.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/history.dart';
@@ -20,6 +23,7 @@ import 'package:mangayomi/repositories/update_repository.dart';
 import 'package:mangayomi/services/get_detail.dart';
 import 'package:mangayomi/services/search.dart';
 import 'package:mangayomi/services/update_errors_provider.dart';
+import 'package:mangayomi/utils/chapter_order.dart';
 import 'package:mangayomi/utils/chapter_recognition.dart';
 import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
 import 'package:mangayomi/utils/extensions/string_extensions.dart';
@@ -84,8 +88,8 @@ class _MigrationSnapshot {
   /// to be read against the old title and the new ones against the new one.
   final String sourceTitle;
 
-  /// Chapter number of the last thing read, as [ChapterRecognition] sees it.
-  final double? historyChapter;
+  /// The last thing read.
+  final Chapter? historyChapter;
   final String? historyDate;
 }
 
@@ -93,17 +97,12 @@ _MigrationSnapshot _captureMigrationSnapshot({
   required WidgetRef ref,
   required Manga oldManga,
 }) {
-  double? historyChapter;
-  String? historyDate;
   final chaptersProgress = <Chapter>[];
   final sourceTitle = oldManga.name ?? '';
 
   final histories = historyRepository.getAllByMangaIdSortedByDate(oldManga.id);
-  historyChapter = _chapterNumber(
-    sourceTitle,
-    histories.lastOrNull?.chapter.value?.name,
-  );
-  historyDate = histories.lastOrNull?.date;
+  final historyChapter = histories.lastOrNull?.chapter.value;
+  final historyDate = histories.lastOrNull?.date;
   for (final history in histories) {
     historyRepository.deleteSync(history.id!);
     ref
@@ -225,10 +224,14 @@ void _syncMigratedMangaFromPreview({
           description: previewChapter.description,
           downloadSize: previewChapter.downloadSize,
           duration: previewChapter.duration,
+          number: previewChapter.number,
+          isExtra: previewChapter.extra ?? false,
         )..manga.value = oldManga,
       )
       .toList();
-  final orderedChapters = chapters.reversed.toList();
+  final orderedChapters = setPlaces(oldManga.name ?? '', chapters)
+      ? chapters
+      : chapters.reversed.toList();
   chapterRepository.putAllSync(orderedChapters);
   for (final chapter in orderedChapters) {
     chapter.manga.saveSync();
@@ -239,38 +242,26 @@ void _restoreMigrationProgress({
   required Manga oldManga,
   required _MigrationSnapshot snapshot,
 }) {
-  // Index the destination's chapters by number once, then match on that
-  // number. The old lookup extracted the leading digits of the name and ran
-  // nameContains against them, so "Chapter 1" also matched "Chapter 10" and
-  // "Chapter 19" and findFirst took whichever the index happened to return:
-  // progress could land on a chapter the reader had never opened.
-  final destinationTitle = oldManga.name ?? '';
-  final byNumber = <double, Chapter>{};
-  for (final chapter in chapterRepository.getAllByMangaIdIndex(oldManga.id)) {
-    final number = _chapterNumber(destinationTitle, chapter.name);
-    if (number != null) byNumber.putIfAbsent(number, () => chapter);
-  }
-
-  final oldByNumber = <double, List<Chapter>>{};
-  for (final oldChapter in snapshot.chaptersProgress) {
-    final number = _chapterNumber(snapshot.sourceTitle, oldChapter.name);
-    if (number != null && byNumber.containsKey(number)) {
-      (oldByNumber[number] ??= []).add(oldChapter);
-    }
-  }
+  final replacementFor = chapterReplacements(
+    snapshot.sourceTitle,
+    snapshot.chaptersProgress,
+    oldManga.name ?? '',
+    chapterRepository.getAllByMangaIdIndex(oldManga.id),
+  );
   final updatedChapters = <Chapter>[];
-  for (final MapEntry(:key, :value) in oldByNumber.entries) {
-    final chapter = byNumber[key]!;
-    mergeChapterProgress(chapter, value);
+  for (final MapEntry(key: chapter, value: olds)
+      in snapshot.chaptersProgress
+          .groupListsBy((c) => replacementFor[c.id])
+          .entries) {
+    if (chapter == null) continue;
+    mergeChapterProgress(chapter, olds);
     updatedChapters.add(chapter);
   }
   if (updatedChapters.isNotEmpty) {
     chapterRepository.putAllSync(updatedChapters);
   }
 
-  final historyChapter = snapshot.historyChapter == null
-      ? null
-      : byNumber[snapshot.historyChapter];
+  final historyChapter = replacementFor[snapshot.historyChapter?.id];
   if (historyChapter != null) {
     historyRepository.putSync(
       History(
@@ -285,13 +276,63 @@ void _restoreMigrationProgress({
   }
 }
 
+/// The chapter of [news] that stands for each of [olds], by the old one's
+/// id: the one with its number in the series, and among several or where it
+/// has none (a side story, an epilogue) the one with its name. The seasons
+/// count where the numbers start over with each, and what has no season is of
+/// the first.
+@visibleForTesting
+Map<int?, Chapter> chapterReplacements(
+  String oldTitle,
+  List<Chapter> olds,
+  String newTitle,
+  List<Chapter> news,
+) {
+  (int, double)? Function(Chapter) placesIn(String title, List<Chapter> all) {
+    final order = ChapterOrder(title, all);
+    return (chapter) {
+      final key = order.numberOf(chapter);
+      if (key == null) return null;
+      final (season, number) = ChapterRecognition().seasonAndNumberOf(
+        title,
+        chapter,
+      );
+      // A key with no season in it: the numbers run on through the seasons.
+      return (key == number ? 1 : math.max(season, 1), number!);
+    };
+  }
+
+  String name(Chapter c) => ChapterRecognition.plainName(c.name ?? '');
+  final oldPlace = placesIn(oldTitle, olds);
+  final newPlace = placesIn(newTitle, news);
+  final byPlace = news.groupListsBy(newPlace);
+  final byName = news.groupListsBy(name);
+  return {
+    for (final old in olds)
+      if (switch (oldPlace(old)) {
+            null => null,
+            final place => byPlace[place],
+          }
+          case final sameNumber?)
+        old.id:
+            sameNumber.firstWhereOrNull((c) => name(c) == name(old)) ??
+            sameNumber.first
+      else if (byName[name(old)] case [final sameName])
+        old.id: sameName,
+  };
+}
+
 /// Progress from several old chapters that share one number (two scanlation
-/// groups, a recap) onto the one chapter that replaces them.
+/// groups, a recap) onto the one chapter that replaces them, with their
+/// highlights and notes.
 @visibleForTesting
 void mergeChapterProgress(Chapter chapter, List<Chapter> olds) {
   chapter
     ..isRead = olds.any((c) => c.isRead ?? false)
-    ..isBookmarked = olds.any((c) => c.isBookmarked ?? false);
+    ..isBookmarked = olds.any((c) => c.isBookmarked ?? false)
+    ..annotations = olds
+        .map((c) => c.annotations)
+        .fold(chapter.annotations, mergeAnnotations);
   // The furthest page or fraction, as it was written.
   String? furthest;
   var furthestValue = double.negativeInfinity;
@@ -465,24 +506,6 @@ List<String> buildMassMigrationQueries(Manga manga) {
   }
 
   return queries.toList();
-}
-
-/// The chapter number [ChapterRecognition] reads out of [chapterName], or null
-/// when the name carries no number at all.
-///
-/// Migration used to do its own extraction, which meant it did not understand
-/// decimal chapters, `ch.` notation, or volume and season noise, and it never
-/// benefited from fixes to the shared parser.
-double? _chapterNumber(String itemTitle, String? chapterName) {
-  if (chapterName == null || chapterName.isEmpty) return null;
-  // The exact number rather than the sort key, so a chapter 12 on one source
-  // does not match a 12.5 on the other and carry the reader's progress onto
-  // the wrong one.
-  final (_, number) = ChapterRecognition().rawSeasonAndNumber(
-    itemTitle,
-    chapterName,
-  );
-  return (number ?? 0) > 0 ? number : null;
 }
 
 /// The score at which a match is ticked for migration: the same title, a

@@ -2648,11 +2648,6 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String unrecognized_chapter_numbers(Object count) {
-    return '$count capítulos não numerados automaticamente.';
-  }
-
-  @override
   String get cloudflare_resolution_webview_server_start_failed =>
       'Não foi possível iniciar o servidor Webview para Cloudflare.';
 
@@ -8917,11 +8912,6 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String failed_to_export_metadata(Object error) {
     return 'Falha ao exportar metadados: $error';
-  }
-
-  @override
-  String unrecognized_chapter_numbers(Object count) {
-    return '$count capítulos não numerados automaticamente.';
   }
 
   @override

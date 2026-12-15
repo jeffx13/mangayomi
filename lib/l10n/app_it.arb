@@ -974,7 +974,6 @@
   "error_reading_archive_cover_image": "Errore lettura copertina archivio: {error}",
   "error_getting_local_library": "Errore recupero libreria locale: {error}",
   "failed_to_export_metadata": "Esportazione metadati non riuscita: {error}",
-  "unrecognized_chapter_numbers": "{count} capitoli non numerati automaticamente.",
   "cloudflare_resolution_webview_server_start_failed": "Impossibile avviare il server Webview per Cloudflare.",
   "tracker_token_expired": "Token di {tracker} scaduto",
   "video_list_empty": "La lista dei video è vuota",
@@ -1131,11 +1130,6 @@
   "@failed_to_export_metadata": {
     "placeholders": {
       "error": {}
-    }
-  },
-  "@unrecognized_chapter_numbers": {
-    "placeholders": {
-      "count": {}
     }
   },
   "@tracker_token_expired": {

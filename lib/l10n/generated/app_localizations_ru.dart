@@ -2658,11 +2658,6 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String unrecognized_chapter_numbers(Object count) {
-    return 'Для $count глав не удалось определить номер автоматически.';
-  }
-
-  @override
   String get cloudflare_resolution_webview_server_start_failed =>
       'Не удалось запустить сервер разрешения Cloudflare.';
 

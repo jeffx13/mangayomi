@@ -2541,11 +2541,6 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String unrecognized_chapter_numbers(Object count) {
-    return '有 $count 个章节无法自动编号，可能在阅读器中缺失或顺序错乱。';
-  }
-
-  @override
   String get cloudflare_resolution_webview_server_start_failed =>
       '无法启动 Cloudflare 验证 Webview 服务。';
 

@@ -5,59 +5,13 @@ import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/repositories/download_repository.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/utils/chapter_gaps.dart';
-import 'package:mangayomi/utils/chapter_recognition.dart';
-
-/// Sort/identity keys that only bucket by season if numbering actually
-/// repeats across seasons (a real reset) — otherwise chapters key by raw
-/// number. Precise (not truncated) so split chapters (12, 12.1, 12.5, ...)
-/// sort and dedup correctly instead of colliding at the same integer. A
-/// null value means the name had no detectable number at all (e.g.
-/// "Special") — distinct from a genuine chapter 0, so callers know not to
-/// treat every such chapter as a duplicate of every other one.
-Map<int?, double?> _chapterSortKeys(
-  String mangaTitle,
-  List<Chapter> chapterList,
-) {
-  final recognition = ChapterRecognition();
-  final raw = <int?, (int, double?)>{
-    for (final c in chapterList)
-      c.id: recognition.seasonAndNumberOf(mangaTitle, c),
-  };
-  final episodeToSeasons = <double, Set<int>>{};
-  for (final pair in raw.values) {
-    if (pair.$2 == null) continue;
-    episodeToSeasons.putIfAbsent(pair.$2!, () => {}).add(pair.$1);
-  }
-  final numbered = raw.values.where((pair) => pair.$2 != null).length;
-  final seasonLabelled = raw.values
-      .where((pair) => pair.$2 != null && pair.$1 > 0)
-      .length;
-  final mostlySeasonLabelled = numbered > 0 && seasonLabelled / numbered >= 0.5;
-  // A single collision is more likely a stray "S1-5 Recap"-style title
-  // falsely matching the season regex than a real reset — require several
-  // before trusting it, since a genuine per-season reset repeats numbers
-  // across many chapters, not just one.
-  final collisions = episodeToSeasons.values
-      .where((seasons) => seasons.length > 1)
-      .length;
-  final resets = collisions >= 3 || (collisions >= 1 && mostlySeasonLabelled);
-  return {
-    for (final entry in raw.entries)
-      entry.key: switch (entry.value.$2) {
-        null => null,
-        final ep =>
-          resets
-              ? (entry.value.$1 > 0 ? entry.value.$1 * 100000 + ep : ep)
-              : ep,
-      },
-  };
-}
+import 'package:mangayomi/utils/chapter_order.dart';
 
 /// The chapters of [all] that a library update downloads: the unread ones
 /// among [newIds], without those from a scanlator in [hiddenScanlators] and,
-/// with [skipDuplicates], without a second copy of a chapter number already
-/// in the series, as the reader would skip it. The other chapter filters do
-/// not apply: an unread or downloaded filter would hide exactly the new ones.
+/// with [skipDuplicates], without a second copy of a chapter already in the
+/// series, as the reader would skip it. The other chapter filters do not
+/// apply: an unread or downloaded filter would hide exactly the new ones.
 List<Chapter> newChaptersToDownload(
   String mangaTitle,
   List<Chapter> all,
@@ -69,16 +23,12 @@ List<Chapter> newChaptersToDownload(
     for (final c in all)
       if (!hiddenScanlators.contains(c.scanlator)) c,
   ];
-  final keys = skipDuplicates
-      ? _chapterSortKeys(mangaTitle, visible)
-      : const {};
-  final seen = <double>{};
+  final kept = skipDuplicates
+      ? ChapterOrder(mangaTitle, visible).withoutCopies(visible)
+      : visible;
   return [
-    for (final c in visible)
-      if ((keys[c.id] == null || seen.add(keys[c.id]!)) &&
-          newIds.contains(c.id) &&
-          c.isRead != true)
-        c,
+    for (final c in kept)
+      if (newIds.contains(c.id) && c.isRead != true) c,
   ];
 }
 
@@ -100,29 +50,18 @@ extension MangaExtensions on Manga {
         .length;
   }
 
-  /// Every chapter, by chapter number.
-  List<Chapter> chaptersByNumber() {
-    final data = chapters.toList();
-    final sortKeys = _chapterSortKeys(name ?? '', data);
-    // List.sort isn't stable, so chapters tying at the same key (notably
-    // every unrecognized-number chapter, which falls back to 0) would
-    // otherwise shuffle unpredictably between rebuilds. Break ties by
-    // original position to keep them in a consistent, deterministic order.
-    final originalIndex = {for (var i = 0; i < data.length; i++) data[i].id: i};
-    data.sort((a, b) {
-      final cmp = (sortKeys[a.id] ?? 0).compareTo(sortKeys[b.id] ?? 0);
-      if (cmp != 0) return cmp;
-      return (originalIndex[a.id] ?? 0).compareTo(originalIndex[b.id] ?? 0);
-    });
-    return data;
-  }
+  ChapterOrder get _order => ChapterOrder(name ?? '', chapters);
+
+  /// Every chapter, in reading order.
+  List<Chapter> chaptersInOrder() => _order.chapters;
 
   /// Filtered chapters respecting the user's active filters (unread,
-  /// bookmarked, downloaded, scanlator). Sorted by chapter number ascending.
+  /// bookmarked, downloaded, scanlator), in reading order.
   /// Base list — no user-chosen sort, no deduplication.
-  List<Chapter> getFilteredChapters([Settings? settingsOverride]) {
-    final settings = settingsOverride ?? settingsRepository.current;
+  List<Chapter> getFilteredChapters() =>
+      _filtered(chaptersInOrder(), settingsRepository.current);
 
+  List<Chapter> _filtered(List<Chapter> data, Settings settings) {
     final filterUnread =
         ((settings.chapterFilterUnreadList ?? const [])
                     .where((e) => e.mangaId == id)
@@ -147,8 +86,6 @@ extension MangaExtensions on Manga {
     final scanlators = settings.filterScanlatorList ?? [];
     final filter = scanlators.where((e) => e.mangaId == id);
     final filterScanlator = filter.firstOrNull?.scanlators ?? [];
-
-    final data = chaptersByNumber();
 
     final chapterIds = data.map((c) => c.id).whereType<int>().toList();
     final downloadedIds = (filterDownloaded == 0 || chapterIds.isEmpty)
@@ -192,76 +129,43 @@ extension MangaExtensions on Manga {
     final sortIndex = sortChapterEntry.index!;
     final reverse = sortChapterEntry.reverse!;
 
-    // Build on getFilteredChapters so filter logic lives in one place.
-    List<Chapter> list = getFilteredChapters(settings);
-
-    switch (sortIndex) {
-      case 0: // by scanlator, then chapter number
-        final sortKeys = _chapterSortKeys(name ?? '', chapters.toList());
-        // Same stability concern as getFilteredChapters: break remaining
-        // ties by list's current (already deterministic) order.
-        final originalIndex = {
-          for (var i = 0; i < list.length; i++) list[i].id: i,
-        };
-        list.sort((a, b) {
-          final s = (a.scanlator ?? '').compareTo(b.scanlator ?? '');
-          if (s != 0) return s;
-          final cmp = (sortKeys[a.id] ?? 0).compareTo(sortKeys[b.id] ?? 0);
-          if (cmp != 0) return cmp;
-          return (originalIndex[a.id] ?? 0).compareTo(originalIndex[b.id] ?? 0);
-        });
-        break;
-      case 2: // by upload date, none counting as the oldest
-      case 3: // by name, its numbers as numbers ("Chapter 2" before "10")
-        // Ties keep the order by number: List.sort isn't stable, and a
-        // comparison returning 0 for a missing date broke the order.
-        final byNumber = {for (var i = 0; i < list.length; i++) list[i].id: i};
-        int date(Chapter c) => int.tryParse(c.dateUpload ?? '') ?? 0;
-        list.sort((a, b) {
-          final cmp = sortIndex == 2
-              ? date(a).compareTo(date(b))
-              : compareNatural(a.name ?? '', b.name ?? '');
-          if (cmp != 0) return cmp;
-          return (byNumber[a.id] ?? 0).compareTo(byNumber[b.id] ?? 0);
-        });
-        break;
-      case 1:
-      default:
-        // getFilteredChapters already sorted by chapter number; nothing to do.
-        break;
-    }
+    final list = getFilteredChapters();
+    int date(Chapter c) => int.tryParse(c.dateUpload ?? '') ?? 0;
+    final compare = switch (sortIndex) {
+      0 => (Chapter a, Chapter b) => (a.scanlator ?? '').compareTo(
+        b.scanlator ?? '',
+      ),
+      // By upload date, none counting as the oldest.
+      2 => (Chapter a, Chapter b) => date(a).compareTo(date(b)),
+      // By name, its numbers as numbers ("Chapter 2" before "10").
+      3 => (Chapter a, Chapter b) => compareNatural(a.name ?? '', b.name ?? ''),
+      _ => null,
+    };
+    // Unlike List.sort, it leaves ties in reading order.
+    if (compare != null) mergeSort(list, compare: compare);
 
     return reverse ? list : list.reversed.toList();
   }
 
-  /// The other copies of [chapter] (another scanlator's, a re-upload), by
-  /// the key [getChapterListForReading] collapses copies by: the same exact
-  /// number, in the same season where numbering restarts. None for a
-  /// chapter with no number, which nothing tells apart.
+  /// The other copies of [chapter] (another scanlator's, a re-upload), as
+  /// [getChapterListForReading] tells them.
   List<Chapter> copiesOf(Chapter chapter) {
-    final all = chapters.toList();
-    final keys = _chapterSortKeys(name ?? '', all);
-    final key = keys[chapter.id];
-    if (key == null) return const [];
+    final order = _order;
     return [
-      for (final c in all)
-        if (c.id != chapter.id && keys[c.id] == key) c,
+      for (final c in order.chapters)
+        if (c.id != chapter.id && order.areCopies(chapter, c)) c,
     ];
   }
 
   /// Filtered chapters ready for sequential reading: same filters as
-  /// [getFilteredChapters] but with duplicate chapter numbers collapsed to a
-  /// single entry so the reader advances to the next story chapter rather than
-  /// another scanlator's copy of the same one. Chapters with no detectable
-  /// number (key is null — e.g. "Special") are never collapsed: there is no
-  /// reliable way to tell them apart, so treating them all as duplicates
-  /// would silently drop real chapters instead of just scanlator copies.
+  /// [getFilteredChapters], with one copy of each chapter, so the reader
+  /// advances to the next story chapter rather than another scanlator's copy
+  /// of the same one.
   ///
   /// The reader's skip settings decide what goes: filtered chapters, other
   /// copies of a chapter, and, with [current] given (the chapter being read,
   /// which always stays), read chapters. Among copies of a chapter, the one
-  /// from [current]'s scanlator is kept. A variety show's extras are left
-  /// out, except [current]: they are watched by choice, never next in line.
+  /// from [current]'s scanlator is kept.
   ///
   /// With [followSkipSettings] false the list is always filtered and
   /// de-duplicated, as the title's page shows it.
@@ -270,19 +174,21 @@ extension MangaExtensions on Manga {
     bool followSkipSettings = true,
   }) {
     final settings = settingsRepository.current;
-    var base = (!followSkipSettings || (settings.skipFilteredChapters ?? true))
-        ? getFilteredChapters(settings)
-        : chaptersByNumber();
+    // Over every chapter: a filter that hides a season's colliding numbers
+    // must not make the seasons look like one.
+    final order = _order;
+    var list = (!followSkipSettings || (settings.skipFilteredChapters ?? true))
+        ? _filtered(order.chapters, settings)
+        : order.chapters;
     // A filter hiding [current] (Unread, once it's read) lost the position to
     // continue from.
-    if (current != null && !base.any((c) => c.id == current.id)) {
-      final ids = {for (final c in base) c.id, current.id};
-      base = [
-        for (final c in chaptersByNumber())
+    if (current != null && !list.any((c) => c.id == current.id)) {
+      final ids = {for (final c in list) c.id, current.id};
+      list = [
+        for (final c in order.chapters)
           if (ids.contains(c.id)) c,
       ];
     }
-    var list = base;
     if (current != null && (settings.skipReadChapters ?? false)) {
       list = [
         for (final c in list)
@@ -292,44 +198,7 @@ extension MangaExtensions on Manga {
     if (followSkipSettings && !(settings.skipDuplicateChapters ?? true)) {
       return list;
     }
-    // Over every chapter: a filter that hides a season's colliding numbers
-    // must not make the seasons look like one.
-    final sortKeys = _chapterSortKeys(name ?? '', chapters.toList());
-    // The copy kept for each chapter number: the first one, unless another
-    // is [current] or from its scanlator.
-    final kept = <double, Chapter>{};
-    int rank(Chapter c) => c.id == current?.id
-        ? 2
-        : current != null && c.scanlator == current.scanlator
-        ? 1
-        : 0;
-    for (final c in list) {
-      final key = sortKeys[c.id];
-      if (key == null) continue;
-      final previous = kept[key];
-      if (previous == null || rank(c) > rank(previous)) kept[key] = c;
-    }
-    // Each number at the place of its first copy.
-    final seen = <double>{};
-    final result = <Chapter>[];
-    for (final c in list) {
-      final key = sortKeys[c.id];
-      if (key == null) {
-        result.add(c);
-      } else if (seen.add(key)) {
-        result.add(kept[key]!);
-      }
-    }
-    return result;
-  }
-
-  /// Number of currently-filtered chapters whose name has no detectable
-  /// chapter/episode number at all — surfaced to the user since it means
-  /// automatic sort/dedup can't place them reliably.
-  int unrecognizedChapterNumberCount() {
-    final list = getFilteredChapters();
-    final sortKeys = _chapterSortKeys(name ?? '', list);
-    return list.where((c) => sortKeys[c.id] == null).length;
+    return order.withoutCopies(list, current: current);
   }
 
   /// The whole chapter numbers absent from the series, as runs: chapters

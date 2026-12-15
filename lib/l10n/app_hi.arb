@@ -1004,7 +1004,6 @@
   "error_reading_archive_cover_image": "संग्रह कवर छवि पढ़ने में त्रुटि: {error}",
   "error_getting_local_library": "स्थानीय लाइब्रेरी प्राप्त करने में त्रुटि: {error}",
   "failed_to_export_metadata": "मेटाडेटा निर्यात करने में विफल: {error}",
-  "unrecognized_chapter_numbers": "{count} अध्यायों को स्वतः क्रमांकित नहीं किया जा सका।",
   "cloudflare_resolution_webview_server_start_failed": "क्लाउडफ्लेयर रिज़ॉल्यूशन सर्वर प्रारंभ नहीं हो सका।",
   "tracker_token_expired": "{tracker} टोकन समाप्त हो गया",
   "video_list_empty": "वीडियो सूची खाली है",
@@ -1161,11 +1160,6 @@
   "@failed_to_export_metadata": {
     "placeholders": {
       "error": {}
-    }
-  },
-  "@unrecognized_chapter_numbers": {
-    "placeholders": {
-      "count": {}
     }
   },
   "@tracker_token_expired": {

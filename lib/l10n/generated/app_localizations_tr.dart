@@ -2634,11 +2634,6 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
-  String unrecognized_chapter_numbers(Object count) {
-    return '$count bölüm otomatik numaralandırılamadı.';
-  }
-
-  @override
   String get cloudflare_resolution_webview_server_start_failed =>
       'Cloudflare çözüm sunucusu başlatılamadı.';
 

@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/eval/model/m_manga.dart';
+import 'package:mangayomi/models/book_annotation.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/mass_migration/services/mass_migration_service.dart';
@@ -52,13 +53,78 @@ void main() {
             lastPageRead: page,
           );
       final merged = Chapter(mangaId: 1, name: 'Chapter 5');
+      final note = BookAnnotation(
+        id: 'a',
+        cfi: '/4/2',
+        text: 'words',
+        note: 'mine',
+        created: 1,
+        updated: 1,
+      );
       mergeChapterProgress(merged, [
         old(read: true, mark: true, page: '12'),
-        old(page: '3'),
+        old(page: '3')..annotations = encodeAnnotations([note]),
       ]);
       expect(merged.isRead, isTrue);
       expect(merged.isBookmarked, isTrue);
       expect(merged.lastPageRead, '12');
+      expect(decodeAnnotations(merged.annotations).single.note, 'mine');
     },
   );
+
+  // The replacement of each of [olds], by name, as the new source lists
+  // [news].
+  Map<String, String?> replacements(List<String> olds, List<String> news) {
+    List<Chapter> rows(List<String> names) => [
+      for (final (i, name) in names.indexed)
+        Chapter(id: i, mangaId: 1, name: name)..place = i,
+    ];
+    final found = chapterReplacements('Old', rows(olds), 'New', rows(news));
+    return {for (final (i, name) in olds.indexed) name: found[i]?.name};
+  }
+
+  test('progress moves to the same episode of the same season', () {
+    List<String> seasons(String first, String second) => [
+      for (var e = 1; e < 5; e++) '$first$e',
+      for (var e = 1; e < 5; e++) '$second$e',
+    ];
+    expect(
+      replacements(
+        seasons('Episode ', 'Season 2 Episode '),
+        seasons('S1 Ep ', 'S2 Ep '),
+      ),
+      {
+        for (var e = 1; e < 5; e++) ...{
+          'Episode $e': 'S1 Ep $e',
+          'Season 2 Episode $e': 'S2 Ep $e',
+        },
+      },
+    );
+    // Volumes on one side, numbers that run on through them on both.
+    expect(
+      replacements(
+        [for (var c = 1; c < 9; c++) '第${c < 5 ? 1 : 2}卷 第$c章'],
+        [for (var c = 1; c < 9; c++) 'Chapter $c'],
+      ).values,
+      [for (var c = 1; c < 9; c++) 'Chapter $c'],
+    );
+  });
+
+  test('a side story\'s progress stays off the chapter with its number', () {
+    final olds = [
+      for (var c = 1; c < 6; c++) 'Chapter $c',
+      'Side Story 1: The Cat',
+      'Side Story 2: The Dog',
+    ];
+    final news = [
+      for (var c = 1; c < 6; c++) 'Ch. $c',
+      'Side Story 1 - the cat',
+      'Epilogue',
+    ];
+    expect(replacements(olds, news), {
+      for (var c = 1; c < 6; c++) 'Chapter $c': 'Ch. $c',
+      'Side Story 1: The Cat': 'Side Story 1 - the cat',
+      'Side Story 2: The Dog': null,
+    });
+  });
 }

@@ -2649,11 +2649,6 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String unrecognized_chapter_numbers(Object count) {
-    return '$count Kapitel konnten nicht nummeriert werden und fehlen möglicherweise im Reader.';
-  }
-
-  @override
   String get cloudflare_resolution_webview_server_start_failed =>
       'Cloudflare Resolution Webview Server konnte nicht gestartet werden.';
 

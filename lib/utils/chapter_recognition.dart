@@ -16,20 +16,29 @@ class ChapterRecognition {
   static final _episodeKeyword = RegExp(
     r"\b(?:folge|episode|episodio|ep\.?)\s*([0-9]+(?:\.[0-9]+)?)",
   );
-  // 第2卷, 第3巻, 2권: a volume, numbered like a season. Its number used to be
-  // taken as the chapter's, so every chapter of a volume got the same one.
-  static final _cjkVolume = RegExp(r"第\s*([0-9]+)\s*[卷巻部]|([0-9]+)\s*권");
-  // 第5章, 第5话, 第5話, 第5回, 第5节, 5화, 5장: the chapter itself.
-  static final _cjkChapter = RegExp(
-    r"第\s*([0-9]+(?:\.[0-9]+)?)\s*[章话話回节節集]|([0-9]+(?:\.[0-9]+)?)\s*[화장]",
+  static final _chapterKeyword = RegExp(
+    r"(?<![a-z])(?:ch(?:ap(?:ter|itre)?)?|cap(?:[ií]tulo|itolo)?|kapitel)"
+    r"(?![a-z])\.?\s*"
+    r"([0-9]+)(\.[0-9]+)?(\.?[a-z]+)?",
   );
+  // 12, 12.5, and 一百二十三 as Chinese web novels number their chapters.
+  static const _numeral = r"([0-9]+(?:\.[0-9]+)?|[〇零一二三四五六七八九十百千万萬两兩]+)";
+  // 第2卷, 第3巻, 第二季, 2권, 2부: a volume, numbered like a season. Its number
+  // used to be taken as the chapter's, so every chapter of a volume got the
+  // same one.
+  static final _cjkVolume = RegExp(
+    "第\\s*$_numeral\\s*(?:[卷巻]|部(?!分)|季(?!度))|^[卷巻]\\s*$_numeral|"
+    "$_numeral\\s*(?:권|부(?![가-힣]))|시즌\\s*$_numeral",
+  );
+  // 第5章, 第五话, 第5話, 第5回, 第5节, 五章, 5화, 5장: the chapter itself.
+  static final _cjkChapter = RegExp(
+    "第\\s*$_numeral\\s*(?:[章话話节節]|回(?!合)|集(?![团團]))|"
+    "^$_numeral\\s*章|$_numeral\\s*[화장]",
+  );
+  static final _fullWidth = RegExp("[０-９．]");
   // Vol. 2: part of a chapter's identity, but not of its position in the
   // list, where the newest chapters often have no volume yet.
   static final _volume = RegExp(r"\bvol(?:ume)?\.?\s*([0-9]+)");
-  // lookbehind for "ch." then zero or more spaces.
-  static final _chNotation = RegExp(
-    r"(?<=ch\.) *([0-9]+)(\.[0-9]+)?(\.?[a-z]+)?",
-  );
   static final _bareNumber = RegExp(r"([0-9]+)(\.[0-9]+)?(\.?[a-z]+)?");
 
   // Dedup so a repeatedly-rebuilt chapter list doesn't spam the log file
@@ -62,7 +71,9 @@ class ChapterRecognition {
   int episodeNumberOf(String mangaTitle, Chapter chapter) =>
       (seasonAndNumberOf(mangaTitle, chapter).$2 ?? 0).toInt();
 
-  /// The key that answers "are these two the same chapter".
+  /// The key two copies of a chapter share, such as two groups' releases.
+  /// It is not enough to call two rows one chapter: a novel's "Side Story 1"
+  /// has Chapter 1's key. [sameChapterKey] tells those apart.
   ///
   /// Season is part of the answer. Without it, episode 1 of season 2 is the
   /// same chapter as episode 1 of season 1, and whichever arrives second is
@@ -102,6 +113,23 @@ class ChapterRecognition {
     return '$season::$ep::${scanlator ?? ''}${volume == null ? '' : '::v$volume'}';
   }
 
+  /// [chapterIdentityKey] with the name in it, for rows of one source: what
+  /// it lists under different names, even with one number, is not one chapter.
+  String? sameChapterKey(
+    String mangaTitle,
+    String chapterName, [
+    String? scanlator,
+  ]) {
+    final key = chapterIdentityKey(mangaTitle, chapterName, scanlator);
+    return key == null ? null : '$key::${plainName(chapterName)}';
+  }
+
+  static final _notWord = RegExp(r'[^\p{L}\p{N}]+', unicode: true);
+
+  /// [name] without its case, spaces and punctuation.
+  static String plainName(String name) =>
+      name.toLowerCase().replaceAll(_notWord, '');
+
   /// Raw (season, episode) pair, unbucketed — season is 0 if none matched.
   /// Episode keeps its fractional part (e.g. 12.5) so callers needing exact
   /// chapter identity (dedup, stable sort of split chapters) don't collide
@@ -111,6 +139,10 @@ class ChapterRecognition {
   /// as a duplicate of every other one.
   (int, double?) rawSeasonAndNumber(String mangaTitle, String chapterName) {
     final name = chapterName
+        .replaceAllMapped(
+          _fullWidth,
+          (m) => String.fromCharCode(m[0]!.codeUnitAt(0) - 0xFEE0),
+        )
         .toLowerCase()
         .replaceAll(mangaTitle.toLowerCase(), '')
         .trim()
@@ -118,29 +150,36 @@ class ChapterRecognition {
         .replaceAll('-', '.')
         .replaceAll(_unwantedWhiteSpace, '');
 
-    final volume = _cjkVolume.firstMatch(name);
-    final volumeNumber = int.tryParse(
-      volume?.group(1) ?? volume?.group(2) ?? '',
-    );
+    final volumeNumber = _marked(_cjkVolume.firstMatch(name))?.toInt();
     final season =
         int.tryParse(_seasonKeyword.firstMatch(name)?.group(1) ?? '') ??
         volumeNumber ??
         0;
 
+    // "Chapter 499: Episode 95" is chapter 499: the first word that takes a
+    // number names the chapter, what follows is its title.
     final epMatch = _episodeKeyword.firstMatch(name);
-    if (epMatch != null) {
+    final chapterMatch = _chapterKeyword.firstMatch(name);
+    if (epMatch != null &&
+        (chapterMatch == null || epMatch.start < chapterMatch.start)) {
       return (season, double.parse(epMatch.group(1)!));
     }
+    if (chapterMatch != null) return (season, _fromMatch(chapterMatch));
     // A CJK chapter marker names the chapter when no other number comes
-    // first: "Chapter 125 – 第5章" is chapter 125, the 5th of its volume.
-    final unvolumed = name.replaceAll(_cjkVolume, '');
+    // first: "125 – 第5章" is chapter 125, the 5th of its volume.
+    final unvolumed = name.replaceAll(_cjkVolume, '').trim();
     final cjk = _cjkChapter.firstMatch(unvolumed);
-    if (cjk != null && _bareNumber.firstMatch(unvolumed)!.start >= cjk.start) {
-      return (season, double.parse(cjk.group(1) ?? cjk.group(2)!));
+    final bare = _bareNumber.firstMatch(unvolumed);
+    if (cjk != null && (bare == null || bare.start >= cjk.start)) {
+      return (season, _marked(cjk)!);
     }
 
-    final stripped = unvolumed.replaceAll(_unwanted, '');
-    final ep = _extractNumber(stripped);
+    final ep = switch (_bareNumber.firstMatch(
+      unvolumed.replaceAll(_unwanted, ''),
+    )) {
+      null => null,
+      final match => _fromMatch(match),
+    };
     // A name that is only a volume (第2巻) is numbered by it, as before.
     if (ep == null && volumeNumber != null) {
       return (0, volumeNumber.toDouble());
@@ -154,19 +193,45 @@ class ChapterRecognition {
     return (season, ep);
   }
 
+  /// The number [match] found beside a CJK marker.
+  double? _marked(RegExpMatch? match) {
+    if (match == null) return null;
+    final numeral = [for (var i = 1; i <= match.groupCount; i++) match.group(i)]
+        .nonNulls
+        .first;
+    return double.tryParse(numeral) ?? chineseNumber(numeral).toDouble();
+  }
+
+  static const _chineseDigits = '〇一二三四五六七八九';
+  static const _chineseUnits = {'十': 10, '百': 100, '千': 1000};
+
+  /// 一百二十三 as 123; without a unit its digits are read one by one, as some
+  /// novels write them (一二三 is 123 too).
+  static int chineseNumber(String numeral) {
+    var number = 0, section = 0, digit = 0;
+    final plain = !numeral.contains(RegExp('[十百千万萬]'));
+    for (final c in numeral.split('')) {
+      if (_chineseUnits[c] case final unit?) {
+        section += (digit == 0 ? 1 : digit) * unit;
+        digit = 0;
+      } else if (c == '万' || c == '萬') {
+        number = (section + digit) * 10000;
+        section = digit = 0;
+      } else {
+        final value = switch (c) {
+          '零' => 0,
+          '两' || '兩' => 2,
+          _ => _chineseDigits.indexOf(c),
+        };
+        digit = plain ? digit * 10 + value : value;
+      }
+    }
+    return number + section + digit;
+  }
+
   // Combines season + episode into a sortable number.
   double _withSeason(int season, double ep) =>
       season > 0 ? season * 100000 + ep : ep;
-
-  double? _extractNumber(String name) {
-    final chMatch = _chNotation.firstMatch(name);
-    if (chMatch != null) return _fromMatch(chMatch);
-
-    final numMatch = _bareNumber.firstMatch(name);
-    if (numMatch != null) return _fromMatch(numMatch);
-
-    return null;
-  }
 
   double _fromMatch(Match match) {
     final base = double.parse(match.group(1)!);

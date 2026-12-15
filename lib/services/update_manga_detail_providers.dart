@@ -1,3 +1,6 @@
+import 'package:collection/collection.dart';
+import 'package:mangayomi/eval/model/m_chapter.dart';
+import 'package:mangayomi/utils/chapter_order.dart';
 import 'package:mangayomi/utils/chapter_recognition.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/update.dart';
@@ -92,6 +95,7 @@ Future<dynamic> updateMangaDetail(
     final metadata = manga;
     final aliases = <int, Chapter>{};
     final dropped = <int, int?>{};
+    void announce() => chapterRepository.afterConsolidation(aliases, dropped);
     await mangaRepository.writeTransactionAsync(() async {
       // Reading, another refresh, or source migration may have changed the
       // stored objects while the network request was in flight.
@@ -139,111 +143,37 @@ Future<dynamic> updateMangaDetail(
       if (chaps == null || chaps.isEmpty) return;
 
       final existingChapters = consolidated.chapters;
-      final recognition = ChapterRecognition();
-
-      // Season and episode together, never the episode alone. The episode
-      // alone makes season 2 episode 1 the same chapter as season 1 episode 1,
-      // so whichever arrives second is dropped before it reaches the library
-      // and a two season show displays one season.
-      //
-      // Not parseChapterNumber either: that truncates, so 12, 12.1 and 12.5
-      // all answer 12 and two of the three are dropped the same way.
-      String? identityOf(Chapter c, {bool withScanlator = true}) {
-        if (c.name == null || c.number != null) return null;
-        return recognition.chapterIdentityKey(
-          manga.name ?? '',
-          c.name!,
-          withScanlator ? (c.scanlator ?? '') : null,
-        );
-      }
+      final title = manga.name ?? '';
 
       final existingByUrl = <String, Chapter>{};
-      final existingByComposite = <String, Chapter>{};
       for (final c in originalChapters) {
-        final candidate = consolidated.canonicalById[c.id] ?? c;
-        final u = c.url?.trim();
-        final urlKey = (u == null || u.isEmpty) ? null : u.getUrlWithoutDomain;
-        final compositeKey = identityOf(c);
-
-        final prior =
-            (urlKey != null ? existingByUrl[urlKey] : null) ??
-            (compositeKey != null ? existingByComposite[compositeKey] : null);
-        if (prior == null) {
-          if (urlKey != null) existingByUrl[urlKey] = candidate;
-          if (compositeKey != null) {
-            existingByComposite[compositeKey] = candidate;
-          }
-        } else {
-          final priorHasState =
-              (prior.isRead ?? false) || (prior.lastPageRead ?? '').isNotEmpty;
-          final keep = priorHasState ? prior : candidate;
-          if (urlKey != null) existingByUrl[urlKey] = keep;
-          if (compositeKey != null) existingByComposite[compositeKey] = keep;
-        }
-      }
-
-      // Keyed without the scanlator: the same episode from a different group
-      // is still that episode, so read state carries. Keyed with the season
-      // for the same reason as above.
-      final readByEpisode = <String, bool>{};
-      for (final c in existingChapters) {
-        final key = identityOf(c, withScanlator: false);
-        if (key != null) {
-          readByEpisode[key] =
-              (readByEpisode[key] ?? false) || (c.isRead ?? false);
-        }
-      }
-
-      final newChapters = <Chapter>[];
-      final seenKeys = <String>{};
-      final chaptersToUpdate = <Chapter>[];
-      // A chapter the source still lists under its own url is that row, never
-      // another row that happens to share its name's number.
-      final listedUrls = {
-        for (final c in chaps)
-          if ((c.url ?? '').trim().isNotEmpty)
-            c.url!.trim().getUrlWithoutDomain,
-      };
-
-      for (final chap in chaps) {
-        final url = chap.url?.trim();
-        if (url == null || url.isEmpty) continue;
-        final key = url.getUrlWithoutDomain;
-
-        // The source's own number is a position in its list, not an identity.
-        final named = chap.name != null && chap.number == null;
-        final compositeKey = named
-            ? recognition.chapterIdentityKey(
-                manga.name!,
-                chap.name!,
-                chap.scanlator ?? '',
-              )
-            : null;
-        final episodeKey = named
-            ? recognition.chapterIdentityKey(manga.name!, chap.name!)
-            : null;
-
-        if (!seenKeys.add(key)) continue;
-        if (compositeKey != null && !seenKeys.add('c:$compositeKey')) {
+        final key = _urlKey(c.url);
+        if (key == null) continue;
+        final prior = existingByUrl[key];
+        if (prior != null &&
+            ((prior.isRead ?? false) ||
+                (prior.lastPageRead ?? '').isNotEmpty)) {
           continue;
         }
+        existingByUrl[key] = consolidated.canonicalById[c.id] ?? c;
+      }
 
-        final byName = compositeKey == null
-            ? null
-            : existingByComposite[compositeKey];
-        final existing =
-            existingByUrl[key] ??
-            (byName != null &&
-                    !listedUrls.contains(
-                      (byName.url ?? '').trim().getUrlWithoutDomain,
-                    )
-                ? byName
-                : null);
+      final listed = _withoutRepeats(title, chaps);
+      final stored = _storedRows(
+        title,
+        listed,
+        existingByUrl,
+        existingChapters,
+      );
+      final alreadyRead = _readElsewhere(title, existingChapters);
 
+      final rows = <Chapter>[];
+      final newChapters = <Chapter>[];
+      final chaptersToUpdate = <Chapter>[];
+      for (final (i, chap) in listed.indexed) {
+        final url = chap.url!.trim();
+        final existing = stored[i];
         if (existing == null) {
-          final alreadyRead =
-              episodeKey != null && (readByEpisode[episodeKey] ?? false);
-
           final newChapter = Chapter(
             name: chap.name ?? '',
             url: url,
@@ -262,31 +192,26 @@ Future<dynamic> updateMangaDetail(
             isExtra: chap.extra ?? false,
           )..manga.value = manga;
 
-          if (alreadyRead) {
-            newChapter.isRead = alreadyRead;
+          if (alreadyRead(chap)) {
+            newChapter.isRead = true;
             newChapter.lastPageRead = "1";
           }
 
-          existingByUrl[key] = newChapter;
-          if (compositeKey != null) {
-            existingByComposite[compositeKey] = newChapter;
-          }
-
+          rows.add(newChapter);
           newChapters.add(newChapter);
         } else {
           final active =
               consolidated.activeIds.contains(existing.id) ||
               isDownloadScheduled(existing.id);
-          final stored =
-              consolidated.storageIds.contains(existing.id) || active;
+          final kept = consolidated.storageIds.contains(existing.id) || active;
           if (!active && existing.url != url) {
             ChapterCache().remove(existing);
           }
           final syncedBefore = _syncedChapter(existing);
           existing
-            ..name = stored ? existing.name : chap.name
+            ..name = kept ? existing.name : chap.name
             ..url = active ? existing.url : url
-            ..scanlator = stored ? existing.scanlator : chap.scanlator
+            ..scanlator = kept ? existing.scanlator : chap.scanlator
             ..isFiller = chap.isFiller
             ..thumbnailUrl = chap.thumbnailUrl
             ..description = chap.description
@@ -300,9 +225,11 @@ Future<dynamic> updateMangaDetail(
           if (_syncedChapter(existing) != syncedBefore) {
             existing.updatedAt = now;
           }
+          rows.add(existing);
           chaptersToUpdate.add(existing);
         }
       }
+      final oldestFirst = setPlaces(title, rows);
 
       if (chaptersToUpdate.isNotEmpty) {
         await chapterRepository.putAllAsync(chaptersToUpdate);
@@ -317,7 +244,9 @@ Future<dynamic> updateMangaDetail(
       if (newChapters.isNotEmpty) {
         final hasExisting = existingChapters.isNotEmpty;
 
-        final orderedNew = newChapters.reversed.toList();
+        final orderedNew = oldestFirst
+            ? newChapters
+            : newChapters.reversed.toList();
 
         for (final chap in orderedNew) {
           chap.manga.value = manga;
@@ -360,7 +289,7 @@ Future<dynamic> updateMangaDetail(
           ..smartUpdateDays = interval;
         await mangaRepository.putAsync(manga);
       }
-    }, afterCommit: () => chapterRepository.afterConsolidation(aliases, dropped));
+    }, afterCommit: announce);
     updateErrors.remove(mangaId);
   } catch (e, s) {
     if (showToast) {
@@ -369,6 +298,104 @@ Future<dynamic> updateMangaDetail(
       rethrow;
     }
   }
+}
+
+String? _urlKey(String? url) {
+  final trimmed = url?.trim() ?? '';
+  return trimmed.isEmpty ? null : trimmed.getUrlWithoutDomain;
+}
+
+/// What the source lists, without the rows it repeats. The number alone
+/// tells nothing: a novel's "Side Story 1" is not its "Chapter 1".
+List<MChapter> _withoutRepeats(String title, List<MChapter> chapters) {
+  final recognition = ChapterRecognition();
+  final seen = <String>{};
+  return chapters.where((c) {
+    final url = _urlKey(c.url);
+    if (url == null || !seen.add(url)) return false;
+    // The source's own number is a position in its list, not an identity.
+    if (c.number != null) return true;
+    final same = recognition.sameChapterKey(title, c.name ?? '', c.scanlator);
+    return same == null || seen.add('c:$same');
+  }).toList();
+}
+
+/// Tells of a new chapter whether it has been read, as another group's copy
+/// or under another address. The season counts: episode 1 of season 2 is not
+/// that of season 1.
+bool Function(MChapter) _readElsewhere(String title, List<Chapter> stored) {
+  final recognition = ChapterRecognition();
+  String? episode(String? name, double? number) =>
+      number != null ? null : recognition.chapterIdentityKey(title, name ?? '');
+  late final read = stored
+      .where((c) => c.isRead ?? false)
+      .groupListsBy((c) => episode(c.name, c.number));
+  return (chapter) {
+    final copies = switch (episode(chapter.name, chapter.number)) {
+      null => null,
+      final key => read[key],
+    };
+    final name = ChapterRecognition.plainName(chapter.name ?? '');
+    return copies?.any(
+          (c) =>
+              (c.scanlator ?? '') != (chapter.scanlator ?? '') ||
+              ChapterRecognition.plainName(c.name ?? '') == name,
+        ) ??
+        false;
+  };
+}
+
+/// The stored row of each chapter in [listed], null for a new one: the row
+/// with its address or, where the source moved it, the one left with its name
+/// or else its number. Never a choice between two, which could hand one
+/// chapter's progress to another.
+List<Chapter?> _storedRows(
+  String title,
+  List<MChapter> listed,
+  Map<String, Chapter> byUrl,
+  List<Chapter> stored,
+) {
+  final recognition = ChapterRecognition();
+  String? byName(String name, String scanlator) =>
+      recognition.sameChapterKey(title, name, scanlator) ??
+      '$scanlator::${ChapterRecognition.plainName(name)}';
+  String? byNumber(String name, String scanlator) =>
+      recognition.chapterIdentityKey(title, name, scanlator);
+
+  final claimed = <int?>{};
+  final rows = [
+    for (final c in listed)
+      if (byUrl[_urlKey(c.url)] case final row? when claimed.add(row.id))
+        row
+      else
+        null,
+  ];
+  if (!rows.contains(null)) return rows;
+  final urls = {for (final c in listed) _urlKey(c.url)};
+  final gone = [
+    for (final c in stored)
+      if (!urls.contains(_urlKey(c.url))) c,
+  ];
+  for (final keyOf in [byName, byNumber]) {
+    final left = gone
+        .where((c) => !claimed.contains(c.id))
+        .groupListsBy((c) => keyOf(c.name ?? '', c.scanlator ?? ''));
+    final open =
+        [
+          for (final (i, row) in rows.indexed)
+            if (row == null) i,
+        ].groupListsBy(
+          (i) => keyOf(listed[i].name ?? '', listed[i].scanlator ?? ''),
+        );
+    for (final MapEntry(:key, value: places) in open.entries) {
+      if (key == null || places.length > 1) continue;
+      if (left[key] case [final row]) {
+        rows[places.single] = row;
+        claimed.add(row.id);
+      }
+    }
+  }
+  return rows;
 }
 
 // What other devices see of a row. A refresh that leaves it unchanged

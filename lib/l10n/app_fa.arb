@@ -692,7 +692,6 @@
   "export_metadata": "برون‌بری متادیتا",
   "exported": "برون‌بری شد",
   "failed_to_export_metadata": "خطا در برون‌بری متادیتا: {error}",
-  "unrecognized_chapter_numbers": "{count} فصل به‌طور خودکار شماره‌گذاری نشدند و ممکن است ترتیب آن‌ها به هم ریخته باشد یا در خواننده موجود نباشند.",
   "cloudflare_resolution_webview_server_start_failed": "راه‌اندازی Cloudflare Resolution Webview Server ناموفق بود.",
   "tracker_token_expired": "توکن {tracker} منقضی شده است",
   "video_list_empty": "فهرست ویدیوها خالی است",

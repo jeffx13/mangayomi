@@ -1158,4 +1158,114 @@ void main() {
       ]);
     },
   );
+
+  group('chapters with one number', () {
+    Future<void> refresh(List<MChapter> chapters) async {
+      final container = ProviderContainer(
+        overrides: [
+          getDetailProvider.overrideWith(
+            (ref, args) async =>
+                MManga(name: 'Fixture', link: '/work', chapters: chapters),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+      await container.read(
+        updateMangaDetailProvider(
+          mangaId: 1,
+          isInit: false,
+          showToast: false,
+        ).future,
+      );
+    }
+
+    void store(int id, String name, String url, {bool read = false}) =>
+        db.writeTxnSync(() {
+          final chapter = Chapter(
+            id: id,
+            mangaId: 1,
+            name: name,
+            url: url,
+            isRead: read,
+          )..manga.value = db.mangas.getSync(1);
+          db.chapters.putSync(chapter);
+          chapter.manga.saveSync();
+        });
+
+    /// Every stored chapter in story order, with a mark on the read ones.
+    List<String> stored() => [
+      for (final c
+          in db.chapters.where().findAllSync()
+            ..sort((a, b) => (a.place ?? -1).compareTo(b.place ?? -1)))
+        '${c.id == 10 ? '10 ' : ''}${c.name}${c.isRead! ? ' ✓' : ''}',
+    ];
+
+    final story = [
+      MChapter(name: 'Chapter 1: Starting Over', url: '/c/1'),
+      MChapter(name: 'Chapter 2: The Request', url: '/c/2'),
+      MChapter(name: 'Chapter 3: The End', url: '/c/3'),
+      MChapter(name: 'After Story 1', url: '/s/1'),
+      MChapter(name: 'After Story 2', url: '/s/2'),
+      MChapter(name: 'Epilogue', url: '/s/3'),
+    ];
+
+    test('a novel keeps its first chapters beside its side stories', () async {
+      // As a refresh used to leave it, After Story 1 being chapter 1.
+      store(10, 'After Story 1', '/s/1', read: true);
+      for (var refreshes = 0; refreshes < 2; refreshes++) {
+        await refresh(story.reversed.toList());
+        expect(stored(), [
+          'Chapter 1: Starting Over',
+          'Chapter 2: The Request',
+          'Chapter 3: The End',
+          '10 After Story 1 ✓',
+          'After Story 2',
+          'Epilogue',
+        ]);
+      }
+      // A source that lists the first chapter first has the same story.
+      await refresh(story);
+      expect(stored().first, 'Chapter 1: Starting Over');
+    });
+
+    test('a chapter the source moved and renamed keeps its row', () async {
+      store(10, 'Chapter 3', '/old/3', read: true);
+      store(11, 'Epilogue', '/old/4', read: true);
+      await refresh(story.reversed.toList());
+      expect(stored(), [
+        'Chapter 1: Starting Over',
+        'Chapter 2: The Request',
+        '10 Chapter 3: The End ✓',
+        'After Story 1',
+        'After Story 2',
+        'Epilogue ✓',
+      ]);
+    });
+
+    test('a row two chapters could be is given to neither', () async {
+      store(10, 'Chapter 1', '/old/1', read: true);
+      await refresh(story.reversed.toList());
+      expect(stored(), hasLength(7));
+      expect(stored().where((c) => c.contains('✓')), ['10 Chapter 1 ✓']);
+    });
+
+    test('a row listed twice is stored once', () async {
+      await refresh([
+        MChapter(name: 'Chapter 2', url: '/c/2b'),
+        MChapter(name: 'Chapter 2', url: '/c/2'),
+        MChapter(name: 'Chapter 1', url: '/chapter/1'),
+      ]);
+      expect(stored(), ['10 Chapter 1', 'Chapter 2']);
+    });
+
+    test('only a copy of a read chapter arrives read', () async {
+      store(10, 'Chapter 1', '/chapter/1', read: true);
+      await refresh([
+        MChapter(name: 'Side Story 1', url: '/s/1'),
+        MChapter(name: 'Chapter 1', url: '/b/1', scanlator: 'B'),
+        MChapter(name: 'Chapter 1', url: '/chapter/1'),
+      ]);
+      expect(stored(), ['10 Chapter 1 ✓', 'Chapter 1 ✓', 'Side Story 1']);
+    });
+  });
 }

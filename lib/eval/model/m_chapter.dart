@@ -23,8 +23,8 @@ class MChapter {
   /// name: a variety show numbers its rows by their position in the list.
   double? number;
 
-  /// A variety show's extra, left out of reading order, the unread count and
-  /// Updates.
+  /// A variety show's extra: an episode like the others, but one that doesn't
+  /// advance a tracker.
   bool? extra;
 
   MChapter({

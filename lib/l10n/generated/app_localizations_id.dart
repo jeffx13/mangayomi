@@ -2631,11 +2631,6 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
-  String unrecognized_chapter_numbers(Object count) {
-    return '$count bab tidak dapat diberi nomor otomatis.';
-  }
-
-  @override
   String get cloudflare_resolution_webview_server_start_failed =>
       'Gagal memulai server webview Cloudflare.';
 

@@ -2629,11 +2629,6 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String unrecognized_chapter_numbers(Object count) {
-    return 'تعذر ترقيم $count فصول تلقائياً.';
-  }
-
-  @override
   String get cloudflare_resolution_webview_server_start_failed =>
       'تعذر بدء خادم حل Cloudflare.';
 

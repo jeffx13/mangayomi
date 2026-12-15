@@ -42,7 +42,7 @@ A service that signs under an App ID of its own (Signulous does) leaves iOS refu
 A JavaScript source can offer two things beyond Mangayomi's usual API.
 
 * **Danmaku**: `async getDanmaku(url)` gets the episode's url and returns `[{time, text, mode, color, weight, colorful}]`: `time` in seconds; `mode` 1 to 3 scroll, 4 bottom, 5 top; `color` as 0xRRGGBB; `weight` 1 to 11, higher being less likely spam (0 or left out when the site rates none, which Hide spam never hides). Throw on a failure rather than return `[]`, so the app can say so. A source without it shows none.
-* **Episode numbers and extras**: an episode may carry `number` and `extra: true` beside its `name` and `url`. `number` replaces the number read from the name for order, Next and the missing-episode label, so a date in a title is not taken for one; a variety list is numbered by place, and the app matches episodes across refreshes by url, never by that number. An extra (加更, 纯享, 花絮…) plays in order and counts like an episode, but tracker progress leaves it out. A refresh also takes each episode's new `dateUpload`.
+* **Episode numbers and extras**: an episode may carry `number` and `extra: true` beside its `name` and `url`. `number` replaces the number read from the name for order, Next and the missing-episode label, so a date in a title is not taken for one; a variety list is numbered by place, and the app matches episodes across refreshes by url, never by that number. Rows with one number and different names are different chapters (a novel's "Chapter 1" and "Side Story 1"), read in the order the list gives them. An extra (加更, 纯享, 花絮…) plays in order and counts like an episode, but tracker progress leaves it out. A refresh also takes each episode's new `dateUpload`.
 
 ## Building
 

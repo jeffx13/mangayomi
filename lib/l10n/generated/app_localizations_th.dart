@@ -2620,11 +2620,6 @@ class AppLocalizationsTh extends AppLocalizations {
   }
 
   @override
-  String unrecognized_chapter_numbers(Object count) {
-    return 'มี $count ตอนที่ไม่สามารถใส่หมายเลขอัตโนมัติได้';
-  }
-
-  @override
   String get cloudflare_resolution_webview_server_start_failed =>
       'ไม่สามารถเริ่มเซิร์ฟเวอร์แก้ปัญหา Cloudflare ได้';
 

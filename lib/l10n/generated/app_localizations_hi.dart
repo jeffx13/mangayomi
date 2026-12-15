@@ -2627,11 +2627,6 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
-  String unrecognized_chapter_numbers(Object count) {
-    return '$count अध्यायों को स्वतः क्रमांकित नहीं किया जा सका।';
-  }
-
-  @override
   String get cloudflare_resolution_webview_server_start_failed =>
       'क्लाउडफ्लेयर रिज़ॉल्यूशन सर्वर प्रारंभ नहीं हो सका।';
 

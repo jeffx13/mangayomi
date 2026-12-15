@@ -2567,11 +2567,6 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String unrecognized_chapter_numbers(Object count) {
-    return '$count話の番号を自動取得できませんでした。';
-  }
-
-  @override
   String get cloudflare_resolution_webview_server_start_failed =>
       'Cloudflare解決サーバーを起動できませんでした。';
 

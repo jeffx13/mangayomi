@@ -1004,7 +1004,6 @@
   "error_reading_archive_cover_image": "Ошибка чтения обложки архива: {error}",
   "error_getting_local_library": "Ошибка получения локальной библиотеки: {error}",
   "failed_to_export_metadata": "Ошибка экспорта метаданных: {error}",
-  "unrecognized_chapter_numbers": "Для {count} глав не удалось определить номер автоматически.",
   "cloudflare_resolution_webview_server_start_failed": "Не удалось запустить сервер разрешения Cloudflare.",
   "tracker_token_expired": "Срок действия токена {tracker} истек",
   "video_list_empty": "Список видео пуст",
@@ -1161,11 +1160,6 @@
   "@failed_to_export_metadata": {
     "placeholders": {
       "error": {}
-    }
-  },
-  "@unrecognized_chapter_numbers": {
-    "placeholders": {
-      "count": {}
     }
   },
   "@tracker_token_expired": {
