@@ -157,6 +157,15 @@ void _deleteDownloadWithUndo(Chapter chapter) {
   );
 }
 
+/// Saves [chapter] with its title, whose library badges and filters count
+/// read marks and bookmarks.
+Future<void> _saveMark(Chapter chapter) {
+  final manga = chapter.manga.value;
+  if (manga == null) return chapterRepository.save(chapter);
+  chapter.updatedAt = DateTime.now().millisecondsSinceEpoch;
+  return chapterRepository.putAllWithManga([chapter], manga);
+}
+
 /// Does what a swipe on [chapter] is set to do.
 Future<void> performChapterSwipeAction(
   ChapterSwipeAction action,
@@ -166,7 +175,7 @@ Future<void> performChapterSwipeAction(
   switch (action) {
     case ChapterSwipeAction.toggleBookmark:
       chapter.isBookmarked = !chapter.isBookmarked!;
-      await chapterRepository.save(chapter);
+      await _saveMark(chapter);
     case ChapterSwipeAction.toggleRead:
       chapter.isRead = !chapter.isRead!;
       // Either way it next opens at the start.
@@ -175,7 +184,7 @@ Future<void> performChapterSwipeAction(
       if (chapter.isRead! && chapter.manga.value != null) {
         chapter.updateTrackChapterRead(ref);
       }
-      await chapterRepository.save(chapter);
+      await _saveMark(chapter);
     case ChapterSwipeAction.download:
       if (_isDownloaded(chapter)) {
         _deleteDownloadWithUndo(chapter);

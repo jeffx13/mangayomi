@@ -7,11 +7,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:isar_community/isar.dart';
 import 'package:mangayomi/main.dart' as app;
 import 'package:mangayomi/models/chapter.dart';
+import 'package:mangayomi/models/manga.dart';
+import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/modules/manga/detail/widgets/chapter_swipe.dart';
 import 'package:mangayomi/providers/storage_provider.dart';
 import 'package:mangayomi/repositories/db_write_queue.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
+
+import '../../../support/pump_until.dart';
 
 void main() {
   late Directory dir;
@@ -75,5 +79,52 @@ void main() {
     busy.complete();
     await tester.runAsync(() => dbWriteQueue.run(() {}));
     expect(db.chapters.getSync(1)?.isRead, isTrue);
+  });
+
+  testWidgets('a swipe saves the title too, whose badges count it', (
+    tester,
+  ) async {
+    final manga = Manga(
+      id: 1,
+      source: 'Demo',
+      author: '',
+      artist: '',
+      genre: const [],
+      imageUrl: '',
+      lang: 'en',
+      link: '/series',
+      name: 'Series',
+      status: Status.ongoing,
+      description: '',
+      sourceId: null,
+      favorite: true,
+    );
+    final chapter = Chapter(id: 1, mangaId: 1, name: 'Chapter 1')
+      ..manga.value = manga;
+    db.writeTxnSync(() {
+      db.mangas.putSync(manga);
+      db.chapters.putSync(chapter);
+    });
+    var titleSaves = 0;
+    final saves = db.mangas.watchLazy().listen((_) => titleSaves++);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        child: Consumer(
+          builder: (context, ref, _) => GestureDetector(
+            onTap: () => performChapterSwipeAction(
+              ChapterSwipeAction.toggleBookmark,
+              chapter,
+              ref,
+            ),
+            behavior: HitTestBehavior.opaque,
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byType(GestureDetector));
+    await pumpUntil(tester, () => titleSaves > 0);
+    expect(db.chapters.getSync(1)?.isBookmarked, isTrue);
+    await tester.runAsync(saves.cancel);
   });
 }

@@ -8,6 +8,7 @@ import 'package:mangayomi/modules/history/providers/isar_providers.dart';
 import 'package:mangayomi/modules/library/providers/book_progress.dart';
 import 'package:mangayomi/modules/library/widgets/library_entry_utils.dart';
 import 'package:mangayomi/modules/manga/detail/widgets/read_action.dart';
+import 'package:mangayomi/modules/widgets/text_lines_height.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
@@ -52,12 +53,14 @@ class ContinueEntry {
 /// left to read there is left out.
 ///
 /// [chapterById] and [mangaById] are resolved in one batch by the caller,
-/// so building the shelf costs two reads rather than two per row.
+/// so building the shelf costs two reads rather than two per row, and
+/// [progressOf] gives the part of a series read, 0 to 1.
 List<ContinueEntry> continueEntries(
   List<History> history, {
   required Map<int, Chapter> chapterById,
   required Map<int, Manga> mangaById,
   Chapter Function(Manga manga, Chapter last)? pickUp,
+  double Function(Manga manga)? progressOf,
   int limit = 12,
 }) {
   int when(History h) => int.tryParse(h.date ?? '') ?? 0;
@@ -71,17 +74,11 @@ List<ContinueEntry> continueEntries(
     if (!(manga.favorite ?? false) || !seen.add(manga.id!)) continue;
     final chapter = pickUp?.call(manga, last) ?? last;
     if (chapter.isRead ?? false) continue;
-    final chapters = manga.chapters.toList();
-    final read = chapters.where((c) => c.isRead ?? false).length;
     out.add(
       ContinueEntry(
         manga: manga,
         chapter: chapter,
-        progress: isBookTitle(manga)
-            ? (bookPercentRead(chapters) ?? 0) / 100
-            : chapters.isEmpty
-            ? 0
-            : read / chapters.length,
+        progress: progressOf?.call(manga) ?? 0,
       ),
     );
     if (out.length == limit) break;
@@ -97,6 +94,7 @@ List<ContinueEntry> continueEntriesInBatches(
   required Map<int, Chapter> Function(List<int> ids) chaptersByIds,
   required Map<int, Manga> Function(List<int> ids) mangaByIds,
   Chapter Function(Manga manga, Chapter last)? pickUp,
+  double Function(Manga manga)? progressOf,
   int limit = 12,
   int batch = 24,
 }) {
@@ -119,6 +117,7 @@ List<ContinueEntry> continueEntriesInBatches(
       chapterById: chapterById,
       mangaById: mangaById,
       pickUp: pickUp,
+      progressOf: progressOf,
       limit: limit,
     );
     if (out.length >= limit || count >= sorted.length) return out;
@@ -128,17 +127,50 @@ List<ContinueEntry> continueEntriesInBatches(
 
 /// "Continue" at the top of a library: the series in progress for this
 /// media, one tap from the reader. Renders nothing when there is none.
-class ContinueShelf extends ConsumerWidget {
+class ContinueShelf extends ConsumerStatefulWidget {
   const ContinueShelf({super.key, required this.itemType});
 
   final ItemType itemType;
 
+  @override
+  ConsumerState<ContinueShelf> createState() => _ContinueShelfState();
+}
+
+class _ContinueShelfState extends ConsumerState<ContinueShelf> {
   static const double _coverWidth = 96;
 
+  /// What follows a finished chapter, by title. Finding it loads every chapter
+  /// of the title, and the library rebuilds on each tap of a selection.
+  final _next = <int, (Object, Chapter)>{};
+
+  Chapter _pickUp(Manga manga, Chapter last) {
+    if (!(last.isRead ?? false)) return last;
+    final total = chapterRepository.countByMangaId(manga.id);
+    final read = chapterRepository.countReadByMangaId(manga.id);
+    if (read == total) return last;
+    final asOf = (last.id, total, read, settingsRepository.current.updatedAt);
+    if (_next[manga.id] case (final known, final next) when known == asOf) {
+      return next;
+    }
+    final next = pickUpAfter(manga, last);
+    _next[manga.id!] = (asOf, next);
+    return next;
+  }
+
+  static double _progress(Manga manga) {
+    if (isBookTitle(manga)) return (bookPercentRead(manga.chapters) ?? 0) / 100;
+    final total = chapterRepository.countByMangaId(manga.id);
+    return total == 0
+        ? 0
+        : chapterRepository.countReadByMangaId(manga.id) / total;
+  }
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     if (!ref.watch(continueShelfProvider)) return const SizedBox.shrink();
-    final history = ref.watch(getAllHistoryStreamProvider(itemType: itemType));
+    final history = ref.watch(
+      getAllHistoryStreamProvider(itemType: widget.itemType),
+    );
     final entries = history.whenOrNull(
       data: (rows) => continueEntriesInBatches(
         rows,
@@ -148,39 +180,20 @@ class ContinueShelf extends ConsumerWidget {
         mangaByIds: (ids) => {
           for (final m in mangaRepository.getAllByIds(ids).nonNulls) m.id!: m,
         },
-        pickUp: pickUpAfter,
+        pickUp: _pickUp,
+        progressOf: _progress,
       ),
     );
     if (entries == null || entries.isEmpty) return const SizedBox.shrink();
 
     final tokens = context.shiori;
     final text = tokens.text;
-    // A cover, then two lines of title and one of chapter under it,
-    // measured in the fonts and text size they are drawn in: an estimate
-    // from the font sizes alone fell a few pixels short of a two-line title.
-    // Each style is merged into the ambient one, as Text does, so the
-    // measure uses the theme's font family and not the default one.
-    final scaler = MediaQuery.textScalerOf(context);
-    final ambient = DefaultTextStyle.of(context).style;
-    double linesOf(TextStyle style, int count) {
-      final painter = TextPainter(
-        text: TextSpan(
-          text: List.filled(count, 'Hg').join('\n'),
-          style: ambient.merge(style),
-        ),
-        textDirection: TextDirection.ltr,
-        textScaler: scaler,
-      )..layout();
-      final height = painter.height;
-      painter.dispose();
-      return height;
-    }
-
+    // A cover, then two lines of title and one of chapter under it.
     final tileHeight =
         _coverWidth / coverAspect +
         ShioriSpace.s4 +
-        linesOf(text.card, 2) +
-        linesOf(text.meta, 1);
+        textLinesHeight(context, text.card, 2) +
+        textLinesHeight(context, text.meta, 1);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/modules/manga/detail/widgets/detail_header_action.dart';
 import 'package:shiori/shiori.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mangayomi/eval/model/m_bridge.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/library/widgets/category_selection_dialog.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
@@ -113,11 +114,20 @@ class _MangaDetailsViewState extends ConsumerState<MangaDetailsView> {
                 icon: Symbols.favorite_rounded,
                 label: l10n.in_library,
                 active: true,
-                onPressed: () async {
+                onPressed: () {
                   final model = widget.manga;
-                  model.favorite = false;
-                  model.dateAdded = 0;
-                  await mangaRepository.save(model);
+                  mangaRepository.save(model..favorite = false);
+                  botToast(
+                    l10n.removed_from_library,
+                    second: 5,
+                    tone: ShioriToastTone.success,
+                    actions: [
+                      ShioriToastAction(
+                        l10n.undo,
+                        () => mangaRepository.save(model..favorite = true),
+                      ),
+                    ],
+                  );
                 },
                 // As in Mihon: a tap takes it out, a long press keeps it and
                 // changes its categories.

@@ -136,31 +136,49 @@ class LibraryBody extends ConsumerWidget {
           // A search or a filter that matches nothing is not an empty
           // library; say which it is.
           final narrowed = searchQuery.isNotEmpty || data.isNotEmpty;
+          final library = ref
+              .watch(
+                getAllMangaStreamProvider(categoryId: null, itemType: itemType),
+              )
+              .value;
+          final emptyCategory =
+              !narrowed &&
+              (categoryId != null || withoutCategories) &&
+              (library?.isNotEmpty ?? false);
           return refreshable(
             LayoutBuilder(
               builder: (context, box) => SingleChildScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),
                 child: SizedBox(
                   height: box.maxHeight,
-                  child: ShioriEmptyState(
-                    icon: narrowed
-                        ? Symbols.search_off_rounded
-                        : Symbols.collections_bookmark_rounded,
-                    title: narrowed ? l10n.no_result : l10n.empty_library,
-                    message: narrowed ? null : l10n.empty_library_hint,
-                    // An empty library leads somewhere: the sources for this media.
-                    actionLabel: narrowed ? null : l10n.browse,
-                    onAction: narrowed
-                        ? null
-                        : () {
-                            ref
-                                .read(browseInitialTabProvider.notifier)
-                                .request(
-                                  BrowseTab(itemType, BrowseTabKind.sources),
-                                );
-                            context.go('/browse');
-                          },
-                  ),
+                  child: emptyCategory
+                      ? ShioriEmptyState(
+                          icon: Symbols.category_rounded,
+                          title: l10n.empty_category,
+                          message: l10n.empty_category_hint,
+                        )
+                      : ShioriEmptyState(
+                          icon: narrowed
+                              ? Symbols.search_off_rounded
+                              : Symbols.collections_bookmark_rounded,
+                          title: narrowed ? l10n.no_result : l10n.empty_library,
+                          message: narrowed ? null : l10n.empty_library_hint,
+                          // An empty library leads somewhere: the sources for this media.
+                          actionLabel: narrowed ? null : l10n.browse,
+                          onAction: narrowed
+                              ? null
+                              : () {
+                                  ref
+                                      .read(browseInitialTabProvider.notifier)
+                                      .request(
+                                        BrowseTab(
+                                          itemType,
+                                          BrowseTabKind.sources,
+                                        ),
+                                      );
+                                  context.go('/browse');
+                                },
+                        ),
                 ),
               ),
             ),
@@ -234,7 +252,9 @@ class LibraryBody extends ConsumerWidget {
 /// re-running the filter logic.
 class CategoryBadge extends ConsumerWidget {
   final ItemType itemType;
-  final int categoryId;
+
+  /// Null for the titles in no category.
+  final int? categoryId;
   final int downloadFilterType;
   final int unreadFilterType;
   final int startedFilterType;
@@ -270,7 +290,7 @@ class CategoryBadge extends ConsumerWidget {
       libraryCategoryMangaProvider(
         itemType: itemType,
         categoryId: categoryId,
-        withoutCategories: false,
+        withoutCategories: categoryId == null,
       ),
     );
     final sortType = ref

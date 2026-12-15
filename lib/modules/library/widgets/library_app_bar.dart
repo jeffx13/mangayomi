@@ -216,8 +216,8 @@ class LibraryAppBar extends ConsumerWidget implements PreferredSizeWidget {
                 tooltip: MaterialLocalizations.of(context).searchFieldLabel,
                 icon: const Icon(Symbols.search_rounded),
               ),
-        // Checkbox when searching library to ignore filters
-        if (isSearch)
+        // Searches past the filters set.
+        if (isSearch && !isNotFiltering)
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [

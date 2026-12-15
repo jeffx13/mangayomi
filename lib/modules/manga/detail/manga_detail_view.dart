@@ -356,7 +356,10 @@ class _MangaDetailViewState extends ConsumerState<MangaDetailView> {
                         chapter.manga.value = widget.manga;
                         updatedChapters.add(chapter);
                       }
-                      chapterRepository.putAll(updatedChapters);
+                      chapterRepository.putAllWithManga(
+                        updatedChapters,
+                        widget.manga!,
+                      );
                       ref
                           .read(isLongPressedStateProvider.notifier)
                           .update(false);
@@ -419,6 +422,7 @@ class _MangaDetailViewState extends ConsumerState<MangaDetailView> {
                           if (!(chapter.isRead ?? false)) {
                             chapter.isRead = true;
                             chapter.lastPageRead = "1";
+                            chapter.position = null;
                             chapter.updatedAt = now;
                             chapter.manga.value = widget.manga;
                             updatedChapters.add(chapter);

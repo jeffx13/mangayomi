@@ -6482,4 +6482,68 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get speech_rule_deleted => 'Rule deleted';
+
+  @override
+  String get removed_from_library => 'Removed from library';
+
+  @override
+  String titles_marked_read(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count titles marked as read',
+      one: '1 title marked as read',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String titles_marked_unread(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count titles marked as unread',
+      one: '1 title marked as unread',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get empty_category => 'Nothing in this category yet';
+
+  @override
+  String get empty_category_hint =>
+      'Hold a title in the library to select it, then set its categories.';
+
+  @override
+  String library_update_found(int chapters, int titles) {
+    String _temp0 = intl.Intl.pluralLogic(
+      titles,
+      locale: localeName,
+      other: '$titles titles',
+      one: '1 title',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      chapters,
+      locale: localeName,
+      other: '$chapters new chapters in $_temp0',
+      one: '1 new chapter',
+      zero: 'No new chapters',
+    );
+    return '$_temp1';
+  }
+
+  @override
+  String library_update_skipped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count titles skipped by your update settings',
+      one: '1 title skipped by your update settings',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get update_errors_cleared => 'Update errors cleared';
 }

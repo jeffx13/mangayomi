@@ -11329,6 +11329,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Rule deleted'**
   String get speech_rule_deleted;
+
+  /// No description provided for @removed_from_library.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed from library'**
+  String get removed_from_library;
+
+  /// No description provided for @titles_marked_read.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 title marked as read} other{{count} titles marked as read}}'**
+  String titles_marked_read(int count);
+
+  /// No description provided for @titles_marked_unread.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 title marked as unread} other{{count} titles marked as unread}}'**
+  String titles_marked_unread(int count);
+
+  /// No description provided for @empty_category.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing in this category yet'**
+  String get empty_category;
+
+  /// No description provided for @empty_category_hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold a title in the library to select it, then set its categories.'**
+  String get empty_category_hint;
+
+  /// No description provided for @library_update_found.
+  ///
+  /// In en, this message translates to:
+  /// **'{chapters, plural, =0{No new chapters} =1{1 new chapter} other{{chapters} new chapters in {titles, plural, =1{1 title} other{{titles} titles}}}}'**
+  String library_update_found(int chapters, int titles);
+
+  /// No description provided for @library_update_skipped.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 title skipped by your update settings} other{{count} titles skipped by your update settings}}'**
+  String library_update_skipped(int count);
+
+  /// No description provided for @update_errors_cleared.
+  ///
+  /// In en, this message translates to:
+  /// **'Update errors cleared'**
+  String get update_errors_cleared;
 }
 
 class _AppLocalizationsDelegate

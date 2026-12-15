@@ -2298,5 +2298,13 @@
   "speech_rule_silent": "読み上げない",
   "speech_rule_sounds": "読み上げ：{text}",
   "@speech_rule_sounds": {"placeholders": {"text": {"type": "String"}}},
-  "speech_rule_deleted": "ルールを削除しました"
+  "speech_rule_deleted": "ルールを削除しました",
+  "removed_from_library": "ライブラリから削除しました",
+  "titles_marked_read": "{count, plural, other{{count}作品を既読にしました}}",
+  "titles_marked_unread": "{count, plural, other{{count}作品を未読にしました}}",
+  "empty_category": "このカテゴリにはまだ作品がありません",
+  "empty_category_hint": "ライブラリで作品を長押しして選択し、カテゴリを設定してください。",
+  "library_update_found": "{chapters, plural, =0{新しいチャプターはありません} other{{titles} 作品に新しいチャプター {chapters} 件}}",
+  "library_update_skipped": "{count, plural, other{更新設定により {count} 作品をスキップしました}}",
+  "update_errors_cleared": "更新エラーを消去しました"
 }

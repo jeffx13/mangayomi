@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
+import 'package:mangayomi/modules/manga/detail/providers/state_providers.dart';
 import 'package:mangayomi/modules/manga/detail/widgets/read_action.dart';
 import 'package:mangayomi/providers/incognito_mode_state_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
@@ -25,7 +26,9 @@ class ContinueReaderButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     // Nothing left to read (caught up, or no chapters yet): no button. Uses
     // the same scanlator-aware count as the unread badge, so the two agree.
-    if (entry.unreadChaptersCount(settings) == 0) {
+    // None while selecting either, where a tap on the cover selects it.
+    if (ref.watch(isLongPressedStateProvider) ||
+        entry.unreadChaptersCount(settings) == 0) {
       return const SizedBox.shrink();
     }
     // The button looks the same regardless of history, so the last-read

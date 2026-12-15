@@ -6318,4 +6318,57 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get speech_rule_deleted => 'ルールを削除しました';
+
+  @override
+  String get removed_from_library => 'ライブラリから削除しました';
+
+  @override
+  String titles_marked_read(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count作品を既読にしました',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String titles_marked_unread(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count作品を未読にしました',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get empty_category => 'このカテゴリにはまだ作品がありません';
+
+  @override
+  String get empty_category_hint => 'ライブラリで作品を長押しして選択し、カテゴリを設定してください。';
+
+  @override
+  String library_update_found(int chapters, int titles) {
+    String _temp0 = intl.Intl.pluralLogic(
+      chapters,
+      locale: localeName,
+      other: '$titles 作品に新しいチャプター $chapters 件',
+      zero: '新しいチャプターはありません',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String library_update_skipped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '更新設定により $count 作品をスキップしました',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get update_errors_cleared => '更新エラーを消去しました';
 }

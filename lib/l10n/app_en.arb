@@ -2395,5 +2395,17 @@
   "speech_rule_silent": "Not spoken",
   "speech_rule_sounds": "Spoken as: {text}",
   "@speech_rule_sounds": {"placeholders": {"text": {"type": "String"}}},
-  "speech_rule_deleted": "Rule deleted"
+  "speech_rule_deleted": "Rule deleted",
+  "removed_from_library": "Removed from library",
+  "titles_marked_read": "{count, plural, =1{1 title marked as read} other{{count} titles marked as read}}",
+  "@titles_marked_read": {"placeholders": {"count": {"type": "int"}}},
+  "titles_marked_unread": "{count, plural, =1{1 title marked as unread} other{{count} titles marked as unread}}",
+  "@titles_marked_unread": {"placeholders": {"count": {"type": "int"}}},
+  "empty_category": "Nothing in this category yet",
+  "empty_category_hint": "Hold a title in the library to select it, then set its categories.",
+  "library_update_found": "{chapters, plural, =0{No new chapters} =1{1 new chapter} other{{chapters} new chapters in {titles, plural, =1{1 title} other{{titles} titles}}}}",
+  "@library_update_found": {"placeholders": {"chapters": {"type": "int"}, "titles": {"type": "int"}}},
+  "library_update_skipped": "{count, plural, =1{1 title skipped by your update settings} other{{count} titles skipped by your update settings}}",
+  "@library_update_skipped": {"placeholders": {"count": {"type": "int"}}},
+  "update_errors_cleared": "Update errors cleared"
 }

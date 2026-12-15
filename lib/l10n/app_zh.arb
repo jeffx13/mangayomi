@@ -2237,5 +2237,13 @@
   "speech_rule_silent": "不读出",
   "speech_rule_sounds": "读作：{text}",
   "@speech_rule_sounds": {"placeholders": {"text": {"type": "String"}}},
-  "speech_rule_deleted": "已删除规则"
+  "speech_rule_deleted": "已删除规则",
+  "removed_from_library": "已从图书馆移除",
+  "titles_marked_read": "{count, plural, other{已将 {count} 部作品标为已读}}",
+  "titles_marked_unread": "{count, plural, other{已将 {count} 部作品标为未读}}",
+  "empty_category": "此类别中还没有作品",
+  "empty_category_hint": "在图书馆中长按作品将其选中，然后设置类别。",
+  "library_update_found": "{chapters, plural, =0{没有新章节} other{{titles} 部作品有 {chapters} 个新章节}}",
+  "library_update_skipped": "{count, plural, other{按更新设置跳过了 {count} 部作品}}",
+  "update_errors_cleared": "已清除更新错误"
 }

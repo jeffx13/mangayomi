@@ -33,7 +33,6 @@ import 'package:mangayomi/modules/widgets/restore_bottom_padding.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/modules/library/widgets/active_filter_chips.dart';
 import 'package:mangayomi/modules/library/widgets/continue_shelf.dart';
-import 'package:mangayomi/modules/library/widgets/library_entry_utils.dart';
 import 'package:mangayomi/modules/library/utils/last_category.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:shiori/shiori.dart';
@@ -330,7 +329,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
                   );
                 }
 
-                Widget badgeForCategory(int categoryId) {
+                Widget badgeForCategory(int? categoryId) {
                   return CategoryBadge(
                     itemType: widget.itemType,
                     categoryId: categoryId,
@@ -442,7 +441,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
     required List<Manga> visibleEntries,
     required Widget Function({int? categoryId, bool withoutCategories})
     bodyForCategory,
-    required Widget Function(int categoryId) badgeForCategory,
+    required Widget Function(int? categoryId) badgeForCategory,
     required int downloadFilterType,
     required bool downloadedOnly,
   }) {
@@ -576,11 +575,13 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
     required List entr,
     required List<Manga> withoutCategory,
     required bool showNumbersOfItems,
-    required Widget Function(int categoryId) badgeForCategory,
+    required Widget Function(int? categoryId) badgeForCategory,
   }) {
     final l10n = l10nLocalizations(context)!;
     return TabBar(
       isScrollable: true,
+      // In line with the rows below, not an offset in from the edge.
+      tabAlignment: TabAlignment.start,
       controller: tabBarController,
       tabs: [
         if (withoutCategory.isNotEmpty)
@@ -588,9 +589,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
             mainAxisSize: MainAxisSize.min,
             children: [
               Tab(text: l10n.default0),
-              // Default category doesn't have a single ID — use inline count
-              if (showNumbersOfItems)
-                _DefaultCategoryBadge(itemType: widget.itemType),
+              if (showNumbersOfItems) badgeForCategory(null),
             ],
           ),
         for (var i = 0; i < entr.length; i++)
@@ -732,32 +731,12 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
             BottomSelectButton(
               icon: const Icon(Symbols.done_all_rounded),
               tooltip: l10n.mark_as_read,
-              onPressed: () {
-                ref
-                    .read(
-                      mangasSetIsReadStateProvider(
-                        mangaIds: mangaIds,
-                        markAsRead: true,
-                      ).notifier,
-                    )
-                    .set();
-                _invalidateStreams();
-              },
+              onPressed: () => _markAll(mangaIds, read: true),
             ),
             BottomSelectButton(
               icon: const Icon(Symbols.remove_done_rounded),
               tooltip: l10n.mark_as_unread,
-              onPressed: () {
-                ref
-                    .read(
-                      mangasSetIsReadStateProvider(
-                        mangaIds: mangaIds,
-                        markAsRead: false,
-                      ).notifier,
-                    )
-                    .set();
-                _invalidateStreams();
-              },
+              onPressed: () => _markAll(mangaIds, read: false),
             ),
             BottomSelectButton(
               icon: const Icon(Symbols.swap_horiz_rounded),
@@ -790,36 +769,24 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
     );
   }
 
-  void _invalidateStreams() {
+  void _markAll(Set<int> mangaIds, {required bool read}) {
+    final l10n = context.l10n;
+    final undo = ref
+        .read(
+          mangasSetIsReadStateProvider(
+            mangaIds: mangaIds,
+            markAsRead: read,
+          ).notifier,
+        )
+        .set();
     ref.invalidate(
       getAllMangaStreamProvider(categoryId: null, itemType: widget.itemType),
     );
-  }
-}
-
-/// Badge for the "Default" (uncategorized) category tab.
-class _DefaultCategoryBadge extends ConsumerWidget {
-  final ItemType itemType;
-  const _DefaultCategoryBadge({required this.itemType});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final mangas = ref.watch(
-      getAllMangaStreamProvider(categoryId: null, itemType: itemType),
-    );
-    return mangas.when(
-      data: (data) {
-        final count = data
-            .where((m) => m.categories == null || m.categories!.isEmpty)
-            .length;
-        // The gap lives here so a tab with no badge keeps no trailing space.
-        return Padding(
-          padding: const EdgeInsetsDirectional.only(start: ShioriSpace.s4),
-          child: EntryBadgeChip(label: count.toString()),
-        );
-      },
-      error: (_, _) => const SizedBox.shrink(),
-      loading: () => const SizedBox.shrink(),
+    final count = mangaIds.length;
+    botToast(
+      read ? l10n.titles_marked_read(count) : l10n.titles_marked_unread(count),
+      tone: ShioriToastTone.success,
+      actions: [ShioriToastAction(l10n.undo, undo)],
     );
   }
 }

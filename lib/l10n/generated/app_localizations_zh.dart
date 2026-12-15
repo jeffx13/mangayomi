@@ -6250,4 +6250,57 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get speech_rule_deleted => '已删除规则';
+
+  @override
+  String get removed_from_library => '已从图书馆移除';
+
+  @override
+  String titles_marked_read(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已将 $count 部作品标为已读',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String titles_marked_unread(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已将 $count 部作品标为未读',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get empty_category => '此类别中还没有作品';
+
+  @override
+  String get empty_category_hint => '在图书馆中长按作品将其选中，然后设置类别。';
+
+  @override
+  String library_update_found(int chapters, int titles) {
+    String _temp0 = intl.Intl.pluralLogic(
+      chapters,
+      locale: localeName,
+      other: '$titles 部作品有 $chapters 个新章节',
+      zero: '没有新章节',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String library_update_skipped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '按更新设置跳过了 $count 部作品',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get update_errors_cleared => '已清除更新错误';
 }

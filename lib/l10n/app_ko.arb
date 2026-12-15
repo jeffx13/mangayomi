@@ -2196,5 +2196,13 @@
   "speech_rule_silent": "읽지 않음",
   "speech_rule_sounds": "읽는 소리: {text}",
   "@speech_rule_sounds": {"placeholders": {"text": {"type": "String"}}},
-  "speech_rule_deleted": "규칙을 삭제했습니다"
+  "speech_rule_deleted": "규칙을 삭제했습니다",
+  "removed_from_library": "보관함에서 삭제했습니다",
+  "titles_marked_read": "{count, plural, other{작품 {count}개를 읽음으로 표시했습니다}}",
+  "titles_marked_unread": "{count, plural, other{작품 {count}개를 읽지 않음으로 표시했습니다}}",
+  "empty_category": "이 카테고리에는 아직 작품이 없습니다",
+  "empty_category_hint": "보관함에서 작품을 길게 눌러 선택한 다음 카테고리를 설정하세요.",
+  "library_update_found": "{chapters, plural, =0{새 챕터가 없습니다} other{작품 {titles}개에 새 챕터 {chapters}개}}",
+  "library_update_skipped": "{count, plural, other{업데이트 설정에 따라 작품 {count}개를 건너뛰었습니다}}",
+  "update_errors_cleared": "업데이트 오류를 지웠습니다"
 }

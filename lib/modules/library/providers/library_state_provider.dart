@@ -660,15 +660,19 @@ class MangasSetIsReadState extends _$MangasSetIsReadState {
   @override
   void build({required Set<int> mangaIds, required bool markAsRead}) {}
 
-  void set() {
+  /// Marks every chapter of the titles, and returns what takes it back.
+  Future<void> Function() set() {
     final allChapters = <Chapter>[];
     final allMangas = <Manga>[];
+    final before = <int, (bool?, String?, String?)>{};
     final now = DateTime.now().millisecondsSinceEpoch;
     for (var mangaid in mangaIds) {
       final manga = mangaRepository.getById(mangaid);
       final chapters = manga.chapters;
       if (chapters.isEmpty) continue;
       for (var chapter in chapters) {
+        final marks = (chapter.isRead, chapter.lastPageRead, chapter.position);
+        before[chapter.id!] = marks;
         chapter.isRead = markAsRead;
         // As the detail page does: it next opens at the start.
         chapter.lastPageRead = "1";
@@ -691,5 +695,24 @@ class MangasSetIsReadState extends _$MangasSetIsReadState {
 
     ref.read(isLongPressedStateProvider.notifier).update(false);
     ref.read(mangasListStateProvider.notifier).clear();
+    return () => chapterRepository.writeTransaction(() {
+      final chapters = chapterRepository
+          .getAllByIds(before.keys.toList())
+          .nonNulls
+          .toList();
+      final now = DateTime.now().millisecondsSinceEpoch;
+      for (final chapter in chapters) {
+        final (isRead, lastPageRead, position) = before[chapter.id]!;
+        chapter
+          ..isRead = isRead
+          ..lastPageRead = lastPageRead
+          ..position = position
+          ..updatedAt = now;
+      }
+      chapterRepository.putAllSync(chapters);
+      mangaRepository.putAllSync(
+        mangaRepository.getAllByIds(mangaIds.toList()).nonNulls.toList(),
+      );
+    });
   }
 }

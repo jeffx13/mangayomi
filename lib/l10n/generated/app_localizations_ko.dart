@@ -6349,4 +6349,57 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get speech_rule_deleted => '규칙을 삭제했습니다';
+
+  @override
+  String get removed_from_library => '보관함에서 삭제했습니다';
+
+  @override
+  String titles_marked_read(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '작품 $count개를 읽음으로 표시했습니다',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String titles_marked_unread(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '작품 $count개를 읽지 않음으로 표시했습니다',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get empty_category => '이 카테고리에는 아직 작품이 없습니다';
+
+  @override
+  String get empty_category_hint => '보관함에서 작품을 길게 눌러 선택한 다음 카테고리를 설정하세요.';
+
+  @override
+  String library_update_found(int chapters, int titles) {
+    String _temp0 = intl.Intl.pluralLogic(
+      chapters,
+      locale: localeName,
+      other: '작품 $titles개에 새 챕터 $chapters개',
+      zero: '새 챕터가 없습니다',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String library_update_skipped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '업데이트 설정에 따라 작품 $count개를 건너뛰었습니다',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get update_errors_cleared => '업데이트 오류를 지웠습니다';
 }

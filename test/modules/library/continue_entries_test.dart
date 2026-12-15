@@ -76,8 +76,9 @@ void main() {
       chapterById: {11: read, 20: finished},
       mangaById: mangas,
       pickUp: (manga, last) => last.id == 11 ? next : last,
+      progressOf: (manga) => 1 / 4,
     );
-    expect(out.map((e) => e.chapter.id), [12]);
+    expect(out.map((e) => (e.chapter.id, e.progress)), [(12, 1 / 4)]);
   });
 
   test('stops at the limit', () {

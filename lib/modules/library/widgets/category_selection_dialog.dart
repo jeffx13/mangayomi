@@ -40,13 +40,11 @@ void showCategorySelectionDialog({
   final l10n = l10nLocalizations(context)!;
   final bool isBulk = bulkMangas != null;
   final bool isFavorite = !isBulk && (singleManga!.favorite ?? false);
-  List<int> categoryIds = [];
+  // A title added again starts with the categories it had.
+  final categoryIds = [...?singleManga?.categories];
   // A bulk change only applies the categories tapped; each title keeps its
   // others.
   final touched = <int>{};
-  if (!isBulk && isFavorite) {
-    categoryIds = List<int>.from(singleManga.categories ?? []);
-  }
   showDialog(
     context: context,
     builder: (context) => StatefulBuilder(
