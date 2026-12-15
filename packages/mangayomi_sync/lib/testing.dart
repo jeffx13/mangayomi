@@ -175,6 +175,205 @@ void syncStoreSuite({
     expect((all['histories'] as List).single['chapterClientId'], 11);
   });
 
+  // A list refresh stores a chapter as unread with today's date, which says
+  // nothing about the reader: as the newest row it undid reading done on a
+  // device that had not synced yet.
+  test('a chapter one device only listed keeps what another read', () {
+    Map<String, dynamic> read(int id, String url, int at) => {
+      ...chapter(id, 1, url: url, updatedAt: at, isRead: true),
+      'isBookmarked': true,
+      'lastPageRead': '1',
+      'position': '{"f":0.5}',
+    };
+    engine.handle({
+      'manga': [manga(1)],
+      'chapters': [
+        read(11, '/c1', 10),
+        chapter(12, 1, url: '/c2', updatedAt: 50),
+      ],
+    });
+
+    final fromB = engine.handle({
+      'chapters': [
+        {...chapter(21, 1, url: '/c1', updatedAt: 40), 'name': 'New name'},
+        read(22, '/c2', 20),
+      ],
+    });
+
+    // B gets both back, newer than its own, so it takes them.
+    final back = (fromB['chapters'] as List).cast<Map<String, dynamic>>();
+    expect(
+      [for (final c in back) (c['clientId'], c['name'], c['updatedAt'])],
+      [(11, 'New name', 41), (12, 'Chapter', 51)],
+    );
+    for (final c in (engine.handle({})['chapters'] as List).cast<Map>()) {
+      expect(c['isRead'], isTrue);
+      expect(c['isBookmarked'], isTrue);
+      expect(c['position'], '{"f":0.5}');
+    }
+  });
+
+  test('marking a chapter unread still reaches the other devices', () {
+    engine.handle({
+      'manga': [manga(1)],
+      'chapters': [chapter(11, 1, isRead: true)],
+    });
+    engine.handle({
+      'chapters': [
+        {...chapter(11, 1, updatedAt: 20), 'lastPageRead': '1'},
+      ],
+    });
+    final all = engine.handle({});
+    expect((all['chapters'] as List).single['isRead'], isFalse);
+  });
+
+  // Opening a title in Browse stores a row outside the library, and the
+  // newer of the two took the title out of it everywhere.
+  test('a title in one library stays when another device only opened it', () {
+    engine.handle({
+      'manga': [
+        {...manga(1), 'favorite': true, 'dateAdded': 5},
+        manga(2, link: '/b', updatedAt: 50),
+      ],
+    });
+    final fromB = engine.handle({
+      'manga': [
+        manga(3, updatedAt: 40),
+        {...manga(4, link: '/b', updatedAt: 20), 'favorite': true},
+      ],
+    });
+    List<(Object?, Object?, Object?)> titles(Map<String, dynamic> response) => [
+      for (final m in response['manga'] as List)
+        (m['clientId'], m['favorite'], m['updatedAt']),
+    ];
+    expect(titles(fromB), [(1, true, 41), (2, true, 51)]);
+
+    // Once they are one title, taking it out of the library counts.
+    engine.handle({
+      'manga': [
+        {...manga(1, updatedAt: 60), 'favorite': false},
+      ],
+    });
+    expect(titles(engine.handle({})), [(2, true, 51), (1, false, 60)]);
+  });
+
+  test('a category two devices made apart becomes one, with its titles', () {
+    Map<String, dynamic> category(int id, int at, {String kind = 'MANGA'}) => {
+      'clientId': id,
+      'name': 'Reading',
+      'forItemType': kind,
+      'updatedAt': at,
+    };
+    final a = engine.handle({
+      'categories': [category(1, 30)],
+    });
+    now += 10;
+    final fromB = engine.handle({
+      'since': a['syncedAt'],
+      'categories': [category(2, 20), category(3, 20, kind: 'ANIME')],
+      'manga': [
+        {
+          ...manga(5),
+          'categoryClientIds': [2],
+        },
+      ],
+    });
+    expect(fromB['categoryClientIdRemap'], {'2': 1});
+
+    final all = engine.handle({});
+    expect(ids(all, 'categories'), unorderedEquals([1, 3]));
+    expect((all['manga'] as List).single['categoryClientIds'], [1]);
+
+    // One renamed, its old name then given to a new one: two categories.
+    engine.handle({
+      'categories': [
+        category(4, 50),
+        {...category(1, 50), 'name': 'Finished'},
+      ],
+    });
+    final after = (engine.handle({})['categories'] as List).cast<Map>();
+    expect(
+      {for (final c in after) c['clientId']: c['name']},
+      {1: 'Finished', 3: 'Reading', 4: 'Reading'},
+    );
+  });
+
+  test('a word saved on two devices becomes one', () {
+    Map<String, dynamic> word(int id, int at, {String sentence = 'He ran.'}) =>
+        {
+          'clientId': id,
+          'word': 'ran',
+          'sentence': sentence,
+          'meaning': 'from $id',
+          'updatedAt': at,
+        };
+    engine.handle({
+      'words': [word(1, 10)],
+    });
+    final fromB = engine.handle({
+      'words': [word(2, 20), word(3, 20, sentence: 'She ran.')],
+    });
+    expect(fromB['wordClientIdRemap'], {'2': 1});
+    final all = (engine.handle({})['words'] as List).cast<Map>();
+    expect(
+      {for (final w in all) w['clientId']: w['meaning']},
+      {1: 'from 2', 3: 'from 3'},
+    );
+  });
+
+  // An EPUB's section ids repeat from volume to volume, and each device may
+  // call its folder something else.
+  test('the volumes of a local title keep their chapters apart', () {
+    Map<String, dynamic> series(int id, String folder) => {
+      ...manga(id, link: '$folder/Series'),
+      'localKey': 'Series',
+      'source': 'local',
+      'itemType': 'NOVEL',
+      'isLocalArchive': true,
+      'favorite': true,
+    };
+    Map<String, dynamic> section(int id, int title, String file) => {
+      ...chapter(id, title, url: 'item1', isRead: true),
+      'archivePath': file,
+    };
+    final fromA = engine.handle({
+      'manga': [series(1, 'Books')],
+      'chapters': [
+        section(11, 1, 'Books/Series/Vol 1.epub'),
+        section(12, 1, 'Books/Series/Vol 2.epub'),
+      ],
+    });
+    expect(fromA['chapterClientIdRemap'], isNull);
+
+    final fromB = engine.handle({
+      'manga': [series(2, 'Novels')],
+      'chapters': [section(22, 2, 'Novels/Series/Vol 2.epub')],
+    });
+    expect(fromB['mangaClientIdRemap'], {'2': 1});
+    expect(fromB['chapterClientIdRemap'], {'22': 12});
+    expect(ids(engine.handle({}), 'chapters'), [11, 12]);
+
+    // From a device that has a Series in two folders.
+    final other = engine.handle({
+      'manga': [
+        {...series(4, 'Comics'), 'localKey': ''},
+      ],
+    });
+    expect(other['mangaClientIdRemap'], isNull);
+
+    // Hosts used to know a local title by its folder too.
+    store.transaction(
+      () => store.put(
+        store.get('manga', 1)!
+          ..naturalKey = 'NOVEL\u001flocal\u001fBooks/Series',
+      ),
+    );
+    final fromC = engine.handle({
+      'manga': [series(3, 'Books')],
+    });
+    expect(fromC['mangaClientIdRemap'], {'3': 1});
+  });
+
   test('rows whose title the host does not have are left out', () {
     final response = engine.handle({
       'chapters': [chapter(11, 99)],

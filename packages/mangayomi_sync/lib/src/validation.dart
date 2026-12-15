@@ -175,6 +175,9 @@ const _fields = <String, List<_Field>>{
     _Field('source', _Kind.text, max: 200),
     _Field('sourceId', _Kind.integer),
     _Field('link', _Kind.text, max: _maxLink),
+    // A local title's path inside its folder, which each device names itself;
+    // empty where the device has another title at the same path.
+    _Field('localKey', _Kind.text, max: _maxLink, fit: _Fit.omit),
     _itemType,
     _Field('name', _Kind.text, max: 500, fit: _Fit.clip),
     _Field('imageUrl', _Kind.text, max: _maxLink, fit: _Fit.drop),

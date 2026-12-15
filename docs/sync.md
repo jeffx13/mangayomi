@@ -106,13 +106,19 @@ In the order they depend on each other:
 
 | Entity | Belongs to | Natural key |
 | --- | --- | --- |
-| `categories` | | |
-| `manga` (titles of every kind) | | `itemType`, `source`, `link` |
-| `chapters` | a manga | the manga, `url` |
+| `categories` | | `forItemType`, `name` |
+| `manga` (titles of every kind) | | `itemType`, `source`, `link`; a local title's `localKey` for its link |
+| `chapters` | a manga | the manga, `url`, a local book's file |
 | `tracks` | a manga | |
 | `histories` | a manga and a chapter | |
 | `updates` | a manga | |
-| `words` (the book reader's saved words) | | |
+| `words` (the book reader's saved words) | | `word`, `sentence` |
+
+Each device names its local folders itself, so a local title's `localKey` is
+its path inside the folder, and empty when the device has two titles at that
+path: nothing then tells which of them another device's is. The file of a
+local book's chapter counts by its path inside the folder too, since the
+volumes of one title repeat their section ids.
 
 A saved word keeps its book by value (title, source, link, chapter url and
 place), so it outlives the book. A host or server from before `words`
@@ -143,15 +149,17 @@ a device cannot store anything else, and refuses a request with more than
 - `cursors`: per entity, and for `tombstones`, where the previous page of
   this same sync stopped.
 - `deleted`: the `clientId`s the device deleted, per entity.
-- `settings`: only when they changed. The device strips its device-local
-  keys before sending, and keeps its own when applying: folders and paths,
-  decoder, hardware, screen and orientation, app lock and notification
+- `settings`: only when they changed, and once the library holds something:
+  a fresh install's defaults are newer than everyone's choices. The device
+  strips its device-local keys before sending, and keeps its own when
+  applying; changing one of those alone is no change. They are folders and
+  paths, decoder, hardware, screen and orientation, app lock and notification
   privacy, backup setup, engines, the browser identity, device state such as
   the paused download queue and the skipped update, and every list keyed by
   its own title, chapter or category ids (chapter filters and sorts, page
   positions, reader modes, the download queue). The list is
   `deviceLocalSettingsKeys` and `titleKeyedSettingsKeys` in
-  `lib/services/sync/device_local_settings.dart`.
+  `lib/models/device_local_settings.dart`.
 
 ### Response
 
@@ -164,8 +172,7 @@ a device cannot store anything else, and refuses a request with more than
   "syncedAt": 1731571400000,
   "cursors": { "manga": "1731571399000", "tombstones": "1731571399001" },
   "totalCounts": { "manga": 1, "tombstones": 1 },
-  "mangaClientIdRemap": { "12": 7 },
-  "chapterClientIdRemap": {}
+  "mangaClientIdRemap": { "12": 7 }
 }
 ```
 
@@ -178,14 +185,15 @@ a device cannot store anything else, and refuses a request with more than
   `since`.
 - `totalCounts`: on the first page, how many changes there are in all, for
   the progress shown.
-- `*ClientIdRemap`: the device's `clientId` → the one to adopt instead (see
-  duplicates below).
+- `categoryClientIdRemap`, `mangaClientIdRemap`, `chapterClientIdRemap` and
+  `wordClientIdRemap`, when there are any: the device's `clientId` → the one
+  to adopt instead (see duplicates below).
 
 | Status | Meaning |
 | --- | --- |
 | 200 | Applied |
 | 400 | Refused by validation; nothing was stored. The body says where: `{"error": "manga[39].link"}` |
-| 403 | Not paired, or removed |
+| 403 | Not paired, or removed. Over mutual TLS the handshake ends first, with an `access_denied` alert |
 | 413 | Body over the limit |
 | 503 | The handler did not answer in time |
 
@@ -207,6 +215,14 @@ first with `fitSyncRow`:
   request twice is harmless. An `updatedAt` more than a day ahead of the
   host's clock is taken as now, or a device with a wrong clock would win
   against every later edit, for good.
+- **Knowing no better is no edit.** Two newer rows give way, on the host and
+  on a device alike. A chapter nothing was done with, as a list refresh
+  stores it, takes the older row's marks: `isRead`, `isBookmarked`,
+  `lastPageRead`, `position` and `annotations`. Marking a chapter unread or
+  taking its bookmark away leaves "1" in `lastPageRead`, which tells the two
+  apart. And when a title two devices added apart first meets, the one in a
+  library wins over the one that was only opened. What comes out is dated
+  after both, so every device takes it.
 - **Paging goes by the host's clock, never the device's.** Each stored change
   gets a `receivedAt` stamp, strictly increasing even when the clock goes
   back, and devices page by it. An edit made offline and uploaded later
@@ -216,7 +232,15 @@ first with `fitSyncRow`:
   two `clientId`s. When a new manga matches a stored one by natural key, the
   host keeps the stored one, remembers the new id as an alias, and answers
   with the remap for the device to adopt. Chapters merge the same way within
-  their manga. Rows that point to an alias are rewritten to the canonical id.
+  their manga, and categories and words among themselves. Rows that point to
+  an alias are rewritten to the canonical id. Rows whose id the host knows
+  are stored before new ones, since a rename or a migration may just have
+  freed the name or link that a new one has.
+- **What a host holds twice stays.** Hosts of older versions merged neither
+  categories, words nor local titles between folder names, and a client may
+  go by the ids it got. Devices settle on one of the two themselves: the
+  lower id of a category or word, the id of the newer version of a title or
+  chapter.
 - **Children need a live parent.** A chapter, track, history or update whose
   manga is unknown or deleted is dropped, and a history needs its chapter.
   So a device uploads parents first, a title's rows in the request that
@@ -226,8 +250,12 @@ first with `fitSyncRow`:
   that still have it learn of it. Deleting a manga deletes its chapters,
   tracks, histories and updates. A newer edit of a deleted row brings it
   back. A row missing from a response never means it was deleted: only
-  `tombstones` does. Tombstones are kept for good.
-- **Settings** are one row, under the same newest-wins rule.
+  `tombstones` does. Tombstones are kept for good. A device applies none in
+  its first sync with a host, which would tell it of every deletion there
+  ever was, nor in "Upload only" and "Download only", which promise to
+  delete nothing.
+- **Settings** are one row, under the same newest-wins rule, except that a
+  device with an empty library takes the host's whatever their age.
 
 ### Reaching the host
 
