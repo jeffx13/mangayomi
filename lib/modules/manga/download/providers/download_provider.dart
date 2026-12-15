@@ -345,12 +345,10 @@ Future<void> downloadChapter(
         subtitles = videosUrls.first.subtitles;
         if (ref.read(danmakuOptionsStateProvider).download) {
           unawaited(
-            saveDanmaku(
+            loadDanmaku(
               chapter,
-              mangaMainDirectory,
-              chapterName,
               ref.read(androidProxyServerStateProvider),
-            ),
+            ).then((c) => saveDanmaku(c, mangaMainDirectory, chapterName)),
           );
         }
         if (hasM3U8File) {

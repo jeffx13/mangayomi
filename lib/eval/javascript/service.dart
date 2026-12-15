@@ -231,10 +231,14 @@ var extention = new DefaultExtension();
       'getDanmaku(${jsonEncode(url)})',
       'loading danmaku',
     );
-    final list = [
-      for (final e in raw)
-        if (e is Map) Danmaku.fromJson(e),
-    ];
+    final list = <Danmaku>[];
+    for (final e in raw) {
+      try {
+        list.add(Danmaku.fromJson(e as Map));
+      } on TypeError {
+        // Counted below.
+      }
+    }
     if (list.length < raw.length) {
       Logger.add(
         LoggerLevel.warning,

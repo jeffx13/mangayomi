@@ -159,15 +159,22 @@ mixin AnimePlayerControlsMixin<T extends riv.ConsumerStatefulWidget>
       final provider = getDanmakuProvider(episode: settingsEpisode);
       final comments = ref.watch(provider);
       if (comments.hasError) {
+        // The error stays while it tries again: dimmed until then.
         return Padding(
           padding: gap,
-          child: PlayerPillButton(
-            icon: Symbols.refresh_rounded,
-            label: '弹',
-            tooltip: context.l10n.danmaku_failed,
-            semanticsValue: context.l10n.off,
-            isCompact: iconOnly,
-            onTap: () => ref.invalidate(provider),
+          child: IgnorePointer(
+            ignoring: comments.isLoading,
+            child: Opacity(
+              opacity: comments.isLoading ? Alphas.disabled : 1,
+              child: PlayerPillButton(
+                icon: Symbols.refresh_rounded,
+                label: '弹',
+                tooltip: context.l10n.danmaku_failed,
+                semanticsValue: context.l10n.off,
+                isCompact: iconOnly,
+                onTap: () => ref.invalidate(provider),
+              ),
+            ),
           ),
         );
       }

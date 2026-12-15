@@ -9,6 +9,7 @@ import 'package:mangayomi/models/danmaku.dart';
 import 'package:mangayomi/models/video.dart';
 import 'package:mangayomi/services/local_books/local_folders.dart';
 import 'package:mangayomi/providers/browse_state_provider.dart';
+import 'package:mangayomi/providers/player_state_provider.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/providers/storage_provider.dart';
 import 'package:mangayomi/services/downloaded_chapter.dart';
@@ -228,39 +229,61 @@ Future<(List<Video>, bool, List<String>, Directory?)> getVideoList(
 String danmakuFileName(String downloadName) => "$downloadName.danmaku.json";
 
 /// The episode's bullet comments: its downloaded copy, else the source's.
-/// A failed fetch is an error here, which the 弹 pill offers to retry.
+/// A failed fetch is an error here, which the 弹 pill offers to retry, but
+/// not for a download, which is often watched without a network.
 @riverpod
-Future<List<Danmaku>> getDanmaku(Ref ref, {required Chapter episode}) =>
-    loadDanmaku(
-      episode,
-      ref.read(androidProxyServerStateProvider),
-      quiet: false,
-    );
+Future<List<Danmaku>> getDanmaku(Ref ref, {required Chapter episode}) async {
+  // A popular episode's list takes seconds to fetch and read: it outlives the
+  // player by a while, for whoever opens the episode again.
+  final link = ref.keepAlive();
+  Timer? expiry;
+  ref
+    ..onCancel(() => expiry = Timer(const Duration(minutes: 5), link.close))
+    ..onResume(() => expiry?.cancel())
+    ..onDispose(() => expiry?.cancel());
+  final proxyServer = ref.read(androidProxyServerStateProvider);
+  final save = ref.read(danmakuOptionsStateProvider).download;
+  var comments = const <Danmaku>[];
+  try {
+    final name = ownDownloadName(episode);
+    final saved = name == null ? null : await _savedDanmaku(episode, name);
+    if (saved != null) return comments = saved;
+    final downloaded =
+        downloadRepository.getByChapterId(episode.id)?.isDownload ?? false;
+    comments = await loadDanmaku(episode, proxyServer, quiet: downloaded);
+    if (save && downloaded && name != null) {
+      // They could not be fetched along with the episode.
+      final dir = (await downloadedSubtitlesDirectory(episode)).parent;
+      unawaited(saveDanmaku(comments, dir, name));
+    }
+    return comments;
+  } finally {
+    if (comments.isEmpty) link.close();
+  }
+}
 
-/// The episode's comments; a failure is recorded and, when [quiet], returns
-/// none.
+/// The comments saved next to the episode's download, or null.
+Future<List<Danmaku>?> _savedDanmaku(Chapter episode, String name) async {
+  for (final dir in await downloadedMangaDirectories(episode)) {
+    try {
+      final comments = await readSavedDanmaku(dir, name);
+      if (comments != null) return comments;
+    } catch (e, stack) {
+      // A truncated or unreadable copy is skipped: the source is asked.
+      recordError(e, stack: stack, source: 'saved_danmaku');
+    }
+  }
+  return null;
+}
+
+/// The source's comments for the episode; a failure is recorded and, when
+/// [quiet], returns none.
 Future<List<Danmaku>> loadDanmaku(
   Chapter episode,
   String proxyServer, {
-  bool saved = true,
   bool quiet = true,
 }) async {
   try {
-    if (saved) {
-      final name = ownDownloadName(episode);
-      for (final dir
-          in name == null
-              ? <Directory>[]
-              : await downloadedMangaDirectories(episode)) {
-        try {
-          final comments = await readSavedDanmaku(dir, name!);
-          if (comments != null) return comments;
-        } catch (e, stack) {
-          // A truncated or unreadable copy is skipped: the source is asked.
-          recordError(e, stack: stack, source: 'saved_danmaku');
-        }
-      }
-    }
     final manga = episode.manga.value!;
     final source = getSource(
       manga.lang!,
@@ -283,17 +306,15 @@ Future<List<Danmaku>> loadDanmaku(
   }
 }
 
-/// Saves the episode's comments next to its download, under [name], if it
-/// has any.
+/// Saves the [comments], if any, next to the episode's download in [dir],
+/// under its [name].
 Future<void> saveDanmaku(
-  Chapter episode,
+  List<Danmaku> comments,
   Directory dir,
   String name,
-  String proxyServer,
 ) async {
+  if (comments.isEmpty) return;
   try {
-    final comments = await loadDanmaku(episode, proxyServer, saved: false);
-    if (comments.isEmpty) return;
     final file = File(p.join(dir.path, danmakuFileName(name)));
     // Renamed into place, so a kill mid-write leaves no half file.
     final partial = File('${file.path}.part');
