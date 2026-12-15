@@ -585,6 +585,87 @@ test("a highlight the app takes back is erased, and drawn again when it returns"
 })
 
 
+test('a web highlight whose words moved follows them, and one whose words are gone is not drawn', async (page, assert) => {
+    const r = await page.evaluate(async () => {
+        const chapter = body => `<!DOCTYPE html><html><body>${body}</body></html>`
+        const v1 = chapter('<p>He opened the door slowly.</p><p>Nobody was there at all.</p><p>The rain fell.</p>')
+        const v2 = chapter('<p>Translator note: this chapter is long.</p><p>He opened the door slowly.</p>'
+            + '<p>Nobody was there at all.</p><p>The rain fell.</p>')
+        const v3 = chapter('<p>Somebody else was there.</p>')
+        const open = async (html, annotations = []) => {
+            globalThis.__answer = m => m.type === 'section' ? html : null
+            reader.setOptions({ instantLookup: false })
+            await reader.open({ sections: [{ title: 'One' }], title: 'Web', language: 'en', annotations })
+            return t.until(() => t.contents().find(c => c.index === 0 && c.doc.body.firstChild), 'the chapter')
+        }
+        const centre = (doc, text) => {
+            const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT)
+            for (let n; (n = walker.nextNode());) {
+                const i = n.data.indexOf(text)
+                if (i < 0) continue
+                const range = doc.createRange()
+                range.setStart(n, i)
+                range.setEnd(n, i + text.length)
+                const rect = range.getClientRects()[0]
+                return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
+            }
+        }
+        let content = await open(v1)
+        t.select(content.doc, 'Nobody was')
+        await t.until(() => !t.menu().hidden, 'the menu')
+        let at = t.at()
+        t.press('Highlight')
+        const a = JSON.parse(JSON.stringify(await t.until(() => t.since(at, 'annotation')[0]?.annotation, 'the highlight')))
+
+        at = t.at()
+        content = await open(v2, [{ ...a }])
+        const update = await t.until(() => t.since(at, 'annotation')[0], 'the update')
+        const there = () => content.overlayer.hitTest(centre(content.doc, 'Nobody was'))[0]
+        await t.until(there, 'the mark')
+        const moved = {
+            op: update.op, text: update.annotation.text, cfi: update.annotation.cfi !== a.cfi,
+            onWords: !!there(), onOther: !!content.overlayer.hitTest(centre(content.doc, 'He opened the'))[0],
+        }
+
+        at = t.at()
+        content = await open(v3, [{ ...a }])
+        await t.sleep(500)
+        return { moved, gone: { messages: t.since(at, 'annotation').length, marks: content.overlayer.element.querySelectorAll('g').length } }
+    })
+    assert.deepEqual(r.moved, { op: 'update', text: 'Nobody was', cfi: true, onWords: true, onOther: false })
+    assert.deepEqual(r.gone, { messages: 0, marks: 0 })
+})
+
+test('a hundred web highlights in place are drawn without searching the chapter', async (page, assert) => {
+    const r = await page.evaluate(async () => {
+        const CFI = await import('./foliate/epubcfi.js')
+        const words = Array.from({ length: 100 }, (_, i) => `word${i}`)
+        globalThis.__answer = m => m.type === 'section'
+            ? `<!DOCTYPE html><html><body><p>${words.join(' ')}</p></body></html>` : null
+        const open = async annotations => {
+            await reader.open({ sections: [{ title: 'One' }], title: 'Web', language: 'en', annotations })
+            return t.until(() => t.contents().find(c => c.index === 0 && c.doc.body.firstChild), 'the chapter')
+        }
+        const { doc } = await open([])
+        const text = doc.querySelector('p').firstChild
+        const annotations = words.map((word, i) => {
+            const range = doc.createRange()
+            // The first "word1" is word1 itself, not word10.
+            range.setStart(text, text.data.indexOf(word))
+            range.setEnd(text, text.data.indexOf(word) + word.length)
+            return { id: `h${i}`, kind: 'highlight', cfi: CFI.fromRange(range), index: 0, sectionId: '0', text: word,
+                color: 'yellow', underline: false, note: '', created: 1, updated: 1 }
+        })
+        const at = t.at()
+        const before = reader.ttsStats().indexes
+        const content = await open(annotations)
+        const drawn = await t.until(() => content.overlayer.element.querySelectorAll('g[fill="#ffd60a"]').length === 100,
+            'a hundred marks').catch(() => false)
+        return { drawn, indexes: reader.ttsStats().indexes - before, updates: t.since(at, 'annotation').length }
+    })
+    assert.deepEqual(r, { drawn: true, indexes: 0, updates: 0 })
+})
+
 test('a search sends each chapter its hits, then says it is done', async (page, assert) => {
     const r = await page.evaluate(async () => {
         const at = t.at()

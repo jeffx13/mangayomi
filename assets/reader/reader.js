@@ -1373,10 +1373,59 @@ const removeAnnotation = id => {
     }
 }
 
+/** [text] without whitespace and invisible characters. */
+const bare = text => text.replace(/[\s\u00AD\u200B\u2060\uFEFF]/g, '')
+
+/** Whether [range] holds [text], saved with or without ruby readings. */
+const holds = (range, text) => {
+    const want = bare(text)
+    return bare(range.toString()) === want || bare(rangeText(range)) === want
+}
+
+/** Where [text] is in the chapter of [range], nearest to it, or null. */
+const nearestRange = (range, text) => {
+    const doc = range.startContainer.ownerDocument
+    const found = textIndexOf(doc)
+    const gap = '[ \\u00AD\\u200B\\u2060\\uFEFF]*'
+    const pattern = new RegExp(Array.from(bare(text), c => c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join(gap), 'g')
+    const at = textOffsetAt(found, range.startContainer, range.startOffset)
+    let before = null, after = null
+    for (let m; (m = pattern.exec(found.text));) {
+        pattern.lastIndex = m.index + 1
+        if (m.index < at) before = m
+        else {
+            after = m
+            break
+        }
+    }
+    const best = !before ? after : !after ? before : at - before.index <= after.index - at ? before : after
+    return best && textRange(doc, found, best.index, best.index + best[0].length)
+}
+
+/** Moves a web highlight whose words are no longer at its stored place to
+ * where they are now. Returns whether it did, or the words are nowhere. */
+const moveHighlight = (a, range) => {
+    try {
+        const found = nearestRange(range, a.text)
+        if (!found) return true
+        const cfi = toStored(view.getCFI(a.index, found), a.index, found)
+        if (cfi === a.cfi) return false
+        Object.assign(a, { cfi, updated: Date.now() })
+        addAnnotation(a)
+        post('annotation', { op: 'update', annotation: a })
+        return true
+    } catch (e) {
+        report('highlight', e)
+        return false
+    }
+}
+
 const onDrawAnnotation = e => {
-    const { draw, annotation } = e.detail
+    const { draw, annotation, range } = e.detail
     const a = annotations.get(annotation.value)
     if (!a) return
+    if (kind === 'web' && a.kind === 'highlight' && a.text && !holds(range, a.text)
+        && moveHighlight(a, range)) return
     const color = colors[a.color] ?? colors.yellow
     const mark = a.underline ? Overlayer.underline : Overlayer.highlight
     draw(a.note ? withNoteDot(mark) : mark,
