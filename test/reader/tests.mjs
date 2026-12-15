@@ -569,6 +569,52 @@ test('time left in the chapter runs to the next contents item, not the file', as
     assert.ok(r.chapter > r.ofSection, 'longer than the file')
 })
 
+test("a page says where it starts, to compare with the contents' marks", async (page, assert) => {
+    const r = await page.evaluate(async () => {
+        const arrive = async (index, go) => {
+            const at = t.at()
+            await go()
+            await t.until(() => t.since(at, 'relocate').some(m => m.index === index), 'the page')
+            await t.sleep(150)
+            return t.since(at, 'relocate').filter(m => m.index === index).at(-1)
+        }
+        const out = {}
+        const ticks = t.since(0, 'opened')[0].ticks.map(x => x.f)
+        out.ticks = ticks
+        out.last = await arrive(0, () => t.goToSection('c1', 1))
+        out.first = await arrive(1, () => t.goToSection('c2'))
+
+        const chapter = `<!DOCTYPE html><html><body>${`<p>${'word '.repeat(60)}</p>`.repeat(300)}</body></html>`
+        globalThis.__answer = m => m.type === 'section' ? chapter : null
+        const at = t.at()
+        await reader.open({
+            sections: Array.from({ length: 3000 }, (_, i) => ({ title: `Chapter ${i}` })),
+            title: 'Web', language: 'en', position: { section: '1500', fraction: 0.73 },
+        })
+        const opened = await t.until(() => t.since(at, 'opened')[0], 'the web novel')
+        const here = await t.until(() => t.since(at, 'relocate').find(m => m.index === 1500), 'the page')
+        out.web = { here, from: opened.ticks[1500].f, to: opened.ticks[1501].f }
+
+        const fixedAt = t.at()
+        await reader.open({ url: '/book/fixed.epub' })
+        const fixed = await t.until(() => t.since(fixedAt, 'opened')[0], 'the fixed book')
+        out.fixed = await arrive(1, () => t.goToSection('c2'))
+        out.fixedTick = fixed.ticks[1].f
+        return out
+    })
+    const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-12, `${a} is not ${b}`)
+    near(r.first.start, r.ticks[1])
+    assert.ok(r.last.start < r.ticks[1] && r.last.start >= r.ticks[0], `${r.last.start} on the last page of One`)
+    assert.ok(r.last.fraction - r.last.start > 0 && r.last.fraction - r.last.start < 0.3)
+    assert.ok(r.last.fraction <= r.ticks[1] + 1e-9)
+    const { here, from, to } = r.web
+    assert.ok(here.sectionFraction > 0.3, `on page at ${here.sectionFraction}`)
+    assert.ok(here.start >= from - 1e-12, `${here.start} is before its chapter's mark ${from}`)
+    assert.ok(here.start < to)
+    near(here.start, from + here.sectionFraction * (to - from))
+    near(r.fixed.start, r.fixedTick)
+})
+
 test("a highlight the app takes back is erased, and drawn again when it returns", async (page, assert) => {
     const a = await highlightIn(page, 'coaches')
     const r = await page.evaluate(async a => {

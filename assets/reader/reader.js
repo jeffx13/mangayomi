@@ -625,9 +625,8 @@ let tickFractions = []
  * contents item, which is not the section's end when a file holds several
  * chapters or a chapter spans files. Without a contents list, the section's
  * own. */
-const chapterLeft = (d, index, pages, page) => {
+const chapterLeft = (d, index, pages, page, sections) => {
     const pagesLeft = pages ? Math.max(0, pages - page - 1) : null
-    const sections = view.getSectionFractions()
     const start = sections[index], after = sections[index + 1]
     const total = d.time?.total
     const fraction = d.fraction ?? 0
@@ -649,13 +648,17 @@ const sendRelocate = d => {
     const r = view.renderer
     const pages = r?.scrolled ? 0 : r?.pages ?? 0
     const page = r?.scrolled ? 0 : r?.page ?? 0
-    const chapter = kind === 'web' ? null : chapterLeft(d, index, pages, page)
+    const sections = view.getSectionFractions()
+    const from = sections[index], to = sections[index + 1]
+    const start = from == null || to == null ? d.fraction ?? 0 : from + sectionFraction * (to - from)
+    const chapter = kind === 'web' ? null : chapterLeft(d, index, pages, page, sections)
     post('relocate', {
         cfi: d.cfi,
         stored: toStored(d.cfi, index, d.range),
         index,
         sectionId: sectionIdOf(index),
         fraction: d.fraction ?? 0,
+        start,
         sectionFraction,
         // A web novel's chapter sizes are unknown, so foliate's counts are made up.
         location: kind === 'web' ? null : d.location ?? null,
