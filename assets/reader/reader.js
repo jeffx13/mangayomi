@@ -1151,7 +1151,16 @@ const place = rects => {
  * collapsed. */
 const squash = text => text.replace(/[\u00AD\u200B\u2060\uFEFF]/g, '').replace(/\s+/g, ' ')
 
-const selectionText = range => squash(range.toString()).trim()
+/** The text of [node], leaving out ruby readings. */
+const plainText = node => {
+    const copy = node.cloneNode(true)
+    copy.querySelectorAll('rt, rp').forEach(e => e.remove())
+    return copy.textContent
+}
+
+const rangeText = range => plainText(range.cloneContents())
+
+const selectionText = range => squash(rangeText(range)).trim()
 
 const BLOCKS = new Set(['P', 'DIV', 'LI', 'DD', 'DT', 'BLOCKQUOTE', 'PRE', 'TR', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6'])
 
@@ -1161,6 +1170,7 @@ const copyText = range => {
     let out = ''
     const walk = node => {
         if (node.nodeType === 3) out += node.data.replace(/\s+/g, ' ')
+        else if (node.nodeName === 'RT' || node.nodeName === 'RP') return
         else if (node.nodeName === 'BR') out += '\n'
         else {
             const block = BLOCKS.has(node.nodeName)
@@ -1202,15 +1212,17 @@ const closesSentence = (text, mark, end, next) => {
  * side of the words, for the lookup card, and the words' offset in it. */
 const sentenceOf = range => {
     const word = selectionText(range)
-    const block = range.startContainer.parentElement?.closest('p, li, dd, blockquote, h1, h2, h3, h4, h5, h6, div')
+    const { startContainer } = range
+    const block = (startContainer.nodeType === 1 ? startContainer : startContainer.parentElement)
+        ?.closest('p, li, dd, blockquote, h1, h2, h3, h4, h5, h6, div')
     if (!block) return { context: word, contextAt: 0 }
-    const text = squash(block.textContent)
+    const text = squash(plainText(block))
     // The offset of this selection, not of the word's first occurrence.
     const before = range.cloneRange()
     before.setStart(block, 0)
     before.setEnd(range.startContainer, range.startOffset)
-    const picked = squash(range.toString())
-    const at = squash(before.toString()).length + picked.length - picked.trimStart().length
+    const picked = squash(rangeText(range))
+    const at = squash(rangeText(before)).length + picked.length - picked.trimStart().length
     const from = Math.max(0, at - 200)
     const to = Math.min(text.length, at + word.length + 200)
     let start = from, end = to

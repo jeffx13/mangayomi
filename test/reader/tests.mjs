@@ -860,6 +860,46 @@ test("a word's sentence takes the quotes that close it, and ends at no ellipsis 
     assert.equal(r.phrase.contextAt, 29)
 })
 
+test('ruby readings are left out of the words, the copy, the highlight and the sentence', async (page, assert) => {
+    await page.evaluate(chapterHelpers)
+    const r = await page.evaluate(async () => {
+        const doc = await t.openChapter(`<p>前に<ruby>漢字<rp>(</rp><rt>かんじ</rt><rp>)</rp></ruby>と<ruby>言<rt>い</rt></ruby>う語。</p>`)
+        const [first, second] = doc.querySelectorAll('ruby')
+        const pick = ruby => {
+            const range = doc.createRange()
+            range.setStartBefore(ruby)
+            range.setEndAfter(ruby)
+            const sel = doc.getSelection()
+            sel.removeAllRanges()
+            sel.addRange(range)
+            return range.toString()
+        }
+        let at = t.at()
+        const raw = pick(second)
+        const lookup = await t.until(() => t.since(at, 'lookup')[0], 'the card')
+        reader.hideMenu()
+        pick(first)
+        await t.until(() => !t.menu().hidden, 'the menu')
+        at = t.at()
+        t.press('Copy')
+        const copy = t.since(at, 'copy')[0].text
+        await t.sleep(400)
+        reader.setOptions({ instantLookup: false })
+        pick(first)
+        await t.until(() => !t.menu().hidden, 'the menu')
+        at = t.at()
+        t.press('Highlight')
+        const saved = await t.until(() => t.since(at, 'annotation')[0]?.annotation, 'the highlight')
+        return { raw, lookup, copy, saved: saved.text }
+    })
+    assert.equal(r.raw, '言い', 'the selection itself holds the reading')
+    assert.equal(r.lookup.text, '言')
+    assert.equal(r.lookup.context, '前に漢字と言う語。')
+    assert.equal(r.lookup.contextAt, 5)
+    assert.equal(r.copy, '漢字')
+    assert.equal(r.saved, '漢字')
+})
+
 test('the same words keep one highlight', async (page, assert) => {
     const first = await highlightIn(page, 'travellers')
     const second = await page.evaluate(async () => {
