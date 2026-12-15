@@ -1959,10 +1959,11 @@ class AppLocalizationsKo extends AppLocalizations {
       '끄면 트랙을 선택할 때까지 자막 없이 에피소드가 시작됩니다.';
 
   @override
-  String get use_libass => 'libass 활성화';
+  String get use_libass => '스타일 자막(ASS)';
 
   @override
-  String get use_libass_info => '기본 백엔드에 libass 기반 자막 렌더링을 사용합니다.';
+  String get use_libass_info =>
+      '자막이 지닌 글꼴, 색상, 위치 그대로 표시합니다. 끄면 모두 내 스타일의 일반 글자로 표시합니다.';
 
   @override
   String get override_ass_subtitles => '내 자막 스타일 사용';
@@ -6411,10 +6412,10 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get danmaku_outline_thick => '굵게';
-}
 
   @override
   String get danmaku_no_limit => '제한 없음';
 
   @override
   String get danmaku_white => '모두 흰색';
+}

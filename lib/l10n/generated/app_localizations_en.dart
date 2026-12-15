@@ -1999,11 +1999,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Off, episodes start without subtitles until you pick a track.';
 
   @override
-  String get use_libass => 'Enable libass';
+  String get use_libass => 'Styled subtitles (ASS)';
 
   @override
   String get use_libass_info =>
-      'Use libass based subtitle rendering for native backend.';
+      'Draws subtitles with their own fonts, colors and places. Off, all are plain text in your style.';
 
   @override
   String get override_ass_subtitles => 'Use my subtitle style';

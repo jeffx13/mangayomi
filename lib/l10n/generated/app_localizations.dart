@@ -3678,13 +3678,13 @@ abstract class AppLocalizations {
   /// No description provided for @use_libass.
   ///
   /// In en, this message translates to:
-  /// **'Enable libass'**
+  /// **'Styled subtitles (ASS)'**
   String get use_libass;
 
   /// No description provided for @use_libass_info.
   ///
   /// In en, this message translates to:
-  /// **'Use libass based subtitle rendering for native backend.'**
+  /// **'Draws subtitles with their own fonts, colors and places. Off, all are plain text in your style.'**
   String get use_libass_info;
 
   /// No description provided for @override_ass_subtitles.

@@ -1954,10 +1954,11 @@ class AppLocalizationsJa extends AppLocalizations {
   String get subtitles_on_by_default_info => 'オフの場合、トラックを選ぶまで字幕なしでエピソードを開始します。';
 
   @override
-  String get use_libass => 'libassを有効化';
+  String get use_libass => '装飾字幕（ASS）';
 
   @override
-  String get use_libass_info => 'ネイティブバックエンドにlibassベースの字幕レンダリングを使用します。';
+  String get use_libass_info =>
+      '字幕が持つフォント、色、位置のまま表示します。オフにすると、すべて自分のスタイルの文字だけで表示します。';
 
   @override
   String get override_ass_subtitles => '自分の字幕スタイルを使用';
@@ -6380,10 +6381,10 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get danmaku_outline_thick => '太い';
-}
 
   @override
   String get danmaku_no_limit => '無制限';
 
   @override
   String get danmaku_white => 'すべて白色';
+}

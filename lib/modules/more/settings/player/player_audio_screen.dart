@@ -65,24 +65,26 @@ class _PlayerAudioScreenState extends ConsumerState<PlayerAudioScreen> {
                 onChanged: (v) =>
                     ref.read(audioChannelStateProvider.notifier).set(v),
               ),
-              ShioriSliderRow(
-                title: l10n.volume_boost_cap,
-                saveOnEnd: true,
-                value: volumeBoostCap.toDouble(),
-                min: 0,
-                max: 200,
-                divisions: 40,
-                defaultValue: 30,
-                onReset: () =>
-                    ref.read(volumeBoostCapStateProvider.notifier).set(30),
-                resetTooltip: l10n.reset,
-                onChanged: (v) => ref
-                    .read(volumeBoostCapStateProvider.notifier)
-                    .set(v.round(), end: false),
-                onChangeEnd: (v) => ref
-                    .read(volumeBoostCapStateProvider.notifier)
-                    .set(v.round()),
-              ),
+              // Elsewhere the player turns only the device's own volume.
+              if (isDesktop)
+                ShioriSliderRow(
+                  title: l10n.volume_boost_cap,
+                  saveOnEnd: true,
+                  value: volumeBoostCap.toDouble(),
+                  min: 0,
+                  max: 200,
+                  divisions: 40,
+                  defaultValue: 30,
+                  onReset: () =>
+                      ref.read(volumeBoostCapStateProvider.notifier).set(30),
+                  resetTooltip: l10n.reset,
+                  onChanged: (v) => ref
+                      .read(volumeBoostCapStateProvider.notifier)
+                      .set(v.round(), end: false),
+                  onChangeEnd: (v) => ref
+                      .read(volumeBoostCapStateProvider.notifier)
+                      .set(v.round()),
+                ),
               ShioriSliderRow(
                 title: l10n.audio_delay,
                 saveOnEnd: true,

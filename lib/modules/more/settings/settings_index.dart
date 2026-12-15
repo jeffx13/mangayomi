@@ -1203,11 +1203,12 @@ final settingsIndex = <SettingsEntry>[
     section: (l) => l.player,
     route: '/customButtonScreen',
   ),
-  SettingsEntry(
-    title: (l) => l.volume_boost_cap,
-    section: (l) => l.video_audio,
-    route: '/playerAudioScreen',
-  ),
+  if (isDesktop)
+    SettingsEntry(
+      title: (l) => l.volume_boost_cap,
+      section: (l) => l.video_audio,
+      route: '/playerAudioScreen',
+    ),
   if (Platform.isIOS)
     SettingsEntry(
       title: (l) => l.keep_audio_in_background,

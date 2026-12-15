@@ -1937,10 +1937,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get subtitles_on_by_default_info => '关闭时，剧集开始时没有字幕，直到你选择字幕轨道。';
 
   @override
-  String get use_libass => '启用 libass';
+  String get use_libass => '特效字幕（ASS）';
 
   @override
-  String get use_libass_info => '使用基于 libass 的字幕渲染作为本地后端。';
+  String get use_libass_info => '按字幕自带的字体、颜色和位置显示。关闭后，所有字幕都以你的样式显示为纯文本。';
 
   @override
   String get override_ass_subtitles => '使用我的字幕样式';
