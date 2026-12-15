@@ -888,6 +888,24 @@ const outerRect = (doc, rect) => {
     }
 }
 
+/** The place in this page of a tap or a touch in [doc]. */
+const pagePoint = (doc, { clientX: x, clientY: y }) => {
+    const { left, top } = outerRect(doc, { left: x, right: x, top: y, bottom: y })
+    return { x: left, y: top }
+}
+
+/** Whether [img] is the page itself, whose tap shows the app's bars: it has
+ * two fingers to open it. */
+const fillsPage = (doc, img) => {
+    const { left, right, top, bottom } = outerRect(doc, img.getBoundingClientRect())
+    return (right - left) * (bottom - top) > innerWidth * innerHeight * 0.6
+}
+
+/** The edge where a tap at [x] turns the page; null in the middle, or where
+ * taps turn none. */
+const edgeAt = x => options.taps === 'none' ? null
+    : x < innerWidth * 0.3 ? 'left' : x > innerWidth * 0.7 ? 'right' : null
+
 const onTap = (e, doc) => {
     if (e.defaultPrevented) return
     if (e.target?.closest?.('a[href]')) return
@@ -903,32 +921,22 @@ const onTap = (e, doc) => {
     }
     const sel = doc.getSelection()
     if (sel && !sel.isCollapsed) return
-    const frame = frameOf(doc)?.getBoundingClientRect() ?? { left: 0, top: 0 }
-    const x = frame.left + e.clientX
-    const width = innerWidth
-    const img = e.target?.closest?.('img, image')
-    if (img) {
-        const r = img.getBoundingClientRect()
-        const large = r.width * r.height > innerWidth * innerHeight * 0.6
-        if (!large || (x > width * 0.3 && x < width * 0.7)) {
-            zoomImage(img)
-            return
-        }
-    }
-    const zone = x < width * 0.3 ? 'left' : x > width * 0.7 ? 'right' : 'middle'
-    if (options.taps === 'none' || zone === 'middle') {
-        post('chrome')
+    const edge = edgeAt(pagePoint(doc, e).x)
+    if (!edge) {
+        const img = e.target?.closest?.('img, image')
+        if (img && !(navigator.maxTouchPoints && fillsPage(doc, img))) zoomImage(img)
+        else post('chrome')
         return
     }
     // A page turned from an edge hides the app's bars.
     post('edgeTap')
     if (appCurl()) {
         const rtl = view.book.dir === 'rtl'
-        const forward = options.taps === 'forward' || (zone === 'right') !== rtl
+        const forward = options.taps === 'forward' || (edge === 'right') !== rtl
         return post('curl', { phase: 'tap', forward, rtl })
     }
     if (options.taps === 'forward') return next()
-    return zone === 'left' ? goLeft() : goRight()
+    return edge === 'left' ? goLeft() : goRight()
 }
 
 // ---------------------------------------------------------------------------
@@ -944,12 +952,6 @@ let relocations = 0
 
 /** When the reader last touched, turned or scrolled the page. */
 let movedAt = -Infinity
-
-/** [touch]'s place in this page, out of its section's frame. */
-const pagePoint = (doc, touch) => {
-    const frame = frameOf(doc)?.getBoundingClientRect() ?? { left: 0, top: 0 }
-    return { x: frame.left + touch.clientX, y: frame.top + touch.clientY }
-}
 
 const onCurlStart = (e, doc) => {
     // A second finger ends the drag the app has been told about.
@@ -1089,11 +1091,10 @@ let pinch = null
 
 /** The middle of [e]'s two touches, and how far apart they are. */
 const twoFingers = (e, doc) => {
-    const [a, b] = [...e.touches].map(({ clientX: x, clientY: y }) =>
-        outerRect(doc, { left: x, right: x, top: y, bottom: y }))
+    const [a, b] = [...e.touches].map(touch => pagePoint(doc, touch))
     return {
-        x: (a.left + b.left) / 2, y: (a.top + b.top) / 2,
-        apart: Math.max(1, Math.hypot(a.left - b.left, a.top - b.top)),
+        x: (a.x + b.x) / 2, y: (a.y + b.y) / 2,
+        apart: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)),
     }
 }
 
@@ -1714,11 +1715,12 @@ const withNoteDot = mark => (rects, opts) => {
     return g
 }
 
-const onShowAnnotation = e => {
-    const a = annotations.get(e.detail.value)
-    if (!a) return
+const onShowAnnotation = ({ detail: { value, range, tap } }) => {
+    const a = annotations.get(value)
+    // At the edges the tap turns the page.
+    if (!a || edgeAt(pagePoint(range.startContainer.ownerDocument, tap).x)) return
     lastTapOnAnnotation = performance.now()
-    showAnnotationMenu(a, e.detail)
+    showAnnotationMenu(a, { range })
 }
 
 /** The range of [a]'s words, or null while its chapter is not loaded. */
@@ -2343,7 +2345,12 @@ globalThis.reader = {
     setOptions,
     next, prev, turnNow,
     goTo: target => view.goTo(target, { focus: true }),
-    goToStored: (cfi, index) => view.goTo(toFull(cfi, index), { focus: true }),
+    goToStored: async (cfi, index, id) => {
+        await view.goTo(toFull(cfi, index), { focus: true })
+        // Where a highlight at the edge, which no tap opens, has its menu.
+        const a = [...annotations.values()].find(a => a.id === id && a.kind === 'highlight')
+        if (a) showAnnotationMenu(a)
+    },
     goToFraction: f => view.goToFraction(Math.min(Math.max(f, 0), 1)),
     // A print page by its label, or else the nth location.
     goToPage: label => {

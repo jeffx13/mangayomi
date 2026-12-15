@@ -508,7 +508,7 @@ export class View extends HTMLElement {
         doc.addEventListener('click', e => {
             const [value, range, rect] = overlayer.hitTest(e, takesTaps)
             if (value) {
-                this.#emit('show-annotation', { value, index, range, rect })
+                this.#emit('show-annotation', { value, index, range, rect, tap: e })
             }
         }, { signal })
 

@@ -527,13 +527,30 @@ test('a tap opens a picture, and a pinch carries it into the viewer', async (pag
         }
         const small = await pinch(84)
         const wide = await pinch(240)
-        const at = t.at()
-        img.click()
-        const tapped = await t.until(() => t.since(at, 'image')[0], 'the viewer')
-        return { mid, width: innerWidth, height: innerHeight, small, wide, tapped: { ...tapped, data: !!tapped.data } }
+        const tapMiddle = async () => {
+            const at = t.at()
+            img.dispatchEvent(new MouseEvent('click', {
+                bubbles: true, clientX: innerWidth / 2 - frame.left, clientY: mid.y,
+            }))
+            return t.until(() => t.since(at).find(m => m.type === 'image' || m.type === 'chrome'), 'an answer')
+        }
+        const tapped = await tapMiddle()
+        // As tall as the page, it is the page: its tap shows the bars, where
+        // two fingers can open it.
+        img.style.cssText = `width: ${innerWidth * 0.9}px; height: ${innerHeight * 0.8}px; max-height: none`
+        const fingers = value => Object.defineProperty(navigator, 'maxTouchPoints', { value, configurable: true })
+        fingers(0)
+        const clicked = (await tapMiddle()).type
+        fingers(5)
+        const full = (await tapMiddle()).type
+        return {
+            mid, width: innerWidth, height: innerHeight, small, wide, clicked, full,
+            tapped: { ...tapped, data: !!tapped.data },
+        }
     })
     // A tap opens it whole.
     assert.deepEqual(r.tapped, { type: 'image', data: true })
+    assert.deepEqual([r.clicked, r.full], ['image', 'chrome'])
     // Barely moved: back where it was, and nothing opened.
     assert.deepEqual(r.small.sent.map(m => m.type), ['pinch', 'pinch'])
     // Three times as wide, around the fingers; the page itself stayed.
@@ -1246,7 +1263,7 @@ test('Note draws nothing until a note is written', async (page, assert) => {
 })
 
 test("a highlight's menu fits a phone, its note shown, with a dot on the page", async (page, assert) => {
-    const a = await highlightIn(page, 'travellers')
+    const a = await highlightIn(page, 'London')
     const r = await page.evaluate(async a => {
         const doc = t.doc(0)
         reader.hideMenu()
@@ -1255,7 +1272,7 @@ test("a highlight's menu fits a phone, its note shown, with a dot on the page", 
         const svg = t.contents().find(c => c.doc === doc).overlayer.element
         const dot = await t.until(() => svg.querySelector('circle'), 'the dot', 2000)
             .catch(() => null)
-        const range = t.select(doc, 'travellers')
+        const range = t.select(doc, 'London')
         const rect = range.getBoundingClientRect()
         doc.getSelection().removeAllRanges()
         doc.body.dispatchEvent(new MouseEvent('click', {
@@ -1495,7 +1512,7 @@ test('the same words keep one highlight', async (page, assert) => {
 })
 
 test("of several highlights under a tap the smallest opens, and a search's mark or the voice's takes no tap", async (page, assert) => {
-    const small = await highlightIn(page, 'coaches')
+    const small = await highlightIn(page, 'London')
     await page.evaluate(() => reader.hideMenu())
     const big = await highlightIn(page, 'The coaches left London')
     const r = await page.evaluate(async (small, big) => {
@@ -1504,24 +1521,82 @@ test("of several highlights under a tap the smallest opens, and a search's mark 
         const doc = t.doc(0)
         const range = doc.createRange()
         const text = doc.getElementById('dawn').firstChild
-        range.setStart(text, 4)
-        range.setEnd(text, 11)
+        range.setStart(text, 17)
+        range.setEnd(text, 23)
         const rect = range.getClientRects()[0]
-        const tapOnCoaches = async () => {
+        const tapOnLondon = async () => {
             reader.hideMenu()
             await t.tap(doc, rect.left + rect.width / 2, rect.top + rect.height / 2)
             await t.until(() => !t.menu().hidden, 'the highlight menu')
             return t.menu().querySelector('.preview').textContent
         }
-        const first = await tapOnCoaches()
-        await reader.search('coaches')
+        const first = await tapOnLondon()
+        await reader.search('London')
         await t.until(() => t.since(0, 'searchDone')[0], 'the search')
-        const searching = await tapOnCoaches()
+        const searching = await tapOnLondon()
         reader.clearSearch()
-        const speaking = reader.ttsMark(0, text.data, 0, '', 4, 11) && await tapOnCoaches()
+        const speaking = reader.ttsMark(0, text.data, 0, '', 17, 23) && await tapOnLondon()
         return { first, searching, speaking }
     }, small, big)
     assert.deepEqual(r, { first: 'small-note', searching: 'small-note', speaking: 'small-note' })
+})
+
+test('a tap at the edge turns the page over a highlight, and the Notes list opens its menu', async (page, assert) => {
+    const long = await highlightIn(page, 'The coaches left London at dawn')
+    const r = await page.evaluate(async a => {
+        reader.hideMenu()
+        const doc = t.doc(0)
+        const frame = doc.defaultView.frameElement.getBoundingClientRect()
+        const line = t.select(doc, 'The coaches left London at dawn').getClientRects()[0]
+        doc.getSelection().removeAllRanges()
+        const tapAt = x => t.tap(doc, x - frame.left, line.top + line.height / 2)
+        const menu = () => !t.menu().hidden
+        const page = () => t.view().renderer.page
+        const start = page()
+        await tapAt(innerWidth / 2)
+        const middle = { menu: menu(), turned: page() !== start }
+        reader.hideMenu()
+        await t.sleep(450)
+        await tapAt(frame.left + line.left + 4)
+        await t.sleep(450)
+        // The first page: the left edge has nowhere to go, but takes the tap.
+        const edge = { menu: menu(), sent: __messages.at(-1)?.type }
+        // Where taps turn no pages, an edge opens it too.
+        reader.setOptions({ taps: 'none' })
+        await tapAt(frame.left + line.left + 4)
+        const none = menu()
+        reader.setOptions({ taps: 'margins' })
+        reader.hideMenu()
+        await reader.goToStored(a.cfi, a.index, a.id)
+        return { middle, edge, none, list: menu() }
+    }, long)
+    assert.deepEqual(r, {
+        middle: { menu: true, turned: false },
+        edge: { menu: false, sent: 'edgeTap' },
+        none: true,
+        list: true,
+    })
+})
+
+test('a tap on a fixed-layout page counts where it is on the screen', async (page, assert) => {
+    const r = await page.evaluate(async () => {
+        const at = t.at()
+        await reader.open({ url: '/book/fixed.epub' })
+        await t.until(() => t.since(at, 'opened')[0], 'the book')
+        const { doc } = await t.until(() => t.contents().find(c => c.index === 0), 'the page')
+        const frame = doc.defaultView.frameElement
+        const box = frame.getBoundingClientRect()
+        const scale = box.width / frame.offsetWidth
+        const sent = async x => {
+            const from = t.at()
+            await t.tap(doc, (x - box.left) / scale, 10)
+            await t.sleep(450)
+            return t.since(from).map(m => m.type).filter(type => type === 'chrome' || type === 'edgeTap')
+        }
+        return { scale, middle: await sent(innerWidth * 0.5), right: await sent(innerWidth * 0.9) }
+    })
+    assert.ok(Math.abs(r.scale - 1) > 0.1, `the page is drawn at ${r.scale}`)
+    assert.deepEqual([r.middle, r.right], [['chrome'], ['edgeTap']])
 })
 
 test("a web chapter's link to its own note stays in that chapter", async (page, assert) => {

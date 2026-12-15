@@ -1308,7 +1308,7 @@ class BookReaderState extends ConsumerState<BookReaderView>
   }
 
   Future<void> goToAnnotation(BookAnnotation a, int index) =>
-      jump('goToStored', [a.cfi, index]);
+      jump('goToStored', [a.cfi, index, a.id]);
 
   /// Runs [push] with the volume keys and brightness back to the system's
   /// while another screen covers the reader.
