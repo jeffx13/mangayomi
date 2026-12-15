@@ -5,6 +5,7 @@ import 'package:shiori/shiori.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/modules/main_view/nav_actions.dart';
+import 'package:mangayomi/modules/widgets/bottom_select_bar.dart';
 
 class MainTabletLayout extends StatefulWidget {
   const MainTabletLayout({
@@ -90,7 +91,8 @@ class _TabletLayoutState extends State<MainTabletLayout> {
   // TV d-pad crossing: LEFT that can't move any further inside the content
   // pulls focus onto the rail; RIGHT from the rail dives into the content.
   // Other keys (up/down/select) fall through to the default handler. Only
-  // active while the rail is visible (library tabs), never in the reader.
+  // active while the rail can be used (library tabs, nothing selected), never
+  // in the reader.
   KeyEventResult _handleTvKey(KeyEvent event, bool railVisible) {
     if (!railVisible) return KeyEventResult.ignored;
     if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
@@ -122,11 +124,8 @@ class _TabletLayoutState extends State<MainTabletLayout> {
       widget.dest,
       context,
     );
-    final railWidth = _getNavigationRailWidth(
-      widget.isLongPressed,
-      widget.location,
-    );
-    final railVisible = railWidth > 0;
+    final railWidth = _getNavigationRailWidth(widget.location);
+    final railVisible = railWidth > 0 && !widget.isLongPressed;
 
     // On a TV, open with the tab rail focused so the user lands on the tabs and
     // dives into content with RIGHT. One-shot per mount.
@@ -216,7 +215,10 @@ class _TabletLayoutState extends State<MainTabletLayout> {
                         ? context.shiori.color.accent.withValues(alpha: 0.45)
                         : Theme.of(context).focusColor,
                   ),
-                  child: navRail,
+                  child: OffWhileSelecting(
+                    selecting: widget.isLongPressed,
+                    child: navRail,
+                  ),
                 ),
               ),
             ],
@@ -239,9 +241,7 @@ class _TabletLayoutState extends State<MainTabletLayout> {
     return row;
   }
 
-  static double _getNavigationRailWidth(bool isLongPressed, String? location) {
-    if (isLongPressed) return 0;
-
+  static double _getNavigationRailWidth(String? location) {
     const validLocations = {
       '/MangaLibrary',
       '/AnimeLibrary',

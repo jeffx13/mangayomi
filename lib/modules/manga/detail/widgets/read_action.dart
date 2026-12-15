@@ -64,7 +64,6 @@ class ReadActionButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (ref.watch(isLongPressedStateProvider)) return const SizedBox.shrink();
     if (manga.id case final id?) ref.watch(_historyChanged(id));
     final chapters = manga.chapters.toList();
     if (chapters.isEmpty) return const SizedBox.shrink();
@@ -103,11 +102,15 @@ class ReadActionButton extends ConsumerWidget {
             : start,
         // The label names the chapter, so open exactly that one: without
         // ignoreIsRead a read chapter would skip ahead to the first unread.
-        onPressed: () => again != null
-            ? again.pushToReaderView(context, ignoreIsRead: true)
-            : resume != null
-            ? resume.pushToReaderView(context, ignoreIsRead: true)
-            : (next ?? chapters.first).pushToReaderView(context),
+        // Off while chapters are selected, not gone: the list would move from
+        // under the finger that holds one.
+        onPressed: ref.watch(isLongPressedStateProvider)
+            ? null
+            : () => again != null
+                  ? again.pushToReaderView(context, ignoreIsRead: true)
+                  : resume != null
+                  ? resume.pushToReaderView(context, ignoreIsRead: true)
+                  : (next ?? chapters.first).pushToReaderView(context),
       ),
     );
   }

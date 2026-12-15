@@ -653,57 +653,56 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
 
   /// [body] under the library's header: the media switcher when the
   /// navigation is grouped, then the "Continue" row. Both scroll away with
-  /// the grid, so they never hold a phone's height for good. Left out while
-  /// searching or selecting, where they would only be in the way, and on a
-  /// TV, whose home already leads with what is in progress.
+  /// the grid, so they never hold a phone's height for good. A search leaves
+  /// the row out, as does a TV, whose home already leads with what is in
+  /// progress.
+  ///
+  /// Both are off while selecting: switching to Anime mid-selection would mix
+  /// series of two kinds in one action. The widgets around [body] are the same
+  /// in every state, or its grid would start again from the top.
   Widget _withLibraryHeader(Widget body) {
     final route = libraryRouteFor(widget.itemType);
     final selecting = ref.watch(isLongPressedStateProvider);
-    final showShelf = !isTv && !_isSearch && !selecting;
-    // A sideways swipe switches media as the switcher does, and for the same
-    // reason not while selecting.
-    Widget swipe(Widget child) =>
-        NavGroupSwipe(route: route, enabled: !selecting, child: child);
-    if (!showShelf) {
-      return swipe(
-        Column(
-          children: [
-            // Not while selecting: switching to Anime mid-selection would mix
-            // series of two kinds in one action, and the navigation bar is
-            // already hidden for the same reason.
-            if (!selecting) NavGroupSwitcher(route: route),
-            ActiveFilterChips(itemType: widget.itemType, settings: _settings),
-            Expanded(child: body),
-          ],
+    final header = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        OffWhileSelecting(
+          selecting: selecting,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              NavGroupSwitcher(route: route),
+              if (!isTv && !_isSearch) ContinueShelf(itemType: widget.itemType),
+            ],
+          ),
         ),
-      );
-    }
-    // The outer scroll of the NestedScrollView moves the header; past the
-    // switcher's height the title names the media instead of the group.
-    return swipe(
-      CollapseOnScroll(
-        collapsed: _headerCollapsed,
-        threshold: context.shiori.density.minTarget + ShioriSpace.s12,
-        accept: (notification) => notification.depth == 0,
-        child: NestedScrollView(
-          headerSliverBuilder: (context, _) => [
-            SliverToBoxAdapter(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  NavGroupSwitcher(route: route),
-                  ContinueShelf(itemType: widget.itemType),
-                  ActiveFilterChips(
-                    itemType: widget.itemType,
-                    settings: _settings,
-                  ),
+        ActiveFilterChips(itemType: widget.itemType, settings: _settings),
+      ],
+    );
+    return NavGroupSwipe(
+      route: route,
+      enabled: !selecting,
+      child: isTv
+          ? Column(
+              children: [
+                header,
+                Expanded(child: body),
+              ],
+            )
+          // The outer scroll of the NestedScrollView moves the header; past
+          // the switcher's height the title names the media instead of the
+          // group.
+          : CollapseOnScroll(
+              collapsed: _headerCollapsed,
+              threshold: context.shiori.density.minTarget + ShioriSpace.s12,
+              accept: (notification) => notification.depth == 0,
+              child: NestedScrollView(
+                headerSliverBuilder: (context, _) => [
+                  SliverToBoxAdapter(child: header),
                 ],
+                body: body,
               ),
             ),
-          ],
-          body: body,
-        ),
-      ),
     );
   }
 

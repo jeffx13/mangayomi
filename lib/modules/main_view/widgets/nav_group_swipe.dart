@@ -22,13 +22,14 @@ class NavGroupSwipe extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (!enabled || !isGroupedNavRoute(ref, route)) return child;
+    if (!isGroupedNavRoute(ref, route)) return child;
     final members = visibleGroupMembers(
       route,
       ref.watch(visibleNavDestinationsProvider),
     );
     final i = members.indexOf(route);
     return SideSwipeDetector(
+      enabled: enabled,
       onNext: i >= 0 && i + 1 < members.length
           ? () => context.go(members[i + 1])
           : null,

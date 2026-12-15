@@ -86,16 +86,21 @@ class _SideSwipeDetectorState extends State<SideSwipeDetector> {
 
   @override
   Widget build(BuildContext context) {
-    if (!widget.enabled) return widget.child;
+    final on = widget.enabled;
+    // The same widgets on and off: without them the child would start over,
+    // its lists back at the top.
     return NotificationListener<ScrollNotification>(
-      onNotification: _onScroll,
+      onNotification: on ? _onScroll : null,
       // Where nothing inside scrolls sideways, the swipe reaches this.
       child: GestureDetector(
         behavior: HitTestBehavior.translucent,
-        onHorizontalDragStart: (_) => _drag = 0,
-        onHorizontalDragUpdate: (details) => _drag += details.primaryDelta ?? 0,
-        onHorizontalDragEnd: (details) =>
-            _maybeSwipe(_drag, details.primaryVelocity ?? 0),
+        onHorizontalDragStart: on ? (_) => _drag = 0 : null,
+        onHorizontalDragUpdate: on
+            ? (details) => _drag += details.primaryDelta ?? 0
+            : null,
+        onHorizontalDragEnd: on
+            ? (details) => _maybeSwipe(_drag, details.primaryVelocity ?? 0)
+            : null,
         child: widget.child,
       ),
     );

@@ -51,6 +51,28 @@ class BottomSelectBar extends StatelessWidget {
   }
 }
 
+/// [child] in its place, but dimmed and out of reach while items are selected:
+/// without it they would move from under the finger that holds one.
+class OffWhileSelecting extends StatelessWidget {
+  const OffWhileSelecting({
+    super.key,
+    required this.selecting,
+    required this.child,
+  });
+
+  final bool selecting;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ExcludeFocus(
+    excluding: selecting,
+    child: IgnorePointer(
+      ignoring: selecting,
+      child: Opacity(opacity: selecting ? Alphas.disabled : 1, child: child),
+    ),
+  );
+}
+
 /// Button for the BottomSelectBar
 class BottomSelectButton extends StatelessWidget {
   final Widget icon;
