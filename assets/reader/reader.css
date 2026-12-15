@@ -125,6 +125,7 @@ html, body {
   background: var(--bg);
   color: var(--fg);
   border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--fg) 15%, transparent);
   box-shadow: 0 -2px 24px rgba(0, 0, 0, 0.3);
   overflow: hidden;
   animation: rise 180ms ease-out;
@@ -133,7 +134,7 @@ html, body {
 @media (prefers-reduced-motion: reduce) { #note .card { animation: none; } }
 #note .body {
   position: relative;
-  min-height: 120px;
+  min-height: 56px;
   height: 40vh;
 }
 #note .body foliate-view { position: absolute; inset: 0; }
