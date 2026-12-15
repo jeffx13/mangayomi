@@ -315,6 +315,7 @@ const applyGuide = () => {
 }
 
 const setOptions = (next = {}) => {
+    const { link, dark } = options.theme
     options = {
         ...options, ...next,
         theme: { ...options.theme, ...next.theme },
@@ -325,6 +326,11 @@ const setOptions = (next = {}) => {
     applyLayout()
     applyGuide()
     applyStyles()
+    // The read-aloud marks take the theme's colour.
+    if (ttsCache && (link !== options.theme.link || dark !== options.theme.dark)) {
+        const c = ttsCache
+        ttsMark(c.index, c.text, c.nth, c.wordStart, c.wordEnd)
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -726,6 +732,8 @@ const refill = async (doc, index) => {
     const page = await view.book.sections[index].createDocument()
     doc.head.append(...[...page.head.querySelectorAll('style')].map(n => doc.importNode(n, true)))
     doc.body.replaceChildren(...[...page.body.childNodes].map(n => doc.importNode(n, true)))
+    textIndexes.delete(doc)
+    if (ttsCache?.doc === doc) ttsClear()
     markAlignment(doc)
     bindRetry(doc, index)
     drawSection(index)
@@ -1187,12 +1195,6 @@ const sentenceOf = range => {
     return sentence.trim()
 }
 
-/** The text of the block holding [node], where reading aloud starts. */
-const blockText = node => {
-    const el = node.nodeType === 1 ? node : node.parentElement
-    return norm(el?.closest('p, li, h1, h2, h3, h4, h5, h6, blockquote, dd, dt, pre, td')?.textContent ?? '')
-}
-
 const showSelectionMenu = (doc, index, range) => {
     const l = options.labels
     const text = selectionText(range)
@@ -1221,6 +1223,11 @@ const showSelectionMenu = (doc, index, range) => {
             closeLookup()
             clearSelection(doc)
             post('note', there ? { annotation: there } : { annotation: a, draft: true })
+        }),
+        !noted && l.readAloud && hasWords(text) && button(l.readAloud, () => {
+            post('readFrom', { index, ...textFrom(doc, range.startContainer, range.startOffset) })
+            closeLookup()
+            clearSelection(doc)
         }),
     ].filter(Boolean))
     const rects = [...range.getClientRects()]
@@ -1606,53 +1613,214 @@ const search = async (query, all = false) => {
     if (!stop.signal.aborted) post('searchDone', { query, all: kind !== 'web' || all })
 }
 
-const BLOCK_SELECTOR = 'p, li, h1, h2, h3, h4, h5, h6, blockquote, dd, dt, pre, td'
-const blocks = doc => [...doc.body?.querySelectorAll(BLOCK_SELECTOR) ?? []]
-    .filter(el => !el.querySelector('p, li, blockquote, h1, h2, h3, h4, h5, h6'))
-const norm = s => (s ?? '').replace(/\s+/g, ' ').trim()
+// The section's text as the app's extractor sees it, to find a unit in it:
+// every text node but those in script, style and template (CSS is not
+// applied, ruby text is kept) and the reader's own error placeholders, with
+// a space between blocks and whitespace collapsed.
+const GAP_TAGS = new Set(['p', 'div', 'li', 'ul', 'ol', 'dl', 'dd', 'dt', 'blockquote', 'pre', 'br', 'hr',
+    'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'table', 'tr', 'td', 'th', 'caption', 'section', 'article', 'aside',
+    'nav', 'header', 'footer', 'main', 'figure', 'figcaption', 'address', 'details', 'summary', 'body'])
+const SKIPPED_TAGS = new Set(['script', 'style', 'template'])
+const SPACE = /\s/
+let textIndexBuilds = 0
+const textIndexes = new WeakMap()
 
-const TTS_MARK = 'mg-tts'
-// The block read last, so a repeated line is matched after it.
-let ttsLast = null
-/** Highlights the block that starts with [text] and scrolls to it. */
-const ttsMark = text => {
-    ttsClear()
-    const want = norm(text).slice(0, 60)
-    if (!want) return false
-    for (const { doc, overlayer } of view.renderer.getContents()) {
-        const all = blocks(doc).filter(b => norm(b.textContent).startsWith(want))
-        const el = all.find(b => ttsLast?.ownerDocument === doc
-            && ttsLast.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) ?? all[0]
-        if (!el) continue
-        const range = doc.createRange()
-        range.selectNodeContents(el)
-        ttsLast = el
-        overlayer?.add(TTS_MARK, range, Overlayer.highlight, { color: options.theme.link })
-        view.renderer.scrollToAnchor?.(range, false)
-        return true
-    }
-    return false
-}
-const ttsClear = () => {
-    for (const { overlayer } of view.renderer.getContents()) overlayer?.remove(TTS_MARK)
-}
-/** The text of the first visible block, to start reading aloud from, and how
- * many blocks that start the same come before it in the chapter. */
-const visibleText = () => {
-    const range = view.lastLocation?.range
-    if (!range) return { text: '', before: 0 }
-    const text = blockText(range.startContainer) || norm(range.toString())
-    const node = range.startContainer
-    const own = (node.nodeType === 1 ? node : node.parentElement)?.closest(BLOCK_SELECTOR)
-    const head = text.slice(0, 40)
-    let before = 0
-    if (own && head) {
-        for (const b of blocks(own.ownerDocument)) {
-            if (b === own || b.contains(own)) break
-            if (norm(b.textContent).startsWith(head)) before++
+/** [doc]'s text: { text, nodes, nodeNo, nodeOf, offOf }, where character i
+ * of the text came from nodes[nodeOf[i]] at offset offOf[i]. */
+const textIndexOf = doc => {
+    let index = textIndexes.get(doc)
+    if (index) return index
+    textIndexBuilds++
+    const nodes = [], nodeNo = new Map(), nodeOf = [], offOf = []
+    let text = '', gap = false, lastNo = 0, lastOff = 0
+    const walk = parent => {
+        for (const node of parent.childNodes) {
+            if (node.nodeType === 3) {
+                const data = node.data
+                let no = -1
+                for (let i = 0; i < data.length; i++) {
+                    if (SPACE.test(data[i])) {
+                        gap = true
+                        continue
+                    }
+                    if (no < 0) {
+                        no = nodes.length
+                        nodes.push(node)
+                        nodeNo.set(node, no)
+                    }
+                    if (gap && text) {
+                        text += ' '
+                        nodeOf.push(lastNo)
+                        offOf.push(lastOff)
+                    }
+                    gap = false
+                    text += data[i]
+                    nodeOf.push(lastNo = no)
+                    offOf.push(lastOff = i)
+                }
+            } else if (node.nodeType === 1) {
+                const name = node.localName
+                if (SKIPPED_TAGS.has(name) || node.classList.contains('mg-error')) continue
+                const block = GAP_TAGS.has(name)
+                if (block) gap = true
+                walk(node)
+                if (block) gap = true
+            }
         }
     }
-    return { text, before }
+    if (doc.body) walk(doc.body)
+    index = { text, nodes, nodeNo, nodeOf, offOf }
+    textIndexes.set(doc, index)
+    return index
+}
+
+/** The offset in [index]'s text of the first character at or after the
+ * boundary point ([container], [offset]). */
+const textOffsetAt = (index, container, offset) => {
+    let node = container, off = offset
+    if (container.nodeType !== 3) {
+        node = container.childNodes[offset]
+        if (!node) {
+            node = container
+            while (node && !node.nextSibling) node = node.parentNode
+            node = node?.nextSibling
+        }
+        off = 0
+        const walker = container.ownerDocument.createTreeWalker(container.ownerDocument.body)
+        walker.currentNode = node ?? container
+        while (node && !index.nodeNo.has(node)) node = walker.nextNode()
+    } else if (!index.nodeNo.has(node)) {
+        return textOffsetAt(index, node.parentNode, [...node.parentNode.childNodes].indexOf(node) + 1)
+    }
+    if (!node) return index.text.length
+    const no = index.nodeNo.get(node)
+    let lo = 0, hi = index.text.length
+    while (lo < hi) {
+        const mid = (lo + hi) >> 1
+        const before = index.nodeOf[mid] < no || (index.nodeOf[mid] === no && index.offOf[mid] < off)
+        if (before) lo = mid + 1
+        else hi = mid
+    }
+    return lo
+}
+
+/** The range over [from, to) of [index]'s text. */
+const textRange = (doc, index, from, to) => {
+    const range = doc.createRange()
+    range.setStart(index.nodes[index.nodeOf[from]], index.offOf[from])
+    range.setEnd(index.nodes[index.nodeOf[to - 1]], index.offOf[to - 1] + 1)
+    return range
+}
+
+/** What the app needs to find the text from the boundary point
+ * ([container], [offset]) of [doc]: up to 100 characters before it and 200
+ * from it. */
+const textFrom = (doc, container, offset) => {
+    const found = textIndexOf(doc)
+    const { text } = found
+    let at = textOffsetAt(found, container, offset)
+    while (text[at] === ' ') at++
+    return { before: text.slice(Math.max(0, at - 100), at), after: text.slice(at, at + 200) }
+}
+
+const TTS_MARK = 'mg-tts'
+const TTS_WORD = 'mg-tts-word'
+// The unit marked last, and the word in it.
+let ttsCache = null
+let ttsScrolling = false
+
+/** The word as a stronger mark: the link colour, nearly solid, multiplied
+ * into dark text on a light page and screened into light text on a dark one. */
+const drawWord = (rects, o) => {
+    const g = Overlayer.highlight(rects, o)
+    g.style.opacity = '.55'
+    g.style.mixBlendMode = options.theme.dark ? 'screen' : 'multiply'
+    return g
+}
+
+/** Whether [range]'s start is on the screen, or has no box to place. */
+const onScreen = (doc, range) => {
+    const rect = [...range.getClientRects()].find(r => r.width || r.height)
+    if (!rect) return true
+    const r = outerRect(doc, rect)
+    const x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2
+    return x >= 0 && x < innerWidth && y >= options.insets.top && y < innerHeight - options.insets.bottom
+}
+
+/** Marks the [nth] occurrence of the unit [text] in section [index] and, when
+ * [wordStart, wordEnd) is given, the word in it, then brings it into view:
+ * the page holding it when paged, a scroll only when it is off the screen
+ * when scrolled. Returns false, with nothing marked, if the section is not
+ * loaded or has no such text. */
+const ttsMark = (index, text, nth = 0, wordStart = -1, wordEnd = -1) => {
+    const content = view?.renderer?.getContents().find(c => c.index === index)
+    const { doc, overlayer } = content ?? {}
+    if (!overlayer || !text) {
+        ttsClear()
+        return false
+    }
+    let c = ttsCache
+    const theme = `${options.theme.link}${options.theme.dark}`
+    if (!(c && c.doc === doc && c.overlayer === overlayer && c.index === index && c.text === text
+        && c.nth === nth && c.theme === theme)) {
+        ttsClear()
+        const found = textIndexOf(doc)
+        let from = -1
+        for (let n = 0, i = 0; n <= nth; n++) {
+            const at = found.text.indexOf(text, i)
+            if (at < 0) break
+            from = at
+            i = at + text.length
+        }
+        if (from < 0) return false
+        try {
+            overlayer.add(TTS_MARK, textRange(doc, found, from, from + text.length),
+                Overlayer.highlight, { color: options.theme.link })
+        } catch (e) {
+            report('read aloud', e)
+            return false
+        }
+        c = ttsCache = { doc, overlayer, index, text, nth, theme, from, word: null }
+    }
+    const hasWord = wordStart >= 0 && wordEnd > wordStart
+    const word = hasWord ? `${wordStart}:${wordEnd}` : null
+    c.wordStart = wordStart
+    c.wordEnd = wordEnd
+    const found = textIndexOf(doc)
+    if (word !== c.word) {
+        c.word = word
+        overlayer.remove(TTS_WORD)
+        if (hasWord) {
+            const end = Math.min(wordEnd, text.length)
+            if (wordStart < end) overlayer.add(TTS_WORD, textRange(doc, found, c.from + wordStart, c.from + end),
+                drawWord, { color: options.theme.link })
+        }
+    }
+    const aim = hasWord && wordStart < text.length
+        ? textRange(doc, found, c.from + wordStart, c.from + Math.min(wordEnd, text.length))
+        : textRange(doc, found, c.from, c.from + 1)
+    if (!ttsScrolling && !onScreen(doc, aim)) {
+        ttsScrolling = true
+        Promise.resolve(view.renderer.scrollToAnchor?.(aim, false))
+            .catch(e => report('read aloud', e))
+            .finally(() => { ttsScrolling = false })
+    }
+    return true
+}
+const ttsClear = () => {
+    ttsCache = null
+    for (const { overlayer } of view.renderer.getContents()) {
+        overlayer?.remove(TTS_MARK)
+        overlayer?.remove(TTS_WORD)
+    }
+}
+/** The start of what is on the screen, to read aloud from. */
+const textAt = () => {
+    const range = view.lastLocation?.range
+    const doc = range?.startContainer.ownerDocument
+    const content = view.renderer.getContents().find(c => c.doc === doc)
+    if (!content) return { index: -1, before: '', after: '' }
+    return { index: content.index, ...textFrom(doc, range.startContainer, range.startOffset) }
 }
 
 // ---------------------------------------------------------------------------
@@ -1691,7 +1859,9 @@ globalThis.reader = {
     },
     toggleBookmark,
     details,
-    ttsMark, ttsClear, visibleText,
+    ttsMark, ttsClear, textAt,
+    // For the page tests: how many times a section's text has been indexed.
+    ttsStats: () => ({ indexes: textIndexBuilds }),
     // A section's HTML, to read aloud books the app can't unzip.
     sectionHtml: async index => {
         const doc = await view.book.sections[index]?.createDocument?.()
