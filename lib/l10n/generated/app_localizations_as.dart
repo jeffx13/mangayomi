@@ -2163,7 +2163,7 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String get clear_all_sources_msg =>
-      'ই এপ্লিকেশ্বনৰ সকলো উৎস সম্পূৰ্ণৰূপে মচি পেলাব। আপুনি নিশ্চিত যে আপুনি অব্যাহত ৰাখিব বিচাৰে?';
+      'ই এপ্লিকেশ্বনৰ সকলো উৎস সম্পূৰ্ণৰূপে মচি পেলাব।';
 
   @override
   String get clear_all_sources_confirm =>

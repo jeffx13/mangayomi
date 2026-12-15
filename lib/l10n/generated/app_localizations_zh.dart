@@ -2098,7 +2098,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get clear_all_sources => '清除所有来源';
 
   @override
-  String get clear_all_sources_msg => '你确定吗？所有来源将被清除';
+  String get clear_all_sources_msg => '清除所有来源，包括已安装的扩展。';
 
   @override
   String get clear_all_sources_confirm =>

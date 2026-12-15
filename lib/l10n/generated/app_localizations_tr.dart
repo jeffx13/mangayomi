@@ -2171,7 +2171,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get clear_all_sources_msg =>
-      'Bu, uygulamadaki tüm kaynakları tamamen temizleyecektir. Devam etmek istediğinizden emin misiniz?';
+      'Bu, uygulamadaki tüm kaynakları tamamen temizleyecektir.';
 
   @override
   String get clear_all_sources_confirm =>

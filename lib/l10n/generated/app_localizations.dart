@@ -1122,7 +1122,7 @@ abstract class AppLocalizations {
   /// No description provided for @tint_surfaces_with_palette_subtitle.
   ///
   /// In en, this message translates to:
-  /// **'Colors backgrounds, cards and bars with the chosen palette, as before. Off, they stay neutral and the palette only colours the accent.'**
+  /// **'Colors backgrounds, cards and bars with the chosen palette, as before. Off, they stay neutral and the palette only colors the accent.'**
   String get tint_surfaces_with_palette_subtitle;
 
   /// No description provided for @timestamp.
@@ -1380,7 +1380,7 @@ abstract class AppLocalizations {
   /// No description provided for @nsfw_sources.
   ///
   /// In en, this message translates to:
-  /// **'NSFW (+18) sources'**
+  /// **'NSFW (18+) sources'**
   String get nsfw_sources;
 
   /// No description provided for @nsfw_sources_show.
@@ -2988,7 +2988,7 @@ abstract class AppLocalizations {
   /// No description provided for @chapters_and_episode.
   ///
   /// In en, this message translates to:
-  /// **'Chapters and episode'**
+  /// **'Chapters and episodes'**
   String get chapters_and_episode;
 
   /// No description provided for @every_6_hours.
@@ -3828,7 +3828,7 @@ abstract class AppLocalizations {
   /// No description provided for @sources_settings.
   ///
   /// In en, this message translates to:
-  /// **'Sources settings'**
+  /// **'Source settings'**
   String get sources_settings;
 
   /// No description provided for @include_sensitive_settings.
@@ -3924,13 +3924,13 @@ abstract class AppLocalizations {
   /// No description provided for @manage_anime_repo_urls.
   ///
   /// In en, this message translates to:
-  /// **'Manage Anime Repo URLs'**
+  /// **'Manage anime repo URLs'**
   String get manage_anime_repo_urls;
 
   /// No description provided for @manage_novel_repo_urls.
   ///
   /// In en, this message translates to:
-  /// **'Manage Novel Repo URLs'**
+  /// **'Manage novel repo URLs'**
   String get manage_novel_repo_urls;
 
   /// No description provided for @url_cannot_be_empty.
@@ -3972,7 +3972,7 @@ abstract class AppLocalizations {
   /// No description provided for @clear_all_sources_msg.
   ///
   /// In en, this message translates to:
-  /// **'This will completely erase all sources of the application. Are you sure you want to continue?'**
+  /// **'Removes every source, installed extensions included.'**
   String get clear_all_sources_msg;
 
   /// No description provided for @clear_all_sources_confirm.
@@ -7650,7 +7650,7 @@ abstract class AppLocalizations {
   /// No description provided for @settings_novel_reader_summary.
   ///
   /// In en, this message translates to:
-  /// **'Font, page color, text to speech'**
+  /// **'Font, page color, read aloud'**
   String get settings_novel_reader_summary;
 
   /// No description provided for @settings_player_summary.

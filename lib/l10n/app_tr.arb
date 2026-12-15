@@ -475,7 +475,7 @@
   "repo_url": "Depo URL'si",
   "invalid_url_format": "Geçersiz URL formatı",
   "clear_all_sources": "Tüm kaynakları temizle",
-  "clear_all_sources_msg": "Bu, uygulamadaki tüm kaynakları tamamen temizleyecektir. Devam etmek istediğinizden emin misiniz?",
+  "clear_all_sources_msg": "Bu, uygulamadaki tüm kaynakları tamamen temizleyecektir.",
   "sources_cleared": "Kaynaklar temizlendi!",
   "repo_added": "Kaynak deposu eklendi!",
   "add_repo": "Depo ekle?",

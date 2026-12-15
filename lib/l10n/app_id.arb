@@ -475,7 +475,7 @@
   "repo_url": "URL repositori",
   "invalid_url_format": "Format URL tidak valid",
   "clear_all_sources": "Hapus semua sumber",
-  "clear_all_sources_msg": "Ini akan sepenuhnya menghapus semua sumber dari aplikasi. Apakah Anda yakin ingin melanjutkan?",
+  "clear_all_sources_msg": "Ini akan sepenuhnya menghapus semua sumber dari aplikasi.",
   "sources_cleared": "Sumber dihapus!",
   "repo_added": "Repositori sumber ditambahkan!",
   "add_repo": "Tambahkan repositori?",

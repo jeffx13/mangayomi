@@ -2165,7 +2165,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get clear_all_sources_msg =>
-      'यह एप्लिकेशन के सभी स्रोतों को पूरी तरह से मिटा देगा। क्या आप सुनिश्चित हैं कि आप जारी रखना चाहते हैं?';
+      'यह एप्लिकेशन के सभी स्रोतों को पूरी तरह से मिटा देगा।';
 
   @override
   String get clear_all_sources_confirm =>

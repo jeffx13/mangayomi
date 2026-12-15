@@ -2161,7 +2161,7 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get clear_all_sources_msg =>
-      'สิ่งนี้จะล้างแหล่งข้อมูลทั้งหมดในแอปอย่างสมบูรณ์ คุณแน่ใจหรือไม่ว่าต้องการดำเนินการต่อ?';
+      'สิ่งนี้จะล้างแหล่งข้อมูลทั้งหมดในแอปอย่างสมบูรณ์';
 
   @override
   String get clear_all_sources_confirm =>

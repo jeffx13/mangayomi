@@ -11,7 +11,7 @@ import 'package:mangayomi/utils/date.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mangayomi/models/sync_preference.dart';
 import 'package:mangayomi/modules/more/settings/sync/device_sync/join_host.dart';
-import 'package:mangayomi/modules/more/settings/sync/widgets/sync_listile.dart';
+import 'package:mangayomi/modules/more/widgets/dialog_actions.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/services/sync_server.dart';
 import 'package:mangayomi/utils/log/logger.dart';
@@ -72,11 +72,31 @@ class SyncScreen extends ConsumerWidget {
                   title: l10n.services,
                   children: [
                     if (!withHost)
-                      SyncListile(
-                        onTap: () =>
-                            _showDialogLogin(context, ref, syncPreference),
-                        id: 1,
-                        preference: syncPreference,
+                      ShioriSettingRow(
+                        icon: Symbols.dns_rounded,
+                        title: l10n.sync_server,
+                        subtitle: !syncPreference.signedIn
+                            ? l10n.login
+                            : (syncPreference.server ?? '').isEmpty
+                            ? l10n.log_out
+                            : syncPreference.server,
+                        trailing: syncPreference.signedIn
+                            ? Icon(
+                                Symbols.check_circle_rounded,
+                                fill: 1,
+                                color:
+                                    context.shiori.color.completed.foreground,
+                              )
+                            : const Icon(Symbols.chevron_forward_rounded),
+                        onTap: () => syncPreference.signedIn
+                            ? showLogOutDialog(
+                                context,
+                                serviceName: l10n.sync_server,
+                                onLogOut: () => ref
+                                    .read(synchingProvider(syncId: 1).notifier)
+                                    .logout(),
+                              )
+                            : _showDialogLogin(context, ref, syncPreference),
                       ),
                     ShioriSettingRow(
                       icon: Symbols.devices_rounded,

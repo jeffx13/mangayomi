@@ -2188,7 +2188,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get clear_all_sources_msg =>
-      'Это полностью очистит все источники приложения. Вы уверены, что хотите продолжить?';
+      'Это полностью очистит все источники приложения.';
 
   @override
   String get clear_all_sources_confirm =>

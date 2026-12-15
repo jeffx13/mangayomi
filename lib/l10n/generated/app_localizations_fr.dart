@@ -2186,7 +2186,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get clear_all_sources_msg =>
-      'Cela effacera complètement toutes les sources de l\'application. Êtes-vous sûr de vouloir continuer ?';
+      'Cela effacera complètement toutes les sources de l\'application.';
 
   @override
   String get clear_all_sources_confirm =>

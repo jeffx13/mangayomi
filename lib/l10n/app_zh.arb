@@ -532,7 +532,7 @@
   "repo_url_hint": "仓库索引或其网站地址",
   "invalid_repo_source": "无效的源，请移除",
   "clear_all_sources": "清除所有来源",
-  "clear_all_sources_msg": "你确定吗？所有来源将被清除",
+  "clear_all_sources_msg": "清除所有来源，包括已安装的扩展。",
   "clear_all_sources_confirm": "这会清除所有来源，包括已安装的扩展和你在代码编辑器中编写的扩展，且无法撤销。要继续吗？",
   "sources_cleared": "来源已清除",
   "repo_added": "库已添加",

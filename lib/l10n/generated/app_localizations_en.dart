@@ -606,7 +606,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tint_surfaces_with_palette_subtitle =>
-      'Colors backgrounds, cards and bars with the chosen palette, as before. Off, they stay neutral and the palette only colours the accent.';
+      'Colors backgrounds, cards and bars with the chosen palette, as before. Off, they stay neutral and the palette only colors the accent.';
 
   @override
   String get timestamp => 'Timestamp';
@@ -743,7 +743,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get only_include_pinned_sources => 'Only include pinned sources';
 
   @override
-  String get nsfw_sources => 'NSFW (+18) sources';
+  String get nsfw_sources => 'NSFW (18+) sources';
 
   @override
   String get nsfw_sources_show => 'Show in sources and extensions lists';
@@ -1627,7 +1627,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get library_entries => 'Library entries';
 
   @override
-  String get chapters_and_episode => 'Chapters and episode';
+  String get chapters_and_episode => 'Chapters and episodes';
 
   @override
   String get every_6_hours => 'Every 6 hours';
@@ -2090,7 +2090,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get app_settings => 'App settings';
 
   @override
-  String get sources_settings => 'Sources settings';
+  String get sources_settings => 'Source settings';
 
   @override
   String get include_sensitive_settings =>
@@ -2143,10 +2143,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get manage_manga_repo_urls => 'Manage manga repo URLs';
 
   @override
-  String get manage_anime_repo_urls => 'Manage Anime Repo URLs';
+  String get manage_anime_repo_urls => 'Manage anime repo URLs';
 
   @override
-  String get manage_novel_repo_urls => 'Manage Novel Repo URLs';
+  String get manage_novel_repo_urls => 'Manage novel repo URLs';
 
   @override
   String get url_cannot_be_empty => 'URL cannot be empty';
@@ -2168,7 +2168,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get clear_all_sources_msg =>
-      'This will completely erase all sources of the application. Are you sure you want to continue?';
+      'Removes every source, installed extensions included.';
 
   @override
   String get clear_all_sources_confirm =>
@@ -4292,8 +4292,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settings_appearance_summary => 'Theme, palette, navigation, type';
 
   @override
-  String get settings_novel_reader_summary =>
-      'Font, page color, text to speech';
+  String get settings_novel_reader_summary => 'Font, page color, read aloud';
 
   @override
   String get settings_player_summary => 'Playback, subtitles, audio, decoder';

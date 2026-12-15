@@ -2165,7 +2165,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get clear_all_sources_msg =>
-      'Ini akan sepenuhnya menghapus semua sumber dari aplikasi. Apakah Anda yakin ingin melanjutkan?';
+      'Ini akan sepenuhnya menghapus semua sumber dari aplikasi.';
 
   @override
   String get clear_all_sources_confirm =>

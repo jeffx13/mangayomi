@@ -110,7 +110,7 @@ class ShioriSettingRow extends StatelessWidget {
         title: Text(title, style: destructive ? TextStyle(color: error) : null),
         subtitle: subtitle == null || subtitle!.isEmpty
             ? null
-            : Text(subtitle!, maxLines: 3, overflow: TextOverflow.ellipsis),
+            : Text(subtitle!, maxLines: 6, overflow: TextOverflow.ellipsis),
         trailing: trailing,
         minTileHeight: tokens.density.rowHeight,
         onTap: onTap,
@@ -145,7 +145,7 @@ class ShioriSwitchRow extends StatelessWidget {
     final tokens = context.shiori;
     final subtitleText = subtitle == null || subtitle!.isEmpty
         ? null
-        : Text(subtitle!, maxLines: 3, overflow: TextOverflow.ellipsis);
+        : Text(subtitle!, maxLines: 6, overflow: TextOverflow.ellipsis);
     if (tokens.density == ShioriDensity.tv) {
       // Material's switch keeps its phone size beside text a third larger,
       // too small to read across a room. On TV the row draws it scaled, and
@@ -396,7 +396,7 @@ class ShioriSliderRow extends StatelessWidget {
                       if (subtitle != null)
                         Text(
                           subtitle!,
-                          maxLines: 3,
+                          maxLines: 6,
                           overflow: TextOverflow.ellipsis,
                           style: tokens.text.meta.copyWith(color: c.fgMuted),
                         ),

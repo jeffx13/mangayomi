@@ -41,11 +41,12 @@ class MoreScreenState extends ConsumerState<MoreScreen> {
           children: [
             SizedBox(height: MediaQuery.paddingOf(context).top),
             Padding(
+              // As high as the other tabs' titles.
               padding: const EdgeInsets.fromLTRB(
                 ShioriSpace.s16,
-                ShioriSpace.s16,
-                ShioriSpace.s16,
                 ShioriSpace.s8,
+                ShioriSpace.s16,
+                ShioriSpace.s16,
               ),
               child: Align(
                 alignment: AlignmentDirectional.centerStart,

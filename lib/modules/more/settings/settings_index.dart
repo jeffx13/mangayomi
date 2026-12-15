@@ -885,6 +885,12 @@ final settingsIndex = <SettingsEntry>[
     route: '/sync',
   ),
   SettingsEntry(
+    title: (l) => l.sync_server,
+    section: (l) => l.syncing,
+    group: (l) => l.services,
+    route: '/sync',
+  ),
+  SettingsEntry(
     title: (l) => l.sync_on,
     section: (l) => l.syncing,
     group: (l) => l.sync_section_general,

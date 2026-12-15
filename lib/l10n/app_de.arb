@@ -703,7 +703,7 @@
   "repo_url": "Repository-URL",
   "invalid_url_format": "Ungültiges URL-Format",
   "clear_all_sources": "Alle Quellen löschen",
-  "clear_all_sources_msg": "Dies wird alle Quellen der Anwendung vollständig löschen. Möchten Sie wirklich fortfahren?",
+  "clear_all_sources_msg": "Dies wird alle Quellen der Anwendung vollständig löschen.",
   "sources_cleared": "Quellen gelöscht!",
   "add_repo": "Repository hinzufügen?",
   "extension_notes": "Hinweis: {notes}",

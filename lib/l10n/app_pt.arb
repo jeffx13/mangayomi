@@ -475,7 +475,7 @@
   "repo_url": "URL do repositório",
   "invalid_url_format": "Formato de URL inválido",
   "clear_all_sources": "Limpar todas as fontes",
-  "clear_all_sources_msg": "Isso limpará completamente todas as fontes do aplicativo. Tem certeza de que deseja continuar?",
+  "clear_all_sources_msg": "Isso limpará completamente todas as fontes do aplicativo.",
   "sources_cleared": "Fontes limpas!",
   "repo_added": "Repositório de fontes adicionado!",
   "add_repo": "Adicionar repositório?",

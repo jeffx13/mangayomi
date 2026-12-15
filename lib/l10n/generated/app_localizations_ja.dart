@@ -723,7 +723,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get only_include_pinned_sources => 'ピン留め済みソースのみを含める';
 
   @override
-  String get nsfw_sources => 'NSFW (+18) ソース';
+  String get nsfw_sources => 'NSFW (18+) ソース';
 
   @override
   String get nsfw_sources_show => 'ソースと拡張機能のリストに表示';
@@ -2116,8 +2116,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get clear_all_sources => 'すべてのソースをクリア';
 
   @override
-  String get clear_all_sources_msg =>
-      'これによりアプリケーションのすべてのソースが完全に削除されます。続行してもよろしいですか？';
+  String get clear_all_sources_msg => 'インストール済みの拡張機能を含め、すべてのソースを削除します。';
 
   @override
   String get clear_all_sources_confirm =>

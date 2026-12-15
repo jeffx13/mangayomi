@@ -2185,7 +2185,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get clear_all_sources_msg =>
-      'Questo cancellerà completamente tutte le fonti dall\'app. Sei sicuro di voler continuare?';
+      'Questo cancellerà completamente tutte le fonti dall\'app.';
 
   @override
   String get clear_all_sources_confirm =>

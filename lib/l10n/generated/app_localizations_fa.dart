@@ -2173,7 +2173,7 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get clear_all_sources_msg =>
-      'با این کار تمام منابع برنامه به‌طور کامل پاک خواهند شد. آیا مطمئن هستید که می‌خواهید ادامه دهید؟';
+      'با این کار تمام منابع برنامه به‌طور کامل پاک خواهند شد.';
 
   @override
   String get clear_all_sources_confirm =>

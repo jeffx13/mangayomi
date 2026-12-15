@@ -2180,7 +2180,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get clear_all_sources_msg =>
-      'Dies wird alle Quellen der Anwendung vollständig löschen. Möchten Sie wirklich fortfahren?';
+      'Dies wird alle Quellen der Anwendung vollständig löschen.';
 
   @override
   String get clear_all_sources_confirm =>

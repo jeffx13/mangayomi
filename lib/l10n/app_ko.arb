@@ -815,7 +815,7 @@
   "repo_url_hint": "저장소 색인 또는 해당 사이트 주소",
   "invalid_repo_source": "잘못된 소스입니다. 삭제하세요",
   "clear_all_sources": "모든 소스 지우기",
-  "clear_all_sources_msg": "애플리케이션의 모든 소스가 완전히 삭제됩니다. 계속하시겠습니까?",
+  "clear_all_sources_msg": "설치된 확장 프로그램을 포함해 모든 소스를 삭제합니다.",
   "clear_all_sources_confirm": "설치된 확장 프로그램과 코드 편집기에서 직접 작성한 확장 프로그램을 포함해 모든 소스가 삭제됩니다. 되돌릴 수 없습니다. 계속하시겠습니까?",
   "sources_cleared": "소스가 모두 지워졌습니다!",
   "repo_added": "소스 저장소가 추가되었습니다!",

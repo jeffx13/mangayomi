@@ -2171,7 +2171,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get clear_all_sources_msg =>
-      'سيؤدي هذا إلى مسح جميع مصادر التطبيق تمامًا. هل أنت متأكد أنك تريد المتابعة؟';
+      'سيؤدي هذا إلى مسح جميع مصادر التطبيق تمامًا.';
 
   @override
   String get clear_all_sources_confirm =>

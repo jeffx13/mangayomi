@@ -2187,7 +2187,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get clear_all_sources_msg =>
-      'Esto borrará completamente todas las fuentes de la aplicación. ¿Estás seguro de que deseas continuar?';
+      'Esto borrará completamente todas las fuentes de la aplicación.';
 
   @override
   String get clear_all_sources_confirm =>
@@ -8522,7 +8522,7 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
 
   @override
   String get clear_all_sources_msg =>
-      'Esto borrará completamente todas las fuentes de la aplicación. ¿Estás seguro de que deseas continuar?';
+      'Esto borrará completamente todas las fuentes de la aplicación.';
 
   @override
   String get sources_cleared => '¡Fuentes borradas!';

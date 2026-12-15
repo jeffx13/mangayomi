@@ -2180,7 +2180,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get clear_all_sources_msg =>
-      'Isso limpará completamente todas as fontes do aplicativo. Tem certeza de que deseja continuar?';
+      'Isso limpará completamente todas as fontes do aplicativo.';
 
   @override
   String get clear_all_sources_confirm =>
@@ -8503,7 +8503,7 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get clear_all_sources_msg =>
-      'Isso limpará completamente todas as fontes do aplicativo. Tem certeza de que deseja continuar?';
+      'Isso limpará completamente todas as fontes do aplicativo.';
 
   @override
   String get sources_cleared => 'Fontes limpas!';

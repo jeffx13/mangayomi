@@ -2121,7 +2121,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get clear_all_sources => '모든 소스 지우기';
 
   @override
-  String get clear_all_sources_msg => '애플리케이션의 모든 소스가 완전히 삭제됩니다. 계속하시겠습니까?';
+  String get clear_all_sources_msg => '설치된 확장 프로그램을 포함해 모든 소스를 삭제합니다.';
 
   @override
   String get clear_all_sources_confirm =>

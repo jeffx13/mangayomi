@@ -425,7 +425,7 @@
   "repo_url": "URL du dépôt",
   "invalid_url_format": "Format d'URL invalide",
   "clear_all_sources": "Effacer toutes les sources",
-  "clear_all_sources_msg": "Cela effacera complètement toutes les sources de l'application. Êtes-vous sûr de vouloir continuer ?",
+  "clear_all_sources_msg": "Cela effacera complètement toutes les sources de l'application.",
   "sources_cleared": "Sources effacées !",
   "repo_added": "Dépôt de sources ajouté !",
   "repo_already_exists": "Le dépôt existe déjà !",
