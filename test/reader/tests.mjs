@@ -584,6 +584,7 @@ test("a highlight the app takes back is erased, and drawn again when it returns"
     assert.deepEqual(r, { erased: true, back: true })
 })
 
+
 test('a search sends each chapter its hits, then says it is done', async (page, assert) => {
     const r = await page.evaluate(async () => {
         const at = t.at()
@@ -821,6 +822,42 @@ test("a word's sentence keeps past abbreviations and numbers, and near the word"
     assert.equal(r.quay, 'Then Mr. Pickwick saw the lanterns by the quay, e.g. three of them, glowing 3.5 miles off.')
     assert.ok(r.zephyr.includes('zephyr') && r.zephyr.length <= 406, r.zephyr)
     assert.ok(r.runOn.includes(` ${r.zephyr} `), 'whole words from the paragraph')
+})
+
+test("a word's sentence takes the quotes that close it, and ends at no ellipsis or initial", async (page, assert) => {
+    await page.evaluate(chapterHelpers)
+    const r = await page.evaluate(async () => {
+        const doc = await t.openChapter(`<p>He ran. “Where are you going?” she asked.</p>
+            <p>她笑了。他说：“你好。”然后他走了。</p>
+            <p>She said... maybe later. Wait...what? Yes.</p>
+            <p>Then U.S. troops left. J. K. Rowling wrote it. He turned on the light, then turned around.</p>`)
+        const ask = async (text, nth = 0) => {
+            const at = t.at()
+            t.select(doc, text, nth)
+            const m = await t.until(() => t.since(at, 'lookup')[0], 'the card')
+            reader.hideMenu()
+            return [m.context, m.contextAt]
+        }
+        const out = {}
+        for (const [word, nth] of [['asked'], ['你好'], ['走'], ['maybe'], ['what'], ['troops'], ['wrote'], ['turned', 1]]) {
+            out[word] = await ask(word, nth)
+        }
+        reader.endLookup()
+        const at = t.at()
+        t.select(doc, 'turned around')
+        out.phrase = await t.until(() => t.since(at, 'prefetch')[0], 'the prefetch')
+        return out
+    })
+    assert.deepEqual(r.asked, ['“Where are you going?” she asked.', 27])
+    assert.deepEqual(r['你好'], ['他说：“你好。”', 4])
+    assert.deepEqual(r['走'], ['然后他走了。', 3])
+    assert.deepEqual(r.maybe, ['She said... maybe later.', 12])
+    assert.deepEqual(r.what, ['Wait...what?', 7])
+    assert.deepEqual(r.troops, ['Then U.S. troops left.', 10])
+    assert.deepEqual(r.wrote, ['J. K. Rowling wrote it.', 14])
+    assert.deepEqual(r.turned, ['He turned on the light, then turned around.', 29])
+    assert.equal(r.phrase.context, 'He turned on the light, then turned around.')
+    assert.equal(r.phrase.contextAt, 29)
 })
 
 test('the same words keep one highlight', async (page, assert) => {

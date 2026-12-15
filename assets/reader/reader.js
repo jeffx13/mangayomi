@@ -1005,7 +1005,7 @@ const onSelection = (doc, index) => {
         const text = selectionText(range)
         if (lookup || (options.instantLookup && isWord(text))) lookUp(doc, index, range, null)
         else if (hasWords(text) && isShort(text)) {
-            post('prefetch', { text, lang: langOf(doc), context: tryOr(() => sentenceOf(range), text) })
+            post('prefetch', { text, lang: langOf(doc), ...tryOr(() => sentenceOf(range), { context: text, contextAt: 0 }) })
         }
         showSelectionMenu(doc, index, range)
     }, lookup && !collapsed ? 400 : 140)
@@ -1048,14 +1048,14 @@ const lookUp = (doc, index, range, side) => {
     // throws, which must not leave a lookup without a card.
     const rects = tryOr(() => [...range.getClientRects()]
         .filter(r => r.width || r.height).map(r => outerRect(doc, r)), [])
-    const context = tryOr(() => sentenceOf(range), text)
+    const { context, contextAt } = tryOr(() => sentenceOf(range), { context: text, contextAt: 0 })
     // A note's words have no place in the book to come back to.
     const cfi = inNote(doc) ? null : tryOr(() => toStored(view.getCFI(index, range), index, range), null)
     unmarkLookup()
     lookup = { doc, text, range, marked: null }
     const top = rects[0]?.top, bottom = rects.at(-1)?.bottom
     post('lookup', {
-        text, side, context,
+        text, side, context, contextAt,
         lang: langOf(doc),
         // Show the card on the other half of the screen, clear of the words.
         lower: rects.length > 0 && (top + bottom) / 2 > innerHeight / 2,
@@ -1174,41 +1174,73 @@ const copyText = range => {
         .replace(/ ?\n[\s]*/g, '\n').trim()
 }
 
-const sentenceStops = ['.', '!', '?', '。', '！', '？']
+const STOPS = new Set(['.', '!', '?', '…', '؟', '۔', '।', '。', '！', '？', '｡'])
+const WIDE_STOPS = new Set(['。', '！', '？', '｡'])
+const CLOSERS = new Set(['"', "'", '”', '’', '»', '›', ')', ']', '）', '」', '』', '】', '》', '〉'])
+const OPENERS = new Set(['"', "'", '“', '‘', '«', '‹', '(', '[', '（', '「', '『', '【', '《', '¿', '¡'])
+const ABBREVIATIONS = new Set(['mr', 'mrs', 'ms', 'dr', 'prof', 'st', 'jr', 'sr', 'vs', 'mt', 'capt',
+    'col', 'gen', 'lt', 'sgt', 'rev', 'hon', 'fig', 'vol', 'no', 'pp', 'cf'])
 
-/** Whether text[i] ends a sentence: not the dot of "Mr.", "e.g. this" or
- * "3.5". */
-const endsSentence = (text, i) => {
-    if (!sentenceStops.includes(text[i])) return false
-    if (text[i] !== '.') return true
-    if (/^\s*[\p{Ll}\d]/u.test(text.slice(i + 1, i + 4))) return false
-    return !/(^|\s)(Mr|Mrs|Ms|Dr|St|Jr|Sr|vs)$/.test(text.slice(Math.max(0, i - 4), i))
+/** Whether the stop marks at [mark, end) close a sentence, the next word
+ * starting at [next]. The rules of the app's read aloud (sentences.dart). */
+const closesSentence = (text, mark, end, next) => {
+    while (next < text.length && OPENERS.has(text[next])) next++
+    if (next >= text.length) return true
+    const first = text[next]
+    // "Really?" he said.
+    if (first !== first.toUpperCase()) return false
+    if (end - mark > 1 || text[mark] !== '.') return true
+    const word = /\p{L}+$/u.exec(text.slice(Math.max(0, mark - 12), mark))?.[0] ?? ''
+    const lower = word.toLowerCase()
+    // No. 5, but "No. I won't."
+    if (lower === 'no') return !/\d/.test(first)
+    // An initial: J. R. R. Tolkien.
+    return !ABBREVIATIONS.has(lower) && !(word.length === 1 && word !== lower)
 }
 
 /** Returns the sentence containing [range], at most 200 characters either
- * side of the words, for the lookup card. */
+ * side of the words, for the lookup card, and the words' offset in it. */
 const sentenceOf = range => {
     const word = selectionText(range)
     const block = range.startContainer.parentElement?.closest('p, li, dd, blockquote, h1, h2, h3, h4, h5, h6, div')
-    if (!block) return word
+    if (!block) return { context: word, contextAt: 0 }
     const text = squash(block.textContent)
     // The offset of this selection, not of the word's first occurrence.
     const before = range.cloneRange()
     before.setStart(block, 0)
     before.setEnd(range.startContainer, range.startOffset)
-    const at = squash(before.toString()).length
+    const picked = squash(range.toString())
+    const at = squash(before.toString()).length + picked.length - picked.trimStart().length
     const from = Math.max(0, at - 200)
     const to = Math.min(text.length, at + word.length + 200)
-    let start = at
-    while (start > from && !endsSentence(text, start - 1)) start--
-    let end = at + word.length
-    while (end < to && !endsSentence(text, end)) end++
-    if (end < text.length && endsSentence(text, end)) end++
+    let start = from, end = to
+    for (let i = from; i < to; i++) {
+        if (!STOPS.has(text[i])) continue
+        let stop = i + 1
+        while (stop < text.length && STOPS.has(text[stop])) stop++
+        let after = stop
+        while (after < text.length && CLOSERS.has(text[after])) after++
+        let next = after
+        while (next < text.length && text[next] === ' ') next++
+        const ends = next >= text.length || [...text.slice(i, stop)].some(c => WIDE_STOPS.has(c))
+            || (next > after && closesSentence(text, i, stop, next))
+        if (ends && i >= at + word.length) {
+            end = after
+            break
+        }
+        if (ends && next <= at) start = next
+        i = after - 1
+    }
     let sentence = text.slice(start, end)
     // A sentence cut short starts and ends with whole words.
-    if (start === from && from > 0) sentence = sentence.replace(/^\S*\s/, '')
+    if (start === from && from > 0) {
+        const whole = sentence.replace(/^\S*\s/, '')
+        start += sentence.length - whole.length
+        sentence = whole
+    }
     if (end === to && to < text.length) sentence = sentence.replace(/\s\S*$/, '')
-    return sentence.trim()
+    const lead = sentence.length - sentence.trimStart().length
+    return { context: sentence.trim(), contextAt: Math.max(0, at - start - lead) }
 }
 
 const showSelectionMenu = (doc, index, range) => {
