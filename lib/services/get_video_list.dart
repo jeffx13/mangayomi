@@ -24,7 +24,6 @@ import 'package:path/path.dart' as p;
 import '../models/source.dart';
 
 import 'package:mangayomi/utils/error_toast.dart';
-import 'package:mangayomi/utils/localized_message.dart';
 part 'get_video_list.g.dart';
 
 @riverpod
@@ -66,15 +65,12 @@ Future<(List<Video>, bool, List<String>, Directory?)> getVideoList(
         break;
       }
     }
-    final resolvedArchivePath = episode.archivePath?.isNotEmpty ?? false
-        ? await resolveLocalArchivePath(episode.archivePath!)
-        : null;
-    // A file iCloud Drive keeps off the device is downloaded before it plays.
-    if (isLocalArchive &&
-        (resolvedArchivePath == null ||
-            !await bringLocalFile(resolvedArchivePath))) {
-      throw Exception(localizedMessage((l10n) => l10n.file_not_downloaded));
-    }
+    final archivePath = episode.archivePath ?? '';
+    final resolvedArchivePath = isLocalArchive
+        ? await bringLocalFile(episode)
+        : archivePath.isEmpty
+        ? null
+        : await resolveLocalArchivePath(archivePath);
     List<String> infoHashes = [];
     if (downloadedDirectory != null || isLocalArchive) {
       final animeDir =

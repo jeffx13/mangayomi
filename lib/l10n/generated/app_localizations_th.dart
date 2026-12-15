@@ -5097,7 +5097,7 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String book_file_missing(String folder) {
-    return 'This book\'s file is not in “$folder”: it was moved, renamed or deleted.';
+    return 'The file is not in “$folder”: it was moved, renamed or deleted.';
   }
 
   @override
@@ -5122,12 +5122,12 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String book_folder_not_set_up(String folder) {
-    return 'Not on this device: the folder “$folder” isn\'t set up here. Add the folder this book is in, and it opens.';
+    return 'Not on this device: the folder “$folder” isn\'t set up here. Add the folder this is in, and it opens.';
   }
 
   @override
   String get book_still_downloading =>
-      'iCloud is still downloading this book. Try again in a moment.';
+      'iCloud is still downloading the file. Try again in a moment.';
 
   @override
   String get local_icloud_download_failed =>

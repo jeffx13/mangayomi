@@ -11,6 +11,8 @@ import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/services/chapter_cache.dart';
 import 'package:mangayomi/services/get_chapter_pages.dart';
+import 'package:mangayomi/services/local_books/open_messages.dart';
+import 'package:mangayomi/services/local_books/open_rules.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
@@ -31,7 +33,7 @@ class MangaReaderView extends ConsumerWidget {
     Future<void> retry() async {
       final chapter = await chapterRepository.findById(chapterId);
       if (chapter != null) {
-        await ChapterCache().remove(chapter);
+        await ChapterCache().expire(chapter);
         ref.invalidate(getChapterPagesProvider(chapter: chapter));
       }
       ref.invalidate(mangaReaderProvider(chapterId));
@@ -70,6 +72,30 @@ class MangaReaderView extends ConsumerWidget {
             ),
           );
         }
+        if (error is LocalFileUnavailable) {
+          final folders = switch (error.problem) {
+            LocalFileProblem.folderNotSetUp => l10n.set_up_folders,
+            LocalFileProblem.folderUnreachable => l10n.repick_folder,
+            _ => null,
+          };
+          return scaffoldWith(
+            context,
+            ref,
+            stored,
+            ErrorState(
+              message: '$error',
+              onRetry: retry,
+              secondaryLabel: folders,
+              secondaryIcon: Symbols.folder_open_rounded,
+              onSecondary: folders == null
+                  ? null
+                  : () async {
+                      await context.push('/downloads');
+                      if (context.mounted) await retry();
+                    },
+            ),
+          );
+        }
         return scaffoldWith(
           context,
           ref,
@@ -87,8 +113,7 @@ class MangaReaderView extends ConsumerWidget {
         final chapter = data.chapter;
         final model = data.pages;
 
-        if (model.pageUrls.isEmpty &&
-            !(chapter.manga.value?.isLocalArchive ?? false)) {
+        if (model.pageUrls.isEmpty) {
           // No pages is a failure like any other: say so, and offer to retry or
           // to open the source's page.
           return scaffoldWith(

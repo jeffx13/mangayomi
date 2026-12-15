@@ -4995,7 +4995,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String book_file_missing(String folder) {
-    return '「$folder」にこの本のファイルがありません。移動、名前の変更、削除されたようです。';
+    return '「$folder」にファイルがありません。移動、名前の変更、削除されたようです。';
   }
 
   @override
@@ -5020,12 +5020,12 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String book_folder_not_set_up(String folder) {
-    return 'このデバイスにはありません。フォルダ「$folder」が設定されていません。この本があるフォルダを追加すると開けます。';
+    return 'このデバイスにはありません。フォルダ「$folder」が設定されていません。このファイルがあるフォルダを追加すると開けます。';
   }
 
   @override
   String get book_still_downloading =>
-      'iCloud がまだこの本をダウンロード中です。しばらくしてからもう一度お試しください。';
+      'iCloud がまだファイルをダウンロード中です。しばらくしてからもう一度お試しください。';
 
   @override
   String get local_icloud_download_failed =>

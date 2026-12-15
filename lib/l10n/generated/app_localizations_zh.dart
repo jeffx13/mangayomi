@@ -4934,7 +4934,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String book_file_missing(String folder) {
-    return '“$folder”中找不到这本书的文件：它被移动、重命名或删除了。';
+    return '“$folder”中找不到该文件：它被移动、重命名或删除了。';
   }
 
   @override
@@ -4959,11 +4959,11 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String book_folder_not_set_up(String folder) {
-    return '不在此设备上：此设备尚未设置文件夹“$folder”。添加这本书所在的文件夹后即可打开。';
+    return '不在此设备上：此设备尚未设置文件夹“$folder”。添加它所在的文件夹后即可打开。';
   }
 
   @override
-  String get book_still_downloading => 'iCloud 仍在下载这本书。请稍后再试。';
+  String get book_still_downloading => 'iCloud 仍在下载该文件。请稍后再试。';
 
   @override
   String get local_icloud_download_failed => 'iCloud 无法下载这本书。请检查网络连接后重试。';

@@ -9059,7 +9059,7 @@ abstract class AppLocalizations {
   /// No description provided for @book_file_missing.
   ///
   /// In en, this message translates to:
-  /// **'This book\'s file is not in “{folder}”: it was moved, renamed or deleted.'**
+  /// **'The file is not in “{folder}”: it was moved, renamed or deleted.'**
   String book_file_missing(String folder);
 
   /// No description provided for @local_title_missing.
@@ -9095,13 +9095,13 @@ abstract class AppLocalizations {
   /// No description provided for @book_folder_not_set_up.
   ///
   /// In en, this message translates to:
-  /// **'Not on this device: the folder “{folder}” isn\'t set up here. Add the folder this book is in, and it opens.'**
+  /// **'Not on this device: the folder “{folder}” isn\'t set up here. Add the folder this is in, and it opens.'**
   String book_folder_not_set_up(String folder);
 
   /// No description provided for @book_still_downloading.
   ///
   /// In en, this message translates to:
-  /// **'iCloud is still downloading this book. Try again in a moment.'**
+  /// **'iCloud is still downloading the file. Try again in a moment.'**
   String get book_still_downloading;
 
   /// No description provided for @local_icloud_download_failed.

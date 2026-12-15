@@ -6,6 +6,7 @@ import 'package:mangayomi/services/archive_reader/models/models.dart';
 import 'package:mangayomi/src/rust/api/rar.dart';
 import 'package:mangayomi/utils/downloaded_page_file.dart';
 import 'package:mangayomi/utils/error_toast.dart';
+import 'package:mangayomi/utils/reg_exp_matcher.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:path/path.dart' as p;
 part 'archive_reader_providers.g.dart';
@@ -32,11 +33,6 @@ Future<(String, LocalExtensionType, Uint8List, String)> getArchivesDataFromFile(
   String path,
 ) async {
   return _extractArchiveMetadata(path);
-}
-
-@riverpod
-Future<LocalArchive> getArchiveDataFromFile(Ref ref, String path) async {
-  return _extractArchive(path);
 }
 
 /// Extract only metadata (cover) from all archives in a directory (recursive)
@@ -205,126 +201,73 @@ bool _isHiddenSystemFile(String path) {
   return name.startsWith('.');
 }
 
-/// Extract full archive with all images
-Future<LocalArchive> _extractArchive(String path) async {
-  try {
-    // Handle directory of images
-    if (await Directory(path).exists()) {
-      return await _extractFromImageFolder(path);
-    }
-
-    final extensionType = _getArchiveType(path);
-    if (extensionType == LocalExtensionType.cbr ||
-        extensionType == LocalExtensionType.rar) {
-      final rarData = await extractRarArchive(archivePath: path);
-      return LocalArchive()
-        ..path = path
-        ..extensionType = extensionType
-        ..name = rarData.name
-        ..coverImage = rarData.coverImage
-        ..images = rarData.images
-            .map(
-              (img) => LocalImage()
-                ..name = img.name
-                ..image = img.image,
-            )
-            .toList();
-    }
-
-    // Handle archive file (CBZ/ZIP/CBT/TAR)
-    return await compute(_extractFromArchiveFile, path);
-  } catch (e) {
-    if (kDebugMode) {
-      debugPrint('Error extracting archive from $path: $e');
-    }
-    rethrow;
-  }
+/// The pictures of the folder at [path], in reading order.
+Future<List<String>> imageFolderPages(String path) async {
+  final pages = [
+    await for (final entity in Directory(path).list())
+      if (entity is File && _isImageFile(entity.path)) entity.path,
+  ]..sort(compareArchiveReaderPaths);
+  if (pages.isEmpty) throw Exception('No images found in folder: $path');
+  return pages;
 }
 
-/// Extract images from a folder
-///
-/// Unlike the archive-file case, these pages already exist as standalone
-/// files on disk - there's no need to read every one of them into memory
-/// just to hand the bytes back to a caller who's only going to write them
-/// back out to a temp file to get a path again. Only the first file (the
-/// cover) is actually read; every other [LocalImage] carries its real [path]
-/// instead of [image], and callers read the file directly when they need it.
-Future<LocalArchive> _extractFromImageFolder(String path) async {
-  final dir = Directory(path);
-  final imageFiles =
-      await dir
-            .list()
-            .where((entity) => entity is File && _isImageFile(entity.path))
-            .cast<File>()
-            .toList()
-        ..sort((a, b) => compareArchiveReaderPaths(a.path, b.path));
+final _unpacking = <String, Future<void>>{};
 
-  if (imageFiles.isEmpty) {
-    throw Exception('No images found in folder: $path');
-  }
-
-  final images = imageFiles.map((file) {
-    return LocalImage()
-      ..path = file.path
-      ..name = p.basename(file.path);
-  }).toList();
-
-  return LocalArchive()
-    ..path = path
-    ..extensionType = LocalExtensionType.folder
-    ..name = p.basename(path)
-    ..images = images
-    ..coverImage = await imageFiles.first.readAsBytes();
+/// The pictures of the archive at [path] in reading order, unpacked to
+/// [into], a folder that is only there once it holds them all.
+Future<List<String>> unpackArchive(String path, Directory into) async {
+  await (_unpacking[into.path] ??= _unpack(path, into).whenComplete(() {
+    _unpacking.remove(into.path);
+  }));
+  return imageFolderPages(into.path);
 }
 
-/// Extract images from an archive file
-LocalArchive _extractFromArchiveFile(String path) {
-  final extensionType = _getArchiveType(path);
-  final localArchive = LocalArchive()
-    ..path = path
-    ..extensionType = extensionType
-    ..name = p.basenameWithoutExtension(path)
-    ..images = [];
+Future<void> _unpack(String path, Directory into) async {
+  if (await into.exists()) return;
+  final part = Directory('${into.path}.part');
+  // An unpacking that was cut short.
+  if (await part.exists()) await part.delete(recursive: true);
+  await part.create(recursive: true);
+  final type = _getArchiveType(path);
+  if (type == LocalExtensionType.cbr || type == LocalExtensionType.rar) {
+    final archive = await extractRarArchive(archivePath: path);
+    for (final (index, page) in archive.images.indexed) {
+      await _pageFile(part.path, index, page.image).writeAsBytes(page.image);
+    }
+  } else {
+    await compute(_unpackPages, (path, part.path));
+  }
+  await part.rename(into.path);
+}
 
-  InputFileStream? inputStream;
-
+void _unpackPages((String, String) job) {
+  final (path, into) = job;
+  final input = InputFileStream(path);
   try {
-    inputStream = InputFileStream(path);
-    final archive = _decodeArchive(inputStream, extensionType);
-
-    final imageFiles =
-        archive.files
-            .where((file) => file.isFile && _isImageFile(file.name))
-            .toList()
-          ..sort((a, b) => compareArchiveReaderPaths(a.name, b.name));
-
-    if (imageFiles.isEmpty) {
-      throw Exception('No images found in archive: $path');
+    final archive = _decodeArchive(input, _getArchiveType(path));
+    for (final (index, page) in _picturesIn(archive, path).indexed) {
+      final bytes = page.content;
+      _pageFile(into, index, bytes).writeAsBytesSync(bytes);
+      // Else a whole volume is held until its last page.
+      page.clear();
     }
-
-    // Extract images
-    for (final file in imageFiles) {
-      final filename = file.name;
-      final data = file.content;
-
-      if (isArchiveCoverName(filename)) {
-        localArchive.coverImage ??= data;
-      }
-
-      localArchive.images!.add(
-        LocalImage()
-          ..image = data
-          ..name = p.basename(filename),
-      );
-    }
-
-    // Set cover image if not explicitly found
-    localArchive.coverImage ??= localArchive.images!.first.image;
-
-    return localArchive;
   } finally {
-    inputStream?.closeSync();
+    input.closeSync();
   }
+}
+
+File _pageFile(String directory, int index, Uint8List bytes) =>
+    File(p.join(directory, '${padIndex(index)}${detectImageExtension(bytes)}'));
+
+/// The pictures in [archive], read from [path], in reading order.
+List<ArchiveFile> _picturesIn(Archive archive, String path) {
+  final pictures =
+      archive.files
+          .where((file) => file.isFile && _isImageFile(file.name))
+          .toList()
+        ..sort((a, b) => compareArchiveReaderPaths(a.name, b.name));
+  if (pictures.isEmpty) throw Exception('No images found in archive: $path');
+  return pictures;
 }
 
 /// Extract only metadata (name, type, cover) from archive
@@ -357,20 +300,7 @@ Future<(String, LocalExtensionType, Uint8List, String)> _extractArchiveMetadata(
 /// Extract metadata from image folder
 Future<(String, LocalExtensionType, Uint8List, String)>
 _extractMetadataFromImageFolder(String path) async {
-  final dir = Directory(path);
-  final images =
-      await dir
-            .list()
-            .where((entity) => entity is File && _isImageFile(entity.path))
-            .cast<File>()
-            .toList()
-        ..sort((a, b) => compareArchiveReaderPaths(a.path, b.path));
-
-  if (images.isEmpty) {
-    throw Exception('No images found in folder: $path');
-  }
-
-  final cover = await images.first.readAsBytes();
+  final cover = await File((await imageFolderPages(path)).first).readAsBytes();
   return (p.basename(path), LocalExtensionType.folder, cover, path);
 }
 
@@ -387,29 +317,13 @@ _extractMetadataFromImageFolder(String path) async {
     inputStream = InputFileStream(path);
     final archive = _decodeArchive(inputStream, extensionType);
 
-    // Look for cover image first
-    final coverFile = archive.files.firstWhere(
-      (file) =>
-          file.isFile &&
-          _isImageFile(file.name) &&
-          isArchiveCoverName(file.name),
-      orElse: () {
-        // If no cover, get first image alphabetically
-        final imageFiles =
-            archive.files
-                .where((file) => file.isFile && _isImageFile(file.name))
-                .toList()
-              ..sort((a, b) => compareArchiveReaderPaths(a.name, b.name));
-
-        if (imageFiles.isEmpty) {
-          throw Exception('No images found in archive: $path');
-        }
-
-        return imageFiles.first;
-      },
-    );
-
-    final coverImage = coverFile.content;
+    final pictures = _picturesIn(archive, path);
+    final coverImage = pictures
+        .firstWhere(
+          (file) => isArchiveCoverName(file.name),
+          orElse: () => pictures.first,
+        )
+        .content;
     return (name, extensionType, coverImage, path);
   } finally {
     inputStream?.closeSync();

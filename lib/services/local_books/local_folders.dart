@@ -2,11 +2,15 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:mangayomi/eval/model/m_bridge.dart';
+import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/providers/storage_provider.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/services/local_books/local_directory_resolver.dart';
 import 'package:mangayomi/services/local_books/local_directory_access.dart';
+import 'package:mangayomi/services/local_books/local_identity.dart'
+    show folderOf;
+import 'package:mangayomi/services/local_books/open_messages.dart';
 import 'package:mangayomi/services/local_books/open_rules.dart';
 import 'package:mangayomi/utils/localized_message.dart';
 import 'package:path/path.dart' as p;
@@ -124,19 +128,29 @@ String localVirtualPathFromStoredPath(
   return normalized;
 }
 
-/// Downloads a file iCloud Drive (or another provider in Files) keeps off
-/// the device before it's read, with a message when that takes a while;
-/// false when it can't be downloaded.
-Future<bool> bringLocalFile(String path) async {
-  if (!Platform.isIOS) return true;
-  final slow = Timer(const Duration(milliseconds: 600), () {
-    botToast(localizedMessage((l10n) => l10n.downloading_file), second: 3);
-  });
-  try {
-    return await LocalDirectoryAccess.ensureDownloaded(path);
-  } finally {
-    slow.cancel();
+/// Where the file or folder of [chapter], of a local title, is: downloaded
+/// first when iCloud Drive (or another provider in Files) keeps it off the
+/// device, with a message when that takes a while. Throws
+/// [LocalFileUnavailable] when it can't be opened.
+Future<String> bringLocalFile(Chapter chapter) async {
+  final stored = chapter.archivePath ?? '';
+  if (stored.isEmpty) {
+    // It came by sync, and this device has not found its file.
+    final link = chapter.manga.value?.link ?? '';
+    throw LocalFileUnavailable(
+      await localFolderProblem(link) ?? LocalFileProblem.missing,
+      folderOf(link),
+    );
   }
+  final file = await openLocalFile(
+    stored,
+    onSlow: (_, _) =>
+        botToast(localizedMessage((l10n) => l10n.downloading_file), second: 3),
+  );
+  if (file.problem case final problem?) {
+    throw LocalFileUnavailable(problem, file.folder);
+  }
+  return file.path;
 }
 
 /// Where the book or file at [archivePath] is on this device, and the folder
@@ -193,8 +207,8 @@ typedef LocalFileAccess = ({
   LocalFileProblem? problem,
 });
 
-/// Finds the file at [archivePath], downloading it when iCloud Drive keeps it
-/// off the device. [onSlow] is told its path and size (when known) once the wait is
+/// Finds the file or folder at [archivePath], downloading it when iCloud
+/// Drive keeps it off the device. [onSlow] is told its path and size (when known) once the wait is
 /// long enough to show.
 Future<LocalFileAccess> openLocalFile(
   String archivePath, {
@@ -217,7 +231,9 @@ Future<LocalFileAccess> openLocalFile(
       ),
     );
   }
-  var there = await File(path).exists();
+  Future<bool> isThere() async =>
+      await FileSystemEntity.type(path) != FileSystemEntityType.notFound;
+  var there = await isThere();
   final offloaded =
       LocalDirectoryAccess.notDownloaded.contains(path) ||
       (!there &&
@@ -233,7 +249,7 @@ Future<LocalFileAccess> openLocalFile(
     } finally {
       slow.cancel();
     }
-    there = await File(path).exists();
+    there = await isThere();
   }
   return (
     path: path,

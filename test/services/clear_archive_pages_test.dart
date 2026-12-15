@@ -53,4 +53,17 @@ void main() {
 
     expect(opened.existsSync(), isTrue);
   });
+
+  test('a closed reader leaves the last two archives unpacked', () async {
+    await trimArchivePages();
+    for (final name in ['b', 'c', 'a']) {
+      file('archive_pages/live/$name/1.jpg');
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+
+    await trimArchivePages();
+
+    final left = Directory(p.join(temp.path, 'archive_pages', 'live'));
+    expect({for (final e in left.listSync()) p.basename(e.path)}, {'c', 'a'});
+  });
 }

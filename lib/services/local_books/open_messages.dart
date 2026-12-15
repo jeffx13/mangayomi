@@ -1,7 +1,20 @@
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/services/local_books/open_rules.dart';
+import 'package:mangayomi/utils/localized_message.dart';
 
-/// What to tell the reader about [problem] with a book in [folder].
+/// A local file that can't be opened; its text says why, in the app's
+/// language.
+class LocalFileUnavailable implements Exception {
+  const LocalFileUnavailable(this.problem, this.folder);
+  final LocalFileProblem problem;
+  final String folder;
+
+  @override
+  String toString() =>
+      localizedMessage((l) => localFileProblemMessage(l, problem, folder));
+}
+
+/// What to tell the reader about [problem] with a file in [folder].
 String localFileProblemMessage(
   AppLocalizations l10n,
   LocalFileProblem problem,

@@ -15,6 +15,7 @@ import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/download.dart';
 import 'package:mangayomi/models/history.dart';
 import 'package:mangayomi/models/manga.dart';
+import 'package:mangayomi/models/page.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/models/sync_preference.dart';
@@ -33,6 +34,7 @@ import 'package:mangayomi/modules/reader_common/mixins/chapter_controller_mixin.
 import 'package:mangayomi/services/chapter_cache.dart';
 import 'package:mangayomi/services/get_chapter_pages.dart';
 import 'package:mangayomi/services/downloaded_chapter.dart';
+import 'package:mangayomi/utils/extensions/others.dart';
 import 'package:mangayomi/utils/reg_exp_matcher.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
@@ -44,6 +46,8 @@ class _FixturePaths extends PathProviderPlatform {
   Future<String?> getApplicationDocumentsPath() async => path;
   @override
   Future<String?> getTemporaryPath() async => p.join(path, 'tmp');
+  @override
+  Future<String?> getApplicationCachePath() async => p.join(path, 'cache');
 }
 
 final _image = base64Decode(
@@ -414,6 +418,34 @@ void main() {
       },
     );
   }
+
+  test('with its source down, a chapter opens with the pages kept', () async {
+    final chapter = db.chapters.getSync(10)!..manga.loadSync();
+    final urls = ['https://example.test/1.png', 'https://example.test/2.png'];
+    await ChapterCache().putPageListToCache(
+      chapter,
+      urls.map(PageUrl.new).toList(),
+    );
+    await ChapterCache().expire(chapter);
+    Future<GetChapterPagesModel> open() async {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      return await container.read(
+        getChapterPagesProvider(chapter: chapter).future,
+      );
+    }
+
+    // No picture of it is left: the source's failure shows. The fixture's
+    // source has no code, so it always fails.
+    await expectLater(open(), throwsA(anything));
+
+    final picture = File(
+      p.join(directory.path, 'cache', 'cacheimagemanga', keyToMd5(urls.last)),
+    );
+    await picture.create(recursive: true);
+    await picture.writeAsBytes(_image);
+    expect((await open()).pageUrls.map((page) => page.url), urls);
+  });
 
   for (final complete in [false, true]) {
     test(

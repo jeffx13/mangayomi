@@ -65,7 +65,7 @@ final class GetVideoListProvider
   }
 }
 
-String _$getVideoListHash() => r'69d88a08b6f1a98b8e0216949d5007fe95b49ae3';
+String _$getVideoListHash() => r'340fb100eba2f77f2754cb5201d554f813305bf0';
 
 final class GetVideoListFamily extends $Family
     with
@@ -90,13 +90,15 @@ final class GetVideoListFamily extends $Family
 }
 
 /// The episode's bullet comments: its downloaded copy, else the source's.
-/// A failed fetch is an error here, which the 弹 pill offers to retry.
+/// A failed fetch is an error here, which the 弹 pill offers to retry, but
+/// not for a download, which is often watched without a network.
 
 @ProviderFor(getDanmaku)
 final getDanmakuProvider = GetDanmakuFamily._();
 
 /// The episode's bullet comments: its downloaded copy, else the source's.
-/// A failed fetch is an error here, which the 弹 pill offers to retry.
+/// A failed fetch is an error here, which the 弹 pill offers to retry, but
+/// not for a download, which is often watched without a network.
 
 final class GetDanmakuProvider
     extends
@@ -107,7 +109,8 @@ final class GetDanmakuProvider
         >
     with $FutureModifier<List<Danmaku>>, $FutureProvider<List<Danmaku>> {
   /// The episode's bullet comments: its downloaded copy, else the source's.
-  /// A failed fetch is an error here, which the 弹 pill offers to retry.
+  /// A failed fetch is an error here, which the 弹 pill offers to retry, but
+  /// not for a download, which is often watched without a network.
   GetDanmakuProvider._({
     required GetDanmakuFamily super.from,
     required Chapter super.argument,
@@ -152,10 +155,11 @@ final class GetDanmakuProvider
   }
 }
 
-String _$getDanmakuHash() => r'94ef56852c5bf40bf96e28e94f508bd6f0fd8e99';
+String _$getDanmakuHash() => r'58b27810d51c818dff44925529fab3572ed038f9';
 
 /// The episode's bullet comments: its downloaded copy, else the source's.
-/// A failed fetch is an error here, which the 弹 pill offers to retry.
+/// A failed fetch is an error here, which the 弹 pill offers to retry, but
+/// not for a download, which is often watched without a network.
 
 final class GetDanmakuFamily extends $Family
     with $FunctionalFamilyOverride<FutureOr<List<Danmaku>>, Chapter> {
@@ -169,7 +173,8 @@ final class GetDanmakuFamily extends $Family
       );
 
   /// The episode's bullet comments: its downloaded copy, else the source's.
-  /// A failed fetch is an error here, which the 弹 pill offers to retry.
+  /// A failed fetch is an error here, which the 弹 pill offers to retry, but
+  /// not for a download, which is often watched without a network.
 
   GetDanmakuProvider call({required Chapter episode}) =>
       GetDanmakuProvider._(argument: episode, from: this);

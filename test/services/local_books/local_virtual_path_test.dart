@@ -1,11 +1,41 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/services/local_books/local_folders.dart';
+import 'package:mangayomi/services/local_books/open_messages.dart';
+import 'package:mangayomi/services/local_books/open_rules.dart';
 
 void main() {
   const documents =
       '/var/mobile/Containers/Data/Application/AB11BCC2/Documents';
   final local = LocalFolder(name: 'local', path: '$documents/local');
+
+  test(
+    'a chapter that is a folder of pictures opens, and one gone says so',
+    () async {
+      final folder = Directory.systemTemp.createTempSync('chapter-');
+      final chapter = Chapter(
+        mangaId: 1,
+        name: 'Chapter 1',
+        archivePath: folder.path,
+      );
+      expect(await bringLocalFile(chapter), folder.path);
+
+      folder.deleteSync();
+      await expectLater(
+        bringLocalFile(chapter),
+        throwsA(
+          isA<LocalFileUnavailable>().having(
+            (e) => e.problem,
+            'problem',
+            LocalFileProblem.missing,
+          ),
+        ),
+      );
+    },
+  );
 
   test('a file in the folder is stored under the folder', () {
     expect(

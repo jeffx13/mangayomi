@@ -4,10 +4,10 @@ import 'package:mangayomi/services/reader/u_chap_data_preload.dart';
 import 'package:mangayomi/providers/browse_state_provider.dart';
 import 'package:mangayomi/services/isolate_service.dart';
 import 'package:mangayomi/services/chapter_cache.dart';
+import 'package:mangayomi/services/http/custom_extended_image_provider.dart';
 import 'package:mangayomi/utils/downloaded_page_file.dart';
 import 'package:mangayomi/utils/extensions/others.dart';
 import 'package:mangayomi/utils/localized_message.dart';
-import 'package:mangayomi/utils/reg_exp_matcher.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:mangayomi/models/chapter.dart';
@@ -86,17 +86,44 @@ Future<void> clearArchivePages() async {
   } catch (_) {}
 }
 
-/// A folder for the pages of one archive, named for the file and its state so
-/// a replaced archive never reads the old pages.
+/// Deletes the unpacked pages of all but the last two archives opened, once
+/// no reader shows any.
+Future<void> trimArchivePages() async {
+  try {
+    final live = await _archivePagesRoot();
+    if (!await live.exists()) return;
+    final unpacked = [
+      await for (final entry in live.list())
+        (entry, (await entry.stat()).modified),
+    ]..sort((a, b) => b.$2.compareTo(a.$2));
+    for (final (entry, _) in unpacked.skip(2)) {
+      await entry.delete(recursive: true);
+    }
+  } catch (_) {
+    // Cleared at the next start.
+  }
+}
+
+/// Where the pages of one archive are unpacked, named for the file and its
+/// state so a replaced archive never reads the old pages.
 Future<Directory> _archivePagesDirectory(String archivePath) async {
   final stat = await FileStat.stat(archivePath);
   final key =
       '$archivePath|${stat.size}|${stat.modified.millisecondsSinceEpoch}';
-  final directory = Directory(
-    p.join((await _archivePagesRoot()).path, keyToMd5(key)),
-  );
-  await directory.create(recursive: true);
-  return directory;
+  return Directory(p.join((await _archivePagesRoot()).path, keyToMd5(key)));
+}
+
+/// The pages last read of [chapter], when a picture of them is still kept.
+Future<List<PageUrl>?> _keptPages(Chapter chapter) async {
+  final pages = await ChapterCache().getPageListFromCache(chapter, stale: true);
+  for (final page in pages ?? const <PageUrl>[]) {
+    final kept = await CustomExtendedNetworkImageProvider.findCachedFile(
+      page.url,
+      'cacheimagemanga',
+    );
+    if (kept != null) return pages;
+  }
+  return null;
 }
 
 @riverpod
@@ -118,22 +145,17 @@ Future<GetChapterPagesModel> getChapterPages(
     );
 
     bool pagesFromCache = false;
-    final isLocalArchive = (chapter.archivePath ?? '').isNotEmpty;
-    final resolvedArchivePath = isLocalArchive
-        ? await resolveLocalArchivePath(chapter.archivePath!)
-        : null;
-    // A file iCloud Drive keeps off the device is downloaded first; a failure
-    // shows as the file not being read, below.
-    if (resolvedArchivePath != null) await bringLocalFile(resolvedArchivePath);
+    final isLocal =
+        (chapter.archivePath ?? '').isNotEmpty ||
+        chapter.manga.value!.isLocalArchive!;
+    final localPath = isLocal ? await bringLocalFile(chapter) : null;
 
     // A downloaded chapter has to open from disk, not from its source. Finding
     // the local copy before any network call is what lets it open with the
     // extension uninstalled, the site down, or no connection at all: getPageList
     // used to run first and its failure took the whole chapter down even though
     // every page was already on disk.
-    final downloaded = isLocalArchive
-        ? null
-        : await findDownloadedChapter(chapter);
+    final downloaded = isLocal ? null : await findDownloadedChapter(chapter);
     if (downloaded?.pagesDirectory != null) path = downloaded!.pagesDirectory;
 
     if (!chapter.manga.value!.isLocalArchive!) {
@@ -156,12 +178,26 @@ Future<GetChapterPagesModel> getChapterPages(
           installedOnly: true,
         );
         if (source == null) throw const SourceNotInstalled();
-        pageUrls = await getIsolateService.get<List<PageUrl>>(
-          url: chapter.url!,
-          source: source,
-          serviceType: 'getPageList',
-          proxyServer: ref.read(androidProxyServerStateProvider),
-        );
+        (Object, StackTrace)? failure;
+        try {
+          pageUrls = await getIsolateService.get<List<PageUrl>>(
+            url: chapter.url!,
+            source: source,
+            serviceType: 'getPageList',
+            proxyServer: ref.read(androidProxyServerStateProvider),
+          );
+        } catch (error, stack) {
+          failure = (error, stack);
+        }
+        if (pageUrls.isEmpty) {
+          // The site is down or has changed: what was read before still opens.
+          if (await _keptPages(chapter) case final kept?) {
+            pageUrls = kept;
+            pagesFromCache = true;
+          } else if (failure case (final error, final stack)?) {
+            Error.throwWithStackTrace(error, stack);
+          }
+        }
       }
     }
 
@@ -173,33 +209,18 @@ Future<GetChapterPagesModel> getChapterPages(
       localImagePaths: <String?>[],
     );
 
-    final archivePath = isLocalArchive
-        ? resolvedArchivePath
-        : downloaded?.archive?.path;
+    final archivePath = localPath ?? downloaded?.archive?.path;
 
     if (pageUrls.isNotEmpty || archivePath != null || downloaded != null) {
       if (archivePath != null) {
-        final local = await ref.read(
-          getArchiveDataFromFileProvider(archivePath).future,
-        );
-        // Archive entries are written to files once, so the extracted bytes
-        // are not held for the whole reading session.
-        final pagesDirectory = await _archivePagesDirectory(archivePath);
-        final images = local.images!;
-        for (var i = 0; i < images.length; i++) {
-          final image = images[i];
-          final bytes = image.image;
-          final file = bytes == null
-              ? null
-              : await cacheImageBytesToTempFile(
-                  directory: pagesDirectory,
-                  baseName: padIndex(i),
-                  extension: detectImageExtension(bytes),
-                  bytesProvider: () => bytes,
-                );
-          chapterModel.localImagePaths.add(image.path ?? file?.path);
-          isLocaleList.add(true);
-        }
+        final files = await Directory(archivePath).exists()
+            ? await imageFolderPages(archivePath)
+            : await unpackArchive(
+                archivePath,
+                await _archivePagesDirectory(archivePath),
+              );
+        chapterModel.localImagePaths.addAll(files);
+        isLocaleList.addAll([for (final _ in files) true]);
       } else {
         // With no urls from the cache and none from the source, the folder on
         // disk is the only thing that knows how many pages there are. Each

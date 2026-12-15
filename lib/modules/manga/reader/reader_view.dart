@@ -202,6 +202,7 @@ class _MangaChapterPageGalleryState
       // The next chapter's reader shares the decoder, so only a reader that
       // is really closing gives back the pages it holds open.
       ssiv.ffiImageDecoder.clearCache();
+      unawaited(trimArchivePages());
     }
     _readingStopwatch.stop();
     _progressSaveTimer?.cancel();

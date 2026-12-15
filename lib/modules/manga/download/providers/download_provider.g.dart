@@ -66,7 +66,7 @@ final class DownloadChapterProvider
   }
 }
 
-String _$downloadChapterHash() => r'd2cf37d5a2f24e3603de6278111040df39af3c74';
+String _$downloadChapterHash() => r'7a6412d1466075f73e6da9a83b06bd7feea21190';
 
 final class DownloadChapterFamily extends $Family
     with
