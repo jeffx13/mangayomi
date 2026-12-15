@@ -3261,7 +3261,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get show_navigation_overlay_on_start =>
-      'Show Navigation Overlay on startup';
+      'Show navigation overlay on startup';
 
   @override
   String get reader_hide_threshold => 'Reader hide threshold';

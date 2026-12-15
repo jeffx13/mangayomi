@@ -180,6 +180,7 @@ class _SearchableChoiceState<T> extends State<_SearchableChoice<T>> {
             // Touch screens open a keyboard for a focused field; a D-pad
             // starts on the list instead.
             autofocus: !_touch,
+            textAlignVertical: TextAlignVertical.center,
             decoration: InputDecoration(
               hintText: widget.hint,
               prefixIcon: const Icon(Symbols.search_rounded),

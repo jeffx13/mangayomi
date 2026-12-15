@@ -5898,7 +5898,7 @@ abstract class AppLocalizations {
   /// No description provided for @show_navigation_overlay_on_start.
   ///
   /// In en, this message translates to:
-  /// **'Show Navigation Overlay on startup'**
+  /// **'Show navigation overlay on startup'**
   String get show_navigation_overlay_on_start;
 
   /// No description provided for @reader_hide_threshold.

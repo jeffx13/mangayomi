@@ -172,6 +172,7 @@ class _SubtitlesWidgetSearchState extends ConsumerState<SubtitlesWidgetSearch> {
                       builder: (context, _) => TextField(
                         controller: _controller,
                         textInputAction: TextInputAction.search,
+                        textAlignVertical: TextAlignVertical.center,
                         decoration: InputDecoration(
                           hintText: l10n.search,
                           prefixIcon: const Icon(Symbols.search_rounded),

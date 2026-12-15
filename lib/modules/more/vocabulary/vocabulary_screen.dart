@@ -399,7 +399,7 @@ class _VocabularyScreenState extends ConsumerState<VocabularyScreen> {
         return SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(w.word, style: theme.textTheme.headlineSmall),
               if (w.reading case final r? when r.isNotEmpty)

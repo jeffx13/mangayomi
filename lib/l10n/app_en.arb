@@ -1273,7 +1273,7 @@
       }
     }
   },
-  "show_navigation_overlay_on_start": "Show Navigation Overlay on startup",
+  "show_navigation_overlay_on_start": "Show navigation overlay on startup",
   "reader_hide_threshold": "Reader hide threshold",
   "reader_hide_threshold_highest": "Highest (5 px)",
   "reader_hide_threshold_high": "High (13 px)",
