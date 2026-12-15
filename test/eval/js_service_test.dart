@@ -1,4 +1,5 @@
 import 'package:flutter_qjs/flutter_qjs.dart';
+import 'package:flutter_qjs/quickjs/ffi.dart' show runtimeOpaques;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/eval/javascript/service.dart';
 import 'package:mangayomi/models/source.dart';
@@ -198,5 +199,28 @@ void main() {
     await tester.pump(const Duration(minutes: 3));
     await silent;
     service.dispose();
+  });
+
+  // Each call makes an engine: kept, its handlers held the source's code too.
+  testWidgets('closing the engine leaves nothing, and its late timer starts '
+      'no other', (tester) async {
+    final engines = runtimeOpaques.length;
+    final handlers = JavascriptRuntime.channelFunctionsRegistered.length;
+    final service = _service('''
+      class DefaultExtension extends MProvider {
+        async cleanHtmlContent(html) {
+          setTimeout(() => {}, 1000);
+          return html;
+        }
+      }
+    ''');
+    final cleaned = service.cleanHtmlContent('x');
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(await cleaned, '"x"');
+    service.dispose();
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(runtimeOpaques, hasLength(engines));
+    expect(JavascriptRuntime.channelFunctionsRegistered, hasLength(handlers));
   });
 }

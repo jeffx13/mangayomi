@@ -650,8 +650,8 @@ packages:
     dependency: "direct main"
     description:
       path: "."
-      ref: "8e85be29805b1bb52f36aecedff81535603fb8bc"
-      resolved-ref: "8e85be29805b1bb52f36aecedff81535603fb8bc"
+      ref: f1aafee76439c6f4de12428abb559b64fdf5b294
+      resolved-ref: f1aafee76439c6f4de12428abb559b64fdf5b294
       url: "https://github.com/jeffx13/flutter_qjs.git"
     source: git
     version: "0.0.1"
