@@ -88,15 +88,17 @@ class ShioriToastCard extends StatelessWidget {
             side: BorderSide(color: c.hairline),
           ),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              ShioriSpace.s16,
+            // The message is inset by as much as the actions are inside their
+            // buttons, so the labels line up with it.
+            padding: EdgeInsetsDirectional.fromSTEB(
+              showIcon ? ShioriSpace.s16 : ShioriSpace.s8,
               ShioriSpace.s12,
               ShioriSpace.s16,
               ShioriSpace.s12,
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: ShioriSpace.s12,
+              spacing: ShioriSpace.s4,
               children: [
                 if (showIcon)
                   Padding(
@@ -113,11 +115,16 @@ class ShioriToastCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     spacing: ShioriSpace.s4,
                     children: [
-                      Text(
-                        message,
-                        style: body,
-                        maxLines: maxLines,
-                        overflow: TextOverflow.ellipsis,
+                      Padding(
+                        padding: const EdgeInsetsDirectional.only(
+                          start: ShioriSpace.s8,
+                        ),
+                        child: Text(
+                          message,
+                          style: body,
+                          maxLines: maxLines,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
                       if (actions.isNotEmpty)
                         Wrap(

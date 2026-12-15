@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/eval/model/m_bridge.dart';
 import 'package:mangayomi/router/router.dart';
+import 'package:shiori/shiori.dart';
 
 void main() {
   testWidgets('real Cloudflare toast keeps its message and action readable', (
@@ -54,6 +55,45 @@ void main() {
       tester.getTopLeft(action).dy,
       greaterThan(tester.getBottomLeft(message).dy),
     );
+
+    cancel();
+    await tester.pump(const Duration(milliseconds: 250));
+  });
+
+  testWidgets("a message leaves a phone's tabs free", (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(393, 852);
+    tester.view.padding = const FakeViewPadding(top: 59, bottom: 34);
+    addTearDown(tester.view.reset);
+    var tapped = -1;
+    await tester.pumpWidget(
+      MaterialApp(
+        navigatorKey: navigatorKey,
+        builder: BotToastInit(),
+        navigatorObservers: [BotToastNavigatorObserver()],
+        home: Scaffold(
+          bottomNavigationBar: NavigationBar(
+            onDestinationSelected: (i) => tapped = i,
+            destinations: const [
+              NavigationDestination(icon: Icon(Icons.book), label: 'Library'),
+              NavigationDestination(icon: Icon(Icons.more), label: 'More'),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    final cancel = botToast('Added to the library', second: 100);
+    await tester.pump();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+
+    final message = tester.getRect(find.byType(ShioriToastCard));
+    final tabs = tester.getRect(find.byType(NavigationBar));
+    expect(message.bottom, lessThanOrEqualTo(tabs.top));
+    expect(message.bottom, greaterThan(tabs.top - 16));
+    await tester.tap(find.text('More'));
+    expect(tapped, 1);
 
     cancel();
     await tester.pump(const Duration(milliseconds: 250));

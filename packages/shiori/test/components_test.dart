@@ -365,6 +365,25 @@ void main() {
       expect(find.byType(Icon), findsNothing);
     });
 
+    testWidgets('lines its actions up with the message', (tester) async {
+      for (final showIcon in [true, false]) {
+        await tester.pumpWidget(
+          _host(
+            ShioriToastCard(
+              message: 'Deleted',
+              showIcon: showIcon,
+              actions: [ShioriToastAction('Undo', () {})],
+            ),
+          ),
+        );
+
+        expect(
+          tester.getTopLeft(find.text('Undo')).dx,
+          tester.getTopLeft(find.text('Deleted')).dx,
+        );
+      }
+    });
+
     testWidgets('is announced when it appears', (tester) async {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(

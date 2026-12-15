@@ -57,7 +57,6 @@ Future<void> updateLibrary({
     // Shown until the next count replaces it, along with Cancel, however long
     // a title takes.
     second: 3600,
-    alignY: !context.isTablet ? 0.85 : 1,
     actions: cancel,
   );
   final LibraryUpdateResult result;
@@ -79,7 +78,6 @@ Future<void> updateLibrary({
           fontSize:
               13, // shiori: compact toast typography for library update HUD
           second: 3600,
-          alignY: !context.isTablet ? 0.85 : 1,
           animationDuration: 0,
           dismissDirections: [DismissDirection.none],
           onlyOne: false,

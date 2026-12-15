@@ -940,6 +940,38 @@ void Function() botToast(
     duration: Duration(seconds: second),
     animationDuration: Duration(milliseconds: animationDuration),
     animationReverseDuration: Duration(milliseconds: animationDuration),
+    // From its own edge of the screen: BotToast's comes from above.
+    wrapToastAnimation: (controller, _, child) {
+      final shown = controller.drive(
+        CurveTween(curve: ShioriMotion.standardCurve),
+      );
+      return FadeTransition(
+        opacity: shown,
+        child: SlideTransition(
+          position: shown.drive(
+            Tween(begin: Offset(0, alignY.sign / 2), end: Offset.zero),
+          ),
+          child: child,
+        ),
+      );
+    },
+    // On a phone most screens have a bar along the bottom, the tabs above all,
+    // and the toast would cover it until it goes. An open keyboard already
+    // does.
+    wrapAnimation: alignY <= 0
+        ? null
+        : (_, _, child) => Builder(
+            builder: (context) {
+              final media = MediaQuery.of(context);
+              final bar =
+                  media.size.width < 600 && media.viewInsets.bottom == 0;
+              return Padding(
+                // As tall as a NavigationBar.
+                padding: EdgeInsets.only(bottom: bar ? 80 : 0),
+                child: child,
+              );
+            },
+          ),
     toastBuilder: (cancel) {
       void resolveChallenge() {
         cancel();
