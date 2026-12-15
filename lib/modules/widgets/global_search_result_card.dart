@@ -1,3 +1,4 @@
+import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/modules/widgets/in_library_badge.dart';
 import 'package:shiori/shiori.dart';
@@ -13,27 +14,34 @@ import 'package:mangayomi/utils/cached_network.dart';
 import 'package:mangayomi/utils/constant.dart';
 import 'package:mangayomi/utils/headers.dart';
 
-/// A search-result cover card: focusable/TV-navigable, watches the library
-/// for a live favorite/custom-cover match against [manga], and calls
-/// [onActivate] on tap or the TV select key.
-///
-/// Shared between the global search results grid and the migration source
-/// picker, which used to hand-roll the identical focus/scale/StreamBuilder
-/// shell twice and differed only in [padding]/[autofocus] and what
-/// activating a card does.
+/// A search-result cover card, of the global search and the migration's:
+/// focusable and TV-navigable, it watches the library for a live match with
+/// [manga], and calls [onActivate] on tap or the TV select key.
 class GlobalSearchResultCard extends ConsumerStatefulWidget {
   final MManga manga;
   final Source source;
+
+  /// The cover's.
+  final double width, height;
   final EdgeInsetsGeometry padding;
+
+  /// Whether a title of this name counts as in the library whatever source it
+  /// is from, or only [source]'s own.
+  final bool anySource;
   final bool autofocus;
   final VoidCallback onActivate;
+  final VoidCallback? onLongPress;
 
   const GlobalSearchResultCard({
     super.key,
     required this.manga,
     required this.source,
+    required this.width,
+    required this.height,
     required this.padding,
     required this.onActivate,
+    this.onLongPress,
+    this.anySource = false,
     this.autofocus = false,
   });
 
@@ -47,17 +55,23 @@ class _GlobalSearchResultCardState extends ConsumerState<GlobalSearchResultCard>
   bool _focused = false;
   late Stream<List<Manga>> _inLibrary = _watch();
 
-  Stream<List<Manga>> _watch() => mangaRepository.watchByLangNameSource(
-    widget.source.lang,
-    widget.manga.name,
-    widget.source.name,
-  );
+  Stream<List<Manga>> _watch() => widget.anySource
+      ? mangaRepository.watchFavoritesByItemTypeAndName(
+          widget.source.itemType,
+          widget.manga.name,
+        )
+      : mangaRepository.watchByLangNameSource(
+          widget.source.lang,
+          widget.manga.name,
+          widget.source.name,
+        );
 
   @override
   void didUpdateWidget(GlobalSearchResultCard old) {
     super.didUpdateWidget(old);
     if (old.source.lang != widget.source.lang ||
         old.source.name != widget.source.name ||
+        old.source.itemType != widget.source.itemType ||
         old.manga.name != widget.manga.name) {
       _inLibrary = _watch();
     }
@@ -66,7 +80,7 @@ class _GlobalSearchResultCardState extends ConsumerState<GlobalSearchResultCard>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    final getMangaDetail = widget.manga;
+    final tokens = context.shiori;
     // A bare GestureDetector never takes focus, so on a remote these covers
     // were unreachable: the only focusable things on the screen were the source
     // headers, and the d-pad could never get down into the results. Focus also
@@ -112,107 +126,101 @@ class _GlobalSearchResultCardState extends ConsumerState<GlobalSearchResultCard>
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(ShioriShape.cover),
             border: Border.all(
-              color: _focused
-                  ? context.shiori.color.accentInk
-                  : Colors.transparent,
+              color: _focused ? tokens.color.accentInk : Colors.transparent,
               width: 2,
             ),
           ),
           child: GestureDetector(
             onTap: widget.onActivate,
+            onLongPress: widget.onLongPress,
             child: StreamBuilder(
               stream: _inLibrary,
               builder: (context, snapshot) {
-                final hasData = snapshot.hasData && snapshot.data!.isNotEmpty;
-                return Stack(
-                  children: [
-                    SizedBox(
-                      width: 110,
-                      child: Column(
-                        children: [
-                          Builder(
-                            builder: (context) {
-                              if (hasData &&
-                                  snapshot.data!.first.customCoverImage !=
-                                      null) {
-                                return ClipRRect(
-                                  borderRadius: BorderRadius.circular(
-                                    ShioriShape.cover,
+                final found = snapshot.data ?? const <Manga>[];
+                final matched =
+                    found.firstWhereOrNull(
+                      (m) =>
+                          m.lang == widget.source.lang &&
+                          m.source == widget.source.name,
+                    ) ??
+                    found.firstOrNull;
+                final inLibrary = matched?.favorite ?? false;
+                return SizedBox(
+                  width: widget.width,
+                  child: Column(
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(ShioriShape.cover),
+                        child: SizedBox(
+                          width: widget.width,
+                          height: widget.height,
+                          // The tile shows while its picture loads, and when
+                          // there is none.
+                          child: ColoredBox(
+                            color: tokens.color.ink2,
+                            child: Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                _cover(context, matched),
+                                if (inLibrary) ...[
+                                  // A light veil and a label, so the cover
+                                  // stays recognisable.
+                                  const ColoredBox(color: inLibraryVeil),
+                                  const PositionedDirectional(
+                                    top: ShioriSpace.s8,
+                                    start: ShioriSpace.s8,
+                                    child: InLibraryBadge(),
                                   ),
-                                  child: Image.memory(
-                                    snapshot.data!.first.customCoverImage
-                                        as Uint8List,
-                                    width: 110,
-                                    height: 150,
-                                    fit: BoxFit.cover,
-                                    cacheWidth:
-                                        (110 *
-                                                MediaQuery.devicePixelRatioOf(
-                                                  context,
-                                                ))
-                                            .round(),
-                                  ),
-                                );
-                              }
-                              return ClipRRect(
-                                borderRadius: BorderRadius.circular(
-                                  ShioriShape.cover,
-                                ),
-                                child: cachedNetworkImage(
-                                  headers: ref.watch(
-                                    headersProvider(
-                                      source: widget.source.name!,
-                                      lang: widget.source.lang!,
-                                      sourceId: widget.source.id,
-                                    ),
-                                  ),
-                                  imageUrl: toImgUrl(
-                                    hasData
-                                        ? snapshot
-                                                  .data!
-                                                  .first
-                                                  .customCoverFromTracker ??
-                                              snapshot.data!.first.imageUrl ??
-                                              ""
-                                        : getMangaDetail.imageUrl ?? "",
-                                  ),
-                                  width: 110,
-                                  height: 150,
-                                  fit: BoxFit.cover,
-                                ),
-                              );
-                            },
+                                ],
+                              ],
+                            ),
                           ),
-                          BottomTextWidget(
-                            fontSize: context.shiori.text.meta.fontSize,
-                            text: getMangaDetail.name!,
-                            isLoading: true,
-                            textColor: context.shiori.color.fg,
-                            isComfortableGrid: true,
-                          ),
-                        ],
+                        ),
                       ),
-                    ),
-                    Container(
-                      width: 110,
-                      height: 150,
-                      color: hasData && snapshot.data!.first.favorite!
-                          ? inLibraryVeil
-                          : null,
-                    ),
-                    if (hasData && snapshot.data!.first.favorite!)
-                      const PositionedDirectional(
-                        top: ShioriSpace.s4,
-                        start: ShioriSpace.s4,
-                        child: InLibraryBadge(),
+                      BottomTextWidget(
+                        fontSize: tokens.text.meta.fontSize,
+                        text: widget.manga.name!,
+                        isLoading: true,
+                        textColor: tokens.color.fg,
+                        isComfortableGrid: true,
                       ),
-                  ],
+                    ],
+                  ),
                 );
               },
             ),
           ),
         ),
       ),
+    );
+  }
+
+  Widget _cover(BuildContext context, Manga? matched) {
+    if (matched?.customCoverImage case final custom?) {
+      return Image.memory(
+        custom as Uint8List,
+        fit: BoxFit.cover,
+        cacheWidth: (widget.width * MediaQuery.devicePixelRatioOf(context))
+            .round(),
+      );
+    }
+    return cachedNetworkImage(
+      headers: ref.watch(
+        headersProvider(
+          source: widget.source.name!,
+          lang: widget.source.lang!,
+          sourceId: widget.source.id,
+        ),
+      ),
+      imageUrl: toImgUrl(
+        matched?.customCoverFromTracker ??
+            matched?.imageUrl ??
+            widget.manga.imageUrl ??
+            "",
+      ),
+      width: widget.width,
+      height: widget.height,
+      fit: BoxFit.cover,
     );
   }
 

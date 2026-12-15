@@ -41,11 +41,14 @@ class TrackerLibraryImageCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(ShioriShape.cover),
                   child: Stack(
                     children: [
-                      cachedNetworkImage(
-                        imageUrl: toImgUrl(track.coverUrl ?? ""),
-                        width: 110,
-                        height: 150,
-                        fit: BoxFit.cover,
+                      ColoredBox(
+                        color: context.shiori.color.ink2,
+                        child: cachedNetworkImage(
+                          imageUrl: toImgUrl(track.coverUrl ?? ""),
+                          width: 110,
+                          height: 150,
+                          fit: BoxFit.cover,
+                        ),
                       ),
                       PositionedDirectional(
                         top: ShioriSpace.s4,

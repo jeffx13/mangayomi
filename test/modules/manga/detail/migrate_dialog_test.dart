@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:isar_community/isar.dart';
 import 'package:mangayomi/eval/model/m_chapter.dart';
 import 'package:mangayomi/eval/model/m_manga.dart';
+import 'package:mangayomi/eval/model/m_pages.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/l10n/l10n_delegates.dart';
 import 'package:mangayomi/main.dart' as app;
@@ -15,8 +16,24 @@ import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/modules/manga/detail/widgets/migrate_screen.dart';
 import 'package:mangayomi/modules/widgets/error_state.dart';
 import 'package:mangayomi/providers/storage_provider.dart';
+import 'package:mangayomi/services/fetch_gate.dart';
 import 'package:mangayomi/services/get_detail.dart';
+import 'package:mangayomi/services/search.dart';
 import 'package:shiori/shiori.dart';
+
+final _old = Manga(
+  source: 'Old',
+  author: '',
+  artist: '',
+  genre: const [],
+  imageUrl: null,
+  lang: 'en',
+  link: '/old',
+  name: 'Title',
+  status: Status.ongoing,
+  description: '',
+  sourceId: null,
+);
 
 /// #1137: tapping a result waited for the title's chapters before opening the
 /// dialog, so a slow source looked like a tap that did nothing and a failing
@@ -70,19 +87,7 @@ void main() {
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
             body: MigrationMangaGlobalImageCard(
-              oldManga: Manga(
-                source: 'Old',
-                author: '',
-                artist: '',
-                genre: const [],
-                imageUrl: null,
-                lang: 'en',
-                link: '/old',
-                name: 'Title',
-                status: Status.ongoing,
-                description: '',
-                sourceId: null,
-              ),
+              oldManga: _old,
               manga: MManga(name: 'Title', link: '/title'),
               source: source,
             ),
@@ -134,5 +139,63 @@ void main() {
     await tester.pumpAndSettle();
     await tester.pumpWidget(const SizedBox());
     await settle(tester);
+  });
+
+  testWidgets('a source with nothing to show takes one line', (tester) async {
+    final down = Source(id: 2, name: 'Down', lang: 'en');
+    final empty = Source(id: 3, name: 'Empty', lang: 'en');
+    var asked = 0;
+    final gate = FetchGate(3);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        retry: (_, _) => null,
+        overrides: [
+          searchProvider(
+            source: down,
+            query: 'Title',
+            page: 1,
+            filterList: const [],
+          ).overrideWith((ref) async {
+            asked++;
+            throw Exception('HTTP 503\nat search (line 3)');
+          }),
+          searchProvider(
+            source: empty,
+            query: 'Title',
+            page: 1,
+            filterList: const [],
+          ).overrideWith((ref) async => MPages(list: [])),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: ListView(
+              children: [
+                for (final source in [down, empty])
+                  MigrationSourceSearchScreen(
+                    query: 'Title',
+                    manga: _old,
+                    source: source,
+                    fetchGate: gate,
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await settle(tester);
+
+    expect(find.text('English · Failed! Exception: HTTP 503'), findsOneWidget);
+    expect(find.text('English · No result'), findsOneWidget);
+    for (final row in find.byType(MigrationSourceSearchScreen).evaluate()) {
+      expect(row.size!.height, lessThan(72));
+    }
+
+    await tester.tap(find.byTooltip('Retry'));
+    await settle(tester);
+    expect(asked, 2);
   });
 }

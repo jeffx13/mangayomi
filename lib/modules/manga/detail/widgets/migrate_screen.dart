@@ -239,79 +239,69 @@ class _MigrationSourceSearchScreenState
     }
   }
 
+  void _retry() {
+    setState(() {
+      _isLoading = true;
+      _errorMessage = "";
+    });
+    _init();
+  }
+
   @override
   Widget build(BuildContext context) {
     super.build(context);
     final l10n = l10nLocalizations(context)!;
+    final found = _isLoading ? null : pages?.list;
+    final failed = _errorMessage.isNotEmpty;
 
-    // IntrinsicHeight instead of a fixed pixel height: sizes to the actual
-    // (up to 2-line) title instead of a magic number that kept overflowing.
-    return IntrinsicHeight(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ListTile(
-            dense: true,
-            leading: SourceIcon(iconUrl: widget.source.iconUrl),
-            title: Text(widget.source.name!),
-            subtitle: Text(
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        // A source with nothing to show keeps to this line, so it pushes none
+        // of the others' titles off the screen.
+        ListTile(
+          dense: true,
+          leading: SourceIcon(iconUrl: widget.source.iconUrl),
+          title: Text(widget.source.name!),
+          subtitle: Text(
+            [
               languageName(context, widget.source.lang!),
-              style: context.shiori.caption,
+              if (failed) '${l10n.failed} ${_errorMessage.split('\n').first}',
+              if (!failed && (found?.isEmpty ?? false)) l10n.no_result,
+            ].join(' · '),
+            style: context.shiori.caption,
+          ),
+          trailing: failed
+              ? IconButton(
+                  tooltip: l10n.retry,
+                  onPressed: _retry,
+                  icon: const Icon(Symbols.refresh_rounded),
+                )
+              : null,
+        ),
+        if (_isLoading)
+          const SizedBox(
+            height: 60,
+            child: Center(child: ShioriLoading.inline()),
+          ),
+        if (found != null && found.isNotEmpty)
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final (index, manga) in found.indexed)
+                  MigrationMangaGlobalImageCard(
+                    oldManga: widget.manga,
+                    manga: manga,
+                    source: widget.source,
+                    trackSearch: widget.trackSearch,
+                    autofocus: _autofocusFirst && index == 0,
+                  ),
+              ],
             ),
           ),
-          _isLoading
-              ? const SizedBox(
-                  height: 60,
-                  child: Center(child: ShioriLoading.inline()),
-                )
-              : Builder(
-                  builder: (context) {
-                    if (_errorMessage.isNotEmpty) {
-                      return ErrorState(
-                        compact: true,
-                        detail: _errorMessage,
-                        onRetry: () {
-                          setState(() {
-                            _isLoading = true;
-                            _errorMessage = "";
-                          });
-                          _init();
-                        },
-                      );
-                    }
-                    if (pages!.list.isNotEmpty) {
-                      return SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(
-                          children: [
-                            for (
-                              var index = 0;
-                              index < pages!.list.length;
-                              index++
-                            )
-                              MigrationMangaGlobalImageCard(
-                                oldManga: widget.manga,
-                                manga: pages!.list[index],
-                                source: widget.source,
-                                trackSearch: widget.trackSearch,
-                                autofocus: _autofocusFirst && index == 0,
-                              ),
-                          ],
-                        ),
-                      );
-                    }
-                    return SizedBox(
-                      height: 60,
-                      child: ShioriEmptyState(
-                        icon: Symbols.search_off_rounded,
-                        title: l10n.no_result,
-                        compact: true,
-                      ),
-                    );
-                  },
-                ),
-        ],
-      ),
+      ],
     );
   }
 }
@@ -369,11 +359,10 @@ class _MigrationMangaGlobalImageCardState
       manga: widget.manga,
       source: widget.source,
       autofocus: widget.autofocus,
+      width: 110,
+      height: 150,
       // Padding outside the scale so the focused cover grows into it.
-      padding: const EdgeInsets.symmetric(
-        horizontal: ShioriSpace.s8,
-        vertical: ShioriSpace.s8,
-      ),
+      padding: const EdgeInsets.all(ShioriSpace.s8),
       onActivate: () => _showMigrateDialog(context, l10n),
     );
   }
