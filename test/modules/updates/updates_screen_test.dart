@@ -11,6 +11,7 @@ import 'package:mangayomi/l10n/l10n_delegates.dart';
 import 'package:mangayomi/main.dart' as app;
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
+import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/models/update.dart';
 import 'package:mangayomi/modules/updates/updates_screen.dart';
 import 'package:mangayomi/providers/storage_provider.dart';
@@ -98,6 +99,21 @@ void main() {
     await pumpUntil(tester, () => find.text('Coverless').evaluate().isNotEmpty);
     expect(tester.takeException(), isNull);
     expect(find.text('Coverless'), findsOneWidget);
+
+    // A day's chapters can be downloaded while the source is installed and
+    // some are unread.
+    final downloadAll = find.text('Download all');
+    expect(downloadAll, findsNothing);
+    db.writeTxnSync(
+      () => db.sources.putSync(
+        Source(name: 'Demo', lang: 'en', isAdded: true, isActive: true),
+      ),
+    );
+    await pumpUntil(tester, () => downloadAll.evaluate().isNotEmpty);
+    db.writeTxnSync(
+      () => db.chapters.putSync(db.chapters.getSync(1)!..isRead = true),
+    );
+    await pumpUntil(tester, () => downloadAll.evaluate().isEmpty);
     await unmountAndClose(tester, db);
   });
 }

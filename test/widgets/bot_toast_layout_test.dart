@@ -99,6 +99,45 @@ void main() {
     await tester.pump(const Duration(milliseconds: 250));
   });
 
+  testWidgets('a message that follows its text outlasts the others', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        navigatorKey: navigatorKey,
+        builder: BotToastInit(),
+        navigatorObservers: [BotToastNavigatorObserver()],
+        home: const Scaffold(body: SizedBox.expand()),
+      ),
+    );
+    Future<void> settle() async {
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    final progress = ValueNotifier('1 of 3');
+    final dismiss = botToast(progress.value, updates: progress, second: 100);
+    await settle();
+    botToast('Removed from library', second: 100);
+    await settle();
+    final last = botToast('Added to the library', second: 100);
+    await settle();
+    expect(find.text('Removed from library'), findsNothing);
+    expect(find.text('1 of 3'), findsOneWidget);
+
+    progress.value = '2 of 3';
+    await tester.pump();
+    expect(find.text('2 of 3'), findsOneWidget);
+
+    dismiss();
+    await settle();
+    expect(find.text('2 of 3'), findsNothing);
+    expect(find.text('Added to the library'), findsOneWidget);
+    last();
+    await settle();
+  });
+
   testWidgets('real Cloudflare toast handles large RTL text', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(320, 568);

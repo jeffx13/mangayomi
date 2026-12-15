@@ -31,6 +31,11 @@ void main() {
     expect(out.single.latest, '300');
   });
 
+  test('what one refresh found, stored oldest first, is newest first too', () {
+    final out = group([_u(1, 100), _u(2, 100)]);
+    expect(out.single.updates.map((u) => u.id), [2, 1]);
+  });
+
   test('an update whose series is unknown is dropped', () {
     final out = groupUpdatesBySeries(
       [_u(9, 1)],

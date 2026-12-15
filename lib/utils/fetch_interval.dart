@@ -65,28 +65,19 @@ class FetchInterval {
   /// Computes the expected next update [DateTime] for a manga, suitable
   /// for the calendar screen.
   ///
-  /// [lastChapterDateMs] – epoch millis of last chapter upload date
-  /// [lastUpdateMs]      – epoch millis of when manga was last updated/synced
-  /// [interval]          – fetch interval in days
+  /// [lastReleaseMs] – epoch millis of the newest chapter
+  /// [interval]      – fetch interval in days
   static DateTime? computeExpectedDate({
-    required int? lastChapterDateMs,
-    required int? lastUpdateMs,
+    required int? lastReleaseMs,
     required int? interval,
     DateTime? now,
   }) {
     if (interval == null || interval <= 0) return null;
 
+    if (lastReleaseMs == null || lastReleaseMs <= 0) return null;
+
     final dateTime = now ?? DateTime.now();
-
-    // Use the most recent of: last chapter upload date, last manga update
-    final referenceMs = [
-      if (lastChapterDateMs != null && lastChapterDateMs > 0) lastChapterDateMs,
-      if (lastUpdateMs != null && lastUpdateMs > 0) lastUpdateMs,
-    ];
-    if (referenceMs.isEmpty) return null;
-
-    final latestMs = referenceMs.reduce(max);
-    final latestDate = DateTime.fromMillisecondsSinceEpoch(latestMs);
+    final latestDate = DateTime.fromMillisecondsSinceEpoch(lastReleaseMs);
     final latestDay = DateTime(
       latestDate.year,
       latestDate.month,

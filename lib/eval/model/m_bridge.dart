@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:bot_toast/bot_toast.dart';
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:shiori/shiori.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
@@ -908,6 +909,9 @@ const List<String> _textualDateFormats = [
 /// [hasCloudFlare] adds a "Resolve challenge" action that opens [url] in the
 /// webview. [actions] add buttons under the message; each one dismisses the
 /// toast before it runs. Returns a function that dismisses the toast.
+///
+/// With [updates] the message follows it, and other messages show over the
+/// toast instead of taking its place.
 void Function() botToast(
   String title, {
   int second = 10,
@@ -928,12 +932,13 @@ void Function() botToast(
   String? detailsLabel,
   ShioriToastTone? tone,
   List<ShioriToastAction> actions = const [],
+  ValueListenable<String>? updates,
 }) {
   // No widget tree yet (before runApp, or in a test without one): nothing can
   // host a toast, and BotToast would throw into the caller.
   if (WidgetsBinding.instance.rootElement == null) return () {};
   final context = navigatorKey.currentState?.context;
-  return BotToast.showCustomNotification(
+  final dismiss = BotToast.showCustomNotification(
     onlyOne: onlyOne,
     dismissDirections: dismissDirections,
     align: Alignment(alignX, alignY),
@@ -978,43 +983,55 @@ void Function() botToast(
         context?.push("/mangawebview", extra: {'url': url, 'title': ''});
       }
 
+      Widget card(String message) => ShioriToastCard(
+        message: message,
+        fontSize: fontSize,
+        maxLines: maxLines,
+        showIcon: showIcon,
+        tone:
+            tone ??
+            (hasCloudFlare ? ShioriToastTone.warning : ShioriToastTone.info),
+        actions: [
+          if (hasCloudFlare)
+            ShioriToastAction(
+              localizedMessage((l10n) => l10n.resolve_challenge),
+              resolveChallenge,
+              semanticLabel: localizedMessage(
+                (l10n) => l10n.resolve_cloudflare_challenge,
+              ),
+            )
+          else if (onDetails != null)
+            ShioriToastAction(
+              detailsLabel ?? localizedMessage((l10n) => l10n.details),
+              () {
+                cancel();
+                onDetails();
+              },
+            ),
+          for (final action in actions)
+            ShioriToastAction(action.label, () {
+              cancel();
+              action.onPressed();
+            }, semanticLabel: action.semanticLabel),
+        ],
+      );
+
       return Padding(
         padding: const EdgeInsets.symmetric(horizontal: ShioriSpace.s16),
-        child: ShioriToastCard(
-          message: title,
-          fontSize: fontSize,
-          maxLines: maxLines,
-          showIcon: showIcon,
-          tone:
-              tone ??
-              (hasCloudFlare ? ShioriToastTone.warning : ShioriToastTone.info),
-          actions: [
-            if (hasCloudFlare)
-              ShioriToastAction(
-                localizedMessage((l10n) => l10n.resolve_challenge),
-                resolveChallenge,
-                semanticLabel: localizedMessage(
-                  (l10n) => l10n.resolve_cloudflare_challenge,
-                ),
-              )
-            else if (onDetails != null)
-              ShioriToastAction(
-                detailsLabel ?? localizedMessage((l10n) => l10n.details),
-                () {
-                  cancel();
-                  onDetails();
-                },
+        child: updates == null
+            ? card(title)
+            : ValueListenableBuilder(
+                valueListenable: updates,
+                builder: (_, message, _) => card(message),
               ),
-            for (final action in actions)
-              ShioriToastAction(action.label, () {
-                cancel();
-                action.onPressed();
-              }, semanticLabel: action.semanticLabel),
-          ],
-        ),
       );
     },
   );
+  if (updates != null) {
+    // Out of the group a new message clears.
+    BotToast.cacheCancelFunc[BotToast.notificationKey]?.remove(dismiss);
+  }
+  return dismiss;
 }
 
 (encrypt.Encrypter, encrypt.IV) _encrypt(String keyy, String ivv) {

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:collection/collection.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/utils/connectivity.dart';
@@ -43,6 +44,9 @@ class LibraryUpdateResult {
     this.failures = const [],
     this.attempted = const [],
     this.queued = 0,
+    this.newChapters = 0,
+    this.newTitles = 0,
+    this.skipped = 0,
     this.cancelled = false,
   });
 
@@ -56,10 +60,21 @@ class LibraryUpdateResult {
   /// by the caller.
   final int queued;
 
+  /// How many chapters the run found, and in how many titles.
+  final int newChapters;
+  final int newTitles;
+
+  /// The entries the update restrictions left out.
+  final int skipped;
+
   /// Whether Stop or Cancel was pressed during the run, even during its last
   /// entry.
   final bool cancelled;
 }
+
+/// How long a failure takes when the source gives no answer at all.
+@visibleForTesting
+var stalledAfter = const Duration(seconds: 10);
 
 class LibraryUpdateNotifier extends Notifier<LibraryUpdateState> {
   @override
@@ -116,6 +131,8 @@ class LibraryUpdateNotifier extends Notifier<LibraryUpdateState> {
   /// the library's update button and the unattended update on launch.
   ///
   /// Several sources are asked side by side, each for one entry at a time.
+  /// One that left three entries in a row without an answer is down, and its
+  /// other entries fail with the same error, unasked.
   ///
   /// Returns the entries that failed and the new chapters queued for
   /// download. Honours the Stop button: the caller has already marked the run
@@ -133,7 +150,9 @@ class LibraryUpdateNotifier extends Notifier<LibraryUpdateState> {
     void Function(int done, int failed, int total)? onProgress,
     void Function(Manga? next)? onEntryDone,
   }) async {
+    final asked = mangaList.length;
     mangaList = filterForUpdate(mangaList, wholeLibrary: wholeLibrary);
+    onProgress?.call(0, 0, mangaList.length);
     final settings = settingsRepository.current;
     final downloadNew = settings.downloadNewChapters ?? false;
     final includedCategories = existingCategoryIds(
@@ -143,13 +162,17 @@ class LibraryUpdateNotifier extends Notifier<LibraryUpdateState> {
     final failures = <UpdateError>[];
     final attempted = <int>[];
     final left = {...mangaList};
-    var queued = 0;
+    final stalls = <String?, (int, Object)>{};
+    var queued = 0, newChapters = 0, newTitles = 0;
 
     Future<void> updateOne(Manga manga) async {
       await _held?.future;
       // Stop early if the user pressed Stop.
       if (state.cancelRequested) return;
+      final (stalled, stall) = stalls[manga.source] ?? (0, null);
+      final time = Stopwatch()..start();
       try {
+        if (stalled >= 3) throw stall!;
         // The chapters known before the update, to tell the new ones apart.
         // An entry with none yet is new to the library: its whole list is
         // "new", and downloading all of it is not what was asked.
@@ -178,11 +201,23 @@ class LibraryUpdateNotifier extends Notifier<LibraryUpdateState> {
                 null) {
           throw localizedMessage((l) => l.source_not_added);
         }
+        final known = chapterRepository.countByMangaId(manga.id);
         await _refresh(manga);
+        stalls.remove(manga.source);
+        final found = chapterRepository.countByMangaId(manga.id) - known;
+        if (known > 0 && found > 0) {
+          newChapters += found;
+          newTitles++;
+        }
         if (before.isNotEmpty) {
           queued += await _queueNewChapters(manga, before);
         }
       } catch (e) {
+        if (time.elapsed >= stalledAfter) {
+          stalls[manga.source] = (stalled + 1, e);
+        } else if (stalled < 3) {
+          stalls.remove(manga.source);
+        }
         AppLogger.log("Failed to update $itemtype:", logLevel: LogLevel.error);
         AppLogger.log(e.toString(), logLevel: LogLevel.error);
         failures.add(
@@ -218,6 +253,9 @@ class LibraryUpdateNotifier extends Notifier<LibraryUpdateState> {
       failures: failures,
       attempted: attempted,
       queued: queued,
+      newChapters: newChapters,
+      newTitles: newTitles,
+      skipped: asked - mangaList.length,
       cancelled: state.cancelRequested,
     );
   }
@@ -282,9 +320,19 @@ class LibraryUpdateNotifier extends Notifier<LibraryUpdateState> {
       }
       // A run the system cut short continues at the first entry it had not
       // finished; they are in id order, so that point means the same later.
+      // Entries it did longer ago than the interval are due again.
       entries.sort((a, b) => a.id!.compareTo(b.id!));
       final cursor = settings.autoLibraryUpdateCursor;
-      if (cursor != null) entries.removeWhere((m) => m.id! <= cursor);
+      if (cursor != null) {
+        final due = DateTime.now().subtract(
+          Duration(hours: settings.autoLibraryUpdateInterval!),
+        );
+        entries.removeWhere(
+          (m) =>
+              m.id! <= cursor &&
+              (m.lastUpdate ?? 0) > due.millisecondsSinceEpoch,
+        );
+      }
       if (entries.isEmpty) {
         await _finishScheduledRun();
         return null;

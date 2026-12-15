@@ -48,12 +48,18 @@ List<SeriesDayUpdates> groupUpdatesBySeries(
     (groups[(mangaId, dayOf(u))] ??= []).add(u);
   }
   int when(Update u) => int.tryParse(u.date ?? '') ?? 0;
+  // One refresh dates all it finds alike, and stores them in story order.
+  int newestFirst(Update a, Update b) {
+    final byDate = when(b).compareTo(when(a));
+    return byDate != 0 ? byDate : (b.id ?? 0).compareTo(a.id ?? 0);
+  }
+
   return [
     for (final MapEntry(key: (mangaId, day), value: list) in groups.entries)
       SeriesDayUpdates(
         mangaId: mangaId,
         day: day,
-        updates: list..sort((a, b) => when(b).compareTo(when(a))),
+        updates: list..sort(newestFirst),
       ),
   ];
 }

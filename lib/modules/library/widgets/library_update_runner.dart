@@ -1,4 +1,3 @@
-import 'package:bot_toast/bot_toast.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/eval/model/m_bridge.dart';
@@ -41,74 +40,59 @@ Future<void> updateLibrary({
     return;
   }
   notifier.begin();
-  // Cancel stops the run after the current entry, along with the failures
-  // dialog, even if pressed while the last count is still shown. Each
-  // progress toast replaces the previous one, so pressing it leaves none.
-  var cancelPressed = false;
-  final cancel = [
-    ShioriToastAction(context.l10n.cancel, () {
-      cancelPressed = true;
-      notifier.requestCancel();
-    }),
-  ];
-  var dismissToast = botToast(
-    context.l10n.updating_library("0", "0", "0"),
-    fontSize: 13, // shiori: compact toast typography for library update HUD
-    // Shown until the next count replaces it, along with Cancel, however long
-    // a title takes.
-    second: 3600,
-    actions: cancel,
-  );
+  // The category page that started the run may be gone when it ends.
+  final container = ProviderScope.containerOf(context, listen: false);
+  final l10n = context.l10n;
+  final progress = ValueNotifier('');
+  VoidCallback? dismissToast;
   final LibraryUpdateResult result;
   // An exception used to leave the run marked as running, blocking later
   // updates.
   try {
+    void show(int done, int failed, int total) =>
+        progress.value = l10n.updating_library(done, failed, total);
+    show(0, 0, mangaList.length);
+    dismissToast = botToast(
+      progress.value,
+      updates: progress,
+      fontSize: 13, // shiori: compact toast typography for library update HUD
+      // Shown until the run ends, however long that takes.
+      second: 86400,
+      dismissDirections: [DismissDirection.none],
+      actions: [ShioriToastAction(l10n.cancel, notifier.requestCancel)],
+    );
     result = await notifier.runUpdate(
       mangaList: mangaList,
       itemtype: itemtype,
       wholeLibrary: wholeLibrary,
-      onProgress: (done, failed, total) {
-        if (!context.mounted ||
-            ref.read(libraryUpdateProvider).cancelRequested) {
-          return;
-        }
-        final previous = dismissToast;
-        dismissToast = botToast(
-          context.l10n.updating_library(done, failed, total),
-          fontSize:
-              13, // shiori: compact toast typography for library update HUD
-          second: 3600,
-          animationDuration: 0,
-          dismissDirections: [DismissDirection.none],
-          onlyOne: false,
-          actions: cancel,
-        );
-        previous();
-      },
+      onProgress: show,
     );
-  } catch (_) {
-    dismissToast();
-    rethrow;
   } finally {
+    dismissToast?.call();
     notifier.end();
   }
   final failures = result.failures;
   final failed = failures.length;
   if (result.queued > 0) {
-    ref.invalidate(processDownloadsProvider());
-    ref.read(processDownloadsProvider());
+    container.invalidate(processDownloadsProvider());
+    container.read(processDownloadsProvider());
   }
-  // Keep the last count up for a moment; a cancelled run shows none.
-  if (!result.cancelled) await Future.delayed(const Duration(seconds: 1));
-  BotToast.cleanAll();
+  if (!result.cancelled) {
+    botToast(
+      [
+        l10n.library_update_found(result.newChapters, result.newTitles),
+        if (result.skipped > 0) l10n.library_update_skipped(result.skipped),
+      ].join('\n'),
+      second: 5,
+    );
+  }
   // Persist this run's failures so they can be reviewed and migrated away
   // later from the Updates tab's error screen, in addition to the dialog
   // below, which a cancelled run skips.
-  ref.read(updateErrorsProvider.notifier).merge(result.attempted, failures);
-  if (context.mounted &&
-      failures.isNotEmpty &&
-      !result.cancelled &&
-      !cancelPressed) {
+  container
+      .read(updateErrorsProvider.notifier)
+      .merge(result.attempted, failures);
+  if (context.mounted && failures.isNotEmpty && !result.cancelled) {
     // Show the failures in a dismissible dialog rather than a transient toast,
     // so the list can be reviewed at the user's pace and isn't missed when many
     // entries fail. See #623.

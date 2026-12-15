@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:isar_community/isar.dart';
+import 'package:mangayomi/eval/model/m_chapter.dart';
 import 'package:mangayomi/eval/model/m_manga.dart';
 import 'package:mangayomi/main.dart' as app;
 import 'package:mangayomi/models/category.dart';
@@ -18,6 +19,7 @@ import 'package:mangayomi/models/update.dart';
 import 'package:mangayomi/repositories/db_write_queue.dart';
 import 'package:mangayomi/services/get_detail.dart';
 import 'package:mangayomi/services/library_updater.dart';
+import 'package:mangayomi/services/update_errors_provider.dart';
 
 Manga _manga(int id, String source) => Manga(
   id: id,
@@ -112,7 +114,7 @@ void main() {
     // The fourth title's source is not installed, which fails it at once.
     expect(answers.keys, unorderedEquals(['/1', '/2']));
     expect(next, [1]);
-    expect(progress, [(1, 1, 6)]);
+    expect(progress, [(0, 0, 6), (1, 1, 6)]);
 
     // A slow source holds up only its own titles.
     await answer('/2');
@@ -138,5 +140,134 @@ void main() {
       reason: result.failures.map((f) => f.error).join('\n'),
     );
     expect((result.cancelled, next.last, progress.last), (true, 5, (5, 1, 6)));
+  });
+
+  /// A container whose sources answer with [detail], and the links they were
+  /// asked for.
+  (ProviderContainer, List<String>) sources(
+    MManga Function(String url) detail,
+  ) {
+    final asked = <String>[];
+    final container = ProviderContainer(
+      retry: (_, _) => null,
+      overrides: [
+        getDetailProvider.overrideWith((ref, args) async {
+          asked.add(args.url);
+          return detail(args.url);
+        }),
+      ],
+    );
+    addTearDown(container.dispose);
+    return (container, asked);
+  }
+
+  test('tells what was new, and how many titles the rules left out', () async {
+    final titles = [
+      _manga(1, 'A'),
+      // New to the library: its whole list is no news.
+      _manga(2, 'A'),
+      _manga(3, 'A')..status = Status.completed,
+    ];
+    db.writeTxnSync(() {
+      db.mangas.putAllSync(titles);
+      db.chapters.putSync(
+        Chapter(mangaId: 1, name: 'Chapter 1', url: '/1/1')
+          ..manga.value = titles.first,
+      );
+      db.settings.putSync(Settings()..libraryUpdateSkipCompleted = true);
+    });
+    final (container, asked) = sources(
+      (url) => MManga(
+        name: 'Title',
+        link: url,
+        chapters: [
+          for (final n in [3, 2, 1])
+            MChapter(name: 'Chapter $n', url: '$url/$n'),
+        ],
+      ),
+    );
+    final progress = <(int, int, int)>[];
+    final result = await container
+        .read(libraryUpdateProvider.notifier)
+        .runUpdate(
+          mangaList: titles,
+          itemtype: 'Manga',
+          onProgress: (done, failed, total) =>
+              progress.add((done, failed, total)),
+        );
+    expect(asked, ['/1', '/2']);
+    expect(progress.first, (0, 0, 2));
+    expect((result.newChapters, result.newTitles, result.skipped), (2, 1, 1));
+  });
+
+  for (final (slow, asks) in [(true, 3), (false, 5)]) {
+    test('asks a source that ${slow ? 'never answers' : 'says no'} for $asks '
+        'of 5 titles', () async {
+      final titles = [for (var id = 1; id <= 5; id++) _manga(id, 'A')];
+      db.writeTxnSync(() => db.mangas.putAllSync([...titles, _manga(6, 'B')]));
+      stalledAfter = slow ? Duration.zero : const Duration(hours: 1);
+      addTearDown(() => stalledAfter = const Duration(seconds: 10));
+      final (container, asked) = sources(
+        (url) => url == '/6' ? MManga(link: url) : throw 'no answer to $url',
+      );
+      final result = await container
+          .read(libraryUpdateProvider.notifier)
+          .runUpdate(mangaList: db.mangas.where().findAllSync(), itemtype: '');
+      expect(asked, hasLength(asks + 1));
+      expect(asked, contains('/6'));
+      expect([for (final f in result.failures) f.mangaId], [1, 2, 3, 4, 5]);
+      expect(result.failures.last.error, 'no answer to /$asks');
+      expect(result.attempted, unorderedEquals([1, 2, 3, 4, 5, 6]));
+    });
+  }
+
+  test(
+    'a scheduled run cut short long ago starts with what it did then',
+    () async {
+      final now = DateTime.now();
+      int ago(Duration time) => now.subtract(time).millisecondsSinceEpoch;
+      final titles = [
+        for (final (i, updated) in [
+          ago(const Duration(days: 4)),
+          ago(const Duration(hours: 1)),
+          null,
+        ].indexed)
+          _manga(i + 1, 'A')
+            ..favorite = true
+            ..lastUpdate = updated,
+      ];
+      db.writeTxnSync(() {
+        db.mangas.putAllSync(titles);
+        db.settings.putSync(
+          Settings()
+            ..autoLibraryUpdateInterval = 24
+            ..autoLibraryUpdateWifiOnly = false
+            ..autoLibraryUpdateCursor = 2,
+        );
+      });
+      final (container, asked) = sources((url) => MManga(link: url));
+      await container.read(libraryUpdateProvider.notifier).autoUpdateIfDue();
+      expect(asked, ['/1', '/3']);
+      expect(db.settings.getSync(227)?.autoLibraryUpdateCursor, isNull);
+    },
+  );
+
+  test('a title that left the library takes its failure along', () async {
+    UpdateError failure(int id) => UpdateError(mangaId: id, error: 'down');
+    db.writeTxnSync(() {
+      db.mangas.putAllSync([
+        _manga(1, 'A')..favorite = true,
+        _manga(2, 'A')..favorite = false,
+      ]);
+      db.settings.putSync(
+        Settings()..updateErrorsList = [failure(1), failure(2), failure(3)],
+      );
+    });
+    final (container, _) = sources((url) => MManga(link: url));
+    container.read(updateErrorsProvider.notifier).prune();
+    expect(
+      [for (final e in container.read(updateErrorsProvider)) e.mangaId],
+      [1],
+    );
   });
 }

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:collection/collection.dart';
 import 'package:mangayomi/models/update.dart';
 import 'package:mangayomi/models/history.dart';
 import 'package:mangayomi/models/manga.dart';
@@ -28,7 +29,7 @@ class ActiveHistoryItemTypeState extends _$ActiveHistoryItemTypeState {
   void set(ItemType type) => state = type;
 }
 
-/// Updates for the titles in the library.
+/// Updates for the titles in the library, newest first.
 @riverpod
 Stream<List<Update>> getAllUpdateStream(
   Ref ref, {
@@ -57,14 +58,14 @@ Stream<List<Update>> getAllUpdateStream(
         rows = updateRepository
             .watchByMangaIds(mangaIds)
             .listen(
-              (all) => controller.add(_newestUpdates(all)),
+              (all) => controller.add(_newestFirst(all)),
               onError: controller.addError,
             );
         reads = chapterRepository
             .watchReadChangesOf(mangaIds)
             .listen(
               (_) => controller.add(
-                _newestUpdates(updateRepository.getByMangaIds(mangaIds)),
+                _newestFirst(updateRepository.getByMangaIds(mangaIds)),
               ),
             );
       }, onError: controller.addError);
@@ -77,16 +78,7 @@ Stream<List<Update>> getAllUpdateStream(
   return controller.stream;
 }
 
-/// The newest [updatesShown] of [all]: the tab loads each row's chapter as
-/// it builds, and rows are never pruned, so the full feed grew without
-/// limit.
-// A cap, not paging; add Load more if older rows are missed.
-List<Update> _newestUpdates(List<Update> all) {
-  if (all.length <= updatesShown) return all;
+List<Update> _newestFirst(List<Update> all) {
   int date(Update u) => int.tryParse(u.date ?? '') ?? 0;
-  return (all.toList()..sort((a, b) => date(b).compareTo(date(a))))
-      .take(updatesShown)
-      .toList();
+  return all.sorted((a, b) => date(b).compareTo(date(a)));
 }
-
-const updatesShown = 500;

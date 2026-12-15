@@ -3,6 +3,8 @@ import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:mangayomi/eval/model/m_bridge.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/manga/detail/widgets/migrate_screen.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
@@ -34,7 +36,21 @@ class UpdateErrorsScreen extends ConsumerWidget {
             IconButton(
               tooltip: l10n.clear_all,
               icon: const Icon(Symbols.clear_all_rounded, fill: 1),
-              onPressed: () => ref.read(updateErrorsProvider.notifier).clear(),
+              onPressed: () {
+                final notifier = ref.read(updateErrorsProvider.notifier)
+                  ..clear();
+                botToast(
+                  l10n.update_errors_cleared,
+                  second: 5,
+                  tone: ShioriToastTone.success,
+                  actions: [
+                    ShioriToastAction(
+                      l10n.undo,
+                      () => notifier.merge(const [], errors),
+                    ),
+                  ],
+                );
+              },
             ),
         ],
       ),
@@ -78,6 +94,13 @@ class UpdateErrorsScreen extends ConsumerWidget {
     List<(UpdateError, Manga?)> entries,
   ) {
     final tokens = context.shiori;
+    // The title may have left the library by the time the page is back.
+    Future<void> open(Future<Object?> page) async {
+      final notifier = ref.read(updateErrorsProvider.notifier);
+      await page;
+      notifier.prune();
+    }
+
     final messages = entries.map((e) => e.$1.error.trim()).toSet();
     // Said once under the source when every series failed the same way.
     final shared = messages.length == 1 ? messages.first : null;
@@ -105,6 +128,10 @@ class UpdateErrorsScreen extends ConsumerWidget {
           leading: ShioriThumbnail(child: _cover(context, ref, manga)),
           title: err.name,
           subtitle: shared == null ? err.error : null,
+          onTap: manga == null
+              ? null
+              : () =>
+                    open(context.push('/manga-reader/detail', extra: manga.id)),
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -112,10 +139,12 @@ class UpdateErrorsScreen extends ConsumerWidget {
                 IconButton(
                   tooltip: context.l10n.migrate,
                   icon: const Icon(Symbols.swap_horiz_rounded),
-                  onPressed: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => MigrationScreen(manga: manga),
+                  onPressed: () => open(
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => MigrationScreen(manga: manga),
+                      ),
                     ),
                   ),
                 ),

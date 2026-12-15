@@ -52,8 +52,7 @@ void main() {
 
     test('is the start of the next cycle', () {
       final date = FetchInterval.computeExpectedDate(
-        lastChapterDateMs: latest,
-        lastUpdateMs: null,
+        lastReleaseMs: latest,
         interval: 7,
         now: _day(9),
       );
@@ -62,8 +61,7 @@ void main() {
 
     test('doubles the interval after more than 10 missed cycles', () {
       final date = FetchInterval.computeExpectedDate(
-        lastChapterDateMs: latest,
-        lastUpdateMs: null,
+        lastReleaseMs: latest,
         interval: 2,
         now: _day(23),
       );
@@ -73,8 +71,7 @@ void main() {
 
     test('a chapter dated in the future is due its interval after it', () {
       final date = FetchInterval.computeExpectedDate(
-        lastChapterDateMs: _day(10).millisecondsSinceEpoch,
-        lastUpdateMs: null,
+        lastReleaseMs: _day(10).millisecondsSinceEpoch,
         interval: 7,
         now: _day(0),
       );
@@ -84,18 +81,13 @@ void main() {
     test('has no date without an interval or a reference', () {
       expect(
         FetchInterval.computeExpectedDate(
-          lastChapterDateMs: latest,
-          lastUpdateMs: null,
+          lastReleaseMs: latest,
           interval: null,
         ),
         isNull,
       );
       expect(
-        FetchInterval.computeExpectedDate(
-          lastChapterDateMs: null,
-          lastUpdateMs: 0,
-          interval: 7,
-        ),
+        FetchInterval.computeExpectedDate(lastReleaseMs: 0, interval: 7),
         isNull,
       );
     });

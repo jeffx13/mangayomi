@@ -1,3 +1,4 @@
+import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/modules/widgets/error_state.dart';
 import 'package:shiori/shiori.dart';
@@ -5,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
+import 'package:mangayomi/repositories/update_repository.dart';
 import 'package:mangayomi/modules/calendar/models/upcoming_ui_model.dart';
 import 'package:mangayomi/modules/calendar/providers/calendar_provider.dart';
 import 'package:mangayomi/modules/calendar/widgets/upcoming_calendar.dart';
@@ -278,14 +280,26 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     if (manga.smartUpdateDays == null || manga.smartUpdateDays! <= 0) {
       return null;
     }
-    final lastChapter = chapterRepository.findLatestByMangaId(manga.id);
-    final lastChapterMs = int.tryParse(lastChapter?.dateUpload ?? '');
     return FetchInterval.computeExpectedDate(
-      lastChapterDateMs: lastChapterMs,
-      lastUpdateMs: manga.lastUpdate,
+      lastReleaseMs: lastReleaseOf(manga),
       interval: manga.smartUpdateDays,
     );
   }
+}
+
+/// When [manga] last had a new chapter: the newest upload date, or for a
+/// source that gives none, when a library update last found one, or when the
+/// title was added.
+int? lastReleaseOf(Manga manga) {
+  final upload = int.tryParse(
+    chapterRepository.findLatestByMangaId(manga.id)?.dateUpload ?? '',
+  );
+  if (upload != null && upload > 0) return upload;
+  return updateRepository
+          .getAllByMangaId(manga.id)
+          .map((u) => int.tryParse(u.date ?? '') ?? 0)
+          .maxOrNull ??
+      manga.dateAdded;
 }
 
 /// Internal data class for computed upcoming state.

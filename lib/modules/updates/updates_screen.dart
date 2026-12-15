@@ -13,6 +13,8 @@ import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/repositories/update_repository.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
+import 'package:mangayomi/models/source.dart';
+import 'package:mangayomi/providers/installed_sources_provider.dart';
 import 'package:mangayomi/modules/updates/providers/updates_last_seen_provider.dart';
 import 'package:mangayomi/modules/updates/widgets/series_updates.dart';
 import 'package:mangayomi/modules/updates/widgets/update_chapter_list_tile_widget.dart';
@@ -57,12 +59,16 @@ class _UpdatesScreenState extends BaseLibraryTabScreenState<UpdatesScreen> {
       if (isUpdatesLocation(previous) || isUpdatesLocation(next)) {
         ref.read(updatesLastSeenStateProvider.notifier).markSeen();
       }
+      if (isUpdatesLocation(next)) {
+        ref.read(updateErrorsProvider.notifier).prune();
+      }
     });
     // Already on Updates when first built (opened straight onto it).
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted &&
           isUpdatesLocation(ref.read(routerCurrentLocationStateProvider))) {
         ref.read(updatesLastSeenStateProvider.notifier).markSeen();
+        ref.read(updateErrorsProvider.notifier).prune();
       }
     });
   }
@@ -82,15 +88,19 @@ class _UpdatesScreenState extends BaseLibraryTabScreenState<UpdatesScreen> {
 
   @override
   Widget buildTabLabel(ItemType type, String label) {
-    return Row(
-      // Shrink to the label: filling the tab would stretch the indicator
-      // pill across its whole width.
-      mainAxisSize: MainAxisSize.min,
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Tab(text: label),
-        _updateNumbers(type),
-      ],
+    // Large text with its count can be wider than the tab.
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Row(
+        // Shrink to the label: filling the tab would stretch the indicator
+        // pill across its whole width.
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Tab(text: label),
+          _updateNumbers(type),
+        ],
+      ),
     );
   }
 
@@ -206,7 +216,12 @@ class _UpdateTabState extends ConsumerState<UpdateTab>
   @override
   bool get wantKeepAlive => true;
 
-  /// Queues every chapter of a day that isn't downloaded or queued, as the
+  /// How many rows are shown: each one's chapter is loaded, and the rows are
+  /// never pruned.
+  var _shown = _page;
+  static const _page = 500;
+
+  /// Queues the chapters of a day that aren't downloaded or queued, as the
   /// detail page does for a selection, and reports how many.
   Future<void> _downloadDay(List<Chapter> chapters) async {
     final l10n = l10nLocalizations(context)!;
@@ -235,6 +250,8 @@ class _UpdateTabState extends ConsumerState<UpdateTab>
       search: widget.query,
     );
     final update = ref.watch(provider);
+    final sources =
+        ref.watch(installedSourcesProvider).asData?.value ?? const <Source>[];
     final downloaded =
         ref.watch(downloadedChapterIdsProvider).asData?.value ?? const <int>{};
     final pendingDownloads =
@@ -243,7 +260,8 @@ class _UpdateTabState extends ConsumerState<UpdateTab>
     return Stack(
       children: [
         update.when(
-          data: (entries) {
+          data: (all) {
+            final entries = all.take(_shown).toList();
             // Resolve chapter/manga once here instead of per row in itemBuilder.
             final chapterByUpdateId = <int, Chapter>{};
             for (final e in entries) {
@@ -328,11 +346,19 @@ class _UpdateTabState extends ConsumerState<UpdateTab>
                       elements: groups,
                       groupBy: (element) => element.day,
                       groupSeparatorBuilder: (String groupByValue) {
+                        // What a library update would queue by itself: the
+                        // unread ones, where the source is there to ask.
                         final day = [
                           for (final g in groups)
-                            if (g.day == groupByValue)
+                            if (g.day == groupByValue &&
+                                hasInstalledSource(
+                                  sources,
+                                  mangaById[g.mangaId]!,
+                                ))
                               for (final u in g.updates)
-                                chapterByUpdateId[u.id]!,
+                                if (chapterByUpdateId[u.id] case final chapter?
+                                    when !(chapter.isRead ?? false))
+                                  chapter,
                         ];
                         // Downloads are hidden on TV, so this is too.
                         final canDownload =
@@ -378,6 +404,19 @@ class _UpdateTabState extends ConsumerState<UpdateTab>
                           item1.latest.compareTo(item2.latest),
                       order: GroupedListOrder.DESC,
                     ),
+                    if (all.length > entries.length)
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.all(ShioriSpace.s16),
+                          child: Center(
+                            child: ShioriButton.secondary(
+                              label: l10n.load_more,
+                              icon: Symbols.expand_more_rounded,
+                              onPressed: () => setState(() => _shown += _page),
+                            ),
+                          ),
+                        ),
+                      ),
                   ],
                 ),
               );
