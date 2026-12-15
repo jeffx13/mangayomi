@@ -205,10 +205,10 @@ const bookStyles = () => {
         ${plain ? '' : `body [data-mg-align="center"] { text-align: center !important; }
         body [data-mg-align="right"] { text-align: right !important; }
         body [data-mg-align="end"] { text-align: end !important; }`}
-        ${o.paragraphs === 'indent' ? `body p { text-indent: 1.4em !important;
+        ${o.paragraphs === 'indent' ? `body p { text-indent: ${isCJK(lang) ? 2 : 1.4}em !important;
             margin-top: 0 !important; margin-bottom: 0 !important; }
-            body :is(h1, h2, h3, h4, h5, h6, hr, blockquote, figure, div:not(:has(p))) + p,
-            body p:first-child { text-indent: 0 !important; }` : ''}
+            ${isCJK(lang) ? '' : `body :is(h1, h2, h3, h4, h5, h6, hr, blockquote, figure, div:not(:has(p))) + p,
+            body p:first-child { text-indent: 0 !important; }`}` : ''}
         ${o.paragraphs === 'spaced' ? `body p { text-indent: 0 !important;
             margin-top: 0 !important; margin-bottom: .9em !important; }` : ''}
         img, svg, video { max-width: 100%; }
