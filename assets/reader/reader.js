@@ -26,7 +26,7 @@ let lastActivity = ''
 
 /** Sends a message of [type] to the app and returns its reply. */
 const post = async (type, data = {}) => {
-    const message = { type, ...data }
+    const message = { ...data, type }
     if (!inApp) {
         globalThis.__messages.push(message)
         if (type !== 'relocate') console.log('[reader]', type, data)
@@ -833,6 +833,11 @@ const onLoad = ({ detail: { doc, index } }) => {
  * app's curl, as [doc] sees them. */
 const bindTouches = (target, doc) => {
     target.addEventListener('click', e => setTimeout(() => onTap(e, doc), 0))
+    target.addEventListener('touchstart', e => onPinchStart(e, doc), { passive: true })
+    // Before the paginator's and the curl's, which a pinch holds still.
+    target.addEventListener('touchmove', e => onPinchMove(e, doc), { capture: true, passive: false })
+    target.addEventListener('touchend', onPinchEnd, { passive: true })
+    target.addEventListener('touchcancel', onPinchEnd, { passive: true })
     target.addEventListener('touchstart', e => onCurlStart(e, doc), { passive: true })
     target.addEventListener('touchmove', e => onCurlMove(e, doc), { passive: false })
     target.addEventListener('touchend', () => onCurlEnd(doc, false), { passive: true })
@@ -1053,21 +1058,134 @@ const onKey = e => {
 }
 addEventListener('keydown', onKey)
 
-const zoomImage = async img => {
+const sourceOf = img => img.currentSrc || img.src || img.getAttribute?.('href')
+    || img.getAttributeNS?.('http://www.w3.org/1999/xlink', 'href')
+
+/** Opens [img] in the app's viewer once [ready]: as a whole, or where [at]
+ * has it. */
+const zoomImage = async (img, at, ready) => {
     try {
-        const src = img.currentSrc || img.src || img.getAttribute?.('href')
-            || img.getAttributeNS?.('http://www.w3.org/1999/xlink', 'href')
+        const src = sourceOf(img)
         if (!src) return
         // The page can only fetch from its own origin; the app downloads web images.
-        if (/^https?:/i.test(src) && new URL(src).origin !== location.origin) {
-            post('image', { url: src })
-            return
-        }
-        const blob = await (await fetch(src)).blob()
-        post('image', { data: await toBase64(blob), type: blob.type })
+        const elsewhere = /^https?:/i.test(src) && new URL(src).origin !== location.origin
+        const blob = elsewhere ? null : await (await fetch(src)).blob()
+        const picture = blob ? { data: await toBase64(blob) } : { url: src }
+        await ready
+        await post('image', { ...picture, at })
     } catch (e) {
         report('image', e)
     }
+}
+
+// ---------------------------------------------------------------------------
+// A picture under two fingers: a copy over the page follows them, and the
+// app's viewer opens where they leave it
+// ---------------------------------------------------------------------------
+
+/** The pinch under way: the picture, its copy in [layer], the copy's [box]
+ * unscaled, where the fingers took hold ([from]) and where it is now. */
+let pinch = null
+
+/** The middle of [e]'s two touches, and how far apart they are. */
+const twoFingers = (e, doc) => {
+    const [a, b] = [...e.touches].map(({ clientX: x, clientY: y }) =>
+        outerRect(doc, { left: x, right: x, top: y, bottom: y }))
+    return {
+        x: (a.left + b.left) / 2, y: (a.top + b.top) / 2,
+        apart: Math.max(1, Math.hypot(a.left - b.left, a.top - b.top)),
+    }
+}
+
+const onPinchStart = (e, doc) => {
+    if (pinch || e.touches.length !== 2) return
+    const [a, b] = e.touches
+    const between = doc.elementFromPoint((a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2)
+    const img = [a.target, b.target, between]
+        .map(node => node?.closest?.('img, image')).find(found => found && sourceOf(found))
+    if (!img) return
+    hideMenu()
+    post('pinch', { on: true })
+    const { left, right, top, bottom } = outerRect(doc, img.getBoundingClientRect())
+    const layer = document.createElement('div')
+    layer.id = 'picture'
+    const copy = new Image()
+    copy.src = sourceOf(img)
+    layer.append(copy)
+    document.body.append(layer)
+    const p = pinch = {
+        img, layer, copy, from: twoFingers(e, doc),
+        box: { left, top, width: right - left, height: bottom - top },
+    }
+    hold(p, 1, left, top)
+    copy.decode().then(() => {
+        if (layer.isConnected) img.style.visibility = 'hidden'
+    }, () => {})
+}
+
+/** Puts [p]'s copy at [left], [top], [scale] times its size on the page. */
+const hold = (p, scale, left, top) => {
+    Object.assign(p, { scale, left, top })
+    const { box, copy, layer } = p
+    for (const side in box) copy.style[side] = `${box[side]}px`
+    copy.style.transform = `translate(${left - box.left}px, ${top - box.top}px) scale(${scale})`
+    layer.style.setProperty('--shade', Math.min(1, Math.max(0, (scale - 1) * 2)))
+}
+
+const onPinchMove = (e, doc) => {
+    if (!pinch) return
+    if (e.cancelable) e.preventDefault()
+    e.stopImmediatePropagation()
+    if (pinch.ended || e.touches.length !== 2) return
+    const { box, from } = pinch
+    const now = twoFingers(e, doc)
+    const scale = Math.max(0.7, now.apart / from.apart)
+    // The spot taken hold of stays between the fingers.
+    hold(pinch, scale, now.x - (from.x - box.left) * scale, now.y - (from.y - box.top) * scale)
+}
+
+const onPinchEnd = e => {
+    if (!pinch) return
+    if (!pinch.ended) {
+        pinch.ended = true
+        void letGo(pinch)
+    }
+    // A finger still down moves nothing.
+    if (!e.touches.length) pinch = null
+}
+
+const letGo = async p => {
+    const { img, layer, copy, box } = p
+    const remove = () => {
+        if (!layer.isConnected) return
+        layer.remove()
+        img.style.visibility = ''
+        post('pinch', { on: false })
+    }
+    layer.onclick = remove
+    layer.classList.add('settle')
+    const settled = new Promise(r => setTimeout(r, 200))
+    const { naturalWidth: w, naturalHeight: h } = copy
+    if (!w || p.scale < 1.1) {
+        hold(p, 1, box.left, box.top)
+        return settled.then(remove)
+    }
+    // As the viewer has it: the whole picture at least, no gap along an edge.
+    const onPage = Math.min(box.width / w, box.height / h)
+    const across = innerWidth / w, down = innerHeight / h
+    const scale = Math.min(Math.max(onPage * p.scale, Math.min(across, down)), Math.max(across, down) * 4)
+    const middle = (at, size, shown, room) => {
+        const spare = (shown - room) / 2
+        return spare <= 0 ? room / 2 : Math.min(room / 2 + spare, Math.max(room / 2 - spare, at + size / 2))
+    }
+    const x = middle(p.left, box.width * p.scale, w * scale, innerWidth)
+    const y = middle(p.top, box.height * p.scale, h * scale, innerHeight)
+    const grown = scale / onPage
+    hold(p, grown, x - box.width * grown / 2, y - box.height * grown / 2)
+    layer.style.setProperty('--shade', 1)
+    await zoomImage(img, { scale, x, y }, settled)
+    // Once the viewer covers it.
+    setTimeout(remove, 300)
 }
 
 // ---------------------------------------------------------------------------

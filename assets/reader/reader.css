@@ -146,6 +146,29 @@ html, body {
   #menu .swatch { width: 40px; }
 }
 
+/* A picture being pinched, over the page */
+#picture {
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  overflow: hidden;
+}
+#picture::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--bg);
+  opacity: var(--shade, 0);
+}
+#picture img {
+  position: absolute;
+  object-fit: contain;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+#picture.settle::before { transition: opacity 200ms ease-out; }
+#picture.settle img { transition: transform 200ms ease-out; }
+
 /* A footnote's card */
 #note {
   position: fixed;

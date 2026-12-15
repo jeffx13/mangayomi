@@ -10,42 +10,93 @@ import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:photo_view/photo_view.dart';
 import 'package:shiori/shiori.dart';
 
+/// Where a pinch on the page left a picture: its center, and the size of one
+/// of its pixels.
+typedef BookImagePlace = ({Offset center, double scale});
+
 /// Shows a book image full screen on the book's page color, so ink drawn
-/// for the page shows; pinch or double-tap to zoom, tap to close.
-void showBookImage(BuildContext context, Uint8List data, BookTheme colors) {
+/// for the page shows; pinch or double-tap to zoom, tap to close. It starts
+/// whole, or at [from].
+void showBookImage(
+  BuildContext context,
+  Uint8List data,
+  BookTheme colors, {
+  BookImagePlace? from,
+}) {
+  final fade = ShioriMotion.of(context, ShioriMotion.fast);
   Navigator.of(context).push(
     PageRouteBuilder<void>(
       opaque: false,
-      barrierColor: colors.bg,
-      pageBuilder: (context, _, _) => Scaffold(
-        backgroundColor: colors.bg,
-        body: Stack(
-          children: [
-            PhotoView(
-              imageProvider: MemoryImage(data),
-              minScale: PhotoViewComputedScale.contained,
-              maxScale: PhotoViewComputedScale.covered * 4,
-              backgroundDecoration: BoxDecoration(color: colors.bg),
-              onTapUp: (context, _, _) => Navigator.pop(context),
-              errorBuilder: (context, _, _) => Center(
-                child: Text(
-                  context.l10n.image_loading_error,
-                  style: TextStyle(color: colors.fg),
-                ),
-              ),
-            ),
-            SafeArea(
-              child: IconButton(
-                tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
-                icon: Icon(Symbols.close_rounded, color: colors.fg),
-                onPressed: () => Navigator.pop(context),
-              ),
-            ),
-          ],
-        ),
-      ),
+      // The page already shows it at [from].
+      transitionDuration: from == null ? fade : Duration.zero,
+      reverseTransitionDuration: fade,
+      transitionsBuilder: (context, animation, _, child) =>
+          FadeTransition(opacity: animation, child: child),
+      pageBuilder: (context, _, _) =>
+          _BookImage(data: data, colors: colors, from: from),
     ),
   );
+}
+
+class _BookImage extends StatefulWidget {
+  const _BookImage({required this.data, required this.colors, this.from});
+
+  final Uint8List data;
+  final BookTheme colors;
+  final BookImagePlace? from;
+
+  @override
+  State<_BookImage> createState() => _BookImageState();
+}
+
+class _BookImageState extends State<_BookImage> {
+  late final _controller = PhotoViewController(
+    initialPosition: switch (widget.from) {
+      final from? =>
+        from.center - MediaQuery.sizeOf(context).center(Offset.zero),
+      null => Offset.zero,
+    },
+  );
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = widget.colors;
+    return Scaffold(
+      backgroundColor: colors.bg,
+      body: Stack(
+        children: [
+          PhotoView(
+            controller: _controller,
+            imageProvider: MemoryImage(widget.data),
+            initialScale: widget.from?.scale,
+            minScale: PhotoViewComputedScale.contained,
+            maxScale: PhotoViewComputedScale.covered * 4,
+            backgroundDecoration: BoxDecoration(color: colors.bg),
+            onTapUp: (context, _, _) => Navigator.pop(context),
+            errorBuilder: (context, _, _) => Center(
+              child: Text(
+                context.l10n.image_loading_error,
+                style: TextStyle(color: colors.fg),
+              ),
+            ),
+          ),
+          SafeArea(
+            child: IconButton(
+              tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+              icon: Icon(Symbols.close_rounded, color: colors.fg),
+              onPressed: () => Navigator.pop(context),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 // ---------------------------------------------------------------------------

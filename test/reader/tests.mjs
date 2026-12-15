@@ -490,6 +490,68 @@ test('a second finger ends the app curl drag, and lifting the first does nothing
     assert.deepEqual(r, ['start', 'move', 'move', 'cancel'])
 })
 
+test('a tap opens a picture, and a pinch carries it into the viewer', async (page, assert) => {
+    const r = await page.evaluate(async () => {
+        const doc = t.doc(0)
+        const canvas = document.createElement('canvas')
+        Object.assign(canvas, { width: 400, height: 200 })
+        canvas.getContext('2d').fillRect(0, 0, 400, 200)
+        doc.body.insertAdjacentHTML('afterbegin', '<p><img id="pic" width="200" height="100"></p>')
+        const img = doc.getElementById('pic')
+        img.src = canvas.toDataURL()
+        await img.decode()
+        await t.sleep(100)
+        const box = img.getBoundingClientRect()
+        const frame = doc.defaultView.frameElement.getBoundingClientRect()
+        const mid = { x: box.left + 100, y: box.top + 50 }
+        const touches = apart => [-1, 1].map(side => new Touch({
+            identifier: side + 1, target: img, clientX: mid.x + side * apart / 2, clientY: mid.y,
+        }))
+        const send = (type, points) => img.dispatchEvent(new TouchEvent(type, {
+            bubbles: true, cancelable: true, touches: points, changedTouches: points,
+        }))
+        const pinch = async to => {
+            const at = t.at()
+            send('touchstart', touches(80))
+            await t.sleep(50)
+            const moved = !send('touchmove', touches(to))
+            const copy = document.querySelector('#picture img').getBoundingClientRect()
+            const hidden = img.style.visibility
+            send('touchend', [])
+            await t.sleep(700)
+            return {
+                moved, hidden, width: copy.width, middle: copy.left + copy.width / 2 - frame.left,
+                left: !!document.querySelector('#picture'), after: img.style.visibility,
+                sent: t.since(at).filter(m => m.type !== 'stall').map(({ type, at: place }) => ({ type, place })),
+            }
+        }
+        const small = await pinch(84)
+        const wide = await pinch(240)
+        const at = t.at()
+        img.click()
+        const tapped = await t.until(() => t.since(at, 'image')[0], 'the viewer')
+        return { mid, width: innerWidth, height: innerHeight, small, wide, tapped: { ...tapped, data: !!tapped.data } }
+    })
+    // A tap opens it whole.
+    assert.deepEqual(r.tapped, { type: 'image', data: true })
+    // Barely moved: back where it was, and nothing opened.
+    assert.deepEqual(r.small.sent.map(m => m.type), ['pinch', 'pinch'])
+    // Three times as wide, around the fingers; the page itself stayed.
+    assert.ok(r.wide.moved)
+    assert.equal(r.wide.hidden, 'hidden')
+    assert.ok(Math.abs(r.wide.width - 600) < 1, `${r.wide.width}`)
+    assert.ok(Math.abs(r.wide.middle - r.mid.x) < 1, `${r.wide.middle}`)
+    assert.deepEqual(r.wide.sent.map(m => m.type), ['pinch', 'image', 'pinch'])
+    const { scale, x, y } = r.wide.sent[1].place
+    // 400 pixels shown 600 wide, and centered up and down, being less tall
+    // than the page.
+    assert.ok(Math.abs(scale - 1.5) < 0.01, `${scale}`)
+    assert.ok(Math.abs(y - r.height / 2) < 1, `${y}`)
+    // No gap along either side.
+    assert.ok(x - 300 <= 0.5 && x + 300 >= r.width - 0.5, `${x}`)
+    for (const { left, after } of [r.small, r.wide]) assert.deepEqual([left, after], [false, ''])
+})
+
 test('a link that goes nowhere does not set the Back chip', async (page, assert) => {
     const r = await page.evaluate(async () => {
         const doc = t.doc(0)

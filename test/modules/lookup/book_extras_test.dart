@@ -17,12 +17,16 @@ final _png = base64Decode(
 final _theme = bookThemes[5];
 
 /// An app with a button that opens the viewer on [data].
-Future<void> _openViewer(WidgetTester tester, Uint8List data) async {
+Future<void> _openViewer(
+  WidgetTester tester,
+  Uint8List data, {
+  BookImagePlace? from,
+}) async {
   await tester.pumpWidget(
     shotApp(
       Builder(
         builder: (context) => TextButton(
-          onPressed: () => showBookImage(context, data, _theme),
+          onPressed: () => showBookImage(context, data, _theme, from: from),
           child: const Text('open'),
         ),
       ),
@@ -55,6 +59,40 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       await tester.pump(const Duration(seconds: 1));
       expect(find.byType(PhotoView), findsNothing);
+    });
+
+    testWidgets('a pinch zooms it, from where the page left it', (
+      tester,
+    ) async {
+      // One pixel drawn 300 wide, its center 50 to the right of the middle.
+      await _openViewer(
+        tester,
+        _png,
+        from: (center: const Offset(450, 300), scale: 300),
+      );
+      Rect picture() => tester.getRect(
+        find.descendant(
+          of: find.byType(PhotoView),
+          matching: find.byType(RawImage),
+        ),
+      );
+      // Never smaller than the whole screen shows it.
+      expect(picture().height, closeTo(600, 1));
+      final fingers = [
+        await tester.startGesture(const Offset(350, 300), pointer: 7),
+        await tester.startGesture(const Offset(450, 300), pointer: 8),
+      ];
+      for (var i = 0; i < 10; i++) {
+        await fingers[0].moveBy(const Offset(-10, 0));
+        await fingers[1].moveBy(const Offset(10, 0));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      for (final finger in fingers) {
+        await finger.up();
+      }
+      await tester.pump(const Duration(seconds: 1));
+      expect(picture().height, greaterThan(1200));
+      expect(find.byType(PhotoView), findsOneWidget);
     });
 
     testWidgets('says so when the picture cannot be decoded', (tester) async {

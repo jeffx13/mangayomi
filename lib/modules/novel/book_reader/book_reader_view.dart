@@ -167,6 +167,10 @@ class BookReaderState extends ConsumerState<BookReaderView>
   bool _cancelled = false;
   bool _ready = false;
   bool _chrome = false;
+
+  /// Whether a picture is being pinched over the page: what is drawn around
+  /// the page steps aside.
+  bool _pinching = false;
   BookInfo? _info;
   BookLookup? _lookup;
 
@@ -760,6 +764,11 @@ class BookReaderState extends ConsumerState<BookReaderView>
         setState(() => _chrome = !_chrome);
       case 'menu' || 'edgeTap':
         _hideChrome();
+      case 'pinch':
+        setState(() {
+          _pinching = m['on'] == true;
+          if (_pinching) _chrome = false;
+        });
       case 'footnote':
         _footnote = m['open'] == true;
         setState(() {});
@@ -798,6 +807,14 @@ class BookReaderState extends ConsumerState<BookReaderView>
             context,
             data,
             ref.read(bookReaderOptionsProvider).colors,
+            from: switch (m['at']) {
+              {'scale': final num scale, 'x': final num x, 'y': final num y} =>
+                (
+                  center: Offset(x.toDouble(), y.toDouble()),
+                  scale: scale.toDouble(),
+                ),
+              _ => null,
+            },
           );
         }
       case 'copy':
@@ -898,6 +915,7 @@ class BookReaderState extends ConsumerState<BookReaderView>
     searchResults.value = BookSearch();
     setState(() {
       _footnote = false;
+      _pinching = false;
       _lookup = null;
       _searchAt = null;
       _backTo = null;
@@ -1483,7 +1501,7 @@ class BookReaderState extends ConsumerState<BookReaderView>
                 ),
               if (!_ready && _failure == null) _loadingView(colors),
               if (_failure != null) _failureView(colors),
-              if (_ready && !_chrome)
+              if (_ready && !_chrome && !_pinching)
                 Positioned(
                   top: pad.top,
                   left: pad.left + 44,
@@ -1491,9 +1509,12 @@ class BookReaderState extends ConsumerState<BookReaderView>
                   height: _edge,
                   child: IgnorePointer(child: _runningHead(text)),
                 ),
-              if (_ready && !_chrome && _at?['bookmark'] != null)
+              if (_ready &&
+                  !_chrome &&
+                  !_pinching &&
+                  _at?['bookmark'] != null)
                 _ribbon(colors, pad),
-              if (_ready)
+              if (_ready && !_pinching)
                 Positioned(
                   bottom: pad.bottom,
                   left: pad.left + 20,
