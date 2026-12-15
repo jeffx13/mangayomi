@@ -81,8 +81,8 @@ extension _Chrome on BookReaderState {
     ];
   }
 
-  /// The status line: the page on the left; on the right the progress the
-  /// reader picked, which a tap moves on to the next.
+  /// The status line: the page on the left, or a web novel's chapter; on the
+  /// right the progress the reader picked, which a tap moves on to the next.
   Widget _statusLine(BookReaderOptions options, TextStyle style) {
     final at = _at;
     if (at == null) return const SizedBox.shrink();
@@ -90,7 +90,12 @@ extension _Chrome on BookReaderState {
     final location = at['location'] as Map?;
     final print = at['printPage'] as String?;
     final last = _info?.lastPage;
-    final page = print != null && last != null
+    final index = (at['index'] as num?)?.toInt();
+    final page = _web
+        ? index == null
+              ? ''
+              : l10n.book_chapter_of('${index + 1}', '${_rows.length}')
+        : print != null && last != null
         ? l10n.book_page_of(print, last)
         : location == null
         ? ''

@@ -156,16 +156,49 @@ class BookOptions extends ConsumerWidget {
                 _ThemeSwatch(
                   label: themeNames[id]!,
                   colors: o.colorsOf(id),
-                  auto: id == 'auto',
+                  auto: id == 'auto'
+                      ? (
+                          o.colorsOf(o.lightTheme).bg,
+                          o.colorsOf(o.darkTheme).bg,
+                        )
+                      : null,
                   selected: o.theme == id,
                   onTap: () => set((x) => x.theme = id),
                 ),
             ],
           ),
         ),
-        if (o.theme == 'custom')
+        if (o.theme == 'auto')
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: Row(
+              children: [
+                Expanded(
+                  child: _AutoTheme(
+                    label: l10n.theme_light,
+                    value: o.lightTheme,
+                    names: themeNames,
+                    colorsOf: o.colorsOf,
+                    onSelected: (id) => set((x) => x.lightTheme = id),
+                  ),
+                ),
+                const SizedBox(width: ShioriSpace.s8),
+                Expanded(
+                  child: _AutoTheme(
+                    label: l10n.theme_dark,
+                    value: o.darkTheme,
+                    names: themeNames,
+                    colorsOf: o.colorsOf,
+                    onSelected: (id) => set((x) => x.darkTheme = id),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        if (o.theme == 'custom' ||
+            o.theme == 'auto' && {o.lightTheme, o.darkTheme}.contains('custom'))
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: Row(
               children: [
                 Expanded(
@@ -377,7 +410,11 @@ class BookOptions extends ConsumerWidget {
         // Status line
         heading(l10n.book_status_line),
         toggle(
-          l10n.book_show_page,
+          switch (web) {
+            true => l10n.chapter_number,
+            false => l10n.book_show_page,
+            null => l10n.book_show_place,
+          },
           o.showPage,
           (v) => set((x) => x.showPage = v),
         ),
@@ -436,6 +473,94 @@ class _ResetButtonState extends ConsumerState<_ResetButton> {
   }
 }
 
+/// The theme Auto uses while the system is light, or while it is dark.
+class _AutoTheme extends StatelessWidget {
+  const _AutoTheme({
+    required this.label,
+    required this.value,
+    required this.names,
+    required this.colorsOf,
+    required this.onSelected,
+  });
+
+  final String label;
+  final String value;
+  final Map<String, String> names;
+  final BookTheme Function(String id) colorsOf;
+  final ValueChanged<String> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.shiori;
+    Widget page(String id) => Container(
+      width: 24,
+      height: 24,
+      decoration: BoxDecoration(
+        color: colorsOf(id).bg,
+        borderRadius: BorderRadius.circular(ShioriShape.cover),
+        border: Border.all(color: tokens.color.hairline, width: 1.5),
+      ),
+    );
+    return PopupMenuButton<String>(
+      tooltip: label,
+      initialValue: value,
+      onSelected: onSelected,
+      borderRadius: BorderRadius.circular(ShioriShape.card),
+      itemBuilder: (_) => [
+        for (final MapEntry(key: id, value: name) in names.entries)
+          if (id != 'auto')
+            PopupMenuItem(
+              value: id,
+              child: Row(
+                children: [
+                  page(id),
+                  const SizedBox(width: ShioriSpace.s12),
+                  Text(name),
+                ],
+              ),
+            ),
+      ],
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: ShioriSpace.s12,
+          vertical: ShioriSpace.s8,
+        ),
+        decoration: BoxDecoration(
+          border: Border.all(color: tokens.color.hairline),
+          borderRadius: BorderRadius.circular(ShioriShape.card),
+        ),
+        child: Row(
+          children: [
+            page(value),
+            const SizedBox(width: ShioriSpace.s8),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: tokens.text.meta.copyWith(
+                      color: tokens.color.fgMuted,
+                    ),
+                  ),
+                  Text(
+                    names[value] ?? value,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
+            ),
+            const Icon(Symbols.arrow_drop_down_rounded, size: 20),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _ThemeSwatch extends StatelessWidget {
   const _ThemeSwatch({
     required this.label,
@@ -447,7 +572,9 @@ class _ThemeSwatch extends StatelessWidget {
 
   final String label;
   final BookTheme colors;
-  final bool auto;
+
+  /// The two pages Auto goes between, for its swatch.
+  final (Color, Color)? auto;
   final bool selected;
   final VoidCallback onTap;
 
@@ -469,19 +596,15 @@ class _ThemeSwatch extends StatelessWidget {
                 height: 52,
                 decoration: BoxDecoration(
                   color: colors.bg,
-                  gradient: auto
-                      ? const LinearGradient(
-                          colors: [
-                            Colors.white,
-                            Colors.white,
-                            Colors.black,
-                            Colors.black,
-                          ],
-                          stops: [0, 0.5, 0.5, 1],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        )
-                      : null,
+                  gradient: switch (auto) {
+                    (final light, final dark) => LinearGradient(
+                      colors: [light, light, dark, dark],
+                      stops: const [0, 0.5, 0.5, 1],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    null => null,
+                  },
                   borderRadius: BorderRadius.circular(ShioriShape.card),
                   border: Border.all(
                     color: selected ? scheme.primary : scheme.outlineVariant,
@@ -497,7 +620,7 @@ class _ThemeSwatch extends StatelessWidget {
                         foregroundColor: scheme.onPrimary,
                         child: const Icon(Symbols.check_rounded, size: 20),
                       )
-                    : auto
+                    : auto != null
                     ? null
                     : Text(
                         'Aa',

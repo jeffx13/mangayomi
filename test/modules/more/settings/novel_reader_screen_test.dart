@@ -60,4 +60,35 @@ void main() {
     expect((options().theme, options().fontSize), ('paper', 110));
     expect((options().bookView, options().webView), ('scrolled', 'paged'));
   });
+
+  testWidgets('Auto goes between the two themes chosen', (tester) async {
+    tester.view
+      ..physicalSize = const Size(393, 852)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [bookReaderOptionsProvider.overrideWith(_Options.new)],
+        child: shotApp(const NovelReaderScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    String page(Brightness system) {
+      tester.platformDispatcher.platformBrightnessTestValue = system;
+      return ProviderScope.containerOf(
+        tester.element(find.byType(NovelReaderScreen)),
+      ).read(bookReaderOptionsProvider).copy().colors.id;
+    }
+
+    expect([page(Brightness.light), page(Brightness.dark)], ['white', 'night']);
+    for (final (menu, theme) in [('Light', 'Paper'), ('Dark', 'Quiet')]) {
+      await tester.tap(find.byTooltip(menu));
+      await tester.pumpAndSettle();
+      // Over the swatch of the same name.
+      await tester.tap(find.text(theme).last);
+      await tester.pumpAndSettle();
+    }
+    expect([page(Brightness.light), page(Brightness.dark)], ['paper', 'quiet']);
+  });
 }

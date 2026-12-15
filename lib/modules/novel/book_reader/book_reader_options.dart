@@ -127,6 +127,8 @@ class BookReaderOptions {
   BookReaderOptions();
 
   String theme = 'auto'; // a [bookThemes] id, auto or custom
+  String lightTheme = 'white'; // what auto is while the system is light
+  String darkTheme = 'night'; // and while it is dark
   int customBg = 0xFF292832;
   int customFg = 0xFFCCCCCC;
   String font = 'original';
@@ -192,6 +194,8 @@ class BookReaderOptions {
     double n(String k, double d) => j[k] is num ? (j[k] as num).toDouble() : d;
     return o
       ..theme = v('theme', o.theme)
+      ..lightTheme = v('lightTheme', o.lightTheme)
+      ..darkTheme = v('darkTheme', o.darkTheme)
       ..customBg = v('customBg', o.customBg)
       ..customFg = v('customFg', o.customFg)
       ..font = v('font', o.font)
@@ -275,6 +279,8 @@ class BookReaderOptions {
 
   Map<String, dynamic> toJson() => {
     'theme': theme,
+    'lightTheme': lightTheme,
+    'darkTheme': darkTheme,
     'customBg': customBg,
     'customFg': customFg,
     'font': font,
@@ -333,6 +339,12 @@ class BookReaderOptions {
 
   /// The colors theme [id] would have with these options.
   BookTheme colorsOf(String id) {
+    if (id == 'auto') {
+      final dark =
+          SchedulerBinding.instance.platformDispatcher.platformBrightness ==
+          Brightness.dark;
+      return colorsOf(dark ? darkTheme : lightTheme);
+    }
     if (id == 'custom') {
       final bg = Color(customBg);
       return BookTheme(
@@ -343,14 +355,8 @@ class BookReaderOptions {
         dark: bg.computeLuminance() < 0.4,
       );
     }
-    final themeId = id == 'auto'
-        ? (SchedulerBinding.instance.platformDispatcher.platformBrightness ==
-                  Brightness.dark
-              ? 'night'
-              : 'white')
-        : id;
     return bookThemes.firstWhere(
-      (t) => t.id == themeId,
+      (t) => t.id == id,
       orElse: () => bookThemes.first,
     );
   }
