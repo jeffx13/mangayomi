@@ -2242,9 +2242,14 @@ globalThis.reader = {
     // For the page tests: how many times a section's text has been indexed.
     ttsStats: () => ({ indexes: textIndexBuilds }),
     // A section's HTML, to read aloud books the app can't unzip.
+    // Empty for a section with no text or a damaged one.
     sectionHtml: async index => {
-        const doc = await view.book.sections[index]?.createDocument?.()
-        return doc ? new XMLSerializer().serializeToString(doc) : ''
+        try {
+            const doc = await view.book.sections[index]?.createDocument?.()
+            return doc ? new XMLSerializer().serializeToString(doc) : ''
+        } catch {
+            return ''
+        }
     },
     hideMenu: () => { hideMenu(); closeNote() },
     // Called when the app closes its lookup card.

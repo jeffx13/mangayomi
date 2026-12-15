@@ -174,18 +174,21 @@ extension _ReadAloud on BookReaderState {
   }
 
   /// The text of a section to read aloud: from the web chapter, the EPUB, or
-  /// the page for other books. Throws when a web chapter does not load.
+  /// the page for other books. Throws when it can't be had: taken for a book
+  /// with nothing more to say, its chapters would all be marked read.
   Future<String?> _speechOf(int index) async {
     if (_web) return _webText(index);
+    final unreadable = localizedMessage((l10n) => l10n.book_cannot_open_now);
     final href = _hrefOf(index);
     if (href == null) {
-      return _pageText[index] ?? await _askPage('sectionHtml', [index]);
+      final html = _pageText[index] ?? await _askPage('sectionHtml', [index]);
+      return html as String? ?? (throw unreadable);
     }
     try {
       return await readEpubEntryTextInIsolate(_epubPath!, href);
     } catch (e) {
       AppLogger.log('book reader: read aloud: $e', logLevel: LogLevel.warning);
-      return null;
+      throw unreadable;
     }
   }
 

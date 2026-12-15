@@ -5,6 +5,7 @@
 library;
 
 import 'dart:convert';
+import 'dart:io' show FileSystemException;
 import 'dart:isolate';
 import 'dart:typed_data';
 
@@ -144,13 +145,21 @@ EpubStructure readEpubStructureFromBytes(List<int> bytes) =>
     _read(ZipDecoder().decodeBytes(bytes));
 
 /// The text of the entry at [entryPath] in the EPUB at [path] (a section's
-/// XHTML), or null if there is none.
+/// XHTML), or null if there is none or it is damaged. Throws when the file
+/// can't be read at all: it is gone, or not all there.
 String? readEpubEntryText(String path, String entryPath) {
   final input = InputFileStream(path);
   try {
     final zip = _Zip(ZipDecoder().decodeStream(input));
-    final bytes = zip.bytes(entryPath);
-    return bytes == null ? null : utf8.decode(bytes, allowMalformed: true);
+    if (zip.archive.isEmpty) throw const FormatException('Not a book file');
+    try {
+      final bytes = zip.bytes(entryPath);
+      return bytes == null ? null : utf8.decode(bytes, allowMalformed: true);
+    } on FileSystemException {
+      rethrow;
+    } catch (_) {
+      return null;
+    }
   } finally {
     input.closeSync();
   }
