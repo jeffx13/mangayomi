@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mangayomi/modules/main_view/widgets/read_aloud_mini_bar.dart';
 import 'package:mangayomi/modules/widgets/floating_nav_bar.dart';
 import 'package:mangayomi/utils/extensions/build_context_extensions.dart';
 
@@ -37,7 +38,13 @@ class MainMobileBottomNavigation extends StatelessWidget {
     if (height == 0) {
       return const SizedBox.shrink();
     }
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [const ReadAloudMiniBar(), _navigation(context, height)],
+    );
+  }
 
+  Widget _navigation(BuildContext context, double? height) {
     if (useFloatingNav) {
       return SizedBox(
         width: context.width(1),

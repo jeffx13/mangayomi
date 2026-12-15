@@ -553,9 +553,10 @@ const openBook = async ({ url, sections, title, language, position, textStart,
     tick(book.toc, 0)
     tickFractions = ticks.map(x => x.f).sort((a, b) => a - b)
 
-    // Where to open: an exact position, else a section and the fraction read in
-    // it (as stored before 0.9.108), else the start of the text or the book.
-    // A place that no longer resolves opens the start instead.
+    // Where to open: an exact position; else a section and the text read aloud
+    // there, or the fraction read in it (as stored before 0.9.108); else the
+    // start of the text or the book. A place that no longer resolves opens the
+    // start instead.
     try {
         let lastLocation = null
         let placed = false
@@ -564,7 +565,13 @@ const openBook = async ({ url, sections, title, language, position, textStart,
             const index = sectionIndex(position.section)
             if (index >= 0) {
                 const f = Math.min(Math.max(position.fraction ?? 0, 0), 1)
-                await view.renderer.goTo({ index, anchor: () => f })
+                let anchor = () => f
+                if (position.after) {
+                    const there = anchorOf([index, position.after, position.start ?? 0, position.before ?? ''])
+                    // Asked of the whole section first: the page may hold a chunk.
+                    if (there(await book.sections[index].createDocument())) anchor = there
+                }
+                await view.renderer.goTo({ index, anchor })
                 placed = true
             }
         }
@@ -605,6 +612,7 @@ const openBook = async ({ url, sections, title, language, position, textStart,
         sectionIds: book.sections.map((_, i) => sectionIdOf(i)),
         sectionHrefs: book.sections.map(s => s?.id ?? ''),
         linear: book.sections.map(s => s?.linear !== 'no'),
+        starts: fractions,
     })
     placeTicks(places, view)
 }
@@ -2058,6 +2066,15 @@ const findUnit = (found, [, text, start, before]) => {
 }
 
 const isChunk = doc => !!doc.querySelector(`[${CHUNK_ATTRIBUTE}]`)
+
+/** The start of the unit [at] as an anchor to go to, which is null in a
+ * document that does not have it. */
+const anchorOf = at => doc => {
+    const found = textIndexOf(doc)
+    const there = findUnit(found, at)
+    return there && (there.sure || !isChunk(doc))
+        ? textRange(doc, found, there.from, there.from + 1) : null
+}
 const sameUnit = (a, b) => [0, 1, 2].every(i => a?.[i] === b?.[i])
 
 /** The unit in the documents on the page: { doc, overlayer, from }, or null. */
@@ -2116,12 +2133,7 @@ const showVoice = (moved = false) => {
             if (moved) ttsLost = at
             else if (text && !sameUnit(ttsLost, at) && mayFollow()
                 && (!loaded.length || loaded.some(c => isChunk(c.doc)))) {
-                const place = doc => {
-                    const found = textIndexOf(doc)
-                    const there = findUnit(found, at)
-                    return there && (there.sure || !isChunk(doc))
-                        ? textRange(doc, found, there.from, there.from + 1) : null
-                }
+                const place = anchorOf(at)
                 moveToVoice(async () => {
                     // In another chunk, unless the section has no such text.
                     if (loaded.length && !place(await view.book.sections[index].createDocument())) return
@@ -2179,6 +2191,9 @@ const ttsMark = (index, text, start = 0, before = '', wordStart = -1, wordEnd = 
     ttsAt = [index, text, start, before, wordStart, wordEnd]
     return showVoice()
 }
+/** Keeps the page where it is while the voice goes on elsewhere, as when the
+ * reader turned it away. */
+const ttsLeave = () => setAway(true)
 /** Brings the page back to the voice, to go along with it again. */
 const ttsFollow = () => {
     setAway(false)
@@ -2238,7 +2253,7 @@ globalThis.reader = {
     },
     toggleBookmark,
     details,
-    ttsMark, ttsFollow, ttsClear, textAt,
+    ttsMark, ttsLeave, ttsFollow, ttsClear, textAt,
     // For the page tests: how many times a section's text has been indexed.
     ttsStats: () => ({ indexes: textIndexBuilds }),
     // A section's HTML, to read aloud books the app can't unzip.

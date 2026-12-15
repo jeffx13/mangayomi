@@ -2180,6 +2180,59 @@ test('the voice is found in a chapter so long that the page holds it in parts', 
     assert.ok(r.stayed, JSON.stringify(r.moves))
 })
 
+test('a book opens where the voice was, by its words', async (page, assert) => {
+    await page.evaluate(voiceHelpers)
+    for (const [url, paragraph] of [['/book/test.epub', 12], ['/book/long.epub', 1704]]) {
+        const r = await page.evaluate(async (url, paragraph) => {
+            await reader.open({ url })
+            const whole = await t.view().book.sections[0].createDocument()
+            const units = [...whole.querySelectorAll('h1, body > p')].map(p => p.textContent.replace(/\s+/g, ' ').trim())
+            const before = units.slice(0, paragraph).map(u => `${u} `).join('')
+            // The fraction points elsewhere: the text decides.
+            const place = { section: t.view().book.sections[0].id, fraction: 0.3,
+                start: before.length, before: before.slice(-100),
+                after: units.join(' ').slice(before.length, before.length + 40) }
+            const open = async position => {
+                const at = t.at()
+                await reader.open({ url, position })
+                await t.until(() => t.since(at, 'relocate').length, 'the book')
+                await t.sleep(300)
+                const from = t.since(at, 'relocate').length
+                const found = await t.voice.say(0, paragraph, units[paragraph].split(' ')[0])
+                await t.sleep(300)
+                return { found, shown: t.voice.shown(), moved: t.since(at, 'relocate').length > from,
+                    starts: t.since(at, 'opened')[0].starts }
+            }
+            const { starts, ...there } = await open(place)
+            // Words that are gone leave the fraction.
+            await reader.open({ url, position: { ...place, after: 'No such words in it' } })
+            await t.sleep(300)
+            return { there, starts: [starts.length, starts.at(-1)], lost: t.since(0, 'relocate').at(-1).sectionFraction }
+        }, url, paragraph)
+        assert.deepEqual(r.there, { found: true, shown: true, moved: false }, url)
+        assert.equal(r.starts[1].toFixed(6), '1.000000')
+        assert.ok(r.lost > 0.2 && r.lost < 0.4, `${url}: ${r.lost}`)
+    }
+})
+
+test('a page opened elsewhere stays there until asked to go to the voice', async (page, assert) => {
+    await page.evaluate(voiceHelpers)
+    const r = await page.evaluate(async () => {
+        await t.goToSection(1, 0)
+        await t.sleep(900)
+        const at = t.at()
+        const section = () => t.since(0, 'relocate').at(-1).index
+        reader.ttsLeave()
+        await t.voice.say(0, 1, 'London')
+        await t.sleep(400)
+        const stayed = section()
+        reader.ttsFollow()
+        await t.until(() => section() === 0 && t.voice.shown(), 'the voice')
+        return { stayed, away: t.since(at, 'ttsAway').map(m => m.away) }
+    })
+    assert.deepEqual(r, { stayed: 1, away: [true, false] })
+})
+
 test('read aloud marks in light and dark themes', async (page, assert) => {
     await page.evaluate(chapterHelpers)
     const text = 'The coaches left London at dawn, and by noon the travellers had reached Bath.'

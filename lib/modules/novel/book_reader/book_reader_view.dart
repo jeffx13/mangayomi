@@ -37,7 +37,7 @@ import 'package:mangayomi/modules/novel/novel_reader_controller_provider.dart';
 import 'package:mangayomi/modules/novel/utils/chapter_finished.dart';
 import 'package:mangayomi/modules/novel/utils/reading_time.dart';
 import 'package:mangayomi/modules/novel/tts/novel_tts_service.dart';
-import 'package:mangayomi/modules/novel/tts/sentences.dart';
+import 'package:mangayomi/modules/novel/tts/read_aloud.dart';
 import 'package:mangayomi/modules/reader_common/reader_chapter_navigation.dart';
 import 'package:mangayomi/modules/reader_common/utils/reader_orientation.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
@@ -52,19 +52,17 @@ import 'package:mangayomi/services/http/m_client.dart' show webViewEnvironment;
 import 'package:mangayomi/services/local_books/local_folders.dart';
 import 'package:mangayomi/services/local_books/open_messages.dart';
 import 'package:mangayomi/services/local_books/open_rules.dart';
-import 'package:mangayomi/services/now_playing.dart';
 import 'package:mangayomi/services/volume_keys.dart';
 import 'package:mangayomi/services/web_chapter_html.dart'
     show rewriteImageSources;
-import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
 import 'package:mangayomi/services/local_books/epub_structure.dart';
 import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 import 'package:mangayomi/utils/extensions/others.dart' show FileFormatter;
 import 'package:mangayomi/utils/headers.dart';
+import 'package:mangayomi/utils/localized_message.dart';
 import 'package:mangayomi/services/local_books/local_directory_access.dart';
 import 'package:mangayomi/services/local_books/local_identity.dart'
     show fileStamp, folderOf;
-import 'package:mangayomi/utils/localized_message.dart';
 import 'package:mangayomi/utils/log/logger.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:mangayomi/utils/system_ui.dart';
@@ -102,6 +100,10 @@ class BookInfo {
       sectionIds = (m['sectionIds'] as List? ?? const []).cast<String>(),
       sectionHrefs = (m['sectionHrefs'] as List? ?? const []).cast<String>(),
       linear = (m['linear'] as List? ?? const []).cast<bool>(),
+      starts = [
+        for (final f in (m['starts'] as List? ?? const []).cast<num>())
+          f.toDouble(),
+      ],
       title = m['title'] as String? ?? '',
       language = m['language'] as String? ?? '',
       lastPage = m['lastPage'] as String?,
@@ -114,11 +116,14 @@ class BookInfo {
   List<BookTick> ticks;
   final List<String> sectionIds;
 
-  /// Each section's path in the book file.
+  /// Each section's path in the book file, empty where it has none.
   final List<String> sectionHrefs;
 
   /// Whether each section is in the reading order (notes are not).
   final List<bool> linear;
+
+  /// Where each section starts, as a fraction of the book, then its end.
+  final List<double> starts;
   final String title;
 
   /// The language the book declares: a BCP 47 tag, und or empty.
@@ -209,28 +214,18 @@ class BookReaderState extends ConsumerState<BookReaderView>
   /// The EPUB's path, to read a section's text aloud.
   String? _epubPath;
 
-  /// Section texts to read aloud that only the page could read.
-  final _pageText = <int, String>{};
-
-  /// The last web chapters asked for: the page and read aloud want the same.
-  final _webTexts = <int, Future<String>>{};
-
-  /// The section being read aloud, its text and language.
-  int? _speaking;
-  SectionText? _speechText;
-  String _speechLanguage = '';
+  late final _webTexts = _WebTexts(
+    ProviderScope.containerOf(context, listen: false),
+  );
+  late final _pageTexts = _PageTexts((i) => _askPage('sectionHtml', [i]));
+  late final OpenReader _asReader = (finish: _markRead, shown: () => _row);
 
   /// Counts the asks to read aloud, so only the last one still loading starts.
   int _speechAsk = 0;
 
-  /// The paragraph the voice is at and the word in it, once known.
-  (int, int, int)? _spokenAt;
-
-  /// Whether the reader turned the page away from the voice.
+  /// Whether the page was turned away from the voice, or opened elsewhere.
   bool _voiceAway = false;
-  final _speechEvents = <StreamSubscription<Object>>[];
-  int _sleep = 0;
-  Timer? _sleepTimer;
+  late final List<StreamSubscription<Object>> _speechEvents;
 
   @override
   void initState() {
@@ -259,6 +254,14 @@ class BookReaderState extends ConsumerState<BookReaderView>
     }
     _discordSession = discordRpc?.beginReaderSession();
     discordRpc?.showChapterDetails(ref, _opened);
+    final tts = NovelTtsService.instance;
+    _speechEvents = [
+      tts.paragraphIndexStream.listen((_) => _showSpoken()),
+      tts.wordProgressStream.listen((_) => _showSpoken()),
+    ];
+    ref.listenManual(readAloudProvider, (_, now) {
+      if (now == null) unawaited(_call('ttsClear'));
+    });
     unawaited(_prepare());
   }
 
@@ -668,13 +671,18 @@ class BookReaderState extends ConsumerState<BookReaderView>
       pendingBookPlace = null;
       pending = cfi;
     }
+    // On the chapter being read aloud, where the voice is.
+    final voice = ref.read(readAloudProvider)?.row.id == row.id
+        ? ref.read(readAloudProvider.notifier).place
+        : null;
+    if (_at == null) _voiceAway = voice == null || pending != null;
     return openingPlace(
       at: _at,
       pendingCfi: pending,
       index: _rows.indexWhere((r) => r.id == row.id),
       section: row.url ?? '',
       web: _web,
-      saved: _positionOf(row),
+      saved: voice ?? _positionOf(row),
       lastPageRead: row.lastPageRead,
       fresh: !_rows.any(
         (r) =>
@@ -893,7 +901,6 @@ class BookReaderState extends ConsumerState<BookReaderView>
       _lookup = null;
       _searchAt = null;
       _backTo = null;
-      _voiceAway = false;
     });
     _curl.currentState?.changed();
   }
@@ -916,7 +923,7 @@ class BookReaderState extends ConsumerState<BookReaderView>
       _ready = true;
     });
     unawaited(_takeDetails(info.title, '${m['author'] ?? ''}'));
-    _showSpoken();
+    _meetVoice();
     // CI's simulator run looks for this line to know the book it passed in
     // opened (Dart can't read environment variables on iOS).
     if (kDebugMode) {
@@ -1062,45 +1069,7 @@ class BookReaderState extends ConsumerState<BookReaderView>
     final id = row.id;
     if (_controller.incognitoMode || id == null) return;
     _finished.add(id);
-    final wasRead = row.isRead == true;
-    if (wasRead && row.position == null) return;
-    _write(
-      row,
-      (c) => c
-        ..isRead = true
-        ..lastPageRead = '1'
-        ..position = null,
-    );
-    if (!wasRead) row.updateTrackChapterRead(ref);
-    if (_web) afterWebChapterFinished(row);
-  }
-
-  /// Chapters this reader wrote that the write queue hasn't stored yet.
-  final _queued = <int, Chapter>{};
-
-  /// Applies [change] to [row] as currently stored, and to the reader's copy.
-  /// A library scan or a sync may have changed or deleted the row since it
-  /// was read; a deleted row is not written.
-  void _write(Chapter row, void Function(Chapter c) change) {
-    final id = row.id;
-    // Build on a write that is still queued; reading the store would undo it.
-    final stored = id == null
-        ? null
-        : _queued[id] ?? chapterRepository.findByIdSync(id);
-    if (stored == null) return;
-    change(stored);
-    _queued[id!] = stored;
-    unawaited(
-      chapterRepository.save(stored).whenComplete(() {
-        if (identical(_queued[id], stored)) _queued.remove(id);
-      }),
-    );
-    row
-      ..isRead = stored.isRead
-      ..isBookmarked = stored.isBookmarked
-      ..lastPageRead = stored.lastPageRead
-      ..position = stored.position
-      ..annotations = stored.annotations;
+    finishChapter(ref, row, web: _web);
   }
 
   Map<String, dynamic>? _positionOf(Chapter row) {
@@ -1133,7 +1102,7 @@ class BookReaderState extends ConsumerState<BookReaderView>
             index < (_info?.sectionIds.length ?? 0) &&
             _info!.sectionIds[index] == row.url);
     final sectionAt = '${(at['sectionFraction'] as num?)?.toDouble() ?? 0}';
-    _write(row, (c) {
+    writeChapter(row, (c) {
       c.position = position;
       if (own && c.isRead != true) c.lastPageRead = sectionAt;
     });
@@ -1188,26 +1157,9 @@ class BookReaderState extends ConsumerState<BookReaderView>
     }
   }
 
-  Future<String> _webText(int index) {
-    if (_webTexts[index] case final loading?) return loading;
-    if (_webTexts.length > 3) _webTexts.remove(_webTexts.keys.first);
-    final text = ref
-        .read(getHtmlContentProvider(chapter: _rows[index]).future)
-        .then((content) => content.$1);
-    _webTexts[index] = text;
-    // One that failed is asked for again.
-    text.then(
-      (_) {},
-      onError: (_) {
-        _webTexts.remove(index);
-      },
-    );
-    return text;
-  }
-
   Future<String> _sectionHtml(int index) async {
     final row = _rows[index];
-    final text = await _webText(index);
+    final text = await _webTexts.of(row);
     final pictures = _picturesAt;
     // Through the app, which sends the source's headers; a downloaded
     // chapter's pictures are inline already.
@@ -1446,7 +1398,11 @@ class BookReaderState extends ConsumerState<BookReaderView>
     unawaited(PendingDownloadDeletions.flush());
     _server?.unregister(_bookId);
     searchResults.dispose();
-    _leaveSpeech();
+    for (final e in _speechEvents) {
+      unawaited(e.cancel());
+    }
+    _pageTexts.close();
+    ref.read(readAloudProvider.notifier).detach(_asReader);
     _undoBar?.close();
     // On a switch to another book the new reader already owns volume keys,
     // orientation, brightness and the system bars.
@@ -1477,10 +1433,8 @@ class BookReaderState extends ConsumerState<BookReaderView>
   @override
   Widget build(BuildContext context) {
     final options = ref.watch(bookReaderOptionsProvider);
-    ref.listen(bookReaderOptionsProvider, (_, options) {
-      _sendOptions();
-      if (_speaking != null) _speechOptions(options);
-    });
+    ref.listen(bookReaderOptionsProvider, (_, _) => _sendOptions());
+    ref.watch(readAloudProvider); // for _spoken
     // The Aa panel's brightness, as it is dragged.
     ref.listen(
       readerScreenBrightnessStateProvider,

@@ -9,6 +9,7 @@ import 'package:mangayomi/modules/main_view/providers/tv_mode_provider.dart';
 import 'package:mangayomi/modules/main_view/widgets/mobile_bottom_navigation.dart';
 import 'package:mangayomi/modules/main_view/widgets/mode_bars.dart';
 import 'package:mangayomi/modules/main_view/widgets/nav_destination_builders.dart';
+import 'package:mangayomi/modules/main_view/widgets/read_aloud_mini_bar.dart';
 import 'package:mangayomi/modules/main_view/widgets/tablet_layout.dart';
 import 'package:mangayomi/modules/manga/detail/providers/state_providers.dart';
 import 'package:mangayomi/providers/downloaded_only_state_provider.dart';
@@ -210,7 +211,9 @@ class _MainScreenState extends ConsumerState<MainScreen>
                           : widget.child,
                     ),
                     bottomNavigationBar: prefersNavRail
-                        ? null
+                        ? (isLongPressed
+                              ? null
+                              : const ReadAloudMiniBar(lowest: true))
                         : MainMobileBottomNavigation(
                             isLongPressed: isLongPressed,
                             location: location,

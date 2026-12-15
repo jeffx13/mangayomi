@@ -115,8 +115,8 @@ mixin AnimePlayerBackgroundMixin<T extends riv.ConsumerStatefulWidget>
         if (!playing) saveProgressNow();
       }),
     );
-    if (!NowPlaying.supported) return;
     NowPlaying.claim(this, _onNowPlayingCommand);
+    if (!NowPlaying.supported) return;
     _subs.addAll([
       stream.playing.listen((_) => _pushNowPlaying()),
       stream.rate.listen((_) => _pushNowPlaying()),
@@ -218,7 +218,8 @@ mixin AnimePlayerBackgroundMixin<T extends riv.ConsumerStatefulWidget>
         if (value != null) player.seek(seconds(value));
       case NowPlayingCommand.next:
         if (!_away && backgroundHasNext) playNextEpisode();
-      case NowPlayingCommand.previous:
+      // Replaced by the next episode's player, which closes this one.
+      case NowPlayingCommand.previous || NowPlayingCommand.replaced:
         break;
       case NowPlayingCommand.interrupted:
         _resumeAfterInterruption = player.state.playing;

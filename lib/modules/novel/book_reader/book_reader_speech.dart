@@ -1,10 +1,14 @@
 part of 'book_reader_view.dart';
 
 /// Read aloud for the book reader, split out of book_reader_view.dart for
-/// length. [NovelTtsService] holds what is read and where; the reader starts
-/// it, hands it the next section and shows its place on the page.
+/// length. [ReadAloud] reads on and holds where the voice is; the reader
+/// starts it and shows its place on the page.
 extension _ReadAloud on BookReaderState {
-  static final _tts = NovelTtsService.instance;
+  /// What the voice reads, while it is in this reader's book.
+  Spoken? get _spoken {
+    final now = ref.read(readAloudProvider);
+    return now != null && identical(now.book.rows, _rowOfSection) ? now : null;
+  }
 
   /// Reads aloud from the top of the page.
   Future<void> _readAloud() async {
@@ -23,16 +27,17 @@ extension _ReadAloud on BookReaderState {
   Future<void> _readFrom(int? index, String before, String after) async {
     if (index == null) return;
     final ask = ++_speechAsk;
-    final from = after.isEmpty && before.isNotEmpty
-        ? _nextSection(index)
-        : index;
+    final book = _spokenBook();
+    final from = after.isEmpty && before.isNotEmpty ? book.after(index) : index;
     final (int, SectionText)? found;
     try {
       found = from == null
           ? null
-          : await firstReadable(from, _nextSection, _speechOf);
+          : await firstReadable(from, book.after, book.textOf);
     } catch (e) {
-      if (mounted && ask == _speechAsk) _speechFailed('$e');
+      if (mounted && ask == _speechAsk) {
+        botToast(context.l10n.tts_error('$e'), second: 3);
+      }
       return;
     }
     if (!mounted || ask != _speechAsk) return;
@@ -44,247 +49,159 @@ extension _ReadAloud on BookReaderState {
     final (index: paragraph, :offset) = at == index
         ? text.placeOf(before, after)
         : (index: 0, offset: 0);
-    final declared = (_web ? _manga.lang : _info?.language) ?? '';
-    _speechLanguage =
-        // A source's lang may be all; a book's, und.
-        !const {'', 'und', 'mul', 'all'}.contains(declared)
-        ? declared
-        : ref.read(ttsLanguageStateProvider) ??
-              guessLanguage(text.paragraphs.take(30).join('\n'));
-    _listenToSpeech();
     unawaited(_call('ttsClear'));
-    _tts
-      ..onEnd = _readOn
-      ..setLanguage(_speechLanguage)
-      ..setSpeed(ref.read(ttsSpeechRateStateProvider))
-      ..setPitch(ref.read(ttsPitchStateProvider));
-    _speechOptions(ref.read(bookReaderOptionsProvider));
     _setState(() => _chrome = false);
-    await _tts.start(
-      SpeechPart(
-        text.paragraphs,
-        index: paragraph,
-        offset: wordStartAt(text.paragraphs[paragraph], offset),
-        id: (at, text),
-      ),
+    unawaited(
+      ref
+          .read(readAloudProvider.notifier)
+          .start(
+            book,
+            at,
+            text,
+            paragraph: paragraph,
+            offset: offset,
+            reader: _asReader,
+          ),
     );
-    await _keepPageText(at);
+    await _keepPageTexts();
   }
 
-  void _speechFailed(String message) =>
-      botToast(context.l10n.tts_error(message), second: 3);
-
-  void _speechOptions(BookReaderOptions o) => _tts
-    ..setVoices(o.voices)
-    ..setRules(o.speechRules);
-
-  void _listenToSpeech() {
-    if (_speechEvents.isNotEmpty) return;
-    _tts.addListener(_onSpeech);
-    _speechEvents.addAll([
-      _tts.paragraphIndexStream.listen((i) => _markSpoken(i)),
-      _tts.wordProgressStream.listen(
-        (w) => _markSpoken(w.paragraphIndex, w.startOffset, w.endOffset),
-      ),
-      _tts.errorStream.listen((message) {
-        if (mounted) _speechFailed(message);
-      }),
-    ]);
+  /// The book as the voice needs it. It outlives the reader, so it must not
+  /// hold on to it: the closures below take what they use.
+  SpokenBook _spokenBook() {
+    final info = _info!;
+    final rows = _rowOfSection;
+    final chapters = _webTexts;
+    final page = _pageTexts;
+    final path = _epubPath;
+    final hrefs = info.sectionHrefs;
+    return SpokenBook(
+      manga: _manga,
+      web: _web,
+      rows: rows,
+      sectionIds: info.sectionIds,
+      linear: info.linear,
+      starts: info.starts,
+      language: (_web ? _manga.lang : info.language) ?? '',
+      incognito: _controller.incognitoMode,
+      textOf: _web
+          ? (i) => chapters.of(rows[i])
+          : (i) => path == null || hrefs[i].isEmpty
+                ? page.of(i)
+                : _epubText(path, hrefs[i]),
+    );
   }
 
-  /// Leaves the voice, when the reader closes.
-  void _leaveSpeech() {
-    _sleepTimer?.cancel();
-    if (_speechEvents.isEmpty) return;
-    _tts
-      ..removeListener(_onSpeech)
-      ..onEnd = null;
-    for (final s in _speechEvents) {
-      unawaited(s.cancel());
+  /// Takes the text ahead of the voice from the page, where only the page has
+  /// it: iOS stops the page, and not the voice, when the phone is locked, and
+  /// the page goes with the reader.
+  Future<void> _keepPageTexts() async {
+    final now = _spoken;
+    if (now == null || _web) return;
+    for (
+      int? i = now.book.after(now.section);
+      i != null && mounted && _spoken != null;
+      i = now.book.after(i)
+    ) {
+      if (_epubPath != null && _info!.sectionHrefs[i].isNotEmpty) continue;
+      try {
+        await _pageTexts.of(i);
+      } catch (_) {
+        return; // asked for again when the voice gets there
+      }
     }
-    if (_speaking != null) unawaited(_tts.stop());
   }
 
-  /// Follows the voice into another text, or out when it stops.
-  void _onSpeech() {
-    if (!mounted) return;
-    final (section, text) = switch (_tts.part?.id) {
-      (final int section, final SectionText text) => (section, text),
-      _ => (null, null),
-    };
-    if (identical(text, _speechText)) return;
-    _spokenAt = null;
-    _setState(() {
-      _speaking = section;
-      _speechText = text;
-      if (section == null) _sleep = 0;
-    });
-    if (section == null) {
-      _sleepTimer?.cancel();
-      unawaited(_call('ttsClear'));
+  /// Takes over from the reader that had the voice's book open before, or
+  /// leaves the voice be when it is in another book.
+  void _meetVoice() {
+    final voice = ref.read(readAloudProvider.notifier);
+    if (!voice.attach(_spokenBook(), _asReader)) {
+      _voiceAway = false;
       return;
     }
-    _describeSpeech(section);
-    // The next chapter, so the voice does not wait for it.
-    if (_web) {
-      if (_nextSection(section) case final next?) _webText(next).ignore();
-    }
-  }
-
-  bool get _hidden => switch (WidgetsBinding.instance.lifecycleState) {
-    AppLifecycleState.paused ||
-    AppLifecycleState.hidden ||
-    AppLifecycleState.detached => true,
-    _ => false,
-  };
-
-  void _markSpoken(int paragraph, [int start = -1, int end = -1]) {
-    if (paragraph >= (_speechText?.paragraphs.length ?? 0)) return;
-    _spokenAt = (paragraph, start, end);
+    if (_voiceAway) unawaited(_call('ttsLeave'));
     _showSpoken();
+    unawaited(_keepPageTexts());
   }
 
   /// Has the page mark the paragraph being read and the word in it, and go
   /// there, unless the reader turned away from the voice. Not while the app is
   /// hidden: iOS holds a hidden page's calls back, to run them all on return.
   void _showSpoken() {
-    final text = _speechText;
-    final at = _spokenAt;
-    if (text == null || at == null || _hidden) return;
-    final (paragraph, start, end) = at;
-    final (from, before) = text.placeIn(paragraph);
+    final now = _spoken;
+    if (now == null || appIsHidden) return;
+    final at = NovelTtsService.instance.spoken;
+    final (from, before) = now.text.placeIn(at.paragraphIndex);
     unawaited(
       _call('ttsMark', [
-        _speaking,
-        text.paragraphs[paragraph],
+        now.section,
+        now.text.paragraphs[at.paragraphIndex],
         from,
         before,
-        start,
-        end,
+        at.startOffset,
+        at.endOffset,
       ]),
     );
   }
+}
 
-  /// The EPUB's entry that holds section [index], or null where only the page
-  /// can read the book.
-  String? _hrefOf(int index) {
-    final hrefs = _info?.sectionHrefs ?? const [];
-    final href = _epubPath != null && index < hrefs.length ? hrefs[index] : '';
-    return href.isEmpty ? null : href;
-  }
+/// A web novel's chapters as their source gives them, the last few kept: the
+/// page and the voice ask for the same ones.
+class _WebTexts {
+  _WebTexts(this._providers);
 
-  /// The text of a section to read aloud: from the web chapter, the EPUB, or
-  /// the page for other books. Throws when it can't be had: taken for a book
-  /// with nothing more to say, its chapters would all be marked read.
-  Future<String?> _speechOf(int index) async {
-    if (_web) return _webText(index);
-    final unreadable = localizedMessage((l10n) => l10n.book_cannot_open_now);
-    final href = _hrefOf(index);
-    if (href == null) {
-      final html = _pageText[index] ?? await _askPage('sectionHtml', [index]);
-      return html as String? ?? (throw unreadable);
-    }
-    try {
-      return await readEpubEntryTextInIsolate(_epubPath!, href);
-    } catch (e) {
-      AppLogger.log('book reader: read aloud: $e', logLevel: LogLevel.warning);
-      throw unreadable;
-    }
-  }
+  /// The app's own, not the reader's ref: the voice outlives the reader.
+  final ProviderContainer _providers;
+  final _last = <int, Future<String>>{};
 
-  /// Takes the text after section [from] from the page, where only the page
-  /// has it: iOS stops the page, and not the voice, when the phone is locked.
-  Future<void> _keepPageText(int from) async {
-    if (_web) return;
-    for (
-      int? i = _nextSection(from);
-      i != null && mounted && _speaking != null;
-      i = _nextSection(i)
-    ) {
-      if (_hrefOf(i) != null || _pageText.containsKey(i)) continue;
-      final html = await _askPage('sectionHtml', [i]);
-      if (html is String) _pageText[i] = html;
-    }
-  }
-
-  /// What the voice goes on to at the end of a section; null stops it. Marks
-  /// the chapter read when it ended, where the sleep timer and the read-on
-  /// setting may stop the voice, but not after ⏭, which asks for the next.
-  Future<SpeechPart?> _readOn(bool skipped) async {
-    final from = _speaking;
-    if (from == null || !mounted) return null;
-    final next = _nextSection(from);
-    final finished = _rowAt(from);
-    final ended =
-        next == null ||
-        _rowAt(next).id != finished.id ||
-        // A book whose contents name no chapters: each section is one.
-        _rows.length == 1;
-    if (ended) {
-      if (next == null || _rowAt(next).id != finished.id) _markRead(finished);
-      if (!skipped &&
-          (_sleep == sleepAtChapterEnd || !ref.read(ttsReadOnStateProvider))) {
-        return null;
-      }
-    }
-    final found = next == null
-        ? null
-        : await firstReadable(next, _nextSection, _speechOf);
-    if (found == null) return null;
-    final (at, text) = found;
-    // Chapters passed over, with nothing to read aloud.
-    for (int? i = next; i != null && i < at; i = _nextSection(i)) {
-      final row = _rowAt(i);
-      if (row.id != finished.id && row.id != _rowAt(at).id) _markRead(row);
-    }
-    return SpeechPart(text.paragraphs, id: (at, text));
-  }
-
-  int? _nextSection(int from) {
-    final linear = _info?.linear ?? const [];
-    final count = _web ? _rows.length : linear.length;
-    for (var i = from + 1; i < count; i++) {
-      if (_web || linear[i]) return i;
-    }
-    return null;
-  }
-
-  /// Stops reading in [minutes], counting down on the timer's button.
-  void _setSleep(int minutes) {
-    _sleepTimer?.cancel();
-    _setState(() => _sleep = minutes);
-    if (minutes <= 0) return;
-    final end = DateTime.now().add(Duration(minutes: minutes));
-    _sleepTimer = Timer.periodic(const Duration(seconds: 10), (_) {
-      final left = end.difference(DateTime.now());
-      if (left <= Duration.zero) {
-        unawaited(_tts.stop());
-        return;
-      }
-      final shown = (left.inSeconds / 60).ceil();
-      if (shown != _sleep && mounted) _setState(() => _sleep = shown);
-    });
-  }
-
-  /// Sets the lock screen's Now Playing info: chapter, book and cover.
-  void _describeSpeech(int index) {
-    final manga = _manga;
-    _tts.describe(
-      title: _rowAt(index).name ?? '',
-      artist: manga.name,
-      artworkKey: 'title-${manga.id}',
-      artwork: () => NowPlaying.coverOf(
-        manga,
-        headers: _web && mounted
-            ? ref.read(
-                headersProvider(
-                  source: manga.source!,
-                  lang: manga.lang!,
-                  sourceId: manga.sourceId,
-                ),
-              )
-            : null,
-      ),
+  Future<String> of(Chapter row) {
+    final id = row.id!;
+    if (_last[id] case final loading?) return loading;
+    if (_last.length > 3) _last.remove(_last.keys.first);
+    final text = _last[id] = _providers
+        .read(getHtmlContentProvider(chapter: row).future)
+        .then((content) => content.$1);
+    // One that failed is asked for again.
+    text.then(
+      (_) {},
+      onError: (_) {
+        _last.remove(id);
+      },
     );
+    return text;
+  }
+}
+
+/// Section texts only the reader's page can read (Kindle, FB2), kept for the
+/// voice to read on once the page is gone.
+class _PageTexts {
+  _PageTexts(this._ask);
+
+  Future<dynamic> Function(int section)? _ask;
+  final _kept = <int, String>{};
+
+  Future<String> of(int section) async {
+    if (_kept[section] case final text?) return text;
+    // Empty where there is nothing to read; no answer is a page that is gone.
+    final text = await _ask?.call(section) as String?;
+    if (text == null) {
+      throw localizedMessage((l10n) => l10n.book_cannot_open_now);
+    }
+    return _kept[section] = text;
+  }
+
+  void close() => _ask = null;
+}
+
+/// The text of an EPUB's entry [href], or null. A file that can't be read
+/// throws: taken for a book with nothing more to say, its chapters would all
+/// be marked read.
+Future<String?> _epubText(String path, String href) async {
+  try {
+    return await readEpubEntryTextInIsolate(path, href);
+  } catch (e) {
+    AppLogger.log('book reader: read aloud: $e', logLevel: LogLevel.warning);
+    throw localizedMessage((l10n) => l10n.book_cannot_open_now);
   }
 }

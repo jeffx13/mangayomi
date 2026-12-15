@@ -10,6 +10,7 @@ import 'package:mangayomi/eval/model/m_bridge.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/library/providers/library_filter_provider.dart';
+import 'package:mangayomi/modules/main_view/widgets/read_aloud_mini_bar.dart';
 import 'package:mangayomi/modules/manga/detail/chapter_bulk_actions.dart';
 import 'package:mangayomi/modules/manga/detail/detail_overflow_actions.dart';
 import 'package:mangayomi/modules/manga/detail/providers/isar_providers.dart';
@@ -347,7 +348,7 @@ class _MangaDetailViewState extends ConsumerState<MangaDetailView> {
               final isDownloaded = chap
                   .where((c) => downloadedIds.contains(c.id))
                   .toSet();
-              return BottomSelectBar(
+              final selection = BottomSelectBar(
                 isVisible: isLongPressed,
                 actions: [
                   BottomSelectButton(
@@ -571,6 +572,13 @@ class _MangaDetailViewState extends ConsumerState<MangaDetailView> {
                         );
                       },
                     ),
+                ],
+              );
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (!isLongPressed) const ReadAloudMiniBar(lowest: true),
+                  selection,
                 ],
               );
             },

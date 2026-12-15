@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/modules/novel/book_reader/book_reader_options.dart';
 import 'package:mangayomi/modules/novel/book_reader/book_speech.dart';
 import 'package:mangayomi/modules/novel/tts/novel_tts_service.dart';
+import 'package:mangayomi/modules/novel/tts/read_aloud.dart';
 import 'package:mangayomi/providers/reader_state_provider.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:shiori/shiori.dart';

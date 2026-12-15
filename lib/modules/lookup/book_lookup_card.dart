@@ -542,15 +542,21 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
 
   Future<void> _speak() async {
     final a = _a;
+    final voice = NovelTtsService.instance;
     // Not over read aloud.
-    if (NovelTtsService.instance.state != TtsState.stopped) return;
+    if (voice.state == TtsState.playing) return;
     final entry = await a.entry
         .then<WordEntry?>((e) => e, onError: (Object _) => null)
         .timeout(const Duration(seconds: 3), onTimeout: () => null);
     // The dictionary's recording in the accent chosen, else the voice.
     final url = entry?.audio(us: _o.accent == 'us');
-    if (url != null && await lookupChannel<bool>('play', url) == true) return;
-    await NovelTtsService.instance.speakWord(a.term, widget.lookup.lang);
+    await voice.speakWord(
+      a.term,
+      widget.lookup.lang,
+      recording: url == null
+          ? null
+          : () async => await lookupChannel<bool>('play', url) == true,
+    );
   }
 
   /// Moves this card to the other edge; the next card opens where Settings

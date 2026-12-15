@@ -76,6 +76,17 @@ class SectionText {
     return (start, text.substring(max(0, start - 100), start));
   }
 
+  /// How far into [text] the character at [offset] of paragraph [index] is,
+  /// with the text before and after it, by which [placeOf] finds it again.
+  ({int start, String before, String after}) around(int index, int offset) {
+    final at = min(_starts[index] + offset, text.length);
+    return (
+      start: at,
+      before: text.substring(max(0, at - 100), at),
+      after: text.substring(at, min(at + 200, text.length)),
+    );
+  }
+
   /// The paragraph, and the character in it, at the place in the section that
   /// has [before] before it and [after] after it; the first paragraph when
   /// there is no such place.

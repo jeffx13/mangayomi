@@ -5,16 +5,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 import 'package:mangayomi/modules/novel/book_reader/book_reader_options.dart';
 import 'package:mangayomi/modules/novel/tts/novel_tts_service.dart';
+import 'package:mangayomi/modules/novel/tts/read_aloud.dart'
+    show sleepAtChapterEnd;
 import 'package:mangayomi/modules/novel/tts/speech_rules_page.dart';
 import 'package:mangayomi/modules/novel/tts/tts_settings_tab.dart';
 import 'package:mangayomi/modules/novel/tts/voices.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/providers/reader_state_provider.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
-
-/// The sleep timer value for stopping at the end of the chapter; other
-/// values are minutes, and 0 is off.
-const sleepAtChapterEnd = -1;
 
 /// The speeds the bar's button steps through.
 const _speeds = [0.75, 1.0, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0];

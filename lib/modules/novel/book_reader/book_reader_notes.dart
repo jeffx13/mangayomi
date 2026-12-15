@@ -20,7 +20,7 @@ extension _Notes on BookReaderState {
           (r) => decodeAnnotations(r.annotations).any((x) => x.id == note.id),
         ) ??
         _rowAt((a['index'] as num?)?.toInt());
-    _write(row, (c) {
+    writeChapter(row, (c) {
       final list = decodeAnnotations(c.annotations)
         ..removeWhere((x) => x.id == note.id);
       c.annotations = encodeAnnotations([...list, note]);

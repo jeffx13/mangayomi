@@ -50,7 +50,9 @@ class SpeechPart {
 /// [_run] changed and gives up.
 class NovelTtsService extends ChangeNotifier {
   NovelTtsService({SpeechEngine? engine}) : _given = engine;
-  static final NovelTtsService instance = NovelTtsService();
+
+  /// The app's voice; a test puts its own here.
+  static NovelTtsService instance = NovelTtsService();
 
   /// How long a pause keeps other apps quiet. The lock screen's play button
   /// still resumes after it.
@@ -107,6 +109,15 @@ class NovelTtsService extends ChangeNotifier {
   int _currentIndex = 0;
   int get currentIndex => _currentIndex;
 
+  /// The word last said, or the place the voice starts from; its offsets are
+  /// -1 at the beginning of a paragraph.
+  TtsWordProgress get spoken => _spoken;
+  var _spoken = const TtsWordProgress(
+    paragraphIndex: 0,
+    startOffset: -1,
+    endOffset: -1,
+  );
+
   int _run = 0;
   int _offset = 0; // in the paragraph: where the voice started, or will
   int _wordStart = -1; // the last word heard since
@@ -126,6 +137,7 @@ class NovelTtsService extends ChangeNotifier {
   List<Map<String, String>> _installed = const [];
 
   /// Where the voice is in the paragraph.
+  int get position => _position;
   int get _position => _wordStart >= 0 ? _wordStart : _offset;
 
   void _setState(TtsState s) {
@@ -144,7 +156,6 @@ class NovelTtsService extends ChangeNotifier {
     Future<Uint8List?> Function()? artwork,
   })?
   _about;
-  bool _showingNowPlaying = false;
   String? _artworkFor;
   Uint8List? _artwork;
   bool _resumeAfterInterruption = false;
@@ -167,16 +178,12 @@ class NovelTtsService extends ChangeNotifier {
   }
 
   void _showNowPlaying() {
-    if (!NowPlaying.supported) return;
-    if (_state == TtsState.stopped) {
-      if (_showingNowPlaying) NowPlaying.release(this);
-      _showingNowPlaying = false;
-      return;
-    }
-    if (!_showingNowPlaying) {
+    if (_state == TtsState.stopped) return NowPlaying.release(this);
+    // A video may have taken it over while the voice was paused.
+    if (_state == TtsState.playing) {
       NowPlaying.claim(this, _onNowPlayingCommand);
-      _showingNowPlaying = true;
     }
+    if (!NowPlaying.supported) return;
     final about = _about;
     final key = about?.artworkKey;
     if (key != _artworkFor) {
@@ -231,6 +238,11 @@ class NovelTtsService extends ChangeNotifier {
       case NowPlayingCommand.interruptionEnded:
         _resumeAfterInterruption = false;
         _releaseAudioLater();
+      case NowPlayingCommand.replaced:
+        _resumeAfterInterruption = false;
+        pause(hold: false);
+        // Any later, it would take the sound of the video playing by then.
+        _releaseAudioLater(Duration.zero);
       case NowPlayingCommand.skipForward ||
           NowPlayingCommand.skipBackward ||
           NowPlayingCommand.seek:
@@ -380,6 +392,11 @@ class NovelTtsService extends ChangeNotifier {
   void _emitPosition() {
     final paragraph = _paragraphs[_currentIndex];
     if (_offset == 0) {
+      _spoken = TtsWordProgress(
+        paragraphIndex: _currentIndex,
+        startOffset: -1,
+        endOffset: -1,
+      );
       _paragraphIndexController.add(_currentIndex);
     } else if (_offset < paragraph.length) {
       var end = math.min(_offset + 1, paragraph.length);
@@ -390,7 +407,7 @@ class NovelTtsService extends ChangeNotifier {
         end++;
       }
       _wordProgressController.add(
-        TtsWordProgress(
+        _spoken = TtsWordProgress(
           paragraphIndex: _currentIndex,
           startOffset: _offset,
           endOffset: end,
@@ -435,14 +452,8 @@ class NovelTtsService extends ChangeNotifier {
             },
           );
           if (run != _run) return;
-          if (!whole) {
-            // The system cut it off: play says when to go on.
-            _offset = _position;
-            _heldByEngine = false;
-            if (_state == TtsState.playing) _setState(TtsState.paused);
-            _releaseAudioLater();
-            return;
-          }
+          // The system cut it off: play says when to go on.
+          if (!whole) return _cutOff();
         }
         grace.hold();
         if (_currentIndex + 1 < _paragraphs.length) {
@@ -456,10 +467,18 @@ class NovelTtsService extends ChangeNotifier {
       if (run != _run) return;
       AppLogger.log('[read aloud] engine error: $e');
       _errorController.add('$e');
-      await stop();
+      _cutOff(); // play tries again
     } finally {
       grace.letGo();
     }
+  }
+
+  /// Pauses where the voice got to, its utterance gone.
+  void _cutOff() {
+    _offset = _position;
+    _heldByEngine = false;
+    if (_state == TtsState.playing) _setState(TtsState.paused);
+    _releaseAudioLater();
   }
 
   /// The starts of the current paragraph's sentences.
@@ -483,7 +502,7 @@ class NovelTtsService extends ChangeNotifier {
         : 1;
     _wordStart = start;
     _wordProgressController.add(
-      TtsWordProgress(
+      _spoken = TtsWordProgress(
         paragraphIndex: _currentIndex,
         startOffset: start,
         endOffset: end,
@@ -579,9 +598,9 @@ class NovelTtsService extends ChangeNotifier {
   }
 
   /// Gives the audio back to other apps once a pause has lasted.
-  void _releaseAudioLater() {
+  void _releaseAudioLater([Duration after = _holdAudio]) {
     _audioTimer?.cancel();
-    _audioTimer = Timer(_holdAudio, () async {
+    _audioTimer = Timer(after, () async {
       if (_state == TtsState.playing) return;
       // Its audio gone, a paused utterance would resume in silence.
       if (_heldByEngine) {
@@ -661,15 +680,21 @@ class NovelTtsService extends ChangeNotifier {
     if (run == _run && _state == TtsState.playing) unawaited(_play(run));
   }
 
-  /// Speaks [word] once in [language], for the book reader's lookup card,
-  /// unless the voice is reading.
-  Future<void> speakWord(String word, String language) async {
+  /// Says [word] once in [language], for the book reader's lookup card,
+  /// unless the voice is reading: with [recording] when that plays, else in
+  /// the system's voice.
+  Future<void> speakWord(
+    String word,
+    String language, {
+    Future<bool> Function()? recording,
+  }) async {
     if (!isSupported || _state == TtsState.playing || word.isEmpty) return;
     // A paused voice goes on after it from its place.
     if (_state == TtsState.paused && !_loading) {
       _run++;
       _heldByEngine = false;
     }
+    if (recording != null && await recording()) return;
     if (_installed.isEmpty) _installed = await getVoices();
     await _system.speak(
       word,

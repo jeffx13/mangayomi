@@ -1,9 +1,10 @@
-import 'dart:io';
+import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/services/http/custom_extended_image_provider.dart';
 import 'package:mangayomi/utils/log/logger.dart';
+import 'package:mangayomi/utils/platform_utils.dart';
 
 /// A request from the lock screen, Control Center or headphones, or a
 /// change to the audio session.
@@ -28,6 +29,9 @@ enum NowPlayingCommand {
 
   /// Headphones or a speaker disconnected: pause, as iOS players do.
   routeLost,
+
+  /// Another owner took over, whose sound is the one to hear now.
+  replaced,
 }
 
 typedef NowPlayingHandler = void Function(
@@ -45,14 +49,23 @@ typedef NowPlayingHandler = void Function(
 abstract final class NowPlaying {
   static const _channel = MethodChannel('com.kodjodevf.mangayomi.now_playing');
   static Object? _owner;
+  static NowPlayingHandler? _onCommand;
   static String? _artworkKey;
 
-  static bool get supported => Platform.isIOS;
+  static bool get supported => isMobile && isApple;
 
+  /// Makes [owner] what plays. The owner before it hears of it
+  /// ([NowPlayingCommand.replaced]) on every platform, once the frame being
+  /// built is done.
   static void claim(Object owner, NowPlayingHandler onCommand) {
-    if (!supported) return;
+    if (_owner == owner) return;
+    if (_onCommand case final before?) {
+      scheduleMicrotask(() => before(NowPlayingCommand.replaced, null));
+    }
     _owner = owner;
+    _onCommand = onCommand;
     _artworkKey = null;
+    if (!supported) return;
     _channel.setMethodCallHandler((call) async {
       if (call.method != 'command') return;
       final args = call.arguments as Map;
@@ -132,7 +145,9 @@ abstract final class NowPlaying {
   static void release(Object owner) {
     if (_owner != owner) return;
     _owner = null;
+    _onCommand = null;
     _artworkKey = null;
+    if (!supported) return;
     _channel.setMethodCallHandler(null);
     _channel.invokeMethod<void>('clear').ignore();
   }

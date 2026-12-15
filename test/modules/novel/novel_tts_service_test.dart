@@ -7,61 +7,10 @@ import 'package:mangayomi/modules/novel/tts/novel_tts_service.dart';
 import 'package:mangayomi/modules/novel/tts/speech_engine.dart';
 import 'package:mangayomi/modules/novel/tts/speech_rules.dart';
 import 'package:mangayomi/modules/novel/tts/system_speech_engine.dart';
+import 'package:mangayomi/services/now_playing.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 
-/// An engine that says nothing until told how each utterance went.
-class FakeEngine implements SpeechEngine {
-  final spoken = <({String text, int from, double rate})>[];
-  bool holds = true;
-  Object? failure;
-  Completer<bool>? _live;
-  void Function(int, int)? _word;
-
-  bool get speaking => _live != null;
-
-  /// The words heard, each by its place in the text given.
-  void hear(String word, [int after = 0]) {
-    final at = spoken.last.text.indexOf(word, after);
-    _word!(at, at + word.length);
-  }
-
-  /// The utterance ends by itself, or cut off by the system.
-  void end({bool whole = true}) {
-    final live = _live;
-    _live = null;
-    live?.complete(whole);
-  }
-
-  @override
-  Future<bool> speak(
-    String text, {
-    int from = 0,
-    required String voice,
-    required double rate,
-    required double pitch,
-    void Function(int start, int end)? onWord,
-  }) async {
-    if (failure != null) throw failure!;
-    end(whole: false);
-    spoken.add((text: text, from: from, rate: rate));
-    _word = onWord;
-    return (_live = Completer<bool>()).future;
-  }
-
-  @override
-  Future<bool> pause() async => holds && speaking;
-  @override
-  Future<bool> resume() async => holds && speaking;
-  @override
-  Future<void> stop() async => end(whole: false);
-  @override
-  void prepare(
-    List<String> upcoming, {
-    required String voice,
-    required double rate,
-    required double pitch,
-  }) {}
-}
+import '../../support/fake_speech_engine.dart';
 
 Future<void> settle() => Future<void>.delayed(Duration.zero);
 
@@ -238,6 +187,56 @@ void main() {
       expect(places, [(0, 0, 0), (0, 0, 0)]);
     });
 
+    test('a video taking over has the sound to itself at once', () async {
+      debugPlatformOverride = TargetPlatform.iOS;
+      const channel = MethodChannel('com.kodjodevf.mangayomi.now_playing');
+      final messenger = binding.defaultBinaryMessenger;
+      final session = <Object?>[];
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        if (call.method == 'spokenAudio') session.add(call.arguments);
+        return null;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      final video = Object();
+      Future<void> play() async {
+        NowPlaying.claim(video, (_, _) {});
+        await settle();
+        await settle();
+      }
+
+      await start(['One.', 'Two.']);
+      await play();
+      expect((tts.state, engine.speaking), (TtsState.paused, false));
+      expect(session, [true, false]);
+
+      // Paused in the middle of a sentence just before.
+      NowPlaying.release(video);
+      await tts.resume();
+      await settle();
+      await tts.pause();
+      expect((lastSpoken(), engine.speaking), ('One.', true));
+      await play();
+      expect(engine.speaking, isFalse);
+      expect(session, [true, false, true, false]);
+      NowPlaying.release(video);
+    });
+
+    test('a word said over a paused voice leaves it its place', () async {
+      var said = 0;
+      Future<void> say() =>
+          tts.speakWord('word', 'en', recording: () async => ++said > 0);
+      await start(['One here.', 'Two.']);
+      engine.hear('here');
+      await say();
+      expect(said, 0);
+      await tts.pause();
+      await say();
+      expect(said, 1);
+      await tts.resume();
+      await settle();
+      expect((engine.spoken.length, lastSpoken()), (2, 'here.'));
+    });
+
     test('⏭ steps a sentence at a time, as often as pressed', () async {
       await start(['One here. Two there. Three.', 'Four.']);
       engine.hear('One');
@@ -362,14 +361,18 @@ void main() {
       expect(lastSpoken(), 'two.');
     });
 
-    test('an engine that fails is reported and stops the voice', () async {
+    test('an engine that fails is reported; play tries again', () async {
       final errors = <String>[];
       final sub = tts.errorStream.listen(errors.add);
       engine.failure = const SpeechEngineError('no engine');
       await start(['One.']);
       await sub.cancel();
       expect(errors, ['no engine']);
-      expect(tts.state, TtsState.stopped);
+      expect(tts.state, TtsState.paused);
+      engine.failure = null;
+      await tts.resume();
+      await settle();
+      expect((tts.state, lastSpoken()), (TtsState.playing, 'One.'));
     });
 
     test('rules change what is said, not what is marked', () async {

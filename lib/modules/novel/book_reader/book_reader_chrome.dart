@@ -396,14 +396,14 @@ extension _Chrome on BookReaderState {
                   valueListenable: searchResults,
                   builder: (context, search, _) => _searchBar(colors, search),
                 ),
-              if (_speaking != null)
+              if (_spoken case final now?)
                 ReadAloudBar(
                   colors: colors,
                   away: _voiceAway,
                   onFollow: () => unawaited(_call('ttsFollow')),
-                  sleep: _sleep,
-                  onSleep: _setSleep,
-                  language: _speechLanguage,
+                  sleep: now.sleep,
+                  onSleep: ref.read(readAloudProvider.notifier).setSleep,
+                  language: now.language,
                 ),
             ],
           ),

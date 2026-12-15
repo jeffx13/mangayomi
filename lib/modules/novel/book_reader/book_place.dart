@@ -49,8 +49,9 @@ Object? chapterBeside(
 
 /// Where the reader opens a chapter, as the page's `position` argument: the
 /// page's own position (after a reload), a place set for this chapter
-/// ([pendingCfi]), the chapter's [saved] position, its old section fraction,
-/// or the start of the text. [index] is the chapter's row, [section] its id in
+/// ([pendingCfi]), the chapter's [saved] position (the page's, or the voice's
+/// when read aloud went on without it), its old section fraction, or the
+/// start of the text. [index] is the chapter's row, [section] its id in
 /// the book, [lastPageRead] its stored fraction, and [fresh] whether no
 /// chapter of the book has been touched. An empty map opens at the start of
 /// the text.
@@ -73,9 +74,20 @@ Map<String, dynamic> openingPlace({
   if (saved?['cfi'] case final String cfi when cfi.isNotEmpty) {
     return {'cfi': cfi, 'index': index};
   }
-  // From an older index that gave this section a chapter of its own.
-  if (saved?['section'] case final String s when s.isNotEmpty && !web) {
-    return {'section': s, 'fraction': (saved?['at'] as num?) ?? 0};
+  // Where the voice was, or from an older index that gave this section a
+  // chapter of its own.
+  final spoken = saved?['after'] is String;
+  if (saved?['section'] case final String s
+      when s.isNotEmpty && !web || spoken) {
+    return {
+      'section': web ? id : s,
+      'fraction': (saved?['at'] as num?) ?? 0,
+      if (spoken) ...{
+        'start': saved?['start'],
+        'before': saved?['before'],
+        'after': saved?['after'],
+      },
+    };
   }
   final f = double.tryParse(lastPageRead ?? '') ?? 0;
   if (id.isNotEmpty && f > 0 && f < 1) return {'section': id, 'fraction': f};

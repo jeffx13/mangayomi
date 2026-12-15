@@ -119,8 +119,10 @@ mixin ChapterControllerMixin {
       final manga = getManga();
 
       // The title as stored now: the copy loaded with the chapter may predate
-      // a sync or a library update, which saving it whole would undo.
-      final m = await mangaRepository.findByIdAsync(manga.id!) ?? manga;
+      // a sync or a library update, which saving it whole would undo. One
+      // deleted while it was read or heard stays deleted.
+      final m = await mangaRepository.findByIdAsync(manga.id!);
+      if (m == null) return;
       m.lastRead = DateTime.now().millisecondsSinceEpoch;
       await mangaRepository.save(m);
 
