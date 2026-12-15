@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 import 'dart:ui' as ui;
 
+import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 
@@ -290,6 +291,26 @@ class _SubsamplingScaleImageViewState extends State<SubsamplingScaleImageView>
   ui.Offset _vTranslateStart = ui.Offset.zero;
   ui.Offset _focalPointStart = ui.Offset.zero;
   ui.Offset _lastGlobalFocalPoint = ui.Offset.zero;
+
+  // One-finger drags
+  ui.Offset _fingerDown = ui.Offset.zero;
+
+  /// Where the drag found the picture, or where the fling it caught was
+  /// taking it.
+  ui.Offset _panFrom = ui.Offset.zero;
+  ui.Offset? _flingTo;
+
+  /// Whether the drag goes the way the pages turn. One across them, over a
+  /// page taller than the screen, would turn one by drifting sideways.
+  bool _alongPages = false;
+
+  /// A finger left on the page after a pinch pans it, and turns no page.
+  bool _afterPinch = false;
+
+  /// The surrounding PageView while this page's drag turns it, and where it
+  /// rested before.
+  Drag? _pageDrag;
+  double _pageRest = 0;
 
   // Quick scale (1-finger zoom)
   bool _isQuickScaling = false;
@@ -946,6 +967,18 @@ class _SubsamplingScaleImageViewState extends State<SubsamplingScaleImageView>
   void _handleScaleStart(ScaleStartDetails details) {
     final bool quick = _doubleTapPending && widget.quickScaleEnabled;
     _doubleTapPending = false;
+    if (details.pointerCount > 1) _afterPinch = true;
+    final travelled = details.focalPoint - _fingerDown;
+    _alongPages = switch (widget.pageController) {
+      final pages? when pages.hasClients =>
+        pages.position.axis == Axis.horizontal
+            ? travelled.dx.abs() > travelled.dy.abs()
+            : travelled.dy.abs() > travelled.dx.abs(),
+      _ => false,
+    };
+    _panFrom =
+        (_animationController.isAnimating ? _flingTo : null) ?? _vTranslate;
+    _flingTo = null;
     // The double-tap zoom keeps running into a quick scale until the drag
     // takes over, so a drag too small to scale still ends at the tap's zoom.
     if (!quick && _animationController.isAnimating) {
@@ -1003,28 +1036,7 @@ class _SubsamplingScaleImageViewState extends State<SubsamplingScaleImageView>
 
     if (widget.panEnabled && !_isQuickScaling) {
       if (details.pointerCount == 1) {
-        // 1-finger panning / page scrolling using global coordinates delta
-        final proposedTranslate = _vTranslate + globalDelta;
-        final clampedTranslate = _clampTranslate(proposedTranslate, newScale);
-
-        if (widget.pageController != null &&
-            widget.pageController!.hasClients &&
-            _scale <= _getMinScale() * 1.01) {
-          final pos = widget.pageController!.position;
-          final double delta = pageScrollDeltaForPan(
-            pos.axisDirection,
-            proposedTranslate - clampedTranslate,
-          );
-          if (delta != 0) {
-            pos.jumpTo(
-              (pos.pixels + delta).clamp(
-                pos.minScrollExtent,
-                pos.maxScrollExtent,
-              ),
-            );
-          }
-        }
-        newTranslate = clampedTranslate;
+        newTranslate = _panOrTurn(globalDelta, newScale, details.focalPoint);
       } else if (details.pointerCount > 1) {
         newTranslate = _clampTranslate(
           pinchTranslation(
@@ -1046,8 +1058,57 @@ class _SubsamplingScaleImageViewState extends State<SubsamplingScaleImageView>
     _refreshTiles();
   }
 
+  /// Pans the picture by [move] at [scale], turning the page with what is
+  /// left over, and returns where the picture is then. [finger] is where the
+  /// finger is, in global coordinates: the page moves under it.
+  ui.Offset _panOrTurn(ui.Offset move, double scale, ui.Offset finger) {
+    final pages = widget.pageController;
+    if (pages == null ||
+        !pages.hasClients ||
+        _afterPinch ||
+        (!_alongPages && _pageDrag == null)) {
+      return _clampTranslate(_vTranslate + move, scale);
+    }
+    final position = pages.position;
+    final horizontal = position.axis == Axis.horizontal;
+    final reversed = axisDirectionIsReversed(position.axisDirection);
+    final (:translate, :page) = sharePan(
+      axis: position.axis,
+      translate: _vTranslate,
+      from: _panFrom,
+      move: move,
+      turned: _pageDrag == null
+          ? 0
+          : (position.pixels - _pageRest) * (reversed ? 1 : -1),
+      always: _scale <= _getMinScale() * 1.01,
+      clamp: (t) => _clampTranslate(t, scale),
+    );
+    if (page != 0) {
+      if (_pageDrag == null) {
+        _pageRest = pages.page!.round() * position.viewportDimension;
+        _pageDrag = position.drag(
+          DragStartDetails(globalPosition: finger),
+          () => _pageDrag = null,
+        );
+      }
+      _pageDrag!.update(
+        DragUpdateDetails(
+          globalPosition: finger,
+          delta: horizontal ? ui.Offset(page, 0) : ui.Offset(0, page),
+          primaryDelta: page,
+        ),
+      );
+    }
+    return translate;
+  }
+
   void _handleScaleEnd(ScaleEndDetails details) {
-    if (widget.panEnabled && _isInitialized && !_isQuickScaling) {
+    if (details.pointerCount == 0) _afterPinch = false;
+    final pageDrag = _pageDrag;
+    if (pageDrag == null &&
+        widget.panEnabled &&
+        _isInitialized &&
+        !_isQuickScaling) {
       final velocity = details.velocity.pixelsPerSecond;
       if (velocity.distance > 400) {
         final targetTranslate = _clampTranslate(
@@ -1055,6 +1116,7 @@ class _SubsamplingScaleImageViewState extends State<SubsamplingScaleImageView>
           _scale,
         );
         if ((targetTranslate - _vTranslate).distance > 10) {
+          _flingTo = targetTranslate;
           _startAnimation(
             _scale,
             _scale,
@@ -1070,35 +1132,35 @@ class _SubsamplingScaleImageViewState extends State<SubsamplingScaleImageView>
     _notifyStateChanged();
     _refreshTiles();
 
-    // Coordinate PageController snapping
-    if (widget.pageController != null &&
-        widget.pageController!.hasClients &&
-        _scale <= _getMinScale() * 1.01) {
-      final position = widget.pageController!.position;
-      final double currentPageValue = widget.pageController!.page ?? 0.0;
-      final int targetPage = settlePage(
-        currentPageValue,
+    if (pageDrag == null) return;
+    final pages = widget.pageController!;
+    final position = pages.position;
+    final double currentPageValue = pages.page ?? 0.0;
+    final int targetPage = settlePage(
+      currentPageValue,
+      position.axisDirection,
+      details.velocity.pixelsPerSecond,
+    );
+    // Settled in the time the release speed takes, so the page carries on
+    // at the finger's pace rather than speeding up or braking.
+    final extent = position.viewportDimension;
+    final duration = ReaderMotion.settle(
+      distance: (targetPage - currentPageValue) * extent,
+      extent: extent,
+      velocity: pageScrollDeltaForPan(
         position.axisDirection,
         details.velocity.pixelsPerSecond,
-      );
-      // Settled in the time the release speed takes, so the page carries on
-      // at the finger's pace rather than speeding up or braking.
-      final extent = position.viewportDimension;
-      final duration = ReaderMotion.settle(
-        distance: (targetPage - currentPageValue) * extent,
-        extent: extent,
-        velocity: pageScrollDeltaForPan(
-          position.axisDirection,
-          details.velocity.pixelsPerSecond,
-        ),
-      );
-      if (duration == Duration.zero) return;
-      widget.pageController!.animateToPage(
-        targetPage,
-        duration: duration,
-        curve: ReaderMotion.quinticOut,
-      );
+      ),
+    );
+    if (duration == Duration.zero) {
+      pageDrag.cancel();
+      return;
     }
+    pages.animateToPage(
+      targetPage,
+      duration: duration,
+      curve: ReaderMotion.quinticOut,
+    );
   }
 
   void _endDoubleTapPending() {
@@ -1235,34 +1297,37 @@ class _SubsamplingScaleImageViewState extends State<SubsamplingScaleImageView>
           };
         }
 
-        return GestureDetector(
-          onScaleStart: widget.zoomEnabled || widget.panEnabled
-              ? _handleScaleStart
-              : null,
-          onScaleUpdate: widget.zoomEnabled || widget.panEnabled
-              ? _handleScaleUpdate
-              : null,
-          onScaleEnd: widget.zoomEnabled || widget.panEnabled
-              ? _handleScaleEnd
-              : null,
-          onDoubleTapDown: widget.zoomEnabled ? _handleDoubleTapDown : null,
-          onDoubleTap: widget.zoomEnabled ? _endDoubleTapPending : null,
-          // A scale start follows the cancel in the same turn; clearing later keeps it.
-          onDoubleTapCancel: widget.zoomEnabled
-              ? () => scheduleMicrotask(_endDoubleTapPending)
-              : null,
-          child: ClipRect(
-            child: SubsamplingImageRenderWidget(
-              tilingEngine: _tilingEngine,
-              scale: _scale,
-              vTranslate: _vTranslate,
-              rotation: _rotation,
-              sWidth: _sWidth,
-              sHeight: _sHeight,
-              color: widget.color,
-              colorBlendMode: widget.colorBlendMode,
-              filterQuality: widget.filterQuality,
-              preferredSize: _viewSize,
+        return Listener(
+          onPointerDown: (event) => _fingerDown = event.position,
+          child: GestureDetector(
+            onScaleStart: widget.zoomEnabled || widget.panEnabled
+                ? _handleScaleStart
+                : null,
+            onScaleUpdate: widget.zoomEnabled || widget.panEnabled
+                ? _handleScaleUpdate
+                : null,
+            onScaleEnd: widget.zoomEnabled || widget.panEnabled
+                ? _handleScaleEnd
+                : null,
+            onDoubleTapDown: widget.zoomEnabled ? _handleDoubleTapDown : null,
+            onDoubleTap: widget.zoomEnabled ? _endDoubleTapPending : null,
+            // A scale start follows the cancel in the same turn; clearing later keeps it.
+            onDoubleTapCancel: widget.zoomEnabled
+                ? () => scheduleMicrotask(_endDoubleTapPending)
+                : null,
+            child: ClipRect(
+              child: SubsamplingImageRenderWidget(
+                tilingEngine: _tilingEngine,
+                scale: _scale,
+                vTranslate: _vTranslate,
+                rotation: _rotation,
+                sWidth: _sWidth,
+                sHeight: _sHeight,
+                color: widget.color,
+                colorBlendMode: widget.colorBlendMode,
+                filterQuality: widget.filterQuality,
+                preferredSize: _viewSize,
+              ),
             ),
           ),
         );

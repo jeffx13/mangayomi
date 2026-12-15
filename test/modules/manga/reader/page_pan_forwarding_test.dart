@@ -36,6 +36,75 @@ void main() {
     });
   });
 
+  group('a drag over a zoomed page', () {
+    // The picture reaches 100 past the left of the screen and 50 below it.
+    ({Offset translate, double page}) drag(
+      Offset move, {
+      required Offset at,
+      Offset? from,
+      double turned = 0,
+      bool always = false,
+      Axis axis = Axis.horizontal,
+    }) => sharePan(
+      axis: axis,
+      translate: at,
+      from: from ?? at,
+      move: move,
+      turned: turned,
+      always: always,
+      clamp: (t) => Offset(t.dx.clamp(-100, 0), t.dy.clamp(-50, 0)),
+    );
+
+    test('moves the picture', () {
+      expect(drag(const Offset(20, 5), at: const Offset(-50, -20)), (
+        translate: const Offset(-30, -15),
+        page: 0.0,
+      ));
+    });
+
+    test('that brings the picture to its edge stops there', () {
+      expect(
+        drag(
+          const Offset(20, 0),
+          at: const Offset(-5, 0),
+          from: const Offset(-50, 0),
+        ),
+        (translate: Offset.zero, page: 0.0),
+      );
+    });
+
+    test('from the edge turns the page', () {
+      expect(drag(const Offset(20, 0), at: Offset.zero).page, 20);
+      expect(drag(const Offset(-20, 0), at: const Offset(-100, 0)).page, -20);
+    });
+
+    test('turned around puts the page back before it moves the picture', () {
+      expect(drag(const Offset(-50, 0), at: Offset.zero, turned: 30), (
+        translate: const Offset(-20, 0),
+        page: -30.0,
+      ));
+    });
+
+    test('turns a page that fits from anywhere', () {
+      expect(
+        drag(
+          const Offset(20, 0),
+          at: const Offset(-5, 0),
+          from: const Offset(-50, 0),
+          always: true,
+        ).page,
+        15,
+      );
+    });
+
+    test('sideways turns no page that turns up and down', () {
+      expect(
+        drag(const Offset(20, 0), at: Offset.zero, axis: Axis.vertical).page,
+        0,
+      );
+    });
+  });
+
   group('releasing the drag', () {
     test('a slow release settles on the nearest page', () {
       expect(settlePage(3.3, AxisDirection.right, Offset.zero), 3);
