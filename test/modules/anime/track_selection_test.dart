@@ -61,6 +61,34 @@ void main() {
     host.reportPlaybackFailure('loading failed');
     expect(host.playbackFailure.value!.other, isNull, reason: 'both failed');
   });
+
+  testWidgets("a stream's own subtitles are chosen once it says which", (
+    tester,
+  ) async {
+    final host = await pump(tester);
+    // The first position comes before the file has opened.
+    host.initializeDefaultSubtitleAndAudioTracks();
+    await tester.pump();
+    expect(host.player.subtitles, isEmpty);
+
+    host.player.say(
+      const Tracks(
+        audio: [
+          AudioTrack('auto', null, null),
+          AudioTrack('no', null, null),
+          AudioTrack('1', null, 'jpn'),
+        ],
+        subtitle: [
+          SubtitleTrack('auto', null, null),
+          SubtitleTrack('no', null, null),
+          SubtitleTrack('2', 'Español', 'spa'),
+          SubtitleTrack('3', 'English CC', null),
+        ],
+      ),
+    );
+    await tester.pump();
+    expect(host.player.subtitles, ['3']);
+  });
 }
 
 class _Host extends ConsumerStatefulWidget {

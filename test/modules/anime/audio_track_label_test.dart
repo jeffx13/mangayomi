@@ -27,6 +27,40 @@ void main() {
     expect(audioTrackLanguagesMatch('jpn', 'English'), isFalse);
   });
 
+  test('knows a language by its code, its names and what follows them', () {
+    for (final (language, labels) in [
+      (
+        'Chinese',
+        ['zh', 'zho', 'chi', 'zh-Hans', 'zh_TW', 'CHS', '中文', '简体中文', '繁體'],
+      ),
+      ('Chinese', ['Chinese Simplified', 'Chinese (Traditional)', '中日双语']),
+      ('Japanese', ['ja', 'jpn', '日本語', '日语', 'Japanese 5.1']),
+      ('Korean', ['ko', 'kor', '한국어', '韩语']),
+      ('English', ['en-US', 'eng', 'English CC', 'English [SDH]', '英文']),
+      ('Spanish', ['es-419', 'Español (Latinoamérica)', 'spa']),
+      ('Portuguese', ['pt-BR', 'Português', 'Portuguese - Portuguese(Brazil)']),
+      ('Indonesian', ['id', 'ind']),
+      ('Arabic', ['ar', 'ara', 'العربية']),
+      ('Russian', ['ru', 'Русский']),
+    ]) {
+      for (final label in labels) {
+        expect(
+          audioTrackLanguagesMatch(label, language),
+          isTrue,
+          reason: label,
+        );
+      }
+    }
+    for (final (a, b) in [
+      ('zh-Hans', 'ja'),
+      ('日本語', '中文'),
+      ('Signs & Songs', 'English'),
+      ('', ''),
+    ]) {
+      expect(audioTrackLanguagesMatch(a, b), isFalse, reason: '$a / $b');
+    }
+  });
+
   test('keeps None and external tracks readable', () {
     expect(audioTrackLabel(AudioTrack.no()), 'None');
     expect(

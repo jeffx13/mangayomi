@@ -5,6 +5,8 @@ const _iso6393LanguageNames = {
   'ara': 'Arabic',
   'ces': 'Czech',
   'chi': 'Chinese',
+  'chs': 'Chinese',
+  'cht': 'Chinese',
   'dan': 'Danish',
   'deu': 'German',
   'ell': 'Greek',
@@ -106,10 +108,34 @@ bool audioTrackLanguagesMatch(String? first, String? second) {
   return firstFamily.isNotEmpty && firstFamily == secondFamily;
 }
 
+/// The languages as Chinese and Korean labels name them, which no list of
+/// names covers: 简体中文, 繁中, 中日双语.
+final _cjkLabels = {
+  RegExp('[中汉漢简簡繁粤粵]|[国國][语語]|普通[话話]'): 'chinese',
+  RegExp('日[本文语語]'): 'japanese',
+  RegExp('[韩韓]|한국'): 'korean',
+  RegExp('英[文语語]'): 'english',
+};
+
+final _word = RegExp(r'\p{L}+', unicode: true);
+
+/// The codes of the languages under the names they give themselves.
+final _codeOfOwnName = {
+  for (final MapEntry(key: name, value: code) in languagesMap.entries)
+    ?_word.stringMatch(name.toLowerCase()): code,
+};
+
+/// The language of a track's code, name or label, in English, without its
+/// script, region or anything else after it: "zh-Hans", "Chinese
+/// Simplified" and "中文" are all "chinese".
 String _languageFamily(String? value) {
-  final name = _languageName(value).toLowerCase().trim();
-  if (name.isEmpty) return '';
-  return name.split(RegExp(r'\s*[(;\-]'))[0].trim();
+  final label = value?.toLowerCase() ?? '';
+  for (final MapEntry(key: pattern, value: family) in _cjkLabels.entries) {
+    if (pattern.hasMatch(label)) return family;
+  }
+  final word = _word.stringMatch(label);
+  final name = _languageName(_codeOfOwnName[word] ?? word).toLowerCase();
+  return _word.stringMatch(name) ?? '';
 }
 
 String _languageName(String? value) {

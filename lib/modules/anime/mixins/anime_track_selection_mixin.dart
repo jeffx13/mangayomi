@@ -90,9 +90,7 @@ mixin AnimeTrackSelectionMixin<T extends riv.ConsumerStatefulWidget>
                   (_anySubtitleLanguage ? sourceSubs.first : null);
         // None in the requested language: use an embedded one, or none.
         if (defaultTrack == null) {
-          unawaited(
-            setSubtitleTrack(_embeddedInLanguage() ?? SubtitleTrack.no()),
-          );
+          unawaited(_chooseEmbeddedSubtitle(otherwise: SubtitleTrack.no()));
           return _initializeDefaultAudioTrack();
         }
         final file = defaultTrack.file ?? "";
@@ -103,27 +101,64 @@ mixin AnimeTrackSelectionMixin<T extends riv.ConsumerStatefulWidget>
         unawaited(setSubtitleTrack(track));
       } catch (_) {}
     } else {
-      final embedded = trackPlayer.state.tracks.subtitle
-          .where((t) => t.id != 'auto' && t.id != 'no')
-          .toList();
-      final picked = pickedSub == null
-          ? -1
-          : sameTrackIndex(
-              [
-                for (final t in embedded)
-                  (title: t.title, language: t.language),
-              ],
-              pickedSub.title,
-              pickedSub.language,
-            );
-      final preferred = picked >= 0 ? embedded[picked] : _embeddedInLanguage();
-      unawaited(
-        preferred != null
-            ? setSubtitleTrack(preferred)
-            : syncActiveSubtitleTrackFromMpv(),
-      );
+      unawaited(_chooseEmbeddedSubtitle());
     }
     _initializeDefaultAudioTrack();
+  }
+
+  /// The stream's own tracks, which the player knows only once the file has
+  /// opened, well after it reports the position to start at.
+  Future<Tracks> _embeddedTracks() async {
+    bool known(Tracks t) => t.video.length > 2 || t.audio.length > 2;
+    final tracks = trackPlayer.state.tracks;
+    return known(tracks)
+        ? tracks
+        : trackPlayer.stream.tracks.firstWhere(known, orElse: Tracks.new);
+  }
+
+  /// The subtitles picked for the series or in the requested language among
+  /// the stream's own, else [otherwise], else those the player chooses.
+  Future<void> _chooseEmbeddedSubtitle({SubtitleTrack? otherwise}) async {
+    final tracks = [
+      for (final t in (await _embeddedTracks()).subtitle)
+        if (t.id != 'auto' && t.id != 'no') t,
+    ];
+    if (!mounted) return;
+    final pick = seriesPicks.subtitle;
+    final picked = pick == null
+        ? -1
+        : sameTrackIndex(
+            [for (final t in tracks) (title: t.title, language: t.language)],
+            pick.title,
+            pick.language,
+          );
+    final track = picked >= 0
+        ? tracks[picked]
+        : _embeddedInLanguage(tracks) ?? otherwise;
+    await (track == null
+        ? syncActiveSubtitleTrackFromMpv()
+        : setSubtitleTrack(track));
+  }
+
+  /// The audio picked for the series among the stream's own, else the one
+  /// the player chooses by the preferred languages.
+  Future<void> _chooseEmbeddedAudio() async {
+    final pick = seriesPicks.audio;
+    final tracks = [
+      for (final t in (await _embeddedTracks()).audio)
+        if (t.id != 'auto' && t.id != 'no') t,
+    ];
+    if (!mounted) return;
+    final picked = pick == null
+        ? -1
+        : sameTrackIndex(
+            [for (final t in tracks) (title: t.title, language: t.language)],
+            pick.title,
+            pick.language,
+          );
+    await (picked >= 0
+        ? setAudioTrack(tracks[picked])
+        : syncActiveAudioTrackFromMpv());
   }
 
   /// Whether no subtitle language is set, so any will do.
@@ -132,12 +167,11 @@ mixin AnimeTrackSelectionMixin<T extends riv.ConsumerStatefulWidget>
     return pref.isEmpty || pref == 'auto';
   }
 
-  /// The stream's embedded subtitles in the requested language.
-  SubtitleTrack? _embeddedInLanguage() {
+  /// The one of [tracks] in the requested language.
+  SubtitleTrack? _embeddedInLanguage(List<SubtitleTrack> tracks) {
     if (_anySubtitleLanguage) return null;
     final pref = defaultSubtitleLanguage.trim().toLowerCase();
-    for (final t in trackPlayer.state.tracks.subtitle) {
-      if (t.id == 'auto' || t.id == 'no') continue;
+    for (final t in tracks) {
       if (audioTrackLanguagesMatch(t.language, pref) ||
           audioTrackLanguagesMatch(t.title, pref)) {
         return t;
@@ -177,24 +211,7 @@ mixin AnimeTrackSelectionMixin<T extends riv.ConsumerStatefulWidget>
         unawaited(setAudioTrack(track));
       } catch (_) {}
     } else {
-      final embedded = trackPlayer.state.tracks.audio
-          .where((t) => t.id != 'auto' && t.id != 'no')
-          .toList();
-      final picked = pickedAudio == null
-          ? -1
-          : sameTrackIndex(
-              [
-                for (final t in embedded)
-                  (title: t.title, language: t.language),
-              ],
-              pickedAudio.title,
-              pickedAudio.language,
-            );
-      unawaited(
-        picked >= 0
-            ? setAudioTrack(embedded[picked])
-            : syncActiveAudioTrackFromMpv(),
-      );
+      unawaited(_chooseEmbeddedAudio());
     }
   }
 
@@ -215,10 +232,7 @@ mixin AnimeTrackSelectionMixin<T extends riv.ConsumerStatefulWidget>
     final tracks = trackPlayer.state.tracks.subtitle
         .where((t) => t.id != 'auto' && t.id != 'no')
         .toList();
-    if (tracks.isNotEmpty) {
-      final preferred = _findPreferredSubtitleTrack(tracks);
-      if (preferred != null) return preferred;
-    }
+    if (tracks.isNotEmpty) return _embeddedInLanguage(tracks) ?? tracks.first;
     final extSubs = firstVideoForTracks.subtitles;
     if (extSubs != null && extSubs.isNotEmpty) {
       final preferredExt = findPreferredSourceSubtitleTrack(extSubs);
@@ -229,24 +243,6 @@ mixin AnimeTrackSelectionMixin<T extends riv.ConsumerStatefulWidget>
           : SubtitleTrack.data(file, title: st.label, language: st.label);
     }
     return activeSubtitleTrack ?? playerSubtitle;
-  }
-
-  SubtitleTrack? _findPreferredSubtitleTrack(List<SubtitleTrack> tracks) {
-    if (tracks.isEmpty) return null;
-    final pref = defaultSubtitleLanguage.trim().toLowerCase();
-    if (pref.isNotEmpty && pref != 'auto') {
-      for (final track in tracks) {
-        if (track.id == 'no' || track.id == 'auto') continue;
-        if (audioTrackLanguagesMatch(track.language, pref) ||
-            audioTrackLanguagesMatch(track.title, pref)) {
-          return track;
-        }
-      }
-    }
-    return tracks.firstWhere(
-      (t) => t.id != 'no' && t.id != 'auto',
-      orElse: () => tracks.first,
-    );
   }
 
   vid.Track? findPreferredSourceSubtitleTrack(List<vid.Track> tracks) {
