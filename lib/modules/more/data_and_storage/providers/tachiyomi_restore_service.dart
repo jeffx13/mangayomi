@@ -370,7 +370,6 @@ class TachiyomiRestoreService {
         downloadRepository.clearSync();
         updateRepository.clearSync();
         trackRepository.clearSync();
-        trackRepository.clearPreferencesSync();
       }
     });
     invalidateCommonRestoreState(ref, clearPendingChanges: !merge);

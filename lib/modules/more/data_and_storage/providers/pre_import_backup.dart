@@ -36,12 +36,16 @@ class LibrarySafetySnapshot {
     'description': description,
   };
 
-  factory LibrarySafetySnapshot.fromJson(Map<String, dynamic> json) =>
-      LibrarySafetySnapshot(
-        backupPath: json['backupPath'] as String,
-        createdAt: json['createdAt'] as int,
-        description: json['description'] as String,
-      );
+  /// [directory] is where the snapshots are now: iOS can move the app's folder
+  /// with an update, which leaves the stored path behind.
+  factory LibrarySafetySnapshot.fromJson(
+    Map<String, dynamic> json,
+    String directory,
+  ) => LibrarySafetySnapshot(
+    backupPath: p.join(directory, p.basename(json['backupPath'] as String)),
+    createdAt: json['createdAt'] as int,
+    description: json['description'] as String,
+  );
 }
 
 const maxLibrarySnapshots = 3;
@@ -80,10 +84,10 @@ Future<List<LibrarySafetySnapshot>> _readSnapshots(File file) async {
   try {
     final decoded = jsonDecode(await file.readAsString());
     if (decoded is! List) return const [];
-    return decoded
-        .cast<Map<String, dynamic>>()
-        .map(LibrarySafetySnapshot.fromJson)
-        .toList();
+    return [
+      for (final json in decoded.cast<Map<String, dynamic>>())
+        LibrarySafetySnapshot.fromJson(json, file.parent.path),
+    ];
   } catch (error, stackTrace) {
     recordError(error, stack: stackTrace, source: 'pre_import_backup');
     return const [];

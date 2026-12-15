@@ -1,3 +1,4 @@
+import 'package:collection/collection.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,6 +13,7 @@ import 'package:mangayomi/modules/more/data_and_storage/widgets/rollback_last_ch
 import 'package:mangayomi/providers/sync_providers.dart';
 import 'package:mangayomi/modules/more/widgets/dialog_actions.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
+import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/utils/error_toast.dart';
 import 'package:mangayomi/utils/log/logger.dart';
 import 'package:shiori/shiori.dart';
@@ -323,27 +325,32 @@ Future<bool?> _confirmPlainRestore(BuildContext context) {
   );
 }
 
-/// Keep what is in the library and add the backup's, or replace it.
+/// Keep what is in the library and add the backup's, or replace it. An empty
+/// library offers Replace first: only that brings back settings and
+/// extensions.
 Future<bool?> _chooseImportMode(BuildContext context) {
   final l10n = context.l10n;
+  final options = [
+    ShioriChoice(
+      true,
+      l10n.import_mode_keep_existing,
+      subtitle: l10n.import_mode_keep_existing_subtitle,
+      icon: Symbols.merge_type_rounded,
+    ),
+    ShioriChoice(
+      false,
+      l10n.import_mode_replace,
+      subtitle: l10n.import_mode_replace_subtitle,
+      icon: Symbols.delete_sweep_rounded,
+    ),
+  ];
   return showShioriChoice<bool>(
     context,
     title: l10n.import_mode_title,
     message: l10n.import_mode_message,
-    options: [
-      ShioriChoice(
-        true,
-        l10n.import_mode_keep_existing,
-        subtitle: l10n.import_mode_keep_existing_subtitle,
-        icon: Symbols.merge_type_rounded,
-      ),
-      ShioriChoice(
-        false,
-        l10n.import_mode_replace,
-        subtitle: l10n.import_mode_replace_subtitle,
-        icon: Symbols.delete_sweep_rounded,
-      ),
-    ],
+    options: mangaRepository.countFavorites() == 0
+        ? options.reversed.toList()
+        : options,
   );
 }
 
@@ -486,16 +493,31 @@ String _withContents(
 Future<bool?> _confirmReplaceSummary(
   BuildContext context,
   TachiBkImportPreview preview,
-) {
+) async {
+  final current = {
+    for (final type in ItemType.values)
+      type: await mangaRepository.countFavoritesByItemType(type),
+  };
+  if (!context.mounted) return null;
   final l10n = context.l10n;
-  final currentCount = currentFavoriteMangaCount();
+  final currentCount = current.values.sum;
   final backupCount = preview.newSeriesCount + preview.updatedSeriesCount;
   return showShioriConfirm(
     context,
     title: l10n.replace_summary_title,
     message: _withContents(
       l10n,
-      l10n.replace_summary_message(currentCount, backupCount),
+      [
+        l10n.replace_summary_message(currentCount, backupCount),
+        // Next to the backup's own: a backup of manga alone takes the novels
+        // and anime away too.
+        if (currentCount > 0)
+          l10n.replace_summary_current_kinds(
+            current[ItemType.manga]!,
+            current[ItemType.anime]!,
+            current[ItemType.novel]!,
+          ),
+      ].join('\n\n'),
       preview,
     ),
     confirmLabel: l10n.replace_summary_confirm,

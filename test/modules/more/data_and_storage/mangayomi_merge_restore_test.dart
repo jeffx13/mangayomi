@@ -25,6 +25,7 @@ import 'package:mangayomi/models/track.dart';
 import 'package:mangayomi/models/track_preference.dart';
 import 'package:mangayomi/models/tracker_library_cache.dart';
 import 'package:mangayomi/models/update.dart';
+import 'package:mangayomi/modules/more/data_and_storage/providers/backup_format.dart';
 import 'package:mangayomi/modules/more/data_and_storage/providers/restore.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/db.dart';
@@ -32,6 +33,7 @@ import 'package:mangayomi/repositories/history_repository.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/repositories/update_repository.dart';
 import 'package:mangayomi/router/router.dart';
+import 'package:mangayomi/services/local_books/file_scanner.dart';
 import 'package:material_ui/material_ui.dart';
 
 class _NoRouterLocation extends RouterCurrentLocationState {
@@ -49,6 +51,9 @@ Future<(BuildContext, WidgetRef)> _pumpShell(WidgetTester tester) async {
     ProviderScope(
       overrides: [
         routerCurrentLocationStateProvider.overrideWith(_NoRouterLocation.new),
+        localScanProvider.overrideWithValue(
+          ({bool asked = false}) async => const [],
+        ),
       ],
       child: MaterialApp(
         builder: BotToastInit(),
@@ -163,6 +168,21 @@ void main() {
     BotToast.cleanAll();
     await tester.pumpAndSettle();
   }
+
+  // An extension chosen in its place would have taken the book over.
+  test('a local book has no missing source', () {
+    final preview = previewMangayomiBackup({
+      'manga': [
+        _manga().toJson(),
+        (_manga(name: 'Book', link: 'Books/Book')
+              ..source = 'local'
+              ..isLocalArchive = true)
+            .toJson(),
+      ],
+    });
+    expect(preview.unmatchedSourceNames.keys, ['src']);
+    expect(preview.localBooks, 1);
+  });
 
   testWidgets(
     'merge restore maps existing chapters by URL, preserves archivePath, adds new chapters, and restores history',

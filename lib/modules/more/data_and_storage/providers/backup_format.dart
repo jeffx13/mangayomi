@@ -315,7 +315,9 @@ TachiBkImportPreview previewMangayomiBackup(Map<String, dynamic> backup) {
   final localLinks = <String>[];
   for (final m in mangaList ?? <Manga>[]) {
     final srcName = m.source ?? "Unknown";
-    if (!installedSourceNames.contains((m.itemType, srcName.toLowerCase()))) {
+    // Local files come from no extension.
+    if (m.isLocalArchive != true &&
+        !installedSourceNames.contains((m.itemType, srcName.toLowerCase()))) {
       unmatchedSources[srcName] = m.itemType;
     }
     byType.update(m.itemType, (n) => n + 1, ifAbsent: () => 1);
@@ -358,8 +360,6 @@ TachiBkImportPreview previewMangayomiBackup(Map<String, dynamic> backup) {
     missingLocalFolders: local.missingFolders,
   );
 }
-
-int currentFavoriteMangaCount() => mangaRepository.countFavorites();
 
 ItemType convertToItemType(Map<String, dynamic> backup) {
   final isManga = backup['isManga'];

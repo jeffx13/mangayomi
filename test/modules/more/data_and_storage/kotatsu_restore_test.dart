@@ -34,6 +34,7 @@ import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/repositories/track_repository.dart';
 import 'package:mangayomi/repositories/update_repository.dart';
 import 'package:mangayomi/router/router.dart';
+import 'package:mangayomi/services/local_books/file_scanner.dart';
 import 'package:material_ui/material_ui.dart';
 
 class _NoRouterLocation extends RouterCurrentLocationState {
@@ -51,6 +52,9 @@ Future<(BuildContext, WidgetRef)> _pumpShell(WidgetTester tester) async {
     ProviderScope(
       overrides: [
         routerCurrentLocationStateProvider.overrideWith(_NoRouterLocation.new),
+        localScanProvider.overrideWithValue(
+          ({bool asked = false}) async => const [],
+        ),
       ],
       child: MaterialApp(
         builder: BotToastInit(),

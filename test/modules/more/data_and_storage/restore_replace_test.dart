@@ -35,6 +35,7 @@ import 'package:mangayomi/modules/more/data_and_storage/providers/proto/BackupSo
 import 'package:mangayomi/modules/more/data_and_storage/providers/restore.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/router/router.dart';
+import 'package:mangayomi/services/local_books/file_scanner.dart';
 
 Manga _manga(String name) => Manga(
   source: 'src',
@@ -63,6 +64,9 @@ class _NoRouterLocation extends RouterCurrentLocationState {
 
 Iterable<String?> _library() => mangaRepository.getAll().map((m) => m.name);
 
+/// How often a restore had the local folders scanned.
+var _scans = 0;
+
 /// Pumps an app shell and hands back the context and ref doRestore needs,
 /// as the restore screens pass them.
 Future<(BuildContext, WidgetRef)> _pumpShell(WidgetTester tester) async {
@@ -72,6 +76,10 @@ Future<(BuildContext, WidgetRef)> _pumpShell(WidgetTester tester) async {
     ProviderScope(
       overrides: [
         routerCurrentLocationStateProvider.overrideWith(_NoRouterLocation.new),
+        localScanProvider.overrideWithValue(({bool asked = false}) async {
+          _scans++;
+          return const [];
+        }),
       ],
       child: MaterialApp(
         builder: BotToastInit(),
@@ -249,10 +257,10 @@ void main() {
     },
   );
 
-  testWidgets('replace with a mangayomi backup swaps the library', (
-    tester,
-  ) async {
+  testWidgets('replace with a mangayomi backup swaps the library and scans the '
+      'local folders', (tester) async {
     final (ctx, ref) = await _pumpShell(tester);
+    _scans = 0;
 
     await tester.runAsync(() async {
       await isar.writeTxn(() async {
@@ -275,6 +283,7 @@ void main() {
     });
 
     expect(_library(), ['New']);
+    expect(_scans, 1);
   });
 
   testWidgets('saved words come back once, whichever way they are restored', (
@@ -480,10 +489,14 @@ void main() {
     expect(restored.source, 'Chosen');
   });
 
-  testWidgets('replace with a Mihon backup swaps the library', (tester) async {
+  testWidgets('replace with a Mihon backup swaps the library and keeps the '
+      'tracker logins, which it never holds', (tester) async {
     final (ctx, ref) = await _pumpShell(tester);
 
     await tester.runAsync(() async {
+      await isar.writeTxn(
+        () => isar.trackPreferences.put(TrackPreference(syncId: 1)),
+      );
       final backup = BackupMihon(
         backupManga: [
           BackupManga()
@@ -508,6 +521,7 @@ void main() {
     });
 
     expect(_library(), ['New']);
+    expect(isar.trackPreferences.countSync(), 1);
   });
 
   testWidgets('a restore that fails says so, and keeps the library', (

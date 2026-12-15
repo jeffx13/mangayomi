@@ -39,6 +39,7 @@ import 'package:mangayomi/modules/more/data_and_storage/providers/tachiyomi_rest
 import 'package:mangayomi/repositories/history_repository.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/router/router.dart';
+import 'package:mangayomi/services/local_books/file_scanner.dart';
 
 /// The real one subscribes to the app's router, which these tests don't
 /// build; restore only asks it to refresh.
@@ -57,6 +58,9 @@ Future<(BuildContext, WidgetRef)> _pumpShell(WidgetTester tester) async {
     ProviderScope(
       overrides: [
         routerCurrentLocationStateProvider.overrideWith(_NoRouterLocation.new),
+        localScanProvider.overrideWithValue(
+          ({bool asked = false}) async => const [],
+        ),
       ],
       child: MaterialApp(
         builder: BotToastInit(),

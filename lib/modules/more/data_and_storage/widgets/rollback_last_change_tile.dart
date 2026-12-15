@@ -9,6 +9,7 @@ import 'package:mangayomi/modules/more/data_and_storage/providers/restore.dart';
 import 'package:mangayomi/providers/sync_providers.dart';
 import 'package:mangayomi/modules/more/widgets/dialog_actions.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
+import 'package:mangayomi/utils/date.dart';
 import 'package:mangayomi/utils/error_toast.dart';
 
 class RollbackLastChangeTile extends ConsumerWidget {
@@ -21,7 +22,7 @@ class RollbackLastChangeTile extends ConsumerWidget {
     final l10n = context.l10n;
 
     String when(LibrarySafetySnapshot snapshot) =>
-        DateTime.fromMillisecondsSinceEpoch(snapshot.createdAt).toString();
+        dateWithHour('${snapshot.createdAt}', ref: ref, context: context);
     final single = snapshots.length == 1;
     return ShioriSettingRow(
       icon: Symbols.settings_backup_restore_rounded,
