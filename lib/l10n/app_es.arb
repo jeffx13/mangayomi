@@ -802,7 +802,6 @@
   "completion_rate": "Tasa de finalización",
   "watching_time": "Tiempo dedicado (Anime)",
   "reading_time": "Tiempo dedicado (Manga)",
-  "average_chapters_per_title": "Promedio de capítulos por título",
   "read_percentage": "Porcentaje de lectura",
   "entries": "Entradas",
   "extension_server_intro_with_jre": "Descarga el paquete del servidor proxy antes de usar extensiones Mihon. El paquete incluye JRE y el archivo JAR del servidor.",

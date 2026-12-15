@@ -867,22 +867,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get choose_extension_language => 'Choose extension language';
 
   @override
-  String get lang => 'Lang';
+  String get lang => 'Language';
 
   @override
-  String get base_url => 'BaseUrl';
+  String get base_url => 'Base URL';
 
   @override
-  String get api_url_optional => 'ApiUrl (optional)';
+  String get api_url_optional => 'API URL (optional)';
 
   @override
-  String get icon_url => 'iconUrl';
+  String get icon_url => 'Icon URL';
 
   @override
   String get source_icon_url => 'Source icon URL';
 
   @override
-  String get notes => 'notes';
+  String get notes => 'Notes';
 
   @override
   String get extension_name_example => 'ex: myAnime';
@@ -906,13 +906,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get target => 'Target';
 
   @override
-  String get source_type_single => 'single';
+  String get source_type_single => 'Single';
 
   @override
-  String get source_type_multi => 'multi';
+  String get source_type_multi => 'Multi';
 
   @override
-  String get source_type_torrent => 'torrent';
+  String get source_type_torrent => 'Torrent';
 
   @override
   String get source_language_dart => 'Dart';
@@ -1446,7 +1446,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get add_anyway => 'Add anyway';
 
   @override
-  String get extension_detail => 'Extension detail';
+  String get extension_detail => 'Extension details';
 
   @override
   String get scale_type => 'Scale type';
@@ -2270,7 +2270,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get track_library_not_logged =>
-      'Login to the corresponding tracker to use this feature!';
+      'Log in to this tracker to see its library';
 
   @override
   String get tracker_not_signed_in =>
@@ -2938,11 +2938,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String duration_minutes(int count) {
     return '$count min';
-  }
-
-  @override
-  String average_chapters_per_title(Object title) {
-    return 'Average chapters per $title';
   }
 
   @override

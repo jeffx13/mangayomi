@@ -629,7 +629,6 @@
   "completion_rate": "Taux d'achèvement",
   "watching_time": "Temps de visionnage",
   "reading_time": "Temps de lecture",
-  "average_chapters_per_title": "Chapitres moyens par titre",
   "read_percentage": "Pourcentage lu",
   "entries": "Entrées",
   "mass_migration_destination_source": "Destination source",

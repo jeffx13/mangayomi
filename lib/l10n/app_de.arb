@@ -426,7 +426,6 @@
   "completion_rate": "Abschlussrate",
   "watching_time": "Gesamtzeit (Video)",
   "reading_time": "Gesamtzeit (Manga)",
-  "average_chapters_per_title": "Durchschnittliche Kapitel pro Titel",
   "read_percentage": "Gelesen (Prozent)",
   "entries": "Einträge",
   "extension_server_intro_with_jre": "Laden Sie das Proxy-Server-Bundle herunter, bevor Sie Mihon-Erweiterungen verwenden. Das Bundle enthält das JRE und die Extension Server JAR.",

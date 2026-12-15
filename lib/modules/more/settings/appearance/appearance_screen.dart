@@ -88,7 +88,7 @@ class AppearanceScreen extends ConsumerWidget {
                 min: 0.85,
                 max: 1.25,
                 divisions: 8,
-                valueLabel: (v) => '${(v * 100).round()} %',
+                valueLabel: (v) => '${(v * 100).round()}%',
                 defaultValue: 1,
                 onReset: () => ref
                     .read(appUiScaleStateProvider.notifier)

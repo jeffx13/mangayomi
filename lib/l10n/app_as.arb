@@ -803,7 +803,6 @@
   "completion_rate": "সম্পূৰ্ণ হোৱাৰ হাৰ",
   "watching_time": "চোৱাৰ সময়",
   "reading_time": "পঢ়াৰ সময়",
-  "average_chapters_per_title": "প্ৰতিটো শিৰোনামৰ গড় অধ্যায়",
   "read_percentage": "পঢ়াৰ শতাংশ",
   "entries": "প্ৰৱেশসমূহ",
   "extension_server_intro_with_jre": "Download the proxy server bundle before using Mihon extensions. The bundle includes the JRE and extension server JAR.",

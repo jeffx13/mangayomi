@@ -363,7 +363,7 @@ class ShioriGestureGauge extends StatelessWidget {
     final width = tokens.scaled(40);
     return Semantics(
       label: label,
-      value: '${(level * 100).round()} %',
+      value: '${(level * 100).round()}%',
       excludeSemantics: true,
       child: DecoratedBox(
         decoration: BoxDecoration(

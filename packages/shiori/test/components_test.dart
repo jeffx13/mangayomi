@@ -1020,7 +1020,7 @@ void main() {
     expect(find.text('42'), findsOneWidget);
     expect(
       tester.getSemantics(find.byType(ShioriGestureGauge)),
-      matchesSemantics(label: 'Volume', value: '42 %'),
+      matchesSemantics(label: 'Volume', value: '42%'),
     );
   });
 

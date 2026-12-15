@@ -802,7 +802,6 @@
   "completion_rate": "Процент завершения",
   "watching_time": "Время просмотра",
   "reading_time": "Время чтения",
-  "average_chapters_per_title": "Среднее кол-во глав на название",
   "read_percentage": "Процент прочитанного",
   "entries": "Записи",
   "extension_server_intro_with_jre": "Загрузите пакет прокси-сервера перед использованием расширений Mihon. Пакет включает в себя JRE и JAR-файл сервера расширений.",

@@ -210,7 +210,7 @@ String backgroundWorkText(
       if (work.length > 1) _label(l10n, kind),
       if (progress.total > 0) '${progress.done} / ${progress.total}',
       if (progress.current case final current?)
-        '${(current.clamp(0, 1) * 100).floor()} %',
+        '${(current.clamp(0, 1) * 100).floor()}%',
       if (showDetail && (progress.detail?.isNotEmpty ?? false))
         progress.detail!,
     ];

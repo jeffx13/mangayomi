@@ -1614,25 +1614,25 @@ abstract class AppLocalizations {
   /// No description provided for @lang.
   ///
   /// In en, this message translates to:
-  /// **'Lang'**
+  /// **'Language'**
   String get lang;
 
   /// No description provided for @base_url.
   ///
   /// In en, this message translates to:
-  /// **'BaseUrl'**
+  /// **'Base URL'**
   String get base_url;
 
   /// No description provided for @api_url_optional.
   ///
   /// In en, this message translates to:
-  /// **'ApiUrl (optional)'**
+  /// **'API URL (optional)'**
   String get api_url_optional;
 
   /// No description provided for @icon_url.
   ///
   /// In en, this message translates to:
-  /// **'iconUrl'**
+  /// **'Icon URL'**
   String get icon_url;
 
   /// No description provided for @source_icon_url.
@@ -1644,7 +1644,7 @@ abstract class AppLocalizations {
   /// No description provided for @notes.
   ///
   /// In en, this message translates to:
-  /// **'notes'**
+  /// **'Notes'**
   String get notes;
 
   /// No description provided for @extension_name_example.
@@ -1692,19 +1692,19 @@ abstract class AppLocalizations {
   /// No description provided for @source_type_single.
   ///
   /// In en, this message translates to:
-  /// **'single'**
+  /// **'Single'**
   String get source_type_single;
 
   /// No description provided for @source_type_multi.
   ///
   /// In en, this message translates to:
-  /// **'multi'**
+  /// **'Multi'**
   String get source_type_multi;
 
   /// No description provided for @source_type_torrent.
   ///
   /// In en, this message translates to:
-  /// **'torrent'**
+  /// **'Torrent'**
   String get source_type_torrent;
 
   /// No description provided for @source_language_dart.
@@ -2646,7 +2646,7 @@ abstract class AppLocalizations {
   /// No description provided for @extension_detail.
   ///
   /// In en, this message translates to:
-  /// **'Extension detail'**
+  /// **'Extension details'**
   String get extension_detail;
 
   /// No description provided for @scale_type.
@@ -4158,7 +4158,7 @@ abstract class AppLocalizations {
   /// No description provided for @track_library_not_logged.
   ///
   /// In en, this message translates to:
-  /// **'Login to the corresponding tracker to use this feature!'**
+  /// **'Log in to this tracker to see its library'**
   String get track_library_not_logged;
 
   /// No description provided for @tracker_not_signed_in.
@@ -5330,12 +5330,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count} min'**
   String duration_minutes(int count);
-
-  /// No description provided for @average_chapters_per_title.
-  ///
-  /// In en, this message translates to:
-  /// **'Average chapters per {title}'**
-  String average_chapters_per_title(Object title);
 
   /// No description provided for @read_percentage.
   ///

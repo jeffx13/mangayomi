@@ -2932,11 +2932,6 @@ class AppLocalizationsTh extends AppLocalizations {
   }
 
   @override
-  String average_chapters_per_title(Object title) {
-    return 'บทเฉลี่ยต่อชื่อเรื่อง';
-  }
-
-  @override
   String get read_percentage => 'เปอร์เซ็นต์การอ่าน';
 
   @override

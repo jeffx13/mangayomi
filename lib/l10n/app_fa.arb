@@ -769,7 +769,6 @@
   "completion_rate": "نرخ تکمیل",
   "watching_time": "زمان تماشا",
   "reading_time": "زمان مطالعه",
-  "average_chapters_per_title": "میانگین فصل‌ها برای هر {title}",
   "read_percentage": "درصد خوانده‌شده",
   "entries": "ورودی‌ها",
   "android_proxy_server_mihon": "سرور پروکسی اندروید (Mihon)",

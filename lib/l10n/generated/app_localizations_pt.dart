@@ -2961,11 +2961,6 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String average_chapters_per_title(Object title) {
-    return 'Média de capítulos por título';
-  }
-
-  @override
   String get read_percentage => 'Percentual de leitura';
 
   @override
@@ -9157,11 +9152,6 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get reading_time => 'Tempo de leitura';
-
-  @override
-  String average_chapters_per_title(Object title) {
-    return 'Média de capítulos por título';
-  }
 
   @override
   String get read_percentage => 'Percentual de leitura';

@@ -824,7 +824,6 @@
   "duration_days": "{count} 日",
   "duration_hours": "{count} 時間",
   "duration_minutes": "{count} 分",
-  "average_chapters_per_title": "タイトルあたりの平均章数",
   "read_percentage": "読みの割合",
   "entries": "エントリ",
   "mass_migration_destination_source": "移行先のソース",

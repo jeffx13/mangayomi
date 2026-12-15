@@ -803,7 +803,6 @@
   "completion_rate": "पूर्णता दर",
   "watching_time": "देखने का समय",
   "reading_time": "पढ़ने का समय",
-  "average_chapters_per_title": "प्रति शीर्षक औसत अध्याय",
   "read_percentage": "पढ़ने का प्रतिशत",
   "entries": "प्रविष्टियाँ",
   "extension_server_intro_with_jre": "मिहोन एक्सटेंशन (Mihon extensions) का उपयोग करने से पहले प्रॉक्सी सर्वर बंडल डाउनलोड करें। बंडल में JRE और एक्सटेंशन सर्वर JAR शामिल है।",

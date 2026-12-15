@@ -2943,11 +2943,6 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
-  String average_chapters_per_title(Object title) {
-    return 'Rata-rata bab per judul';
-  }
-
-  @override
   String get read_percentage => 'Persentase baca';
 
   @override

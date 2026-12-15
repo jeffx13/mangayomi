@@ -2948,11 +2948,6 @@ class AppLocalizationsFa extends AppLocalizations {
   }
 
   @override
-  String average_chapters_per_title(Object title) {
-    return 'میانگین فصل‌ها برای هر $title';
-  }
-
-  @override
   String get read_percentage => 'درصد خوانده‌شده';
 
   @override

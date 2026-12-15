@@ -78,7 +78,7 @@ class _ReaderPageLoadingState extends State<ReaderPageLoading> {
               ),
             ),
           ),
-          if (known) ShioriOverlayLabel('${(progress * 100).round()} %'),
+          if (known) ShioriOverlayLabel('${(progress * 100).round()}%'),
         ],
       ),
     );

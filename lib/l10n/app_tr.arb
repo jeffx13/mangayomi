@@ -802,7 +802,6 @@
   "completion_rate": "Tamamlanma oranı",
   "watching_time": "İzleme süresi",
   "reading_time": "Okuma süresi",
-  "average_chapters_per_title": "Başlık başına ortalama bölüm",
   "read_percentage": "Okuma yüzdesi",
   "entries": "Girdiler",
   "extension_server_intro_with_jre": "Mihon eklentilerini kullanmadan önce proxy sunucu paketini indirin. Paket, JRE ve eklenti sunucusu JAR dosyasını içerir.",

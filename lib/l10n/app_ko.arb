@@ -1049,7 +1049,6 @@
   "duration_days": "{count}일",
   "duration_hours": "{count}시간",
   "duration_minutes": "{count}분",
-  "average_chapters_per_title": "{title}당 평균 화수",
   "read_percentage": "읽은 비율",
   "entries": "항목",
   "android_proxy_server_mihon": "Android 프록시 서버 (Mihon)",

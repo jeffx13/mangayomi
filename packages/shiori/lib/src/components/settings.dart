@@ -309,7 +309,7 @@ class ShioriSliderRow extends StatelessWidget {
   /// when the drag ends, for a value that is saved with every change.
   final bool saveOnEnd;
 
-  /// How the value reads: "1.5×", "120 %". Defaults to the number; an
+  /// How the value reads: "1.5×", "120%". Defaults to the number; an
   /// empty label shows none, for a title that already says the value.
   final String Function(double value)? valueLabel;
   final double? defaultValue;

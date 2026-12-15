@@ -2967,11 +2967,6 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
-  String average_chapters_per_title(Object title) {
-    return 'Media capitoli per titolo';
-  }
-
-  @override
   String get read_percentage => 'Percentuale di lettura';
 
   @override

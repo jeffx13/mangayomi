@@ -111,7 +111,7 @@ class _ReaderScreenBrightnessRowState
       min: 1,
       max: 100,
       divisions: 99,
-      valueLabel: (v) => system ? '' : '${v.round()} %',
+      valueLabel: (v) => system ? '' : '${v.round()}%',
       // The reset shows only once a brightness is chosen.
       defaultValue: system ? shown : -1,
       onReset: () async {

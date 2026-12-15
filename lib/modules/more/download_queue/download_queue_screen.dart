@@ -292,7 +292,7 @@ class _DownloadQueueScreenState extends ConsumerState<DownloadQueueScreen> {
                                       ? l10n.waiting_for_wifi
                                       : l10n.waiting_for_network
                                 : progress > 0
-                                ? '${(progress * 100).round()} %'
+                                ? '${(progress * 100).round()}%'
                                 : l10n.queued,
                             style: tokens.text.meta.copyWith(
                               color: failed

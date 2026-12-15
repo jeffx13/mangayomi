@@ -802,7 +802,6 @@
   "completion_rate": "Tingkat penyelesaian",
   "watching_time": "Waktu menonton",
   "reading_time": "Waktu membaca",
-  "average_chapters_per_title": "Rata-rata bab per judul",
   "read_percentage": "Persentase baca",
   "entries": "Entri",
   "extension_server_intro_with_jre": "Unduh bundel server proxy sebelum menggunakan ekstensi Mihon. Bundel tersebut mencakup JRE dan JAR server ekstensi.",

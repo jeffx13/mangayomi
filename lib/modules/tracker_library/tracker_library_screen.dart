@@ -1,6 +1,7 @@
 import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/track.dart';
 import 'package:mangayomi/models/track_preference.dart';
@@ -202,14 +203,11 @@ class _TrackerLibraryScreenState extends ConsumerState<TrackerLibraryScreen> {
                       },
                     ),
                   )
-                : Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [Text(l10n.track_library_not_logged)],
-                      ),
-                    ],
+                : ShioriEmptyState(
+                    icon: Symbols.account_circle_off_rounded,
+                    title: l10n.track_library_not_logged,
+                    actionLabel: l10n.tracking,
+                    onAction: () => context.push('/track'),
                   );
           },
         ),

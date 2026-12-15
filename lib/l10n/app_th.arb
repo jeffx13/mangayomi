@@ -634,7 +634,6 @@
   "completion_rate": "อัตราการเสร็จสิ้น",
   "watching_time": "เวลาการดู",
   "reading_time": "เวลาการอ่าน",
-  "average_chapters_per_title": "บทเฉลี่ยต่อชื่อเรื่อง",
   "read_percentage": "เปอร์เซ็นต์การอ่าน",
   "entries": "รายการ",
   "mass_migration_destination_source": "Destination source",

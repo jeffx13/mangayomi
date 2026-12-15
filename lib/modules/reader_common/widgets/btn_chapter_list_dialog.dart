@@ -394,7 +394,7 @@ class _ChapterListTileState extends State<ChapterListTile> {
                                         chapter.manga.value!.itemType ==
                                                 ItemType.manga
                                             ? chapter.lastPageRead!
-                                            : "${((double.tryParse(chapter.lastPageRead!) ?? 0) * 100).toStringAsFixed(0)} %",
+                                            : "${((double.tryParse(chapter.lastPageRead!) ?? 0) * 100).toStringAsFixed(0)}%",
                                       ),
                                 style: meta.copyWith(color: c.accentInk),
                               ),

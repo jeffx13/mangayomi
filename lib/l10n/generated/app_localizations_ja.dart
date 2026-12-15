@@ -2875,11 +2875,6 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String average_chapters_per_title(Object title) {
-    return 'タイトルあたりの平均章数';
-  }
-
-  @override
   String get read_percentage => '読みの割合';
 
   @override

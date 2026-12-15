@@ -152,11 +152,7 @@ class _LocalSourceScreenState extends ConsumerState<LocalSourceScreen> {
                   ],
                 ),
               ),
-              Container(
-                color: context.shiori.color.accentInk,
-                height: 0.3,
-                width: double.infinity,
-              ),
+              const Divider(height: 1),
             ],
           ),
         ),

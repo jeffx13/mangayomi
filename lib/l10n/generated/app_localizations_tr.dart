@@ -2948,11 +2948,6 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
-  String average_chapters_per_title(Object title) {
-    return 'Başlık başına ortalama bölüm';
-  }
-
-  @override
   String get read_percentage => 'Okuma yüzdesi';
 
   @override

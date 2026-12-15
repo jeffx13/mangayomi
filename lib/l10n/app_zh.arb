@@ -890,7 +890,6 @@
   "duration_days": "{count} 天",
   "duration_hours": "{count} 小时",
   "duration_minutes": "{count} 分钟",
-  "average_chapters_per_title": "单个标题平均章节数",
   "read_percentage": "阅读百分比",
   "entries": "条目",
   "extension_server_intro_with_jre": "在使用 Mihon 扩展前请先下载代理服务器包。该包内含 JRE 和扩展服务器 JAR。",

@@ -147,7 +147,6 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen>
                 downloadedItems: downloadedItems,
                 averageChapters: averageChapters.toDouble(),
                 readPercentage: readPercentage.toDouble(),
-                title: itemType.localized(l10n),
                 context: context,
                 unreadLabel: unreadLabel,
                 readLabel: readLabel,
@@ -172,11 +171,9 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen>
     return ShioriSectionHeader(
       title: title,
       overline: true,
-      padding: const EdgeInsets.fromLTRB(
-        ShioriSpace.s4,
-        ShioriSpace.s16,
-        ShioriSpace.s4,
-        ShioriSpace.s8,
+      padding: const EdgeInsets.only(
+        top: ShioriSpace.s16,
+        bottom: ShioriSpace.s8,
       ),
     );
   }
@@ -203,7 +200,7 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen>
               icon: Symbols.local_library_rounded,
             ),
             _buildStatisticColumn(
-              value: "${completedPercentage.round()} %",
+              value: "${completedPercentage.round()}%",
               label: l10n.completion_rate,
               icon: Symbols.percent_rounded,
             ),
@@ -220,7 +217,6 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen>
     required int downloadedItems,
     required double averageChapters,
     required double readPercentage,
-    required String title,
     required BuildContext context,
     required String unreadLabel,
     required String readLabel,
@@ -267,11 +263,8 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen>
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: ShioriSpace.s12,
               children: [
-                _line(
-                  l10n.average_chapters_per_title(title),
-                  averageChapters.toStringAsFixed(1),
-                ),
-                _line(l10n.read_percentage, "${readPercentage.round()} %"),
+                _line(l10n.mean_per_title, averageChapters.toStringAsFixed(1)),
+                _line(l10n.read_percentage, "${readPercentage.round()}%"),
                 ShioriProgressBar(value: readPercentage / 100),
               ],
             ),

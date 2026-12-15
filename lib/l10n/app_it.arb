@@ -802,7 +802,6 @@
   "completion_rate": "Tasso di completamento",
   "watching_time": "Tempo di visione",
   "reading_time": "Tempo di lettura",
-  "average_chapters_per_title": "Media capitoli per titolo",
   "read_percentage": "Percentuale di lettura",
   "entries": "Voci",
   "extension_server_intro_with_jre": "Scarica il pacchetto server proxy prima di usare le estensioni Mihon. Include JRE e JAR del server.",

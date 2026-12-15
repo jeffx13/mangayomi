@@ -2942,11 +2942,6 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String average_chapters_per_title(Object title) {
-    return 'متوسط الفصول لكل عنوان';
-  }
-
-  @override
   String get read_percentage => 'نسبة القراءة';
 
   @override

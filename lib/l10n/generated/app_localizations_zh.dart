@@ -2842,11 +2842,6 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String average_chapters_per_title(Object title) {
-    return '单个标题平均章节数';
-  }
-
-  @override
   String get read_percentage => '阅读百分比';
 
   @override

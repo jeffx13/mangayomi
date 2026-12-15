@@ -173,7 +173,7 @@ class _ReadingModeTab extends ConsumerWidget {
                   min: 0,
                   max: 50,
                   divisions: 50,
-                  valueLabel: (v) => '${v.round()} %',
+                  valueLabel: (v) => '${v.round()}%',
                   defaultValue: 0,
                   onReset: () =>
                       ref.read(webtoonSidePaddingStateProvider.notifier).set(0),
@@ -604,7 +604,7 @@ class _CustomFilterTab extends ConsumerWidget {
                   min: 0,
                   max: 255,
                   divisions: 255,
-                  valueLabel: (v) => '${(v / 255 * 100).round()} %',
+                  valueLabel: (v) => '${(v / 255 * 100).round()}%',
                   onChanged: (v) => filter.set(v.round(), r, g, b, false),
                   onChangeEnd: (v) => filter.set(v.round(), r, g, b, true),
                 ),

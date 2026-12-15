@@ -2880,11 +2880,6 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String average_chapters_per_title(Object title) {
-    return '$title당 평균 화수';
-  }
-
-  @override
   String get read_percentage => '읽은 비율';
 
   @override

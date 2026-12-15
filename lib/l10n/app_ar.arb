@@ -815,7 +815,6 @@
   "completion_rate": "معدل الإكمال",
   "watching_time": "وقت المشاهدة",
   "reading_time": "وقت القراءة",
-  "average_chapters_per_title": "متوسط الفصول لكل عنوان",
   "read_percentage": "نسبة القراءة",
   "entries": "الإدخالات",
   "extension_server_intro_with_jre": "قم بتحميل حزمة خادم الوكيل قبل استخدام إضافات Mihon. تتضمن الحزمة JRE ومعلف JAR الخاص بخادم الإضافات.",

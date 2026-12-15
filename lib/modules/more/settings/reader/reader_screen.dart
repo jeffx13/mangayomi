@@ -189,7 +189,7 @@ class ReaderScreen extends ConsumerWidget {
               min: 0,
               max: 50,
               divisions: 50,
-              valueLabel: (v) => '${v.round()} %',
+              valueLabel: (v) => '${v.round()}%',
               defaultValue: 0,
               onReset: () =>
                   ref.read(webtoonSidePaddingStateProvider.notifier).set(0),

@@ -619,11 +619,7 @@ class _MangaHomeScreenState extends ConsumerState<MangaHomeScreen> {
                   },
                 ),
               ),
-              Container(
-                color: context.shiori.color.accentInk,
-                height: 0.3,
-                width: context.width(1),
-              ),
+              const Divider(height: 1),
             ],
           ),
         ),

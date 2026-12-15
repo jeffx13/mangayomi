@@ -29,7 +29,7 @@ void main() {
       const ReaderPageLoading(progress: 0.42, delay: Duration.zero),
     );
     await tester.pumpAndSettle();
-    expect(find.text('42 %'), findsOneWidget);
+    expect(find.text('42%'), findsOneWidget);
 
     await pump(
       tester,
@@ -65,7 +65,7 @@ void main() {
     // Bytes arriving rebuild the same ring rather than starting over.
     await pump(tester, const ReaderPageLoading(progress: 0.5));
     await tester.pumpAndSettle();
-    expect(find.text('50 %'), findsOneWidget);
+    expect(find.text('50%'), findsOneWidget);
   });
 
   testWidgets('a failed page says so on its own card, and retries', (

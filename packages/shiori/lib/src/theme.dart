@@ -21,6 +21,8 @@ const _subThemes = FlexSubThemesData(
   // Material chips are filters and choices, which Shiori draws as pills.
   chipRadius: ShioriShape.pill,
   cardRadius: ShioriShape.card,
+  // Surfaces are told apart by their color; a shadow is for what floats.
+  cardElevation: 0,
   popupMenuRadius: ShioriShape.card,
   menuRadius: ShioriShape.card,
   tooltipRadius: ShioriShape.badge,
@@ -146,6 +148,8 @@ ThemeData _withTokens(
     // Material's default is a full-strength outline.
     dividerColor: colors.hairline,
     dividerTheme: DividerThemeData(color: colors.hairline, thickness: 0.5),
+    // In line with the rest of the page: Material insets a card by 4 points.
+    cardTheme: theme.cardTheme.copyWith(margin: EdgeInsets.zero),
     // App bars title a screen in the section size: the screen's own large
     // title, where it has one, is set in the content.
     appBarTheme: theme.appBarTheme.copyWith(

@@ -95,7 +95,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
               ShioriValueRow<int>(
                 title: l10n.markEpisodeAsSeenSetting,
                 value: markEpisodeAsSeenType,
-                options: choices([70, 75, 80, 85, 90, 95, 100], (v) => '$v %'),
+                options: choices([70, 75, 80, 85, 90, 95, 100], (v) => '$v%'),
                 onChanged: (v) => ref
                     .read(markEpisodeAsSeenTypeStateProvider.notifier)
                     .set(v),

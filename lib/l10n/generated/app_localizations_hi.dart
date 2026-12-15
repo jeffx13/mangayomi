@@ -2940,11 +2940,6 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
-  String average_chapters_per_title(Object title) {
-    return 'प्रति शीर्षक औसत अध्याय';
-  }
-
-  @override
   String get read_percentage => 'पढ़ने का प्रतिशत';
 
   @override
