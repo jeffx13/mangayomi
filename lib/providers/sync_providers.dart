@@ -46,13 +46,18 @@ class Synching extends _$Synching {
 
   /// Syncs from now on with the host at [server], whose certificate has
   /// [fingerprint], from the start: it has nothing this device sent yet.
-  /// [addresses] are the others it may be reached at.
+  /// Paired with the same host again, it only sends everything once more, in
+  /// case the host was installed anew. [addresses] are the others it may be
+  /// reached at.
   Future<void> useHost(
     String server,
     String fingerprint, {
     List<String> addresses = const [],
   }) async {
-    _startOver();
+    if (state.hostFingerprint != fingerprint) _startOver();
+    state
+      ..uploadedFrom = 0
+      ..wordsSince = null;
     await SyncSecrets().clearAccountToken();
     await syncPreferenceRepository.save(
       state

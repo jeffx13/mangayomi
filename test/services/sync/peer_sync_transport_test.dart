@@ -9,10 +9,17 @@ import 'package:mangayomi/src/rust/api/sync_host.dart';
 
 /// A host at one address: answering, refusing, or not there at all.
 class _FakeClient implements SyncPeerClient {
-  _FakeClient(this.address, this.reachable, {this.status = 200, this.answer});
+  _FakeClient(
+    this.address,
+    this.reachable, {
+    this.status = 200,
+    this.answer,
+    this.failure = const SocketException('unreachable'),
+  });
 
   final String address;
   bool reachable;
+  final Object failure;
   final int status;
   final Map<String, dynamic>? answer;
   var calls = 0;
@@ -20,7 +27,7 @@ class _FakeClient implements SyncPeerClient {
   @override
   Future<SyncPeerResponse> sendSync({required List<int> body}) async {
     calls++;
-    if (!reachable) throw const SocketException('unreachable');
+    if (!reachable) throw failure;
     return SyncPeerResponse(
       status: status,
       body: Uint8List.fromList(
@@ -110,7 +117,28 @@ void main() {
     clients['domain']!.reachable = false;
     await expectLater(
       transport(['home', 'domain']).postSync({}),
-      throwsA(isA<SocketException>()),
+      throwsA(isA<SyncHostUnreachable>()),
+    );
+  });
+
+  // Both end in "pair again", not in "couldn't reach the host".
+  test('a host that forgot this device, or was set up anew, refuses', () async {
+    Future<void> refuses(String failure, {required int domainCalls}) async {
+      clients = {
+        'home': _FakeClient('home', false, failure: Exception(failure)),
+        'domain': _FakeClient('domain', false, failure: Exception(failure)),
+      };
+      await expectLater(
+        transport(['home', 'domain']).postSync({}),
+        throwsA(isA<SyncRefused>().having((e) => e.status, 'status', 403)),
+      );
+      expect(clients['domain']!.calls, domainCalls);
+    }
+
+    await refuses('received fatal alert: AccessDenied', domainCalls: 0);
+    await refuses(
+      'invalid peer certificate: ApplicationVerificationFailure',
+      domainCalls: 1,
     );
   });
 

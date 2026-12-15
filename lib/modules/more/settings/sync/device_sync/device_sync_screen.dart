@@ -195,6 +195,7 @@ class _DeviceSyncScreenState extends ConsumerState<DeviceSyncScreen> {
     final confirmed = await showShioriConfirm(
       context,
       title: l10n.device_sync_leave,
+      message: l10n.device_sync_leave_message,
       confirmLabel: l10n.dialog_confirm,
       destructive: true,
     );

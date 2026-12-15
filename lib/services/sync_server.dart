@@ -10,6 +10,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleState, WidgetsBinding;
 import 'package:mangayomi/services/external_browser.dart';
 import 'package:mangayomi/services/background_work/background_work.dart';
 import 'package:mangayomi/eval/model/m_bridge.dart';
@@ -29,6 +30,7 @@ import 'package:mangayomi/models/sync_preference.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/src/rust/api/sync_host.dart';
 import 'package:mangayomi/utils/client_id.dart';
+import 'package:mangayomi/utils/localized_message.dart';
 
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
@@ -75,6 +77,10 @@ class SyncServer extends _$SyncServer {
   /// Whether [syncIfIdle] asked for another sync while this one ran, to run
   /// once it ends.
   bool _again = false;
+
+  /// Whether the user was told that the other end refuses this device: until
+  /// they act every quiet sync ends the same way.
+  bool _toldRefused = false;
 
   /// [syncIfIdle] after its lock check, which a run requested during another
   /// has already passed.
@@ -273,10 +279,28 @@ class SyncServer extends _$SyncServer {
       }
       return true;
     } catch (error, stack) {
+      final refusesUs =
+          error is _SyncRefusedOf &&
+          const {401, 403}.contains(error.refused.status);
+      // A host has no sign-in: it forgot this device.
+      String howToReturn(AppLocalizations l10n) =>
+          _transport is PeerSyncTransport
+          ? l10n.sync_pair_again
+          : l10n.sync_sign_in_again;
       if (silent) {
         recordError(error, stack: stack, source: 'sync');
+        if (refusesUs &&
+            !_toldRefused &&
+            WidgetsBinding.instance.lifecycleState ==
+                AppLifecycleState.resumed) {
+          _toldRefused = true;
+          botToast(
+            localizedMessage(howToReturn),
+            second: 6,
+            tone: ShioriToastTone.error,
+          );
+        }
       } else {
-        final status = error is _SyncRefusedOf ? error.refused.status : null;
         toastError(
           error,
           stack: stack,
@@ -287,11 +311,10 @@ class SyncServer extends _$SyncServer {
               ? null
               : error is _SyncRefusedOf && error.refused.invalidRequest
               ? l10n.sync_refused(error.what)
-              : status == 401 || status == 403
-              // A host has no sign-in: it forgot this device.
-              ? (_transport is PeerSyncTransport
-                    ? l10n.sync_pair_again
-                    : l10n.sync_sign_in_again)
+              : refusesUs
+              ? howToReturn(l10n)
+              : error is SyncHostUnreachable
+              ? l10n.device_sync_unreachable
               : error is SocketException ||
                     error is TimeoutException ||
                     error is HandshakeException ||

@@ -13,7 +13,8 @@ abstract interface class SyncTransport {
   Future<bool> checkVersion();
 
   /// The decoded response. Throws [SyncRefused] when the other end refused
-  /// the request, and what reaching it threw when it could not be reached.
+  /// the request, and [SyncHostUnreachable] or what reaching the server threw
+  /// when it could not be reached.
   Future<Map<String, dynamic>> postSync(Map<String, dynamic> body);
 }
 
@@ -62,6 +63,17 @@ class SyncRefused implements Exception {
   @override
   String toString() =>
       'SyncRefused: HTTP $status${reason == null ? '' : ', $reason'}';
+}
+
+/// No address of the host answered.
+class SyncHostUnreachable implements Exception {
+  SyncHostUnreachable(this.cause);
+
+  /// What the last address tried threw.
+  final Object cause;
+
+  @override
+  String toString() => 'SyncHostUnreachable: $cause';
 }
 
 class HttpSyncTransport implements SyncTransport {
@@ -117,6 +129,10 @@ class PeerSyncTransport implements SyncTransport {
           address,
         )).sendSync(body: bytes);
       } catch (error, stack) {
+        // A host turns a device it no longer knows away as they connect.
+        if ('$error'.contains('AccessDenied')) {
+          Error.throwWithStackTrace(SyncRefused(403, '$error'), stack);
+        }
         // Not reachable there, from here: the next address may be. Only
         // the last failure is thrown when none answers. Sending again is
         // safe: the host keeps a row only when newer than its own.
@@ -133,7 +149,13 @@ class PeerSyncTransport implements SyncTransport {
       }
       return jsonDecode(utf8.decode(response.body)) as Map<String, dynamic>;
     }
-    Error.throwWithStackTrace(failure!, failureStack!);
+    // Something answered, with another certificate than the host had when
+    // they paired: the host was set up anew.
+    final changed = '$failure'.contains('ApplicationVerificationFailure');
+    Error.throwWithStackTrace(
+      changed ? SyncRefused(403, '$failure') : SyncHostUnreachable(failure!),
+      failureStack!,
+    );
   }
 }
 

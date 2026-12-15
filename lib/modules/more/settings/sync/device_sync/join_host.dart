@@ -131,9 +131,11 @@ Future<void> joinHost(
 ) async {
   final l10n = context.l10n;
   final prefs = ref.read(synchingProvider(syncId: 1));
-  if (!await confirmSyncTargetChange(context, prefs) || !context.mounted) {
+  if (prefs.hostFingerprint != invite.fingerprint &&
+      !await confirmSyncTargetChange(context, prefs)) {
     return;
   }
+  if (!context.mounted) return;
 
   final cancelled = Completer<void>();
   showBusyDialog(
