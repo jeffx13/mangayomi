@@ -66,7 +66,7 @@ final class GetChapterPagesProvider
   }
 }
 
-String _$getChapterPagesHash() => r'052fa001216d141380947e68131d1816449c3441';
+String _$getChapterPagesHash() => r'77fd412452fbfb01670a2ee57e70eb5177b9018d';
 
 final class GetChapterPagesFamily extends $Family
     with $FunctionalFamilyOverride<FutureOr<GetChapterPagesModel>, Chapter> {

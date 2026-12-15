@@ -165,8 +165,7 @@ Future<void> downloadChapter(
     // takes its id. Downloads finished before this stay plain.
     final record = downloadRepository.getById(chapter.id!);
     if (record != null && record.namedById == null) {
-      record.namedById =
-          record.isDownload != true && namesakeHoldsPlainName(chapter);
+      record.namedById = downloadNamedById(chapter);
       await downloadRepository.save(record);
     }
     final namedById = record?.namedById ?? false;

@@ -12,6 +12,7 @@ import 'package:mangayomi/services/local_books/local_file_classifier.dart';
 import 'package:mangayomi/services/local_books/local_folders.dart';
 import 'package:mangayomi/providers/browse_state_provider.dart';
 import 'package:mangayomi/providers/storage_provider.dart';
+import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
 import 'package:mangayomi/utils/utils.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:mangayomi/utils/localized_message.dart';
@@ -47,6 +48,7 @@ Future<(String, EpubNovel?)> getHtmlContent(
     // service or network.
     final downloaded = await readDownloadedChapter(chapterDirectory);
     if (downloaded != null) return (_buildHtml(downloaded, web: true), null);
+    await chapter.forgetLostDownload();
 
     // Not downloaded: fetch from the source (needs network).
     final source = getSource(

@@ -65,7 +65,7 @@ final class GetVideoListProvider
   }
 }
 
-String _$getVideoListHash() => r'340fb100eba2f77f2754cb5201d554f813305bf0';
+String _$getVideoListHash() => r'7643c3336bce2a76ddb9f97779ba17bc9e92bc25';
 
 final class GetVideoListFamily extends $Family
     with
@@ -155,7 +155,7 @@ final class GetDanmakuProvider
   }
 }
 
-String _$getDanmakuHash() => r'58b27810d51c818dff44925529fab3572ed038f9';
+String _$getDanmakuHash() => r'7ba0abe7550eb42b7e474e7c5639ccbe7be9a5ee';
 
 /// The episode's bullet comments: its downloaded copy, else the source's.
 /// A failed fetch is an error here, which the 弹 pill offers to retry, but

@@ -5,8 +5,8 @@ import 'package:flutter/foundation.dart';
 import 'package:isar_community/isar.dart';
 import 'package:mangayomi/eval/model/source_preference.dart';
 import 'package:mangayomi/models/category.dart';
-import 'package:mangayomi/repositories/download_repository.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
+import 'package:mangayomi/services/downloaded_chapter.dart';
 import 'package:mangayomi/utils/error_toast.dart';
 import 'package:mangayomi/models/changed.dart';
 import 'package:mangayomi/models/chapter.dart';
@@ -216,10 +216,6 @@ class StorageProvider {
         (scanlator +
                 (chapter.name ?? '').replaceForbiddenCharacters('_').trim())
             .limitUtf8Bytes(maxFileNameStemBytes);
-    // Include its id when its download's files have it (Download.namedById).
-    final byId =
-        chapter.id != null &&
-        (downloadRepository.getById(chapter.id!)?.namedById ?? false);
     // A name of only dots or spaces was the title's own folder, or its parent
     // (Windows drops trailing ones).
     return Directory(
@@ -227,7 +223,7 @@ class StorageProvider {
         basedir!.path,
         RegExp(r'^[ .]*$').hasMatch(folder)
             ? 'chapter_${chapter.id}'
-            : byId
+            : downloadNamedById(chapter)
             ? '$folder [${chapter.id}]'
             : folder,
       ),

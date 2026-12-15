@@ -6,6 +6,7 @@ import 'package:mangayomi/services/isolate_service.dart';
 import 'package:mangayomi/services/chapter_cache.dart';
 import 'package:mangayomi/services/http/custom_extended_image_provider.dart';
 import 'package:mangayomi/utils/downloaded_page_file.dart';
+import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
 import 'package:mangayomi/utils/extensions/others.dart';
 import 'package:mangayomi/utils/localized_message.dart';
 import 'package:path/path.dart' as p;
@@ -157,6 +158,7 @@ Future<GetChapterPagesModel> getChapterPages(
     // every page was already on disk.
     final downloaded = isLocal ? null : await findDownloadedChapter(chapter);
     if (downloaded?.pagesDirectory != null) path = downloaded!.pagesDirectory;
+    if (!isLocal && downloaded == null) await chapter.forgetLostDownload();
 
     if (!chapter.manga.value!.isLocalArchive!) {
       final chapterCache = ChapterCache();

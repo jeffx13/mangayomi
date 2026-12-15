@@ -17,6 +17,7 @@ import 'package:mangayomi/services/http/m_client.dart';
 import 'package:mangayomi/services/isolate_service.dart';
 import 'package:mangayomi/services/torrent_server.dart';
 import 'package:mangayomi/utils/utils.dart';
+import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
 import 'package:mangayomi/utils/extensions/string_extensions.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:path/path.dart' as p;
@@ -56,7 +57,7 @@ Future<(List<Video>, bool, List<String>, Directory?)> getVideoList(
     final downloadedName =
         downloadRepository.getByChapterId(episode.id)?.isDownload == false
         ? null
-        : ownDownloadName(episode);
+        : downloadName(episode);
     Directory? downloadedDirectory;
     for (final directory
         in downloadedName == null ? <Directory>[] : candidateDirectories) {
@@ -64,6 +65,9 @@ Future<(List<Video>, bool, List<String>, Directory?)> getVideoList(
         downloadedDirectory = directory;
         break;
       }
+    }
+    if (!isLocalArchive && downloadedDirectory == null) {
+      await episode.forgetLostDownload();
     }
     final archivePath = episode.archivePath ?? '';
     final resolvedArchivePath = isLocalArchive
@@ -241,13 +245,13 @@ Future<List<Danmaku>> getDanmaku(Ref ref, {required Chapter episode}) async {
   final save = ref.read(danmakuOptionsStateProvider).download;
   var comments = const <Danmaku>[];
   try {
-    final name = ownDownloadName(episode);
-    final saved = name == null ? null : await _savedDanmaku(episode, name);
+    final name = downloadName(episode);
+    final saved = await _savedDanmaku(episode, name);
     if (saved != null) return comments = saved;
     final downloaded =
         downloadRepository.getByChapterId(episode.id)?.isDownload ?? false;
     comments = await loadDanmaku(episode, proxyServer, quiet: downloaded);
-    if (save && downloaded && name != null) {
+    if (save && downloaded) {
       // They could not be fetched along with the episode.
       final dir = (await downloadedSubtitlesDirectory(episode)).parent;
       unawaited(saveDanmaku(comments, dir, name));

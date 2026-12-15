@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/repositories/download_repository.dart';
+import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/repositories/track_repository.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/track.dart';
@@ -59,10 +60,7 @@ extension ChapterExtension on Chapter {
     // Delete what an unfinished download left behind. Its files are named
     // while its record exists, which tells them from a namesake's.
     unawaited(() async {
-      final leftovers = [
-        for (final dir in await downloadedMangaDirectories(this))
-          ...await downloadedEntitiesIn(dir),
-      ];
+      final leftovers = await downloadedFilesOnDisk();
       await downloadRepository.deleteAll([id!, ?downloadId]);
       // The stopped download may still be writing its last file.
       await Future<void>.delayed(const Duration(seconds: 1));
@@ -100,6 +98,18 @@ extension ChapterExtension on Chapter {
     return false;
   }
 
+  /// Forgets this chapter's download when its files are gone, deleted in Files
+  /// for one: it no longer counts as downloaded, and can be downloaded again.
+  /// Not while the folder downloads go to is out of reach, since they may well
+  /// be there.
+  Future<void> forgetLostDownload() async {
+    if (downloadRepository.getById(id!)?.isDownload != true) return;
+    final location = settingsRepository.currentOrNull?.downloadLocation ?? '';
+    if (location.isNotEmpty && !await Directory(location).exists()) return;
+    if (await hasDownloadedFiles()) return;
+    await downloadRepository.delete(id!);
+  }
+
   Future<void> deleteDownloadedFiles() async {
     final download = downloadRepository.getById(id!);
     if (download == null) return;
@@ -107,14 +117,16 @@ extension ChapterExtension on Chapter {
     cancelDownloads(download.id);
   }
 
-  /// What this chapter's download left on disk; empty without a download record.
+  /// What this chapter's download left where downloads go; empty until one
+  /// starts, which is when it names its files.
   Future<List<FileSystemEntity>> downloadedFilesOnDisk() async {
-    if (downloadRepository.getById(id!) == null) return const [];
-    final found = <FileSystemEntity>[];
-    for (final mangaDir in await downloadedMangaDirectories(this)) {
-      found.addAll(await downloadedEntitiesIn(mangaDir));
+    final record = downloadRepository.getById(id!);
+    if (record == null ||
+        (record.namedById == null && record.isDownload != true)) {
+      return const [];
     }
-    return found;
+    final mangaDir = await StorageProvider().getMangaMainDirectory(this);
+    return mangaDir == null ? const [] : downloadedEntitiesIn(mangaDir);
   }
 
   Future<void> deleteDownloadedEntities(List<FileSystemEntity> entities) async {
@@ -126,16 +138,13 @@ extension ChapterExtension on Chapter {
   }
 
   /// What a download of this chapter left in [mangaDir]: its archive, video,
-  /// comments and subtitles under the name its record gives them
-  /// ([ownDownloadName]; none when the files under its name are a namesake's),
-  /// and its page folder. Never [mangaDir] itself or anything outside it.
+  /// comments and subtitles under its name ([downloadName]), and its page
+  /// folder. Never [mangaDir] itself or anything outside it.
   Future<List<FileSystemEntity>> downloadedEntitiesIn(
     Directory mangaDir,
   ) async {
-    // Named by chapter id, so they are this chapter's even under a namesake.
     final segments = await m3u8TempDirectoriesOf(mangaDir, id);
-    final n = ownDownloadName(this);
-    if (n == null) return segments;
+    final n = downloadName(this);
     final chapterDir = await StorageProvider().getMangaChapterDirectory(
       this,
       mangaMainDirectory: mangaDir,
