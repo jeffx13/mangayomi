@@ -22,4 +22,15 @@ void main() {
   test('entities are not words', () {
     expect(minutesLeft(readingMinutes('&nbsp; &amp; &#8212;'), 0), 0);
   });
+
+  test('skimming and a book left open teach no pace', () {
+    expect(learnPace(0, 1500, 60), 1500);
+    expect(learnPace(1500, 2000, 60), 1550);
+    for (final seconds in [3.5, 600.0, 0.0]) {
+      expect(learnPace(1500, 1500, seconds), 1500);
+    }
+    expect(learnPace(1500, -1500, 60), 1500);
+    // One such pages gave before is forgotten.
+    expect(learnPace(17000, 1500, 60), 1500);
+  });
 }

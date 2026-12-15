@@ -137,7 +137,10 @@ void showBookContents(
                     _Notes(reader: reader, bookmarks: false),
                     _Search(
                       reader: reader,
-                      autofocus: tab == BookPanelTab.search,
+                      // Not over the results one comes back to.
+                      autofocus:
+                          tab == BookPanelTab.search &&
+                          reader.searchResults.value.query.isEmpty,
                       pages: info.lastPage != null,
                     ),
                   ],

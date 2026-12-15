@@ -47,7 +47,7 @@ extension _Chrome on BookReaderState {
   /// default 1600 characters a minute; null until known.
   int? _minutes(Object? minutes, BookReaderOptions options) {
     if (minutes is! num) return null;
-    final pace = options.pace > 0 ? options.pace : 1600;
+    final pace = isReadingPace(options.pace) ? options.pace : 1600;
     final m = (minutes * 1600 / pace).ceil();
     return m > 0 ? m : null;
   }
@@ -302,28 +302,12 @@ extension _Chrome on BookReaderState {
     );
   }
 
-  /// The start of the chapter [step] chapters away, as a fraction of the
-  /// book: back from inside a chapter goes to its start first.
-  double? _chapterStart(int step) {
-    final f = (_at?['fraction'] as num?)?.toDouble();
-    final starts = {
-      0.0,
-      for (final t in _info?.ticks ?? const []) t.$1,
-    }.toList()..sort();
-    if (f == null) return null;
-    var i = starts.lastIndexWhere((s) => s <= f + 1e-4);
-    if (step > 0) {
-      i += step;
-    } else if (f - starts[i] < 1e-3) {
-      i += step;
-    }
-    return i >= 0 && i < starts.length ? starts[i] : null;
-  }
-
   Widget _bottomBar(BookTheme colors, EdgeInsets pad) {
     final l10n = context.l10n;
     final rtl = _info?.rtl ?? false;
-    final back = _chapterStart(-1), on = _chapterStart(1);
+    final ticks = _info?.ticks ?? const <BookTick>[];
+    final back = chapterBeside(ticks, _at, -1);
+    final on = chapterBeside(ticks, _at, 1);
     return AnimatedPositioned(
       duration: ShioriMotion.of(context, ShioriMotion.enter),
       curve: _chrome ? ShioriMotion.enterCurve : ShioriMotion.exitCurve,
@@ -357,12 +341,12 @@ extension _Chrome on BookReaderState {
                     ),
                     onPressed: back == null
                         ? null
-                        : () => unawaited(jump('goToFraction', [back])),
+                        : () => unawaited(jump('goTo', [back])),
                   ),
                   Expanded(
                     child: BookScrubber(
                       at: _at,
-                      ticks: _info?.ticks ?? const [],
+                      ticks: ticks,
                       rtl: rtl,
                       colors: colors,
                       onJump: (v) => unawaited(jump('goToFraction', [v])),
@@ -378,7 +362,7 @@ extension _Chrome on BookReaderState {
                     ),
                     onPressed: on == null
                         ? null
-                        : () => unawaited(jump('goToFraction', [on])),
+                        : () => unawaited(jump('goTo', [on])),
                   ),
                 ],
               ),
@@ -403,23 +387,26 @@ extension _Chrome on BookReaderState {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (_backTo != null) _backChip(colors),
-          if (_searchAt != null)
-            ValueListenableBuilder<BookSearch>(
-              valueListenable: searchResults,
-              builder: (context, search, _) => _searchBar(colors, search),
-            ),
-          if (_speaking != null)
-            KeyedSubtree(
-              key: _speechKey,
-              child: ReadAloudBar(
-                colors: colors,
-                away: _voiceAway,
-                onFollow: () => unawaited(_call('ttsFollow')),
-                sleep: _sleep,
-                onSleep: _setSleep,
-                language: _speechLanguage,
-              ),
-            ),
+          Column(
+            key: _panelsKey,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (_searchAt != null)
+                ValueListenableBuilder<BookSearch>(
+                  valueListenable: searchResults,
+                  builder: (context, search, _) => _searchBar(colors, search),
+                ),
+              if (_speaking != null)
+                ReadAloudBar(
+                  colors: colors,
+                  away: _voiceAway,
+                  onFollow: () => unawaited(_call('ttsFollow')),
+                  sleep: _sleep,
+                  onSleep: _setSleep,
+                  language: _speechLanguage,
+                ),
+            ],
+          ),
         ],
       ),
     );
@@ -502,14 +489,13 @@ extension _Chrome on BookReaderState {
     );
   }
 
-  /// Measures read aloud's panel, which the page then keeps its text above.
-  void _measureSpeech() {
+  /// Measures the search bar and read aloud's, which the page then keeps its
+  /// text above.
+  void _measurePanels() {
     if (!mounted) return;
-    final h = _speaking == null
-        ? 0.0
-        : _speechKey.currentContext?.size?.height ?? 0.0;
-    if ((h - _speechHeight).abs() < 1) return;
-    _speechHeight = h;
+    final h = _panelsKey.currentContext?.size?.height ?? 0.0;
+    if ((h - _panelsHeight).abs() < 1) return;
+    _panelsHeight = h;
     _sendOptions();
   }
 }

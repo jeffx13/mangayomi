@@ -1,3 +1,52 @@
+import 'package:collection/collection.dart';
+
+/// A contents item: where it starts, as a fraction of the book, its depth,
+/// name and link.
+typedef BookTick = ({double f, int depth, String label, String href});
+
+/// The contents items in [m], a message from the page, in the order of their
+/// places.
+List<BookTick> ticksIn(Map<String, dynamic> m) {
+  final ticks = [
+    for (final t in (m['ticks'] as List? ?? const []).cast<Map>())
+      (
+        f: (t['f'] as num).toDouble(),
+        depth: (t['depth'] as num?)?.toInt() ?? 0,
+        label: '${t['label'] ?? ''}',
+        href: '${t['href'] ?? ''}',
+      ),
+  ];
+  // Stable: at the same place, a chapter stays after its part.
+  mergeSort(ticks, compare: (a, b) => a.f.compareTo(b.f));
+  return ticks;
+}
+
+/// Where Next chapter ([step] 1) and Previous chapter (-1) go from the page's
+/// place [at], its relocate message, as a target for the page's goTo. Back
+/// from inside a chapter is to its start, and from the first one to the start
+/// of the book; null where there is nowhere to go. [ticks] is in order.
+Object? chapterBeside(
+  List<BookTick> ticks,
+  Map<String, dynamic>? at,
+  int step,
+) {
+  if (at == null || ticks.isEmpty) return null;
+  const noise = 1e-9;
+  final start = (at['start'] as num?)?.toDouble() ?? 0;
+  final end = (at['fraction'] as num?)?.toDouble() ?? start;
+  final href = (at['toc'] as Map?)?['href'];
+  // By its link first: the place of one in the middle of a file is an estimate.
+  final here =
+      ticks.firstWhereOrNull((t) => t.href == href) ??
+      ticks.lastWhereOrNull((t) => t.f <= start + noise);
+  final f = here?.f ?? -1;
+  if (step > 0) return ticks.firstWhereOrNull((t) => t.f > f + noise)?.href;
+  // Less than half a page past its start counts as there.
+  if (here != null && start - f > (end - start) / 2 + noise) return here.href;
+  return ticks.lastWhereOrNull((t) => t.f < f - noise)?.href ??
+      ((here?.f ?? start) > noise ? 0 : null);
+}
+
 /// Where the reader opens a chapter, as the page's `position` argument: the
 /// page's own position (after a reload), a place set for this chapter
 /// ([pendingCfi]), the chapter's [saved] position, its old section fraction,

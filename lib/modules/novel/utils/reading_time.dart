@@ -19,6 +19,18 @@ double readingMinutes(String html) {
       : _words.allMatches(text).length / _wordsPerMinute;
 }
 
+/// Whether [pace], in characters a minute, is one of reading: a page skimmed
+/// is faster and a book left open slower.
+bool isReadingPace(double pace) => pace >= 300 && pace <= 6000;
+
+/// The reading pace after [characters] took [seconds]: a tenth of the way from
+/// the [pace] so far to theirs, or theirs when there is none yet.
+double learnPace(double pace, double characters, double seconds) {
+  final read = seconds > 0 ? characters / seconds * 60 : 0.0;
+  if (!isReadingPace(read)) return pace;
+  return isReadingPace(pace) ? pace * 0.9 + read * 0.1 : read;
+}
+
 /// Minutes left of [total] with [progress] (0 to 1) read. Rounded up, so
 /// the last stretch says "1 min" rather than "0".
 int minutesLeft(double total, double progress) {

@@ -1,5 +1,6 @@
 import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mangayomi/modules/novel/book_reader/book_place.dart';
 import 'package:mangayomi/modules/novel/book_reader/book_reader_options.dart';
 import 'package:shiori/shiori.dart';
 
@@ -18,9 +19,7 @@ class BookScrubber extends StatefulWidget {
   /// The position the page last reported.
   final Map<String, dynamic>? at;
 
-  /// Where each chapter starts, as a fraction of the book, with its depth
-  /// and name.
-  final List<(double, int, String)> ticks;
+  final List<BookTick> ticks;
   final bool rtl;
   final BookTheme colors;
   final ValueChanged<double> onJump;
@@ -47,7 +46,7 @@ class _BookScrubberState extends State<BookScrubber> {
     // The chapter the thumb is over, deepest first.
     final over = _held == null
         ? null
-        : widget.ticks.lastWhereOrNull((t) => t.$1 <= f + 1e-6)?.$3;
+        : widget.ticks.lastWhereOrNull((t) => t.f <= f + 1e-6)?.label;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -102,7 +101,7 @@ class _BookScrubberState extends State<BookScrubber> {
 /// Where each chapter starts, along the scrubber.
 class _Ticks extends CustomPainter {
   _Ticks(this.ticks, this.color, this.rtl);
-  final List<(double, int, String)> ticks;
+  final List<BookTick> ticks;
   final Color color;
   final bool rtl;
 
@@ -115,11 +114,20 @@ class _Ticks extends CustomPainter {
       ..color = color
       ..strokeWidth = 1;
     final mid = size.height / 2;
-    for (final (f, depth, _) in ticks) {
-      if (f <= 0 || f >= 1) continue;
-      final x = pad + (rtl ? 1 - f : f) * width;
-      final h = depth == 0 ? 7.0 : 4.0;
-      canvas.drawLine(Offset(x, mid - h), Offset(x, mid + h), paint);
+    // Closer than this, as a web novel's hundreds of chapters are, the marks
+    // would merge into a bar: the parts' alone are drawn, or none.
+    const apart = 3;
+    var drawn = 0;
+    for (final (depth, h) in const [(0, 7.0), (1, 4.0)]) {
+      final marks = [
+        for (final t in ticks)
+          if (t.depth == depth && t.f > 0 && t.f < 1) t.f,
+      ];
+      if ((drawn += marks.length) * apart > width) return;
+      for (final f in marks) {
+        final x = pad + (rtl ? 1 - f : f) * width;
+        canvas.drawLine(Offset(x, mid - h), Offset(x, mid + h), paint);
+      }
     }
   }
 

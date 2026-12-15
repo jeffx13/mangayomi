@@ -30,6 +30,33 @@ test('an option that changes nothing lays nothing out again', async (page, asser
     assert.equal(r.font.styles, 1)
 })
 
+test('turns report that one reads on, and jumps do not', async (page, assert) => {
+    // What BookReaderState._reading holds.
+    const reading = ['page', 'scroll', 'snap']
+    for (const options of [{ view: 'paginated' }, { view: 'scrolled' }]) {
+        const r = await page.evaluate(async options => {
+            reader.setOptions(options)
+            const reasons = async move => {
+                const at = t.at()
+                await move()
+                // A scroll that settles is reported 250 ms later.
+                await t.sleep(400)
+                return t.since(at, 'relocate').map(m => m.reason)
+            }
+            const jumps = [
+                ...await reasons(() => reader.goToFraction(1)),
+                ...await reasons(() => reader.goToFraction(0.2)),
+                ...await reasons(() => reader.goTo(1)),
+            ]
+            // Into the chapter before, and back.
+            return { jumps, turns: [await reasons(() => reader.prev()), await reasons(() => reader.next())] }
+        }, options)
+        const told = `${JSON.stringify(options)}: ${JSON.stringify(r)}`
+        assert.ok(r.jumps.length >= 3 && !r.jumps.some(x => reading.includes(x)), told)
+        for (const turn of r.turns) assert.ok(turn.some(x => reading.includes(x)), told)
+    }
+})
+
 test('a place or annotation that no longer resolves still opens the book', async (page, assert) => {
     const r = await page.evaluate(async () => {
         globalThis.__answer = m => m.type === 'section' ? '<!DOCTYPE html><html><body><p>Hi</p></body></html>' : null

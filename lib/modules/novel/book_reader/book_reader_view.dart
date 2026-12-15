@@ -35,6 +35,7 @@ import 'package:mangayomi/modules/novel/book_reader/section_text.dart';
 import 'package:mangayomi/modules/more/download_queue/download_ahead.dart';
 import 'package:mangayomi/modules/novel/novel_reader_controller_provider.dart';
 import 'package:mangayomi/modules/novel/utils/chapter_finished.dart';
+import 'package:mangayomi/modules/novel/utils/reading_time.dart';
 import 'package:mangayomi/modules/novel/tts/novel_tts_service.dart';
 import 'package:mangayomi/modules/novel/tts/sentences.dart';
 import 'package:mangayomi/modules/reader_common/reader_chapter_navigation.dart';
@@ -96,14 +97,7 @@ class BookReaderView extends ConsumerStatefulWidget {
 class BookInfo {
   BookInfo(Map<String, dynamic> m)
     : toc = (m['toc'] as List? ?? const []).cast<Map>(),
-      ticks = [
-        for (final t in (m['ticks'] as List? ?? const []).cast<Map>())
-          (
-            (t['f'] as num).toDouble(),
-            (t['depth'] as num?)?.toInt() ?? 0,
-            '${t['label'] ?? ''}',
-          ),
-      ],
+      ticks = ticksIn(m),
       sectionIds = (m['sectionIds'] as List? ?? const []).cast<String>(),
       sectionHrefs = (m['sectionHrefs'] as List? ?? const []).cast<String>(),
       linear = (m['linear'] as List? ?? const []).cast<bool>(),
@@ -115,9 +109,8 @@ class BookInfo {
 
   final List<Map> toc;
 
-  /// Where each chapter starts, as a fraction of the book, with its depth
-  /// and name.
-  final List<(double, int, String)> ticks;
+  /// The contents down to the second level, placed along the book.
+  List<BookTick> ticks;
   final List<String> sectionIds;
 
   /// Each section's path in the book file.
@@ -198,9 +191,10 @@ class BookReaderState extends ConsumerState<BookReaderView>
   bool _footnote = false;
   bool _toldIncognito = false;
 
-  /// Read aloud's panel and its height, which the page keeps its text above.
-  final _speechKey = GlobalKey();
-  double _speechHeight = 0;
+  /// The search bar and read aloud's, with their height, which the page keeps
+  /// its text above.
+  final _panelsKey = GlobalKey();
+  double _panelsHeight = 0;
 
   /// The Undo for a deleted highlight, closed with the reader.
   ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? _undoBar;
@@ -616,6 +610,7 @@ class BookReaderState extends ConsumerState<BookReaderView>
     return {
       ...ref.read(bookReaderOptionsProvider).forPage(web: _web),
       'nativeCurl': _appCurl(ref.read(bookReaderOptionsProvider)),
+      'reducedMotion': ShioriMotion.reducedOf(context),
       // Scaled by the system text size.
       'fontSize':
           (ref.read(bookReaderOptionsProvider).fontSize *
@@ -624,7 +619,7 @@ class BookReaderState extends ConsumerState<BookReaderView>
               .round(),
       'insets': {
         'top': pad.top + _edge,
-        'bottom': pad.bottom + _edge + _speechHeight,
+        'bottom': pad.bottom + _edge + _panelsHeight,
         'left': pad.left,
         'right': pad.right,
       },
@@ -731,6 +726,8 @@ class BookReaderState extends ConsumerState<BookReaderView>
         unawaited(_open());
       case 'opened':
         _onOpened(m);
+      case 'ticks':
+        setState(() => _info?.ticks = ticksIn(m));
       case 'failed':
         final format = unsupportedBookFormat(_opened.archivePath ?? '');
         setState(
@@ -993,7 +990,9 @@ class BookReaderState extends ConsumerState<BookReaderView>
       ? _rowOfSection[index]
       : _row ?? _opened;
 
-  static const _reading = {'page', 'scroll', 'snap', 'container-scroll'};
+  /// Why the page moved, when it was by reading on rather than by a jump or a
+  /// new layout.
+  static const _reading = {'page', 'scroll', 'snap'};
 
   void _onRelocate(Map<String, dynamic> m) {
     final index = (m['index'] as num?)?.toInt();
@@ -1001,17 +1000,23 @@ class BookReaderState extends ConsumerState<BookReaderView>
     final from = _row;
     final reading = _reading.contains(m['reason']);
     if (from != null && row.id != from.id) _save(); // the place it leaves
-    if (from != null && reading && row.id != from.id) {
+    // A chapter that did not load has not been read.
+    if (from != null &&
+        reading &&
+        row.id != from.id &&
+        _at?['failed'] != true) {
       final i = _rows.indexWhere((r) => r.id == from.id);
       if (i >= 0 && i + 1 < _rows.length && _rows[i + 1].id == row.id) {
         _markRead(from);
       }
     }
-    if (reading && m['atEnd'] == true) _markRead(row);
+    if (reading && m['atEnd'] == true && m['failed'] != true) _markRead(row);
     if (reading) _learnPace(m);
     setState(() {
       _at = m;
       _row = row;
+      if (!reading) return;
+      _chrome = false;
       // Read on a few pages and the way back is no longer wanted.
       if (_backTo != null && ++_backMoves > 3) _backTo = null;
     });
@@ -1027,14 +1032,13 @@ class BookReaderState extends ConsumerState<BookReaderView>
     final from = _paceFrom;
     _paceFrom = (at: now, f: f);
     if (from == null || total <= 0) return;
-    final seconds = now.difference(from.at).inMilliseconds / 1000;
-    final bytes = (f - from.f) * total * 1500;
-    if (seconds < 3 || seconds > 600 || bytes <= 0 || bytes > 20000) return;
-    final sample = bytes / seconds * 60;
     final options = ref.read(bookReaderOptionsProvider);
-    final pace = options.pace <= 0 ? sample : options.pace * 0.9 + sample * 0.1;
     // Kept in memory; saved with the position on leaving.
-    options.pace = pace;
+    options.pace = learnPace(
+      options.pace,
+      (f - from.f) * total * 1500,
+      now.difference(from.at).inMilliseconds / 1000,
+    );
   }
 
   /// Chapters finished in this viewing: their position stays at the start.
@@ -1133,8 +1137,7 @@ class BookReaderState extends ConsumerState<BookReaderView>
   bool _ending = false;
 
   void _onEnd() {
-    final last = _rows.last;
-    _markRead(last);
+    if (_at?['failed'] != true) _markRead(_rows.last);
     if (!mounted || _ending) return;
     _ending = true;
     unawaited(
@@ -1307,7 +1310,7 @@ class BookReaderState extends ConsumerState<BookReaderView>
       _chrome = false;
     });
     final cfi = hits[i].cfi;
-    unawaited(first ? jump('goTo', [cfi]) : _call('goTo', [cfi]));
+    unawaited(first ? jump('showHit', [cfi]) : _call('showHit', [cfi]));
   }
 
   void removeAnnotation(BookAnnotation a, int index) {
@@ -1477,7 +1480,7 @@ class BookReaderState extends ConsumerState<BookReaderView>
     final server = _server;
     final faint = colors.faint;
     final text = context.shiori.text.meta.copyWith(color: faint, height: 1.2);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _measureSpeech());
+    WidgetsBinding.instance.addPostFrameCallback((_) => _measurePanels());
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: colors.dark
           ? SystemUiOverlayStyle.light

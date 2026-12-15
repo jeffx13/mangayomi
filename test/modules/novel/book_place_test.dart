@@ -72,4 +72,64 @@ void main() {
       expect(place(web: true, index: 3), {'section': '3'});
     },
   );
+
+  group('Next and Previous chapter', () {
+    const ticks = <BookTick>[
+      (f: .1, depth: 0, label: 'Part', href: 'a.xhtml'),
+      (f: .1, depth: 1, label: 'One', href: 'a.xhtml#one'),
+      (f: .4, depth: 1, label: 'Two', href: 'a.xhtml#two'),
+      (f: .7, depth: 1, label: 'Three', href: 'c.xhtml'),
+    ];
+    Map<String, dynamic> page(String? href, double start, [double? end]) => {
+      'start': start,
+      'fraction': end ?? start + .05,
+      if (href != null) 'toc': {'href': href},
+    };
+    (Object?, Object?) beside(Map<String, dynamic>? at) =>
+        (chapterBeside(ticks, at, -1), chapterBeside(ticks, at, 1));
+
+    test('the chapters around the one the page is in', () {
+      expect(beside(page('a.xhtml#two', .4)), ('a.xhtml#one', 'c.xhtml'));
+      // Its last page ends where the next one starts.
+      expect(beside(page('a.xhtml#two', .65, .7)), ('a.xhtml#two', 'c.xhtml'));
+      expect(beside(page('c.xhtml', .7)), ('a.xhtml#two', null));
+      // A part and its first chapter start at the same place.
+      expect(beside(page('a.xhtml', .1)), (0, 'a.xhtml#two'));
+    });
+
+    test('the page knows its chapter better than its place tells', () {
+      expect(beside(page('a.xhtml#two', .39)), ('a.xhtml#one', 'c.xhtml'));
+      expect(beside(page('a.xhtml#one', .41)), ('a.xhtml#one', 'a.xhtml#two'));
+      // Below the levels that are marked, the place has to do.
+      expect(beside(page('b.xhtml#deep', .5)), ('a.xhtml#two', 'c.xhtml'));
+    });
+
+    test('before the first chapter, and without a page or contents', () {
+      expect(beside(page(null, .05)), (0, 'a.xhtml'));
+      expect(beside(page(null, 0)), (null, 'a.xhtml'));
+      expect(beside(null), (null, null));
+      expect(chapterBeside(const [], page(null, .5), 1), isNull);
+    });
+
+    test('the marks are taken in the order of their places', () {
+      Map<String, Object> tick(double f, String label) => {
+        'f': f,
+        'label': label,
+      };
+      final marks = ticksIn({
+        'ticks': [tick(.5, 'Notes'), tick(.1, 'Part'), tick(.1, 'One')],
+      });
+      expect([for (final t in marks) t.label], ['Part', 'One', 'Notes']);
+    });
+
+    test('each of a long web novel', () {
+      final novel = [
+        for (var i = 0; i < 3000; i++)
+          (f: i / 3000, depth: 0, label: '$i', href: '$i'),
+      ];
+      final at = page('1500', 1500.75 / 3000, 1501 / 3000);
+      expect(chapterBeside(novel, at, 1), '1501');
+      expect(chapterBeside(novel, at, -1), '1500');
+    });
+  });
 }
