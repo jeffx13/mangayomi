@@ -1,13 +1,14 @@
 /// A voice read aloud speaks through: the system's or a cloud service's.
 abstract interface class SpeechEngine {
-  /// Speaks [text] in [voice], the engine's own voice id, at [rate] (1.0 is
-  /// the voice's normal pace) and [pitch] (1.0 is the voice's own). Completes
-  /// true when [text] was read to its end and false when [stop] or a newer
-  /// [speak] cut it off; throws [SpeechEngineError] when the engine cannot
-  /// speak it. [onWord] gets the start and end offsets in [text] of each word
-  /// as it is heard.
+  /// Speaks [text] from the character at [from], in [voice], the engine's own
+  /// voice id, at [rate] (1.0 is the voice's normal pace) and [pitch] (1.0 is
+  /// the voice's own). Completes true when [text] was read to its end and
+  /// false when [stop], a newer [speak] or the system cut it off; throws
+  /// [SpeechEngineError] when the engine cannot speak it. [onWord] gets the
+  /// start and end offsets in [text] of each word as it is heard.
   Future<bool> speak(
     String text, {
+    int from = 0,
     required String voice,
     required double rate,
     required double pitch,
@@ -18,9 +19,12 @@ abstract interface class SpeechEngine {
   /// engine cannot, and the caller should stop and speak again instead.
   Future<bool> pause();
 
-  Future<void> resume();
+  /// Carries on the paused [speak]; false when there is none left to carry
+  /// on, and the caller should speak again instead.
+  Future<bool> resume();
 
-  /// Ends the current [speak], which then completes false.
+  /// Ends the current [speak], which then completes false. Completes once
+  /// the engine is quiet.
   Future<void> stop();
 
   /// The texts likely to be spoken next, in order and with the same voice,

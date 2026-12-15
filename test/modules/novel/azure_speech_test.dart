@@ -150,6 +150,7 @@ class FakePlayer implements AzureAudioPlayer {
   final _pos = StreamController<Duration>.broadcast();
   Completer<bool>? _done;
   final played = <String>[];
+  var from = Duration.zero;
   var paused = false;
   var stops = 0;
   Object? failWith;
@@ -158,8 +159,14 @@ class FakePlayer implements AzureAudioPlayer {
   Stream<Duration> get position => _pos.stream;
 
   @override
-  Future<bool> play(String path, {required double rate, bool paused = false}) {
+  Future<bool> play(
+    String path, {
+    required double rate,
+    Duration from = Duration.zero,
+    bool paused = false,
+  }) {
     if (failWith != null) throw failWith!;
+    this.from = from;
     if (_done?.isCompleted == false) {
       _done!.complete(false);
     }
@@ -169,7 +176,15 @@ class FakePlayer implements AzureAudioPlayer {
   }
 
   void emit(int ms) => _pos.add(Duration(milliseconds: ms));
-  void finish() => _done!.complete(true);
+
+  /// Waits for a file to be playing.
+  Future<void> playing() => until(() => _done?.isCompleted == false);
+
+  /// Ends the file playing, or the next to.
+  Future<void> finish() async {
+    await playing();
+    _done!.complete(true);
+  }
 
   @override
   Future<void> pause() async => paused = true;
@@ -187,6 +202,13 @@ class FakePlayer implements AzureAudioPlayer {
 
 Future<void> settle() => Future<void>.delayed(const Duration(milliseconds: 30));
 
+Future<void> until(bool Function() ready) async {
+  for (var i = 0; !ready(); i++) {
+    if (i == 1000) throw TimeoutException('waited in vain');
+    await Future<void>.delayed(const Duration(milliseconds: 5));
+  }
+}
+
 void main() {
   late FakeAzure fake;
   late Directory tmp;
@@ -197,7 +219,15 @@ void main() {
   });
   tearDown(() async {
     await fake.stop();
-    if (tmp.existsSync()) tmp.deleteSync(recursive: true);
+    // A fetch that was cut off may still have its file open.
+    for (var i = 0; tmp.existsSync(); i++) {
+      try {
+        tmp.deleteSync(recursive: true);
+      } on FileSystemException {
+        if (i == 20) rethrow;
+        await settle();
+      }
+    }
   });
 
   AzureSpeechClient client({String key = 'good', AzureUsage? usage}) =>
@@ -460,7 +490,7 @@ void main() {
       const text = 'Tom & Jerry <say> hi';
       final got = <String>[];
       final f = speak(e, text, (s, en) => got.add(text.substring(s, en)));
-      await settle();
+      await player.playing();
       player.emit(0);
       await settle();
       player.emit(250);
@@ -470,20 +500,40 @@ void main() {
       // '&' and '<say>' have no letters of their own; 'Tom' (0), 'Jerry' (200)
       // and 'hi' are the words, each given once as it is reached
       expect(got.first, 'Tom');
-      player.finish();
+      await player.finish();
       expect(await f, isTrue);
       expect(got.last, 'hi');
       expect(got.toSet().length, got.length);
     });
 
+    test('from a place inside, the audio starts at its word', () async {
+      final e = engine();
+      const text = 'Tom & Jerry <say> hi';
+      final got = <String>[];
+      final f = e.speak(
+        text,
+        from: 6,
+        voice: 'en-US-AvaNeural',
+        rate: 1,
+        pitch: 1,
+        onWord: (s, en) => got.add(text.substring(s, en)),
+      );
+      await player.playing();
+      expect(player.from, const Duration(milliseconds: 200));
+      player.emit(200);
+      await settle();
+      expect(got, ['Jerry']);
+      await player.finish();
+      expect(await f, isTrue);
+    });
+
     test('a second speak cuts the first, which completes false', () async {
       final e = engine();
       final a = speak(e, 'one two');
-      await settle();
+      await player.playing();
       final b = speak(e, 'three four');
       expect(await a, isFalse);
-      await settle();
-      player.finish();
+      await player.finish();
       expect(await b, isTrue);
     });
 
@@ -492,7 +542,7 @@ void main() {
       () async {
         final e = engine();
         final a = speak(e, 'one two');
-        await settle();
+        await player.playing();
         expect(await e.pause(), isTrue);
         expect(player.paused, isTrue);
         await e.resume();
@@ -507,13 +557,13 @@ void main() {
       final e = engine();
       gate = Completer<void>();
       final a = speak(e, 'one two');
-      await settle();
+      await until(() => calls.isNotEmpty);
       expect(await e.pause(), isTrue);
       gate!.complete();
-      await settle();
+      await player.playing();
       expect(player.paused, isTrue);
       await e.resume();
-      player.finish();
+      await player.finish();
       expect(await a, isTrue);
     });
 
@@ -521,14 +571,13 @@ void main() {
       final e = engine();
       gate = Completer<void>();
       final a = speak(e, 'one two');
-      await settle();
+      await until(() => calls.isNotEmpty);
       final cancel = lastCancel!;
       final b = speak(e, 'three');
       expect(await a, isFalse);
       expect(cancel.cancelled, isTrue);
       gate!.complete();
-      await settle();
-      player.finish();
+      await player.finish();
       expect(await b, isTrue);
     });
 
@@ -536,20 +585,17 @@ void main() {
       final e = engine();
       e.cacheScope('book', 1);
       var f = speak(e, 'one two');
-      await settle();
-      player.finish();
+      await player.finish();
       await f;
       f = speak(e, 'one two');
-      await settle();
-      player.finish();
+      await player.finish();
       await f;
       expect(calls, ['one two']);
       expect(player.played.toSet().length, 1);
       // another chapter is another file
       e.cacheScope('book', 2);
       f = speak(e, 'one two');
-      await settle();
-      player.finish();
+      await player.finish();
       await f;
       expect(calls.length, 2);
     });
@@ -564,22 +610,19 @@ void main() {
       ]) {
         e.cacheScope(b, s);
         final f = speak(e, 'x $s');
-        await settle();
-        player.finish();
+        await player.finish();
         await f;
       }
       await e.retain('book', {2, 3});
       e.cacheScope('book', 1);
       var f = speak(e, 'x 1');
-      await settle();
-      player.finish();
+      await player.finish();
       await f;
       expect(calls.where((c) => c == 'x 1').length, 3);
       for (final (b, s) in [('book', 2), ('book', 3), ('other', 1)]) {
         e.cacheScope(b, s);
         f = speak(e, 'x $s');
-        await settle();
-        player.finish();
+        await player.finish();
         await f;
       }
       expect(calls.where((c) => c == 'x 2' || c == 'x 3').length, 2);
@@ -591,21 +634,19 @@ void main() {
       var f = speak(e, 'one two');
       await settle();
       final mp3 = File(player.played.single);
-      player.finish();
+      await player.finish();
       await f;
       // truncated audio
       mp3.writeAsBytesSync([1]);
       f = speak(e, 'one two');
-      await settle();
-      player.finish();
+      await player.finish();
       await f;
       expect(calls.length, 2);
       expect(mp3.lengthSync(), greaterThan(1));
       // audio without its meta, as a crash between the two writes leaves it
       File(mp3.path.replaceAll('.mp3', '.json')).deleteSync();
       f = speak(e, 'one two');
-      await settle();
-      player.finish();
+      await player.finish();
       await f;
       expect(calls.length, 3);
       expect(File('${mp3.path}.tmp').existsSync(), isFalse);
@@ -620,15 +661,15 @@ void main() {
         rate: 1,
         pitch: 1,
       );
+      await until(() => calls.length == 2);
       await settle();
       expect(calls, ['a', 'b']);
       gate!.complete();
-      await settle();
+      await until(() => calls.length == 3);
       expect(calls, ['a', 'b', 'c']);
       // spoken from the made audio
       final f = speak(e, 'a');
-      await settle();
-      player.finish();
+      await player.finish();
       await f;
       expect(calls.where((c) => c == 'a').length, 1);
     });
@@ -637,12 +678,11 @@ void main() {
       final e = engine();
       gate = Completer<void>();
       e.prepare(['a', 'b'], voice: 'en-US-AvaNeural', rate: 1, pitch: 1);
-      await settle();
+      await until(() => calls.length == 2);
       final stale = lastCancel!;
       e.prepare(['x'], voice: 'en-US-AndrewNeural', rate: 1, pitch: 1);
-      await settle();
+      await until(() => calls.last == 'x');
       expect(stale.cancelled, isTrue);
-      expect(calls.last, 'x');
       gate!.complete();
     });
 
@@ -650,12 +690,11 @@ void main() {
       final e = engine();
       gate = Completer<void>();
       e.prepare(['a'], voice: 'en-US-AvaNeural', rate: 1, pitch: 1);
-      await settle();
+      await until(() => calls.isNotEmpty);
       final f = speak(e, 'a');
       await settle();
       gate!.complete();
-      await settle();
-      player.finish();
+      await player.finish();
       expect(await f, isTrue);
       expect(calls, ['a']);
     });
@@ -675,8 +714,7 @@ void main() {
       await failure(speak(e2, 'one two'));
       player.failWith = null;
       final f = speak(e2, 'one two');
-      await settle();
-      player.finish();
+      await player.finish();
       await f;
       expect(calls.length, 2);
     });

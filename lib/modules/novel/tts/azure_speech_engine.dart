@@ -13,11 +13,16 @@ abstract interface class AzureAudioPlayer {
   /// The playing file's position, a few times a second.
   Stream<Duration> get position;
 
-  /// Plays [path] from its start, at [rate] with the voice's pitch kept, and
+  /// Plays [path] from [from], at [rate] with the voice's pitch kept, and
   /// completes true at its end, or false when [stop] or another [play] cut it
   /// off. Starts held when [paused], until [resume]. Throws
   /// [SpeechEngineError] when the file cannot be played.
-  Future<bool> play(String path, {required double rate, bool paused = false});
+  Future<bool> play(
+    String path, {
+    required double rate,
+    Duration from = Duration.zero,
+    bool paused = false,
+  });
 
   Future<void> pause();
 
@@ -262,6 +267,7 @@ class AzureSpeechEngine implements SpeechEngine {
   @override
   Future<bool> speak(
     String text, {
+    int from = 0,
     required String voice,
     required double rate,
     required double pitch,
@@ -293,7 +299,25 @@ class AzureSpeechEngine implements SpeechEngine {
     if (clip == null || call.cut) return false;
 
     final spans = _spans(text, clip.words);
+    if (from > 0 && spans.isEmpty) {
+      // Made without word timings: only the rest of it can start there.
+      return speak(
+        text.substring(from),
+        voice: voice,
+        rate: rate,
+        pitch: pitch,
+        onWord: (start, end) => onWord?.call(from + start, from + end),
+      );
+    }
     var next = 0;
+    while (next < spans.length && spans[next].end <= from) {
+      next++;
+    }
+    if (next == spans.length && from > 0) {
+      _over(call);
+      return true;
+    }
+    final start = from > 0 ? spans[next].at : Duration.zero;
     final sub = player.position.listen((p) {
       var hit = -1;
       while (next < spans.length && spans[next].at <= p) {
@@ -303,7 +327,12 @@ class AzureSpeechEngine implements SpeechEngine {
     });
     _playing = true;
     try {
-      final ended = await player.play(clip.path, rate: rate, paused: _paused);
+      final ended = await player.play(
+        clip.path,
+        rate: rate,
+        from: start,
+        paused: _paused,
+      );
       return ended && !call.cut;
     } on SpeechEngineError {
       await _drop(job.base);
@@ -311,11 +340,14 @@ class AzureSpeechEngine implements SpeechEngine {
     } finally {
       await sub.cancel();
       if (identical(_call, call) || _call == null) _playing = false;
-      if (identical(_call, call)) {
-        _call = null;
-        _speaking = null;
-      }
+      _over(call);
     }
+  }
+
+  void _over(_Call call) {
+    if (!identical(_call, call)) return;
+    _call = null;
+    _speaking = null;
   }
 
   @override
@@ -327,9 +359,11 @@ class AzureSpeechEngine implements SpeechEngine {
   }
 
   @override
-  Future<void> resume() async {
+  Future<bool> resume() async {
     _paused = false;
-    if (_call != null) await player.resume();
+    if (_call == null) return false;
+    await player.resume();
+    return true;
   }
 
   @override

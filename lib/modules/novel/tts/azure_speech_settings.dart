@@ -111,13 +111,14 @@ class MediaKitAzurePlayer implements AzureAudioPlayer {
   Future<bool> play(
     String path, {
     required double rate,
+    Duration from = Duration.zero,
     bool paused = false,
   }) async {
     _end(false);
     final done = _done = Completer<bool>();
     try {
       await _player.setRate(rate);
-      await _player.open(Media(path), play: !paused);
+      await _player.open(Media(path, start: from), play: !paused);
     } catch (e) {
       throw SpeechEngineError('Could not play the audio: $e');
     }
