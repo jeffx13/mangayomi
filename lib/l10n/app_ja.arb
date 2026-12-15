@@ -2266,5 +2266,8 @@
   "book_sleep_off": "オフ",
   "book_sleep_in": "{minutes}分",
   "book_sleep_chapter_end": "章の終わり",
-  "book_voice": "音声"
+  "book_voice": "音声",
+  "book_voice_premium": "プレミアム",
+  "book_voice_enhanced": "拡張",
+  "book_voice_download": "より自然な声にするには、iPhone の「設定 › アクセシビリティ」で拡張またはプレミアムの声をダウンロードしてください"
 }

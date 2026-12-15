@@ -11113,6 +11113,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Voice'**
   String get book_voice;
+
+  /// No description provided for @book_voice_premium.
+  ///
+  /// In en, this message translates to:
+  /// **'Premium'**
+  String get book_voice_premium;
+
+  /// No description provided for @book_voice_enhanced.
+  ///
+  /// In en, this message translates to:
+  /// **'Enhanced'**
+  String get book_voice_enhanced;
+
+  /// No description provided for @book_voice_download.
+  ///
+  /// In en, this message translates to:
+  /// **'For a natural voice, download an Enhanced or Premium one in Settings › Accessibility › Read & Speak › Voices'**
+  String get book_voice_download;
 }
 
 class _AppLocalizationsDelegate

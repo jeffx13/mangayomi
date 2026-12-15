@@ -179,6 +179,12 @@ void main() {
     ]);
   });
 
+  test('guessLanguage tells Chinese from the rest', () {
+    expect(guessLanguage('朱元璋出生在濠州钟离的一个农民家庭，原名朱重八。Zhu'), 'zh');
+    expect(guessLanguage('It was a bright cold day in April.'), 'en');
+    expect(guessLanguage(''), 'en');
+  });
+
   test('firstReadable passes over sections with no text', () async {
     final sections = [
       '<body><img src="cover.jpg"/></body>',

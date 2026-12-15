@@ -6441,6 +6441,16 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get book_voice => 'Voice';
+
+  @override
+  String get book_voice_premium => 'Premium';
+
+  @override
+  String get book_voice_enhanced => 'Enhanced';
+
+  @override
+  String get book_voice_download =>
+      'For a natural voice, download an Enhanced or Premium one in Settings › Accessibility › Read & Speak › Voices';
 }
 
 /// The translations for Spanish Castilian, as used in Latin America and the Caribbean (`es_419`).

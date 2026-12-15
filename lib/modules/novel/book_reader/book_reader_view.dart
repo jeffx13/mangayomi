@@ -107,6 +107,7 @@ class BookInfo {
       sectionHrefs = (m['sectionHrefs'] as List? ?? const []).cast<String>(),
       linear = (m['linear'] as List? ?? const []).cast<bool>(),
       title = m['title'] as String? ?? '',
+      language = m['language'] as String? ?? '',
       lastPage = m['lastPage'] as String?,
       rtl = m['dir'] == 'rtl',
       fixed = m['fixedLayout'] == true;
@@ -124,6 +125,9 @@ class BookInfo {
   /// Whether each section is in the reading order (notes are not).
   final List<bool> linear;
   final String title;
+
+  /// The language the book declares: a BCP 47 tag, und or empty.
+  final String language;
   final String? lastPage;
   final bool rtl;
 
@@ -209,9 +213,11 @@ class BookReaderState extends ConsumerState<BookReaderView>
   /// The EPUB's path, to read a section's text aloud.
   String? _epubPath;
 
-  /// The section being read aloud, its HTML, and the paragraph to start from.
+  /// The section being read aloud, its HTML and language, and the paragraph to
+  /// start from.
   int? _speaking;
   String _speechHtml = '';
+  String _speechLanguage = '';
   int _speechFrom = 0;
 
   /// Bumped when Read aloud restarts in the same section, to rebuild the bar.

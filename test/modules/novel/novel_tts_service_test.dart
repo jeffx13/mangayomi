@@ -56,6 +56,28 @@ void main() {
     });
   });
 
+  group('voice choice', () {
+    test('a language as speech engines name it', () {
+      expect(speechLocale('en'), 'en');
+      expect(speechLocale('en_us'), 'en-US');
+      expect(speechLocale('zh'), 'zh-CN');
+      expect(speechLocale('zh-Hant'), 'zh-TW');
+      expect(speechLocale('zh-Hans-CN'), 'zh-CN');
+      expect(speechLocale('es-419'), 'es-419');
+    });
+
+    test('the best installed voice: its region, then its quality', () {
+      expect(bestVoice(_voices, 'en-US')?['name'], 'Ava');
+      expect(bestVoice(_voices, 'en-GB')?['name'], 'Daniel');
+      expect(bestVoice(_voices, 'en')?['name'], 'Ava');
+      expect(bestVoice(_voices, 'zh-CN')?['name'], 'Tingting');
+      expect(bestVoice(_voices, 'zh-TW')?['name'], 'Meijia');
+      expect(bestVoice(_voices, 'zh-HK')?['name'], 'Sinji');
+      // A compact voice is left to the system, which picks its own.
+      expect(bestVoice(_voices, 'fr-FR'), isNull);
+    });
+  });
+
   group('voice', () {
     final calls = <String>[];
 
@@ -112,6 +134,24 @@ void main() {
       expect(indexes, isEmpty);
     });
 
+    test('speaks with the best voice for its language', () async {
+      Object? voice;
+      binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        const MethodChannel('flutter_tts'),
+        (call) async {
+          calls.add(call.method);
+          if (call.method == 'getVoices') return _voices;
+          if (call.method == 'setVoice') voice = call.arguments;
+          return 1;
+        },
+      );
+      await tts.setLanguage('zh');
+      await tts.speak('<p>一</p>');
+      expect(calls, containsAllInOrder(['setLanguage', 'setVoice', 'speak']));
+      expect((voice as Map)['name'], 'Tingting');
+      await tts.setLanguage(null);
+    });
+
     test('a short paragraph skipped to still ends on its own', () async {
       await tts.speak('<p>One</p><p>* * *</p><p>Three</p>');
       await tts.skipNext();
@@ -123,3 +163,22 @@ void main() {
     });
   });
 }
+
+Map<String, String> _voice(String name, String locale, String quality) => {
+  'name': name,
+  'locale': locale,
+  'quality': quality,
+  'identifier': 'com.apple.voice.$quality.$locale.$name',
+};
+
+final _voices = [
+  _voice('Albert', 'en-US', 'default'),
+  _voice('Daniel', 'en-GB', 'premium'),
+  _voice('Evan', 'en-US', 'enhanced'),
+  _voice('Ava', 'en-US', 'premium'),
+  _voice('Sinji', 'zh-HK', 'premium'),
+  _voice('Tingting', 'zh-CN', 'enhanced'),
+  _voice('Lili', 'zh-CN', 'default'),
+  _voice('Meijia', 'zh-TW', 'premium'),
+  _voice('Thomas', 'fr-FR', 'default'),
+];

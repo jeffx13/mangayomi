@@ -498,11 +498,12 @@ extension _Chrome on BookReaderState {
       BookSpeechControls(
         sleep: _sleep,
         onSleep: _setSleep,
-        language: _manga.lang ?? '',
+        language: _speechLanguage,
       ),
       TtsPlayerBar(
         key: ValueKey((_speaking, _speechRun)),
         htmlContent: _speechHtml,
+        language: _speechLanguage,
         startParagraph: () => _speechFrom,
         onParagraphChanged: (i) {
           final paragraphs = NovelTtsService.instance.paragraphs;

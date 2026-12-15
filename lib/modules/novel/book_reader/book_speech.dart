@@ -10,6 +10,7 @@ import 'package:mangayomi/modules/novel/book_reader/book_reader_options.dart';
 import 'package:mangayomi/modules/novel/tts/novel_tts_service.dart';
 import 'package:mangayomi/modules/novel/tts/tts_settings_tab.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
+import 'package:mangayomi/utils/platform_utils.dart';
 
 /// The index of the paragraph in [paragraphs] that starts like [text],
 /// where reading aloud starts from the text on screen. [before] is how many
@@ -78,6 +79,17 @@ String speakableHtml(String html) {
     }
   }
   return doc.outerHtml;
+}
+
+/// The language of [text] from a book that does not say: Chinese when most of
+/// its letters are Han characters, otherwise English.
+// ponytail: Han or not; an undeclared Japanese or French book reads with an
+// English voice until the speech settings name its language.
+String guessLanguage(String text) {
+  final sample = text.length > 2000 ? text.substring(0, 2000) : text;
+  int count(String pattern) =>
+      RegExp(pattern, unicode: true).allMatches(sample).length;
+  return count(r'\p{Script=Han}') * 2 > count(r'\p{L}') ? 'zh' : 'en';
 }
 
 /// The first section from [index] on, stepping with [next], that has
@@ -159,13 +171,14 @@ class BookSpeechControls extends ConsumerWidget {
 /// chosen voice is remembered.
 void showVoicePicker(BuildContext context, WidgetRef ref, String language) {
   final want = language.toLowerCase().split(RegExp('[-_]')).first;
-  final voices = NovelTtsService.instance.getVoices().then((all) {
-    final list = [
-      for (final v in all)
-        if (v is Map) {for (final e in v.entries) '${e.key}': '${e.value}'},
-    ];
+  final voices = NovelTtsService.instance.getVoices().then((list) {
     int rank(Map<String, String> v) =>
-        (v['locale'] ?? '').toLowerCase().startsWith(want) ? 0 : 1;
+        ((v['locale'] ?? '').toLowerCase().startsWith(want) ? 0 : 3) +
+        switch (v['quality']) {
+          'premium' => 0,
+          'enhanced' => 1,
+          _ => 2,
+        };
     return list..sort((a, b) {
       final r = rank(a).compareTo(rank(b));
       return r != 0 ? r : '${a['name']}'.compareTo('${b['name']}');
@@ -191,11 +204,31 @@ void showVoicePicker(BuildContext context, WidgetRef ref, String language) {
               children: [
                 const TtsSettingsTab(),
                 const Divider(),
+                // Apple's systems speak with a compact voice until a better
+                // one is downloaded, which only their Settings can do.
+                if (isApple &&
+                    isMobile &&
+                    language.isNotEmpty &&
+                    result.data != null &&
+                    bestVoice(result.data!, speechLocale(language)) == null)
+                  ListTile(
+                    dense: true,
+                    leading: const Icon(Symbols.download_rounded),
+                    title: Text(context.l10n.book_voice_download),
+                  ),
                 for (final v in result.data ?? const <Map<String, String>>[])
                   ListTile(
                     dense: true,
                     title: Text('${v['name']}'),
-                    subtitle: Text('${v['locale']}'),
+                    subtitle: Text(
+                      [
+                        '${v['locale']}',
+                        if (v['quality'] == 'premium')
+                          context.l10n.book_voice_premium,
+                        if (v['quality'] == 'enhanced')
+                          context.l10n.book_voice_enhanced,
+                      ].join(' · '),
+                    ),
                     trailing: chosen == _key(v)
                         ? const Icon(Symbols.check_rounded)
                         : null,

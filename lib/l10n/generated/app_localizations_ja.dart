@@ -6201,4 +6201,14 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get book_voice => '音声';
+
+  @override
+  String get book_voice_premium => 'プレミアム';
+
+  @override
+  String get book_voice_enhanced => '拡張';
+
+  @override
+  String get book_voice_download =>
+      'より自然な声にするには、iPhone の「設定 › アクセシビリティ」で拡張またはプレミアムの声をダウンロードしてください';
 }

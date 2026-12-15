@@ -15,6 +15,12 @@ extension _ReadAloud on BookReaderState {
       return;
     }
     final (at, html, paragraphs) = found;
+    final declared = (_web ? _manga.lang : _info?.language) ?? '';
+    // A source's lang may be all; a book's, und.
+    final language = !const {'', 'und', 'mul', 'all'}.contains(declared)
+        ? declared
+        : ref.read(ttsLanguageStateProvider) ??
+              guessLanguage(paragraphs.take(30).join('\n'));
     final visible = at == index
         ? await _page?.evaluateJavascript(
             source: 'globalThis.reader?.visibleText()',
@@ -34,6 +40,7 @@ extension _ReadAloud on BookReaderState {
       _speaking = at;
       _speechRun++;
       _speechHtml = html;
+      _speechLanguage = language;
       _speechFrom = paragraphOf(
         paragraphs,
         '${visible?['text'] ?? ''}',

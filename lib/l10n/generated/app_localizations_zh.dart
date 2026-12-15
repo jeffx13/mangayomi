@@ -6133,4 +6133,13 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get book_voice => '语音';
+
+  @override
+  String get book_voice_premium => '高级';
+
+  @override
+  String get book_voice_enhanced => '增强';
+
+  @override
+  String get book_voice_download => '如需更自然的声音，请在 iPhone 的“设置 › 辅助功能”中下载增强或高级声音';
 }

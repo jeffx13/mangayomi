@@ -2358,5 +2358,8 @@
   "book_sleep_in": "{minutes} min",
   "@book_sleep_in": {"placeholders": {"minutes": {"type": "int"}}},
   "book_sleep_chapter_end": "End of chapter",
-  "book_voice": "Voice"
+  "book_voice": "Voice",
+  "book_voice_premium": "Premium",
+  "book_voice_enhanced": "Enhanced",
+  "book_voice_download": "For a natural voice, download an Enhanced or Premium one in Settings › Accessibility › Read & Speak › Voices"
 }

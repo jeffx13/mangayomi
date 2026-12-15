@@ -350,7 +350,9 @@ class NovelTtsService {
     if (!isSupported) return;
     await _ensureInitialized();
     await _flutterTts!.setLanguage(
-      language ?? PlatformDispatcher.instance.locale.toLanguageTag(),
+      speechLocale(
+        language ?? PlatformDispatcher.instance.locale.toLanguageTag(),
+      ),
     );
   }
 
@@ -370,10 +372,17 @@ class NovelTtsService {
     return await _flutterTts!.getLanguages;
   }
 
-  Future<List<dynamic>> getVoices() async {
+  /// The installed voices, as maps of name, locale and, on Apple's systems,
+  /// quality and identifier.
+  Future<List<Map<String, String>>> getVoices() async {
     if (!isSupported) return [];
     await _ensureInitialized();
-    return await _flutterTts!.getVoices;
+    final all = await _flutterTts!.getVoices;
+    return [
+      if (all is List)
+        for (final v in all)
+          if (v is Map) {for (final e in v.entries) '${e.key}': '${e.value}'},
+    ];
   }
 
   Future<void> speak(
@@ -402,10 +411,12 @@ class NovelTtsService {
 
     await _flutterTts!.setSpeechRate(_speed);
     await _flutterTts!.setPitch(_pitch);
-    if (_language != null) {
-      await _flutterTts!.setLanguage(_language!);
-    }
-    final voice = _voice;
+    // Setting the language drops the engine's voice, so the voice comes after.
+    final language = speechLocale(
+      _language ?? PlatformDispatcher.instance.locale.toLanguageTag(),
+    );
+    await _flutterTts!.setLanguage(language);
+    final voice = _voice ?? bestVoice(await getVoices(), language);
     if (voice != null) await _flutterTts!.setVoice(voice);
     await NowPlaying.spokenAudio(true);
 
@@ -505,10 +516,13 @@ class NovelTtsService {
   Future<void> speakWord(String word, String language) async {
     if (!isSupported || _state != TtsState.stopped || word.isEmpty) return;
     await _ensureInitialized();
-    if (language.isNotEmpty) await _flutterTts!.setLanguage(language);
+    if (language.isNotEmpty) {
+      final locale = speechLocale(language);
+      await _flutterTts!.setLanguage(locale);
+      final voice = bestVoice(await getVoices(), locale);
+      if (voice != null) await _flutterTts!.setVoice(voice);
+    }
     await _flutterTts!.speak(word);
-    // Restore read-aloud's language, if it set one.
-    if (_language case final l?) await _flutterTts!.setLanguage(l);
   }
 
   Future<void> stop() async {
@@ -782,4 +796,51 @@ class NovelTtsService {
     }
     return blocks;
   }
+}
+
+/// [tag] (en-US, zh-Hans, zh_TW) as speech engines name languages: language
+/// and region, a Chinese script standing for its usual region.
+String speechLocale(String tag) {
+  final parts = tag.replaceAll('_', '-').split('-');
+  final language = parts.first.toLowerCase();
+  var region = parts
+      .skip(1)
+      .where((p) => p.length == 2 || (p.length == 3 && int.tryParse(p) != null))
+      .firstOrNull
+      ?.toUpperCase();
+  if (language == 'zh') {
+    region ??= parts.any((p) => p.toLowerCase() == 'hant') ? 'TW' : 'CN';
+  }
+  return region == null ? language : '$language-$region';
+}
+
+/// The best of [voices] for [language], a [speechLocale]: an enhanced or
+/// premium voice, one of the language's own region first, or null to leave
+/// it to the system, which speaks a language with its compact voice. Hong
+/// Kong's voices speak Cantonese, so only zh-HK gets one.
+Map<String, String>? bestVoice(
+  List<Map<String, String>> voices,
+  String language,
+) {
+  final want = language.toLowerCase();
+  final base = want.split('-').first;
+  String locale(Map<String, String> v) =>
+      speechLocale(v['locale'] ?? '').toLowerCase();
+  int quality(Map<String, String> v) => switch (v['quality']) {
+    'premium' => 0,
+    'enhanced' => 1,
+    _ => 2,
+  };
+  int rank(Map<String, String> v) => (locale(v) == want ? 0 : 2) + quality(v);
+  return ([
+        for (final v in voices)
+          if (quality(v) < 2 &&
+              locale(v).split('-').first == base &&
+              (base != 'zh' || (locale(v) == 'zh-hk') == (want == 'zh-hk')))
+            v,
+      ]..sort((a, b) {
+        final r = rank(a).compareTo(rank(b));
+        return r != 0 ? r : '${a['name']}'.compareTo('${b['name']}');
+      }))
+      .firstOrNull;
 }

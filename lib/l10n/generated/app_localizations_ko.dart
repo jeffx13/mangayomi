@@ -6229,4 +6229,14 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get book_voice => '음성';
+
+  @override
+  String get book_voice_premium => '프리미엄';
+
+  @override
+  String get book_voice_enhanced => '향상됨';
+
+  @override
+  String get book_voice_download =>
+      '더 자연스러운 음성을 원하면 iPhone의 설정 › 손쉬운 사용에서 향상된 음성이나 프리미엄 음성을 다운로드하세요';
 }

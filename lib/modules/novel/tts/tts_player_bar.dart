@@ -16,12 +16,17 @@ class TtsPlayerBar extends ConsumerStatefulWidget {
   /// The paragraph to start from when the bar opens.
   final int Function()? startParagraph;
 
+  /// The text's language, when its reader knows it; otherwise the speech
+  /// settings' language is used.
+  final String? language;
+
   const TtsPlayerBar({
     super.key,
     required this.htmlContent,
     required this.onClose,
     this.onParagraphChanged,
     this.startParagraph,
+    this.language,
   });
 
   @override
@@ -63,7 +68,7 @@ class _TtsPlayerBarState extends ConsumerState<TtsPlayerBar> {
   Future<void> _initAndPlay() async {
     final speed = ref.read(ttsSpeechRateStateProvider);
     final pitch = ref.read(ttsPitchStateProvider);
-    final language = ref.read(ttsLanguageStateProvider);
+    final language = widget.language ?? ref.read(ttsLanguageStateProvider);
 
     await _tts.setSpeed(speed);
     await _tts.setPitch(pitch);

@@ -6362,4 +6362,14 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get book_voice => 'Voice';
+
+  @override
+  String get book_voice_premium => 'Premium';
+
+  @override
+  String get book_voice_enhanced => 'Enhanced';
+
+  @override
+  String get book_voice_download =>
+      'For a natural voice, download an Enhanced or Premium one in Settings › Accessibility › Read & Speak › Voices';
 }
