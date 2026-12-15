@@ -879,6 +879,28 @@ const slowHelpers = () => {
     }
 }
 
+test('a chapter that failed to load says so, until it is fetched again', async (page, assert) => {
+    await page.evaluate(slowHelpers)
+    const r = await page.evaluate(async () => {
+        let broken = true
+        const at = await t.slowBook(['One', 'Two', 'Three'], (i, body) => i === 1 && broken
+            ? Promise.reject(new Error('no answer')) : null)
+        await reader.next()
+        const on = i => t.since(at, 'relocate').filter(m => m.index === i)
+        await t.until(() => on(1).length, 'the error page')
+        const failing = on(1).at(-1)
+        broken = false
+        await reader.retry()
+        await t.until(() => on(1).length > 1 || !t.doc(1)?.querySelector('.mg-error'), 'the chapter')
+        await t.sleep(100)
+        return { before: on(0).at(-1), failing, fixed: on(1).at(-1), text: t.doc(1)?.body.textContent }
+    })
+    assert.ok(!('failed' in r.before))
+    assert.equal(r.failing.failed, true)
+    assert.match(r.text, /Chapter 1/)
+    assert.ok(!('failed' in r.fixed), 'still failed after the retry')
+})
+
 test('a quick fetch of the next chapter shows no mark', async (page, assert) => {
     await page.evaluate(slowHelpers)
     const r = await page.evaluate(async () => {

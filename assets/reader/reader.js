@@ -756,6 +756,8 @@ const sendRelocate = d => {
     const from = sections[index], to = sections[index + 1]
     const start = from == null || to == null ? d.fraction ?? 0 : from + sectionFraction * (to - from)
     const chapter = kind === 'web' ? null : chapterLeft(d, index, pages, page, sections)
+    const failed = kind === 'web'
+        && !!r.getContents().find(c => c.index === index)?.doc.querySelector('p.mg-error')
     post('relocate', {
         cfi: d.cfi,
         stored: toStored(d.cfi, index, d.range),
@@ -774,6 +776,7 @@ const sendRelocate = d => {
         atStart: !!r?.atStart,
         reason: lastReason,
         bookmark: bookmarkHere(d.range, index),
+        ...(failed ? { failed } : {}),
     })
 }
 
@@ -849,6 +852,8 @@ const refill = async (doc, index) => {
     markAlignment(doc)
     bindRetry(doc, index)
     drawSection(index)
+    // The chapter is no longer a failed one.
+    if (view.lastLocation?.section?.current === index) sendRelocate(view.lastLocation)
 }
 
 const frameOf = doc => doc.defaultView?.frameElement
