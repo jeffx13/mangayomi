@@ -4349,6 +4349,9 @@ class AppLocalizationsIt extends AppLocalizations {
   String get settings_security_summary => 'Blocco app';
 
   @override
+  String get settings_data_summary => 'Backups, library maintenance, cache';
+
+  @override
   String get settings_about_summary =>
       'Versione, aggiornamenti, segnalazioni di errori';
 

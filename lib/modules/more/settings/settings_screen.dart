@@ -136,6 +136,7 @@ class SettingsScreen extends StatelessWidget {
               children: [
                 ListTileWidget(
                   title: l10n.data_and_storage,
+                  subtitle: l10n.settings_data_summary,
                   icon: Symbols.storage_rounded,
                   onTap: () => context.push('/dataAndStorage'),
                 ),

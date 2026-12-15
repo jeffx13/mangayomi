@@ -26,66 +26,67 @@ class _CustomNavigationSettingsState
     final hideItems = ref.watch(hideItemsStateProvider);
     return Scaffold(
       appBar: AppBar(title: Text(l10n.reorder_navigation)),
-      body: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: ShioriSpace.s16),
-        child: ReorderableListView.builder(
-          header: ShioriSettingsGroup(
-            children: [
-              if (isTv)
-                ShioriSwitchRow(
-                  title: l10n.anime_only_tv_layout,
-                  subtitle: l10n.anime_only_beta_subtitle,
-                  value: ref.watch(animeOnlyTvModeProvider),
-                  onChanged: (v) =>
-                      ref.read(animeOnlyTvModeProvider.notifier).set(v),
-                ),
+      body: ReorderableListView.builder(
+        padding: pageInsets(context),
+        header: ShioriSettingsGroup(
+          children: [
+            if (isTv)
               ShioriSwitchRow(
-                title: l10n.group_nav_destinations,
-                subtitle: l10n.group_nav_destinations_subtitle,
-                value: ref.watch(navGroupingProvider),
-                onChanged: (v) => ref.read(navGroupingProvider.notifier).set(v),
+                title: l10n.anime_only_tv_layout,
+                subtitle: l10n.anime_only_beta_subtitle,
+                value: ref.watch(animeOnlyTvModeProvider),
+                onChanged: (v) =>
+                    ref.read(animeOnlyTvModeProvider.notifier).set(v),
+              ),
+            ShioriSwitchRow(
+              title: l10n.group_nav_destinations,
+              subtitle: l10n.group_nav_destinations_subtitle,
+              value: ref.watch(navGroupingProvider),
+              onChanged: (v) => ref.read(navGroupingProvider.notifier).set(v),
+            ),
+          ],
+        ),
+        buildDefaultDragHandles: false,
+        itemCount: navigationOrder.length,
+        itemBuilder: (context, index) {
+          final navigation = navigationOrder[index];
+          // More and Browse hold the settings and the sources: always
+          // shown, so there is always a way back to this screen.
+          final fixed = navigation == "/more" || navigation == "/browse";
+          return Row(
+            key: Key('navigation_$navigation'),
+            children: [
+              ReorderableDragStartListener(
+                index: index,
+                child: const Padding(
+                  padding: EdgeInsetsDirectional.only(start: ShioriSpace.s16),
+                  child: Icon(Symbols.drag_handle_rounded),
+                ),
+              ),
+              Expanded(
+                child: ShioriSwitchRow(
+                  key: Key(navigation),
+                  title: _label(l10n, navigation),
+                  value: !hideItems.contains(navigation),
+                  onChanged: fixed
+                      ? null
+                      : (value) {
+                          final temp = hideItems.toList();
+                          if (!value && !hideItems.contains(navigation)) {
+                            temp.add(navigation);
+                          } else if (value) {
+                            temp.remove(navigation);
+                          }
+                          ref.read(hideItemsStateProvider.notifier).set(temp);
+                        },
+                ),
               ),
             ],
-          ),
-          buildDefaultDragHandles: false,
-          itemCount: navigationOrder.length,
-          itemBuilder: (context, index) {
-            final navigation = navigationOrder[index];
-            // More and Browse hold the settings and the sources: always
-            // shown, so there is always a way back to this screen.
-            final fixed = navigation == "/more" || navigation == "/browse";
-            return Row(
-              key: Key('navigation_$navigation'),
-              children: [
-                ReorderableDragStartListener(
-                  index: index,
-                  child: const Icon(Symbols.drag_handle_rounded),
-                ),
-                Expanded(
-                  child: ShioriSwitchRow(
-                    key: Key(navigation),
-                    title: _label(l10n, navigation),
-                    value: !hideItems.contains(navigation),
-                    onChanged: fixed
-                        ? null
-                        : (value) {
-                            final temp = hideItems.toList();
-                            if (!value && !hideItems.contains(navigation)) {
-                              temp.add(navigation);
-                            } else if (value) {
-                              temp.remove(navigation);
-                            }
-                            ref.read(hideItemsStateProvider.notifier).set(temp);
-                          },
-                  ),
-                ),
-              ],
-            );
-          },
-          onReorderItem: (oldIndex, newIndex) => ref
-              .read(navigationOrderStateProvider.notifier)
-              .set(moveItem(navigationOrder, oldIndex, newIndex)),
-        ),
+          );
+        },
+        onReorderItem: (oldIndex, newIndex) => ref
+            .read(navigationOrderStateProvider.notifier)
+            .set(moveItem(navigationOrder, oldIndex, newIndex)),
       ),
     );
   }

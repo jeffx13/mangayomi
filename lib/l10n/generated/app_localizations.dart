@@ -7689,6 +7689,12 @@ abstract class AppLocalizations {
   /// **'App lock, secure screen'**
   String get settings_security_summary;
 
+  /// No description provided for @settings_data_summary.
+  ///
+  /// In en, this message translates to:
+  /// **'Backups, library maintenance, cache'**
+  String get settings_data_summary;
+
   /// No description provided for @settings_about_summary.
   ///
   /// In en, this message translates to:

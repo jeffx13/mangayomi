@@ -4291,6 +4291,9 @@ class AppLocalizationsTh extends AppLocalizations {
   String get settings_security_summary => 'ล็อกแอป';
 
   @override
+  String get settings_data_summary => 'Backups, library maintenance, cache';
+
+  @override
   String get settings_about_summary => 'เวอร์ชัน การอัปเดต รายงานข้อผิดพลาด';
 
   @override

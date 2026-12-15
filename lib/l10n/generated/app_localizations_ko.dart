@@ -4225,6 +4225,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get settings_security_summary => '앱 잠금, 보안 화면';
 
   @override
+  String get settings_data_summary => '백업, 라이브러리 관리, 캐시';
+
+  @override
   String get settings_about_summary => '버전, 업데이트, 오류 보고';
 
   @override

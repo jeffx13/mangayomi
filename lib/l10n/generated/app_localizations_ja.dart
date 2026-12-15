@@ -4199,6 +4199,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settings_security_summary => 'アプリのロック、画面のセキュリティ保護';
 
   @override
+  String get settings_data_summary => 'バックアップ、ライブラリのメンテナンス、キャッシュ';
+
+  @override
   String get settings_about_summary => 'バージョン、アップデート、エラーレポート';
 
   @override

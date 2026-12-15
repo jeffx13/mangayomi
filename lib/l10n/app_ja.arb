@@ -1697,6 +1697,7 @@
   "settings_syncing_summary": "自分のサーバーで進捗を同期",
   "settings_browse_summary": "拡張機能、リポジトリ、ソース",
   "settings_security_summary": "アプリのロック、画面のセキュリティ保護",
+  "settings_data_summary": "バックアップ、ライブラリのメンテナンス、キャッシュ",
   "settings_about_summary": "バージョン、アップデート、エラーレポート",
   "minutes_left": "残り約 {minutes} 分",
   "group_playback": "再生",

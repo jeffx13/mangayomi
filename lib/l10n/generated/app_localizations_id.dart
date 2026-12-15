@@ -4317,6 +4317,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get settings_security_summary => 'Kunci aplikasi';
 
   @override
+  String get settings_data_summary => 'Backups, library maintenance, cache';
+
+  @override
   String get settings_about_summary => 'Versi, pembaruan, laporan galat';
 
   @override

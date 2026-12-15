@@ -4316,6 +4316,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settings_security_summary => 'App lock, secure screen';
 
   @override
+  String get settings_data_summary => 'Backups, library maintenance, cache';
+
+  @override
   String get settings_about_summary => 'Version, updates, error reports';
 
   @override

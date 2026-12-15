@@ -1591,6 +1591,7 @@
   "settings_syncing_summary": "내 서버에서 진행 상황을 동기화",
   "settings_browse_summary": "확장 프로그램, 저장소, 소스",
   "settings_security_summary": "앱 잠금, 보안 화면",
+  "settings_data_summary": "백업, 라이브러리 관리, 캐시",
   "settings_about_summary": "버전, 업데이트, 오류 보고",
   "minutes_left": "약 {minutes}분 남음",
   "group_playback": "재생",

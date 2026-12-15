@@ -4344,6 +4344,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get settings_security_summary => 'App-Sperre';
 
   @override
+  String get settings_data_summary => 'Backups, library maintenance, cache';
+
+  @override
   String get settings_about_summary => 'Version, Updates, Fehlerberichte';
 
   @override

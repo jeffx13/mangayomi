@@ -230,6 +230,7 @@ class _VocabularyScreenState extends ConsumerState<VocabularyScreen> {
               ),
             )
           : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),

@@ -4354,6 +4354,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get settings_security_summary => 'Блокировка приложения';
 
   @override
+  String get settings_data_summary => 'Backups, library maintenance, cache';
+
+  @override
   String get settings_about_summary => 'Версия, обновления, отчёты об ошибках';
 
   @override

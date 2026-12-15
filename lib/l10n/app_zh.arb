@@ -1632,6 +1632,7 @@
   "settings_syncing_summary": "在你自己的服务器上同步进度",
   "settings_browse_summary": "扩展、仓库、来源",
   "settings_security_summary": "应用锁、安全屏幕",
+  "settings_data_summary": "备份、图书馆维护、缓存",
   "settings_about_summary": "版本、更新、错误报告",
   "minutes_left": "约剩 {minutes} 分钟",
   "group_playback": "播放",

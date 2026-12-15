@@ -4319,6 +4319,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get settings_security_summary => 'Uygulama kilidi';
 
   @override
+  String get settings_data_summary => 'Backups, library maintenance, cache';
+
+  @override
   String get settings_about_summary => 'Sürüm, güncellemeler, hata raporları';
 
   @override

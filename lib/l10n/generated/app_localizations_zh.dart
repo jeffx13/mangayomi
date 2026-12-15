@@ -4153,6 +4153,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settings_security_summary => '应用锁、安全屏幕';
 
   @override
+  String get settings_data_summary => '备份、图书馆维护、缓存';
+
+  @override
   String get settings_about_summary => '版本、更新、错误报告';
 
   @override

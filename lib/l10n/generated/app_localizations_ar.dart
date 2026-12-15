@@ -4300,6 +4300,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get settings_security_summary => 'قفل التطبيق';
 
   @override
+  String get settings_data_summary => 'Backups, library maintenance, cache';
+
+  @override
   String get settings_about_summary => 'الإصدار، التحديثات، تقارير الأخطاء';
 
   @override

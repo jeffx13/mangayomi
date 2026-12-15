@@ -4308,6 +4308,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String get settings_security_summary => 'ऐप लॉक';
 
   @override
+  String get settings_data_summary => 'Backups, library maintenance, cache';
+
+  @override
   String get settings_about_summary => 'संस्करण, अपडेट, त्रुटि रिपोर्ट';
 
   @override

@@ -4344,6 +4344,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get settings_security_summary => 'Bloqueio do app';
 
   @override
+  String get settings_data_summary => 'Backups, library maintenance, cache';
+
+  @override
   String get settings_about_summary =>
       'Versão, atualizações, relatórios de erro';
 
