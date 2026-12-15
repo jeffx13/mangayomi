@@ -11407,6 +11407,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'All in white'**
   String get danmaku_white;
+
+  /// No description provided for @reload_chapter.
+  ///
+  /// In en, this message translates to:
+  /// **'Reload chapter'**
+  String get reload_chapter;
 }
 
 class _AppLocalizationsDelegate

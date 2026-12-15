@@ -1,5 +1,24 @@
 import 'package:mangayomi/services/reader/u_chap_data_preload.dart';
 
+/// Whether a strip showing [pages] from [first] to [last] has shown the end
+/// of the chapter [first] belongs to: something after its last page is in
+/// sight, or the strip is [atEnd]. A last page shorter than the screen never
+/// comes first, so the chapter it closes stayed unread. One that has not
+/// loaded yet has no end to see.
+bool chapterEndShown(
+  List<UChapDataPreload> pages,
+  int first,
+  int last, {
+  required bool atEnd,
+}) {
+  final chapter = pages[first].chapter?.id;
+  final lastPage = pages.lastIndexWhere(
+    (page) => !page.isTransitionPage && page.chapter?.id == chapter,
+  );
+  if (lastPage < 0 || pages[lastPage].loadedHeight == null) return false;
+  return last > lastPage || (last == lastPage && atEnd);
+}
+
 /// Represents a single on-screen spread in double-page mode.
 /// [firstIndex] is the primary page's index in the `pages` array.
 /// [secondIndex] is the optional paired page's index in the `pages` array.

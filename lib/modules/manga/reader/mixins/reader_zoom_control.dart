@@ -123,21 +123,47 @@ mixin ReaderZoomControl<T extends ConsumerStatefulWidget>
   }
 
   void updateZoomStateForIndex(int index) {
-    if (!mounted) return;
-    if (index != pageViewToActualIndexForZoom(currentZoomPageViewIndex ?? 0)) {
-      return;
+    if (index == pageViewToActualIndexForZoom(currentZoomPageViewIndex ?? 0)) {
+      updateZoomState();
     }
-    final controller = pageControllers[index];
-    if (controller == null) return;
+  }
+
+  /// Takes the zoom of the page on show, also once that is another page.
+  void updateZoomState() {
+    if (!mounted) return;
+    final zoomed = _isZoomed(currentZoomPageViewIndex ?? 0);
+    if (isCurrentPageZoomed != zoomed) {
+      setState(() => isCurrentPageZoomed = zoomed);
+    }
+  }
+
+  bool _isZoomed(int pageViewIndex) {
+    if (isDoublePageActiveForZoom) {
+      return (doublePageControllers[pageViewIndex]?.scale ?? 1) > 1.01;
+    }
+    final page = pageControllers[pageViewIndex];
+    if (page == null) return false;
     // A double tap's drag-to-zoom counts as zoomed so the PageView leaves
     // the drag to the image.
-    final bool isZoomed =
-        controller.scale > controller.minScale * 1.01 ||
-        controller.isQuickZooming;
-    if (isCurrentPageZoomed != isZoomed) {
-      setState(() {
-        isCurrentPageZoomed = isZoomed;
-      });
+    return page.scale > page.minScale * 1.01 || page.isQuickZooming;
+  }
+
+  /// Fits every page but the one on show to the screen again. For once the
+  /// pages are still: a zoomed one is in sight while it is turned.
+  void fitPagesLeft() {
+    final shown = currentZoomPageViewIndex;
+    for (final index in pageControllers.keys) {
+      if (index != shown && _isZoomed(index)) {
+        pageControllers[index]!.resetScaleAndCenter();
+      }
+    }
+    for (final MapEntry(key: index, value: spread)
+        in doublePageControllers.entries) {
+      if (index != shown && (spread.scale ?? 1) > 1.01) {
+        spread
+          ..scale = 1
+          ..position = Offset.zero;
+      }
     }
   }
 }

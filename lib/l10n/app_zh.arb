@@ -2250,5 +2250,6 @@
   "danmaku_outline_thin": "细",
   "danmaku_outline_thick": "粗",
   "danmaku_no_limit": "不限",
-  "danmaku_white": "统一为白色"
+  "danmaku_white": "统一为白色",
+  "reload_chapter": "重新加载章节"
 }

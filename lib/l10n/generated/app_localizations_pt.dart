@@ -6626,6 +6626,9 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get danmaku_white => 'All in white';
+
+  @override
+  String get reload_chapter => 'Reload chapter';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).

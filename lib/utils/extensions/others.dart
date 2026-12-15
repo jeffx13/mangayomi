@@ -78,29 +78,7 @@ extension UChapDataPreloadExtensions on UChapDataPreload {
   Future<String?> get getLocalFilePath async {
     if (isTransitionPage) return null;
     if (resolvedFilePath != null) return resolvedFilePath;
-    if (localImagePath != null) {
-      // Local image-folder page: this already IS a real file on disk, so
-      // just hand back its path directly rather than reading it into memory
-      // and writing it back out to a temp file for no reason.
-      return localImagePath;
-    }
-    if (archiveImage != null) {
-      final sourceKey = [
-        chapter?.id?.toString(),
-        chapter?.archivePath,
-        directory?.path,
-        chapter?.url,
-      ].whereType<String>().where((value) => value.isNotEmpty).join('|');
-      final baseName =
-          'mangayomi_archive_${keyToMd5(sourceKey)}_${index ?? pageIndex}';
-      final bytes = archiveImage!;
-      final tempFile = await cacheImageBytesToTempFile(
-        baseName: baseName,
-        extension: detectImageExtension(bytes),
-        bytesProvider: () => bytes,
-      );
-      return tempFile.path;
-    }
+    if (localImagePath != null) return localImagePath;
     if (isLocale == true && directory != null && index != null) {
       return (await findDownloadedPageFileAsync(directory!, index!))?.path;
     }
@@ -115,9 +93,7 @@ extension UChapDataPreloadExtensions on UChapDataPreload {
 
   Future<Uint8List?> get getImageBytes async {
     Uint8List? imageBytes;
-    if (archiveImage != null) {
-      imageBytes = archiveImage;
-    } else if (localImagePath != null) {
+    if (localImagePath != null) {
       imageBytes = await File(localImagePath!).readAsBytes();
     } else if (isLocale == true && directory != null && index != null) {
       final file = await findDownloadedPageFileAsync(directory!, index!);
@@ -142,11 +118,8 @@ extension UChapDataPreloadExtensions on UChapDataPreload {
     }
 
     final isLocale = data.isLocale!;
-    final archiveImage = data.archiveImage;
     return isLocale
-        ? archiveImage != null
-              ? MemoryImage(archiveImage)
-              : data.localImagePath != null
+        ? data.localImagePath != null
               ? FileImage(File(data.localImagePath!))
               // Only for a page made without its file, which getChapterPages
               // no longer does: this looks the file up on every build.

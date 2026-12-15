@@ -5,9 +5,9 @@ import 'package:mangayomi/providers/l10n_providers.dart';
 /// Auto-scroll play/pause button for continuous reading modes.
 ///
 /// Shows a play/pause button at the bottom-right corner when auto-scroll is enabled.
-/// Only visible in vertical/horizontal continuous modes.
+/// Only visible in the vertical continuous modes, the ones it runs in.
 class ReaderAutoScrollButton extends StatelessWidget {
-  /// Whether the current mode supports auto-scroll (continuous modes).
+  /// Whether the current mode supports auto-scroll.
   final bool isContinuousMode;
 
   /// Whether the UI is currently visible (hide button when UI is hidden).

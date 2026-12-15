@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/modules/reader_common/widgets/reader_interactive_region.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
+import 'package:mangayomi/services/reader/u_chap_data_preload.dart';
 import 'package:shiori/shiori.dart';
 
 /// A page on its way: the accent ring filling as the bytes arrive, the share
@@ -85,20 +86,37 @@ class _ReaderPageLoadingState extends State<ReaderPageLoading> {
   }
 }
 
+/// How a page that keeps failing has its chapter's pages fetched again: their
+/// links may no longer work. Null for a local title, which has no links.
+class ReloadChapter extends InheritedWidget {
+  const ReloadChapter({super.key, required this.reload, required super.child});
+
+  final VoidCallback? reload;
+
+  static VoidCallback? of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<ReloadChapter>()?.reload;
+
+  @override
+  bool updateShouldNotify(ReloadChapter oldWidget) =>
+      (reload == null) != (oldWidget.reload == null);
+}
+
 /// A page that would not load: what happened and the way to try again, on a
 /// card of its own so it reads on a white page as on a black one.
 ///
 /// The message used to be white text at 70 %, lost on a white or grey
 /// reader background.
 class ReaderPageError extends StatelessWidget {
-  const ReaderPageError({super.key, required this.onRetry});
+  const ReaderPageError({super.key, required this.page, required this.onRetry});
 
+  final UChapDataPreload page;
   final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
     final tokens = context.shiori;
     final l10n = context.l10n;
+    final reload = page.retried ? ReloadChapter.of(context) : null;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(ShioriSpace.s16),
@@ -121,12 +139,26 @@ class ReaderPageError extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: tokens.text.body.copyWith(color: tokens.color.fg),
                 ),
-                // The page's taps turn pages; the button keeps its own.
+                // The page's taps turn pages; the buttons keep their own.
                 ReaderInteractiveRegion(
-                  child: ShioriButton(
-                    icon: Symbols.refresh_rounded,
-                    label: l10n.retry,
-                    onPressed: onRetry,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: ShioriSpace.s8,
+                    children: [
+                      ShioriButton(
+                        icon: Symbols.refresh_rounded,
+                        label: l10n.retry,
+                        onPressed: () {
+                          page.retried = true;
+                          onRetry();
+                        },
+                      ),
+                      if (reload != null)
+                        ShioriButton.quiet(
+                          label: l10n.reload_chapter,
+                          onPressed: reload,
+                        ),
+                    ],
                   ),
                 ),
               ],

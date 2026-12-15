@@ -226,7 +226,6 @@ Future<void> _checkDownload(
               PageUrl('http://127.0.0.1:${server.port}/page/$i'),
           ],
           isLocaleList: [false, false],
-          archiveImages: [null, null],
           uChapDataPreload: [],
           localImagePaths: [null, null],
         ),

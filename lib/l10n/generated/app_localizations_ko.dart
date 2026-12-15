@@ -6418,4 +6418,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get danmaku_white => '모두 흰색';
+
+  @override
+  String get reload_chapter => '챕터 다시 불러오기';
 }

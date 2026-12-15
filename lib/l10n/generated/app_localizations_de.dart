@@ -6627,4 +6627,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get danmaku_white => 'All in white';
+
+  @override
+  String get reload_chapter => 'Reload chapter';
 }

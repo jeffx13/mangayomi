@@ -10,7 +10,6 @@ import 'package:mangayomi/services/reader/u_chap_data_preload.dart';
 import 'package:mangayomi/modules/manga/reader/widgets/transition_view_paged.dart';
 import 'package:mangayomi/modules/manga/reader/widgets/transition_view_vertical.dart';
 import 'package:mangayomi/modules/manga/reader/widgets/reader_page_states.dart';
-import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/utils/extensions/build_context_extensions.dart';
 import 'package:mangayomi/modules/manga/reader/subsampling_scale_image_view/subsampling_scale_image_view.dart';
 import 'package:mangayomi/modules/more/settings/reader/reader_screen.dart';
@@ -50,11 +49,8 @@ class DoublePageView extends StatefulWidget {
   final void Function(PhotoViewController controller, bool attached)?
   onControllerChanged;
 
-  /// Callback when an image finishes loading with its dimensions.
-  final void Function(int index, double width, double height)? onImageLoaded;
-
-  /// Callback when a wide single page is loaded.
-  final void Function(int index)? onWideSinglePageLoaded;
+  /// Callback when a page wider than tall is loaded.
+  final VoidCallback? onWidePageLoaded;
 
   const DoublePageView({
     super.key,
@@ -66,8 +62,7 @@ class DoublePageView extends StatefulWidget {
     this.scrollDirection = Axis.horizontal,
     this.onZoomChanged,
     this.onControllerChanged,
-    this.onImageLoaded,
-    this.onWideSinglePageLoaded,
+    this.onWidePageLoaded,
   });
 
   /// Creates a paged mode double page view.
@@ -79,8 +74,7 @@ class DoublePageView extends StatefulWidget {
     required this.scrollDirection,
     this.onZoomChanged,
     this.onControllerChanged,
-    this.onImageLoaded,
-    this.onWideSinglePageLoaded,
+    this.onWidePageLoaded,
   }) : isPagedMode = true,
        addTopPadding = false;
 
@@ -91,12 +85,11 @@ class DoublePageView extends StatefulWidget {
     required this.backgroundColor,
     this.onLongPressData,
     this.addTopPadding = true,
+    this.onWidePageLoaded,
   }) : isPagedMode = false,
        scrollDirection = Axis.vertical,
        onZoomChanged = null,
-       onControllerChanged = null,
-       onImageLoaded = null,
-       onWideSinglePageLoaded = null;
+       onControllerChanged = null;
 
   @override
   State<DoublePageView> createState() => _DoublePageViewState();
@@ -272,9 +265,7 @@ class _DoublePageViewState extends State<DoublePageView>
         for (final page in widget.pages)
           if (page != null)
             Flexible(
-              key: ValueKey(
-                'dp_page_${page.widgetKey(-1)}_${page.pageUrl?.url}',
-              ),
+              key: ValueKey('dp_page_${page.widgetKey}_${page.pageUrl?.url}'),
               child: _buildPageImage(page),
             ),
       ],
@@ -282,7 +273,6 @@ class _DoublePageViewState extends State<DoublePageView>
   }
 
   Widget _buildPageImage(UChapDataPreload pageData) {
-    final l10n = l10nLocalizations(context)!;
     final onLongPress = widget.onLongPressData ?? (_) {};
 
     return ImageViewVertical(
@@ -292,11 +282,7 @@ class _DoublePageViewState extends State<DoublePageView>
       onImageLoaded: (width, height) {
         pageData.loadedWidth = width;
         pageData.loadedHeight = height;
-        final idx = pageData.index ?? 0;
-        widget.onImageLoaded?.call(idx, width, height);
-        if (width > height) {
-          widget.onWideSinglePageLoaded?.call(idx);
-        }
+        if (width > height) widget.onWidePageLoaded?.call();
       },
       loadStateChanged: (state) {
         switch (state.loadState) {
@@ -305,7 +291,7 @@ class _DoublePageViewState extends State<DoublePageView>
           case LoadState.completed:
             return _buildCompletedState(state);
           case LoadState.failed:
-            return _buildFailedState(state, l10n);
+            return _buildFailedState(state, pageData);
         }
       },
     );
@@ -329,11 +315,11 @@ class _DoublePageViewState extends State<DoublePageView>
     return null; // Affiche l'image via MinSubsamplingImage
   }
 
-  Widget _buildFailedState(SubsamplingImageState state, dynamic l10n) {
+  Widget _buildFailedState(SubsamplingImageState state, UChapDataPreload page) {
     return Container(
       color: getBackgroundColor(widget.backgroundColor),
       height: context.height(0.8),
-      child: ReaderPageError(onRetry: state.reLoadImage),
+      child: ReaderPageError(page: page, onRetry: state.reLoadImage),
     );
   }
 }

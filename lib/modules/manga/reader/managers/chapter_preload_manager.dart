@@ -1,31 +1,19 @@
-import 'dart:async';
 import 'dart:collection';
+import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/services/reader/u_chap_data_preload.dart';
 import 'package:mangayomi/services/get_chapter_pages.dart';
 
-/// Manages the preloading and memory of chapters in the manga reader.
-///
-/// Supports bidirectional preloading (previous + next chapters) following
-/// adjacent chapters are loaded proactively and their
-/// pages are seamlessly merged into the reader's page list.
+/// The manga reader's pages: the chapter it opened on, then the ones read
+/// into, each after a transition page.
 class ChapterPreloadManager {
   /// The list of preloaded chapter data
   final List<UChapDataPreload> _pages = [];
 
-  /// Set of chapter IDs currently in memory
-  final Set<String> _loadedChapterIds = {};
-
-  /// Queue of chapter IDs in order of loading (for LRU eviction)
-  final Queue<String> _chapterLoadOrder = Queue();
-
-  /// Set of chapter IDs whose page data has been evicted (image/archive data
-  /// cleared but the pages themselves still sit in [_pages]). Lets callers
-  /// cheaply check "does this chapter need a reload?" in O(1) instead of
-  /// scanning every page of the chapter looking for cleared data.
-  final Set<String> _evictedChapterIds = {};
+  /// The chapters whose pages are in [_pages], in its order.
+  final List<String> _chapterIds = [];
 
   bool _isPreloadingNext = false;
 
@@ -38,25 +26,20 @@ class ChapterPreloadManager {
   /// Returns `true` if pages from [chapter] are already in memory.
   bool isChapterLoaded(Chapter? chapter) {
     final id = _getChapterIdentifier(chapter);
-    return id != null && _loadedChapterIds.contains(id);
+    return id != null && _chapterIds.contains(id);
   }
 
   /// Initializes the manager with the first chapter's pages.
   void initialize(List<UChapDataPreload> initialPages) {
     _pages.clear();
-    _loadedChapterIds.clear();
-    _chapterLoadOrder.clear();
-    _evictedChapterIds.clear();
+    _chapterIds.clear();
 
     _pages.addAll(initialPages);
 
     // Track the initial chapter
     if (initialPages.isNotEmpty) {
       final chapterId = _getChapterIdentifier(initialPages.first.chapter);
-      if (chapterId != null) {
-        _loadedChapterIds.add(chapterId);
-        _chapterLoadOrder.add(chapterId);
-      }
+      if (chapterId != null) _chapterIds.add(chapterId);
     }
 
     if (kDebugMode) {
@@ -83,6 +66,21 @@ class ChapterPreloadManager {
   }
 
   // ── Next-chapter preloading (append) ──
+
+  /// Ends the pages with the way on to [next], whose own pages did not load:
+  /// its button opens that chapter, where they can be tried again. False when
+  /// it is there already.
+  bool addNextChapterTransition(Chapter currentChapter, Chapter next) {
+    if (_pages.isEmpty || _pages.last.isTransitionPage) return false;
+    _pages.add(
+      createTransitionPage(
+        currentChapter: currentChapter,
+        nextChapter: next,
+        mangaName: currentChapter.manga.value?.name ?? '',
+      ),
+    );
+    return true;
+  }
 
   /// Preloads the next chapter's pages by appending them.
   ///
@@ -117,7 +115,7 @@ class ChapterPreloadManager {
       }
 
       final chapterId = _getChapterIdentifier(firstPage.chapter);
-      if (chapterId != null && _loadedChapterIds.contains(chapterId)) {
+      if (chapterId != null && _chapterIds.contains(chapterId)) {
         if (kDebugMode) {
           debugPrint(
             '[ChapterPreload] Next chapter already loaded: $chapterId',
@@ -126,37 +124,25 @@ class ChapterPreloadManager {
         return false;
       }
 
-      // Create transition page
-      final transitionPage = createTransitionPage(
-        currentChapter: currentChapter,
-        nextChapter: firstPage.chapter,
-        mangaName: currentChapter.manga.value?.name ?? '',
-      );
+      addNextChapterTransition(currentChapter, firstPage.chapter!);
 
       // Update page indices for new pages
-      final startIndex = _pages.length + 1;
+      final startIndex = _pages.length;
       final newPages = chapterData.uChapDataPreload.asMap().entries.map((
         entry,
       ) {
         return entry.value..pageIndex = startIndex + entry.key;
       }).toList();
 
-      // Add to pages list
-      _pages.add(transitionPage);
       _pages.addAll(newPages);
-
-      // Track the new chapter
-      if (chapterId != null) {
-        _loadedChapterIds.add(chapterId);
-        _chapterLoadOrder.add(chapterId);
-      }
+      if (chapterId != null) _chapterIds.add(chapterId);
 
       if (kDebugMode) {
         debugPrint(
           '[ChapterPreload] Appended ${newPages.length} pages from next chapter',
         );
         debugPrint(
-          '[ChapterPreload] Total pages: ${_pages.length}, Chapters: ${_loadedChapterIds.length}',
+          '[ChapterPreload] Total pages: ${_pages.length}, Chapters: ${_chapterIds.length}',
         );
       }
 
@@ -189,14 +175,6 @@ class ChapterPreloadManager {
     return true;
   }
 
-  /// Returns `true` if [chapter]'s pages were evicted and still need a
-  /// reload before they can render. O(1) - use this to skip the more
-  /// expensive per-page scan in the common case where nothing was evicted.
-  bool isChapterEvicted(Chapter? chapter) {
-    final id = _getChapterIdentifier(chapter);
-    return id != null && _evictedChapterIds.contains(id);
-  }
-
   /// Gets a unique identifier for a chapter.
   String? _getChapterIdentifier(Chapter? chapter) {
     if (chapter == null) return null;
@@ -210,97 +188,87 @@ class ChapterPreloadManager {
     return 'id:${chapter.id}';
   }
 
-  /// Evicts old chapters when the loaded chapters exceed the threshold.
-  /// Returns the indices of the pages that were evicted.
-  List<int> evictOldChapters(Chapter currentChapter) {
-    final currentId = _getChapterIdentifier(currentChapter);
-    if (currentId == null) return [];
-
-    // _chapterLoadOrder is already maintained incrementally in the same
-    // left-to-right order chapters appear in _pages (appended on next-chapter
-    // preload, prepended on prev-chapter preload, pruned on eviction) - reuse
-    // it directly instead of re-deriving the same ordering with a full O(N)
-    // scan over every page on every call.
-    final loadedIdsInOrder = _chapterLoadOrder.toList();
-
-    final currentIndex = loadedIdsInOrder.indexOf(currentId);
-    if (currentIndex == -1) return [];
-
-    final idsToKeep = <String>{currentId};
-    if (currentIndex - 1 >= 0) {
-      idsToKeep.add(loadedIdsInOrder[currentIndex - 1]);
+  /// Lets go of the decoded pictures of every chapter but [currentChapter]
+  /// and the ones beside it. Their pages stay, and decode again when shown.
+  void evictOldChapters(Chapter currentChapter) {
+    final current = _chapterIds.indexOf(
+      _getChapterIdentifier(currentChapter) ?? '',
+    );
+    if (current < 0 || _chapterIds.length < 3) return;
+    final kept = {
+      for (var i = current - 1; i <= current + 1; i++)
+        if (i >= 0 && i < _chapterIds.length) _chapterIds[i],
+    };
+    for (final page in _pages) {
+      if (page.isTransitionPage ||
+          kept.contains(_getChapterIdentifier(page.chapter))) {
+        continue;
+      }
+      _release(page);
+      page.resolvedFilePath = null;
     }
-    if (currentIndex + 1 < loadedIdsInOrder.length) {
-      idsToKeep.add(loadedIdsInOrder[currentIndex + 1]);
-    }
+  }
 
-    final evictedIndices = <int>[];
-    final idsToEvict = _loadedChapterIds.difference(idsToKeep);
-    if (idsToEvict.isEmpty) return [];
+  void _release(UChapDataPreload page) {
+    page.decodedImage?.dispose();
+    page.decodedImage = null;
+  }
 
-    // Single linear pass over pages to evict old chapters in O(N)
-    for (int i = 0; i < _pages.length; i++) {
+  /// Puts the parts [cuts] of the page at [index] in its place: the halves of
+  /// a wide page, the slices of a tall one.
+  void cutPage(int index, List<Rect> cuts) {
+    if (index < 0 || index >= _pages.length || cuts.isEmpty) return;
+    final page = _pages[index];
+    _release(page);
+    _pages.replaceRange(index, index + 1, [
+      for (final cut in cuts) page.recut(cut, cut.size),
+    ]);
+    _renumber();
+  }
+
+  /// Puts every page cut in parts back together.
+  void joinCutPages() {
+    final joined = <UChapDataPreload>[];
+    for (var i = 0; i < _pages.length; i++) {
       final page = _pages[i];
-      if (page.isTransitionPage || page.chapter == null) continue;
-      final id = _getChapterIdentifier(page.chapter);
-      if (id != null && idsToEvict.contains(id)) {
-        if (kDebugMode) {
-          debugPrint('[ChapterPreload] Evicting chapter page index $i for $id');
-        }
-        page.archiveImage = null;
-        page.decodedImage?.dispose();
-        page.decodedImage = null;
-        page.resolvedFilePath = null;
-        evictedIndices.add(i);
+      var rect = page.srcRect;
+      if (rect == null) {
+        joined.add(page);
+        continue;
       }
-    }
-
-    _loadedChapterIds.removeAll(idsToEvict);
-    _chapterLoadOrder.removeWhere((id) => idsToEvict.contains(id));
-    _evictedChapterIds.addAll(idsToEvict);
-
-    return evictedIndices;
-  }
-
-  /// Marks a chapter as loaded again (used after reloading evicted pages).
-  void markChapterAsLoaded(Chapter chapter) {
-    final chapterId = _getChapterIdentifier(chapter);
-    if (chapterId != null) {
-      _loadedChapterIds.add(chapterId);
-      if (!_chapterLoadOrder.contains(chapterId)) {
-        _chapterLoadOrder.add(chapterId);
+      _release(page);
+      while (i + 1 < _pages.length &&
+          _pages[i + 1].srcRect != null &&
+          _pages[i + 1].index == page.index &&
+          _pages[i + 1].chapter?.id == page.chapter?.id) {
+        _release(_pages[++i]);
+        rect = rect!.expandToInclude(_pages[i].srcRect!);
       }
-      _evictedChapterIds.remove(chapterId);
+      joined.add(page.recut(null, rect!.size));
     }
-  }
-
-  /// Splits a single page into two pages dynamically.
-  void splitPage(int index, UChapDataPreload page1, UChapDataPreload page2) =>
-      replacePage(index, [page1, page2]);
-
-  /// Puts [parts] in place of the page at [index], as when a page is split.
-  void replacePage(int index, List<UChapDataPreload> parts) {
-    if (index < 0 || index >= _pages.length || parts.isEmpty) return;
-    _pages[index].decodedImage?.dispose();
-    _pages[index].decodedImage = null;
+    if (joined.length == _pages.length) return;
     _pages
-      ..removeAt(index)
-      ..insertAll(index, parts);
-    // Every page after the split moved down.
-    for (int i = index; i < _pages.length; i++) {
-      _pages[i].pageIndex = i;
+      ..clear()
+      ..addAll(joined);
+    _renumber();
+  }
+
+  void _renumber() {
+    for (final (i, page) in _pages.indexed) {
+      page.pageIndex = i;
     }
   }
 
-  /// Drops the decoded pixels and measured size of every whole page, as when
-  /// a setting changes how pages are decoded. Pages on screen decode again.
+  /// Drops the decoded pixels and the sizes of every page, as when a setting
+  /// changes how pages are decoded. Pages on screen decode again.
   void forgetDecodedPages() {
     for (final page in _pages) {
-      if (page.isTransitionPage || page.srcRect != null) continue;
-      page.decodedImage?.dispose();
-      page.decodedImage = null;
-      page.loadedWidth = null;
-      page.loadedHeight = null;
+      if (page.isTransitionPage) continue;
+      _release(page);
+      page
+        ..loadedWidth = null
+        ..loadedHeight = null
+        ..imageSize = null;
     }
   }
 
@@ -313,9 +281,7 @@ class ChapterPreloadManager {
       page.resolvedFilePath = null;
     }
     _pages.clear();
-    _loadedChapterIds.clear();
-    _chapterLoadOrder.clear();
-    _evictedChapterIds.clear();
+    _chapterIds.clear();
 
     if (kDebugMode) {
       debugPrint('[ChapterPreload] Disposed');

@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:typed_data';
 import 'dart:ui';
 
 import 'package:mangayomi/models/chapter.dart';
@@ -12,7 +11,6 @@ class UChapDataPreload {
   Directory? directory;
   PageUrl? pageUrl;
   bool? isLocale;
-  Uint8List? archiveImage;
   int? index;
   GetChapterPagesModel? chapterUrlModel;
   int? pageIndex;
@@ -22,17 +20,20 @@ class UChapDataPreload {
   bool? isLastChapter;
   Rect? srcRect;
 
-  /// The real on-disk path of this page, when it exists as a file of its
-  /// own: a page of a local image folder, or a downloaded page. When set, the
-  /// page is shown from it as it is, with no lookup and no copy to a temp
-  /// file - [getLocalFilePath] returns it directly. Null for everything else
-  /// (archive-file entries, remote pages), which have no single real file
-  /// they can point to up front.
+  /// The file this page is: one of a local folder, of an unpacked archive or
+  /// of a download. Null for a page of the source's.
   String? localImagePath;
 
   /// Cached rendered dimensions (set after image first loads)
   double? loadedHeight;
   double? loadedWidth;
+
+  /// The whole picture's size in pixels, once it is known: what it is cut by.
+  Size? imageSize;
+
+  /// Whether Retry was pressed on this page. Failing again, it offers to
+  /// fetch the chapter's pages anew, for links that no longer work.
+  bool retried = false;
 
   Image? _decodedImage;
 
@@ -76,7 +77,6 @@ class UChapDataPreload {
     this.directory,
     this.pageUrl,
     this.isLocale,
-    this.archiveImage,
     this.index,
     this.chapterUrlModel,
     this.pageIndex, {
@@ -90,13 +90,32 @@ class UChapDataPreload {
 
   /// Identifies this page among its neighbours in a list or page view, for
   /// widget keys. The parts of a split page (the halves of a wide one, the
-  /// slices of a tall one) share [index] and only differ by [srcRect].
-  String widgetKey(int fallbackIndex) {
-    final half = srcRect == null
+  /// slices of a tall one) share [index] and only differ by [srcRect]; the
+  /// transition page after a chapter has no [index].
+  String get widgetKey {
+    final part = srcRect == null
         ? ''
         : '-${srcRect!.left.round()}-${srcRect!.top.round()}';
-    return '${chapter?.id ?? "trans"}-${index ?? fallbackIndex}$half';
+    return '${chapter?.id}-${index ?? "end"}$part';
   }
+
+  /// This page again, cut to [rect] or whole, [size] in pixels.
+  UChapDataPreload recut(Rect? rect, Size size) =>
+      UChapDataPreload(
+          chapter,
+          directory,
+          pageUrl,
+          isLocale,
+          index,
+          chapterUrlModel,
+          pageIndex,
+          srcRect: rect,
+          localImagePath: localImagePath,
+        )
+        ..resolvedFilePath = resolvedFilePath
+        ..loadedWidth = size.width
+        ..loadedHeight = size.height
+        ..imageSize = rect == null ? size : null;
 
   UChapDataPreload.transition({
     required Chapter currentChapter,
@@ -109,7 +128,6 @@ class UChapDataPreload {
        directory = null,
        pageUrl = null,
        isLocale = null,
-       archiveImage = null,
        index = null,
        chapterUrlModel = null,
        srcRect = null,

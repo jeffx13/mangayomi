@@ -70,9 +70,12 @@ class ChapterCache {
 
   /// Retrieves the cached page list for [chapter], if present.
   ///
-  /// Returns `null` if the cache file is missing, corrupt or older than
-  /// [maxAge].
-  Future<List<PageUrl>?> getPageListFromCache(Chapter chapter) async {
+  /// Returns `null` if the cache file is missing, corrupt or, unless [stale]
+  /// will do, older than [maxAge].
+  Future<List<PageUrl>?> getPageListFromCache(
+    Chapter chapter, {
+    bool stale = false,
+  }) async {
     try {
       final file = await _getCacheFile(chapter);
       if (!await file.exists()) {
@@ -87,7 +90,8 @@ class ChapterCache {
 
       final stamp = decoded['timestamp'];
       if (stamp is! int ||
-          now().millisecondsSinceEpoch - stamp > maxAge.inMilliseconds) {
+          (!stale &&
+              now().millisecondsSinceEpoch - stamp > maxAge.inMilliseconds)) {
         return null;
       }
 
@@ -163,6 +167,22 @@ class ChapterCache {
 
   /// Maximum cache size on disk (100 MB).
   static const int maxCacheSizeBytes = 100 * 1024 * 1024;
+
+  /// Has the source asked for [chapter]'s pages at its next opening. The list
+  /// stays, for when the source does not answer.
+  Future<void> expire(Chapter chapter) async {
+    try {
+      final file = await _getCacheFile(chapter);
+      if (!await file.exists()) return;
+      final list = jsonDecode(await file.readAsString()) as Map;
+      await file.writeAsString(
+        jsonEncode({...list, 'timestamp': 0}),
+        flush: true,
+      );
+    } catch (error, stackTrace) {
+      recordError(error, stack: stackTrace, source: 'chapter_cache');
+    }
+  }
 
   /// Removes the cached page list for [chapter].
   Future<void> remove(Chapter chapter) async {

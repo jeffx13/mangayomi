@@ -78,6 +78,9 @@ class _ImageViewPagedState extends ConsumerState<ImageViewPaged> {
     }
     if (widget.isVisible && !oldWidget.isVisible) {
       _checkLandscapeZoom();
+    } else if (!widget.isVisible) {
+      // Zoomed again when it is turned back to.
+      _hasLandscapeZoomed = false;
     }
   }
 
@@ -86,9 +89,6 @@ class _ImageViewPagedState extends ConsumerState<ImageViewPaged> {
     final url = widget.data.pageUrl?.url.trim().toLowerCase() ?? '';
     if (url.contains('.gif')) {
       isAnimated = true;
-    } else if (widget.data.archiveImage != null &&
-        widget.data.archiveImage!.length > 5) {
-      if (isGifImage(widget.data.archiveImage!)) isAnimated = true;
     } else if (widget.data.localImagePath != null) {
       // Local image-folder page: sniff the real file's bytes directly rather
       // than trusting its extension.
@@ -303,6 +303,7 @@ class _ImageViewPagedState extends ConsumerState<ImageViewPaged> {
           return SizedBox(
             height: context.height(0.8),
             child: ReaderPageError(
+              page: widget.data,
               onRetry: () async {
                 await image.evict();
                 if (mounted) setState(() => _animatedRetry++);

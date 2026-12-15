@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,7 +8,6 @@ import 'package:mangayomi/modules/manga/reader/image_view_paged.dart';
 import 'package:mangayomi/modules/manga/reader/image_view_webtoon.dart';
 import 'package:mangayomi/modules/manga/reader/subsampling_scale_image_view/subsampling_scale_image_view.dart'
     as ssiv;
-import 'package:mangayomi/services/reader/tall_image_slices.dart';
 import 'package:mangayomi/services/reader/u_chap_data_preload.dart';
 import 'package:mangayomi/modules/manga/reader/utils/reader_page_index_math.dart';
 import 'package:mangayomi/modules/manga/reader/utils/webtoon_scroll_physics.dart';
@@ -41,13 +41,9 @@ class ReaderPageContent extends ConsumerWidget {
   final int initialScrollIndex;
 
   /// The page currently shown by the paged PageView, for the single-page
-  /// branch's `isVisible` check.
-  final int currentPageViewIndex;
-
-  /// Total pages as seen by the page-view controller (halved in double-page
-  /// mode) - depends on state (double-page toggle, singleFirst setting) that
-  /// lives on the caller, so it is passed in rather than recomputed here.
-  final int pageViewPageCount;
+  /// branch's `isVisible` check. Listened to: a turned page does not rebuild
+  /// this widget.
+  final ValueListenable<int?> currentPageViewIndex;
 
   final bool isReverseHorizontal;
   final bool isCurrentPageZoomed;
@@ -63,20 +59,23 @@ class ReaderPageContent extends ConsumerWidget {
   final ssiv.SubsamplingScaleImageViewController Function(int index)
   pageControllerFor;
 
-  final void Function(int index, double width, double height) onWidePage;
+  /// Told the size of a page in pixels, from its file or once it is decoded;
+  /// true when the page was cut in parts and is gone.
+  final bool Function(UChapDataPreload page, double width, double height)
+  onPageSize;
+  final VoidCallback onPageImageLoaded;
 
-  /// A page read top to bottom loaded much taller than wide.
-  final void Function(int index, double width, double height) onTallPage;
-  final void Function(int index) onPageImageLoaded;
+  /// A page of a spread loaded wider than tall: it stands alone, and the
+  /// pages after it pair anew.
+  final VoidCallback onWidePageLoaded;
 
-  /// A single page's image finished loading wider than tall; the caller
-  /// schedules a delayed rebuild once the layout has had a chance to settle.
-  final void Function(int index) onWideSinglePageLoaded;
+  /// The strip was scrolled by dragging the zoomed page past its edge.
+  final VoidCallback onUserScroll;
 
   final void Function(int index, bool zoomed) onDoublePageZoomChanged;
   final void Function(int index, PhotoViewController controller, bool attached)
   onDoublePageControllerChanged;
-  final Future<void> Function(int index) onPageChanged;
+  final ValueChanged<int> onPageChanged;
 
   const ReaderPageContent({
     super.key,
@@ -88,7 +87,6 @@ class ReaderPageContent extends ConsumerWidget {
     required this.pagePreloadAmount,
     required this.initialScrollIndex,
     required this.currentPageViewIndex,
-    required this.pageViewPageCount,
     required this.isReverseHorizontal,
     required this.isCurrentPageZoomed,
     required this.listController,
@@ -96,10 +94,10 @@ class ReaderPageContent extends ConsumerWidget {
     required this.extendedController,
     required this.scrollDirection,
     required this.pageControllerFor,
-    required this.onWidePage,
-    required this.onTallPage,
+    required this.onPageSize,
     required this.onPageImageLoaded,
-    required this.onWideSinglePageLoaded,
+    required this.onWidePageLoaded,
+    required this.onUserScroll,
     required this.onDoublePageZoomChanged,
     required this.onDoublePageControllerChanged,
     required this.onPageChanged,
@@ -108,13 +106,6 @@ class ReaderPageContent extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final bool isHorizontalContinuous = readerMode.isHorizontalContinuous;
-    // Cropping borders reads the whole image to find them, and reports the
-    // cropped size, which a slice cannot be cut from.
-    bool splitsTallPages() =>
-        !isHorizontalContinuous &&
-        pageMode != PageMode.doublePage &&
-        ref.read(splitTallImagesStateProvider) &&
-        !ref.read(cropBordersStateProvider);
 
     if (readerMode.isContinuous) {
       return ImageViewWebtoon(
@@ -150,24 +141,19 @@ class ReaderPageContent extends ConsumerWidget {
         doubleTapZoomEnabled: ref.watch(
           webtoonDoubleTapZoomEnabledStateProvider,
         ),
-        onImageLoaded: (index, width, height) {
-          if (ref.read(splitWidePagesStateProvider) && width > height * 1.2) {
-            onWidePage(index, width, height);
-          } else if (splitsTallPages()) {
-            onTallPage(index, width, height);
-          }
-          onPageImageLoaded(index);
-        },
-        onImageSize: (index, width, height) {
-          if (!splitsTallPages() || tallImageSlices(width, height).isEmpty) {
-            return false;
-          }
-          onTallPage(index, width, height);
-          return true;
-        },
+        onPageSize: onPageSize,
+        onPageImageLoaded: onPageImageLoaded,
+        onWidePageLoaded: onWidePageLoaded,
+        onUserScroll: onUserScroll,
       );
     }
 
+    final spreads = pageMode == PageMode.doublePage
+        ? ReaderPageIndexMath.buildSpreads(
+            pages,
+            singleFirst: ref.watch(doublePageSingleFirstPageStateProvider),
+          )
+        : null;
     return TweenAnimationBuilder<Color?>(
       tween: ColorTween(
         end: getBackgroundColor(backgroundColor) ?? context.shiori.color.ink0,
@@ -180,7 +166,7 @@ class ReaderPageContent extends ConsumerWidget {
           child: animChild,
         );
       },
-      child: (pageMode == PageMode.doublePage && !isHorizontalContinuous)
+      child: spreads != null
           ? PageView.builder(
               // Builds the spread on either side too, so it decodes while this
               // one is read, as single pages do below.
@@ -188,23 +174,17 @@ class ReaderPageContent extends ConsumerWidget {
               controller: extendedController,
               scrollDirection: scrollDirection,
               reverse: isReverseHorizontal,
-              physics: isCurrentPageZoomed
-                  ? const NeverScrollableScrollPhysics()
-                  : const ClampingScrollPhysics(),
+              // Zoomed too: the spread keeps the drags that still move it,
+              // and one from its edge turns the page.
+              physics: const ClampingScrollPhysics(),
               itemBuilder: (context, index) {
-                final singleFirst = ref.watch(
-                  doublePageSingleFirstPageStateProvider,
-                );
-                final spreads = ReaderPageIndexMath.buildSpreads(
-                  pages,
-                  singleFirst: singleFirst,
-                );
-                final spread = index < spreads.length ? spreads[index] : null;
-                final index1 = spread?.firstIndex ?? index * 2;
-                final index2 = spread?.secondIndex;
+                final DoublePageSpread(
+                  firstIndex: index1,
+                  secondIndex: index2,
+                ) = spreads[index];
                 final List<UChapDataPreload?> pageList = [
-                  if (index1 < pages.length) pages[index1],
-                  if (index2 != null && index2 < pages.length) pages[index2],
+                  pages[index1],
+                  if (index2 != null) pages[index2],
                 ];
                 return DoublePageView.paged(
                   key: ValueKey('spread_${index}_${index1}_$index2'),
@@ -219,13 +199,7 @@ class ReaderPageContent extends ConsumerWidget {
                   onControllerChanged: (controller, attached) {
                     onDoublePageControllerChanged(index, controller, attached);
                   },
-                  onImageLoaded: (pIdx, width, height) {
-                    if (ref.read(splitWidePagesStateProvider) &&
-                        width > height * 1.2) {
-                      onWidePage(pIdx, width, height);
-                    }
-                  },
-                  onWideSinglePageLoaded: onWideSinglePageLoaded,
+                  onWidePageLoaded: onWidePageLoaded,
                   onLongPressData: (datas) {
                     ImageActionsDialog.show(
                       context: context,
@@ -235,7 +209,7 @@ class ReaderPageContent extends ConsumerWidget {
                   },
                 );
               },
-              itemCount: pageViewPageCount,
+              itemCount: spreads.length,
               onPageChanged: onPageChanged,
             )
           : PageView.builder(
@@ -247,22 +221,27 @@ class ReaderPageContent extends ConsumerWidget {
               controller: extendedController,
               scrollDirection: scrollDirection,
               reverse: isReverseHorizontal,
+              // A zoomed page moves the view itself once a drag leaves its
+              // edge, and the view then stops at its ends as it does unzoomed.
               physics: isCurrentPageZoomed
-                  ? const NeverScrollableScrollPhysics()
+                  ? const NeverScrollableScrollPhysics(
+                      parent: ClampingScrollPhysics(),
+                    )
                   : const ClampingScrollPhysics(),
               itemBuilder: (BuildContext context, int index) {
                 final page = pages[index];
-                return ReaderPagedItem(
-                  key: ValueKey('paged-${page.widgetKey(index)}'),
-                  index: index,
-                  page: page,
-                  chapter: chapter,
-                  pageController: extendedController,
-                  controller: pageControllerFor(index),
-                  isVisible: index == currentPageViewIndex,
-                  backgroundColor: backgroundColor,
-                  onWidePage: onWidePage,
-                  onWideSinglePageLoaded: onWideSinglePageLoaded,
+                return ValueListenableBuilder(
+                  key: ValueKey('paged-${page.widgetKey}'),
+                  valueListenable: currentPageViewIndex,
+                  builder: (context, shown, _) => ReaderPagedItem(
+                    page: page,
+                    chapter: chapter,
+                    pageController: extendedController,
+                    controller: pageControllerFor(index),
+                    isVisible: index == shown,
+                    backgroundColor: backgroundColor,
+                    onPageSize: onPageSize,
+                  ),
                 );
               },
               itemCount: pages.length,
@@ -274,32 +253,29 @@ class ReaderPageContent extends ConsumerWidget {
 
 /// A single page in the (non-double-page) paged PageView: a transition page,
 /// or a zoomable [ImageViewPaged] with its own loading/error/retry states.
-class ReaderPagedItem extends ConsumerWidget {
-  final int index;
+class ReaderPagedItem extends StatelessWidget {
   final UChapDataPreload page;
   final Chapter chapter;
   final PageController pageController;
   final ssiv.SubsamplingScaleImageViewController controller;
   final bool isVisible;
   final BackgroundColor backgroundColor;
-  final void Function(int index, double width, double height) onWidePage;
-  final void Function(int index) onWideSinglePageLoaded;
+  final bool Function(UChapDataPreload page, double width, double height)
+  onPageSize;
 
   const ReaderPagedItem({
     super.key,
-    required this.index,
     required this.page,
     required this.chapter,
     required this.pageController,
     required this.controller,
     required this.isVisible,
     required this.backgroundColor,
-    required this.onWidePage,
-    required this.onWideSinglePageLoaded,
+    required this.onPageSize,
   });
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     if (page.isTransitionPage) return TransitionViewPaged(data: page);
 
     return ImageViewPaged(
@@ -307,14 +283,8 @@ class ReaderPagedItem extends ConsumerWidget {
       pageController: pageController,
       controller: controller,
       isVisible: isVisible,
-      onImageLoaded: (width, height) {
-        if (ref.read(splitWidePagesStateProvider) && width > height * 1.2) {
-          onWidePage(index, width.toDouble(), height.toDouble());
-        }
-        if (width > height) {
-          onWideSinglePageLoaded(index);
-        }
-      },
+      onImageLoaded: (width, height) =>
+          onPageSize(page, width.toDouble(), height.toDouble()),
       loadStateChanged: (state) {
         if (state.loadState == ssiv.LoadState.loading) {
           final ImageChunkEvent? loadingProgress = state.loadingProgress;
@@ -339,7 +309,7 @@ class ReaderPagedItem extends ConsumerWidget {
                 getBackgroundColor(backgroundColor) ??
                 context.shiori.color.ink0,
             height: context.height(0.8),
-            child: ReaderPageError(onRetry: state.reLoadImage),
+            child: ReaderPageError(page: page, onRetry: state.reLoadImage),
           );
         }
         return const SizedBox.shrink();

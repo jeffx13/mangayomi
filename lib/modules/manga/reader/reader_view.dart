@@ -10,7 +10,7 @@ import 'package:mangayomi/modules/manga/reader/subsampling_scale_image_view/subs
     as ssiv;
 import 'package:mangayomi/services/volume_keys.dart';
 import 'package:mangayomi/modules/more/settings/reader/reader_screen.dart'
-    show getReaderModeName;
+    show getBackgroundColor, getReaderModeName;
 import 'package:mangayomi/modules/reader_common/utils/reader_orientation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -29,11 +29,13 @@ import 'package:mangayomi/modules/manga/reader/services/page_navigation_service.
 import 'package:mangayomi/modules/manga/reader/mixins/reader_memory_management.dart';
 import 'package:mangayomi/modules/manga/reader/mixins/reader_prefetch_mixin.dart';
 import 'package:mangayomi/modules/manga/reader/mixins/reader_zoom_control.dart';
+import 'package:mangayomi/modules/reader_common/widgets/btn_chapter_list_dialog.dart';
 import 'package:mangayomi/modules/reader_common/widgets/reader_app_bar.dart';
 import 'package:mangayomi/modules/manga/reader/widgets/reader_auto_scroll_sheet.dart';
 import 'package:mangayomi/modules/manga/reader/widgets/reader_bottom_bar.dart';
 import 'package:mangayomi/modules/manga/reader/widgets/reader_overlays.dart';
 import 'package:mangayomi/modules/manga/reader/widgets/reader_page_content.dart';
+import 'package:mangayomi/modules/manga/reader/widgets/reader_page_states.dart';
 import 'package:mangayomi/modules/manga/reader/widgets/reader_settings_modal.dart';
 import 'package:mangayomi/modules/manga/reader/widgets/reader_slider_preview_overlay.dart';
 import 'package:mangayomi/modules/reader_common/widgets/auto_scroll_button.dart';
@@ -123,8 +125,6 @@ class _MangaChapterPageGalleryState
   Orientation? get lastKnownOrientation => _lastOrientation;
   @override
   int? get currentDoublePageViewIndex => _currentIndex;
-  @override
-  int get currentDoublePageDisplayIndex => _currentPageDisplayIndex.value;
 
   @override
   ScrollController get inputContinuousScrollController =>
@@ -137,31 +137,33 @@ class _MangaChapterPageGalleryState
   @override
   ReaderController get activeReaderControllerForPrefetch => _readerController;
   @override
-  int? get currentPrefetchPageViewIndex => _currentIndex;
+  int get readIndexForPrefetch => _readIndex;
   @override
   bool get isReverseHorizontalForPrefetch => _isReverseHorizontal;
   @override
   bool get isDoublePageActiveForPrefetch => isDoublePageActive;
   @override
-  int pageViewToActualIndexSyncForPrefetch(int pageViewIndex) =>
-      pageViewToActualIndexSync(pageViewIndex);
+  bool get isVerticalStripForPrefetch => _cachedReaderMode.isVerticalContinuous;
 
-  /// The paged view stays where it was, now on the page before the one read:
-  /// it is moved on once it has the pages put in.
   @override
-  void onPagesInsertedBeforeCurrent(int count) {
-    if (_cachedReaderMode.isContinuous || isDoublePageActive) return;
-    final index = _currentIndex;
-    if (index == null) return;
-    final target = index + count;
-    _currentIndex = target;
-    _currentPageViewIndex.value = target;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || _currentIndex != target) return;
-      if (_extendedController.hasClients) {
-        _extendedController.jumpToPage(target);
+  void onPageCut(int index, int parts) {
+    final moved = index < _readIndex ? parts - 1 : 0;
+    if (!_cachedReaderMode.isContinuous) {
+      if (moved > 0) _stayOn(_readIndex + moved);
+      return;
+    }
+    // The strip holds what is on screen in place, once its list counts the
+    // parts where they are.
+    if (_listController.isAttached) {
+      _listController.removeItem(index);
+      for (var i = 0; i < parts; i++) {
+        _listController.addItem(index + i);
       }
-    });
+    }
+    _show(_currentIndex + moved);
+    if (_initialContinuousTargetIndex case final target? when index < target) {
+      _initialContinuousTargetIndex = target + parts - 1;
+    }
   }
 
   @override
@@ -228,7 +230,7 @@ class _MangaChapterPageGalleryState
     if (discordReaderSession != null) {
       unawaited(discordRpc?.endReaderSession(discordReaderSession));
     }
-    _saveCurrentPage(pageViewToActualIndexSync(_currentIndex ?? 0));
+    _saveCurrentPage();
     // After the save above, which may be what marks this chapter read.
     unawaited(PendingDownloadDeletions.flush());
     // Releases this reader's own decoded pages. The budget itself is shared
@@ -259,7 +261,7 @@ class _MangaChapterPageGalleryState
       if (keepOn) {
         WakelockPlus.disable();
       }
-      _saveCurrentPage(pageViewToActualIndex(_currentIndex ?? 0));
+      _saveCurrentPage();
       _writeHistory();
       // The volume buttons are the system's again while away (on iOS the
       // volume comes back too), and the reader's on return.
@@ -296,17 +298,17 @@ class _MangaChapterPageGalleryState
     _progressSaveTimer?.cancel();
     _progressSaveTimer = Timer(const Duration(seconds: 4), () {
       if (!mounted) return;
-      _saveCurrentPage(pageViewToActualIndex(_currentIndex ?? 0));
+      _saveCurrentPage();
       _writeHistory();
     });
   }
 
-  /// Persists the page at [actualIndex] as this chapter's reading position.
+  /// Persists the page read as this chapter's reading position.
   /// Bounds-checked: it runs from dispose, where a throw would skip the rest
   /// of the cleanup (wakelock, super.dispose).
-  void _saveCurrentPage(int actualIndex) {
-    if (actualIndex < 0 || actualIndex >= pages.length) return;
-    final index = pages[actualIndex].index;
+  void _saveCurrentPage() {
+    if (_readIndex >= pages.length) return;
+    final index = pages[_readIndex].index;
     if (index != null) {
       _readerController.setPageIndex(index, true, _chapterUrlModel.pageUrls);
     }
@@ -337,16 +339,57 @@ class _MangaChapterPageGalleryState
     max(0, widget.chapterUrlModel.uChapDataPreload.length - 1),
   );
 
-  late int? _currentIndex = () {
-    final saved = _savedPageIndex;
-    if (isDoublePageActiveSync) {
-      return actualToPageViewIndexSync(saved);
-    }
-    return saved;
-  }();
+  /// The place in [pages] of the page read: in double page, the first one of
+  /// its spread. [_currentIndex] counts spreads there, and which pages share
+  /// one changes with the settings and with every wide page that loads, so on
+  /// its own it would not say.
+  late int _readIndex = _savedPageIndex;
+
+  /// The page or spread on show, as the view counts them.
+  late int _currentIndex = actualToPageViewIndex(_savedPageIndex);
   late final ValueNotifier<int?> _currentPageViewIndex = ValueNotifier(
     _currentIndex,
   );
+
+  /// Notes the page or spread at [index] of the view as the one on show.
+  void _show(int index) {
+    _currentIndex = index;
+    _currentPageViewIndex.value = index;
+    _readIndex = pageViewToActualIndex(index);
+  }
+
+  /// Whether the reader is moving the pages itself, which leaves the bars up
+  /// where the reader's own scrolling hides them.
+  bool _jumping = false;
+
+  void _jumpTo(int index) {
+    _jumping = true;
+    navigationService.jumpToPage(index: index, readerMode: _cachedReaderMode);
+    _jumping = false;
+  }
+
+  /// Whether [_stayOn] has yet to take the view to its page: what a strip
+  /// shows until then is not where the reader is.
+  bool _moving = false;
+
+  /// Keeps the page at [actual] of [pages] on show as the view is laid out
+  /// anew: its pages, how they pair, or the reading mode changed.
+  void _stayOn(int actual) {
+    final index = actualToPageViewIndex(actual);
+    _show(index);
+    _moving = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _jumpTo(index);
+      WidgetsBinding.instance.addPostFrameCallback((_) => _moving = false);
+    });
+  }
+
+  /// Cuts the pages by the settings as they are now, staying on the one read.
+  void _recutPages({bool sizesChanged = false}) => setState(() {
+    final at = recutPages(_readIndex, sizesChanged: sizesChanged);
+    if (at != null) _stayOn(at);
+  });
 
   /// The page the slider is being dragged over, for its preview; null when
   /// the slider is not being dragged.
@@ -446,7 +489,7 @@ class _MangaChapterPageGalleryState
   /// Whether the reading mode's name is shown, as a chapter opens.
   bool _showModeHint = true;
 
-  late final _extendedController = PageController(initialPage: _currentIndex!);
+  late final _extendedController = PageController(initialPage: _currentIndex);
 
   late Axis _scrollDirection = _cachedReaderMode == ReaderMode.vertical
       ? Axis.vertical
@@ -510,9 +553,19 @@ class _MangaChapterPageGalleryState
     ref.listen<bool>(volumeKeysPagingStateProvider, (_, on) {
       setVolumeKeys(on);
     });
-    ref.listen<bool>(cropBordersStateProvider, (_, _) {
-      preloadManager.forgetDecodedPages();
+    ref.listen<bool>(keepScreenOnReaderStateProvider, (_, on) {
+      on ? WakelockPlus.enable() : WakelockPlus.disable();
     });
+    ref.listen<bool>(cropBordersStateProvider, (_, _) {
+      _recutPages(sizesChanged: true);
+    });
+    for (final cuts in [
+      splitWidePagesStateProvider,
+      dualPageInvertStateProvider,
+      splitTallImagesStateProvider,
+    ]) {
+      ref.listen<bool>(cuts, (_, _) => _recutPages());
+    }
     ref.listen<int>(readerOrientationStateProvider, (_, value) {
       applyReaderOrientation(value);
     });
@@ -528,80 +581,22 @@ class _MangaChapterPageGalleryState
       _ => 47.0,
     };
 
-    final doublePageAuto = ref.watch(doublePageAutoStateProvider);
-    final orientation = MediaQuery.orientationOf(context);
-    final currentEffectivePageMode = doublePageAuto
-        ? ReaderDoublePageMixin.pickedWhileAuto ??
-              (orientation == Orientation.landscape
-                  ? PageMode.doublePage
-                  : PageMode.onePage)
-        : _pageMode;
-
-    final prevEffectiveMode = _lastEffectivePageMode ?? _pageMode;
-    if (prevEffectiveMode != currentEffectivePageMode) {
-      final currentActual = getCurrentPagesActualIndex(prevEffectiveMode);
-      final targetIndex = currentEffectivePageMode == PageMode.doublePage
-          ? ReaderPageIndexMath(
-              isDoublePageActive: true,
-              singleFirst: ref.read(doublePageSingleFirstPageStateProvider),
-              pageCount: pages.length,
-              pages: pages,
-            ).actualToPageViewIndex(currentActual)
-          : currentActual;
-      _currentIndex = targetIndex;
-      _currentPageViewIndex.value = targetIndex;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        final mode = ref.read(_currentReaderMode);
-        if (mode != null) {
-          navigationService.jumpToPage(index: targetIndex, readerMode: mode);
-        }
-      });
-    }
-    _lastOrientation = orientation;
+    ref.watch(doublePageAutoStateProvider);
+    _lastOrientation = MediaQuery.orientationOf(context);
+    final currentEffectivePageMode = effectivePageMode;
+    final pageModeChanged =
+        _lastEffectivePageMode != null &&
+        _lastEffectivePageMode != currentEffectivePageMode;
     _lastEffectivePageMode = currentEffectivePageMode;
+    if (pageModeChanged) _stayOn(recutPages(_readIndex) ?? _readIndex);
 
-    ref.listen<bool>(doublePageSingleFirstPageStateProvider, (previous, next) {
-      if (previous != null &&
-          previous != next &&
-          isDoublePageActive &&
-          mounted) {
-        final currentActual = getCurrentPagesActualIndex();
-        final newPvIndex = ReaderPageIndexMath(
-          isDoublePageActive: true,
-          singleFirst: next,
-          pageCount: pages.length,
-          pages: pages,
-        ).actualToPageViewIndex(currentActual);
-        _currentIndex = newPvIndex;
-        setState(() {});
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (!mounted) return;
-          navigationService.jumpToPage(
-            index: newPvIndex,
-            readerMode: ref.read(_currentReaderMode)!,
-          );
-        });
-      }
+    ref.listen<bool>(doublePageSingleFirstPageStateProvider, (_, _) {
+      if (isDoublePageActive) setState(() => _stayOn(_readIndex));
     });
 
     return ReaderKeyboardHandler(
-      onPreviousPage: () {
-        if (isCurrentPageZoomed &&
-            doublePageControllers[_currentIndex] != null) {
-          handlePreviousPageZoomed();
-        } else {
-          handlePageNavigation(forward: false);
-        }
-      },
-      onNextPage: () {
-        if (isCurrentPageZoomed &&
-            doublePageControllers[_currentIndex] != null) {
-          handleNextPageZoomed();
-        } else {
-          handlePageNavigation(forward: true);
-        }
-      },
+      onPreviousPage: () => turnPage(forward: false),
+      onNextPage: () => turnPage(forward: true),
       onEscape: () => _goBack(context),
       onFullScreen: () => _setFullScreen(),
       onNextChapter: () => _goToChapter(true),
@@ -627,8 +622,9 @@ class _MangaChapterPageGalleryState
             }
           } else if (notification is ScrollEndNotification) {
             isUserDragging = false;
+            fitPagesLeft();
           }
-          if (notification is ScrollUpdateNotification) {
+          if (notification is ScrollUpdateNotification && !_jumping) {
             final delta = notification.scrollDelta ?? 0.0;
             if (delta.abs() > scrollHideThreshold && _isView) {
               _isViewFunction();
@@ -637,107 +633,84 @@ class _MangaChapterPageGalleryState
           return true;
         },
         child: Material(
+          // The bands beside a notch are part of the page.
+          color: getBackgroundColor(backgroundColor),
           child: SafeArea(
             top: !fullScreenReader,
+            left: false,
+            right: false,
             bottom: false,
             child: Stack(
               children: [
-                Listener(
-                  // A wheel turns the page in the paged modes, on desktop;
-                  // the continuous ones scroll with it already.
-                  onPointerSignal: readerMode.isContinuous
-                      ? (_) => onUserNavigated()
-                      : isDesktop
-                      ? onPointerSignal
-                      : null,
-                  child: ReaderPageContent(
-                    pages: pages,
-                    chapter: widget.chapter,
-                    readerMode: readerMode,
-                    pageMode: currentEffectivePageMode,
-                    backgroundColor: backgroundColor,
-                    pagePreloadAmount: pagePreloadAmount,
-                    initialScrollIndex: _currentIndex!,
-                    currentPageViewIndex: _currentIndex!,
-                    pageViewPageCount: pageViewPageCount,
-                    isReverseHorizontal: _isReverseHorizontal,
-                    isCurrentPageZoomed: isCurrentPageZoomed,
-                    listController: _listController,
-                    continuousScrollController: _continuousScrollController,
-                    extendedController: _extendedController,
-                    scrollDirection: _scrollDirection,
-                    pageControllerFor: (index) => pageControllers.putIfAbsent(
-                      index,
-                      () =>
-                          ssiv.SubsamplingScaleImageViewController()
-                            ..addListener(() => updateZoomStateForIndex(index)),
-                    ),
-                    onWidePage: splitWidePage,
-                    onTallPage: splitTallPage,
-                    onPageImageLoaded: _onContinuousPageImageLoaded,
-                    onWideSinglePageLoaded: (index) {
-                      Future.delayed(const Duration(milliseconds: 300), () {
-                        if (!mounted) return;
-                        final currentActual = getCurrentPagesActualIndex();
-                        final targetIndex = isDoublePageActive
-                            ? actualToPageViewIndex(currentActual)
-                            : currentActual;
-                        setState(() {
-                          if (_currentIndex != targetIndex) {
-                            _currentIndex = targetIndex;
-                            _currentPageViewIndex.value = targetIndex;
-                            if (_extendedController.hasClients) {
-                              _extendedController.jumpToPage(targetIndex);
-                            }
-                          }
-                        });
-                      });
-                    },
-                    onDoublePageZoomChanged: (index, zoomed) {
-                      if (index == _currentIndex) {
-                        if (mounted && isCurrentPageZoomed != zoomed) {
-                          setState(() {
-                            isCurrentPageZoomed = zoomed;
-                          });
-                        }
-                      }
-                    },
-                    onDoublePageControllerChanged:
-                        (index, controller, attached) {
-                          if (attached) {
-                            doublePageControllers[index] = controller;
-                          } else if (identical(
-                            doublePageControllers[index],
-                            controller,
-                          )) {
-                            // A spread rebuilt under a new key registers its
-                            // controller before the old one is disposed; only
-                            // drop the entry if it is still the disposed one's.
-                            doublePageControllers.remove(index);
-                          }
+                SafeArea(
+                  top: false,
+                  bottom: false,
+                  child: Listener(
+                    // A wheel turns the page in the paged modes, on desktop;
+                    // the continuous ones scroll with it already.
+                    onPointerSignal: readerMode.isContinuous
+                        ? (_) => onUserNavigated()
+                        : isDesktop
+                        ? onPointerSignal
+                        : null,
+                    child: ReloadChapter(
+                      reload: _isLocal ? null : _refreshChapter,
+                      child: ReaderPageContent(
+                        pages: pages,
+                        chapter: widget.chapter,
+                        readerMode: readerMode,
+                        pageMode: currentEffectivePageMode,
+                        backgroundColor: backgroundColor,
+                        pagePreloadAmount: pagePreloadAmount,
+                        initialScrollIndex: _currentIndex,
+                        currentPageViewIndex: _currentPageViewIndex,
+                        isReverseHorizontal: _isReverseHorizontal,
+                        isCurrentPageZoomed: isCurrentPageZoomed,
+                        listController: _listController,
+                        continuousScrollController: _continuousScrollController,
+                        extendedController: _extendedController,
+                        scrollDirection: _scrollDirection,
+                        pageControllerFor: (index) =>
+                            pageControllers.putIfAbsent(
+                              index,
+                              () => ssiv.SubsamplingScaleImageViewController()
+                                ..addListener(
+                                  () => updateZoomStateForIndex(index),
+                                ),
+                            ),
+                        onPageSize: cutPageOfSize,
+                        onPageImageLoaded: _onContinuousPageImageLoaded,
+                        onWidePageLoaded: _onWidePageLoaded,
+                        onUserScroll: onUserNavigated,
+                        onDoublePageZoomChanged: (index, zoomed) {
+                          if (index == _currentIndex) updateZoomState();
                         },
-                    onPageChanged: _onPageChanged,
+                        onDoublePageControllerChanged:
+                            (index, controller, attached) {
+                              if (attached) {
+                                doublePageControllers[index] = controller;
+                              } else if (identical(
+                                doublePageControllers[index],
+                                controller,
+                              )) {
+                                // A spread rebuilt under a new key registers its
+                                // controller before the old one is disposed;
+                                // only drop the entry if it is still the
+                                // disposed one's.
+                                doublePageControllers.remove(index);
+                              }
+                            },
+                        onPageChanged: _onPageChanged,
+                      ),
+                    ),
                   ),
                 ),
+                // To the screen's very edges, where thumbs rest.
                 ReaderOverlays(
                   isReverseHorizontal: _isReverseHorizontal,
                   onToggleUI: _isViewFunction,
-                  onPreviousPage: () {
-                    if (isCurrentPageZoomed &&
-                        doublePageControllers[_currentIndex] != null) {
-                      handlePreviousPageZoomed();
-                    } else {
-                      handlePageNavigation(forward: false);
-                    }
-                  },
-                  onNextPage: () {
-                    if (isCurrentPageZoomed &&
-                        doublePageControllers[_currentIndex] != null) {
-                      handleNextPageZoomed();
-                    } else {
-                      handlePageNavigation(forward: true);
-                    }
-                  },
+                  onPreviousPage: () => turnPage(forward: false),
+                  onNextPage: () => turnPage(forward: true),
                   isFlashing: isFlashing,
                   flashOverlayColor: flashOverlayColor,
                   showNavigationOverlay: showNavigationOverlay,
@@ -790,213 +763,165 @@ class _MangaChapterPageGalleryState
                     final bookmarked = _readerController.toggleBookmark();
                     setState(() => _isBookmarked = bookmarked);
                   },
-                  onWebViewPressed:
-                      (chapter.manga.value!.isLocalArchive ?? false) == false
-                      ? () {
+                  onWebViewPressed: _isLocal
+                      ? null
+                      : () {
                           final data = buildWebViewData(chapter);
                           if (data != null) {
                             context.push("/mangawebview", extra: data);
                           }
-                        }
-                      : null,
-                  onRefreshPressed:
-                      (chapter.manga.value!.isLocalArchive ?? false) == false
-                      ? () async {
-                          // Drop the cached page list first: rebuilding the
-                          // reader reads it, and a list left in place would be
-                          // reused as-is.
-                          await ChapterCache().remove(chapter);
-                          ref.invalidate(
-                            getChapterPagesProvider(chapter: chapter),
+                        },
+                  onRefreshPressed: _isLocal ? null : _refreshChapter,
+                ),
+                SafeArea(
+                  top: false,
+                  bottom: false,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      ReaderBottomBar(
+                        chapter: chapter,
+                        isVisible: _isView,
+                        hasPreviousChapter:
+                            _readerController.hasPreviousChapter,
+                        hasNextChapter: _readerController.hasNextChapter,
+                        onPreviousChapter: () => _goToChapter(false),
+                        onNextChapter: () => _goToChapter(true),
+                        onSliderChanged: (value, ref) {
+                          _sliderPreviewIndex.value = value;
+                          _currentPageDisplayIndex.value = value;
+                          ref
+                              .read(currentIndexProvider(chapter).notifier)
+                              .setCurrentIndex(value);
+                        },
+                        onSliderChangeEnd: (value) {
+                          _sliderPreviewIndex.value = null;
+                          final actual = actualIndexOfChapterPage(value);
+                          if (actual == -1) return;
+                          onUserNavigated();
+                          final index = actualToPageViewIndex(actual);
+                          _show(index);
+                          _jumpTo(index);
+                        },
+                        onChaptersPressed: () async {
+                          await showChapterListPanel(
+                            context,
+                            title: context.l10n.chapters,
+                            chapter: chapter,
                           );
-                          if (chapter.id != null) {
-                            ref.invalidate(mangaReaderProvider(chapter.id!));
-                          }
-                          if (context.mounted) {
-                            ReaderChapterNavigation.markNavigatingToChapter();
-                            try {
-                              pushReplacementMangaReaderView(
-                                chapter: chapter,
-                                context: context,
-                              );
-                            } catch (_) {
-                              ReaderChapterNavigation.reset();
-                              rethrow;
+                          // The list bookmarks chapters too, this one among them.
+                          if (!mounted) return;
+                          setState(
+                            () => _isBookmarked = _readerController
+                                .getChapterBookmarked(),
+                          );
+                        },
+                        onReaderModeChanged: (mode) =>
+                            _setReaderMode(mode, fromUser: true),
+                        onSetDefaultMode: _setDefaultReaderMode,
+                        onPageModeToggle: () {
+                          final picked = effectivePageMode == PageMode.onePage
+                              ? PageMode.doublePage
+                              : PageMode.onePage;
+                          setState(() {
+                            // With Double page auto on, the pick holds while reading;
+                            // with it off, it becomes the page mode from now on.
+                            if (ref.read(doublePageAutoStateProvider)) {
+                              ReaderDoublePageMixin.pickedWhileAuto = picked;
+                            } else {
+                              _readerController.setPageMode(picked);
+                              _pageMode = picked;
                             }
-                          }
-                        }
-                      : null,
-                ),
-                ReaderBottomBar(
-                  chapter: chapter,
-                  isVisible: _isView,
-                  hasPreviousChapter: _readerController.hasPreviousChapter,
-                  hasNextChapter: _readerController.hasNextChapter,
-                  onPreviousChapter: () => _goToChapter(false),
-                  onNextChapter: () => _goToChapter(true),
-                  onSliderChanged: (value, ref) {
-                    _sliderPreviewIndex.value = value;
-                    _currentPageDisplayIndex.value = value;
-                    ref
-                        .read(currentIndexProvider(chapter).notifier)
-                        .setCurrentIndex(value);
-                  },
-                  onSliderChangeEnd: (value) {
-                    _sliderPreviewIndex.value = null;
-                    // Looked up rather than read from the page's pageIndex,
-                    // which goes stale once a wide page before it is split.
-                    int jumpIndex = actualIndexOfChapterPage(value);
-                    if (jumpIndex == -1) return;
-                    // In double page mode, convert array index to page view index
-                    if (isDoublePageActive) {
-                      jumpIndex = actualToPageViewIndex(jumpIndex);
-                    }
-                    onUserNavigated();
-                    _currentIndex = jumpIndex;
-                    _currentPageViewIndex.value = jumpIndex;
-                    navigationService.jumpToPage(
-                      index: jumpIndex,
-                      readerMode: ref.read(_currentReaderMode)!,
-                    );
-                  },
-                  onReaderModeChanged: (mode, ref) {
-                    ref.read(_currentReaderMode.notifier).state = mode;
-                    _setReaderMode(mode, ref, fromUser: true);
-                  },
-                  onPageModeToggle: () async {
-                    final readerMode = ref.read(_currentReaderMode);
-                    if (!(readerMode?.isHorizontalContinuous ?? false)) {
-                      final currentEffective = effectivePageMode;
-                      final currentActual = getCurrentPagesActualIndex(
-                        currentEffective,
-                      );
-                      final PageMode newPageMode =
-                          currentEffective == PageMode.onePage
-                          ? PageMode.doublePage
-                          : PageMode.onePage;
-                      // With Double page auto on, the pick holds while reading;
-                      // with it off, it becomes the page mode from now on.
-                      if (ref.read(doublePageAutoStateProvider)) {
-                        ReaderDoublePageMixin.pickedWhileAuto = newPageMode;
-                      } else {
-                        _readerController.setPageMode(newPageMode);
-                      }
-
-                      final singleFirst = ref.read(
-                        doublePageSingleFirstPageStateProvider,
-                      );
-                      final int targetIndex = newPageMode == PageMode.doublePage
-                          ? ReaderPageIndexMath(
-                              isDoublePageActive: true,
-                              singleFirst: singleFirst,
-                              pageCount: pages.length,
-                              pages: pages,
-                            ).actualToPageViewIndex(currentActual)
-                          : currentActual;
-
-                      _currentIndex = targetIndex;
-                      _currentPageViewIndex.value = targetIndex;
-                      if (mounted) {
-                        setState(() {
-                          _pageMode = newPageMode;
-                          _lastEffectivePageMode = newPageMode;
-                        });
-                      }
-
-                      WidgetsBinding.instance.addPostFrameCallback((_) {
-                        if (!mounted) return;
-                        navigationService.jumpToPage(
-                          index: targetIndex,
-                          readerMode: ref.read(_currentReaderMode)!,
-                        );
-                      });
-                    }
-                  },
-                  onSettingsPressed: () => ReaderSettingsModal.show(
-                    context: context,
-                    currentReaderModeProvider: _currentReaderMode,
-                    autoScroll: _autoScroll,
-                    autoScrollPage: _autoScrollPage,
-                    pageOffset: _pageOffset,
-                    onAutoPageScroll: _autoPagescroll,
-                    seriesName: _readerController.getManga().name ?? '',
-                    onReaderModeChanged: (mode, widgetRef) {
-                      widgetRef.read(_currentReaderMode.notifier).state = mode;
-                      _setReaderMode(mode, widgetRef, fromUser: true);
-                    },
-                    onAutoScrollSave: (enabled, offset) {
-                      _readerController.setAutoScroll(enabled, offset);
-                    },
-                    onFullScreenToggle: () {
-                      final fullScreen = ref.read(
-                        fullScreenReaderStateProvider,
-                      );
-                      _setFullScreen(value: !fullScreen);
-                    },
-                  ),
-                  currentReaderModeProvider: _currentReaderMode,
-                  currentPageListenable: _currentPageDisplayIndex,
-                  currentPageMode: currentEffectivePageMode,
-                  isReverseHorizontal: _isReverseHorizontal,
-                  totalPages: _readerController.getCachedPageLength(
-                    _chapterUrlModel.pageUrls,
-                  ),
-                  currentIndexLabel: currentIndexLabel,
-                  backgroundColor: _backgroundColor,
-                  autoScrollEnabled: _autoScrollPage,
-                  onAutoScrollPressed: _showAutoScrollSheet,
-                ),
-                // The page under the slider while it is dragged.
-                ReaderSliderPreviewOverlay(
-                  sliderPreviewIndex: _sliderPreviewIndex,
-                  isUiVisible: _isView,
-                  pages: pages,
-                  totalPages: _readerController.getCachedPageLength(
-                    _chapterUrlModel.pageUrls,
-                  ),
-                  isReverseHorizontal: _isReverseHorizontal,
-                  actualIndexOfChapterPage: actualIndexOfChapterPage,
-                  currentIndexLabel: currentIndexLabel,
-                ),
-                RepaintBoundary(
-                  child: PageIndicator(
-                    isUiVisible: _isView,
-                    currentPageListenable: _currentPageDisplayIndex,
-                    totalPages: _readerController.getCachedPageLength(
-                      _chapterUrlModel.pageUrls,
-                    ),
-                    formatCurrentIndex: currentIndexLabel,
-                  ),
-                ),
-                // As a chapter opens, which way it reads: the reading mode's
-                // name for a moment, the series keeping a mode of its own.
-                Positioned(
-                  top: MediaQuery.paddingOf(context).top + ShioriSpace.s16,
-                  left: 0,
-                  right: 0,
-                  child: IgnorePointer(
-                    child: Center(
-                      child: AnimatedOpacity(
-                        opacity: _showModeHint && !_isView ? 1 : 0,
-                        duration: ShioriMotion.of(
-                          context,
-                          ShioriMotion.standard,
+                          });
+                        },
+                        onSettingsPressed: () => ReaderSettingsModal.show(
+                          context: context,
+                          currentReaderModeProvider: _currentReaderMode,
+                          autoScroll: _autoScroll,
+                          autoScrollPage: _autoScrollPage,
+                          pageOffset: _pageOffset,
+                          onAutoPageScroll: _autoPagescroll,
+                          seriesName: _readerController.getManga().name ?? '',
+                          onReaderModeChanged: (mode) =>
+                              _setReaderMode(mode, fromUser: true),
+                          onSetDefaultMode: _setDefaultReaderMode,
+                          onAutoScrollSave: (enabled, offset) {
+                            _readerController.setAutoScroll(enabled, offset);
+                          },
+                          onFullScreenToggle: () {
+                            final fullScreen = ref.read(
+                              fullScreenReaderStateProvider,
+                            );
+                            _setFullScreen(value: !fullScreen);
+                          },
                         ),
-                        child: ShioriOverlayLabel(
-                          getReaderModeName(readerMode, context),
+                        currentReaderModeProvider: _currentReaderMode,
+                        currentPageListenable: _currentPageDisplayIndex,
+                        currentPageMode: currentEffectivePageMode,
+                        isReverseHorizontal: _isReverseHorizontal,
+                        totalPages: _readerController.getCachedPageLength(
+                          _chapterUrlModel.pageUrls,
+                        ),
+                        currentIndexLabel: currentIndexLabel,
+                        backgroundColor: _backgroundColor,
+                        autoScrollEnabled: _autoScrollPage,
+                        onAutoScrollPressed: _showAutoScrollSheet,
+                      ),
+                      // The page under the slider while it is dragged.
+                      ReaderSliderPreviewOverlay(
+                        sliderPreviewIndex: _sliderPreviewIndex,
+                        isUiVisible: _isView,
+                        pages: pages,
+                        totalPages: _readerController.getCachedPageLength(
+                          _chapterUrlModel.pageUrls,
+                        ),
+                        isReverseHorizontal: _isReverseHorizontal,
+                        actualIndexOfChapterPage: actualIndexOfChapterPage,
+                        currentIndexLabel: currentIndexLabel,
+                      ),
+                      RepaintBoundary(
+                        child: PageIndicator(
+                          isUiVisible: _isView,
+                          currentPageListenable: _currentPageDisplayIndex,
+                          totalPages: _readerController.getCachedPageLength(
+                            _chapterUrlModel.pageUrls,
+                          ),
+                          formatCurrentIndex: currentIndexLabel,
                         ),
                       ),
-                    ),
+                      // As a chapter opens, which way it reads: the reading mode's
+                      // name for a moment, the series keeping a mode of its own.
+                      Positioned(
+                        top:
+                            MediaQuery.paddingOf(context).top + ShioriSpace.s16,
+                        left: 0,
+                        right: 0,
+                        child: IgnorePointer(
+                          child: Center(
+                            child: AnimatedOpacity(
+                              opacity: _showModeHint && !_isView ? 1 : 0,
+                              duration: ShioriMotion.of(
+                                context,
+                                ShioriMotion.standard,
+                              ),
+                              child: ShioriOverlayLabel(
+                                getReaderModeName(readerMode, context),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      ReaderAutoScrollButton(
+                        isContinuousMode: readerMode.isVerticalContinuous,
+                        isUiVisible: _isView,
+                        autoScrollPage: _autoScrollPage,
+                        autoScroll: _autoScroll,
+                        onToggle: () {
+                          _autoScroll.value = !_autoScroll.value;
+                        },
+                      ),
+                    ],
                   ),
-                ),
-                ReaderAutoScrollButton(
-                  isContinuousMode: readerMode.isContinuous,
-                  isUiVisible: _isView,
-                  autoScrollPage: _autoScrollPage,
-                  autoScroll: _autoScroll,
-                  onToggle: () {
-                    _autoScroll.value = !_autoScroll.value;
-                  },
                 ),
               ],
             ),
@@ -1007,75 +932,80 @@ class _MangaChapterPageGalleryState
   }
 
   /// Handles scroll-based page changes in continuous mode (vertical or horizontal).
-  void _readProgressListener() async {
-    if (!mounted || !_listController.isAttached) return;
+  void _readProgressListener() {
+    if (!mounted || _moving || !_listController.isAttached) return;
     final range = _listController.visibleRange;
     if (range == null) return;
     final (first, last) = range;
     if (_initialContinuousJumpPending) {
       if (!isUserDragging) {
-        final targetIndex = _initialContinuousTargetIndex;
-        if (targetIndex != null && _currentIndex != targetIndex) {
-          _currentIndex = targetIndex;
-          _currentPageViewIndex.value = targetIndex;
-        }
+        if (_initialContinuousTargetIndex case final target?) _show(target);
         return;
       }
       onUserNavigated();
     }
-    final newIndex = first;
-    final bool pageChanged = _currentIndex != newIndex;
-    _currentIndex = newIndex;
-    _currentPageViewIndex.value = newIndex;
+    final math = indexMath;
+    if (last >= math.pageViewPageCount) return;
+    final bool pageChanged = _currentIndex != first;
+    _show(first);
     if (pageChanged) triggerFlash();
-    final currentReaderMode = ref.read(_currentReaderMode);
-    int pagesLength =
-        (effectivePageMode == PageMode.doublePage &&
-            !(currentReaderMode?.isHorizontalContinuous ?? false))
-        ? pageViewPageCount
-        : pages.length;
-    if (_currentIndex! >= 0 && _currentIndex! < pagesLength) {
-      final actualIndex = pageViewToActualIndex(_currentIndex!);
-      _updateChapterIfNeeded(actualIndex);
+    _updateChapterIfNeeded();
 
-      // ── Next-chapter preloading: trigger when near the end ──
-      // On a new page only: this runs on every frame of a scroll, and even a
-      // preload already done works out the next chapter from the whole
-      // chapter list, which made webtoon scrolling stutter near the end.
-      final distToEnd = pagesLength - 1 - last;
-      if (pageChanged &&
-          distToEnd <= pagePreloadAmount &&
-          !isLastPageTransition) {
-        triggerNextChapterPreload();
-      }
+    // ── Next-chapter preloading: trigger when near the end ──
+    // On a new page only: this runs on every frame of a scroll, and even a
+    // preload already done works out the next chapter from the whole
+    // chapter list, which made webtoon scrolling stutter near the end.
+    final distToEnd = math.pageViewPageCount - 1 - last;
+    if (pageChanged &&
+        distToEnd <= pagePreloadAmount &&
+        !isLastPageTransition) {
+      triggerNextChapterPreload();
+    }
+    final lastShown = math.lastActualIndexOnSpread(
+      math.pageViewToActualIndex(last),
+    );
+    transitionShown(pages[lastShown].isTransitionPage);
 
-      _updateDisplayIndex(actualIndex, false /*Not Paged, Continuous*/);
-      if (pageChanged) {
-        scheduleEvictionsAndPrefetch();
-      }
+    _updateDisplayIndex();
+    if (chapterEndShown(
+      pages,
+      _readIndex,
+      lastShown,
+      atEnd: _continuousScrollController.position.extentAfter < 1,
+    )) {
+      _readerController.setPageIndex(
+        _readerController.getCachedPageLength(_chapterUrlModel.pageUrls) - 1,
+        false,
+        _chapterUrlModel.pageUrls,
+      );
+    }
+    if (pageChanged) {
+      scheduleEvictionsAndPrefetch();
     }
   }
 
-  void _onContinuousPageImageLoaded(int index) {
-    if (!_initialContinuousJumpPending ||
-        !_cachedReaderMode.isContinuous ||
-        _initialContinuousTargetIndex == null) {
+  /// Takes the strip back to the page the chapter opened on as images load,
+  /// until the reader scrolls.
+  void _onContinuousPageImageLoaded() {
+    if (!_initialContinuousJumpPending || !_cachedReaderMode.isContinuous) {
       return;
     }
-
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_initialContinuousJumpPending) return;
-      final targetIndex = _initialContinuousTargetIndex;
-      if (targetIndex == null ||
-          !_listController.isAttached ||
-          !_continuousScrollController.hasClients) {
-        return;
-      }
-      _listController.jumpToItem(
-        index: targetIndex,
-        scrollController: _continuousScrollController,
-        alignment: 0.0,
-      );
+      if (_initialContinuousTargetIndex case final target?) _jumpTo(target);
+    });
+  }
+
+  /// A page found to be wide stands alone in double page, and those after it
+  /// pair anew. Not under the turn that brought it in.
+  void _onWidePageLoaded() {
+    Future.delayed(const Duration(milliseconds: 300), () {
+      if (!mounted) return;
+      setState(() {
+        if (actualToPageViewIndex(_readIndex) != _currentIndex) {
+          _stayOn(_readIndex);
+        }
+      });
     });
   }
 
@@ -1102,56 +1032,52 @@ class _MangaChapterPageGalleryState
         SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersive);
       }
     }
-    ref.read(_currentReaderMode.notifier).state = readerMode;
-    _setReaderMode(readerMode, ref, forceIndex: _currentIndex);
+    _setReaderMode(readerMode);
 
     if (!readerMode.isVerticalContinuous) {
       _autoScroll.value = false;
     }
     _autoPagescroll();
-    if (_readerController.getPageLength(_chapterUrlModel.pageUrls) == 1 &&
-        (readerMode.isHorizontalPaged || readerMode == ReaderMode.vertical)) {
-      _onPageChanged(0);
+    // A chapter of one page, or of one spread, opens at its end: no page is
+    // turned that would mark it read.
+    if (!readerMode.isContinuous && _readIndex < pages.length) {
+      _readerController.setPageIndex(
+        _lastPageShown ?? 0,
+        false,
+        _chapterUrlModel.pageUrls,
+      );
     }
   }
 
+  /// The number in its chapter of the last page on show: of both pages of a
+  /// spread, the second.
+  int? get _lastPageShown =>
+      pages[indexMath.lastActualIndexOnSpread(_readIndex)].index;
+
   /// Handles page changes in PageView mode (discrete pages).
-  Future<void> _onPageChanged(int index) async {
-    final int actualIndex = pageViewToActualIndex(index);
-    final int prevActualIndex = pageViewToActualIndex(_currentIndex!);
-
-    _updateChapterIfNeeded(actualIndex);
-    if (isCurrentPageZoomed) {
-      pageControllers[prevActualIndex]?.resetScaleAndCenter();
-      if (isDoublePageActive) {
-        final previousController = doublePageControllers[_currentIndex!];
-        if (previousController != null) {
-          previousController.scale = 1.0;
-          previousController.position = Offset.zero;
-        }
-      }
-    }
-
+  void _onPageChanged(int index) {
     final bool pageChanged = _currentIndex != index;
-    _currentIndex = index;
-    _currentPageViewIndex.value = index;
+    _show(index);
+    _updateChapterIfNeeded();
+    updateZoomState();
 
     if (pageChanged) triggerFlash();
-    _updateDisplayIndex(actualIndex, true /*Paged*/);
+    _updateDisplayIndex();
 
     // ── Next-chapter preloading: trigger when near the end ──
-    final distToEnd = pages.length - 1 - actualIndex;
+    final distToEnd = pages.length - 1 - _readIndex;
     if (distToEnd <= pagePreloadAmount && !isLastPageTransition) {
       triggerNextChapterPreload();
     }
+    transitionShown(pages[_readIndex].isTransitionPage);
 
-    await handleEvictionsAndPrefetch();
+    handleEvictionsAndPrefetch();
   }
 
   /// Updates the active chapter when the user scrolls or swipes into a page
   /// belonging to a different chapter.
-  void _updateChapterIfNeeded(int actualIndex) {
-    final newChapter = pages[actualIndex].chapter!;
+  void _updateChapterIfNeeded() {
+    final newChapter = pages[_readIndex].chapter!;
     if (_readerController.chapter.id == newChapter.id) return;
 
     if (!mounted) return;
@@ -1169,7 +1095,7 @@ class _MangaChapterPageGalleryState
       );
       chapter = newChapter;
 
-      final chapterUrlModel = pages[actualIndex].chapterUrlModel;
+      final chapterUrlModel = pages[_readIndex].chapterUrlModel;
       if (chapterUrlModel != null) {
         _chapterUrlModel = chapterUrlModel;
       }
@@ -1177,15 +1103,36 @@ class _MangaChapterPageGalleryState
       _isBookmarked = _readerController.getChapterBookmarked();
     });
     _writeHistory();
+    downloadAhead(ref, newChapter);
 
     // dispose() only closes the last controller, so this releases every chapter crossed during continuous scrolling.
     previousController.keepAliveLink?.close();
   }
 
+  bool get _isLocal => chapter.manga.value!.isLocalArchive ?? false;
+
+  /// Asks the source for this chapter's pages again, and opens it anew where
+  /// it was.
+  Future<void> _refreshChapter() async {
+    _saveCurrentPage();
+    // First, as the reader built anew reads the list.
+    await ChapterCache().expire(chapter);
+    if (!mounted) return;
+    ref.invalidate(getChapterPagesProvider(chapter: chapter));
+    if (chapter.id != null) ref.invalidate(mangaReaderProvider(chapter.id!));
+    ReaderChapterNavigation.markNavigatingToChapter();
+    try {
+      pushReplacementMangaReaderView(chapter: chapter, context: context);
+    } catch (_) {
+      ReaderChapterNavigation.reset();
+      rethrow;
+    }
+  }
+
   /// Updates the user-facing page index (e.g., "Page 5 of 32") and syncs
   /// progress to the reader controller + Riverpod state.
-  void _updateDisplayIndex(int actualIndex, bool pageView) {
-    final idx = pages[actualIndex].index;
+  void _updateDisplayIndex() {
+    final idx = pages[_readIndex].index;
     if (idx == null) return;
     if (_currentPageDisplayIndex.value != idx ||
         _displayedChapterId != chapter.id) {
@@ -1193,9 +1140,11 @@ class _MangaChapterPageGalleryState
       _currentPageDisplayIndex.value = idx;
       // A spread shows its second page too: the chapter is read once that
       // one is on screen.
-      final shownTo =
-          pages[indexMath.lastActualIndexOnSpread(actualIndex)].index ?? idx;
-      _readerController.setPageIndex(shownTo, false, _chapterUrlModel.pageUrls);
+      _readerController.setPageIndex(
+        _lastPageShown ?? idx,
+        false,
+        _chapterUrlModel.pageUrls,
+      );
       _scheduleProgressSave();
       ref.read(currentIndexProvider(chapter).notifier).setCurrentIndex(idx);
     }
@@ -1221,12 +1170,14 @@ class _MangaChapterPageGalleryState
     onAutoScrollChanged();
   }
 
-  void _setReaderMode(
-    ReaderMode value,
-    WidgetRef ref, {
-    int? forceIndex,
-    bool fromUser = false,
-  }) async {
+  /// Makes [mode] the one titles open in. This one follows it again, rather
+  /// than keeping a mode of its own that says the same for now.
+  void _setDefaultReaderMode(ReaderMode mode) {
+    ref.read(defaultReadingModeStateProvider.notifier).set(mode);
+    _readerController.setReaderMode(mode);
+  }
+
+  void _setReaderMode(ReaderMode value, {bool fromUser = false}) {
     // A new reading mode moves the tap zones; show where they went, for a
     // moment, whether or not the map is set to show on start.
     final showOverlay =
@@ -1240,13 +1191,10 @@ class _MangaChapterPageGalleryState
 
     _readerController.setReaderMode(value, save: fromUser);
 
-    // Cache the reader mode for safe access in dispose
-    _cachedReaderMode = value;
-
-    final int actualIndex = forceIndex ?? getCurrentPagesActualIndex();
     ref.read(_currentReaderMode.notifier).state = value;
-    if (!mounted) return;
     setState(() {
+      // Cache the reader mode for safe access in dispose
+      _cachedReaderMode = value;
       _isReverseHorizontal = value.isRTL;
 
       if (value == ReaderMode.vertical) {
@@ -1258,6 +1206,7 @@ class _MangaChapterPageGalleryState
       if (showOverlay) {
         showNavigationOverlay = true;
       }
+      _stayOn(recutPages(_readIndex) ?? _readIndex);
     });
     if (fromUser) {
       _hideNavigationOverlayTimer?.cancel();
@@ -1266,32 +1215,6 @@ class _MangaChapterPageGalleryState
           setState(() => showNavigationOverlay = false);
         }
       });
-    }
-    // Wait for the next frame so the scroll view rebuilds
-    await WidgetsBinding.instance.endOfFrame;
-
-    final isDoubleInNewMode =
-        effectivePageMode == PageMode.doublePage &&
-        !value.isHorizontalContinuous;
-    final int targetIndex = isDoubleInNewMode
-        ? actualToPageViewIndex(actualIndex)
-        : actualIndex;
-    _currentIndex = targetIndex;
-    _currentPageViewIndex.value = targetIndex;
-
-    if (value == ReaderMode.vertical || value.isHorizontalPaged) {
-      if (_extendedController.hasClients) {
-        _extendedController.jumpToPage(targetIndex);
-      }
-    } else {
-      if (_listController.isAttached &&
-          _continuousScrollController.hasClients) {
-        _listController.jumpToItem(
-          index: targetIndex,
-          scrollController: _continuousScrollController,
-          alignment: 0.0,
-        );
-      }
     }
   }
 

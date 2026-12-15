@@ -65,7 +65,9 @@ void main() {
                   onNextChapter: () => calls.add('next'),
                   onSliderChanged: (page, _) => calls.add('slide $page'),
                   onSliderChangeEnd: (page) => calls.add('slid $page'),
-                  onReaderModeChanged: (m, _) => calls.add('mode ${m.name}'),
+                  onChaptersPressed: () => calls.add('chapters'),
+                  onReaderModeChanged: (m) => calls.add('mode ${m.name}'),
+                  onSetDefaultMode: (m) => calls.add('default ${m.name}'),
                   onPageModeToggle: () => calls.add('double'),
                   onSettingsPressed: () => calls.add('settings'),
                   currentReaderModeProvider: vertical ? continuous : paged,
@@ -100,13 +102,13 @@ void main() {
     expect(find.text('4'), findsOneWidget);
     expect(find.text('24'), findsOneWidget);
     // The chapter list sits in the panel, within reach.
-    expect(find.byTooltip(l10n.chapters), findsOneWidget);
+    await tester.tap(find.byTooltip(l10n.chapters));
 
     // No previous chapter: that button does nothing.
     await tester.tap(find.byTooltip(l10n.previous_chapter));
     await tester.tap(find.byTooltip(l10n.next_chapter));
     await tester.tap(find.byTooltip(l10n.settings));
-    expect(calls, ['next', 'settings']);
+    expect(calls, ['chapters', 'next', 'settings']);
   });
 
   testWidgets('the slider goes to the page it stops on, not the one before', (

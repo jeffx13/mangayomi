@@ -38,7 +38,8 @@ class ReaderSettingsModal {
     required ValueNotifier<bool> autoScrollPage,
     required ValueNotifier<bool> autoScroll,
     required ValueNotifier<double> pageOffset,
-    required void Function(ReaderMode mode, WidgetRef ref) onReaderModeChanged,
+    required ValueChanged<ReaderMode> onReaderModeChanged,
+    required ValueChanged<ReaderMode> onSetDefaultMode,
     required void Function(bool enabled, double offset) onAutoScrollSave,
     required VoidCallback onFullScreenToggle,
     required VoidCallback onAutoPageScroll,
@@ -69,6 +70,7 @@ class ReaderSettingsModal {
           autoScrollPage: autoScrollPage,
           pageOffset: pageOffset,
           onReaderModeChanged: onReaderModeChanged,
+          onSetDefaultMode: onSetDefaultMode,
           onAutoScrollSave: onAutoScrollSave,
           onAutoScroll: (val) {
             autoScroll.value = val;
@@ -104,7 +106,8 @@ class _ReadingModeTab extends ConsumerWidget {
   final ProviderListenable<ReaderMode?> currentReaderModeProvider;
   final ValueNotifier<bool> autoScrollPage;
   final ValueNotifier<double> pageOffset;
-  final void Function(ReaderMode mode, WidgetRef ref) onReaderModeChanged;
+  final ValueChanged<ReaderMode> onReaderModeChanged;
+  final ValueChanged<ReaderMode> onSetDefaultMode;
   final void Function(bool enabled, double offset) onAutoScrollSave;
   final void Function(bool val) onAutoScroll;
   final String seriesName;
@@ -115,6 +118,7 @@ class _ReadingModeTab extends ConsumerWidget {
     required this.autoScrollPage,
     required this.pageOffset,
     required this.onReaderModeChanged,
+    required this.onSetDefaultMode,
     required this.onAutoScrollSave,
     required this.onAutoScroll,
   });
@@ -141,10 +145,8 @@ class _ReadingModeTab extends ConsumerWidget {
             mode: readerMode,
             defaultMode: ref.watch(defaultReadingModeStateProvider),
             seriesName: seriesName,
-            onChanged: (value) => onReaderModeChanged(value, ref),
-            onSetDefault: () => ref
-                .read(defaultReadingModeStateProvider.notifier)
-                .set(readerMode),
+            onChanged: onReaderModeChanged,
+            onSetDefault: () => onSetDefaultMode(readerMode),
           ),
           const SizedBox(height: ShioriSpace.s8),
           // Grouped as in Settings › Reader, so a switch is found in the

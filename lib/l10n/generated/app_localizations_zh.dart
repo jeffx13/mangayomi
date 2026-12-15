@@ -6318,4 +6318,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get danmaku_white => '统一为白色';
+
+  @override
+  String get reload_chapter => '重新加载章节';
 }

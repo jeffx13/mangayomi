@@ -2311,5 +2311,6 @@
   "danmaku_outline_thin": "細い",
   "danmaku_outline_thick": "太い",
   "danmaku_no_limit": "無制限",
-  "danmaku_white": "すべて白色"
+  "danmaku_white": "すべて白色",
+  "reload_chapter": "チャプターを再読み込み"
 }

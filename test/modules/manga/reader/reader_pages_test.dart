@@ -11,7 +11,7 @@ final ch1 = Chapter(id: 101, mangaId: 1, name: 'Chapter 1', url: '/c1');
 final ch2 = Chapter(id: 102, mangaId: 1, name: 'Chapter 2', url: '/c2');
 
 UChapDataPreload page(Chapter ch, int index, {bool wide = false}) =>
-    UChapDataPreload(ch, null, null, null, null, index, null, index)
+    UChapDataPreload(ch, null, null, null, index, null, index)
       ..loadedWidth = wide ? 2000 : 1000
       ..loadedHeight = 1400;
 
@@ -31,10 +31,15 @@ GetChapterPagesModel _model(List<UChapDataPreload> pages) =>
       path: null,
       pageUrls: [],
       isLocaleList: [],
-      archiveImages: [],
       uChapDataPreload: pages,
       localImagePaths: [],
     );
+
+Image _picture() {
+  final recorder = PictureRecorder();
+  Canvas(recorder);
+  return recorder.endRecording().toImageSync(1, 1);
+}
 
 ReaderPageIndexMath doublePage(List<UChapDataPreload> pages) =>
     ReaderPageIndexMath(
@@ -93,18 +98,41 @@ void main() {
     });
   });
 
-  group('splitting a wide page', () {
+  group('the end of a chapter in a strip', () {
+    final pages = [
+      ...chapterPages(ch1, 3),
+      transition(),
+      ...chapterPages(ch2, 2),
+    ];
+
+    test('is seen once what follows the last page is on screen', () {
+      expect(chapterEndShown(pages, 1, 2, atEnd: false), isFalse);
+      expect(chapterEndShown(pages, 1, 3, atEnd: false), isTrue);
+      // Reading chapter 2, its own end counts.
+      expect(chapterEndShown(pages, 4, 5, atEnd: false), isFalse);
+    });
+
+    test('is seen with the strip scrolled to its end', () {
+      expect(chapterEndShown(pages, 4, 5, atEnd: true), isTrue);
+    });
+
+    test('is not seen while the last page has yet to load', () {
+      final loading = chapterPages(ch1, 3)..last.loadedHeight = null;
+      expect(chapterEndShown(loading, 0, 2, atEnd: true), isFalse);
+    });
+  });
+
+  group('cutting a page in parts', () {
+    const halves = [
+      Rect.fromLTWH(0, 0, 1000, 1400),
+      Rect.fromLTWH(1000, 0, 1000, 1400),
+    ];
+
     test('every later page moves one slot down', () {
       final manager = ChapterPreloadManager()..initialize(chapterPages(ch1, 4));
       final wide = manager.pages[1];
 
-      manager.splitPage(
-        1,
-        UChapDataPreload(ch1, null, null, null, null, 1, null, 1)
-          ..srcRect = const Rect.fromLTWH(0, 0, 500, 1400),
-        UChapDataPreload(ch1, null, null, null, null, 1, null, 1)
-          ..srcRect = const Rect.fromLTWH(500, 0, 500, 1400),
-      );
+      manager.cutPage(1, halves);
 
       expect(manager.pages, hasLength(5));
       expect(manager.pages.map((p) => p.pageIndex), [0, 1, 2, 3, 4]);
@@ -115,38 +143,36 @@ void main() {
     });
 
     test('the two halves get different widget keys', () {
-      final left = UChapDataPreload(ch1, null, null, null, null, 1, null, 1)
-        ..srcRect = const Rect.fromLTWH(0, 0, 500, 1400);
-      final right = UChapDataPreload(ch1, null, null, null, null, 1, null, 2)
-        ..srcRect = const Rect.fromLTWH(500, 0, 500, 1400);
+      final manager = ChapterPreloadManager()..initialize(chapterPages(ch1, 2));
+      manager.cutPage(1, halves);
 
-      expect(left.widgetKey(1), isNot(right.widgetKey(2)));
-      expect(page(ch1, 1).widgetKey(1), '101-1');
+      expect({for (final page in manager.pages) page.widgetKey}, hasLength(3));
+      expect(manager.pages.first.widgetKey, '101-0');
+    });
+
+    test('put back together, each page is whole and where it was', () {
+      final manager = ChapterPreloadManager()..initialize(chapterPages(ch1, 4));
+      manager
+        ..cutPage(2, halves)
+        ..cutPage(1, halves);
+      expect(manager.pages, hasLength(6));
+
+      manager.joinCutPages();
+
+      expect(manager.pages.map((p) => p.index), [0, 1, 2, 3]);
+      expect(manager.pages.map((p) => p.pageIndex), [0, 1, 2, 3]);
+      expect(manager.pages.map((p) => p.srcRect).nonNulls, isEmpty);
+      expect(manager.pages[1].imageSize, const Size(2000, 1400));
     });
   });
 
-  group('forgetting decoded pages', () {
-    test('whole pages lose their measured size, slices keep theirs', () {
-      final manager = ChapterPreloadManager()..initialize(chapterPages(ch1, 2));
-      manager.pages[0]
-        ..loadedWidth = 1000
-        ..loadedHeight = 1400;
-      manager.splitPage(
-        1,
-        UChapDataPreload(ch1, null, null, null, null, 1, null, 1)
-          ..srcRect = const Rect.fromLTWH(0, 0, 500, 1400)
-          ..loadedWidth = 500
-          ..loadedHeight = 1400,
-        UChapDataPreload(ch1, null, null, null, null, 1, null, 1)
-          ..srcRect = const Rect.fromLTWH(500, 0, 500, 1400),
-      );
+  test('cropped anew, every page is measured again', () {
+    final manager = ChapterPreloadManager()..initialize(chapterPages(ch1, 2));
 
-      manager.forgetDecodedPages();
+    manager.forgetDecodedPages();
 
-      expect(manager.pages[0].loadedWidth, isNull);
-      expect(manager.pages[0].loadedHeight, isNull);
-      expect(manager.pages[1].loadedWidth, 500);
-    });
+    expect(manager.pages.map((p) => p.loadedWidth).nonNulls, isEmpty);
+    expect(manager.pages.map((p) => p.loadedHeight).nonNulls, isEmpty);
   });
 
   group('preloading', () {
@@ -175,13 +201,34 @@ void main() {
           await manager.preloadNextChapter(_model(chapterPages(ch, 2)), ch1);
         }
 
-        final evicted = manager.evictOldChapters(ch3);
+        for (final page in manager.pages.where((p) => !p.isTransitionPage)) {
+          page.decodedImage = _picture();
+        }
 
-        expect(evicted.map((i) => manager.pages[i].chapter?.id).toSet(), {101});
-        expect(manager.isChapterEvicted(ch1), isTrue);
-        expect(manager.isChapterLoaded(ch2), isTrue);
-        expect(manager.isChapterLoaded(ch4), isTrue);
+        manager.evictOldChapters(ch3);
+
+        expect(
+          {
+            for (final page in manager.pages)
+              if (page.decodedImage != null) page.chapter?.id,
+          },
+          {102, 103, 104},
+        );
+        expect(manager.isChapterLoaded(ch1), isTrue);
       },
     );
+
+    test('a next chapter that did not load leaves the way on to it', () async {
+      final manager = ChapterPreloadManager()..initialize(chapterPages(ch1, 3));
+
+      expect(manager.addNextChapterTransition(ch1, ch2), isTrue);
+      expect(manager.pages.last.nextChapter, ch2);
+      expect(manager.addNextChapterTransition(ch1, ch2), isFalse);
+
+      // Loaded after all, its pages follow the same transition page.
+      await manager.preloadNextChapter(_model(chapterPages(ch2, 2)), ch1);
+      expect(manager.pages.where((p) => p.isTransitionPage), hasLength(1));
+      expect(manager.pages, hasLength(6));
+    });
   });
 }

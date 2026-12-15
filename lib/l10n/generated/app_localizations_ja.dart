@@ -6387,4 +6387,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get danmaku_white => 'すべて白色';
+
+  @override
+  String get reload_chapter => 'チャプターを再読み込み';
 }

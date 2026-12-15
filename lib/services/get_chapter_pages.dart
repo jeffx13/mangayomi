@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:mangayomi/services/reader/u_chap_data_preload.dart';
 import 'package:mangayomi/providers/browse_state_provider.dart';
@@ -34,18 +33,14 @@ class GetChapterPagesModel {
   Directory? path;
   List<PageUrl> pageUrls = [];
   List<bool> isLocaleList = [];
-  List<Uint8List?> archiveImages = [];
-  // Parallel to archiveImages: the real on-disk path for pages that are
-  // standalone files (local image-folder chapters), so they never have to be
-  // read into memory just to get a path back out. Null for every page that
-  // isn't a plain folder page (archive entries, downloaded/remote pages).
+
+  /// The file each page is on disk, null for a page of the source's.
   List<String?> localImagePaths = [];
   List<UChapDataPreload> uChapDataPreload;
   GetChapterPagesModel({
     required this.path,
     required this.pageUrls,
     required this.isLocaleList,
-    required this.archiveImages,
     required this.uChapDataPreload,
     required this.localImagePaths,
   });
@@ -122,7 +117,6 @@ Future<GetChapterPagesModel> getChapterPages(
       mangaMainDirectory: mangaDirectory,
     );
 
-    List<Uint8List?> archiveImages = [];
     bool pagesFromCache = false;
     final isLocalArchive = (chapter.archivePath ?? '').isNotEmpty;
     final resolvedArchivePath = isLocalArchive
@@ -175,7 +169,6 @@ Future<GetChapterPagesModel> getChapterPages(
       path: path,
       pageUrls: pageUrls,
       isLocaleList: isLocaleList,
-      archiveImages: archiveImages,
       uChapDataPreload: [],
       localImagePaths: <String?>[],
     );
@@ -190,9 +183,7 @@ Future<GetChapterPagesModel> getChapterPages(
           getArchiveDataFromFileProvider(archivePath).future,
         );
         // Archive entries are written to files once, so the extracted bytes
-        // are not held for the whole reading session; archiveImages and
-        // localImagePaths stay parallel to isLocaleList, so index i always
-        // refers to the same page across all three lists.
+        // are not held for the whole reading session.
         final pagesDirectory = await _archivePagesDirectory(archivePath);
         final images = local.images!;
         for (var i = 0; i < images.length; i++) {
@@ -206,7 +197,6 @@ Future<GetChapterPagesModel> getChapterPages(
                   extension: detectImageExtension(bytes),
                   bytesProvider: () => bytes,
                 );
-          archiveImages.add(null);
           chapterModel.localImagePaths.add(image.path ?? file?.path);
           isLocaleList.add(true);
         }
@@ -220,7 +210,6 @@ Future<GetChapterPagesModel> getChapterPages(
             ? pageUrls.length
             : pageFiles.length;
         for (var i = 0; i < pageCount; i++) {
-          archiveImages.add(null);
           final file = i < pageFiles.length
               ? pageFiles[i]
               : path == null
@@ -230,9 +219,9 @@ Future<GetChapterPagesModel> getChapterPages(
           isLocaleList.add(file != null);
         }
       }
-      // The reader indexes pageUrls, isLocaleList and archiveImages together,
-      // so the three have to agree: local pages carry no url, and an archive
-      // is the authority on how many pages the chapter actually has.
+      // The reader indexes pageUrls and isLocaleList together, so the two
+      // have to agree: local pages carry no url, and an archive is the
+      // authority on how many pages the chapter actually has.
       if (pageUrls.length > isLocaleList.length) {
         pageUrls.removeRange(isLocaleList.length, pageUrls.length);
       } else {
@@ -253,7 +242,6 @@ Future<GetChapterPagesModel> getChapterPages(
             path,
             pageUrls[i],
             isLocaleList[i],
-            archiveImages[i],
             i,
             chapterModel,
             i,

@@ -17,16 +17,7 @@ void main() {
         double? width,
         double? height,
       }) {
-        final p = UChapDataPreload(
-          ch,
-          null,
-          null,
-          null,
-          null,
-          index,
-          null,
-          pageIdx,
-        );
+        final p = UChapDataPreload(ch, null, null, null, index, null, pageIdx);
         p.loadedWidth = width;
         p.loadedHeight = height;
         return p;

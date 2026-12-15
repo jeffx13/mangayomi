@@ -52,16 +52,8 @@ void main() {
       dir.deleteSync(recursive: true);
     });
     final provider = _CountingProvider();
-    final data = UChapDataPreload(
-      null,
-      null,
-      null,
-      null,
-      null,
-      null,
-      null,
-      null,
-    )..resolvedFilePath = '/gone/page.jpg';
+    final data = UChapDataPreload(null, null, null, null, null, null, null)
+      ..resolvedFilePath = '/gone/page.jpg';
     ssiv.SubsamplingImageState? state;
     await tester.pumpWidget(
       Directionality(

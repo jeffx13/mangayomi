@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/modules/manga/reader/widgets/double_page_view.dart';
 import 'package:mangayomi/modules/manga/reader/image_view_vertical.dart';
 import 'package:mangayomi/services/reader/u_chap_data_preload.dart';
+import 'package:mangayomi/modules/manga/reader/widgets/place_keeping_list_view.dart';
 import 'package:mangayomi/modules/manga/reader/widgets/transition_view_vertical.dart';
 import 'package:mangayomi/providers/reader_state_provider.dart';
 import 'package:mangayomi/modules/manga/reader/utils/reader_page_index_math.dart';
@@ -81,7 +82,7 @@ class WebtoonScaleGestureRecognizer extends ScaleGestureRecognizer {
   }
 }
 
-/// Main widget for virtual reading using SuperListView from super_sliver_list
+/// The pages as one strip, read by scrolling.
 class ImageViewWebtoon extends ConsumerStatefulWidget {
   final List<UChapDataPreload> pages;
   final ListController listController;
@@ -100,7 +101,18 @@ class ImageViewWebtoon extends ConsumerStatefulWidget {
   final bool reverse;
   final bool zoomOutDisabled;
   final bool doubleTapZoomEnabled;
-  final void Function(int index)? onPageImageLoaded;
+
+  /// Told the size of a page in pixels, from its file or once it is decoded;
+  /// true when the page was cut in parts and is gone.
+  final bool Function(UChapDataPreload page, double width, double height)
+  onPageSize;
+  final VoidCallback onPageImageLoaded;
+
+  /// A page of a spread loaded wider than tall.
+  final VoidCallback onWidePageLoaded;
+
+  /// The strip was scrolled by dragging the zoomed page past its edge.
+  final VoidCallback onUserScroll;
 
   const ImageViewWebtoon({
     super.key,
@@ -121,15 +133,11 @@ class ImageViewWebtoon extends ConsumerStatefulWidget {
     this.reverse = false,
     this.zoomOutDisabled = false,
     this.doubleTapZoomEnabled = true,
-    this.onImageLoaded,
-    this.onImageSize,
-    this.onPageImageLoaded,
+    required this.onPageSize,
+    required this.onPageImageLoaded,
+    required this.onWidePageLoaded,
+    required this.onUserScroll,
   });
-
-  final Function(int index, double width, double height)? onImageLoaded;
-
-  /// Told a page's size before it is decoded; true when the page is replaced.
-  final bool Function(int index, double width, double height)? onImageSize;
 
   @override
   ConsumerState<ImageViewWebtoon> createState() => _ImageViewWebtoonState();
@@ -247,8 +255,7 @@ class _ImageViewWebtoonState extends ConsumerState<ImageViewWebtoon>
   }
 
   void _animateZoomToFocalPoint(double targetScale, Offset localFocalPoint) {
-    final screenWidth = MediaQuery.of(context).size.width;
-    final screenHeight = MediaQuery.of(context).size.height;
+    final Size(width: screenWidth, height: screenHeight) = context.size!;
 
     final focalX = localFocalPoint.dx - screenWidth / 2;
     final focalY = localFocalPoint.dy - screenHeight / 2;
@@ -305,8 +312,7 @@ class _ImageViewWebtoonState extends ConsumerState<ImageViewWebtoon>
       _previousPointerCount = details.pointerCount;
     }
 
-    final screenWidth = MediaQuery.of(context).size.width;
-    final screenHeight = MediaQuery.of(context).size.height;
+    final Size(width: screenWidth, height: screenHeight) = context.size!;
     final isVertical = widget.scrollDirection == Axis.vertical;
 
     double newScale = _scale;
@@ -371,6 +377,7 @@ class _ImageViewWebtoonState extends ConsumerState<ImageViewWebtoon>
           widget.scrollController.position.maxScrollExtent,
         );
         widget.scrollController.jumpTo(target);
+        widget.onUserScroll();
       }
     }
 
@@ -405,8 +412,7 @@ class _ImageViewWebtoonState extends ConsumerState<ImageViewWebtoon>
     if (_scale > 1.0) {
       final velocity = details.velocity.pixelsPerSecond;
       if (velocity.distance > 400) {
-        final screenWidth = MediaQuery.of(context).size.width;
-        final screenHeight = MediaQuery.of(context).size.height;
+        final Size(width: screenWidth, height: screenHeight) = context.size!;
         final maxDx =
             (screenWidth * (_scale - 1).clamp(0.0, double.infinity)) / 2;
         final maxDy =
@@ -436,6 +442,7 @@ class _ImageViewWebtoonState extends ConsumerState<ImageViewWebtoon>
           );
           if (stripVelocity != 0) {
             glideStrip(widget.scrollController, stripVelocity);
+            widget.onUserScroll();
           }
         }
       }
@@ -470,17 +477,6 @@ class _ImageViewWebtoonState extends ConsumerState<ImageViewWebtoon>
     super.dispose();
   }
 
-  int _calculateItemCount(bool singleFirst) {
-    if (widget.isDoublePageMode && !widget.isHorizontalContinuous) {
-      if (widget.pages.isEmpty) return 0;
-      return ReaderPageIndexMath.buildSpreads(
-        widget.pages,
-        singleFirst: singleFirst,
-      ).length;
-    }
-    return widget.pages.length;
-  }
-
   @override
   Widget build(BuildContext context) {
     final singleFirst = ref.watch(doublePageSingleFirstPageStateProvider);
@@ -488,7 +484,23 @@ class _ImageViewWebtoonState extends ConsumerState<ImageViewWebtoon>
     final dualPageRotateToFitInvert = ref.watch(
       dualPageRotateToFitInvertStateProvider,
     );
-    final itemCount = _calculateItemCount(singleFirst);
+    final spreads = widget.isDoublePageMode
+        ? ReaderPageIndexMath.buildSpreads(
+            widget.pages,
+            singleFirst: singleFirst,
+          )
+        : null;
+    final itemCount = spreads?.length ?? widget.pages.length;
+    String keyOf(int index) {
+      if (spreads == null) return widget.pages[index].widgetKey;
+      final DoublePageSpread(:firstIndex, :secondIndex) = spreads[index];
+      return [
+        widget.pages[firstIndex].widgetKey,
+        if (secondIndex != null) widget.pages[secondIndex].widgetKey,
+      ].join('+');
+    }
+
+    late final places = {for (var i = 0; i < itemCount; i++) keyOf(i): i};
 
     return RawGestureDetector(
       behavior: HitTestBehavior.translucent,
@@ -522,7 +534,7 @@ class _ImageViewWebtoonState extends ConsumerState<ImageViewWebtoon>
       },
       child: ValueListenableBuilder<Matrix4>(
         valueListenable: _transformNotifier,
-        child: SuperListView.builder(
+        child: PlaceKeepingListView.builder(
           scrollDirection: widget.scrollDirection,
           reverse: widget.reverse,
           cacheExtent: widget.minCacheExtent,
@@ -531,13 +543,21 @@ class _ImageViewWebtoonState extends ConsumerState<ImageViewWebtoon>
           controller: widget.scrollController,
           listController: widget.listController,
           extentEstimation: _estimateExtent,
-          itemBuilder: (context, index) => _buildItem(
-            context,
-            index,
-            itemCount,
-            singleFirst,
-            dualPageRotateToFit,
-            dualPageRotateToFitInvert,
+          findChildIndexCallback: (key) =>
+              places[(key as ValueKey<String>).value],
+          itemBuilder: (context, index) => KeyedSubtree(
+            key: ValueKey(keyOf(index)),
+            child: _withGap(
+              last: index == itemCount - 1,
+              child: spreads == null
+                  ? _buildSinglePageItem(
+                      context,
+                      widget.pages[index],
+                      dualPageRotateToFit,
+                      dualPageRotateToFitInvert,
+                    )
+                  : _buildDoublePageItem(spreads[index]),
+            ),
           ),
         ),
         builder: (context, matrix, child) {
@@ -589,53 +609,27 @@ class _ImageViewWebtoonState extends ConsumerState<ImageViewWebtoon>
     }
   }
 
-  Widget _buildItem(
-    BuildContext context,
-    int index,
-    int itemCount,
-    bool singleFirst,
-    bool dualPageRotateToFit,
-    bool dualPageRotateToFitInvert,
-  ) {
-    Widget item;
-    if (widget.isDoublePageMode && !widget.isHorizontalContinuous) {
-      item = _buildDoublePageItem(context, index, singleFirst);
-    } else {
-      final currentPage = widget.pages[index];
-      final uniqueKey = ValueKey(currentPage.widgetKey(index));
-
-      item = KeyedSubtree(
-        key: uniqueKey,
-        child: _buildSinglePageItem(
-          context,
-          index,
-          dualPageRotateToFit,
-          dualPageRotateToFitInvert,
-        ),
-      );
+  /// [child] with the gap that sets pages apart, where the mode has one.
+  Widget _withGap({required bool last, required Widget child}) {
+    if (last ||
+        !widget.showPageGaps ||
+        widget.readerMode == ReaderMode.webtoon) {
+      return child;
     }
-
-    if (widget.showPageGaps &&
-        widget.readerMode != ReaderMode.webtoon &&
-        index < itemCount - 1) {
-      item = Padding(
-        padding: widget.isHorizontalContinuous
-            ? const EdgeInsets.only(right: ShioriSpace.s8)
-            : const EdgeInsets.only(bottom: ShioriSpace.s8),
-        child: item,
-      );
-    }
-
-    return item;
+    return Padding(
+      padding: widget.isHorizontalContinuous
+          ? const EdgeInsets.only(right: ShioriSpace.s8)
+          : const EdgeInsets.only(bottom: ShioriSpace.s8),
+      child: child,
+    );
   }
 
   Widget _buildSinglePageItem(
     BuildContext context,
-    int index,
+    UChapDataPreload currentPage,
     bool dualPageRotateToFit,
     bool dualPageRotateToFitInvert,
   ) {
-    final currentPage = widget.pages[index];
     final double sidePad = widget.webtoonSidePadding > 0
         ? MediaQuery.of(context).size.width * widget.webtoonSidePadding / 100
         : 0;
@@ -652,10 +646,7 @@ class _ImageViewWebtoonState extends ConsumerState<ImageViewWebtoon>
       rotation = dualPageRotateToFitInvert ? 270 : 90;
     }
 
-    final uniqueKey = ValueKey('single-${currentPage.widgetKey(index)}');
-
     return Padding(
-      key: uniqueKey,
       padding: widget.isHorizontalContinuous
           ? EdgeInsets.zero
           : EdgeInsets.symmetric(horizontal: sidePad),
@@ -665,57 +656,25 @@ class _ImageViewWebtoonState extends ConsumerState<ImageViewWebtoon>
         isHorizontal: widget.isHorizontalContinuous,
         rotation: rotation,
         onImageLoaded: (width, height) {
-          widget.onImageLoaded?.call(index, width, height);
-          widget.onPageImageLoaded?.call(index);
+          widget.onPageSize(currentPage, width, height);
+          widget.onPageImageLoaded();
         },
-        onImageSize: widget.onImageSize == null
-            ? null
-            : (width, height) => widget.onImageSize!(index, width, height),
+        onImageSize: (width, height) =>
+            widget.onPageSize(currentPage, width, height),
       ),
     );
   }
 
-  Widget _buildDoublePageItem(
-    BuildContext context,
-    int index,
-    bool singleFirst,
-  ) {
-    final pageLength = widget.pages.length;
-    final spreads = ReaderPageIndexMath.buildSpreads(
-      widget.pages,
-      singleFirst: singleFirst,
-    );
-
-    if (index >= spreads.length) {
-      return const SizedBox.shrink();
-    }
-
-    final spread = spreads[index];
-    final index1 = spread.firstIndex;
-    final index2 = spread.secondIndex;
-
-    if (index1 >= pageLength) {
-      return const SizedBox.shrink();
-    }
-
-    final page1 = widget.pages[index1];
-    final page2 = (index2 != null && index2 < pageLength)
-        ? widget.pages[index2]
-        : null;
-
-    final List<UChapDataPreload?> datas = [page1, page2];
-
-    final uniqueKey = ValueKey(
-      'double-${page1.widgetKey(index1)}-${page2?.widgetKey(index1 + 1) ?? "none"}',
-    );
-
-    return KeyedSubtree(
-      key: uniqueKey,
-      child: DoublePageView.vertical(
-        pages: datas,
-        backgroundColor: widget.backgroundColor,
-        onLongPressData: widget.onLongPressData,
-      ),
+  Widget _buildDoublePageItem(DoublePageSpread spread) {
+    final second = spread.secondIndex;
+    return DoublePageView.vertical(
+      pages: [
+        widget.pages[spread.firstIndex],
+        if (second != null) widget.pages[second] else null,
+      ],
+      backgroundColor: widget.backgroundColor,
+      onLongPressData: widget.onLongPressData,
+      onWidePageLoaded: widget.onWidePageLoaded,
     );
   }
 }

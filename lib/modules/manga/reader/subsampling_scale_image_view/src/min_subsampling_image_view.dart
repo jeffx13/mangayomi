@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
@@ -59,10 +58,6 @@ class _MinSubsamplingImageState extends ConsumerState<MinSubsamplingImage> {
   ImageStream? _imageStream;
   ImageChunkEvent? _loadingProgress;
 
-  /// The bytes the last load started from. An evicted archive page has none
-  /// until its chapter is read again, and then it must load again.
-  Uint8List? _loadedFromBytes;
-
   @override
   void initState() {
     super.initState();
@@ -95,14 +90,6 @@ class _MinSubsamplingImageState extends ConsumerState<MinSubsamplingImage> {
     }
     if (widget.cropBorders != oldWidget.cropBorders) {
       _loadImage(refresh: true, evictCache: false);
-      return;
-    }
-    final bytes = widget.data.archiveImage;
-    if (_uiImage == null &&
-        bytes != null &&
-        !identical(bytes, _loadedFromBytes) &&
-        widget.data.decodedImage == null) {
-      _loadImage();
       return;
     }
     final bool imageLoaded =
@@ -138,7 +125,6 @@ class _MinSubsamplingImageState extends ConsumerState<MinSubsamplingImage> {
   }) async {
     _cleanStream();
     ffiImageDecoder.cancel(this);
-    _loadedFromBytes = widget.data.archiveImage;
 
     if (evictCache) {
       widget.data.decodedImage?.dispose();
@@ -277,10 +263,10 @@ class _MinSubsamplingImageState extends ConsumerState<MinSubsamplingImage> {
     if (!mounted) return;
 
     try {
-      // A slice is a region of the whole image, so its borders are not
-      // cropped: cropping needs the whole image to find them.
+      // A part of a page was cut from the image as it is shown: without its
+      // borders while they are cropped.
       final region = widget.data.srcRect;
-      final cropBorders = widget.cropBorders && region == null;
+      final cropBorders = widget.cropBorders;
       Future<List<int>?> probe(String file) =>
           ffiImageDecoder.getImageDimensionsAsync(
             file,
@@ -459,6 +445,7 @@ class _MinSubsamplingImageState extends ConsumerState<MinSubsamplingImage> {
         height: placeholderHeight,
         width: placeholderWidth,
         child: ReaderPageError(
+          page: widget.data,
           onRetry: () {
             _loadImage(refresh: true, evictCache: true);
           },

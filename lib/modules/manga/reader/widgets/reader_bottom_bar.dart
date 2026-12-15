@@ -7,7 +7,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/settings.dart';
-import 'package:mangayomi/modules/reader_common/widgets/btn_chapter_list_dialog.dart';
 import 'package:mangayomi/modules/manga/reader/widgets/crop_off_glyph.dart';
 import 'package:mangayomi/modules/manga/reader/widgets/custom_value_indicator_shape.dart';
 import 'package:mangayomi/modules/manga/reader/widgets/reader_mode_glyph.dart';
@@ -52,8 +51,14 @@ class ReaderBottomBar extends ConsumerWidget {
   /// Callback when slider drag ends (for navigation)
   final void Function(int value) onSliderChangeEnd;
 
+  /// Opens the series' chapter list.
+  final VoidCallback onChaptersPressed;
+
   /// Callback when reader mode is changed
-  final void Function(ReaderMode mode, WidgetRef ref) onReaderModeChanged;
+  final ValueChanged<ReaderMode> onReaderModeChanged;
+
+  /// Makes a reading mode the one every series opens in.
+  final ValueChanged<ReaderMode> onSetDefaultMode;
 
   /// Callback when page mode toggle button is pressed
   final VoidCallback? onPageModeToggle;
@@ -102,7 +107,9 @@ class ReaderBottomBar extends ConsumerWidget {
     this.onNextChapter,
     required this.onSliderChanged,
     required this.onSliderChangeEnd,
+    required this.onChaptersPressed,
     required this.onReaderModeChanged,
+    required this.onSetDefaultMode,
     this.onPageModeToggle,
     required this.onSettingsPressed,
     required this.currentReaderModeProvider,
@@ -336,12 +343,10 @@ class ReaderBottomBar extends ConsumerWidget {
                 defaultMode: ref.watch(defaultReadingModeStateProvider),
                 seriesName: chapter.manga.value?.name ?? '',
                 onChanged: (value) {
-                  onReaderModeChanged(value, ref);
+                  onReaderModeChanged(value);
                   Navigator.pop(sheetContext);
                 },
-                onSetDefault: () => ref
-                    .read(defaultReadingModeStateProvider.notifier)
-                    .set(mode),
+                onSetDefault: () => onSetDefaultMode(mode),
               ),
             ),
           );
@@ -367,11 +372,7 @@ class ReaderBottomBar extends ConsumerWidget {
           // top bar.
           IconButton(
             tooltip: l10n.chapters,
-            onPressed: () => showChapterListPanel(
-              context,
-              title: l10n.chapters,
-              chapter: chapter,
-            ),
+            onPressed: onChaptersPressed,
             icon: const Icon(Symbols.format_list_numbered_rounded),
           ),
 

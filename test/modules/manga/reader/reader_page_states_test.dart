@@ -4,7 +4,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/l10n/l10n_delegates.dart';
 import 'package:mangayomi/modules/manga/reader/widgets/reader_page_states.dart';
+import 'package:mangayomi/services/reader/u_chap_data_preload.dart';
 import 'package:shiori/shiori.dart';
+
+UChapDataPreload _page() =>
+    UChapDataPreload(null, null, null, null, 0, null, 0);
 
 void main() {
   Future<void> pump(WidgetTester tester, Widget child) => tester.pumpWidget(
@@ -72,7 +76,10 @@ void main() {
     tester,
   ) async {
     var retried = false;
-    await pump(tester, ReaderPageError(onRetry: () => retried = true));
+    await pump(
+      tester,
+      ReaderPageError(page: _page(), onRetry: () => retried = true),
+    );
     final l10n = AppLocalizations.of(
       tester.element(find.byType(ReaderPageError)),
     )!;
@@ -86,5 +93,34 @@ void main() {
     );
     await tester.tap(find.text(l10n.retry));
     expect(retried, isTrue);
+  });
+
+  testWidgets('failing again, it offers to fetch the chapter anew', (
+    tester,
+  ) async {
+    var reloaded = false;
+    final page = _page();
+    Future<void> show({VoidCallback? reload}) => pump(
+      tester,
+      ReloadChapter(
+        reload: reload,
+        child: ReaderPageError(key: UniqueKey(), page: page, onRetry: () {}),
+      ),
+    );
+
+    await show(reload: () => reloaded = true);
+    final l10n = AppLocalizations.of(
+      tester.element(find.byType(ReaderPageError)),
+    )!;
+    expect(find.text(l10n.reload_chapter), findsNothing);
+    await tester.tap(find.text(l10n.retry));
+
+    await show(reload: () => reloaded = true);
+    await tester.tap(find.text(l10n.reload_chapter));
+    expect(reloaded, isTrue);
+
+    // A local title has no links to fetch.
+    await show();
+    expect(find.text(l10n.reload_chapter), findsNothing);
   });
 }

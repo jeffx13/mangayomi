@@ -108,6 +108,21 @@ void main() {
       expect(await cache.getPageListFromCache(chapter), isNull);
     });
 
+    test('an expired list is kept for a source that does not answer', () async {
+      final chapter = Chapter(name: 'Ch 1', mangaId: 10, url: '/c1');
+      await cache.expire(chapter);
+      await cache.putPageListToCache(chapter, [
+        PageUrl('https://example.com/1.jpg', headers: {'Referer': 'x'}),
+      ]);
+
+      await cache.expire(chapter);
+
+      expect(await cache.getPageListFromCache(chapter), isNull);
+      final kept = await cache.getPageListFromCache(chapter, stale: true);
+      expect(kept!.single.url, 'https://example.com/1.jpg');
+      expect(kept.single.headers, {'Referer': 'x'});
+    });
+
     test('remove and clear methods work properly', () async {
       final chapter1 = Chapter(name: 'Ch 1', mangaId: 10, url: '/c1');
       final chapter2 = Chapter(name: 'Ch 2', mangaId: 10, url: '/c2');
