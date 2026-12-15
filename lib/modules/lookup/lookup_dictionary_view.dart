@@ -159,6 +159,7 @@ class LookupDictionaryView extends StatelessWidget {
     final kinds = [
       for (final c in entry.form.split('').toSet())
         switch (c) {
+          'o' => l10n.book_form_possessive,
           's' => l10n.book_form_plural,
           'p' => l10n.book_form_past,
           'd' => l10n.book_form_past_participle,

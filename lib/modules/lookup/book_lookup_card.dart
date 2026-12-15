@@ -29,6 +29,7 @@ class BookLookup {
   }) : text = '${m['text'] ?? ''}',
        lang = '${m['lang'] ?? ''}',
        sentence = '${m['context'] ?? ''}',
+       sentenceAt = (m['contextAt'] as num?)?.toInt(),
        side = switch (m['side']) {
          'dictionary' || 'translate' => m['side'] as String,
          _ => null,
@@ -49,6 +50,9 @@ class BookLookup {
   /// The book's language tag.
   final String lang;
   final String sentence;
+
+  /// Where [text] starts in [sentence], when the page said.
+  final int? sentenceAt;
 
   /// The side the menu asked for (Look up or Translate); null for a
   /// long-pressed word, which opens the side used last.
@@ -73,6 +77,9 @@ class BookLookup {
 
   /// The selection without the punctuation around it.
   String get term => lookupTerm(text);
+
+  /// Where [term] starts in [sentence].
+  int? get termAt => termPlace(text, sentenceAt);
 }
 
 /// Whether Look up must open Apple's own dictionary view: iOS Dictionary is
@@ -96,6 +103,7 @@ class _Answers {
     required this.term,
     required this.text,
     required this.sentence,
+    required this.sentenceAt,
     required this.lang,
     required this.target,
     required this.o,
@@ -110,6 +118,9 @@ class _Answers {
 
   /// Its sentence; empty for a word looked up from the card.
   final String sentence;
+
+  /// Where the term starts in the sentence, when known.
+  final int? sentenceAt;
   final String lang;
   final String target;
   final BookReaderOptions o;
@@ -128,7 +139,7 @@ class _Answers {
       : Future.value();
 
   late final Future<PhraseEntry?> phrase = short && sentence.isNotEmpty
-      ? phraseEntry(term, sentence, lang, o)
+      ? phraseEntry(term, sentence, lang, o, place: sentenceAt)
       : Future.value();
 
   /// The word with its translations, or the passage, translated.
@@ -167,6 +178,7 @@ class _Answers {
                 target: target,
                 o: o,
                 focus: term,
+                focusAt: sentenceAt,
               ))
         ?..ignore();
 
@@ -323,6 +335,7 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
       term: term,
       text: fromBook && term == l.term ? l.text : term,
       sentence: sentence,
+      sentenceAt: fromBook && term == l.term ? l.termAt : null,
       lang: lang,
       target: translateTarget(o),
       o: o,
@@ -353,6 +366,9 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
         ? a.sentenceT
         : null;
     final view = _view = a.entry;
+    if (_saved case final saved? when saved.meaning.isEmpty) {
+      unawaited(_fillMeaning(saved, a, view, _sound, gen));
+    }
     sentenceT?.then((t) async {
       final entry = await view.then<WordEntry?>(
         (e) => e,
@@ -419,6 +435,65 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
         .set((o) => o.lookupSide = side);
   }
 
+  /// What [draft] means: the dictionary's senses, or else the word's
+  /// translation; null when neither answers. Sets the draft's base and
+  /// reading from the entry.
+  Future<String?> _meaningOf(
+    VocabularyWord draft,
+    _Answers a,
+    Future<WordEntry?> view,
+    Future<String?> sound,
+    int gen,
+  ) async {
+    final us = _o.accent == 'us';
+    Future<String?> meaning() async {
+      if (!a.short) return a.word.then((t) => t.text);
+      // A dictionary that is down or slow leaves the translation.
+      final entry = await view
+          .timeout(const Duration(seconds: 10))
+          .then<WordEntry?>((e) => e, onError: (Object _) => null);
+      if (entry != null && entry.senses.isNotEmpty) {
+        draft
+          ..base = entry.base
+          ..reading = entry.phonetic(us: us) ?? await sound;
+        return vocabularyMeaning(entry, gen == _gen ? _lateMatch : null);
+      }
+      if (entry != null && entry.sections.isNotEmpty) {
+        return appleMeaning(entry);
+      }
+      // No entry: the word's translation, as for a name.
+      return a.word.then((t) => t.text);
+    }
+
+    final text = await meaning()
+        .timeout(const Duration(seconds: 20))
+        .then<String?>((m) => m, onError: (Object _) => null);
+    return text == null || text.trim().isEmpty ? null : text.trim();
+  }
+
+  /// Fills in a saved word's empty meaning once an answer comes.
+  Future<void> _fillMeaning(
+    VocabularyWord word,
+    _Answers a,
+    Future<WordEntry?> view,
+    Future<String?> sound,
+    int gen,
+  ) async {
+    final text = await _meaningOf(word, a, view, sound, gen);
+    // Not a word removed meanwhile.
+    if (text == null ||
+        word.meaning.isNotEmpty ||
+        vocabularyRepository.find(word.word, word.sentence) == null) {
+      return;
+    }
+    word.meaning = text;
+    try {
+      await vocabularyRepository.save(word);
+    } catch (_) {
+      word.meaning = '';
+    }
+  }
+
   Future<void> _toggleSave() async {
     final l10n = context.l10n;
     final saved = _saved;
@@ -430,7 +505,6 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
       return;
     }
     final (a, l, view, sound, gen) = (_a, widget.lookup, _view, _sound, _gen);
-    final us = _o.accent == 'us';
     final draft = VocabularyWord(
       word: a.term,
       lang: l.lang,
@@ -445,43 +519,25 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
     // Show it saved at once; it is kept once its meaning is known.
     setState(() => _saved = draft);
     _pending.add(draft);
+    var empty = false;
     try {
-      Future<String?> meaning() async {
-        if (!a.short) return a.word.then((t) => t.text);
-        // A dictionary that is down or slow leaves the translation.
-        final entry = await view
-            .timeout(const Duration(seconds: 10))
-            .then<WordEntry?>((e) => e, onError: (Object _) => null);
-        if (entry != null && entry.senses.isNotEmpty) {
-          draft
-            ..base = entry.base
-            ..reading = entry.phonetic(us: us) ?? await sound;
-          return vocabularyMeaning(entry, gen == _gen ? _lateMatch : null);
-        }
-        if (entry != null && entry.sections.isNotEmpty) {
-          return appleMeaning(entry);
-        }
-        // No entry: the word's translation, as for a name.
-        return a.word.then((t) => t.text);
-      }
-
-      final text = await meaning()
-          .timeout(const Duration(seconds: 20))
-          .then<String?>((m) => m, onError: (Object _) => null);
-      if (text == null || text.trim().isEmpty) {
-        if (mounted && identical(_saved, draft)) setState(() => _saved = null);
-        if (_pending.remove(draft)) {
-          botToast(l10n.book_lookup_not_saved, second: 3);
-        }
-        return;
-      }
+      final text = await _meaningOf(draft, a, view, sound, gen);
       if (!_pending.remove(draft)) return;
-      draft.meaning = text.trim();
+      // The sentence and the place are worth keeping without a meaning.
+      empty = text == null;
+      draft.meaning = text ?? '';
       await vocabularyRepository.save(draft);
+    } catch (_) {
+      if (mounted && identical(_saved, draft)) setState(() => _saved = null);
+      botToast(l10n.book_lookup_not_saved, second: 3);
+      return;
     } finally {
       _pending.remove(draft);
     }
-    botToast(l10n.book_lookup_saved, second: 2);
+    botToast(
+      empty ? l10n.book_lookup_saved_empty : l10n.book_lookup_saved,
+      second: 2,
+    );
   }
 
   Future<void> _speak() async {
@@ -837,13 +893,25 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      short ? _a.term : l10n.book_lookup_translation,
-                      maxLines: short ? 2 : 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
+                    LayoutBuilder(
+                      builder: (context, box) {
+                        final title = short
+                            ? _a.term
+                            : l10n.book_lookup_translation;
+                        return Text(
+                          title,
+                          maxLines: short ? 2 : 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: _fitWords(
+                            context,
+                            title,
+                            theme.textTheme.titleLarge!.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                            box.maxWidth,
+                          ),
+                        );
+                      },
                     ),
                     if (r.data case final sound? when sound.isNotEmpty)
                       Text(
@@ -1004,52 +1072,60 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
       child: Row(
         children: [
           Expanded(
-            child: Row(
-              children: [
-                Flexible(
-                  child: TextButton(
-                    style: small,
-                    onPressed: dictionary && _a.otherLanguage
-                        ? null
-                        : () => dictionary
-                              ? pickDictionary(context, ref)
-                              : pickTranslator(context, ref),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Flexible(
-                          child: Text(
-                            dictionary
-                                ? dictionaryLabel(
-                                    context,
-                                    dictionaryUsed(
-                                      _a.dictionary,
-                                      _a.lang,
-                                      _a.term,
-                                    ),
-                                  )
-                                : translatorLabel(context, _a.translator, o),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+            // The source's name takes the room it needs; the language
+            // button keeps at least what shows its arrow and a word.
+            child: LayoutBuilder(
+              builder: (context, box) => Row(
+                children: [
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: math.max(0, box.maxWidth - 72),
+                    ),
+                    child: TextButton(
+                      style: small,
+                      onPressed: dictionary && _a.otherLanguage
+                          ? null
+                          : () => dictionary
+                                ? pickDictionary(context, ref)
+                                : pickTranslator(context, ref),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Flexible(
+                            child: Text(
+                              dictionary
+                                  ? dictionaryLabel(
+                                      context,
+                                      dictionaryUsed(
+                                        _a.dictionary,
+                                        _a.lang,
+                                        _a.term,
+                                      ),
+                                      short: true,
+                                    )
+                                  : translatorLabel(context, _a.translator, o),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ),
-                        ),
-                        const Icon(Symbols.arrow_drop_down_rounded, size: 20),
-                      ],
+                          const Icon(Symbols.arrow_drop_down_rounded, size: 20),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-                Flexible(
-                  child: TextButton(
-                    style: small,
-                    onPressed: _pickLanguage,
-                    child: Text(
-                      '→ ${languageName(_a.target)}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                  Flexible(
+                    child: TextButton(
+                      style: small,
+                      onPressed: _pickLanguage,
+                      child: Text(
+                        '→ ${languageName(_a.target)}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
           if (more || _expanded)
@@ -1069,6 +1145,32 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
       ),
     );
   }
+}
+
+/// [style] made smaller until the longest word of [text] fits [width], so no
+/// word breaks across lines; Chinese, Japanese and Korean have no words.
+TextStyle _fitWords(
+  BuildContext context,
+  String text,
+  TextStyle style,
+  double width,
+) {
+  if (hasCjk(text) || !width.isFinite) return style;
+  final scaler = MediaQuery.textScalerOf(context);
+  final direction = Directionality.of(context);
+  var widest = 0.0;
+  for (final word in text.split(RegExp(r'\s+'))) {
+    final p = TextPainter(
+      text: TextSpan(text: word, style: style),
+      textScaler: scaler,
+      textDirection: direction,
+    )..layout();
+    widest = math.max(widest, p.width);
+    p.dispose();
+  }
+  return widest <= width
+      ? style
+      : style.copyWith(fontSize: style.fontSize! * width / widest);
 }
 
 /// What the word list keeps for [entry]: the sense the sentence used, with

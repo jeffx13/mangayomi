@@ -4,6 +4,7 @@
 // on-device model on iOS (AppDelegate.swift).
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -216,13 +217,32 @@ Future<bool> appleDefinitionsInCard() async =>
 /// [word]'s entry for a book in [lang] from [dictionary] (the chosen one by
 /// default). When it can't be reached, the offline dictionary answers if it
 /// is downloaded, then the iOS dictionaries. A word in another language
-/// than English: the iOS dictionaries, then Wiktionary.
+/// than English: the iOS dictionaries, then Wiktionary. A possessive the
+/// dictionary has no entry for shows its word's, marked as possessive.
 Future<WordEntry?> lookUpEntry(
   String word,
   String lang,
   BookReaderOptions o, {
   String? dictionary,
 }) async {
+  final w = straightApostrophe(word);
+  final entry = await _entry(w, lang, o, dictionary);
+  final stem = possessiveStem(w);
+  if (entry != null || stem == null || !isEnglish(lang, w)) return entry;
+  final base = await _entry(stem, lang, o, dictionary);
+  return base?.copyWith(
+    word: word,
+    base: base.base ?? stem,
+    form: 'o${base.form}',
+  );
+}
+
+Future<WordEntry?> _entry(
+  String word,
+  String lang,
+  BookReaderOptions o,
+  String? dictionary,
+) async {
   final chosen = dictionary ?? o.dictionary;
   if (!isEnglish(lang, word)) return _otherLanguage(word, lang);
   final offline = await OfflineDictionaryFiles.instance.dictionary;
@@ -273,15 +293,16 @@ Future<WordEntry?> _otherLanguage(String word, String lang) async {
 typedef PhraseEntry = ({String phrase, WordEntry entry});
 
 /// The phrasal verb [word] starts in [sentence] ("took off" for "took"),
-/// when the dictionary has it.
+/// when the dictionary has it; [place] is where the word is picked there.
 Future<PhraseEntry?> phraseEntry(
   String word,
   String sentence,
   String lang,
-  BookReaderOptions o,
-) async {
+  BookReaderOptions o, {
+  int? place,
+}) async {
   if (!isEnglish(lang, word)) return null;
-  for (final phrase in phrasesAt(sentence, word)) {
+  for (final phrase in phrasesAt(sentence, word, place: place)) {
     final entry = await lookUpEntry(
       phrase,
       lang,
@@ -332,7 +353,8 @@ final _translations = <String, Future<Translated>>{};
 /// [text] translated from the book's [lang] into [target] by [by]: a word
 /// with its [sentence] (DeepL takes it as context, a model translates it
 /// too), or a passage. [focus] is the word inside a sentence, which Azure
-/// aligns. Only answers are cached, so a retry asks again.
+/// aligns, at [focusAt] when it is there more than once. Only answers are
+/// cached, so a retry asks again.
 Future<Translated> translateWith(
   String by,
   String text, {
@@ -342,6 +364,7 @@ Future<Translated> translateWith(
   String sentence = '',
   bool word = false,
   String focus = '',
+  int? focusAt,
 }) {
   final key = [
     by,
@@ -350,6 +373,7 @@ Future<Translated> translateWith(
     word,
     sentence,
     focus,
+    focusAt,
     // The model, address and region answer differently.
     if (by == 'ai') ...[o.aiUrl, o.aiModel],
     if (by == 'azure') o.azureRegion,
@@ -378,7 +402,7 @@ Future<Translated> translateWith(
               region: o.azureRegion,
               source: source,
               word: word,
-              at: focus.isEmpty ? null : findWord(text, focus),
+              at: focus.isEmpty ? null : findWord(text, focus, place: focusAt),
             );
           case 'ai':
             return ai(
@@ -439,15 +463,20 @@ Future<String?> meaningHere(
           .whenComplete(() => trimCache(_meanings));
 }
 
+/// Where [text]'s term starts in its sentence, given where [text] does.
+int? termPlace(String text, int? at) =>
+    at == null ? null : at + math.max(0, text.indexOf(lookupTerm(text)));
+
 /// Starts looking up a short selection while the menu shows, so Look up
-/// opens with the answer ready.
+/// opens with the answer ready; [at] is where it starts in its sentence.
 void prefetchLookup(
   String text,
   String sentence,
   String lang,
   BookReaderOptions o,
-  String target,
-) {
+  String target, {
+  int? at,
+}) {
   final term = lookupTerm(text);
   if (term.isEmpty || !lookupIsShort(term)) return;
   void ignore(Object _) {}
@@ -466,6 +495,7 @@ void prefetchLookup(
         target: target,
         o: o,
         focus: term,
+        focusAt: termPlace(text, at),
       ).then((_) {}, onError: ignore),
     );
   }

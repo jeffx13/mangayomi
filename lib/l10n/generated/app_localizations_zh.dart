@@ -5568,6 +5568,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get book_lookup_saved => '已存入生词本';
 
   @override
+  String get book_lookup_saved_empty => '已保存，但没有释义';
+
+  @override
   String get book_lookup_removed => '已从生词本移除';
 
   @override
@@ -5588,7 +5591,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String book_lookup_same(String language) {
-    return '这已经是$language。可在上方选择其他语言。';
+    return '这已经是$language。可在下方选择其他语言。';
   }
 
   @override
@@ -5730,10 +5733,13 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get book_lookup_not_saved => '未保存：没有找到释义。';
+  String get book_lookup_not_saved => '未能保存。';
 
   @override
   String get book_dictionary_cambridge_zh => '剑桥英汉';
+
+  @override
+  String get book_dictionary_cambridge_zh_short => '剑桥英汉';
 
   @override
   String get book_dictionaries_bilingual => '英汉';
@@ -5820,6 +5826,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get book_translator_key_failed => '无法将密钥存入此设备，关闭应用前仍可使用。';
+
+  @override
+  String get book_form_possessive => '所有格';
 
   @override
   String get book_form_plural => '复数';

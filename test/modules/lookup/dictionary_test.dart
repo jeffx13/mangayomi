@@ -171,6 +171,33 @@ void main() {
     expect(findWord('a.b (x)', '(x)'), (4, 7));
   });
 
+  test('the picked occurrence of a repeated word, and curly apostrophes', () {
+    const s = 'He turned on the light, then turned around.';
+    expect(findWord(s, 'turned'), (3, 9));
+    expect(findWord(s, 'turned', place: 29), (29, 35));
+    // A place with no match there is the first.
+    expect(findWord(s, 'turned', place: 5), (3, 9));
+    expect(phrasesAt(s, 'turned'), ['turned on']);
+    expect(phrasesAt(s, 'turned', place: 29), ['turned around']);
+    expect(findWord('The king’s men.', "king's"), (4, 10));
+    expect(findWord("The king's men.", 'king’s'), (4, 10));
+  });
+
+  test('a possessive has a stem; contractions and plain words do not', () {
+    for (final (w, stem) in [
+      ("king's", 'king'),
+      ('king’s', 'king'),
+      ("Harry's", 'Harry'),
+      ("kings'", 'kings'),
+    ]) {
+      expect(possessiveStem(w), stem);
+    }
+    for (final w in ["it's", "let's", "o'clock", 'king', "don't", "'s"]) {
+      expect(possessiveStem(w), isNull);
+    }
+    expect(baseGuesses("king's"), isEmpty);
+  });
+
   group('Youdao without the learner\'s Collins', () {
     test('its full COBUILD gives the senses, in English and Chinese', () {
       final e = parseYoudao('quay', {

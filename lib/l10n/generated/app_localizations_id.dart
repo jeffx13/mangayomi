@@ -5807,6 +5807,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get book_lookup_saved => 'Saved to Vocabulary';
 
   @override
+  String get book_lookup_saved_empty => 'Saved without a meaning';
+
+  @override
   String get book_lookup_removed => 'Removed from Vocabulary';
 
   @override
@@ -5827,7 +5830,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String book_lookup_same(String language) {
-    return 'This is already in $language. Pick another language above.';
+    return 'This is already in $language. Pick another language below.';
   }
 
   @override
@@ -5970,10 +5973,13 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
-  String get book_lookup_not_saved => 'Not saved: no meaning was found for it.';
+  String get book_lookup_not_saved => 'Could not save the word.';
 
   @override
   String get book_dictionary_cambridge_zh => 'Cambridge English–Chinese';
+
+  @override
+  String get book_dictionary_cambridge_zh_short => 'Cambridge EN–ZH';
 
   @override
   String get book_dictionaries_bilingual => 'English–Chinese';
@@ -6075,6 +6081,9 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get book_translator_key_failed =>
       'Couldn\'t store the key on this device. It works until the app closes.';
+
+  @override
+  String get book_form_possessive => 'possessive';
 
   @override
   String get book_form_plural => 'plural';

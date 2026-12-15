@@ -683,7 +683,9 @@ List<String> baseGuesses(String word) {
   final w = word.trim().toLowerCase();
   final out = <String>[];
   void add(String s) {
-    if (s.length > 1 && s != w && !out.contains(s)) out.add(s);
+    if (s.length > 1 && s != w && !s.endsWith("'") && !out.contains(s)) {
+      out.add(s);
+    }
   }
 
   String cut(int n) => w.substring(0, w.length - n);
@@ -728,19 +730,60 @@ List<String> baseCandidates(String word, String? Function(String) known) {
 }
 
 /// Where [word] is in [sentence]: as a whole word in any case, or else
-/// anywhere, which Chinese and Japanese need; null when it isn't there.
-(int, int)? findWord(String sentence, String word) {
+/// anywhere, which Chinese and Japanese need; null when it isn't there. The
+/// curly apostrophe counts as the straight one. With several matches, the
+/// one starting at [place] wins, else the first.
+(int, int)? findWord(String sentence, String word, {int? place}) {
   if (word.isEmpty) return null;
-  final escaped = RegExp.escape(word);
+  final escaped = RegExp.escape(straightApostrophe(word));
+  final text = straightApostrophe(sentence);
+  final found = [
+    ...RegExp(
+      '(?<![\\p{L}\\p{N}])$escaped(?![\\p{L}\\p{N}])',
+      caseSensitive: false,
+      unicode: true,
+    ).allMatches(text),
+    ...RegExp(escaped, caseSensitive: false).allMatches(text),
+  ];
   final m =
-      RegExp(
-        '(?<![\\p{L}\\p{N}])$escaped(?![\\p{L}\\p{N}])',
-        caseSensitive: false,
-        unicode: true,
-      ).firstMatch(sentence) ??
-      RegExp(escaped, caseSensitive: false).firstMatch(sentence);
+      found.where((m) => m.start == place).firstOrNull ?? found.firstOrNull;
   return m == null ? null : (m.start, m.end);
 }
+
+/// [text] with the curly apostrophe made straight, as long as it was.
+String straightApostrophe(String text) => text.replaceAll('’', "'");
+
+/// The word before the ending of a possessive ("king" for "king's" and
+/// "kings'"), or null when [word] is not one. Contractions of is and us
+/// are not possessives.
+String? possessiveStem(String word) {
+  final m = RegExp(
+    r"^(\S+?)(?:'s|(?<=s)')$",
+    caseSensitive: false,
+  ).firstMatch(straightApostrophe(word.trim()));
+  final stem = m?[1];
+  return stem == null ||
+          stem.length < 2 ||
+          _contracted.contains(stem.toLowerCase())
+      ? null
+      : stem;
+}
+
+const _contracted = {
+  'it',
+  'he',
+  'she',
+  'that',
+  'there',
+  'here',
+  'what',
+  'who',
+  'where',
+  'how',
+  'when',
+  'why',
+  'let',
+};
 
 /// Adverbs that make a phrasal verb with the verb before them.
 const _particles = {
@@ -775,9 +818,9 @@ const _thirdWords = {'with', 'to', 'of', 'on', 'for', 'from', 'at'};
 /// The phrasal verbs [word] may start in [sentence], longest first: "came
 /// up with" and "came up" for "came" in "She came up with a plan.". Empty
 /// when the word is already a phrase or no particle follows it.
-List<String> phrasesAt(String sentence, String word) {
+List<String> phrasesAt(String sentence, String word, {int? place}) {
   if (word.trim().contains(' ')) return const [];
-  final at = findWord(sentence, word.trim());
+  final at = findWord(sentence, word.trim(), place: place);
   if (at == null) return const [];
   final next = RegExp(r'^\s+([A-Za-z]+)(?:\s+([A-Za-z]+))?')
       .firstMatch(sentence.substring(at.$2));

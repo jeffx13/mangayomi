@@ -10130,6 +10130,12 @@ abstract class AppLocalizations {
   /// **'Saved to Vocabulary'**
   String get book_lookup_saved;
 
+  /// No description provided for @book_lookup_saved_empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved without a meaning'**
+  String get book_lookup_saved_empty;
+
   /// No description provided for @book_lookup_removed.
   ///
   /// In en, this message translates to:
@@ -10163,7 +10169,7 @@ abstract class AppLocalizations {
   /// No description provided for @book_lookup_same.
   ///
   /// In en, this message translates to:
-  /// **'This is already in {language}. Pick another language above.'**
+  /// **'This is already in {language}. Pick another language below.'**
   String book_lookup_same(String language);
 
   /// No description provided for @book_lookup_search_languages.
@@ -10385,7 +10391,7 @@ abstract class AppLocalizations {
   /// No description provided for @book_lookup_not_saved.
   ///
   /// In en, this message translates to:
-  /// **'Not saved: no meaning was found for it.'**
+  /// **'Could not save the word.'**
   String get book_lookup_not_saved;
 
   /// No description provided for @book_dictionary_cambridge_zh.
@@ -10393,6 +10399,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cambridge English–Chinese'**
   String get book_dictionary_cambridge_zh;
+
+  /// No description provided for @book_dictionary_cambridge_zh_short.
+  ///
+  /// In en, this message translates to:
+  /// **'Cambridge EN–ZH'**
+  String get book_dictionary_cambridge_zh_short;
 
   /// No description provided for @book_dictionaries_bilingual.
   ///
@@ -10561,6 +10573,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t store the key on this device. It works until the app closes.'**
   String get book_translator_key_failed;
+
+  /// No description provided for @book_form_possessive.
+  ///
+  /// In en, this message translates to:
+  /// **'possessive'**
+  String get book_form_possessive;
 
   /// No description provided for @book_form_plural.
   ///

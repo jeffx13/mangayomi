@@ -5636,6 +5636,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get book_lookup_saved => '単語帳に保存しました';
 
   @override
+  String get book_lookup_saved_empty => '意味なしで保存しました';
+
+  @override
   String get book_lookup_removed => '単語帳から削除しました';
 
   @override
@@ -5656,7 +5659,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String book_lookup_same(String language) {
-    return 'すでに$languageです。上で別の言語を選んでください。';
+    return 'すでに$languageです。下で別の言語を選んでください。';
   }
 
   @override
@@ -5798,10 +5801,13 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get book_lookup_not_saved => '保存されませんでした：意味が見つかりません。';
+  String get book_lookup_not_saved => '保存できませんでした。';
 
   @override
   String get book_dictionary_cambridge_zh => 'ケンブリッジ英中';
+
+  @override
+  String get book_dictionary_cambridge_zh_short => 'Cambridge 英中';
 
   @override
   String get book_dictionaries_bilingual => '英中';
@@ -5889,6 +5895,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get book_translator_key_failed => 'キーをこの端末に保存できませんでした。アプリを閉じるまでは使えます。';
+
+  @override
+  String get book_form_possessive => '所有格';
 
   @override
   String get book_form_plural => '複数形';

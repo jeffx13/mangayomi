@@ -202,21 +202,25 @@ class _LanguageSheetState extends State<_LanguageSheet> {
   }
 }
 
-/// A dictionary's name, as the card and Settings show it.
-String dictionaryLabel(BuildContext context, String id) => switch (id) {
-  'youdao' => 'Youdao',
-  'bing' => 'Bing',
-  'cambridge-zh' => context.l10n.book_dictionary_cambridge_zh,
-  'offline' => context.l10n.book_offline_dictionary,
-  'cambridge' => 'Cambridge',
-  'oxford' => "Oxford Learner's",
-  'longman' => 'Longman',
-  'google' => 'Google',
-  'vocabulary' => 'Vocabulary.com',
-  'apple' => context.l10n.book_ios_dictionary,
-  'wiktionary' => 'Wiktionary',
-  _ => id,
-};
+/// A dictionary's name, as the card and Settings show it; [short] is the\n/// card footer's, where room is tight.
+String dictionaryLabel(BuildContext context, String id, {bool short = false}) =>
+    switch (id) {
+      'youdao' => 'Youdao',
+      'bing' => 'Bing',
+      'cambridge-zh' =>
+        short
+            ? context.l10n.book_dictionary_cambridge_zh_short
+            : context.l10n.book_dictionary_cambridge_zh,
+      'offline' => context.l10n.book_offline_dictionary,
+      'cambridge' => 'Cambridge',
+      'oxford' => "Oxford Learner's",
+      'longman' => 'Longman',
+      'google' => 'Google',
+      'vocabulary' => 'Vocabulary.com',
+      'apple' => context.l10n.book_ios_dictionary,
+      'wiktionary' => 'Wiktionary',
+      _ => id,
+    };
 
 String _dictionaryAbout(BuildContext context, String id) {
   final l10n = context.l10n;

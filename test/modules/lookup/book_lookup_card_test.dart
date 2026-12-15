@@ -42,6 +42,7 @@ final live = Platform.environment['LIVE'] == '1';
 const _night = 5, _white = 0, _paper = 1;
 const _coaches = 'The coaches rattled along the road to the inn.';
 const _plane = 'The plane took off an hour late.';
+const _long = 'His disappointment was plain to see.';
 const _perceived = 'She perceived a change in his voice.';
 const _passage = '$_coaches And by noon they had reached the river.';
 
@@ -134,6 +135,14 @@ const cases = [
   ),
   Shot('unreachable', 'xyzzy', 'He said xyzzy and nothing happened.'),
   Shot('large-text', 'perceived', _perceived, theme: _paper, scale: 1.35),
+  Shot(
+    'azure-no-key',
+    'coaches',
+    _coaches,
+    side: 'translate',
+    translator: 'azure',
+  ),
+  Shot('long-word', 'disappointment', _long),
   Shot('landscape', 'coaches', _coaches, line: 1, size: landscape),
 ];
 
@@ -252,8 +261,11 @@ const _apple = {
 class _Words extends VocabularyRepository {
   final saved = <VocabularyWord>[];
 
+  /// The saved word a lookup of it finds.
+  VocabularyWord? found;
+
   @override
-  VocabularyWord? find(String word, String sentence) => null;
+  VocabularyWord? find(String word, String sentence) => found;
   @override
   Future<void> save(VocabularyWord word) async => saved.add(word);
   @override
@@ -290,6 +302,7 @@ http.Response _canned(http.Request r) {
     return http.Response(jsonEncode(answer), 200, headers: json);
   }
   if (u.host.contains('googleapis')) {
+    if (q == _nothing && !_answering) return http.Response('', 500);
     return http.Response(
       jsonEncode({
         'sentences': [
@@ -531,6 +544,10 @@ Widget _settingsFrame(Key key, Shot s, String open) => RepaintBoundary(
 
 final words = _Words();
 
+/// The word no service answers for, until answering.
+const _nothing = 'qqnone';
+var _answering = false;
+
 void main() {
   setUpAll(() async {
     vocabularyRepository = words;
@@ -709,6 +726,71 @@ void main() {
     // test.
     if (live) lookupClient.close();
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+  testWidgets('a word nothing answers for is kept without a meaning', (
+    tester,
+  ) async {
+    tester.view.physicalSize = phone;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    words.saved.clear();
+    Future<void> lookUp(String key) async {
+      await tester.pumpWidget(
+        shotApp(
+          _frame(
+            const Shot('', _nothing, 'He said qqnone and nothing happened.'),
+            ValueKey(key),
+          ),
+        ),
+      );
+      await settle(tester, times: 6);
+    }
+
+    // The dictionary's 10 seconds run out before the translation is tried.
+    Future<void> wait() async {
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(seconds: 5));
+        await settle(tester, times: 1);
+      }
+    }
+
+    await lookUp('first');
+    await tester.tap(find.byTooltip('Save to Vocabulary'));
+    await wait();
+    expect(words.saved.map((w) => (w.word, w.meaning)), [(_nothing, '')]);
+    // Looked up again once an answer comes, the empty meaning is filled in.
+    _answering = true;
+    words.found = words.saved.single;
+    await lookUp('second');
+    await wait();
+    expect(words.saved.last.meaning, '[$_nothing]');
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 60));
+    words.found = null;
+  });
+
+  test('the term starts after the punctuation around the selection', () {
+    BookLookup at(String text, int? place) => BookLookup.fromPage(
+      {'text': text, 'context': 'She said “hello”.', 'contextAt': place},
+      manga: Manga(
+        source: 'local',
+        author: '',
+        artist: '',
+        genre: const [],
+        imageUrl: '',
+        lang: 'en',
+        link: '',
+        name: '',
+        status: Status.completed,
+        description: '',
+        sourceId: null,
+      ),
+      row: Chapter(mangaId: 1, name: ''),
+    );
+    expect(at('“hello”', 9).termAt, 10);
+    expect(at(' hello', 8).termAt, 9);
+    expect(at('hello', null).termAt, isNull);
+  });
 
   testWidgets('the card builds at desktop density', (tester) async {
     tester.view.physicalSize = phone;

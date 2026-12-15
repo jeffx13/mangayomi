@@ -5662,6 +5662,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get book_lookup_saved => '단어장에 저장했습니다';
 
   @override
+  String get book_lookup_saved_empty => '뜻 없이 저장했습니다';
+
+  @override
   String get book_lookup_removed => '단어장에서 삭제했습니다';
 
   @override
@@ -5682,7 +5685,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String book_lookup_same(String language) {
-    return '이미 $language입니다. 위에서 다른 언어를 고르세요.';
+    return '이미 $language입니다. 아래에서 다른 언어를 고르세요.';
   }
 
   @override
@@ -5824,10 +5827,13 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get book_lookup_not_saved => '저장되지 않았습니다: 뜻을 찾지 못했습니다.';
+  String get book_lookup_not_saved => '저장하지 못했습니다.';
 
   @override
   String get book_dictionary_cambridge_zh => '케임브리지 영중';
+
+  @override
+  String get book_dictionary_cambridge_zh_short => 'Cambridge 영중';
 
   @override
   String get book_dictionaries_bilingual => '영중';
@@ -5917,6 +5923,9 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get book_translator_key_failed =>
       '키를 이 기기에 저장하지 못했습니다. 앱을 닫기 전까지는 사용할 수 있습니다.';
+
+  @override
+  String get book_form_possessive => '소유격';
 
   @override
   String get book_form_plural => '복수형';

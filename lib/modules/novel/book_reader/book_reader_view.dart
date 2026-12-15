@@ -828,6 +828,7 @@ class BookReaderState extends ConsumerState<BookReaderView>
           '${m['lang'] ?? ''}',
           o,
           translateTarget(o),
+          at: (m['contextAt'] as num?)?.toInt(),
         );
       case 'note':
         await _editNote(
