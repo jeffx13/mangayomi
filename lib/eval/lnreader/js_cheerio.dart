@@ -37,19 +37,15 @@ class JsCheerio {
     runtime.onMessage('elements_find', (dynamic args) {
       final keys = (args[0] as List).cast<int>();
       final selector = args[1] as String;
+      // Each element once, as cheerio gives it, when one holds another.
+      final found = <Element>{
+        for (final key in keys) ...?_elements[key]?.select(selector),
+      };
       final List<int> resultKeys = [];
-      for (final key in keys) {
-        final el = _elements[key];
-        if (el != null) {
-          final matches = el.select(selector);
-          if (matches != null) {
-            for (final match in matches) {
-              _elementKey++;
-              _elements[_elementKey] = match;
-              resultKeys.add(_elementKey);
-            }
-          }
-        }
+      for (final match in found) {
+        _elementKey++;
+        _elements[_elementKey] = match;
+        resultKeys.add(_elementKey);
       }
       return jsonEncode(resultKeys);
     });

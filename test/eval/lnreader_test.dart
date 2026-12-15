@@ -94,6 +94,20 @@ void main() {
       runtime.dispose();
     });
 
+    test('find over nested elements gives each match once', () {
+      final runtime = getJavascriptRuntime();
+      final cheerio = JsCheerio(runtime)..init();
+
+      final result = runtime.evaluate(r'''
+        const $ = load('<div><div><p>a</p></div><p>b</p></div><div><p>c</p></div>');
+        JSON.stringify([$('div').length, $('div').find('p').map((i, el) => $(el).text()).get()]);
+      ''').stringResult;
+      expect(result, '[3,["a","b","c"]]');
+
+      cheerio.dispose();
+      runtime.dispose();
+    });
+
     test('empty and single-node chains behave like cheerio', () {
       final runtime = getJavascriptRuntime();
       final cheerio = JsCheerio(runtime)..init();
