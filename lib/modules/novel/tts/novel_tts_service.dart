@@ -808,6 +808,7 @@ class NovelTtsService extends ChangeNotifier {
     }
     if (recording != null && await recording()) return;
     if (_installed.isEmpty) _installed = await getVoices();
+    if (_state == TtsState.playing) return; // it went on meanwhile
     await _system.speak(
       word,
       voice: _voiceFor(language.isEmpty ? _language : language),

@@ -245,7 +245,7 @@ enum Signing {
         self?.spokenAudioOn = call.arguments as? Bool ?? false
         // A word's recording, at its end, would close the session under the
         // voice.
-        if self?.spokenAudioOn == true { Lookup.stopPlaying() }
+        if self?.spokenAudioOn == true { Lookup.stop() }
         self?.applyAudioSession()
         result(nil)
       default:
@@ -1437,12 +1437,9 @@ enum Lookup {
   /// doesn't silence; answers true once it plays, false when it can't load
   /// within 3 seconds, so the device voice can say the word instead.
   static func play(_ url: URL, result: @escaping FlutterResult) {
-    // A newer tap replaces a call still waiting: it was handled, so the card
-    // must not fall back to the device's voice over this recording.
-    pending?(true)
+    stop()
     let answer = Once(result)
     pending = answer
-    stopPlaying()
     let item = AVPlayerItem(url: url)
     let current = AVPlayer(playerItem: item)
     player = current
@@ -1480,8 +1477,16 @@ enum Lookup {
     }
   }
 
+  /// Stops a recording for what comes after it. One still loading counts as
+  /// played, or the device's voice would say the word over that.
+  static func stop() {
+    pending?(true)
+    pending = nil
+    stopPlaying()
+  }
+
   /// Stops the recording and gives the audio session back as it was.
-  static func stopPlaying() {
+  private static func stopPlaying() {
     player?.pause()
     player = nil
     status = nil

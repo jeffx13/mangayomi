@@ -248,6 +248,23 @@ void main() {
         tts.goOn();
         await settle();
         expect((tts.state, tts.waiting), (TtsState.playing, false));
+        // A recording that fails only after that leaves the voice alone.
+        final said = <Object?>[];
+        plugin((call) async {
+          if (call.method == 'speak') said.add(call.arguments);
+          return null;
+        });
+        final loading = Completer<bool>();
+        tts.wait();
+        final word = tts.speakWord(
+          'here',
+          'en',
+          recording: () => loading.future,
+        );
+        tts.goOn();
+        loading.complete(false);
+        await word.timeout(const Duration(seconds: 1), onTimeout: () {});
+        expect(said, isEmpty);
         // The headphones come off, which pauses it, while the card is open.
         tts.wait();
         await tts.pause(hold: false);
