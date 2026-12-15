@@ -64,6 +64,7 @@ const bookEl = $('#book')
 const menu = $('#menu')
 const note = $('#note')
 const guide = $('#guide')
+const loading = $('#loading')
 const fontsBase = new URL('fonts/', import.meta.url).href
 
 // ---------------------------------------------------------------------------
@@ -348,6 +349,36 @@ let selectionCleared = -Infinity
 // While set, a web novel's search only covers the chapters already loaded.
 let searchingLoaded = false
 
+/** The mark of the chapter the reader is waiting for: its timer. */
+let waiting = null
+
+const hideLoading = () => {
+    clearTimeout(waiting?.timer)
+    waiting = null
+    loading.hidden = true
+}
+
+/** Puts [title] in the middle of the page if [turn], a move to a chapter still
+ * being fetched, has not finished within a moment. It goes when [turn] ends
+ * or the page relocates. */
+const watchLoading = (title, turn) => {
+    if (waiting) return
+    const mine = waiting = {
+        timer: setTimeout(() => {
+            loading.querySelector('.title').textContent = title ?? ''
+            loading.hidden = false
+        }, 400),
+    }
+    turn.finally(() => { if (waiting === mine) hideLoading() })
+}
+
+/** Watches [turn] to the chapter [step] away: at a chapter's edge it waits
+ * for the chapters being fetched ahead. */
+const watchTurn = (step, turn) => {
+    if (view.book.isFetching?.()) watchLoading(view.book.toc[view.renderer.primaryIndex + step]?.label, turn)
+    return turn
+}
+
 /** Wraps a web novel as a foliate book: each chapter is a section whose
  * HTML is requested from the app when it comes into view, and for the next
  * ones ahead. */
@@ -370,8 +401,14 @@ const makeWebBook = ({ sections, title, language }) => {
                 text(options.labels.retry)}</a></p></body></html>`
         }).finally(() => clearTimeout(timer))
     }
+    const pending = new Set()
     const html = index => {
-        if (!cache.has(index)) cache.set(index, fetchHtml(index, () => cache.delete(index)))
+        if (!cache.has(index)) {
+            const fetched = fetchHtml(index, () => cache.delete(index))
+            cache.set(index, fetched)
+            pending.add(index)
+            fetched.finally(() => pending.delete(index))
+        }
         return cache.get(index)
     }
     const urls = new Map()
@@ -385,7 +422,14 @@ const makeWebBook = ({ sections, title, language }) => {
             size: 3000,
             // A chapter can be loaded twice (the page and a footnote card).
             load: async () => {
-                const url = URL.createObjectURL(new Blob([await html(i)], { type: 'text/html' }))
+                const fetched = html(i)
+                // The paginator hides the page when it jumps to a chapter not
+                // yet loaded; for one fetched ahead it leaves the page shown.
+                queueMicrotask(() => {
+                    if (view?.renderer?.shadowRoot?.getElementById('container')?.style.opacity === '0')
+                        watchLoading(s.title, fetched)
+                })
+                const url = URL.createObjectURL(new Blob([await fetched], { type: 'text/html' }))
                 if (!urls.has(i)) urls.set(i, new Set())
                 urls.get(i).add(url)
                 return url
@@ -413,6 +457,7 @@ const makeWebBook = ({ sections, title, language }) => {
         getTOCFragment: (doc, id) => doc.getElementById(id),
         isExternal: href => /^[a-z][\w+.-]*:/i.test(href),
         retry: index => cache.delete(index),
+        isFetching: () => pending.size > 0,
     }
 }
 
@@ -651,6 +696,7 @@ let lastReason = null
 const onRelocate = e => {
     const d = e.detail
     hideMenu()
+    hideLoading()
     // The looked-up words' section is gone: so is their card.
     if (lookup && !inNote(lookup.doc) && !view.renderer.getContents().some(c => c.doc === lookup.doc)) closeLookup()
     if (options.pageTurn === 'fade' && !options.reducedMotion && d.reason === 'page') {
@@ -955,11 +1001,11 @@ const atEndThen = async go => {
 }
 const next = () => {
     movedAt = performance.now()
-    return atEndThen(() => view.next())
+    return atEndThen(() => watchTurn(1, view.next()))
 }
 const prev = () => {
     movedAt = performance.now()
-    return view.prev()
+    return watchTurn(-1, view.prev())
 }
 const goLeft = () => view.book.dir === 'rtl' ? next() : prev()
 const goRight = () => view.book.dir === 'rtl' ? prev() : next()

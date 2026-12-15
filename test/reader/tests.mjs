@@ -861,6 +861,109 @@ test('a web novel opens at the chapter stored for it', async (page, assert) => {
     assert.equal(r, 2)
 })
 
+/** Gives the page `t.slowBook(titles, answers)`, which opens a web book
+ * whose chapter i answers with `answers(i, body)` (a promise of its text, or
+ * nothing for the usual), and `t.mark()`, the loading mark's text if shown. */
+const slowHelpers = () => {
+    t.slowBook = async (titles, answers) => {
+        const body = n => `<!DOCTYPE html><html><body><p>Chapter ${n}. Some text.</p></body></html>`
+        globalThis.__answer = m => m.type === 'section' ? answers(m.index, body) ?? body(m.index) : null
+        const at = t.at()
+        await reader.open({ sections: titles.map(title => ({ title })), title: 'Web', language: 'en' })
+        await t.until(() => t.since(at, 'relocate')[0], 'the first page')
+        return at
+    }
+    t.mark = () => {
+        const el = document.getElementById('loading')
+        return el.hidden ? null : el.textContent
+    }
+}
+
+test('a quick fetch of the next chapter shows no mark', async (page, assert) => {
+    await page.evaluate(slowHelpers)
+    const r = await page.evaluate(async () => {
+        const at = await t.slowBook(['One', 'Two'], (i, body) => i === 1
+            ? new Promise(r => setTimeout(() => r(body(1)), 250)) : null)
+        const seen = []
+        const watch = setInterval(() => seen.push(t.mark()), 30)
+        await reader.next()
+        await t.sleep(300)
+        clearInterval(watch)
+        return seen.filter(Boolean)
+    })
+    assert.deepEqual(r, [])
+})
+
+test('a chapter still being fetched shows its title after a moment, in the theme', async (page, assert) => {
+    await page.evaluate(slowHelpers)
+    const r = await page.evaluate(async () => {
+        let open
+        await t.slowBook(['One', 'Two'], (i, body) => i === 1 ? new Promise(r => { open = () => r(body(1)) }) : null)
+        const out = {}
+        // Fetched ahead for a good while, with no turn: the page stays.
+        await t.sleep(700)
+        out.ahead = t.mark()
+        globalThis.turn = reader.next()
+        globalThis.openTwo = open
+        await t.sleep(250)
+        out.early = t.mark()
+        await t.until(() => t.mark(), 'the mark', 1500)
+        const el = document.getElementById('loading')
+        await t.sleep(350)
+        const style = getComputedStyle(el)
+        return { ...out, shown: t.mark(), role: el.getAttribute('role'), taps: style.pointerEvents, bg: style.backgroundColor }
+    })
+    await page.shot('loading-light')
+    await page.evaluate(() => reader.setOptions({ theme: { bg: '#000000', fg: '#e5e5e7', link: '#8ab4ff', dark: true } }))
+    await page.shot('loading-dark')
+    const after = await page.evaluate(async () => {
+        const dark = getComputedStyle(document.getElementById('loading')).backgroundColor
+        openTwo()
+        await turn
+        await t.sleep(50)
+        return { dark, gone: t.mark() }
+    })
+    assert.deepEqual({ ahead: r.ahead, early: r.early }, { ahead: null, early: null })
+    assert.equal(r.shown, 'Two')
+    assert.equal(r.role, 'status')
+    assert.equal(r.taps, 'none')
+    assert.equal(r.bg, 'rgb(255, 255, 255)')
+    assert.equal(after.dark, 'rgb(0, 0, 0)')
+    assert.equal(after.gone, null)
+})
+
+test('the loading mark goes when the chapter turns out to have failed', async (page, assert) => {
+    await page.evaluate(slowHelpers)
+    const r = await page.evaluate(async () => {
+        await t.slowBook(['One', 'Two'], (i, body) => i === 1
+            ? new Promise((_, no) => setTimeout(() => no(new Error('no answer')), 700)) : null)
+        reader.next()
+        await t.until(() => t.mark(), 'the mark', 1500)
+        const failing = t.mark()
+        await t.until(() => !t.mark(), 'the mark to go with the error page', 1500)
+        return { failing, error: !!t.doc(1)?.querySelector('.mg-error') }
+    })
+    assert.deepEqual(r, { failing: 'Two', error: true })
+})
+
+test('a jump to a chapter not yet fetched shows its title, until the chapter shows', async (page, assert) => {
+    await page.evaluate(slowHelpers)
+    const r = await page.evaluate(async () => {
+        let open
+        const at = await t.slowBook(['One', 'Two', 'Three'], (i, body) => i === 2
+            ? new Promise(r => { open = () => r(body(2)) }) : null)
+        const jump = reader.goTo('2')
+        await t.until(() => t.mark(), 'the mark', 1500)
+        const shown = t.mark()
+        open()
+        await jump
+        await t.until(() => t.since(at, 'relocate').some(m => m.index === 2), 'chapter three')
+        await t.sleep(50)
+        return { shown, after: t.mark() }
+    })
+    assert.deepEqual(r, { shown: 'Three', after: null })
+})
+
 test("a book's dark box keeps readable text in a light theme", async (page, assert) => {
     const r = await page.evaluate(async () => {
         const chapter = `<!DOCTYPE html><html><body><p id="plain">Plain.</p>

@@ -32,6 +32,48 @@ html, body {
 @keyframes fade-in { from { opacity: 0.25; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { #book.fade { animation: none; } }
 
+/* The chapter being fetched, over the page the reader is leaving */
+#loading {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 0 14%;
+  box-sizing: border-box;
+  text-align: center;
+  color: color-mix(in srgb, var(--fg) 62%, transparent);
+  background: var(--bg);
+  pointer-events: none;
+  animation: fade-in 260ms ease-out;
+}
+#loading[hidden] { display: none; }
+#loading .ring {
+  width: 22px;
+  height: 22px;
+  border: 2px solid color-mix(in srgb, currentColor 30%, transparent);
+  border-top-color: currentColor;
+  border-radius: 50%;
+  animation: spin 900ms linear infinite;
+}
+#loading .title {
+  max-width: 100%;
+  font-size: 15px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  #loading, #loading .ring { animation: none; }
+}
+
 /* The menu by a selection or a highlight */
 #menu {
   position: fixed;
