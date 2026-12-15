@@ -777,7 +777,13 @@ class BookReaderState extends ConsumerState<BookReaderView>
             : _web
             ? await _picture(url)
             : null;
-        if (data != null && mounted) showBookImage(context, data);
+        if (data != null && mounted) {
+          showBookImage(
+            context,
+            data,
+            ref.read(bookReaderOptionsProvider).colors,
+          );
+        }
       case 'copy':
         await Clipboard.setData(ClipboardData(text: '${m['text']}'));
         if (mounted) botToast(context.l10n.book_copied, second: 2);

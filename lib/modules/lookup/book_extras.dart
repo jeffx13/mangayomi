@@ -10,26 +10,34 @@ import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:photo_view/photo_view.dart';
 import 'package:shiori/shiori.dart';
 
-/// Shows a book image full screen; pinch or double-tap to zoom.
-void showBookImage(BuildContext context, Uint8List data) {
+/// Shows a book image full screen on the book's page color, so ink drawn
+/// for the page shows; pinch or double-tap to zoom, tap to close.
+void showBookImage(BuildContext context, Uint8List data, BookTheme colors) {
   Navigator.of(context).push(
     PageRouteBuilder<void>(
       opaque: false,
-      barrierColor: Colors.black,
+      barrierColor: colors.bg,
       pageBuilder: (context, _, _) => Scaffold(
-        backgroundColor: Colors.black,
+        backgroundColor: colors.bg,
         body: Stack(
           children: [
             PhotoView(
               imageProvider: MemoryImage(data),
               minScale: PhotoViewComputedScale.contained,
               maxScale: PhotoViewComputedScale.covered * 4,
-              backgroundDecoration: const BoxDecoration(color: Colors.black),
+              backgroundDecoration: BoxDecoration(color: colors.bg),
+              onTapUp: (context, _, _) => Navigator.pop(context),
+              errorBuilder: (context, _, _) => Center(
+                child: Text(
+                  context.l10n.image_loading_error,
+                  style: TextStyle(color: colors.fg),
+                ),
+              ),
             ),
             SafeArea(
               child: IconButton(
                 tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
-                icon: const Icon(Symbols.close_rounded, color: Colors.white),
+                icon: Icon(Symbols.close_rounded, color: colors.fg),
                 onPressed: () => Navigator.pop(context),
               ),
             ),
@@ -109,53 +117,55 @@ class _NoteSheetState extends State<_NoteSheet> {
       20,
       MediaQuery.viewInsetsOf(context).bottom + 16,
     ),
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          padding: const EdgeInsetsDirectional.only(start: 12),
-          decoration: BoxDecoration(
-            border: BorderDirectional(
-              start: BorderSide(color: widget.color, width: 3),
+    child: SingleChildScrollView(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsetsDirectional.only(start: 12),
+            decoration: BoxDecoration(
+              border: BorderDirectional(
+                start: BorderSide(color: widget.color, width: 3),
+              ),
+            ),
+            child: Text(
+              widget.text,
+              maxLines: 4,
+              overflow: TextOverflow.ellipsis,
             ),
           ),
-          child: Text(
-            widget.text,
-            maxLines: 4,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
-        const SizedBox(height: 12),
-        TextField(
-          controller: _field,
-          autofocus: true,
-          minLines: 3,
-          maxLines: 8,
-          onChanged: widget.onChanged,
-          decoration: InputDecoration(
-            hintText: context.l10n.book_note_hint,
-            border: const OutlineInputBorder(),
-          ),
-        ),
-        const SizedBox(height: 8),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.end,
-          children: [
-            TextButton(
-              onPressed: () {
-                widget.onCancel();
-                Navigator.pop(context);
-              },
-              child: Text(context.l10n.cancel),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _field,
+            autofocus: true,
+            minLines: 3,
+            maxLines: 8,
+            onChanged: widget.onChanged,
+            decoration: InputDecoration(
+              hintText: context.l10n.book_note_hint,
+              border: const OutlineInputBorder(),
             ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, _field.text.trim()),
-              child: Text(context.l10n.save),
-            ),
-          ],
-        ),
-      ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              TextButton(
+                onPressed: () {
+                  widget.onCancel();
+                  Navigator.pop(context);
+                },
+                child: Text(context.l10n.cancel),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, _field.text.trim()),
+                child: Text(context.l10n.save),
+              ),
+            ],
+          ),
+        ],
+      ),
     ),
   );
 }
