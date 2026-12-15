@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:collection/collection.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/models/manga.dart';
@@ -20,7 +21,7 @@ import 'package:mangayomi/utils/log/logger.dart';
 import 'package:mangayomi/utils/utils.dart' show getSource;
 
 /// Tracks whether a library update is running and lets the UI request its
-/// cancellation. The update loop checks [LibraryUpdateState.cancelRequested]
+/// cancellation. The update checks [LibraryUpdateState.cancelRequested]
 /// between entries and stops early.
 class LibraryUpdateState {
   final bool running;
@@ -78,7 +79,7 @@ class LibraryUpdateNotifier extends Notifier<LibraryUpdateState> {
   Completer<void>? _held;
   var _holds = 0;
 
-  /// Stops the run before its next entry, for when the app is about to be
+  /// Stops the run before its next entries, for when the app is about to be
   /// suspended; [release] carries on from there.
   void hold() {
     if (!state.running) return;
@@ -111,8 +112,10 @@ class LibraryUpdateNotifier extends Notifier<LibraryUpdateState> {
   }
 
   /// Refreshes every entry in [mangaList], reporting progress through
-  /// [onProgress] rather than touching the UI, so the same loop can run both
-  /// behind the library's update button and unattended on launch.
+  /// [onProgress] rather than touching the UI, so the same run serves both
+  /// the library's update button and the unattended update on launch.
+  ///
+  /// Several sources are asked side by side, each for one entry at a time.
   ///
   /// Returns the entries that failed and the new chapters queued for
   /// download. Honours the Stop button: the caller has already marked the run
@@ -120,12 +123,15 @@ class LibraryUpdateNotifier extends Notifier<LibraryUpdateState> {
   ///
   /// Entries the update restrictions leave out are dropped first; with
   /// [wholeLibrary], so are those in a category set to skip updates.
+  ///
+  /// [onEntryDone] is given the first entry of the list still to do, null
+  /// after the last.
   Future<LibraryUpdateResult> runUpdate({
     required List<Manga> mangaList,
     required String itemtype,
     bool wholeLibrary = false,
     void Function(int done, int failed, int total)? onProgress,
-    void Function(Manga manga)? onEntryDone,
+    void Function(Manga? next)? onEntryDone,
   }) async {
     mangaList = filterForUpdate(mangaList, wholeLibrary: wholeLibrary);
     final settings = settingsRepository.current;
@@ -136,73 +142,75 @@ class LibraryUpdateNotifier extends Notifier<LibraryUpdateState> {
     );
     final failures = <UpdateError>[];
     final attempted = <int>[];
+    final left = {...mangaList};
     var queued = 0;
-    BackgroundWork.begin(BackgroundWorkKind.libraryUpdate);
-    try {
-      for (var i = 0; i < mangaList.length; i++) {
-        await _held?.future;
-        // Stop early if the user pressed Stop.
-        if (state.cancelRequested) break;
-        final manga = mangaList[i];
-        try {
-          // The chapters known before the update, to tell the new ones apart.
-          // An entry with none yet is new to the library: its whole list is
-          // "new", and downloading all of it is not what was asked.
-          final before =
-              downloadNew &&
-                  downloadsNewChaptersOf(
-                    manga,
-                    included: includedCategories,
-                    excluded:
-                        settings.downloadNewChaptersExcludedCategories ??
-                        const [],
-                  )
-              ? chapterRepository.idsByMangaId(manga.id).toSet()
-              : const <int>{};
-          // One whose source was removed counted as updated, though it never
-          // was.
-          if (!(manga.isLocalArchive ?? false) &&
-              manga.lang != null &&
-              manga.source != null &&
-              getSource(
-                    manga.lang!,
-                    manga.source!,
-                    manga.sourceId,
-                    installedOnly: true,
-                  ) ==
-                  null) {
-            throw localizedMessage((l) => l.source_not_added);
-          }
-          await _refresh(manga);
-          if (before.isNotEmpty) {
-            queued += await _queueNewChapters(manga, before);
-          }
-        } catch (e) {
-          AppLogger.log(
-            "Failed to update $itemtype:",
-            logLevel: LogLevel.error,
-          );
-          AppLogger.log(e.toString(), logLevel: LogLevel.error);
-          failures.add(
-            UpdateError(
-              mangaId: manga.id!,
-              name: manga.name ?? "Unknown $itemtype",
-              error: e.toString(),
-            ),
-          );
+
+    Future<void> updateOne(Manga manga) async {
+      await _held?.future;
+      // Stop early if the user pressed Stop.
+      if (state.cancelRequested) return;
+      try {
+        // The chapters known before the update, to tell the new ones apart.
+        // An entry with none yet is new to the library: its whole list is
+        // "new", and downloading all of it is not what was asked.
+        final before =
+            downloadNew &&
+                downloadsNewChaptersOf(
+                  manga,
+                  included: includedCategories,
+                  excluded:
+                      settings.downloadNewChaptersExcludedCategories ??
+                      const [],
+                )
+            ? chapterRepository.idsByMangaId(manga.id).toSet()
+            : const <int>{};
+        // One whose source was removed counted as updated, though it never
+        // was.
+        if (!(manga.isLocalArchive ?? false) &&
+            manga.lang != null &&
+            manga.source != null &&
+            getSource(
+                  manga.lang!,
+                  manga.source!,
+                  manga.sourceId,
+                  installedOnly: true,
+                ) ==
+                null) {
+          throw localizedMessage((l) => l.source_not_added);
         }
-        if (manga.id != null) attempted.add(manga.id!);
-        onEntryDone?.call(manga);
-        onProgress?.call(i + 1, failures.length, mangaList.length);
-        BackgroundWork.report(
-          BackgroundWorkKind.libraryUpdate,
-          BackgroundWorkProgress(
-            done: i + 1,
-            total: mangaList.length,
-            detail: manga.name,
+        await _refresh(manga);
+        if (before.isNotEmpty) {
+          queued += await _queueNewChapters(manga, before);
+        }
+      } catch (e) {
+        AppLogger.log("Failed to update $itemtype:", logLevel: LogLevel.error);
+        AppLogger.log(e.toString(), logLevel: LogLevel.error);
+        failures.add(
+          UpdateError(
+            mangaId: manga.id!,
+            name: manga.name ?? "Unknown $itemtype",
+            error: e.toString(),
           ),
         );
       }
+      if (manga.id != null) attempted.add(manga.id!);
+      left.remove(manga);
+      final done = mangaList.length - left.length;
+      onEntryDone?.call(left.firstOrNull);
+      onProgress?.call(done, failures.length, mangaList.length);
+      BackgroundWork.report(
+        BackgroundWorkKind.libraryUpdate,
+        BackgroundWorkProgress(
+          done: done,
+          total: mangaList.length,
+          detail: manga.name,
+        ),
+      );
+    }
+
+    BackgroundWork.begin(BackgroundWorkKind.libraryUpdate);
+    try {
+      await runGrouped(mangaList, (manga) => manga.source, updateOne);
     } finally {
       BackgroundWork.end(BackgroundWorkKind.libraryUpdate);
     }
@@ -272,8 +280,8 @@ class LibraryUpdateNotifier extends Notifier<LibraryUpdateState> {
           await mangaRepository.getFavoritesNonLocalArchiveByItemType(itemType),
         );
       }
-      // A run the system cut short continues after the last entry it
-      // finished; entries go in id order so that point means the same later.
+      // A run the system cut short continues at the first entry it had not
+      // finished; they are in id order, so that point means the same later.
       entries.sort((a, b) => a.id!.compareTo(b.id!));
       final cursor = settings.autoLibraryUpdateCursor;
       if (cursor != null) entries.removeWhere((m) => m.id! <= cursor);
@@ -290,11 +298,11 @@ class LibraryUpdateNotifier extends Notifier<LibraryUpdateState> {
         mangaList: entries,
         itemtype: "Library",
         wholeLibrary: true,
-        onEntryDone: (manga) {
-          if (++sinceSaved < 10) return;
+        onEntryDone: (next) {
+          if (next == null || ++sinceSaved < 10) return;
           sinceSaved = 0;
           settingsRepository.updateLocalState(
-            (s) => s.autoLibraryUpdateCursor = manga.id,
+            (s) => s.autoLibraryUpdateCursor = next.id! - 1,
           );
         },
       );
@@ -318,6 +326,31 @@ class LibraryUpdateNotifier extends Notifier<LibraryUpdateState> {
         s.lastAutoLibraryUpdate = DateTime.now().millisecondsSinceEpoch;
         s.autoLibraryUpdateCursor = null;
       });
+}
+
+/// Runs [work] on every one of [items]: those [groupOf] puts together one
+/// after another, [atOnce] groups side by side, the largest first so that no
+/// long one is left to run alone.
+Future<void> runGrouped<T>(
+  Iterable<T> items,
+  Object? Function(T item) groupOf,
+  Future<void> Function(T item) work, {
+  int atOnce = 4,
+}) async {
+  final groups = groupBy(
+    items,
+    groupOf,
+  ).values.sorted((a, b) => b.length.compareTo(a.length));
+  final next = groups.iterator;
+  Future<void> worker() async {
+    while (next.moveNext()) {
+      for (final item in next.current) {
+        await work(item);
+      }
+    }
+  }
+
+  await Future.wait([for (var i = 0; i < atOnce; i++) worker()]);
 }
 
 /// [mangaList] without the entries the update restrictions leave out; with
