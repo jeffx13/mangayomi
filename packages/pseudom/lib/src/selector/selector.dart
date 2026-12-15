@@ -7,107 +7,81 @@ import 'package:pseudom/src/selector/selector_combinator.dart';
 /// HTML's whitespace, which separates the words of an attribute such as class.
 final _whitespace = RegExp(r'[ \t\n\f\r]+');
 
+/// Whether [element] is an HTML one, whose tag and attribute names the
+/// parser lowered, rather than SVG or MathML, which keep theirs (viewBox).
+bool _isHtml(Element element) =>
+    element.namespaceUri == null ||
+    element.namespaceUri == 'http://www.w3.org/1999/xhtml';
+
+/// Attributes whose values match in any case in an HTML document, unless the
+/// selector says `s`: HTML's list, which browsers keep.
+const _caseInsensitiveValues = {
+  'accept', 'accept-charset', 'align', 'alink', 'axis', 'bgcolor', 'charset', //
+  'checked', 'clear', 'codetype', 'color', 'compact', 'declare', 'defer',
+  'dir', 'direction', 'disabled', 'enctype', 'face', 'frame', 'hreflang',
+  'http-equiv', 'lang', 'language', 'link', 'media', 'method', 'multiple',
+  'nohref', 'noresize', 'noshade', 'nowrap', 'readonly', 'rel', 'rev',
+  'rules', 'scope', 'scrolling', 'selected', 'shape', 'target', 'text',
+  'type', 'valign', 'valuetype', 'vlink',
+};
+
+/// One compound selector: a tag, ids, attributes and pseudo-classes that the
+/// same element must all have.
 class Selector {
   String? tagName;
-  String? id;
+  List<String> ids = [];
   List<AttributeSelector> attributeSelectors = [];
   List<PseudoSelector> pseudoSelectors = [];
+
+  /// Set for a part no element of an HTML document can match, such as
+  /// `|div`, which asks for no namespace.
+  bool impossible = false;
+
+  /// How this part relates to the one before it, or for the first part of a
+  /// relative selector (`> img` in `:has(> img)`), to the element it is
+  /// relative to.
   SelectorCombinator combinator = SelectorCombinator.descendant;
+
+  late final String? _lowerTagName = tagName?.toLowerCase();
 
   @override
   String toString() {
-    return "com=$combinator,id=$id,tagName=$tagName,attributeSelectors=$attributeSelectors,pseudoSelectors=$pseudoSelectors";
-  }
-
-  Set<Element> select(Element node) {
-    switch (combinator) {
-      case SelectorCombinator.nextSibling:
-        return _nextSibling(node);
-      case SelectorCombinator.child:
-        return _child(node);
-      case SelectorCombinator.subsequentSibling:
-        return _subsequentSibling(node);
-      case SelectorCombinator.descendant:
-        return _descendant(node);
-    }
-  }
-
-  Set<Element> _child(Element node) {
-    final filtered = <Element>{};
-    for (final element in node.children) {
-      if (matches(element)) {
-        filtered.add(element);
-      }
-    }
-    return filtered;
-  }
-
-  Set<Element> _descendant(Element node) {
-    final filtered = <Element>{};
-    for (final element in node.children) {
-      if (matches(element)) {
-        filtered.add(element);
-      } else {
-        filtered.addAll(_descendant(element));
-      }
-    }
-    return filtered;
-  }
-
-  Set<Element> _nextSibling(Element node) {
-    final next = node.nextElementSibling;
-    if (next != null && matches(next)) {
-      return {next};
-    }
-    return {};
-  }
-
-  Set<Element> _subsequentSibling(Element node) {
-    final parent = node.parent;
-    if (parent == null) {
-      return {};
-    }
-
-    var children = parent.children;
-    final next = node.nextElementSibling;
-    if (next == null) {
-      return {};
-    }
-
-    final index = children.indexOf(next);
-    if (index == -1) {
-      return {};
-    }
-    children = children.sublist(index);
-
-    for (final element in children) {
-      if (matches(element)) {
-        return {element};
-      }
-    }
-
-    return {};
+    return "com=$combinator,ids=$ids,tagName=$tagName,attributeSelectors=$attributeSelectors,pseudoSelectors=$pseudoSelectors";
   }
 
   bool matches(Element node) {
-    if (id != null && node.id != id) {
+    if (impossible) {
+      return false;
+    }
+    for (final id in ids) {
+      if (node.id != id) {
+        return false;
+      }
+    }
+
+    final html = _isHtml(node);
+    // An SVG or MathML element's name matches in any case too, as browsers
+    // match one in an HTML document (clippath for clipPath).
+    if (tagName != null &&
+        node.localName != tagName &&
+        (html ? node.localName : node.localName?.toLowerCase()) !=
+            _lowerTagName) {
       return false;
     }
 
-    if (tagName != null && node.localName != tagName) {
-      return false;
-    }
-
-    final attributes = node.attributes;
     for (final attributeSelector in attributeSelectors) {
-      final value = attributes[attributeSelector.attribute];
-
+      var value = _attribute(node, attributeSelector, html);
       if (value == null) {
         return false;
       }
-      final wanted = attributeSelector.value;
+      var wanted = attributeSelector.value;
       if (wanted == null) {
         continue;
+      }
+      if (attributeSelector.ignoreCase ??
+          _caseInsensitiveValues.contains(attributeSelector.lowerAttribute)) {
+        value = _asciiLower(value);
+        wanted = _asciiLower(wanted);
       }
 
       // As CSS defines them: ~= (and .class) a whole word, |= the value alone
@@ -138,4 +112,34 @@ class Selector {
 
     return true;
   }
+
+  /// [node]'s value of the attribute [selector] names: in any case on an
+  /// SVG or MathML element too (viewbox for viewBox), as browsers do, and
+  /// for `*|` in any namespace (xlink:href for href).
+  static String? _attribute(
+    Element node,
+    AttributeSelector selector,
+    bool html,
+  ) {
+    final attributes = node.attributes;
+    final value = attributes[selector.attribute] ??
+        (html ? attributes[selector.lowerAttribute] : null);
+    if (value != null || (html && !selector.anyNamespace)) {
+      return value;
+    }
+    for (final MapEntry(:key, :value) in attributes.entries) {
+      final name = key is AttributeName
+          ? (selector.anyNamespace ? key.name : null)
+          : key as String;
+      if (name != null && name.toLowerCase() == selector.lowerAttribute) {
+        return value;
+      }
+    }
+    return null;
+  }
 }
+
+final _asciiUpper = RegExp('[A-Z]');
+
+String _asciiLower(String s) =>
+    s.replaceAllMapped(_asciiUpper, (m) => m[0]!.toLowerCase());

@@ -6,6 +6,7 @@ import 'package:pseudom/src/selector/attribute_selector.dart';
 import 'package:pseudom/src/selector/pseudo_selector.dart';
 import 'package:pseudom/src/selector/selector.dart';
 import 'package:pseudom/src/selector/selector_combinator.dart';
+import 'package:pseudom/src/util/arguments.dart';
 import 'package:pseudom/src/util/trim.dart';
 
 final _escape = RegExp(
@@ -29,15 +30,34 @@ String unescapeCss(String text) => !text.contains('\\')
             : String.fromCharCode(code);
       });
 
+/// The namespace a prefix asks for: `*|` any, `|` none; a selector cannot
+/// declare one, so any other prefix is refused, as browsers refuse it.
+bool _anyNamespace(TypeNamespacePrefixContext prefix) {
+  final text = prefix.text;
+  if (text == '*|') {
+    return true;
+  }
+  if (text == '|') {
+    return false;
+  }
+  throw FormatException('Undeclared namespace in selector', text);
+}
+
+/// An id selector's name, which cannot start with a digit.
+final _badId = RegExp(r'^(?:-?\d|-?$)');
+
 class CSSSelectorVisitor extends CSSParserBaseVisitor {
   final List<Selector> selectors = [];
   Selector selector = Selector();
 
   @override
   visitSimpleSelectorSequence(SimpleSelectorSequenceContext ctx) {
-    final id = ctx.Hash(0);
-    if (id != null) {
-      selector.id = unescapeCss(trimLeft(id.text!, '#'));
+    for (final hash in ctx.Hashs()) {
+      final name = trimLeft(hash.text!, '#');
+      if (_badId.hasMatch(name)) {
+        throw FormatException('Not an id selector', hash.text);
+      }
+      selector.ids.add(unescapeCss(name));
     }
     final res = super.visitSimpleSelectorSequence(ctx);
     selectors.add(selector);
@@ -63,7 +83,20 @@ class CSSSelectorVisitor extends CSSParserBaseVisitor {
 
   @override
   visitTypeSelector(TypeSelectorContext ctx) {
-    selector.tagName = ctx.text;
+    final prefix = ctx.typeNamespacePrefix();
+    // An HTML document's elements all have a namespace.
+    if (prefix != null && !_anyNamespace(prefix)) {
+      selector.impossible = true;
+    }
+    selector.tagName = unescapeCss(ctx.elementName()!.text);
+  }
+
+  @override
+  visitUniversal(UniversalContext ctx) {
+    final prefix = ctx.typeNamespacePrefix();
+    if (prefix != null && !_anyNamespace(prefix)) {
+      selector.impossible = true;
+    }
   }
 
   @override
@@ -79,7 +112,19 @@ class CSSSelectorVisitor extends CSSParserBaseVisitor {
 
   @override
   visitAttrib(AttribContext ctx) {
-    final attr = unescapeCss(ctx.ident(0)!.text);
+    var attr = unescapeCss(ctx.ident(0)!.text);
+    bool? ignoreCase;
+    for (final (mark, ignore) in const [
+      (ignoreCaseMark, true),
+      (exactCaseMark, false),
+    ]) {
+      if (attr.startsWith(mark)) {
+        attr = attr.substring(mark.length);
+        ignoreCase = ignore;
+      }
+    }
+    final prefix = ctx.typeNamespacePrefix();
+    final anyNamespace = prefix != null && _anyNamespace(prefix);
     final ident = ctx.ident(1)?.text;
     final string = ctx.String_()?.text;
     // a string loses its own quotes only, so a quote it escapes stays
@@ -104,27 +149,45 @@ class CSSSelectorVisitor extends CSSParserBaseVisitor {
         am = AttributeMatcher.exact;
       }
     }
-    selector.attributeSelectors.add(AttributeSelector(attr, am, value));
+    selector.attributeSelectors.add(
+      AttributeSelector(
+        attr,
+        am,
+        value,
+        ignoreCase: ignoreCase,
+        anyNamespace: anyNamespace,
+      ),
+    );
   }
 
   @override
   visitPseudo(PseudoContext ctx) {
-    final fnPseudoCtx = ctx.functionalPseudo();
-    if (fnPseudoCtx != null) {
+    final element = ctx.text.startsWith('::');
+    if (ctx.functionalPseudo() != null) {
+      if (element) {
+        throw FormatException('Unsupported pseudo-element', ctx.text);
+      }
       return super.visitPseudo(ctx);
-    } else {
-      selector.pseudoSelectors.add(PseudoSelector(ctx.ident()!.text, null));
     }
+    selector.pseudoSelectors.add(
+      PseudoSelector(
+        unescapeCss(ctx.ident()!.text),
+        null,
+        pseudoElement: element,
+      ),
+    );
   }
 
   @override
   visitFunctionalPseudo(FunctionalPseudoContext ctx) {
     String type = ctx.Function_()!.text!;
     type = type.substring(0, type.length - 1);
+    final text = (ctx.expression() ?? ctx.selector())?.text;
     selector.pseudoSelectors.add(
       PseudoSelector(
-        type,
-        trim(trim((ctx.expression() ?? ctx.selector())?.text, '"'), "'"),
+        unescapeCss(type),
+        text == null ? null : decodeArgument(text).trim(),
+        functional: true,
       ),
     );
   }
