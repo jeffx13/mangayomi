@@ -188,7 +188,6 @@ void main() {
       ("king's", 'king'),
       ('king’s', 'king'),
       ("Harry's", 'Harry'),
-      ("kings'", 'kings'),
     ]) {
       expect(possessiveStem(w), stem);
     }

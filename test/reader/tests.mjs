@@ -647,7 +647,9 @@ test('contents items in one file are placed by where they are in it', async (pag
         const at = t.at()
         await reader.open({ url: '/book/anchors.epub' })
         const opened = await t.until(() => t.since(at, 'opened')[0], 'the book')
-        const placed = await t.until(() => t.since(at, 'ticks')[0], 'the places')
+        const ticksAt = await t.until(() => t.since(at).findIndex(m => m.type === 'ticks') + 1, 'the places')
+        const placed = t.since(at, 'ticks')[0]
+        const again = await t.until(() => t.since(at).slice(ticksAt).find(m => m.type === 'relocate'), 'the page again')
         await t.sleep(200)
         const doc = t.doc(0) ?? await t.until(() => t.doc(0), 'the chapter')
         const text = el => {
@@ -664,7 +666,7 @@ test('contents items in one file are placed by where they are in it', async (pag
             && t.since(goAt, 'relocate').at(-1), 'chapter Two')
         const renderer = t.view().renderer
         return {
-            opened: opened.ticks, placed: placed.ticks, count: t.since(at, 'ticks').length,
+            opened: opened.ticks, placed: placed.ticks, count: t.since(at, 'ticks').length, again,
             shares: { b: share('b'), c: share('c') }, two,
             pages: renderer.pages, page: renderer.page,
         }
@@ -673,10 +675,15 @@ test('contents items in one file are placed by where they are in it', async (pag
     assert.equal(r.count, 1)
     assert.deepEqual(r.placed.map(x => x.label), ['One', 'Two', 'Three'])
     assert.deepEqual(r.placed.map(x => x.depth), [0, 0, 1])
+    assert.deepEqual(r.placed.map(x => x.href.split('#')[1]), ['a', 'b', 'c'])
     const [one, two, three] = r.placed.map(x => x.f)
     assert.ok(Math.abs(one) < 1e-9)
     assert.ok(Math.abs(two - r.shares.b) < 0.01, `${two} is not ${r.shares.b}`)
     assert.ok(Math.abs(three - r.shares.c) < 0.01, `${three} is not ${r.shares.c}`)
+    // The page that was there before the places is told what is left again,
+    // as no turn of the page.
+    assert.equal(r.again.reason, 'refresh')
+    assert.ok(r.again.time.section < r.again.time.total - 1e-6, 'the time left runs to the end of the file')
     // Chapter Two's time and pages run to Three, not to the end of the file.
     const { time, fraction, pagesLeft } = r.two
     const want = time.total * (three - fraction) / (1 - fraction)
@@ -738,8 +745,10 @@ test('a web highlight whose words moved follows them, and one whose words are go
         const update = await t.until(() => t.since(at, 'annotation')[0], 'the update')
         const there = () => content.overlayer.hitTest(centre(content.doc, 'Nobody was'))[0]
         await t.until(there, 'the mark')
+        await t.sleep(300)
         const moved = {
             op: update.op, text: update.annotation.text, cfi: update.annotation.cfi !== a.cfi,
+            updates: t.since(at, 'annotation').length,
             onWords: !!there(), onOther: !!content.overlayer.hitTest(centre(content.doc, 'He opened the'))[0],
         }
 
@@ -748,7 +757,7 @@ test('a web highlight whose words moved follows them, and one whose words are go
         await t.sleep(500)
         return { moved, gone: { messages: t.since(at, 'annotation').length, marks: content.overlayer.element.querySelectorAll('g').length } }
     })
-    assert.deepEqual(r.moved, { op: 'update', text: 'Nobody was', cfi: true, onWords: true, onOther: false })
+    assert.deepEqual(r.moved, { op: 'update', text: 'Nobody was', cfi: true, updates: 1, onWords: true, onOther: false })
     assert.deepEqual(r.gone, { messages: 0, marks: 0 })
 })
 
@@ -797,7 +806,7 @@ test('a space stands between paragraphs in a search excerpt and in a highlight, 
     await page.evaluate(chapterHelpers)
     const r = await page.evaluate(async () => {
         const doc = await t.openChapter('<h1>Chapter 0</h1><p>He opened the door slowly.</p>'
-            + '<p>Nobody was there at all.</p><p>The rain fell.</p>')
+            + '<p>Nobody was there at all.</p><p>The rain fell.<br>It <i>fell</i> on.</p>')
         const at = t.at()
         await reader.search('Nobody', true)
         const excerpt = t.since(at, 'searchResults')[0].items[0].excerpt
@@ -816,7 +825,7 @@ test('a space stands between paragraphs in a search excerpt and in a highlight, 
         return { excerpt, text: saved.text }
     })
     assert.equal(r.excerpt.pre, 'Chapter 0 He opened the door slowly. ')
-    assert.equal(r.excerpt.post, ' was there at all. The rain fell.')
+    assert.equal(r.excerpt.post, ' was there at all. The rain fell. It fell on.')
     assert.equal(r.text, 'slowly. Nobody')
 })
 
@@ -1392,6 +1401,22 @@ test('ruby readings are left out of the words, the copy, the highlight and the s
     assert.equal(r.saved, '漢字')
 })
 
+test('a reading looked up on its own goes without the sentence, which leaves it out', async (page, assert) => {
+    await page.evaluate(chapterHelpers)
+    const r = await page.evaluate(async () => {
+        const doc = await t.openChapter('<p>前に<ruby>漢字<rt>かんじ</rt></ruby>と言う語。</p>')
+        const at = t.at()
+        const range = doc.createRange()
+        range.selectNodeContents(doc.querySelector('rt').firstChild)
+        const sel = doc.getSelection()
+        sel.removeAllRanges()
+        sel.addRange(range)
+        const { text, context, contextAt } = await t.until(() => t.since(at, 'lookup')[0], 'the card')
+        return { text, context, contextAt }
+    })
+    assert.deepEqual(r, { text: 'かんじ', context: 'かんじ', contextAt: 0 })
+})
+
 test('the same words keep one highlight', async (page, assert) => {
     const first = await highlightIn(page, 'travellers')
     const second = await page.evaluate(async () => {
@@ -1407,7 +1432,7 @@ test('the same words keep one highlight', async (page, assert) => {
     assert.equal(second, 0, 'no second highlight')
 })
 
-test('of several highlights under a tap the smallest opens, and a search mark takes no tap', async (page, assert) => {
+test("of several highlights under a tap the smallest opens, and a search's mark or the voice's takes no tap", async (page, assert) => {
     const small = await highlightIn(page, 'coaches')
     await page.evaluate(() => reader.hideMenu())
     const big = await highlightIn(page, 'The coaches left London')
@@ -1430,9 +1455,11 @@ test('of several highlights under a tap the smallest opens, and a search mark ta
         await reader.search('coaches')
         await t.until(() => t.since(0, 'searchDone')[0], 'the search')
         const searching = await tapOnCoaches()
-        return { first, searching }
+        reader.clearSearch()
+        const speaking = reader.ttsMark(0, text.data, 0, '', 4, 11) && await tapOnCoaches()
+        return { first, searching, speaking }
     }, small, big)
-    assert.deepEqual(r, { first: 'small-note', searching: 'small-note' })
+    assert.deepEqual(r, { first: 'small-note', searching: 'small-note', speaking: 'small-note' })
 })
 
 test("a web chapter's link to its own note stays in that chapter", async (page, assert) => {
@@ -1610,6 +1637,23 @@ test("turning \"Book's design\" off replaces the book's font, line height and in
     assert.match(r.plain.font, /Georgia/)
     assert.notEqual(r.plain.line, r.book.line)
     assert.equal(r.plain.indent, '0px')
+})
+
+test('indented paragraphs leave centred lines, and in English the first one, alone', async (page, assert) => {
+    const r = await page.evaluate(async () => {
+        const indents = async language => {
+            globalThis.__answer = m => m.type === 'section' ? '<!DOCTYPE html><html><body><h1>One</h1><p>First.</p>'
+                + '<p>Second.</p><p style="text-align: center">* * *</p></body></html>' : null
+            await reader.open({ sections: [{ title: 'One' }], title: 'Web', language, options: { paragraphs: 'indent' } })
+            const { doc } = await t.until(() => t.contents().find(c => c.index === 0 && c.doc.body.firstChild), 'the chapter')
+            return [...doc.querySelectorAll('p')].map(p => {
+                const style = doc.defaultView.getComputedStyle(p)
+                return parseFloat(style.textIndent) / parseFloat(style.fontSize)
+            })
+        }
+        return { en: await indents('en'), zh: await indents('zh') }
+    })
+    assert.deepEqual(r, { en: [0, 1.4, 0], zh: [2, 2, 0] })
 })
 
 test('a fixed-layout book opens, and a selection in it can be highlighted', async (page, assert) => {

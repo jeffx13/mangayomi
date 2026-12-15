@@ -210,7 +210,8 @@ const bookStyles = () => {
         ${o.paragraphs === 'indent' ? `body p { text-indent: ${isCJK(lang) ? 2 : 1.4}em !important;
             margin-top: 0 !important; margin-bottom: 0 !important; }
             ${isCJK(lang) ? '' : `body :is(h1, h2, h3, h4, h5, h6, hr, blockquote, figure, div:not(:has(p))) + p,
-            body p:first-child { text-indent: 0 !important; }`}` : ''}
+            body p:first-child { text-indent: 0 !important; }`}
+            ${plain ? '' : 'body [data-mg-align="center"] { text-indent: 0 !important; }'}` : ''}
         ${o.paragraphs === 'spaced' ? `body p { text-indent: 0 !important;
             margin-top: 0 !important; margin-bottom: .9em !important; }` : ''}
         img, svg, video { max-width: 100%; }
@@ -369,7 +370,8 @@ const watchLoading = (title, turn) => {
             loading.hidden = false
         }, 400),
     }
-    turn.finally(() => { if (waiting === mine) hideLoading() })
+    const done = () => { if (waiting === mine) hideLoading() }
+    turn.then(done, done)
 }
 
 /** Watches [turn] to the chapter [step] away: at a chapter's edge it waits
@@ -503,6 +505,7 @@ const openBook = async ({ url, sections, title, language, position, textStart,
     annotations: list, options: next } = {}) => {
     kind = sections ? 'web' : 'book'
     if (view) { ttsClear(); view.close(); view.remove() }
+    annotations.clear()
     appliedStyles = null
     view = document.createElement('foliate-view')
     bookEl.replaceChildren(view)
@@ -540,7 +543,7 @@ const openBook = async ({ url, sections, title, language, position, textStart,
             try {
                 const { index, anchor } = book.resolveHref?.(item.href) ?? {}
                 if (index != null && fractions[index] != null) {
-                    ticks.push({ f: fractions[index], label: item.label?.trim() ?? '', depth })
+                    ticks.push({ f: fractions[index], label: item.label?.trim() ?? '', depth, href: item.href })
                     places.push({ tick: ticks.at(-1), index, anchor })
                 }
             } catch {}
@@ -650,6 +653,8 @@ const placeTicks = async (places, opened) => {
     const ticks = places.map(p => ({ ...p.tick, f: p.f ?? p.tick.f }))
     tickFractions = ticks.map(x => x.f).sort((a, b) => a - b)
     post('ticks', { ticks })
+    // What is left of the chapter, now that its end is known.
+    if (opened.lastLocation) sendRelocate(opened.lastLocation)
 }
 
 /** The id the app stores for section [index]: the spine idref for an EPUB. */
@@ -705,7 +710,7 @@ const onRelocate = e => {
         bookEl.classList.add('fade')
     }
     // The renderer's relocate, which has the section fraction, comes after.
-    queueMicrotask(() => sendRelocate(d))
+    queueMicrotask(() => sendRelocate(d, lastReason))
 }
 
 const textBytes = new WeakMap()
@@ -747,7 +752,7 @@ const chapterLeft = (d, index, pages, page, sections) => {
     }
 }
 
-const sendRelocate = d => {
+const sendRelocate = (d, reason = 'refresh') => {
     const index = d.section?.current ?? sectionOf(d.cfi)
     const r = view.renderer
     const pages = r?.scrolled ? 0 : r?.pages ?? 0
@@ -774,7 +779,7 @@ const sendRelocate = d => {
         pagesLeft: chapter?.pagesLeft ?? (pages ? Math.max(0, pages - page - 1) : null),
         atEnd: !!r?.atEnd,
         atStart: !!r?.atStart,
-        reason: lastReason,
+        reason,
         bookmark: bookmarkHere(d.range, index),
         ...(failed ? { failed } : {}),
     })
@@ -1340,6 +1345,8 @@ const sentenceOf = range => {
     before.setEnd(range.startContainer, range.startOffset)
     const picked = squash(rangeText(range))
     const at = squash(rangeText(before)).length + picked.length - picked.trimStart().length
+    // A ruby reading picked on its own is in no sentence.
+    if (!word.startsWith(text.slice(at, at + word.length))) return { context: word, contextAt: 0 }
     const from = Math.max(0, at - 200)
     const to = Math.min(text.length, at + word.length + 200)
     let start = from, end = to

@@ -753,12 +753,11 @@ List<String> baseCandidates(String word, String? Function(String) known) {
 /// [text] with the curly apostrophe made straight, as long as it was.
 String straightApostrophe(String text) => text.replaceAll('’', "'");
 
-/// The word before the ending of a possessive ("king" for "king's" and
-/// "kings'"), or null when [word] is not one. Contractions of is and us
-/// are not possessives.
+/// The word before the ending of a possessive ("king" for "king's"), or null
+/// when [word] is not one. Contractions of is and us are not possessives.
 String? possessiveStem(String word) {
   final m = RegExp(
-    r"^(\S+?)(?:'s|(?<=s)')$",
+    r"^(\S+)'s$",
     caseSensitive: false,
   ).firstMatch(straightApostrophe(word.trim()));
   final stem = m?[1];

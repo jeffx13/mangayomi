@@ -202,7 +202,8 @@ class _LanguageSheetState extends State<_LanguageSheet> {
   }
 }
 
-/// A dictionary's name, as the card and Settings show it; [short] is the\n/// card footer's, where room is tight.
+/// A dictionary's name, as the card and Settings show it; [short] is the
+/// card footer's, where room is tight.
 String dictionaryLabel(BuildContext context, String id, {bool short = false}) =>
     switch (id) {
       'youdao' => 'Youdao',

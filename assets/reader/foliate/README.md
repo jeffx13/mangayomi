@@ -23,7 +23,14 @@ Changed here:
 - `paginator.js`: a turn to a section being loaded beside the page waits for
   that section only, not for every one ahead, goes to it rather than past
   the last one loaded, and can be called off by turning back or jumping; two
-  loads of one section are one.
+  loads of one section are one;
+- `overlayer.js`'s `hitTest` gives the smallest mark under the point and
+  takes a filter; `view.js` leaves search hits and the voice's marks out;
+- `view.js`: the app draws the search hits (`draw-annotation`, with
+  `current` for the one `showHit` went to), `redrawSearch` draws them again
+  in new colors, and both touch the loaded sections only;
+- `search.js` and `text-walker.js`: an excerpt has a space where a block or a
+  line ends.
 
 To update: copy the same files from a newer commit, make the same changes,
 and record the commit above.

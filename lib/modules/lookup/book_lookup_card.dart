@@ -1147,8 +1147,9 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
   }
 }
 
-/// [style] made smaller until the longest word of [text] fits [width], so no
-/// word breaks across lines; Chinese, Japanese and Korean have no words.
+/// [style] made smaller, down to three fifths, until the longest word of
+/// [text] fits [width], so no word breaks across lines; Chinese, Japanese and
+/// Korean have no words.
 TextStyle _fitWords(
   BuildContext context,
   String text,
@@ -1170,7 +1171,9 @@ TextStyle _fitWords(
   }
   return widest <= width
       ? style
-      : style.copyWith(fontSize: style.fontSize! * width / widest);
+      : style.copyWith(
+          fontSize: style.fontSize! * math.max(0.6, width / widest),
+        );
 }
 
 /// What the word list keeps for [entry]: the sense the sentence used, with

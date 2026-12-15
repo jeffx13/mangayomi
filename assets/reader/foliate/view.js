@@ -5,7 +5,8 @@ import { textWalker } from './text-walker.js'
 import { CHUNK_ATTRIBUTE } from './section-chunks.js'
 
 const SEARCH_PREFIX = 'foliate-search:'
-const isNotSearch = key => !key.startsWith(SEARCH_PREFIX)
+// Search hits, and the app's marks of the voice, take no taps.
+const takesTaps = key => !key.startsWith(SEARCH_PREFIX) && !key.startsWith('mg-')
 
 const NOTE_PREFIX = 'foliate-note:'
 
@@ -505,7 +506,7 @@ export class View extends HTMLElement {
         this.#overlayerListeners.set(doc, listeners)
         const { signal } = listeners
         doc.addEventListener('click', e => {
-            const [value, range, rect] = overlayer.hitTest(e, isNotSearch)
+            const [value, range, rect] = overlayer.hitTest(e, takesTaps)
             if (value) {
                 this.#emit('show-annotation', { value, index, range, rect })
             }
@@ -522,7 +523,7 @@ export class View extends HTMLElement {
             // it can be the last before the mouse rests or leaves the page
             if (!this.#hoveredDoc && now - lastHitTestTime < THROTTLE_MS) return
             lastHitTestTime = now
-            const [value] = overlayer.hitTest(e, isNotSearch)
+            const [value] = overlayer.hitTest(e, takesTaps)
             this.#hoverAnnotation(value ? doc : null)
         }, { signal })
         doc.documentElement.addEventListener('mouseleave', () =>
@@ -748,21 +749,25 @@ export class View extends HTMLElement {
         yield 'done'
     }
     clearSearch() {
-        for (const list of this.#searchResults.values())
-            for (const item of list) this.deleteAnnotation(item)
+        for (const item of this.#shownHits()) this.deleteAnnotation(item)
         this.#searchResults.clear()
         this.#hit = null
     }
     redrawSearch() {
-        for (const list of this.#searchResults.values())
-            for (const item of list) this.addAnnotation(item)
+        for (const item of this.#shownHits()) this.addAnnotation(item)
+    }
+    // The hits in the sections now loaded; another section draws its own when
+    // it loads.
+    #shownHits() {
+        return this.renderer.getContents()
+            .flatMap(({ index }) => this.#searchResults.get(index) ?? [])
     }
     // Goes to the search hit at [cfi] and makes it the one drawn as current.
     async showHit(cfi) {
         const before = this.#hit
         this.#hit = cfi
         const resolved = await this.goTo(cfi, { focus: true })
-        const hits = [...this.#searchResults.values()].flat()
+        const hits = this.#shownHits()
         for (const hit of [before, cfi]) {
             const item = hits.find(x => x.value === SEARCH_PREFIX + hit)
             if (item) await this.addAnnotation(item)

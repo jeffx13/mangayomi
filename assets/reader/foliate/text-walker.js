@@ -62,12 +62,14 @@ const rangeStart = (range, root, filterFunc) => {
 
 const BLOCKS = 'p, div, li, dd, dt, blockquote, pre, tr, td, th, h1, h2, h3, h4, h5, h6, section, article, figcaption, caption'
 
-// Whether each text node starts a new block.
+// Whether each text node starts a new block, or a line after a <br>.
 const blockBreaks = nodes => {
     let last
     return nodes.map(node => {
         const block = node.parentElement?.closest(BLOCKS)
-        const breaks = block !== last
+        let first = node
+        while (!first.previousSibling && first.parentNode && first.parentNode !== block) first = first.parentNode
+        const breaks = block !== last || first.previousSibling?.nodeName.toLowerCase() === 'br'
         last = block
         return breaks
     })
