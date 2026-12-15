@@ -1593,10 +1593,14 @@ test('a tap on a fixed-layout page counts where it is on the screen', async (pag
             await t.sleep(450)
             return t.since(from).map(m => m.type).filter(type => type === 'chrome' || type === 'edgeTap')
         }
-        return { scale, middle: await sent(innerWidth * 0.5), right: await sent(innerWidth * 0.9) }
+        const middle = await sent(innerWidth * 0.5), right = await sent(innerWidth * 0.9)
+        // A picture is the page here, however small.
+        doc.body.insertAdjacentHTML('beforeend', `<img style="position: fixed; left: 0; top: 0; width: 100%; height: 40px"
+            src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw=="/>`)
+        return { scale, middle, right, picture: await sent(innerWidth * 0.5) }
     })
     assert.ok(Math.abs(r.scale - 1) > 0.1, `the page is drawn at ${r.scale}`)
-    assert.deepEqual([r.middle, r.right], [['chrome'], ['edgeTap']])
+    assert.deepEqual([r.middle, r.right, r.picture], [['chrome'], ['edgeTap'], ['chrome']])
 })
 
 test("a web chapter's link to its own note stays in that chapter", async (page, assert) => {

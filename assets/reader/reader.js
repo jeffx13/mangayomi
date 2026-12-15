@@ -894,11 +894,12 @@ const pagePoint = (doc, { clientX: x, clientY: y }) => {
     return { x: left, y: top }
 }
 
-/** Whether [img] is the page itself, whose tap shows the app's bars: it has
- * two fingers to open it. */
-const fillsPage = (doc, img) => {
+/** Whether [img] is the page itself, whose tap shows the app's bars: in a
+ * fixed layout, or filling the screen where two fingers can open it. */
+const isPage = (doc, img) => {
     const { left, right, top, bottom } = outerRect(doc, img.getBoundingClientRect())
-    return (right - left) * (bottom - top) > innerWidth * innerHeight * 0.6
+    return view.isFixedLayout || !!navigator.maxTouchPoints
+        && (right - left) * (bottom - top) > innerWidth * innerHeight * 0.6
 }
 
 /** The edge where a tap at [x] turns the page; null in the middle, or where
@@ -924,7 +925,7 @@ const onTap = (e, doc) => {
     const edge = edgeAt(pagePoint(doc, e).x)
     if (!edge) {
         const img = e.target?.closest?.('img, image')
-        if (img && !(navigator.maxTouchPoints && fillsPage(doc, img))) zoomImage(img)
+        if (img && !isPage(doc, img)) zoomImage(img)
         else post('chrome')
         return
     }
