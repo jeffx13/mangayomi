@@ -3231,7 +3231,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String replace_summary_message(Object currentCount, Object backupCount) {
-    return '这将删除当前的所有条目（$currentCount 项），并替换为备份中的 $backupCount 项。';
+    return '这将删除当前的所有条目（$currentCount 项），并替换为备份中的 $backupCount 项。除非回滚，否则无法撤销。';
   }
 
   @override

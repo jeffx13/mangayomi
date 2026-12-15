@@ -1133,7 +1133,7 @@
   "import_mode_replace": "替换",
   "import_mode_replace_subtitle": "清空当前图书馆并完全替换为备份内容。",
   "replace_summary_title": "准备替换图书馆",
-  "replace_summary_message": "这将删除当前的所有条目（{currentCount} 项），并替换为备份中的 {backupCount} 项。",
+  "replace_summary_message": "这将删除当前的所有条目（{currentCount} 项），并替换为备份中的 {backupCount} 项。除非回滚，否则无法撤销。",
   "replace_summary_confirm": "替换",
   "replace_result_message": "已将图书馆替换为备份中的 {count} 个条目。",
   "category_conflict_title": "发现已有分类",

@@ -1079,7 +1079,7 @@
   "import_mode_replace": "置換",
   "import_mode_replace_subtitle": "現在のライブラリを削除しバックアップで置き換えます。",
   "replace_summary_title": "ライブラリを置き換える準備ができました",
-  "replace_summary_message": "現在の{currentCount}作品を削除し、バックアップの{backupCount}作品に置き換えます。",
+  "replace_summary_message": "現在の{currentCount}作品を削除し、バックアップの{backupCount}作品に置き換えます。ロールバックしない限り元に戻せません。",
   "replace_summary_confirm": "置換",
   "replace_result_message": "ライブラリを{count}作品に置き換えました。",
   "category_conflict_title": "既存のカテゴリが見つかりました",

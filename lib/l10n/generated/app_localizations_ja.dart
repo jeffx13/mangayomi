@@ -3274,7 +3274,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String replace_summary_message(Object currentCount, Object backupCount) {
-    return '現在の$currentCount作品を削除し、バックアップの$backupCount作品に置き換えます。';
+    return '現在の$currentCount作品を削除し、バックアップの$backupCount作品に置き換えます。ロールバックしない限り元に戻せません。';
   }
 
   @override
