@@ -3,6 +3,11 @@ import 'package:shiori/shiori.dart';
 import 'package:mangayomi/modules/widgets/tv_pill.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 
+/// The height of a row of [MangasCardSelector]s, which larger text makes
+/// taller by what it adds to a line.
+double selectorRowHeight(BuildContext context) =>
+    45 + MediaQuery.textScalerOf(context).scale(20) - 20;
+
 class MangasCardSelector extends StatelessWidget {
   final String text;
   final IconData icon;

@@ -79,7 +79,7 @@ class BottomTextWidget extends StatelessWidget {
       child: isLoading
           ? label
           : Container(
-              height: isTorrent! ? 200 : 70,
+              constraints: BoxConstraints(minHeight: isTorrent! ? 200 : 70),
               alignment: AlignmentDirectional.bottomStart,
               decoration: const BoxDecoration(
                 gradient: LinearGradient(

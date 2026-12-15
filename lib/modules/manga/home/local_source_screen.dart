@@ -128,11 +128,12 @@ class _LocalSourceScreenState extends ConsumerState<LocalSourceScreen> {
             ),
         ],
         bottom: PreferredSize(
-          preferredSize: Size.fromHeight(AppBar().preferredSize.height * 0.8),
+          // The row and the divider under it.
+          preferredSize: Size.fromHeight(selectorRowHeight(context) + 1),
           child: Column(
             children: [
               SizedBox(
-                height: 45,
+                height: selectorRowHeight(context),
                 width: double.infinity,
                 child: ListView(
                   scrollDirection: Axis.horizontal,
@@ -261,7 +262,7 @@ class _LocalSourceScreenState extends ConsumerState<LocalSourceScreen> {
       children: [
         if (chips.isNotEmpty)
           SizedBox(
-            height: 45,
+            height: selectorRowHeight(context),
             width: double.infinity,
             child: ListView(
               scrollDirection: Axis.horizontal,

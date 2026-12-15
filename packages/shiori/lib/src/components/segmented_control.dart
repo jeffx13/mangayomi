@@ -134,35 +134,37 @@ class _Segment<T> extends StatelessWidget {
             constraints: BoxConstraints(minHeight: height),
             padding: const EdgeInsets.symmetric(horizontal: ShioriSpace.s8),
             alignment: Alignment.center,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              spacing: ShioriSpace.s4,
-              children: [
-                if (segment.icon != null)
-                  Icon(
-                    segment.icon,
-                    size: tokens.scaled(16),
-                    fill: selected ? 1 : 0,
-                    color: fg,
-                  ),
-                Flexible(
-                  child: AnimatedDefaultTextStyle(
+            // Large text shrinks to fit: a segment is no use with its name
+            // cut short.
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: ShioriSpace.s4,
+                children: [
+                  if (segment.icon != null)
+                    Icon(
+                      segment.icon,
+                      size: tokens.scaled(16),
+                      fill: selected ? 1 : 0,
+                      color: fg,
+                    ),
+                  AnimatedDefaultTextStyle(
                     duration: motion,
                     curve: ShioriMotion.standardCurve,
                     style: tokens.text.row.copyWith(
                       color: fg,
                       fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                     ),
-                    child: Text(
-                      segment.label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                    child: Text(segment.label, maxLines: 1),
                   ),
-                ),
-                if (segment.badge > 0)
-                  ShioriBadge(segment.badge, kind: ShioriStatusKind.newChapter),
-              ],
+                  if (segment.badge > 0)
+                    ShioriBadge(
+                      segment.badge,
+                      kind: ShioriStatusKind.newChapter,
+                    ),
+                ],
+              ),
             ),
           ),
         ),
