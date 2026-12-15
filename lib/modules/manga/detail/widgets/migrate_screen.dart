@@ -43,13 +43,19 @@ class MigrationScreen extends ConsumerStatefulWidget {
 class _MigrationScreenScreenState extends ConsumerState<MigrationScreen> {
   String _query = "";
   final _textEditingController = TextEditingController();
-  late final List<Source> sourceList = sourceRepository.getUsableByItemType(
-    widget.manga.itemType,
-    pinnedOnly: ref.read(onlyIncludePinnedSourceStateProvider),
-  );
+  late final List<Source> sourceList = [
+    for (final source in sourceRepository.getUsableByItemType(
+      widget.manga.itemType,
+      pinnedOnly: ref.read(onlyIncludePinnedSourceStateProvider),
+    ))
+      if (!(source.isNsfw ?? false) || ref.read(showNSFWStateProvider)) source,
+  ];
   // A few sources search at a time, as in the global search: searching all of
   // them at once flooded the isolate pool and froze slower devices.
-  final _fetchGate = FetchGate(3);
+  var _fetchGate = FetchGate(3);
+
+  /// Counts the searches asked for, so that the same one again runs again.
+  var _search = 0;
   // Set once the first source row with results has taken the TV autofocus, so
   // no other row steals it afterwards.
   bool _autofocusClaimed = false;
@@ -85,19 +91,11 @@ class _MigrationScreenScreenState extends ConsumerState<MigrationScreen> {
             onPressed: () {
               Navigator.pop(context);
             },
-            onFieldSubmitted: (value) async {
-              if (!(_query == _textEditingController.text)) {
-                setState(() {
-                  _query = "";
-                });
-                // Yield a frame so the empty state is rendered before re-querying
-                await WidgetsBinding.instance.endOfFrame;
-                if (!mounted) return;
-                setState(() {
-                  _query = value;
-                });
-              }
-            },
+            onFieldSubmitted: (value) => setState(() {
+              _query = value.trim();
+              _search++;
+              _fetchGate = FetchGate(3);
+            }),
             onSuffixPressed: () {
               _textEditingController.clear();
               setState(() {
@@ -109,11 +107,10 @@ class _MigrationScreenScreenState extends ConsumerState<MigrationScreen> {
           ),
         ],
       ),
-      body:
-          _query.isNotEmpty ||
-              (widget.manga.name != null && widget.manga.author != null)
+      body: query.isNotEmpty
           ? SuperListView.builder(
               padding: pageInsets(context),
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               itemCount: sourceList.length,
               extentPrecalculationPolicy: SuperPrecalculationPolicy(),
               itemBuilder: (context, index) {
@@ -121,7 +118,7 @@ class _MigrationScreenScreenState extends ConsumerState<MigrationScreen> {
                 return MigrationSourceSearchScreen(
                   // Keyed per source as well as per query: siblings can't
                   // share a key.
-                  key: ValueKey('$query#${source.id}'),
+                  key: ValueKey('$_search#$query#${source.id}'),
                   query: query,
                   manga: widget.manga,
                   source: source,
@@ -192,11 +189,11 @@ class _MigrationSourceSearchScreenState
   bool _autofocusFirst = false;
   MPages? pages;
   Future<void> _init() async {
-    await widget.fetchGate.acquire();
+    final release = await widget.fetchGate.acquire();
     // A new query replaces every row, and the ones still queued for the old
     // one have nothing left to show.
     if (!mounted) {
-      widget.fetchGate.release();
+      release();
       return;
     }
     try {
@@ -235,7 +232,7 @@ class _MigrationSourceSearchScreenState
         });
       }
     } finally {
-      widget.fetchGate.release();
+      release();
     }
   }
 

@@ -88,8 +88,11 @@ class _MangaHomeScreenState extends ConsumerState<MangaHomeScreen> {
   late Source source = widget.source;
   late List<dynamic> filters = getFilterList(source: source);
   final List<MManga> _mangaList = [];
+  final _listed = <String?>{};
   late StreamSubscription<List<Manga>> _mangaStreamSub;
-  Map<String, Manga> _libraryIndex = {};
+
+  /// The titles of this source the app has, by [_titleKey].
+  Map<String?, Manga> _known = {};
   List<TypeMangaSelector> _types(BuildContext context) {
     final l10n = l10nLocalizations(context)!;
     return [
@@ -108,27 +111,43 @@ class _MangaHomeScreenState extends ConsumerState<MangaHomeScreen> {
       return null;
     }
     final next = _page + 1;
-    if (_selectedIndex == 0 && !_isSearch && _query.isEmpty) {
-      return ref.read(getPopularProvider(source: source, page: next).future);
-    } else if (_selectedIndex == 1 && !_isSearch && _query.isEmpty) {
-      return ref.read(
+    return switch (_shown) {
+      1 => ref.read(
         getLatestUpdatesProvider(source: source, page: next).future,
-      );
-    } else if (_selectedIndex == 2 && (_isSearch && _query.isNotEmpty) ||
-        _isFiltering) {
-      return ref.read(
+      ),
+      2 => ref.read(
         searchProvider(
           source: source,
           query: _query,
           page: next,
           filterList: filters,
         ).future,
-      );
-    }
-    return null;
+      ),
+      _ => ref.read(getPopularProvider(source: source, page: next).future),
+    };
   }
 
-  /// Adds the next page to the list. An empty or missing page ends it; a
+  /// What tells a title of this source from the others: its link, or its name
+  /// where the source gives none.
+  static String? _titleKey(String? link, String? name) =>
+      (link ?? '').isNotEmpty ? link : name?.trim();
+
+  Manga? _knownTitle(int index) {
+    final title = _mangaList[index];
+    return _known[_titleKey(title.link, title.name)];
+  }
+
+  /// Adds the titles of [page] not listed yet, and returns whether there was
+  /// one: a title published since the last page pushes some of it onto this.
+  bool _addNew(List<MManga> page) {
+    final before = _mangaList.length;
+    _mangaList.addAll(
+      page.where((m) => _listed.add(_titleKey(m.link, m.name))),
+    );
+    return _mangaList.length > before;
+  }
+
+  /// Adds the next page to the list. A page with nothing new ends it; a
   /// failure shows Retry at its end.
   Future<void> _loadNextPage() async {
     if (_isLoading) return;
@@ -141,8 +160,7 @@ class _MangaHomeScreenState extends ConsumerState<MangaHomeScreen> {
       final page = await _loadMore();
       if (!mounted || generation != _listGeneration) return;
       setState(() {
-        if (page != null && page.list.isNotEmpty) {
-          _mangaList.addAll(page.list);
+        if (page != null && _addNew(page.list)) {
           _page++;
           _hasNextPage = page.hasNextPage;
         } else if (!source.isFullData!) {
@@ -164,6 +182,7 @@ class _MangaHomeScreenState extends ConsumerState<MangaHomeScreen> {
   void _restartList() {
     _listGeneration++;
     _mangaList.clear();
+    _listed.clear();
     _page = 1;
     _hasNextPage = true;
     _isLoading = false;
@@ -174,23 +193,23 @@ class _MangaHomeScreenState extends ConsumerState<MangaHomeScreen> {
   void initState() {
     super.initState();
     _openOnGenre();
+    _openedOnSearch = _query.isNotEmpty;
+    if (_selectedIndex == 1 &&
+        !ref.read(supportsLatestProvider(source: source))) {
+      _selectedIndex = 0;
+    }
     _scrollController.addListener(_onScroll);
     _mangaStreamSub = mangaRepository
         .watchBySourceAndLang(source.name, source.lang)
         .listen((mangas) {
           if (mounted) {
             setState(() {
-              _libraryIndex = {};
-              for (final m in mangas.where(
-                (e) => e.sourceId == null || e.sourceId == source.id,
-              )) {
-                if (m.name == null) continue;
-                final existing = _libraryIndex[m.name!];
-                // Prefer the record with the lower id (first inserted = real entry).
-                // Guards against pre-existing duplicate records in the DB.
-                if (existing == null || m.id! < existing.id!) {
-                  _libraryIndex[m.name!] = m;
-                }
+              _known = {};
+              // In id order: of two rows for one title, the first is the one
+              // that opens.
+              for (final m in mangas) {
+                if (m.sourceId != null && m.sourceId != source.id) continue;
+                _known.putIfAbsent(_titleKey(m.link, m.name), () => m);
               }
             });
           }
@@ -243,24 +262,34 @@ class _MangaHomeScreenState extends ConsumerState<MangaHomeScreen> {
     );
   }
 
-  /// Fetches again whatever the screen shows: a search or filter, the
-  /// latest, or the popular list.
-  void _retry() {
-    if (_selectedIndex == 2 && (_isSearch && _query.isNotEmpty) ||
-        _isFiltering) {
-      ref.invalidate(
-        searchProvider(
-          source: source,
-          query: _query,
-          page: 1,
-          filterList: filters,
-        ),
-      );
-    } else if (_selectedIndex == 1 && !_isSearch && _query.isEmpty) {
-      ref.invalidate(getLatestUpdatesProvider(source: source, page: 1));
-    } else if (_selectedIndex == 0 && !_isSearch && _query.isEmpty) {
-      ref.invalidate(getPopularProvider(source: source, page: 1));
-    }
+  /// What the page lists: the popular titles (0), the latest (1), or what a
+  /// search or the filters find (2).
+  int get _shown => _isFiltering || (_selectedIndex == 2 && _query.isNotEmpty)
+      ? 2
+      : _selectedIndex == 1
+      ? 1
+      : 0;
+
+  /// Fetches again whatever the screen shows.
+  void _retry() => ref.invalidate(switch (_shown) {
+    1 => getLatestUpdatesProvider(source: source, page: 1),
+    2 => searchProvider(
+      source: source,
+      query: _query,
+      page: 1,
+      filterList: filters,
+    ),
+    _ => getPopularProvider(source: source, page: 1),
+  });
+
+  /// Empties the search field, and goes back from a search's results to
+  /// Popular, or to the filters set.
+  void _clearSearch() {
+    _textEditingController.clear();
+    if (_query.isEmpty) return;
+    _restartList();
+    _query = "";
+    _selectedIndex = _isFiltering ? 2 : 0;
   }
 
   void _openOnGenre() {
@@ -296,6 +325,9 @@ class _MangaHomeScreenState extends ConsumerState<MangaHomeScreen> {
   final _searchFieldFocus = FocusNode();
   final _postSearchFocus = FocusNode();
   late String _query = widget.query;
+
+  /// Whether the page opened on a search, from the global one or a genre.
+  late final bool _openedOnSearch;
   late bool _isSearch = widget.isSearch;
   AsyncValue<MPages?>? _getManga;
   int _length = 0;
@@ -323,21 +355,18 @@ class _MangaHomeScreenState extends ConsumerState<MangaHomeScreen> {
   @override
   Widget build(BuildContext context) {
     final supportsLatest = ref.watch(supportsLatestProvider(source: source));
-    if (_selectedIndex == 2 && (_isSearch && _query.isNotEmpty) ||
-        _isFiltering) {
-      _getManga = ref.watch(
+    _getManga = switch (_shown) {
+      1 => ref.watch(getLatestUpdatesProvider(source: source, page: 1)),
+      2 => ref.watch(
         searchProvider(
           source: source,
           query: _query,
           page: 1,
           filterList: filters,
         ),
-      );
-    } else if (_selectedIndex == 1 && _query.isEmpty) {
-      _getManga = ref.watch(getLatestUpdatesProvider(source: source, page: 1));
-    } else if (_selectedIndex == 0 && _query.isEmpty) {
-      _getManga = ref.watch(getPopularProvider(source: source, page: 1));
-    }
+      ),
+      _ => ref.watch(getPopularProvider(source: source, page: 1)),
+    };
     final l10n = context.l10n;
     final displayType = ref.watch(mangaHomeDisplayTypeStateProvider);
     final displayTypeIcon = switch (displayType) {
@@ -370,14 +399,11 @@ class _MangaHomeScreenState extends ConsumerState<MangaHomeScreen> {
               ? SeachFormTextField(
                   onFieldSubmitted: (submit) {
                     setState(() {
+                      final query = submit.trim();
+                      if (query.isEmpty) return _clearSearch();
                       _restartList();
-                      if (submit.isNotEmpty) {
-                        _selectedIndex = 2;
-
-                        _query = submit;
-                      } else {
-                        _selectedIndex = 0;
-                      }
+                      _query = query;
+                      _selectedIndex = 2;
                     });
                     // Hand focus to the next button in the row so it never
                     // reverts to Popular / Latest.
@@ -388,32 +414,22 @@ class _MangaHomeScreenState extends ConsumerState<MangaHomeScreen> {
                     }
                   },
                   onChanged: (value) {},
-                  // Clearing the search shows Popular again, or the filters
-                  // set.
-                  onSuffixPressed: () {
-                    _textEditingController.clear();
-                    setState(() {
-                      _restartList();
-                      _query = "";
-                      _selectedIndex = _isFiltering ? 2 : 0;
-                    });
-                  },
+                  onSuffixPressed: () => setState(_clearSearch),
+                  // Back to where the search was asked for: this source's
+                  // list, or the page it was opened from.
                   onPressed: () {
+                    if (_openedOnSearch && _query.isNotEmpty) {
+                      Navigator.pop(context);
+                      return;
+                    }
                     setState(() {
-                      if (_textEditingController.text.isEmpty) {
-                        _restartList();
-                        _isSearch = false;
-                        _query = "";
-                        _isFiltering = false;
-                        _selectedIndex = 0;
-                        _textEditingController.clear();
-                      } else {
-                        Navigator.pop(context);
-                      }
+                      _clearSearch();
+                      _isSearch = false;
                     });
                   },
                   controller: _textEditingController,
                   focusNode: _searchFieldFocus,
+                  autofocus: _textEditingController.text.isEmpty,
                 )
               : IconButton(
                   tooltip: MaterialLocalizations.of(context).searchFieldLabel,
@@ -537,12 +553,13 @@ class _MangaHomeScreenState extends ConsumerState<MangaHomeScreen> {
             ),
         ],
         bottom: PreferredSize(
-          preferredSize: Size.fromHeight(AppBar().preferredSize.height * 0.8),
+          // The row and the divider under it.
+          preferredSize: Size.fromHeight(selectorRowHeight(context) + 1),
           child: Column(
             children: [
               SizedBox(
                 width: context.width(1),
-                height: 45,
+                height: selectorRowHeight(context),
                 child: SuperListView.builder(
                   scrollDirection: Axis.horizontal,
                   shrinkWrap: true,
@@ -655,9 +672,7 @@ class _MangaHomeScreenState extends ConsumerState<MangaHomeScreen> {
                       if (_page == 1 && !data!.hasNextPage) {
                         _hasNextPage = false;
                       }
-                      if (_mangaList.isEmpty && data!.list.isNotEmpty) {
-                        _mangaList.addAll(data.list);
-                      }
+                      if (_mangaList.isEmpty) _addNew(data!.list);
                       Widget buildProgressIndicator() {
                         if (_pageError case final error?) {
                           return Padding(
@@ -741,9 +756,7 @@ class _MangaHomeScreenState extends ConsumerState<MangaHomeScreen> {
                                           itemType: source.itemType,
                                           manga: _mangaList[index],
                                           source: source,
-                                          libraryManga:
-                                              _libraryIndex[_mangaList[index]
-                                                  .name],
+                                          libraryManga: _knownTitle(index),
                                         );
                                       },
                                     )
@@ -776,9 +789,7 @@ class _MangaHomeScreenState extends ConsumerState<MangaHomeScreen> {
                                               source: source,
                                               isComfortableGrid:
                                                   isComfortableGrid,
-                                              libraryManga:
-                                                  _libraryIndex[_mangaList[index]
-                                                      .name],
+                                              libraryManga: _knownTitle(index),
                                             );
                                           },
                                         );

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/modules/widgets/global_search_result_card.dart';
+import 'package:mangayomi/modules/widgets/text_lines_height.dart';
 import 'package:shiori/shiori.dart';
 import 'package:mangayomi/modules/browse/sources/widgets/source_list_tile.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -38,7 +39,11 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
   String _query = "";
   final _textEditingController = TextEditingController();
   late final bool _showNSFW = ref.read(showNSFWStateProvider);
-  final _fetchGate = FetchGate(3);
+
+  /// Counts the searches: each builds its rows anew, the same query's too, and
+  /// waits behind none of the last one's sources.
+  var _search = 0;
+  var _fetchGate = FetchGate(3);
 
   /// Every installed source for this item type, before the pinned-only and
   /// NSFW settings are applied.
@@ -71,6 +76,15 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
     _query = widget.search ?? "";
   }
 
+  /// Searches for [query], again if it is the same: that is how a source that
+  /// timed out or went offline is tried again.
+  void _run(String query) => setState(() {
+    _query = query.trim();
+    _search++;
+    _fetchGate = FetchGate(3);
+    _nothingToShow.clear();
+  });
+
   void _reportNothingToShow(Source source, String reason) {
     final id = source.id;
     if (id == null || _nothingToShow[id] == reason) return;
@@ -93,29 +107,14 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
             onPressed: () {
               Navigator.pop(context);
             },
-            onFieldSubmitted: (value) async {
-              // The same query again runs afresh too: it is how a source that
-              // timed out or went offline is tried again. Sources with no
-              // results for the last query may have some now.
-              setState(() {
-                _query = "";
-                _nothingToShow.clear();
-              });
-              // Yield a frame so the empty state is rendered before re-querying
-              await WidgetsBinding.instance.endOfFrame;
-              if (!mounted) return;
-              setState(() {
-                _query = value;
-              });
-            },
+            onFieldSubmitted: _run,
             onSuffixPressed: () {
               _textEditingController.clear();
-              setState(() {
-                _query = "";
-                _nothingToShow.clear();
-              });
+              if (_query.isNotEmpty) _run('');
             },
             controller: _textEditingController,
+            // Opened on a search, what it finds comes first.
+            autofocus: _textEditingController.text.isEmpty,
           ),
         ],
       ),
@@ -139,13 +138,12 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
           // not extra work invented just for this screen.
           : SingleChildScrollView(
               padding: pageBottomInsets(context),
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               child: Column(
                 children: [
                   for (final source in sourceList)
                     SourceSearchScreen(
-                      // Keyed per source as well as per query. They previously
-                      // all shared one key, which is not a valid sibling key.
-                      key: ValueKey('$query#${source.id}'),
+                      key: ValueKey('$_search#${source.id}'),
                       query: query,
                       source: source,
                       fetchGate: _fetchGate,
@@ -294,11 +292,11 @@ class _SourceSearchScreenState extends ConsumerState<SourceSearchScreen> {
   Future<void> _init() async {
     // Throttled: with many sources installed, letting every row fire its
     // isolate call the moment it's built is what made this screen laggy.
-    await widget.fetchGate.acquire();
+    final release = await widget.fetchGate.acquire();
     // A new query replaces every row, and the ones still queued for the old
     // one have nothing left to show.
     if (!mounted) {
-      widget.fetchGate.release();
+      release();
       return;
     }
     try {
@@ -331,7 +329,7 @@ class _SourceSearchScreenState extends ConsumerState<SourceSearchScreen> {
         });
       }
     } finally {
-      widget.fetchGate.release();
+      release();
     }
   }
 
@@ -413,63 +411,66 @@ class _SourceSearchScreenState extends ConsumerState<SourceSearchScreen> {
       trailing: const Icon(Symbols.chevron_forward_rounded),
     );
 
-    // A Scaffold per list row was never needed; it also forces the row to
-    // expand, which would defeat the collapse.
-    return SizedBox(
-      height: 340,
-      child: ClipRect(
-        child: Column(
-          children: [
-            header,
-            // Only loading or results reach here; failures and empty results
-            // returned above as a single header row. No retry: these are almost
-            // always a broken extension returning the same error every time, not
-            // a transient blip, and the header still opens the source.
-            Flexible(
-              child: _isLoading
-                  // The shape of what is coming: a row of covers.
-                  ? ListView(
-                      scrollDirection: Axis.horizontal,
-                      physics: const NeverScrollableScrollPhysics(),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: ShioriSpace.s8,
-                      ),
-                      children: [
-                        for (var i = 0; i < 6; i++)
-                          const Padding(
-                            padding: EdgeInsets.all(ShioriSpace.s4),
-                            child: SizedBox(
-                              width: _cardWidth - ShioriSpace.s8,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                spacing: ShioriSpace.s8,
-                                children: [
-                                  ShioriSkeleton.box(
-                                    height: _cardHeight - ShioriSpace.s16,
-                                    radius: ShioriShape.cover,
-                                  ),
-                                  ShioriSkeleton.line(),
-                                ],
-                              ),
+    final text = context.shiori.text;
+    final title = text.card.copyWith(fontSize: text.meta.fontSize);
+    return ClipRect(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          header,
+          // Only loading or results reach here; failures and empty results
+          // returned above as a single header row. No retry: these are almost
+          // always a broken extension returning the same error every time, not
+          // a transient blip, and the header still opens the source.
+          SizedBox(
+            // A cover in its ring, and two lines of title; on TV also the
+            // room the focused card grows into.
+            height:
+                _cardHeight +
+                ShioriSpace.s8 +
+                (isTv ? ShioriSpace.s16 : 0) +
+                textLinesHeight(context, title, 2),
+            child: _isLoading
+                // The shape of what is coming: a row of covers.
+                ? ListView(
+                    scrollDirection: Axis.horizontal,
+                    physics: const NeverScrollableScrollPhysics(),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: ShioriSpace.s8,
+                    ),
+                    children: [
+                      for (var i = 0; i < 6; i++)
+                        const Padding(
+                          padding: EdgeInsets.all(ShioriSpace.s4),
+                          child: SizedBox(
+                            width: _cardWidth - ShioriSpace.s8,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              spacing: ShioriSpace.s8,
+                              children: [
+                                ShioriSkeleton.box(
+                                  height: _cardHeight - ShioriSpace.s16,
+                                  radius: ShioriShape.cover,
+                                ),
+                                ShioriSkeleton.line(),
+                              ],
                             ),
                           ),
-                      ],
-                    )
-                  : SuperListView.builder(
-                      extentPrecalculationPolicy: SuperPrecalculationPolicy(),
-                      scrollDirection: Axis.horizontal,
-                      padding: isTv
-                          ? const EdgeInsets.symmetric(
-                              horizontal: ShioriSpace.s8,
-                            )
-                          : null,
-                      itemCount: pages!.list.length,
-                      itemBuilder: (context, index) =>
-                          _result(context, pages!.list[index]),
-                    ),
-            ),
-          ],
-        ),
+                        ),
+                    ],
+                  )
+                : SuperListView.builder(
+                    extentPrecalculationPolicy: SuperPrecalculationPolicy(),
+                    scrollDirection: Axis.horizontal,
+                    padding: isTv
+                        ? const EdgeInsets.symmetric(horizontal: ShioriSpace.s8)
+                        : null,
+                    itemCount: pages!.list.length,
+                    itemBuilder: (context, index) =>
+                        _result(context, pages!.list[index]),
+                  ),
+          ),
+        ],
       ),
     );
   }

@@ -58,11 +58,12 @@ class _GlobalSearchResultCardState extends ConsumerState<GlobalSearchResultCard>
   Stream<List<Manga>> _watch() => widget.anySource
       ? mangaRepository.watchFavoritesByItemTypeAndName(
           widget.source.itemType,
-          widget.manga.name,
+          // As it is saved.
+          widget.manga.name?.trim(),
         )
       : mangaRepository.watchByLangNameSource(
           widget.source.lang,
-          widget.manga.name,
+          widget.manga.name?.trim(),
           widget.source.name,
         );
 

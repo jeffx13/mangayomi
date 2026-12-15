@@ -44,6 +44,7 @@ class GridViewWidget extends StatelessWidget {
                 .add(pageBottomInsets(context)),
         controller: controller,
         physics: physics,
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         gridDelegate: (gridSize == null || gridSize == 0)
             ? SliverGridDelegateWithMaxCrossAxisExtent(
                 childAspectRatio: childAspectRatio!,

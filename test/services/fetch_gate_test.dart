@@ -14,7 +14,7 @@ void main() {
     final fetches = [
       for (var i = 0; i < 5; i++)
         () async {
-          await gate.acquire();
+          final release = await gate.acquire();
           try {
             started.add(i);
             active++;
@@ -22,7 +22,7 @@ void main() {
             await finish[i].future;
             active--;
           } finally {
-            gate.release();
+            release();
           }
         }(),
     ];
@@ -46,10 +46,10 @@ void main() {
     'a new acquire cannot take the slot a release handed to a waiter',
     () async {
       final gate = FetchGate(1);
-      await gate.acquire();
+      final release = await gate.acquire();
       var waiterIn = false;
       gate.acquire().then((_) => waiterIn = true);
-      gate.release();
+      release();
       var newcomerIn = false;
       gate.acquire().then((_) => newcomerIn = true);
       await pumpEventQueue();
@@ -57,4 +57,21 @@ void main() {
       expect(newcomerIn, isFalse);
     },
   );
+
+  test('a fetch that hangs loses its slot, once', () async {
+    final gate = FetchGate(1, patience: const Duration(milliseconds: 20));
+    final release = await gate.acquire();
+    final next = await gate.acquire();
+    // The first one ends at last: the slot is the second one's by now.
+    release();
+    var thirdIn = false;
+    final third = gate.acquire().then((release) {
+      thirdIn = true;
+      release();
+    });
+    await pumpEventQueue();
+    expect(thirdIn, isFalse);
+    next();
+    await third;
+  });
 }

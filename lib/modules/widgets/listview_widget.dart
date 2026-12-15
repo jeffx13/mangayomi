@@ -29,6 +29,7 @@ class SuperListViewWidget extends StatelessWidget {
             .add(pageBottomInsets(context)),
         controller: controller,
         physics: physics,
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         itemCount: itemCount,
         itemBuilder: itemBuilder,
       ),
