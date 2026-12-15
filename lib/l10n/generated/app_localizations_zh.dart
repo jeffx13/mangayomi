@@ -3012,6 +3012,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get tts_azure => 'Azure 语音';
 
   @override
+  String get tts_azure_about => '晓晓、云希、Ava、Andrew 等自然的声音，需使用自己的免费密钥';
+
+  @override
   String get tts_azure_key => '语音密钥';
 
   @override
@@ -3032,6 +3035,11 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get tts_azure_help => '在 Azure 门户创建语音资源；免费的 F0 层每月含 500,000 个字符。';
+
+  @override
+  String tts_azure_fallback(String message) {
+    return 'Azure 语音不可用，改用系统语音继续朗读：$message';
+  }
 
   @override
   String image_not_loaded(String name) {

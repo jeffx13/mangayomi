@@ -2,13 +2,17 @@
 // an overflow at every width and text size, and their buttons do what they
 // say. With SHOTS=<dir> the frames are saved as PNGs.
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/modules/novel/book_reader/book_reader_options.dart';
 import 'package:mangayomi/modules/novel/book_reader/book_speech.dart';
+import 'package:mangayomi/modules/novel/tts/azure_speech_settings.dart';
 import 'package:mangayomi/modules/novel/tts/novel_tts_service.dart';
 import 'package:mangayomi/modules/novel/tts/read_aloud.dart';
 import 'package:mangayomi/providers/reader_state_provider.dart';
@@ -180,6 +184,64 @@ Widget _barFrame(_Bar b) => RepaintBoundary(
   ),
 );
 
+/// Azure's list of voices, for any request.
+class _VoiceList extends HttpOverrides {
+  _VoiceList(this.voices);
+  final List<(String name, String local, String display)> voices;
+
+  @override
+  HttpClient createHttpClient(SecurityContext? context) => _Client(
+    utf8.encode(
+      jsonEncode([
+        for (final (name, local, display) in voices)
+          {
+            'ShortName': name,
+            'LocalName': local,
+            'DisplayName': display,
+            'Locale': name
+                .split('-')
+                .sublist(0, name.split('-').length - 1)
+                .join('-'),
+            'VoiceType': 'Neural',
+          },
+      ]),
+    ),
+  );
+}
+
+class _Client extends Fake implements HttpClient {
+  _Client(this.body);
+  final List<int> body;
+  @override
+  set connectionTimeout(Duration? value) {}
+  @override
+  Future<HttpClientRequest> getUrl(Uri url) async => _Request(body);
+  @override
+  void close({bool force = false}) {}
+}
+
+class _Request extends Fake implements HttpClientRequest {
+  _Request(this.body);
+  final List<int> body;
+  @override
+  final headers = _Headers();
+  @override
+  Future<HttpClientResponse> close() async => _Response(body);
+}
+
+class _Headers extends Fake implements HttpHeaders {
+  @override
+  void set(String name, Object value, {bool preserveHeaderCase = false}) {}
+}
+
+class _Response extends StreamView<List<int>> implements HttpClientResponse {
+  _Response(List<int> body) : super(Stream.value(body));
+  @override
+  int get statusCode => 200;
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 void main() {
   final tts = NovelTtsService.instance;
   final messenger =
@@ -294,72 +356,170 @@ void main() {
     expect(tts.state, TtsState.stopped);
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
-  for (final (language, voices, name, first) in [
-    ('en', _better, 'voices-en', 'Ava'),
-    ('zh-Hans', _better, 'voices-zh', 'Meijia'),
-    ('zh', _compact, 'voices-compact', 'Tingting'),
-  ]) {
-    testWidgets('the voice sheet for $name', (tester) async {
-      _installed = voices;
-      addTearDown(() => _installed = _better);
-      tester.view.physicalSize = const Size(393 * 3, 852 * 3);
-      tester.view.devicePixelRatio = 3;
-      tester.view.padding = const FakeViewPadding(top: 177, bottom: 102);
-      addTearDown(tester.view.reset);
-      const screen = ValueKey('screen');
-      await tester.pumpWidget(
-        RepaintBoundary(
-          key: screen,
-          child: _scope(
-            shotApp(
-              Scaffold(
-                body: Center(
-                  child: Builder(
-                    builder: (context) => TextButton(
-                      onPressed: () => showVoicePicker(context, language),
-                      child: const Text('Open'),
-                    ),
+  const screen = ValueKey('screen');
+
+  /// Opens the voice sheet for [language] on an iPhone.
+  Future<void> open(WidgetTester tester, String language) async {
+    tester.view.physicalSize = const Size(393 * 3, 852 * 3);
+    tester.view.devicePixelRatio = 3;
+    tester.view.padding = const FakeViewPadding(top: 177, bottom: 102);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: screen,
+        child: _scope(
+          shotApp(
+            Scaffold(
+              body: Center(
+                child: Builder(
+                  builder: (context) => TextButton(
+                    onPressed: () => showVoicePicker(context, language),
+                    child: const Text('Open'),
                   ),
                 ),
               ),
             ),
           ),
         ),
-      );
-      await tester.tap(find.text('Open'));
-      await tester.pumpAndSettle();
+      ),
+    );
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+  }
+
+  /// The titles of the sheet's voices and what is among them.
+  Iterable<String> rows(WidgetTester tester) => tester
+      .widgetList<ShioriSettingRow>(find.byType(ShioriSettingRow))
+      .map((r) => r.title)
+      .skipWhile((t) => t != 'Automatic');
+
+  Future<void> choose(WidgetTester tester, String title) async {
+    await tester.scrollUntilVisible(
+      find.text(title),
+      80,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.tap(find.text(title));
+    await tester.pumpAndSettle();
+  }
+
+  bool chosen(WidgetTester tester, String title) =>
+      tester
+          .widget<ShioriSettingRow>(
+            find.widgetWithText(ShioriSettingRow, title).last,
+          )
+          .trailing !=
+      null;
+
+  for (final (language, voices, name, ours) in [
+    (
+      'en',
+      _better,
+      'voices-en',
+      [
+        // The sound effects last.
+        'Ava', 'Daniel', 'Samantha', 'Bells',
+      ],
+    ),
+    // Cantonese, which can read any Chinese text, last.
+    ('zh-Hans', _better, 'voices-zh', ['Meijia', 'Tingting', 'Sinji']),
+    ('zh', _compact, 'voices-compact', ['Tingting']),
+  ]) {
+    testWidgets('the voice sheet for $name', (tester) async {
+      _installed = voices;
+      addTearDown(() => _installed = _better);
+      await open(tester, language);
       if (shots case final dir?) {
         await saveShot(tester, screen, '$dir/$name.png');
       }
-      final rows = tester
-          .widgetList<ShioriSettingRow>(find.byType(ShioriSettingRow))
-          .map((r) => r.title)
-          .toList();
-      final automatic = rows.indexOf('Automatic');
       // Only iOS's Settings can download a better voice than these.
       final hint = find.textContaining('Enhanced or Premium');
       expect(hint, voices == _compact ? findsOneWidget : findsNothing);
-      expect(rows[automatic + (voices == _compact ? 2 : 1)], first);
+      expect(rows(tester), [
+        'Automatic',
+        'Azure voices',
+        if (voices == _compact) tester.widget<Text>(hint).data,
+        ...ours,
+      ]);
       if (language == 'en') {
-        // Every English voice, the sound effects last.
-        expect(rows.skip(automatic + 1), [
-          'Ava',
-          'Daniel',
-          'Samantha',
-          'Bells',
-        ]);
-        await tester.scrollUntilVisible(
-          find.text('Daniel'),
-          80,
-          scrollable: find.byType(Scrollable).last,
-        );
-        await tester.tap(find.text('Daniel'));
-        await tester.pumpAndSettle();
-        ShioriSettingRow row(String title) =>
-            tester.widget(find.widgetWithText(ShioriSettingRow, title).last);
-        expect(row('Daniel').trailing, isNotNull);
-        expect(row('Automatic').trailing, isNull);
+        await choose(tester, 'Daniel');
+        expect(chosen(tester, 'Daniel'), isTrue);
+        expect(chosen(tester, 'Automatic'), isFalse);
       }
     }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
   }
+
+  testWidgets("Azure's voices, with a key", (tester) async {
+    final dir = Directory.systemTemp.createTempSync('voices');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    messenger.setMockMethodCallHandler(
+      const MethodChannel('plugins.flutter.io/path_provider'),
+      (_) async => dir.path,
+    );
+    FlutterSecureStorage.setMockInitialValues({});
+    await AzureSpeechSettings.save(
+      const AzureSpeechSettings(key: 'key', region: 'eastus'),
+    );
+    addTearDown(AzureSpeechSettings.clear);
+    final before = HttpOverrides.current;
+    addTearDown(() => HttpOverrides.global = before);
+    HttpOverrides.global = _VoiceList([
+      ('zh-CN-sichuan-YunxiNeural', '云希', 'Yunxi'),
+      ('yue-CN-XiaoMinNeural', '晓敏', 'XiaoMin'),
+      ('zh-CN-YunyangNeural', '云扬', 'Yunyang'),
+      ('zh-CN-YunxiNeural', '云希', 'Yunxi'),
+      ('zh-CN-YunjianNeural', '云健', 'Yunjian'),
+      ('zh-CN-XiaochenNeural', '晓辰', 'Xiaochen'),
+      ('zh-CN-XiaoxiaoNeural', '晓晓', 'Xiaoxiao'),
+      ('zh-CN-Xiaochen:DragonHDLatestNeural', '晓辰 HD', 'Xiaochen HD'),
+      ('en-US-AvaMultilingualNeural', 'Ava Multilingual', 'Ava Multilingual'),
+    ]);
+    const first = [
+      'Automatic',
+      '晓晓 · Xiaoxiao',
+      '云希 · Yunxi',
+      '晓辰 · Xiaochen',
+      '云健 · Yunjian',
+    ];
+    const installed = ['Meijia', 'Tingting', 'Sinji'];
+    await open(tester, 'zh');
+    // The count comes from a file, which is read outside the test's clock.
+    for (var i = 0; i < 50 && find.text('Show more').evaluate().isEmpty; i++) {
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pumpAndSettle();
+    }
+    expect(rows(tester), [...first, 'Show more', 'Azure voices', ...installed]);
+    if (shots case final dir?) {
+      await saveShot(tester, screen, '$dir/voices-azure.png');
+    }
+    expect(find.text('This month: 0 of 500,000 free characters'), findsOne);
+    await choose(tester, '云希 · Yunxi');
+    expect(chosen(tester, '云希 · Yunxi'), isTrue);
+    expect(chosen(tester, 'Automatic'), isFalse);
+    await choose(tester, 'Show more');
+    // The dialects and Cantonese last, and no HD voice.
+    expect(find.text('Azure · 中文 (简体) · sichuan'), findsOne);
+    expect(rows(tester), [
+      ...first,
+      '云扬 · Yunyang',
+      '云希 · Yunxi',
+      '晓敏 · XiaoMin',
+      'Azure voices',
+      ...installed,
+    ]);
+
+    await choose(tester, 'Azure voices');
+    if (shots case final dir?) {
+      await saveShot(tester, screen, '$dir/azure-setup.png');
+    }
+    // As the portal writes it.
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Region'),
+      'West US 2',
+    );
+    await tester.pump();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect((await AzureSpeechSettings.load()).region, 'westus2');
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 }

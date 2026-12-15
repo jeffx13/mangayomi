@@ -13,17 +13,17 @@ const _commonRegions = [
   'japaneast',
 ];
 
-/// Asks for the Azure Speech key and region; true when they were saved,
-/// false when cleared or left as they were.
+/// Asks for the Azure Speech key and region; true when they were saved or
+/// removed, false when left as they were.
 Future<bool> showAzureSpeechSetup(BuildContext context) async {
   final current = await AzureSpeechSettings.load();
   final used = await (await azureUsage()).charactersThisMonth();
   if (!context.mounted) return false;
-  final saved = await showDialog<bool>(
+  final changed = await showDialog<bool>(
     context: context,
     builder: (_) => _SetupDialog(current: current, used: used),
   );
-  return saved ?? false;
+  return changed ?? false;
 }
 
 class _SetupDialog extends StatefulWidget {
@@ -46,8 +46,11 @@ class _SetupDialogState extends State<_SetupDialog> {
   String? _result;
   var _failed = false;
 
-  AzureSpeechSettings get _entered =>
-      AzureSpeechSettings(key: _key.text.trim(), region: _region.text.trim());
+  AzureSpeechSettings get _entered => AzureSpeechSettings(
+    key: _key.text.trim(),
+    // The portal also writes it East US.
+    region: _region.text.replaceAll(RegExp(r'\s'), '').toLowerCase(),
+  );
 
   @override
   void dispose() {
@@ -189,7 +192,7 @@ class _SetupDialogState extends State<_SetupDialog> {
             destructive: true,
             onPressed: () async {
               await AzureSpeechSettings.clear();
-              if (context.mounted) Navigator.pop(context, false);
+              if (context.mounted) Navigator.pop(context, true);
             },
           ),
         ShioriButton.quiet(

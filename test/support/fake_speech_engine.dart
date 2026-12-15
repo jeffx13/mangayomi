@@ -5,6 +5,11 @@ import 'package:mangayomi/modules/novel/tts/speech_engine.dart';
 /// An engine that says nothing until told how each utterance went.
 class FakeEngine implements SpeechEngine {
   final spoken = <({String text, int from, double rate})>[];
+  final voices = <String>[];
+
+  /// What was asked for ahead of the last utterance.
+  List<SpeechText> upcoming = const [];
+  Set<String> kept = const {};
   bool holds = true;
   Object? failure;
   Completer<bool>? _live;
@@ -36,6 +41,7 @@ class FakeEngine implements SpeechEngine {
   Future<bool> speak(
     String text, {
     int from = 0,
+    String scope = '',
     required String voice,
     required double rate,
     required double pitch,
@@ -44,6 +50,7 @@ class FakeEngine implements SpeechEngine {
     if (failure != null) throw failure!;
     end(whole: false);
     spoken.add((text: text, from: from, rate: rate));
+    voices.add(voice);
     _word = onWord;
     return (_live = Completer<bool>()).future;
   }
@@ -56,9 +63,11 @@ class FakeEngine implements SpeechEngine {
   Future<void> stop() async => end(whole: false);
   @override
   void prepare(
-    List<String> upcoming, {
+    Iterable<SpeechText> upcoming, {
     required String voice,
     required double rate,
     required double pitch,
-  }) {}
+  }) => this.upcoming = upcoming.toList();
+  @override
+  void retain(Set<String> scopes) => kept = scopes;
 }

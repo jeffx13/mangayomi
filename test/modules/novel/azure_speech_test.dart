@@ -136,7 +136,11 @@ class FakeAzure {
       restBody = await utf8.decodeStream(req);
       restFormat = req.headers.value('X-Microsoft-OutputFormat');
       res.statusCode = restStatus;
-      if (restStatus == 200) res.add([9, 9, 9]);
+      if (restStatus == 200) {
+        res.add([9, 9, 9]);
+      } else {
+        res.write('{"error": {"code": "x", "message": "why it failed"}}');
+      }
       return res.close();
     }
     res.statusCode = 404;
@@ -153,6 +157,7 @@ class FakePlayer implements AzureAudioPlayer {
   var from = Duration.zero;
   var paused = false;
   var stops = 0;
+  var resumed = 0;
   Object? failWith;
 
   @override
@@ -189,7 +194,11 @@ class FakePlayer implements AzureAudioPlayer {
   @override
   Future<void> pause() async => paused = true;
   @override
-  Future<void> resume() async => paused = false;
+  Future<void> resume() async {
+    resumed++;
+    paused = false;
+  }
+
   @override
   Future<void> stop() async {
     stops++;
@@ -230,16 +239,20 @@ void main() {
     }
   });
 
-  AzureSpeechClient client({String key = 'good', AzureUsage? usage}) =>
-      AzureSpeechClient(
-        key: key,
-        region: 'test',
-        base: fake.base,
-        usage: usage,
-        connectTimeout: const Duration(seconds: 2),
-        idleTimeout: const Duration(milliseconds: 400),
-        totalTimeout: const Duration(seconds: 5),
-      );
+  AzureSpeechClient client({
+    String key = 'good',
+    AzureUsage? usage,
+    List<Duration> retryAfter = const [],
+  }) => AzureSpeechClient(
+    key: key,
+    region: 'test',
+    base: fake.base,
+    usage: usage,
+    retryAfter: retryAfter,
+    connectTimeout: const Duration(seconds: 2),
+    idleTimeout: const Duration(milliseconds: 400),
+    totalTimeout: const Duration(seconds: 5),
+  );
 
   Future<SpeechEngineError> failure(Future<Object?> f) async {
     try {
@@ -251,14 +264,12 @@ void main() {
   }
 
   group('voices', () {
-    test('parse names, locales and secondary locales', () async {
+    test('parse their names', () async {
       final v = await client().voices();
       expect(v.map((x) => x.name), [
         'en-US-AvaMultilingualNeural',
         'zh-CN-YunxiNeural',
       ]);
-      expect(v[0].secondaryLocales, ['de-DE', 'zh-CN']);
-      expect(v[0].gender, 'Female');
       expect(v[0].voiceType, 'Neural');
       expect(v[1].localName, '云希');
       expect(v[1].displayName, 'Yunxi');
@@ -288,10 +299,9 @@ void main() {
 
   group('synthesis over the WebSocket', () {
     test('frames, binary audio and word boundaries', () async {
-      final a = await client().synthesize(
+      final a = await client().synthesize([
         'Hello world',
-        voice: 'en-US-AvaNeural',
-      );
+      ], voice: 'en-US-AvaNeural');
       expect(a.bytes, [1, 2, 3, 4, 5, 6]);
       expect(a.words!.map((w) => w.text), ['Hello', 'world']);
       expect(a.words![0].start, const Duration(milliseconds: 100));
@@ -315,22 +325,63 @@ void main() {
 
     test('a failed socket falls back to REST without timings', () async {
       fake.wsMode = 'broken';
-      final a = await client().synthesize('Hi & bye', voice: 'en-US-AvaNeural');
+      final a = await client().synthesize([
+        'Hi & bye',
+      ], voice: 'en-US-AvaNeural');
       expect(a.bytes, [9, 9, 9]);
       expect(a.words, isNull);
       expect(fake.restFormat, 'audio-24khz-48kbitrate-mono-mp3');
       expect(fake.restBody, contains('Hi &amp; bye'));
     });
 
+    test('several paragraphs go in one request, marked as such', () async {
+      await client().synthesize(['One.', 'Two & three'], voice: 'en-US-Ava');
+      expect(fake.wsAttempts, 1);
+      expect(
+        fake.texts[2],
+        contains('<p>One.</p><p>Two &amp; three</p></voice>'),
+      );
+    });
+
+    test('several paragraphs are no use without timings: no REST', () async {
+      fake.wsMode = 'broken';
+      final e = await failure(
+        client().synthesize(['One.', 'Two.'], voice: 'en-US-AvaNeural'),
+      );
+      expect(e.fallback, isTrue);
+      expect(fake.restCalls, 0);
+    });
+
+    test('a network that blocks the socket is not asked again soon', () async {
+      fake.wsMode = 'broken';
+      final c = client();
+      await c.synthesize(['One.'], voice: 'en-US-AvaNeural');
+      await c.synthesize(['Two.'], voice: 'en-US-AvaNeural');
+      expect((fake.wsAttempts, fake.restCalls), (1, 2));
+    });
+
+    test('a busy service is asked again', () async {
+      fake
+        ..wsMode = 'quota'
+        ..restStatus = 429;
+      final f = client(retryAfter: const [Duration(milliseconds: 200)])
+          .synthesize(['Hello world'], voice: 'en-US-AvaNeural');
+      await until(() => fake.restCalls == 1);
+      fake.wsMode = 'ok';
+      expect((await f).words, isNotNull);
+    });
+
     test('a silent socket times out, then REST answers', () async {
       fake.wsMode = 'stall';
-      final a = await client().synthesize('Hi', voice: 'en-US-AvaNeural');
+      final a = await client().synthesize(['Hi'], voice: 'en-US-AvaNeural');
       expect(a.words, isNull);
       expect(fake.restCalls, 1);
     });
 
     test('a bad key is reported as the key', () async {
-      final e = await failure(client(key: 'bad').synthesize('Hi', voice: 'v'));
+      final e = await failure(
+        client(key: 'bad').synthesize(['Hi'], voice: 'v'),
+      );
       expect(e.message, contains('key'));
       expect(e.fallback, isTrue);
     });
@@ -340,7 +391,7 @@ void main() {
       () async {
         fake.wsMode = 'quota';
         fake.restStatus = 429;
-        final e = await failure(client().synthesize('Hi', voice: 'v'));
+        final e = await failure(client().synthesize(['Hi'], voice: 'v'));
         expect(e.message, contains('quota'));
       },
     );
@@ -348,15 +399,18 @@ void main() {
     test('REST errors map to messages', () async {
       fake.wsMode = 'broken';
       fake.restStatus = 429;
-      var e = await failure(client().synthesize('Hi', voice: 'v'));
+      var e = await failure(client().synthesize(['Hi'], voice: 'v'));
       expect(e.message, contains('quota'));
       fake.restStatus = 400;
-      e = await failure(client().synthesize('Hi', voice: 'v'));
+      e = await failure(client().synthesize(['Hi'], voice: 'v'));
       expect(e.message, contains('voice'));
       fake.restStatus = 503;
-      e = await failure(client().synthesize('Hi', voice: 'v'));
+      e = await failure(client().synthesize(['Hi'], voice: 'v'));
       expect(e.message, contains('503'));
       expect(e.fallback, isTrue);
+      fake.restStatus = 403;
+      e = await failure(client().synthesize(['Hi'], voice: 'v'));
+      expect(e.message, contains('why it failed'));
     });
 
     test('nothing is reachable: an error, not a hang', () async {
@@ -368,7 +422,7 @@ void main() {
         base: Uri.parse('http://127.0.0.1:$port'),
         connectTimeout: const Duration(seconds: 1),
       );
-      final e = await failure(c.synthesize('Hi', voice: 'v'));
+      final e = await failure(c.synthesize(['Hi'], voice: 'v'));
       expect(e.fallback, isTrue);
       fake = FakeAzure();
       await fake.start();
@@ -377,7 +431,9 @@ void main() {
     test('cancel ends a request in flight', () async {
       fake.wsMode = 'stall';
       final cancel = AzureCancel();
-      final f = failure(client().synthesize('Hi', voice: 'v', cancel: cancel));
+      final f = failure(
+        client().synthesize(['Hi'], voice: 'v', cancel: cancel),
+      );
       await settle();
       cancel.cancel();
       final e = await f;
@@ -387,34 +443,38 @@ void main() {
 
   group('SSML and billing', () {
     test('escapes the text and sets the pitch', () {
-      final s = azureSsml('a < b & "c" > \'d\'', voice: 'en-US-AvaNeural');
+      final s = azureSsml(['a < b & "c" > \'d\''], voice: 'en-US-AvaNeural');
       expect(s, contains('a &lt; b &amp; &quot;c&quot; &gt; &apos;d&apos;'));
       expect(s, contains("xml:lang='en-US'"));
       expect(s, isNot(contains('prosody')));
       expect(
-        azureSsml('x', voice: 'zh-CN-YunxiNeural', pitch: 1.1),
+        azureSsml(['x'], voice: 'zh-CN-YunxiNeural', pitch: 1.1),
         contains("<prosody pitch='+10%'>x</prosody>"),
       );
       expect(
-        azureSsml('x', voice: 'zh-CN-YunxiNeural', pitch: 0.8),
+        azureSsml(['x'], voice: 'zh-CN-YunxiNeural', pitch: 0.8),
         contains("pitch='-20%'"),
       );
-      expect(azureSsml('a\u0001b', voice: 'v'), contains('>ab<'));
+      expect(azureSsml(['a\u0001b'], voice: 'v'), contains('>ab<'));
     });
 
     test('counts what Azure bills', () {
       expect(
-        billableCharacters(azureSsml('Hello', voice: 'en-US-AvaNeural')),
+        billableCharacters(azureSsml(['Hello'], voice: 'en-US-AvaNeural')),
         5,
       );
       // an entity counts as written, a Han character twice, kana once
-      expect(billableCharacters(azureSsml('A&B', voice: 'v')), 3 + 4);
-      expect(billableCharacters(azureSsml('云希の', voice: 'v')), 5);
+      expect(billableCharacters(azureSsml(['A&B'], voice: 'v')), 3 + 4);
+      expect(billableCharacters(azureSsml(['云希の'], voice: 'v')), 5);
       expect(
-        billableCharacters(azureSsml('x', voice: 'v', pitch: 1.1)),
+        billableCharacters(azureSsml(['x'], voice: 'v', pitch: 1.1)),
         "<prosody pitch='+10%'>x</prosody>".length,
       );
-      expect(billableCharacters(azureSsml('😀', voice: 'v')), 1);
+      expect(billableCharacters(azureSsml(['😀'], voice: 'v')), 1);
+      expect(
+        billableCharacters(azureSsml(['a', 'b'], voice: 'v')),
+        '<p>a</p><p>b</p>'.length,
+      );
     });
 
     test('usage counts fetched audio per month and persists', () async {
@@ -422,19 +482,19 @@ void main() {
       final file = File('${tmp.path}/usage.json');
       final usage = AzureUsage(file, now: () => now);
       final c = client(usage: usage);
-      await c.synthesize('Hello world', voice: 'en-US-AvaNeural');
+      await c.synthesize(['Hello world'], voice: 'en-US-AvaNeural');
       expect(await usage.charactersThisMonth(), 11);
       expect(await AzureUsage(file, now: () => now).charactersThisMonth(), 11);
       now = DateTime.utc(2027, 1, 1);
       expect(await usage.charactersThisMonth(), 0);
-      await c.synthesize('Hi', voice: 'en-US-AvaNeural');
+      await c.synthesize(['Hi'], voice: 'en-US-AvaNeural');
       expect(await usage.charactersThisMonth(), 2);
     });
 
     test('a failed request counts nothing', () async {
       final usage = AzureUsage(File('${tmp.path}/u.json'));
       await failure(
-        client(key: 'bad', usage: usage).synthesize('Hi', voice: 'v'),
+        client(key: 'bad', usage: usage).synthesize(['Hi'], voice: 'v'),
       );
       expect(await usage.charactersThisMonth(), 0);
     });
@@ -442,15 +502,18 @@ void main() {
 
   group('engine', () {
     late FakePlayer player;
-    late List<String> calls;
+    late List<List<String>> calls;
     Completer<void>? gate;
     late AzureCancel? lastCancel;
+    var timed = true;
 
-    AzureSpeechEngine engine({int lookahead = 3, int concurrency = 2}) {
+    /// Each paragraph's words are a tenth of a second apart, and paragraphs a
+    /// second.
+    AzureSpeechEngine engine() {
       calls = [];
       return AzureSpeechEngine(
-        synthesize: (text, {required voice, pitch = 1.0, cancel}) async {
-          calls.add(text);
+        synthesize: (texts, {required voice, pitch = 1.0, cancel}) async {
+          calls.add(texts);
           lastCancel = cancel;
           if (gate != null) {
             await Future.any([gate!.future, cancel!.whenCancelled]);
@@ -458,38 +521,90 @@ void main() {
           if (cancel!.cancelled) {
             throw const SpeechEngineError('Cancelled.', fallback: false);
           }
-          return AzureAudio(Uint8List.fromList(utf8.encode('audio:$text')), [
-            for (var i = 0; i < text.split(' ').length; i++)
-              AzureWord(
-                Duration(milliseconds: i * 100),
-                const Duration(milliseconds: 90),
-                text.split(' ')[i],
-              ),
-          ]);
+          if (!timed && texts.length > 1) {
+            throw const SpeechEngineError('no socket');
+          }
+          return AzureAudio(
+            Uint8List.fromList(utf8.encode('audio:$texts')),
+            !timed
+                ? null
+                : [
+                    for (final (p, text) in texts.indexed)
+                      for (final (i, word) in text.split(' ').indexed)
+                        AzureWord(
+                          Duration(milliseconds: p * 1000 + i * 100),
+                          const Duration(milliseconds: 90),
+                          word,
+                        ),
+                  ],
+          );
         },
         player: player = FakePlayer(),
         cacheDir: Directory('${tmp.path}/cache'),
-        lookahead: lookahead,
-        concurrency: concurrency,
       );
     }
 
     setUp(() {
       gate = null;
       lastCancel = null;
+      timed = true;
     });
 
     Future<bool> speak(
       AzureSpeechEngine e,
-      String t, [
-      void Function(int, int)? w,
-    ]) => e.speak(t, voice: 'en-US-AvaNeural', rate: 1, pitch: 1, onWord: w);
+      String t, {
+      int from = 0,
+      String scope = '',
+      double rate = 1,
+      void Function(String word)? onWord,
+    }) => e.speak(
+      t,
+      from: from,
+      scope: scope,
+      voice: 'en-US-AvaNeural',
+      rate: rate,
+      pitch: 1,
+      onWord: (start, end) => onWord?.call(t.substring(start, end)),
+    );
+
+    /// Speaks [t] to the end of its file.
+    Future<void> hear(
+      AzureSpeechEngine e,
+      String t, {
+      String scope = '',
+    }) async {
+      final f = speak(e, t, scope: scope);
+      await player.finish();
+      expect(await f, isTrue);
+    }
+
+    void prepare(
+      AzureSpeechEngine e,
+      List<String> texts, {
+      double rate = 1,
+      String voice = 'en-US-AvaNeural',
+    }) => e.prepare(
+      [for (final t in texts) (text: t, scope: '')],
+      voice: voice,
+      rate: rate,
+      pitch: 1,
+    );
+
+    /// Whether [count] texts have their audio on disk.
+    Future<void> made(int count) => until(
+      () =>
+          Directory('${tmp.path}/cache').existsSync() &&
+          Directory('${tmp.path}/cache')
+                  .listSync(recursive: true)
+                  .where((f) => f.path.endsWith('.json'))
+                  .length ==
+              count,
+    );
 
     test('onWord maps words into the text given, escapes and all', () async {
       final e = engine();
-      const text = 'Tom & Jerry <say> hi';
       final got = <String>[];
-      final f = speak(e, text, (s, en) => got.add(text.substring(s, en)));
+      final f = speak(e, 'Tom & Jerry <say> hi', onWord: got.add);
       await player.playing();
       player.emit(0);
       await settle();
@@ -497,7 +612,7 @@ void main() {
       await settle();
       player.emit(10000);
       await settle();
-      // '&' and '<say>' have no letters of their own; 'Tom' (0), 'Jerry' (200)
+      // '&' has no letters of its own; 'Tom' (0), 'Jerry' (200), '<say>' (300)
       // and 'hi' are the words, each given once as it is reached
       expect(got.first, 'Tom');
       await player.finish();
@@ -508,16 +623,8 @@ void main() {
 
     test('from a place inside, the audio starts at its word', () async {
       final e = engine();
-      const text = 'Tom & Jerry <say> hi';
       final got = <String>[];
-      final f = e.speak(
-        text,
-        from: 6,
-        voice: 'en-US-AvaNeural',
-        rate: 1,
-        pitch: 1,
-        onWord: (s, en) => got.add(text.substring(s, en)),
-      );
+      final f = speak(e, 'Tom & Jerry <say> hi', from: 6, onWord: got.add);
       await player.playing();
       expect(player.from, const Duration(milliseconds: 200));
       player.emit(200);
@@ -533,6 +640,7 @@ void main() {
       await player.playing();
       final b = speak(e, 'three four');
       expect(await a, isFalse);
+      await until(() => player.played.length == 2);
       await player.finish();
       expect(await b, isTrue);
     });
@@ -567,7 +675,22 @@ void main() {
       expect(await a, isTrue);
     });
 
-    test('a speak cut while fetching stops the fetch', () async {
+    test('paused between two files, the last is not played again', () async {
+      final e = engine();
+      await hear(e, 'one');
+      gate = Completer<void>();
+      final f = speak(e, 'two');
+      await until(() => calls.length == 2);
+      expect(await e.pause(), isTrue);
+      await e.resume();
+      expect(player.resumed, 0);
+      gate!.complete();
+      await player.finish();
+      expect(await f, isTrue);
+      expect(player.paused, isFalse);
+    });
+
+    test('a request ends once another text is spoken', () async {
       final e = engine();
       gate = Completer<void>();
       final a = speak(e, 'one two');
@@ -575,128 +698,307 @@ void main() {
       final cancel = lastCancel!;
       final b = speak(e, 'three');
       expect(await a, isFalse);
-      expect(cancel.cancelled, isTrue);
+      await until(() => cancel.cancelled);
       gate!.complete();
       await player.finish();
       expect(await b, isTrue);
     });
 
-    test('a cache hit costs nothing, in the same scope', () async {
+    test('a text cut off and asked for again is requested once', () async {
       final e = engine();
-      e.cacheScope('book', 1);
-      var f = speak(e, 'one two');
+      gate = Completer<void>();
+      final a = speak(e, 'one two');
+      await until(() => calls.isNotEmpty);
+      await e.stop();
+      final b = speak(e, 'one two');
+      expect(await a, isFalse);
+      gate!.complete();
       await player.finish();
-      await f;
-      f = speak(e, 'one two');
-      await player.finish();
-      await f;
-      expect(calls, ['one two']);
-      expect(player.played.toSet().length, 1);
-      // another chapter is another file
-      e.cacheScope('book', 2);
-      f = speak(e, 'one two');
-      await player.finish();
-      await f;
-      expect(calls.length, 2);
+      expect(await b, isTrue);
+      expect(calls, hasLength(1));
     });
 
-    test('retain deletes the other sections of the book only', () async {
+    test('a cache hit costs nothing, in the same scope', () async {
       final e = engine();
-      for (final (b, s) in [
-        ('book', 1),
-        ('book', 2),
-        ('book', 3),
-        ('other', 1),
-      ]) {
-        e.cacheScope(b, s);
-        final f = speak(e, 'x $s');
-        await player.finish();
-        await f;
+      await hear(e, 'one two', scope: 'book/1');
+      await hear(e, 'one two', scope: 'book/1');
+      expect(calls, [
+        ['one two'],
+      ]);
+      expect(player.played.toSet().length, 1);
+      // another chapter is another file
+      await hear(e, 'one two', scope: 'book/2');
+      expect(calls, hasLength(2));
+    });
+
+    test('retain deletes what other chapters left', () async {
+      final e = engine();
+      List<Object> kept() => Directory('${tmp.path}/cache').listSync();
+      for (final scope in ['book/1', 'book/2', 'book/3', 'other/1']) {
+        await hear(e, 'one two', scope: scope);
       }
-      await e.retain('book', {2, 3});
-      e.cacheScope('book', 1);
-      var f = speak(e, 'x 1');
-      await player.finish();
-      await f;
-      expect(calls.where((c) => c == 'x 1').length, 3);
-      for (final (b, s) in [('book', 2), ('book', 3), ('other', 1)]) {
-        e.cacheScope(b, s);
-        f = speak(e, 'x $s');
-        await player.finish();
-        await f;
-      }
-      expect(calls.where((c) => c == 'x 2' || c == 'x 3').length, 2);
-      expect(calls.where((c) => c == 'x 1').length, 3);
+      expect(kept(), hasLength(4));
+      e.retain({'book/2', 'book/3'});
+      await until(() => kept().length == 2);
+      calls.clear();
+      await hear(e, 'one two', scope: 'book/2');
+      await hear(e, 'one two', scope: 'book/3');
+      expect(calls, isEmpty);
+      await hear(e, 'one two', scope: 'book/1');
+      expect(calls, hasLength(1));
     });
 
     test('partial files are refetched, not played', () async {
       final e = engine();
-      var f = speak(e, 'one two');
-      await settle();
+      await hear(e, 'one two');
       final mp3 = File(player.played.single);
-      await player.finish();
-      await f;
       // truncated audio
       mp3.writeAsBytesSync([1]);
-      f = speak(e, 'one two');
-      await player.finish();
-      await f;
-      expect(calls.length, 2);
+      await hear(e, 'one two');
+      expect(calls, hasLength(2));
       expect(mp3.lengthSync(), greaterThan(1));
       // audio without its meta, as a crash between the two writes leaves it
       File(mp3.path.replaceAll('.mp3', '.json')).deleteSync();
-      f = speak(e, 'one two');
-      await player.finish();
-      await f;
-      expect(calls.length, 3);
+      await hear(e, 'one two');
+      expect(calls, hasLength(3));
       expect(File('${mp3.path}.tmp').existsSync(), isFalse);
     });
 
-    test('prepare makes the next texts ahead, two at a time', () async {
+    test('texts whose file iOS deleted are made again, together', () async {
       final e = engine();
-      gate = Completer<void>();
+      prepare(e, ['one', 'two', 'three']);
+      await made(3);
+      var f = speak(e, 'one');
+      await player.playing();
+      File(player.played.single).deleteSync();
+      player.emit(920);
+      expect(await f, isTrue);
+      // The player has the file open, and would go on into the next text.
+      f = speak(e, 'two');
+      await until(() => calls.length == 2);
+      expect(player.stops, 1);
+      prepare(e, ['three', 'four']);
+      expect(calls, [
+        ['one', 'two', 'three'],
+        ['two'],
+        ['three', 'four'],
+      ]);
+      await player.finish();
+      expect(await f, isTrue);
+    });
+
+    // Lines of dialogue, 49 letters each.
+    final lines = [
+      for (var i = 10; i < 30; i++) List.filled(10, 'ab$i').join(' '),
+    ];
+
+    test('short paragraphs are made together, well ahead', () async {
+      final e = engine();
+      final long = List.filled(200, 'long').join(' ');
+      prepare(e, [...lines, long, 'the end']);
+      // A short file first, as it is waited for: 20 seconds of speech.
+      expect(calls.map((c) => c.length), [6]);
+      // Less than that is left once the first is spoken.
+      prepare(e, [...lines.skip(1), long, 'the end']);
+      expect(calls.map((c) => c.length), [6, 14]);
+      expect(calls.expand((c) => c), lines);
+      await made(20);
+      calls.clear();
+      prepare(e, [...lines.skip(14), long, 'the end']);
+      expect(calls, isEmpty);
+      prepare(e, [...lines.skip(15), long, 'the end']);
+      expect(calls, [
+        [long],
+      ]);
+    });
+
+    test('a faster voice has more made ahead', () async {
+      final e = engine();
+      prepare(e, lines);
+      prepare(e, lines.sublist(1));
+      await made(20);
+      calls.clear();
+      final left = [...lines.skip(12), 'the end'];
+      prepare(e, left);
+      expect(calls, isEmpty);
+      prepare(e, left, rate: 2);
+      expect(calls, [
+        ['the end'],
+      ]);
+    });
+
+    test('another chapter is a file of its own, in its directory', () async {
+      final e = engine();
       e.prepare(
-        ['a', 'b', 'c', 'd'],
+        [
+          (text: 'the end', scope: 'book/1'),
+          (text: 'a new day', scope: 'book/2'),
+        ],
         voice: 'en-US-AvaNeural',
         rate: 1,
         pitch: 1,
       );
-      await until(() => calls.length == 2);
+      expect(calls, [
+        ['the end'],
+        ['a new day'],
+      ]);
+      await made(2);
+      e.retain({'book/2'});
+      await made(1);
+      await hear(e, 'a new day', scope: 'book/2');
+      expect(calls, hasLength(2));
+    });
+
+    test('the voice goes on through a file without opening it again', () async {
+      final e = engine();
+      prepare(e, ['one two', 'three four', 'five']);
+      final got = <String>[];
+      var f = speak(e, 'one two', onWord: got.add);
+      await player.playing();
+      for (final ms in [0, 150, 910]) {
+        player.emit(ms);
+        await settle();
+      }
+      // The second paragraph starts just before its first word, at 1000.
+      player.emit(920);
+      expect(await f, isTrue);
+      f = speak(e, 'three four', onWord: got.add);
       await settle();
-      expect(calls, ['a', 'b']);
-      gate!.complete();
-      await until(() => calls.length == 3);
-      expect(calls, ['a', 'b', 'c']);
-      // spoken from the made audio
-      final f = speak(e, 'a');
+      for (final ms in [1000, 1120]) {
+        player.emit(ms);
+        await settle();
+      }
+      expect(got, ['one', 'two', 'three', 'four']);
+      expect(player.played, hasLength(1));
+      expect(player.stops, 0);
+
+      // Cut off and started again, it is opened at its place.
+      await e.stop();
+      expect(await f, isFalse);
+      expect(player.stops, 1);
+      f = speak(e, 'three four', from: 6);
+      await player.playing();
+      expect(player.from, const Duration(milliseconds: 1100));
+      player.emit(1930);
+      expect(await f, isTrue);
+      f = speak(e, 'five');
+      await settle();
       await player.finish();
-      await f;
-      expect(calls.where((c) => c == 'a').length, 1);
+      expect(await f, isTrue);
+      expect(player.played, hasLength(2));
+      expect(calls, hasLength(1));
     });
 
-    test('a new prepare or another voice cancels stale fetches', () async {
+    test('a new speed opens the file again at the next paragraph', () async {
+      final e = engine();
+      prepare(e, ['one two', 'three four']);
+      var f = speak(e, 'one two');
+      await player.playing();
+      player.emit(950);
+      expect(await f, isTrue);
+      f = speak(e, 'three four', rate: 2);
+      await until(() => player.played.length == 2);
+      expect(player.from, const Duration(milliseconds: 920));
+      await player.finish();
+      expect(await f, isTrue);
+    });
+
+    test('a paragraph out of turn is opened at its own place', () async {
+      final e = engine();
+      prepare(e, ['one two', 'three four', 'five']);
+      var f = speak(e, 'one two');
+      await player.playing();
+      player.emit(2000);
+      expect(await f, isTrue);
+      f = speak(e, 'five');
+      await until(() => player.played.length == 2);
+      expect(player.stops, 1);
+      expect(player.from, const Duration(milliseconds: 1920));
+      await player.finish();
+      expect(await f, isTrue);
+    });
+
+    test(
+      'the next paragraph asked for early starts at its own place',
+      () async {
+        final e = engine();
+        prepare(e, ['one two', 'three four']);
+        final a = speak(e, 'one two');
+        await player.playing();
+        final b = speak(e, 'three four');
+        expect(await a, isFalse);
+        await until(() => player.played.length == 2);
+        expect(player.from, const Duration(milliseconds: 920));
+        await player.finish();
+        expect(await b, isTrue);
+      },
+    );
+
+    test('a paragraph of signs is passed over, and costs nothing', () async {
+      final e = engine();
+      prepare(e, ['* * *', '……']);
+      expect(await speak(e, '* * *'), isTrue);
+      expect(calls, isEmpty);
+      expect(player.played, isEmpty);
+    });
+
+    test('another voice cancels what was on its way', () async {
       final e = engine();
       gate = Completer<void>();
-      e.prepare(['a', 'b'], voice: 'en-US-AvaNeural', rate: 1, pitch: 1);
-      await until(() => calls.length == 2);
+      prepare(e, ['a', 'b']);
       final stale = lastCancel!;
-      e.prepare(['x'], voice: 'en-US-AndrewNeural', rate: 1, pitch: 1);
-      await until(() => calls.last == 'x');
+      prepare(e, ['a', 'b'], voice: 'en-US-AndrewNeural');
       expect(stale.cancelled, isTrue);
+      expect(calls, hasLength(2));
       gate!.complete();
+      await made(2);
     });
 
-    test('speak joins a prefetch in flight', () async {
+    test('what is asked for ahead leaves the text spoken alone', () async {
       final e = engine();
       gate = Completer<void>();
-      e.prepare(['a'], voice: 'en-US-AvaNeural', rate: 1, pitch: 1);
-      await until(() => calls.isNotEmpty);
       final f = speak(e, 'a');
+      await until(() => calls.isNotEmpty);
+      prepare(e, ['b'], voice: 'en-US-AndrewNeural');
+      gate!.complete();
+      await player.finish();
+      expect(await f, isTrue);
+    });
+
+    test('speak joins a file on its way', () async {
+      final e = engine();
+      gate = Completer<void>();
+      prepare(e, ['a', 'b']);
+      final f = speak(e, 'b');
       await settle();
       gate!.complete();
       await player.finish();
       expect(await f, isTrue);
-      expect(calls, ['a']);
+      expect(calls, [
+        ['a', 'b'],
+      ]);
+    });
+
+    test('without word timings each paragraph is made alone', () async {
+      timed = false;
+      final e = engine();
+      prepare(e, ['one two', 'three', 'four']);
+      await hear(e, 'one two');
+      expect(calls, [
+        ['one two', 'three', 'four'],
+        ['one two'],
+      ]);
+      calls.clear();
+      prepare(e, ['three', 'four']);
+      expect(calls, [
+        ['three'],
+        ['four'],
+      ]);
+      // From a place inside, only the rest of it can be made.
+      final f = speak(e, 'one two', from: 4);
+      await player.finish();
+      expect(await f, isTrue);
+      expect(calls.last, ['two']);
     });
 
     test('a failed fetch throws and an unplayable file is dropped', () async {
@@ -713,10 +1015,8 @@ void main() {
       player.failWith = const SpeechEngineError('bad file');
       await failure(speak(e2, 'one two'));
       player.failWith = null;
-      final f = speak(e2, 'one two');
-      await player.finish();
-      await f;
-      expect(calls.length, 2);
+      await hear(e2, 'one two');
+      expect(calls, hasLength(2));
     });
   });
 }

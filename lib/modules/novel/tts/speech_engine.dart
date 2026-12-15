@@ -1,3 +1,7 @@
+/// A text to speak and the [scope] it belongs to, a chapter or a section,
+/// which an engine that makes audio keeps it by.
+typedef SpeechText = ({String text, String scope});
+
 /// A voice read aloud speaks through: the system's or a cloud service's.
 abstract interface class SpeechEngine {
   /// Speaks [text] from the character at [from], in [voice], the engine's own
@@ -9,6 +13,7 @@ abstract interface class SpeechEngine {
   Future<bool> speak(
     String text, {
     int from = 0,
+    String scope = '',
     required String voice,
     required double rate,
     required double pitch,
@@ -27,14 +32,17 @@ abstract interface class SpeechEngine {
   /// the engine is quiet.
   Future<void> stop();
 
-  /// The texts likely to be spoken next, in order and with the same voice,
-  /// for an engine that can prepare them ahead; replaces the last call's.
+  /// The texts to be spoken next, in order and with the same voice, for an
+  /// engine that makes them ahead, which takes as many as it wants.
   void prepare(
-    List<String> upcoming, {
+    Iterable<SpeechText> upcoming, {
     required String voice,
     required double rate,
     required double pitch,
   });
+
+  /// Drops what was made for other scopes than [scopes].
+  void retain(Set<String> scopes);
 }
 
 /// Why an engine could not speak.

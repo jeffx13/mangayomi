@@ -55,6 +55,23 @@ void main() {
     expect(place(web: true, saved: {'section': 'x'}), {'section': '2'});
   });
 
+  test("the voice's place opens at its words, in a web novel too", () {
+    const words = {'start': 40, 'before': 'was ', 'after': 'late.'};
+    expect(
+      place(
+        saved: {'section': 'x', 'at': 0.5, 'f': .2, ...words},
+        lastPageRead: '.3',
+      ),
+      {'section': 'x', 'fraction': 0.5, ...words},
+    );
+    // By the chapter's row, wherever the list has it now.
+    expect(place(web: true, saved: {'section': '', 'at': 0.5, ...words}), {
+      'section': '2',
+      'fraction': 0.5,
+      ...words,
+    });
+  });
+
   test('the stored fraction opens inside the chapter', () {
     expect(place(lastPageRead: '0.4'), {
       'section': 'ch2.xhtml',

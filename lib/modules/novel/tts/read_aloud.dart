@@ -105,6 +105,18 @@ class Spoken {
 
   Chapter get row => book.rows[section];
 
+  /// This as the voice's service takes it, to read from [paragraph]'s
+  /// character [offset] on.
+  SpeechPart part({int paragraph = 0, int offset = 0}) => SpeechPart(
+    text.paragraphs,
+    index: paragraph,
+    offset: offset,
+    id: this,
+    scope: book.web
+        ? 'chapter ${row.id}'
+        : '${row.archivePath} ${book.sectionIds[section]}',
+  );
+
   Spoken copyWith({SpokenBook? book, int? section, int? sleep, bool? open}) =>
       Spoken(
         book ?? this.book,
@@ -150,6 +162,7 @@ class ReadAloud extends _$ReadAloud {
   final _finished = <int>{};
   Timer? _sleepTimer;
   ProviderSubscription<BookReaderOptions>? _options;
+  bool _fellBack = false; // and has said so
   final _listened = Stopwatch(); // while no reader on the screen counts it
   final _sinceKept = Stopwatch()..start();
 
@@ -162,6 +175,11 @@ class ReadAloud extends _$ReadAloud {
       tts.wordProgressStream.listen((_) => _moved()),
       tts.errorStream.listen((message) {
         botToast(localizedMessage((l10n) => l10n.tts_error(message)));
+      }),
+      tts.fallbackStream.listen((message) {
+        if (_fellBack) return;
+        _fellBack = true;
+        botToast(localizedMessage((l10n) => l10n.tts_azure_fallback(message)));
       }),
     ];
     ref.onDispose(() {
@@ -193,6 +211,7 @@ class ReadAloud extends _$ReadAloud {
     if (sleep == 0) _sleepTimer?.cancel();
     _reader = reader;
     _finished.clear();
+    _fellBack = false;
     _options ??= ref.listen(
       bookReaderOptionsProvider,
       fireImmediately: true,
@@ -221,11 +240,9 @@ class ReadAloud extends _$ReadAloud {
       ..setSpeed(ref.read(ttsSpeechRateStateProvider))
       ..setPitch(ref.read(ttsPitchStateProvider));
     return _tts.start(
-      SpeechPart(
-        text.paragraphs,
-        index: paragraph,
+      next.part(
+        paragraph: paragraph,
         offset: wordStartAt(text.paragraphs[paragraph], offset),
-        id: next,
       ),
     );
   }
@@ -276,11 +293,24 @@ class ReadAloud extends _$ReadAloud {
       _record(next.row, always: true);
     }
     _describe(next);
-    // The next chapter, so the voice does not wait for it.
-    if (next.book.web) {
-      if (next.book.after(next.section) case final after?) {
-        next.book.textOf(after).ignore();
-      }
+    unawaited(_readyNext(next));
+  }
+
+  /// Fetches the text to be read after [now], so the voice does not wait for
+  /// it, and lets a cloud voice make the start of it.
+  Future<void> _readyNext(Spoken now) async {
+    final Spoken(:book, :section, :language) = now;
+    final next = book.after(section);
+    try {
+      final found = next == null
+          ? null
+          : await firstReadable(next, book.after, book.textOf);
+      if (!identical(state?.text, now.text)) return;
+      _tts.ahead = found == null
+          ? null
+          : Spoken(book, found.$1, found.$2, language: language).part();
+    } catch (_) {
+      // Asked for again at the end of this one.
     }
   }
 
@@ -321,11 +351,8 @@ class ReadAloud extends _$ReadAloud {
     };
     SpeechPart part(int section, SectionText text) {
       final next = Spoken(book, section, text, language: now.language);
-      return SpeechPart(
-        text.paragraphs,
-        // A reader opened meanwhile has the book anew.
-        id: next.within(state?.book ?? book) ?? next,
-      );
+      // A reader opened meanwhile has the book anew.
+      return (next.within(state?.book ?? book) ?? next).part();
     }
 
     var end = now.section;

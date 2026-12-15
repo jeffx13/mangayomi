@@ -221,6 +221,18 @@ void main() {
     expect(tts().state, TtsState.stopped);
   });
 
+  test('the next text is ready before it is reached', () async {
+    await start(novel, 1);
+    expect(engine.upcoming, [(text: 'One, on.', scope: '/a.epub s2')]);
+    expect(engine.kept, {'/a.epub s1', '/a.epub s2'});
+    await end();
+    expect(engine.upcoming, [(text: 'Two.', scope: '/a.epub s5')]);
+    await end();
+    await end();
+    expect(engine.upcoming, isEmpty);
+    expect(engine.kept, {'/a.epub s7'});
+  });
+
   test('the timer stops at the end of the chapter, ⏭ goes on', () async {
     await start(novel, 1);
     voice().setSleep(sleepAtChapterEnd);

@@ -3053,6 +3053,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get tts_azure => 'Azure 음성';
 
   @override
+  String get tts_azure_about =>
+      'Ava, Andrew, 晓晓, 云希 같은 자연스러운 음성. 직접 만든 무료 키로 사용합니다';
+
+  @override
   String get tts_azure_key => 'Speech 키';
 
   @override
@@ -3074,6 +3078,11 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get tts_azure_help =>
       'Azure 포털에서 Speech 리소스를 만드세요. 무료 F0 요금제는 월 500,000자까지입니다.';
+
+  @override
+  String tts_azure_fallback(String message) {
+    return 'Azure 음성을 사용할 수 없어 시스템 음성으로 계속 읽습니다: $message';
+  }
 
   @override
   String image_not_loaded(String name) {

@@ -86,6 +86,20 @@ void main() {
     expect(s.placeOf('', 'not there'), (index: 0, offset: 0));
   });
 
+  test("the voice's place is found again by the text around it", () {
+    final s = SectionText(
+      '<p>${'Yes. ' * 30}</p><p>He left. “Yes.”</p><p>He left. Rain.</p>',
+    );
+    for (final place in [(0, 0), (0, 145), (1, 3), (1, 9), (2, 3), (2, 9)]) {
+      final at = s.around(place.$1, place.$2);
+      final found = s.placeOf(at.before, at.after);
+      expect((found.index, found.offset), place);
+      expect(s.text.startsWith(at.after, at.start), isTrue);
+    }
+    // At the end of the text there is nothing left to find.
+    expect(s.around(2, 14).after, isEmpty);
+  });
+
   test('a place is found where the two texts part after it', () {
     final s = SectionText('<p>${'One. ' * 5}${'Two. ' * 12}</p><p>Three.</p>');
     final at = s.text.indexOf('Two.');

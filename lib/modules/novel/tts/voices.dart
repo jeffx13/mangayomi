@@ -25,6 +25,9 @@ String voiceKey(String language) {
   return locale == 'zh-hk' ? 'yue' : locale.split('-').first;
 }
 
+/// Whether [voice] is one of Azure's, whose name is its ShortName.
+bool isCloudVoice(Voice voice) => voice['engine'] == 'azure';
+
 bool sameVoice(Voice a, Voice b) {
   final x = a['identifier'], y = b['identifier'];
   return x != null && y != null

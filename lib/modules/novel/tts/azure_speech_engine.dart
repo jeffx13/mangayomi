@@ -1,7 +1,7 @@
 import 'dart:async';
-import 'dart:collection';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:crypto/crypto.dart';
 import 'package:mangayomi/modules/novel/tts/azure_speech.dart';
@@ -33,22 +33,27 @@ abstract interface class AzureAudioPlayer {
   Future<void> dispose();
 }
 
+/// Makes one audio file that reads [texts], a paragraph each.
 typedef AzureSynthesizer = Future<AzureAudio> Function(
-  String text, {
+  List<String> texts, {
   required String voice,
   double pitch,
   AzureCancel? cancel,
 });
 
-class _Clip {
-  const _Clip(this.path, this.words);
-  final String path;
-  final List<AzureWord> words;
-}
+/// A word of a text: when it is heard in the audio file, and where it is.
+typedef _Word = ({Duration at, int from, int to});
 
-class _Fetch {
-  final cancel = AzureCancel();
-  late final Future<_Clip> future;
+/// A text's audio: from [start] to [end], or the file's end, of [path].
+class _Clip {
+  const _Clip(this.path, this.start, this.end, this.words);
+  final String path;
+  final Duration start;
+  final Duration? end;
+  final List<_Word> words;
+
+  /// Whether its audio is in the one before it, with no word of its own.
+  bool get silent => start == end;
 }
 
 class _Job {
@@ -56,7 +61,20 @@ class _Job {
   final String text;
   final String voice;
   final double pitch;
+
+  /// Its files' path, without the extension.
   final String base;
+}
+
+/// A request in flight, for one or more texts.
+class _Fetch {
+  _Fetch(this.jobs, {required this.own});
+  final List<_Job> jobs;
+
+  /// Made for one text alone, which was to be spoken at once.
+  final bool own;
+  final cancel = AzureCancel();
+  late final Future<void> done;
 }
 
 class _Call {
@@ -68,293 +86,414 @@ class _Call {
   }
 }
 
-class _Span {
-  const _Span(this.at, this.start, this.end);
-  final Duration at;
-  final int start;
-  final int end;
+/// A file in the player. It plays on at the end of a text, into the next one.
+class _Playing {
+  _Playing(this.path, this.rate);
+  final String path;
+  final double rate;
+  late final Future<bool> ended;
+
+  /// Where the last text spoken from it ended, for the next to go on from.
+  Duration? upTo;
 }
 
 /// Reads aloud in Azure's neural voices: audio made ahead, kept on disk per
 /// chapter, played through [AzureAudioPlayer] with word timings.
+///
+/// One request makes many short paragraphs, as a free key allows 20 requests
+/// a minute, and a page of dialogue can have more paragraphs than that.
 class AzureSpeechEngine implements SpeechEngine {
   AzureSpeechEngine({
     required this.synthesize,
     required this.player,
     required this.cacheDir,
-    this.lookahead = 3,
-    this.concurrency = 2,
   });
 
   final AzureSynthesizer synthesize;
   final AzureAudioPlayer player;
   final Directory cacheDir;
 
-  /// How many of the upcoming texts are made ahead.
-  final int lookahead;
+  /// How long a request may grow, in letters (about 14 a second): the first
+  /// one short, as it is waited for, and later ones about a minute of speech.
+  static const _first = 300, _most = 900;
 
-  /// How many are made at once.
-  final int concurrency;
+  /// The letters to have ready ahead at the normal pace: 20 seconds' worth.
+  static const _ahead = 280;
 
-  String _book = '_';
-  int _section = 0;
   _Call? _call;
+  _Playing? _playing;
   bool _paused = false;
-  bool _playing = false;
-  String? _speaking;
 
+  /// The requests in flight, by each text's [_Job.base].
   final _fetches = <String, _Fetch>{};
-  final _prefetching = <String>{};
-  var _queue = Queue<_Job>();
 
-  static String _bookDir(String book) =>
-      sha1.convert(utf8.encode(book)).toString().substring(0, 16);
+  /// Whether requests come back with word timings, without which a file can't
+  /// be told apart into its texts.
+  bool _timed = true;
 
-  /// Sets where the audio made from now on is kept: [section] of [book].
-  void cacheScope(String book, int section) {
-    _book = _bookDir(book);
-    _section = section;
-  }
+  static String _hash(String s) => sha1.convert(utf8.encode(s)).toString();
 
-  /// Deletes the audio of [book]'s sections other than [sections].
-  Future<void> retain(String book, Set<int> sections) async {
-    final dir = Directory('${cacheDir.path}/${_bookDir(book)}');
-    if (!await dir.exists()) return;
-    await for (final e in dir.list(followLinks: false)) {
-      final n = int.tryParse(e.uri.pathSegments.lastWhere((s) => s.isNotEmpty));
-      if (n != null && sections.contains(n)) continue;
+  /// The directory of [scope]'s audio.
+  String _dir(String scope) =>
+      '${cacheDir.path}/${_hash(scope).substring(0, 16)}';
+
+  _Job _job(SpeechText t, String voice, double pitch) => _Job(
+    t.text,
+    voice,
+    pitch,
+    '${_dir(t.scope)}/'
+    '${_hash('$voice\n${pitch.toStringAsFixed(2)}\n${t.text}')}',
+  );
+
+  @override
+  void retain(Set<String> scopes) {
+    final keep = {for (final s in scopes) _dir(s).split('/').last};
+    unawaited(() async {
       try {
-        await e.delete(recursive: true);
-      } catch (_) {}
-    }
+        await for (final e in cacheDir.list(followLinks: false)) {
+          final name = e.uri.pathSegments.lastWhere((s) => s.isNotEmpty);
+          if (!keep.contains(name)) await e.delete(recursive: true);
+        }
+      } on FileSystemException {
+        // Not there yet, or still played: the next call gets it.
+      }
+    }());
   }
 
-  String _base(String text, String voice, double pitch) {
-    final key = sha1
-        .convert(utf8.encode('$voice\n${pitch.toStringAsFixed(2)}\n$text'))
-        .toString();
-    return '${cacheDir.path}/$_book/$_section/$key';
-  }
-
-  Future<_Clip?> _cached(String base) async {
+  /// The audio kept under [base], or null: none yet, or iOS made room and took
+  /// the file, or another was made under its name.
+  _Clip? _cached(String base) {
     final meta = File('$base.json');
-    final audio = File('$base.mp3');
     try {
-      if (!await meta.exists() || !await audio.exists()) return null;
-      final j = jsonDecode(await meta.readAsString()) as Map<String, dynamic>;
-      if (await audio.length() != j['bytes']) throw const FormatException();
-      return _Clip(audio.path, [
-        for (final w in j['words'] as List)
-          AzureWord.fromJson(w as Map<String, dynamic>),
-      ]);
+      if (!meta.existsSync()) return null;
+      final j = jsonDecode(meta.readAsStringSync()) as Map<String, dynamic>;
+      final audio = File('${meta.parent.path}/${j['audio']}');
+      if (audio.lengthSync() != j['bytes']) return null;
+      final end = j['end'] as int?;
+      return _Clip(
+        audio.path,
+        Duration(microseconds: j['start'] as int),
+        end == null ? null : Duration(microseconds: end),
+        [
+          for (final w in (j['words'] as List).cast<List>())
+            (
+              at: Duration(microseconds: w[0] as int),
+              from: w[1] as int,
+              to: w[2] as int,
+            ),
+        ],
+      );
     } catch (_) {
-      await _drop(base);
       return null;
     }
   }
 
   Future<void> _drop(String base) async {
-    for (final ext in const ['.mp3', '.json', '.mp3.tmp', '.json.tmp']) {
+    for (final ext in const ['.json', '.json.tmp', '.mp3', '.mp3.tmp']) {
       try {
         await File('$base$ext').delete();
       } catch (_) {}
     }
   }
 
-  /// The audio file is written first and the meta file, which says how long
-  /// the audio is, last: a file the meta does not vouch for is not used.
-  Future<_Clip> _make(_Job job, AzureCancel cancel) async {
-    final hit = await _cached(job.base);
-    if (hit != null) return hit;
+  Future<void> _write(String path, List<int> bytes) async {
+    final tmp = File('$path.tmp');
+    await tmp.writeAsBytes(bytes, flush: true);
+    await tmp.rename(path);
+  }
+
+  /// Makes the audio of [jobs], one file under the first one's name. The file
+  /// is written first, and then for each text what says where it is in it and
+  /// how long the file is: one that nothing vouches for is not used.
+  Future<void> _make(List<_Job> jobs, AzureCancel cancel) async {
     final a = await synthesize(
-      job.text,
-      voice: job.voice,
-      pitch: job.pitch,
+      [for (final j in jobs) j.text],
+      voice: jobs.first.voice,
+      pitch: jobs.first.pitch,
       cancel: cancel,
     );
     if (cancel.cancelled) {
       throw const SpeechEngineError('Cancelled.', fallback: false);
     }
+    _timed = a.words != null;
+    if (!_timed && jobs.length > 1) {
+      throw const SpeechEngineError('Azure Speech sent no word timings.');
+    }
+    final audio = '${jobs.first.base}.mp3';
     try {
-      await File(job.base).parent.create(recursive: true);
-      final tmp = File('${job.base}.mp3.tmp');
-      await tmp.writeAsBytes(a.bytes, flush: true);
-      await tmp.rename('${job.base}.mp3');
-      final metaTmp = File('${job.base}.json.tmp');
-      await metaTmp.writeAsString(
-        jsonEncode({
-          'bytes': a.bytes.length,
-          'words': [for (final w in a.words ?? const <AzureWord>[]) w.toJson()],
-        }),
-        flush: true,
-      );
-      await metaTmp.rename('${job.base}.json');
+      await File(audio).parent.create(recursive: true);
+      await _write(audio, a.bytes);
+      for (final (i, clip) in _split(jobs, a.words ?? const []).indexed) {
+        await _write(
+          '${jobs[i].base}.json',
+          utf8.encode(
+            jsonEncode({
+              'audio': audio.split('/').last,
+              'bytes': a.bytes.length,
+              'start': clip.start.inMicroseconds,
+              'end': clip.end?.inMicroseconds,
+              'words': [
+                for (final w in clip.words) [w.at.inMicroseconds, w.from, w.to],
+              ],
+            }),
+          ),
+        );
+      }
     } on FileSystemException catch (e) {
-      await _drop(job.base);
+      for (final j in jobs) {
+        await _drop(j.base);
+      }
       throw SpeechEngineError('Could not keep the audio: ${e.message}');
     }
-    return _Clip('${job.base}.mp3', a.words ?? const []);
   }
 
-  _Fetch _start(_Job job) {
-    final f = _Fetch();
-    f.future = _make(job, f.cancel).whenComplete(() {
-      if (identical(_fetches[job.base], f)) _fetches.remove(job.base);
-    });
-    f.future.ignore();
-    _fetches[job.base] = f;
+  static final _letter = RegExp(r'[\p{L}\p{N}]', unicode: true);
+
+  /// Where each of [jobs] is in the audio whose [words] these are. A text
+  /// starts just before its first word, and ends where the next one starts.
+  static List<_Clip> _split(List<_Job> jobs, List<AzureWord> words) {
+    final all = jobs.map((j) => j.text).join('\n');
+    final heard = <({AzureWord word, int from, int to})>[];
+    var at = 0;
+    for (final w in words) {
+      if (!_letter.hasMatch(w.text)) continue;
+      final i = all.indexOf(w.text, at);
+      if (i < 0 || i - at > 64) continue;
+      heard.add((word: w, from: i, to: at = i + w.text.length));
+    }
+    final clips = <_Clip>[];
+    Duration? until;
+    var end = all.length;
+    for (final job in jobs.reversed) {
+      final from = end - job.text.length;
+      final first = heard.indexWhere((h) => h.from >= from && h.from < end);
+      if (from > 0 && first < 0) {
+        final nowhere = until ?? Duration.zero;
+        clips.add(_Clip('', nowhere, nowhere, const []));
+      } else {
+        final own = [
+          for (final h in heard)
+            if (h.from >= from && h.from < end)
+              (at: h.word.start, from: h.from - from, to: h.to - from),
+        ];
+        var start = Duration.zero;
+        if (from > 0) {
+          start = own.first.at - const Duration(milliseconds: 80);
+          if (first > 0) {
+            final before = heard[first - 1].word;
+            final quiet = before.start + before.duration;
+            if (start < quiet) start = quiet;
+          }
+        }
+        clips.add(_Clip('', start, until, own));
+        until = start;
+      }
+      end = from - 1; // at the line break before it
+    }
+    return clips.reversed.toList();
+  }
+
+  _Fetch _start(List<_Job> jobs, {bool own = false}) {
+    final f = _Fetch(jobs, own: own);
+    for (final j in jobs) {
+      _fetches[j.base] = f;
+    }
+    f.done = _make(jobs, f.cancel).whenComplete(() => _forget(f))..ignore();
     return f;
   }
 
+  void _forget(_Fetch f) =>
+      _fetches.removeWhere((_, running) => identical(running, f));
+
+  void _cancel(_Fetch f) {
+    _forget(f);
+    f.cancel.cancel();
+  }
+
+  /// [text]'s length in Latin letters that take as long to say: a Chinese,
+  /// Japanese or Korean character counts as three.
+  static int _letters(String text) =>
+      text.length + 2 * _wide.allMatches(text).length;
+  static final _wide = RegExp('[\u3040-\u9fff\uac00-\ud7af]');
+
   @override
   void prepare(
-    List<String> upcoming, {
+    Iterable<SpeechText> upcoming, {
     required String voice,
     required double rate,
     required double pitch,
   }) {
-    final jobs = <_Job>[
-      for (final t
-          in upcoming.where((t) => t.trim().isNotEmpty).take(lookahead))
-        _Job(t, voice, pitch, _base(t, voice, pitch)),
-    ];
-    final wanted = {for (final j in jobs) j.base, ?_speaking};
-    for (final base in _prefetching.toList()) {
-      if (wanted.contains(base)) continue;
-      _fetches[base]?.cancel.cancel();
-      _fetches.remove(base);
-      _prefetching.remove(base);
+    for (final f in {..._fetches.values}) {
+      final of = f.jobs.first;
+      if (!f.own && (of.voice != voice || of.pitch != pitch)) _cancel(f);
     }
-    _queue = Queue.of(jobs.where((j) => !_fetches.containsKey(j.base)));
-    _pump();
+    final wanted = _ahead * math.max(1, rate);
+    var ready = 0;
+    var group = <_Job>[];
+    var size = 0;
+    void request() {
+      if (group.isEmpty) return;
+      _start(group);
+      ready += size;
+      group = [];
+      size = 0;
+    }
+
+    for (final t in upcoming) {
+      if (ready >= wanted) break;
+      if (!_letter.hasMatch(t.text)) continue;
+      final job = _job(t, voice, pitch);
+      final letters = _letters(t.text);
+      if (_fetches.containsKey(job.base) || _cached(job.base) != null) {
+        request();
+        ready += letters;
+        continue;
+      }
+      // Another chapter's go in its own directory, with their own file.
+      final fits = size + letters <= (ready == 0 ? _first : _most);
+      if (!_timed || !fits || group.isNotEmpty && _apart(group.first, job)) {
+        request();
+        if (ready >= wanted) break;
+      }
+      group.add(job);
+      size += letters;
+    }
+    request();
   }
 
-  void _pump() {
-    while (_prefetching.length < concurrency && _queue.isNotEmpty) {
-      final job = _queue.removeFirst();
-      if (_fetches.containsKey(job.base)) continue;
-      final f = _start(job);
-      _prefetching.add(job.base);
-      f.future
-          .then(
-            (_) {
-              _prefetching.remove(job.base);
-            },
-            onError: (Object _) {
-              // A key or quota that fails once fails for the rest.
-              _prefetching.remove(job.base);
-              _queue.clear();
-            },
-          )
-          .whenComplete(_pump);
-    }
-  }
+  static bool _apart(_Job a, _Job b) =>
+      File(a.base).parent.path != File(b.base).parent.path;
 
-  /// The words of [text] that [words] name, as offsets in it, in order.
-  static List<_Span> _spans(String text, List<AzureWord> words) {
-    final out = <_Span>[];
-    var at = 0;
-    for (final w in words) {
-      if (!RegExp(r'[\p{L}\p{N}]', unicode: true).hasMatch(w.text)) continue;
-      final i = text.indexOf(w.text, at);
-      if (i < 0 || i - at > 64) continue;
-      out.add(_Span(w.start, i, i + w.text.length));
-      at = i + w.text.length;
+  /// [job]'s audio, made unless it is there or on its way. A request goes on
+  /// when its text is cut off, as Azure counts it either way and play or a new
+  /// speed soon asks for the same text; one for another text ends it.
+  Future<_Clip?> _clip(_Job job, _Call call) async {
+    if (_cached(job.base) case final kept?) return kept;
+    // A file goes on into its next text, which would be heard twice.
+    if (_playing != null) await _silence();
+    if (call.cut) return null;
+    final running = _fetches[job.base];
+    if (running != null) {
+      // Made for several texts, it may fail where this one alone would not.
+      try {
+        await running.done;
+      } on SpeechEngineError {
+        if (running.own) rethrow;
+      }
+      final made = _cached(job.base);
+      if (made != null || call.cut) return made;
     }
-    return out;
+    for (final f in {..._fetches.values}) {
+      if (f.own) _cancel(f);
+    }
+    await _start([job], own: true).done;
+    return _cached(job.base);
   }
 
   @override
   Future<bool> speak(
     String text, {
     int from = 0,
+    String scope = '',
     required String voice,
     required double rate,
     required double pitch,
     void Function(int start, int end)? onWord,
   }) async {
-    final call = _Call();
     _call?.doCut();
-    _call = call;
-    _speaking = null;
-    if (_playing) await player.stop();
-    if (call.cut) return false;
-    if (text.trim().isEmpty) return true;
-
-    final job = _Job(text, voice, pitch, _base(text, voice, pitch));
-    _speaking = job.base;
-    final running = _fetches[job.base];
-    if (running == null) _queue.removeWhere((j) => j.base == job.base);
-    final fetch = running ?? _start(job);
-    final _Clip? clip;
+    final call = _call = _Call();
+    final job = _job((text: text, scope: scope), voice, pitch);
     try {
-      clip = await Future.any<_Clip?>([
-        fetch.future,
+      // Dots or stars between two scenes: nothing to say.
+      if (!_letter.hasMatch(text)) return true;
+      final clip = await Future.any<_Clip?>([
+        _clip(job, call),
         call.whenCut.then((_) => null),
       ]);
-    } finally {
-      // A fetch only this call wanted is not worth finishing.
-      if (call.cut && !_prefetching.contains(job.base)) fetch.cancel.cancel();
-    }
-    if (clip == null || call.cut) return false;
-
-    final spans = _spans(text, clip.words);
-    if (from > 0 && spans.isEmpty) {
-      // Made without word timings: only the rest of it can start there.
-      return speak(
-        text.substring(from),
-        voice: voice,
-        rate: rate,
-        pitch: pitch,
-        onWord: (start, end) => onWord?.call(from + start, from + end),
-      );
-    }
-    var next = 0;
-    while (next < spans.length && spans[next].end <= from) {
-      next++;
-    }
-    if (next == spans.length && from > 0) {
-      _over(call);
-      return true;
-    }
-    final start = from > 0 ? spans[next].at : Duration.zero;
-    final sub = player.position.listen((p) {
-      var hit = -1;
-      while (next < spans.length && spans[next].at <= p) {
-        hit = next++;
+      if (call.cut) return false;
+      if (clip == null) {
+        throw const SpeechEngineError('The audio could not be read.');
       }
-      if (hit >= 0) onWord?.call(spans[hit].start, spans[hit].end);
-    });
-    _playing = true;
-    try {
-      final ended = await player.play(
-        clip.path,
-        rate: rate,
-        from: start,
-        paused: _paused,
-      );
-      return ended && !call.cut;
-    } on SpeechEngineError {
-      await _drop(job.base);
-      rethrow;
+      if (clip.silent) return true;
+      final words = clip.words;
+      if (from > 0 && words.isEmpty) {
+        // Made without word timings: only the rest of it can start there.
+        return await speak(
+          text.substring(from),
+          scope: scope,
+          voice: voice,
+          rate: rate,
+          pitch: pitch,
+          onWord: (start, end) => onWord?.call(from + start, from + end),
+        );
+      }
+      var next = from > 0 ? words.indexWhere((w) => w.to > from) : 0;
+      if (next < 0) return true;
+
+      final over = Completer<bool>();
+      final sub = player.position.listen((p) {
+        var hit = -1;
+        while (next < words.length && words[next].at <= p) {
+          hit = next++;
+        }
+        if (hit >= 0) onWord?.call(words[hit].from, words[hit].to);
+        if (clip.end case final end? when p >= end && !over.isCompleted) {
+          over.complete(true);
+        }
+      });
+      try {
+        var file = _playing;
+        if (file == null ||
+            file.path != clip.path ||
+            file.rate != rate ||
+            file.upTo != clip.start ||
+            from > 0) {
+          if (file != null) await _silence();
+          if (call.cut) return false;
+          final opened = file = _playing = _Playing(clip.path, rate);
+          opened.ended = player
+              .play(
+                clip.path,
+                rate: rate,
+                from: from > 0 ? words[next].at : clip.start,
+                paused: _paused,
+              )
+              .whenComplete(() {
+                if (identical(_playing, opened)) _playing = null;
+              });
+        }
+        file.upTo = null;
+        final whole = await Future.any([
+          over.future,
+          file.ended,
+          call.whenCut.then((_) => false),
+        ]);
+        if (call.cut) return false;
+        file.upTo = whole ? clip.end : null;
+        return whole;
+      } on SpeechEngineError {
+        await _drop(job.base);
+        await _drop(clip.path.replaceFirst(RegExp(r'\.mp3$'), ''));
+        rethrow;
+      } finally {
+        await sub.cancel();
+      }
     } finally {
-      await sub.cancel();
-      if (identical(_call, call) || _call == null) _playing = false;
-      _over(call);
+      if (identical(_call, call)) _call = null;
     }
   }
 
-  void _over(_Call call) {
-    if (!identical(_call, call)) return;
-    _call = null;
-    _speaking = null;
+  Future<void> _silence() async {
+    _playing = null;
+    await player.stop();
   }
 
   @override
   Future<bool> pause() async {
     if (_call == null) return false;
     _paused = true;
-    await player.pause();
+    // At its end, the player would play the last file again.
+    if (_playing != null) await player.pause();
     return true;
   }
 
@@ -362,7 +501,7 @@ class AzureSpeechEngine implements SpeechEngine {
   Future<bool> resume() async {
     _paused = false;
     if (_call == null) return false;
-    await player.resume();
+    if (_playing != null) await player.resume();
     return true;
   }
 
@@ -370,19 +509,15 @@ class AzureSpeechEngine implements SpeechEngine {
   Future<void> stop() async {
     _call?.doCut();
     _call = null;
-    _speaking = null;
     _paused = false;
-    _queue.clear();
-    if (_playing) await player.stop();
+    if (_playing != null) await _silence();
   }
 
   Future<void> dispose() async {
     await stop();
-    for (final f in _fetches.values) {
-      f.cancel.cancel();
+    for (final f in {..._fetches.values}) {
+      _cancel(f);
     }
-    _fetches.clear();
-    _prefetching.clear();
     await player.dispose();
   }
 }

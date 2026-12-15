@@ -5649,6 +5649,12 @@ abstract class AppLocalizations {
   /// **'Azure voices'**
   String get tts_azure;
 
+  /// No description provided for @tts_azure_about.
+  ///
+  /// In en, this message translates to:
+  /// **'Natural voices, such as Ava, Andrew, 晓晓 and 云希, with a free key of your own'**
+  String get tts_azure_about;
+
   /// No description provided for @tts_azure_key.
   ///
   /// In en, this message translates to:
@@ -5684,6 +5690,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Create a Speech resource in the Azure portal; its free F0 tier covers 500,000 characters a month.'**
   String get tts_azure_help;
+
+  /// No description provided for @tts_azure_fallback.
+  ///
+  /// In en, this message translates to:
+  /// **'Azure\'s voice is unavailable, so the system\'s reads on: {message}'**
+  String tts_azure_fallback(String message);
 
   /// No description provided for @image_not_loaded.
   ///

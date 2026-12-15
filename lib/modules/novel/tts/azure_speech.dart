@@ -19,9 +19,7 @@ class AzureVoice {
     required this.localName,
     required this.displayName,
     required this.locale,
-    required this.gender,
     required this.voiceType,
-    this.secondaryLocales = const [],
   });
 
   factory AzureVoice.fromJson(Map<String, dynamic> j) => AzureVoice(
@@ -29,12 +27,7 @@ class AzureVoice {
     localName: (j['LocalName'] ?? j['DisplayName'] ?? '') as String,
     displayName: (j['DisplayName'] ?? j['LocalName'] ?? '') as String,
     locale: (j['Locale'] ?? '') as String,
-    gender: (j['Gender'] ?? '') as String,
     voiceType: (j['VoiceType'] ?? '') as String,
-    secondaryLocales: [
-      for (final l in (j['SecondaryLocaleList'] as List?) ?? const [])
-        l as String,
-    ],
   );
 
   /// The ShortName, such as en-US-AvaMultilingualNeural: what SSML names.
@@ -42,11 +35,7 @@ class AzureVoice {
   final String localName;
   final String displayName;
   final String locale;
-  final String gender;
   final String voiceType;
-
-  /// The other locales a multilingual voice speaks.
-  final List<String> secondaryLocales;
 }
 
 /// A word the service reported, when it is heard in the audio.
@@ -58,18 +47,6 @@ class AzureWord {
 
   /// The word as the service spoke it, unescaped.
   final String text;
-
-  Map<String, dynamic> toJson() => {
-    's': start.inMicroseconds,
-    'd': duration.inMicroseconds,
-    't': text,
-  };
-
-  static AzureWord fromJson(Map<String, dynamic> j) => AzureWord(
-    Duration(microseconds: j['s'] as int),
-    Duration(microseconds: j['d'] as int),
-    j['t'] as String,
-  );
 }
 
 /// Synthesized audio (MP3) with its word timings, null when the path that
@@ -122,12 +99,18 @@ String xmlEscape(String s) => s
     .replaceAll('"', '&quot;')
     .replaceAll("'", '&apos;');
 
-/// The SSML for [text] in [voice]; [pitch] 1.0 is the voice's own, and the
-/// rate is left to playback.
-String azureSsml(String text, {required String voice, double pitch = 1.0}) {
+/// The SSML for [texts], a paragraph each, in [voice]; [pitch] 1.0 is the
+/// voice's own, and the rate is left to playback.
+String azureSsml(
+  List<String> texts, {
+  required String voice,
+  double pitch = 1.0,
+}) {
   final lang = RegExp(r'^([A-Za-z]{2,3}-[A-Za-z0-9]+)-').firstMatch(voice);
   final pct = ((pitch - 1) * 100).round().clamp(-50, 100);
-  final body = xmlEscape(text);
+  final body = texts.length == 1
+      ? xmlEscape(texts.single)
+      : [for (final t in texts) '<p>${xmlEscape(t)}</p>'].join();
   final inner = pct == 0
       ? body
       : "<prosody pitch='${pct > 0 ? '+' : ''}$pct%'>$body</prosody>";
@@ -212,15 +195,25 @@ class _SocketFailure implements Exception {
   String toString() => message;
 }
 
+/// HTTP 429: too many requests at once, or the service short of room.
+class _Busy extends SpeechEngineError {
+  const _Busy(super.message);
+}
+
 class AzureSpeechClient {
   AzureSpeechClient({
     required this.key,
     required this.region,
     this.usage,
     Uri? base,
-    this.connectTimeout = const Duration(seconds: 10),
+    this.connectTimeout = const Duration(seconds: 6),
     this.idleTimeout = const Duration(seconds: 15),
     this.totalTimeout = const Duration(seconds: 60),
+    this.retryAfter = const [
+      Duration(seconds: 2),
+      Duration(seconds: 4),
+      Duration(seconds: 8),
+    ],
   }) : base = base ?? Uri.parse('https://$region.tts.speech.microsoft.com');
 
   final String key;
@@ -236,20 +229,26 @@ class AzureSpeechClient {
   final Duration idleTimeout;
   final Duration totalTimeout;
 
-  static const _agent = 'Mangayomi';
+  /// How long to wait before each new try while the service is busy.
+  final List<Duration> retryAfter;
 
-  Future<int> charactersThisMonth() async =>
-      await usage?.charactersThisMonth() ?? 0;
+  /// Since the WebSocket failed where REST worked, as on a network that
+  /// blocks it: REST alone is used for a while.
+  final _blocked = Stopwatch();
+
+  static const _agent = 'Mangayomi';
 
   SpeechEngineError _http(int status, [String detail = '']) {
     final more = detail.isEmpty ? '' : ' ($detail)';
     return switch (status) {
-      401 || 403 => SpeechEngineError(
+      401 => SpeechEngineError(
         'Azure Speech refused the key. Check the key and the region.$more',
       ),
-      429 => SpeechEngineError(
-        'Azure Speech quota or rate limit reached.$more',
+      403 => SpeechEngineError(
+        'Azure Speech refused the request: the key, the region or the '
+        "month's free characters.$more",
       ),
+      429 => _Busy('Azure Speech quota or rate limit reached.$more'),
       400 => SpeechEngineError(
         'Azure Speech did not accept the request; check that the voice '
         'exists in this region.$more',
@@ -265,7 +264,8 @@ class AzureSpeechClient {
     TlsException() ||
     HttpException() ||
     WebSocketException() => SpeechEngineError(
-      'Could not reach Azure Speech: ${e is SocketException ? e.message : e}',
+      'Could not reach Azure Speech. Check the connection and the region. '
+      '(${e is SocketException ? e.message : e})',
     ),
     _ => SpeechEngineError('Azure Speech failed: $e'),
   };
@@ -287,7 +287,7 @@ class AzureSpeechClient {
       req.headers.set(HttpHeaders.userAgentHeader, _agent);
       final res = await req.close().timeout(idleTimeout);
       final body = await _read(res);
-      if (res.statusCode != 200) throw _http(res.statusCode);
+      if (res.statusCode != 200) throw _http(res.statusCode, _said(body));
       final list = jsonDecode(utf8.decode(body)) as List;
       return [
         for (final v in list)
@@ -308,6 +308,17 @@ class AzureSpeechClient {
 
   static const _cancelled = SpeechEngineError('Cancelled.', fallback: false);
 
+  /// What an error's [body] says, when it says it in JSON.
+  static String _said(List<int> body) {
+    try {
+      final j = jsonDecode(utf8.decode(body));
+      final e = j is Map ? j['error'] ?? j : null;
+      return e is Map ? '${e['message'] ?? ''}' : '${e ?? ''}';
+    } on FormatException {
+      return '';
+    }
+  }
+
   Future<Uint8List> _read(HttpClientResponse res) async {
     final out = BytesBuilder(copy: false);
     await for (final chunk in res.timeout(idleTimeout)) {
@@ -316,29 +327,58 @@ class AzureSpeechClient {
     return out.takeBytes();
   }
 
-  /// Audio for [text] with its word timings, or without them when only REST
-  /// worked. Counts the billable characters once the audio is in.
+  /// Audio for [texts] with its word timings. One text may come without them,
+  /// when only REST worked; several would be no use so, and fail. Counts the
+  /// billable characters once the audio is in.
   Future<AzureAudio> synthesize(
-    String text, {
+    List<String> texts, {
     required String voice,
     double pitch = 1.0,
     AzureCancel? cancel,
   }) async {
-    final ssml = azureSsml(text, voice: voice, pitch: pitch);
-    AzureAudio audio;
-    try {
-      audio = await _viaSocket(ssml, cancel).timeout(totalTimeout);
-    } on SpeechEngineError {
-      rethrow;
-    } catch (e) {
+    final ssml = azureSsml(texts, voice: voice, pitch: pitch);
+    for (var tries = 0; ; tries++) {
+      try {
+        final audio = await _make(ssml, cancel, timed: texts.length > 1);
+        await usage?.add(billableCharacters(ssml));
+        return audio;
+      } on _Busy {
+        if (tries == retryAfter.length) rethrow;
+      }
+      await Future.any([
+        Future<void>.delayed(retryAfter[tries]),
+        ?cancel?.whenCancelled,
+      ]);
       if (cancel?.cancelled ?? false) throw _cancelled;
-      audio = await _viaRest(ssml, cancel).timeout(
-        totalTimeout,
-        onTimeout: () =>
-            throw const SpeechEngineError('Azure Speech timed out.'),
-      );
     }
-    await usage?.add(billableCharacters(ssml));
+  }
+
+  Future<AzureAudio> _make(
+    String ssml,
+    AzureCancel? cancel, {
+    required bool timed,
+  }) async {
+    Object? failure;
+    if (!_blocked.isRunning || _blocked.elapsed > const Duration(minutes: 2)) {
+      try {
+        return await _viaSocket(ssml, cancel).timeout(totalTimeout);
+      } on SpeechEngineError {
+        rethrow;
+      } catch (e) {
+        if (cancel?.cancelled ?? false) throw _cancelled;
+        failure = e;
+      }
+    }
+    if (timed) throw _network(failure ?? 'no WebSocket');
+    final audio = await _viaRest(ssml, cancel).timeout(
+      totalTimeout,
+      onTimeout: () => throw const SpeechEngineError('Azure Speech timed out.'),
+    );
+    if (failure != null) {
+      _blocked
+        ..reset()
+        ..start();
+    }
     return audio;
   }
 
@@ -524,7 +564,7 @@ class AzureSpeechClient {
       req.add(utf8.encode(ssml));
       final res = await req.close().timeout(idleTimeout);
       final body = await _read(res);
-      if (res.statusCode != 200) throw _http(res.statusCode);
+      if (res.statusCode != 200) throw _http(res.statusCode, _said(body));
       if (body.isEmpty) {
         throw const SpeechEngineError('Azure Speech sent no audio.');
       }

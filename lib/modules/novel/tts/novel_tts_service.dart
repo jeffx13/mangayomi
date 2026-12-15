@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:html/dom.dart' as dom;
 import 'package:html/parser.dart' as html_parser;
+import 'package:mangayomi/modules/novel/tts/azure_speech_settings.dart';
 import 'package:mangayomi/modules/novel/tts/sentences.dart';
 import 'package:mangayomi/modules/novel/tts/speech_blocks.dart';
 import 'package:mangayomi/modules/novel/tts/speech_engine.dart';
@@ -33,7 +34,13 @@ class TtsWordProgress {
 /// A text read aloud in one go, a chapter or a section of a book, and where
 /// in it to start.
 class SpeechPart {
-  const SpeechPart(this.paragraphs, {this.index = 0, this.offset = 0, this.id});
+  const SpeechPart(
+    this.paragraphs, {
+    this.index = 0,
+    this.offset = 0,
+    this.id,
+    this.scope = '',
+  });
 
   final List<String> paragraphs;
 
@@ -43,13 +50,17 @@ class SpeechPart {
 
   /// Says which part it is, to whoever started it.
   final Object? id;
+
+  /// What a cloud voice keeps its audio by.
+  final String scope;
 }
 
 /// Reads text aloud, paragraph by paragraph. Each command takes effect at
 /// once: what it replaces, still starting or stopping on the platform, finds
 /// [_run] changed and gives up.
 class NovelTtsService extends ChangeNotifier {
-  NovelTtsService({SpeechEngine? engine}) : _given = engine;
+  NovelTtsService({SpeechEngine? engine, this._cloud = azureSpeechEngine})
+    : _given = engine;
 
   /// The app's voice; a test puts its own here.
   static NovelTtsService instance = NovelTtsService();
@@ -62,12 +73,24 @@ class NovelTtsService extends ChangeNotifier {
 
   final _system = SystemSpeechEngine();
   final SpeechEngine? _given;
-  SpeechEngine get _engine => _given ?? _system;
+  SpeechEngine get _local => _given ?? _system;
+
+  /// The engine of the [isCloudVoice] ones; null while it has no key.
+  final Future<SpeechEngine?> Function() _cloud;
+
+  /// Whether it failed, so the system's voice reads on in its place: until the
+  /// next text, or until it is asked again.
+  bool _cloudFailed = false;
+
+  /// The engine speaking, and its voice.
+  late SpeechEngine _engine = _local;
+  String _voice = '';
 
   final _stateController = StreamController<TtsState>.broadcast();
   final _paragraphIndexController = StreamController<int>.broadcast();
   final _wordProgressController = StreamController<TtsWordProgress>.broadcast();
   final _errorController = StreamController<String>.broadcast();
+  final _fallbackController = StreamController<String>.broadcast();
   final _chapterDoneController = StreamController<bool>.broadcast();
 
   Stream<TtsState> get stateStream => _stateController.stream;
@@ -80,6 +103,9 @@ class NovelTtsService extends ChangeNotifier {
 
   /// The engine's message when it fails to speak.
   Stream<String> get errorStream => _errorController.stream;
+
+  /// The cloud voice's message when the system's takes over from it.
+  Stream<String> get fallbackStream => _fallbackController.stream;
 
   /// Emits when a text is read to its end with no [onEnd] to go on with:
   /// true when ⏭ went past its last sentence, which asks for the next one.
@@ -102,6 +128,19 @@ class NovelTtsService extends ChangeNotifier {
 
   /// What is being read, or null when stopped.
   SpeechPart? get part => _part;
+
+  SpeechPart? _ahead;
+
+  /// The part to be read after this one, as soon as it is known, for a cloud
+  /// voice to have its start ready; null when there is none.
+  set ahead(SpeechPart? next) {
+    _ahead = next;
+    _keepAudio();
+    if (_state == TtsState.playing && !_loading) _prepare();
+  }
+
+  /// Drops the audio made for other texts than this one and the next.
+  void _keepAudio() => _engine.retain({?_part?.scope, ?_ahead?.scope});
 
   List<String> _paragraphs = const [];
   List<String> get paragraphs => _paragraphs;
@@ -278,6 +317,13 @@ class NovelTtsService extends ChangeNotifier {
   void setVoices(Map<String, Map<String, String>> voices) {
     if (mapEquals(_voices.map(_flat), voices.map(_flat))) return;
     _voices = voices;
+    _cloudFailed = false;
+    _changed();
+  }
+
+  /// Has the cloud voice read on, its key having been set up anew.
+  void retryCloud() {
+    _cloudFailed = false;
     _changed();
   }
 
@@ -320,19 +366,48 @@ class NovelTtsService extends ChangeNotifier {
     }
   }
 
-  /// The engine's id of the voice for [language].
+  static String _localeOf(String? language) => speechLocale(
+    language ?? PlatformDispatcher.instance.locale.toLanguageTag(),
+  );
+
+  /// The system's voice for [language], as its engine names it.
   String _voiceFor(String? language) {
-    final locale = speechLocale(
-      language ?? PlatformDispatcher.instance.locale.toLanguageTag(),
-    );
+    final locale = _localeOf(language);
     final kept = _voices[voiceKey(locale)];
     final voice =
         kept != null &&
+            !isCloudVoice(kept) &&
             (_installed.isEmpty || _installed.any((v) => sameVoice(v, kept)))
         ? kept
         : bestVoice(_installed, locale);
     return jsonEncode({'locale': locale, ...?voice});
   }
+
+  /// The engine to read with, and its voice.
+  Future<(SpeechEngine, String)> _chosen() async {
+    final kept = _voices[voiceKey(_localeOf(_language))];
+    if (kept != null && isCloudVoice(kept) && !_cloudFailed) {
+      if (await _cloud() case final engine?) return (engine, kept['name']!);
+    }
+    return (_local, _voiceFor(_language));
+  }
+
+  /// Gives the engine what comes next, as it will be spoken.
+  void _prepare() => _engine.prepare(
+    () sync* {
+      for (final (part, from) in [
+        if (_part case final part?) (part, _currentIndex + 1),
+        if (_ahead case final next?) (next, 0),
+      ]) {
+        for (final p in part.paragraphs.skip(from)) {
+          yield (text: applySpeechRules(p, _rules).text, scope: part.scope);
+        }
+      }
+    }(),
+    voice: _voice,
+    rate: _speed,
+    pitch: _pitch,
+  );
 
   // ── Reading ───────────────────────────────────────────────────────────────
 
@@ -372,6 +447,8 @@ class NovelTtsService extends ChangeNotifier {
 
   void _load(SpeechPart part) {
     _part = part;
+    _ahead = null;
+    _cloudFailed = false;
     _paragraphs = part.paragraphs;
     _place(part.index.clamp(0, _paragraphs.length - 1), part.offset);
   }
@@ -429,28 +506,43 @@ class NovelTtsService extends ChangeNotifier {
         final spoken = applySpeechRules(_paragraphs[_currentIndex], _rules);
         final from = spoken.spokenOffset(_offset);
         if (spoken.text.substring(from).trim().isNotEmpty) {
-          final voice = _voiceFor(_language);
-          _engine.prepare(
-            [
-              for (final p in _paragraphs.skip(_currentIndex + 1).take(2))
-                applySpeechRules(p, _rules).text,
-            ],
-            voice: voice,
-            rate: _speed,
-            pitch: _pitch,
-          );
-          final whole = await _engine.speak(
-            spoken.text,
-            from: from,
-            voice: voice,
-            rate: _speed,
-            pitch: _pitch,
-            onWord: (start, end) {
-              if (run != _run) return;
-              grace.letGo();
-              _heard(spoken.sourceRange(start, end));
-            },
-          );
+          final (engine, voice) = await _chosen();
+          if (run != _run) return;
+          if (!identical(engine, _engine)) {
+            await _engine.stop();
+            if (run != _run) return;
+            _engine = engine;
+            if (_ahead != null) _keepAudio();
+          }
+          _voice = voice;
+          _prepare();
+          final bool whole;
+          try {
+            whole = await engine.speak(
+              spoken.text,
+              from: from,
+              scope: _part!.scope,
+              voice: voice,
+              rate: _speed,
+              pitch: _pitch,
+              onWord: (start, end) {
+                if (run != _run) return;
+                grace.letGo();
+                _heard(spoken.sourceRange(start, end));
+              },
+            );
+          } on SpeechEngineError catch (e) {
+            if (run != _run) return;
+            if (identical(engine, _local) || !e.fallback) rethrow;
+            AppLogger.log(
+              "[read aloud] the system's voice takes over: $e",
+              logLevel: LogLevel.warning,
+            );
+            _cloudFailed = true;
+            _offset = _position;
+            _fallbackController.add(e.message);
+            continue;
+          }
           if (run != _run) return;
           // The system cut it off: play says when to go on.
           if (!whole) return _cutOff();
@@ -574,6 +666,7 @@ class NovelTtsService extends ChangeNotifier {
     _audioTimer?.cancel();
     final held = _heldByEngine;
     _heldByEngine = false;
+    _cloudFailed = false;
     _setState(TtsState.playing);
     final run = _run;
     await _claimAudio();

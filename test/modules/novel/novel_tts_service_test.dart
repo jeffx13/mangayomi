@@ -390,6 +390,158 @@ void main() {
     });
   });
 
+  group('a cloud voice', () {
+    late FakeEngine local, cloud;
+    late NovelTtsService tts;
+    late List<String> fallbacks, errors;
+    var hasKey = true;
+    const ava = {
+      'en': {
+        'engine': 'azure',
+        'name': 'en-US-AvaMultilingualNeural',
+        'locale': 'en-US',
+      },
+    };
+
+    setUp(() {
+      debugPlatformOverride = TargetPlatform.windows;
+      plugin((_) async => null);
+      hasKey = true;
+      local = FakeEngine();
+      cloud = FakeEngine();
+      tts =
+          NovelTtsService(
+              engine: local,
+              cloud: () async => hasKey ? cloud : null,
+            )
+            ..setLanguage('en')
+            ..setVoices(ava);
+      fallbacks = [];
+      errors = [];
+      tts.fallbackStream.listen(fallbacks.add);
+      tts.errorStream.listen(errors.add);
+    });
+    tearDown(() async {
+      await tts.stop();
+      plugin(null);
+      debugPlatformOverride = null;
+    });
+
+    Future<void> start(List<String> paragraphs, {String scope = ''}) async {
+      await tts.start(SpeechPart(paragraphs, scope: scope));
+      await settle();
+    }
+
+    Future<void> changed() =>
+        Future<void>.delayed(const Duration(milliseconds: 300));
+
+    test('reads the language it is kept for', () async {
+      await start(['One two.', 'Three.']);
+      expect(cloud.spoken.single.text, 'One two.');
+      expect(cloud.voices.single, 'en-US-AvaMultilingualNeural');
+      expect(local.spoken, isEmpty);
+      // Another language, then none kept: the system's, from the word.
+      cloud.hear('two');
+      tts.setLanguage('zh');
+      await changed();
+      expect(cloud.speaking, isFalse);
+      expect(
+        (local.spoken.single.text, local.spoken.single.from),
+        ('One two.', 4),
+      );
+      tts.setLanguage('en');
+      await changed();
+      expect(local.speaking, isFalse);
+      expect(cloud.spoken.length, 2);
+      tts.setVoices({});
+      await changed();
+      expect(local.spoken.length, 2);
+      expect(fallbacks, isEmpty);
+    });
+
+    test('without a key the system reads, until there is one', () async {
+      hasKey = false;
+      await start(['One.']);
+      expect(local.spoken.length, 1);
+      hasKey = true;
+      tts.retryCloud();
+      await changed();
+      expect((local.speaking, cloud.speaking), (false, true));
+    });
+
+    test('when it fails the system reads on from the word', () async {
+      await start(['One two.', 'Three.']);
+      cloud.hear('two');
+      cloud.fail(const SpeechEngineError('no network'));
+      await settle();
+      expect(fallbacks, ['no network']);
+      expect(
+        (local.spoken.single.text, local.spoken.single.from),
+        ('One two.', 4),
+      );
+      expect(tts.state, TtsState.playing);
+      // The rest of the text too, without asking again.
+      local.end();
+      await settle();
+      expect(local.spoken.last.text, 'Three.');
+      expect(cloud.spoken.length, 1);
+      // The next text asks again.
+      tts.onEnd = (_) async => const SpeechPart(['Four.']);
+      local.end();
+      await settle();
+      expect(cloud.spoken.last.text, 'Four.');
+      expect(fallbacks.length, 1);
+      expect(errors, isEmpty);
+    });
+
+    test('play asks a cloud voice that failed again', () async {
+      local.holds = false;
+      await start(['One two.']);
+      cloud.fail(const SpeechEngineError('no network'));
+      await settle();
+      expect(local.speaking, isTrue);
+      await tts.pause();
+      await tts.resume();
+      await settle();
+      expect((local.speaking, cloud.speaking), (false, true));
+    });
+
+    test("the system's own failure pauses the voice", () async {
+      local.failure = const SpeechEngineError('no engine');
+      await start(['One.']);
+      cloud.fail(const SpeechEngineError('no network'));
+      await settle();
+      expect(fallbacks, ['no network']);
+      expect(errors, ['no engine']);
+      expect(tts.state, TtsState.paused);
+    });
+
+    test('is told what comes next, across texts, rules applied', () async {
+      tts.setRules([const SpeechRule(find: 'Dr.', replace: 'Doctor')]);
+      await start(['One.', 'Dr. Two.'], scope: 'book/1');
+      expect(cloud.upcoming, [(text: 'Doctor Two.', scope: 'book/1')]);
+      expect(cloud.kept, isEmpty);
+      tts.ahead = const SpeechPart(['Three.', 'Four.'], scope: 'book/2');
+      expect(cloud.kept, {'book/1', 'book/2'});
+      const next = [
+        (text: 'Three.', scope: 'book/2'),
+        (text: 'Four.', scope: 'book/2'),
+      ];
+      expect(cloud.upcoming.skip(1), next);
+      cloud.end();
+      await settle();
+      expect(cloud.upcoming, next);
+      // The last one's is not the next one's.
+      tts.onEnd = (_) async => const SpeechPart(['Three.'], scope: 'book/2');
+      cloud.end();
+      await settle();
+      expect(cloud.upcoming, isEmpty);
+      expect(cloud.kept, {'book/1', 'book/2'});
+      tts.ahead = null;
+      expect(cloud.kept, {'book/2'});
+    });
+  });
+
   group('the system voices', () {
     final calls = <(String, Object?)>[];
     late SystemSpeechEngine engine;

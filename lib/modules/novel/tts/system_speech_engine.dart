@@ -104,6 +104,7 @@ class SystemSpeechEngine implements SpeechEngine {
   Future<bool> speak(
     String text, {
     int from = 0,
+    String scope = '',
     required String voice,
     required double rate,
     required double pitch,
@@ -167,11 +168,14 @@ class SystemSpeechEngine implements SpeechEngine {
 
   @override
   void prepare(
-    List<String> upcoming, {
+    Iterable<SpeechText> upcoming, {
     required String voice,
     required double rate,
     required double pitch,
   }) {}
+
+  @override
+  void retain(Set<String> scopes) {}
 
   Future<List<dynamic>> languages() async =>
       await (await _ready()).getLanguages;

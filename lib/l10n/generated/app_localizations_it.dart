@@ -3146,6 +3146,10 @@ class AppLocalizationsIt extends AppLocalizations {
   String get tts_azure => 'Azure voices';
 
   @override
+  String get tts_azure_about =>
+      'Natural voices, such as Ava, Andrew, 晓晓 and 云希, with a free key of your own';
+
+  @override
   String get tts_azure_key => 'Speech key';
 
   @override
@@ -3167,6 +3171,11 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get tts_azure_help =>
       'Create a Speech resource in the Azure portal; its free F0 tier covers 500,000 characters a month.';
+
+  @override
+  String tts_azure_fallback(String message) {
+    return 'Azure\'s voice is unavailable, so the system\'s reads on: $message';
+  }
 
   @override
   String image_not_loaded(String name) {
