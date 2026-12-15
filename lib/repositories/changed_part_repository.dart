@@ -168,8 +168,36 @@ class ChangedPartRepository {
       for (final row in isar.updates.where().clientIdIsNull().findAllSync()) {
         isar.updates.putSync(row..clientId = generateId());
       }
+      _tellVolumesApart(generateId);
     });
   });
+}
+
+// Hosts that knew a chapter by its title and section alone took a book's
+// volumes, whose sections share their ids, for one and the same, and gave
+// their chapters one id. The first file keeps it, on every device alike.
+void _tellVolumesApart(int Function() generateId) {
+  final titles = isar.mangas
+      .filter()
+      .isLocalArchiveEqualTo(true)
+      .idProperty()
+      .findAllSync();
+  for (final title in titles) {
+    final chapters = isar.chapters.where().mangaIdEqualToAnyIsRead(title);
+    final ids = chapters.clientIdProperty().findAllSync();
+    if (ids.toSet().length == ids.length) continue;
+    final rows = chapters.findAllSync()
+      ..sort((a, b) => (a.archivePath ?? '').compareTo(b.archivePath ?? ''));
+    final seen = <int?>{};
+    for (final row in rows) {
+      if (seen.add(row.clientId)) continue;
+      isar.chapters.putSync(
+        row
+          ..clientId = generateId()
+          ..updatedAt = DateTime.now().millisecondsSinceEpoch,
+      );
+    }
+  }
 }
 
 final changedPartRepository = ChangedPartRepository();

@@ -122,6 +122,31 @@ void main() {
     expect(changed.chapters, isEmpty);
   });
 
+  // A fresh install's defaults carry today's date, and replaced the settings
+  // of every other device.
+  test('settings go up only once the library holds something', () {
+    isar.writeTxnSync(
+      () => isar.settings.putSync(isar.settings.getSync(227)!..updatedAt = 50),
+    );
+    ChangedRows collect() =>
+        ChangedRows.collect(SyncPreference(since: 0), _NoChanges());
+    expect(collect().settings, isNull);
+
+    isar.writeTxnSync(() => isar.mangas.putSync(book(5, favorite: true)));
+    expect(collect().settings!['updatedAt'], 50);
+  });
+
+  test('"Upload only" sends an unread chapter as marked unread', () {
+    final title = book(6, favorite: true, updatedAt: 10);
+    isar.writeTxnSync(() => isar.mangas.putSync(title));
+    addChapter(title, 16);
+
+    final usual = ChangedRows.collect(SyncPreference(since: 0), _NoChanges());
+    expect(usual.chapters.single['lastPageRead'], '');
+    final forced = ChangedRows.collectAll(forcedUpdatedAt: 99);
+    expect(forced.chapters.single['lastPageRead'], '1');
+  });
+
   test(
     'joining the library stamps the chapters the scan left at zero',
     () async {

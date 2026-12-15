@@ -27,6 +27,18 @@ bool sendsTitle({
 bool sendsTitleRows({required bool isLocal, required bool favorite}) =>
     !isLocal || favorite;
 
+/// The paths inside their folders of those of [titles] that no other of them
+/// shares, by id: what a device that names the folder otherwise knows them by.
+Map<int, String> localKeys(Iterable<Manga> titles) {
+  final byKey = <(ItemType, String), int?>{};
+  for (final title in titles) {
+    final key = _keyOf(title.link ?? '');
+    if (key.isEmpty) continue;
+    byKey.update((title.itemType, key), (_) => null, ifAbsent: () => title.id);
+  }
+  return {for (final MapEntry(:key, :value) in byKey.entries) ?value: key.$2};
+}
+
 /// The link of the one of [links] (local titles of one item type) that the
 /// title at [link] is: the same link, else the only one with its relative
 /// key. Null when none or several.
@@ -41,6 +53,13 @@ String? matchLocalTitle(String link, Iterable<String> links) {
       if (_keyOf(l) == key) l,
   ];
   return found.length == 1 ? found.single : null;
+}
+
+/// Whether the book paths [a] and [b] may name one file: the same inside
+/// their folders, or at least one that says nothing (none, or outside them).
+bool mayBeOneFile(String a, String b) {
+  final (x, y) = (_keyOf(a), _keyOf(b));
+  return x.isEmpty || y.isEmpty || x == y;
 }
 
 String _keyOf(String path) =>

@@ -334,7 +334,7 @@ class _MangaDetailViewState extends ConsumerState<MangaDetailView> {
                       final List<Chapter> updatedChapters = [];
                       final now = DateTime.now().millisecondsSinceEpoch;
                       for (var chapter in chapters) {
-                        chapter.isBookmarked = bookmark;
+                        chapter.setBookmarked(bookmark);
                         chapter.updatedAt = now;
                         chapter.manga.value = widget.manga;
                         updatedChapters.add(chapter);

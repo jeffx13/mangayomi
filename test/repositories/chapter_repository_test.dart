@@ -51,4 +51,16 @@ void main() {
     expect(stored.isBookmarked, isFalse);
     expect(stored.lastPageRead, '7');
   });
+
+  // With no mark at all, a sync would take it for a chapter this device only
+  // lists, and bring the bookmark back from another.
+  test('a bookmark taken off a chapter never opened leaves a mark', () async {
+    final id = isar.writeTxnSync(
+      () => isar.chapters.putSync(Chapter(mangaId: 1, name: 'Chapter 1')),
+    );
+    await chapterRepository.setBookmarked(id, true);
+    expect(isar.chapters.getSync(id)!.lastPageRead, '');
+    await chapterRepository.setBookmarked(id, false);
+    expect(isar.chapters.getSync(id)!.lastPageRead, '1');
+  });
 }

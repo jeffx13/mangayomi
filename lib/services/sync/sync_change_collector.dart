@@ -137,11 +137,15 @@ class ChangedRows {
 
     Map<String, dynamic>? settingsWire;
     final current = settingsRepository.current;
-    if ((current.updatedAt ?? 0) >= since) {
+    // A device with nothing in its library is a new one: its settings are
+    // the defaults, newer than the ones the others were set up with.
+    if ((current.updatedAt ?? 0) >= since &&
+        mangaRepository.countFavorites() > 0) {
       settingsWire = _settingsToWire(current);
     }
 
     final outside = _localTitlesOutsideLibrary();
+    final keys = localKeys(mangaRepository.getLocalArchive());
     return ChangedRows.fromRows(
       categories: categoryRepository
           .getChangedSince(since)
@@ -150,7 +154,7 @@ class ChangedRows {
       manga: mangaRepository
           .getChangedSince(since)
           .where(_sendsTitle)
-          .map((m) => _mangaToWire(m))
+          .map((m) => _mangaToWire(m, keys))
           .nonNulls
           .toList(),
       chapters: chapterRepository
@@ -197,12 +201,13 @@ class ChangedRows {
       forcedUpdatedAt: forcedUpdatedAt,
     );
     final outside = _localTitlesOutsideLibrary();
+    final keys = localKeys(mangaRepository.getLocalArchive());
     return ChangedRows.fromRows(
       categories: categoryRepository.getAll().map(_categoryToWire).toList(),
       manga: mangaRepository
           .getAll()
           .where(_sendsTitle)
-          .map((m) => _mangaToWire(m, forcedUpdatedAt: forcedUpdatedAt))
+          .map((m) => _mangaToWire(m, keys, forcedUpdatedAt: forcedUpdatedAt))
           .nonNulls
           .toList(),
       chapters: chapterRepository
@@ -369,12 +374,17 @@ Map<String, dynamic> _categoryToWire(Category c) => {
 // Returns null when the row can't be represented on the wire (no clientId
 // yet - shouldn't happen once backfill has run, but skip rather than crash
 // if it somehow does).
-Map<String, dynamic>? _mangaToWire(Manga m, {int? forcedUpdatedAt}) {
+Map<String, dynamic>? _mangaToWire(
+  Manga m,
+  Map<int, String> localKeys, {
+  int? forcedUpdatedAt,
+}) {
   if (m.clientId == null) return null;
   return {
     'clientId': m.clientId,
     'source': m.source,
     'link': m.link,
+    if (isLocalTitle(m)) 'localKey': localKeys[m.id] ?? '',
     'itemType': wireItemTypes[m.itemType.index],
     'name': m.name,
     'imageUrl': m.imageUrl,
@@ -418,7 +428,11 @@ Map<String, dynamic>? _chapterToWire(Chapter c, {int? forcedUpdatedAt}) {
     'duration': int.tryParse(c.duration ?? ''),
     'isRead': c.isRead ?? false,
     'isBookmarked': c.isBookmarked ?? false,
-    'lastPageRead': c.lastPageRead,
+    // Sent to win, an unread chapter counts as marked so: without a mark it
+    // would give way to what the host has.
+    'lastPageRead': forcedUpdatedAt != null && (c.lastPageRead ?? '').isEmpty
+        ? '1'
+        : c.lastPageRead,
     // The book reader's exact position and highlights: apps before 0.9.108
     // ignore them, and older hosts and servers leave them out.
     'position': c.position,

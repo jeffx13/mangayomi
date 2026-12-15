@@ -705,7 +705,9 @@ class MangasSetIsReadState extends _$MangasSetIsReadState {
         final (isRead, lastPageRead, position) = before[chapter.id]!;
         chapter
           ..isRead = isRead
-          ..lastPageRead = lastPageRead
+          // Never back to no mark at all: a sync would take that for a chapter
+          // only listed here, and keep it read.
+          ..lastPageRead = (lastPageRead ?? '').isEmpty ? '1' : lastPageRead
           ..position = position
           ..updatedAt = now;
       }

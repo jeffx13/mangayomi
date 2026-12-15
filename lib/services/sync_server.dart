@@ -26,6 +26,7 @@ import 'package:shiori/shiori.dart';
 import 'package:mangayomi/services/sync_host/sync_host_providers.dart';
 import 'package:mangayomi/services/sync_host/sync_secrets.dart';
 import 'package:mangayomi/models/sync_preference.dart';
+import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/src/rust/api/sync_host.dart';
 import 'package:mangayomi/utils/client_id.dart';
 
@@ -329,13 +330,18 @@ class SyncServer extends _$SyncServer {
 
   /// Sends [changed] in chunks while paging through what the server has
   /// since [since], then saves the new `since`. With no [changed], it only
-  /// pulls.
+  /// pulls. [keepsRows] deletes nothing here, as from 0, which would bring
+  /// every deletion there ever was.
   Future<bool> _syncLoop(
     Synching notifier, {
     required int since,
     ChangedRows? changed,
     int? startedAt,
+    bool keepsRows = false,
   }) async {
+    // A new device takes the settings the others were set up with, though its
+    // own, the defaults, are newer.
+    final isNew = mangaRepository.countFavorites() == 0;
     final chunks = changed?.chunked(_maxRowsPerEntity) ?? const [];
     final progress = ref.read(syncProgressProvider(syncId: syncId).notifier);
     progress.addTotal(chunks.length);
@@ -369,7 +375,16 @@ class SyncServer extends _$SyncServer {
       tookWords |= response.containsKey('words');
       _trackDownloadProgress(progress, response);
 
-      await _applyPulledEntities(response, waiting);
+      if (keepsRows || since == 0) response.remove('tombstones');
+      final settingsChanged = await _entityApplier.apply(
+        response,
+        waiting: waiting,
+        takeSettings: isNew,
+        takeIds: changed == null,
+      );
+      if (settingsChanged && ref.mounted) {
+        invalidateSettingsDerivedProviders(ref);
+      }
       sessionToken = response['sessionToken'] as String?;
       cursors = _apiClient.decodeCursors(response['cursors']);
       final hasMore = response['hasMore'] == true;
@@ -445,6 +460,7 @@ class SyncServer extends _$SyncServer {
       since: prefs.since ?? 0,
       changed: ChangedRows.collectAll(forcedUpdatedAt: now),
       startedAt: now,
+      keepsRows: true,
     );
   }
 
@@ -505,22 +521,6 @@ class SyncServer extends _$SyncServer {
     if (!ref.mounted) return "";
     final syncPrefs = ref.read(synchingProvider(syncId: syncId));
     return syncPrefs.server ?? "";
-  }
-
-  // ------------------------------------------------------------------
-  // Applying a response's pulled entities to local storage, then
-  // invalidating whatever app state depends on settings if they changed.
-  // ------------------------------------------------------------------
-
-  Future<void> _applyPulledEntities(
-    Map<String, dynamic> response,
-    Map<String, List<Map<String, dynamic>>> waiting,
-  ) async {
-    final settingsChanged = await _entityApplier.apply(
-      response,
-      waiting: waiting,
-    );
-    if (settingsChanged && ref.mounted) invalidateSettingsDerivedProviders(ref);
   }
 }
 

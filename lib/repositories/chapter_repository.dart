@@ -151,7 +151,7 @@ class ChapterRepository {
       if (stored == null) return;
       isar.chapters.putSync(
         stored
-          ..isBookmarked = bookmarked
+          ..setBookmarked(bookmarked)
           ..updatedAt = DateTime.now().millisecondsSinceEpoch,
       );
     });

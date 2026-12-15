@@ -22,8 +22,9 @@ class UpdateRepository {
 
   Update? findByMangaIdAndChapterName(int? mangaId, String? chapterName) => isar
       .updates
-      .filter()
+      .where()
       .mangaIdEqualTo(mangaId)
+      .filter()
       .chapterNameEqualTo(chapterName)
       .findFirstSync();
 

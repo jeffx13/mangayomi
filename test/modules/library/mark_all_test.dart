@@ -44,6 +44,7 @@ void main() {
         Chapter(id: 2, mangaId: 1, name: 'Chapter 2')
           ..lastPageRead = '5'
           ..position = 'place',
+        Chapter(id: 3, mangaId: 1, name: 'Chapter 3'),
       ]) {
         db.chapters.putSync(chapter..manga.value = manga);
       }
@@ -69,6 +70,10 @@ void main() {
       expect([for (final (isRead, _, _) in marks()) isRead], [read, read]);
       await undo();
       expect(marks(), before);
+      // Never opened, but marked and unmarked: without a mark of that a sync
+      // would keep it read.
+      final untouched = db.chapters.getSync(3)!;
+      expect((untouched.isRead, untouched.lastPageRead), (false, '1'));
     }
   });
 }

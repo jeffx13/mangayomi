@@ -124,10 +124,13 @@ class Synching extends _$Synching {
     int? uploadedFrom,
     int? wordsSince,
   }) async {
+    // After a sync that sent nothing, the rows still to send are those since
+    // the last one that did, not since this one.
+    final sentFrom = uploadedFrom ?? state.uploadedFrom ?? state.since ?? 0;
     await syncPreferenceRepository.save(
       state
         ..since = since
-        ..uploadedFrom = uploadedFrom ?? state.uploadedFrom
+        ..uploadedFrom = sentFrom
         ..wordsSince = wordsSince ?? state.wordsSince
         ..lastSync = lastSync,
     );

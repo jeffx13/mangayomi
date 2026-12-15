@@ -102,6 +102,14 @@ class Chapter {
     this.isExtra = false,
   });
 
+  /// Bookmarks it, or not. Without its bookmark it still counts as touched:
+  /// a sync takes a chapter with no mark at all for one this device only
+  /// lists, and would bring the bookmark back.
+  void setBookmarked(bool value) {
+    isBookmarked = value;
+    if (!value && (lastPageRead ?? '').isEmpty) lastPageRead = '1';
+  }
+
   // Fields missing from a backup take the constructor's default, as in Manga.
   Chapter.fromJson(Map<String, dynamic> json) {
     archivePath = json['archivePath'] ?? '';

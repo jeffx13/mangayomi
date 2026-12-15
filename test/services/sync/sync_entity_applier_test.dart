@@ -13,6 +13,7 @@ import 'package:mangayomi/models/track.dart';
 import 'package:mangayomi/models/update.dart';
 import 'package:mangayomi/models/vocabulary_word.dart';
 import 'package:mangayomi/services/sync/sync_entity_applier.dart';
+import 'package:mangayomi/utils/client_id.dart';
 
 void main() {
   late Directory directory;
@@ -308,8 +309,46 @@ void main() {
         'Books/Series/Vol 2.epub': true,
       });
     });
+
+    // Older hosts take a section of volume 2 for the one of volume 1 that has
+    // its id, so the two shared one clientId and one place.
+    test('volumes given one id by an older host are told apart', () async {
+      const applier = SyncEntityApplier();
+      await applier.apply({
+        'manga': [book()],
+        'chapters': [
+          section(2, 'Books/Series/Vol 1.epub'),
+          section(3, 'Books/Series/Vol 2.epub'),
+        ],
+      });
+      List<(int?, bool?)> volumes() => [
+        for (final c in isar.chapters.where().findAllSync())
+          (c.clientId, c.isRead),
+      ];
+
+      await applier.apply({
+        'chapterClientIdRemap': {'3': 2},
+        'chapters': [
+          {...section(2, 'Books/Series/Vol 2.epub', at: 9), 'isRead': true},
+        ],
+      });
+      expect(volumes(), [(2, false), (3, true)]);
+
+      // As a device already has them.
+      isar.writeTxnSync(() {
+        for (final c in isar.chapters.where().findAllSync()) {
+          isar.chapters.putSync(c..clientId = 2);
+        }
+      });
+      await backfillMissingClientIds();
+      final [first, second] = volumes();
+      expect(first.$1, 2);
+      expect(second.$1, isNot(2));
+    });
   });
 
+  // Taking each other's id, two devices swapped theirs at every sync, and a
+  // title that named the one just given up lost its category.
   test('a category made on two devices keeps its titles', () async {
     Map<String, dynamic> category(int id) => {
       'clientId': id,
@@ -320,25 +359,25 @@ void main() {
     isar.writeTxnSync(
       () => isar.categorys.putSync(
         Category(name: 'Reading', forItemType: ItemType.anime)
-          ..clientId = 30
+          ..clientId = 31
           ..updatedAt = 1,
       ),
     );
 
-    // The hub holds both, and a title references the id this device had.
+    // The hub holds it more than once, and a title names one not kept.
     await const SyncEntityApplier().apply({
-      'categories': [category(31), category(32)],
+      'categories': [category(32), category(30), category(33)],
       'manga': [
         {
           ...show(),
-          'categoryClientIds': [30],
+          'categoryClientIds': [33],
         },
       ],
     });
 
     final categories = isar.categorys.where().findAllSync();
     expect(categories, hasLength(1));
-    expect(categories.single.clientId, 32);
+    expect(categories.single.clientId, 30);
     expect(isar.mangas.where().findFirstSync()!.categories, [
       categories.single.id,
     ]);
@@ -439,6 +478,180 @@ void main() {
     expect(chapter.updatedAt, greaterThan(9));
   });
 
+  group('a chapter only listed on one device keeps the other\'s marks', () {
+    const applier = SyncEntityApplier();
+    Map<String, dynamic> row(int at, {int id = 2, bool read = false}) => {
+      'clientId': id,
+      'mangaClientId': 1,
+      'updatedAt': at,
+      'name': 'Episode, as of $at',
+      'url': '/show/1',
+      'isRead': read,
+      if (read) ...{
+        'isBookmarked': true,
+        'lastPageRead': '9000',
+        'duration': 10000,
+      },
+    };
+    Chapter stored() => isar.chapters.where().findFirstSync()!;
+    void expectMarked() {
+      final chapter = stored();
+      expect(chapter.isRead, isTrue);
+      expect(chapter.isBookmarked, isTrue);
+      expect(chapter.lastPageRead, '9000');
+      expect(chapter.duration, '10000');
+      expect(chapter.updatedAt, greaterThan(1000), reason: 'goes up again');
+    }
+
+    test('when the listed one is newer', () async {
+      await applier.apply({
+        'manga': [show()],
+        'chapters': [row(5, read: true)],
+      });
+      await applier.apply({
+        'chapters': [row(9)],
+      });
+      expectMarked();
+      expect(stored().name, 'Episode, as of 9');
+    });
+
+    test('when the read one comes later but is older', () async {
+      await applier.apply({
+        'manga': [show()],
+        'chapters': [row(9)],
+      });
+      await applier.apply({
+        'chapters': [row(5, id: 3, read: true)],
+      });
+      expectMarked();
+      expect(stored().name, 'Episode, as of 9');
+      expect(stored().clientId, 2);
+    });
+
+    test('but a mark taken away still counts', () async {
+      await applier.apply({
+        'manga': [show()],
+        'chapters': [row(5, read: true)],
+      });
+      await applier.apply({
+        'chapters': [
+          {...row(9), 'lastPageRead': '1'},
+        ],
+      });
+      expect(stored().isRead, isFalse);
+      expect(stored().isBookmarked, isFalse);
+      expect(stored().updatedAt, 9);
+    });
+  });
+
+  // Opening a title in Browse stores it outside the library; newer, it took
+  // the title out of the library of the device it met.
+  test('two devices meet with a title in one library only', () async {
+    const applier = SyncEntityApplier();
+    Map<String, dynamic> title(int id, int at, {required bool favorite}) => {
+      ...show(),
+      'clientId': id,
+      'updatedAt': at,
+      'name': 'As of $at',
+      'favorite': favorite,
+    };
+    Manga stored() => isar.mangas.where().findAllSync().single;
+
+    // Ours is in the library, theirs newer and not.
+    await applier.apply({
+      'manga': [title(1, 5, favorite: true)],
+    });
+    await applier.apply({
+      'manga': [title(2, 9, favorite: false)],
+    });
+    expect((stored().favorite, stored().name), (true, 'As of 5'));
+    // Had it taken theirs, and that device ours, they would swap for good.
+    expect(stored().clientId, 1);
+    expect(stored().updatedAt, greaterThan(1000), reason: 'goes up again');
+
+    // The other way round, ours newer and not in the library.
+    isar.writeTxnSync(
+      () => isar.mangas.putSync(
+        stored()
+          ..favorite = false
+          ..updatedAt = 9,
+      ),
+    );
+    await applier.apply({
+      'manga': [title(3, 7, favorite: true)],
+    });
+    expect((stored().favorite, stored().name), (true, 'As of 7'));
+    expect(stored().clientId, 3);
+
+    // One title by now: taken out there, it leaves the library here.
+    final later = stored().updatedAt! + 1;
+    await applier.apply({
+      'manga': [title(3, later, favorite: false)],
+    });
+    expect(stored().favorite, isFalse);
+  });
+
+  test('a word saved on two devices is one word here', () async {
+    const applier = SyncEntityApplier();
+    Map<String, dynamic> word(int id, int at) => {
+      'clientId': id,
+      'word': 'walked',
+      'sentence': 'She walked home.',
+      'meaning': 'from $id',
+      'updatedAt': at,
+    };
+    await applier.apply({
+      'words': [word(7, 5), word(6, 3), word(8, 9)],
+    });
+    final saved = isar.vocabularyWords.where().findAllSync();
+    expect([for (final w in saved) (w.clientId, w.meaning)], [(6, 'from 8')]);
+
+    // The host knows one of them, and says which.
+    await applier.apply({
+      'wordClientIdRemap': {'6': 8},
+    });
+    expect(isar.vocabularyWords.where().findFirstSync()!.clientId, 8);
+  });
+
+  test(
+    'an update finds its chapter, new or renamed by the same page',
+    () async {
+      const applier = SyncEntityApplier();
+      Map<String, dynamic> chapter(int id, String name, int at) => {
+        'clientId': id,
+        'mangaClientId': 1,
+        'name': name,
+        'url': '/show/$id',
+        'updatedAt': at,
+      };
+      Map<String, dynamic> update(int id, String name) => {
+        'clientId': id,
+        'mangaClientId': 1,
+        'chapterName': name,
+        'date': 9,
+        'updatedAt': 9,
+      };
+      await applier.apply({
+        'manga': [show()],
+        'chapters': [chapter(2, 'Episode 2', 5)],
+      });
+      await applier.apply({
+        'chapters': [
+          chapter(3, 'Episode 3', 9),
+          chapter(2, 'Episode 2: Home', 9),
+        ],
+        'updates': [update(4, 'Episode 3'), update(5, 'Episode 2: Home')],
+      });
+      expect(
+        {
+          for (final u in isar.updates.where().findAllSync())
+            u.chapterName: (u.chapter..loadSync()).value?.clientId,
+        },
+        {'Episode 3': 3, 'Episode 2: Home': 2},
+      );
+    },
+  );
+
   test('a pulled chapter keeps its list number and extra mark', () async {
     const applier = SyncEntityApplier();
     await applier.apply({
@@ -464,13 +677,13 @@ void main() {
     const applier = SyncEntityApplier();
     isar.writeTxnSync(
       () => isar.categorys.putSync(
-        Category(name: 'Reading', forItemType: ItemType.manga)..clientId = 5,
+        Category(name: 'Reading', forItemType: ItemType.manga)..clientId = 9,
       ),
     );
     await applier.apply({
       'categories': [
         {
-          'clientId': 9,
+          'clientId': 5,
           'updatedAt': 3,
           'name': 'Reading',
           'forItemType': 'MANGA',
@@ -479,7 +692,7 @@ void main() {
     });
     final all = isar.categorys.where().findAllSync();
     expect(all, hasLength(1));
-    expect(all.single.clientId, 9);
+    expect(all.single.clientId, 5);
   });
 
   test('a saved word: the newest wins, and a tombstone removes it', () async {

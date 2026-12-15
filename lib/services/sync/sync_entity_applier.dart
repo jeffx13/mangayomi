@@ -9,6 +9,8 @@
 // can arrive even when the local copy is already newer) and leaves it to
 // the caller - which already deals in Riverpod state - to decide what to
 // invalidate.
+import 'dart:math';
+
 import 'package:mangayomi/models/book_annotation.dart';
 import 'package:mangayomi/models/category.dart';
 import 'package:mangayomi/models/chapter.dart';
@@ -30,8 +32,10 @@ import 'package:mangayomi/repositories/vocabulary_repository.dart';
 import 'package:mangayomi/services/local_books/local_sync.dart';
 import 'package:mangayomi/models/device_local_settings.dart';
 import 'package:mangayomi/services/sync/sync_wire_types.dart';
+import 'package:mangayomi/utils/client_id.dart';
 import 'package:mangayomi/utils/error_toast.dart';
 import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
+import 'package:mangayomi_sync/mangayomi_sync.dart';
 
 class SyncEntityApplier {
   const SyncEntityApplier();
@@ -44,9 +48,19 @@ class SyncEntityApplier {
   ///
   /// A row whose manga or chapter hasn't arrived yet waits in [waiting] and
   /// is retried with the next page, since the hub pages each kind separately.
+  ///
+  /// With [takeSettings] the incoming settings replace the local ones even
+  /// when older.
+  ///
+  /// A row of ours that another device has under another id takes that id with
+  /// the incoming version, and keeps its own when ours is the one that stays:
+  /// all devices then settle on the same. With [takeIds], for a sync that
+  /// sends nothing, it takes the id either way: the host knows no other.
   Future<bool> apply(
     Map<String, dynamic> response, {
     Map<String, List<Map<String, dynamic>>>? waiting,
+    bool takeSettings = false,
+    bool takeIds = false,
   }) async {
     var settingsChanged = false;
     List<Map<String, dynamic>> rowsOf(String key) => [
@@ -65,34 +79,37 @@ class SyncEntityApplier {
     // One synchronous transaction per page, queued behind other writes: no
     // event-loop turn lets anything overlap it.
     await mangaRepository.writeTransaction(() {
-      final remaps = _MangaChapterRemaps(
-        manga: (response['mangaClientIdRemap'] as Map?)?.map(
-          (k, v) => MapEntry(int.parse(k as String), v as int),
-        ),
-        chapter: (response['chapterClientIdRemap'] as Map?)?.map(
-          (k, v) => MapEntry(int.parse(k as String), v as int),
-        ),
-      );
-      if (remaps.manga != null) _applyMangaRemap(remaps.manga!);
-      if (remaps.chapter != null) _applyChapterRemap(remaps.chapter!);
+      // Rows of ours that match what another device uploaded under another
+      // id: they take the host's, or they would go up as duplicates from now
+      // on.
+      void remap(String key, void Function(int from, int to) take) =>
+          (response[key] as Map?)?.forEach(
+            (from, to) => take(int.parse(from as String), to as int),
+          );
+      remap('categoryClientIdRemap', _takeCategoryId);
+      remap('mangaClientIdRemap', _takeMangaId);
+      remap('chapterClientIdRemap', _takeChapterId);
+      remap('wordClientIdRemap', _takeWordId);
 
       final categoryAliases = <int, int>{};
       for (final row in (response['categories'] as List? ?? [])) {
-        _applyCategory(row as Map<String, dynamic>, categoryAliases);
+        _applyCategory(row as Map<String, dynamic>, categoryAliases, takeIds);
       }
       for (final row in (response['manga'] as List? ?? [])) {
-        _applyManga(row as Map<String, dynamic>, categoryAliases);
+        _applyManga(row as Map<String, dynamic>, categoryAliases, takeIds);
       }
-      applyOrWait('chapters', _applyChapter);
+      final listed = <int, List<LocalChapterRow>>{};
+      applyOrWait('chapters', (row) => _applyChapter(row, listed, takeIds));
       applyOrWait('tracks', _applyTrack);
       applyOrWait('histories', _applyHistory);
-      applyOrWait('updates', _applyUpdate);
+      applyOrWait('updates', (row) => _applyUpdate(row, listed));
       for (final row in (response['words'] as List? ?? [])) {
         _applyWord(row as Map<String, dynamic>);
       }
       if (response['settings'] != null) {
         settingsChanged = _applySettings(
           response['settings'] as Map<String, dynamic>,
+          evenOlder: takeSettings,
         );
       }
 
@@ -127,73 +144,90 @@ class SyncEntityApplier {
     }
   }
 
-  // A manga upload matched a title another device already established under
-  // a different clientId. Adopt the server's canonical id locally so this
-  // device stops uploading it as a new duplicate every sync from now on.
-  void _applyMangaRemap(Map<int, int> remap) {
-    for (final entry in remap.entries) {
-      final manga = mangaRepository.getByClientId(entry.key);
-      if (manga != null) {
-        manga.clientId = entry.value;
-        mangaRepository.putSync(manga);
-      }
+  void _takeCategoryId(int from, int to) {
+    final category = categoryRepository.getByClientId(from);
+    if (category == null || categoryRepository.getByClientId(to) != null) {
+      return;
     }
+    categoryRepository.putSync(category..clientId = to);
   }
 
-  void _applyChapterRemap(Map<int, int> remap) {
-    for (final entry in remap.entries) {
-      final chapter = chapterRepository.getByClientId(entry.key);
-      if (chapter != null) {
-        chapter.clientId = entry.value;
-        chapterRepository.putSync(chapter);
-      }
-    }
+  void _takeMangaId(int from, int to) {
+    final manga = mangaRepository.getByClientId(from);
+    if (manga != null) mangaRepository.putSync(manga..clientId = to);
   }
 
-  // [aliases] maps the clientId a category had here before the hub's one
-  // replaced it to that one: a title that references either keeps the
-  // category.
-  void _applyCategory(Map<String, dynamic> wire, Map<int, int> aliases) {
+  void _takeChapterId(int from, int to) {
+    final chapter = chapterRepository.getByClientId(from);
+    if (chapter == null) return;
+    // An older host takes a book's next volume, whose sections have the same
+    // ids, for the one it knows.
+    final holder = chapterRepository.getByClientId(to);
+    if (holder != null &&
+        !mayBeOneFile(holder.archivePath ?? '', chapter.archivePath ?? '')) {
+      return;
+    }
+    chapterRepository.putSync(chapter..clientId = to);
+  }
+
+  void _takeWordId(int from, int to) {
+    final word = vocabularyRepository.getByClientId(from);
+    if (word == null || vocabularyRepository.getByClientId(to) != null) return;
+    vocabularyRepository.putSync(word..clientId = to);
+  }
+
+  // [aliases] maps an id a category has at the host to the one it has here: a
+  // title that references either keeps the category.
+  void _applyCategory(
+    Map<String, dynamic> wire,
+    Map<int, int> aliases,
+    bool takeIds,
+  ) {
     final incoming = wire['updatedAt'] as int;
+    final clientId = wire['clientId'] as int;
     final name = wire['name'] as String;
     final forItemType = itemTypeFromWire(wire['forItemType'] as String);
     // A category of that name made here before the first sync is the same one.
     final existing =
-        categoryRepository.getByClientId(wire['clientId'] as int) ??
+        categoryRepository.getByClientId(clientId) ??
         categoryRepository
             .getByItemType(forItemType)
             .where((c) => c.name == name)
             .firstOrNull;
+    // A host may hold it twice, once from each device. All settle on the
+    // lower id: taking each other's, two devices would swap them for good.
     final previous = existing?.clientId;
-    if (previous != null && previous != wire['clientId']) {
-      aliases[previous] = wire['clientId'] as int;
+    final id = previous == null || takeIds ? clientId : min(previous, clientId);
+    if (previous != null && previous != clientId) {
+      aliases[id == previous ? clientId : previous] = id;
     }
-    if (existing != null && (existing.updatedAt ?? 0) >= incoming) {
-      if (previous != wire['clientId']) {
-        // Not older, but the same category: it takes the hub's id, and goes
-        // up again under it.
-        categoryRepository.putSync(
-          existing
-            ..clientId = wire['clientId'] as int
-            ..updatedAt = DateTime.now().millisecondsSinceEpoch,
-        );
-      }
-      return;
-    }
+    final newer = existing == null || (existing.updatedAt ?? 0) < incoming;
+    if (!newer && id == previous) return;
     final category =
         existing ?? Category(name: '', forItemType: ItemType.manga);
-    category
-      ..clientId = wire['clientId'] as int
-      ..name = name
-      ..forItemType = forItemType
-      ..pos = wire['pos'] as int?
-      ..hide = wire['hide'] as bool?
-      ..shouldUpdate = wire['shouldUpdate'] as bool?
-      ..updatedAt = incoming;
-    categoryRepository.putSync(category);
+    if (newer) {
+      category
+        ..name = name
+        ..forItemType = forItemType
+        ..pos = wire['pos'] as int?
+        ..hide = wire['hide'] as bool?
+        ..shouldUpdate = wire['shouldUpdate'] as bool?;
+    }
+    categoryRepository.putSync(
+      category
+        ..clientId = id
+        // What the host lacks under this id goes up again.
+        ..updatedAt = newer && id == clientId
+            ? incoming
+            : DateTime.now().millisecondsSinceEpoch,
+    );
   }
 
-  void _applyManga(Map<String, dynamic> wire, Map<int, int> categoryAliases) {
+  void _applyManga(
+    Map<String, dynamic> wire,
+    Map<int, int> categoryAliases,
+    bool takeIds,
+  ) {
     final incoming = wire['updatedAt'] as int;
     final clientId = wire['clientId'] as int;
     var existing = mangaRepository.getByClientId(clientId);
@@ -203,12 +237,12 @@ class SyncEntityApplier {
     if (isLocal) {
       // A title of the local folders is the same one on any device that has
       // it, whatever the folder is called there: matched by its path inside
-      // the folder.
+      // the folder, unless that device has two of that path.
       if (existing == null) {
         final rows = mangaRepository.getLocalByItemType(itemType);
-        final match = matchLocalTitle(link, [
-          for (final m in rows) m.link ?? '',
-        ]);
+        final match = wire['localKey'] == ''
+            ? link
+            : matchLocalTitle(link, [for (final m in rows) m.link ?? '']);
         existing = rows.where((m) => m.link == match).firstOrNull;
       }
       // Nothing of a title outside the library is worth a row of its own.
@@ -225,7 +259,21 @@ class SyncEntityApplier {
         itemType,
       );
     }
-    if (existing != null && (existing.updatedAt ?? 0) >= incoming) return;
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final older = existing != null && (existing.updatedAt ?? 0) >= incoming;
+    if (existing != null) {
+      final met = existing.clientId != clientId;
+      final ours = existing.favorite == true;
+      // Of a title both devices added before they met, the one in a library
+      // wins: opening it on the other does not take it out.
+      final rescued = met && ours != (wire['favorite'] == true);
+      if (rescued ? ours : older) {
+        if (met && takeIds) existing.clientId = clientId;
+        if (rescued) existing.updatedAt = now;
+        if (met) mangaRepository.putSync(existing);
+        return;
+      }
+    }
 
     final categoryClientIds = (wire['categoryClientIds'] as List?)?.cast<int>();
     final localCategoryIds = categoryClientIds
@@ -279,7 +327,7 @@ class SyncEntityApplier {
       ..isLocalArchive = wire['isLocalArchive'] as bool? ?? false
       ..customCoverFromTracker = wire['customCoverFromTracker'] as String?
       ..smartUpdateDays = wire['smartUpdateDays'] as int?
-      ..updatedAt = incoming;
+      ..updatedAt = older ? now : incoming;
     if (localCategoryIds != null) manga.categories = localCategoryIds;
     mangaRepository.putSync(manga);
   }
@@ -296,8 +344,29 @@ class SyncEntityApplier {
     return null;
   }
 
+  /// The chapters of [manga], read once per page into [listed]: asked of the
+  /// database for every new row, a title with thousands took the better part
+  /// of a second.
+  List<LocalChapterRow> _chaptersOf(
+    Manga manga,
+    Map<int, List<LocalChapterRow>> listed,
+  ) => listed[manga.id!] ??= [
+    for (final c in chapterRepository.getAllByMangaId(manga.id)) _listed(c),
+  ];
+
+  static LocalChapterRow _listed(Chapter c) => (
+    id: c.id!,
+    path: c.archivePath ?? '',
+    url: c.url ?? '',
+    name: c.name ?? '',
+  );
+
   /// False when its manga isn't here (yet).
-  bool _applyChapter(Map<String, dynamic> wire) {
+  bool _applyChapter(
+    Map<String, dynamic> wire,
+    Map<int, List<LocalChapterRow>> listed,
+    bool takeIds,
+  ) {
     final incoming = wire['updatedAt'] as int;
     final clientId = wire['clientId'] as int;
     final mangaLocal = mangaRepository.getByClientId(
@@ -305,38 +374,27 @@ class SyncEntityApplier {
     );
     if (mangaLocal == null) return false;
 
-    var existing = chapterRepository.getByClientId(clientId);
     final url = wire['url'] as String? ?? '';
     final archivePath = wire['archivePath'] as String? ?? '';
-    if (existing == null && mangaLocal.isLocalArchive == true) {
-      // The volumes of one title repeat their section ids: a chapter is its
-      // file's path inside the folder and its section.
-      final rows = chapterRepository.getAllByMangaId(mangaLocal.id);
-      final id = matchLocalChapter(
-        [
-          for (final c in rows)
-            (
-              id: c.id!,
-              path: c.archivePath ?? '',
-              url: c.url ?? '',
-              name: c.name ?? '',
-            ),
-        ],
-        path: archivePath,
-        url: url,
-        name: wire['name'] as String? ?? '',
-      );
-      existing = rows.where((c) => c.id == id).firstOrNull;
-    } else if (url.isNotEmpty) {
-      existing ??= chapterRepository.findByUrlAndMangaId(url, mangaLocal.id!);
-    } else {
-      // Chapters of a local folder have no url, and two devices that scan
-      // the same folder each made their own rows: adopt the one of that name.
-      existing ??= uniqueChapterNamed(
-        chapterRepository.getAllByMangaId(mangaLocal.id),
-        wire['name'] as String?,
-        urlless: true,
-      );
+    final holder = chapterRepository.getByClientId(clientId);
+    // Another volume's section has the id here: see [_takeChapterId].
+    final taken =
+        holder != null && !mayBeOneFile(holder.archivePath ?? '', archivePath);
+    var existing = taken ? null : holder;
+    final name = wire['name'] as String? ?? '';
+    if (existing == null) {
+      final rows = _chaptersOf(mangaLocal, listed);
+      final id = mangaLocal.isLocalArchive == true
+          // The volumes of one title repeat their section ids: a chapter is
+          // its file's path inside the folder and its section.
+          ? matchLocalChapter(rows, path: archivePath, url: url, name: name)
+          : url.isNotEmpty
+          ? rows.where((r) => r.url == url).firstOrNull?.id
+          // Chapters of a local folder have no url, and two devices that scan
+          // the same folder each made their own rows: adopt the one of that
+          // name.
+          : matchLocalChapter(rows, path: '', url: '', name: name);
+      if (id != null) existing = chapterRepository.findByIdSync(id);
     }
     // Highlights made on either device are both kept, whichever row is newer.
     // A row without the field (from a host or server before 0.9.108, or a
@@ -344,19 +402,57 @@ class SyncEntityApplier {
     // are.
     final hasNotes = wire.containsKey('annotations');
     final remoteNotes = wire['annotations'] as String?;
+    // What was done with the chapter on one device counts over a newer row
+    // from one that only lists it.
+    final theirsUntouched = isChapterUntouched(
+      isRead: wire['isRead'] as bool?,
+      isBookmarked: wire['isBookmarked'] as bool?,
+      lastPageRead: wire['lastPageRead'] as String?,
+      position: wire['position'] as String?,
+      annotations: remoteNotes,
+    );
+    final oursUntouched =
+        existing == null ||
+        isChapterUntouched(
+          isRead: existing.isRead,
+          isBookmarked: existing.isBookmarked,
+          lastPageRead: existing.lastPageRead,
+          // Not what the row says nothing about: sent back for that, it would
+          // go round between two devices for good.
+          position: wire.containsKey('position') ? existing.position : null,
+          annotations: hasNotes ? existing.annotations : null,
+        );
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final duration = (wire['duration'] as int?)?.toString();
     if (existing != null && (existing.updatedAt ?? 0) >= incoming) {
       final merged = mergeAnnotations(existing.annotations, remoteNotes);
-      if (!identical(merged, existing.annotations)) {
-        // Newer than both, so the merged list is uploaded again.
-        chapterRepository.putSync(
-          existing
-            ..annotations = merged
-            ..updatedAt = DateTime.now().millisecondsSinceEpoch,
-        );
+      final takesMarks = oursUntouched && !theirsUntouched;
+      final changed = takesMarks || !identical(merged, existing.annotations);
+      final takesId = takeIds && !taken && existing.clientId != clientId;
+      if (!changed && !takesId) return true;
+      if (takesMarks) {
+        existing
+          ..isRead = wire['isRead'] as bool? ?? false
+          ..isBookmarked = wire['isBookmarked'] as bool? ?? false
+          ..lastPageRead = wire['lastPageRead'] as String? ?? ''
+          ..position = wire['position'] as String?
+          ..duration = (existing.duration ?? '').isEmpty
+              ? duration
+              : existing.duration;
       }
+      if (takesId) existing.clientId = clientId;
+      // Newer than both, so what was merged is uploaded again.
+      if (changed) {
+        existing
+          ..annotations = merged
+          ..updatedAt = now;
+      }
+      chapterRepository.putSync(existing);
       return true;
     }
 
+    final keepsMarks = theirsUntouched && !oursUntouched;
+    final was = existing == null ? null : _listed(existing);
     final chapter =
         existing ??
         Chapter(mangaId: mangaLocal.id, name: wire['name'] as String?);
@@ -368,7 +464,7 @@ class SyncEntityApplier {
         ? mergeAnnotations(remoteNotes, chapter.annotations)
         : chapter.annotations;
     chapter
-      ..clientId = clientId
+      ..clientId = taken ? chapter.clientId ?? generateClientId() : clientId
       ..mangaId = mangaLocal.id
       ..name = wire['name'] as String?
       // A book already found on this device keeps its path.
@@ -382,11 +478,7 @@ class SyncEntityApplier {
       ..thumbnailUrl = wire['thumbnailUrl'] as String?
       ..description = wire['description'] as String?
       ..downloadSize = (wire['downloadSize'] as int?)?.toString()
-      ..duration = (wire['duration'] as int?)?.toString()
-      ..isRead = wire['isRead'] as bool? ?? false
-      ..isBookmarked = wire['isBookmarked'] as bool? ?? false
-      ..lastPageRead = wire['lastPageRead'] as String? ?? ''
-      ..position = position
+      ..duration = duration ?? (keepsMarks ? chapter.duration : null)
       ..annotations = annotations
       ..number = wire.containsKey('number')
           ? (wire['number'] as num?)?.toDouble()
@@ -394,11 +486,25 @@ class SyncEntityApplier {
       ..isExtra = wire['isExtra'] as bool? ?? chapter.isExtra ?? false
       ..manga.value = mangaLocal
       // Ours added to theirs: newer than both, so it's uploaded again.
-      ..updatedAt = !hasNotes || identical(annotations, remoteNotes)
+      ..updatedAt =
+          !keepsMarks && (!hasNotes || identical(annotations, remoteNotes))
           ? incoming
-          : DateTime.now().millisecondsSinceEpoch;
+          : now;
+    if (!keepsMarks) {
+      chapter
+        ..isRead = wire['isRead'] as bool? ?? false
+        ..isBookmarked = wire['isBookmarked'] as bool? ?? false
+        ..lastPageRead = wire['lastPageRead'] as String? ?? ''
+        ..position = position;
+    }
     chapterRepository.putSync(chapter);
     chapter.manga.saveSync();
+    final row = _listed(chapter);
+    if (row != was) {
+      final rows = listed[mangaLocal.id!];
+      if (was != null) rows?.remove(was);
+      rows?.add(row);
+    }
     return true;
   }
 
@@ -483,7 +589,10 @@ class SyncEntityApplier {
     return true;
   }
 
-  bool _applyUpdate(Map<String, dynamic> wire) {
+  bool _applyUpdate(
+    Map<String, dynamic> wire,
+    Map<int, List<LocalChapterRow>> listed,
+  ) {
     final incoming = wire['updatedAt'] as int;
     final clientId = wire['clientId'] as int;
     final mangaLocal = mangaRepository.getByClientId(
@@ -511,10 +620,13 @@ class SyncEntityApplier {
       ..chapterName = wire['chapterName'] as String?
       ..date = ((wire['date'] as int?) ?? incoming).toString()
       ..updatedAt = incoming;
-    final chapterLocal = chapterRepository.findByMangaIdAndName(
-      mangaLocal.id,
-      update.chapterName,
-    );
+    final chapterId = _chaptersOf(
+      mangaLocal,
+      listed,
+    ).where((c) => c.name == update.chapterName).firstOrNull?.id;
+    final chapterLocal = chapterId == null
+        ? null
+        : chapterRepository.findByIdSync(chapterId);
     if (chapterLocal == null) {
       updateRepository.putSync(update);
     } else {
@@ -526,19 +638,31 @@ class SyncEntityApplier {
 
   void _applyWord(Map<String, dynamic> wire) {
     final incoming = wire['updatedAt'] as int;
-    final existing = vocabularyRepository.getByClientId(
-      wire['clientId'] as int,
-    );
-    if (existing != null && (existing.updatedAt ?? 0) >= incoming) return;
+    final clientId = wire['clientId'] as int;
+    final word = wire['word'] as String;
+    final sentence = wire['sentence'] as String? ?? '';
+    // Saved on two devices it is one word, with the lower id on both, as for
+    // a category.
+    final existing =
+        vocabularyRepository.getByClientId(clientId) ??
+        vocabularyRepository.find(word, sentence);
+    final previous = existing?.clientId;
+    final id = previous == null ? clientId : min(previous, clientId);
+    if (existing != null && (existing.updatedAt ?? 0) >= incoming) {
+      if (id != previous) {
+        vocabularyRepository.putSync(existing..clientId = id);
+      }
+      return;
+    }
     vocabularyRepository.putSync(
       (existing ?? VocabularyWord(word: ''))
-        ..clientId = wire['clientId'] as int
-        ..word = wire['word'] as String
+        ..clientId = id
+        ..word = word
         ..base = wire['base'] as String?
         ..lang = wire['lang'] as String? ?? ''
         ..reading = wire['reading'] as String?
         ..meaning = wire['meaning'] as String? ?? ''
-        ..sentence = wire['sentence'] as String? ?? ''
+        ..sentence = sentence
         ..bookTitle = wire['bookTitle'] as String? ?? ''
         ..source = wire['source'] as String?
         ..link = wire['link'] as String?
@@ -549,12 +673,14 @@ class SyncEntityApplier {
     );
   }
 
-  /// Returns true if the incoming settings were newer than the local copy
-  /// and therefore actually applied.
-  bool _applySettings(Map<String, dynamic> wire) {
+  /// Returns true if the incoming settings were newer than the local copy,
+  /// or taken [evenOlder], and therefore actually applied.
+  bool _applySettings(Map<String, dynamic> wire, {required bool evenOlder}) {
     final incomingUpdatedAt = wire['updatedAt'] as int;
     final oldSettings = settingsRepository.current;
-    if ((oldSettings.updatedAt ?? 0) >= incomingUpdatedAt) return false;
+    if (!evenOlder && (oldSettings.updatedAt ?? 0) >= incomingUpdatedAt) {
+      return false;
+    }
     final data = Map<String, dynamic>.from(wire['data'] as Map);
     data['updatedAt'] = incomingUpdatedAt;
     final settings = Settings.fromJson(data);
@@ -603,12 +729,6 @@ class SyncEntityApplier {
       if (row != null) vocabularyRepository.deleteSync(row.id!);
     }
   }
-}
-
-class _MangaChapterRemaps {
-  final Map<int, int>? manga;
-  final Map<int, int>? chapter;
-  _MangaChapterRemaps({this.manga, this.chapter});
 }
 
 /// The only chapter of [chapters] called [name], or null when none or several

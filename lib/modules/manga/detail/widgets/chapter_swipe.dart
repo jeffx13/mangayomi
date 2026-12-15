@@ -174,7 +174,7 @@ Future<void> performChapterSwipeAction(
 ) async {
   switch (action) {
     case ChapterSwipeAction.toggleBookmark:
-      chapter.isBookmarked = !chapter.isBookmarked!;
+      chapter.setBookmarked(!chapter.isBookmarked!);
       await _saveMark(chapter);
     case ChapterSwipeAction.toggleRead:
       chapter.isRead = !chapter.isRead!;
