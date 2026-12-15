@@ -5461,6 +5461,11 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String book_chapter_of(String current, String total) {
+    return '第 $current / $total 章';
+  }
+
+  @override
   String book_minutes_left(int count) {
     return '本章剩余 $count 分钟';
   }
@@ -5559,6 +5564,14 @@ class AppLocalizationsZh extends AppLocalizations {
   String get book_translate_into => '翻译为';
 
   @override
+  String get book_second_language => '第二语言';
+
+  @override
+  String book_second_language_for(String language) {
+    return '用于已经是$language的文字';
+  }
+
+  @override
   String get book_lookup => '查词';
 
   @override
@@ -5572,6 +5585,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get book_lookup_saved => '已存入生词本';
+
+  @override
+  String get book_lookup_known => '已在生词本中';
 
   @override
   String get book_lookup_saved_empty => '已保存，但没有释义';
@@ -5597,7 +5613,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String book_lookup_same(String language) {
-    return '这已经是$language。可在下方选择其他语言。';
+    return '这已经是$language。请选择要译成的第二语言。';
   }
 
   @override
@@ -6147,6 +6163,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get book_show_page => '页码';
+
+  @override
+  String get book_show_place => '页码或章节号';
 
   @override
   String get book_show_pages_left => '本章剩余页数';

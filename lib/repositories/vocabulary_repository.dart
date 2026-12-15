@@ -31,6 +31,14 @@ class VocabularyRepository {
       .sentenceEqualTo(sentence)
       .findFirstSync();
 
+  /// Whether [word] is saved, as it is or as another's base form.
+  bool has(String word) => isar.vocabularyWords
+      .filter()
+      .wordEqualTo(word, caseSensitive: false)
+      .or()
+      .baseEqualTo(word, caseSensitive: false)
+      .isNotEmptySync();
+
   /// Stores [word], new or changed, with a timestamp for sync.
   Future<void> save(VocabularyWord word) => dbWriteQueue.run(() {
     final now = DateTime.now().millisecondsSinceEpoch;

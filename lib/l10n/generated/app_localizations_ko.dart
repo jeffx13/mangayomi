@@ -5555,6 +5555,11 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String book_chapter_of(String current, String total) {
+    return '$total장 중 $current장';
+  }
+
+  @override
   String book_minutes_left(int count) {
     return '이 장 $count분 남음';
   }
@@ -5654,6 +5659,14 @@ class AppLocalizationsKo extends AppLocalizations {
   String get book_translate_into => '번역할 언어';
 
   @override
+  String get book_second_language => '제2 언어';
+
+  @override
+  String book_second_language_for(String language) {
+    return '이미 $language인 글에 사용';
+  }
+
+  @override
   String get book_lookup => '찾아보기';
 
   @override
@@ -5667,6 +5680,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get book_lookup_saved => '단어장에 저장했습니다';
+
+  @override
+  String get book_lookup_known => '이미 저장한 단어';
 
   @override
   String get book_lookup_saved_empty => '뜻 없이 저장했습니다';
@@ -5692,7 +5708,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String book_lookup_same(String language) {
-    return '이미 $language입니다. 아래에서 다른 언어를 고르세요.';
+    return '이미 $language입니다. 번역할 제2 언어를 고르세요.';
   }
 
   @override
@@ -6245,6 +6261,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get book_show_page => '쪽 번호';
+
+  @override
+  String get book_show_place => '쪽 또는 장 번호';
 
   @override
   String get book_show_pages_left => '장의 남은 쪽';

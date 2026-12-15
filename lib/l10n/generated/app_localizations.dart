@@ -9944,6 +9944,12 @@ abstract class AppLocalizations {
   /// **'{current} of {total}'**
   String book_page_of(String current, String total);
 
+  /// No description provided for @book_chapter_of.
+  ///
+  /// In en, this message translates to:
+  /// **'Chapter {current} of {total}'**
+  String book_chapter_of(String current, String total);
+
   /// No description provided for @book_minutes_left.
   ///
   /// In en, this message translates to:
@@ -10112,6 +10118,18 @@ abstract class AppLocalizations {
   /// **'Translate into'**
   String get book_translate_into;
 
+  /// No description provided for @book_second_language.
+  ///
+  /// In en, this message translates to:
+  /// **'Second language'**
+  String get book_second_language;
+
+  /// No description provided for @book_second_language_for.
+  ///
+  /// In en, this message translates to:
+  /// **'For text already in {language}'**
+  String book_second_language_for(String language);
+
   /// No description provided for @book_lookup.
   ///
   /// In en, this message translates to:
@@ -10141,6 +10159,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Saved to Vocabulary'**
   String get book_lookup_saved;
+
+  /// No description provided for @book_lookup_known.
+  ///
+  /// In en, this message translates to:
+  /// **'Already saved'**
+  String get book_lookup_known;
 
   /// No description provided for @book_lookup_saved_empty.
   ///
@@ -10181,7 +10205,7 @@ abstract class AppLocalizations {
   /// No description provided for @book_lookup_same.
   ///
   /// In en, this message translates to:
-  /// **'This is already in {language}. Pick another language below.'**
+  /// **'This is already in {language}. Choose a second language to translate it into.'**
   String book_lookup_same(String language);
 
   /// No description provided for @book_lookup_search_languages.
@@ -11137,6 +11161,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Page number'**
   String get book_show_page;
+
+  /// No description provided for @book_show_place.
+  ///
+  /// In en, this message translates to:
+  /// **'Page or chapter number'**
+  String get book_show_place;
 
   /// No description provided for @book_show_pages_left.
   ///

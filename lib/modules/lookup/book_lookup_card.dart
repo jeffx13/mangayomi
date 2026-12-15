@@ -109,6 +109,7 @@ class _Answers {
     required this.o,
     required this.translator,
     required this.dictionary,
+    required this.onSecond,
   });
 
   final String term;
@@ -122,7 +123,11 @@ class _Answers {
   /// Where the term starts in the sentence, when known.
   final int? sentenceAt;
   final String lang;
-  final String target;
+
+  /// The language translated into: the second one, once the text turns out to
+  /// be in the first already, which [onSecond] hears of.
+  String target;
+  final VoidCallback onSecond;
   final BookReaderOptions o;
   final String translator;
 
@@ -142,13 +147,42 @@ class _Answers {
       ? phraseEntry(term, sentence, lang, o, place: sentenceAt)
       : Future.value();
 
+  Future<Translated> _translate(
+    String text, {
+    String sentence = '',
+    bool word = false,
+    String focus = '',
+    int? focusAt,
+  }) {
+    final asked = target;
+    Future<Translated> into(String target) => translateWith(
+      translator,
+      text,
+      lang: lang,
+      target: target,
+      o: o,
+      sentence: sentence,
+      word: word,
+      focus: focus,
+      focusAt: focusAt,
+    );
+    return into(asked).catchError(
+      (Object _) {
+        target = secondTarget(o)!;
+        onSecond();
+        return into(target);
+      },
+      test: (e) =>
+          e is TranslateFailure &&
+          e.kind == 'same' &&
+          asked == translateTarget(o) &&
+          secondTarget(o) != null,
+    );
+  }
+
   /// The word with its translations, or the passage, translated.
-  late final Future<Translated> word = translateWith(
-    translator,
+  late final Future<Translated> word = _translate(
     short ? term : text,
-    lang: lang,
-    target: target,
-    o: o,
     sentence: short ? sentence : '',
     word: short,
   );
@@ -171,15 +205,7 @@ class _Answers {
                   word: t.word,
                 ),
               )
-            : translateWith(
-                translator,
-                sentence,
-                lang: lang,
-                target: target,
-                o: o,
-                focus: term,
-                focusAt: sentenceAt,
-              ))
+            : _translate(sentence, focus: term, focusAt: sentenceAt))
         ?..ignore();
 
   late final Future<String?> here = short && sentence.isNotEmpty
@@ -226,6 +252,10 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
   /// Counts lookups, so a late answer or a save touches only its own.
   int _gen = 0;
   VocabularyWord? _saved;
+
+  /// Whether the word, or its base form, is saved from another sentence.
+  bool _known = false;
+
   // Saves waiting for their meaning; a tap on a saved word drops its own.
   final _pending = <VocabularyWord>{};
   bool _expanded = false;
@@ -267,6 +297,7 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
           o.dictionary,
           o.translator,
           translateTarget(o),
+          o.translateSecond,
           o.accent,
           o.aiUrl,
           o.aiModel,
@@ -341,6 +372,9 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
       o: o,
       translator: _translator ?? o.translator,
       dictionary: _dictionary ?? o.dictionary,
+      onSecond: () {
+        if (mounted && gen == _gen) setState(() {});
+      },
     );
     if (!a.short) _side = 'translate';
     final us = o.accent == 'us';
@@ -357,6 +391,8 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
               )
         : Future.value();
     _saved = fromBook ? vocabularyRepository.find(term, l.sentence) : null;
+    _known = false;
+    if (fromBook && _saved == null) unawaited(_findKnown());
     // The sentence's translation marks the sense it uses once it arrives.
     // Only a free translator is asked for it here: a keyed one's quota is
     // not spent until the translation side opens.
@@ -380,6 +416,19 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
         setState(() => _lateMatch = m);
       }
     }, onError: (Object _) {});
+  }
+
+  /// Looks for the word, then for its base form, among the saved ones.
+  Future<void> _findKnown() async {
+    final (a, gen) = (_a, _gen);
+    if (!a.short || (_known = vocabularyRepository.has(a.term))) return;
+    final entry = await a.entry.then<WordEntry?>(
+      (e) => e,
+      onError: (Object _) => null,
+    );
+    final base = entry?.base;
+    if (base == null || !mounted || gen != _gen) return;
+    if (vocabularyRepository.has(base)) setState(() => _known = true);
   }
 
   /// Which edge the card takes for [l]: the one chosen (or the half away
@@ -501,6 +550,7 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
       setState(() => _saved = null);
       if (_pending.remove(saved)) return;
       await vocabularyRepository.delete([saved]);
+      if (mounted && _saved == null) setState(() => unawaited(_findKnown()));
       botToast(l10n.book_lookup_removed, second: 2);
       return;
     }
@@ -567,13 +617,12 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
     unawaited(_slide(0));
   }
 
-  Future<void> _pickLanguage() async {
-    await pickTranslateLanguage(
-      context,
-      ref,
-      source: bookLanguage(widget.lookup.lang),
-    );
-  }
+  Future<void> _pickLanguage({bool second = false}) => pickTranslateLanguage(
+    context,
+    ref,
+    source: bookLanguage(widget.lookup.lang),
+    second: second,
+  );
 
   Duration get _motion => ShioriMotion.of(context, ShioriMotion.standard);
 
@@ -802,6 +851,7 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
       scroll: _scroll,
       footer: ({bool more = false}) => _footer(context, more: more),
       onRetry: _retry,
+      onSecond: () => _pickLanguage(second: true),
       onTry: (by) => setState(() {
         _translator = by;
         _start(_a.term, fromBook: _fromBook);
@@ -926,6 +976,15 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    if (_known && _saved == null)
+                      Text(
+                        l10n.book_lookup_known,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: scheme.primary,
                         ),
                       ),
                   ],
@@ -1122,7 +1181,10 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
                   Flexible(
                     child: TextButton(
                       style: small,
-                      onPressed: _pickLanguage,
+                      // The language it shows, the first or the second.
+                      onPressed: () => _pickLanguage(
+                        second: _a.target != translateTarget(o),
+                      ),
                       child: Text(
                         '→ ${languageName(_a.target)}',
                         maxLines: 1,

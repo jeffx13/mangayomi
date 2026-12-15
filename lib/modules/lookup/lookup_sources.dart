@@ -354,7 +354,7 @@ final _translations = <String, Future<Translated>>{};
 /// with its [sentence] (DeepL takes it as context, a model translates it
 /// too), or a passage. [focus] is the word inside a sentence, which Azure
 /// aligns, at [focusAt] when it is there more than once. Only answers are
-/// cached, so a retry asks again.
+/// cached, so a retry asks again; that the text is in [target] already is one.
 Future<Translated> translateWith(
   String by,
   String text, {
@@ -382,43 +382,57 @@ Future<Translated> translateWith(
   return _translations[key] ??=
       () async {
         await LookupKeys.load();
-        final source = sourceLanguage(lang, text);
-        switch (by) {
-          case 'apple':
-            return appleTranslate(text, lang, target);
-          case 'deepl':
-            return deepl(
-              text,
-              target,
-              key: LookupKeys.get(LookupKeys.deepl),
-              source: source,
-              context: word ? sentence : '',
-            );
-          case 'azure':
-            return azure(
-              text,
-              target,
-              key: LookupKeys.get(LookupKeys.azure),
-              region: o.azureRegion,
-              source: source,
-              word: word,
-              at: focus.isEmpty ? null : findWord(text, focus, place: focusAt),
-            );
-          case 'ai':
-            return ai(
-              text,
-              target,
-              url: o.aiUrl,
-              model: o.aiModel,
-              key: LookupKeys.get(LookupKeys.ai),
-              sentence: word ? sentence : '',
-            );
-          default:
-            return google(text, target, source: source, word: word);
+        bool same(String language) =>
+            language.isNotEmpty &&
+            baseLanguage(language) == baseLanguage(target);
+        var source = sourceLanguage(lang, text);
+        if (same(source) && by != 'apple') {
+          // A word is taken to be in the book's language. A passage may quote
+          // another, which all but a model say.
+          if (word || by == 'ai') {
+            throw TranslateFailure(by, 'same', source: source);
+          }
+          source = '';
         }
+        final t = await switch (by) {
+          'apple' => appleTranslate(text, lang, target),
+          'deepl' => deepl(
+            text,
+            target,
+            key: LookupKeys.get(LookupKeys.deepl),
+            source: source,
+            context: word ? sentence : '',
+          ),
+          'azure' => azure(
+            text,
+            target,
+            key: LookupKeys.get(LookupKeys.azure),
+            region: o.azureRegion,
+            source: source,
+            word: word,
+            at: focus.isEmpty ? null : findWord(text, focus, place: focusAt),
+          ),
+          'ai' => ai(
+            text,
+            target,
+            url: o.aiUrl,
+            model: o.aiModel,
+            key: LookupKeys.get(LookupKeys.ai),
+            sentence: word ? sentence : '',
+          ),
+          _ => google(text, target, source: source, word: word),
+        };
+        // Apple tells simplified from traditional Chinese, and says so itself;
+        // a model leaves such a passage as it is.
+        final unchanged = by == 'ai' && !word && t.text == text.trim();
+        if (unchanged || by != 'apple' && same(t.source)) {
+          throw TranslateFailure(by, 'same', source: t.source);
+        }
+        return t;
       }().whenComplete(() => trimCache(_translations)).catchError((Object e) {
-        _translations.remove(key);
-        throw failureOf(by, e);
+        final failure = failureOf(by, e);
+        if (failure.kind != 'same') _translations.remove(key);
+        throw failure;
       });
 }
 

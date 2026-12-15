@@ -5746,6 +5746,11 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String book_chapter_of(String current, String total) {
+    return 'Chapter $current of $total';
+  }
+
+  @override
   String book_minutes_left(int count) {
     return '$count min left in chapter';
   }
@@ -5860,6 +5865,14 @@ class AppLocalizationsFr extends AppLocalizations {
   String get book_translate_into => 'Translate into';
 
   @override
+  String get book_second_language => 'Second language';
+
+  @override
+  String book_second_language_for(String language) {
+    return 'For text already in $language';
+  }
+
+  @override
   String get book_lookup => 'Look up';
 
   @override
@@ -5873,6 +5886,9 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get book_lookup_saved => 'Saved to Vocabulary';
+
+  @override
+  String get book_lookup_known => 'Already saved';
 
   @override
   String get book_lookup_saved_empty => 'Saved without a meaning';
@@ -5898,7 +5914,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String book_lookup_same(String language) {
-    return 'This is already in $language. Pick another language below.';
+    return 'This is already in $language. Choose a second language to translate it into.';
   }
 
   @override
@@ -6470,6 +6486,9 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get book_show_page => 'Page number';
+
+  @override
+  String get book_show_place => 'Page or chapter number';
 
   @override
   String get book_show_pages_left => 'Pages left in chapter';

@@ -5528,6 +5528,11 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String book_chapter_of(String current, String total) {
+    return '第$current章 / 全$total章';
+  }
+
+  @override
   String book_minutes_left(int count) {
     return 'この章の残り$count分';
   }
@@ -5626,6 +5631,14 @@ class AppLocalizationsJa extends AppLocalizations {
   String get book_translate_into => '翻訳先';
 
   @override
+  String get book_second_language => '第2言語';
+
+  @override
+  String book_second_language_for(String language) {
+    return 'すでに$languageの文章用';
+  }
+
+  @override
   String get book_lookup => '調べる';
 
   @override
@@ -5639,6 +5652,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get book_lookup_saved => '単語帳に保存しました';
+
+  @override
+  String get book_lookup_known => '単語帳に登録済み';
 
   @override
   String get book_lookup_saved_empty => '意味なしで保存しました';
@@ -5664,7 +5680,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String book_lookup_same(String language) {
-    return 'すでに$languageです。下で別の言語を選んでください。';
+    return 'すでに$languageです。翻訳先の第2言語を選んでください。';
   }
 
   @override
@@ -6215,6 +6231,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get book_show_page => 'ページ番号';
+
+  @override
+  String get book_show_place => 'ページ番号または章番号';
 
   @override
   String get book_show_pages_left => '章の残りページ';

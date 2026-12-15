@@ -34,6 +34,17 @@ String translateTarget(BookReaderOptions o) => switch (o.translateTo) {
   final code => code,
 };
 
+/// Where a text already in the [translateTarget] goes: the language chosen
+/// for it, or the device's; null when that is the same one.
+String? secondTarget(BookReaderOptions o) {
+  final second = o.translateSecond.isEmpty
+      ? deviceLanguage()
+      : o.translateSecond;
+  return baseLanguage(second) == baseLanguage(translateTarget(o))
+      ? null
+      : second;
+}
+
 String languageName(String code) {
   final base = baseLanguage(code);
   return translateLanguages[code] ??
@@ -41,12 +52,13 @@ String languageName(String code) {
       (base == 'zh' ? translateLanguages['zh-Hans']! : code);
 }
 
-/// Picks the language to translate into: languages on this iPhone first,
-/// then recent ones, then all, with a search.
+/// Picks the language to translate into, or the [second] one: languages on
+/// this iPhone first, then recent ones, then all, with a search.
 Future<void> pickTranslateLanguage(
   BuildContext context,
   WidgetRef ref, {
   String source = '',
+  bool second = false,
 }) async {
   final o = ref.read(bookReaderOptionsProvider);
   final code = await showModalBottomSheet<String>(
@@ -59,22 +71,19 @@ Future<void> pickTranslateLanguage(
       maxHeight: MediaQuery.sizeOf(context).height * 0.6,
     ),
     builder: (_) => _LanguageSheet(
-      current: translateTarget(o),
+      current: second ? secondTarget(o) : translateTarget(o),
       recent: o.recentTranslateTo,
       languages: lookupChannel<List<Object?>>('languages', source),
     ),
   );
   if (code == null) return;
-  ref
-      .read(bookReaderOptionsProvider.notifier)
-      .set(
-        (x) => x
-          ..translateTo = code
-          ..recentTranslateTo = [
-            code,
-            ...x.recentTranslateTo.where((c) => c != code),
-          ].take(4).toList(),
-      );
+  ref.read(bookReaderOptionsProvider.notifier).set((x) {
+    second ? x.translateSecond = code : x.translateTo = code;
+    x.recentTranslateTo = [
+      code,
+      ...x.recentTranslateTo.where((c) => c != code),
+    ].take(4).toList();
+  });
 }
 
 typedef _Language = ({String code, String name, bool installed});
@@ -85,7 +94,7 @@ class _LanguageSheet extends StatefulWidget {
     required this.recent,
     required this.languages,
   });
-  final String current;
+  final String? current;
   final List<String> recent;
 
   /// Apple's languages on iOS, each `{code, name, installed}`.
@@ -611,6 +620,18 @@ class LookupSettings extends ConsumerWidget {
                 : languageName(translateTarget(o)),
           ),
           onTap: () => pickTranslateLanguage(context, ref),
+        ),
+        ListTile(
+          dense: true,
+          title: Text(l10n.book_second_language),
+          subtitle: Text(
+            l10n.book_second_language_for(languageName(translateTarget(o))),
+          ),
+          trailing: value(switch (secondTarget(o)) {
+            final second? => languageName(second),
+            null => '—',
+          }),
+          onTap: () => pickTranslateLanguage(context, ref, second: true),
         ),
         ListTile(
           dense: true,

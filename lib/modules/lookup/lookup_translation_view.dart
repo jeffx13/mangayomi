@@ -31,6 +31,7 @@ class LookupTranslationView extends StatelessWidget {
     required this.scroll,
     required this.footer,
     required this.onRetry,
+    required this.onSecond,
     required this.onTry,
   });
 
@@ -55,6 +56,9 @@ class LookupTranslationView extends StatelessWidget {
   final Widget Function(Widget child) scroll;
   final Widget Function({bool more}) footer;
   final VoidCallback onRetry;
+
+  /// Picks where text in the [target] language goes.
+  final VoidCallback onSecond;
   final ValueChanged<String> onTry;
 
   @override
@@ -338,7 +342,13 @@ class LookupTranslationView extends StatelessWidget {
               color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
-          if (f.kind != 'same')
+          if (f.kind == 'same')
+            TextButton(
+              style: small,
+              onPressed: onSecond,
+              child: Text(l10n.book_second_language),
+            )
+          else
             Wrap(
               spacing: 20,
               crossAxisAlignment: WrapCrossAlignment.center,

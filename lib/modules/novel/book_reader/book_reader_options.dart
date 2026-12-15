@@ -156,6 +156,8 @@ class BookReaderOptions {
   String statusShows =
       'chapter'; // tapped through: chapter, book, pages, percent
   String translateTo = ''; // a language code; empty: the device's
+  String translateSecond =
+      ''; // for text already in that one; empty: the device's
   List<String> recentTranslateTo = []; // the last few chosen
   String dictionary = 'youdao'; // an id in lookup_sources.dart
   String translator = 'google'; // google, apple, deepl, azure or ai
@@ -218,6 +220,7 @@ class BookReaderOptions {
       ..showTimeLeft = v('showTimeLeft', o.showTimeLeft)
       ..statusShows = v('statusShows', o.statusShows)
       ..translateTo = v('translateTo', o.translateTo)
+      ..translateSecond = v('translateSecond', o.translateSecond)
       ..recentTranslateTo = [
         ...?(j['recentTranslateTo'] as List?)?.whereType<String>(),
       ]
@@ -300,6 +303,7 @@ class BookReaderOptions {
     'showTimeLeft': showTimeLeft,
     'statusShows': statusShows,
     'translateTo': translateTo,
+    'translateSecond': translateSecond,
     'recentTranslateTo': recentTranslateTo,
     'dictionary': dictionary,
     'translator': translator,
@@ -435,6 +439,7 @@ class BookReaderOptionsNotifier extends Notifier<BookReaderOptions> {
           'bookView',
           'webView',
           'translateTo',
+          'translateSecond',
           'recentTranslateTo',
           'dictionary',
           'translator',

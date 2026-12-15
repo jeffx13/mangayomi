@@ -63,7 +63,12 @@ class Shot {
     this.action = '',
     this.size = phone,
     this.scale = 1,
+    this.into = 'zh-Hans',
+    this.second = '',
   });
+
+  /// The language translated into, and the one for text already in it.
+  final String into, second;
 
   final String name, text, sentence;
   final int line, theme;
@@ -118,6 +123,16 @@ const cases = [
     dictionary: 'apple',
   ),
   Shot('passage', _passage, _passage, side: null),
+  Shot('same-language', _passage, _passage, side: null, into: 'en'),
+  Shot(
+    'second-language',
+    _passage,
+    _passage,
+    theme: _night,
+    side: null,
+    into: 'en',
+    second: 'zh-Hans',
+  ),
   Shot(
     'deepl-no-key',
     'coaches',
@@ -267,6 +282,8 @@ class _Words extends VocabularyRepository {
   @override
   VocabularyWord? find(String word, String sentence) => found;
   @override
+  bool has(String word) => word == 'take';
+  @override
   Future<void> save(VocabularyWord word) async => saved.add(word);
   @override
   Future<void> delete(List<VocabularyWord> words) async {}
@@ -278,7 +295,8 @@ class _Options extends BookReaderOptionsNotifier {
 
   @override
   BookReaderOptions build() => BookReaderOptions()
-    ..translateTo = 'zh-Hans'
+    ..translateTo = shot.into
+    ..translateSecond = shot.second
     ..dictionary = shot.dictionary
     ..translator = shot.translator;
 
@@ -698,6 +716,27 @@ void main() {
       );
       expect(inFrame('longman', find.text('HELP FOR EXAM')), findsOneWidget);
       expect(inFrame('passage', find.textContaining('河边')), findsOneWidget);
+      // Already in the language asked for: into the second one, or an offer
+      // to choose it.
+      expect(
+        inFrame('second-language', find.textContaining('河边')),
+        findsOneWidget,
+      );
+      expect(
+        inFrame('second-language', find.textContaining('→ 简体')),
+        findsOneWidget,
+      );
+      expect(
+        inFrame('same-language', find.textContaining('already in English')),
+        findsOneWidget,
+      );
+      expect(
+        inFrame('same-language', find.text('Second language')),
+        findsOneWidget,
+      );
+      // "took" is new, its base form "take" saved before.
+      expect(inFrame('phrase', find.text('Already saved')), findsOneWidget);
+      expect(inFrame('youdao', find.text('Already saved')), findsNothing);
       expect(
         inFrame('deepl-no-key', find.textContaining('DeepL needs your key')),
         findsOneWidget,
