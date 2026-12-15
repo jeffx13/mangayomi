@@ -21,6 +21,7 @@ import 'package:mangayomi/utils/rotation_lock.dart';
 export 'package:mangayomi/repositories/db.dart';
 export 'package:mangayomi/services/http/m_client.dart' show webViewEnvironment;
 import 'package:mangayomi/providers/track_state_providers.dart';
+import 'package:mangayomi/modules/more/data_and_storage/providers/auto_backup.dart';
 import 'package:mangayomi/modules/more/data_and_storage/providers/storage_usage.dart';
 import 'package:mangayomi/providers/browse_state_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
@@ -485,6 +486,7 @@ class _MyAppState extends ConsumerState<MyApp>
       if (wasAway) {
         _scanLocalFolders();
         checkUpdatesAfterAway(ref);
+        ref.read(checkAndBackupProvider);
       }
     }
   }

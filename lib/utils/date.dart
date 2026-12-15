@@ -94,6 +94,15 @@ String dateFormatHour(String timestamp, BuildContext context) {
       .format(dateTime);
 }
 
+/// The day and the hour of [timestamp]: "Today 14:05".
+String dateWithHour(
+  String timestamp, {
+  required WidgetRef ref,
+  required BuildContext context,
+}) =>
+    '${dateFormat(timestamp, ref: ref, context: context)} '
+    '${dateFormatHour(timestamp, context)}';
+
 List<String> dateFormatsList = [
   "M/d/y",
   "MM/dd/yy",

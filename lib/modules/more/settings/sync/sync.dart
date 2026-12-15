@@ -149,8 +149,11 @@ class SyncScreen extends ConsumerWidget {
                       ShioriSettingRow(
                         icon: Symbols.history_toggle_off_rounded,
                         title: l10n.last_sync,
-                        subtitle:
-                            "${dateFormat(syncPreference.lastSync!.toString(), ref: ref, context: context)} ${dateFormatHour(syncPreference.lastSync!.toString(), context)}",
+                        subtitle: dateWithHour(
+                          '${syncPreference.lastSync}',
+                          ref: ref,
+                          context: context,
+                        ),
                       ),
                     // The three ways to sync as rows of the group, like every
                     // other action in the settings, rather than buttons of

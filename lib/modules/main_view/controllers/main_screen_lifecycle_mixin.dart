@@ -121,7 +121,10 @@ mixin MainScreenLifecycleMixin<T extends ConsumerStatefulWidget>
       }
     });
     Future.delayed(const Duration(seconds: 5), () {
-      if (!mounted || isTv) return;
+      if (!mounted) return;
+      // The timer alone never backed up a phone used for minutes at a time.
+      ref.read(checkAndBackupProvider);
+      if (isTv) return;
       ref.listenManual<AsyncValue<UpdateInfo?>>(checkForUpdateProvider, (
         _,
         next,

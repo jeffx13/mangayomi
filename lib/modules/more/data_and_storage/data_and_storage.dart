@@ -19,6 +19,7 @@ import 'package:mangayomi/modules/more/settings/downloads/download_location_pick
 import 'package:mangayomi/providers/downloads_state_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/services/backup_password_storage.dart';
+import 'package:mangayomi/utils/date.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:mangayomi/eval/model/m_bridge.dart';
 
@@ -34,6 +35,7 @@ class DataAndStorage extends ConsumerWidget {
     final clearChapterCacheOnAppLaunch = ref.watch(
       clearChapterCacheOnAppLaunchStateProvider,
     );
+    final lastBackup = ref.watch(lastBackupProvider).asData?.value;
     final l10n = l10nLocalizations(context)!;
     final compression = ref.watch(backupCompressionLevelProvider);
     final backupEncryptionEnabled = ref.watch(backupEncryptionEnabledProvider);
@@ -106,6 +108,15 @@ class DataAndStorage extends ConsumerWidget {
                 icon: Symbols.schedule_rounded,
                 title: l10n.backup_frequency,
                 value: backupFrequency,
+                description: lastBackup == null
+                    ? null
+                    : l10n.last_backup(
+                        dateWithHour(
+                          '${lastBackup.millisecondsSinceEpoch}',
+                          ref: ref,
+                          context: context,
+                        ),
+                      ),
                 options: [
                   for (final (i, name) in _getBackupFrequencyList(
                     context,

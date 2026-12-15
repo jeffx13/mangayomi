@@ -147,3 +147,49 @@ final class CheckAndBackupProvider
 }
 
 String _$checkAndBackupHash() => r'1c7a0781b9a0e88b339bba7468253194d3797824';
+
+/// When the newest backup in the backup folder was written, so the reader can
+/// see the schedule works; null without one.
+
+@ProviderFor(lastBackup)
+final lastBackupProvider = LastBackupProvider._();
+
+/// When the newest backup in the backup folder was written, so the reader can
+/// see the schedule works; null without one.
+
+final class LastBackupProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<DateTime?>,
+          DateTime?,
+          FutureOr<DateTime?>
+        >
+    with $FutureModifier<DateTime?>, $FutureProvider<DateTime?> {
+  /// When the newest backup in the backup folder was written, so the reader can
+  /// see the schedule works; null without one.
+  LastBackupProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'lastBackupProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$lastBackupHash();
+
+  @$internal
+  @override
+  $FutureProviderElement<DateTime?> $createElement($ProviderPointer pointer) =>
+      $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<DateTime?> create(Ref ref) {
+    return lastBackup(ref);
+  }
+}
+
+String _$lastBackupHash() => r'dcb03e521aaf6f3a960f9c4a00d49f3b3253d14e';

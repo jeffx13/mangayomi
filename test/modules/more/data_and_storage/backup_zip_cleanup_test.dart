@@ -321,6 +321,51 @@ void main() {
   );
 
   test(
+    'a cover the scan makes again stays out, a chosen one goes in',
+    () async {
+      Manga title(String name, {String? coverStamp}) => Manga(
+        source: 'local',
+        author: '',
+        artist: '',
+        genre: const [],
+        imageUrl: '',
+        lang: '',
+        link: 'Books/$name',
+        name: name,
+        status: Status.unknown,
+        description: '',
+        sourceId: null,
+        favorite: true,
+        customCoverImage: const [1, 2, 3],
+        coverStamp: coverStamp,
+      );
+      await isar.writeTxn(
+        () => isar.mangas.putAll([
+          title('scanned', coverStamp: 'epub:Books/scanned/1.epub:5:6'),
+          title('chosen'),
+        ]),
+      );
+
+      late _FakeZipFileEncoder fakeEncoder;
+      await writeMangayomiBackupZip(
+        list: const [0],
+        directory: directory.path,
+        encrypt: false,
+        zipEncoderFactory: ({String? password}) =>
+            fakeEncoder = _FakeZipFileEncoder(),
+      );
+
+      final rows = {
+        for (final m in fakeEncoder.addedJson!['manga'] as List) m['name']: m,
+      };
+      expect(rows['chosen']['customCoverImage'], [1, 2, 3]);
+      // Its stamp too: a scan takes a title with one for having its cover.
+      expect(rows['scanned']['customCoverImage'], isNull);
+      expect(rows['scanned']['coverStamp'], isNull);
+    },
+  );
+
+  test(
     'session cookies are in the backup only with the sensitive settings',
     () async {
       await isar.writeTxn(() async {

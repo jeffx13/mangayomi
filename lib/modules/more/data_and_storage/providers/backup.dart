@@ -6,6 +6,7 @@ import 'package:archive/archive_io.dart';
 import 'package:mangayomi/eval/model/m_bridge.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:mangayomi/modules/more/data_and_storage/providers/auto_backup.dart';
 import 'package:mangayomi/modules/more/data_and_storage/providers/backup_compression.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/repositories/category_repository.dart';
@@ -75,10 +76,11 @@ List<String> autoBackupsToPrune(
   ];
 }
 
-/// [scheduled] for the automatic backup: named as one, and older ones are
-/// pruned once it's written (see [autoBackupsToPrune]). Whether it was written.
+/// [scheduled] for the automatic backup: named as one, older ones are pruned
+/// once it's written (see [autoBackupsToPrune]), and a failure is thrown, for
+/// the schedule to tell.
 @riverpod
-Future<bool> doBackUp(
+Future<void> doBackUp(
   Ref ref, {
   required List<int> list,
   required String path,
@@ -87,6 +89,8 @@ Future<bool> doBackUp(
 }) async {
   final compression = ref.read(backupCompressionLevelProvider);
   final compressionLevel = compression.clamp(0, 9).toInt();
+  // Nothing listens to this provider, so its ref is gone once it has waited.
+  final container = ref.container;
   try {
     final zipPath = await writeMangayomiBackupZip(
       list: list,
@@ -105,6 +109,7 @@ Future<bool> doBackUp(
         } catch (_) {}
       }
     }
+    container.invalidate(lastBackupProvider);
     if (context != null && context.mounted) {
       // The share button outlives the dialog this context belongs to, so
       // everything it needs is read before the dialog closes.
@@ -135,21 +140,21 @@ Future<bool> doBackUp(
         ],
       );
     }
-    return true;
   } catch (e, stack) {
-    // A scheduled backup has no context, so its failure went unseen.
-    toastError(
-      e,
-      stack: stack,
-      source: 'backup',
-      seconds: 7,
-      message: localizedMessage(
-        (l10n) => l10n.backup_failed(errorToastMessage(e, maxLength: 120)),
-      ),
-    );
-    return false;
+    if (scheduled) rethrow;
+    toastBackupFailure(e, stack);
   }
 }
+
+void toastBackupFailure(Object e, StackTrace stack) => toastError(
+  e,
+  stack: stack,
+  source: 'backup',
+  seconds: 7,
+  message: localizedMessage(
+    (l10n) => l10n.backup_failed(errorToastMessage(e, maxLength: 120)),
+  ),
+);
 
 /// What a backup holds unless the reader picks otherwise, and all a
 /// scheduled one holds: every part but the sensitive settings (8).
@@ -183,7 +188,17 @@ Future<String> writeMangayomiBackupZip({
               for (final h in historyRepository.getAll()) ?h.mangaId,
           });
     if (!everyTitle) exportedMangaIds = {for (final m in titles) ?m.id};
-    final res = titles.map((e) => e.toJson()).toList();
+    final res = titles.map((e) {
+      final json = e.toJson();
+      // The next scan makes this cover again. Here each of its bytes is a
+      // number, so a shelf of books made a backup too big for a phone.
+      if (e.coverStamp != null) {
+        json
+          ..remove('customCoverImage')
+          ..remove('coverStamp');
+      }
+      return json;
+    }).toList();
     datas.addAll({"manga": res});
   }
   bool exported(int? mangaId) =>

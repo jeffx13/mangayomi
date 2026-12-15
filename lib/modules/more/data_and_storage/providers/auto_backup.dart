@@ -4,7 +4,6 @@ import 'package:mangayomi/modules/more/data_and_storage/providers/backup.dart';
 import 'package:mangayomi/providers/storage_provider.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/utils/error_toast.dart';
-import 'package:mangayomi/utils/localized_message.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:path/path.dart' as p;
 part 'auto_backup.g.dart';
@@ -63,6 +62,11 @@ Future<void> checkAndBackup(Ref ref) async {
   }
 }
 
+/// When a scheduled backup last failed: the next try waits an hour, and only
+/// the first failure is shown, since the cause (a full disk, a lost password)
+/// is rarely gone by the next check.
+DateTime? _failedAt;
+
 Future<void> _checkAndBackup(Ref ref) async {
   final settings = settingsRepository.current;
   final backupFrequency = _duration(settings.backupFrequency);
@@ -71,43 +75,60 @@ Future<void> _checkAndBackup(Ref ref) async {
   final startDatebackup = DateTime.fromMillisecondsSinceEpoch(
     settings.startDatebackup!,
   );
-  if (!DateTime.now().isAfter(startDatebackup)) return;
+  final now = DateTime.now();
+  if (!now.isAfter(startDatebackup)) return;
+  final failedAt = _failedAt;
+  if (failedAt != null && now.difference(failedAt) < const Duration(hours: 1)) {
+    return;
+  }
   try {
-    final storageProvider = StorageProvider();
-    final backupLocation = ref.read(autoBackupLocationStateProvider).$2;
-    Directory? backupDirectory;
-    if (Platform.isIOS) {
-      backupDirectory = await (storageProvider.getIosBackupDirectory());
-    } else {
-      final defaultDirectory = await storageProvider.getDefaultDirectory();
-      backupDirectory = Directory(
-        backupLocation.isEmpty
-            ? p.join(defaultDirectory!.path, "backup")
-            : backupLocation,
-      );
-    }
-    await storageProvider.createDirectorySafely(backupDirectory!.path);
-    final done = await ref.read(
+    final directory = await _backupDirectory(ref);
+    await StorageProvider().createDirectorySafely(directory.path);
+    await ref.read(
       doBackUpProvider(
         list: defaultBackupParts,
-        path: backupDirectory.path,
+        path: directory.path,
         context: null,
         scheduled: true,
       ).future,
     );
-    // A failed backup stays due, so the next check tries again.
-    if (done) _setBackupFrequency(settings.backupFrequency!);
+    _failedAt = null;
+    _setBackupFrequency(settings.backupFrequency!);
   } catch (e, stack) {
-    toastError(
-      e,
-      stack: stack,
-      source: 'backup',
-      seconds: 7,
-      message: localizedMessage(
-        (l10n) => l10n.backup_failed(errorToastMessage(e, maxLength: 120)),
-      ),
-    );
+    // It stays due.
+    _failedAt = now;
+    if (failedAt == null) {
+      toastBackupFailure(e, stack);
+    } else {
+      recordError(e, stack: stack, source: 'backup');
+    }
   }
+}
+
+Future<Directory> _backupDirectory(Ref ref) async {
+  final storage = StorageProvider();
+  if (Platform.isIOS) return (await storage.getIosBackupDirectory())!;
+  final chosen = ref.read(autoBackupLocationStateProvider).$2;
+  if (chosen.isNotEmpty) return Directory(chosen);
+  return Directory(
+    p.join((await storage.getDefaultDirectory())!.path, "backup"),
+  );
+}
+
+/// When the newest backup in the backup folder was written, so the reader can
+/// see the schedule works; null without one.
+@riverpod
+Future<DateTime?> lastBackup(Ref ref) async {
+  ref.watch(autoBackupLocationStateProvider);
+  final directory = await _backupDirectory(ref);
+  if (!await directory.exists()) return null;
+  DateTime? newest;
+  await for (final entity in directory.list()) {
+    if (entity is! File || !entity.path.endsWith('.backup')) continue;
+    final written = await entity.lastModified();
+    if (newest == null || written.isAfter(newest)) newest = written;
+  }
+  return newest;
 }
 
 Duration? _duration(int? backupFrequency) {
