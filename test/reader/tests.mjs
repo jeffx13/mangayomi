@@ -615,6 +615,49 @@ test("a page says where it starts, to compare with the contents' marks", async (
     near(r.fixed.start, r.fixedTick)
 })
 
+test('contents items in one file are placed by where they are in it', async (page, assert) => {
+    const r = await page.evaluate(async () => {
+        const at = t.at()
+        await reader.open({ url: '/book/anchors.epub' })
+        const opened = await t.until(() => t.since(at, 'opened')[0], 'the book')
+        const placed = await t.until(() => t.since(at, 'ticks')[0], 'the places')
+        await t.sleep(200)
+        const doc = t.doc(0) ?? await t.until(() => t.doc(0), 'the chapter')
+        const text = el => {
+            const range = doc.createRange()
+            range.setStart(doc.body, 0)
+            range.setEndBefore(el)
+            return range.toString().length
+        }
+        const total = doc.body.textContent.length
+        const share = id => text(doc.getElementById(id)) / total
+        const goAt = t.at()
+        await reader.goTo('c1.xhtml#b')
+        const two = await t.until(() => t.since(goAt, 'relocate').at(-1)?.toc?.label === 'Two'
+            && t.since(goAt, 'relocate').at(-1), 'chapter Two')
+        const renderer = t.view().renderer
+        return {
+            opened: opened.ticks, placed: placed.ticks, count: t.since(at, 'ticks').length,
+            shares: { b: share('b'), c: share('c') }, two,
+            pages: renderer.pages, page: renderer.page,
+        }
+    })
+    assert.ok(r.opened.every(x => x.f < 1e-9), 'all at the file start')
+    assert.equal(r.count, 1)
+    assert.deepEqual(r.placed.map(x => x.label), ['One', 'Two', 'Three'])
+    assert.deepEqual(r.placed.map(x => x.depth), [0, 0, 1])
+    const [one, two, three] = r.placed.map(x => x.f)
+    assert.ok(Math.abs(one) < 1e-9)
+    assert.ok(Math.abs(two - r.shares.b) < 0.01, `${two} is not ${r.shares.b}`)
+    assert.ok(Math.abs(three - r.shares.c) < 0.01, `${three} is not ${r.shares.c}`)
+    // Chapter Two's time and pages run to Three, not to the end of the file.
+    const { time, fraction, pagesLeft } = r.two
+    const want = time.total * (three - fraction) / (1 - fraction)
+    assert.ok(Math.abs(time.section - want) < 1e-6, `${time.section} min, not ${want}`)
+    assert.ok(time.section < time.total)
+    assert.equal(pagesLeft, Math.max(0, Math.round(three * r.pages) - r.page - 1))
+})
+
 test("a highlight the app takes back is erased, and drawn again when it returns", async (page, assert) => {
     const a = await highlightIn(page, 'coaches')
     const r = await page.evaluate(async a => {

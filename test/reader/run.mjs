@@ -170,6 +170,38 @@ const makeLongEpub = () => zip([
     { name: 'c1.xhtml', text: longChapter },
 ])
 
+// One file whose contents items are anchors in it, the last under the one
+// before: One at its top, Two a quarter of the way in, Three further on.
+const makeAnchorsEpub = () => zip([
+    { name: 'mimetype', text: 'application/epub+zip' },
+    {
+        name: 'META-INF/container.xml',
+        text: `<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>`,
+    },
+    {
+        name: 'content.opf',
+        text: `<?xml version="1.0" encoding="utf-8"?>
+<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id" xml:lang="en">
+<metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="id">anchors</dc:identifier>
+<dc:title>Anchors</dc:title><dc:language>en</dc:language>
+<meta property="dcterms:modified">2026-01-01T00:00:00Z</meta></metadata>
+<manifest><item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>
+<item id="c1" href="c1.xhtml" media-type="application/xhtml+xml"/></manifest>
+<spine><itemref idref="c1"/></spine></package>`,
+    },
+    {
+        name: 'nav.xhtml',
+        text: xhtml('Contents', `<nav epub:type="toc"><ol>
+<li><a href="c1.xhtml#a">One</a></li>
+<li><a href="c1.xhtml#b">Two</a><ol><li><a href="c1.xhtml#c">Three</a></li></ol></li>
+</ol></nav>`),
+    },
+    {
+        name: 'c1.xhtml',
+        text: xhtml('Anchors', `<h1 id="a">One</h1>\n${filler(10)}\n<h1 id="b">Two</h1>\n${filler(30)}\n<h1 id="c">Three</h1>\n${filler(10)}`),
+    },
+])
+
 const epub = makeEpub(false)
 const fixedEpub = makeEpub(true)
 // Chapter one runs over two files.
@@ -192,6 +224,7 @@ const server = createServer((req, res) => {
     else if (path === '/book/fixed.epub') body = fixedEpub
     else if (path === '/book/merged.epub') body = mergedEpub
     else if (path === '/book/long.epub') body = makeLongEpub()
+    else if (path === '/book/anchors.epub') body = makeAnchorsEpub()
     else if (path.startsWith('/reader/')) {
         const file = resolve(pageRoot, path.slice('/reader/'.length))
         if (file.startsWith(pageRoot + sep) && existsSync(file)) {

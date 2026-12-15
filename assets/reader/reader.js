@@ -488,12 +488,15 @@ const openBook = async ({ url, sections, title, language, position, textStart,
     const { book } = view
     const fractions = view.getSectionFractions()
     const ticks = []
+    const places = [] // each tick's section and where in it
     const tick = (items, depth) => {
         for (const item of items ?? []) {
             try {
-                const index = book.resolveHref?.(item.href)?.index
-                if (index != null && fractions[index] != null)
+                const { index, anchor } = book.resolveHref?.(item.href) ?? {}
+                if (index != null && fractions[index] != null) {
                     ticks.push({ f: fractions[index], label: item.label?.trim() ?? '', depth })
+                    places.push({ tick: ticks.at(-1), index, anchor })
+                }
             } catch {}
             if (depth < 1) tick(item.subitems, depth + 1)
         }
@@ -554,6 +557,53 @@ const openBook = async ({ url, sections, title, language, position, textStart,
         sectionHrefs: book.sections.map(s => s?.id ?? ''),
         linear: book.sections.map(s => s?.linear !== 'no'),
     })
+    placeTicks(places, view)
+}
+
+/** Moves the contents items that share a section to where they are in it,
+ * by the share of its text before each, and tells the app. */
+const placeTicks = async (places, opened) => {
+    const fractions = opened.getSectionFractions()
+    const bySection = new Map()
+    for (const p of places) bySection.set(p.index, [...bySection.get(p.index) ?? [], p])
+    let moved = false
+    for (const [index, items] of bySection) {
+        if (items.length < 2) continue
+        try {
+            const doc = await opened.book.sections[index].createDocument()
+            if (view !== opened) return
+            const walker = doc.createTreeWalker(doc.body ?? doc.documentElement, NodeFilter.SHOW_TEXT)
+            const nodes = [], before = []
+            let total = 0
+            for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+                nodes.push(node)
+                before.push(total)
+                total += node.data.length
+            }
+            const width = (fractions[index + 1] ?? fractions[index]) - fractions[index]
+            for (const place of items) {
+                let at = place.anchor?.(doc)
+                if (at instanceof Range) at = at.startContainer
+                if (!at?.nodeType || !total) continue
+                // The first text at or after the anchor
+                let low = 0, high = nodes.length
+                while (low < high) {
+                    const mid = (low + high) >> 1
+                    if (at.compareDocumentPosition(nodes[mid]) & Node.DOCUMENT_POSITION_PRECEDING) low = mid + 1
+                    else high = mid
+                }
+                const f = fractions[index] + (before[low] ?? total) / total * width
+                if (f !== place.tick.f) {
+                    place.f = f
+                    moved = true
+                }
+            }
+        } catch {}
+    }
+    if (!moved || view !== opened) return
+    const ticks = places.map(p => ({ ...p.tick, f: p.f ?? p.tick.f }))
+    tickFractions = ticks.map(x => x.f).sort((a, b) => a - b)
+    post('ticks', { ticks })
 }
 
 /** The id the app stores for section [index]: the spine idref for an EPUB. */
@@ -633,13 +683,15 @@ const chapterLeft = (d, index, pages, page, sections) => {
     if (start == null || after == null || typeof total !== 'number') {
         return { time: d.time ?? null, pagesLeft }
     }
-    const end = tickFractions.length ? tickFractions.find(x => x > start + 1e-9) ?? 1 : after
+    // An item that starts where the page ends belongs to the next page.
+    const end = tickFractions.length ? tickFractions.find(x => x > fraction - 1e-9) ?? 1 : after
     const left = Math.max(0, end - fraction)
     const size = after - start
-    const beyond = pagesLeft == null || size <= 0 ? 0 : Math.max(0, end - after) * pages / size
+    const toEnd = pagesLeft == null || size <= 0 ? pagesLeft
+        : Math.max(0, Math.round((end - start) * pages / size) - page - 1)
     return {
         time: { ...d.time, section: fraction < 1 ? total * left / (1 - fraction) : 0 },
-        pagesLeft: pagesLeft == null ? null : pagesLeft + Math.round(beyond),
+        pagesLeft: toEnd,
     }
 }
 
