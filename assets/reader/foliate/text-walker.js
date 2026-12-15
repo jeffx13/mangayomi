@@ -60,6 +60,19 @@ const rangeStart = (range, root, filterFunc) => {
     return range.startContainer
 }
 
+const BLOCKS = 'p, div, li, dd, dt, blockquote, pre, tr, td, th, h1, h2, h3, h4, h5, h6, section, article, figcaption, caption'
+
+// Whether each text node starts a new block.
+const blockBreaks = nodes => {
+    let last
+    return nodes.map(node => {
+        const block = node.parentElement?.closest(BLOCKS)
+        const breaks = block !== last
+        last = block
+        return breaks
+    })
+}
+
 export const textWalker = function* (x, func, filterFunc) {
     const root = x.commonAncestorContainer ?? x.body ?? x
     const walker = document.createTreeWalker(root, filter, { acceptNode: filterFunc || acceptNode })
@@ -73,5 +86,5 @@ export const textWalker = function* (x, func, filterFunc) {
         range.setEnd(nodes[endIndex], endOffset)
         return range
     }
-    for (const match of func(strs, makeRange)) yield match
+    for (const match of func(strs, makeRange, blockBreaks(nodes))) yield match
 }

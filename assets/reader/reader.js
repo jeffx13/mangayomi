@@ -1323,7 +1323,7 @@ const newHighlight = (index, range) => {
     return {
         id: newId(), kind: 'highlight', cfi: toStored(cfi, index, range), index,
         sectionId: sectionIdOf(index),
-        text: selectionText(range),
+        text: squash(copyText(range)),
         color: options.highlightColor, underline: options.highlightUnderline,
         note: '', created: now, updated: now,
     }

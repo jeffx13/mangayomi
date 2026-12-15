@@ -596,6 +596,33 @@ test('a search sends each chapter its hits, then says it is done', async (page, 
     assert.deepEqual(r.done, ['coaches'])
 })
 
+test('a space stands between paragraphs in a search excerpt and in a highlight, with none in the HTML', async (page, assert) => {
+    await page.evaluate(chapterHelpers)
+    const r = await page.evaluate(async () => {
+        const doc = await t.openChapter('<h1>Chapter 0</h1><p>He opened the door slowly.</p>'
+            + '<p>Nobody was there at all.</p><p>The rain fell.</p>')
+        const at = t.at()
+        await reader.search('Nobody', true)
+        const excerpt = t.since(at, 'searchResults')[0].items[0].excerpt
+        reader.setOptions({ instantLookup: false })
+        const [first, second] = [...doc.querySelectorAll('p')].map(p => p.firstChild)
+        const range = doc.createRange()
+        range.setStart(first, 'He opened the door '.length)
+        range.setEnd(second, 'Nobody'.length)
+        const sel = doc.getSelection()
+        sel.removeAllRanges()
+        sel.addRange(range)
+        await t.until(() => !t.menu().hidden, 'the menu')
+        const sent = t.at()
+        t.press('Highlight')
+        const saved = await t.until(() => t.since(sent, 'annotation')[0]?.annotation, 'the highlight')
+        return { excerpt, text: saved.text }
+    })
+    assert.equal(r.excerpt.pre, 'Chapter 0 He opened the door slowly. ')
+    assert.equal(r.excerpt.post, ' was there at all. The rain fell.')
+    assert.equal(r.text, 'slowly. Nobody')
+})
+
 test('a web novel opens at the chapter stored for it', async (page, assert) => {
     const r = await page.evaluate(async () => {
         globalThis.__answer = m => m.type === 'section'

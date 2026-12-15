@@ -6,21 +6,23 @@ const normalizeWhitespace = str => str.replace(/\s+/g, ' ')
 // Gather context preceding the match by walking back across text nodes until we
 // have enough for the excerpt. A match can sit in its own text node (e.g. a word
 // wrapped in <i>/<em>/<b>), leaving no context within the start node itself.
-const collectBefore = (strs, index, offset) => {
+// `breaks[i]` says text node i starts a new block: a space goes there, since
+// the source may have none between two paragraphs.
+const collectBefore = (strs, index, offset, breaks) => {
     let str = strs[index].slice(0, offset)
     for (let i = index - 1; i >= 0 && normalizeWhitespace(str).trim().length < CONTEXT_LENGTH; i--)
-        str = strs[i] + str
+        str = strs[i] + (breaks?.[i + 1] ? ' ' : '') + str
     return str
 }
 
-const collectAfter = (strs, index, offset) => {
+const collectAfter = (strs, index, offset, breaks) => {
     let str = strs[index].slice(offset)
     for (let i = index + 1; i < strs.length && normalizeWhitespace(str).trim().length < CONTEXT_LENGTH; i++)
-        str += strs[i]
+        str += (breaks?.[i] ? ' ' : '') + strs[i]
     return str
 }
 
-const makeExcerpt = (strs, { startIndex, startOffset, endIndex, endOffset }) => {
+const makeExcerpt = (strs, { startIndex, startOffset, endIndex, endOffset }, breaks) => {
     const start = strs[startIndex]
     const end = strs[endIndex]
     const match = startIndex === endIndex
@@ -28,8 +30,8 @@ const makeExcerpt = (strs, { startIndex, startOffset, endIndex, endOffset }) => 
         : start.slice(startOffset)
             + strs.slice(startIndex + 1, endIndex).join('')
             + end.slice(0, endOffset)
-    const trimmedStart = normalizeWhitespace(collectBefore(strs, startIndex, startOffset)).trimStart()
-    const trimmedEnd = normalizeWhitespace(collectAfter(strs, endIndex, endOffset)).trimEnd()
+    const trimmedStart = normalizeWhitespace(collectBefore(strs, startIndex, startOffset, breaks)).trimStart()
+    const trimmedEnd = normalizeWhitespace(collectAfter(strs, endIndex, endOffset, breaks)).trimEnd()
     const ellipsisPre = trimmedStart.length < CONTEXT_LENGTH ? '' : '…'
     const ellipsisPost = trimmedEnd.length < CONTEXT_LENGTH ? '' : '…'
     const pre = `${ellipsisPre}${trimmedStart.slice(-CONTEXT_LENGTH)}`
@@ -85,7 +87,7 @@ const simpleSearch = function* (strs, query, options = {}) {
             const endIndex = strIndex
             const endOffset = end - (sum - strs[strIndex].length)
             const range = { startIndex, startOffset, endIndex, endOffset }
-            yield { range, excerpt: makeExcerpt(strs, range) }
+            yield { range, excerpt: makeExcerpt(strs, range, options.breaks) }
         }
     } while (index > -1)
 }
@@ -138,7 +140,7 @@ const segmenterSearch = function* (strs, query, options = {}) {
             const startIndex = substrArr[0].strIndex
             const startOffset = substrArr[0].index
             const range = { startIndex, startOffset, endIndex, endOffset }
-            yield { range, excerpt: makeExcerpt(strs, range) }
+            yield { range, excerpt: makeExcerpt(strs, range, options.breaks) }
         }
         substrArr.shift()
     }
@@ -177,7 +179,7 @@ const regexSearch = function* (strs, query, options = {}) {
             continue
         }
         const range = rangeFromFlat(cum, m.index, m.index + m[0].length)
-        yield { range, excerpt: makeExcerpt(strs, range) }
+        yield { range, excerpt: makeExcerpt(strs, range, options.breaks) }
         if (++count >= MAX_REGEX_MATCHES) break
     }
 }
@@ -293,8 +295,9 @@ export const searchMatcher = (textWalker, opts) => {
     const { defaultLocale, matchCase, matchDiacritics, matchWholeWords, mode, nearbyWords, acceptNode } = opts
     const effectiveMode = mode ?? (matchWholeWords ? 'whole-words' : 'contains')
     return function* (doc, query) {
-        const iter = textWalker(doc, function* (strs, makeRange) {
+        const iter = textWalker(doc, function* (strs, makeRange, breaks) {
             for (const result of search(strs, query, {
+                breaks,
                 mode: effectiveMode,
                 nearbyWords,
                 matchCase,
