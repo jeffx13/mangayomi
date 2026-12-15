@@ -508,16 +508,19 @@ class ReaderNavigationLayoutState extends _$ReaderNavigationLayoutState {
   }
 }
 
+/// Read aloud's speed, in times a voice's normal pace, 0.5 to 3. Stored as
+/// flutter_tts counts it, with 0.5 as normal.
 @riverpod
 class TtsSpeechRateState extends _$TtsSpeechRateState {
   @override
   double build() {
-    return settingsRepository.current.ttsSpeechRate ?? 0.5;
+    final rate = settingsRepository.current.ttsSpeechRate ?? 0.5;
+    return (rate * 2).clamp(0.5, 3);
   }
 
   void set(double value) {
     state = value;
-    settingsRepository.update((s) => s.ttsSpeechRate = value);
+    settingsRepository.update((s) => s.ttsSpeechRate = value / 2);
   }
 }
 

@@ -97,7 +97,9 @@ class SpeechRulesPage extends ConsumerWidget {
                           : null,
                     ),
                     subtitle: Text(
-                      '→ ${rule.replace.isEmpty ? '∅' : rule.replace}',
+                      rule.replace.isEmpty
+                          ? l10n.speech_rule_silent
+                          : '→ ${rule.replace}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -202,7 +204,9 @@ class _RuleDialogState extends State<_RuleDialog> {
               Padding(
                 padding: const EdgeInsets.only(top: 12),
                 child: Text(
-                  l10n.speech_rule_sounds(spoken),
+                  spoken.trim().isEmpty
+                      ? l10n.speech_rule_silent
+                      : l10n.speech_rule_sounds(spoken),
                   style: TextStyle(color: scheme.primary),
                 ),
               ),

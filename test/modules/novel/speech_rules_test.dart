@@ -64,6 +64,26 @@ void main() {
     expect(s.sourceOffset(s.text.length - 1), 10); // 。
   });
 
+  test('a place and a word map both ways through the rules', () {
+    // "Dr." is read "Doctor", "BJ" is read "Bei jing", "(x)" is not read.
+    final s = applySpeechRules('Dr. Li (x) in BJ now', [
+      plain('Dr.', 'Doctor'),
+      plain('(x) ', ''),
+      plain('BJ', 'Bei jing'),
+    ]);
+    expect(s.text, 'Doctor Li in Bei jing now');
+    expect(s.spokenOffset(0), 0);
+    expect(s.spokenOffset(4), 7); // Li
+    expect(s.spokenOffset(8), 10); // inside what is not read: what follows
+    expect(s.spokenOffset(17), s.text.indexOf('now'));
+    String source((int, int) r) => 'Dr. Li (x) in BJ now'.substring(r.$1, r.$2);
+    expect(source(s.sourceRange(0, 6)), 'Dr.');
+    expect(source(s.sourceRange(7, 9)), 'Li');
+    expect(source(s.sourceRange(13, 16)), 'BJ'); // Bei
+    expect(source(s.sourceRange(17, 21)), 'BJ'); // jing
+    expect(source(s.sourceRange(22, 25)), 'now');
+  });
+
   test('unchanged text maps to itself and clamps', () {
     final s = applySpeechRules('hello', [plain('x', 'y')]);
     expect(s.text, 'hello');

@@ -7,8 +7,6 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/modules/novel/book_reader/book_reader_options.dart';
 import 'package:mangayomi/modules/novel/book_reader/book_server.dart';
-import 'package:mangayomi/modules/novel/book_reader/book_speech.dart';
-import 'package:mangayomi/modules/novel/tts/novel_tts_service.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -136,68 +134,31 @@ void main() {
       expect(o.justify, d.justify);
       expect(o.theme, 'sepia');
     });
-  });
 
-  group('paragraphOf', () {
-    final lines = ['Intro', '"Yes."', 'He left.', '"Yes."', 'The end.'];
-
-    test('finds the paragraph that starts like the text', () {
-      expect(paragraphOf(lines, 'He  left.'), 2);
-      expect(paragraphOf(lines, 'nothing like it'), 0);
+    test('corrupt voices and rules do not reset the rest', () {
+      final o = BookReaderOptions.fromJson({
+        'theme': 'night',
+        'voices': {
+          'en': 'Ava',
+          'zh': {'name': 'Yue', 'locale': 'zh-CN'},
+        },
+        'speechRules': 'none',
+      });
+      expect(o.theme, 'night');
+      expect(o.voices, {
+        'zh': {'name': 'Yue', 'locale': 'zh-CN'},
+      });
+      expect(o.speechRules, isEmpty);
     });
 
-    test('a repeated line is found at its own place', () {
-      expect(paragraphOf(lines, '"Yes."'), 1);
-      expect(paragraphOf(lines, '"Yes."', before: 1), 3);
-      expect(paragraphOf(lines, '"Yes."', before: 9), 3);
+    test('the one voice kept before goes to its language', () {
+      final o = BookReaderOptions.fromJson({
+        'voice': '{"name":"Sinji","locale":"zh-HK"}',
+      });
+      expect(o.voices, {
+        'yue': {'name': 'Sinji', 'locale': 'zh-HK'},
+      });
+      expect(BookReaderOptions.fromJson({'voice': ''}).voices, isEmpty);
     });
-  });
-
-  test('speakableHtml drops note markers and page numbers', () {
-    final out = speakableHtml(
-      '<p>Text<a epub:type="noteref" href="#n">1</a><sup><a href="#m">2</a>'
-      '</sup><span role="doc-pagebreak">9</span> more</p>',
-    );
-    expect(out, contains('Text'));
-    expect(out, contains('more'));
-    expect(out, isNot(contains('noteref')));
-    expect(out, isNot(contains('<sup')));
-    expect(out, isNot(contains('doc-pagebreak')));
-  });
-
-  test('speakableHtml keeps the text after XHTML\'s self-closed tags', () {
-    // A publisher's chapter: an anchor and page numbers written <x/>.
-    final html = speakableHtml(
-      '<html xmlns="http://www.w3.org/1999/xhtml"><head><title/></head><body>'
-      '<a id="d1"/><span epub:type="pagebreak" id="p9" title="9"/>'
-      '<p>One.<br/></p><p>Two<span epub:type="pagebreak" title="10"/> on.</p>'
-      '</body></html>',
-    );
-    expect(NovelTtsService.instance.extractParagraphs(html), [
-      'One.',
-      'Two on.',
-    ]);
-  });
-
-  test('guessLanguage tells Chinese from the rest', () {
-    expect(guessLanguage('朱元璋出生在濠州钟离的一个农民家庭，原名朱重八。Zhu'), 'zh');
-    expect(guessLanguage('It was a bright cold day in April.'), 'en');
-    expect(guessLanguage(''), 'en');
-  });
-
-  test('firstReadable passes over sections with no text', () async {
-    final sections = [
-      '<body><img src="cover.jpg"/></body>',
-      '<body><div><img src="title.png"/></div></body>',
-      null,
-      '<body><p>Chapter one.</p></body>',
-    ];
-    int? next(int i) => i + 1 < sections.length ? i + 1 : null;
-    Future<String?> htmlOf(int i) async => sections[i];
-
-    final found = await firstReadable(0, next, htmlOf);
-    expect(found?.$1, 3);
-    expect(found?.$3, ['Chapter one.']);
-    expect(await firstReadable(0, (i) => i < 1 ? i + 1 : null, htmlOf), isNull);
   });
 }

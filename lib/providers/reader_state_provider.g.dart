@@ -1953,11 +1953,18 @@ abstract class _$ReaderNavigationLayoutState extends $Notifier<int> {
   }
 }
 
+/// Read aloud's speed, in times a voice's normal pace, 0.5 to 3. Stored as
+/// flutter_tts counts it, with 0.5 as normal.
+
 @ProviderFor(TtsSpeechRateState)
 final ttsSpeechRateStateProvider = TtsSpeechRateStateProvider._();
 
+/// Read aloud's speed, in times a voice's normal pace, 0.5 to 3. Stored as
+/// flutter_tts counts it, with 0.5 as normal.
 final class TtsSpeechRateStateProvider
     extends $NotifierProvider<TtsSpeechRateState, double> {
+  /// Read aloud's speed, in times a voice's normal pace, 0.5 to 3. Stored as
+  /// flutter_tts counts it, with 0.5 as normal.
   TtsSpeechRateStateProvider._()
     : super(
         from: null,
@@ -1986,7 +1993,10 @@ final class TtsSpeechRateStateProvider
 }
 
 String _$ttsSpeechRateStateHash() =>
-    r'a6a202fe0e2e43d95704d0df9567043124cb25f4';
+    r'096f7e11fc80b652fd2c8d228b1f3382ab172ce5';
+
+/// Read aloud's speed, in times a voice's normal pace, 0.5 to 3. Stored as
+/// flutter_tts counts it, with 0.5 as normal.
 
 abstract class _$TtsSpeechRateState extends $Notifier<double> {
   double build();

@@ -8,25 +8,19 @@ import 'package:mangayomi/modules/novel/tts/novel_tts_service.dart';
 import 'package:mangayomi/eval/model/m_bridge.dart' show botToast;
 import 'package:mangayomi/providers/l10n_providers.dart';
 
+/// The old reader's read-aloud bar, which starts the voice as it opens.
 class TtsPlayerBar extends ConsumerStatefulWidget {
   final String htmlContent;
   final VoidCallback onClose;
-  final void Function(int paragraphIndex)? onParagraphChanged;
 
   /// The paragraph to start from when the bar opens.
   final int Function()? startParagraph;
-
-  /// The text's language, when its reader knows it; otherwise the speech
-  /// settings' language is used.
-  final String? language;
 
   const TtsPlayerBar({
     super.key,
     required this.htmlContent,
     required this.onClose,
-    this.onParagraphChanged,
     this.startParagraph,
-    this.language,
   });
 
   @override
@@ -54,10 +48,7 @@ class _TtsPlayerBarState extends ConsumerState<TtsPlayerBar> {
       }
     });
     _indexSub = _tts.paragraphIndexStream.listen((i) {
-      if (mounted) {
-        setState(() => _currentIndex = i);
-        widget.onParagraphChanged?.call(i);
-      }
+      if (mounted) setState(() => _currentIndex = i);
     });
     _errorSub = _tts.errorStream.listen((message) {
       if (mounted) botToast(context.l10n.tts_error(message), second: 3);
@@ -66,18 +57,10 @@ class _TtsPlayerBarState extends ConsumerState<TtsPlayerBar> {
   }
 
   Future<void> _initAndPlay() async {
-    final speed = ref.read(ttsSpeechRateStateProvider);
-    final pitch = ref.read(ttsPitchStateProvider);
-    final language = widget.language ?? ref.read(ttsLanguageStateProvider);
-
-    await _tts.setSpeed(speed);
-    await _tts.setPitch(pitch);
-    if (language != null) {
-      await _tts.setLanguage(language);
-    }
-    // Closed while the voice was being set up: speaking now would go on unseen.
-    if (!mounted) return;
-
+    _tts
+      ..setSpeed(ref.read(ttsSpeechRateStateProvider))
+      ..setPitch(ref.read(ttsPitchStateProvider))
+      ..setLanguage(ref.read(ttsLanguageStateProvider));
     final paragraphs = _tts.extractParagraphs(widget.htmlContent);
     if (paragraphs.isEmpty) {
       botToast(context.l10n.book_nothing_to_read, second: 3);
@@ -192,13 +175,7 @@ class _TtsPlayerBarState extends ConsumerState<TtsPlayerBar> {
 
                 // Play/Pause
                 IconButton(
-                  onPressed: () {
-                    if (_state == TtsState.playing) {
-                      _tts.pause();
-                    } else if (_state == TtsState.paused) {
-                      _tts.resume();
-                    }
-                  },
+                  onPressed: _tts.toggle,
                   icon: Icon(
                     fill: 1,
                     _state == TtsState.playing

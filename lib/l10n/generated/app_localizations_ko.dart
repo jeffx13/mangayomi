@@ -3031,10 +3031,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get tts_pause => '일시 정지';
 
   @override
-  String get tts_previous => '이전 단락';
+  String get tts_previous => '이전 문장';
 
   @override
-  String get tts_next => '다음 단락';
+  String get tts_next => '다음 문장';
 
   @override
   String tts_error(String message) {
@@ -3074,11 +3074,6 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get tts_azure_help =>
       'Azure 포털에서 Speech 리소스를 만드세요. 무료 F0 요금제는 월 500,000자까지입니다.';
-
-  @override
-  String tts_azure_fallback(String message) {
-    return 'Azure 음성을 사용할 수 없어 Apple 음성으로 읽습니다: $message';
-  }
 
   @override
   String image_not_loaded(String name) {
@@ -6259,6 +6254,18 @@ class AppLocalizationsKo extends AppLocalizations {
   String get book_sleep_chapter_end => '장 끝까지';
 
   @override
+  String get book_read_from_here => '여기부터 읽어 주기';
+
+  @override
+  String get tts_back_to_voice => '읽고 있는 곳으로 돌아가기';
+
+  @override
+  String get tts_voice_automatic => '자동';
+
+  @override
+  String get tts_voice_system => '시스템 음성';
+
+  @override
   String get book_voice => '음성';
 
   @override
@@ -6269,7 +6276,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get book_voice_download =>
-      '더 자연스러운 음성을 원하면 iPhone의 설정 › 손쉬운 사용에서 향상된 음성이나 프리미엄 음성을 다운로드하세요';
+      '더 자연스러운 음성을 원하면 iPhone의 설정 › 손쉬운 사용에서 읽어 주기 관련 항목을 열고 ‘음성’에서 향상된 음성이나 프리미엄 음성을 다운로드하세요';
 
   @override
   String get speech_rules => '발음 규칙';
@@ -6295,6 +6302,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get speech_rule_sample => '예문';
+
+  @override
+  String get speech_rule_silent => '읽지 않음';
 
   @override
   String speech_rule_sounds(String text) {

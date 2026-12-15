@@ -7,6 +7,7 @@ import 'package:flutter/painting.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/modules/novel/tts/speech_rules.dart';
+import 'package:mangayomi/modules/novel/tts/voices.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 
 // shiori-file: the page's themes and highlight colors, which the reader
@@ -175,8 +176,9 @@ class BookReaderOptions {
   String ankiFront = 'Front';
   String ankiBack = 'Back';
   String ankiProfile = ''; // AnkiMobile's; empty: the open one
-  String voice =
-      ''; // read-aloud's, as JSON name and locale; empty: the system's
+  // Read aloud's voice for each language, by [voiceKey]; a language without
+  // one is read in the best voice installed.
+  Map<String, Voice> voices = {};
   List<SpeechRule> speechRules = []; // read-aloud's pronunciation rules
 
   /// Reading pace in characters per minute, learned as pages are read.
@@ -239,12 +241,33 @@ class BookReaderOptions {
       ..ankiFront = v('ankiFront', o.ankiFront)
       ..ankiBack = v('ankiBack', o.ankiBack)
       ..ankiProfile = v('ankiProfile', o.ankiProfile)
-      ..voice = v('voice', o.voice)
+      ..voices = {
+        ..._oldVoice(j['voice']),
+        if (j['voices'] case final Map voices)
+          for (final MapEntry(:key, :value) in voices.entries)
+            if (value is Map) '$key': _voice(value),
+      }
       ..speechRules = [
-        for (final r in (j['speechRules'] as List?) ?? const [])
-          if (r is Map<String, dynamic>) SpeechRule.fromJson(r),
+        if (j['speechRules'] case final List rules)
+          for (final r in rules)
+            if (r is Map<String, dynamic>) SpeechRule.fromJson(r),
       ]
       ..pace = n('pace', o.pace);
+  }
+
+  static Voice _voice(Map v) => {
+    for (final MapEntry(:key, :value) in v.entries)
+      if (value is String) '$key': value,
+  };
+
+  /// The one voice for every language that was kept before, as JSON.
+  static Map<String, Voice> _oldVoice(Object? json) {
+    try {
+      final v = _voice(jsonDecode(json as String) as Map);
+      return {voiceKey(v['locale']!): v};
+    } catch (_) {
+      return const {};
+    }
   }
 
   Map<String, dynamic> toJson() => {
@@ -294,7 +317,7 @@ class BookReaderOptions {
     'ankiFront': ankiFront,
     'ankiBack': ankiBack,
     'ankiProfile': ankiProfile,
-    'voice': voice,
+    'voices': voices,
     'speechRules': [for (final r in speechRules) r.toJson()],
     'pace': pace,
   };
@@ -429,7 +452,7 @@ class BookReaderOptionsNotifier extends Notifier<BookReaderOptions> {
           'ankiFront',
           'ankiBack',
           'ankiProfile',
-          'voice',
+          'voices',
           'speechRules',
           'pace',
           'customBg',

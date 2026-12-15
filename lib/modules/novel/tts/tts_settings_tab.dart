@@ -3,6 +3,7 @@ import 'package:shiori/shiori.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/providers/reader_state_provider.dart';
 import 'package:mangayomi/modules/novel/tts/novel_tts_service.dart';
+import 'package:mangayomi/modules/novel/tts/voices.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 
 const _localeNames = <String, String>{
@@ -54,11 +55,36 @@ const _localeNames = <String, String>{
   'vi-VN': 'Tiếng Việt',
   'yue-HK': '粵語 (香港)',
   'zh-CN': '中文 (简体)',
+  'zh-HK': '粵語 (香港)',
   'zh-TW': '中文 (繁體)',
 };
 
+/// The name of the language of [locale], and of its region when it has one,
+/// in that language.
+String languageLabel(String locale) {
+  final tag = speechLocale(locale);
+  return _localeNames[tag] ??
+      _localeNames.entries
+          .where((e) => e.key.startsWith('$tag-'))
+          .firstOrNull
+          ?.value
+          .split(' (')
+          .first ??
+      tag;
+}
+
+/// How a speed reads: 1×, 1.25×.
+String speedLabel(double speed) {
+  final text = speed.toStringAsFixed(2);
+  return '${text.replaceFirst(RegExp(r'\.?0+$'), '')}×';
+}
+
+/// The speed, the pitch and reading on; with [inReader], which knows the
+/// book's language, without the language for texts that do not say theirs.
 class TtsSettingsTab extends ConsumerStatefulWidget {
-  const TtsSettingsTab({super.key});
+  const TtsSettingsTab({super.key, this.inReader = false});
+
+  final bool inReader;
 
   @override
   ConsumerState<TtsSettingsTab> createState() => _TtsSettingsTabState();
@@ -71,7 +97,7 @@ class _TtsSettingsTabState extends ConsumerState<TtsSettingsTab> {
   @override
   void initState() {
     super.initState();
-    _loadLanguages();
+    if (!widget.inReader) _loadLanguages();
   }
 
   Future<void> _loadLanguages() async {
@@ -112,16 +138,15 @@ class _TtsSettingsTabState extends ConsumerState<TtsSettingsTab> {
             icon: Symbols.speed_rounded,
             title: context.l10n.tts_speed,
             value: speed,
-            min: 0.1,
-            max: 1.0,
-            divisions: 9,
-            // The engine's rate is half the speed people expect to read.
-            valueLabel: (v) => '${(v * 2).toStringAsFixed(1)}×',
-            // Back to 1×, as the pitch goes back to its default.
-            defaultValue: 0.5,
+            min: 0.5,
+            max: 3,
+            divisions: 50,
+            saveOnEnd: true,
+            valueLabel: speedLabel,
+            defaultValue: 1,
             onReset: () {
-              ref.read(ttsSpeechRateStateProvider.notifier).set(0.5);
-              NovelTtsService.instance.setSpeed(0.5);
+              ref.read(ttsSpeechRateStateProvider.notifier).set(1);
+              NovelTtsService.instance.setSpeed(1);
             },
             resetTooltip: context.l10n.reset,
             onChanged: (value) {
@@ -136,6 +161,7 @@ class _TtsSettingsTabState extends ConsumerState<TtsSettingsTab> {
             min: 0.5,
             max: 2.0,
             divisions: 15,
+            saveOnEnd: true,
             valueLabel: (v) => v.toStringAsFixed(1),
             defaultValue: 1,
             onReset: () {
@@ -154,7 +180,9 @@ class _TtsSettingsTabState extends ConsumerState<TtsSettingsTab> {
             value: ref.watch(ttsReadOnStateProvider),
             onChanged: (v) => ref.read(ttsReadOnStateProvider.notifier).set(v),
           ),
-          if (_loaded)
+          if (widget.inReader)
+            const SizedBox.shrink()
+          else if (_loaded)
             ShioriValueRow<String>(
               icon: Symbols.language_rounded,
               title: context.l10n.tts_language,
@@ -166,7 +194,7 @@ class _TtsSettingsTabState extends ConsumerState<TtsSettingsTab> {
                 for (final lang in _languages)
                   ShioriChoice(
                     lang.toString(),
-                    '${_localeNames[lang.toString()] ?? lang} ($lang)',
+                    '${languageLabel('$lang')} ($lang)',
                   ),
               ],
               onChanged: (value) {
@@ -177,7 +205,6 @@ class _TtsSettingsTabState extends ConsumerState<TtsSettingsTab> {
             )
           else
             const ShioriSkeletonRow(),
-          const SizedBox(height: ShioriSpace.s48 * 2),
         ],
       ),
     );

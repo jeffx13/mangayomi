@@ -3027,10 +3027,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get tts_pause => '一時停止';
 
   @override
-  String get tts_previous => '前の段落';
+  String get tts_previous => '前の文';
 
   @override
-  String get tts_next => '次の段落';
+  String get tts_next => '次の文';
 
   @override
   String tts_error(String message) {
@@ -3070,11 +3070,6 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get tts_azure_help =>
       'Azure ポータルで Speech リソースを作成します。無料の F0 プランは月 500,000 文字までです。';
-
-  @override
-  String tts_azure_fallback(String message) {
-    return 'Azure の音声を使えないため、Apple の音声で読み上げます: $message';
-  }
 
   @override
   String image_not_loaded(String name) {
@@ -6231,6 +6226,18 @@ class AppLocalizationsJa extends AppLocalizations {
   String get book_sleep_chapter_end => '章の終わり';
 
   @override
+  String get book_read_from_here => 'ここから読み上げ';
+
+  @override
+  String get tts_back_to_voice => '読み上げている箇所に戻る';
+
+  @override
+  String get tts_voice_automatic => '自動';
+
+  @override
+  String get tts_voice_system => 'システムの音声';
+
+  @override
   String get book_voice => '音声';
 
   @override
@@ -6241,7 +6248,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get book_voice_download =>
-      'より自然な声にするには、iPhone の「設定 › アクセシビリティ」で拡張またはプレミアムの声をダウンロードしてください';
+      'より自然な声にするには、iPhone の「設定 › アクセシビリティ」の読み上げの項目を開き、「声」から拡張またはプレミアムの声をダウンロードしてください';
 
   @override
   String get speech_rules => '読み方のルール';
@@ -6266,6 +6273,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get speech_rule_sample => 'サンプル文';
+
+  @override
+  String get speech_rule_silent => '読み上げない';
 
   @override
   String speech_rule_sounds(String text) {

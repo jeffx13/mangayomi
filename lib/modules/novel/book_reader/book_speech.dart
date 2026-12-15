@@ -1,255 +1,381 @@
-import 'dart:convert';
-import 'dart:math';
+import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:html/dom.dart' as dom;
-import 'package:html/parser.dart' as html_parser;
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 import 'package:mangayomi/modules/novel/book_reader/book_reader_options.dart';
 import 'package:mangayomi/modules/novel/tts/novel_tts_service.dart';
+import 'package:mangayomi/modules/novel/tts/speech_rules_page.dart';
 import 'package:mangayomi/modules/novel/tts/tts_settings_tab.dart';
+import 'package:mangayomi/modules/novel/tts/voices.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
+import 'package:mangayomi/providers/reader_state_provider.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
-
-/// The index of the paragraph in [paragraphs] that starts like [text],
-/// where reading aloud starts from the text on screen. [before] is how many
-/// paragraphs that start the same come earlier in the chapter, so a repeated
-/// line is found at its own place.
-int paragraphOf(List<String> paragraphs, String text, {int before = 0}) {
-  String norm(String s) => s.replaceAll(RegExp(r'\s+'), ' ').trim();
-  final want = norm(text);
-  if (want.isEmpty) return 0;
-  final head = want.substring(0, min(want.length, 40));
-  final hits = [
-    for (final (i, p) in paragraphs.indexed)
-      if (norm(p).startsWith(head)) i,
-  ];
-  if (hits.isEmpty) return 0;
-  return hits[min(before, hits.length - 1)];
-}
-
-/// HTML's void elements, the only ones an HTML parser lets close themselves.
-const _voidElements = {
-  'area',
-  'base',
-  'br',
-  'col',
-  'embed',
-  'hr',
-  'img',
-  'input',
-  'link',
-  'meta',
-  'param',
-  'source',
-  'track',
-  'wbr',
-};
-
-/// A tag that closes itself, `<span id="p9"/>`, its quoted values kept whole.
-final _selfClosed = RegExp(
-  r'''<([A-Za-z][\w:.-]*)((?:[^<>"']|"[^"]*"|'[^']*')*?)\s*/>''',
-);
-
-/// [html] prepared for reading aloud: without note markers, back links from
-/// notes, or print page numbers.
-///
-/// An EPUB's sections are XHTML, where `<a id="x"/>` is an empty element; an
-/// HTML parser reads it as an open one holding the rest of the section, which
-/// went with it when it was a page number, so it is written out first.
-String speakableHtml(String html) {
-  final doc = html_parser.parse(
-    html.replaceAllMapped(_selfClosed, (m) {
-      final name = m[1]!;
-      return _voidElements.contains(name.toLowerCase())
-          ? m[0]!
-          : '<$name${m[2]}></$name>';
-    }),
-  );
-  bool marked(dom.Element e, String what) =>
-      (e.attributes['epub:type'] ?? '').split(' ').contains(what) ||
-      e.attributes['role'] == 'doc-$what';
-  for (final e in doc.querySelectorAll('*').toList()) {
-    if (marked(e, 'noteref') ||
-        marked(e, 'backlink') ||
-        marked(e, 'pagebreak') ||
-        (e.localName == 'sup' && e.querySelector('a') != null)) {
-      e.remove();
-    }
-  }
-  return doc.outerHtml;
-}
-
-/// The language of [text] from a book that does not say: Chinese when most of
-/// its letters are Han characters, otherwise English.
-// ponytail: Han or not; an undeclared Japanese or French book reads with an
-// English voice until the speech settings name its language.
-String guessLanguage(String text) {
-  final sample = text.length > 2000 ? text.substring(0, 2000) : text;
-  int count(String pattern) =>
-      RegExp(pattern, unicode: true).allMatches(sample).length;
-  return count(r'\p{Script=Han}') * 2 > count(r'\p{L}') ? 'zh' : 'en';
-}
-
-/// The first section from [index] on, stepping with [next], that has
-/// something to read aloud (a cover or a page of pictures has not), with its
-/// HTML from [htmlOf] and its paragraphs.
-Future<(int, String, List<String>)?> firstReadable(
-  int index,
-  int? Function(int) next,
-  Future<String?> Function(int) htmlOf,
-) async {
-  for (int? i = index; i != null; i = next(i)) {
-    final html = await htmlOf(i);
-    if (html == null) continue;
-    final paragraphs = NovelTtsService.instance.extractParagraphs(html);
-    if (paragraphs.isNotEmpty) return (i, html, paragraphs);
-  }
-  return null;
-}
 
 /// The sleep timer value for stopping at the end of the chapter; other
 /// values are minutes, and 0 is off.
 const sleepAtChapterEnd = -1;
 
-/// The sleep timer and voice controls next to the read-aloud bar.
-class BookSpeechControls extends ConsumerWidget {
-  const BookSpeechControls({
+/// The speeds the bar's button steps through.
+const _speeds = [0.75, 1.0, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0];
+
+/// Read aloud's controls, in the book's [colors]: how far the voice is, or
+/// the way back to it, then the speed, ⏮ ⏯ ⏭, the sleep timer, the voice and
+/// Stop in one row.
+class ReadAloudBar extends ConsumerWidget {
+  const ReadAloudBar({
     super.key,
+    required this.colors,
+    required this.away,
+    required this.onFollow,
     required this.sleep,
     required this.onSleep,
     required this.language,
   });
 
+  final BookTheme colors;
+
+  /// Whether the page was turned away from the voice, and what brings it back.
+  final bool away;
+  final VoidCallback onFollow;
+
   /// Minutes left, 0 or [sleepAtChapterEnd].
   final int sleep;
   final void Function(int) onSleep;
 
-  /// The book's language, whose voices are listed first.
+  /// The language being read, whose voices the voice sheet lists.
   final String language;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final label = switch (sleep) {
-      0 => l10n.book_sleep_timer,
-      sleepAtChapterEnd => l10n.book_sleep_chapter_end,
-      _ => l10n.book_sleep_in(sleep),
-    };
-    return Wrap(
-      spacing: 8,
-      alignment: WrapAlignment.center,
-      children: [
-        PopupMenuButton<int>(
-          onSelected: onSleep,
-          itemBuilder: (context) => [
-            PopupMenuItem(value: 0, child: Text(l10n.book_sleep_off)),
-            for (final m in const [5, 10, 15, 30, 45, 60])
-              PopupMenuItem(value: m, child: Text(l10n.book_sleep_in(m))),
-            PopupMenuItem(
-              value: sleepAtChapterEnd,
-              child: Text(l10n.book_sleep_chapter_end),
+    final tts = NovelTtsService.instance;
+    final speed = ref.watch(ttsSpeechRateStateProvider);
+    final small = context.shiori.text.meta.copyWith(color: colors.faint);
+    Widget button(String tooltip, Widget icon, VoidCallback onPressed) =>
+        Expanded(
+          child: IconButton(
+            tooltip: tooltip,
+            constraints: const BoxConstraints(minHeight: 48, minWidth: 40),
+            padding: EdgeInsets.zero,
+            onPressed: onPressed,
+            icon: icon,
+          ),
+        );
+    Widget words(String text) => FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(
+        text,
+        style: context.shiori.text.meta.copyWith(
+          color: colors.fg,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 480),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+          child: Material(
+            color: Color.alphaBlend(
+              colors.fg.withValues(alpha: 0.08),
+              colors.bg,
             ),
-          ],
-          child: Chip(
-            avatar: const Icon(Symbols.bedtime_rounded, size: 18),
-            label: Text(label),
+            elevation: 2,
+            borderRadius: BorderRadius.circular(ShioriShape.card),
+            clipBehavior: Clip.antiAlias,
+            child: IconTheme(
+              data: IconThemeData(color: colors.fg, size: 24),
+              child: ListenableBuilder(
+                listenable: tts,
+                builder: (context, _) {
+                  final playing = tts.state == TtsState.playing;
+                  final total = tts.paragraphs.length;
+                  final at = tts.currentIndex + 1;
+                  return Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      LinearProgressIndicator(
+                        value: total == 0 ? 0 : at / total,
+                        minHeight: 3,
+                        color: colors.link,
+                        backgroundColor: colors.fg.withValues(alpha: 0.12),
+                      ),
+                      InkWell(
+                        onTap: away ? onFollow : null,
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(
+                            minHeight: 28,
+                            minWidth: double.infinity,
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
+                            child: Center(
+                              heightFactor: 1,
+                              child: away
+                                  ? Text.rich(
+                                      TextSpan(
+                                        children: [
+                                          WidgetSpan(
+                                            alignment:
+                                                PlaceholderAlignment.middle,
+                                            child: Icon(
+                                              Symbols.my_location_rounded,
+                                              size: 16,
+                                              color: colors.link,
+                                            ),
+                                          ),
+                                          TextSpan(
+                                            text: ' ${l10n.tts_back_to_voice}',
+                                          ),
+                                        ],
+                                      ),
+                                      textAlign: TextAlign.center,
+                                      style: small.copyWith(
+                                        color: colors.link,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    )
+                                  : Text(
+                                      l10n.tts_paragraph_progress(
+                                        '$at',
+                                        '$total',
+                                      ),
+                                      textAlign: TextAlign.center,
+                                      style: small,
+                                    ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        child: Row(
+                          children: [
+                            button(
+                              '${l10n.tts_speed}: ${speedLabel(speed)}',
+                              words(speedLabel(speed)),
+                              () {
+                                final next = _speeds.firstWhere(
+                                  (s) => s > speed + 0.01,
+                                  orElse: () => _speeds.first,
+                                );
+                                ref
+                                    .read(ttsSpeechRateStateProvider.notifier)
+                                    .set(next);
+                                tts.setSpeed(next);
+                              },
+                            ),
+                            button(
+                              l10n.tts_previous,
+                              const Icon(
+                                Symbols.skip_previous_rounded,
+                                fill: 1,
+                              ),
+                              () {
+                                onFollow();
+                                unawaited(tts.skipPrevious());
+                              },
+                            ),
+                            button(
+                              playing ? l10n.tts_pause : l10n.tts_play,
+                              Icon(
+                                playing
+                                    ? Symbols.pause_rounded
+                                    : Symbols.play_arrow_rounded,
+                                fill: 1,
+                                size: 32,
+                                color: colors.link,
+                              ),
+                              () {
+                                if (!playing) onFollow();
+                                unawaited(tts.toggle());
+                              },
+                            ),
+                            button(
+                              l10n.tts_next,
+                              const Icon(Symbols.skip_next_rounded, fill: 1),
+                              () {
+                                onFollow();
+                                unawaited(tts.skipNext());
+                              },
+                            ),
+                            Expanded(child: _sleepButton(context, words)),
+                            button(
+                              l10n.book_voice,
+                              const Icon(Symbols.record_voice_over_rounded),
+                              () => showVoicePicker(context, language),
+                            ),
+                            button(
+                              l10n.tts_stop,
+                              const Icon(Symbols.close_rounded),
+                              () => unawaited(tts.stop()),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ),
           ),
         ),
-        ActionChip(
-          avatar: const Icon(Symbols.record_voice_over_rounded, size: 18),
-          label: Text(l10n.book_voice),
-          onPressed: () => showVoicePicker(context, ref, language),
+      ),
+    );
+  }
+
+  Widget _sleepButton(BuildContext context, Widget Function(String) words) {
+    final l10n = context.l10n;
+    return PopupMenuButton<int>(
+      tooltip: switch (sleep) {
+        0 => l10n.book_sleep_timer,
+        sleepAtChapterEnd =>
+          '${l10n.book_sleep_timer}: ${l10n.book_sleep_chapter_end}',
+        _ => '${l10n.book_sleep_timer}: ${l10n.book_sleep_in(sleep)}',
+      },
+      initialValue: sleep,
+      onSelected: onSleep,
+      itemBuilder: (context) => [
+        PopupMenuItem(value: 0, child: Text(l10n.book_sleep_off)),
+        for (final m in const [5, 10, 15, 30, 45, 60])
+          PopupMenuItem(value: m, child: Text(l10n.book_sleep_in(m))),
+        PopupMenuItem(
+          value: sleepAtChapterEnd,
+          child: Text(l10n.book_sleep_chapter_end),
         ),
       ],
+      child: SizedBox(
+        height: 48,
+        child: Center(
+          child: sleep > 0
+              ? words(l10n.book_sleep_in(sleep))
+              : Icon(
+                  Symbols.bedtime_rounded,
+                  fill: sleep == 0 ? 0 : 1,
+                  color: sleep == 0 ? null : colors.link,
+                ),
+        ),
+      ),
     );
   }
 }
 
-/// Shows the speech settings and voices for [language] (others after); the
-/// chosen voice is remembered.
-void showVoicePicker(BuildContext context, WidgetRef ref, String language) {
-  final want = language.toLowerCase().split(RegExp('[-_]')).first;
+/// Shows read aloud's settings and the voices for [language], to choose one
+/// or leave it to the best installed, kept for that language.
+void showVoicePicker(BuildContext context, String language) {
+  final key = voiceKey(language);
+  final want = speechLocale(language).toLowerCase();
   final voices = NovelTtsService.instance.getVoices().then((list) {
-    int rank(Map<String, String> v) =>
-        ((v['locale'] ?? '').toLowerCase().startsWith(want) ? 0 : 3) +
-        switch (v['quality']) {
-          'premium' => 0,
-          'enhanced' => 1,
-          _ => 2,
-        };
-    return list..sort((a, b) {
-      final r = rank(a).compareTo(rank(b));
-      return r != 0 ? r : '${a['name']}'.compareTo('${b['name']}');
+    final ours = [
+      for (final v in list)
+        if (voiceKey(v['locale'] ?? '') == key ||
+            // Cantonese can read any Chinese text, if asked to.
+            want.startsWith('zh') && voiceKey(v['locale'] ?? '') == 'yue')
+          v,
+    ];
+    int rank(Voice v) => switch (v['quality']) {
+      _ when voiceKey(v['locale'] ?? '') != key => 4,
+      'premium' => 0,
+      'enhanced' => 1,
+      // The sound effects of old macOS (Bells, Boing) come last.
+      _ => '${v['identifier']}'.contains('speech.synthesis.voice.') ? 3 : 2,
+    };
+    int region(Voice v) =>
+        speechLocale(v['locale'] ?? '').toLowerCase() == want ? 0 : 1;
+    return ours..sort((a, b) {
+      for (final order in [
+        rank(a) - rank(b),
+        region(a) - region(b),
+        '${a['name']}'.compareTo('${b['name']}'),
+      ]) {
+        if (order != 0) return order;
+      }
+      return 0;
     });
   });
-  showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    showDragHandle: true,
-    constraints: const BoxConstraints(maxWidth: 640),
-    builder: (context) => DraggableScrollableSheet(
-      expand: false,
-      initialChildSize: 0.6,
-      maxChildSize: 0.92,
-      builder: (context, scroll) => Consumer(
+  unawaited(
+    showShioriSheet<void>(
+      context,
+      title: context.l10n.book_voice,
+      maxHeightFactor: 0.8,
+      builder: (context) => Consumer(
         builder: (context, ref, _) {
-          final chosen = ref.watch(bookReaderOptionsProvider).voice;
-          return FutureBuilder<List<Map<String, String>>>(
+          final l10n = context.l10n;
+          final chosen = ref.watch(bookReaderOptionsProvider).voices[key];
+          void choose(Voice? v) =>
+              ref.read(bookReaderOptionsProvider.notifier).set((o) {
+                final voices = {...o.voices}..remove(key);
+                if (v != null) {
+                  voices[key] = {
+                    'name': ?v['name'],
+                    'locale': ?v['locale'],
+                    'identifier': ?v['identifier'],
+                  };
+                }
+                o.voices = voices;
+              });
+          String about(Voice v) => [
+            languageLabel(v['locale'] ?? ''),
+            if (v['quality'] == 'premium') l10n.book_voice_premium,
+            if (v['quality'] == 'enhanced') l10n.book_voice_enhanced,
+          ].join(' · ');
+          return FutureBuilder<List<Voice>>(
             future: voices,
-            builder: (context, result) => ListView(
-              controller: scroll,
-              children: [
-                const TtsSettingsTab(),
-                const Divider(),
-                // Apple's systems speak with a compact voice until a better
-                // one is downloaded, which only their Settings can do.
-                if (isApple &&
-                    isMobile &&
-                    language.isNotEmpty &&
-                    result.data != null &&
-                    bestVoice(result.data!, speechLocale(language)) == null)
-                  ListTile(
-                    dense: true,
-                    leading: const Icon(Symbols.download_rounded),
-                    title: Text(context.l10n.book_voice_download),
+            builder: (context, result) {
+              final list = result.data ?? const <Voice>[];
+              final best = bestVoice(list, want);
+              final kept =
+                  chosen != null && list.any((v) => sameVoice(v, chosen));
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const TtsSettingsTab(inReader: true),
+                  ShioriSettingRow(
+                    icon: Symbols.spellcheck_rounded,
+                    title: l10n.speech_rules,
+                    onTap: () => unawaited(showSpeechRules(context)),
                   ),
-                for (final v in result.data ?? const <Map<String, String>>[])
-                  ListTile(
-                    dense: true,
-                    title: Text('${v['name']}'),
-                    subtitle: Text(
-                      [
-                        '${v['locale']}',
-                        if (v['quality'] == 'premium')
-                          context.l10n.book_voice_premium,
-                        if (v['quality'] == 'enhanced')
-                          context.l10n.book_voice_enhanced,
-                      ].join(' · '),
+                  const Divider(),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                    // Every region's voices are under it.
+                    child: ShioriGroupLabel(
+                      languageLabel(language).split(' (').first,
                     ),
-                    trailing: chosen == _key(v)
-                        ? const Icon(Symbols.check_rounded)
-                        : null,
-                    onTap: () {
-                      ref
-                          .read(bookReaderOptionsProvider.notifier)
-                          .set((o) => o.voice = _key(v));
-                      NovelTtsService.instance.setVoice({
-                        'name': '${v['name']}',
-                        'locale': '${v['locale']}',
-                      });
-                    },
                   ),
-              ],
-            ),
+                  ShioriSettingRow(
+                    title: l10n.tts_voice_automatic,
+                    subtitle: best == null
+                        ? l10n.tts_voice_system
+                        : '${best['name']} · ${about(best)}',
+                    trailing: kept ? null : const Icon(Symbols.check_rounded),
+                    onTap: () => choose(null),
+                  ),
+                  // Apple's systems speak with a compact voice until a better
+                  // one is downloaded, which only their Settings can do.
+                  if (isApple && isMobile && result.hasData && best == null)
+                    ShioriSettingRow(
+                      icon: Symbols.download_rounded,
+                      title: l10n.book_voice_download,
+                    ),
+                  for (final v in list)
+                    ShioriSettingRow(
+                      title: '${v['name']}',
+                      subtitle: about(v),
+                      trailing: kept && sameVoice(v, chosen)
+                          ? const Icon(Symbols.check_rounded)
+                          : null,
+                      onTap: () => choose(v),
+                    ),
+                  const SizedBox(height: ShioriSpace.s16),
+                ],
+              );
+            },
           );
         },
       ),
     ),
   );
 }
-
-String _key(Map<String, String> v) =>
-    jsonEncode({'name': v['name'], 'locale': v['locale']});

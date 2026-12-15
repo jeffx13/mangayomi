@@ -1043,23 +1043,20 @@ const chapterHelpers = () => {
     }
 }
 
-test('read aloud marks the nth of a repeated line', async (page, assert) => {
+test('read aloud marks the right one of a repeated line', async (page, assert) => {
     await page.evaluate(chapterHelpers)
     const r = await page.evaluate(async () => {
         await t.openChapter('<p id="a">Go on.</p><p>Stop.</p><p id="b">Go on.</p><p id="c">Go on.</p>')
-        const out = { first: reader.ttsMark(0, 'Go on.', 0) }
-        out.firstAt = t.where('mg-tts')
-        out.third = reader.ttsMark(0, 'Go on.', 2)
-        out.thirdAt = t.where('mg-tts')
-        out.beyond = reader.ttsMark(0, 'Go on.', 9)
-        out.beyondAt = t.where('mg-tts')
-        out.live = t.live()
-        return out
+        const at = (start, before) => reader.ttsMark(0, 'Go on.', start, before) && t.where('mg-tts')
+        return {
+            // By its place in the section's text,
+            placed: [at(0, ''), at(13, 'Go on. Stop. '), at(20, 'Go on. Stop. Go on. ')],
+            // or by the text before it, where the app's text ran longer.
+            shifted: [at(33, 'Stop. '), at(40, 'Stop. Go on. ')],
+            live: t.live(),
+        }
     })
-    assert.deepEqual(r, {
-        first: true, firstAt: 'a', third: true, thirdAt: 'c', beyond: true, beyondAt: 'c',
-        live: { 'mg-tts': 'Go on.' },
-    })
+    assert.deepEqual(r, { placed: ['a', 'b', 'c'], shifted: ['b', 'c'], live: { 'mg-tts': 'Go on.' } })
 })
 
 test('read aloud marks lines split by br, and text sitting in a div', async (page, assert) => {
@@ -1090,7 +1087,7 @@ test('read aloud marks a unit that crosses em, a and ruby', async (page, assert)
         const text = 'An emphatic linked, bold and 漢字 end.'
         const ok = reader.ttsMark(0, text, 0)
         const live = t.live()['mg-tts']
-        reader.ttsMark(0, text, 0, 3, 11)
+        reader.ttsMark(0, text, 0, '', 3, 11)
         return { ok, live, word: t.live()['mg-tts-word'] }
     })
     assert.ok(r.ok)
@@ -1104,7 +1101,7 @@ test('read aloud marks a word at the start, middle and end of a unit', async (pa
         await t.openChapter('<p>Before.</p><p id="u">Alpha beta gamma delta.</p>')
         const text = 'Alpha beta gamma delta.'
         const word = (s, e) => {
-            reader.ttsMark(0, text, 0, s, e)
+            reader.ttsMark(0, text, 8, 'Before. ', s, e)
             return t.live()
         }
         return {
@@ -1126,13 +1123,13 @@ test('ttsMark says no, and clears, for a section not loaded or text not there', 
     await page.evaluate(chapterHelpers)
     const r = await page.evaluate(async () => {
         await t.openChapter('<p>Only this.</p>')
-        const out = { yes: reader.ttsMark(0, 'Only this.', 0, 0, 4), live: t.live() }
+        const out = { yes: reader.ttsMark(0, 'Only this.', 0, '', 0, 4), live: t.live() }
         out.absent = reader.ttsMark(0, 'Not here.', 0)
         out.afterAbsent = t.live()
         reader.ttsMark(0, 'Only this.', 0)
         out.unloaded = reader.ttsMark(5, 'Only this.', 0)
         out.afterUnloaded = t.live()
-        reader.ttsMark(0, 'Only this.', 0, 0, 4)
+        reader.ttsMark(0, 'Only this.', 0, '', 0, 4)
         reader.ttsClear()
         out.cleared = t.live()
         out.empty = reader.ttsMark(0, '', 0)
@@ -1160,9 +1157,9 @@ test('moving the word reuses the section index and the unit mark', async (page, 
             if (key === 'mg-tts') marks++
             return add(key, ...rest)
         }
-        for (const [s, e] of [[-1, -1], [0, 3], [4, 7], [8, 13], [14, 18], [19, 23]]) reader.ttsMark(0, text, 0, s, e)
+        for (const [s, e] of [[-1, -1], [0, 3], [4, 7], [8, 13], [14, 18], [19, 23]]) reader.ttsMark(0, text, 0, '', s, e)
         const sameUnit = { indexes: reader.ttsStats().indexes - before, marks }
-        reader.ttsMark(0, 'Six seven eight.', 0, 0, 3)
+        reader.ttsMark(0, 'Six seven eight.', 24, text, 0, 3)
         const nextUnit = { indexes: reader.ttsStats().indexes - before, marks }
         reader.ttsClear()
         reader.ttsMark(0, text, 0)
@@ -1208,7 +1205,7 @@ test('textAt gives the text from the first visible character', async (page, asse
         await t.sleep(300)
         const mid = reader.textAt()
         // What textAt says starts the screen can be found and is on it.
-        const found = reader.ttsMark(mid.index, mid.after.slice(0, 40), 0)
+        const found = reader.ttsMark(mid.index, mid.after.slice(0, 40), 0, mid.before)
         const marked = t.contents()[0].overlayer.element.querySelectorAll('g').length
         return { top, mid, found, marked }
     })
@@ -1253,49 +1250,268 @@ test('Read aloud in the menu sends where the selection starts', async (page, ass
     assert.ok(r.hidden && r.collapsed, 'the menu and selection close')
 })
 
-test('read aloud brings the word into view, scrolling only when it is off the screen', async (page, assert) => {
+/** Gives the page `t.voice`: the book's text as the app would take it, the
+ * voice said at a paragraph of it, and where that is. */
+const voiceHelpers = () => {
+    const spoken = doc => [...doc.querySelectorAll('h1, p')]
+        .filter(p => !p.closest('aside')).map(p => {
+            const copy = p.cloneNode(true)
+            for (const ref of copy.querySelectorAll('a[*|type~="noteref"], a[epub\\:type]')) ref.remove()
+            return copy.textContent.replace(/\s+/g, ' ').trim()
+        })
+    t.voice = {
+        /** Says [word] (its nth, or none) of paragraph [i] of section [index]. */
+        say: async (index, i, word) => {
+            const doc = await t.view().book.sections[index].createDocument()
+            const units = spoken(doc)
+            const before = units.slice(0, i).map(u => `${u} `).join('')
+            const text = units[i]
+            const at = word ? text.indexOf(word) : -1
+            return reader.ttsMark(index, text, before.length, before.slice(-100), at, word ? at + word.length : -1)
+        },
+        /** Whether the word last said is on the screen. */
+        shown: () => {
+            for (const { overlayer } of t.contents()) {
+                const mark = overlayer?.element.querySelectorAll('g') ?? []
+                for (const g of mark) {
+                    if (Number(g.style.opacity) !== 0.55) continue
+                    const r = g.getBoundingClientRect()
+                    const x = r.left + r.width / 2, y = r.top + r.height / 2
+                    return x >= 0 && x < innerWidth && y >= 44 && y < innerHeight - 40
+                }
+            }
+            return false
+        },
+    }
+}
+
+test('the page goes with the voice, turning only when its word is off the screen', async (page, assert) => {
+    await page.evaluate(voiceHelpers)
+    for (const view of ['paged', 'scrolled']) {
+        const r = await page.evaluate(async view => {
+            reader.setOptions({ view })
+            await t.until(() => t.view().renderer.scrolled === (view === 'scrolled') && t.doc(0), 'the layout')
+            reader.ttsClear()
+            await t.goToSection(0, 0)
+            await t.sleep(1000)
+            let scrolls = 0
+            const renderer = t.view().renderer
+            const scroll = renderer.scrollToAnchor.bind(renderer)
+            renderer.scrollToAnchor = (...a) => { scrolls++; return scroll(...a) }
+            const last = t.doc(0).querySelectorAll('h1, body > p').length - 1
+            const at = t.at()
+            await t.voice.say(0, 1, 'London')
+            const first = { scrolls, shown: t.voice.shown() }
+            await t.voice.say(0, last, 'zephyr')
+            await t.until(t.voice.shown, 'the word on screen')
+            await t.sleep(200)
+            const then = scrolls
+            for (let i = 0; i < 5; i++) {
+                await t.voice.say(0, last, 'zephyr')
+                await t.sleep(20)
+            }
+            return { first, then, after: scrolls, shown: t.voice.shown(), away: t.since(at, 'ttsAway') }
+        }, view)
+        assert.deepEqual(r, {
+            first: { scrolls: 0, shown: true }, then: 1, after: 1, shown: true, away: [],
+        }, view)
+    }
+})
+
+test('the last words of a scrolled chapter are brought onto the screen', async (page, assert) => {
+    await page.evaluate(voiceHelpers)
+    const r = await page.evaluate(async () => {
+        reader.setOptions({ view: 'scrolled', continuous: false })
+        await t.until(() => t.view().renderer.scrolled && t.doc(0), 'the layout')
+        await t.goToSection(1, 0)
+        await t.until(() => t.doc(1), 'chapter two')
+        await t.sleep(1000)
+        const units = t.doc(1).querySelectorAll('h1, body > p')
+        const end = units[units.length - 1].textContent.split(/\s+/).at(-1)
+        const at = t.at()
+        await t.voice.say(1, units.length - 1, end)
+        await t.sleep(800)
+        return { shown: t.voice.shown(), away: t.since(at, 'ttsAway') }
+    })
+    assert.deepEqual(r, { shown: true, away: [] })
+})
+
+test('a fixed-layout book, its pages drawn smaller, goes with the voice', async (page, assert) => {
+    await page.evaluate(voiceHelpers)
+    const r = await page.evaluate(async () => {
+        const at = t.at()
+        await reader.open({ url: '/book/fixed.epub' })
+        await t.until(() => t.since(at, 'opened')[0], 'the book')
+        const page = await t.until(() => t.contents().find(c => c.index === 0), 'the page')
+        await t.sleep(900)
+        const from = t.at()
+        const away = () => t.since(from, 'ttsAway').map(m => m.away)
+        const index = () => t.view().renderer.index
+        await t.voice.say(0, 1, 'Bath')
+        // In the page's own size the word is off the screen's right edge.
+        const beyond = t.select(page.doc, 'Bath').getBoundingClientRect().left > innerWidth
+        page.doc.getSelection().removeAllRanges()
+        await reader.next()
+        await t.until(() => away().length === 1, 'the page to say it left')
+        await reader.prev()
+        await t.until(() => away().length === 2, 'the page to say it is back')
+        await t.sleep(900)
+        // On to the next page, then to the other one of the same spread.
+        const pages = []
+        for (const i of [1, 2]) {
+            await t.voice.say(i, 0, 'Chapter')
+            await t.until(() => index() === i, `page ${i}`, 2000).catch(() => null)
+            await t.sleep(100)
+            pages.push(index())
+        }
+        return { beyond, pages, away: away() }
+    })
+    assert.deepEqual(r, { beyond: true, pages: [1, 2], away: [true, false] })
+})
+
+test('reading from the top of a page leaves the page where it is', async (page, assert) => {
+    await page.evaluate(voiceHelpers)
+    for (const view of ['paged', 'scrolled']) {
+        const r = await page.evaluate(async view => {
+            reader.setOptions({ view, insets: { top: 60, bottom: 60 } })
+            await t.until(() => t.view().renderer.scrolled === (view === 'scrolled') && t.doc(0), 'the layout')
+            await t.goToSection(0, 0)
+            const out = []
+            for (let i = 0; i < 4; i++) {
+                await reader.next()
+                await t.sleep(1200)
+                const { index, before, after } = reader.textAt()
+                const at = t.at()
+                reader.ttsMark(index, after.slice(0, 60), 0, before, 0, after.search(/\s|$/))
+                const shown = t.voice.shown()
+                await t.sleep(400)
+                out.push([shown, t.voice.shown(), t.since(at, 'relocate').length, t.since(at, 'ttsAway').length])
+                reader.ttsClear()
+            }
+            return out
+        }, view)
+        assert.deepEqual(r, Array(4).fill([true, true, 0, 0]), view)
+    }
+})
+
+test('a page turned away from the voice stays, until the voice or the reader comes back', async (page, assert) => {
+    await page.evaluate(voiceHelpers)
     for (const view of ['paged', 'scrolled']) {
         const r = await page.evaluate(async view => {
             reader.setOptions({ view })
             await t.until(() => t.view().renderer.scrolled === (view === 'scrolled') && t.doc(0), 'the layout')
             await t.goToSection(0, 0)
-            await t.sleep(400)
-            let scrolls = 0
-            const renderer = t.view().renderer
-            const scroll = renderer.scrollToAnchor.bind(renderer)
-            renderer.scrollToAnchor = (...a) => { scrolls++; return scroll(...a) }
-            const doc = t.doc(0)
-            const unit = doc.getElementById('runon').textContent
-            const words = [...unit.matchAll(/\S+/g)]
-            const screenWord = () => {
-                const node = doc.getElementById('runon').firstChild
-                const at = words.find(w => w[0] === 'zephyr').index
-                const range = doc.createRange()
-                range.setStart(node, at)
-                range.setEnd(node, at + 6)
-                const rect = range.getClientRects()[0]
-                const frame = doc.defaultView.frameElement.getBoundingClientRect()
-                const x = frame.left + rect.left + rect.width / 2, y = frame.top + rect.top + rect.height / 2
-                return x >= 0 && x < innerWidth && y >= 0 && y < innerHeight
+            await t.voice.say(0, 1, 'London')
+            const turn = async () => {
+                for (let i = 0; i < 2; i++) { await reader.next(); await t.sleep(400) }
             }
-            const start = screenWord()
-                        const zephyr = words.find(w => w[0] === 'zephyr').index
-            reader.ttsMark(0, unit, 0, zephyr, zephyr + 6)
-            await t.until(() => screenWord(), 'the word on screen')
-            await t.sleep(200)
-            const first = scrolls
-            // More words of the unit, on screen: no scroll.
-            for (let i = 0; i < 5; i++) {
-                reader.ttsMark(0, unit, 0, zephyr, zephyr + 6)
-                await t.sleep(20)
-            }
-            return { start, first, after: scrolls, onScreen: screenWord() }
+            const at = t.at()
+            const away = () => t.since(at, 'ttsAway').map(m => m.away)
+            await turn()
+            await t.until(() => away().length, 'the page to say it left')
+            await t.sleep(900)
+            await t.voice.say(0, 1, 'noon')
+            await t.voice.say(0, 2, 'Nobody')
+            await t.sleep(300)
+            const out = { left: away(), stayed: !t.voice.shown() }
+            reader.ttsFollow()
+            await t.until(t.voice.shown, 'the page to come back')
+            out.back = away()
+            // Away again, and the voice arrives where the reader is.
+            await turn()
+            await t.until(() => away().length === 3, 'the page to say it left again')
+            const here = reader.textAt().after.slice(0, 30)
+            reader.ttsMark(0, here, 0, reader.textAt().before, 0, 8)
+            out.met = away()
+            return out
         }, view)
-        assert.equal(r.start, false, `${view}: the word starts off the screen`)
-        assert.equal(r.first, 1, `${view}: one scroll to it`)
-        assert.equal(r.after, 1, `${view}: none while it is visible`)
-        assert.ok(r.onScreen)
+        assert.deepEqual(r, { left: [true], stayed: true, back: [true, false], met: [true, false, true, false] }, view)
     }
+})
+
+test('the page opens the chapter the voice goes on to, unless it was turned away', async (page, assert) => {
+    await page.evaluate(voiceHelpers)
+    const r = await page.evaluate(async () => {
+        await t.voice.say(0, 1, 'London')
+        await t.sleep(900)
+        const section = () => t.since(0, 'relocate').at(-1).index
+        const found = await t.voice.say(2, 1, 'road')
+        await t.until(() => section() === 2 && t.voice.shown(), 'chapter three')
+        const out = { found, at: section() }
+        await t.goToSection(0, 0)
+        await t.until(() => t.since(0, 'ttsAway').at(-1)?.away, 'the page to say it left')
+        await t.sleep(900)
+        await t.voice.say(1, 0, 'Two')
+        await t.sleep(300)
+        out.stayed = section()
+        reader.ttsFollow()
+        // The place reported, and so saved, is the voice's chapter.
+        await t.until(() => section() === 1 && t.voice.shown(), 'chapter two')
+        return out
+    })
+    assert.deepEqual(r, { found: false, at: 2, stayed: 0 })
+})
+
+test('the voice does not turn the page under a menu, a card or a finger', async (page, assert) => {
+    await page.evaluate(voiceHelpers)
+    const r = await page.evaluate(async () => {
+        const last = t.doc(0).querySelectorAll('h1, body > p').length - 1
+        const doc = t.doc(0)
+        await t.voice.say(0, 1, 'London')
+        t.select(doc, 'travellers had reached')
+        await t.until(() => !t.menu().hidden, 'the menu')
+        await t.sleep(900)
+        await t.voice.say(0, last, 'zephyr')
+        await t.sleep(300)
+        const out = { menu: [t.voice.shown(), t.menu().hidden] }
+        reader.hideMenu()
+        doc.getSelection().removeAllRanges()
+        doc.dispatchEvent(new TouchEvent('touchstart', { bubbles: true }))
+        await t.voice.say(0, last, 'zephyr')
+        await t.sleep(300)
+        out.finger = t.voice.shown()
+        await t.sleep(900)
+        await t.voice.say(0, last, 'zephyr')
+        await t.until(t.voice.shown, 'the page to go with the voice again')
+        return out
+    })
+    assert.deepEqual(r, { menu: [false, false], finger: false })
+})
+
+test('the voice is found in a chapter so long that the page holds it in parts', async (page, assert) => {
+    await page.evaluate(voiceHelpers)
+    const r = await page.evaluate(async () => {
+        reader.setOptions({})
+        const at = t.at()
+        await reader.open({ url: '/book/long.epub' })
+        await t.until(() => t.since(at, 'relocate').length, 'the book')
+        await t.sleep(900)
+        const whole = await t.view().book.sections[0].createDocument()
+        const units = [...whole.querySelectorAll('p')].map(p => p.textContent)
+        // "Yes." is every fifth line: the 1,500th is in a part not loaded.
+        const line = units.length - 500
+        const yes = units.findIndex((u, i) => i >= line && u === 'Yes.')
+        const found = await t.voice.say(0, yes + 1, 'Yes.')
+        await t.until(t.voice.shown, 'the line on the screen')
+        const doc = t.contents().find(c => c.overlayer.element.querySelector('g')).doc
+        const ps = [...doc.querySelectorAll('p')]
+        const mark = doc.defaultView.frameElement
+        const onScreen = ps.filter(p => {
+            const r = p.getClientRects()[0], f = mark.getBoundingClientRect()
+            return r && f.left + r.left >= 0 && f.left + r.left < innerWidth
+        }).map(p => ps.indexOf(p))
+        // A line the page can't find leaves it where it is.
+        const was = reader.textAt().after
+        for (const word of [0, 4, 8]) {
+            reader.ttsMark(0, 'Not in this chapter.', 9000, '', word, word + 3)
+            await t.sleep(400)
+        }
+        return { found, yes, includes: onScreen.includes(yes), stayed: reader.textAt().after === was,
+            moves: t.since(at, 'relocate').slice(-4).map(m => [m.reason, m.sectionFraction]) }
+    })
+    assert.equal(r.found, false, 'not on the page at first')
+    assert.ok(r.includes, `line ${r.yes} is on the screen`)
+    assert.ok(r.stayed, JSON.stringify(r.moves))
 })
 
 test('read aloud marks in light and dark themes', async (page, assert) => {
@@ -1306,7 +1522,7 @@ test('read aloud marks in light and dark themes', async (page, assert) => {
         await t.openChapter(`<h1>Chapter One</h1><p>Before it, a short line.</p><p>${text}</p>
             <p>Nobody on the road spoke of the war, though everyone thought of it, and the
             lanterns by the quay were lit early that evening.</p>`)
-        reader.ttsMark(0, text, 0, at, at + 6)
+        reader.ttsMark(0, text, 0, '', at, at + 6)
         await t.sleep(200)
         return t.live()
     }, text, at)

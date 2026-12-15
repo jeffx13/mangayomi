@@ -1,55 +1,93 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math' as math;
-import 'dart:typed_data';
-import 'dart:ui' show PlatformDispatcher;
 
-import 'package:flutter_tts/flutter_tts.dart';
-import 'package:html/parser.dart' as html_parser;
+import 'package:flutter/foundation.dart';
 import 'package:html/dom.dart' as dom;
+import 'package:html/parser.dart' as html_parser;
+import 'package:mangayomi/modules/novel/tts/sentences.dart';
+import 'package:mangayomi/modules/novel/tts/speech_blocks.dart';
+import 'package:mangayomi/modules/novel/tts/speech_engine.dart';
+import 'package:mangayomi/modules/novel/tts/speech_rules.dart';
+import 'package:mangayomi/modules/novel/tts/system_speech_engine.dart';
+import 'package:mangayomi/modules/novel/tts/voices.dart';
+import 'package:mangayomi/services/background_work/background_work.dart';
 import 'package:mangayomi/services/now_playing.dart';
 import 'package:mangayomi/utils/log/logger.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 
 enum TtsState { stopped, playing, paused }
 
-/// Word-level progress info emitted during TTS playback.
+/// The word being spoken, by its place in its paragraph.
 class TtsWordProgress {
   final int paragraphIndex;
   final int startOffset;
   final int endOffset;
-  final String word;
   const TtsWordProgress({
     required this.paragraphIndex,
     required this.startOffset,
     required this.endOffset,
-    required this.word,
   });
 }
 
-class NovelTtsService {
-  NovelTtsService._();
-  static final NovelTtsService instance = NovelTtsService._();
-  static const _staleCallbackWindow = Duration(milliseconds: 500);
+/// A text read aloud in one go, a chapter or a section of a book, and where
+/// in it to start.
+class SpeechPart {
+  const SpeechPart(this.paragraphs, {this.index = 0, this.offset = 0, this.id});
+
+  final List<String> paragraphs;
+
+  /// The paragraph to start at, and the character in it.
+  final int index;
+  final int offset;
+
+  /// Says which part it is, to whoever started it.
+  final Object? id;
+}
+
+/// Reads text aloud, paragraph by paragraph. Each command takes effect at
+/// once: what it replaces, still starting or stopping on the platform, finds
+/// [_run] changed and gives up.
+class NovelTtsService extends ChangeNotifier {
+  NovelTtsService({SpeechEngine? engine}) : _given = engine;
+  static final NovelTtsService instance = NovelTtsService();
+
+  /// How long a pause keeps other apps quiet. The lock screen's play button
+  /// still resumes after it.
+  static const _holdAudio = Duration(seconds: 30);
+
   bool get isSupported => readAloudAvailable;
 
-  FlutterTts? _flutterTts;
+  final _system = SystemSpeechEngine();
+  final SpeechEngine? _given;
+  SpeechEngine get _engine => _given ?? _system;
+
   final _stateController = StreamController<TtsState>.broadcast();
   final _paragraphIndexController = StreamController<int>.broadcast();
   final _wordProgressController = StreamController<TtsWordProgress>.broadcast();
+  final _errorController = StreamController<String>.broadcast();
+  final _chapterDoneController = StreamController<bool>.broadcast();
 
   Stream<TtsState> get stateStream => _stateController.stream;
+
+  /// The paragraph reading has come to, when it starts at its beginning;
+  /// from a place inside one, [wordProgressStream] says where.
   Stream<int> get paragraphIndexStream => _paragraphIndexController.stream;
   Stream<TtsWordProgress> get wordProgressStream =>
       _wordProgressController.stream;
-  final _errorController = StreamController<String>.broadcast();
 
   /// The engine's message when it fails to speak.
   Stream<String> get errorStream => _errorController.stream;
-  final _chapterDoneController = StreamController<bool>.broadcast();
 
-  /// Emits when the text given to [speak] was read to its end: true when ⏭
-  /// went past its last paragraph, which asks for the next chapter.
+  /// Emits when a text is read to its end with no [onEnd] to go on with:
+  /// true when ⏭ went past its last sentence, which asks for the next one.
   Stream<bool> get chapterDoneStream => _chapterDoneController.stream;
+
+  /// Asked for the part to go on with at the end of one, with whether ⏭ went
+  /// past its end; null stops, and an error pauses there, for play to ask
+  /// again. Reading counts as playing (or paused) meanwhile, and what it
+  /// answers is dropped if a command came first.
+  Future<SpeechPart?> Function(bool skipped)? onEnd;
 
   /// Set when a reader opens the next chapter to read aloud: it continues
   /// from this paragraph, and closing the reader leaves the voice alone.
@@ -58,81 +96,43 @@ class NovelTtsService {
   TtsState _state = TtsState.stopped;
   TtsState get state => _state;
 
-  List<String> _paragraphs = [];
+  SpeechPart? _part;
+
+  /// What is being read, or null when stopped.
+  SpeechPart? get part => _part;
+
+  List<String> _paragraphs = const [];
   List<String> get paragraphs => _paragraphs;
 
   int _currentIndex = 0;
   int get currentIndex => _currentIndex;
-  int _currentWordStart = -1;
-  int _currentWordEnd = -1;
-  int _resumeOffset = 0;
-  int _currentUtteranceOffset = 0;
-  bool _pausedNatively = false;
 
-  double _speed = 0.5;
+  int _run = 0;
+  int _offset = 0; // in the paragraph: where the voice started, or will
+  int _wordStart = -1; // the last word heard since
+  int _wordsHeard = 0; // in the current sentence
+  final _since = Stopwatch(); // the voice started or moved
+  bool _loading = false; // waiting for onEnd
+  bool _heldByEngine = false; // paused in the middle of an utterance
+  bool _hasAudio = false; // the spoken-audio session is known to be ours
+  Timer? _audioTimer;
+  Timer? _restartTimer;
+
+  double _speed = 1.0;
   double _pitch = 1.0;
   String? _language;
-  bool _utteranceLive = false;
-  int _staleCallbacks = 0;
-  DateTime? _staleCallbackUntil;
+  Map<String, Map<String, String>> _voices = const {};
+  List<SpeechRule> _rules = const [];
+  List<Map<String, String>> _installed = const [];
 
-  Future<void> _ensureInitialized() async {
-    if (!isSupported) return;
-    if (_flutterTts != null) return;
-    // Only assigned on full success below, so a failed init can be retried
-    // instead of leaving _flutterTts non-null with nothing wired up.
-    final tts = FlutterTts();
-    try {
-      tts.setCompletionHandler(() {
-        if (_isStaleCallback) return;
-        _onParagraphComplete();
-      });
-
-      tts.setCancelHandler(() {
-        if (_isStaleCallback) return;
-        _setState(TtsState.stopped);
-      });
-
-      tts.setErrorHandler((msg) {
-        AppLogger.log('[read aloud] engine error: $msg');
-        _errorController.add('$msg');
-        _utteranceLive = false;
-        _setState(TtsState.stopped);
-      });
-
-      tts.setProgressHandler((
-        String text,
-        int startOffset,
-        int endOffset,
-        String word,
-      ) {
-        if (_state == TtsState.playing) {
-          final absoluteStart = startOffset + _currentUtteranceOffset;
-          final absoluteEnd = endOffset + _currentUtteranceOffset;
-          _currentWordStart = absoluteStart;
-          _currentWordEnd = absoluteEnd;
-          _wordProgressController.add(
-            TtsWordProgress(
-              paragraphIndex: _currentIndex,
-              startOffset: absoluteStart,
-              endOffset: absoluteEnd,
-              word: word,
-            ),
-          );
-        }
-      });
-
-      await tts.awaitSpeakCompletion(true);
-      _flutterTts = tts;
-    } catch (_) {
-      _flutterTts = null;
-      rethrow;
-    }
-  }
+  /// Where the voice is in the paragraph.
+  int get _position => _wordStart >= 0 ? _wordStart : _offset;
 
   void _setState(TtsState s) {
     _state = s;
+    if (s == TtsState.stopped) _part = null;
     _stateController.add(s);
+    notifyListeners();
     _showNowPlaying();
   }
 
@@ -205,8 +205,6 @@ class NovelTtsService {
     );
   }
 
-  /// ⏮ and ⏭ move back or forward a paragraph; ⏭ past the last one moves to
-  /// the next chapter.
   void _onNowPlayingCommand(NowPlayingCommand command, double? _) {
     switch (command) {
       case NowPlayingCommand.play:
@@ -214,384 +212,471 @@ class NovelTtsService {
       case NowPlayingCommand.pause:
         pause();
       case NowPlayingCommand.toggle:
-        _state == TtsState.playing ? pause() : resume();
+        toggle();
       case NowPlayingCommand.next:
         skipNext();
       case NowPlayingCommand.previous:
         skipPrevious();
       case NowPlayingCommand.interrupted:
         _resumeAfterInterruption = _state == TtsState.playing;
-        pause();
+        pause(hold: false);
+        // The audio is a call's now, and iOS gives it back after.
+        _audioTimer?.cancel();
       case NowPlayingCommand.resume:
         if (_resumeAfterInterruption) resume();
         _resumeAfterInterruption = false;
       case NowPlayingCommand.routeLost:
         _resumeAfterInterruption = false;
-        pause();
-      case NowPlayingCommand.interruptionEnded ||
-          NowPlayingCommand.skipForward ||
+        pause(hold: false);
+      case NowPlayingCommand.interruptionEnded:
+        _resumeAfterInterruption = false;
+        _releaseAudioLater();
+      case NowPlayingCommand.skipForward ||
           NowPlayingCommand.skipBackward ||
           NowPlayingCommand.seek:
         _resumeAfterInterruption = false;
     }
   }
 
-  /// Whether a callback is the one owed by an utterance this service
-  /// stopped, rather than by the one it speaks now. Each stopped utterance
-  /// owes one, for [_staleCallbackWindow] at most, so a short paragraph
-  /// spoken at once still reports its own end.
-  bool get _isStaleCallback {
-    final until = _staleCallbackUntil;
-    if (until != null &&
-        DateTime.now().isBefore(until) &&
-        _staleCallbacks > 0) {
-      _staleCallbacks--;
-      return true;
-    }
-    _staleCallbacks = 0;
-    _utteranceLive = false;
-    return false;
-  }
+  // ── Settings ──────────────────────────────────────────────────────────────
 
-  Future<void> _stopCurrentUtterance() async {
-    if (!isSupported) return;
-    if (_utteranceLive) {
-      _utteranceLive = false;
-      _staleCallbacks++;
-      _staleCallbackUntil = DateTime.now().add(_staleCallbackWindow);
-    }
-    await _flutterTts?.stop();
-  }
-
-  void _emitIndex(int i) {
-    _currentIndex = i;
-    _paragraphIndexController.add(i);
-  }
-
-  void _resetWordProgress() {
-    _currentWordStart = -1;
-    _currentWordEnd = -1;
-    _resumeOffset = 0;
-    _currentUtteranceOffset = 0;
-    _pausedNatively = false;
-  }
-
-  static const _blockTags = {
-    'p',
-    'h1',
-    'h2',
-    'h3',
-    'h4',
-    'h5',
-    'h6',
-    'li',
-    'blockquote',
-    'div',
-  };
-  static final _blockSelector = '${_blockTags.join(', ')}, span[data-tts-run]';
-
-  List<String> extractParagraphs(String htmlContent) {
-    final doc = html_parser.parse(htmlContent);
-    final body = doc.body;
-    if (body == null) return [];
-    _wrapLooseRuns(body);
-
-    final text = body.text.trim();
-    if (text.isEmpty) return [];
-
-    final blocks = _getLeafBlocks(body);
-    final paragraphs = <String>[];
-    for (final block in blocks) {
-      final t = block.text.trim();
-      if (t.isNotEmpty) {
-        paragraphs.add(t);
-      }
-    }
-
-    // Fallback: if no block elements found, split by newlines
-    if (paragraphs.isEmpty) {
-      for (final line in text.split(RegExp(r'\n+'))) {
-        final trimmed = line.trim();
-        if (trimmed.isNotEmpty) {
-          paragraphs.add(trimmed);
-        }
-      }
-    }
-
-    return paragraphs;
-  }
-
-  Future<void> setSpeed(double speed) async {
+  /// [speed] times the voice's normal pace.
+  void setSpeed(double speed) {
+    if (speed == _speed) return;
     _speed = speed;
-    if (!isSupported) return;
-    await _ensureInitialized();
-    await _flutterTts!.setSpeechRate(speed);
+    _changed();
   }
 
-  Future<void> setPitch(double pitch) async {
+  void setPitch(double pitch) {
+    if (pitch == _pitch) return;
     _pitch = pitch;
-    if (!isSupported) return;
-    await _ensureInitialized();
-    await _flutterTts!.setPitch(pitch);
+    _changed();
   }
 
-  /// A null [language] goes back to the engine's default.
-  Future<void> setLanguage(String? language) async {
+  /// The language of what is read; null for the system's.
+  void setLanguage(String? language) {
+    if (language == _language) return;
     _language = language;
-    // A voice for another language would mispronounce this one.
-    final voice = _voice?['locale']?.toLowerCase().replaceAll('_', '-');
-    if (voice != null &&
-        (language == null ||
-            !voice.startsWith(
-              language.toLowerCase().split(RegExp('[-_]')).first,
-            ))) {
-      _voice = null;
-    }
-    if (!isSupported) return;
-    await _ensureInitialized();
-    await _flutterTts!.setLanguage(
-      speechLocale(
-        language ?? PlatformDispatcher.instance.locale.toLanguageTag(),
-      ),
-    );
+    _changed();
   }
 
-  /// The chosen voice, applied again whenever the language is set.
-  Map<String, String>? _voice;
-
-  Future<void> setVoice(Map<String, String> voice) async {
-    _voice = voice;
-    if (!isSupported) return;
-    await _ensureInitialized();
-    await _flutterTts!.setVoice(voice);
+  /// The voice kept for each language, by [voiceKey], as name, locale and
+  /// identifier. A language without one, or whose voice was removed from the
+  /// system, is read in the best voice installed for it.
+  void setVoices(Map<String, Map<String, String>> voices) {
+    if (mapEquals(_voices.map(_flat), voices.map(_flat))) return;
+    _voices = voices;
+    _changed();
   }
 
-  Future<List<dynamic>> getLanguages() async {
-    if (!isSupported) return [];
-    await _ensureInitialized();
-    return await _flutterTts!.getLanguages;
+  static MapEntry<String, String> _flat(String key, Map<String, String> v) =>
+      MapEntry(key, '${v['locale']} ${v['name']} ${v['identifier']}');
+
+  /// The pronunciation rules applied to each paragraph before it is spoken.
+  void setRules(List<SpeechRule> rules) {
+    if (listEquals(_rules, rules)) return;
+    _rules = rules;
+    _changed();
   }
+
+  /// Speaks on from the current word with the new settings, once a dragged
+  /// slider rests. A paused voice takes them when it resumes.
+  void _changed() {
+    if (_state == TtsState.stopped) return;
+    _heldByEngine = _heldByEngine && _state == TtsState.playing;
+    _restartTimer?.cancel();
+    if (_state != TtsState.playing) return;
+    _restartTimer = Timer(const Duration(milliseconds: 250), () {
+      if (_state == TtsState.playing && !_loading) {
+        unawaited(_moveTo(_currentIndex, _position));
+      }
+    });
+  }
+
+  Future<List<dynamic>> getLanguages() async =>
+      isSupported ? await _system.languages() : const [];
 
   /// The installed voices, as maps of name, locale and, on Apple's systems,
   /// quality and identifier.
   Future<List<Map<String, String>>> getVoices() async {
-    if (!isSupported) return [];
-    await _ensureInitialized();
-    final all = await _flutterTts!.getVoices;
-    return [
-      if (all is List)
-        for (final v in all)
-          if (v is Map) {for (final e in v.entries) '${e.key}': '${e.value}'},
-    ];
+    if (!isSupported) return const [];
+    try {
+      return await _system.voices();
+    } catch (e) {
+      AppLogger.log('[read aloud] no voices: $e');
+      return const [];
+    }
   }
 
+  /// The engine's id of the voice for [language].
+  String _voiceFor(String? language) {
+    final locale = speechLocale(
+      language ?? PlatformDispatcher.instance.locale.toLanguageTag(),
+    );
+    final kept = _voices[voiceKey(locale)];
+    final voice =
+        kept != null &&
+            (_installed.isEmpty || _installed.any((v) => sameVoice(v, kept)))
+        ? kept
+        : bestVoice(_installed, locale);
+    return jsonEncode({'locale': locale, ...?voice});
+  }
+
+  // ── Reading ───────────────────────────────────────────────────────────────
+
+  List<String> extractParagraphs(String htmlContent) {
+    final body = html_parser.parse(htmlContent).body;
+    if (body == null) return [];
+    return [for (final b in speechBlocks(body)) b.text.trim()];
+  }
+
+  /// Reads [htmlContent], or the [paragraphs] already taken from it.
   Future<void> speak(
     String htmlContent, {
     int startIndex = 0,
     int startOffset = 0,
     List<String>? paragraphs,
-  }) async {
-    if (!isSupported) {
-      _paragraphs = [];
-      _currentIndex = 0;
-      _resetWordProgress();
-      _setState(TtsState.stopped);
-      return;
-    }
-    await _ensureInitialized();
-    _paragraphs = paragraphs ?? extractParagraphs(htmlContent);
-    if (_paragraphs.isEmpty) return;
+  }) => start(
+    SpeechPart(
+      paragraphs ?? extractParagraphs(htmlContent),
+      index: startIndex,
+      offset: startOffset,
+    ),
+  );
 
-    _currentIndex = startIndex.clamp(0, _paragraphs.length - 1);
-    _resetWordProgress();
-    _resumeOffset = startOffset.clamp(0, _paragraphs[_currentIndex].length);
-    _currentWordStart = _resumeOffset;
-    _currentWordEnd = _resumeOffset;
-    _currentUtteranceOffset = 0;
-
-    await _flutterTts!.setSpeechRate(_speed);
-    await _flutterTts!.setPitch(_pitch);
-    // Setting the language drops the engine's voice, so the voice comes after.
-    final language = speechLocale(
-      _language ?? PlatformDispatcher.instance.locale.toLanguageTag(),
-    );
-    await _flutterTts!.setLanguage(language);
-    final voice = _voice ?? bestVoice(await getVoices(), language);
-    if (voice != null) await _flutterTts!.setVoice(voice);
-    await NowPlaying.spokenAudio(true);
-
+  /// Reads [part] from where it says, in place of what was being read.
+  /// Completes once the voice has been asked to.
+  Future<void> start(SpeechPart part) async {
+    if (!isSupported || part.paragraphs.isEmpty) return;
+    final run = ++_run;
+    _loading = false;
+    _load(part);
     _setState(TtsState.playing);
-    _emitIndex(_currentIndex);
-    await _speakCurrent();
+    _emitPosition();
+    _installed = await getVoices();
+    await _engine.stop();
+    if (run == _run && _state == TtsState.playing) unawaited(_play(run));
   }
 
-  Future<void> _speakCurrent({int? fromOffset}) async {
-    if (!isSupported) return;
-    if (_currentIndex >= _paragraphs.length) {
-      _setState(TtsState.stopped);
-      return;
-    }
-    if (_state != TtsState.playing) return;
+  void _load(SpeechPart part) {
+    _part = part;
+    _paragraphs = part.paragraphs;
+    _place(part.index.clamp(0, _paragraphs.length - 1), part.offset);
+  }
 
+  /// Sets where the voice goes on from, with the settings as they are.
+  void _place(int index, int offset) {
+    _restartTimer?.cancel();
+    _currentIndex = index;
+    _offset = offset.clamp(0, _paragraphs[index].length);
+    _wordStart = -1;
+    _wordsHeard = 0;
+    _heldByEngine = false;
+    _since
+      ..reset()
+      ..start();
+  }
+
+  void _emitPosition() {
     final paragraph = _paragraphs[_currentIndex];
-    final startOffset = (fromOffset ?? _resumeOffset).clamp(
-      0,
-      paragraph.length,
+    if (_offset == 0) {
+      _paragraphIndexController.add(_currentIndex);
+    } else if (_offset < paragraph.length) {
+      var end = math.min(_offset + 1, paragraph.length);
+      // A whole word where words are spaced; a character where they are not.
+      while (end < paragraph.length &&
+          paragraph.codeUnitAt(end - 1) < 0x2e80 &&
+          !isSpeechSpace(paragraph.codeUnitAt(end))) {
+        end++;
+      }
+      _wordProgressController.add(
+        TtsWordProgress(
+          paragraphIndex: _currentIndex,
+          startOffset: _offset,
+          endOffset: end,
+        ),
+      );
+    }
+    notifyListeners();
+  }
+
+  /// Speaks from the current place until the text ends or a command comes.
+  Future<void> _play(int run) async {
+    // iOS keeps an app alive in the background while it is heard, not while
+    // the next paragraph or chapter is on its way.
+    final grace = _Grace()..hold();
+    try {
+      await _claimAudio();
+      if (run != _run) return;
+      while (run == _run && _state == TtsState.playing) {
+        final spoken = applySpeechRules(_paragraphs[_currentIndex], _rules);
+        final from = spoken.spokenOffset(_offset);
+        if (spoken.text.substring(from).trim().isNotEmpty) {
+          final voice = _voiceFor(_language);
+          _engine.prepare(
+            [
+              for (final p in _paragraphs.skip(_currentIndex + 1).take(2))
+                applySpeechRules(p, _rules).text,
+            ],
+            voice: voice,
+            rate: _speed,
+            pitch: _pitch,
+          );
+          final whole = await _engine.speak(
+            spoken.text,
+            from: from,
+            voice: voice,
+            rate: _speed,
+            pitch: _pitch,
+            onWord: (start, end) {
+              if (run != _run) return;
+              grace.letGo();
+              _heard(spoken.sourceRange(start, end));
+            },
+          );
+          if (run != _run) return;
+          if (!whole) {
+            // The system cut it off: play says when to go on.
+            _offset = _position;
+            _heldByEngine = false;
+            if (_state == TtsState.playing) _setState(TtsState.paused);
+            _releaseAudioLater();
+            return;
+          }
+        }
+        grace.hold();
+        if (_currentIndex + 1 < _paragraphs.length) {
+          _place(_currentIndex + 1, 0);
+          _emitPosition();
+        } else if (!await _goOn(run, skipped: false)) {
+          return;
+        }
+      }
+    } catch (e) {
+      if (run != _run) return;
+      AppLogger.log('[read aloud] engine error: $e');
+      _errorController.add('$e');
+      await stop();
+    } finally {
+      grace.letGo();
+    }
+  }
+
+  /// The starts of the current paragraph's sentences.
+  List<int> get _sentences {
+    final paragraph = _paragraphs[_currentIndex];
+    if (!identical(paragraph, _sentencesOf)) {
+      _sentencesOf = paragraph;
+      _starts = sentenceStarts(paragraph);
+    }
+    return _starts;
+  }
+
+  String? _sentencesOf;
+  List<int> _starts = const [0];
+
+  void _heard((int, int) word) {
+    final (start, end) = word;
+    final starts = _sentences;
+    _wordsHeard = sentenceAt(starts, start) == sentenceAt(starts, _position)
+        ? _wordsHeard + 1
+        : 1;
+    _wordStart = start;
+    _wordProgressController.add(
+      TtsWordProgress(
+        paragraphIndex: _currentIndex,
+        startOffset: start,
+        endOffset: end,
+      ),
     );
-    if (startOffset >= paragraph.length) {
-      _onParagraphComplete();
+  }
+
+  /// At the end of the text: asks for the next part and takes its place.
+  /// False when there is none or a command came first.
+  Future<bool> _goOn(int run, {required bool skipped}) async {
+    final ask = onEnd;
+    if (ask == null) {
+      _chapterDoneController.add(skipped);
+      _setState(TtsState.stopped);
+      _releaseAudioLater();
+      return false;
+    }
+    _loading = true;
+    SpeechPart? next;
+    try {
+      next = await ask(skipped);
+    } catch (e) {
+      AppLogger.log('[read aloud] could not read on: $e');
+      if (run != _run) return false;
+      _loading = false;
+      _place(_currentIndex, _paragraphs[_currentIndex].length);
+      _errorController.add('$e');
+      if (_state == TtsState.playing) _setState(TtsState.paused);
+      _releaseAudioLater();
+      return false;
+    }
+    if (run != _run) return false;
+    _loading = false;
+    if (next == null || next.paragraphs.isEmpty) {
+      await stop();
+      return false;
+    }
+    _load(next);
+    _emitPosition();
+    return true;
+  }
+
+  Future<void> toggle() => _state == TtsState.playing ? pause() : resume();
+
+  /// Pauses in the middle of the utterance when the engine can and [hold]
+  /// asks for it; otherwise [resume] speaks on from the current word.
+  Future<void> pause({bool hold = true}) async {
+    if (_state != TtsState.playing) return;
+    _offset = _position;
+    _setState(TtsState.paused);
+    _hasAudio = false;
+    _releaseAudioLater();
+    if (_loading) return;
+    final run = _run;
+    final held = hold && await _engine.pause();
+    if (run != _run || _state != TtsState.paused) {
+      // Resumed before the platform had paused.
+      if (held && run == _run) await _engine.resume();
       return;
     }
-
-    _currentUtteranceOffset = startOffset;
-    _resumeOffset = startOffset;
-    try {
-      _utteranceLive = true;
-      await _flutterTts!.speak(paragraph.substring(startOffset));
-    } catch (_) {
-      // Without this, a failed platform-channel call leaves state stuck at
-      // playing forever, since no completion/error callback fires for it.
-      _setState(TtsState.stopped);
-      rethrow;
-    }
-  }
-
-  void _onParagraphComplete() {
-    if (_state != TtsState.playing) return;
-    if (_currentIndex < _paragraphs.length - 1) {
-      _currentIndex++;
-      _resetWordProgress();
-      _emitIndex(_currentIndex);
-      _speakCurrent();
-    } else {
-      _finishChapter(false);
-    }
-  }
-
-  void _finishChapter(bool skipped) {
-    _chapterDoneController.add(skipped);
-    _setState(TtsState.stopped);
-  }
-
-  Future<void> pause() async {
-    if (!isSupported) return;
-    if (_state == TtsState.playing) {
-      if (_currentWordStart >= 0) {
-        _resumeOffset = _currentWordStart;
-      } else if (_currentWordEnd >= 0) {
-        _resumeOffset = _currentWordEnd;
-      }
-
-      final result = await _flutterTts?.pause();
-      _setState(TtsState.paused);
-      _pausedNatively = result == 1;
-
-      if (!_pausedNatively) {
-        await _stopCurrentUtterance();
-      }
-    }
+    _heldByEngine = held;
+    if (held) return;
+    _run++;
+    await _engine.stop();
   }
 
   Future<void> resume() async {
-    if (!isSupported) return;
-    if (_state == TtsState.paused && _paragraphs.isNotEmpty) {
-      await NowPlaying.spokenAudio(true);
-      _setState(TtsState.playing);
-      _emitIndex(_currentIndex);
-      if (_pausedNatively) {
-        // flutter_tts resumes native paused speech when speak() is called
-        // with the same text on Android, iOS and macOS.
-        _pausedNatively = false;
-        _utteranceLive = true;
-        await _flutterTts!.speak(_paragraphs[_currentIndex]);
-      } else {
-        await _speakCurrent(fromOffset: _resumeOffset);
-      }
+    if (_state != TtsState.paused) return;
+    _audioTimer?.cancel();
+    final held = _heldByEngine;
+    _heldByEngine = false;
+    _setState(TtsState.playing);
+    final run = _run;
+    await _claimAudio();
+    if (run != _run || _state != TtsState.playing || _loading) return;
+    if (held) {
+      if (await _engine.resume()) return;
+      if (run != _run || _state != TtsState.playing) return;
     }
+    await _moveTo(_currentIndex, _offset);
   }
 
-  /// Speaks [word] once in [language], for the book reader's lookup card,
-  /// but not during read-aloud. Its completion is ignored, since the service
-  /// stays stopped.
-  Future<void> speakWord(String word, String language) async {
-    if (!isSupported || _state != TtsState.stopped || word.isEmpty) return;
-    await _ensureInitialized();
-    if (language.isNotEmpty) {
-      final locale = speechLocale(language);
-      await _flutterTts!.setLanguage(locale);
-      final voice = bestVoice(await getVoices(), locale);
-      if (voice != null) await _flutterTts!.setVoice(voice);
-    }
-    await _flutterTts!.speak(word);
+  Future<void> _claimAudio() async {
+    _audioTimer?.cancel();
+    if (_hasAudio) return;
+    _hasAudio = true;
+    await NowPlaying.spokenAudio(true);
+  }
+
+  Future<void> _releaseAudio() async {
+    _hasAudio = false;
+    await NowPlaying.spokenAudio(false);
+  }
+
+  /// Gives the audio back to other apps once a pause has lasted.
+  void _releaseAudioLater() {
+    _audioTimer?.cancel();
+    _audioTimer = Timer(_holdAudio, () async {
+      if (_state == TtsState.playing) return;
+      // Its audio gone, a paused utterance would resume in silence.
+      if (_heldByEngine) {
+        _heldByEngine = false;
+        _run++;
+        await _engine.stop();
+      }
+      if (_state != TtsState.playing) await _releaseAudio();
+    });
   }
 
   Future<void> stop() async {
+    final run = ++_run;
+    _loading = false;
+    _audioTimer?.cancel();
+    _restartTimer?.cancel();
+    _heldByEngine = false;
     _setState(TtsState.stopped);
     _currentIndex = 0;
-    _resetWordProgress();
-    if (!isSupported) {
-      _paragraphs = [];
-      return;
-    }
-    await _stopCurrentUtterance();
-    await NowPlaying.spokenAudio(false);
+    _offset = 0;
+    _wordStart = -1;
+    if (!isSupported) return;
+    await _engine.stop();
+    if (run == _run) await _releaseAudio();
   }
 
+  /// ⏭: to the next sentence, or past the last one to the next text. Paused,
+  /// the voice stays paused there.
   Future<void> skipNext() async {
-    if (!isSupported) return;
-    if (_currentIndex < _paragraphs.length - 1) {
-      await _stopCurrentUtterance();
-      _currentIndex++;
-      _resetWordProgress();
-      _emitIndex(_currentIndex);
-      if (_state == TtsState.playing) {
-        await _speakCurrent();
+    if (_state == TtsState.stopped || _loading) return;
+    final starts = _sentences;
+    final at = sentenceAt(starts, _position);
+    if (at + 1 < starts.length) return _moveTo(_currentIndex, starts[at + 1]);
+    if (_currentIndex + 1 < _paragraphs.length) {
+      return _moveTo(_currentIndex + 1, 0);
+    }
+    final run = ++_run;
+    _heldByEngine = false;
+    await _engine.stop();
+    if (run != _run) return;
+    final grace = _Grace()..hold();
+    try {
+      if (await _goOn(run, skipped: true) && _state == TtsState.playing) {
+        unawaited(_play(run));
       }
-    } else if (_state != TtsState.stopped) {
-      await _stopCurrentUtterance();
-      _finishChapter(true);
+    } finally {
+      grace.letGo();
     }
   }
 
+  /// ⏮: to the start of the sentence, or the one before when it has hardly
+  /// begun.
   Future<void> skipPrevious() async {
-    if (!isSupported) return;
-    if (_currentIndex > 0) {
-      await _stopCurrentUtterance();
-      _currentIndex--;
-      _resetWordProgress();
-      _emitIndex(_currentIndex);
-      if (_state == TtsState.playing) {
-        await _speakCurrent();
-      }
-    }
+    if (_state == TtsState.stopped) return;
+    final starts = _sentences;
+    final at = sentenceAt(starts, _position);
+    // Where the platform reports no words, the time tells.
+    final begun = _wordsHeard == 0
+        ? _since.elapsed > const Duration(seconds: 3)
+        : _wordsHeard > 2;
+    if (begun) return _moveTo(_currentIndex, starts[at]);
+    if (at > 0) return _moveTo(_currentIndex, starts[at - 1]);
+    if (_currentIndex == 0) return _moveTo(0, 0);
+    return _moveTo(
+      _currentIndex - 1,
+      sentenceStarts(_paragraphs[_currentIndex - 1]).last,
+    );
   }
 
-  Future<void> jumpTo(int index) async {
-    if (!isSupported) return;
-    if (index >= 0 && index < _paragraphs.length) {
-      await _stopCurrentUtterance();
-      _currentIndex = index;
-      _resetWordProgress();
-      _emitIndex(_currentIndex);
-      if (_state == TtsState.playing) {
-        await _speakCurrent();
-      }
-    }
+  /// Moves the voice to a place in the text, speaking on if it was.
+  Future<void> _moveTo(int index, int offset) async {
+    final run = ++_run;
+    _loading = false;
+    _place(index, offset);
+    _emitPosition();
+    await _engine.stop();
+    if (run == _run && _state == TtsState.playing) unawaited(_play(run));
   }
 
-  Future<void> dispose() async {
-    _setState(TtsState.stopped);
-    if (!isSupported) {
-      _paragraphs = [];
-      _currentIndex = 0;
-      _resetWordProgress();
-      return;
+  /// Speaks [word] once in [language], for the book reader's lookup card,
+  /// unless the voice is reading.
+  Future<void> speakWord(String word, String language) async {
+    if (!isSupported || _state == TtsState.playing || word.isEmpty) return;
+    // A paused voice goes on after it from its place.
+    if (_state == TtsState.paused && !_loading) {
+      _run++;
+      _heldByEngine = false;
     }
-    await _flutterTts?.stop();
-    await NowPlaying.spokenAudio(false);
-    _paragraphs = [];
-    _currentIndex = 0;
-    _resetWordProgress();
+    if (_installed.isEmpty) _installed = await getVoices();
+    await _system.speak(
+      word,
+      voice: _voiceFor(language.isEmpty ? _language : language),
+      rate: 1,
+      pitch: 1,
+    );
   }
 
   /// Returns the same HTML with `data-tts-index` on every readable block,
@@ -607,9 +692,7 @@ class NovelTtsService {
     final doc = html_parser.parse(htmlContent);
     final body = doc.body;
     if (body == null) return (htmlContent, 0);
-    _wrapLooseRuns(body);
-
-    final blocks = _getLeafBlocks(body);
+    final blocks = speechBlocks(body);
     if (blocks.isEmpty) return (htmlContent, 0);
 
     for (int i = 0; i < blocks.length; i++) {
@@ -730,117 +813,17 @@ class NovelTtsService {
       }
     }
   }
-
-  /// Wraps the text a block holds beside other blocks or `<br>` breaks, run
-  /// by run, in `<span data-tts-run>` elements, which count as paragraphs.
-  /// Lines split by `<br>` and text between blocks are then read and
-  /// highlighted like any other paragraph, numbered the same way by
-  /// [extractParagraphs] and [highlightHtml].
-  void _wrapLooseRuns(dom.Element body) {
-    bool isBlockish(dom.Element e) =>
-        e.localName == 'br' ||
-        _blockTags.contains(e.localName) ||
-        e.attributes.containsKey('data-tts-run') ||
-        e.querySelector(_blockSelector) != null;
-    for (final parent in [body, ...body.querySelectorAll('*')]) {
-      final children = parent.nodes.toList();
-      final broken = children.any(
-        (n) => n is dom.Element && (n.localName == 'br' || isBlockish(n)),
-      );
-      if (!broken) continue;
-      var run = <dom.Node>[];
-      void flush() {
-        final nodes = run;
-        run = [];
-        if (nodes.every((n) => (n.text ?? '').trim().isEmpty)) return;
-        final span = dom.Element.tag('span')
-          ..attributes['data-tts-run'] = 'true';
-        parent.insertBefore(span, nodes.first);
-        for (final n in nodes) {
-          span.append(n);
-        }
-      }
-
-      for (final n in children) {
-        if (n is dom.Element && isBlockish(n)) {
-          flush();
-        } else if (n is dom.Text || n is dom.Element) {
-          run.add(n);
-        }
-      }
-      flush();
-    }
-  }
-
-  /// Return only "leaf" block elements — blocks that don't contain other
-  /// matching block children with text. This prevents a wrapper `<div>`
-  /// from being treated as a single paragraph covering the whole chapter.
-  List<dom.Element> _getLeafBlocks(dom.Element root) {
-    final all = root.querySelectorAll(_blockSelector);
-    final allSet = all.toSet();
-    final blocks = <dom.Element>[];
-    for (final el in all) {
-      final t = el.text.trim();
-      if (t.isEmpty) continue;
-      // Skip this element if it has a descendant block that also has text.
-      final childBlocks = el.querySelectorAll(_blockSelector);
-      final hasChildBlock = childBlocks.any(
-        (child) =>
-            child != el &&
-            allSet.contains(child) &&
-            child.text.trim().isNotEmpty,
-      );
-      if (!hasChildBlock) {
-        blocks.add(el);
-      }
-    }
-    return blocks;
-  }
 }
 
-/// [tag] (en-US, zh-Hans, zh_TW) as speech engines name languages: language
-/// and region, a Chinese script standing for its usual region.
-String speechLocale(String tag) {
-  final parts = tag.replaceAll('_', '-').split('-');
-  final language = parts.first.toLowerCase();
-  var region = parts
-      .skip(1)
-      .where((p) => p.length == 2 || (p.length == 3 && int.tryParse(p) != null))
-      .firstOrNull
-      ?.toUpperCase();
-  if (language == 'zh') {
-    region ??= parts.any((p) => p.toLowerCase() == 'hant') ? 'TW' : 'CN';
-  }
-  return region == null ? language : '$language-$region';
-}
+/// iOS background time, held while the voice is not heard yet.
+class _Grace {
+  Future<String?>? _task;
 
-/// The best of [voices] for [language], a [speechLocale]: an enhanced or
-/// premium voice, one of the language's own region first, or null to leave
-/// it to the system, which speaks a language with its compact voice. Hong
-/// Kong's voices speak Cantonese, so only zh-HK gets one.
-Map<String, String>? bestVoice(
-  List<Map<String, String>> voices,
-  String language,
-) {
-  final want = language.toLowerCase();
-  final base = want.split('-').first;
-  String locale(Map<String, String> v) =>
-      speechLocale(v['locale'] ?? '').toLowerCase();
-  int quality(Map<String, String> v) => switch (v['quality']) {
-    'premium' => 0,
-    'enhanced' => 1,
-    _ => 2,
-  };
-  int rank(Map<String, String> v) => (locale(v) == want ? 0 : 2) + quality(v);
-  return ([
-        for (final v in voices)
-          if (quality(v) < 2 &&
-              locale(v).split('-').first == base &&
-              (base != 'zh' || (locale(v) == 'zh-hk') == (want == 'zh-hk')))
-            v,
-      ]..sort((a, b) {
-        final r = rank(a).compareTo(rank(b));
-        return r != 0 ? r : '${a['name']}'.compareTo('${b['name']}');
-      }))
-      .firstOrNull;
+  void hold() => _task ??= beginIosBackgroundTask('read aloud');
+
+  void letGo() {
+    final task = _task;
+    _task = null;
+    if (task != null) unawaited(task.then(endIosBackgroundTask));
+  }
 }

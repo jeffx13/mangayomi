@@ -5616,13 +5616,13 @@ abstract class AppLocalizations {
   /// No description provided for @tts_previous.
   ///
   /// In en, this message translates to:
-  /// **'Previous paragraph'**
+  /// **'Previous sentence'**
   String get tts_previous;
 
   /// No description provided for @tts_next.
   ///
   /// In en, this message translates to:
-  /// **'Next paragraph'**
+  /// **'Next sentence'**
   String get tts_next;
 
   /// No description provided for @tts_error.
@@ -5684,12 +5684,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Create a Speech resource in the Azure portal; its free F0 tier covers 500,000 characters a month.'**
   String get tts_azure_help;
-
-  /// No description provided for @tts_azure_fallback.
-  ///
-  /// In en, this message translates to:
-  /// **'Azure voice unavailable, reading in Apple\'s voice: {message}'**
-  String tts_azure_fallback(String message);
 
   /// No description provided for @image_not_loaded.
   ///
@@ -11156,6 +11150,30 @@ abstract class AppLocalizations {
   /// **'End of chapter'**
   String get book_sleep_chapter_end;
 
+  /// No description provided for @book_read_from_here.
+  ///
+  /// In en, this message translates to:
+  /// **'Read aloud from here'**
+  String get book_read_from_here;
+
+  /// No description provided for @tts_back_to_voice.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the spoken text'**
+  String get tts_back_to_voice;
+
+  /// No description provided for @tts_voice_automatic.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic'**
+  String get tts_voice_automatic;
+
+  /// No description provided for @tts_voice_system.
+  ///
+  /// In en, this message translates to:
+  /// **'The system’s voice'**
+  String get tts_voice_system;
+
   /// No description provided for @book_voice.
   ///
   /// In en, this message translates to:
@@ -11227,6 +11245,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sample sentence'**
   String get speech_rule_sample;
+
+  /// No description provided for @speech_rule_silent.
+  ///
+  /// In en, this message translates to:
+  /// **'Not spoken'**
+  String get speech_rule_silent;
 
   /// No description provided for @speech_rule_sounds.
   ///

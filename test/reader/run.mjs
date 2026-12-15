@@ -148,6 +148,28 @@ ${filler(30)}
     },
 ])
 
+// One chapter of some 700 KB, which the page lays out in parts, with a short
+// line repeated all through it.
+const longChapter = xhtml('Long', `<h1>Long</h1>\n${filler(2000).split('\n')
+    .map((p, i) => i % 5 === 4 ? '<p>Yes.</p>' : `<p class="line-${'x'.repeat(250)}">${p.slice(3)}`).join('\n')}`)
+const makeLongEpub = () => zip([
+    { name: 'mimetype', text: 'application/epub+zip' },
+    {
+        name: 'META-INF/container.xml',
+        text: `<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>`,
+    },
+    {
+        name: 'content.opf',
+        text: `<?xml version="1.0" encoding="utf-8"?>
+<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id" xml:lang="en">
+<metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="id">long</dc:identifier>
+<dc:title>Long</dc:title><dc:language>en</dc:language></metadata>
+<manifest><item id="c1" href="c1.xhtml" media-type="application/xhtml+xml"/></manifest>
+<spine><itemref idref="c1"/></spine></package>`,
+    },
+    { name: 'c1.xhtml', text: longChapter },
+])
+
 const epub = makeEpub(false)
 const fixedEpub = makeEpub(true)
 // Chapter one runs over two files.
@@ -169,6 +191,7 @@ const server = createServer((req, res) => {
     if (path === '/book/test.epub') body = epub
     else if (path === '/book/fixed.epub') body = fixedEpub
     else if (path === '/book/merged.epub') body = mergedEpub
+    else if (path === '/book/long.epub') body = makeLongEpub()
     else if (path.startsWith('/reader/')) {
         const file = resolve(pageRoot, path.slice('/reader/'.length))
         if (file.startsWith(pageRoot + sep) && existsSync(file)) {

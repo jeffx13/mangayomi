@@ -409,7 +409,17 @@ extension _Chrome on BookReaderState {
               builder: (context, search, _) => _searchBar(colors, search),
             ),
           if (_speaking != null)
-            KeyedSubtree(key: _speechKey, child: _speechPanel()),
+            KeyedSubtree(
+              key: _speechKey,
+              child: ReadAloudBar(
+                colors: colors,
+                away: _voiceAway,
+                onFollow: () => unawaited(_call('ttsFollow')),
+                sleep: _sleep,
+                onSleep: _setSleep,
+                language: _speechLanguage,
+              ),
+            ),
         ],
       ),
     );
@@ -491,38 +501,6 @@ extension _Chrome on BookReaderState {
       ),
     );
   }
-
-  Widget _speechPanel() => Column(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      BookSpeechControls(
-        sleep: _sleep,
-        onSleep: _setSleep,
-        language: _speechLanguage,
-      ),
-      TtsPlayerBar(
-        key: ValueKey((_speaking, _speechRun)),
-        htmlContent: _speechHtml,
-        language: _speechLanguage,
-        startParagraph: () => _speechFrom,
-        onParagraphChanged: (i) {
-          final paragraphs = NovelTtsService.instance.paragraphs;
-          if (i >= 0 && i < paragraphs.length) {
-            unawaited(_call('ttsMark', [paragraphs[i]]));
-          }
-        },
-        onClose: () {
-          // The first close is the voice stopping at the section's end, which
-          // _readOn is handling; later ones are the user's Stop.
-          if (_readingOn) {
-            _readingOn = false;
-          } else {
-            _stopSpeech();
-          }
-        },
-      ),
-    ],
-  );
 
   /// Measures read aloud's panel, which the page then keeps its text above.
   void _measureSpeech() {

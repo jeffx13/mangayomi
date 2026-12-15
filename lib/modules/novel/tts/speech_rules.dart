@@ -76,6 +76,26 @@ class SpokenText {
     }
     return o > _original ? _original : o;
   }
+
+  /// The span of the original text that [start, end) in [text] stands for:
+  /// all of what a replacement replaced, for a word inside it.
+  (int, int) sourceRange(int start, int end) {
+    var last = end > text.length ? text.length : end;
+    for (var i = _steps.length - 1; i >= 0; i--) {
+      last = _steps[i].backEnd(last);
+    }
+    return (sourceOffset(start), last > _original ? _original : last);
+  }
+
+  /// The offset in [text] of [sourceOffset] in the original text: the start
+  /// of the replacement, for a place inside what it replaced.
+  int spokenOffset(int sourceOffset) {
+    var o = sourceOffset;
+    for (final step in _steps) {
+      o = step.forward(o);
+    }
+    return o > text.length ? text.length : o;
+  }
 }
 
 // The spans one rule replaced: [outStart, outEnd) in its output stands for
@@ -84,19 +104,39 @@ class _Step {
   _Step(this.outStart, this.outEnd, this.inStart, this.inEnd);
   final List<int> outStart, outEnd, inStart, inEnd;
 
-  int back(int o) {
-    var lo = 0, hi = outStart.length - 1, at = -1;
+  // The last span that starts at or before [o], or -1.
+  static int _find(List<int> starts, int o) {
+    var lo = 0, hi = starts.length - 1, at = -1;
     while (lo <= hi) {
       final mid = (lo + hi) >> 1;
-      if (outStart[mid] <= o) {
+      if (starts[mid] <= o) {
         at = mid;
         lo = mid + 1;
       } else {
         hi = mid - 1;
       }
     }
+    return at;
+  }
+
+  int back(int o) {
+    final at = _find(outStart, o);
     if (at < 0) return o;
     return o < outEnd[at] ? inStart[at] : o + inEnd[at] - outEnd[at];
+  }
+
+  /// [back] for the end of a span, exclusive: the end of what was replaced,
+  /// for an end inside a replacement.
+  int backEnd(int o) {
+    final at = _find(outStart, o - 1);
+    if (at < 0) return o;
+    return o - 1 < outEnd[at] ? inEnd[at] : o + inEnd[at] - outEnd[at];
+  }
+
+  int forward(int o) {
+    final at = _find(inStart, o);
+    if (at < 0) return o;
+    return o < inEnd[at] ? outStart[at] : o + outEnd[at] - inEnd[at];
   }
 }
 

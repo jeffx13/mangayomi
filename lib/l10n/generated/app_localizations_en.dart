@@ -3097,10 +3097,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tts_pause => 'Pause';
 
   @override
-  String get tts_previous => 'Previous paragraph';
+  String get tts_previous => 'Previous sentence';
 
   @override
-  String get tts_next => 'Next paragraph';
+  String get tts_next => 'Next sentence';
 
   @override
   String tts_error(String message) {
@@ -3140,11 +3140,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get tts_azure_help =>
       'Create a Speech resource in the Azure portal; its free F0 tier covers 500,000 characters a month.';
-
-  @override
-  String tts_azure_fallback(String message) {
-    return 'Azure voice unavailable, reading in Apple\'s voice: $message';
-  }
 
   @override
   String image_not_loaded(String name) {
@@ -6422,6 +6417,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get book_sleep_chapter_end => 'End of chapter';
 
   @override
+  String get book_read_from_here => 'Read aloud from here';
+
+  @override
+  String get tts_back_to_voice => 'Back to the spoken text';
+
+  @override
+  String get tts_voice_automatic => 'Automatic';
+
+  @override
+  String get tts_voice_system => 'The system’s voice';
+
+  @override
   String get book_voice => 'Voice';
 
   @override
@@ -6458,6 +6465,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get speech_rule_sample => 'Sample sentence';
+
+  @override
+  String get speech_rule_silent => 'Not spoken';
 
   @override
   String speech_rule_sounds(String text) {

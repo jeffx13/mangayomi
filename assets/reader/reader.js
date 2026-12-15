@@ -9,6 +9,7 @@ import './foliate/view.js'
 import { Overlayer } from './foliate/overlayer.js'
 import { FootnoteHandler } from './foliate/footnotes.js'
 import * as CFI from './foliate/epubcfi.js'
+import { CHUNK_ATTRIBUTE } from './foliate/section-chunks.js'
 
 const params = new URLSearchParams(location.search)
 const inApp = params.has('app')
@@ -327,10 +328,7 @@ const setOptions = (next = {}) => {
     applyGuide()
     applyStyles()
     // The read-aloud marks take the theme's colour.
-    if (ttsCache && (link !== options.theme.link || dark !== options.theme.dark)) {
-        const c = ttsCache
-        ttsMark(c.index, c.text, c.nth, c.wordStart, c.wordEnd)
-    }
+    if (ttsUnit && (link !== options.theme.link || dark !== options.theme.dark)) showVoice(true)
 }
 
 // ---------------------------------------------------------------------------
@@ -457,7 +455,7 @@ const open = async book => {
 const openBook = async ({ url, sections, title, language, position, textStart,
     annotations: list, options: next } = {}) => {
     kind = sections ? 'web' : 'book'
-    if (view) { view.close(); view.remove() }
+    if (view) { ttsClear(); view.close(); view.remove() }
     appliedStyles = null
     view = document.createElement('foliate-view')
     bookEl.replaceChildren(view)
@@ -479,7 +477,10 @@ const openBook = async ({ url, sections, title, language, position, textStart,
         sectionFraction = e.detail.fraction ?? 0
         lastReason = e.detail.reason ?? null
         relocations++
+        // A new layout moves the page too, but not away from the voice.
+        if (ttsAim && !ttsMoving && lastReason !== 'anchor') setAway(!aimShown())
     })
+    view.renderer.addEventListener('scroll', () => { if (!ttsMoving) movedAt = performance.now() })
     applyLayout()
     applyStyles()
 
@@ -712,6 +713,8 @@ const bindTouches = (target, doc) => {
     target.addEventListener('touchmove', e => onCurlMove(e, doc), { passive: false })
     target.addEventListener('touchend', () => onCurlEnd(doc, false), { passive: true })
     target.addEventListener('touchcancel', () => onCurlEnd(doc, true), { passive: true })
+    for (const type of ['touchstart', 'touchmove', 'touchend'])
+        target.addEventListener(type, () => { movedAt = performance.now() }, { passive: true })
 }
 
 const bindRetry = (doc, index) => {
@@ -733,7 +736,7 @@ const refill = async (doc, index) => {
     doc.head.append(...[...page.head.querySelectorAll('style')].map(n => doc.importNode(n, true)))
     doc.body.replaceChildren(...[...page.body.childNodes].map(n => doc.importNode(n, true)))
     textIndexes.delete(doc)
-    if (ttsCache?.doc === doc) ttsClear()
+    if (ttsUnit?.doc === doc) eraseVoice()
     markAlignment(doc)
     bindRetry(doc, index)
     drawSection(index)
@@ -741,12 +744,15 @@ const refill = async (doc, index) => {
 
 const frameOf = doc => doc.defaultView?.frameElement
 
-/** Converts [rect] from [doc]'s coordinates to this page's. */
+/** Converts [rect] from [doc]'s coordinates to this page's, where a page of a
+ * fixed-layout book is drawn scaled. */
 const outerRect = (doc, rect) => {
-    const frame = frameOf(doc)?.getBoundingClientRect() ?? { left: 0, top: 0 }
+    const frame = frameOf(doc)
+    const { left, top, width } = frame?.getBoundingClientRect() ?? { left: 0, top: 0 }
+    const scale = frame?.offsetWidth ? width / frame.offsetWidth : 1
     return {
-        left: frame.left + rect.left, right: frame.left + rect.right,
-        top: frame.top + rect.top, bottom: frame.top + rect.bottom,
+        left: left + rect.left * scale, right: left + rect.right * scale,
+        top: top + rect.top * scale, bottom: top + rect.bottom * scale,
     }
 }
 
@@ -804,6 +810,9 @@ let curlDrag = null
  * paginator ignored (locked, or the next section still rendering). */
 let relocations = 0
 
+/** When the reader last touched, turned or scrolled the page. */
+let movedAt = -Infinity
+
 /** [touch]'s place in this page, out of its section's frame. */
 const pagePoint = (doc, touch) => {
     const frame = frameOf(doc)?.getBoundingClientRect() ?? { left: 0, top: 0 }
@@ -859,6 +868,7 @@ const onCurlEnd = (doc, cancelled) => {
 /** Turns the page at once, under the app's curl. Resolves once the new page
  * is painted, with whether there was one. */
 const turnNow = async forward => {
+    movedAt = performance.now()
     hideMenu()
     if (forward && view.renderer.atEnd) {
         post('end')
@@ -880,8 +890,14 @@ const atEndThen = async go => {
     }
     await go()
 }
-const next = () => atEndThen(() => view.next())
-const prev = () => view.prev()
+const next = () => {
+    movedAt = performance.now()
+    return atEndThen(() => view.next())
+}
+const prev = () => {
+    movedAt = performance.now()
+    return view.prev()
+}
 const goLeft = () => view.book.dir === 'rtl' ? next() : prev()
 const goRight = () => view.book.dir === 'rtl' ? prev() : next()
 
@@ -1620,7 +1636,7 @@ const search = async (query, all = false) => {
 const GAP_TAGS = new Set(['p', 'div', 'li', 'ul', 'ol', 'dl', 'dd', 'dt', 'blockquote', 'pre', 'br', 'hr',
     'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'table', 'tr', 'td', 'th', 'caption', 'section', 'article', 'aside',
     'nav', 'header', 'footer', 'main', 'figure', 'figcaption', 'address', 'details', 'summary', 'body'])
-const SKIPPED_TAGS = new Set(['script', 'style', 'template'])
+const SKIPPED_TAGS = new Set(['script', 'style', 'template', 'noscript'])
 const UNSPOKEN_TAGS = new Set(['rt', 'rp', 'figcaption', 'figure', 'aside'])
 const UNSPOKEN_TYPES = new Set(['noteref', 'backlink', 'pagebreak', 'footnote', 'footnotes', 'endnote',
     'endnotes', 'rearnote', 'sidebar'])
@@ -1628,8 +1644,8 @@ const UNSPOKEN_ROLES = new Set(['doc-noteref', 'doc-backlink', 'doc-pagebreak', 
     'doc-endnote', 'doc-endnotes'])
 const OPS = 'http://www.idpf.org/2007/ops'
 
-/** Whether read aloud skips [el] and what is in it; the app's speakableHtml
- * applies the same list. */
+/** Whether read aloud skips [el] and what is in it; the app applies the same
+ * list (section_text.dart). */
 const unspoken = el => UNSPOKEN_TAGS.has(el.localName)
     || (el.getAttribute('epub:type') ?? el.getAttributeNS(OPS, 'type') ?? '')
         .split(/\s+/).some(w => UNSPOKEN_TYPES.has(w))
@@ -1739,9 +1755,20 @@ const textFrom = (doc, container, offset) => {
 
 const TTS_MARK = 'mg-tts'
 const TTS_WORD = 'mg-tts-word'
-// The unit marked last, and the word in it.
-let ttsCache = null
-let ttsScrolling = false
+/** Where the voice is, as the app said last: ttsMark's arguments. */
+let ttsAt = null
+/** The unit marked: { doc, overlayer, at, from, theme, word }. */
+let ttsUnit = null
+/** The first spoken word, or the unit's first character, where last marked. */
+let ttsAim = null
+/** The reader turned the page away from the voice, which then goes on without
+ * it, until its place is on the screen again or the app calls ttsFollow. */
+let ttsAway = false
+/** The page is being moved to the voice. */
+let ttsMoving = false
+/** The unit that was not on the page even after going there: not looked for
+ * again at its every word. */
+let ttsLost = null
 
 /** The word as a stronger mark: the link colour, nearly solid, multiplied
  * into dark text on a light page and screened into light text on a dark one. */
@@ -1752,81 +1779,186 @@ const drawWord = (rects, o) => {
     return g
 }
 
-/** Whether [range]'s start is on the screen, or has no box to place. */
+/** Whether some of [range], a word that may be hyphenated across two pages, is
+ * on the screen, or it has no box to place. A fixed-layout book keeps pages
+ * ready, hidden, that are not. */
 const onScreen = (doc, range) => {
-    const rect = [...range.getClientRects()].find(r => r.width || r.height)
-    if (!rect) return true
-    const r = outerRect(doc, rect)
-    const x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2
-    return x >= 0 && x < innerWidth && y >= options.insets.top && y < innerHeight - options.insets.bottom
+    if (!frameOf(doc)?.getClientRects().length
+        || !view.renderer.getContents().some(c => c.doc === doc)) return false
+    const rects = [...range.getClientRects()].filter(r => r.width || r.height)
+    return !rects.length || rects.some(rect => {
+        const r = outerRect(doc, rect)
+        const x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2
+        return x >= 0 && x < innerWidth && y >= options.insets.top && y < innerHeight - options.insets.bottom
+    })
 }
 
-/** Marks the [nth] occurrence of the unit [text] in section [index] and, when
- * [wordStart, wordEnd) is given, the word in it, then brings it into view:
- * the page holding it when paged, a scroll only when it is off the screen
- * when scrolled. Returns false, with nothing marked, if the section is not
- * loaded or has no such text. */
-const ttsMark = (index, text, nth = 0, wordStart = -1, wordEnd = -1) => {
-    const content = view?.renderer?.getContents().find(c => c.index === index)
-    const { doc, overlayer } = content ?? {}
-    if (!overlayer || !text) {
-        ttsClear()
-        return false
+const aimShown = () => !!ttsAim && onScreen(ttsAim.startContainer.ownerDocument, ttsAim)
+
+const setAway = away => {
+    if (away === ttsAway) return
+    ttsAway = away
+    post('ttsAway', { away })
+}
+
+/** Whether the page may move with the voice: not while the reader is moving it,
+ * or picking or looking up words on it. */
+const mayFollow = () => !ttsAway && !ttsMoving && performance.now() - movedAt > 800
+    && !lookup && menu.hidden && note.hidden
+
+/** Where the unit [text] is in the text [found] of a document: { from, sure },
+ * or null. It is [start] characters into its section, unless the document
+ * holds only a chunk of a long one; [before], the text it follows, then tells
+ * it from the same words elsewhere. */
+const findUnit = (found, [, text, start, before]) => {
+    const all = found.text
+    if (all.startsWith(before + text, start - before.length)) return { from: start, shared: Infinity, sure: true }
+    let best = null
+    for (let at = all.indexOf(text); at >= 0; at = all.indexOf(text, at + 1)) {
+        let shared = 0
+        while (shared < before.length && shared < at
+            && all[at - 1 - shared] === before[before.length - 1 - shared]) shared++
+        if (!best || shared > best.shared
+            || (shared === best.shared && Math.abs(at - start) < Math.abs(best.from - start)))
+            best = { from: at, shared, sure: shared >= Math.min(20, before.length, at) }
     }
-    let c = ttsCache
+    return best
+}
+
+const isChunk = doc => !!doc.querySelector(`[${CHUNK_ATTRIBUTE}]`)
+const sameUnit = (a, b) => [0, 1, 2].every(i => a?.[i] === b?.[i])
+
+/** The unit in the documents on the page: { doc, overlayer, from }, or null. */
+const unitOnPage = at => {
+    let best = null
+    for (const { index, doc, overlayer } of view.renderer.getContents()) {
+        if (index !== at[0] || !overlayer) continue
+        const here = findUnit(textIndexOf(doc), at)
+        if (here && (here.sure || !isChunk(doc)) && !(best?.shared >= here.shared))
+            best = { doc, overlayer, ...here }
+    }
+    return best
+}
+
+const eraseVoice = () => {
+    ttsUnit = null
+    for (const { overlayer } of view?.renderer?.getContents() ?? []) {
+        overlayer?.remove(TTS_MARK)
+        overlayer?.remove(TTS_WORD)
+    }
+}
+
+/** Moves the page with [move], then marks the voice there, or goes after it
+ * when it went on to another unit meanwhile. */
+const moveToVoice = async move => {
+    const at = ttsAt
+    ttsMoving = true
+    try {
+        await move()
+        // The move's own scroll event comes with the next frame.
+        await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))
+    } catch (e) {
+        report('read aloud', e)
+    }
+    ttsMoving = false
+    if (ttsAt) showVoice(sameUnit(ttsAt, at))
+}
+
+/** Marks the unit and the word at [ttsAt] and brings them into view, unless
+ * the page was already [moved] there: the page with the word when paged, and
+ * when scrolled only once it is off the screen. False when the unit is not on
+ * the page, whose section, or chunk of it, is then opened. */
+const showVoice = (moved = false) => {
+    // Not before the book is open: the page may have been loaded again.
+    if (!view?.renderer) return false
+    const at = ttsAt
+    const [index, text, , , wordStart, wordEnd] = at
     const theme = `${options.theme.link}${options.theme.dark}`
-    if (!(c && c.doc === doc && c.overlayer === overlayer && c.index === index && c.text === text
-        && c.nth === nth && c.theme === theme)) {
-        ttsClear()
-        const found = textIndexOf(doc)
-        let from = -1
-        for (let n = 0, i = 0; n <= nth; n++) {
-            const at = found.text.indexOf(text, i)
-            if (at < 0) break
-            from = at
-            i = at + text.length
+    let u = ttsUnit
+    if (!(u && u.theme === theme && sameUnit(u.at, at)
+        && view.renderer.getContents().some(c => c.doc === u.doc && c.overlayer === u.overlayer))) {
+        eraseVoice()
+        const here = text ? unitOnPage(at) : null
+        if (!here) {
+            const loaded = view.renderer.getContents().filter(c => c.index === index)
+            if (moved) ttsLost = at
+            else if (text && !sameUnit(ttsLost, at) && mayFollow()
+                && (!loaded.length || loaded.some(c => isChunk(c.doc)))) {
+                const place = doc => {
+                    const found = textIndexOf(doc)
+                    const there = findUnit(found, at)
+                    return there && (there.sure || !isChunk(doc))
+                        ? textRange(doc, found, there.from, there.from + 1) : null
+                }
+                moveToVoice(async () => {
+                    // In another chunk, unless the section has no such text.
+                    if (loaded.length && !place(await view.book.sections[index].createDocument())) return
+                    await view.renderer.goTo({ index, anchor: place })
+                })
+            }
+            return false
         }
-        if (from < 0) return false
         try {
-            overlayer.add(TTS_MARK, textRange(doc, found, from, from + text.length),
+            here.overlayer.add(TTS_MARK, textRange(here.doc, textIndexOf(here.doc), here.from, here.from + text.length),
                 Overlayer.highlight, { color: options.theme.link })
         } catch (e) {
             report('read aloud', e)
             return false
         }
-        c = ttsCache = { doc, overlayer, index, text, nth, theme, from, word: null }
+        u = ttsUnit = { ...here, at, theme, word: null }
     }
-    const hasWord = wordStart >= 0 && wordEnd > wordStart
-    const word = hasWord ? `${wordStart}:${wordEnd}` : null
-    c.wordStart = wordStart
-    c.wordEnd = wordEnd
+    const { doc, overlayer, from } = u
     const found = textIndexOf(doc)
-    if (word !== c.word) {
-        c.word = word
+    const end = Math.min(wordEnd, text.length)
+    const word = wordStart >= 0 && end > wordStart
+        ? textRange(doc, found, from + wordStart, from + end) : null
+    const key = word && `${wordStart}:${end}`
+    if (key !== u.word) {
+        u.word = key
         overlayer.remove(TTS_WORD)
-        if (hasWord) {
-            const end = Math.min(wordEnd, text.length)
-            if (wordStart < end) overlayer.add(TTS_WORD, textRange(doc, found, c.from + wordStart, c.from + end),
-                drawWord, { color: options.theme.link })
-        }
+        if (word) overlayer.add(TTS_WORD, word, drawWord, { color: options.theme.link })
     }
-    const aim = hasWord && wordStart < text.length
-        ? textRange(doc, found, c.from + wordStart, c.from + Math.min(wordEnd, text.length))
-        : textRange(doc, found, c.from, c.from + 1)
-    if (!ttsScrolling && !onScreen(doc, aim)) {
-        ttsScrolling = true
-        Promise.resolve(view.renderer.scrollToAnchor?.(aim, false))
-            .catch(e => report('read aloud', e))
-            .finally(() => { ttsScrolling = false })
+    ttsAim = word ?? textRange(doc, found, from, from + 1)
+    if (onScreen(doc, ttsAim)) setAway(false)
+    else if (!moved && mayFollow()) {
+        const aim = ttsAim
+        moveToVoice(async () => {
+            const r = view.renderer
+            // Scrolled to in a section preloaded beside the page's own, the
+            // place would still be reported as in that one.
+            const own = r.getContents().find(c => c.index === r.primaryIndex)?.doc === doc
+            if (own) await r.scrollToAnchor?.(aim, false)
+            else await r.goTo({ index, anchor: aim })
+            // Scrolled, with some lines before it, clear of the faded edge. The
+            // end of the book or chapter has them already.
+            if (r.scrolled && r.scrollProp === 'scrollTop') {
+                const above = outerRect(doc, aim.getBoundingClientRect()).top - options.insets.top
+                r.containerPosition -= Math.max(0, innerHeight * 0.15 - above)
+            }
+        })
     }
     return true
 }
+
+/** Marks the voice at the unit [text], which is [start] characters into
+ * section [index] after the text [before], and at [wordStart, wordEnd) in it
+ * when given; see showVoice. */
+const ttsMark = (index, text, start = 0, before = '', wordStart = -1, wordEnd = -1) => {
+    ttsAt = [index, text, start, before, wordStart, wordEnd]
+    return showVoice()
+}
+/** Brings the page back to the voice, to go along with it again. */
+const ttsFollow = () => {
+    setAway(false)
+    movedAt = -Infinity
+    ttsLost = null
+    return !!ttsAt && showVoice()
+}
 const ttsClear = () => {
-    ttsCache = null
-    for (const { overlayer } of view.renderer.getContents()) {
-        overlayer?.remove(TTS_MARK)
-        overlayer?.remove(TTS_WORD)
-    }
+    ttsAt = ttsAim = ttsLost = null
+    ttsMoving = false
+    setAway(false)
+    eraseVoice()
 }
 /** The start of what is on the screen, to read aloud from. */
 const textAt = () => {
@@ -1873,7 +2005,7 @@ globalThis.reader = {
     },
     toggleBookmark,
     details,
-    ttsMark, ttsClear, textAt,
+    ttsMark, ttsFollow, ttsClear, textAt,
     // For the page tests: how many times a section's text has been indexed.
     ttsStats: () => ({ indexes: textIndexBuilds }),
     // A section's HTML, to read aloud books the app can't unzip.

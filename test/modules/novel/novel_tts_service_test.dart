@@ -1,11 +1,76 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/modules/novel/tts/novel_tts_service.dart';
+import 'package:mangayomi/modules/novel/tts/speech_engine.dart';
+import 'package:mangayomi/modules/novel/tts/speech_rules.dart';
+import 'package:mangayomi/modules/novel/tts/system_speech_engine.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
+
+/// An engine that says nothing until told how each utterance went.
+class FakeEngine implements SpeechEngine {
+  final spoken = <({String text, int from, double rate})>[];
+  bool holds = true;
+  Object? failure;
+  Completer<bool>? _live;
+  void Function(int, int)? _word;
+
+  bool get speaking => _live != null;
+
+  /// The words heard, each by its place in the text given.
+  void hear(String word, [int after = 0]) {
+    final at = spoken.last.text.indexOf(word, after);
+    _word!(at, at + word.length);
+  }
+
+  /// The utterance ends by itself, or cut off by the system.
+  void end({bool whole = true}) {
+    final live = _live;
+    _live = null;
+    live?.complete(whole);
+  }
+
+  @override
+  Future<bool> speak(
+    String text, {
+    int from = 0,
+    required String voice,
+    required double rate,
+    required double pitch,
+    void Function(int start, int end)? onWord,
+  }) async {
+    if (failure != null) throw failure!;
+    end(whole: false);
+    spoken.add((text: text, from: from, rate: rate));
+    _word = onWord;
+    return (_live = Completer<bool>()).future;
+  }
+
+  @override
+  Future<bool> pause() async => holds && speaking;
+  @override
+  Future<bool> resume() async => holds && speaking;
+  @override
+  Future<void> stop() async => end(whole: false);
+  @override
+  void prepare(
+    List<String> upcoming, {
+    required String voice,
+    required double rate,
+    required double pitch,
+  }) {}
+}
+
+Future<void> settle() => Future<void>.delayed(Duration.zero);
 
 void main() {
   final binding = TestWidgetsFlutterBinding.ensureInitialized();
   final tts = NovelTtsService.instance;
+  void plugin(Future<Object?> Function(MethodCall call)? handler) => binding
+      .defaultBinaryMessenger
+      .setMockMethodCallHandler(const MethodChannel('flutter_tts'), handler);
 
   group('paragraphs', () {
     test('a <br> and text beside blocks each make a paragraph', () {
@@ -56,30 +121,275 @@ void main() {
     });
   });
 
-  group('voice choice', () {
-    test('a language as speech engines name it', () {
-      expect(speechLocale('en'), 'en');
-      expect(speechLocale('en_us'), 'en-US');
-      expect(speechLocale('zh'), 'zh-CN');
-      expect(speechLocale('zh-Hant'), 'zh-TW');
-      expect(speechLocale('zh-Hans-CN'), 'zh-CN');
-      expect(speechLocale('es-419'), 'es-419');
+  group('reading', () {
+    late FakeEngine engine;
+    late NovelTtsService tts;
+    late List<(int, int, int)> places;
+    setUp(() {
+      // Read aloud is off on Linux, which has no engine.
+      debugPlatformOverride = TargetPlatform.windows;
+      plugin((_) async => null);
+      engine = FakeEngine();
+      tts = NovelTtsService(engine: engine);
+      places = [];
+      tts.paragraphIndexStream.listen((i) => places.add((i, 0, 0)));
+      tts.wordProgressStream.listen(
+        (w) => places.add((w.paragraphIndex, w.startOffset, w.endOffset)),
+      );
+    });
+    tearDown(() async {
+      await tts.stop();
+      plugin(null);
+      debugPlatformOverride = null;
     });
 
-    test('the best installed voice: its region, then its quality', () {
-      expect(bestVoice(_voices, 'en-US')?['name'], 'Ava');
-      expect(bestVoice(_voices, 'en-GB')?['name'], 'Daniel');
-      expect(bestVoice(_voices, 'en')?['name'], 'Ava');
-      expect(bestVoice(_voices, 'zh-CN')?['name'], 'Tingting');
-      expect(bestVoice(_voices, 'zh-TW')?['name'], 'Meijia');
-      expect(bestVoice(_voices, 'zh-HK')?['name'], 'Sinji');
-      // A compact voice is left to the system, which picks its own.
-      expect(bestVoice(_voices, 'fr-FR'), isNull);
+    Future<void> start(
+      List<String> paragraphs, {
+      int index = 0,
+      int offset = 0,
+      Object? id,
+    }) async {
+      await tts.start(
+        SpeechPart(paragraphs, index: index, offset: offset, id: id),
+      );
+      await settle();
+    }
+
+    String lastSpoken() =>
+        engine.spoken.last.text.substring(engine.spoken.last.from);
+
+    test('goes through the paragraphs, then on to the next part', () async {
+      final asked = <bool>[];
+      final next = Completer<SpeechPart?>();
+      tts.onEnd = (skipped) {
+        asked.add(skipped);
+        return next.future;
+      };
+      await start(['One.', 'Two.'], id: 1);
+      engine.end();
+      await settle();
+      expect(lastSpoken(), 'Two.');
+      engine.end();
+      await settle();
+      expect(asked, [false]);
+      expect(tts.state, TtsState.playing);
+      expect(tts.part?.id, 1);
+      next.complete(const SpeechPart(['Three.'], id: 2));
+      await settle();
+      expect(lastSpoken(), 'Three.');
+      expect(tts.part?.id, 2);
+      expect(places, [(0, 0, 0), (1, 0, 0), (0, 0, 0)]);
+      tts.onEnd = (_) async => null;
+      engine.end();
+      await settle();
+      expect(tts.state, TtsState.stopped);
+      expect(tts.part, isNull);
+    });
+
+    test('a stop, or another start, while starting leaves one voice', () async {
+      final first = tts.start(const SpeechPart(['One.']));
+      final stopped = tts.stop();
+      await Future.wait([first, stopped]);
+      await settle();
+      expect(engine.spoken, isEmpty);
+      expect(tts.state, TtsState.stopped);
+
+      unawaited(tts.start(const SpeechPart(['Two.'])));
+      await start(['Three.']);
+      expect(engine.spoken.single.text, 'Three.');
+    });
+
+    test('what a stop overtakes cannot bring the voice back', () async {
+      final next = Completer<SpeechPart?>();
+      tts.onEnd = (_) => next.future;
+      await start(['One.']);
+      engine.end();
+      await settle();
+      await tts.stop();
+      next.complete(const SpeechPart(['Two.']));
+      await settle();
+      expect(engine.spoken.single.text, 'One.');
+      expect(tts.state, TtsState.stopped);
+    });
+
+    test('a next part that fails to load pauses; play asks again', () async {
+      final errors = <String>[];
+      final sub = tts.errorStream.listen(errors.add);
+      final asked = <bool>[];
+      tts.onEnd = (skipped) async {
+        asked.add(skipped);
+        if (asked.length < 3) throw 'offline';
+        return const SpeechPart(['Two.']);
+      };
+      await start(['One.']);
+      engine.end();
+      await settle();
+      expect((tts.state, tts.part != null), (TtsState.paused, true));
+      await tts.resume();
+      await settle();
+      expect(errors, ['offline', 'offline']);
+      expect(tts.state, TtsState.paused);
+      expect(engine.spoken.length, 1);
+      await tts.resume();
+      await settle();
+      await sub.cancel();
+      expect((tts.state, lastSpoken()), (TtsState.playing, 'Two.'));
+      // Only the starts of the parts are places to show.
+      expect(places, [(0, 0, 0), (0, 0, 0)]);
+    });
+
+    test('⏭ steps a sentence at a time, as often as pressed', () async {
+      await start(['One here. Two there. Three.', 'Four.']);
+      engine.hear('One');
+      unawaited(tts.skipNext());
+      unawaited(tts.skipNext());
+      await settle();
+      expect(lastSpoken(), 'Three.');
+      expect(engine.spoken.length, 2);
+      await tts.skipNext();
+      await settle();
+      expect((tts.currentIndex, lastSpoken()), (1, 'Four.'));
+    });
+
+    test('⏮ starts the sentence over, then goes back one', () async {
+      await start(['One. Two.', 'Three is the third one.']);
+      await tts.skipNext();
+      await tts.skipNext();
+      await settle();
+      for (final w in ['Three', 'is', 'the']) {
+        engine.hear(w);
+      }
+      await tts.skipPrevious();
+      await settle();
+      expect((tts.currentIndex, engine.spoken.last.from), (1, 0));
+      await tts.skipPrevious();
+      await settle();
+      expect((tts.currentIndex, lastSpoken()), (0, 'Two.'));
+      await tts.skipPrevious();
+      await tts.skipPrevious();
+      await settle();
+      expect((tts.currentIndex, lastSpoken()), (0, 'One. Two.'));
+    });
+
+    test('paused, ⏭ past the end opens the next part paused', () async {
+      tts.onEnd = (skipped) async => SpeechPart(['Two.'], id: skipped);
+      await start(['One.']);
+      await tts.pause();
+      await tts.skipNext();
+      await settle();
+      expect((tts.state, tts.part?.id), (TtsState.paused, true));
+      expect(engine.spoken.length, 1);
+      await tts.resume();
+      await settle();
+      expect(lastSpoken(), 'Two.');
+    });
+
+    test('a held pause goes on where it was', () async {
+      await start(['One two.', 'Three.']);
+      engine.hear('two');
+      await tts.pause();
+      expect(tts.state, TtsState.paused);
+      await tts.resume();
+      await settle();
+      expect(engine.spoken.length, 1);
+      engine.end();
+      await settle();
+      expect(lastSpoken(), 'Three.');
+    });
+
+    test('a pause the engine cannot hold speaks on from the word', () async {
+      engine.holds = false;
+      await start(['One two three.']);
+      engine.hear('two');
+      await tts.pause();
+      expect(engine.speaking, isFalse);
+      await tts.resume();
+      await settle();
+      expect(lastSpoken(), 'two three.');
+    });
+
+    test('a new speed speaks on from the current word', () async {
+      await start(['One two three.']);
+      engine.hear('two');
+      tts.setSpeed(1.5);
+      tts.setSpeed(2);
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      expect(engine.spoken.length, 2);
+      expect((lastSpoken(), engine.spoken.last.rate), ('two three.', 2));
+      // While paused, it waits for play.
+      engine.hear('three');
+      await tts.pause();
+      tts.setSpeed(1);
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      expect(engine.spoken.length, 2);
+      await tts.resume();
+      await settle();
+      expect((lastSpoken(), engine.spoken.last.rate), ('three.', 1));
+      // A text started with it is not started over.
+      tts.setSpeed(2);
+      await start(['Four.']);
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      expect(engine.spoken.length, 4);
+    });
+
+    testWidgets('a long pause lets go of the audio and speaks on after it', (
+      tester,
+    ) async {
+      unawaited(tts.start(const SpeechPart(['One two three.'])));
+      await tester.pump();
+      engine.hear('two');
+      unawaited(tts.pause());
+      await tester.pump(const Duration(seconds: 29));
+      expect(engine.speaking, isTrue);
+      await tester.pump(const Duration(seconds: 2));
+      expect(engine.speaking, isFalse);
+      expect(tts.state, TtsState.paused);
+      unawaited(tts.resume());
+      await tester.pump();
+      expect(lastSpoken(), 'two three.');
+      unawaited(tts.stop());
+      await tester.pump();
+    });
+
+    test('the system cutting the voice off pauses it', () async {
+      await start(['One two.']);
+      engine.hear('two');
+      engine.end(whole: false);
+      await settle();
+      expect(tts.state, TtsState.paused);
+      await tts.resume();
+      await settle();
+      expect(lastSpoken(), 'two.');
+    });
+
+    test('an engine that fails is reported and stops the voice', () async {
+      final errors = <String>[];
+      final sub = tts.errorStream.listen(errors.add);
+      engine.failure = const SpeechEngineError('no engine');
+      await start(['One.']);
+      await sub.cancel();
+      expect(errors, ['no engine']);
+      expect(tts.state, TtsState.stopped);
+    });
+
+    test('rules change what is said, not what is marked', () async {
+      tts.setRules([const SpeechRule(find: 'Dr.', replace: 'Doctor')]);
+      await start(['Dr. Li ran.'], offset: 4);
+      expect(lastSpoken(), 'Li ran.');
+      engine.hear('Li');
+      engine.hear('ran');
+      await settle();
+      expect(places, [(0, 4, 6), (0, 4, 6), (0, 7, 10)]);
+      // Nothing to say is passed over.
+      tts.setRules([const SpeechRule(find: 'One.', replace: '')]);
+      await start(['One.', 'Two.']);
+      expect(lastSpoken(), 'Two.');
     });
   });
 
-  group('voice', () {
-    final calls = <String>[];
+  group('the system voices', () {
+    final calls = <(String, Object?)>[];
+    late SystemSpeechEngine engine;
 
     Future<void> platform(String method, [Object? arguments]) =>
         binding.defaultBinaryMessenger.handlePlatformMessage(
@@ -91,94 +401,105 @@ void main() {
         );
 
     setUp(() {
-      // Read aloud is off on Linux, which has no engine; the channel is mocked.
       debugPlatformOverride = TargetPlatform.windows;
       calls.clear();
-      binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        const MethodChannel('flutter_tts'),
-        (call) async {
-          calls.add(call.method);
-          return 1;
-        },
-      );
+      engine = SystemSpeechEngine();
+      plugin((call) async {
+        calls.add((call.method, call.arguments));
+        if (call.method != 'getVoices') return 1;
+        return [
+          {'name': 'Lili', 'locale': 'zh-CN', 'quality': 'default'},
+          {'name': 'Tingting', 'locale': 'zh-CN', 'quality': 'enhanced'},
+        ];
+      });
     });
-
-    tearDown(() async {
-      await tts.stop();
-      await platform('speak.onCancel'); // what the platform sends back
-      binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        const MethodChannel('flutter_tts'),
-        null,
-      );
+    tearDown(() {
+      plugin(null);
       debugPlatformOverride = null;
     });
 
-    test('an engine error is reported and stops the voice', () async {
-      await tts.speak('<p>One</p>');
-      final errors = <String>[];
-      final sub = tts.errorStream.listen(errors.add);
-      await platform('speak.onError', 'no engine');
-      await Future<void>.delayed(Duration.zero);
-      await sub.cancel();
-      expect(errors, ['no engine']);
-      expect(tts.state, TtsState.stopped);
-    });
+    List<String> said() => [
+      for (final (method, text) in calls)
+        if (method == 'speak') '$text',
+    ];
+    Future<bool> speak(String text, {void Function(int, int)? onWord}) =>
+        engine.speak(text, voice: '', rate: 1, pitch: 1, onWord: onWord);
 
-    test('stop does not move the reader to the first paragraph', () async {
-      await tts.speak('<p>One</p><p>Two</p>', startIndex: 1);
-      final indexes = <int>[];
-      final sub = tts.paragraphIndexStream.listen(indexes.add);
-      await tts.stop();
-      await Future<void>.delayed(Duration.zero);
-      await sub.cancel();
-      expect(indexes, isEmpty);
-    });
-
-    test('speaks with the best voice for its language', () async {
-      Object? voice;
-      binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        const MethodChannel('flutter_tts'),
-        (call) async {
-          calls.add(call.method);
-          if (call.method == 'getVoices') return _voices;
-          if (call.method == 'setVoice') voice = call.arguments;
-          return 1;
-        },
-      );
-      await tts.setLanguage('zh');
+    test('read in the best voice for the language', () async {
+      final tts = NovelTtsService(engine: engine)..setLanguage('zh');
       await tts.speak('<p>一</p>');
-      expect(calls, containsAllInOrder(['setLanguage', 'setVoice', 'speak']));
-      expect((voice as Map)['name'], 'Tingting');
-      await tts.setLanguage(null);
+      await settle();
+      final methods = [for (final (method, _) in calls) method];
+      expect(methods, containsAllInOrder(['setLanguage', 'setVoice', 'speak']));
+      final voice = calls.firstWhere((c) => c.$1 == 'setVoice').$2 as Map;
+      expect(voice['name'], 'Tingting');
+      unawaited(tts.stop());
     });
 
-    test('a short paragraph skipped to still ends on its own', () async {
-      await tts.speak('<p>One</p><p>* * *</p><p>Three</p>');
-      await tts.skipNext();
-      expect(tts.currentIndex, 1);
-      await platform('speak.onCancel'); // the skipped utterance's
-      await platform('speak.onComplete'); // the short one's
-      expect(tts.currentIndex, 2);
-      expect(tts.state, TtsState.playing);
+    test('the next text waits for the last one to end', () async {
+      final first = speak('One.');
+      await settle();
+      final second = speak('Two.');
+      await settle();
+      expect(await first, isFalse);
+      expect(said(), ['One.']);
+      // The stopped text's end is not the next one's.
+      await platform('speak.onCancel');
+      await settle();
+      expect(said(), ['One.', 'Two.']);
+      await platform('speak.onComplete');
+      expect(await second, isTrue);
+    });
+
+    test('a platform that reports no end holds nothing up', () async {
+      unawaited(speak('One.'));
+      await settle();
+      unawaited(speak('Two.'));
+      await Future<void>.delayed(const Duration(milliseconds: 350));
+      expect(said(), ['One.', 'Two.']);
+    });
+
+    test('words are placed in the text, also in what is left of it', () async {
+      final words = <(int, int)>[];
+      final done = engine.speak(
+        'One two three.',
+        from: 4,
+        voice: '',
+        rate: 1,
+        pitch: 1,
+        onWord: (start, end) => words.add((start, end)),
+      );
+      await settle();
+      Future<void> word(String text, int start, int end) =>
+          platform('speak.onProgress', {
+            'text': text,
+            'start': '$start',
+            'end': '$end',
+            'word': text.substring(start, end),
+          });
+      await word('two three.', 0, 3);
+      await word('One', 0, 3); // another utterance's
+      await word('three.', 0, 5); // Android, resumed at "three"
+      expect(words, [(4, 7), (8, 13)]);
+      await platform('speak.onComplete');
+      expect(await done, isTrue);
+    });
+
+    test("speeds are the platform's own rates", () {
+      double rate(TargetPlatform platform, double speed) {
+        debugDefaultTargetPlatformOverride = platform;
+        final rate = SystemSpeechEngine.platformRate(speed);
+        debugDefaultTargetPlatformOverride = null;
+        return rate;
+      }
+
+      const ios = TargetPlatform.iOS;
+      expect(rate(ios, 1), 0.5);
+      // Apple's scale runs to four times the normal pace, not twice.
+      expect(rate(ios, 2), closeTo(0.68, 0.01));
+      expect([rate(ios, 0.2), rate(ios, 9)], [0, 1]);
+      expect(rate(TargetPlatform.android, 1.5), 0.75);
+      expect(rate(TargetPlatform.windows, 1.5), 1);
     });
   });
 }
-
-Map<String, String> _voice(String name, String locale, String quality) => {
-  'name': name,
-  'locale': locale,
-  'quality': quality,
-  'identifier': 'com.apple.voice.$quality.$locale.$name',
-};
-
-final _voices = [
-  _voice('Albert', 'en-US', 'default'),
-  _voice('Daniel', 'en-GB', 'premium'),
-  _voice('Evan', 'en-US', 'enhanced'),
-  _voice('Ava', 'en-US', 'premium'),
-  _voice('Sinji', 'zh-HK', 'premium'),
-  _voice('Tingting', 'zh-CN', 'enhanced'),
-  _voice('Lili', 'zh-CN', 'default'),
-  _voice('Meijia', 'zh-TW', 'premium'),
-  _voice('Thomas', 'fr-FR', 'default'),
-];

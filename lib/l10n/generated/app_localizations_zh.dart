@@ -2990,10 +2990,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get tts_pause => '暂停';
 
   @override
-  String get tts_previous => '上一段';
+  String get tts_previous => '上一句';
 
   @override
-  String get tts_next => '下一段';
+  String get tts_next => '下一句';
 
   @override
   String tts_error(String message) {
@@ -3032,11 +3032,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get tts_azure_help => '在 Azure 门户创建语音资源；免费的 F0 层每月含 500,000 个字符。';
-
-  @override
-  String tts_azure_fallback(String message) {
-    return 'Azure 语音不可用，改用 Apple 语音朗读：$message';
-  }
 
   @override
   String image_not_loaded(String name) {
@@ -6162,6 +6157,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get book_sleep_chapter_end => '本章结束时';
 
   @override
+  String get book_read_from_here => '从这里朗读';
+
+  @override
+  String get tts_back_to_voice => '回到朗读处';
+
+  @override
+  String get tts_voice_automatic => '自动';
+
+  @override
+  String get tts_voice_system => '系统语音';
+
+  @override
   String get book_voice => '语音';
 
   @override
@@ -6171,7 +6178,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get book_voice_enhanced => '增强';
 
   @override
-  String get book_voice_download => '如需更自然的声音，请在 iPhone 的“设置 › 辅助功能”中下载增强或高级声音';
+  String get book_voice_download =>
+      '如需更自然的声音，请在 iPhone 的“设置 › 辅助功能”里打开朗读相关的选项，在“声音”中下载增强或高级声音';
 
   @override
   String get speech_rules => '发音规则';
@@ -6196,6 +6204,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get speech_rule_sample => '示例句子';
+
+  @override
+  String get speech_rule_silent => '不读出';
 
   @override
   String speech_rule_sounds(String text) {
