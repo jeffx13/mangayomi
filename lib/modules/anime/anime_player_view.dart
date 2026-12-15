@@ -997,7 +997,7 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
     _setCurrentPosition(history: true, saveWatchTime: true);
     if (isDesktop && _rememberVolume) {
       final volume = _player.state.volume;
-      settingsRepository.updateLocalState((s) => s.playerVolume = volume);
+      settingsRepository.update((s) => s.playerVolume = volume);
     }
     final playerCleanup = disposePlaybackSession(
       listenerCancellations: [

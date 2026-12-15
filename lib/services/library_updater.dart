@@ -349,7 +349,7 @@ class LibraryUpdateNotifier extends Notifier<LibraryUpdateState> {
         onEntryDone: (next) {
           if (next == null || ++sinceSaved < 10) return;
           sinceSaved = 0;
-          settingsRepository.updateLocalState(
+          settingsRepository.update(
             (s) => s.autoLibraryUpdateCursor = next.id! - 1,
           );
         },
@@ -369,11 +369,10 @@ class LibraryUpdateNotifier extends Notifier<LibraryUpdateState> {
   }
 
   /// Stamps a finished scheduled run: an unfinished one stays due.
-  Future<void> _finishScheduledRun() =>
-      settingsRepository.updateLocalState((s) {
-        s.lastAutoLibraryUpdate = DateTime.now().millisecondsSinceEpoch;
-        s.autoLibraryUpdateCursor = null;
-      });
+  Future<void> _finishScheduledRun() => settingsRepository.update((s) {
+    s.lastAutoLibraryUpdate = DateTime.now().millisecondsSinceEpoch;
+    s.autoLibraryUpdateCursor = null;
+  });
 }
 
 /// Runs [work] on every one of [items]: those [groupOf] puts together one

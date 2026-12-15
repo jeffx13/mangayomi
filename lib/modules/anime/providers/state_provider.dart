@@ -93,7 +93,7 @@ class VideoFiltersState extends _$VideoFiltersState {
     save();
   }
 
-  void save() => settingsRepository.updateLocalState(
+  void save() => settingsRepository.update(
     (s) => s.playerVideoFilters = [
       for (final filter in VideoFilter.values) state[filter] ?? 0,
     ],

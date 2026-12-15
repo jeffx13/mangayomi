@@ -620,7 +620,7 @@ void pauseDownloads({bool remember = true}) {
   if (downloadsPaused.value) return;
   downloadsPaused.value = true;
   if (remember) {
-    settingsRepository.updateLocalState((s) => s.downloadQueuePaused = true);
+    settingsRepository.update((s) => s.downloadQueuePaused = true);
   }
   DownloadGate.instance.pause();
   for (final id in scheduledDownloads.value) {
@@ -644,7 +644,7 @@ void releaseWifiWait(WidgetRef ref) {
 void resumeDownloads(WidgetRef ref) {
   downloadsPaused.value = false;
   clearStartedDespitePause();
-  settingsRepository.updateLocalState((s) => s.downloadQueuePaused = false);
+  settingsRepository.update((s) => s.downloadQueuePaused = false);
   ref.invalidate(processDownloadsProvider());
   ref.read(processDownloadsProvider());
 }

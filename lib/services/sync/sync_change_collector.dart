@@ -26,7 +26,7 @@ import 'package:mangayomi/repositories/track_repository.dart';
 import 'package:mangayomi/repositories/update_repository.dart';
 import 'package:mangayomi/repositories/vocabulary_repository.dart';
 import 'package:mangayomi/services/local_books/local_sync.dart';
-import 'package:mangayomi/services/sync/device_local_settings.dart';
+import 'package:mangayomi/models/device_local_settings.dart';
 import 'package:mangayomi/services/sync/sync_wire_types.dart';
 import 'package:mangayomi_sync/mangayomi_sync.dart';
 
@@ -495,12 +495,7 @@ Map<String, dynamic> _settingsToWire(
   Settings settings, {
   int? forcedUpdatedAt,
 }) {
-  final json = settings.toJson();
+  final json = sharedSettings(settings);
   json['updatedAt'] = forcedUpdatedAt ?? json['updatedAt'] ?? 0;
-  // Session cookies are device/login-specific, never worth syncing.
-  json['cookiesList'] = [];
-  for (final key in syncLocalSettingsKeys) {
-    json.remove(key);
-  }
   return {'data': json, 'updatedAt': json['updatedAt']};
 }

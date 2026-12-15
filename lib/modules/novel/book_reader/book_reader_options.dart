@@ -491,7 +491,7 @@ class BookReaderOptionsNotifier extends Notifier<BookReaderOptions> {
   }
 
   // Device-local: saving must not make these settings win a sync.
-  void _write(BookReaderOptions o) => settingsRepository.updateLocalState(
+  void _write(BookReaderOptions o) => settingsRepository.update(
     (s) => s.bookReaderOptions = jsonEncode(o.toJson()),
   );
 }

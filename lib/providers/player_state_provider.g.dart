@@ -898,7 +898,7 @@ final class PlayerVideoFitStateProvider
 }
 
 String _$playerVideoFitStateHash() =>
-    r'8bdb2453701fef9599bfe32a09bdd49143e1289a';
+    r'6bd228dc5387da9ab38b52ad79b600839abf23ff';
 
 /// The player's fit, kept from one episode to the next (#996).
 

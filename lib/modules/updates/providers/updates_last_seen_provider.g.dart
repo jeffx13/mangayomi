@@ -51,7 +51,7 @@ final class UpdatesLastSeenStateProvider
 }
 
 String _$updatesLastSeenStateHash() =>
-    r'3a4d40f94acaf71ac8ddd9f2dd2f595cb22856cf';
+    r'cf7dc835665344288d92ba3199c16a1c1f19697e';
 
 /// When Updates was last opened or left, as epoch milliseconds (0 if never).
 /// The navigation badge counts only what was found after it, the way Mihon's

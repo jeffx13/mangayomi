@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/models/settings.dart';
-import 'package:mangayomi/services/sync/device_local_settings.dart';
+import 'package:mangayomi/models/device_local_settings.dart';
 
 void main() {
   final other = Settings()

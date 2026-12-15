@@ -128,7 +128,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
     }
     final itemType = widget.itemType;
     final categoryId = _selectedCategoryId;
-    settingsRepository.updateLocalState(
+    settingsRepository.update(
       (s) => setLastLibraryCategoryId(s, itemType, categoryId),
     );
   }

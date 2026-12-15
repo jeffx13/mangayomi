@@ -59,7 +59,7 @@ class NovelReaderController extends _$NovelReaderController
         ..mangaId = getManga().id
         ..readerMode = newReaderMode,
     );
-    settingsRepository.updateLocalState(
+    settingsRepository.update(
       (s) => s.personalReaderModeList = personalReaderModeLists,
     );
     onSettingsMutated();

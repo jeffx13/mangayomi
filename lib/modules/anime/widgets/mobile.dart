@@ -405,7 +405,7 @@ class _MobileControllerWidgetState extends ConsumerState<MobileControllerWidget>
         ? _brightnessValue.value
         : null;
     if (volume == null && brightness == null) return;
-    settingsRepository.updateLocalState((s) {
+    settingsRepository.update((s) {
       if (volume != null) s.playerVolume = volume;
       if (brightness != null) s.playerBrightness = brightness;
     });

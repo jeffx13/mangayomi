@@ -15,7 +15,7 @@ class UpdatesLastSeenState extends _$UpdatesLastSeenState {
   void markSeen() {
     final now = DateTime.now().millisecondsSinceEpoch;
     state = now;
-    settingsRepository.updateLocalState((s) => s.updatesLastSeenAt = now);
+    settingsRepository.update((s) => s.updatesLastSeenAt = now);
   }
 }
 

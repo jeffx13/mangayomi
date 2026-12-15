@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:isar_community/isar.dart';
 import 'package:mangayomi/repositories/db.dart';
+import 'package:mangayomi/models/device_local_settings.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/repositories/db_write_queue.dart';
 import 'package:mangayomi/utils/error_toast.dart';
@@ -28,35 +30,20 @@ class SettingsRepository {
       .watch(fireImmediately: true)
       .map((l) => l.first);
 
+  /// Changes the row. `updatedAt`, by which a sync picks whose settings to
+  /// keep, moves only when something the other devices get changed: turning on
+  /// incognito must not make this device's old preferences win.
   Future<void> update(void Function(Settings s) mutate) => dbWriteQueue.run(() {
     isar.writeTxnSync(() {
       // A damaged/partially-created database must not turn every settings
       // control into a null-check crash. Recreate the singleton row with its
       // model defaults and apply the requested change in the same transaction.
       final s = currentOrNull ?? Settings();
+      final shared = jsonEncode(sharedSettings(s));
       mutate(s);
-      s.updatedAt = DateTime.now().millisecondsSinceEpoch;
-      isar.settings.putSync(s);
-    });
-  });
-
-  // Like update(), but leaves updatedAt alone: for app state this device keeps
-  // (when Updates was last seen), which is not a settings change and must not
-  // make this device's settings win the next sync.
-  Future<void> updateLocalState(void Function(Settings s) mutate) =>
-      dbWriteQueue.run(() {
-        isar.writeTxnSync(() {
-          final s = currentOrNull ?? Settings();
-          mutate(s);
-          isar.settings.putSync(s);
-        });
-      });
-
-  // For callers that already hold the Settings instance to mutate (e.g. a family
-  // provider's cached param) rather than wanting a freshly-fetched one.
-  Future<void> save(Settings s) => dbWriteQueue.run(() {
-    isar.writeTxnSync(() {
-      s.updatedAt = DateTime.now().millisecondsSinceEpoch;
+      if (jsonEncode(sharedSettings(s)) != shared) {
+        s.updatedAt = DateTime.now().millisecondsSinceEpoch;
+      }
       isar.settings.putSync(s);
     });
   });

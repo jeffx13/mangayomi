@@ -94,6 +94,14 @@ const syncLocalSettingsKeys = {
   ...titleKeyedSettingsKeys,
 };
 
+/// What other devices get of [settings]: none of this device's own values,
+/// nor its session cookies.
+Map<String, dynamic> sharedSettings(Settings settings) {
+  final json = settings.toJson()..['cookiesList'] = [];
+  syncLocalSettingsKeys.forEach(json.remove);
+  return json;
+}
+
 /// [incoming] with this device's values for [keys] and its row id kept.
 Settings keepLocalSettings(
   Settings incoming,

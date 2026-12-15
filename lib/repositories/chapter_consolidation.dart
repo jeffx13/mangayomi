@@ -370,10 +370,7 @@ Future<ChapterConsolidation> consolidateChapterDuplicates(
       if (drops.contains(c.id)) removedClientIds[c.id!] = c.clientId;
     }
   }
-  if (settingsChanged) {
-    settings!.updatedAt = now;
-    await database.settings.put(settings);
-  }
+  if (settingsChanged) await database.settings.put(settings!);
   return ChapterConsolidation(
     chapters.where((c) => !removed.contains(c.id)).toList(),
     canonical,

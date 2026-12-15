@@ -152,7 +152,23 @@ void main() {
       );
 
       expect(stored().flexSchemeColorIndex, 9);
-      expect(stored().updatedAt, greaterThanOrEqualTo(before));
+      expect(stored().updatedAt, greaterThan(before));
+    });
+
+    // One such switch made all of this device's settings win the next sync.
+    test('a change of this device alone is no news for a sync', () async {
+      isar.writeTxnSync(() => isar.settings.putSync(stored()..updatedAt = 5));
+
+      await settingsRepository.update(
+        (settings) => settings
+          ..incognitoMode = true
+          ..downloadQueueOrder = [3]
+          ..cookiesList = [MCookie(host: 'a', cookie: 'b')],
+      );
+
+      expect(stored().incognitoMode, isTrue);
+      expect(stored().downloadQueueOrder, [3]);
+      expect(stored().updatedAt, 5);
     });
   });
 

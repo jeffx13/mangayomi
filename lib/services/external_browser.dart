@@ -44,7 +44,7 @@ class ExternalBrowser {
   /// machine, so the choice must not be treated as a settings change that
   /// travels to another device.
   static void save(String id) {
-    settingsRepository.updateLocalState((s) => s.externalBrowser = id);
+    settingsRepository.update((s) => s.externalBrowser = id);
   }
 
   // --- installed browsers -------------------------------------------------

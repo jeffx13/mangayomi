@@ -136,9 +136,7 @@ class SortChapterState extends _$SortChapterState {
     }
     // The default order needs no record.
     if (value.index != 1 || value.reverse != false) sortChapterList.add(value);
-    settingsRepository.updateLocalState(
-      (s) => s.sortChapterList = sortChapterList,
-    );
+    settingsRepository.update((s) => s.sortChapterList = sortChapterList);
 
     state = value;
   }
@@ -178,9 +176,7 @@ class ChapterFilterDownloadedState extends _$ChapterFilterDownloadedState
 
   @override
   void persist(List<ChapterFilterDownloaded> updated) {
-    settingsRepository.updateLocalState(
-      (s) => s.chapterFilterDownloadedList = updated,
-    );
+    settingsRepository.update((s) => s.chapterFilterDownloadedList = updated);
   }
 }
 
@@ -209,9 +205,7 @@ class ChapterFilterUnreadState extends _$ChapterFilterUnreadState
 
   @override
   void persist(List<ChapterFilterUnread> updated) {
-    settingsRepository.updateLocalState(
-      (s) => s.chapterFilterUnreadList = updated,
-    );
+    settingsRepository.update((s) => s.chapterFilterUnreadList = updated);
   }
 }
 
@@ -240,9 +234,7 @@ class ChapterFilterBookmarkedState extends _$ChapterFilterBookmarkedState
 
   @override
   void persist(List<ChapterFilterBookmarked> updated) {
-    settingsRepository.updateLocalState(
-      (s) => s.chapterFilterBookmarkedList = updated,
-    );
+    settingsRepository.update((s) => s.chapterFilterBookmarkedList = updated);
   }
 }
 
@@ -308,7 +300,7 @@ class ScanlatorsFilterState extends _$ScanlatorsFilterState {
       }
     }
     filterScanlatorList.add(value);
-    settingsRepository.updateLocalState(
+    settingsRepository.update(
       (s) => s.filterScanlatorList = filterScanlatorList,
     );
     state = (state.$1, _getFilterScanlator()!, filterScanlators);

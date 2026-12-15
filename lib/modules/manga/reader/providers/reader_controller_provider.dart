@@ -102,7 +102,7 @@ class ReaderController extends _$ReaderController
           ..readerMode = newReaderMode,
       );
     }
-    settingsRepository.updateLocalState(
+    settingsRepository.update(
       (s) => s.personalReaderModeList = personalReaderModeLists,
     );
     onSettingsMutated();

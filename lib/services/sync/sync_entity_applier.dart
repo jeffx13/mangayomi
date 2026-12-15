@@ -28,7 +28,7 @@ import 'package:mangayomi/repositories/track_repository.dart';
 import 'package:mangayomi/repositories/update_repository.dart';
 import 'package:mangayomi/repositories/vocabulary_repository.dart';
 import 'package:mangayomi/services/local_books/local_sync.dart';
-import 'package:mangayomi/services/sync/device_local_settings.dart';
+import 'package:mangayomi/models/device_local_settings.dart';
 import 'package:mangayomi/services/sync/sync_wire_types.dart';
 import 'package:mangayomi/utils/error_toast.dart';
 import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
