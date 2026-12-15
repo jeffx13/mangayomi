@@ -2213,6 +2213,7 @@ export class Paginator extends HTMLElement {
     #bgAnimContext = null
     #filling = false // true while #fillVisibleArea is running
     #fillPromise = null // tracks in-progress #fillVisibleArea for awaiting
+    #adjacentLoads = new Map() // the sections being loaded beside the page, by index
     #stabilizing = false // true while #display is stabilizing layout
     #rendered = false // true after first #display completes
     #lastLayout = null // cached layout from the last #beforeRender call
@@ -5077,7 +5078,14 @@ export class Paginator extends HTMLElement {
         this.#fillPromise.then(() => { this.#stabilizing = false })
     }
     // Load an adjacent section without changing primary index
-    async #loadAdjacentSection(index) {
+    #loadAdjacentSection(index) {
+        const loading = this.#adjacentLoads.get(index)
+        if (loading) return loading
+        const load = this.#joinAdjacentSection(index).finally(() => this.#adjacentLoads.delete(index))
+        this.#adjacentLoads.set(index, load)
+        return load
+    }
+    async #joinAdjacentSection(index) {
         if (this.#views.has(index) || !this.#canGoToIndex(index)) return
         const unit = this.#units[index]
         if (unit?.count > 1) await this.#splitSection(unit.spine)
@@ -5493,28 +5501,36 @@ export class Paginator extends HTMLElement {
         if (this.#pagePreview) await this.#pagePreview
         if (this.#locked) return
         this.#locked = true
+        let holding = true
         // Released however the turn ends: a turn that throws would otherwise
         // leave every later turn ignored.
         try {
             const prev = dir === -1
             const shouldGo = await (prev ? this.#scrollPrev(distance) : this.#scrollNext(distance))
             if (shouldGo) {
-                // Wait for any in-progress background pre-loading to complete —
-                // it may already be loading the section we need, so awaiting
-                // it lets #goTo reuse the view instead of loading from scratch
-                if (this.#fillPromise) await this.#fillPromise
                 const sorted = this.#sortedViews
                 const edgeIndex = prev
                     ? sorted[0]?.[0] ?? this.#primaryIndex
                     : sorted[sorted.length - 1]?.[0] ?? this.#primaryIndex
-                await this.#goTo({
-                    index: await this.#adjacentUnit(dir, edgeIndex),
-                    anchor: prev ? () => 1 : () => 0,
-                })
+                const index = await this.#adjacentUnit(dir, edgeIndex)
+                // When the section is already being loaded beside this one,
+                // the page stays up until it is in, so that #goTo can reuse
+                // its view. The reader can turn back or jump meanwhile, which
+                // calls this turn off.
+                const loading = this.#adjacentLoads.get(index)
+                if (loading) {
+                    const here = () => this.getPageTurnKey() ?? (prev ? null : this.containerPosition)
+                    const from = here(), count = this.#goToCount
+                    this.#locked = holding = false
+                    await loading
+                    if (this.#locked || count !== this.#goToCount || here() !== from) return
+                    this.#locked = holding = true
+                }
+                await this.#goTo({ index, anchor: prev ? () => 1 : () => 0 })
             }
             if (!nativeCommit && (shouldGo || !this.hasAttribute('animated'))) await wait(100)
         } finally {
-            this.#locked = false
+            if (holding) this.#locked = false
         }
     }
     async prev(distance) {

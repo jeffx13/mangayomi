@@ -995,6 +995,71 @@ test('the loading mark goes when the chapter turns out to have failed', async (p
     assert.deepEqual(r, { failing: 'Two', error: true })
 })
 
+test('a turn at a chapter\'s end waits for the next chapter, not the ones after', async (page, assert) => {
+    await page.evaluate(slowHelpers)
+    const r = await page.evaluate(async () => {
+        const open = []
+        const at = await t.slowBook(['One', 'Two', 'Three', 'Four'], (i, body) => i
+            ? new Promise(r => { open[i] = () => r(body(i)) }) : null)
+        const turn = reader.next().then(() => 'turned')
+        await t.until(() => open[1], 'the fetch')
+        open[1]()
+        const done = await Promise.race([turn, t.sleep(3000).then(() => 'still waiting')])
+        await t.sleep(100)
+        const here = t.since(at, 'relocate').at(-1).index
+        open[2]?.()
+        open[3]?.()
+        await t.sleep(300)
+        return { done, here, later: t.since(at, 'relocate').at(-1).index }
+    })
+    assert.deepEqual(r, { done: 'turned', here: 1, later: 1 })
+})
+
+test('while the next chapter loads, the page still turns back and jumps', async (page, assert) => {
+    await page.evaluate(slowHelpers)
+    const r = await page.evaluate(async () => {
+        const long = `<!DOCTYPE html><html><body>${'<p>Words to fill several pages of the chapter.</p>'.repeat(200)}</body></html>`
+        const run = async leave => {
+            let open
+            const at = await t.slowBook(['One', 'Two', 'Three'], (i, body) => i === 0 ? long
+                : i === 1 ? new Promise(r => { open = () => r(body(1)) }) : null)
+            await reader.goToFraction(0.33)
+            await t.until(() => open, 'the fetch')
+            for (let i = 0; i < 60 && t.view().renderer.page < t.view().renderer.pages - 1; i++) await reader.next()
+            const last = t.since(at, 'relocate').at(-1)
+            reader.next()
+            await t.sleep(50)
+            await leave()
+            await t.sleep(400)
+            const left = t.since(at, 'relocate').at(-1)
+            open()
+            await t.sleep(600)
+            const after = t.since(at, 'relocate').at(-1)
+            return { last: last.index, left: left.index, back: left.sectionFraction < last.sectionFraction,
+                after: after.index, moved: after.sectionFraction !== left.sectionFraction }
+        }
+        return { back: await run(() => reader.prev()), jump: await run(() => reader.goTo('2')) }
+    })
+    assert.deepEqual(r.back, { last: 0, left: 0, back: true, after: 0, moved: false })
+    assert.deepEqual([r.jump.last, r.jump.left, r.jump.after], [0, 2, 2])
+})
+
+test('under the app\'s curl, a turn to a chapter still loading lets go of the page', async (page, assert) => {
+    await page.evaluate(slowHelpers)
+    const r = await page.evaluate(async () => {
+        let open
+        const at = await t.slowBook(['One', 'Two', 'Three'], (i, body) => i === 1
+            ? new Promise(r => { open = () => r(body(1)) }) : null)
+        const turned = await Promise.race([reader.turnNow(true), t.sleep(2000).then(() => 'still held')])
+        const mark = t.mark()
+        open()
+        await t.until(() => t.since(at, 'relocate').some(m => m.index === 1), 'chapter two', 2000)
+        await t.sleep(50)
+        return { turned, mark, after: t.mark() }
+    })
+    assert.deepEqual(r, { turned: false, mark: 'Two', after: null })
+})
+
 test('a jump to a chapter not yet fetched shows its title, until the chapter shows', async (page, assert) => {
     await page.evaluate(slowHelpers)
     const r = await page.evaluate(async () => {

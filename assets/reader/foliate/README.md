@@ -19,7 +19,11 @@ Changed here:
 - `paginator.js`'s `#turnPage` releases its navigation lock in a `finally`,
   so a turn that throws cannot leave page turns ignored for good;
 - `view.js`'s `search` takes a `signal`: once it is aborted the search
-  draws nothing more, which it would for the section it was reading.
+  draws nothing more, which it would for the section it was reading;
+- `paginator.js`: a turn to a section being loaded beside the page waits for
+  that section only, not for every one ahead, goes to it rather than past
+  the last one loaded, and can be called off by turning back or jumping; two
+  loads of one section are one.
 
 To update: copy the same files from a newer commit, make the same changes,
 and record the commit above.

@@ -990,7 +990,10 @@ const turnNow = async forward => {
     }
     if (!forward && view.renderer.atStart) return false
     const moves = relocations
-    await (forward ? view.next() : view.prev())
+    const turn = forward ? watchTurn(1, view.next()) : watchTurn(-1, view.prev())
+    // To a chapter still being fetched: the curl lets go of the page, which
+    // turns by itself once the chapter is there.
+    await (view.book.isFetching?.() ? Promise.race([turn, new Promise(r => setTimeout(r, 400))]) : turn)
     // Counted before painting, so a move from elsewhere has no time to count.
     const moved = relocations !== moves
     await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))
