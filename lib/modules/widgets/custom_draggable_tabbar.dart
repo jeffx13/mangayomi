@@ -4,6 +4,7 @@ import 'dart:ui' show lerpDouble;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
+import 'package:mangayomi/modules/widgets/side_panel.dart';
 import 'package:shiori/shiori.dart';
 
 /// A sheet of tabs over the screen: the library's filter, sort and display,
@@ -22,17 +23,32 @@ import 'package:shiori/shiori.dart';
 /// height and must not scroll on its own (a Column, not a ListView): the
 /// sheet scrolls. [fullWidth] lets the sheet take the whole width on a wide
 /// screen, for a reader; elsewhere it keeps a comfortable reading width.
+/// [besideWhenWide] opens the tabs beside the page instead when the screen is
+/// wider than tall, for settings that are judged by looking at it.
 Future<void> customDraggableTabBar({
   required List<Widget> tabs,
   required List<Widget> children,
   required BuildContext context,
   bool fullWidth = false,
+  bool besideWhenWide = false,
   Widget? moreWidget,
   bool dimBehind = true,
   int? seeThroughTab,
   ValueListenable<bool>? seeThrough,
 }) {
   assert(tabs.length == children.length, 'One child per tab.');
+  final screen = MediaQuery.sizeOf(context);
+  if (besideWhenWide && screen.width > screen.height) {
+    return showSidePanel(
+      context,
+      dimBehind: dimBehind,
+      child: _TabbedPanel(
+        tabs: tabs,
+        moreWidget: moreWidget,
+        children: children,
+      ),
+    );
+  }
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
@@ -50,7 +66,7 @@ Future<void> customDraggableTabBar({
       ),
     ),
     constraints: BoxConstraints(
-      maxHeight: MediaQuery.sizeOf(context).height * 0.85,
+      maxHeight: screen.height * 0.85,
       maxWidth: fullWidth ? double.infinity : 720,
     ),
     builder: (sheetContext) => _TabbedSheet(
@@ -59,6 +75,51 @@ Future<void> customDraggableTabBar({
       seeThroughTab: seeThroughTab,
       seeThrough: seeThrough,
       children: children,
+    ),
+  );
+}
+
+/// The tabs in a panel beside the page, as tall as the screen.
+class _TabbedPanel extends StatelessWidget {
+  const _TabbedPanel({
+    required this.tabs,
+    required this.children,
+    required this.moreWidget,
+  });
+
+  final List<Widget> tabs;
+  final List<Widget> children;
+  final Widget? moreWidget;
+
+  @override
+  Widget build(BuildContext context) => DefaultTabController(
+    length: tabs.length,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: TabBar(
+                tabs: tabs,
+                isScrollable: true,
+                tabAlignment: TabAlignment.start,
+                dividerColor: Colors.transparent,
+              ),
+            ),
+            ?moreWidget,
+            const SidePanelCloseButton(),
+          ],
+        ),
+        const Divider(height: 1),
+        Expanded(
+          child: TabBarView(
+            children: [
+              for (final child in children) SingleChildScrollView(child: child),
+            ],
+          ),
+        ),
+      ],
     ),
   );
 }

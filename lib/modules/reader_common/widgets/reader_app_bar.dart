@@ -75,9 +75,9 @@ class ReaderAppBar extends ConsumerWidget {
     final tokens = context.shiori;
     final duration = ShioriMotion.of(context, ShioriMotion.enter);
     final curve = isVisible ? ShioriMotion.enterCurve : ShioriMotion.exitCurve;
-    // Out of a safe area when full screen: the bar reaches under the status
-    // bar and keeps its content clear of it.
-    final topInset = fullScreenReader ? MediaQuery.paddingOf(context).top : 0.0;
+    // The bar reaches the screen's edges, under the status bar too when full
+    // screen, and keeps its content clear of them.
+    final insets = MediaQuery.paddingOf(context);
     final refresh = !isLocalArchive ? onRefreshPressed : null;
     final webView = !isLocalArchive ? onWebViewPressed : null;
 
@@ -98,15 +98,19 @@ class ReaderAppBar extends ConsumerWidget {
             child: Material(
               color: backgroundColor(context),
               child: Padding(
-                padding: EdgeInsets.only(top: topInset),
-                child: SizedBox(
-                  height: kToolbarHeight,
+                padding: EdgeInsets.only(
+                  left: insets.left,
+                  top: fullScreenReader ? insets.top : 0,
+                  right: insets.right,
+                ),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: kToolbarHeight),
                   child: Row(
                     children: [
                       BackButton(onPressed: onBackPressed),
                       Expanded(
                         child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
+                          mainAxisSize: MainAxisSize.min,
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(

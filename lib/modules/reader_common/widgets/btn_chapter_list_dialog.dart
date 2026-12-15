@@ -6,6 +6,7 @@ import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/reader_common/providers/chapter_display.dart';
+import 'package:mangayomi/modules/widgets/side_panel.dart';
 import 'package:mangayomi/router/push_router.dart';
 import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
@@ -50,70 +51,37 @@ Future<void> showChapterListPanel(
       builder: (_) => ChapterListWidget(chapter: chapter),
     );
   }
-  final width = (size.width * 0.45).clamp(320.0, 460.0);
-  return showGeneralDialog<void>(
-    context: context,
-    barrierDismissible: true,
-    barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
-    barrierColor: ShioriScrim.onImage,
-    transitionDuration: ShioriMotion.of(context, ShioriMotion.enter),
-    pageBuilder: (context, _, _) => Align(
-      alignment: AlignmentDirectional.centerEnd,
-      child: SizedBox(
-        width: width,
-        height: double.infinity,
-        child: Material(
-          color: context.shiori.color.ink1,
-          borderRadius: const BorderRadiusDirectional.horizontal(
-            start: Radius.circular(ShioriShape.sheet),
+  return showSidePanel(
+    context,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(
+            ShioriSpace.s16,
+            ShioriSpace.s8,
+            ShioriSpace.s4,
+            ShioriSpace.s4,
           ),
-          clipBehavior: Clip.antiAlias,
-          child: SafeArea(
-            left: false,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Padding(
-                  padding: const EdgeInsetsDirectional.fromSTEB(
-                    ShioriSpace.s16,
-                    ShioriSpace.s8,
-                    ShioriSpace.s4,
-                    ShioriSpace.s4,
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Semantics(
-                          header: true,
-                          child: Text(
-                            title,
-                            style: context.shiori.text.section.copyWith(
-                              color: context.shiori.color.fg,
-                            ),
-                          ),
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: MaterialLocalizations.of(context)
-                            .closeButtonTooltip,
-                        onPressed: () => Navigator.pop(context),
-                        icon: const Icon(Symbols.close_rounded),
-                      ),
-                    ],
+          child: Row(
+            children: [
+              Expanded(
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    title,
+                    style: context.shiori.text.section.copyWith(
+                      color: context.shiori.color.fg,
+                    ),
                   ),
                 ),
-                Expanded(child: ChapterListWidget(chapter: chapter)),
-              ],
-            ),
+              ),
+              const SidePanelCloseButton(),
+            ],
           ),
         ),
-      ),
-    ),
-    transitionBuilder: (context, animation, _, child) => SlideTransition(
-      position: Tween(begin: const Offset(1, 0), end: Offset.zero).animate(
-        CurvedAnimation(parent: animation, curve: ShioriMotion.enterCurve),
-      ),
-      child: child,
+        Expanded(child: ChapterListWidget(chapter: chapter)),
+      ],
     ),
   );
 }
@@ -139,6 +107,7 @@ class _ChapterListWidgetState extends State<ChapterListWidget> {
   late final currentChapIndex = chapterList.indexWhere(
     (c) => c.id == widget.chapter.id,
   );
+
   @override
   void initState() {
     super.initState();

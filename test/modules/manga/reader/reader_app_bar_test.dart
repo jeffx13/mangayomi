@@ -19,6 +19,8 @@ void main() {
     WidgetTester tester, {
     bool visible = true,
     bool withMenu = true,
+    EdgeInsets insets = EdgeInsets.zero,
+    double textScale = 1,
   }) async {
     final calls = <String>[];
     await tester.pumpWidget(
@@ -36,6 +38,13 @@ void main() {
           ),
           localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              padding: insets,
+              textScaler: TextScaler.linear(textScale),
+            ),
+            child: child!,
+          ),
           home: Scaffold(
             body: Stack(
               children: [
@@ -82,6 +91,33 @@ void main() {
     await tester.tap(find.text(l10n.webview));
     await tester.pumpAndSettle();
     expect(calls, ['webview']);
+  });
+
+  testWidgets('grows with large text', (tester) async {
+    await pump(tester, textScale: 2);
+    expect(tester.takeException(), isNull);
+    final bar = tester.getRect(
+      find
+          .descendant(
+            of: find.byType(ReaderAppBar),
+            matching: find.byType(Material),
+          )
+          .first,
+    );
+    expect(bar.height, greaterThan(kToolbarHeight));
+    expect(
+      tester.getRect(find.text('Chapter 12')).bottom,
+      lessThanOrEqualTo(bar.bottom),
+    );
+  });
+
+  testWidgets('on its side, keeps clear of the notch', (tester) async {
+    await pump(tester, insets: const EdgeInsets.symmetric(horizontal: 59));
+    expect(tester.getRect(find.byType(BackButton)).left, 59);
+    expect(
+      tester.getRect(find.byType(ShioriMenuButton)).right,
+      lessThanOrEqualTo(800 - 59),
+    );
   });
 
   testWidgets('with nothing for the menu, there is no menu', (tester) async {

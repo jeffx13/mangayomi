@@ -10,6 +10,7 @@ void main() {
     WidgetTester tester, {
     ValueChanged<double>? onSlide,
     ValueListenable<bool>? seeThrough,
+    bool beside = false,
   }) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -20,7 +21,11 @@ void main() {
           blendLevel: 10,
           density: ShioriDensity.phone,
         ),
-        home: _Host(onSlide: onSlide ?? (_) {}, seeThrough: seeThrough),
+        home: _Host(
+          onSlide: onSlide ?? (_) {},
+          seeThrough: seeThrough,
+          beside: beside,
+        ),
       ),
     );
     await tester.tap(find.text('open'));
@@ -115,6 +120,28 @@ void main() {
     expect(between, lessThan(tall));
   });
 
+  testWidgets('beside the page on a screen wider than tall', (tester) async {
+    tester.view.physicalSize = const Size(844, 390);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await open(tester, beside: true);
+
+    final tabs = tester.getRect(find.byType(TabBarView));
+    expect(tabs.left, greaterThan(844 / 2));
+    expect(tabs.bottom, 390);
+
+    await tester.tap(find.text('B'));
+    await tester.pumpAndSettle();
+    expect(find.text('beta'), findsOneWidget);
+    await tester.drag(find.text('beta'), const Offset(0, -300));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.byIcon(Symbols.close_rounded));
+    await tester.pumpAndSettle();
+    expect(find.byType(TabBarView), findsNothing);
+  });
+
   testWidgets('turns see-through on its tab while asked to', (tester) async {
     final clear = ValueNotifier(true);
     await open(tester, seeThrough: clear);
@@ -138,10 +165,11 @@ void main() {
 }
 
 class _Host extends StatefulWidget {
-  const _Host({required this.onSlide, this.seeThrough});
+  const _Host({required this.onSlide, this.seeThrough, this.beside = false});
 
   final ValueChanged<double> onSlide;
   final ValueListenable<bool>? seeThrough;
+  final bool beside;
 
   @override
   State<_Host> createState() => _HostState();
@@ -153,6 +181,7 @@ class _HostState extends State<_Host> {
     body: TextButton(
       onPressed: () => customDraggableTabBar(
         context: context,
+        besideWhenWide: widget.beside,
         seeThroughTab: 1,
         seeThrough: widget.seeThrough,
         tabs: const [

@@ -49,20 +49,22 @@ class ReaderModePicker extends StatelessWidget {
           // The sheet's title, as on every Shiori sheet.
           Text(
             l10n.reading_mode_for(seriesName),
-            maxLines: 1,
+            maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: tokens.text.section.copyWith(color: c.fg),
           ),
           // Equal columns across the whole width: as many as fit at a
-          // tile's least width, at least three. Fixed-width tiles left a gap
-          // at the end of each row and cut the longer names.
+          // tile's least width, at least three, or two with large text.
+          // Fixed-width tiles left a gap at the end of each row and cut the
+          // longer names.
           LayoutBuilder(
             builder: (context, constraints) {
               const gap = ShioriSpace.s8;
+              final textScale = MediaQuery.textScalerOf(context).scale(1);
+              final least = tokens.scaled(112) * math.max(1, textScale);
               final columns = math.max(
-                3,
-                ((constraints.maxWidth + gap) / (tokens.scaled(112) + gap))
-                    .floor(),
+                textScale > 1.3 ? 2 : 3,
+                ((constraints.maxWidth + gap) / (least + gap)).floor(),
               );
               final width =
                   (constraints.maxWidth - gap * (columns - 1)) / columns;
@@ -135,15 +137,16 @@ class _ModeTile extends StatelessWidget {
     final tokens = context.shiori;
     final c = tokens.color;
     final fg = selected ? c.accentInk : c.fgMuted;
+    const lineHeight = 1.3;
     final label = tokens.text.meta.copyWith(
       color: fg,
       fontWeight: selected ? FontWeight.w700 : null,
+      height: lineHeight,
     );
     final labelHeight =
         2 *
-        (label.fontSize ?? 12) *
-        (label.height ?? 1.3) *
-        MediaQuery.textScalerOf(context).scale(1);
+        lineHeight *
+        MediaQuery.textScalerOf(context).scale(label.fontSize ?? 12);
     final icon = ReaderModeGlyph(
       mode,
       size: tokens.scaled(28),

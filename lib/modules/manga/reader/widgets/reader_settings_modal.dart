@@ -86,6 +86,7 @@ class ReaderSettingsModal {
       context: context,
       fullWidth: true,
       // The page stays in sight: every setting here changes it.
+      besideWhenWide: true,
       dimBehind: false,
       seeThroughTab: 2,
       seeThrough: filterOn,

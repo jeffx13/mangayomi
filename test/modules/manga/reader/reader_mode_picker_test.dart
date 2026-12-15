@@ -49,6 +49,41 @@ void main() {
     expect(picked, ReaderMode.webtoon);
   });
 
+  testWidgets('large text gets wider tiles', (tester) async {
+    tester.view.physicalSize = const Size(400, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    Future<int> columns(double textScale) async {
+      await tester.pumpWidget(
+        _host(
+          MediaQuery(
+            data: MediaQueryData(textScaler: TextScaler.linear(textScale)),
+            child: ReaderModePicker(
+              mode: ReaderMode.rtl,
+              defaultMode: ReaderMode.rtl,
+              seriesName: 'Pluto',
+              onChanged: (_) {},
+              onSetDefault: () {},
+            ),
+          ),
+        ),
+      );
+      final tiles = find.byType(InkWell);
+      final top = tester.getTopLeft(tiles.first).dy;
+      return tiles
+          .evaluate()
+          .where(
+            (e) =>
+                (e.renderObject! as RenderBox).localToGlobal(Offset.zero).dy ==
+                top,
+          )
+          .length;
+    }
+
+    expect(await columns(1), 3);
+    expect(await columns(2), 2);
+  });
+
   testWidgets('says when the series follows the default', (tester) async {
     await tester.pumpWidget(
       _host(

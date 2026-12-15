@@ -172,13 +172,17 @@ class ChapterTransitionPage extends ConsumerWidget {
       isPrimary: false,
     );
 
+    // Side by side, large text broke every word.
+    final stacked = MediaQuery.textScalerOf(context).scale(1) > 1.3;
     final Widget arrowIcon = Icon(
       fill: 1,
-      nextChapter != null
-          ? (readerMode.isRTL
-                ? Symbols.keyboard_arrow_left_rounded
-                : Symbols.keyboard_arrow_right_rounded)
-          : Symbols.check_circle_rounded,
+      nextChapter == null
+          ? Symbols.check_circle_rounded
+          : stacked
+          ? Symbols.keyboard_arrow_down_rounded
+          : readerMode.isRTL
+          ? Symbols.keyboard_arrow_left_rounded
+          : Symbols.keyboard_arrow_right_rounded,
       size: 36,
       color: nextChapter != null
           ? context.shiori.color.accentInk
@@ -197,12 +201,16 @@ class ChapterTransitionPage extends ConsumerWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(
-          Symbols.auto_stories_rounded,
-          size: 40,
-          color: context.shiori.color.accentInk,
-        ),
-        const SizedBox(height: ShioriSpace.s16),
+        // Left out on a phone on its side, where the page number would cover
+        // the last line.
+        if (MediaQuery.sizeOf(context).height > 480) ...[
+          Icon(
+            Symbols.auto_stories_rounded,
+            size: 40,
+            color: context.shiori.color.accentInk,
+          ),
+          const SizedBox(height: ShioriSpace.s16),
+        ],
         Text(
           l10n.end_of_chapter,
           style: context.shiori.text.screenTitle.copyWith(
@@ -214,26 +222,26 @@ class ChapterTransitionPage extends ConsumerWidget {
         Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 600),
-            child: IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: readerMode.isRTL
-                    ? [
-                        Expanded(child: nextCard),
-                        const SizedBox(width: ShioriSpace.s12),
+            child: stacked
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [currentCard, arrowIcon, nextCard],
+                  )
+                : IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: ShioriSpace.s4,
+                      children: [
+                        Expanded(
+                          child: readerMode.isRTL ? nextCard : currentCard,
+                        ),
                         Center(child: arrowIcon),
-                        const SizedBox(width: ShioriSpace.s12),
-                        Expanded(child: currentCard),
-                      ]
-                    : [
-                        Expanded(child: currentCard),
-                        const SizedBox(width: ShioriSpace.s12),
-                        Center(child: arrowIcon),
-                        const SizedBox(width: ShioriSpace.s12),
-                        Expanded(child: nextCard),
+                        Expanded(
+                          child: readerMode.isRTL ? currentCard : nextCard,
+                        ),
                       ],
-              ),
-            ),
+                    ),
+                  ),
           ),
         ),
         const SizedBox(height: ShioriSpace.s24),
@@ -328,7 +336,7 @@ class ChapterTransitionPage extends ConsumerWidget {
         : downloadRepository.getByChapterId(next.id)?.isDownload == true;
     return Container(
       padding: const EdgeInsets.symmetric(
-        horizontal: ShioriSpace.s16,
+        horizontal: ShioriSpace.s8,
         vertical: ShioriSpace.s12,
       ),
       decoration: BoxDecoration(

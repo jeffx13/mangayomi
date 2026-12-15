@@ -20,6 +20,8 @@ void main() {
     WidgetTester tester, {
     required String current,
     String? next,
+    ReaderMode mode = ReaderMode.vertical,
+    double textScale = 1,
   }) async {
     tester.view.physicalSize = const Size(400, 900);
     tester.view.devicePixelRatio = 1;
@@ -37,6 +39,11 @@ void main() {
           ),
           localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: TextScaler.linear(textScale)),
+            child: child!,
+          ),
           home: Scaffold(
             body: ChapterTransitionPage(
               currentChapter: Chapter(mangaId: 1, name: current),
@@ -44,7 +51,7 @@ void main() {
                   ? null
                   : Chapter(mangaId: 1, name: next),
               mangaName: 'Frieren',
-              readerMode: ReaderMode.vertical,
+              readerMode: mode,
             ),
           ),
         ),
@@ -64,6 +71,28 @@ void main() {
       findsOneWidget,
     );
     expect(find.text(l10n.missing_chapters(1)), findsNothing);
+  });
+
+  testWidgets('sets the chapters side by side, or one below the other when '
+      'the text is large', (tester) async {
+    Rect card(String name) => tester.getRect(find.text(name));
+    await pump(
+      tester,
+      current: 'Chapter 12',
+      next: 'Chapter 13',
+      mode: ReaderMode.rtl,
+    );
+    expect(card('Chapter 13').right, lessThan(card('Chapter 12').left));
+
+    await pump(
+      tester,
+      current: 'Chapter 12',
+      next: 'Chapter 13',
+      mode: ReaderMode.rtl,
+      textScale: 2,
+    );
+    expect(tester.takeException(), isNull);
+    expect(card('Chapter 12').bottom, lessThan(card('Chapter 13').top));
   });
 
   testWidgets('flags chapters missing between the two', (tester) async {
