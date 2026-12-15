@@ -915,6 +915,34 @@ test('the same words keep one highlight', async (page, assert) => {
     assert.equal(second, 0, 'no second highlight')
 })
 
+test('of several highlights under a tap the smallest opens, and a search mark takes no tap', async (page, assert) => {
+    const small = await highlightIn(page, 'coaches')
+    await page.evaluate(() => reader.hideMenu())
+    const big = await highlightIn(page, 'The coaches left London')
+    const r = await page.evaluate(async (small, big) => {
+        reader.addAnnotation({ ...small, note: 'small-note' })
+        reader.addAnnotation({ ...big, note: 'big-note' })
+        const doc = t.doc(0)
+        const range = doc.createRange()
+        const text = doc.getElementById('dawn').firstChild
+        range.setStart(text, 4)
+        range.setEnd(text, 11)
+        const rect = range.getClientRects()[0]
+        const tapOnCoaches = async () => {
+            reader.hideMenu()
+            await t.tap(doc, rect.left + rect.width / 2, rect.top + rect.height / 2)
+            await t.until(() => !t.menu().hidden, 'the highlight menu')
+            return t.menu().querySelector('.preview').textContent
+        }
+        const first = await tapOnCoaches()
+        await reader.search('coaches')
+        await t.until(() => t.since(0, 'searchDone')[0], 'the search')
+        const searching = await tapOnCoaches()
+        return { first, searching }
+    }, small, big)
+    assert.deepEqual(r, { first: 'small-note', searching: 'small-note' })
+})
+
 test("a web chapter's link to its own note stays in that chapter", async (page, assert) => {
     const r = await page.evaluate(async () => {
         globalThis.__answer = m => m.type === 'section'

@@ -288,24 +288,26 @@ export class Overlayer {
             obj.rects = rects
         }
     }
-    hitTest({ x, y }) {
-        const arr = Array.from(this.#map.entries())
-        // loop in reverse to hit more recently added items first
-        for (let i = arr.length - 1; i >= 0; i--) {
-            const tolerance = 5
-            const [key, obj] = arr[i]
-            for (const { left, top, right, bottom } of obj.rects) {
-                if (
-                    top <= y + tolerance &&
-                    left <= x + tolerance &&
-                    bottom > y - tolerance &&
-                    right > x - tolerance
-                ) {
-                    return [key, obj.range, { left, top, right, bottom }]
-                }
+    // Of the marks under the point that [accept] allows, the one with the
+    // least area, the latest added among equals: a short highlight inside a
+    // longer one stays reachable.
+    hitTest({ x, y }, accept = () => true) {
+        const tolerance = 5
+        let best = []
+        let least = Infinity
+        for (const [key, obj] of this.#map) {
+            if (!accept(key)) continue
+            const hit = obj.rects.find(({ left, top, right, bottom }) =>
+                top <= y + tolerance && left <= x + tolerance && bottom > y - tolerance && right > x - tolerance)
+            if (!hit) continue
+            const area = obj.rects.reduce((sum, r) => sum + r.width * r.height, 0)
+            if (area <= least) {
+                least = area
+                const { left, top, right, bottom } = hit
+                best = [key, obj.range, { left, top, right, bottom }]
             }
         }
-        return []
+        return best
     }
     static underline(rects, options = {}) {
         const { color = 'red', width: strokeWidth = 2, padding = 0, writingMode } = options

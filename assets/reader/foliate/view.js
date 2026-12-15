@@ -5,6 +5,7 @@ import { textWalker } from './text-walker.js'
 import { CHUNK_ATTRIBUTE } from './section-chunks.js'
 
 const SEARCH_PREFIX = 'foliate-search:'
+const isNotSearch = key => !key.startsWith(SEARCH_PREFIX)
 
 const NOTE_PREFIX = 'foliate-note:'
 
@@ -498,8 +499,8 @@ export class View extends HTMLElement {
         this.#overlayerListeners.set(doc, listeners)
         const { signal } = listeners
         doc.addEventListener('click', e => {
-            const [value, range, rect] = overlayer.hitTest(e)
-            if (value && !value.startsWith(SEARCH_PREFIX)) {
+            const [value, range, rect] = overlayer.hitTest(e, isNotSearch)
+            if (value) {
                 this.#emit('show-annotation', { value, index, range, rect })
             }
         }, { signal })
@@ -515,8 +516,8 @@ export class View extends HTMLElement {
             // it can be the last before the mouse rests or leaves the page
             if (!this.#hoveredDoc && now - lastHitTestTime < THROTTLE_MS) return
             lastHitTestTime = now
-            const [value] = overlayer.hitTest(e)
-            this.#hoverAnnotation(value && !value.startsWith(SEARCH_PREFIX) ? doc : null)
+            const [value] = overlayer.hitTest(e, isNotSearch)
+            this.#hoverAnnotation(value ? doc : null)
         }, { signal })
         doc.documentElement.addEventListener('mouseleave', () =>
             this.#hoverAnnotation(null), { signal })
