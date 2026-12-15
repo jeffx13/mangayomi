@@ -1615,12 +1615,26 @@ const search = async (query, all = false) => {
 
 // The section's text as the app's extractor sees it, to find a unit in it:
 // every text node but those in script, style and template (CSS is not
-// applied, ruby text is kept) and the reader's own error placeholders, with
+// applied), the reader's own error placeholders and what is not spoken, with
 // a space between blocks and whitespace collapsed.
 const GAP_TAGS = new Set(['p', 'div', 'li', 'ul', 'ol', 'dl', 'dd', 'dt', 'blockquote', 'pre', 'br', 'hr',
     'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'table', 'tr', 'td', 'th', 'caption', 'section', 'article', 'aside',
     'nav', 'header', 'footer', 'main', 'figure', 'figcaption', 'address', 'details', 'summary', 'body'])
 const SKIPPED_TAGS = new Set(['script', 'style', 'template'])
+const UNSPOKEN_TAGS = new Set(['rt', 'rp', 'figcaption', 'figure', 'aside'])
+const UNSPOKEN_TYPES = new Set(['noteref', 'backlink', 'pagebreak', 'footnote', 'footnotes', 'endnote',
+    'endnotes', 'rearnote', 'sidebar'])
+const UNSPOKEN_ROLES = new Set(['doc-noteref', 'doc-backlink', 'doc-pagebreak', 'doc-footnote',
+    'doc-endnote', 'doc-endnotes'])
+const OPS = 'http://www.idpf.org/2007/ops'
+
+/** Whether read aloud skips [el] and what is in it; the app's speakableHtml
+ * applies the same list. */
+const unspoken = el => UNSPOKEN_TAGS.has(el.localName)
+    || (el.getAttribute('epub:type') ?? el.getAttributeNS(OPS, 'type') ?? '')
+        .split(/\s+/).some(w => UNSPOKEN_TYPES.has(w))
+    || UNSPOKEN_ROLES.has(el.getAttribute('role'))
+    || (el.localName === 'sup' && !!el.querySelector('a'))
 const SPACE = /\s/
 let textIndexBuilds = 0
 const textIndexes = new WeakMap()
@@ -1660,7 +1674,7 @@ const textIndexOf = doc => {
                 }
             } else if (node.nodeType === 1) {
                 const name = node.localName
-                if (SKIPPED_TAGS.has(name) || node.classList.contains('mg-error')) continue
+                if (SKIPPED_TAGS.has(name) || node.classList.contains('mg-error') || unspoken(node)) continue
                 const block = GAP_TAGS.has(name)
                 if (block) gap = true
                 walk(node)

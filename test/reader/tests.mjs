@@ -1087,14 +1087,14 @@ test('read aloud marks a unit that crosses em, a and ruby', async (page, assert)
     const r = await page.evaluate(async () => {
         await t.openChapter(`<p id="p">An <em>emphatic</em> <a href="#x">linked</a>, <b>bold</b>
             and <ruby>漢<rp>(</rp><rt>かん</rt><rp>)</rp></ruby>字 end.</p>`)
-        const text = 'An emphatic linked, bold and 漢(かん)字 end.'
+        const text = 'An emphatic linked, bold and 漢字 end.'
         const ok = reader.ttsMark(0, text, 0)
         const live = t.live()['mg-tts']
         reader.ttsMark(0, text, 0, 3, 11)
         return { ok, live, word: t.live()['mg-tts-word'] }
     })
     assert.ok(r.ok)
-    assert.equal(r.live.replace(/\s+/g, ' '), 'An emphatic linked, bold and 漢(かん)字 end.')
+    assert.equal(r.live.replace(/\s+/g, ' '), 'An emphatic linked, bold and 漢(かん)字 end.', 'the range still spans the readings')
     assert.equal(r.word, 'emphatic')
 })
 
@@ -1173,6 +1173,33 @@ test('moving the word reuses the section index and the unit mark', async (page, 
     assert.equal(r.afterClear, 1, 'a unit in the same document, not another index')
 })
 
+test('read aloud leaves out what the app does not speak', async (page, assert) => {
+    await page.evaluate(chapterHelpers)
+    const r = await page.evaluate(async () => {
+        await t.openChapter(`<aside id="x">Sidebar words.</aside>
+            <p id="n">Nobody spoke of the war<a epub:type="noteref" href="#f">1</a>, nor of peace<sup><a href="#g">2</a></sup>.</p>
+            <figure><img alt="" src="data:,"><figcaption>A caption.</figcaption></figure>
+            <p id="r"><ruby>漢<rp>(</rp><rt>かん</rt><rp>)</rp></ruby>字 end.</p>
+            <p id="s">Last<span role="doc-pagebreak">47</span> line.</p>`)
+        const found = text => reader.ttsMark(0, text, 0)
+        const out = {
+            note: found('Nobody spoke of the war, nor of peace.'),
+            ruby: found('漢字 end.'),
+            page: found('Last line.'),
+            sidebar: found('Sidebar words.'),
+            caption: found('A caption.'),
+            withNote: found('Nobody spoke of the war1, nor of peace2.'),
+        }
+        // The first spoken text on the screen is not the sidebar's.
+        out.top = reader.textAt().after.slice(0, 41)
+        return out
+    })
+    assert.deepEqual(r, {
+        note: true, ruby: true, page: true, sidebar: false, caption: false, withNote: false,
+        top: 'Nobody spoke of the war, nor of peace. 漢字',
+    })
+})
+
 test('textAt gives the text from the first visible character', async (page, assert) => {
     const r = await page.evaluate(async () => {
         await t.sleep(100)
@@ -1221,7 +1248,7 @@ test('Read aloud in the menu sends where the selection starts', async (page, ass
     const [sent] = r.sent
     assert.equal(sent.index, 0)
     assert.match(sent.before, /by noon the $/)
-    assert.match(sent.after, /^travellers had reached Bath\. Nobody on the road spoke of the war1, though/)
+    assert.match(sent.after, /^travellers had reached Bath\. Nobody on the road spoke of the war, though/)
     assert.ok(sent.before.length <= 100 && sent.after.length === 200)
     assert.ok(r.hidden && r.collapsed, 'the menu and selection close')
 })
