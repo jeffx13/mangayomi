@@ -231,6 +231,7 @@ export class View extends HTMLElement {
     #searchResults = new Map()
     #overlayerListeners = new WeakMap()
     #hoveredDoc = null
+    #hit = null
     #cursorAutohider = new CursorAutohider(this, () =>
         this.hasAttribute('autohide-cursor'))
     isFixedLayout = false
@@ -326,6 +327,7 @@ export class View extends HTMLElement {
         this.#pageProgress = null
         this.#cfiProgress = null
         this.#searchResults = new Map()
+        this.#hit = null
         this.lastLocation = null
         this.history.clear()
         this.tts = null
@@ -422,7 +424,11 @@ export class View extends HTMLElement {
                     return
                 }
                 const range = doc ? anchor(doc) : anchor
-                if (range) overlayer.add(value, range, Overlayer.outline)
+                if (range) {
+                    const draw = (func, opts) => overlayer.add(value, range, func, opts)
+                    const search = { value, search: true, current: cfi === this.#hit }
+                    this.#emit('draw-annotation', { draw, annotation: search, doc, range })
+                }
             }
             return
         } else if (value.startsWith(NOTE_PREFIX)) {
@@ -745,6 +751,23 @@ export class View extends HTMLElement {
         for (const list of this.#searchResults.values())
             for (const item of list) this.deleteAnnotation(item)
         this.#searchResults.clear()
+        this.#hit = null
+    }
+    redrawSearch() {
+        for (const list of this.#searchResults.values())
+            for (const item of list) this.addAnnotation(item)
+    }
+    // Goes to the search hit at [cfi] and makes it the one drawn as current.
+    async showHit(cfi) {
+        const before = this.#hit
+        this.#hit = cfi
+        const resolved = await this.goTo(cfi, { focus: true })
+        const hits = [...this.#searchResults.values()].flat()
+        for (const hit of [before, cfi]) {
+            const item = hits.find(x => x.value === SEARCH_PREFIX + hit)
+            if (item) await this.addAnnotation(item)
+        }
+        return resolved
     }
     async initTTS(granularity = 'word', nodeFilter, highlighter) {
         const contents = this.renderer.getContents()

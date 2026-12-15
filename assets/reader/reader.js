@@ -327,6 +327,7 @@ const setOptions = (next = {}) => {
     applyLayout()
     applyGuide()
     applyStyles()
+    if (link !== options.theme.link) view?.redrawSearch()
     // The read-aloud marks take the theme's colour.
     if (ttsUnit && (link !== options.theme.link || dark !== options.theme.dark)) showVoice(true)
 }
@@ -1422,6 +1423,7 @@ const moveHighlight = (a, range) => {
 
 const onDrawAnnotation = e => {
     const { draw, annotation, range } = e.detail
+    if (annotation.search) return drawHit(draw, annotation.current)
     const a = annotations.get(annotation.value)
     if (!a) return
     if (kind === 'web' && a.kind === 'highlight' && a.text && !holds(range, a.text)
@@ -1430,6 +1432,20 @@ const onDrawAnnotation = e => {
     const mark = a.underline ? Overlayer.underline : Overlayer.highlight
     draw(a.note ? withNoteDot(mark) : mark,
         a.underline ? { color, width: 3, padding: 2 } : { color })
+}
+
+/** A search hit: an outline in the link colour, and for the hit the bar is
+ * on, a fill and a heavier line. */
+const drawHit = (draw, current) => {
+    const color = options.theme.link
+    if (!current) return draw(Overlayer.outline, { color, width: 2, padding: 2 })
+    draw((rects, o) => {
+        const g = document.createElementNS('http://www.w3.org/2000/svg', 'g')
+        const fill = Overlayer.highlight(rects, o)
+        fill.style.opacity = '.4'
+        g.append(fill, Overlayer.outline(rects, { ...o, width: 3 }))
+        return g
+    }, { color, padding: 2 })
 }
 
 /** Draws [mark] with a dot after its last line, for a highlight with a note. */
@@ -2082,6 +2098,7 @@ globalThis.reader = {
         if (n > 0 && total) return view.goToFraction(Math.min((n - 1) / total, 1))
     },
     search,
+    showHit: cfi => view.showHit(cfi),
     clearSearch: () => {
         searchStop?.abort()
         view.clearSearch()
