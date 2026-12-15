@@ -398,6 +398,36 @@ void main() {
     });
   });
 
+  // It came up empty in a debug build.
+  testWidgets('a dialog can hold a list', (tester) async {
+    await tester.pumpWidget(
+      _host(
+        ShioriDialog(
+          title: 'Missing sources',
+          content: SizedBox(
+            width: double.maxFinite,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text('Choose one for each'),
+                Flexible(
+                  child: ListView(
+                    shrinkWrap: true,
+                    children: [for (var i = 0; i < 60; i++) Text('Source $i')],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [ShioriButton(label: 'OK', onPressed: () {})],
+        ),
+      ),
+    );
+    expect(find.text('Choose one for each').hitTestable(), findsOneWidget);
+    expect(find.text('Source 0').hitTestable(), findsOneWidget);
+    expect(find.text('OK').hitTestable(), findsOneWidget);
+  });
+
   group('showShioriConfirm', () {
     Future<bool?> open(WidgetTester tester, {String tap = 'Delete'}) async {
       bool? result;

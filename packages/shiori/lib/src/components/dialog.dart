@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart' show RenderProxyBox;
 import 'package:material_ui/material_ui.dart';
 
 import '../tokens.dart';
@@ -73,9 +74,11 @@ class ShioriDialog extends StatelessWidget {
       ),
       content: content == null
           ? null
-          : DefaultTextStyle.merge(
-              style: tokens.text.body.copyWith(color: tokens.color.fgMuted),
-              child: content!,
+          : _UnmeasuredHeight(
+              child: DefaultTextStyle.merge(
+                style: tokens.text.body.copyWith(color: tokens.color.fgMuted),
+                child: content!,
+              ),
             ),
       actionsPadding: const EdgeInsets.fromLTRB(
         ShioriSpace.s16,
@@ -88,4 +91,22 @@ class ShioriDialog extends StatelessWidget {
       actions: actions,
     );
   }
+}
+
+/// Answers for its child when AlertDialog, to find its width, asks how tall
+/// the content would be: a list in it cannot tell, and throws in a debug build.
+class _UnmeasuredHeight extends SingleChildRenderObjectWidget {
+  const _UnmeasuredHeight({required super.child});
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderUnmeasuredHeight();
+}
+
+class _RenderUnmeasuredHeight extends RenderProxyBox {
+  @override
+  double computeMinIntrinsicHeight(double width) => 0;
+
+  @override
+  double computeMaxIntrinsicHeight(double width) => 0;
 }
