@@ -278,6 +278,16 @@ class BookReaderState extends ConsumerState<BookReaderView>
   /// sends.
   Timer? _readyTimer;
 
+  /// Gives the page half a minute from here: a slow device may need longer in
+  /// all, so each step of the load starts it over.
+  void _awaitReady() {
+    _readyTimer?.cancel();
+    _readyTimer = Timer(
+      const Duration(seconds: 30),
+      () => _loadFailed('no ready message'),
+    );
+  }
+
   void _loadFailed(String why) {
     if (_ready || _failure != null || !mounted) return;
     _readyTimer?.cancel();
@@ -1575,15 +1585,14 @@ class BookReaderState extends ConsumerState<BookReaderView>
     ),
     onWebViewCreated: (controller) {
       _page = controller;
-      _readyTimer?.cancel();
-      _readyTimer = Timer(
-        const Duration(seconds: 30),
-        () => _loadFailed('no ready message'),
-      );
+      _awaitReady();
       controller.addJavaScriptHandler(
         handlerName: 'reader',
         callback: _onMessage,
       );
+    },
+    onProgressChanged: (controller, progress) {
+      if (_readyTimer?.isActive ?? false) _awaitReady();
     },
     shouldOverrideUrlLoading: (controller, action) async {
       final url = action.request.url?.toString() ?? '';
