@@ -787,10 +787,8 @@ class _MangaChapterPageGalleryState
                   showChapterList: false,
                   onBackPressed: () => Navigator.pop(context),
                   onBookmarkPressed: () {
-                    _readerController.setChapterBookmarked();
-                    setState(() {
-                      _isBookmarked = !_isBookmarked;
-                    });
+                    final bookmarked = _readerController.toggleBookmark();
+                    setState(() => _isBookmarked = bookmarked);
                   },
                   onWebViewPressed:
                       (chapter.manga.value!.isLocalArchive ?? false) == false

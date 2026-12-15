@@ -165,7 +165,7 @@ class ReaderController extends _$ReaderController
           chap.isRead = wasRead || isRead;
           chap.lastPageRead = isRead ? '1' : (newIndex + 1).toString();
           chap.updatedAt = now;
-          chapterRepository.putSync(chap);
+          chapterRepository.putProgressSync(chap);
           if (siblings.isNotEmpty) chapterRepository.putAllSync(siblings);
         });
         if (isRead && !wasRead) {

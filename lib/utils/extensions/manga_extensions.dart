@@ -116,9 +116,25 @@ extension MangaExtensions on Manga {
         .toList();
   }
 
+  /// [list], of chapters in [order], with [current] at its place in it: a
+  /// filter hides the chapter being read too (Unread, once it is read).
+  List<Chapter> _keeping(
+    Chapter? current,
+    List<Chapter> list,
+    ChapterOrder order,
+  ) {
+    if (current == null || list.any((c) => c.id == current.id)) return list;
+    final ids = {for (final c in list) c.id, current.id};
+    return [
+      for (final c in order.chapters)
+        if (ids.contains(c.id)) c,
+    ];
+  }
+
   /// Filtered chapters for display in the chapter list UI: same filters as
-  /// [getFilteredChapters] with the user's chosen sort order and direction applied.
-  List<Chapter> getSortedFilteredChapters() {
+  /// [getFilteredChapters] with the user's chosen sort order and direction
+  /// applied. [current], the chapter being read, always stays.
+  List<Chapter> getSortedFilteredChapters({Chapter? current}) {
     final settings = settingsRepository.current;
 
     final sortChapterEntry =
@@ -129,7 +145,8 @@ extension MangaExtensions on Manga {
     final sortIndex = sortChapterEntry.index!;
     final reverse = sortChapterEntry.reverse!;
 
-    final list = getFilteredChapters();
+    final order = _order;
+    final list = _keeping(current, _filtered(order.chapters, settings), order);
     int date(Chapter c) => int.tryParse(c.dateUpload ?? '') ?? 0;
     final compare = switch (sortIndex) {
       0 => (Chapter a, Chapter b) => (a.scanlator ?? '').compareTo(
@@ -180,15 +197,7 @@ extension MangaExtensions on Manga {
     var list = (!followSkipSettings || (settings.skipFilteredChapters ?? true))
         ? _filtered(order.chapters, settings)
         : order.chapters;
-    // A filter hiding [current] (Unread, once it's read) lost the position to
-    // continue from.
-    if (current != null && !list.any((c) => c.id == current.id)) {
-      final ids = {for (final c in list) c.id, current.id};
-      list = [
-        for (final c in order.chapters)
-          if (ids.contains(c.id)) c,
-      ];
-    }
+    list = _keeping(current, list, order);
     if (current != null && (settings.skipReadChapters ?? false)) {
       list = [
         for (final c in list)

@@ -948,8 +948,8 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
       showChapterList: false,
       onBackPressed: () => Navigator.pop(context),
       onBookmarkPressed: () {
-        readerController.setChapterBookmarked();
-        setState(() => _isBookmarked = readerController.getChapterBookmarked());
+        final bookmarked = readerController.toggleBookmark();
+        setState(() => _isBookmarked = bookmarked);
       },
       onWebViewPressed: (chapter.manga.value!.isLocalArchive ?? false)
           ? null

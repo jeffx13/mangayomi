@@ -96,7 +96,7 @@ class AnimeStreamController extends _$AnimeStreamController
         ep.duration = totalDuration.inMilliseconds.toString();
       }
       ep.updatedAt = DateTime.now().millisecondsSinceEpoch;
-      chapterRepository.save(ep);
+      chapterRepository.saveProgress(ep);
       if (isWatch && !wasRead) {
         episode.updateTrackChapterRead(ref);
       }

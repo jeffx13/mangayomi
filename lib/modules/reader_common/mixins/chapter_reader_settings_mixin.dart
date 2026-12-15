@@ -32,16 +32,14 @@ mixin ChapterReaderSettingsMixin on ChapterControllerMixin {
   // Bookmarks
   // ---------------------------------------------------------------------------
 
-  /// Toggles the bookmark state of the current [chapter].
-  ///
-  /// Updates the persisted chapter and bumps its [updatedAt] timestamp.
-  /// No-op in incognito mode.
-  void setChapterBookmarked() {
-    if (incognitoMode) return;
-    final isBookmarked = getChapterBookmarked();
-    final chap = chapter;
-    chap.isBookmarked = !isBookmarked;
-    chapterRepository.save(chap);
+  /// Toggles the bookmark of the current [chapter] and returns whether it is
+  /// now set. In incognito too: the reader's own mark, not a trace of what
+  /// was read.
+  bool toggleBookmark() {
+    final bookmarked = !getChapterBookmarked();
+    chapter.isBookmarked = bookmarked;
+    chapterRepository.setBookmarked(chapter.id!, bookmarked);
+    return bookmarked;
   }
 
   /// Returns whether the current [chapter] is bookmarked.

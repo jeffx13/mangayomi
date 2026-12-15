@@ -143,6 +143,32 @@ class ChapterRepository {
     });
   });
 
+  /// Bookmarks the chapter [id], or not, on the row as stored: a list's copy
+  /// may predate the progress read since, which saving it whole would undo.
+  Future<void> setBookmarked(int id, bool bookmarked) => dbWriteQueue.run(() {
+    isar.writeTxnSync(() {
+      final stored = isar.chapters.getSync(id);
+      if (stored == null) return;
+      isar.chapters.putSync(
+        stored
+          ..isBookmarked = bookmarked
+          ..updatedAt = DateTime.now().millisecondsSinceEpoch,
+      );
+    });
+  });
+
+  /// Stores the progress of a reader's or the player's own copy of a chapter,
+  /// keeping a bookmark set in a list since that copy was loaded.
+  Future<void> saveProgress(Chapter chapter) =>
+      writeTransaction(() => putProgressSync(chapter));
+
+  /// [saveProgress] within the caller's transaction.
+  void putProgressSync(Chapter chapter) {
+    final stored = chapter.id == null ? null : findByIdSync(chapter.id!);
+    if (stored != null) chapter.isBookmarked = stored.isBookmarked;
+    isar.chapters.putSync(chapter);
+  }
+
   Future<void> putAll(List<Chapter> chapters) => dbWriteQueue.run(
     () => isar.writeTxnSync(() => isar.chapters.putAllSync(chapters)),
   );

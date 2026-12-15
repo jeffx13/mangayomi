@@ -129,14 +129,15 @@ class ChapterListWidget extends StatefulWidget {
 class _ChapterListWidgetState extends State<ChapterListWidget> {
   final controller = ScrollController();
   final _listController = ListController();
-  late final chapterList = widget.chapter.manga.value!
-      .getSortedFilteredChapters();
+  late final chapterList = () {
+    final manga = widget.chapter.manga.value!;
+    // As stored now: the reader's copies date from when it opened, before the
+    // progress it has made since.
+    manga.chapters.loadSync();
+    return manga.getSortedFilteredChapters(current: widget.chapter);
+  }();
   late final currentChapIndex = chapterList.indexWhere(
-    (element) =>
-        element.name == widget.chapter.name &&
-        element.dateUpload == widget.chapter.dateUpload &&
-        element.scanlator == widget.chapter.scanlator &&
-        element.url == widget.chapter.url,
+    (c) => c.id == widget.chapter.id,
   );
   @override
   void initState() {
@@ -412,9 +413,8 @@ class _ChapterListTileState extends State<ChapterListTile> {
                       : context.l10n.bookmark,
                   onPressed: () {
                     setState(() => isBookmarked = !isBookmarked);
-                    chapterRepository.save(
-                      chapter..isBookmarked = isBookmarked,
-                    );
+                    chapter.isBookmarked = isBookmarked;
+                    chapterRepository.setBookmarked(chapter.id!, isBookmarked);
                   },
                   icon: Icon(
                     Symbols.bookmark_rounded,
