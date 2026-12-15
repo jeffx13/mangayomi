@@ -1236,6 +1236,31 @@ test("a web chapter's link to its own note stays in that chapter", async (page, 
     assert.equal(r, 2)
 })
 
+test('reduced motion turns slide and curl at once', async (page, assert) => {
+    const r = await page.evaluate(async () => {
+        const renderer = t.view().renderer
+        const look = () => ({ animated: renderer.hasAttribute('animated'), style: renderer.getAttribute('turn-style') })
+        const out = {}
+        for (const pageTurn of ['slide', 'curl']) {
+            reader.setOptions({ pageTurn, reducedMotion: false })
+            out[pageTurn] = look()
+            reader.setOptions({ reducedMotion: true })
+            out[`${pageTurn}Still`] = look()
+        }
+        const before = __messages.filter(m => m.type === 'relocate').at(-1)?.fraction
+        await reader.next()
+        out.moved = await t.until(() => __messages.filter(m => m.type === 'relocate').at(-1)?.fraction > before, 'the next page')
+        reader.setOptions({ reducedMotion: false })
+        out.back = look()
+        return out
+    })
+    assert.deepEqual(r, {
+        slide: { animated: true, style: 'slide' }, slideStill: { animated: false, style: null },
+        curl: { animated: true, style: 'curl' }, curlStill: { animated: false, style: null },
+        moved: true, back: { animated: true, style: 'curl' },
+    })
+})
+
 test('Curl turns the page', async (page, assert) => {
     const r = await page.evaluate(async () => {
         reader.setOptions({ pageTurn: 'curl' })

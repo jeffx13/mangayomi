@@ -91,6 +91,7 @@ const defaults = {
     continuous: true, // scrolled: straight across chapter ends
     pageTurn: 'slide', // slide | curl | fade | none
     nativeCurl: false, // the app draws the curl (iOS, Android): see appCurl
+    reducedMotion: false, // slide and curl turn at once
     taps: 'margins', // margins | forward | none
     spread: 'auto', // auto | off
     horizontal: false, // vertical books laid out horizontally
@@ -276,7 +277,7 @@ const applyLayout = () => {
     // the app draws the curl, the page turns at once and its drags are the
     // app's.
     const own = appCurl()
-    const layered = !own && (o.pageTurn === 'slide' || o.pageTurn === 'curl')
+    const layered = !own && !o.reducedMotion && (o.pageTurn === 'slide' || o.pageTurn === 'curl')
     setAttribute(r, 'animated', layered ? '' : null)
     setAttribute(r, 'turn-style', layered ? o.pageTurn : null)
     setAttribute(r, 'no-swipe', own ? '' : null)
@@ -652,7 +653,7 @@ const onRelocate = e => {
     hideMenu()
     // The looked-up words' section is gone: so is their card.
     if (lookup && !inNote(lookup.doc) && !view.renderer.getContents().some(c => c.doc === lookup.doc)) closeLookup()
-    if (options.pageTurn === 'fade' && d.reason === 'page') {
+    if (options.pageTurn === 'fade' && !options.reducedMotion && d.reason === 'page') {
         bookEl.classList.remove('fade')
         void bookEl.offsetWidth
         bookEl.classList.add('fade')
