@@ -5129,9 +5129,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get danmaku_outline_none => 'None';
 
   @override
-  String get danmaku_outline_shadow => 'Outline + shadow';
-
-  @override
   String get danmaku_size => 'Size';
 
   @override
@@ -6616,4 +6613,16 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get update_errors_cleared => 'Update errors cleared';
+
+  @override
+  String get scale_type_fill_screen => 'Fill screen';
+
+  @override
+  String get scale_type_shrink => 'Shrink only';
+
+  @override
+  String get danmaku_outline_thin => 'Thin';
+
+  @override
+  String get danmaku_outline_thick => 'Thick';
 }

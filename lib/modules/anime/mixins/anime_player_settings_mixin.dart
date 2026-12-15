@@ -230,7 +230,7 @@ mixin AnimePlayerSettingsMixin<T extends riv.ConsumerStatefulWidget>
         group: context.l10n.group_playback,
         valueBuilder: (context) => ValueListenableBuilder<BoxFit>(
           valueListenable: settingsFit,
-          builder: (context, fit, _) => Text(fitShortLabel(fit)),
+          builder: (context, fit, _) => Text(fitLabel(context.l10n, fit)),
         ),
         contentBuilder: (context) => _fitSectionWidget(context),
       ),
@@ -376,7 +376,6 @@ mixin AnimePlayerSettingsMixin<T extends riv.ConsumerStatefulWidget>
   Widget _fitSectionWidget(BuildContext context) {
     return FitSectionWidget(
       fit: settingsFit,
-      fitLabel: fitShortLabel,
       onSelect: (fit) {
         settingsFit.value = fit;
         settingsVideoStateKey.currentState?.update(fit: fit);

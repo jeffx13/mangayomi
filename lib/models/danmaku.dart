@@ -63,7 +63,7 @@ class DanmakuOptions {
   int maxOnScreen = 60; // 0-200, 0 for no limit
   int minWeight = 0; // 0-11
   bool bold = false;
-  int outline = 1; // 0 none, 1 outline, 2 outline + shadow
+  int outline = 1; // 0 none, 1 thin, 2 thick
   bool blockScroll = false;
   bool blockTop = false;
   bool blockBottom = false;

@@ -1,4 +1,5 @@
 import 'package:flutter/painting.dart';
+import 'package:mangayomi/l10n/generated/app_localizations.dart';
 
 /// Shortens a source quality label like "1080p (Sub)" to "1080-sub"/"1080-dub".
 String shortQualityLabel(String raw) {
@@ -42,12 +43,42 @@ String shortTrackLabel(String raw) {
   return candidate;
 }
 
-String fitShortLabel(BoxFit fit) => switch (fit) {
-  BoxFit.contain => 'Contain',
-  BoxFit.cover => 'Cover',
-  BoxFit.fill => 'Fill',
-  BoxFit.fitHeight => 'Height',
-  BoxFit.fitWidth => 'Width',
-  BoxFit.scaleDown => 'Scale',
-  BoxFit.none => 'None',
+String fitLabel(AppLocalizations l10n, BoxFit fit) => switch (fit) {
+  BoxFit.contain => l10n.scale_type_fit_screen,
+  BoxFit.cover => l10n.scale_type_fill_screen,
+  BoxFit.fill => l10n.scale_type_stretch,
+  BoxFit.fitHeight => l10n.scale_type_fit_height,
+  BoxFit.fitWidth => l10n.scale_type_fit_width,
+  BoxFit.scaleDown => l10n.scale_type_shrink,
+  BoxFit.none => l10n.scale_type_original_size,
 };
+
+/// The ways to fit a video, in the order the player lists them.
+const videoFits = [
+  BoxFit.contain,
+  BoxFit.cover,
+  BoxFit.fill,
+  BoxFit.fitHeight,
+  BoxFit.fitWidth,
+  BoxFit.scaleDown,
+  BoxFit.none,
+];
+
+/// The fit after [fit] that shows a video of [video]'s shape another way on
+/// [screen]: several of them often look the same.
+BoxFit nextFit(BoxFit fit, Size video, Size screen) {
+  Object look(BoxFit f) {
+    final FittedSizes(:source, :destination) = applyBoxFit(f, video, screen);
+    return [
+      for (final s in [source, destination])
+        '${s.width.round()}x${s.height.round()}',
+    ].join(' ');
+  }
+
+  final fits = <Object, BoxFit>{};
+  for (final f in videoFits) {
+    fits.putIfAbsent(look(f), () => f);
+  }
+  final looks = fits.keys.toList();
+  return fits[looks[(looks.indexOf(look(fit)) + 1) % looks.length]]!;
+}

@@ -544,7 +544,7 @@ class _SettingsDrilldownState extends State<SettingsDrilldown> {
     final room =
         media.size.height -
         media.viewInsets.bottom -
-        media.padding.vertical -
+        media.padding.top -
         (ShioriSpace.s24 + ShioriSpace.s48 + ShioriSpace.s16);
     final maxBodyHeight =
         widget.maxBodyHeight ?? math.min(media.size.height * 0.72, room);
@@ -631,7 +631,9 @@ class _SettingsDrilldownState extends State<SettingsDrilldown> {
                   key: currentKey,
                   constraints: BoxConstraints(maxHeight: maxBodyHeight),
                   child: SingleChildScrollView(
-                    padding: const EdgeInsets.only(bottom: ShioriSpace.s12),
+                    padding: EdgeInsets.only(
+                      bottom: ShioriSpace.s12 + media.padding.bottom,
+                    ),
                     child: active == null
                         ? _SettingsHome(
                             entries: widget.entries,

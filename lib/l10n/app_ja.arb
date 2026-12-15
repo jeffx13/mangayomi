@@ -1909,7 +1909,6 @@
   "show_danmaku_subtitle": "ソースが対応している場合に弾幕を表示",
   "danmaku_outline": "縁取り",
   "danmaku_outline_none": "なし",
-  "danmaku_outline_shadow": "縁取り＋影",
   "danmaku_size": "サイズ",
   "danmaku_area": "表示範囲",
   "danmaku_density": "密度",
@@ -2306,5 +2305,9 @@
   "empty_category_hint": "ライブラリで作品を長押しして選択し、カテゴリを設定してください。",
   "library_update_found": "{chapters, plural, =0{新しいチャプターはありません} other{{titles} 作品に新しいチャプター {chapters} 件}}",
   "library_update_skipped": "{count, plural, other{更新設定により {count} 作品をスキップしました}}",
-  "update_errors_cleared": "更新エラーを消去しました"
+  "update_errors_cleared": "更新エラーを消去しました",
+  "scale_type_fill_screen": "画面いっぱい",
+  "scale_type_shrink": "縮小のみ",
+  "danmaku_outline_thin": "細い",
+  "danmaku_outline_thick": "太い"
 }

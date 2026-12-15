@@ -8,6 +8,7 @@ import 'package:mangayomi/modules/anime/providers/state_provider.dart';
 import 'package:mangayomi/modules/anime/utils/video_prefs.dart';
 import 'package:mangayomi/modules/anime/widgets/subtitle_setting_widget.dart';
 import 'package:mangayomi/modules/anime/widgets/unified_settings_sheet.dart';
+import 'package:mangayomi/modules/anime/utils/player_labels.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:media_kit_video/media_kit_video_controls/src/controls/extensions/duration.dart';
 
@@ -141,25 +142,13 @@ class SpeedSectionWidget extends StatelessWidget {
 
 /// The player settings sheet's "video fit" section.
 class FitSectionWidget extends StatelessWidget {
-  static const fits = [
-    BoxFit.contain,
-    BoxFit.cover,
-    BoxFit.fill,
-    BoxFit.fitHeight,
-    BoxFit.fitWidth,
-    BoxFit.scaleDown,
-    BoxFit.none,
-  ];
-
   final ValueListenable<BoxFit> fit;
-  final String Function(BoxFit) fitLabel;
   final ValueChanged<BoxFit> onSelect;
   final VoidCallback onDone;
 
   const FitSectionWidget({
     super.key,
     required this.fit,
-    required this.fitLabel,
     required this.onSelect,
     required this.onDone,
   });
@@ -169,11 +158,11 @@ class FitSectionWidget extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: ShioriSpace.s8),
       child: Column(
-        children: fits.map((f) {
+        children: videoFits.map((f) {
           return ValueListenableBuilder<BoxFit>(
             valueListenable: fit,
             builder: (context, current, _) => SettingsOptionRow(
-              label: fitLabel(f),
+              label: fitLabel(context.l10n, f),
               selected: current == f,
               onTap: () {
                 onSelect(f);

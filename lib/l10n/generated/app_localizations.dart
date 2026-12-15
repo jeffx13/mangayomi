@@ -8984,12 +8984,6 @@ abstract class AppLocalizations {
   /// **'None'**
   String get danmaku_outline_none;
 
-  /// No description provided for @danmaku_outline_shadow.
-  ///
-  /// In en, this message translates to:
-  /// **'Outline + shadow'**
-  String get danmaku_outline_shadow;
-
   /// No description provided for @danmaku_size.
   ///
   /// In en, this message translates to:
@@ -11377,6 +11371,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Update errors cleared'**
   String get update_errors_cleared;
+
+  /// No description provided for @scale_type_fill_screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill screen'**
+  String get scale_type_fill_screen;
+
+  /// No description provided for @scale_type_shrink.
+  ///
+  /// In en, this message translates to:
+  /// **'Shrink only'**
+  String get scale_type_shrink;
+
+  /// No description provided for @danmaku_outline_thin.
+  ///
+  /// In en, this message translates to:
+  /// **'Thin'**
+  String get danmaku_outline_thin;
+
+  /// No description provided for @danmaku_outline_thick.
+  ///
+  /// In en, this message translates to:
+  /// **'Thick'**
+  String get danmaku_outline_thick;
 }
 
 class _AppLocalizationsDelegate

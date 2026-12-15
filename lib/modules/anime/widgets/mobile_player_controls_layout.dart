@@ -303,7 +303,7 @@ class MobilePlayerBottomControlsLayout extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
-      builder: (context, _) {
+      builder: (context, box) {
         if (!compactPortrait) {
           return Padding(
             key: const ValueKey('mobile-player-bottom-controls-wide'),
@@ -327,19 +327,27 @@ class MobilePlayerBottomControlsLayout extends StatelessWidget {
           );
         }
 
-        return Padding(
+        // Up to seven buttons, which fill a small phone's width: a narrower
+        // screen or a larger text shrinks them together rather than push the
+        // last ones off it.
+        return FittedBox(
           key: const ValueKey('mobile-player-bottom-controls-compact'),
-          padding: const EdgeInsets.symmetric(horizontal: ShioriSpace.s12),
-          child: Row(
-            key: const ValueKey('mobile-player-compact-controls-row'),
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              lockButton,
-              const SizedBox(width: ShioriSpace.s8),
-              seekButton,
-              const Spacer(),
-              shortcutButtons,
-            ],
+          fit: BoxFit.scaleDown,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minWidth: box.maxWidth),
+            child: Row(
+              key: const ValueKey('mobile-player-compact-controls-row'),
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: ShioriSpace.s4,
+                  children: [lockButton, seekButton],
+                ),
+                shortcutButtons,
+              ],
+            ),
           ),
         );
       },

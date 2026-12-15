@@ -1933,7 +1933,6 @@
   "show_danmaku_subtitle": "Bullet comments, where the source has them",
   "danmaku_outline": "Outline",
   "danmaku_outline_none": "None",
-  "danmaku_outline_shadow": "Outline + shadow",
   "danmaku_size": "Size",
   "danmaku_area": "Area",
   "danmaku_density": "Density",
@@ -2407,5 +2406,9 @@
   "@library_update_found": {"placeholders": {"chapters": {"type": "int"}, "titles": {"type": "int"}}},
   "library_update_skipped": "{count, plural, =1{1 title skipped by your update settings} other{{count} titles skipped by your update settings}}",
   "@library_update_skipped": {"placeholders": {"count": {"type": "int"}}},
-  "update_errors_cleared": "Update errors cleared"
+  "update_errors_cleared": "Update errors cleared",
+  "scale_type_fill_screen": "Fill screen",
+  "scale_type_shrink": "Shrink only",
+  "danmaku_outline_thin": "Thin",
+  "danmaku_outline_thick": "Thick"
 }

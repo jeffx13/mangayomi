@@ -58,6 +58,10 @@ class PlayerShortcutPills extends StatelessWidget {
   final VoidCallback onChangeFit;
   final bool iconOnly;
 
+  /// Around each pill; icons alone stand clear of each other already.
+  EdgeInsets get _gap =>
+      EdgeInsets.symmetric(horizontal: iconOnly ? 0 : ShioriSpace.s4);
+
   /// Called with whether the player is fullscreen now.
   final ValueChanged<bool> onToggleFullscreen;
 
@@ -71,7 +75,7 @@ class PlayerShortcutPills extends StatelessWidget {
         // Quality shortcut pill
         if (hasMultipleVideos && pills.contains(PlayerPill.quality))
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: ShioriSpace.s4),
+            padding: _gap,
             child: Builder(
               builder: (context) => ValueListenableBuilder<VideoPrefs?>(
                 valueListenable: video,
@@ -147,7 +151,7 @@ class PlayerShortcutPills extends StatelessWidget {
         // Playback speed pill
         if (pills.contains(PlayerPill.speed))
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: ShioriSpace.s4),
+            padding: _gap,
             child: Builder(
               builder: (context) => ValueListenableBuilder<double>(
                 valueListenable: playbackSpeed,
@@ -166,14 +170,14 @@ class PlayerShortcutPills extends StatelessWidget {
         // Fit screen pill
         if (pills.contains(PlayerPill.fit))
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: ShioriSpace.s4),
+            padding: _gap,
             child: ValueListenableBuilder<BoxFit>(
               valueListenable: fit,
               builder: (context, fit, _) => PlayerPillButton(
                 icon: Symbols.aspect_ratio_rounded,
-                label: fitShortLabel(fit),
+                label: fitLabel(context.l10n, fit),
                 showLabel: !iconOnly,
-                tooltip: context.l10n.scale_type_fit_screen,
+                tooltip: context.l10n.video_fit,
                 isCompact: isMobile,
                 onTap: onChangeFit,
               ),
@@ -182,7 +186,7 @@ class PlayerShortcutPills extends StatelessWidget {
 
         if (pills.contains(PlayerPill.settings))
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: ShioriSpace.s4),
+            padding: _gap,
             child: Builder(
               builder: (btnContext) => PlayerPillButton(
                 icon: Symbols.tune_rounded,
@@ -198,10 +202,7 @@ class PlayerShortcutPills extends StatelessWidget {
             builder: (context, ref, _) {
               final isFullscreen = ref.watch(fullscreenProvider);
               return Padding(
-                padding: const EdgeInsets.only(
-                  left: ShioriSpace.s4,
-                  right: ShioriSpace.s4,
-                ),
+                padding: _gap,
                 child: PlayerPillButton(
                   icon: isFullscreen
                       ? Symbols.fullscreen_exit_rounded
@@ -219,7 +220,7 @@ class PlayerShortcutPills extends StatelessWidget {
 
   /// A pill that rebuilds whenever mpv reports a track change.
   Widget _trackPill({required WidgetBuilder builder}) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: ShioriSpace.s4),
+    padding: _gap,
     child: Builder(
       builder: (context) => StreamBuilder<Track>(
         stream: player.stream.track,

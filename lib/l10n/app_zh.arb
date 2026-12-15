@@ -1846,7 +1846,6 @@
   "show_danmaku_subtitle": "来源提供时显示弹幕",
   "danmaku_outline": "描边",
   "danmaku_outline_none": "无",
-  "danmaku_outline_shadow": "描边 + 阴影",
   "danmaku_size": "大小",
   "danmaku_area": "显示区域",
   "danmaku_density": "密度",
@@ -2245,5 +2244,9 @@
   "empty_category_hint": "在图书馆中长按作品将其选中，然后设置类别。",
   "library_update_found": "{chapters, plural, =0{没有新章节} other{{titles} 部作品有 {chapters} 个新章节}}",
   "library_update_skipped": "{count, plural, other{按更新设置跳过了 {count} 部作品}}",
-  "update_errors_cleared": "已清除更新错误"
+  "update_errors_cleared": "已清除更新错误",
+  "scale_type_fill_screen": "填满屏幕",
+  "scale_type_shrink": "仅缩小",
+  "danmaku_outline_thin": "细",
+  "danmaku_outline_thick": "粗"
 }

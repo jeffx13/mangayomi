@@ -46,7 +46,7 @@ mixin AnimePlayerControlsMixin<T extends riv.ConsumerStatefulWidget>
   FocusNode get controlsTvPanelFocus;
   bool get controlsHasNextEpisode => mpvStreamController.hasNextEpisode;
   VoidCallback get controlsGoBackToDetail;
-  VoidCallback get controlsChangeFitLabel;
+  VoidCallback get controlsChangeFit;
   Future<void> Function(bool isFullscreen) get controlsToggleFullscreen;
   VoidCallback get controlsOpenTvSettingsPanel;
 
@@ -151,11 +151,14 @@ mixin AnimePlayerControlsMixin<T extends riv.ConsumerStatefulWidget>
   /// Only shown for episodes with comments.
   Widget danmakuButton({bool iconOnly = false}) => riv.Consumer(
     builder: (context, ref, _) {
+      final gap = EdgeInsets.symmetric(
+        horizontal: iconOnly ? 0 : ShioriSpace.s4,
+      );
       final provider = getDanmakuProvider(episode: settingsEpisode);
       final comments = ref.watch(provider);
       if (comments.hasError) {
         return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: ShioriSpace.s4),
+          padding: gap,
           child: PlayerPillButton(
             icon: Symbols.refresh_rounded,
             label: '弹',
@@ -171,7 +174,7 @@ mixin AnimePlayerControlsMixin<T extends riv.ConsumerStatefulWidget>
         danmakuOptionsStateProvider.select((o) => o.enabled),
       );
       return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: ShioriSpace.s4),
+        padding: gap,
         child: PlayerPillButton(
           label: '弹',
           tooltip: context.l10n.danmaku,
@@ -433,7 +436,7 @@ mixin AnimePlayerControlsMixin<T extends riv.ConsumerStatefulWidget>
     onSpeed: (context) =>
         openPlayerSettings(context, initialIndex: speedSectionIndex),
     onSettings: openPlayerSettings,
-    onChangeFit: controlsChangeFitLabel,
+    onChangeFit: controlsChangeFit,
     onToggleFullscreen: controlsToggleFullscreen,
   );
 

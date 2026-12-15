@@ -367,8 +367,8 @@ void main() {
     final shortcuts = find.byKey(const ValueKey('shortcut-controls'));
     final centerY = tester.getCenter(lock).dy;
 
-    expect(row.left, greaterThanOrEqualTo(12));
-    expect(row.right, lessThanOrEqualTo(size.width - 12));
+    expect(row.left, greaterThanOrEqualTo(0));
+    expect(row.right, lessThanOrEqualTo(size.width));
     // The lock and the skip together on the left, the shortcuts on the right.
     expect(tester.getCenter(lock).dx, lessThan(row.center.dx));
     expect(tester.getRect(seek).left, greaterThan(tester.getRect(lock).right));
@@ -385,69 +385,71 @@ void main() {
       find.text('A very long chapter marker that must remain usable'),
       findsNothing,
     );
-    expect(tester.getRect(shortcuts).right, lessThanOrEqualTo(size.width - 12));
+    expect(tester.getRect(shortcuts).right, lessThanOrEqualTo(size.width));
   });
 
-  testWidgets('compact portrait footer fits a 320px screen at 2x text', (
+  testWidgets('every button of the compact footer stays on the screen', (
     tester,
   ) async {
-    const size = Size(320, 568);
-    await _setSurfaceSize(tester, size);
-
-    await tester.pumpWidget(
-      _testApp(
-        size: size,
-        textScaler: const TextScaler.linear(2),
-        child: Align(
-          alignment: Alignment.bottomCenter,
-          child: MobilePlayerBottomControlsLayout(
-            compactPortrait: true,
-            lockButton: const SizedBox(
-              key: ValueKey('overflow-lock-control'),
-              width: 48,
-              height: 48,
-            ),
-            seekButton: const SizedBox(
-              key: ValueKey('small-seek-control'),
-              width: 48,
-              height: 48,
-            ),
-            chapterButton: const SizedBox(
-              key: ValueKey('hidden-small-chapter'),
-              width: 48,
-              height: 48,
-            ),
-            shortcutButtons: const SizedBox(
-              key: ValueKey('small-fullscreen-control'),
-              width: 48,
-              height: 48,
+    for (final (width, scale) in const [
+      (393.0, 1.0),
+      (375.0, 1.0),
+      (320.0, 1.0),
+      (393.0, 2.0),
+      (320.0, 2.0),
+    ]) {
+      final size = Size(width, 700);
+      await _setSurfaceSize(tester, size);
+      Widget pill(String name, IconData icon) => PlayerPillButton(
+        key: ValueKey(name),
+        isCompact: true,
+        icon: icon,
+        tooltip: name,
+        onTap: () {},
+      );
+      const names = ['comments', 'subtitles', 'speed', 'settings', 'full'];
+      await tester.pumpWidget(
+        _testApp(
+          size: size,
+          textScaler: TextScaler.linear(scale),
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            child: Padding(
+              padding: const EdgeInsets.all(ShioriSpace.s8),
+              child: ShioriOverlayPanel(
+                child: MobilePlayerBottomControlsLayout(
+                  compactPortrait: true,
+                  lockButton: pill('lock', Icons.lock_open),
+                  seekButton: MobilePlayerCompactSeekControl(
+                    key: const ValueKey('skip'),
+                    tooltip: 'skip',
+                    seconds: 85,
+                    onPressed: () {},
+                  ),
+                  chapterButton: pill('chapter', Icons.bookmark_outline),
+                  shortcutButtons: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [for (final n in names) pill(n, Icons.speed)],
+                  ),
+                ),
+              ),
             ),
           ),
         ),
-      ),
-    );
+      );
 
-    final lock = find.byKey(const ValueKey('overflow-lock-control'));
-    final seek = find.byKey(const ValueKey('small-seek-control'));
-    final fullscreen = find.byKey(const ValueKey('small-fullscreen-control'));
-
-    expect(tester.takeException(), isNull);
-    expect(tester.getRect(lock).left, greaterThanOrEqualTo(12));
-    final row = tester.getRect(
-      find.byKey(const ValueKey('mobile-player-compact-controls-row')),
-    );
-    expect(tester.getCenter(lock).dx, lessThan(row.center.dx));
-    expect(tester.getRect(seek).left, greaterThan(tester.getRect(lock).right));
-    expect(tester.getCenter(seek).dx, lessThan(row.center.dx));
-    expect(
-      tester.getRect(seek).right,
-      lessThanOrEqualTo(tester.getRect(fullscreen).left),
-    );
-    expect(
-      tester.getRect(fullscreen).right,
-      lessThanOrEqualTo(size.width - 12),
-    );
-    expect(find.byKey(const ValueKey('hidden-small-chapter')), findsNothing);
+      expect(tester.takeException(), isNull, reason: '$width at $scale');
+      var right = ShioriSpace.s8;
+      for (final name in ['lock', 'skip', ...names]) {
+        final button = tester.getRect(find.byKey(ValueKey(name)));
+        expect(button.left, greaterThanOrEqualTo(right - 0.1), reason: name);
+        // Smaller on the narrowest, still large enough for a finger.
+        expect(button.width, greaterThan(38), reason: '$name $width $scale');
+        right = button.right;
+      }
+      expect(right, lessThanOrEqualTo(width - ShioriSpace.s8));
+      expect(find.byKey(const ValueKey('chapter')), findsNothing);
+    }
   });
 
   testWidgets(

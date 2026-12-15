@@ -4897,9 +4897,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get danmaku_outline_none => '无';
 
   @override
-  String get danmaku_outline_shadow => '描边 + 阴影';
-
-  @override
   String get danmaku_size => '大小';
 
   @override
@@ -6303,4 +6300,16 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get update_errors_cleared => '已清除更新错误';
+
+  @override
+  String get scale_type_fill_screen => '填满屏幕';
+
+  @override
+  String get scale_type_shrink => '仅缩小';
+
+  @override
+  String get danmaku_outline_thin => '细';
+
+  @override
+  String get danmaku_outline_thick => '粗';
 }

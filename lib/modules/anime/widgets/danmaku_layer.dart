@@ -130,8 +130,6 @@ class _DanmakuLayerState extends ConsumerState<DanmakuLayer>
       hideScroll: o.blockScroll,
       hideTop: o.blockTop,
       hideBottom: o.blockBottom,
-      // The renderer can't draw shadows, so the shadow option is a heavier
-      // outline.
       strokeWidth: const [0.0, 1.5, 3.0][o.outline.clamp(0, 2)],
     );
   }
@@ -218,6 +216,14 @@ class DanmakuSettingsSection extends ConsumerWidget {
     final notifier = ref.read(danmakuOptionsStateProvider.notifier);
     String percent(int v) => '$v%';
 
+    Widget named(String label) => SizedBox(
+      width: 96,
+      child: Text(
+        label,
+        style: tokens.text.row.copyWith(color: tokens.color.fgMuted),
+      ),
+    );
+
     Widget slider(
       String label,
       int value,
@@ -230,13 +236,7 @@ class DanmakuSettingsSection extends ConsumerWidget {
       padding: const EdgeInsets.symmetric(horizontal: ShioriSpace.s16),
       child: Row(
         children: [
-          SizedBox(
-            width: 96,
-            child: Text(
-              label,
-              style: tokens.text.row.copyWith(color: tokens.color.fgMuted),
-            ),
-          ),
+          named(label),
           Expanded(
             child: Slider(
               value: value.clamp(from, to).toDouble(),
@@ -288,14 +288,24 @@ class DanmakuSettingsSection extends ConsumerWidget {
               horizontal: ShioriSpace.s16,
               vertical: ShioriSpace.s8,
             ),
-            child: ShioriSegmentedControl<int>(
-              segments: [
-                ShioriSegment(value: 0, label: l10n.danmaku_outline_none),
-                ShioriSegment(value: 1, label: l10n.danmaku_outline),
-                ShioriSegment(value: 2, label: l10n.danmaku_outline_shadow),
+            child: Row(
+              children: [
+                named(l10n.danmaku_outline),
+                Expanded(
+                  child: ShioriSegmentedControl<int>(
+                    segments: [
+                      ShioriSegment(value: 0, label: l10n.danmaku_outline_none),
+                      ShioriSegment(value: 1, label: l10n.danmaku_outline_thin),
+                      ShioriSegment(
+                        value: 2,
+                        label: l10n.danmaku_outline_thick,
+                      ),
+                    ],
+                    selected: o.outline,
+                    onSelected: (v) => notifier.set((o) => o.outline = v),
+                  ),
+                ),
               ],
-              selected: o.outline,
-              onSelected: (v) => notifier.set((o) => o.outline = v),
             ),
           ),
           slider(

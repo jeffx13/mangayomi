@@ -32,8 +32,10 @@ class UnifiedSettingsSheet extends StatelessWidget {
             top: Radius.circular(ShioriShape.sheet),
           ),
         ),
+        // The list itself keeps clear of the home indicator.
         child: SafeArea(
           top: false,
+          bottom: false,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -92,44 +94,54 @@ Future<T?> showUnifiedPlayerSettings<T>(
         ),
         child: child,
       ),
-      pageBuilder: (dialogContext, _, _) => Align(
-        alignment: AlignmentDirectional.centerEnd,
-        child: Padding(
-          padding: EdgeInsets.only(
-            bottom: MediaQuery.viewInsetsOf(dialogContext).bottom,
-          ),
-          child: SizedBox(
-            width: width,
-            height: double.infinity,
-            child: Material(
-              color: dialogContext.shiori.color.ink1.withValues(
-                alpha: Alphas.chrome,
-              ),
-              borderRadius: const BorderRadiusDirectional.horizontal(
-                start: Radius.circular(ShioriShape.sheet),
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: SafeArea(
-                left: false,
-                child: SettingsDrilldown(
-                  title: title,
-                  entries: entries,
-                  initialIndex: initialIndex,
-                  pickReturnsHome: true,
-                  // The header's height off the panel's.
-                  maxBodyHeight:
-                      MediaQuery.sizeOf(dialogContext).height -
-                      MediaQuery.paddingOf(dialogContext).vertical -
-                      MediaQuery.viewInsetsOf(dialogContext).bottom -
-                      ShioriSpace.s48 -
-                      ShioriSpace.s16,
-                  onClose: () => Navigator.pop(dialogContext),
+      pageBuilder: (dialogContext, _, _) {
+        final fromRight = Directionality.of(dialogContext) == TextDirection.ltr;
+        return Align(
+          alignment: AlignmentDirectional.centerEnd,
+          child: Padding(
+            padding: EdgeInsets.only(
+              bottom: MediaQuery.viewInsetsOf(dialogContext).bottom,
+            ),
+            child: SizedBox(
+              width: width,
+              height: double.infinity,
+              child: Material(
+                color: dialogContext.shiori.color.ink1.withValues(
+                  alpha: Alphas.chrome,
+                ),
+                borderRadius: const BorderRadiusDirectional.horizontal(
+                  start: Radius.circular(ShioriShape.sheet),
+                ),
+                clipBehavior: Clip.antiAlias,
+                // The notch's room on the other side is not the panel's: a
+                // row that keeps clear of it on its own was pushed in.
+                child: MediaQuery.removePadding(
+                  context: dialogContext,
+                  removeLeft: fromRight,
+                  removeRight: !fromRight,
+                  child: SafeArea(
+                    bottom: false,
+                    child: SettingsDrilldown(
+                      title: title,
+                      entries: entries,
+                      initialIndex: initialIndex,
+                      pickReturnsHome: true,
+                      // The header's height off the panel's.
+                      maxBodyHeight:
+                          MediaQuery.sizeOf(dialogContext).height -
+                          MediaQuery.paddingOf(dialogContext).top -
+                          MediaQuery.viewInsetsOf(dialogContext).bottom -
+                          ShioriSpace.s48 -
+                          ShioriSpace.s16,
+                      onClose: () => Navigator.pop(dialogContext),
+                    ),
+                  ),
                 ),
               ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
   return showModalBottomSheet<T>(

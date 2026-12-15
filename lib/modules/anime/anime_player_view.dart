@@ -22,6 +22,7 @@ import 'package:mangayomi/modules/anime/mixins/anime_track_selection_mixin.dart'
 import 'package:mangayomi/modules/anime/providers/anime_player_controller_provider.dart';
 import 'package:mangayomi/modules/anime/providers/auto_play_next_provider.dart';
 import 'package:mangayomi/modules/anime/utils/playback_media.dart';
+import 'package:mangayomi/modules/anime/utils/player_labels.dart';
 import 'package:mangayomi/modules/anime/utils/seek_clamp.dart';
 import 'package:mangayomi/modules/anime/utils/video_filters.dart';
 import 'package:mangayomi/modules/anime/utils/video_prefs.dart';
@@ -323,8 +324,7 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
   @override
   VoidCallback get controlsGoBackToDetail => _goBackToDetail;
   @override
-  VoidCallback get controlsChangeFitLabel =>
-      () => _changeFitLabel(ref);
+  VoidCallback get controlsChangeFit => _changeFit;
   @override
   Future<void> Function(bool isFullscreen) get controlsToggleFullscreen =>
       _toggleFullscreen;
@@ -1048,25 +1048,16 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
     _playbackSpeed.value = speed;
   }
 
-  Future<void> _changeFitLabel(WidgetRef ref) async {
-    List<BoxFit> fitList = [
-      BoxFit.contain,
-      BoxFit.cover,
-      BoxFit.fill,
-      BoxFit.fitHeight,
-      BoxFit.fitWidth,
-      BoxFit.scaleDown,
-      BoxFit.none,
-    ];
-    BoxFit? fit;
-    if (fitList.indexOf(_fit.value) < fitList.length - 1) {
-      fit = fitList[fitList.indexOf(_fit.value) + 1];
-    } else {
-      fit = fitList[0];
-    }
+  void _changeFit() {
+    final PlayerState(:width, :height) = _player.state;
+    final fit = nextFit(
+      _fit.value,
+      Size((width ?? 16).toDouble(), (height ?? 9).toDouble()),
+      MediaQuery.sizeOf(context),
+    );
     _fit.value = fit;
     _key.currentState?.update(fit: fit);
-    final label = fit.name.toUpperCase();
+    final label = fitLabel(context.l10n, fit);
     BotToast.showCustomText(
       onlyOne: true,
       align: const Alignment(0, 0.90),

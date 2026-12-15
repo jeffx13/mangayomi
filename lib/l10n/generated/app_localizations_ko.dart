@@ -4983,9 +4983,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get danmaku_outline_none => '없음';
 
   @override
-  String get danmaku_outline_shadow => '윤곽선 + 그림자';
-
-  @override
   String get danmaku_size => '크기';
 
   @override
@@ -6402,4 +6399,16 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get update_errors_cleared => '업데이트 오류를 지웠습니다';
+
+  @override
+  String get scale_type_fill_screen => '화면 채우기';
+
+  @override
+  String get scale_type_shrink => '축소만';
+
+  @override
+  String get danmaku_outline_thin => '얇게';
+
+  @override
+  String get danmaku_outline_thick => '굵게';
 }
