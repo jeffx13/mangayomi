@@ -181,6 +181,7 @@ class NovelTtsService extends ChangeNotifier {
 
   void _setState(TtsState s) {
     _state = s;
+    _waiting = false;
     if (s == TtsState.stopped) _part = null;
     _stateController.add(s);
     notifyListeners();
@@ -639,9 +640,27 @@ class NovelTtsService extends ChangeNotifier {
 
   Future<void> toggle() => _state == TtsState.playing ? pause() : resume();
 
+  /// Whether the voice is paused by [wait] alone.
+  bool get waiting => _waiting;
+  bool _waiting = false;
+
+  /// Pauses until [goOn], while the listener looks a word up.
+  void wait() {
+    if (_state != TtsState.playing) return;
+    unawaited(pause());
+    _waiting = true;
+  }
+
+  /// Reads on after [wait], unless it was paused or stopped since: by hand,
+  /// by a call, or with the headphones gone.
+  void goOn() {
+    if (_waiting) unawaited(resume());
+  }
+
   /// Pauses in the middle of the utterance when the engine can and [hold]
   /// asks for it; otherwise [resume] speaks on from the current word.
   Future<void> pause({bool hold = true}) async {
+    _waiting = false;
     if (_state != TtsState.playing) return;
     _offset = _position;
     _setState(TtsState.paused);

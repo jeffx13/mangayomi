@@ -243,6 +243,9 @@ enum Signing {
         result(nil)
       case "spokenAudio":
         self?.spokenAudioOn = call.arguments as? Bool ?? false
+        // A word's recording, at its end, would close the session under the
+        // voice.
+        if self?.spokenAudioOn == true { Lookup.stopPlaying() }
         self?.applyAudioSession()
         result(nil)
       default:
@@ -1478,7 +1481,7 @@ enum Lookup {
   }
 
   /// Stops the recording and gives the audio session back as it was.
-  private static func stopPlaying() {
+  static func stopPlaying() {
     player?.pause()
     player = nil
     status = nil

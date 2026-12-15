@@ -237,6 +237,25 @@ void main() {
       expect((engine.spoken.length, lastSpoken()), (2, 'here.'));
     });
 
+    test(
+      'waits for a word looked up, and goes on unless paused since',
+      () async {
+        await start(['One here.', 'Two.']);
+        tts.wait();
+        await settle();
+        expect((tts.state, tts.waiting), (TtsState.paused, true));
+        await tts.speakWord('here', 'en', recording: () async => true);
+        tts.goOn();
+        await settle();
+        expect((tts.state, tts.waiting), (TtsState.playing, false));
+        // The headphones come off, which pauses it, while the card is open.
+        tts.wait();
+        await tts.pause(hold: false);
+        tts.goOn();
+        expect(tts.state, TtsState.paused);
+      },
+    );
+
     test('⏭ steps a sentence at a time, as often as pressed', () async {
       await start(['One here. Two there. Three.', 'Four.']);
       engine.hear('One');

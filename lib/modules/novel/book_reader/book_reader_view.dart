@@ -229,6 +229,9 @@ class BookReaderState extends ConsumerState<BookReaderView>
 
   /// Whether the page was turned away from the voice, or opened elsewhere.
   bool _voiceAway = false;
+
+  /// Whether another screen covers the reader.
+  bool _covered = false;
   late final List<StreamSubscription<Object>> _speechEvents;
 
   @override
@@ -246,7 +249,7 @@ class BookReaderState extends ConsumerState<BookReaderView>
     if (ref.read(keepScreenOnReaderStateProvider)) WakelockPlus.enable();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      _volumeKeys(ref.read(volumeKeysPagingStateProvider));
+      _volumeKeys();
       applyReaderOrientation(ref.read(readerOrientationStateProvider));
       applyReaderScreenBrightness(
         ref.read(readerScreenBrightnessStateProvider),
@@ -262,6 +265,7 @@ class BookReaderState extends ConsumerState<BookReaderView>
     _speechEvents = [
       tts.paragraphIndexStream.listen((_) => _showSpoken()),
       tts.wordProgressStream.listen((_) => _showSpoken()),
+      tts.stateStream.listen((_) => _volumeKeys()),
     ];
     ref.listenManual(readAloudProvider, (_, now) {
       if (now == null) unawaited(_call('ttsClear'));
@@ -515,8 +519,15 @@ class BookReaderState extends ConsumerState<BookReaderView>
 
   void _closeLookup() {
     _lookupSeq++;
-    setState(() => _lookup = null);
+    _showLookup(null);
     unawaited(_call('endLookup'));
+  }
+
+  /// Opens or closes the lookup card; the voice waits for it to close.
+  void _showLookup(BookLookup? lookup) {
+    setState(() => _lookup = lookup);
+    final voice = NovelTtsService.instance;
+    lookup == null ? voice.goOn() : voice.wait();
   }
 
   /// The options the page was last sent, as JSON.
@@ -833,16 +844,16 @@ class BookReaderState extends ConsumerState<BookReaderView>
             lookup.side ?? ref.read(bookReaderOptionsProvider).lookupSide;
         if (side == 'dictionary' && await appleDictionaryFirst(ref, lookup)) {
           if (seq == _lookupSeq && mounted) {
-            setState(() => _lookup = null);
+            _showLookup(null);
             unawaited(_call('endLookup'));
             unawaited(lookupChannel<void>('showDefinition', lookup.term));
           }
         } else if (seq == _lookupSeq && mounted) {
-          setState(() => _lookup = lookup);
+          _showLookup(lookup);
         }
       case 'lookupClose':
         _lookupSeq++;
-        setState(() => _lookup = null);
+        _showLookup(null);
       case 'readFrom':
         unawaited(
           _readFrom(
@@ -916,10 +927,10 @@ class BookReaderState extends ConsumerState<BookReaderView>
     setState(() {
       _footnote = false;
       _pinching = false;
-      _lookup = null;
       _searchAt = null;
       _backTo = null;
     });
+    _showLookup(null);
     _curl.currentState?.changed();
   }
 
@@ -1313,16 +1324,27 @@ class BookReaderState extends ConsumerState<BookReaderView>
   /// Runs [push] with the volume keys and brightness back to the system's
   /// while another screen covers the reader.
   Future<void> _coveredBy(Future<Object?> push) async {
-    VolumeKeys.disable();
+    _covered = true;
+    _volumeKeys();
     applyReaderScreenBrightness(-1);
     await push;
     if (!mounted) return;
-    _volumeKeys(ref.read(volumeKeysPagingStateProvider));
+    _covered = false;
+    _volumeKeys();
     applyReaderScreenBrightness(ref.read(readerScreenBrightnessStateProvider));
   }
 
-  void _volumeKeys(bool on) {
-    if (!on) {
+  /// Has the volume buttons turn the pages, where the setting says so. They
+  /// change the volume while the voice reads, or only waits for the lookup
+  /// card, and under another screen or app.
+  void _volumeKeys() {
+    final voice = NovelTtsService.instance;
+    final lifecycle = WidgetsBinding.instance.lifecycleState;
+    if (voice.state == TtsState.playing ||
+        voice.waiting ||
+        _covered ||
+        lifecycle != null && lifecycle != AppLifecycleState.resumed ||
+        !ref.read(volumeKeysPagingStateProvider)) {
       VolumeKeys.disable();
       return;
     }
@@ -1345,7 +1367,7 @@ class BookReaderState extends ConsumerState<BookReaderView>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     final keepOn = ref.read(keepScreenOnReaderStateProvider);
-    if (state == AppLifecycleState.inactive) VolumeKeys.disable();
+    _volumeKeys();
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.detached) {
       _stopwatch.stop();
@@ -1354,12 +1376,10 @@ class BookReaderState extends ConsumerState<BookReaderView>
       _addReadingTime();
       _save();
       _saveOptions();
-      VolumeKeys.disable();
       applyReaderScreenBrightness(-1);
     } else if (state == AppLifecycleState.resumed) {
       _stopwatch.start();
       if (keepOn) WakelockPlus.enable();
-      _volumeKeys(ref.read(volumeKeysPagingStateProvider));
       applyReaderScreenBrightness(
         ref.read(readerScreenBrightnessStateProvider),
       );
@@ -1420,6 +1440,7 @@ class BookReaderState extends ConsumerState<BookReaderView>
       unawaited(e.cancel());
     }
     _pageTexts.close();
+    NovelTtsService.instance.goOn();
     ref.read(readAloudProvider.notifier).detach(_asReader);
     _undoBar?.close();
     // On a switch to another book the new reader already owns volume keys,
@@ -1509,10 +1530,7 @@ class BookReaderState extends ConsumerState<BookReaderView>
                   height: _edge,
                   child: IgnorePointer(child: _runningHead(text)),
                 ),
-              if (_ready &&
-                  !_chrome &&
-                  !_pinching &&
-                  _at?['bookmark'] != null)
+              if (_ready && !_chrome && !_pinching && _at?['bookmark'] != null)
                 _ribbon(colors, pad),
               if (_ready && !_pinching)
                 Positioned(
