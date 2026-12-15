@@ -58,14 +58,18 @@ class DetailHeaderAction extends StatelessWidget {
                 size: tokens.scaled(22),
                 color: color,
               ),
-              Text(
-                label,
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: tokens.text.meta.copyWith(
-                  color: color,
-                  fontWeight: active ? FontWeight.w700 : null,
+              // A column holds its longest word up to about this size.
+              MediaQuery.withClampedTextScaling(
+                maxScaleFactor: 1.3,
+                child: Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: tokens.text.meta.copyWith(
+                    color: color,
+                    fontWeight: active ? FontWeight.w700 : null,
+                  ),
                 ),
               ),
             ],

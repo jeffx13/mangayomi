@@ -80,36 +80,35 @@ class ChapterCountHeader extends ConsumerWidget {
         child: count,
       );
     }
-    return Padding(
+    return Container(
+      width: double.infinity,
       padding: const EdgeInsets.all(ShioriSpace.s8),
-      child: Row(
+      // The buttons go below the count where they don't fit beside it.
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          Expanded(child: count),
-          // Wrapped: both buttons are wider than a phone leaves for them.
+          count,
           if (onJumpToCurrent != null || isLocalArchive)
-            Flexible(
-              flex: 2,
-              child: Wrap(
-                alignment: WrapAlignment.end,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: ShioriSpace.s8,
-                children: [
-                  if (onJumpToCurrent != null)
-                    ShioriButton.quiet(
-                      icon: Symbols.my_location_rounded,
-                      label: isAnime
-                          ? l10n.current_episode
-                          : l10n.current_chapter,
-                      onPressed: onJumpToCurrent,
-                    ),
-                  if (isLocalArchive)
-                    ShioriButton.secondary(
-                      icon: Symbols.add_rounded,
-                      label: isAnime ? l10n.add_episodes : l10n.add_chapters,
-                      onPressed: () => _addChapters(context, ref),
-                    ),
-                ],
-              ),
+            Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: ShioriSpace.s8,
+              children: [
+                if (onJumpToCurrent != null)
+                  ShioriButton.quiet(
+                    icon: Symbols.my_location_rounded,
+                    label: isAnime
+                        ? l10n.current_episode
+                        : l10n.current_chapter,
+                    onPressed: onJumpToCurrent,
+                  ),
+                if (isLocalArchive)
+                  ShioriButton.secondary(
+                    icon: Symbols.add_rounded,
+                    label: isAnime ? l10n.add_episodes : l10n.add_chapters,
+                    onPressed: () => _addChapters(context, ref),
+                  ),
+              ],
             ),
         ],
       ),

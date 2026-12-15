@@ -60,7 +60,8 @@ class DetailMoreGenresChip extends StatelessWidget {
       _GenreChipFace(label: label, onTap: onTap);
 }
 
-/// A genre chip's appearance: 32 points tall, in a 44-point tap area.
+/// A genre chip's appearance: 32 points tall or as its text needs, in a
+/// 44-point tap area.
 class _GenreChipFace extends StatelessWidget {
   const _GenreChipFace({required this.label, required this.onTap});
 
@@ -78,8 +79,8 @@ class _GenreChipFace extends StatelessWidget {
           top: 6,
           bottom: 6,
         ),
-        child: SizedBox(
-          height: 32,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 32),
           child: Material(
             color: context.shiori.color.ink2,
             shape: StadiumBorder(
@@ -94,6 +95,7 @@ class _GenreChipFace extends StatelessWidget {
                 ),
                 child: Align(
                   widthFactor: 1,
+                  heightFactor: 1,
                   child: Text(
                     label,
                     style: context.shiori.text.meta.copyWith(

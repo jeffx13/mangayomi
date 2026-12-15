@@ -112,7 +112,9 @@ class _MangaInfoHeaderState extends ConsumerState<MangaInfoHeader> {
                         child: Padding(
                           // Clear of the Edit button laid over the corner.
                           padding: EdgeInsetsDirectional.only(
-                            end: widget.isLocalArchive ? 48 : 0,
+                            end: widget.isLocalArchive
+                                ? ShioriSpace.s48
+                                : ShioriSpace.s16,
                           ),
                           child: _titles(),
                         ),

@@ -27,23 +27,6 @@ class MangaDetailsView extends ConsumerStatefulWidget {
 }
 
 class _MangaDetailsViewState extends ConsumerState<MangaDetailsView> {
-  Size measureText(String text, TextStyle style) {
-    final TextPainter textPainter = TextPainter(
-      text: TextSpan(text: text, style: style),
-      textDirection: TextDirection.ltr,
-    )..layout();
-    return textPainter.size;
-  }
-
-  double calculateDynamicButtonWidth(
-    String text,
-    TextStyle textStyle,
-    double padding,
-  ) {
-    final textSize = measureText(text, textStyle);
-    return textSize.width + padding;
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = l10nLocalizations(context)!;
@@ -61,8 +44,7 @@ class _MangaDetailsViewState extends ConsumerState<MangaDetailsView> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 spacing: 2,
                 children: [
-                  Wrap(
-                    crossAxisAlignment: WrapCrossAlignment.center,
+                  Row(
                     spacing: ShioriSpace.s4,
                     children: [
                       Icon(
@@ -70,16 +52,19 @@ class _MangaDetailsViewState extends ConsumerState<MangaDetailsView> {
                         size: iconSize,
                         color: tokens.color.fgMuted,
                       ),
-                      Text(
-                        (widget.manga.author ?? '').isEmpty
-                            ? l10n.unknown
-                            : widget.manga.author!,
-                        style: tokens.text.row.copyWith(color: tokens.color.fg),
+                      Flexible(
+                        child: Text(
+                          (widget.manga.author ?? '').isEmpty
+                              ? l10n.unknown
+                              : widget.manga.author!,
+                          style: tokens.text.row.copyWith(
+                            color: tokens.color.fg,
+                          ),
+                        ),
                       ),
                     ],
                   ),
-                  Wrap(
-                    crossAxisAlignment: WrapCrossAlignment.center,
+                  Row(
                     spacing: ShioriSpace.s4,
                     children: [
                       Icon(
@@ -87,13 +72,15 @@ class _MangaDetailsViewState extends ConsumerState<MangaDetailsView> {
                         size: iconSize,
                         color: tokens.color.fgMuted,
                       ),
-                      Text(
-                        [
-                          getMangaStatusName(widget.manga.status, context),
-                          if (!isLocalArchive)
-                            '${widget.manga.source!} (${widget.manga.lang!.toUpperCase()})',
-                        ].join(' · '),
-                        style: meta,
+                      Flexible(
+                        child: Text(
+                          [
+                            getMangaStatusName(widget.manga.status, context),
+                            if (!isLocalArchive)
+                              '${widget.manga.source!} (${widget.manga.lang!.toUpperCase()})',
+                          ].join(' · '),
+                          style: meta,
+                        ),
                       ),
                       // The source is no longer installed.
                       if (!isLocalArchive && !widget.sourceExist)
