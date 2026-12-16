@@ -330,7 +330,8 @@ const setOptions = (next = {}) => {
     applyLayout()
     applyGuide()
     applyStyles()
-    if (link !== options.theme.link) view?.redrawSearch()
+    // openBook sets the options before the view has its renderer.
+    if (link !== options.theme.link && view?.renderer) view.redrawSearch()
     // The read-aloud marks take the theme's colour.
     if (ttsUnit && (link !== options.theme.link || dark !== options.theme.dark)) showVoice(true)
 }

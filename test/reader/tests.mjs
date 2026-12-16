@@ -968,6 +968,33 @@ test('search marks take the theme link colour, in light and black', async (page,
     await page.shot('search-hit-black')
 })
 
+test('a web novel and a book open with every option changed', async (page, assert) => {
+    const r = await page.evaluate(async () => {
+        globalThis.__answer = m => m.type === 'section'
+            ? `<!DOCTYPE html><html><body><p>Chapter ${m.index}.</p></body></html>` : null
+        const options = {
+            font: 'Georgia, serif', fontSize: 130, lineHeight: 1.8, margin: 12, maxWidth: 0,
+            justify: false, hyphenate: false, letterSpacing: 0.02, wordSpacing: 0.05,
+            paragraphs: 'indent', bold: true, publisherStyles: false, view: 'scrolled',
+            continuous: false, pageTurn: 'curl', nativeCurl: true, reducedMotion: true,
+            taps: 'forward', spread: 'off', horizontal: true, lineGuide: true,
+            instantLookup: false, highlightColor: 'blue', highlightUnderline: true,
+            insets: { top: 59, bottom: 34, left: 8, right: 8 }, labels: { copy: 'Copier' },
+        }
+        const said = async (book, theme) => {
+            const at = t.at()
+            await reader.open({ ...book, options: { ...options, theme } })
+            return t.since(at).filter(m => /opened|failed|error/.test(m.type)).map(m => m.message ?? m.type)
+        }
+        const web = { sections: [{ title: 'One' }, { title: 'Two' }], title: 'Web', language: 'en' }
+        return {
+            night: await said(web, { bg: '#000000', fg: '#d0d0d0', link: '#64b5ff', dark: true }),
+            paper: await said({ url: '/book/test.epub' }, { bg: '#f8f1e3', fg: '#4f321c', link: '#8a5a2b', dark: false }),
+        }
+    })
+    assert.deepEqual(r, { night: ['opened'], paper: ['opened'] })
+})
+
 test('a web novel opens at the chapter stored for it', async (page, assert) => {
     const r = await page.evaluate(async () => {
         globalThis.__answer = m => m.type === 'section'
