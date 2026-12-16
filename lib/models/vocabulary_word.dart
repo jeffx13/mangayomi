@@ -31,11 +31,12 @@ class VocabularyWord {
 
   String bookTitle;
 
-  /// The title's source and link, the chapter's url and the position in it,
-  /// which Go to place opens.
+  /// The title's source and link, the chapter's url and file (a local book's)
+  /// and the position in it, which Go to place opens.
   String? source;
   String? link;
   String? chapterUrl;
+  String? archivePath;
   String? cfi;
 
   @Index()
@@ -57,6 +58,7 @@ class VocabularyWord {
     this.source,
     this.link,
     this.chapterUrl,
+    this.archivePath,
     this.cfi,
     this.createdAt = 0,
     this.updatedAt = 0,
@@ -75,6 +77,7 @@ class VocabularyWord {
     source: json['source'],
     link: json['link'],
     chapterUrl: json['chapterUrl'],
+    archivePath: json['archivePath'],
     cfi: json['cfi'],
     createdAt: json['createdAt'] ?? 0,
     updatedAt: json['updatedAt'] ?? 0,
@@ -92,6 +95,7 @@ class VocabularyWord {
     'source': source,
     'link': link,
     'chapterUrl': chapterUrl,
+    'archivePath': archivePath,
     'cfi': cfi,
     'createdAt': createdAt,
     'updatedAt': updatedAt,

@@ -17,40 +17,45 @@ const VocabularyWordSchema = CollectionSchema(
   name: r'VocabularyWord',
   id: -4579121345718348516,
   properties: {
-    r'base': PropertySchema(id: 0, name: r'base', type: IsarType.string),
+    r'archivePath': PropertySchema(
+      id: 0,
+      name: r'archivePath',
+      type: IsarType.string,
+    ),
+    r'base': PropertySchema(id: 1, name: r'base', type: IsarType.string),
     r'bookTitle': PropertySchema(
-      id: 1,
+      id: 2,
       name: r'bookTitle',
       type: IsarType.string,
     ),
-    r'cfi': PropertySchema(id: 2, name: r'cfi', type: IsarType.string),
+    r'cfi': PropertySchema(id: 3, name: r'cfi', type: IsarType.string),
     r'chapterUrl': PropertySchema(
-      id: 3,
+      id: 4,
       name: r'chapterUrl',
       type: IsarType.string,
     ),
-    r'clientId': PropertySchema(id: 4, name: r'clientId', type: IsarType.long),
+    r'clientId': PropertySchema(id: 5, name: r'clientId', type: IsarType.long),
     r'createdAt': PropertySchema(
-      id: 5,
+      id: 6,
       name: r'createdAt',
       type: IsarType.long,
     ),
-    r'lang': PropertySchema(id: 6, name: r'lang', type: IsarType.string),
-    r'link': PropertySchema(id: 7, name: r'link', type: IsarType.string),
-    r'meaning': PropertySchema(id: 8, name: r'meaning', type: IsarType.string),
-    r'reading': PropertySchema(id: 9, name: r'reading', type: IsarType.string),
+    r'lang': PropertySchema(id: 7, name: r'lang', type: IsarType.string),
+    r'link': PropertySchema(id: 8, name: r'link', type: IsarType.string),
+    r'meaning': PropertySchema(id: 9, name: r'meaning', type: IsarType.string),
+    r'reading': PropertySchema(id: 10, name: r'reading', type: IsarType.string),
     r'sentence': PropertySchema(
-      id: 10,
+      id: 11,
       name: r'sentence',
       type: IsarType.string,
     ),
-    r'source': PropertySchema(id: 11, name: r'source', type: IsarType.string),
+    r'source': PropertySchema(id: 12, name: r'source', type: IsarType.string),
     r'updatedAt': PropertySchema(
-      id: 12,
+      id: 13,
       name: r'updatedAt',
       type: IsarType.long,
     ),
-    r'word': PropertySchema(id: 13, name: r'word', type: IsarType.string),
+    r'word': PropertySchema(id: 14, name: r'word', type: IsarType.string),
   },
 
   estimateSize: _vocabularyWordEstimateSize,
@@ -115,6 +120,12 @@ int _vocabularyWordEstimateSize(
 ) {
   var bytesCount = offsets.last;
   {
+    final value = object.archivePath;
+    if (value != null) {
+      bytesCount += 3 + value.length * 3;
+    }
+  }
+  {
     final value = object.base;
     if (value != null) {
       bytesCount += 3 + value.length * 3;
@@ -164,20 +175,21 @@ void _vocabularyWordSerialize(
   List<int> offsets,
   Map<Type, List<int>> allOffsets,
 ) {
-  writer.writeString(offsets[0], object.base);
-  writer.writeString(offsets[1], object.bookTitle);
-  writer.writeString(offsets[2], object.cfi);
-  writer.writeString(offsets[3], object.chapterUrl);
-  writer.writeLong(offsets[4], object.clientId);
-  writer.writeLong(offsets[5], object.createdAt);
-  writer.writeString(offsets[6], object.lang);
-  writer.writeString(offsets[7], object.link);
-  writer.writeString(offsets[8], object.meaning);
-  writer.writeString(offsets[9], object.reading);
-  writer.writeString(offsets[10], object.sentence);
-  writer.writeString(offsets[11], object.source);
-  writer.writeLong(offsets[12], object.updatedAt);
-  writer.writeString(offsets[13], object.word);
+  writer.writeString(offsets[0], object.archivePath);
+  writer.writeString(offsets[1], object.base);
+  writer.writeString(offsets[2], object.bookTitle);
+  writer.writeString(offsets[3], object.cfi);
+  writer.writeString(offsets[4], object.chapterUrl);
+  writer.writeLong(offsets[5], object.clientId);
+  writer.writeLong(offsets[6], object.createdAt);
+  writer.writeString(offsets[7], object.lang);
+  writer.writeString(offsets[8], object.link);
+  writer.writeString(offsets[9], object.meaning);
+  writer.writeString(offsets[10], object.reading);
+  writer.writeString(offsets[11], object.sentence);
+  writer.writeString(offsets[12], object.source);
+  writer.writeLong(offsets[13], object.updatedAt);
+  writer.writeString(offsets[14], object.word);
 }
 
 VocabularyWord _vocabularyWordDeserialize(
@@ -187,21 +199,22 @@ VocabularyWord _vocabularyWordDeserialize(
   Map<Type, List<int>> allOffsets,
 ) {
   final object = VocabularyWord(
-    base: reader.readStringOrNull(offsets[0]),
-    bookTitle: reader.readStringOrNull(offsets[1]) ?? '',
-    cfi: reader.readStringOrNull(offsets[2]),
-    chapterUrl: reader.readStringOrNull(offsets[3]),
-    clientId: reader.readLongOrNull(offsets[4]),
-    createdAt: reader.readLongOrNull(offsets[5]) ?? 0,
+    archivePath: reader.readStringOrNull(offsets[0]),
+    base: reader.readStringOrNull(offsets[1]),
+    bookTitle: reader.readStringOrNull(offsets[2]) ?? '',
+    cfi: reader.readStringOrNull(offsets[3]),
+    chapterUrl: reader.readStringOrNull(offsets[4]),
+    clientId: reader.readLongOrNull(offsets[5]),
+    createdAt: reader.readLongOrNull(offsets[6]) ?? 0,
     id: id,
-    lang: reader.readStringOrNull(offsets[6]) ?? '',
-    link: reader.readStringOrNull(offsets[7]),
-    meaning: reader.readStringOrNull(offsets[8]) ?? '',
-    reading: reader.readStringOrNull(offsets[9]),
-    sentence: reader.readStringOrNull(offsets[10]) ?? '',
-    source: reader.readStringOrNull(offsets[11]),
-    updatedAt: reader.readLongOrNull(offsets[12]),
-    word: reader.readString(offsets[13]),
+    lang: reader.readStringOrNull(offsets[7]) ?? '',
+    link: reader.readStringOrNull(offsets[8]),
+    meaning: reader.readStringOrNull(offsets[9]) ?? '',
+    reading: reader.readStringOrNull(offsets[10]),
+    sentence: reader.readStringOrNull(offsets[11]) ?? '',
+    source: reader.readStringOrNull(offsets[12]),
+    updatedAt: reader.readLongOrNull(offsets[13]),
+    word: reader.readString(offsets[14]),
   );
   return object;
 }
@@ -216,30 +229,32 @@ P _vocabularyWordDeserializeProp<P>(
     case 0:
       return (reader.readStringOrNull(offset)) as P;
     case 1:
-      return (reader.readStringOrNull(offset) ?? '') as P;
-    case 2:
       return (reader.readStringOrNull(offset)) as P;
+    case 2:
+      return (reader.readStringOrNull(offset) ?? '') as P;
     case 3:
       return (reader.readStringOrNull(offset)) as P;
     case 4:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 5:
-      return (reader.readLongOrNull(offset) ?? 0) as P;
-    case 6:
-      return (reader.readStringOrNull(offset) ?? '') as P;
-    case 7:
-      return (reader.readStringOrNull(offset)) as P;
-    case 8:
-      return (reader.readStringOrNull(offset) ?? '') as P;
-    case 9:
-      return (reader.readStringOrNull(offset)) as P;
-    case 10:
-      return (reader.readStringOrNull(offset) ?? '') as P;
-    case 11:
-      return (reader.readStringOrNull(offset)) as P;
-    case 12:
       return (reader.readLongOrNull(offset)) as P;
+    case 6:
+      return (reader.readLongOrNull(offset) ?? 0) as P;
+    case 7:
+      return (reader.readStringOrNull(offset) ?? '') as P;
+    case 8:
+      return (reader.readStringOrNull(offset)) as P;
+    case 9:
+      return (reader.readStringOrNull(offset) ?? '') as P;
+    case 10:
+      return (reader.readStringOrNull(offset)) as P;
+    case 11:
+      return (reader.readStringOrNull(offset) ?? '') as P;
+    case 12:
+      return (reader.readStringOrNull(offset)) as P;
     case 13:
+      return (reader.readLongOrNull(offset)) as P;
+    case 14:
       return (reader.readString(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -718,6 +733,165 @@ extension VocabularyWordQueryWhere
 
 extension VocabularyWordQueryFilter
     on QueryBuilder<VocabularyWord, VocabularyWord, QFilterCondition> {
+  QueryBuilder<VocabularyWord, VocabularyWord, QAfterFilterCondition>
+  archivePathIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'archivePath'),
+      );
+    });
+  }
+
+  QueryBuilder<VocabularyWord, VocabularyWord, QAfterFilterCondition>
+  archivePathIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'archivePath'),
+      );
+    });
+  }
+
+  QueryBuilder<VocabularyWord, VocabularyWord, QAfterFilterCondition>
+  archivePathEqualTo(String? value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'archivePath',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<VocabularyWord, VocabularyWord, QAfterFilterCondition>
+  archivePathGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'archivePath',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<VocabularyWord, VocabularyWord, QAfterFilterCondition>
+  archivePathLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'archivePath',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<VocabularyWord, VocabularyWord, QAfterFilterCondition>
+  archivePathBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'archivePath',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<VocabularyWord, VocabularyWord, QAfterFilterCondition>
+  archivePathStartsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'archivePath',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<VocabularyWord, VocabularyWord, QAfterFilterCondition>
+  archivePathEndsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'archivePath',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<VocabularyWord, VocabularyWord, QAfterFilterCondition>
+  archivePathContains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'archivePath',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<VocabularyWord, VocabularyWord, QAfterFilterCondition>
+  archivePathMatches(String pattern, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'archivePath',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<VocabularyWord, VocabularyWord, QAfterFilterCondition>
+  archivePathIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'archivePath', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<VocabularyWord, VocabularyWord, QAfterFilterCondition>
+  archivePathIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'archivePath', value: ''),
+      );
+    });
+  }
+
   QueryBuilder<VocabularyWord, VocabularyWord, QAfterFilterCondition>
   baseIsNull() {
     return QueryBuilder.apply(this, (query) {
@@ -2660,6 +2834,20 @@ extension VocabularyWordQueryLinks
 
 extension VocabularyWordQuerySortBy
     on QueryBuilder<VocabularyWord, VocabularyWord, QSortBy> {
+  QueryBuilder<VocabularyWord, VocabularyWord, QAfterSortBy>
+  sortByArchivePath() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'archivePath', Sort.asc);
+    });
+  }
+
+  QueryBuilder<VocabularyWord, VocabularyWord, QAfterSortBy>
+  sortByArchivePathDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'archivePath', Sort.desc);
+    });
+  }
+
   QueryBuilder<VocabularyWord, VocabularyWord, QAfterSortBy> sortByBase() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'base', Sort.asc);
@@ -2841,6 +3029,20 @@ extension VocabularyWordQuerySortBy
 
 extension VocabularyWordQuerySortThenBy
     on QueryBuilder<VocabularyWord, VocabularyWord, QSortThenBy> {
+  QueryBuilder<VocabularyWord, VocabularyWord, QAfterSortBy>
+  thenByArchivePath() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'archivePath', Sort.asc);
+    });
+  }
+
+  QueryBuilder<VocabularyWord, VocabularyWord, QAfterSortBy>
+  thenByArchivePathDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'archivePath', Sort.desc);
+    });
+  }
+
   QueryBuilder<VocabularyWord, VocabularyWord, QAfterSortBy> thenByBase() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'base', Sort.asc);
@@ -3034,6 +3236,13 @@ extension VocabularyWordQuerySortThenBy
 
 extension VocabularyWordQueryWhereDistinct
     on QueryBuilder<VocabularyWord, VocabularyWord, QDistinct> {
+  QueryBuilder<VocabularyWord, VocabularyWord, QDistinct>
+  distinctByArchivePath({bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'archivePath', caseSensitive: caseSensitive);
+    });
+  }
+
   QueryBuilder<VocabularyWord, VocabularyWord, QDistinct> distinctByBase({
     bool caseSensitive = true,
   }) {
@@ -3148,6 +3357,13 @@ extension VocabularyWordQueryProperty
   QueryBuilder<VocabularyWord, int, QQueryOperations> idProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'id');
+    });
+  }
+
+  QueryBuilder<VocabularyWord, String?, QQueryOperations>
+  archivePathProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'archivePath');
     });
   }
 

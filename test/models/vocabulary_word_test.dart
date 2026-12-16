@@ -17,6 +17,7 @@ void main() {
       source: 'local',
       link: '/book',
       chapterUrl: '/book/1',
+      archivePath: 'local/book/1.epub',
       cfi: 'epubcfi(/6/4)',
       createdAt: 100,
       updatedAt: 200,

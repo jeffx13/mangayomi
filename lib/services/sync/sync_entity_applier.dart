@@ -667,6 +667,7 @@ class SyncEntityApplier {
         ..source = wire['source'] as String?
         ..link = wire['link'] as String?
         ..chapterUrl = wire['chapterUrl'] as String?
+        ..archivePath = wire['archivePath'] as String?
         ..cfi = wire['cfi'] as String?
         ..createdAt = (wire['createdAt'] as num?)?.toInt() ?? incoming
         ..updatedAt = incoming,

@@ -42,6 +42,7 @@ class BookLookup {
          source: manga.source,
          link: manga.link,
          chapterUrl: row.url,
+         archivePath: row.archivePath,
          cfi: m['cfi'] as String?,
        );
 
@@ -71,6 +72,7 @@ class BookLookup {
     String? source,
     String? link,
     String? chapterUrl,
+    String? archivePath,
     String? cfi,
   })
   book;
@@ -564,6 +566,7 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
       source: l.book.source,
       link: l.book.link,
       chapterUrl: l.book.chapterUrl,
+      archivePath: l.book.archivePath,
       cfi: l.book.cfi,
     );
     // Show it saved at once; it is kept once its meaning is known.

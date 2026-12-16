@@ -2,8 +2,10 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/eval/model/m_bridge.dart' show botToast;
+import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/vocabulary_word.dart';
 import 'package:mangayomi/modules/more/vocabulary/anki.dart';
@@ -18,6 +20,7 @@ import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/repositories/vocabulary_repository.dart';
+import 'package:mangayomi/services/local_books/local_sync.dart';
 import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
 import 'package:mangayomi/utils/share.dart';
 import 'package:path_provider/path_provider.dart';
@@ -80,22 +83,42 @@ Future<void> exportForAnki(WidgetRef ref, List<VocabularyWord> words) async {
   );
 }
 
-/// Opens the reader where [w] was found, if its book is still in the
-/// library.
+/// The book [w] was found in and its chapter, as far as they are still here.
+/// A local book may be in a folder of another name by now, and the files of
+/// one book may each have a chapter by the same url.
+(Manga?, Chapter?) whereFound(VocabularyWord w) {
+  final link = w.link ?? '';
+  final Manga? manga;
+  if (w.source == 'local') {
+    final books = mangaRepository.getLocalByItemType(ItemType.novel);
+    final now = matchLocalTitle(link, [for (final b in books) b.link ?? '']);
+    manga = books.where((b) => now != null && b.link == now).firstOrNull;
+  } else {
+    manga = link.isEmpty
+        ? null
+        : mangaRepository.findByLinkAndItemType(link, ItemType.novel);
+  }
+  final chapter = chapterRepository
+      .getAllByMangaId(manga?.id)
+      .where(
+        (c) =>
+            (c.url ?? '') == (w.chapterUrl ?? '') &&
+            mayBeOneFile(c.archivePath ?? '', w.archivePath ?? ''),
+      )
+      .firstOrNull;
+  return (manga, chapter);
+}
+
+/// Opens the reader where [w] was found, or its book's page when the chapter
+/// is gone.
 Future<void> goToPlace(BuildContext context, VocabularyWord w) async {
-  final link = w.link;
-  final url = w.chapterUrl;
-  final manga = link == null
-      ? null
-      : mangaRepository.findByLinkAndItemType(link, ItemType.novel);
-  final chapter = switch ((manga, url)) {
-    (null, _) => null,
-    // A Kindle or FB2 book is a single chapter without its own link.
-    (final m?, null) => chapterRepository.getAllByMangaId(m.id).singleOrNull,
-    (final m?, final u?) => chapterRepository.findByUrlAndMangaId(u, m.id!),
-  };
-  if (chapter == null) {
+  final (manga, chapter) = whereFound(w);
+  if (manga == null) {
     botToast(context.l10n.vocabulary_book_gone, second: 3);
+    return;
+  }
+  if (chapter == null) {
+    await context.push('/manga-reader/detail', extra: manga.id);
     return;
   }
   if (w.cfi case final cfi? when cfi.isNotEmpty) {

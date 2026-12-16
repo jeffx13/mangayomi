@@ -51,13 +51,6 @@ class ChapterRepository {
   Chapter? getByClientId(int clientId) =>
       isar.chapters.where().clientIdEqualTo(clientId).findFirstSync();
 
-  Chapter? findByUrlAndMangaId(String url, int mangaId) => isar.chapters
-      .where()
-      .mangaIdEqualToAnyIsRead(mangaId)
-      .filter()
-      .urlEqualTo(url)
-      .findFirstSync();
-
   Future<List<Chapter>> getAllByMangaIds(Iterable<int?> mangaIds) => isar
       .chapters
       .filter()

@@ -282,6 +282,7 @@ const _fields = <String, List<_Field>>{
     _Field('source', _Kind.text, max: 200, fit: _Fit.drop),
     _Field('link', _Kind.text, max: _maxLink, fit: _Fit.drop),
     _Field('chapterUrl', _Kind.text, max: _maxLink, fit: _Fit.drop),
+    _Field('archivePath', _Kind.text, max: _maxLink, fit: _Fit.drop),
     _Field('cfi', _Kind.text, max: _maxPosition, fit: _Fit.drop),
     _Field('createdAt', _Kind.number),
     _updatedAt,
