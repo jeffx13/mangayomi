@@ -155,10 +155,11 @@ a device cannot store anything else, and refuses a request with more than
   applying; changing one of those alone is no change. They are folders and
   paths, decoder, hardware, screen and orientation, app lock and notification
   privacy, backup setup, engines, the browser identity, device state such as
-  the paused download queue and the skipped update, the connection (Wi-Fi
-  only, download limits, "Downloaded only", proxy, DNS, torrent port), and
-  every list keyed by its own title, chapter or category ids (chapter filters
-  and sorts, page positions, reader modes, the download queue). The list is
+  the paused download queue and the skipped update, the connection and what
+  is loaded over it (Wi-Fi only, download limits, "Downloaded only", proxy,
+  DNS, torrent port, how often the library updates itself), and every list
+  keyed by its own title, chapter or category ids (chapter filters and sorts,
+  page positions, reader modes, the download queue). The list is
   `syncLocalSettingsKeys` in `lib/models/device_local_settings.dart`.
   A setting missing from `data` keeps the device's value. Older apps reset it
   to its default instead, so the keys that became device-local after them are

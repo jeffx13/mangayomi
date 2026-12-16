@@ -150,7 +150,11 @@ void main() {
     phone.set((s) => s.downloadOnlyOnWifi = true);
     final desktop = await device(settingsAt: 200, colour: 8);
     desktop.add('/b', at: 100, favorite: true);
-    desktop.set((s) => s.concurrentDownloads = 9);
+    desktop.set(
+      (s) => s
+        ..concurrentDownloads = 9
+        ..autoLibraryUpdateInterval = 6,
+    );
 
     for (final each in [phone, desktop, phone, desktop]) {
       expect(await each.sync(), isTrue);
@@ -158,8 +162,10 @@ void main() {
     expect(phone.colour, 8);
     expect(phone.settings.downloadOnlyOnWifi, isTrue);
     expect(phone.settings.concurrentDownloads, 2);
+    expect(phone.settings.autoLibraryUpdateInterval, 0);
     expect(desktop.settings.downloadOnlyOnWifi, isFalse);
     expect(desktop.settings.concurrentDownloads, 9);
+    expect(desktop.settings.autoLibraryUpdateInterval, 6);
   });
 
   // It takes a setting that is missing as its default.

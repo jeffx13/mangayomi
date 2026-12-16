@@ -96,11 +96,12 @@ const titleKeyedSettingsKeys = {
   'downloadNewChaptersExcludedCategories',
 };
 
-// This device's connection, and what it may load over it. A restore brings
-// these back, so that only sync keeps them local too.
+// This device's connection, and what it loads over it. A restore brings these
+// back, so that only sync keeps them local too.
 const connectionSettingsKeys = {
   'downloadedOnlyMode',
   'downloadOnlyOnWifi',
+  'autoLibraryUpdateInterval',
   'autoLibraryUpdateWifiOnly',
   'allowConcurrentDownloads',
   'concurrentDownloads',
