@@ -1380,6 +1380,8 @@
   "tv_player_beta": "مشغل التلفاز (تجريبي)",
   "mark_as_read": "تعليم كمقروء",
   "mark_as_unread": "تعليم كغير مقروء",
+  "mark_as_seen": "تعليم كمُشاهَد",
+  "mark_as_unseen": "تعليم كغير مُشاهَد",
   "bookmark": "إشارة مرجعية",
   "remove_bookmark": "إزالة الإشارة المرجعية",
   "previous_chapter": "الفصل السابق",

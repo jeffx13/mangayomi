@@ -1348,6 +1348,8 @@
   "tv_player_beta": "টিভি প্লেয়াৰ (বিটা)",
   "mark_as_read": "পঢ়া বুলি চিহ্নিত কৰক",
   "mark_as_unread": "নপঢ়া বুলি চিহ্নিত কৰক",
+  "mark_as_seen": "চোৱা বুলি চিহ্নিত কৰক",
+  "mark_as_unseen": "নোচোৱা বুলি চিহ্নিত কৰক",
   "bookmark": "বুকমাৰ্ক",
   "remove_bookmark": "বুকমাৰ্ক আঁতৰাওক",
   "previous_chapter": "আগৰ অধ্যায়",

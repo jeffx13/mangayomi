@@ -713,12 +713,12 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
             ),
             BottomSelectButton(
               icon: const Icon(Symbols.done_all_rounded),
-              tooltip: l10n.mark_as_read,
+              tooltip: widget.itemType.markAs(l10n, read: true),
               onPressed: () => _markAll(mangaIds, read: true),
             ),
             BottomSelectButton(
               icon: const Icon(Symbols.remove_done_rounded),
-              tooltip: l10n.mark_as_unread,
+              tooltip: widget.itemType.markAs(l10n, read: false),
               onPressed: () => _markAll(mangaIds, read: false),
             ),
             BottomSelectButton(
@@ -767,7 +767,12 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
     );
     final count = mangaIds.length;
     botToast(
-      read ? l10n.titles_marked_read(count) : l10n.titles_marked_unread(count),
+      switch ((widget.itemType, read)) {
+        (ItemType.anime, true) => l10n.titles_marked_seen(count),
+        (ItemType.anime, false) => l10n.titles_marked_unseen(count),
+        (_, true) => l10n.titles_marked_read(count),
+        (_, false) => l10n.titles_marked_unread(count),
+      },
       tone: ShioriToastTone.success,
       actions: [ShioriToastAction(l10n.undo, undo)],
     );

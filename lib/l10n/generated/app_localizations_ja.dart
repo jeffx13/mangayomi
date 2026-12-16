@@ -3900,6 +3900,57 @@ class AppLocalizationsJa extends AppLocalizations {
   String get mark_as_unread => '未読にする';
 
   @override
+  String get mark_as_seen => '視聴済みにする';
+
+  @override
+  String get mark_as_unseen => '未視聴にする';
+
+  @override
+  String get mark_previous_as_seen => '前を視聴済みにする';
+
+  @override
+  String get mark_all_as_seen => 'すべて視聴済みにする';
+
+  @override
+  String get marked_as_unread => '未読にしました';
+
+  @override
+  String get marked_as_seen => '視聴済みにしました';
+
+  @override
+  String get marked_as_unseen => '未視聴にしました';
+
+  @override
+  String titles_marked_seen(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count作品を視聴済みにしました',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String titles_marked_unseen(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count作品を未視聴にしました',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String delete_downloads_question(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'ダウンロード$count件を削除しますか？',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get bookmark => 'ブックマーク';
 
   @override

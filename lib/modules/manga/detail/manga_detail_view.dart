@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/modules/manga/detail/widgets/chapter_count_header.dart';
@@ -6,6 +7,7 @@ import 'package:mangayomi/modules/manga/detail/widgets/chapter_selection_reset_s
 import 'package:mangayomi/modules/manga/detail/widgets/chapter_quick_filters.dart';
 import 'package:shiori/shiori.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mangayomi/eval/model/m_bridge.dart' show botToast;
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/library/providers/library_filter_provider.dart';
@@ -30,6 +32,7 @@ import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/utils/extensions/build_context_extensions.dart';
 import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
 import 'package:mangayomi/utils/extensions/manga_extensions.dart';
+import 'package:mangayomi/utils/item_type_localization.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:mangayomi/utils/riverpod.dart';
 import 'package:super_sliver_list/super_sliver_list.dart';
@@ -350,46 +353,24 @@ class _MangaDetailViewState extends ConsumerState<MangaDetailView> {
                     },
                   ),
                   BottomSelectButton(
-                    tooltip: checkReadBookmarked
-                        ? l10n.mark_as_unread
-                        : l10n.mark_as_read,
+                    tooltip: widget.itemType.markAs(l10n, read: markAsRead),
                     icon: Icon(
                       checkReadBookmarked
                           ? Symbols.remove_done_rounded
                           : Symbols.done_all_rounded,
                     ),
-                    onPressed: () {
-                      final chapters = ref
-                          .read(chaptersListStateProvider.notifier)
-                          .fresh(widget.manga);
-                      final List<Chapter> updatedChapters = [];
-                      final now = DateTime.now().millisecondsSinceEpoch;
-                      for (var chapter in chapters) {
-                        chapter.isRead = markAsRead;
-                        // Either way it next opens at the start.
-                        chapter.lastPageRead = "1";
-                        chapter.position = null;
-                        chapter.updatedAt = now;
-                        chapter.manga.value = widget.manga;
-                        updatedChapters.add(chapter);
-                      }
-                      highestReadEpisode(
-                        widget.manga!.name ?? '',
-                        updatedChapters,
-                      )?.updateTrackChapterRead(ref);
-                      chapterRepository.putAllWithManga(
-                        updatedChapters,
-                        widget.manga!,
-                      );
+                    onPressed: () => _mark(
                       ref
-                          .read(isLongPressedStateProvider.notifier)
-                          .update(false);
-                      ref.read(chaptersListStateProvider.notifier).clear();
-                    },
+                          .read(chaptersListStateProvider.notifier)
+                          .fresh(widget.manga),
+                      read: markAsRead,
+                    ),
                   ),
                   if (getLength1)
                     BottomSelectButton(
-                      tooltip: l10n.mark_previous_as_read,
+                      tooltip: widget.itemType == ItemType.anime
+                          ? l10n.mark_previous_as_seen
+                          : l10n.mark_previous_as_read,
                       icon: const Icon(Symbols.done_rounded),
                       onPressed: () {
                         // The chapters before it by number, as currently listed
@@ -398,31 +379,10 @@ class _MangaDetailViewState extends ConsumerState<MangaDetailView> {
                         final index = byNumber.indexWhere(
                           (c) => c.id == chap.first.id,
                         );
-                        final List<Chapter> updatedChapters = [];
-                        final now = DateTime.now().millisecondsSinceEpoch;
-                        for (var i = 0; i < index; i++) {
-                          final chapter = byNumber[i];
-                          if (!(chapter.isRead ?? false)) {
-                            chapter.isRead = true;
-                            chapter.lastPageRead = "1";
-                            chapter.position = null;
-                            chapter.updatedAt = now;
-                            chapter.manga.value = widget.manga;
-                            updatedChapters.add(chapter);
-                          }
-                        }
-                        highestReadEpisode(
-                          widget.manga!.name ?? '',
-                          updatedChapters,
-                        )?.updateTrackChapterRead(ref);
-                        chapterRepository.putAllWithManga(
-                          updatedChapters,
-                          widget.manga!,
-                        );
-                        ref
-                            .read(isLongPressedStateProvider.notifier)
-                            .update(false);
-                        ref.read(chaptersListStateProvider.notifier).clear();
+                        _mark([
+                          for (final c in byNumber.take(max(index, 0)))
+                            if (!(c.isRead ?? false)) c,
+                        ], read: true);
                       },
                     ),
                   // Download for what isn't downloaded yet, Delete for what is
@@ -463,7 +423,7 @@ class _MangaDetailViewState extends ConsumerState<MangaDetailView> {
                         final pluralEntryType = isAnime
                             ? l10n.episodes
                             : l10n.chapters;
-                        final mediaType = isAnime ? l10n.anime : l10n.manga;
+                        final mediaType = widget.itemType.localized(l10n);
                         final warningMessage = l10n.last_entry_delete_warning(
                           totalChapters,
                           entryType,
@@ -474,7 +434,11 @@ class _MangaDetailViewState extends ConsumerState<MangaDetailView> {
                           context: context,
                           builder: (context) {
                             return ShioriDialog(
-                              title: l10n.delete_chapters,
+                              title: isLocalArchive
+                                  ? l10n.delete_chapters
+                                  : l10n.delete_downloads_question(
+                                      withDownload.length,
+                                    ),
                               content: isLocalArchive
                                   ? Text(
                                       isLastChapters
@@ -556,6 +520,25 @@ class _MangaDetailViewState extends ConsumerState<MangaDetailView> {
           ),
         ),
       ],
+    );
+  }
+
+  /// Marks [chapters] and ends the selection. Their places go with the marks,
+  /// so it can be taken back, as in the library and Updates.
+  void _mark(List<Chapter> chapters, {required bool read}) {
+    final l10n = context.l10n;
+    final undo = markChapters(
+      chapters,
+      read: read,
+      toTracker: (highest) => highest.updateTrackChapterRead(ref),
+    );
+    ref.read(isLongPressedStateProvider.notifier).update(false);
+    ref.read(chaptersListStateProvider.notifier).clear();
+    if (chapters.isEmpty) return;
+    botToast(
+      widget.itemType.markedAs(l10n, read: read),
+      tone: ShioriToastTone.success,
+      actions: [ShioriToastAction(l10n.undo, undo)],
     );
   }
 

@@ -1348,6 +1348,8 @@
   "tv_player_beta": "TV oynatıcısı (beta)",
   "mark_as_read": "Okundu olarak işaretle",
   "mark_as_unread": "Okunmadı olarak işaretle",
+  "mark_as_seen": "İzlendi olarak işaretle",
+  "mark_as_unseen": "İzlenmedi olarak işaretle",
   "bookmark": "Yer imi",
   "remove_bookmark": "Yer imini kaldır",
   "previous_chapter": "Önceki bölüm",

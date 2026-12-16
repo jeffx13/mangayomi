@@ -3853,6 +3853,57 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mark_as_unread => '标为未读';
 
   @override
+  String get mark_as_seen => '标为已看';
+
+  @override
+  String get mark_as_unseen => '标为未看';
+
+  @override
+  String get mark_previous_as_seen => '将之前的标为已看';
+
+  @override
+  String get mark_all_as_seen => '全部标为已看';
+
+  @override
+  String get marked_as_unread => '已标为未读';
+
+  @override
+  String get marked_as_seen => '已标为已看';
+
+  @override
+  String get marked_as_unseen => '已标为未看';
+
+  @override
+  String titles_marked_seen(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已将 $count 部作品标为已看',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String titles_marked_unseen(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已将 $count 部作品标为未看',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String delete_downloads_question(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '删除这 $count 个下载？',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get bookmark => '书签';
 
   @override

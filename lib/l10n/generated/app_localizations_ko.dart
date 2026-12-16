@@ -3925,6 +3925,57 @@ class AppLocalizationsKo extends AppLocalizations {
   String get mark_as_unread => '읽지 않음으로 표시';
 
   @override
+  String get mark_as_seen => '시청함으로 표시';
+
+  @override
+  String get mark_as_unseen => '시청 안 함으로 표시';
+
+  @override
+  String get mark_previous_as_seen => '이전 항목을 시청함으로 표시';
+
+  @override
+  String get mark_all_as_seen => '모두 시청함으로 표시';
+
+  @override
+  String get marked_as_unread => '읽지 않음으로 표시했습니다';
+
+  @override
+  String get marked_as_seen => '시청함으로 표시했습니다';
+
+  @override
+  String get marked_as_unseen => '시청 안 함으로 표시했습니다';
+
+  @override
+  String titles_marked_seen(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '작품 $count개를 시청함으로 표시했습니다',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String titles_marked_unseen(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '작품 $count개를 시청 안 함으로 표시했습니다',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String delete_downloads_question(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '다운로드 $count개를 삭제하시겠습니까?',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get bookmark => '북마크';
 
   @override

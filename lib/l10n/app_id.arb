@@ -1348,6 +1348,8 @@
   "tv_player_beta": "Pemutar TV (beta)",
   "mark_as_read": "Tandai sudah dibaca",
   "mark_as_unread": "Tandai belum dibaca",
+  "mark_as_seen": "Tandai sudah ditonton",
+  "mark_as_unseen": "Tandai belum ditonton",
   "bookmark": "Penanda",
   "remove_bookmark": "Hapus penanda",
   "previous_chapter": "Bab sebelumnya",

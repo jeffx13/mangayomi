@@ -1348,6 +1348,8 @@
   "tv_player_beta": "Lettore TV (beta)",
   "mark_as_read": "Segna come letto",
   "mark_as_unread": "Segna come non letto",
+  "mark_as_seen": "Segna come visto",
+  "mark_as_unseen": "Segna come non visto",
   "bookmark": "Segnalibro",
   "remove_bookmark": "Rimuovi segnalibro",
   "previous_chapter": "Capitolo precedente",

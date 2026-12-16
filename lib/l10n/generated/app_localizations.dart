@@ -2052,7 +2052,7 @@ abstract class AppLocalizations {
   /// No description provided for @delete_chapters.
   ///
   /// In en, this message translates to:
-  /// **'Delete Chapter?'**
+  /// **'Delete from the library?'**
   String get delete_chapters;
 
   /// No description provided for @local_chapters_files_stay.
@@ -7136,6 +7136,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Mark as unread'**
   String get mark_as_unread;
+
+  /// No description provided for @mark_as_seen.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as watched'**
+  String get mark_as_seen;
+
+  /// No description provided for @mark_as_unseen.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as unwatched'**
+  String get mark_as_unseen;
+
+  /// No description provided for @mark_previous_as_seen.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark previous as watched'**
+  String get mark_previous_as_seen;
+
+  /// No description provided for @mark_all_as_seen.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark all as watched'**
+  String get mark_all_as_seen;
+
+  /// No description provided for @marked_as_unread.
+  ///
+  /// In en, this message translates to:
+  /// **'Marked as unread'**
+  String get marked_as_unread;
+
+  /// No description provided for @marked_as_seen.
+  ///
+  /// In en, this message translates to:
+  /// **'Marked as watched'**
+  String get marked_as_seen;
+
+  /// No description provided for @marked_as_unseen.
+  ///
+  /// In en, this message translates to:
+  /// **'Marked as unwatched'**
+  String get marked_as_unseen;
+
+  /// No description provided for @titles_marked_seen.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 title marked as watched} other{{count} titles marked as watched}}'**
+  String titles_marked_seen(int count);
+
+  /// No description provided for @titles_marked_unseen.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 title marked as unwatched} other{{count} titles marked as unwatched}}'**
+  String titles_marked_unseen(int count);
+
+  /// No description provided for @delete_downloads_question.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Delete this download?} other{Delete these {count} downloads?}}'**
+  String delete_downloads_question(int count);
 
   /// No description provided for @bookmark.
   ///

@@ -74,7 +74,12 @@ class ChapterListTileWidget extends ConsumerWidget {
           child: Semantics(
             selected: selected,
             value: [
-              isRead ? l10n.read : l10n.unread,
+              switch ((manga.itemType, isRead)) {
+                (ItemType.anime, true) => l10n.watched_count,
+                (ItemType.anime, false) => l10n.unwatched,
+                (_, true) => l10n.read_count,
+                (_, false) => l10n.unread,
+              },
               if (chapter.isBookmarked ?? false) l10n.bookmarked,
             ].join(', '),
             child: InkWell(

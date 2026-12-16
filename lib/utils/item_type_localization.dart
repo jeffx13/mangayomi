@@ -34,4 +34,22 @@ extension ItemTypeLocalization on ItemType {
         return l10n.novel_extensions;
     }
   }
+
+  /// "Mark as read", or as unread; episodes are watched.
+  String markAs(AppLocalizations l10n, {required bool read}) =>
+      switch ((this, read)) {
+        (ItemType.anime, true) => l10n.mark_as_seen,
+        (ItemType.anime, false) => l10n.mark_as_unseen,
+        (_, true) => l10n.mark_as_read,
+        (_, false) => l10n.mark_as_unread,
+      };
+
+  /// What [markAs] has done.
+  String markedAs(AppLocalizations l10n, {required bool read}) =>
+      switch ((this, read)) {
+        (ItemType.anime, true) => l10n.marked_as_seen,
+        (ItemType.anime, false) => l10n.marked_as_unseen,
+        (_, true) => l10n.marked_as_read,
+        (_, false) => l10n.marked_as_unread,
+      };
 }

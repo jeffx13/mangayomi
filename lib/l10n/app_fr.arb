@@ -1366,6 +1366,8 @@
   "tv_player_beta": "Lecteur TV (bêta)",
   "mark_as_read": "Marquer comme lu",
   "mark_as_unread": "Marquer comme non lu",
+  "mark_as_seen": "Marquer comme vu",
+  "mark_as_unseen": "Marquer comme non vu",
   "bookmark": "Ajouter un signet",
   "remove_bookmark": "Retirer le signet",
   "previous_chapter": "Chapitre précédent",

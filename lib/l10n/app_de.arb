@@ -1351,6 +1351,8 @@
   "tv_player_beta": "TV-Player (Beta)",
   "mark_as_read": "Als gelesen markieren",
   "mark_as_unread": "Als ungelesen markieren",
+  "mark_as_seen": "Als gesehen markieren",
+  "mark_as_unseen": "Als ungesehen markieren",
   "bookmark": "Lesezeichen",
   "remove_bookmark": "Lesezeichen entfernen",
   "previous_chapter": "Vorheriges Kapitel",

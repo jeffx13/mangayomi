@@ -4040,6 +4040,60 @@ class AppLocalizationsDe extends AppLocalizations {
   String get mark_as_unread => 'Als ungelesen markieren';
 
   @override
+  String get mark_as_seen => 'Als gesehen markieren';
+
+  @override
+  String get mark_as_unseen => 'Als ungesehen markieren';
+
+  @override
+  String get mark_previous_as_seen => 'Mark previous as watched';
+
+  @override
+  String get mark_all_as_seen => 'Mark all as watched';
+
+  @override
+  String get marked_as_unread => 'Marked as unread';
+
+  @override
+  String get marked_as_seen => 'Marked as watched';
+
+  @override
+  String get marked_as_unseen => 'Marked as unwatched';
+
+  @override
+  String titles_marked_seen(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count titles marked as watched',
+      one: '1 title marked as watched',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String titles_marked_unseen(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count titles marked as unwatched',
+      one: '1 title marked as unwatched',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String delete_downloads_question(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Delete these $count downloads?',
+      one: 'Delete this download?',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get bookmark => 'Lesezeichen';
 
   @override

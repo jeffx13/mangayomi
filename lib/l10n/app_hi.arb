@@ -1378,6 +1378,8 @@
   "tv_player_beta": "टीवी प्लेयर (बीटा)",
   "mark_as_read": "पढ़ा हुआ चिह्नित करें",
   "mark_as_unread": "अपठित चिह्नित करें",
+  "mark_as_seen": "देखा हुआ चिह्नित करें",
+  "mark_as_unseen": "न देखा हुआ चिह्नित करें",
   "bookmark": "बुकमार्क",
   "remove_bookmark": "बुकमार्क हटाएँ",
   "previous_chapter": "पिछला अध्याय",

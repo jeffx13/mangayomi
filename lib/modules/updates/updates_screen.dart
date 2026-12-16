@@ -234,7 +234,7 @@ class _UpdateTabState extends ConsumerState<UpdateTab>
       toTracker: (highest) => highest.updateTrackChapterRead(ref),
     );
     botToast(
-      context.l10n.marked_as_read,
+      widget.itemType.markedAs(context.l10n, read: true),
       tone: ShioriToastTone.success,
       actions: [ShioriToastAction(context.l10n.undo, undo)],
     );
@@ -386,7 +386,9 @@ class _UpdateTabState extends ConsumerState<UpdateTab>
                           trailing: unread.isEmpty
                               ? null
                               : IconButton(
-                                  tooltip: l10n.mark_all_as_read,
+                                  tooltip: widget.itemType == ItemType.anime
+                                      ? l10n.mark_all_as_seen
+                                      : l10n.mark_all_as_read,
                                   onPressed: () => _markDayRead(unread),
                                   icon: const Icon(Symbols.done_all_rounded),
                                 ),
