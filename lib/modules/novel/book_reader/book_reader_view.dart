@@ -139,6 +139,10 @@ class BookReaderState extends ConsumerState<BookReaderView>
     with WidgetsBindingObserver {
   late final NovelReaderController _controller;
   ProviderSubscription<Object?>? _controllerHold;
+
+  // Kept for dispose, where ref no longer answers.
+  late final BookReaderOptionsNotifier _options;
+  late final ReadAloud _voice;
   late final Chapter _opened = _controller.chapter;
   late final Manga _manga = _opened.manga.value!;
 
@@ -243,6 +247,8 @@ class BookReaderState extends ConsumerState<BookReaderView>
     // Listened to so its hold on the chapter lasts while the reader is open.
     _controllerHold = ref.listenManual(controller, (_, _) {});
     _controller = ref.read(controller.notifier);
+    _options = ref.read(bookReaderOptionsProvider.notifier);
+    _voice = ref.read(readAloudProvider.notifier);
     if (!_opened.manga.isLoaded) _opened.manga.loadSync();
     WidgetsBinding.instance.addObserver(this);
     _stopwatch.start();
@@ -284,8 +290,13 @@ class BookReaderState extends ConsumerState<BookReaderView>
     _pageDeaths
       ..removeWhere((t) => now.difference(t) > const Duration(minutes: 1))
       ..add(now);
-    if (_pageDeaths.length < 3) return unawaited(controller.reload());
-    if (mounted) setState(() => _failure = context.l10n.book_cannot_open_now);
+    if (!mounted) return;
+    if (_pageDeaths.length < 3) {
+      setState(() => _ready = false);
+      _awaitReady();
+      return unawaited(controller.reload());
+    }
+    setState(() => _failure = context.l10n.book_cannot_open_now);
   }
 
   /// The page's own 'ready' message, which a page that failed to load never
@@ -298,7 +309,8 @@ class BookReaderState extends ConsumerState<BookReaderView>
     _readyTimer?.cancel();
     _readyTimer = Timer(
       const Duration(seconds: 30),
-      () => _loadFailed('no ready message'),
+      // iOS holds the page still while the app is away.
+      () => appIsHidden ? _awaitReady() : _loadFailed('no ready message'),
     );
   }
 
@@ -681,7 +693,7 @@ class BookReaderState extends ConsumerState<BookReaderView>
 
   /// Where to open: see [openingPlace].
   Map<String, dynamic> _openingPlace() {
-    final row = _opened;
+    final row = _at == null ? _opened : _row ?? _opened;
     String? pending;
     if (pendingBookPlace case (:final chapterId, :final cfi)
         when chapterId == row.id) {
@@ -955,6 +967,7 @@ class BookReaderState extends ConsumerState<BookReaderView>
     });
     unawaited(_takeDetails(info.title, '${m['author'] ?? ''}'));
     _meetVoice();
+    _sendOptions(); // the phone may have been turned meanwhile
     // CI's simulator run looks for this line to know the book it passed in
     // opened (Dart can't read environment variables on iOS).
     if (kDebugMode) {
@@ -1059,7 +1072,14 @@ class BookReaderState extends ConsumerState<BookReaderView>
         _markRead(from);
       }
     }
-    if (reading && m['atEnd'] == true && m['failed'] != true) _markRead(row);
+    // Its last screen finishes it too, unless a turn back came upon it.
+    final ahead = _fractionOf(m) > _fractionOf(_at);
+    if (reading &&
+        (m['atEnd'] == true || m['sectionEnd'] == true && ahead) &&
+        m['failed'] != true) {
+      _markRead(row);
+    }
+    if (reading && row.id != from?.id) downloadAhead(ref, row);
     if (reading) _learnPace(m);
     setState(() {
       _at = m;
@@ -1073,9 +1093,12 @@ class BookReaderState extends ConsumerState<BookReaderView>
     _saveTimer = Timer(const Duration(seconds: 1), _save);
   }
 
+  static double _fractionOf(Map<String, dynamic>? m) =>
+      (m?['fraction'] as num?)?.toDouble() ?? 0;
+
   /// Estimates the reading pace from progress between page turns.
   void _learnPace(Map<String, dynamic> m) {
-    final f = (m['fraction'] as num?)?.toDouble() ?? 0;
+    final f = _fractionOf(m);
     final total = ((m['location'] as Map?)?['total'] as num?)?.toDouble() ?? 0;
     final now = DateTime.now();
     final from = _paceFrom;
@@ -1113,12 +1136,17 @@ class BookReaderState extends ConsumerState<BookReaderView>
 
   /// Saves the position on its chapter: the exact spot, the fraction of the
   /// book, the print page and, for older versions, the fraction of the
-  /// chapter's own section.
+  /// chapter's own section. A chapter that did not load keeps the one it has.
   void _save() {
     _saveTimer?.cancel();
     final at = _at;
     final row = _row;
     if (at == null || row == null || _controller.incognitoMode) return;
+    if (at['failed'] == true) return;
+    if (_historyRow?.id != row.id) {
+      _historyRow = row;
+      unawaited(_controller.setHistoryUpdate(of: row));
+    }
     final cfi = at['stored'] ?? at['cfi'];
     if (cfi is! String || cfi.isEmpty || _finished.contains(row.id)) return;
     final position = jsonEncode({
@@ -1137,10 +1165,6 @@ class BookReaderState extends ConsumerState<BookReaderView>
       c.position = position;
       if (own && c.isRead != true) c.lastPageRead = sectionAt;
     });
-    if (_historyRow?.id != row.id) {
-      _historyRow = row;
-      unawaited(_controller.setHistoryUpdate(of: row));
-    }
   }
 
   /// Whether the end-of-book sheet is showing, so turning past the end again
@@ -1151,10 +1175,17 @@ class BookReaderState extends ConsumerState<BookReaderView>
     if (_at?['failed'] != true) _markRead(_rows.last);
     if (!mounted || _ending) return;
     _ending = true;
+    // A chapter that came while this one was read.
+    Chapter? newer() {
+      final now = mangaRepository.findById(_manga.id!);
+      final all = now?.getChapterListForReading(current: _rows.last) ?? [];
+      return all.skipWhile((c) => c.id != _rows.last.id).skip(1).firstOrNull;
+    }
+
     unawaited(
       showBookEnd(
         context,
-        next: _web ? null : nextBookAfter(_rows, _opened, _manga.id),
+        next: _web ? newer() : nextBookAfter(_rows, _opened, _manga.id),
         onNext: (next) {
           ReaderChapterNavigation.markNavigatingToChapter();
           context.pushReplacement('/novelReaderView', extra: next.id);
@@ -1386,6 +1417,8 @@ class BookReaderState extends ConsumerState<BookReaderView>
         ref.read(readerScreenBrightnessStateProvider),
       );
       _showSpoken();
+      if (_readyTimer?.isActive ?? false) _awaitReady();
+      if (_web) unawaited(_call('retry'));
     }
   }
 
@@ -1406,12 +1439,13 @@ class BookReaderState extends ConsumerState<BookReaderView>
   }
 
   /// Adds the time read since the last call to the history, with the current
-  /// chapter; [always] writes the chapter even with no time to add.
+  /// chapter, or the last one that did load; [always] writes the chapter even
+  /// with no time to add.
   void _addReadingTime({bool always = false}) {
     final seconds = _stopwatch.elapsed.inSeconds;
     if (seconds == 0 && !always) return;
     _stopwatch.reset(); // running or not, it stays so
-    final row = _row ?? _opened;
+    final row = (_at?['failed'] == true ? _historyRow : _row) ?? _opened;
     // The only history write: one from _save at the same time made two rows.
     _historyRow = row;
     unawaited(_controller.setHistoryUpdate(elapsedSeconds: seconds, of: row));
@@ -1422,7 +1456,7 @@ class BookReaderState extends ConsumerState<BookReaderView>
   void _setState(VoidCallback change) => setState(change);
 
   /// Saves the reading pace learned in this session.
-  void _saveOptions() => ref.read(bookReaderOptionsProvider.notifier).persist();
+  void _saveOptions() => _options.persist();
 
   @override
   void dispose() {
@@ -1443,7 +1477,7 @@ class BookReaderState extends ConsumerState<BookReaderView>
     }
     _pageTexts.close();
     NovelTtsService.instance.goOn();
-    ref.read(readAloudProvider.notifier).detach(_asReader);
+    _voice.detach(_asReader);
     _undoBar?.close();
     // On a switch to another book the new reader already owns volume keys,
     // orientation, brightness and the system bars.

@@ -48,7 +48,8 @@ Object? chapterBeside(
 }
 
 /// Where the reader opens a chapter, as the page's `position` argument: the
-/// page's own position (after a reload), a place set for this chapter
+/// page's own position (after a reload, unless that shows a chapter that did
+/// not load), a place set for this chapter
 /// ([pendingCfi]), the chapter's [saved] position (the page's, or the voice's
 /// when read aloud went on without it), its old section fraction, or the
 /// start of the text. [index] is the chapter's row, [section] its id in
@@ -65,7 +66,7 @@ Map<String, dynamic> openingPlace({
   required String? lastPageRead,
   required bool fresh,
 }) {
-  if (at != null) {
+  if (at != null && at['failed'] != true) {
     return {'cfi': at['stored'] ?? at['cfi'], 'index': at['index']};
   }
   if (pendingCfi != null) return {'cfi': pendingCfi, 'index': index};

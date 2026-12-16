@@ -24,6 +24,10 @@ Changed here:
   that section only, not for every one ahead, goes to it rather than past
   the last one loaded, and can be called off by turning back or jumping; two
   loads of one section are one;
+- `paginator.js`, scrolled: the section gone to counts as the one on screen
+  until the reader scrolls, and at the end the last one, though neither fills
+  half of it; a section shorter than the screen opens at its top; and what is
+  scrolled while the sections ahead load is not undone;
 - `overlayer.js`'s `hitTest` gives the smallest mark under the point and
   takes a filter; `view.js` leaves search hits and the voice's marks out;
 - `view.js`: the app draws the search hits (`draw-annotation`, with

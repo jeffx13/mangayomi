@@ -2157,6 +2157,8 @@ export class Paginator extends HTMLElement {
     #marginRight = 0
     #anchor = 0 // anchor view to a fraction (0-1), Range, or Element
     #anchoredAt = null
+    // The section last gone to, until the reader scrolls on from there
+    #askedIndex = null
     #locked = false // while true, prevent any further navigation
     #pagePreview = null
     #cancelPagePreview = null
@@ -4741,7 +4743,8 @@ export class Paginator extends HTMLElement {
     #getPagesBeforeView(index) {
         return Math.floor(this.#getViewOffset(index) / this.size + 0.01)
     }
-    #getVisibleRange() {
+    // `wanted` is the view to prefer, scrolled, over the one in the centre
+    #getVisibleRange(wanted) {
         const targetView = this.#primaryView
         if (!targetView?.document) return
         const viewOffset = this.#getViewOffset(this.#primaryIndex)
@@ -4757,6 +4760,7 @@ export class Paginator extends HTMLElement {
             // when no loaded view covers the centre (e.g. at the very top or
             // bottom of the book).
             const center = this.#renderedStart + this.size / 2
+            let centered
             let fallback
             let collapsed
             let loading
@@ -4788,10 +4792,11 @@ export class Paginator extends HTMLElement {
                     if (!collapsed || coversCenter) collapsed = { range, index }
                     continue
                 }
-                if (coversCenter) return { range, index }
+                if (index === wanted) return { range, index }
+                if (coversCenter) centered = { range, index }
                 fallback ??= { range, index }
             }
-            return fallback ?? (loading != null ? { index: loading } : collapsed)
+            return centered ?? fallback ?? (loading != null ? { index: loading } : collapsed)
         }
         if (!targetView.rendered) return { index: this.#primaryIndex }
         const range = getVisibleRange(targetView.document,
@@ -4878,6 +4883,8 @@ export class Paginator extends HTMLElement {
     }
     #afterScroll(reason) {
         this.#relocatedAt = null
+        if (reason === 'selection' || reason === 'navigation') this.#askedIndex = this.#primaryIndex
+        else if (reason !== 'anchor') this.#askedIndex = null
         // In multi-view, detect which section is primary
         if (this.#views.size > 1 && reason !== 'anchor' && reason !== 'navigation') {
             this.#detectPrimaryView()
@@ -4888,7 +4895,11 @@ export class Paginator extends HTMLElement {
             // a newly visible view stops being aria-hidden.
             this.#syncA11y()
         }
-        const { range, index: visibleIndex } = this.#getVisibleRange() || {}
+        // A section shorter than half the screen never covers its centre: the
+        // one gone to counts as the one on screen, and at the end the last.
+        const wanted = this.#askedIndex
+            ?? (this.scrolled && this.atEnd ? this.#sortedViews.at(-1)?.[0] : null)
+        const { range, index: visibleIndex } = this.#getVisibleRange(wanted) || {}
         if (!range) {
             // A turn or scroll can outrun a section's load onto its blank
             // placeholder: relocate once it renders. Paginated, keep the
@@ -5045,7 +5056,8 @@ export class Paginator extends HTMLElement {
         // - Scrolled mode with anchor in top half — so the user can
         //   scroll backward into the previous section immediately
         const primaryView = this.#primaryView
-        if (!this.noPreload && !this.noContinuousScroll && primaryView) {
+        const loadPrev = async () => {
+            if (this.noPreload || this.noContinuousScroll || !primaryView) return
             const needsPrev = (primaryView.contentPages > 0 && primaryView.contentPages < this.columnCount)
             if (needsPrev || this.scrolled) {
                 const sorted = this.#sortedViews
@@ -5058,6 +5070,11 @@ export class Paginator extends HTMLElement {
                 }
             }
         }
+        // Scrolled, a section shorter than the screen would sit at its bottom
+        // below the previous one: that one waits for what comes after.
+        const short = this.scrolled && this.#renderedViewSize < this.size
+            && this.#adjacentIndex(1, index) != null
+        if (!short) await loadPrev()
         if (count !== this.#goToCount) return
         const resolvedAnchor = (typeof anchor === 'function'
             ? anchor(primaryView.document) : anchor) ?? 0
@@ -5075,6 +5092,12 @@ export class Paginator extends HTMLElement {
         // preserves position when content is added above/below.
         this.#fillPromise = this.#fillVisibleArea(
             { reanchor: !this.scrolled })
+        if (short) this.#fillPromise = this.#fillPromise.then(async () => {
+            const { start } = this
+            await loadPrev()
+            // Put in above, it moved the offset, not the reader.
+            if (Math.abs(this.start - start) < 1) this.#anchoredAt = this.containerPosition
+        })
         this.#fillPromise.then(() => { this.#stabilizing = false })
     }
     // Load an adjacent section without changing primary index
@@ -5225,7 +5248,7 @@ export class Paginator extends HTMLElement {
         if (this.noPreload || this.noContinuousScroll || this.#filling) return
         this.#filling = true
         try {
-            const { size } = this
+            const { size, containerPosition } = this
             if (!size) return
             const minPages = 5
             const maxSections = 8
@@ -5263,7 +5286,11 @@ export class Paginator extends HTMLElement {
                 await this.#loadAdjacentSection(nextIdx)
                 if (!this.#views.has(nextIdx)) break
             }
-            if (reanchor) this.#scrollToAnchor(this.#anchor)
+            // Scrolled, the sections may take seconds to load: a reader who
+            // has scrolled on by then stays there.
+            if (this.scrolled && Math.abs(this.containerPosition - containerPosition) >= 1)
+                this.#afterScroll('scroll')
+            else if (reanchor) this.#scrollToAnchor(this.#anchor)
         } finally {
             this.#filling = false
             // Emit stabilized so post-layout processing (e.g. warichu)

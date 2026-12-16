@@ -459,7 +459,7 @@ const makeWebBook = ({ sections, title, language }) => {
         splitTOCHref: href => String(href).split('#'),
         getTOCFragment: (doc, id) => doc.getElementById(id),
         isExternal: href => /^[a-z][\w+.-]*:/i.test(href),
-        retry: index => cache.delete(index),
+        retry: html, // a failed one is not in the cache
         isFetching: () => pending.size > 0,
     }
 }
@@ -502,6 +502,35 @@ const open = async book => {
     }
 }
 
+/** Where [position] is: an exact spot; else a section and the text read aloud
+ * there, or the fraction read in it (as stored before 0.9.108). */
+const placeOf = async position => {
+    if (position?.cfi) return view.resolveNavigation(toFull(position.cfi, position.index))
+    const index = position?.section == null ? -1 : sectionIndex(position.section)
+    if (index < 0) return null
+    const f = Math.min(Math.max(position.fraction ?? 0, 0), 1)
+    const place = { index, anchor: () => f }
+    if (position.after) {
+        const there = anchorOf([index, position.after, position.start ?? 0, position.before ?? ''])
+        // Asked of the whole section first: the page may hold a chunk.
+        if (there(await view.book.sections[index].createDocument())) place.anchor = there
+    }
+    return place
+}
+
+// The place asked for in a web chapter that could not be fetched, for when it
+// is.
+let unplaced = null
+
+const goToPlace = place => view.renderer.goTo({
+    index: place.index,
+    anchor: doc => {
+        if (!doc.querySelector('p.mg-error')) return place.anchor?.(doc)
+        unplaced = place
+        return 0
+    },
+})
+
 const openBook = async ({ url, sections, title, language, position, textStart,
     annotations: list, options: next } = {}) => {
     kind = sections ? 'web' : 'book'
@@ -526,6 +555,7 @@ const openBook = async ({ url, sections, title, language, position, textStart,
     // The view's relocate event lacks the reason and the section fraction.
     view.renderer.addEventListener('relocate', e => {
         sectionFraction = e.detail.fraction ?? 0
+        pageShare = e.detail.size ?? 0
         lastReason = e.detail.reason ?? null
         relocations++
         // A new layout moves the page too, but not away from the voice.
@@ -554,29 +584,13 @@ const openBook = async ({ url, sections, title, language, position, textStart,
     tick(book.toc, 0)
     tickFractions = ticks.map(x => x.f).sort((a, b) => a - b)
 
-    // Where to open: an exact position; else a section and the text read aloud
-    // there, or the fraction read in it (as stored before 0.9.108); else the
-    // start of the text or the book. A place that no longer resolves opens the
-    // start instead.
+    // Without a place, or with one that no longer resolves, the start of the
+    // text or the book opens.
+    unplaced = null
     try {
-        let lastLocation = null
-        let placed = false
-        if (position?.cfi) lastLocation = toFull(position.cfi, position.index)
-        else if (position?.section != null) {
-            const index = sectionIndex(position.section)
-            if (index >= 0) {
-                const f = Math.min(Math.max(position.fraction ?? 0, 0), 1)
-                let anchor = () => f
-                if (position.after) {
-                    const there = anchorOf([index, position.after, position.start ?? 0, position.before ?? ''])
-                    // Asked of the whole section first: the page may hold a chunk.
-                    if (there(await book.sections[index].createDocument())) anchor = there
-                }
-                await view.renderer.goTo({ index, anchor })
-                placed = true
-            }
-        }
-        if (!placed) await view.init({ lastLocation, showTextStart: !!textStart })
+        const place = await placeOf(position)
+        if (place) await goToPlace(place)
+        else await view.init({ showTextStart: !!textStart })
     } catch (e) {
         report('position', e)
         await view.init({ showTextStart: true })
@@ -705,6 +719,7 @@ const toBase64 = blob => new Promise((resolve, reject) => {
 // ---------------------------------------------------------------------------
 
 let sectionFraction = 0
+let pageShare = 0 // of the section, when paged
 let lastReason = null
 
 const onRelocate = e => {
@@ -761,6 +776,15 @@ const chapterLeft = (d, index, pages, page, sections) => {
     }
 }
 
+/** Whether the end of the web chapter [index] is on the screen. */
+const endShown = index => {
+    const r = view.renderer
+    if (!r.scrolled) return sectionFraction + pageShare > 0.999
+    const frame = r.getContents().find(c => c.index === index)?.doc.defaultView?.frameElement
+    return !!frame && frame.getBoundingClientRect().bottom
+        <= r.shadowRoot.getElementById('container').getBoundingClientRect().bottom + 2
+}
+
 const sendRelocate = (d, reason = 'refresh') => {
     const index = d.section?.current ?? sectionOf(d.cfi)
     const r = view.renderer
@@ -790,7 +814,7 @@ const sendRelocate = (d, reason = 'refresh') => {
         atStart: !!r?.atStart,
         reason,
         bookmark: bookmarkHere(d.range, index),
-        ...(failed ? { failed } : {}),
+        ...(failed ? { failed } : kind === 'web' && endShown(index) ? { sectionEnd: true } : {}),
     })
 }
 
@@ -862,17 +886,30 @@ const bindRetry = (doc, index) => {
  * sections. */
 const refill = async (doc, index) => {
     view.book.retry?.(index)
-    const page = await view.book.sections[index].createDocument()
+    const fetched = view.book.sections[index].createDocument()
+    const here = () => view.lastLocation?.section?.current === index
+    if (here()) watchLoading(view.book.toc[index]?.label, fetched)
+    const page = await fetched
+    if (!doc.querySelector('p.mg-error')) return // another retry was first
     doc.head.append(...[...page.head.querySelectorAll('style')].map(n => doc.importNode(n, true)))
-    doc.body.replaceChildren(...[...page.body.childNodes].map(n => doc.importNode(n, true)))
+    // Put among the old text before that goes: foliate measures the pages by a
+    // range over the body, which would end up empty.
+    const old = [...doc.body.childNodes]
+    old[0].after(...[...page.body.childNodes].map(n => doc.importNode(n, true)))
+    for (const n of old) n.remove()
     textIndexes.delete(doc)
     textBytes.delete(doc)
     if (ttsUnit?.doc === doc) eraseVoice()
     markAlignment(doc)
     bindRetry(doc, index)
     drawSection(index)
-    // The chapter is no longer a failed one.
-    if (view.lastLocation?.section?.current === index) sendRelocate(view.lastLocation)
+    if (!here()) return
+    const place = unplaced
+    unplaced = null
+    if (place?.index === index) {
+        view.renderer.render() // measures the chapter that replaced the error
+        await goToPlace(place)
+    } else sendRelocate(view.lastLocation) // no longer a failed chapter
 }
 
 const frameOf = doc => doc.defaultView?.frameElement
@@ -2398,8 +2435,8 @@ globalThis.reader = {
     // Called when the app closes its lookup card.
     endLookup,
     // Reloads the failed web chapters on screen, when the app comes back from
-    // the source's page.
-    retry: () => Promise.all(view.renderer.getContents()
+    // the source's page or another app, or the connection does.
+    retry: () => Promise.all((view?.renderer?.getContents() ?? [])
         .filter(c => c.doc.querySelector('.mg-error'))
         .map(c => refill(c.doc, c.index))),
 }
@@ -2411,6 +2448,7 @@ for (const [name, fn] of Object.entries(globalThis.reader)) {
 }
 
 bindTouches(bookEl, document)
+addEventListener('online', () => globalThis.reader.retry())
 
 await platformReady
 post('ready', {})

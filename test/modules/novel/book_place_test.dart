@@ -33,6 +33,16 @@ void main() {
     );
   });
 
+  test('the place in a chapter that did not load is its saved one', () {
+    expect(
+      place(
+        at: {'stored': 'a', 'index': 2, 'failed': true},
+        saved: {'cfi': 's'},
+      ),
+      {'cfi': 's', 'index': 2},
+    );
+  });
+
   test('a place set for the chapter beats the saved position', () {
     expect(place(pendingCfi: 'p', saved: {'cfi': 's'}), {
       'cfi': 'p',

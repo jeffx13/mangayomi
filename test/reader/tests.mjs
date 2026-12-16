@@ -1050,6 +1050,146 @@ test('a chapter that failed to load says so, until it is fetched again', async (
     assert.ok(!('failed' in r.fixed), 'still failed after the retry')
 })
 
+test('a chapter that fails as it opens keeps the place it was opened at', async (page, assert) => {
+    const r = await page.evaluate(async () => {
+        const sections = ['One', 'Two', 'Three'].map(title => ({ title }))
+        const text = i => `<!DOCTYPE html><html><body>${Array.from({ length: 80 },
+            (_, n) => `<p>Chapter ${i}, paragraph ${n}. ${'Some more text. '.repeat(12)}</p>`).join('')}</body></html>`
+        let broken = false
+        globalThis.__answer = m => m.type !== 'section' ? null
+            : broken && m.index === 2 ? Promise.reject(new Error('offline')) : text(m.index)
+        const out = []
+        for (const options of [{ view: 'paged' }, { view: 'scrolled' }]) {
+            const open = position => reader.open({ sections, title: 'Web', language: 'en', position, options })
+            const here = async (what, ok) => {
+                const at = t.at()
+                await what()
+                await t.until(() => t.since(at, 'relocate').some(ok), 'the place')
+                await t.sleep(300)
+                return t.since(at, 'relocate').at(-1)
+            }
+            const before = await here(() => open({ section: '2', fraction: 0.6 }), m => m.index === 2)
+            broken = true
+            const failing = await here(() => open({ cfi: before.stored, index: 2 }), () => true)
+            broken = false
+            const fixed = await here(() => reader.retry(), m => !m.failed)
+            out.push([before, failing, fixed].map(m =>
+                ({ index: m.index, failed: !!m.failed, f: m.sectionFraction, pages: m.pagesLeft })))
+        }
+        return out
+    })
+    for (const [before, failing, fixed] of r) {
+        assert.equal(before.index, 2)
+        assert.ok(before.f > 0.5, `opened at ${before.f}`)
+        assert.deepEqual([failing.index, failing.failed], [2, true])
+        assert.deepEqual([fixed.index, fixed.failed], [2, false])
+        assert.ok(Math.abs(fixed.f - before.f) < 0.03, `${before.f} before, ${fixed.f} after the retry`)
+        assert.equal(fixed.pages, before.pages)
+    }
+})
+
+test('the last screen of a web chapter says so', async (page, assert) => {
+    const r = await page.evaluate(async () => {
+        const text = i => `<!DOCTYPE html><html><body>${Array.from({ length: 16 },
+            (_, n) => `<p>Chapter ${i}, paragraph ${n}. ${'Some more text. '.repeat(12)}</p>`).join('')}</body></html>`
+        globalThis.__answer = m => m.type === 'section' ? text(m.index) : null
+        const out = {}
+        for (const [name, options] of Object.entries({
+            paged: { view: 'paged' }, scrolled: { view: 'scrolled' }, stopping: { view: 'scrolled', continuous: false } })) {
+            const at = t.at()
+            await reader.open({
+                sections: ['One', 'Two', 'Three'].map(title => ({ title })), title: 'Web', language: 'en',
+                position: { section: '1', fraction: 0 }, options,
+            })
+            const all = () => t.since(at, 'relocate').filter(m => m.index === 1)
+            await t.until(() => all().length, 'the chapter')
+            // Screen by screen, to its end or a little into the next one.
+            for (let i = 0; i < 40 && t.since(at, 'relocate').at(-1).index === 1; i++) {
+                const seen = t.since(at, 'relocate').length
+                if (options.view === 'scrolled') {
+                    const c = t.view().renderer.shadowRoot.getElementById('container')
+                    const top = c.scrollTop
+                    c.scrollTop += 420
+                    if (c.scrollTop === top) break
+                } else await reader.next()
+                await t.until(() => t.since(at, 'relocate').length > seen, 'the next screen')
+            }
+            out[name] = all().map(m => !!m.sectionEnd)
+        }
+        return out
+    })
+    for (const [name, ends] of Object.entries(r)) {
+        assert.ok(ends.length > 2, `${name}: ${ends}`)
+        assert.ok(ends.at(-1), `${name}: the end was not told: ${ends}`)
+        assert.equal(ends.indexOf(true), ends.lastIndexOf(false) + 1, `${name}: told too early: ${ends}`)
+    }
+})
+
+test('a scrolled chapter shorter than half the screen is the one gone to, and the last one at the end', async (page, assert) => {
+    const r = await page.evaluate(async () => {
+        const text = i => `<!DOCTYPE html><html><body>${Array.from({ length: i % 2 ? 1 : 30 },
+            (_, n) => `<p>Chapter ${i}, paragraph ${n}.</p>`).join('')}</body></html>`
+        globalThis.__answer = m => m.type === 'section' ? text(m.index) : null
+        const at = t.at()
+        await reader.open({
+            sections: ['0', '1', '2', '3'].map(title => ({ title })), title: 'Web', language: 'en',
+            position: { section: '1', fraction: 0 }, options: { view: 'scrolled' },
+        })
+        const here = () => t.since(at, 'relocate').at(-1)
+        await t.until(here, 'the place')
+        await t.until(() => t.doc(3), 'the chapters below')
+        await t.sleep(400)
+        const opened = { ...here(), top: t.doc(1).defaultView.frameElement.getBoundingClientRect().top }
+        const c = t.view().renderer.shadowRoot.getElementById('container')
+        c.scrollTop += 100
+        const on = await t.until(() => here().reason === 'scroll' && here(), 'the scroll')
+        c.scrollTop = c.scrollHeight
+        const end = await t.until(() => here() !== on && here(), 'the end')
+        return { top: opened.top,
+            at: [opened, on, end].map(m => [m.index, m.sectionFraction, !!m.sectionEnd, m.atEnd]) }
+    })
+    assert.ok(Math.abs(r.top) < 60, `opened ${r.top} px down the screen`)
+    assert.deepEqual(r.at[0], [1, 0, true, false])
+    assert.deepEqual([r.at[1][0], r.at[1][3]], [2, false])
+    assert.deepEqual(r.at[2], [3, 0, true, true])
+})
+
+test('scrolling on while the chapters ahead load is not undone', async (page, assert) => {
+    const r = await page.evaluate(async () => {
+        const text = i => `<!DOCTYPE html><html><body>${Array.from({ length: 40 },
+            (_, n) => `<p>Chapter ${i}, paragraph ${n}.</p>`).join('')}</body></html>`
+        const waiting = []
+        let slow = false
+        globalThis.__answer = m => m.type !== 'section' ? null : !slow ? text(m.index)
+            : new Promise(done => waiting.push(() => done(text(m.index))))
+        const at = t.at()
+        await reader.open({
+            sections: Array.from({ length: 8 }, (_, i) => ({ title: `${i}` })), title: 'Web', language: 'en',
+            options: { view: 'scrolled' },
+        })
+        const here = () => t.since(at, 'relocate').at(-1)
+        await t.until(() => t.doc(2), 'the chapters ahead')
+        await t.sleep(500)
+        slow = true
+        await reader.goTo('2')
+        await t.until(() => here().index === 2 && waiting.length, 'chapter 2')
+        const c = t.view().renderer.shadowRoot.getElementById('container')
+        const top = () => t.doc(2).defaultView.frameElement.getBoundingClientRect().top
+        const start = top()
+        c.scrollTop += 300
+        await t.sleep(400)
+        while (waiting.length) {
+            waiting.pop()()
+            await t.sleep(200)
+        }
+        await t.sleep(400)
+        return { moved: start - top(), index: here().index, reason: here().reason, at: here().sectionFraction }
+    })
+    assert.ok(Math.abs(r.moved - 300) < 2, `went back ${300 - r.moved} px`)
+    assert.deepEqual([r.index, r.reason], [2, 'scroll'])
+    assert.ok(r.at > 0, 'the new place was not told')
+})
+
 test('a quick fetch of the next chapter shows no mark', async (page, assert) => {
     await page.evaluate(slowHelpers)
     const r = await page.evaluate(async () => {
