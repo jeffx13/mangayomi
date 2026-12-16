@@ -133,7 +133,7 @@ Future<Map<String, dynamic>?> _executeGraphQL(
     if (isNetworkFailure(e)) {
       throw DiscoveryUnavailable(
         DiscoveryService.anilist,
-        "network failure: $e",
+        "network failure\n$e",
       );
     }
     rethrow;

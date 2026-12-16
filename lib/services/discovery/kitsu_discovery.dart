@@ -71,11 +71,11 @@ Future<Map<String, dynamic>?> _get(
   } on Exception catch (e) {
     // This device being offline says nothing about Kitsu, so it is not recorded.
     if (isNetworkFailure(e)) {
-      throw DiscoveryUnavailable(DiscoveryService.kitsu, "network failure: $e");
+      throw DiscoveryUnavailable(DiscoveryService.kitsu, "network failure\n$e");
     }
     throw ServiceAvailability.markDown(
       DiscoveryService.kitsu,
-      "answered something unreadable: $e",
+      "answered something unreadable\n$e",
       cooldown: const Duration(minutes: 2),
     );
   } finally {
