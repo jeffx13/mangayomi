@@ -293,6 +293,41 @@ void main() {
     });
   }
 
+  test('gives no source up for the time the app was away', () async {
+    overlapAfter = Duration.zero;
+    stalledAfter = const Duration(milliseconds: 300);
+    addTearDown(() {
+      overlapAfter = const Duration(milliseconds: 500);
+      stalledAfter = const Duration(seconds: 10);
+    });
+    final titles = [for (var id = 1; id <= 5; id++) _manga(id, 'A')];
+    db.writeTxnSync(() => db.mangas.putAllSync(titles));
+    final cutOff = Completer<MManga>();
+    final asked = <String>[];
+    final container = ProviderContainer(
+      retry: (_, _) => null,
+      overrides: [
+        getDetailProvider.overrideWith((ref, args) {
+          asked.add(args.url);
+          return asked.length <= 3 ? cutOff.future : throw 'not connected yet';
+        }),
+      ],
+    );
+    addTearDown(container.dispose);
+    final updater = container.read(libraryUpdateProvider.notifier)..begin();
+    final run = updater.runUpdate(mangaList: titles, itemtype: '');
+    await pumpEventQueue(times: 200);
+    expect(asked, ['/1', '/2', '/3']);
+
+    updater.hold();
+    cutOff.completeError('connection closed');
+    await Future<void>.delayed(const Duration(milliseconds: 400));
+    updater.release();
+    await run;
+    updater.end();
+    expect(asked.skip(3), unorderedEquals(['/1', '/2', '/3', '/4', '/5']));
+  });
+
   test(
     'a scheduled run cut short long ago starts with what it did then',
     () async {

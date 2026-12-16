@@ -113,8 +113,9 @@ class LibraryUpdateNotifier extends Notifier<LibraryUpdateState> {
   }
 
   /// Refreshes [manga], once more if it failed while the run was held: the
-  /// request was cut off by the suspension, not by the source.
-  Future<void> _refresh(Manga manga) async {
+  /// request was cut off by the suspension, not by the source, whose [time]
+  /// then starts again.
+  Future<void> _refresh(Manga manga, Stopwatch time) async {
     final provider = updateMangaDetailProvider(
       mangaId: manga.id,
       isInit: false,
@@ -126,6 +127,7 @@ class LibraryUpdateNotifier extends Notifier<LibraryUpdateState> {
     } catch (_) {
       if (_holds == holds) rethrow;
       await _held?.future;
+      time.reset();
       ref.invalidate(provider);
       await ref.read(provider.future);
     }
@@ -206,7 +208,7 @@ class LibraryUpdateNotifier extends Notifier<LibraryUpdateState> {
           throw localizedMessage((l) => l.source_not_added);
         }
         final known = chapterRepository.countByMangaId(manga.id);
-        await _refresh(manga);
+        await _refresh(manga, time);
         stalls.remove(manga.source);
         final found = chapterRepository.countByMangaId(manga.id) - known;
         if (known > 0 && found > 0) {
