@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../tokens.dart';
+import 'loading.dart';
 
 /// What a toast is telling the reader. Sets its icon and its tint.
 enum ShioriToastTone { info, success, warning, error }
@@ -19,6 +20,71 @@ class ShioriToastAction {
   final String? semanticLabel;
 }
 
+/// Something under way, on one line: how far it has come, and a button to
+/// stop it.
+///
+/// Not read out as it changes: a screen reader would never stop talking.
+class ShioriProgressToast extends StatelessWidget {
+  const ShioriProgressToast({
+    super.key,
+    required this.message,
+    required this.value,
+    required this.stop,
+  });
+
+  final String message;
+
+  /// From 0 to 1, or null before the first step is done.
+  final double? value;
+  final ShioriToastAction stop;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.shiori;
+    final c = tokens.color;
+    return Material(
+      color: c.ink3,
+      elevation: 6,
+      shadowColor: ShioriScrim.shadow,
+      shape: StadiumBorder(side: BorderSide(color: c.hairline)),
+      child: Padding(
+        padding: const EdgeInsetsDirectional.only(start: ShioriSpace.s16),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ShioriLoading.inline(value: value),
+            const SizedBox(width: ShioriSpace.s12),
+            Flexible(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: ShioriSpace.s4),
+                child: Text(
+                  message,
+                  // The line keeps still while it counts.
+                  style: tokens.text.meta.copyWith(
+                    color: c.fg,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ),
+            // No tooltip: a toast is drawn outside the overlay one needs.
+            IconButton(
+              onPressed: stop.onPressed,
+              color: c.fgMuted,
+              icon: Icon(
+                Symbols.stop_circle_rounded,
+                semanticLabel: stop.semanticLabel ?? stop.label,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// The card a brief message is drawn on.
 ///
 /// Presentation only. Showing, queueing and dismissing it is the host's
@@ -31,7 +97,6 @@ class ShioriToastCard extends StatelessWidget {
     this.leading,
     this.actions = const [],
     this.maxLines = 6,
-    this.fontSize,
     this.showIcon = true,
   });
 
@@ -44,9 +109,6 @@ class ShioriToastCard extends StatelessWidget {
   /// Laid out under the message, so a long label never squeezes the text.
   final List<ShioriToastAction> actions;
   final int maxLines;
-
-  /// Overrides the body size, for callers that already pass one.
-  final double? fontSize;
 
   /// Off for a plain line of text with no icon at all.
   final bool showIcon;
@@ -68,11 +130,7 @@ class ShioriToastCard extends StatelessWidget {
       ShioriToastTone.error => (Symbols.error_rounded, c.error.foreground),
     };
 
-    final body = tokens.text.row.copyWith(
-      color: c.fg,
-      fontSize: fontSize,
-      height: 1.35,
-    );
+    final body = tokens.text.row.copyWith(color: c.fg, height: 1.35);
 
     return Semantics(
       liveRegion: true,

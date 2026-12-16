@@ -387,7 +387,7 @@
   "fullscreen_wayland_info": "在 Wayland 下打开时不应用：将窗口切换为全屏可能导致应用卡死（Flutter 的问题）。",
   "update_library": "更新库",
   "update_category": "更新此分类",
-  "updating_library": "正在更新库 ({cur} / {max}) - 失败: {failed}",
+  "updating_library": "正在更新 {cur} / {max}{failed, plural, =0{} other{ · {failed} 部失败}}",
   "library_update_running": "库正在更新",
   "next_chapter": "下一章",
   "next_5_chapters": "下5章",

@@ -493,6 +493,11 @@ Widget _toasts(BuildContext context) {
             tone: tone,
             actions: [if (withAction) ShioriToastAction('Details', () {})],
           ),
+        ShioriProgressToast(
+          message: 'Updating 12 / 230 · 1 failed',
+          value: 12 / 230,
+          stop: ShioriToastAction('Cancel', () {}),
+        ),
       ],
     ),
   );

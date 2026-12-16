@@ -54,6 +54,11 @@ void main() {
       tone: ShioriToastTone.success,
       actions: [ShioriToastAction('Share', () {})],
     ),
+    'ShioriProgressToast': ShioriProgressToast(
+      message: 'Updating 1,284 / 52,113 · 12 failed',
+      value: 0.4,
+      stop: ShioriToastAction('Cancel', () {}),
+    ),
     'ShioriStatusChip': const Wrap(
       children: [
         ShioriStatusChip(

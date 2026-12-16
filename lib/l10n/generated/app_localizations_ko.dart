@@ -1774,8 +1774,14 @@ class AppLocalizationsKo extends AppLocalizations {
   String get update_category => '이 카테고리 업데이트';
 
   @override
-  String updating_library(Object cur, Object failed, Object max) {
-    return '보관함 업데이트 중 ($cur / $max) - 실패: $failed';
+  String updating_library(Object cur, num failed, Object max) {
+    String _temp0 = intl.Intl.pluralLogic(
+      failed,
+      locale: localeName,
+      other: ' · 실패 $failed개',
+      zero: '',
+    );
+    return '업데이트 중 $cur / $max$_temp0';
   }
 
   @override

@@ -910,12 +910,12 @@ const List<String> _textualDateFormats = [
 /// webview. [actions] add buttons under the message; each one dismisses the
 /// toast before it runs. Returns a function that dismisses the toast.
 ///
-/// With [updates] the message follows it, and other messages show over the
-/// toast instead of taking its place.
+/// With [progress], a message and how far it has come from 0 to 1, the toast
+/// is one line that follows it, its one button the only one of [actions], and
+/// other messages show over it instead of taking its place.
 void Function() botToast(
   String title, {
   int second = 10,
-  double? fontSize,
   double alignX = 0,
   double alignY = 0.99,
   bool hasCloudFlare = false,
@@ -932,7 +932,7 @@ void Function() botToast(
   String? detailsLabel,
   ShioriToastTone? tone,
   List<ShioriToastAction> actions = const [],
-  ValueListenable<String>? updates,
+  ValueListenable<(String, double?)>? progress,
 }) {
   // No widget tree yet (before runApp, or in a test without one): nothing can
   // host a toast, and BotToast would throw into the caller.
@@ -983,9 +983,8 @@ void Function() botToast(
         context?.push("/mangawebview", extra: {'url': url, 'title': ''});
       }
 
-      Widget card(String message) => ShioriToastCard(
-        message: message,
-        fontSize: fontSize,
+      Widget card() => ShioriToastCard(
+        message: title,
         maxLines: maxLines,
         showIcon: showIcon,
         tone:
@@ -1018,16 +1017,23 @@ void Function() botToast(
 
       return Padding(
         padding: const EdgeInsets.symmetric(horizontal: ShioriSpace.s16),
-        child: updates == null
-            ? card(title)
+        child: progress == null
+            ? card()
             : ValueListenableBuilder(
-                valueListenable: updates,
-                builder: (_, message, _) => card(message),
+                valueListenable: progress,
+                builder: (_, at, _) => ShioriProgressToast(
+                  message: at.$1,
+                  value: at.$2,
+                  stop: ShioriToastAction(actions.single.label, () {
+                    cancel();
+                    actions.single.onPressed();
+                  }),
+                ),
               ),
       );
     },
   );
-  if (updates != null) {
+  if (progress != null) {
     // Out of the group a new message clears.
     BotToast.cacheCancelFunc[BotToast.notificationKey]?.remove(dismiss);
   }

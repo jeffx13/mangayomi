@@ -43,19 +43,20 @@ Future<void> updateLibrary({
   // The category page that started the run may be gone when it ends.
   final container = ProviderScope.containerOf(context, listen: false);
   final l10n = context.l10n;
-  final progress = ValueNotifier('');
+  final progress = ValueNotifier<(String, double?)>(('', null));
   VoidCallback? dismissToast;
   final LibraryUpdateResult result;
   // An exception used to leave the run marked as running, blocking later
   // updates.
   try {
-    void show(int done, int failed, int total) =>
-        progress.value = l10n.updating_library(done, failed, total);
+    void show(int done, int failed, int total) => progress.value = (
+      l10n.updating_library(done, failed, total),
+      done == 0 ? null : done / total,
+    );
     show(0, 0, mangaList.length);
     dismissToast = botToast(
-      progress.value,
-      updates: progress,
-      fontSize: 13, // shiori: compact toast typography for library update HUD
+      progress.value.$1,
+      progress: progress,
       // Shown until the run ends, however long that takes.
       second: 86400,
       dismissDirections: [DismissDirection.none],

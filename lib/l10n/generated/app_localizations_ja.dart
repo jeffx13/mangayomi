@@ -1770,8 +1770,14 @@ class AppLocalizationsJa extends AppLocalizations {
   String get update_category => 'このカテゴリを更新';
 
   @override
-  String updating_library(Object cur, Object failed, Object max) {
-    return 'ライブラリを更新中 ($cur / $max) - 失敗: $failed';
+  String updating_library(Object cur, num failed, Object max) {
+    String _temp0 = intl.Intl.pluralLogic(
+      failed,
+      locale: localeName,
+      other: ' · 失敗 $failed 件',
+      zero: '',
+    );
+    return '更新中 $cur / $max$_temp0';
   }
 
   @override

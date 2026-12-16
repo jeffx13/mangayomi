@@ -398,6 +398,32 @@ void main() {
     });
   });
 
+  testWidgets('ShioriProgressToast is one line as wide as its text', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 568);
+    addTearDown(tester.view.reset);
+    var stopped = false;
+    await tester.pumpWidget(
+      _host(
+        Align(
+          child: ShioriProgressToast(
+            message: '12 / 230',
+            value: 12 / 230,
+            stop: ShioriToastAction('Cancel', () => stopped = true),
+          ),
+        ),
+      ),
+    );
+
+    final size = tester.getSize(find.byType(ShioriProgressToast));
+    expect(size.height, lessThanOrEqualTo(ShioriDensity.phone.minTarget + 4));
+    expect(size.width, lessThan(240));
+    await tester.tap(find.bySemanticsLabel('Cancel'));
+    expect(stopped, isTrue);
+  });
+
   // It came up empty in a debug build.
   testWidgets('a dialog can hold a list', (tester) async {
     await tester.pumpWidget(

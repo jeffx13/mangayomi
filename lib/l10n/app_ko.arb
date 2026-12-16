@@ -710,7 +710,7 @@
   "fullscreen_wayland_info": "Wayland에서는 열 때 적용되지 않습니다: 창을 전체 화면으로 전환하면 앱이 멈출 수 있습니다(Flutter 버그).",
   "update_library": "보관함 업데이트",
   "update_category": "이 카테고리 업데이트",
-  "updating_library": "보관함 업데이트 중 ({cur} / {max}) - 실패: {failed}",
+  "updating_library": "업데이트 중 {cur} / {max}{failed, plural, =0{} other{ · 실패 {failed}개}}",
   "library_update_running": "보관함을 이미 업데이트하는 중입니다",
   "next_chapter": "다음 화",
   "next_5_chapters": "다음 5화",

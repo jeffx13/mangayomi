@@ -1753,8 +1753,14 @@ class AppLocalizationsZh extends AppLocalizations {
   String get update_category => '更新此分类';
 
   @override
-  String updating_library(Object cur, Object failed, Object max) {
-    return '正在更新库 ($cur / $max) - 失败: $failed';
+  String updating_library(Object cur, num failed, Object max) {
+    String _temp0 = intl.Intl.pluralLogic(
+      failed,
+      locale: localeName,
+      other: ' · $failed 部失败',
+      zero: '',
+    );
+    return '正在更新 $cur / $max$_temp0';
   }
 
   @override

@@ -99,7 +99,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 250));
   });
 
-  testWidgets('a message that follows its text outlasts the others', (
+  testWidgets('a message about something under way outlasts the others', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -116,8 +116,14 @@ void main() {
       }
     }
 
-    final progress = ValueNotifier('1 of 3');
-    final dismiss = botToast(progress.value, updates: progress, second: 100);
+    var stopped = 0;
+    final progress = ValueNotifier<(String, double?)>(('1 of 3', 1 / 3));
+    botToast(
+      '',
+      progress: progress,
+      second: 100,
+      actions: [ShioriToastAction('Stop', () => stopped++)],
+    );
     await settle();
     botToast('Removed from library', second: 100);
     await settle();
@@ -126,16 +132,17 @@ void main() {
     expect(find.text('Removed from library'), findsNothing);
     expect(find.text('1 of 3'), findsOneWidget);
 
-    progress.value = '2 of 3';
+    progress.value = ('2 of 3', 2 / 3);
     await tester.pump();
     expect(find.text('2 of 3'), findsOneWidget);
 
-    dismiss();
-    await settle();
-    expect(find.text('2 of 3'), findsNothing);
-    expect(find.text('Added to the library'), findsOneWidget);
+    // Under the message that came after it.
     last();
     await settle();
+    await tester.tap(find.bySemanticsLabel('Stop'));
+    await settle();
+    expect(stopped, 1);
+    expect(find.text('2 of 3'), findsNothing);
   });
 
   testWidgets('real Cloudflare toast handles large RTL text', (tester) async {

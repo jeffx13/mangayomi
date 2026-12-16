@@ -1849,8 +1849,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get update_category => 'Update category';
 
   @override
-  String updating_library(Object cur, Object failed, Object max) {
-    return 'Updating library ($cur / $max) - Failed: $failed';
+  String updating_library(Object cur, num failed, Object max) {
+    String _temp0 = intl.Intl.pluralLogic(
+      failed,
+      locale: localeName,
+      other: ' · $failed failed',
+      zero: '',
+    );
+    return 'Updating $cur / $max$_temp0';
   }
 
   @override

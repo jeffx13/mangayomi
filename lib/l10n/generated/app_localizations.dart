@@ -3330,8 +3330,8 @@ abstract class AppLocalizations {
   /// No description provided for @updating_library.
   ///
   /// In en, this message translates to:
-  /// **'Updating library ({cur} / {max}) - Failed: {failed}'**
-  String updating_library(Object cur, Object failed, Object max);
+  /// **'Updating {cur} / {max}{failed, plural, =0{} other{ · {failed} failed}}'**
+  String updating_library(Object cur, num failed, Object max);
 
   /// No description provided for @library_update_running.
   ///
