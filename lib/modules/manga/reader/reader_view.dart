@@ -598,7 +598,12 @@ class _MangaChapterPageGalleryState
               Brightness.dark
           ? SystemUiOverlayStyle.light
           : SystemUiOverlayStyle.dark,
-      child: _reader(context),
+      // Read right to left, a swipe from the screen's left edge turns the
+      // page on, where Apple's goes back and closed the reader instead.
+      child: PopScope(
+        canPop: !(isApple && _isReverseHorizontal),
+        child: _reader(context),
+      ),
     );
   }
 
