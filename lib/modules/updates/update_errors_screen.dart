@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mangayomi/eval/model/m_bridge.dart';
 import 'package:mangayomi/models/manga.dart';
+import 'package:mangayomi/modules/library/widgets/library_update_runner.dart';
 import 'package:mangayomi/modules/manga/detail/widgets/migrate_screen.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/services/update_errors_provider.dart';
@@ -32,7 +33,24 @@ class UpdateErrorsScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(l10n.update_errors),
         actions: [
-          if (errors.isNotEmpty)
+          if (errors.isNotEmpty) ...[
+            IconButton(
+              tooltip: l10n.retry_failed,
+              icon: const Icon(Symbols.refresh_rounded),
+              onPressed: () {
+                final failed = mangaRepository
+                    .getAllByIds([for (final e in errors) e.mangaId])
+                    .nonNulls
+                    .toList();
+                if (failed.isEmpty) return;
+                updateLibrary(
+                  ref: ref,
+                  context: context,
+                  mangaList: failed,
+                  itemType: failed.first.itemType,
+                );
+              },
+            ),
             IconButton(
               tooltip: l10n.clear_all,
               icon: const Icon(Symbols.clear_all_rounded, fill: 1),
@@ -52,6 +70,7 @@ class UpdateErrorsScreen extends ConsumerWidget {
                 );
               },
             ),
+          ],
         ],
       ),
       body: errors.isEmpty
