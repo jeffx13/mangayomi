@@ -334,6 +334,12 @@ mixin AnimeMpvBridgeMixin<T extends riv.ConsumerStatefulWidget>
             maxValue: stop,
             step: step,
             haptics: true,
+            textStyle: context.shiori.text.row.copyWith(
+              color: context.shiori.color.fgMuted,
+            ),
+            selectedTextStyle: context.shiori.text.seriesTitle.copyWith(
+              color: context.shiori.color.accentInk,
+            ),
             textMapper: (numberText) => format.replaceAll("%d", numberText),
             onChanged: (picked) => setState(() => value = picked),
           ),

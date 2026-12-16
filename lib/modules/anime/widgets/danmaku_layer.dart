@@ -163,7 +163,11 @@ class _DanmakuLayerState extends ConsumerState<DanmakuLayer>
     final all =
         ref.watch(getDanmakuProvider(episode: widget.episode)).value ??
         const <Danmaku>[];
-    if (!options.enabled || all.isEmpty) {
+    // None before the video has a size: it would lay them over the loading
+    // screen, at the screen's size.
+    final state = widget.player.state;
+    final width = state.width, height = state.height;
+    if (!options.enabled || all.isEmpty || width == null || height == null) {
       _controller = null;
       _cursor.unsync();
       return const SizedBox.shrink();
@@ -181,20 +185,17 @@ class _DanmakuLayerState extends ConsumerState<DanmakuLayer>
       _filterKey = filterKey;
       _cursor.setShown(filterDanmaku(all, options));
     }
-    final state = widget.player.state;
     final rate = state.rate > 0 ? state.rate : 1.0;
     return IgnorePointer(
       child: LayoutBuilder(
         builder: (context, box) {
           // Only the video area, not the bars around it.
           final screen = box.biggest;
-          final video = state.width != null && state.height != null
-              ? applyBoxFit(
-                  widget.fit,
-                  Size(state.width!.toDouble(), state.height!.toDouble()),
-                  screen,
-                ).destination
-              : screen;
+          final video = applyBoxFit(
+            widget.fit,
+            Size(width.toDouble(), height.toDouble()),
+            screen,
+          ).destination;
           final size = Size(
             min(video.width, screen.width),
             min(video.height, screen.height),

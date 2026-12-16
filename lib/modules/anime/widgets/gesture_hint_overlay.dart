@@ -39,6 +39,11 @@ class GestureHintOverlay extends StatelessWidget {
         ),
       ],
     );
+    Widget row(List<Widget> hints) => Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: ShioriSpace.s16,
+      children: [for (final hint in hints) Expanded(child: hint)],
+    );
     return Semantics(
       button: true,
       label: l10n.got_it,
@@ -46,52 +51,35 @@ class GestureHintOverlay extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: onDismiss,
         child: ColoredBox(
-          color: ShioriScrim.underText,
+          // Near black: the controls below must not show through the words.
+          color: Colors.black87,
           child: SafeArea(
             child: Padding(
-              padding: const EdgeInsets.all(ShioriSpace.s24),
+              padding: const EdgeInsets.symmetric(
+                horizontal: ShioriSpace.s16,
+                vertical: ShioriSpace.s24,
+              ),
               child: Column(
                 children: [
                   Expanded(
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: hint(
-                            Symbols.brightness_6_rounded,
-                            l10n.gesture_brightness,
-                          ),
+                    child: Center(
+                      child: row([
+                        hint(
+                          Symbols.brightness_6_rounded,
+                          l10n.gesture_brightness,
                         ),
-                        Expanded(
-                          child: hint(
-                            Symbols.touch_app_rounded,
-                            l10n.gesture_double_tap_skip,
-                          ),
+                        hint(
+                          Symbols.touch_app_rounded,
+                          l10n.gesture_double_tap_skip,
                         ),
-                        Expanded(
-                          child: hint(
-                            Symbols.volume_up_rounded,
-                            l10n.gesture_volume,
-                          ),
-                        ),
-                      ],
+                        hint(Symbols.volume_up_rounded, l10n.gesture_volume),
+                      ]),
                     ),
                   ),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: hint(
-                          Symbols.swap_horiz_rounded,
-                          l10n.gesture_drag_seek,
-                        ),
-                      ),
-                      Expanded(
-                        child: hint(
-                          Symbols.speed_rounded,
-                          l10n.gesture_long_press_speed,
-                        ),
-                      ),
-                    ],
-                  ),
+                  row([
+                    hint(Symbols.swap_horiz_rounded, l10n.gesture_drag_seek),
+                    hint(Symbols.speed_rounded, l10n.gesture_long_press_speed),
+                  ]),
                   const SizedBox(height: ShioriSpace.s24),
                   Text(
                     l10n.tap_to_continue,
