@@ -1,11 +1,9 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/modules/library/providers/tri_state_filter.dart';
 import 'package:mangayomi/modules/manga/detail/chapter_bulk_actions.dart';
 import 'package:mangayomi/modules/manga/detail/providers/state_providers.dart';
-import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
@@ -671,59 +669,13 @@ class MangasSetIsReadState extends _$MangasSetIsReadState {
 
   /// Marks every chapter of the titles, and returns what takes it back.
   Future<void> Function() set() {
-    final allChapters = <Chapter>[];
-    final allMangas = <Manga>[];
-    final before = <int, (bool?, String?, String?)>{};
-    final now = DateTime.now().millisecondsSinceEpoch;
-    for (var mangaid in mangaIds) {
-      final manga = mangaRepository.getById(mangaid);
-      final chapters = manga.chapters;
-      if (chapters.isEmpty) continue;
-      for (var chapter in chapters) {
-        final marks = (chapter.isRead, chapter.lastPageRead, chapter.position);
-        before[chapter.id!] = marks;
-        chapter.isRead = markAsRead;
-        // As the detail page does: it next opens at the start.
-        chapter.lastPageRead = "1";
-        chapter.position = null;
-        chapter.updatedAt = now;
-        chapter.manga.value = manga;
-        allChapters.add(chapter);
-      }
-      highestReadEpisode(
-        manga.name ?? '',
-        chapters,
-      )?.updateTrackChapterRead(ref);
-      allMangas.add(manga);
-    }
-
-    chapterRepository.writeTransaction(() {
-      chapterRepository.putAllSync(allChapters);
-      mangaRepository.putAllSync(allMangas);
-    });
-
+    final undo = markChapters(
+      [for (final id in mangaIds) ...mangaRepository.getById(id).chapters],
+      read: markAsRead,
+      toTracker: (highest) => highest.updateTrackChapterRead(ref),
+    );
     ref.read(isLongPressedStateProvider.notifier).update(false);
     ref.read(mangasListStateProvider.notifier).clear();
-    return () => chapterRepository.writeTransaction(() {
-      final chapters = chapterRepository
-          .getAllByIds(before.keys.toList())
-          .nonNulls
-          .toList();
-      final now = DateTime.now().millisecondsSinceEpoch;
-      for (final chapter in chapters) {
-        final (isRead, lastPageRead, position) = before[chapter.id]!;
-        chapter
-          ..isRead = isRead
-          // Never back to no mark at all: a sync would take that for a chapter
-          // only listed here, and keep it read.
-          ..lastPageRead = (lastPageRead ?? '').isEmpty ? '1' : lastPageRead
-          ..position = position
-          ..updatedAt = now;
-      }
-      chapterRepository.putAllSync(chapters);
-      mangaRepository.putAllSync(
-        mangaRepository.getAllByIds(mangaIds.toList()).nonNulls.toList(),
-      );
-    });
+    return undo;
   }
 }

@@ -14,6 +14,7 @@ class ShioriSectionHeader extends StatelessWidget {
     this.actionLabel,
     this.onAction,
     this.actionBusy = false,
+    this.trailing,
     this.padding = const EdgeInsets.fromLTRB(
       ShioriSpace.s16,
       ShioriSpace.s16,
@@ -38,6 +39,9 @@ class ShioriSectionHeader extends StatelessWidget {
   /// The action is under way: a spinner takes the label's place, in the same
   /// button, so it sits on the same margin and the header keeps its height.
   final bool actionBusy;
+
+  /// An icon button after the action, with the same full tap target.
+  final Widget? trailing;
   final EdgeInsetsGeometry padding;
 
   @override
@@ -47,7 +51,11 @@ class ShioriSectionHeader extends StatelessWidget {
         ? tokens.groupLabel
         : tokens.text.section.copyWith(color: tokens.color.fg);
     final text = overline ? shioriUpperCase(context, title) : title;
-    final hasAction = actionBusy || (actionLabel != null && onAction != null);
+    final hasAction =
+        actionBusy ||
+        trailing != null ||
+        (actionLabel != null && onAction != null);
+    final hasLabel = actionBusy || (actionLabel != null && onAction != null);
     // The action keeps a full tap target, taller than the label; the room it
     // takes over the label comes out of the padding, so a header with an
     // action sits where one without it does instead of pushing the list down.
@@ -91,7 +99,7 @@ class ShioriSectionHeader extends StatelessWidget {
               ),
             ),
           ),
-          if (hasAction)
+          if (hasLabel)
             TextButton(
               onPressed: actionBusy ? null : onAction,
               style: TextButton.styleFrom(
@@ -111,6 +119,7 @@ class ShioriSectionHeader extends StatelessWidget {
                     )
                   : Text(actionLabel!),
             ),
+          ?trailing,
         ],
       ),
     );

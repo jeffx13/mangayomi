@@ -8,6 +8,7 @@ import 'package:mangayomi/modules/manga/download/providers/download_provider.dar
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/modules/library/widgets/base_library_tab_screen.dart';
 import 'package:mangayomi/modules/widgets/custom_sliver_grouped_list_view.dart';
+import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/repositories/update_repository.dart';
 import 'package:mangayomi/models/chapter.dart';
@@ -15,7 +16,10 @@ import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/providers/installed_sources_provider.dart';
 import 'package:mangayomi/modules/updates/providers/updates_last_seen_provider.dart';
+import 'package:mangayomi/modules/manga/detail/chapter_bulk_actions.dart';
 import 'package:mangayomi/modules/updates/widgets/series_updates.dart';
+import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
+import 'package:mangayomi/eval/model/m_bridge.dart' show botToast;
 import 'package:mangayomi/modules/updates/widgets/update_chapter_list_tile_widget.dart';
 import 'package:mangayomi/modules/updates/update_errors_screen.dart';
 import 'package:mangayomi/services/update_errors_provider.dart';
@@ -223,6 +227,19 @@ class _UpdateTabState extends ConsumerState<UpdateTab>
   Future<void> _downloadDay(List<Chapter> chapters) =>
       queueDownloads(ProviderScope.containerOf(context), chapters);
 
+  void _markDayRead(List<Chapter> chapters) {
+    final undo = markChapters(
+      chapterRepository.getAllByIds([for (final c in chapters) c.id!]).nonNulls,
+      read: true,
+      toTracker: (highest) => highest.updateTrackChapterRead(ref),
+    );
+    botToast(
+      context.l10n.marked_as_read,
+      tone: ShioriToastTone.success,
+      actions: [ShioriToastAction(context.l10n.undo, undo)],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     super.build(context);
@@ -328,19 +345,23 @@ class _UpdateTabState extends ConsumerState<UpdateTab>
                       elements: groups,
                       groupBy: (element) => element.day,
                       groupSeparatorBuilder: (String groupByValue) {
-                        // What a library update would queue by itself: the
-                        // unread ones, where the source is there to ask.
-                        final day = [
+                        final unread = [
                           for (final g in groups)
-                            if (g.day == groupByValue &&
-                                hasInstalledSource(
-                                  sources,
-                                  mangaById[g.mangaId]!,
-                                ))
+                            if (g.day == groupByValue)
                               for (final u in g.updates)
                                 if (chapterByUpdateId[u.id] case final chapter?
                                     when !(chapter.isRead ?? false))
                                   chapter,
+                        ];
+                        // What a library update would queue by itself: those
+                        // whose source is there to ask.
+                        final day = [
+                          for (final c in unread)
+                            if (hasInstalledSource(
+                              sources,
+                              mangaById[c.mangaId]!,
+                            ))
+                              c,
                         ];
                         // Downloads are hidden on TV, so this is too.
                         final canDownload =
@@ -362,6 +383,13 @@ class _UpdateTabState extends ConsumerState<UpdateTab>
                           onAction: canDownload
                               ? () => _downloadDay(day)
                               : null,
+                          trailing: unread.isEmpty
+                              ? null
+                              : IconButton(
+                                  tooltip: l10n.mark_all_as_read,
+                                  onPressed: () => _markDayRead(unread),
+                                  icon: const Icon(Symbols.done_all_rounded),
+                                ),
                         );
                       },
                       itemBuilder: (context, element) {
