@@ -106,9 +106,7 @@ Future<T?> showUnifiedPlayerSettings<T>(
               width: width,
               height: double.infinity,
               child: Material(
-                color: dialogContext.shiori.color.ink1.withValues(
-                  alpha: Alphas.chrome,
-                ),
+                color: dialogContext.shiori.color.ink1,
                 borderRadius: const BorderRadiusDirectional.horizontal(
                   start: Radius.circular(ShioriShape.sheet),
                 ),
