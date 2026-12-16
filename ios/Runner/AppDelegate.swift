@@ -76,7 +76,7 @@ enum Signing {
   // in Dart). iOS reports it even when rotation lock is on; the player
   // combines it with what it knows about the lock.
   private var deviceOrientationChannel: FlutterMethodChannel?
-  private var orientationObserver: NSObjectProtocol?
+  private var orientationObservers: [NSObjectProtocol] = []
   // Now Playing info on the lock screen, in Control Center and on headphones,
   // and their buttons (NowPlaying in Dart); also interruptions (a call, Siri)
   // and lost routes (headphones unplugged) that should pause playback.
@@ -219,6 +219,8 @@ enum Signing {
       case "start":
         self?.startOrientationReports()
         result(nil)
+      case "held":
+        result(self?.heldOrientation())
       case "stop":
         self?.stopOrientationReports()
         result(nil)
@@ -506,27 +508,36 @@ enum Signing {
   }
 
   private func startOrientationReports() {
-    guard orientationObserver == nil else { return }
-    UIDevice.current.beginGeneratingDeviceOrientationNotifications()
-    orientationObserver = NotificationCenter.default.addObserver(
-      forName: UIDevice.orientationDidChangeNotification,
-      object: nil,
-      queue: .main
-    ) { [weak self] _ in
-      let held: String
-      switch UIDevice.current.orientation {
-      case .portrait: held = "portrait"
-      case .landscapeLeft, .landscapeRight: held = "landscape"
-      default: return  // face up or down, upside down, unknown
+    if orientationObservers.isEmpty {
+      UIDevice.current.beginGeneratingDeviceOrientationNotifications()
+      orientationObservers = [
+        UIDevice.orientationDidChangeNotification, UIApplication.didBecomeActiveNotification,
+      ].map { name in
+        NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) {
+          [weak self] _ in self?.reportOrientation()
+        }
       }
-      self?.deviceOrientationChannel?.invokeMethod("changed", arguments: held)
+    }
+    reportOrientation()
+  }
+
+  private func reportOrientation() {
+    guard let held = heldOrientation() else { return }
+    deviceOrientationChannel?.invokeMethod("held", arguments: held)
+  }
+
+  private func heldOrientation() -> String? {
+    switch UIDevice.current.orientation {
+    case .portrait: return "portrait"
+    case .landscapeLeft, .landscapeRight: return "landscape"
+    default: return nil  // face up or down, upside down, unknown
     }
   }
 
   private func stopOrientationReports() {
-    guard let observer = orientationObserver else { return }
-    NotificationCenter.default.removeObserver(observer)
-    orientationObserver = nil
+    guard !orientationObservers.isEmpty else { return }
+    orientationObservers.forEach { NotificationCenter.default.removeObserver($0) }
+    orientationObservers = []
     UIDevice.current.endGeneratingDeviceOrientationNotifications()
   }
 

@@ -1,10 +1,8 @@
 import 'package:flutter/services.dart';
-import 'package:mangayomi/utils/rotation_lock.dart';
 
-/// The phone's physical orientation, from iOS, so the video player can
-/// leave landscape when the phone is turned upright. iOS reports rotations
-/// even while the rotation lock is on, so the player combines them with
-/// what it knows about the lock ([RotationLock]).
+/// How the phone is held, from iOS, so the video player can leave landscape
+/// when the phone is turned upright. iOS reports this even while the rotation
+/// lock is on, so the player also asks `RotationLock`.
 ///
 /// One listener at a time: a player replacing another on Next takes over
 /// before the old one is disposed, so [cancel] only acts for the current
@@ -15,14 +13,21 @@ abstract final class PhoneOrientation {
   );
   static Object? _owner;
 
-  /// [onTurn] gets true when the phone turns sideways, false when upright.
-  static void listen(Object owner, void Function(bool sideways) onTurn) {
+  /// [onHeld] gets true for a phone held sideways, false for upright: how it
+  /// is held now, then each change, and again when the app comes back to the
+  /// front. A phone lying flat is not reported.
+  static void listen(Object owner, void Function(bool sideways) onHeld) {
     _owner = owner;
     _channel.setMethodCallHandler((call) async {
-      if (call.method == 'changed') onTurn(call.arguments == 'landscape');
+      if (call.method == 'held') onHeld(call.arguments == 'landscape');
     });
     _channel.invokeMethod<void>('start').ignore();
   }
+
+  /// Whether the phone is held sideways at this moment; false too when it
+  /// lies flat.
+  static Future<bool> get sideways async =>
+      await _channel.invokeMethod<String>('held') == 'landscape';
 
   static void cancel(Object owner) {
     if (_owner != owner) return;

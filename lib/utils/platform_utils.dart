@@ -37,6 +37,9 @@ bool get isApple => switch (_platformOverride) {
   final p => p == TargetPlatform.macOS || p == TargetPlatform.iOS,
 };
 
+/// An iPhone or iPad
+bool get isIOS => _isPlatform(TargetPlatform.iOS, Platform.isIOS);
+
 /// Whether this device can run Mihon (Java) extensions. The iOS build ships
 /// without the runtime's jar, so its Mihon entries are hidden there.
 bool get mihonRuntimeAvailable => switch (_platformOverride) {
