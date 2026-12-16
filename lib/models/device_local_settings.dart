@@ -50,8 +50,10 @@ const deviceLocalSettingsKeys = {
   'playerBrightness',
   'playerVideoFit',
   'playerVideoFilters',
-  // Window fullscreen on a computer, landscape on a phone.
+  // Window fullscreen on a computer; on a phone, landscape for the player and
+  // the status bar for the reader.
   'fullScreenPlayer',
+  'fullScreenReader',
   // A phone and a computer read with different settings.
   'bookReaderOptions',
   // Each device indexes its own book files.
