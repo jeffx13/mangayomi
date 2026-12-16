@@ -29,6 +29,7 @@ import 'package:mangayomi/providers/storage_provider.dart';
 import 'package:mangayomi/services/download_manager/download_isolate_pool.dart';
 import 'package:mangayomi/services/download_manager/download_queue_order.dart';
 import 'package:mangayomi/services/download_manager/m_downloader.dart';
+import 'package:mangayomi/services/download_manager/video_choice.dart';
 import 'package:mangayomi/services/get_video_list.dart';
 import 'package:mangayomi/services/chapter_cache.dart';
 import 'package:mangayomi/services/get_chapter_pages.dart';
@@ -40,7 +41,6 @@ import 'package:mangayomi/services/download_manager/m3u8/m3u8_downloader.dart';
 import 'package:mangayomi/services/download_manager/m3u8/models/download.dart';
 import 'package:mangayomi/utils/chapter_recognition.dart';
 import 'package:mangayomi/utils/downloaded_page_file.dart';
-import 'package:mangayomi/utils/extensions/string_extensions.dart';
 import 'package:mangayomi/utils/headers.dart';
 import 'package:mangayomi/utils/localized_message.dart';
 import 'package:mangayomi/utils/reg_exp_matcher.dart';
@@ -348,29 +348,16 @@ Future<void> downloadChapter(
         final value = await ref.read(
           getVideoListProvider(episode: chapter).future,
         );
-        final m3u8Urls = value.$1
-            .where(
-              (element) =>
-                  element.originalUrl.endsWith(".m3u8") ||
-                  element.originalUrl.endsWith(".m3u") ||
-                  element.url.endsWith(".m3u8") ||
-                  element.url.endsWith(".m3u"),
-            )
-            .toList();
-        final nonM3u8Urls = value.$1
-            .where(
-              (element) =>
-                  element.originalUrl.isMediaVideo() ||
-                  element.url.isMediaVideo(),
-            )
-            .toList();
-        nonM3U8File = nonM3u8Urls.isNotEmpty;
-        hasM3U8File = nonM3U8File ? false : m3u8Urls.isNotEmpty;
-        final videosUrls = nonM3U8File ? nonM3u8Urls : m3u8Urls;
-        if (videosUrls.isEmpty) {
+        final choice = VideoDownloadChoice.fromIndex(
+          settingsRepository.current.downloadVideoQuality,
+        );
+        final video = chooseVideoToDownload(value.$1, choice);
+        if (video == null) {
           throw localizedMessage((l10n) => l10n.download_no_video);
         }
-        subtitles = videosUrls.first.subtitles;
+        nonM3U8File = isDirectVideo(video);
+        hasM3U8File = !nonM3U8File;
+        subtitles = video.subtitles;
         if (ref.read(danmakuOptionsStateProvider).download) {
           unawaited(
             loadDanmaku(
@@ -381,22 +368,23 @@ Future<void> downloadChapter(
         }
         if (hasM3U8File) {
           m3u8Downloader = M3u8Downloader(
-            m3u8Url: videosUrls.first.url,
+            m3u8Url: video.url,
             downloadDir: chapterDirectory.path,
-            headers: videosUrls.first.headers ?? {},
+            headers: video.headers ?? {},
             subtitles: subtitles,
             subDownloadDir: subtitleDirectoryBase,
             fileName: p.join(mangaMainDirectory.path, "$chapterName.mp4"),
             chapter: chapter,
+            smallestVariant: choice == VideoDownloadChoice.smallest,
             shouldStop: () =>
                 offWifi ||
                 isDownloadPausedFor(chapter.id) ||
                 isDownloadCancelled(chapter),
           );
         } else {
-          pageUrls = [PageUrl(videosUrls.first.url)];
+          pageUrls = [PageUrl(video.url)];
         }
-        videoHeader.addAll(videosUrls.first.headers ?? {});
+        videoHeader.addAll(video.headers ?? {});
       } else if (chapter.url == null) {
         throw localizedMessage((l10n) => l10n.no_pages_available);
       } else if (getSource(

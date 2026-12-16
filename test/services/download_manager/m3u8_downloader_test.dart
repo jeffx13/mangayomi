@@ -266,4 +266,23 @@ high/index.m3u8
       isNull,
     );
   });
+
+  test('selects the lowest-bandwidth variant when asked for the smallest', () {
+    const body = '''
+#EXTM3U
+#EXT-X-STREAM-INF:BANDWIDTH=2400000
+high/index.m3u8
+#EXT-X-STREAM-INF:BANDWIDTH=800000
+low/index.m3u8
+''';
+
+    expect(
+      selectM3u8VariantUrl(
+        'https://cdn.example/master.m3u8',
+        body,
+        smallest: true,
+      ),
+      'https://cdn.example/low/index.m3u8',
+    );
+  });
 }

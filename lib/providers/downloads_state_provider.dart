@@ -1,5 +1,6 @@
 import 'package:mangayomi/providers/storage_provider.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
+import 'package:mangayomi/services/background_work/download_work.dart';
 import 'package:mangayomi/services/downloaded_chapter.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:path/path.dart' as path;
@@ -200,5 +201,35 @@ class DeleteBookmarkedAfterReadingState
   void set(bool value) {
     state = value;
     settingsRepository.update((s) => s.deleteBookmarkedAfterReading = value);
+  }
+}
+
+@riverpod
+class DownloadVideoQualityState extends _$DownloadVideoQualityState {
+  @override
+  int build() {
+    return settingsRepository.current.downloadVideoQuality ?? 0;
+  }
+
+  void set(int value) {
+    state = value;
+    settingsRepository.update((s) => s.downloadVideoQuality = value);
+  }
+}
+
+@riverpod
+class KeepScreenOnWhileDownloadingState
+    extends _$KeepScreenOnWhileDownloadingState {
+  @override
+  bool build() {
+    return settingsRepository.current.keepScreenOnWhileDownloading ?? false;
+  }
+
+  Future<void> set(bool value) async {
+    state = value;
+    await settingsRepository.update(
+      (s) => s.keepScreenOnWhileDownloading = value,
+    );
+    DownloadWork.instance.syncKeepAwake();
   }
 }

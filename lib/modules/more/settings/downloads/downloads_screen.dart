@@ -5,6 +5,7 @@ import 'package:shiori/shiori.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/models/settings.dart';
+import 'package:mangayomi/services/download_manager/video_choice.dart';
 import 'package:mangayomi/services/local_books/file_scanner.dart';
 import 'package:mangayomi/services/local_books/local_titles.dart'
     show folderLabel;
@@ -105,6 +106,35 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
                   ref.read(onlyOnWifiStateProvider.notifier).set(v);
                   if (!v) releaseWifiWait(ref);
                 },
+              ),
+              ShioriSwitchRow(
+                title: l10n.keep_screen_on_while_downloading,
+                subtitle: l10n.keep_screen_on_while_downloading_subtitle,
+                value: ref.watch(keepScreenOnWhileDownloadingStateProvider),
+                onChanged: (v) => ref
+                    .read(keepScreenOnWhileDownloadingStateProvider.notifier)
+                    .set(v),
+              ),
+              ShioriValueRow<int>(
+                title: l10n.download_video_quality,
+                description: l10n.download_video_quality_subtitle,
+                value: ref.watch(downloadVideoQualityStateProvider),
+                options: [
+                  ShioriChoice(
+                    VideoDownloadChoice.first.index,
+                    l10n.download_video_first,
+                  ),
+                  ShioriChoice(
+                    VideoDownloadChoice.best.index,
+                    l10n.download_video_best,
+                  ),
+                  ShioriChoice(
+                    VideoDownloadChoice.smallest.index,
+                    l10n.download_video_smallest,
+                  ),
+                ],
+                onChanged: (v) =>
+                    ref.read(downloadVideoQualityStateProvider.notifier).set(v),
               ),
               ShioriSwitchRow(
                 title: l10n.save_as_cbz_archive,

@@ -52,7 +52,7 @@ import 'package:mangayomi/modules/manga/reader/providers/manga_reader_provider.d
 import 'package:mangayomi/services/reader/decoded_image_budget.dart';
 import 'package:mangayomi/utils/system_ui.dart';
 import 'package:super_sliver_list/super_sliver_list.dart';
-import 'package:wakelock_plus/wakelock_plus.dart';
+import 'package:mangayomi/services/keep_awake.dart';
 import 'package:window_manager/window_manager.dart';
 import 'package:mangayomi/modules/reader_common/mixins/reader_auto_scroll.dart';
 
@@ -63,7 +63,7 @@ void releaseReaderScreen() {
   releaseReaderOrientation();
   applyReaderScreenBrightness(-1);
   ReaderDoublePageMixin.pickedWhileAuto = null;
-  WakelockPlus.disable();
+  KeepAwake.release(KeepAwake.reading);
   if (isDesktop) {
     setFullScreen(value: false);
   } else {
@@ -260,7 +260,7 @@ class _MangaChapterPageGalleryState
         state == AppLifecycleState.detached) {
       _readingStopwatch.stop();
       if (keepOn) {
-        WakelockPlus.disable();
+        KeepAwake.release(KeepAwake.reading);
       }
       _saveCurrentPage();
       _writeHistory();
@@ -271,7 +271,7 @@ class _MangaChapterPageGalleryState
     } else if (state == AppLifecycleState.resumed) {
       _readingStopwatch.start();
       if (keepOn) {
-        WakelockPlus.enable();
+        KeepAwake.hold(KeepAwake.reading);
       }
       setVolumeKeys(ref.read(volumeKeysPagingStateProvider));
       applyReaderScreenBrightness(
@@ -478,7 +478,7 @@ class _MangaChapterPageGalleryState
   void _initWakelock() {
     final keepOn = ref.read(keepScreenOnReaderStateProvider);
     if (keepOn) {
-      WakelockPlus.enable();
+      KeepAwake.hold(KeepAwake.reading);
     }
   }
 
@@ -555,7 +555,9 @@ class _MangaChapterPageGalleryState
       setVolumeKeys(on);
     });
     ref.listen<bool>(keepScreenOnReaderStateProvider, (_, on) {
-      on ? WakelockPlus.enable() : WakelockPlus.disable();
+      on
+          ? KeepAwake.hold(KeepAwake.reading)
+          : KeepAwake.release(KeepAwake.reading);
     });
     ref.listen<bool>(cropBordersStateProvider, (_, _) {
       _recutPages(sizesChanged: true);

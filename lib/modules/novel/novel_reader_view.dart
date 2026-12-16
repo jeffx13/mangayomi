@@ -57,7 +57,7 @@ import 'package:mangayomi/utils/utils.dart';
 import 'package:mangayomi/router/push_router.dart';
 import 'package:mangayomi/services/external_browser.dart';
 import 'package:mangayomi/services/http/m_client.dart' show hasWebView;
-import 'package:wakelock_plus/wakelock_plus.dart';
+import 'package:mangayomi/services/keep_awake.dart';
 import 'package:window_manager/window_manager.dart';
 import 'package:mangayomi/modules/reader_common/mixins/reader_auto_scroll.dart';
 
@@ -210,7 +210,7 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
     if (discordReaderSession != null) {
       unawaited(discordRpc?.endReaderSession(discordReaderSession));
     }
-    if (!switching) WakelockPlus.disable();
+    if (!switching) KeepAwake.release(KeepAwake.reading);
     super.dispose();
   }
 
@@ -225,7 +225,7 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
         state == AppLifecycleState.detached) {
       _readingStopwatch.stop();
       if (keepOn) {
-        WakelockPlus.disable();
+        KeepAwake.release(KeepAwake.reading);
       }
       // iOS may kill the app in the background, without calling dispose.
       _saveProgress();
@@ -236,7 +236,7 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
     } else if (state == AppLifecycleState.resumed) {
       _readingStopwatch.start();
       if (keepOn) {
-        WakelockPlus.enable();
+        KeepAwake.hold(KeepAwake.reading);
       }
       _setVolumeKeys(ref.read(volumeKeysPagingStateProvider));
       applyReaderScreenBrightness(
@@ -264,7 +264,7 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
   void _initWakelock() {
     final keepOn = ref.read(keepScreenOnReaderStateProvider);
     if (keepOn) {
-      WakelockPlus.enable();
+      KeepAwake.hold(KeepAwake.reading);
     }
   }
 
@@ -547,9 +547,9 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
     });
     ref.listen(keepScreenOnReaderStateProvider, (_, next) {
       if (next) {
-        WakelockPlus.enable();
+        KeepAwake.hold(KeepAwake.reading);
       } else {
-        WakelockPlus.disable();
+        KeepAwake.release(KeepAwake.reading);
       }
     });
     final backgroundColor = ref.watch(backgroundColorStateProvider);

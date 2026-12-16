@@ -37,6 +37,10 @@ class M3u8Downloader {
   /// pause or cancel that came during the fetch still stops the download.
   final bool Function()? shouldStop;
 
+  /// Follows the lowest-bandwidth variant of a master playlist, not the
+  /// highest.
+  final bool smallestVariant;
+
   static var httpClient = MClient.httpClient(
     settings: MClient.downloadSettings,
   );
@@ -51,6 +55,7 @@ class M3u8Downloader {
     required this.subtitles,
     this.subDownloadDir,
     this.shouldStop,
+    this.smallestVariant = false,
   });
 
   void _log(String message) {
@@ -283,7 +288,11 @@ class M3u8Downloader {
     // looks like a media playlist. Follow the highest-bandwidth variant before
     // interpreting playlist entries as TS segments.
     for (var depth = 0; depth < 5; depth++) {
-      final variantUrl = selectM3u8VariantUrl(playlistUri.toString(), body);
+      final variantUrl = selectM3u8VariantUrl(
+        playlistUri.toString(),
+        body,
+        smallest: smallestVariant,
+      );
       if (variantUrl == null) return (playlistUri, body);
       playlistUri = Uri.parse(variantUrl);
       body = await _withRetry(() => _getM3u8Body(playlistUri.toString()));
@@ -425,9 +434,14 @@ String resolveM3u8Reference(String playlistUrl, String reference) {
   return base.resolve(value).toString();
 }
 
-/// Returns the highest-bandwidth variant URL when [body] is a master playlist.
-/// A media playlist returns null so callers can parse its segment entries.
-String? selectM3u8VariantUrl(String playlistUrl, String body) {
+/// Returns the highest-bandwidth variant URL, or with [smallest] the lowest,
+/// when [body] is a master playlist. A media playlist returns null so callers
+/// can parse its segment entries.
+String? selectM3u8VariantUrl(
+  String playlistUrl,
+  String body, {
+  bool smallest = false,
+}) {
   final lines = body.split('\n');
   String? bestUrl;
   var bestBandwidth = -1;
@@ -447,7 +461,10 @@ String? selectM3u8VariantUrl(String playlistUrl, String body) {
     if (pendingBandwidth == null || line.startsWith('#')) continue;
 
     final resolved = resolveM3u8Reference(playlistUrl, line);
-    if (bestUrl == null || pendingBandwidth >= bestBandwidth) {
+    if (bestUrl == null ||
+        (smallest
+            ? pendingBandwidth <= bestBandwidth
+            : pendingBandwidth >= bestBandwidth)) {
       bestUrl = resolved;
       bestBandwidth = pendingBandwidth;
     }

@@ -69,7 +69,7 @@ import 'package:mangayomi/utils/system_ui.dart';
 import 'package:mangayomi/utils/utils.dart' show getSource;
 import 'package:shiori/shiori.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:wakelock_plus/wakelock_plus.dart';
+import 'package:mangayomi/services/keep_awake.dart';
 
 part 'book_reader_chrome.dart';
 part 'book_reader_notes.dart';
@@ -246,7 +246,9 @@ class BookReaderState extends ConsumerState<BookReaderView>
     if (!_opened.manga.isLoaded) _opened.manga.loadSync();
     WidgetsBinding.instance.addObserver(this);
     _stopwatch.start();
-    if (ref.read(keepScreenOnReaderStateProvider)) WakelockPlus.enable();
+    if (ref.read(keepScreenOnReaderStateProvider)) {
+      KeepAwake.hold(KeepAwake.reading);
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _volumeKeys();
@@ -1371,7 +1373,7 @@ class BookReaderState extends ConsumerState<BookReaderView>
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.detached) {
       _stopwatch.stop();
-      if (keepOn) WakelockPlus.disable();
+      if (keepOn) KeepAwake.release(KeepAwake.reading);
       // iOS may kill the app in the background, without calling dispose.
       _addReadingTime();
       _save();
@@ -1379,7 +1381,7 @@ class BookReaderState extends ConsumerState<BookReaderView>
       applyReaderScreenBrightness(-1);
     } else if (state == AppLifecycleState.resumed) {
       _stopwatch.start();
-      if (keepOn) WakelockPlus.enable();
+      if (keepOn) KeepAwake.hold(KeepAwake.reading);
       applyReaderScreenBrightness(
         ref.read(readerScreenBrightnessStateProvider),
       );
@@ -1458,7 +1460,7 @@ class BookReaderState extends ConsumerState<BookReaderView>
     }
     final session = _discordSession;
     if (session != null) unawaited(discordRpc?.endReaderSession(session));
-    if (!switching) WakelockPlus.disable();
+    if (!switching) KeepAwake.release(KeepAwake.reading);
     super.dispose();
   }
 

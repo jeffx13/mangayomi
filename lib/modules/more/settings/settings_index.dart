@@ -801,6 +801,18 @@ final settingsIndex = <SettingsEntry>[
     route: '/downloads',
   ),
   SettingsEntry(
+    title: (l) => l.keep_screen_on_while_downloading,
+    subtitle: (l) => l.keep_screen_on_while_downloading_subtitle,
+    section: (l) => l.downloads,
+    route: '/downloads',
+  ),
+  SettingsEntry(
+    title: (l) => l.download_video_quality,
+    subtitle: (l) => l.download_video_quality_subtitle,
+    section: (l) => l.downloads,
+    route: '/downloads',
+  ),
+  SettingsEntry(
     title: (l) => l.save_as_cbz_archive,
     section: (l) => l.downloads,
     route: '/downloads',

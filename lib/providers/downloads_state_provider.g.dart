@@ -715,3 +715,112 @@ abstract class _$DeleteBookmarkedAfterReadingState extends $Notifier<bool> {
     return element.handleCreate(ref, build);
   }
 }
+
+@ProviderFor(DownloadVideoQualityState)
+final downloadVideoQualityStateProvider = DownloadVideoQualityStateProvider._();
+
+final class DownloadVideoQualityStateProvider
+    extends $NotifierProvider<DownloadVideoQualityState, int> {
+  DownloadVideoQualityStateProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'downloadVideoQualityStateProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$downloadVideoQualityStateHash();
+
+  @$internal
+  @override
+  DownloadVideoQualityState create() => DownloadVideoQualityState();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(int value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<int>(value),
+    );
+  }
+}
+
+String _$downloadVideoQualityStateHash() =>
+    r'87a40b9557efd261be90dc364b199c8172b3a885';
+
+abstract class _$DownloadVideoQualityState extends $Notifier<int> {
+  int build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<int, int>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<int, int>,
+              int,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
+@ProviderFor(KeepScreenOnWhileDownloadingState)
+final keepScreenOnWhileDownloadingStateProvider =
+    KeepScreenOnWhileDownloadingStateProvider._();
+
+final class KeepScreenOnWhileDownloadingStateProvider
+    extends $NotifierProvider<KeepScreenOnWhileDownloadingState, bool> {
+  KeepScreenOnWhileDownloadingStateProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'keepScreenOnWhileDownloadingStateProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() =>
+      _$keepScreenOnWhileDownloadingStateHash();
+
+  @$internal
+  @override
+  KeepScreenOnWhileDownloadingState create() =>
+      KeepScreenOnWhileDownloadingState();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
+}
+
+String _$keepScreenOnWhileDownloadingStateHash() =>
+    r'ce868253283544ac7bc466bdba54519c94a346b8';
+
+abstract class _$KeepScreenOnWhileDownloadingState extends $Notifier<bool> {
+  bool build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<bool, bool>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<bool, bool>,
+              bool,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
