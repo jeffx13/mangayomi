@@ -49,7 +49,7 @@ final class ReadAloudProvider extends $NotifierProvider<ReadAloud, Spoken?> {
   }
 }
 
-String _$readAloudHash() => r'c3b300c237230d2560c23a9577d816fd1c52e377';
+String _$readAloudHash() => r'9a92066eb7222ecc455014ad6a090424ada9dc3f';
 
 /// Read aloud, from the reader that starts it to the end of the book. With the
 /// reader closed or the phone locked the voice reads on, and this keeps the
