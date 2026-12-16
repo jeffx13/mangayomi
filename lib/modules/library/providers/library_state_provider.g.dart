@@ -1890,7 +1890,7 @@ final class SortLibraryMangaStateProvider
 }
 
 String _$sortLibraryMangaStateHash() =>
-    r'a18176ac410c1c0bce0716aa9c90f6868eec06d8';
+    r'3f9ad71c0f673156484e1c8afdea9654d275ace6';
 
 final class SortLibraryMangaStateFamily extends $Family
     with

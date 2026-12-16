@@ -576,6 +576,17 @@ class LibraryShowContinueReadingButtonState
   }
 }
 
+// Last read, last update check, latest chapter and date added: sorted
+// ascending, the oldest come first.
+const _timeSorts = {1, 2, 5, 6};
+
+/// The direction [chosen] starts with when picked while [current] is shown
+/// ([currentReverse] reversed). A time sort newly chosen starts with the
+/// newest; the others keep the direction. Picking the one already shown is
+/// flipped by `update`.
+bool reverseWhenChoosing(int? current, bool currentReverse, int chosen) =>
+    current != chosen && _timeSorts.contains(chosen) || currentReverse;
+
 @riverpod
 class SortLibraryMangaState extends _$SortLibraryMangaState {
   @override
@@ -612,10 +623,8 @@ class SortLibraryMangaState extends _$SortLibraryMangaState {
     state = value;
   }
 
-  void set(int index) {
-    final reverse = isReverse();
-    update(reverse, index);
-  }
+  void set(int index) =>
+      update(reverseWhenChoosing(state.index, isReverse(), index), index);
 
   bool isReverse() {
     return state.reverse ?? false;
