@@ -269,14 +269,17 @@ class ReadAloud extends _$ReadAloud {
     });
   }
 
-  /// Stops reading in [minutes], counting down.
+  /// Stops reading after [minutes] more of it, counting down while the voice
+  /// reads.
   void setSleep(int minutes) {
     _sleepTimer?.cancel();
     state = state?.copyWith(sleep: minutes);
     if (minutes <= 0) return;
-    final end = DateTime.now().add(Duration(minutes: minutes));
-    _sleepTimer = Timer.periodic(const Duration(seconds: 10), (_) {
-      final left = end.difference(DateTime.now());
+    const step = Duration(seconds: 10);
+    var left = Duration(minutes: minutes);
+    _sleepTimer = Timer.periodic(step, (_) {
+      if (_tts.state != TtsState.playing) return;
+      left -= step;
       if (left <= Duration.zero) {
         unawaited(_tts.stop());
         return;

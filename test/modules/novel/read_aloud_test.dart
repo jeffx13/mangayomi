@@ -359,6 +359,23 @@ void main() {
     });
   });
 
+  testWidgets('the sleep timer runs only while the voice reads', (
+    tester,
+  ) async {
+    unawaited(start(novel, 1));
+    await tester.pump(const Duration(seconds: 1));
+    voice().setSleep(2);
+    await tester.pump(const Duration(seconds: 70));
+    expect(now()!.sleep, 1);
+    unawaited(tts().pause());
+    await tester.pump(const Duration(hours: 3));
+    unawaited(tts().resume());
+    await tester.pump(const Duration(seconds: 40));
+    expect((tts().state, now()!.sleep), (TtsState.playing, 1));
+    await tester.pump(const Duration(seconds: 20));
+    expect(tts().state, TtsState.stopped);
+  });
+
   testWidgets('the mini bar stands in for a closed reader', (tester) async {
     final opened = <Object?>[];
     final router = GoRouter(
