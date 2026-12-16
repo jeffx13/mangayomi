@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' show max;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -79,7 +80,10 @@ void main() {
     await directory.delete(recursive: true);
   });
 
-  test('asks every source at once, each for one title at a time', () async {
+  test('asks every source at once, each for its next title when one is '
+      'done', () async {
+    overlapAfter = const Duration(hours: 1);
+    addTearDown(() => overlapAfter = const Duration(milliseconds: 500));
     final titles = [
       for (final (i, source) in ['A', 'B', 'A', 'C', 'A', 'B'].indexed)
         _manga(i + 1, source),
@@ -160,6 +164,34 @@ void main() {
     addTearDown(container.dispose);
     return (container, asked);
   }
+
+  test('asks a slow source for up to three titles at once', () async {
+    overlapAfter = Duration.zero;
+    addTearDown(() => overlapAfter = const Duration(milliseconds: 500));
+    var going = 0, most = 0;
+    final answers = <Completer<void>>[];
+    final done = <int>[];
+    final run = runGrouped([1, 2, 3, 4, 5], (_) => 'A', (title) async {
+      most = max(most, ++going);
+      answers.add(Completer());
+      await answers.last.future;
+      going--;
+      done.add(title);
+    });
+    await pumpEventQueue();
+    expect(going, 3);
+    answers[1].complete();
+    await pumpEventQueue();
+    expect(done, [2]);
+    expect(going, 3);
+    for (var i = 0; i < 5; i++) {
+      if (!answers[i].isCompleted) answers[i].complete();
+      await pumpEventQueue();
+    }
+    await run;
+    expect(done, [2, 1, 3, 4, 5]);
+    expect(most, 3);
+  });
 
   test('tells what was new, and how many titles the rules left out', () async {
     final titles = [

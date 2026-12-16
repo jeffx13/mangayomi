@@ -76,6 +76,11 @@ class LibraryUpdateResult {
 @visibleForTesting
 var stalledAfter = const Duration(seconds: 10);
 
+/// How long a source may take over a title before its next one is asked for
+/// beside it.
+@visibleForTesting
+var overlapAfter = const Duration(milliseconds: 500);
+
 class LibraryUpdateNotifier extends Notifier<LibraryUpdateState> {
   @override
   LibraryUpdateState build() => const LibraryUpdateState();
@@ -130,9 +135,9 @@ class LibraryUpdateNotifier extends Notifier<LibraryUpdateState> {
   /// [onProgress] rather than touching the UI, so the same run serves both
   /// the library's update button and the unattended update on launch.
   ///
-  /// Several sources are asked side by side, each for one entry at a time.
-  /// One that left three entries in a row without an answer is down, and its
-  /// other entries fail with the same error, unasked.
+  /// Several sources are asked side by side, a slow one for a few entries at
+  /// once. One that left three entries in a row without an answer is down, and
+  /// its other entries fail with the same error, unasked.
   ///
   /// Returns the entries that failed and the new chapters queued for
   /// download. Honours the Stop button: the caller has already marked the run
@@ -169,10 +174,9 @@ class LibraryUpdateNotifier extends Notifier<LibraryUpdateState> {
       await _held?.future;
       // Stop early if the user pressed Stop.
       if (state.cancelRequested) return;
-      final (stalled, stall) = stalls[manga.source] ?? (0, null);
       final time = Stopwatch()..start();
       try {
-        if (stalled >= 3) throw stall!;
+        if (stalls[manga.source] case (>= 3, final stall)) throw stall;
         // The chapters known before the update, to tell the new ones apart.
         // An entry with none yet is new to the library: its whole list is
         // "new", and downloading all of it is not what was asked.
@@ -213,6 +217,7 @@ class LibraryUpdateNotifier extends Notifier<LibraryUpdateState> {
           queued += await _queueNewChapters(manga, before);
         }
       } catch (e) {
+        final stalled = stalls[manga.source]?.$1 ?? 0;
         if (time.elapsed >= stalledAfter) {
           stalls[manga.source] = (stalled + 1, e);
         } else if (stalled < 3) {
@@ -375,9 +380,13 @@ class LibraryUpdateNotifier extends Notifier<LibraryUpdateState> {
   });
 }
 
-/// Runs [work] on every one of [items]: those [groupOf] puts together one
-/// after another, [atOnce] groups side by side, the largest first so that no
-/// long one is left to run alone.
+/// Runs [work] on every one of [items]: [atOnce] of the groups [groupOf] puts
+/// together side by side, the largest first so that no long one is left to run
+/// alone.
+///
+/// Within a group the next item starts when one ends, or after [overlapAfter]
+/// beside up to two others. So a slow source is not waited for, and a quick
+/// one, which may count how often it is asked, is asked for one at a time.
 Future<void> runGrouped<T>(
   Iterable<T> items,
   Object? Function(T item) groupOf,
@@ -391,9 +400,17 @@ Future<void> runGrouped<T>(
   final next = groups.iterator;
   Future<void> worker() async {
     while (next.moveNext()) {
+      final going = <Future<void>>{};
       for (final item in next.current) {
-        await work(item);
+        late final Future<void> one;
+        one = work(item).whenComplete(() => going.remove(one));
+        going.add(one);
+        await Future.any([
+          ...going,
+          if (going.length < 3) Future<void>.delayed(overlapAfter),
+        ]);
       }
+      await Future.wait(going);
     }
   }
 
