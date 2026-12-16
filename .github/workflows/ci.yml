@@ -317,6 +317,8 @@ jobs:
           mkdir -p "$data/tmp/ci"
           cp "$RUNNER_TEMP/Sample.epub" "$data/tmp/ci/Sample.epub"
           xcrun simctl terminate "$udid" com.kodjodevf.mangayomi || true
+          # The reader's Night theme then, not the colors the page starts with.
+          xcrun simctl ui "$udid" appearance dark
           SIMCTL_CHILD_MANGAYOMI_OPEN_FILE="$data/tmp/ci/Sample.epub" xcrun simctl launch "$udid" com.kodjodevf.mangayomi
           sleep 12
           xcrun simctl io "$udid" screenshot shots/open-in-12s.png
