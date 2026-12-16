@@ -81,6 +81,16 @@ void main() {
     expect(out.map((e) => (e.chapter.id, e.progress)), [(12, 1 / 4)]);
   });
 
+  test('a chapter that cannot be opened is left out', () {
+    final out = continueEntries(
+      [_history(11, 1, 300), _history(20, 2, 200)],
+      chapterById: chapters,
+      mangaById: mangas,
+      opens: (manga, chapter) => chapter.id == 20,
+    );
+    expect(out.map((e) => e.chapter.id), [20]);
+  });
+
   test('stops at the limit', () {
     final out = continueEntries(
       [_history(10, 1, 1), _history(20, 2, 2)],

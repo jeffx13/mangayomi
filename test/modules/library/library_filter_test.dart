@@ -1,7 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
+import 'package:mangayomi/modules/library/providers/book_progress.dart';
 import 'package:mangayomi/modules/library/providers/isar_providers.dart';
 import 'package:mangayomi/modules/library/providers/library_filter_provider.dart';
 import 'package:mangayomi/services/library_updater.dart';
@@ -12,13 +14,14 @@ Manga _manga(
   String source = 'a',
   bool local = false,
   List<String>? genre,
+  String author = '',
 }) {
   return Manga(
     id: id,
     name: name,
     source: source,
     lang: 'en',
-    author: '',
+    author: author,
     artist: '',
     imageUrl: '',
     link: '',
@@ -78,7 +81,7 @@ void main() {
   final books = [
     _manga(1, 'Beta'),
     _manga(2, 'alpha', source: 'b', genre: ['Action']),
-    _manga(3, 'Gamma', local: true),
+    _manga(3, 'Gamma', local: true, author: 'Someone'),
   ];
 
   test('sorts by name ignoring case, and keeps ties in order', () {
@@ -134,9 +137,16 @@ void main() {
     expect(_run(books, downloadedOnly: true), ['Gamma']);
   });
 
-  test('search takes several keywords, matching name, source and genre', () {
+  test('search takes several keywords: name, author, source and genre', () {
     expect(_run(books, search: 'beta, action'), ['alpha', 'Beta']);
     expect(_run(books, search: 'b'), ['alpha', 'Beta']);
+    expect(_run(books, search: 'someone'), ['Gamma']);
+  });
+
+  test('the newest chapter counts, wherever it is in the list', () {
+    Chapter at(String? date) => Chapter(mangaId: 1, name: '', dateUpload: date);
+    expect(newestUpload([at('20'), at('100'), at(null), at('')]), 100);
+    expect(newestUpload([]), 0);
   });
 
   test('searching can ignore the filters', () {

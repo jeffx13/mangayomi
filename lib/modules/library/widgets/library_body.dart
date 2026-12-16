@@ -163,9 +163,19 @@ class LibraryBody extends ConsumerWidget {
                               : Symbols.collections_bookmark_rounded,
                           title: narrowed ? l10n.no_result : l10n.empty_library,
                           message: narrowed ? null : l10n.empty_library_hint,
-                          // An empty library leads somewhere: the sources for this media.
-                          actionLabel: narrowed ? null : l10n.browse,
-                          onAction: narrowed
+                          // Both lead somewhere: a search to the sources', an
+                          // empty library to the sources for this media.
+                          actionLabel: searchQuery.isNotEmpty
+                              ? l10n.global_search
+                              : narrowed
+                              ? null
+                              : l10n.browse,
+                          onAction: searchQuery.isNotEmpty
+                              ? () => context.push(
+                                  '/globalSearch',
+                                  extra: (searchQuery, itemType),
+                                )
+                              : narrowed
                               ? null
                               : () {
                                   ref

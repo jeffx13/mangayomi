@@ -222,7 +222,7 @@ List<Manga> filteredLibraryManga(
       // Without extras and hidden scanlators, as the badge counts it.
       3 => unreadAmount(manga, settings),
       4 => titleSize(manga),
-      5 => manga.chapters.lastOrNull?.dateUpload ?? '',
+      5 => newestUpload(manga.chapters),
       6 => manga.dateAdded ?? 0,
       _ => (manga.name ?? '').toLowerCase(),
     };
@@ -250,6 +250,8 @@ bool _matchesSearchQuery(Manga manga, String query) {
   return keywords.any(
     (keyword) =>
         (manga.name?.toLowerCase().contains(keyword) ?? false) ||
+        (manga.author?.toLowerCase().contains(keyword) ?? false) ||
+        (manga.artist?.toLowerCase().contains(keyword) ?? false) ||
         (manga.source?.toLowerCase().contains(keyword) ?? false) ||
         (manga.genre?.any((g) => g.toLowerCase().contains(keyword)) ?? false),
   );

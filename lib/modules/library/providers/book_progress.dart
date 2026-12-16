@@ -25,6 +25,11 @@ int titleSize(Manga manga) => isBookTitle(manga)
     ? manga.chapters.map((c) => c.archivePath ?? '').toSet().length
     : manga.chapters.length;
 
+/// When the newest of [chapters] came out, whatever their order; 0 when no
+/// date is known.
+int newestUpload(Iterable<Chapter> chapters) =>
+    chapters.map((c) => int.tryParse(c.dateUpload ?? '') ?? 0).maxOrNull ?? 0;
+
 /// How much of a book is read, 0 to 100, every volume (the sections of one
 /// file) counting the same. Null without sections.
 int? bookPercentRead(Iterable<Chapter> sections) {

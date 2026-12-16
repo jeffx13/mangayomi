@@ -6,9 +6,11 @@ import 'package:mangayomi/models/history.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/history/providers/isar_providers.dart';
 import 'package:mangayomi/modules/library/providers/book_progress.dart';
+import 'package:mangayomi/modules/library/providers/library_filter_provider.dart';
 import 'package:mangayomi/modules/library/widgets/library_entry_utils.dart';
 import 'package:mangayomi/modules/manga/detail/widgets/read_action.dart';
 import 'package:mangayomi/modules/widgets/text_lines_height.dart';
+import 'package:mangayomi/providers/downloaded_only_state_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
@@ -53,14 +55,16 @@ class ContinueEntry {
 /// left to read there is left out.
 ///
 /// [chapterById] and [mangaById] are resolved in one batch by the caller,
-/// so building the shelf costs two reads rather than two per row, and
-/// [progressOf] gives the part of a series read, 0 to 1.
+/// so building the shelf costs two reads rather than two per row,
+/// [progressOf] gives the part of a series read, 0 to 1, and [opens] leaves
+/// out the chapters it refuses.
 List<ContinueEntry> continueEntries(
   List<History> history, {
   required Map<int, Chapter> chapterById,
   required Map<int, Manga> mangaById,
   Chapter Function(Manga manga, Chapter last)? pickUp,
   double Function(Manga manga)? progressOf,
+  bool Function(Manga manga, Chapter chapter)? opens,
   int limit = 12,
 }) {
   int when(History h) => int.tryParse(h.date ?? '') ?? 0;
@@ -74,6 +78,7 @@ List<ContinueEntry> continueEntries(
     if (!(manga.favorite ?? false) || !seen.add(manga.id!)) continue;
     final chapter = pickUp?.call(manga, last) ?? last;
     if (chapter.isRead ?? false) continue;
+    if (!(opens?.call(manga, chapter) ?? true)) continue;
     out.add(
       ContinueEntry(
         manga: manga,
@@ -95,6 +100,7 @@ List<ContinueEntry> continueEntriesInBatches(
   required Map<int, Manga> Function(List<int> ids) mangaByIds,
   Chapter Function(Manga manga, Chapter last)? pickUp,
   double Function(Manga manga)? progressOf,
+  bool Function(Manga manga, Chapter chapter)? opens,
   int limit = 12,
   int batch = 24,
 }) {
@@ -118,6 +124,7 @@ List<ContinueEntry> continueEntriesInBatches(
       mangaById: mangaById,
       pickUp: pickUp,
       progressOf: progressOf,
+      opens: opens,
       limit: limit,
     );
     if (out.length >= limit || count >= sorted.length) return out;
@@ -171,6 +178,10 @@ class _ContinueShelfState extends ConsumerState<ContinueShelf> {
     final history = ref.watch(
       getAllHistoryStreamProvider(itemType: widget.itemType),
     );
+    // Null unless only what is downloaded is shown.
+    final onDevice = ref.watch(downloadedOnlyStateProvider)
+        ? ref.watch(downloadedChapterIdsProvider).value ?? const <int>{}
+        : null;
     final entries = history.whenOrNull(
       data: (rows) => continueEntriesInBatches(
         rows,
@@ -182,6 +193,10 @@ class _ContinueShelfState extends ConsumerState<ContinueShelf> {
         },
         pickUp: _pickUp,
         progressOf: _progress,
+        opens: (manga, chapter) =>
+            onDevice == null ||
+            (manga.isLocalArchive ?? false) ||
+            onDevice.contains(chapter.id),
       ),
     );
     if (entries == null || entries.isEmpty) return const SizedBox.shrink();

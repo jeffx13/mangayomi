@@ -40,16 +40,6 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:mangayomi/eval/model/m_bridge.dart';
 import 'package:mangayomi/utils/error_toast.dart';
 
-/// Main library screen — refactored from 2309 lines to ~350 lines.
-///
-/// Decomposed into:
-/// - [LibraryAppBar] — search, selection, popup menu
-/// - [LibraryBody] — filtered/sorted manga grid or list per category
-/// - [CategoryBadge] — tab badge with item count
-/// - [showLibrarySettingsSheet] — filter/sort/display bottom sheet
-/// - [showDeleteMangaDialog] — bulk delete dialog
-/// - [showImportLocalDialog] — import local files dialog
-/// - [filteredLibraryMangaProvider] — cached filter+sort (S8)
 /// A search for the library's tab to open on.
 class LibrarySearch {
   final String query;
@@ -370,7 +360,8 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
                   ),
                 );
 
-                if (data.isNotEmpty && showCategoryTabs) {
+                // With every category hidden there is no tab to show.
+                if (showCategoryTabs && data.any((c) => !(c.hide ?? false))) {
                   return _buildWithCategories(
                     data: data,
                     withoutCategory: withoutCategory,
@@ -449,11 +440,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
     final sortedData = [...data]
       ..sort((a, b) => (a.pos ?? 0).compareTo(b.pos ?? 0));
     final entr = sortedData.where((e) => !(e.hide ?? false)).toList();
-    int tabCount = withoutCategory.isNotEmpty ? entr.length + 1 : entr.length;
-
-    if (tabCount <= 0) {
-      return bodyForCategory();
-    }
+    final tabCount = withoutCategory.isNotEmpty ? entr.length + 1 : entr.length;
 
     _tabCategoryIds = [
       if (withoutCategory.isNotEmpty) null,
@@ -461,8 +448,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
     ];
 
     // Manage TabController
-    if (tabCount > 0 &&
-        (tabBarController == null || tabBarController!.length != tabCount)) {
+    if (tabBarController?.length != tabCount) {
       // Back on the selected category's tab, wherever it now sits: the first
       // build may come before the series load and the Default tab appears.
       final newTabIndex = libraryTabIndexFor(
@@ -540,11 +526,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
         // grid while Browse (a direct grid) works. So for one category, render
         // the grid directly like Browse; keep the tabs only for 2+ categories.
         body: tabCount <= 1
-            ? _withLibraryHeader(
-                withoutCategory.isEmpty && entr.isNotEmpty
-                    ? bodyForCategory(categoryId: entr.first.id!)
-                    : bodyForCategory(),
-              )
+            ? _withLibraryHeader(bodyForCategory(categoryId: entr.first.id!))
             : _withLibraryHeader(
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
