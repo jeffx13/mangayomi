@@ -167,8 +167,7 @@ mixin AnimePlayerBackgroundMixin<T extends riv.ConsumerStatefulWidget>
         'toggle',
         'skip',
         'seek',
-        // The next episode is another screen, drawn only in the foreground.
-        if (backgroundHasNext && !_away) 'next',
+        if (backgroundHasNext) 'next',
       },
       skip: Duration(
         seconds: ref.read(defaultDoubleTapToSkipLengthStateProvider),
@@ -217,7 +216,10 @@ mixin AnimePlayerBackgroundMixin<T extends riv.ConsumerStatefulWidget>
       case NowPlayingCommand.seek:
         if (value != null) player.seek(seconds(value));
       case NowPlayingCommand.next:
-        if (!_away && backgroundHasNext) playNextEpisode();
+        if (!backgroundHasNext) return;
+        if (_away && !backgroundInPip) _goSoundOnly();
+        _pausedOnLeave = false;
+        playNextEpisode();
       // Replaced by the next episode's player, which closes this one.
       case NowPlayingCommand.previous || NowPlayingCommand.replaced:
         break;
