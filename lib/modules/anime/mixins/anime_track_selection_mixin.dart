@@ -41,7 +41,7 @@ mixin AnimeTrackSelectionMixin<T extends riv.ConsumerStatefulWidget>
   bool get subtitlesOnByDefault;
   String get preferredAudioLanguagesCsv;
   ValueNotifier<VideoPrefs?> get selectedVideoPrefs;
-  Future<void> openMediaFromTrackSelection(VideoPrefs prefs);
+  Future<void> openMediaFromTrackSelection(VideoPrefs prefs, {bool play});
 
   /// The viewer's choices for the series, which its episodes start with.
   SeriesPicks get seriesPicks;
@@ -661,15 +661,17 @@ mixin AnimeTrackSelectionMixin<T extends riv.ConsumerStatefulWidget>
     }
   }
 
-  /// Plays the quality picked from a list. A local file switches its track
-  /// in place: a stop unloads it, and the position 0 it leaves is saved.
+  /// Goes on in the quality picked from a list, paused if it was paused. A
+  /// local file switches its track in place: a stop unloads it, and the
+  /// position 0 it leaves is saved.
   void switchVideo(VideoPrefs quality) {
     selectedVideoPrefs.value = quality;
     if (quality.isLocal && isLocalForTracks) {
       trackPlayer.setVideoTrack(quality.videoTrack!);
     } else {
+      final play = trackPlayer.state.playing || playbackFailure.value != null;
       trackPlayer.stop();
-      openMediaFromTrackSelection(quality);
+      openMediaFromTrackSelection(quality, play: play);
     }
     initSubtitleAndAudio = true;
   }

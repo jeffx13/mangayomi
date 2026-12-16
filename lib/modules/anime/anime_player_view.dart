@@ -403,8 +403,10 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
   @override
   ValueNotifier<VideoPrefs?> get selectedVideoPrefs => _video;
   @override
-  Future<void> openMediaFromTrackSelection(VideoPrefs prefs) =>
-      _openMedia(prefs);
+  Future<void> openMediaFromTrackSelection(
+    VideoPrefs prefs, {
+    bool play = true,
+  }) => _openMedia(prefs, play: play);
 
   @override
   Chapter get settingsEpisode => _episode;
@@ -1080,6 +1082,7 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
   Future<void> _openMedia(
     VideoPrefs prefs, {
     Duration? position,
+    bool play = true,
     bool replace = false,
   }) async {
     final start = _start =
@@ -1095,7 +1098,7 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
     );
     await (replace
         ? (_player.platform as NativePlayer).open(media, replace: true)
-        : _player.open(media));
+        : _player.open(media, play: play));
     if (start > Duration.zero) {
       unawaited(
         _player.stream.duration

@@ -62,6 +62,25 @@ void main() {
     expect(host.playbackFailure.value!.other, isNull, reason: 'both failed');
   });
 
+  testWidgets('another quality goes on as the one before: playing or paused', (
+    tester,
+  ) async {
+    final host = await pump(tester);
+    final other = VideoPrefs(
+      videoTrack: const VideoTrack('1080-0', '1080p', '1080p'),
+    );
+    host.switchVideo(other);
+    expect((host.opened.last, host.played), ('1080-0', false));
+    host.player.state = const PlayerState(playing: true);
+    host.switchVideo(other);
+    expect(host.played, isTrue);
+    // One that failed stands still, but the viewer wants to see it.
+    host.player.state = const PlayerState();
+    host.reportPlaybackFailure('loading failed');
+    host.switchVideo(other);
+    expect(host.played, isTrue);
+  });
+
   testWidgets("a stream's own subtitles are chosen once it says which", (
     tester,
   ) async {
@@ -102,6 +121,7 @@ class _HostState extends ConsumerState<_Host>
     with AnimeTrackSelectionMixin<_Host> {
   final player = _Player();
   final opened = <String>[];
+  bool? played;
 
   @override
   Player get trackPlayer => player;
@@ -130,7 +150,11 @@ class _HostState extends ConsumerState<_Host>
   final seriesPicks = SeriesPicks();
 
   @override
-  Future<void> openMediaFromTrackSelection(VideoPrefs prefs) async {
+  Future<void> openMediaFromTrackSelection(
+    VideoPrefs prefs, {
+    bool play = true,
+  }) async {
+    played = play;
     clearPlaybackFailure(opening: prefs.videoTrack!.id);
     opened.add(prefs.videoTrack!.id);
   }
