@@ -3,6 +3,7 @@ import 'package:html/parser.dart';
 import 'package:mangayomi/eval/interface.dart';
 import 'package:mangayomi/eval/lib.dart';
 import 'package:mangayomi/models/chapter.dart';
+import 'package:mangayomi/services/downloaded_chapter.dart';
 import 'package:mangayomi/services/epub_images.dart';
 import 'package:mangayomi/services/web_chapter_files.dart';
 import 'package:mangayomi/services/web_chapter_html.dart';
@@ -11,7 +12,6 @@ import 'package:mangayomi/services/local_books/epub_structure.dart';
 import 'package:mangayomi/services/local_books/local_file_classifier.dart';
 import 'package:mangayomi/services/local_books/local_folders.dart';
 import 'package:mangayomi/providers/browse_state_provider.dart';
-import 'package:mangayomi/providers/storage_provider.dart';
 import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
 import 'package:mangayomi/utils/utils.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -35,18 +35,12 @@ Future<(String, EpubNovel?)> getHtmlContent(
         (chapter.archivePath ?? '').isNotEmpty) {
       return await _localBook(chapter);
     }
-    final storageProvider = StorageProvider();
-    final mangaMainDirectory = await storageProvider.getMangaMainDirectory(
-      chapter,
-    );
-    final chapterDirectory = (await storageProvider.getMangaChapterDirectory(
-      chapter,
-      mangaMainDirectory: mangaMainDirectory,
-    ))!;
-
     // Downloaded: read from disk, so it works fully offline with no extension
     // service or network.
-    final downloaded = await readDownloadedChapter(chapterDirectory);
+    final directory = await downloadedTextDirectory(chapter);
+    final downloaded = directory == null
+        ? null
+        : await readDownloadedChapter(directory);
     if (downloaded != null) return (_buildHtml(downloaded, web: true), null);
     await chapter.forgetLostDownload();
 

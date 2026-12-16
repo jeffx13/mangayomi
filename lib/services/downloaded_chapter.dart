@@ -6,6 +6,7 @@ import 'package:mangayomi/services/local_books/local_folders.dart';
 import 'package:mangayomi/providers/storage_provider.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/download_repository.dart';
+import 'package:mangayomi/services/web_chapter_files.dart';
 import 'package:mangayomi/utils/extensions/string_extensions.dart';
 import 'package:mangayomi/utils/downloaded_page_file.dart';
 import 'package:mangayomi/utils/reg_exp_matcher.dart';
@@ -149,6 +150,21 @@ Future<List<Directory>> downloadedMangaDirectories(
     );
   }
   return directories;
+}
+
+/// The folder of [chapter]'s downloaded text, in the first download folder
+/// that has it ([downloadDirectories]).
+Future<Directory?> downloadedTextDirectory(Chapter chapter) async {
+  for (final mangaDirectory in await downloadDirectories(chapter)) {
+    final directory = await StorageProvider().getMangaChapterDirectory(
+      chapter,
+      mangaMainDirectory: mangaDirectory,
+    );
+    if (directory != null && downloadedChapterFile(directory) != null) {
+      return directory;
+    }
+  }
+  return null;
 }
 
 /// Finds the local copy of [chapter], or null when there is nothing complete on

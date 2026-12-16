@@ -1,6 +1,7 @@
 // ignore_for_file: depend_on_referenced_packages
 import 'dart:io';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:isar_community/isar.dart';
 import 'package:mangayomi/main.dart';
@@ -10,6 +11,7 @@ import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/providers/storage_provider.dart';
 import 'package:mangayomi/services/downloaded_chapter.dart';
+import 'package:mangayomi/services/get_html_content.dart';
 import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
@@ -500,6 +502,39 @@ void main() {
     expect(listed, contains(p.join(books, 'Work')));
     expect(listed.where((f) => f.contains('gone')), isEmpty);
     expect(await chapter.hasDownloadedFiles(), isTrue);
+
+    // A novel's text is read there too, without its source.
+    final novel = Chapter(id: 2, mangaId: 2, name: 'Chapter 1')
+      ..manga.value = (Manga(
+        source: 'test',
+        author: '',
+        artist: '',
+        genre: const [],
+        imageUrl: '',
+        lang: 'en',
+        link: '/novel',
+        name: 'Novel',
+        status: Status.ongoing,
+        description: '',
+        sourceId: 1,
+        itemType: ItemType.novel,
+      )..id = 2);
+    final text = await storage.getMangaChapterDirectory(
+      novel,
+      mangaMainDirectory: await storage.getMangaMainDirectory(
+        novel,
+        settings: Settings(downloadLocation: old.path),
+      ),
+    );
+    File(p.join(text!.path, 'Chapter 1.html'))
+      ..createSync(recursive: true)
+      ..writeAsStringSync('<p>Once upon a time</p>');
+    final container = ProviderContainer(retry: (_, _) => null);
+    addTearDown(container.dispose);
+    final (html, _) = await container.read(
+      getHtmlContentProvider(chapter: novel).future,
+    );
+    expect(html, contains('Once upon a time'));
 
     await chapter.deleteDownloadedEntities(
       await chapter.downloadedFilesOnDisk(),

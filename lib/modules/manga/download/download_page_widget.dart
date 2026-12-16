@@ -7,8 +7,8 @@ import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/download.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
-import 'package:mangayomi/providers/storage_provider.dart';
 import 'package:mangayomi/services/download_manager/download_gate.dart';
+import 'package:mangayomi/services/downloaded_chapter.dart';
 import 'package:mangayomi/modules/manga/download/providers/download_provider.dart';
 import 'package:mangayomi/repositories/download_repository.dart';
 import 'package:mangayomi/utils/error_toast.dart';
@@ -55,13 +55,8 @@ class ChapterPageDownload extends ConsumerWidget {
   /// A novel chapter goes as one readable page; the rest as the files
   /// downloaded.
   Future<List<XFile>> _filesToSend() async {
-    final manga = chapter.manga.value;
-    final mangaDir = await StorageProvider().getMangaMainDirectory(chapter);
-    if (manga?.itemType == ItemType.novel && mangaDir != null) {
-      final directory = await StorageProvider().getMangaChapterDirectory(
-        chapter,
-        mangaMainDirectory: mangaDir,
-      );
+    if (chapter.manga.value?.itemType == ItemType.novel) {
+      final directory = await downloadedTextDirectory(chapter);
       final page = directory == null
           ? null
           : await exportDownloadedChapter(
@@ -94,7 +89,7 @@ class ChapterPageDownload extends ConsumerWidget {
 
   Future<List<File>> _downloadedFiles() async {
     final files = <File>[];
-    for (final entity in await _downloadedFileEntities()) {
+    for (final entity in await chapter.downloadedFilesOnDisk()) {
       if (entity is File && await entity.exists()) {
         files.add(entity);
       } else if (entity is Directory && await entity.exists()) {
@@ -106,12 +101,6 @@ class ChapterPageDownload extends ConsumerWidget {
       }
     }
     return files;
-  }
-
-  Future<List<FileSystemEntity>> _downloadedFileEntities() async {
-    final mangaDir = await StorageProvider().getMangaMainDirectory(chapter);
-    if (mangaDir == null) return const [];
-    return chapter.downloadedEntitiesIn(mangaDir);
   }
 
   void _downloadChapter(BuildContext context, WidgetRef ref, {bool? useWifi}) {
