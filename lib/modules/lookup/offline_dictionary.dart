@@ -2,9 +2,9 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:mangayomi/modules/lookup/dictionary.dart';
+import 'package:mangayomi/services/backup_exclusion.dart';
 import 'package:path_provider/path_provider.dart';
 
 /// The offline English-Chinese dictionary on this device: ECDICT (MIT, by
@@ -35,19 +35,6 @@ class OfflineDictionaryFiles {
   Future<OfflineDictionary?>? _opening;
   Future<File>? _file;
 
-  static const _channel = MethodChannel('com.kodjodevf.mangayomi.lookup');
-
-  /// Keeps a downloaded copy out of iOS's backups, which count it against
-  /// the user's iCloud space.
-  Future<void> _excludeFromBackup(File f) async {
-    if (!Platform.isIOS) return;
-    try {
-      await _channel.invokeMethod<bool>('excludeFromBackup', f.path);
-    } on PlatformException {
-      // Backed up, which only costs space.
-    }
-  }
-
   Future<File> get file => _file ??= getApplicationSupportDirectory().then(
     (d) => File('${d.path}/dictionaries/ecdict.bin'),
   );
@@ -58,7 +45,7 @@ class OfflineDictionaryFiles {
     try {
       final f = await file;
       if (!f.existsSync()) return null;
-      await _excludeFromBackup(f);
+      await excludeFromBackup(f.path);
       return OfflineDictionary.open(f.path);
     } catch (_) {
       return null;
@@ -116,7 +103,7 @@ class OfflineDictionaryFiles {
       check.close();
       await _close();
       part.renameSync(f.path);
-      await _excludeFromBackup(f);
+      await excludeFromBackup(f.path);
       changed.value++;
     } finally {
       client.close();

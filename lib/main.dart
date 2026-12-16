@@ -36,6 +36,7 @@ import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/modules/main_view/controllers/main_screen_lifecycle_mixin.dart';
 import 'package:mangayomi/l10n/l10n_delegates.dart';
 import 'package:mangayomi/utils/legacy_material.dart';
+import 'package:mangayomi/services/backup_exclusion.dart';
 import 'package:mangayomi/services/get_chapter_pages.dart'
     show clearArchivePages, setAsideArchivePages;
 import 'package:mangayomi/services/library_updater.dart';
@@ -290,6 +291,7 @@ class _StartupErrorApp extends StatelessWidget {
 Future<void> _postLaunchInit(StorageProvider storage) async {
   await AppLogger.init();
   unawaited(clearArchivePages());
+  unawaited(excludeDownloadsFromBackup());
   // Backfills clientId on rows saved before that field existed. Runs on every
   // launch rather than gating on a version check - once caught up it's just
   // six empty indexed lookups, so there's no real cost to checking again.
