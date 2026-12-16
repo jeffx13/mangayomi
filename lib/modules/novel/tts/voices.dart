@@ -28,6 +28,12 @@ String voiceKey(String language) {
 /// Whether [voice] is one of Azure's, whose name is its ShortName.
 bool isCloudVoice(Voice voice) => voice['engine'] == 'azure';
 
+/// Whether Apple calls [voice] enhanced or premium, which its owner
+/// downloaded. The others come with the device: compact, robotic and joke
+/// voices by the dozen.
+bool isNaturalVoice(Voice voice) =>
+    voice['quality'] == 'premium' || voice['quality'] == 'enhanced';
+
 bool sameVoice(Voice a, Voice b) {
   final x = a['identifier'], y = b['identifier'];
   return x != null && y != null
@@ -43,15 +49,11 @@ Voice? bestVoice(List<Voice> voices, String language) {
   final want = language.toLowerCase();
   final base = want.split('-').first;
   String locale(Voice v) => speechLocale(v['locale'] ?? '').toLowerCase();
-  int quality(Voice v) => switch (v['quality']) {
-    'premium' => 0,
-    'enhanced' => 1,
-    _ => 2,
-  };
+  int quality(Voice v) => v['quality'] == 'premium' ? 0 : 1;
   int rank(Voice v) => (locale(v) == want ? 0 : 2) + quality(v);
   return ([
         for (final v in voices)
-          if (quality(v) < 2 &&
+          if (isNaturalVoice(v) &&
               locale(v).split('-').first == base &&
               (base != 'zh' || (locale(v) == 'zh-hk') == (want == 'zh-hk')))
             v,

@@ -6286,8 +6286,11 @@ class AppLocalizationsJa extends AppLocalizations {
   String get book_voice_enhanced => '拡張';
 
   @override
-  String get book_voice_download =>
-      'より自然な声にするには、iPhone の「設定 › アクセシビリティ」の読み上げの項目を開き、「声」から拡張またはプレミアムの声をダウンロードしてください';
+  String get book_voice_download => 'より良い Apple の音声を入手';
+
+  @override
+  String get book_voice_download_how =>
+      'Mangayomi ではなく iOS の「設定」アプリ（灰色の歯車）を開き、「声」を検索して言語を選び、「拡張」または「プレミアム」と付いた声をダウンロードしてください。ここに表示されるようになります。';
 
   @override
   String get speech_rules => '読み方のルール';

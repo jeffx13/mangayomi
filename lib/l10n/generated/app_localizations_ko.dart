@@ -6315,8 +6315,11 @@ class AppLocalizationsKo extends AppLocalizations {
   String get book_voice_enhanced => '향상됨';
 
   @override
-  String get book_voice_download =>
-      '더 자연스러운 음성을 원하면 iPhone의 설정 › 손쉬운 사용에서 읽어 주기 관련 항목을 열고 ‘음성’에서 향상된 음성이나 프리미엄 음성을 다운로드하세요';
+  String get book_voice_download => '더 좋은 Apple 음성 받기';
+
+  @override
+  String get book_voice_download_how =>
+      'Mangayomi가 아닌 iOS의 ‘설정’ 앱(회색 톱니바퀴)을 열고 ‘음성’을 검색한 다음 언어를 골라 ‘향상됨’이나 ‘프리미엄’이 붙은 음성을 다운로드하세요. 그러면 여기에 표시됩니다.';
 
   @override
   String get speech_rules => '발음 규칙';

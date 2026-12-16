@@ -173,7 +173,9 @@ class NovelTtsService extends ChangeNotifier {
   String? _language;
   Map<String, Map<String, String>> _voices = const {};
   List<SpeechRule> _rules = const [];
-  List<Map<String, String>> _installed = const [];
+
+  /// The system's voices worth choosing; null until it was asked.
+  List<Voice>? _installed;
 
   /// Where the voice is in the paragraph.
   int get position => _position;
@@ -313,8 +315,8 @@ class NovelTtsService extends ChangeNotifier {
   }
 
   /// The voice kept for each language, by [voiceKey], as name, locale and
-  /// identifier. A language without one, or whose voice was removed from the
-  /// system, is read in the best voice installed for it.
+  /// identifier. A language without one, or whose voice is not among
+  /// [getVoices] (anymore), is read in the best one installed for it.
   void setVoices(Map<String, Map<String, String>> voices) {
     if (mapEquals(_voices.map(_flat), voices.map(_flat))) return;
     _voices = voices;
@@ -355,12 +357,13 @@ class NovelTtsService extends ChangeNotifier {
   Future<List<dynamic>> getLanguages() async =>
       isSupported ? await _system.languages() : const [];
 
-  /// The installed voices, as maps of name, locale and, on Apple's systems,
-  /// quality and identifier.
-  Future<List<Map<String, String>>> getVoices() async {
+  /// The system's voices worth choosing. Asked again after a voice was
+  /// downloaded, so that the reading can use it too.
+  Future<List<Voice>> getVoices() async {
     if (!isSupported) return const [];
     try {
-      return await _system.voices();
+      final voices = await _system.voices();
+      return _installed = isApple ? [...voices.where(isNaturalVoice)] : voices;
     } catch (e) {
       AppLogger.log('[read aloud] no voices: $e');
       return const [];
@@ -375,12 +378,13 @@ class NovelTtsService extends ChangeNotifier {
   String _voiceFor(String? language) {
     final locale = _localeOf(language);
     final kept = _voices[voiceKey(locale)];
+    final installed = _installed;
     final voice =
         kept != null &&
             !isCloudVoice(kept) &&
-            (_installed.isEmpty || _installed.any((v) => sameVoice(v, kept)))
+            (installed == null || installed.any((v) => sameVoice(v, kept)))
         ? kept
-        : bestVoice(_installed, locale);
+        : bestVoice(installed ?? const [], locale);
     return jsonEncode({'locale': locale, ...?voice});
   }
 
@@ -441,7 +445,7 @@ class NovelTtsService extends ChangeNotifier {
     _load(part);
     _setState(TtsState.playing);
     _emitPosition();
-    _installed = await getVoices();
+    await getVoices();
     await _engine.stop();
     if (run == _run && _state == TtsState.playing) unawaited(_play(run));
   }
@@ -807,7 +811,7 @@ class NovelTtsService extends ChangeNotifier {
       _heldByEngine = false;
     }
     if (recording != null && await recording()) return;
-    if (_installed.isEmpty) _installed = await getVoices();
+    if (_installed == null) await getVoices();
     if (_state == TtsState.playing) return; // it went on meanwhile
     await _system.speak(
       word,

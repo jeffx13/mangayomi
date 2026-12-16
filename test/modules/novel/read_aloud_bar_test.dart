@@ -416,14 +416,12 @@ void main() {
       'en',
       _better,
       'voices-en',
-      [
-        // The sound effects last.
-        'Ava', 'Daniel', 'Samantha', 'Bells',
-      ],
+      // Neither the compact Samantha nor the sound effect Bells.
+      ['Ava', 'Daniel'],
     ),
     // Cantonese, which can read any Chinese text, last.
-    ('zh-Hans', _better, 'voices-zh', ['Meijia', 'Tingting', 'Sinji']),
-    ('zh', _compact, 'voices-compact', ['Tingting']),
+    ('zh-Hans', _better, 'voices-zh', ['Meijia', 'Sinji']),
+    ('zh', _compact, 'voices-compact', <String>[]),
   ]) {
     testWidgets('the voice sheet for $name', (tester) async {
       _installed = voices;
@@ -437,9 +435,9 @@ void main() {
       expect(hint, voices == _compact ? findsOneWidget : findsNothing);
       expect(rows(tester), [
         'Automatic',
-        'Azure voices',
-        if (voices == _compact) tester.widget<Text>(hint).data,
         ...ours,
+        'Azure voices',
+        if (voices == _compact) 'Get a better Apple voice',
       ]);
       if (language == 'en') {
         await choose(tester, 'Daniel');
@@ -448,6 +446,30 @@ void main() {
       }
     }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
   }
+
+  testWidgets('a voice downloaded in Settings shows on the way back', (
+    tester,
+  ) async {
+    _installed = _compact;
+    addTearDown(() => _installed = _better);
+    await open(tester, 'en');
+    expect(rows(tester), [
+      'Automatic',
+      'Azure voices',
+      'Get a better Apple voice',
+    ]);
+    _installed = _better;
+    for (final state in const [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    await tester.pumpAndSettle();
+    expect(rows(tester), ['Automatic', 'Ava', 'Daniel', 'Azure voices']);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
   testWidgets("Azure's voices, with a key", (tester) async {
     final dir = Directory.systemTemp.createTempSync('voices');
@@ -481,14 +503,14 @@ void main() {
       '晓辰 · Xiaochen',
       '云健 · Yunjian',
     ];
-    const installed = ['Meijia', 'Tingting', 'Sinji'];
+    const installed = ['Meijia', 'Sinji'];
     await open(tester, 'zh');
     // The count comes from a file, which is read outside the test's clock.
     for (var i = 0; i < 50 && find.text('Show more').evaluate().isEmpty; i++) {
       await tester.runAsync(() => Future<void>.delayed(Duration.zero));
       await tester.pumpAndSettle();
     }
-    expect(rows(tester), [...first, 'Show more', 'Azure voices', ...installed]);
+    expect(rows(tester), [...first, 'Show more', ...installed, 'Azure voices']);
     if (shots case final dir?) {
       await saveShot(tester, screen, '$dir/voices-azure.png');
     }
@@ -504,8 +526,8 @@ void main() {
       '云扬 · Yunyang',
       '云希 · Yunxi',
       '晓敏 · XiaoMin',
-      'Azure voices',
       ...installed,
+      'Azure voices',
     ]);
 
     await choose(tester, 'Azure voices');

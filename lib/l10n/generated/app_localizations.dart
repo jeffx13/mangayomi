@@ -11255,8 +11255,14 @@ abstract class AppLocalizations {
   /// No description provided for @book_voice_download.
   ///
   /// In en, this message translates to:
-  /// **'For a natural voice, download an Enhanced or Premium one in Settings › Accessibility › Read & Speak › Voices'**
+  /// **'Get a better Apple voice'**
   String get book_voice_download;
+
+  /// No description provided for @book_voice_download_how.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave Mangayomi and open iOS\'s own Settings (the gray gear). Search there for “Voices”, choose the language, and download one marked Enhanced or Premium. It then shows here.'**
+  String get book_voice_download_how;
 
   /// No description provided for @speech_rules.
   ///

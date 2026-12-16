@@ -627,6 +627,26 @@ void main() {
       unawaited(tts.stop());
     });
 
+    test(
+      "Apple's poor voices are not offered, nor used if once kept",
+      () async {
+        debugPlatformOverride = TargetPlatform.iOS;
+        final tts = NovelTtsService(engine: engine)
+          ..setVoices({
+            'zh': {'name': 'Lili', 'locale': 'zh-CN'},
+          });
+        expect(
+          [for (final v in await tts.getVoices()) v['name']],
+          ['Tingting'],
+        );
+        unawaited(tts.speakWord('一', 'zh'));
+        await settle();
+        final voice = calls.firstWhere((c) => c.$1 == 'setVoice').$2 as Map;
+        expect(voice['name'], 'Tingting');
+        await engine.stop();
+      },
+    );
+
     test('the next text waits for the last one to end', () async {
       final first = speak('One.');
       await settle();

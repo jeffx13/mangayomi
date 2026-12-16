@@ -296,11 +296,23 @@ class _VoiceSheetState extends ConsumerState<_VoiceSheet> {
   /// Whether all of Azure's voices show, rather than the first few.
   bool _all = false;
 
+  /// Coming back from iOS's Settings, with a voice downloaded there.
+  late final AppLifecycleListener _lifecycle;
+
   @override
   void initState() {
     super.initState();
+    _lifecycle = AppLifecycleListener(
+      onResume: () => unawaited(_loadInstalled()),
+    );
     unawaited(_loadInstalled());
     unawaited(_loadAzure());
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
   }
 
   Future<void> _loadInstalled() async {
@@ -339,11 +351,10 @@ class _VoiceSheetState extends ConsumerState<_VoiceSheet> {
 
   int _order(Voice a, Voice b) {
     int rank(Voice v) => switch (v['quality']) {
-      _ when voiceKey(v['locale'] ?? '') != _key => 4,
+      _ when voiceKey(v['locale'] ?? '') != _key => 3,
       'premium' => 0,
       'enhanced' => 1,
-      // The sound effects of old macOS (Bells, Boing) come last.
-      _ => '${v['identifier']}'.contains('speech.synthesis.voice.') ? 3 : 2,
+      _ => 2,
     };
     int region(Voice v) =>
         speechLocale(v['locale'] ?? '').toLowerCase() == _want ? 0 : 1;
@@ -380,7 +391,7 @@ class _VoiceSheetState extends ConsumerState<_VoiceSheet> {
     final locale = v['locale'] ?? '';
     final cloud = isCloudVoice(v);
     return [
-      if (cloud) 'Azure',
+      if (cloud) 'Azure' else if (isApple) 'Apple',
       languageLabel(locale),
       // A dialect: zh-CN-sichuan.
       if (cloud) ...locale.split('-').skip(2),
@@ -446,6 +457,7 @@ class _VoiceSheetState extends ConsumerState<_VoiceSheet> {
             title: l10n.show_more,
             onTap: () => setState(() => _all = true),
           ),
+        for (final v in installed) row(v),
         ShioriSettingRow(
           icon: Symbols.cloud_rounded,
           title: l10n.tts_azure,
@@ -457,7 +469,8 @@ class _VoiceSheetState extends ConsumerState<_VoiceSheet> {
           onTap: () => unawaited(_setUpAzure()),
         ),
         // Apple's systems speak with a compact voice until a better one is
-        // downloaded, which only their Settings can do.
+        // downloaded, which only their Settings can do, and no app can open
+        // the page for it.
         if (isApple &&
             isMobile &&
             _installed != null &&
@@ -466,8 +479,8 @@ class _VoiceSheetState extends ConsumerState<_VoiceSheet> {
           ShioriSettingRow(
             icon: Symbols.download_rounded,
             title: l10n.book_voice_download,
+            subtitle: l10n.book_voice_download_how,
           ),
-        for (final v in installed) row(v),
         const SizedBox(height: ShioriSpace.s16),
       ],
     );
