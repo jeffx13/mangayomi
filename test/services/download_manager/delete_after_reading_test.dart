@@ -1,7 +1,10 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:isar_community/isar.dart';
+import 'package:mangayomi/main.dart' as app;
 import 'package:mangayomi/models/chapter.dart';
+import 'package:mangayomi/providers/storage_provider.dart';
 import 'package:mangayomi/services/download_manager/delete_after_reading.dart';
 
 void main() {
@@ -87,6 +90,35 @@ void main() {
       )?.id,
       4,
     );
+  });
+
+  test('what waited when the app was ended goes at the next start', () async {
+    await Isar.initializeIsarCore(download: true);
+    final dir = await Directory.systemTemp.createTemp('mangayomi-pending-');
+    final db = app.isar = await StorageProvider().initDB(dir.path);
+    final list = chapters(read: 4);
+    await db.writeTxn(() => db.chapters.putAll(list));
+    final file = File('${dir.path}/pending.json');
+    final deleted = <int>[];
+    Future<void> restart() async {
+      await PendingDownloadDeletions.flush((_) async {});
+      PendingDownloadDeletions.load(file);
+      await PendingDownloadDeletions.flush((c) async => deleted.add(c.id!));
+    }
+
+    PendingDownloadDeletions.load(file);
+    PendingDownloadDeletions.add(list[2]);
+    PendingDownloadDeletions.add(list[3]);
+    final waiting = file.readAsStringSync();
+    await restart();
+    expect(deleted, isEmpty, reason: 'nothing waits once they are deleted');
+    // Ended before that, and chapter 4 marked unread meanwhile.
+    file.writeAsStringSync(waiting);
+    await db.writeTxn(() => db.chapters.put(list[3]..isRead = false));
+    await restart();
+    expect(deleted, [3]);
+    await db.close(deleteFromDisk: true);
+    await dir.delete(recursive: true);
   });
 
   group('PendingDownloadDeletions', () {

@@ -1,4 +1,8 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:mangayomi/models/chapter.dart';
+import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
 import 'package:mangayomi/utils/extensions/manga_extensions.dart';
@@ -50,10 +54,38 @@ void queueDeleteAfterReading(Chapter finished) {
 /// They used to go the moment a chapter counted as read, which is two pages
 /// before its end: the reader had not loaded those last pages yet, and found
 /// their files gone. Retry could not bring them back.
+///
+/// Those waiting are also kept in a file ([load]), as iOS may end the app with
+/// the reader or the player open.
 class PendingDownloadDeletions {
   PendingDownloadDeletions._();
 
   static final Map<int, Chapter> _chapters = {};
+  static File? _file;
+
+  /// Takes up what waited in [file] when the app last ended, and keeps there
+  /// what waits from now on. A chapter no longer read stays.
+  static void load(File file) {
+    _file = file;
+    try {
+      for (final id in jsonDecode(file.readAsStringSync()) as List) {
+        final chapter = chapterRepository.findByIdSync(id as int);
+        if (chapter?.isRead == true) add(chapter!);
+      }
+    } on PathNotFoundException {
+      return;
+    } catch (error) {
+      AppLogger.log('pending deletions: $error', logLevel: LogLevel.warning);
+    }
+  }
+
+  static void _keep() {
+    try {
+      _file?.writeAsStringSync(jsonEncode(_chapters.keys.toList()));
+    } catch (error) {
+      AppLogger.log('pending deletions: $error', logLevel: LogLevel.warning);
+    }
+  }
 
   /// The chapters waiting, in the order they were read.
   static Iterable<Chapter> get chapters => _chapters.values;
@@ -61,7 +93,9 @@ class PendingDownloadDeletions {
   /// Deletes [chapter]'s download when the reader closes.
   static void add(Chapter chapter) {
     final id = chapter.id;
-    if (id != null) _chapters[id] = chapter;
+    if (id == null || _chapters.containsKey(id)) return;
+    _chapters[id] = chapter;
+    _keep();
   }
 
   /// Deletes every download waiting, with [delete] for each.
@@ -69,6 +103,7 @@ class PendingDownloadDeletions {
     Future<void> Function(Chapter chapter)? delete,
   ]) async {
     final chapters = _chapters.values.toList();
+    if (chapters.isEmpty) return;
     _chapters.clear();
     for (final chapter in chapters) {
       try {
@@ -81,5 +116,6 @@ class PendingDownloadDeletions {
         );
       }
     }
+    _keep();
   }
 }

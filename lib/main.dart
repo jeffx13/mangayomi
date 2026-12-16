@@ -62,6 +62,7 @@ import 'package:mangayomi/services/background_work/background_work.dart';
 import 'package:mangayomi/services/background_work/download_work.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
+import 'package:mangayomi/services/download_manager/delete_after_reading.dart';
 import 'package:mangayomi/services/download_manager/download_gate.dart';
 import 'package:mangayomi/providers/security_state_provider.dart';
 import 'package:mangayomi/modules/more/settings/security/app_lock_screen.dart';
@@ -206,6 +207,15 @@ Future<void> _launch(StorageProvider storage) async {
     return;
   }
   await setAsideArchivePages();
+  try {
+    final support = await getApplicationSupportDirectory();
+    PendingDownloadDeletions.load(
+      File(p.join(support.path, 'pending_deletions.json')),
+    );
+    unawaited(PendingDownloadDeletions.flush());
+  } catch (error, stack) {
+    recordError(error, stack: stack, source: 'pending_deletions');
+  }
   runApp(
     ProviderScope(
       observers: [ProviderErrorObserver()],
