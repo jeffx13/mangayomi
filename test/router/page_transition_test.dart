@@ -47,6 +47,38 @@ Future<List<double>> _fadesMidway(WidgetTester tester, GoRoute next) async {
 }
 
 void main() {
+  testWidgets('a page starts beside the cutout of a phone held sideways', (
+    tester,
+  ) async {
+    tester.view
+      ..physicalSize = const Size(852, 393)
+      ..devicePixelRatio = 1
+      ..padding = const FakeViewPadding(left: 59, right: 59, bottom: 21);
+    addTearDown(tester.view.reset);
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      MaterialApp(navigatorKey: navigator, home: const Text('home')),
+    );
+
+    Future<Rect> opened({required bool fullWidth}) async {
+      final key = UniqueKey();
+      navigator.currentState!.push(
+        createRoute<void>(
+          page: SizedBox.expand(key: key),
+          fullWidth: fullWidth,
+        ),
+      );
+      await tester.pumpAndSettle();
+      return tester.getRect(find.byKey(key));
+    }
+
+    expect(
+      await opened(fullWidth: false),
+      const Rect.fromLTRB(59, 0, 793, 393),
+    );
+    expect(await opened(fullWidth: true), const Rect.fromLTRB(0, 0, 852, 393));
+  });
+
   testWidgets('a page built by transitionPage moves on the theme\'s axis', (
     tester,
   ) async {

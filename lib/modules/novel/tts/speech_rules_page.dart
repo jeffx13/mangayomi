@@ -3,11 +3,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/modules/novel/book_reader/book_reader_options.dart';
 import 'package:mangayomi/modules/novel/tts/speech_rules.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
+import 'package:mangayomi/router/router.dart';
 
 /// Opens the pronunciation rules, a page of their own.
 Future<void> showSpeechRules(BuildContext context) =>
-    Navigator.of(context)
-        .push(MaterialPageRoute<void>(builder: (_) => const SpeechRulesPage()));
+    Navigator.of(context).push(createRoute(page: const SpeechRulesPage()));
 
 class SpeechRulesPage extends ConsumerWidget {
   const SpeechRulesPage({super.key});

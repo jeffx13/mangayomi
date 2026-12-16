@@ -122,7 +122,7 @@ class _UpdatesScreenState extends BaseLibraryTabScreenState<UpdatesScreen> {
           ),
           onPressed: () => Navigator.push(
             context,
-            MaterialPageRoute(builder: (_) => const UpdateErrorsScreen()),
+            createRoute(page: const UpdateErrorsScreen()),
           ),
         ),
       // While an update is running this is the way to stop it, the same as on

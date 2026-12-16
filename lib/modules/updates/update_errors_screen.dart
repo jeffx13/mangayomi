@@ -8,6 +8,7 @@ import 'package:mangayomi/eval/model/m_bridge.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/library/widgets/library_update_runner.dart';
 import 'package:mangayomi/modules/manga/detail/widgets/migrate_screen.dart';
+import 'package:mangayomi/router/router.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/services/update_errors_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
@@ -161,9 +162,7 @@ class UpdateErrorsScreen extends ConsumerWidget {
                   onPressed: () => open(
                     Navigator.push(
                       context,
-                      MaterialPageRoute(
-                        builder: (_) => MigrationScreen(manga: manga),
-                      ),
+                      createRoute(page: MigrationScreen(manga: manga)),
                     ),
                   ),
                 ),

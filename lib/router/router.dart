@@ -50,6 +50,7 @@ import 'package:mangayomi/modules/more/settings/track/track.dart';
 import 'package:mangayomi/modules/more/settings/track/manage_trackers/manage_trackers.dart';
 import 'package:mangayomi/modules/more/settings/track/manage_trackers/tracking_detail.dart';
 import 'package:mangayomi/modules/webview/webview.dart';
+import 'package:mangayomi/modules/widgets/clear_of_cutout.dart';
 import 'package:mangayomi/modules/browse/browse_screen.dart';
 import 'package:mangayomi/modules/browse/extension/extension_lang.dart';
 import 'package:mangayomi/modules/browse/global_search/global_search_screen.dart';
@@ -199,6 +200,7 @@ class RouterNotifier extends ChangeNotifier {
         _branch(
           _genericRoute<LibrarySearch?>(
             name: "MangaLibrary",
+            fullWidth: true,
             builder: (search) =>
                 LibraryScreen(itemType: ItemType.manga, search: search),
           ),
@@ -206,6 +208,7 @@ class RouterNotifier extends ChangeNotifier {
         _branch(
           _genericRoute<LibrarySearch?>(
             name: "AnimeLibrary",
+            fullWidth: true,
             builder: (search) =>
                 LibraryScreen(itemType: ItemType.anime, search: search),
           ),
@@ -213,6 +216,7 @@ class RouterNotifier extends ChangeNotifier {
         _branch(
           _genericRoute<LibrarySearch?>(
             name: "NovelLibrary",
+            fullWidth: true,
             builder: (search) =>
                 LibraryScreen(itemType: ItemType.novel, search: search),
           ),
@@ -241,6 +245,7 @@ class RouterNotifier extends ChangeNotifier {
     ),
     _genericRoute<int>(
       path: "/manga-reader/detail",
+      fullWidth: true,
       builder: (id) => MangaReaderDetail(mangaId: id),
     ),
     _genericRoute<int>(
@@ -253,6 +258,7 @@ class RouterNotifier extends ChangeNotifier {
     ),
     _genericRoute<int>(
       name: "animePlayerView",
+      fullWidth: true,
       builder: (id) =>
           AnimePlayerView(key: ValueKey('animePlayer-$id'), episodeId: id),
     ),
@@ -403,12 +409,15 @@ class RouterNotifier extends ChangeNotifier {
   StatefulShellBranch _branch(GoRoute route) =>
       StatefulShellBranch(routes: [route]);
 
+  /// A page of the app, kept clear of a cutout at its side unless it lays out
+  /// the [fullWidth] itself, as a [reader] does.
   GoRoute _genericRoute<T>({
     String? name,
     String? path,
     Widget Function(T extra)? builder,
     Widget? child,
     bool reader = false,
+    bool fullWidth = false,
   }) {
     return GoRoute(
       path: path ?? (name != null ? "/$name" : "/"),
@@ -427,7 +436,10 @@ class RouterNotifier extends ChangeNotifier {
               );
         return reader
             ? _ReaderPage<void>(key: state.pageKey, child: page)
-            : transitionPage(key: state.pageKey, child: page);
+            : transitionPage(
+                key: state.pageKey,
+                child: fullWidth ? page : ClearOfCutout(child: page),
+              );
       },
     );
   }
@@ -479,6 +491,10 @@ Page transitionPage({required LocalKey key, required child}) {
   return MaterialPage(key: key, child: child);
 }
 
-Route createRoute({required Widget page}) {
-  return MaterialPageRoute(builder: (context) => page);
+/// The route of a page that is not in the router, kept clear of a cutout at
+/// its side unless it lays out the [fullWidth] itself.
+Route<T> createRoute<T>({required Widget page, bool fullWidth = false}) {
+  return MaterialPageRoute<T>(
+    builder: (context) => fullWidth ? page : ClearOfCutout(child: page),
+  );
 }

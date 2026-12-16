@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
+import 'package:mangayomi/router/router.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:shiori/shiori.dart';
 
@@ -63,9 +64,7 @@ class LicensesScreen extends StatelessWidget {
                     ShioriSettingRow(
                       title: package.name,
                       onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => _LicenseTextScreen(package: package),
-                        ),
+                        createRoute(page: _LicenseTextScreen(package: package)),
                       ),
                     ),
                 ],

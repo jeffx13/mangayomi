@@ -27,6 +27,7 @@ import 'package:mangayomi/modules/manga/detail/providers/state_providers.dart';
 import 'package:mangayomi/providers/category_providers.dart';
 import 'package:mangayomi/providers/downloaded_only_state_provider.dart';
 import 'package:mangayomi/modules/widgets/bottom_select_bar.dart';
+import 'package:mangayomi/modules/widgets/clear_of_cutout.dart';
 import 'package:mangayomi/modules/library/widgets/category_selection_dialog.dart';
 import 'package:mangayomi/modules/widgets/error_text.dart';
 import 'package:mangayomi/modules/widgets/restore_bottom_padding.dart';
@@ -619,16 +620,18 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
           style: tokens.text.screenTitle.copyWith(color: tokens.color.fg),
         ),
       ),
-      body: Column(
-        children: [
-          if (!isTv) NavGroupSwitcher(route: route),
-          Expanded(
-            child: ShioriLoadingRegion(
-              label: context.l10n.loading,
-              child: const ShioriCoverGrid.skeleton(),
+      body: ClearOfCutout(
+        child: Column(
+          children: [
+            if (!isTv) NavGroupSwitcher(route: route),
+            Expanded(
+              child: ShioriLoadingRegion(
+                label: context.l10n.loading,
+                child: const ShioriCoverGrid.skeleton(),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -661,30 +664,32 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
         ActiveFilterChips(itemType: widget.itemType, settings: _settings),
       ],
     );
-    return NavGroupSwipe(
-      route: route,
-      enabled: !selecting,
-      child: isTv
-          ? Column(
-              children: [
-                header,
-                Expanded(child: body),
-              ],
-            )
-          // The outer scroll of the NestedScrollView moves the header; past
-          // the switcher's height the title names the media instead of the
-          // group.
-          : CollapseOnScroll(
-              collapsed: _headerCollapsed,
-              threshold: context.shiori.density.minTarget + ShioriSpace.s12,
-              accept: (notification) => notification.depth == 0,
-              child: NestedScrollView(
-                headerSliverBuilder: (context, _) => [
-                  SliverToBoxAdapter(child: header),
+    return ClearOfCutout(
+      child: NavGroupSwipe(
+        route: route,
+        enabled: !selecting,
+        child: isTv
+            ? Column(
+                children: [
+                  header,
+                  Expanded(child: body),
                 ],
-                body: body,
+              )
+            // The outer scroll of the NestedScrollView moves the header; past
+            // the switcher's height the title names the media instead of the
+            // group.
+            : CollapseOnScroll(
+                collapsed: _headerCollapsed,
+                threshold: context.shiori.density.minTarget + ShioriSpace.s12,
+                accept: (notification) => notification.depth == 0,
+                child: NestedScrollView(
+                  headerSliverBuilder: (context, _) => [
+                    SliverToBoxAdapter(child: header),
+                  ],
+                  body: body,
+                ),
               ),
-            ),
+      ),
     );
   }
 

@@ -289,7 +289,10 @@ Future<void> pushToMangaReaderDetail({
       if (useMaterialRoute) {
         await Navigator.push(
           context,
-          createRoute(page: MangaReaderDetail(mangaId: mangaId)),
+          createRoute(
+            page: MangaReaderDetail(mangaId: mangaId),
+            fullWidth: true,
+          ),
         );
       } else {
         await context.push('/manga-reader/detail', extra: mangaId);
