@@ -8,6 +8,7 @@ import 'package:shiori/shiori.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mangayomi/modules/widgets/error_state.dart';
 import 'package:mangayomi/providers/general_state_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/services/external_browser.dart';
@@ -218,6 +219,23 @@ class _MangaWebViewState extends ConsumerState<MangaWebView> {
   late String _title = widget.title;
   bool _canGoback = false;
   bool _canGoForward = false;
+
+  /// Why the first page did not open. iOS then shows nothing at all; a later
+  /// page that fails leaves the one before it.
+  String? _failure;
+  bool _opened = false;
+
+  void _reload() {
+    if (Platform.isLinux) {
+      _desktopWebview?.reload();
+    } else if (_failure == null) {
+      _webViewController?.reload();
+    } else {
+      // Nothing is open that could be reloaded.
+      _webViewController?.loadUrl(urlRequest: URLRequest(url: WebUri(_url)));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = l10nLocalizations(context);
@@ -326,9 +344,7 @@ class _MangaWebViewState extends ConsumerState<MangaWebView> {
                         ShioriMenuItem(
                           label: l10n!.refresh,
                           icon: Symbols.refresh_rounded,
-                          onSelected: () => Platform.isLinux
-                              ? _desktopWebview?.reload()
-                              : _webViewController?.reload(),
+                          onSelected: _reload,
                         ),
                         ShioriMenuItem(
                           label: l10n.share,
@@ -393,61 +409,95 @@ class _MangaWebViewState extends ConsumerState<MangaWebView> {
                   // is the whole reason this screen exists. Autofocus it
                   // on TV so the keys land in the page rather than the
                   // toolbar.
-                  child: Focus(
-                    autofocus: isTv,
-                    child: InAppWebView(
-                      webViewEnvironment: webViewEnvironment,
-                      onWebViewCreated: (controller) async {
-                        _webViewController = controller;
-                      },
-                      onLoadStart: (controller, url) async {
-                        if (mounted) {
-                          setState(() {
-                            _url = url.toString();
-                          });
-                        }
-                      },
-                      shouldOverrideUrlLoading: (
-                        controller,
-                        navigationAction,
-                      ) => _navigationPolicy(navigationAction),
-                      onLoadStop: (controller, url) async {
-                        final ua =
-                            await controller.evaluateJavascript(
-                              source: "navigator.userAgent",
-                            ) ??
-                            "";
-                        await MClient.setCookie(url.toString(), ua, controller);
-                        if (mounted) {
-                          setState(() {
-                            _url = url.toString();
-                          });
-                        }
-                      },
-                      onProgressChanged: (controller, progress) async {
-                        if (mounted) {
-                          setState(() {
-                            _progress = progress / 100;
-                          });
-                        }
-                      },
-                      onUpdateVisitedHistory:
-                          (controller, url, isReload) async {
-                            final canGoback = await controller.canGoBack();
-                            final canGoForward = await controller
-                                .canGoForward();
-                            final title = await controller.getTitle();
+                  child: Stack(
+                    children: [
+                      Focus(
+                        autofocus: isTv,
+                        child: InAppWebView(
+                          webViewEnvironment: webViewEnvironment,
+                          onWebViewCreated: (controller) async {
+                            _webViewController = controller;
+                          },
+                          onLoadStart: (controller, url) async {
                             if (mounted) {
                               setState(() {
                                 _url = url.toString();
-                                _title = title ?? _title;
-                                _canGoback = canGoback;
-                                _canGoForward = canGoForward;
+                                _failure = null;
                               });
                             }
                           },
-                      initialUrlRequest: URLRequest(url: WebUri(widget.url)),
-                    ),
+                          onReceivedError: (controller, request, error) {
+                            if (_opened ||
+                                !mounted ||
+                                request.isForMainFrame == false ||
+                                error.type == WebResourceErrorType.CANCELLED) {
+                              return;
+                            }
+                            setState(() {
+                              _failure = error.description;
+                              _progress = 1;
+                            });
+                          },
+                          shouldOverrideUrlLoading: (
+                            controller,
+                            navigationAction,
+                          ) => _navigationPolicy(navigationAction),
+                          onPageCommitVisible: (_, _) => _opened = true,
+                          onLoadStop: (controller, url) async {
+                            final ua =
+                                await controller.evaluateJavascript(
+                                  source: "navigator.userAgent",
+                                ) ??
+                                "";
+                            await MClient.setCookie(
+                              url.toString(),
+                              ua,
+                              controller,
+                            );
+                            if (mounted) {
+                              setState(() {
+                                _url = url.toString();
+                              });
+                            }
+                          },
+                          onProgressChanged: (controller, progress) async {
+                            if (mounted) {
+                              setState(() {
+                                _progress = progress / 100;
+                              });
+                            }
+                          },
+                          onUpdateVisitedHistory:
+                              (controller, url, isReload) async {
+                                final canGoback = await controller.canGoBack();
+                                final canGoForward = await controller
+                                    .canGoForward();
+                                final title = await controller.getTitle();
+                                if (mounted) {
+                                  setState(() {
+                                    _url = url.toString();
+                                    _title = title ?? _title;
+                                    _canGoback = canGoback;
+                                    _canGoForward = canGoForward;
+                                  });
+                                }
+                              },
+                          initialUrlRequest: URLRequest(
+                            url: WebUri(widget.url),
+                          ),
+                        ),
+                      ),
+                      if (_failure case final failure?)
+                        Positioned.fill(
+                          child: ColoredBox(
+                            color: context.shiori.color.ink0,
+                            child: ErrorState(
+                              detail: failure,
+                              onRetry: _reload,
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
             ],
