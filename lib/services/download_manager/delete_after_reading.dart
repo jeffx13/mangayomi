@@ -30,7 +30,7 @@ Chapter? chapterToDeleteAfterReading(
 }
 
 /// Queues the download Delete after reading asks for, once [finished] is
-/// read, when that setting is on.
+/// read or watched, when that setting is on.
 void queueDeleteAfterReading(Chapter finished) {
   final settings = settingsRepository.current;
   final manga = finished.manga.value;
@@ -44,7 +44,8 @@ void queueDeleteAfterReading(Chapter finished) {
   if (target != null) PendingDownloadDeletions.add(target);
 }
 
-/// Downloads read in the open reader, deleted once it closes.
+/// Downloads read in the open reader or watched in the open player, deleted
+/// once it closes.
 ///
 /// They used to go the moment a chapter counted as read, which is two pages
 /// before its end: the reader had not loaded those last pages yet, and found

@@ -11,6 +11,7 @@ import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/models/track.dart';
 import 'package:mangayomi/modules/anime/providers/anime_player_controller_provider.dart';
+import 'package:mangayomi/services/download_manager/delete_after_reading.dart';
 
 void main() {
   late Directory databaseDirectory;
@@ -109,6 +110,25 @@ void main() {
     expect(history?.chapterId, episode.id);
     expect(history?.readingTimeSeconds, 42);
   });
+
+  test(
+    'a watched episode waits for the player to close to be deleted',
+    () async {
+      final episode = await seededEpisode();
+      await database.writeTxn(
+        () => database.settings.put(
+          Settings()..deleteDownloadAfterReading = true,
+        ),
+      );
+      addTearDown(() => PendingDownloadDeletions.flush((_) async {}));
+
+      await container
+          .read(animeStreamControllerProvider(episode: episode).notifier)
+          .completeEpisode(const Duration(minutes: 24));
+
+      expect(PendingDownloadDeletions.chapters.map((c) => c.id), [episode.id]);
+    },
+  );
 
   // A stream cut off at 5:00 of 24:00 reported completed: the episode was
   // marked watched and the next one played.

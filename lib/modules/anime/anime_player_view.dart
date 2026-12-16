@@ -57,6 +57,7 @@ import 'package:mangayomi/services/get_video_list.dart';
 import 'package:mangayomi/services/torrent_server.dart';
 import 'package:mangayomi/utils/extensions/build_context_extensions.dart';
 import 'package:mangayomi/utils/language.dart';
+import 'package:mangayomi/services/download_manager/delete_after_reading.dart';
 import 'package:mangayomi/utils/log/logger.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:mangayomi/utils/system_ui.dart';
@@ -1016,7 +1017,12 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
           : null,
       disposePlayer: _player.dispose,
     );
-    unawaited(playerCleanup.catchError((_) {}));
+    // Once the player has let go of the file, which may be one to delete.
+    unawaited(
+      playerCleanup
+          .catchError((_) {})
+          .whenComplete(PendingDownloadDeletions.flush),
+    );
     _currentPosition.dispose();
     _stayOnEpisode.dispose();
     _currentTotalDuration.dispose();

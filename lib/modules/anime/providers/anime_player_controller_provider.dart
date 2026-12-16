@@ -7,6 +7,7 @@ import 'package:mangayomi/modules/reader_common/mixins/chapter_controller_mixin.
 import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
 import 'package:mangayomi/providers/player_state_provider.dart';
 import 'package:mangayomi/services/aniskip.dart';
+import 'package:mangayomi/services/download_manager/delete_after_reading.dart';
 import 'package:mangayomi/utils/chapter_recognition.dart';
 import 'package:mangayomi/utils/riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -99,6 +100,8 @@ class AnimeStreamController extends _$AnimeStreamController
       chapterRepository.saveProgress(ep);
       if (isWatch && !wasRead) {
         episode.updateTrackChapterRead(ref);
+        // Not now: the player still has the file open.
+        queueDeleteAfterReading(ep);
       }
     }
   }
