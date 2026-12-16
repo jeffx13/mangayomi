@@ -18,8 +18,12 @@ abstract final class ReaderChapterNavigation {
   /// Marks that the current reader is about to be replaced by another chapter.
   static void markNavigatingToChapter() => _isNavigatingToChapter = true;
 
-  /// Clears the flag, e.g. when the replacement failed.
-  static void reset() => _isNavigatingToChapter = false;
+  /// Clears what was marked, e.g. when the replacement failed.
+  static void reset() {
+    _isNavigatingToChapter = false;
+    _openAt = null;
+    _instant = false;
+  }
 
   /// Returns whether a chapter switch was in progress and clears the flag.
   static bool consume() {
@@ -32,7 +36,8 @@ abstract final class ReaderChapterNavigation {
   static bool _instant = false;
 
   /// Makes the next chapter opened appear instantly, without animation, at
-  /// [at] (0 for its start, 1 for its end), for a book read straight on.
+  /// [at] (0 for its start, 1 for its end), for a book read straight on and
+  /// a manga turned back a chapter.
   static void openInstantly({required double at}) {
     _openAt = at;
     _instant = true;

@@ -131,12 +131,17 @@ class ReaderController extends _$ReaderController
   // the chapter keeps its start as the position.
   bool _viewingFinished = false;
 
+  /// Set while nothing of the chapter but its end has been on screen, where
+  /// turning back from the next chapter opened it: that says nothing of
+  /// where the reader is in it, nor that it was read.
+  bool onlyEndShown = false;
+
   void setPageIndex(
     int newIndex,
     bool save, [
     List pageUrlsFallback = const [],
   ]) {
-    if (_viewingFinished || incognitoMode) return;
+    if (_viewingFinished || onlyEndShown || incognitoMode) return;
     final pageLength = getCachedPageLength(pageUrlsFallback);
     if (pageLength == 0 || (!save && newIndex == _lastSavedIndex)) return;
     _lastSavedIndex = newIndex;

@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/modules/manga/reader/providers/manga_reader_provider.dart';
 import 'package:mangayomi/modules/manga/reader/reader_view.dart';
+import 'package:mangayomi/modules/reader_common/reader_chapter_navigation.dart';
 import 'package:mangayomi/modules/reader_common/widgets/chapter_bar_title.dart';
 import 'package:mangayomi/modules/reader_common/widgets/reader_app_bar.dart';
 import 'package:mangayomi/modules/widgets/error_state.dart';
@@ -19,12 +20,21 @@ import 'package:shiori/shiori.dart';
 
 /// The manga reader's route: the chapter's pages once loaded, and until
 /// then the loading, error and no-pages states.
-class MangaReaderView extends ConsumerWidget {
+class MangaReaderView extends ConsumerStatefulWidget {
   final int chapterId;
   const MangaReaderView({super.key, required this.chapterId});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<MangaReaderView> createState() => _MangaReaderViewState();
+}
+
+class _MangaReaderViewState extends ConsumerState<MangaReaderView> {
+  int get chapterId => widget.chapterId;
+
+  final bool _atEnd = ReaderChapterNavigation.consumeOpenAt() == 1;
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = l10nLocalizations(context)!;
     final chapterData = ref.watch(mangaReaderProvider(chapterId));
     // The chapter as stored, for the bar and the web view link while its pages
@@ -133,6 +143,7 @@ class MangaReaderView extends ConsumerWidget {
         return MangaChapterPageGallery(
           chapter: chapter,
           chapterUrlModel: model,
+          atEnd: _atEnd,
         );
       },
     );

@@ -69,16 +69,29 @@ class PageNavigationService {
     );
   }
 
-  /// Jumps to a page without animation (for slider).
-  void jumpToPage({required int index, required ReaderMode readerMode}) {
+  /// Jumps to a page without animation (for slider). [alignment] is where a
+  /// strip puts it: 0 with its start at the screen's, 1 with its end at the
+  /// screen's.
+  void jumpToPage({
+    required int index,
+    required ReaderMode readerMode,
+    double alignment = 0,
+  }) {
     if (index < 0) return;
 
     if (readerMode.isContinuous) {
-      if (listController.isAttached && continuousScrollController.hasClients) {
+      if (!listController.isAttached ||
+          !continuousScrollController.hasClients) {
+        return;
+      }
+      if (index == 0 && alignment == 0) {
+        // The strip's own start, which keeps the first page clear of a notch.
+        continuousScrollController.jumpTo(0);
+      } else {
         listController.jumpToItem(
           index: index,
           scrollController: continuousScrollController,
-          alignment: 0.0,
+          alignment: alignment,
         );
       }
     } else {

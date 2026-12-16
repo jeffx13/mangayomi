@@ -29,6 +29,9 @@ mixin ReaderInputAndModeMixin<T extends ConsumerStatefulWidget>
   ScrollController get inputContinuousScrollController;
   bool get isReverseHorizontalForInput;
 
+  /// Called to turn back from the first page.
+  void turnBackAChapter();
+
   /// When the wheel last turned a page, so one flick of it turns one page
   /// rather than every notch of a trackpad's inertia.
   DateTime _lastWheelTurn = DateTime.fromMillisecondsSinceEpoch(0);
@@ -86,8 +89,10 @@ mixin ReaderInputAndModeMixin<T extends ConsumerStatefulWidget>
       final offset = dimension * 0.75 * (forward ? 1 : -1);
       if (inputContinuousScrollController.hasClients) {
         final from = inputContinuousScrollController.offset;
+        final start = inputContinuousScrollController.position.minScrollExtent;
+        if (!forward && from <= start) return turnBackAChapter();
         final target = (from + offset).clamp(
-          inputContinuousScrollController.position.minScrollExtent,
+          start,
           inputContinuousScrollController.position.maxScrollExtent,
         );
         if (!animatePageTransitions) {
@@ -153,6 +158,8 @@ mixin ReaderInputAndModeMixin<T extends ConsumerStatefulWidget>
         maxPages: pageViewPageCount,
         animate: animatePageTransitions,
       );
+    } else if (curIdx == 0) {
+      turnBackAChapter();
     } else {
       navigationService.previousPage(
         readerMode: readerMode,
@@ -213,6 +220,8 @@ mixin ReaderInputAndModeMixin<T extends ConsumerStatefulWidget>
       return;
     }
     _lastWheelTurn = now;
+    // A flick of the wheel back to the first page stops there.
+    if (delta < 0 && currentDoublePageViewIndex == 0) return;
     handlePageNavigation(forward: delta > 0);
   }
 

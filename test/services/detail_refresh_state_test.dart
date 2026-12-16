@@ -19,6 +19,7 @@ import 'package:mangayomi/models/page.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/models/sync_preference.dart';
+import 'package:mangayomi/models/track.dart';
 import 'package:mangayomi/models/update.dart';
 import 'package:mangayomi/services/update_manga_detail_providers.dart';
 import 'package:mangayomi/repositories/db_write_queue.dart';
@@ -131,6 +132,7 @@ void main() {
         HistorySchema,
         DownloadSchema,
         SyncPreferenceSchema,
+        TrackSchema,
       ],
       directory: directory.path,
       name: 'detail_refresh',
@@ -883,6 +885,25 @@ void main() {
       expect((history.chapterId, history.chapter.value?.id), (11, 11));
     },
   );
+
+  test('a chapter turned back to is not read by its end showing', () async {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final reader = container.read(
+      readerControllerProvider(chapter: db.chapters.getSync(10)!).notifier,
+    )..onlyEndShown = true;
+    Future<(bool?, String?)> shown(int page) async {
+      reader.setPageIndex(page, true, List.filled(30, 'page'));
+      await dbWriteQueue.run(() {});
+      final stored = db.chapters.getSync(10)!;
+      return (stored.isRead, stored.lastPageRead);
+    }
+
+    expect(await shown(29), (false, ''));
+    reader.onlyEndShown = false;
+    expect(await shown(28), (false, '29'));
+    expect(await shown(29), (true, '1'));
+  });
 
   for (final kind in ['manga', 'novel', 'anime']) {
     test(

@@ -249,6 +249,7 @@ class RouterNotifier extends ChangeNotifier {
       // remounts instead of reusing the Element and going stale.
       builder: (id) =>
           MangaReaderView(key: ValueKey('mangaReader-$id'), chapterId: id),
+      reader: true,
     ),
     _genericRoute<int>(
       name: "animePlayerView",
@@ -434,7 +435,7 @@ class RouterNotifier extends ChangeNotifier {
 
 /// A reader page: it animates like [transitionPage]'s, but appears
 /// instantly when a book read straight on moves to its next or previous
-/// section.
+/// section, and when a manga is turned back a chapter.
 class _ReaderPage<T> extends MaterialPage<T> {
   const _ReaderPage({required super.key, required super.child});
 

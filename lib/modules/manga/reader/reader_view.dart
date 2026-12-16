@@ -37,6 +37,7 @@ import 'package:mangayomi/modules/manga/reader/widgets/reader_overlays.dart';
 import 'package:mangayomi/modules/manga/reader/widgets/reader_page_content.dart';
 import 'package:mangayomi/modules/manga/reader/widgets/reader_page_states.dart';
 import 'package:mangayomi/modules/manga/reader/widgets/reader_settings_modal.dart';
+import 'package:mangayomi/modules/manga/reader/widgets/pull_past_start.dart';
 import 'package:mangayomi/modules/manga/reader/widgets/reader_slider_preview_overlay.dart';
 import 'package:mangayomi/modules/reader_common/widgets/auto_scroll_button.dart';
 import 'package:mangayomi/modules/manga/reader/widgets/page_indicator.dart';
@@ -76,10 +77,15 @@ class MangaChapterPageGallery extends ConsumerStatefulWidget {
     super.key,
     required this.chapter,
     required this.chapterUrlModel,
+    this.atEnd = false,
   });
   final GetChapterPagesModel chapterUrlModel;
 
   final Chapter chapter;
+
+  /// Whether the chapter opens at its last page, turned back to from the next
+  /// chapter's first, rather than where it was left.
+  final bool atEnd;
 
   @override
   ConsumerState createState() {
@@ -147,7 +153,9 @@ class _MangaChapterPageGalleryState
 
   @override
   void onPageCut(int index, int parts) {
-    final moved = index < _readIndex ? parts - 1 : 0;
+    // Opened at its end, the chapter goes on showing it: the page's last part.
+    final held = _readerController.onlyEndShown ? 1 : 0;
+    final moved = index < _readIndex + held ? parts - 1 : 0;
     if (!_cachedReaderMode.isContinuous) {
       if (moved > 0) _stayOn(_readIndex + moved);
       return;
@@ -161,7 +169,8 @@ class _MangaChapterPageGalleryState
       }
     }
     _show(_currentIndex + moved);
-    if (_initialContinuousTargetIndex case final target? when index < target) {
+    if (_initialContinuousTargetIndex case final target?
+        when index < target + held) {
       _initialContinuousTargetIndex = target + parts - 1;
     }
   }
@@ -336,7 +345,9 @@ class _MangaChapterPageGalleryState
   /// The saved position within the chapter. It can point past the end when
   /// the source now serves fewer pages than when the chapter was last read.
   late final int _savedPageIndex = min(
-    _readerController.getPageIndex(),
+    widget.atEnd
+        ? widget.chapterUrlModel.uChapDataPreload.length
+        : _readerController.getPageIndex(),
     max(0, widget.chapterUrlModel.uChapDataPreload.length - 1),
   );
 
@@ -365,7 +376,11 @@ class _MangaChapterPageGalleryState
 
   void _jumpTo(int index) {
     _jumping = true;
-    navigationService.jumpToPage(index: index, readerMode: _cachedReaderMode);
+    navigationService.jumpToPage(
+      index: index,
+      readerMode: _cachedReaderMode,
+      alignment: widget.atEnd && _initialContinuousJumpPending ? 1 : 0,
+    );
     _jumping = false;
   }
 
@@ -451,8 +466,9 @@ class _MangaChapterPageGalleryState
     // Before anything reads _currentIndex: a double-page index is counted over
     // the pages, and without them the chapter opened at page 1.
     initializePreloadManager(_chapterUrlModel);
+    _readerController.onlyEndShown = widget.atEnd;
     final saved = _savedPageIndex;
-    if (saved > 0 && _cachedReaderMode.isContinuous) {
+    if ((saved > 0 || widget.atEnd) && _cachedReaderMode.isContinuous) {
       _initialContinuousJumpPending = true;
       _initialContinuousTargetIndex = _currentIndex;
     }
@@ -522,6 +538,16 @@ class _MangaChapterPageGalleryState
     } else {
       restoreSystemUI();
     }
+  }
+
+  bool _turnedBack = false;
+
+  @override
+  void turnBackAChapter() {
+    if (_turnedBack || !_readerController.hasPreviousChapter) return;
+    _turnedBack = true;
+    ReaderChapterNavigation.openInstantly(at: 1);
+    unawaited(_goToChapter(false));
   }
 
   /// Goes to either next or previous chapter
@@ -631,6 +657,18 @@ class _MangaChapterPageGalleryState
       if (isDoublePageActive) setState(() => _stayOn(_readIndex));
     });
 
+    // Named as in the series' own list.
+    final chapterTitle = chapterDisplayName(
+      chapter,
+      _readerController.getManga(),
+      context.l10n,
+      byNumber: ref.watch(
+        chapterNumberDisplayProvider.select(
+          (ids) => ids.contains(_readerController.getManga().id),
+        ),
+      ),
+    );
+
     return ReaderKeyboardHandler(
       onPreviousPage: () => turnPage(forward: false),
       onNextPage: () => turnPage(forward: true),
@@ -690,54 +728,61 @@ class _MangaChapterPageGalleryState
                         : isDesktop
                         ? onPointerSignal
                         : null,
-                    child: ReloadChapter(
-                      reload: _isLocal ? null : _refreshChapter,
-                      child: ReaderPageContent(
-                        pages: pages,
-                        chapter: widget.chapter,
-                        readerMode: readerMode,
-                        pageMode: currentEffectivePageMode,
-                        backgroundColor: backgroundColor,
-                        pagePreloadAmount: pagePreloadAmount,
-                        initialScrollIndex: _currentIndex,
-                        currentPageViewIndex: _currentPageViewIndex,
-                        isReverseHorizontal: _isReverseHorizontal,
-                        isCurrentPageZoomed: isCurrentPageZoomed,
-                        listController: _listController,
-                        continuousScrollController: _continuousScrollController,
-                        extendedController: _extendedController,
-                        scrollDirection: _scrollDirection,
-                        pageControllerFor: (index) =>
-                            pageControllers.putIfAbsent(
-                              index,
-                              () => ssiv.SubsamplingScaleImageViewController()
-                                ..addListener(
-                                  () => updateZoomStateForIndex(index),
-                                ),
-                            ),
-                        onPageSize: cutPageOfSize,
-                        onPageImageLoaded: _onContinuousPageImageLoaded,
-                        onWidePageLoaded: _onWidePageLoaded,
-                        onUserScroll: onUserNavigated,
-                        onDoublePageZoomChanged: (index, zoomed) {
-                          if (index == _currentIndex) updateZoomState();
-                        },
-                        onDoublePageControllerChanged:
-                            (index, controller, attached) {
-                              if (attached) {
-                                doublePageControllers[index] = controller;
-                              } else if (identical(
-                                doublePageControllers[index],
-                                controller,
-                              )) {
-                                // A spread rebuilt under a new key registers its
-                                // controller before the old one is disposed;
-                                // only drop the entry if it is still the
-                                // disposed one's.
-                                doublePageControllers.remove(index);
-                              }
-                            },
-                        onPageChanged: _onPageChanged,
+                    child: PullPastStart(
+                      // Scrolling a strip back to its start is done in long
+                      // strokes, the last one often too many.
+                      distance: readerMode.isVerticalContinuous ? 200 : 72,
+                      onPulled: turnBackAChapter,
+                      child: ReloadChapter(
+                        reload: _isLocal ? null : _refreshChapter,
+                        child: ReaderPageContent(
+                          pages: pages,
+                          chapter: widget.chapter,
+                          readerMode: readerMode,
+                          pageMode: currentEffectivePageMode,
+                          backgroundColor: backgroundColor,
+                          pagePreloadAmount: pagePreloadAmount,
+                          initialScrollIndex: _currentIndex,
+                          currentPageViewIndex: _currentPageViewIndex,
+                          isReverseHorizontal: _isReverseHorizontal,
+                          isCurrentPageZoomed: isCurrentPageZoomed,
+                          listController: _listController,
+                          continuousScrollController:
+                              _continuousScrollController,
+                          extendedController: _extendedController,
+                          scrollDirection: _scrollDirection,
+                          pageControllerFor: (index) =>
+                              pageControllers.putIfAbsent(
+                                index,
+                                () => ssiv.SubsamplingScaleImageViewController()
+                                  ..addListener(
+                                    () => updateZoomStateForIndex(index),
+                                  ),
+                              ),
+                          onPageSize: cutPageOfSize,
+                          onPageImageLoaded: _onContinuousPageImageLoaded,
+                          onWidePageLoaded: _onWidePageLoaded,
+                          onUserScroll: onUserNavigated,
+                          onDoublePageZoomChanged: (index, zoomed) {
+                            if (index == _currentIndex) updateZoomState();
+                          },
+                          onDoublePageControllerChanged:
+                              (index, controller, attached) {
+                                if (attached) {
+                                  doublePageControllers[index] = controller;
+                                } else if (identical(
+                                  doublePageControllers[index],
+                                  controller,
+                                )) {
+                                  // A spread rebuilt under a new key registers its
+                                  // controller before the old one is disposed;
+                                  // only drop the entry if it is still the
+                                  // disposed one's.
+                                  doublePageControllers.remove(index);
+                                }
+                              },
+                          onPageChanged: _onPageChanged,
+                        ),
                       ),
                     ),
                   ),
@@ -779,17 +824,7 @@ class _MangaChapterPageGalleryState
                 ReaderAppBar(
                   chapter: chapter,
                   mangaName: _readerController.getMangaName(),
-                  // Named as in the series' own list.
-                  chapterTitle: chapterDisplayName(
-                    chapter,
-                    _readerController.getManga(),
-                    context.l10n,
-                    byNumber: ref.watch(
-                      chapterNumberDisplayProvider.select(
-                        (ids) => ids.contains(_readerController.getManga().id),
-                      ),
-                    ),
-                  ),
+                  chapterTitle: chapterTitle,
                   isVisible: _isView,
                   isBookmarked: _isBookmarked,
                   backgroundColor: _backgroundColor,
@@ -922,6 +957,7 @@ class _MangaChapterPageGalleryState
                       ),
                       // As a chapter opens, which way it reads: the reading mode's
                       // name for a moment, the series keeping a mode of its own.
+                      // Turned back to, the chapter's own name.
                       Positioned(
                         top:
                             ShioriSpace.s16 +
@@ -939,7 +975,9 @@ class _MangaChapterPageGalleryState
                                 ShioriMotion.standard,
                               ),
                               child: ShioriOverlayLabel(
-                                getReaderModeName(readerMode, context),
+                                widget.atEnd
+                                    ? chapterTitle
+                                    : getReaderModeName(readerMode, context),
                               ),
                             ),
                           ),
@@ -1000,6 +1038,7 @@ class _MangaChapterPageGalleryState
     );
     transitionShown(pages[lastShown].isTransitionPage);
 
+    _noteEndLeft(lastShown);
     _updateDisplayIndex();
     if (chapterEndShown(
       pages,
@@ -1015,6 +1054,16 @@ class _MangaChapterPageGalleryState
     }
     if (pageChanged) {
       scheduleEvictionsAndPrefetch();
+    }
+  }
+
+  /// From here on the chapter keeps its place again, if it was opened at its
+  /// end: [last], the last page on show, has more of it after.
+  void _noteEndLeft(int last) {
+    if (!_readerController.onlyEndShown || last + 1 >= pages.length) return;
+    final after = pages[last + 1];
+    if (!after.isTransitionPage && after.chapter?.id == chapter.id) {
+      _readerController.onlyEndShown = false;
     }
   }
 
@@ -1089,6 +1138,7 @@ class _MangaChapterPageGalleryState
     final bool pageChanged = _currentIndex != index;
     _show(index);
     _updateChapterIfNeeded();
+    _noteEndLeft(indexMath.lastActualIndexOnSpread(_readIndex));
     updateZoomState();
 
     if (pageChanged) triggerFlash();
@@ -1151,6 +1201,9 @@ class _MangaChapterPageGalleryState
     ref.invalidate(getChapterPagesProvider(chapter: chapter));
     if (chapter.id != null) ref.invalidate(mangaReaderProvider(chapter.id!));
     ReaderChapterNavigation.markNavigatingToChapter();
+    if (_readerController.onlyEndShown) {
+      ReaderChapterNavigation.openInstantly(at: 1);
+    }
     try {
       pushReplacementMangaReaderView(chapter: chapter, context: context);
     } catch (_) {
