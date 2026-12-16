@@ -48,8 +48,8 @@ class _ExtensionDetailState extends ConsumerState<ExtensionDetail> {
     }
   }();
   Future<void> _launchInBrowser(Uri url) async {
-    if (!await ExternalBrowser.open(url.toString())) {
-      throw 'Could not launch $url';
+    if (!await ExternalBrowser.open(url.toString()) && mounted) {
+      botToast(context.l10n.could_not_launch_url(url.toString()));
     }
   }
 

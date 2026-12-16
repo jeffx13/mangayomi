@@ -176,8 +176,7 @@ class _SourcesScreenState extends ConsumerState<SourcesScreen> {
                     return _row(element, shareNodes: false);
                   },
                   groupComparator: (group1, group2) => group1.compareTo(group2),
-                  itemComparator: (item1, item2) =>
-                      item1.name!.compareTo(item2.name!),
+                  itemComparator: compareSourceNames,
                   order: GroupedListOrder.ASC,
                 ),
                 CustomSliverGroupedListView<Source, String>(
@@ -189,8 +188,7 @@ class _SourcesScreenState extends ConsumerState<SourcesScreen> {
                     return _row(element);
                   },
                   groupComparator: (group1, group2) => group1.compareTo(group2),
-                  itemComparator: (item1, item2) =>
-                      item1.name!.compareTo(item2.name!),
+                  itemComparator: compareSourceNames,
                   order: GroupedListOrder.ASC,
                 ),
                 CustomSliverGroupedListView<Source, String>(
@@ -203,8 +201,7 @@ class _SourcesScreenState extends ConsumerState<SourcesScreen> {
                     return _row(element);
                   },
                   groupComparator: (group1, group2) => group1.compareTo(group2),
-                  itemComparator: (item1, item2) =>
-                      item1.name!.compareTo(item2.name!),
+                  itemComparator: compareSourceNames,
                   order: GroupedListOrder.ASC,
                 ),
                 SliverToBoxAdapter(

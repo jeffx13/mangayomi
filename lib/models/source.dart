@@ -223,4 +223,8 @@ class Source {
   }
 }
 
+/// The order of sources by name, capitals or not.
+int compareSourceNames(Source a, Source b) =>
+    (a.name ?? '').toLowerCase().compareTo((b.name ?? '').toLowerCase());
+
 enum SourceCodeLanguage { dart, javascript, mihon, lnreader, aidoku }

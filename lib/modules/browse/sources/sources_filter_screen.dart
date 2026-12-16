@@ -27,10 +27,12 @@ class SourcesFilterScreen extends ConsumerWidget {
         child: StreamBuilder(
           stream: sourceRepository.watchWithCodeByItemType(itemType),
           builder: (context, snapshot) {
-            if (snapshot.hasData && snapshot.data!.isNotEmpty) {
-              final entries = snapshot.data!
-                  .where((e) => showNSFW || !(e.isNsfw ?? false))
-                  .toList();
+            final installed = snapshot.data;
+            if (installed == null) return const ShioriLoading();
+            final entries = installed
+                .where((e) => showNSFW || !(e.isNsfw ?? false))
+                .toList();
+            if (entries.isNotEmpty) {
               return CustomScrollView(
                 slivers: [
                   CustomSliverGroupedListView<Source, String>(
@@ -92,21 +94,22 @@ class SourcesFilterScreen extends ConsumerWidget {
                     },
                     groupComparator: (group1, group2) =>
                         group1.compareTo(group2),
-                    itemComparator: (item1, item2) =>
-                        item1.name!.compareTo(item2.name!),
+                    itemComparator: compareSourceNames,
                     order: GroupedListOrder.ASC,
+                  ),
+                  SliverToBoxAdapter(
+                    child: SizedBox(height: pageBottomInsets(context).bottom),
                   ),
                 ],
               );
             }
-            if (snapshot.hasData) {
-              return ShioriEmptyState(
-                icon: Symbols.extension_rounded,
-                title: l10n.no_sources_installed,
-                compact: true,
-              );
-            }
-            return const ShioriLoading();
+            return ShioriEmptyState(
+              icon: Symbols.extension_rounded,
+              title: installed.isEmpty
+                  ? l10n.no_sources_installed
+                  : l10n.global_search_all_nsfw,
+              compact: true,
+            );
           },
         ),
       ),

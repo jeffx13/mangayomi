@@ -156,21 +156,23 @@ class TvSourceRow extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(width: ShioriSpace.s8),
-          TvRowButton(
-            focusNode: latestNode,
-            onTap: () => openSource(context, source, itemType, latest: true),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: ShioriSpace.s12,
-                vertical: ShioriSpace.s12,
-              ),
-              child: Text(
-                context.l10n.latest,
-                style: TextStyle(color: context.shiori.color.accentInk),
+          if (source.supportLatest ?? true) ...[
+            const SizedBox(width: ShioriSpace.s8),
+            TvRowButton(
+              focusNode: latestNode,
+              onTap: () => openSource(context, source, itemType, latest: true),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: ShioriSpace.s12,
+                  vertical: ShioriSpace.s12,
+                ),
+                child: Text(
+                  context.l10n.latest,
+                  style: TextStyle(color: context.shiori.color.accentInk),
+                ),
               ),
             ),
-          ),
+          ],
           if (!isLocal) ...[
             const SizedBox(width: ShioriSpace.s8),
             TvRowButton(

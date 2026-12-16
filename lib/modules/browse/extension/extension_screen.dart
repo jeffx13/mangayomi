@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/providers/browse_state_provider.dart';
 import 'package:mangayomi/repositories/source_repository.dart';
 import 'package:mangayomi/modules/widgets/custom_sliver_grouped_list_view.dart';
+import 'package:mangayomi/modules/widgets/error_state.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/modules/browse/extension/providers/extensions_provider.dart';
@@ -260,13 +261,8 @@ class _ExtensionScreenState extends ConsumerState<ExtensionScreen> {
               ),
             );
           },
-          error: (error, _) => ShioriEmptyState(
-            icon: Symbols.cloud_off_rounded,
-            title: '$error',
-            compact: true,
-            actionLabel: context.l10n.refresh,
-            onAction: _refreshSources,
-          ),
+          error: (error, _) =>
+              ErrorState(detail: error.toString(), onRetry: _refreshSources),
           loading: () => ShioriLoadingRegion(
             label: context.l10n.loading,
             child: ListView(
@@ -306,8 +302,7 @@ class _ExtensionScreenState extends ConsumerState<ExtensionScreen> {
       itemBuilder: (context, Source element) =>
           ExtensionListTileWidget(key: ValueKey(element.id), source: element),
       groupComparator: (group1, group2) => group1.compareTo(group2),
-      itemComparator: (item1, item2) =>
-          item1.name?.compareTo(item2.name ?? '') ?? 0,
+      itemComparator: compareSourceNames,
       order: GroupedListOrder.ASC,
     );
   }
@@ -328,8 +323,7 @@ class _ExtensionScreenState extends ConsumerState<ExtensionScreen> {
       itemBuilder: (context, Source element) =>
           ExtensionListTileWidget(key: ValueKey(element.id), source: element),
       groupComparator: (group1, group2) => group1.compareTo(group2),
-      itemComparator: (item1, item2) =>
-          item1.name?.compareTo(item2.name ?? '') ?? 0,
+      itemComparator: compareSourceNames,
       order: GroupedListOrder.ASC,
     );
   }
@@ -351,8 +345,7 @@ class _ExtensionScreenState extends ConsumerState<ExtensionScreen> {
       itemBuilder: (context, Source element) =>
           ExtensionListTileWidget(key: ValueKey(element.id), source: element),
       groupComparator: (group1, group2) => group1.compareTo(group2),
-      itemComparator: (item1, item2) =>
-          item1.name?.compareTo(item2.name ?? '') ?? 0,
+      itemComparator: compareSourceNames,
       order: GroupedListOrder.ASC,
     );
   }
