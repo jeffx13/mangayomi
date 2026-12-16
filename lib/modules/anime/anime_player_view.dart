@@ -747,7 +747,8 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
     // Paused, the last one reports no position that would be taken for the
     // next one's.
     await _player.pause();
-    if (!mounted) return;
+    // Gone on already: Next was pressed while its videos were on their way.
+    if (!mounted || _episode.id == next.id) return;
     _setCurrentPosition(history: true, saveWatchTime: true);
     _streamController.keepAliveLink?.close();
     _videosHere?.close();
