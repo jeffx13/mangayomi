@@ -161,8 +161,9 @@ class _MangaInfoHeaderState extends ConsumerState<MangaInfoHeader> {
                       ),
                     ),
                   Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: ShioriSpace.s12,
+                    padding: const EdgeInsetsDirectional.only(
+                      start: ShioriSpace.s16,
+                      end: ShioriSpace.s12,
                     ),
                     // Wrapped, showing the first few and "+N" for the rest: a
                     // horizontal row hid them without any sign, and only a long

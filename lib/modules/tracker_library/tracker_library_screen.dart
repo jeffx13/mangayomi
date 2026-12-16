@@ -171,10 +171,7 @@ class _TrackerLibraryScreenState extends ConsumerState<TrackerLibraryScreen> {
         ],
       ),
       body: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: ShioriSpace.s16,
-          vertical: ShioriSpace.s4,
-        ),
+        padding: const EdgeInsets.symmetric(vertical: ShioriSpace.s4),
         child: StreamBuilder(
           stream: trackRepository.watchAllNotRefreshing(),
           builder: (context, snapshot) {

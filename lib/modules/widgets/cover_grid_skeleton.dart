@@ -45,7 +45,8 @@ class _CoverPlaceholder extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const Padding(
-      padding: EdgeInsets.all(ShioriSpace.s4),
+      // What CoverViewWidget keeps around a cover: 4 points and its ring's 3.
+      padding: EdgeInsets.all(7),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

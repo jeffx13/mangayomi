@@ -40,7 +40,9 @@ class GridViewWidget extends StatelessWidget {
                         ShioriSpace.s12,
                         ShioriSpace.s12,
                       )
-                    : const EdgeInsets.only(top: ShioriSpace.s12))
+                    // With the 7 points a cover keeps around itself, 16 from
+                    // the edge, as every title and shelf.
+                    : const EdgeInsets.fromLTRB(9, ShioriSpace.s12, 9, 0))
                 .add(pageBottomInsets(context)),
         controller: controller,
         physics: physics,

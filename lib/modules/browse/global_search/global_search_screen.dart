@@ -353,7 +353,7 @@ class _SourceSearchScreenState extends ConsumerState<SourceSearchScreen> {
       height: _cardHeight,
       padding: isTv
           ? const EdgeInsets.all(ShioriSpace.s8)
-          : const EdgeInsetsDirectional.only(start: ShioriSpace.s12),
+          : const EdgeInsetsDirectional.only(start: 14),
       onActivate: open,
       // A direct add, as a long press elsewhere, with no check for the same
       // title from another source: that belongs to the detail page's button.
@@ -435,21 +435,24 @@ class _SourceSearchScreenState extends ConsumerState<SourceSearchScreen> {
                 ? ListView(
                     scrollDirection: Axis.horizontal,
                     physics: const NeverScrollableScrollPhysics(),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: ShioriSpace.s8,
+                    padding: const EdgeInsetsDirectional.only(
+                      start: ShioriSpace.s16,
                     ),
                     children: [
                       for (var i = 0; i < 6; i++)
                         const Padding(
-                          padding: EdgeInsets.all(ShioriSpace.s4),
+                          padding: EdgeInsetsDirectional.only(
+                            top: 2,
+                            end: ShioriSpace.s16,
+                          ),
                           child: SizedBox(
-                            width: _cardWidth - ShioriSpace.s8,
+                            width: _cardWidth,
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               spacing: ShioriSpace.s8,
                               children: [
                                 ShioriSkeleton.box(
-                                  height: _cardHeight - ShioriSpace.s16,
+                                  height: _cardHeight,
                                   radius: ShioriShape.cover,
                                 ),
                                 ShioriSkeleton.line(),
@@ -462,9 +465,11 @@ class _SourceSearchScreenState extends ConsumerState<SourceSearchScreen> {
                 : SuperListView.builder(
                     extentPrecalculationPolicy: SuperPrecalculationPolicy(),
                     scrollDirection: Axis.horizontal,
+                    // With the 14 points before a card and its ring's 2, its
+                    // cover starts 16 from the edge, under the source's icon.
                     padding: isTv
                         ? const EdgeInsets.symmetric(horizontal: ShioriSpace.s8)
-                        : null,
+                        : const EdgeInsetsDirectional.only(end: 14),
                     itemCount: pages!.list.length,
                     itemBuilder: (context, index) =>
                         _result(context, pages!.list[index]),

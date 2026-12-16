@@ -61,102 +61,99 @@ class _LibraryGridViewWidgetState extends State<LibraryGridViewWidget> {
             final entry = widget.entriesManga[index];
             return Consumer(
               builder: (context, ref, child) {
-                return Padding(
-                  padding: const EdgeInsets.all(2),
-                  child: CoverViewWidget(
-                    // On TV, make the first cover the content's focus target so the
-                    // d-pad reliably lands on the grid (not the app bar).
-                    autofocus: isTv && index == 0,
-                    heroTag: entry.id == null ? null : coverHeroTag(entry.id!),
-                    isLongPressed: widget.mangaIdsList.contains(entry.id),
+                return CoverViewWidget(
+                  // On TV, make the first cover the content's focus target so the
+                  // d-pad reliably lands on the grid (not the app bar).
+                  autofocus: isTv && index == 0,
+                  heroTag: entry.id == null ? null : coverHeroTag(entry.id!),
+                  isLongPressed: widget.mangaIdsList.contains(entry.id),
+                  isComfortableGrid: widget.isComfortableGrid,
+                  bottomTextWidget: BottomTextWidget(
+                    maxLines: 1,
+                    text: entry.name!,
                     isComfortableGrid: widget.isComfortableGrid,
-                    bottomTextWidget: BottomTextWidget(
-                      maxLines: 1,
-                      text: entry.name!,
-                      isComfortableGrid: widget.isComfortableGrid,
-                    ),
-                    image: resolveCoverImage(entry, ref),
-                    onTap: () => onTapEntry(
-                      isLongPressed: ref.read(isLongPressedStateProvider),
-                      ref: ref,
-                      context: context,
-                      entry: entry,
-                    ),
-                    onLongPress: () => handleLongOrSecondaryTap(
-                      ref.read(isLongPressedStateProvider),
-                      ref,
-                      entry,
-                    ),
-                    onSecondaryTap: () => handleLongOrSecondaryTap(
-                      ref.read(isLongPressedStateProvider),
-                      ref,
-                      entry,
-                    ),
-                    children: [
-                      Stack(
-                        children: [
-                          // ── Top-left: Local + download count + unread count ──
-                          // The source below them, clear of the title.
+                  ),
+                  image: resolveCoverImage(entry, ref),
+                  onTap: () => onTapEntry(
+                    isLongPressed: ref.read(isLongPressedStateProvider),
+                    ref: ref,
+                    context: context,
+                    entry: entry,
+                  ),
+                  onLongPress: () => handleLongOrSecondaryTap(
+                    ref.read(isLongPressedStateProvider),
+                    ref,
+                    entry,
+                  ),
+                  onSecondaryTap: () => handleLongOrSecondaryTap(
+                    ref.read(isLongPressedStateProvider),
+                    ref,
+                    entry,
+                  ),
+                  children: [
+                    Stack(
+                      children: [
+                        // ── Top-left: Local + download count + unread count ──
+                        // The source below them, clear of the title.
+                        PositionedDirectional(
+                          top: ShioriSpace.s4,
+                          start: ShioriSpace.s4,
+                          // Bounded, so the chips wrap in a narrow tile.
+                          end: ShioriSpace.s4,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            spacing: 2,
+                            children: [
+                              LibraryBadgeWidget(
+                                entry: entry,
+                                showLocal: widget.localSource,
+                                showDownloaded: widget.downloadedChapter,
+                                settings: widget.settings,
+                              ),
+                              if (widget.sourceBadge &&
+                                  (entry.source ?? '').isNotEmpty)
+                                ConstrainedBox(
+                                  constraints: const BoxConstraints(
+                                    maxWidth: 96,
+                                  ),
+                                  child: EntryBadgeChip(label: entry.source!),
+                                ),
+                            ],
+                          ),
+                        ),
+
+                        // ── Top-right: Language ──
+                        if (widget.language &&
+                            (entry.lang?.isNotEmpty ?? false))
                           PositionedDirectional(
                             top: ShioriSpace.s4,
-                            start: ShioriSpace.s4,
-                            // Bounded, so the chips wrap in a narrow tile.
                             end: ShioriSpace.s4,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              spacing: 2,
-                              children: [
-                                LibraryBadgeWidget(
-                                  entry: entry,
-                                  showLocal: widget.localSource,
-                                  showDownloaded: widget.downloadedChapter,
-                                  settings: widget.settings,
-                                ),
-                                if (widget.sourceBadge &&
-                                    (entry.source ?? '').isNotEmpty)
-                                  ConstrainedBox(
-                                    constraints: const BoxConstraints(
-                                      maxWidth: 96,
-                                    ),
-                                    child: EntryBadgeChip(label: entry.source!),
-                                  ),
-                              ],
+                            child: EntryBadgeChip(
+                              label: entry.lang!.toUpperCase(),
                             ),
                           ),
+                      ],
+                    ),
 
-                          // ── Top-right: Language ──
-                          if (widget.language &&
-                              (entry.lang?.isNotEmpty ?? false))
-                            PositionedDirectional(
-                              top: ShioriSpace.s4,
-                              end: ShioriSpace.s4,
-                              child: EntryBadgeChip(
-                                label: entry.lang!.toUpperCase(),
-                              ),
-                            ),
-                        ],
+                    if (!widget.isComfortableGrid && !widget.isCoverOnlyGrid)
+                      BottomTextWidget(
+                        text: entry.name!,
+                        // Leave room for the Continue button.
+                        endInset: widget.continueReaderBtn ? 40 : 0,
                       ),
 
-                      if (!widget.isComfortableGrid && !widget.isCoverOnlyGrid)
-                        BottomTextWidget(
-                          text: entry.name!,
-                          // Leave room for the Continue button.
-                          endInset: widget.continueReaderBtn ? 40 : 0,
+                    // Its 44-point tap area around the 32-point button, drawn
+                    // 8 points in.
+                    if (widget.continueReaderBtn)
+                      PositionedDirectional(
+                        bottom: 2,
+                        end: 2,
+                        child: ContinueReaderButton(
+                          entry: entry,
+                          settings: widget.settings,
                         ),
-
-                      // Its 44-point tap area around the 32-point button, drawn
-                      // 8 points in.
-                      if (widget.continueReaderBtn)
-                        PositionedDirectional(
-                          bottom: 2,
-                          end: 2,
-                          child: ContinueReaderButton(
-                            entry: entry,
-                            settings: widget.settings,
-                          ),
-                        ),
-                    ],
-                  ),
+                      ),
+                  ],
                 );
               },
             );

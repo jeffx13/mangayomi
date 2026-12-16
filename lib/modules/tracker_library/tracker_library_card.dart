@@ -29,77 +29,74 @@ class TrackerLibraryImageCard extends StatelessWidget {
     // nothing to add.
     final isLocal = track.syncId == TrackerProviders.local.syncId;
     final hasData = !isLocal && libraryTrack?.mangaId != null;
-    return Padding(
-      padding: const EdgeInsets.only(left: ShioriSpace.s12),
-      child: Stack(
-        children: [
-          SizedBox(
-            width: 110,
-            child: Column(
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(ShioriShape.cover),
-                  child: Stack(
-                    children: [
-                      ColoredBox(
-                        color: context.shiori.color.ink2,
-                        child: cachedNetworkImage(
-                          imageUrl: toImgUrl(track.coverUrl ?? ""),
-                          width: 110,
-                          height: 150,
-                          fit: BoxFit.cover,
-                        ),
-                      ),
-                      PositionedDirectional(
-                        top: ShioriSpace.s4,
-                        end: ShioriSpace.s4,
-                        child: EntryBadgeChip(
-                          label: isLocal
-                              ? _progress(track)
-                              : '★ ${track.scoreLabel ?? "?"}',
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                BottomTextWidget(
-                  fontSize: context.shiori.text.meta.fontSize,
-                  text: track.title!,
-                  isLoading: true,
-                  textColor: context.shiori.color.fg,
-                  isComfortableGrid: true,
-                ),
-              ],
-            ),
-          ),
-          Container(
-            width: 110,
-            height: 150,
-            // Already in the library: a light veil and a label, so the
-            // cover stays recognisable.
-            color: hasData ? inLibraryVeil : null,
-          ),
-          if (hasData)
-            PositionedDirectional(
-              top: ShioriSpace.s4,
-              start: ShioriSpace.s4,
-              child: const InLibraryBadge(),
-            ),
-          // Above the cover so the focus highlight shows on a TV and
-          // Enter opens it.
-          Positioned.fill(
-            child: Material(
-              type: MaterialType.transparency,
-              child: InkWell(
+    return Stack(
+      children: [
+        SizedBox(
+          width: 110,
+          child: Column(
+            children: [
+              ClipRRect(
                 borderRadius: BorderRadius.circular(ShioriShape.cover),
-                onTap: () => isLocal
-                    ? context.push('/manga-reader/detail', extra: track.mediaId)
-                    : _showCard(context, libraryTrack?.mangaId),
+                child: Stack(
+                  children: [
+                    ColoredBox(
+                      color: context.shiori.color.ink2,
+                      child: cachedNetworkImage(
+                        imageUrl: toImgUrl(track.coverUrl ?? ""),
+                        width: 110,
+                        height: 150,
+                        fit: BoxFit.cover,
+                      ),
+                    ),
+                    PositionedDirectional(
+                      top: ShioriSpace.s4,
+                      end: ShioriSpace.s4,
+                      child: EntryBadgeChip(
+                        label: isLocal
+                            ? _progress(track)
+                            : '★ ${track.scoreLabel ?? "?"}',
+                      ),
+                    ),
+                  ],
+                ),
               ),
+              BottomTextWidget(
+                fontSize: context.shiori.text.meta.fontSize,
+                text: track.title!,
+                isLoading: true,
+                textColor: context.shiori.color.fg,
+                isComfortableGrid: true,
+              ),
+            ],
+          ),
+        ),
+        Container(
+          width: 110,
+          height: 150,
+          // Already in the library: a light veil and a label, so the
+          // cover stays recognisable.
+          color: hasData ? inLibraryVeil : null,
+        ),
+        if (hasData)
+          PositionedDirectional(
+            top: ShioriSpace.s4,
+            start: ShioriSpace.s4,
+            child: const InLibraryBadge(),
+          ),
+        // Above the cover so the focus highlight shows on a TV and
+        // Enter opens it.
+        Positioned.fill(
+          child: Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(ShioriShape.cover),
+              onTap: () => isLocal
+                  ? context.push('/manga-reader/detail', extra: track.mediaId)
+                  : _showCard(context, libraryTrack?.mangaId),
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 

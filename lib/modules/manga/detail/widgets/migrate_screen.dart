@@ -284,6 +284,8 @@ class _MigrationSourceSearchScreenState
         if (found != null && found.isNotEmpty)
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
+            // With the 10 points around a cover, 16 from the edge.
+            padding: const EdgeInsets.symmetric(horizontal: 6),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

@@ -98,7 +98,11 @@ class _TrackerSectionScreenState extends State<TrackerSectionScreen> {
                       if (_tracks.isNotEmpty) {
                         return SingleChildScrollView(
                           scrollDirection: Axis.horizontal,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: ShioriSpace.s16,
+                          ),
                           child: Row(
+                            spacing: ShioriSpace.s12,
                             children: [
                               for (final track in _tracks)
                                 TrackerLibraryImageCard(
