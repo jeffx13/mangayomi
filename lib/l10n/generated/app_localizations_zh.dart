@@ -2170,7 +2170,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chapter_completed => '章节完成';
 
   @override
-  String get continue_to_next_chapter => '继续滚动阅读下一章';
+  String get continue_to_next_chapter => '继续往后翻，阅读下一章';
 
   @override
   String get no_next_chapter => '没有下一章';
@@ -2191,7 +2191,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get enable_hardware_accel => '硬件加速';
 
   @override
-  String get enable_hardware_accel_info => '如果遇到错误或崩溃，请打开/关闭';
+  String get enable_hardware_accel_info => '视频卡顿、花屏或崩溃时，可以切换此项';
 
   @override
   String get track_library_navigate => '转到现有本地条目';
@@ -2245,7 +2245,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mpv_redownload => '重新下载 mpv 配置文件';
 
   @override
-  String get mpv_redownload_info => '用新配置文件替换旧配置文件！';
+  String get mpv_redownload_info => '用新的配置文件替换旧的';
 
   @override
   String get mpv_download => '需要 MPV 配置文件！\n现在下载？';
@@ -2264,7 +2264,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get custom_buttons => '自定义按钮';
 
   @override
-  String get custom_buttons_info => '使用自定义按钮执行 lua 代码，请只添加可信的代码';
+  String get custom_buttons_info => '使用自定义按钮执行 Lua 代码，请只添加可信的代码';
 
   @override
   String get custom_buttons_edit => '编辑自定义按钮';
@@ -2285,16 +2285,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get custom_buttons_text_req => '按钮文本必填';
 
   @override
-  String get custom_buttons_js_code => 'lua 代码';
+  String get custom_buttons_js_code => 'Lua 代码';
 
   @override
-  String get custom_buttons_js_code_req => 'lua 代码必填';
+  String get custom_buttons_js_code_req => 'Lua 代码必填';
 
   @override
-  String get custom_buttons_js_code_long => 'lua 代码（长按时）';
+  String get custom_buttons_js_code_long => 'Lua 代码（长按时）';
 
   @override
-  String get custom_buttons_startup => 'lua 代码（启动时）';
+  String get custom_buttons_startup => 'Lua 代码（启动时）';
 
   @override
   String get custom_buttons_add_warning =>
@@ -2568,11 +2568,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get video_list_empty => '视频列表为空';
-
-  @override
-  String playback_speed_multiplier(Object value) {
-    return '${value}x';
-  }
 
   @override
   String could_not_launch_url(Object url) {

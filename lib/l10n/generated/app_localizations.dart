@@ -2838,7 +2838,7 @@ abstract class AppLocalizations {
   /// No description provided for @login.
   ///
   /// In en, this message translates to:
-  /// **'Login'**
+  /// **'Log in'**
   String get login;
 
   /// No description provided for @login_into.
@@ -3906,7 +3906,7 @@ abstract class AppLocalizations {
   /// No description provided for @empty_extensions_repo.
   ///
   /// In en, this message translates to:
-  /// **'You don\'t have any repository urls here. Click on the plus button to add one!'**
+  /// **'You don\'t have any repositories yet'**
   String get empty_extensions_repo;
 
   /// No description provided for @add_extensions_repo.
@@ -4098,7 +4098,7 @@ abstract class AppLocalizations {
   /// No description provided for @continue_to_next_chapter.
   ///
   /// In en, this message translates to:
-  /// **'Continue scrolling to read the next chapter'**
+  /// **'Keep going to read the next chapter'**
   String get continue_to_next_chapter;
 
   /// No description provided for @no_next_chapter.
@@ -4140,7 +4140,7 @@ abstract class AppLocalizations {
   /// No description provided for @enable_hardware_accel_info.
   ///
   /// In en, this message translates to:
-  /// **'Turn it on/off if you are experiencing bugs or crashes'**
+  /// **'Switch it if videos stutter, show glitches or crash'**
   String get enable_hardware_accel_info;
 
   /// No description provided for @track_library_navigate.
@@ -4248,7 +4248,7 @@ abstract class AppLocalizations {
   /// No description provided for @mpv_redownload_info.
   ///
   /// In en, this message translates to:
-  /// **'Replaces old config files with new one!'**
+  /// **'Replaces the old config files with new ones'**
   String get mpv_redownload_info;
 
   /// No description provided for @mpv_download.
@@ -4284,7 +4284,7 @@ abstract class AppLocalizations {
   /// No description provided for @custom_buttons_info.
   ///
   /// In en, this message translates to:
-  /// **'Execute lua code with custom buttons. Only add code you trust'**
+  /// **'Execute Lua code with custom buttons. Only add code you trust'**
   String get custom_buttons_info;
 
   /// No description provided for @custom_buttons_edit.
@@ -4326,25 +4326,25 @@ abstract class AppLocalizations {
   /// No description provided for @custom_buttons_js_code.
   ///
   /// In en, this message translates to:
-  /// **'lua code'**
+  /// **'Lua code'**
   String get custom_buttons_js_code;
 
   /// No description provided for @custom_buttons_js_code_req.
   ///
   /// In en, this message translates to:
-  /// **'lua code required'**
+  /// **'Lua code required'**
   String get custom_buttons_js_code_req;
 
   /// No description provided for @custom_buttons_js_code_long.
   ///
   /// In en, this message translates to:
-  /// **'lua code (on long press)'**
+  /// **'Lua code (on long press)'**
   String get custom_buttons_js_code_long;
 
   /// No description provided for @custom_buttons_startup.
   ///
   /// In en, this message translates to:
-  /// **'lua code (on startup)'**
+  /// **'Lua code (on startup)'**
   String get custom_buttons_startup;
 
   /// No description provided for @custom_buttons_add_warning.
@@ -4808,12 +4808,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Video list is empty'**
   String get video_list_empty;
-
-  /// No description provided for @playback_speed_multiplier.
-  ///
-  /// In en, this message translates to:
-  /// **'x{value}'**
-  String playback_speed_multiplier(Object value);
 
   /// No description provided for @could_not_launch_url.
   ///

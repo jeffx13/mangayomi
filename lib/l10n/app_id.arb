@@ -465,7 +465,7 @@
   "anime_extensions_repo": "Repositori ekstensi anime",
   "novel_extensions_repo": "Repositori ekstensi novel",
   "undefined": "Tidak terdefinisi",
-  "empty_extensions_repo": "Anda tidak memiliki URL repositori di sini. Klik tombol tambah untuk menambahkan satu!",
+  "empty_extensions_repo": "Anda tidak memiliki URL repositori di sini",
   "add_extensions_repo": "Tambahkan URL repositori",
   "remove_extensions_repo": "Hapus URL repositori",
   "manage_manga_repo_urls": "Kelola URL repositori manga",
@@ -977,7 +977,6 @@
   "cloudflare_resolution_webview_server_start_failed": "Gagal memulai server webview Cloudflare.",
   "tracker_token_expired": "Token {tracker} kedaluwarsa",
   "video_list_empty": "Daftar video kosong",
-  "playback_speed_multiplier": "x{value}",
   "could_not_launch_url": "Tidak dapat membuka {url}",
   "start_server_on_launch": "Mulai server saat aplikasi dibuka",
   "runtime_status": "Status runtime",
@@ -1135,11 +1134,6 @@
   "@tracker_token_expired": {
     "placeholders": {
       "tracker": {}
-    }
-  },
-  "@playback_speed_multiplier": {
-    "placeholders": {
-      "value": {}
     }
   },
   "@could_not_launch_url": {

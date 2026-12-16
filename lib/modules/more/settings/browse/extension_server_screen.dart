@@ -97,13 +97,7 @@ class _ExtensionServerScreenState extends ConsumerState<ExtensionServerScreen> {
     ].join(' ');
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          _showExtensionServerSection
-              ? l10n.android_proxy_server_mihon
-              : l10n.android_proxy_server,
-        ),
-      ),
+      appBar: AppBar(title: Text(l10n.android_proxy_server_mihon)),
       body: ListView(
         padding: EdgeInsets.only(bottom: ShioriSpace.s24)
             .add(pageInsets(context)),

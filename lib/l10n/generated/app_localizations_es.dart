@@ -2150,7 +2150,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get empty_extensions_repo =>
-      'No tienes ninguna URL de repositorio aquí. ¡Haz clic en el botón más para agregar una!';
+      'No tienes ninguna URL de repositorio aquí';
 
   @override
   String get add_extensions_repo => 'Agregar URL del repositorio';
@@ -2679,11 +2679,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get video_list_empty => 'La lista de vídeos está vacía';
-
-  @override
-  String playback_speed_multiplier(Object value) {
-    return 'x$value';
-  }
 
   @override
   String could_not_launch_url(Object url) {
@@ -8765,7 +8760,7 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
 
   @override
   String get empty_extensions_repo =>
-      'No tienes ninguna URL de repositorio aquí. ¡Haz clic en el botón más para agregar una!';
+      'No tienes ninguna URL de repositorio aquí';
 
   @override
   String get add_extensions_repo => 'Agregar URL del repositorio';
@@ -9211,11 +9206,6 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
 
   @override
   String get video_list_empty => 'La lista de vídeos está vacía';
-
-  @override
-  String playback_speed_multiplier(Object value) {
-    return 'x$value';
-  }
 
   @override
   String could_not_launch_url(Object url) {

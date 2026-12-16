@@ -2130,8 +2130,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get undefined => 'अपरिभाषित';
 
   @override
-  String get empty_extensions_repo =>
-      'यहां आपके पास कोई रिपोजिटरी URL नहीं है। एक जोड़ने के लिए प्लस बटन पर क्लिक करें!';
+  String get empty_extensions_repo => 'यहां आपके पास कोई रिपोजिटरी URL नहीं है';
 
   @override
   String get add_extensions_repo => 'रेपो URL जोड़ें';
@@ -2649,11 +2648,6 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get video_list_empty => 'वीडियो सूची खाली है';
-
-  @override
-  String playback_speed_multiplier(Object value) {
-    return 'x$value';
-  }
 
   @override
   String could_not_launch_url(Object url) {

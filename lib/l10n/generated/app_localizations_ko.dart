@@ -2095,7 +2095,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get undefined => '정의되지 않음';
 
   @override
-  String get empty_extensions_repo => '여기에 저장소 URL이 없습니다. 플러스 버튼을 눌러 추가하세요!';
+  String get empty_extensions_repo => '아직 저장소가 없습니다';
 
   @override
   String get add_extensions_repo => '저장소 URL 추가';
@@ -2195,7 +2195,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get chapter_completed => '화 완료됨';
 
   @override
-  String get continue_to_next_chapter => '계속 스크롤하여 다음 화 읽기';
+  String get continue_to_next_chapter => '계속 넘기면 다음 화를 읽을 수 있습니다';
 
   @override
   String get no_next_chapter => '다음 화 없음';
@@ -2216,7 +2216,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get enable_hardware_accel => '하드웨어 가속';
 
   @override
-  String get enable_hardware_accel_info => '버그나 충돌이 발생하는 경우 켜거나 끄세요.';
+  String get enable_hardware_accel_info => '영상이 끊기거나 깨지거나 앱이 종료되면 바꿔 보세요';
 
   @override
   String get track_library_navigate => '기존 로컬 항목으로 이동';
@@ -2272,7 +2272,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get mpv_redownload => 'mpv 설정 파일 다시 다운로드';
 
   @override
-  String get mpv_redownload_info => '이전 설정 파일을 새 것으로 교체합니다!';
+  String get mpv_redownload_info => '이전 설정 파일을 새 파일로 교체합니다';
 
   @override
   String get mpv_download => 'MPV 설정 파일이 필요합니다!\n지금 다운로드하시겠습니까?';
@@ -2291,7 +2291,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get custom_buttons => '사용자 정의 버튼';
 
   @override
-  String get custom_buttons_info => '사용자 정의 버튼으로 lua 코드 실행. 신뢰하는 코드만 추가하세요';
+  String get custom_buttons_info => '사용자 정의 버튼으로 Lua 코드 실행. 신뢰하는 코드만 추가하세요';
 
   @override
   String get custom_buttons_edit => '사용자 정의 버튼 편집';
@@ -2312,16 +2312,16 @@ class AppLocalizationsKo extends AppLocalizations {
   String get custom_buttons_text_req => '버튼 텍스트가 필요합니다';
 
   @override
-  String get custom_buttons_js_code => 'lua 코드';
+  String get custom_buttons_js_code => 'Lua 코드';
 
   @override
-  String get custom_buttons_js_code_req => 'lua 코드가 필요합니다';
+  String get custom_buttons_js_code_req => 'Lua 코드가 필요합니다';
 
   @override
-  String get custom_buttons_js_code_long => 'lua 코드 (길게 누를 때)';
+  String get custom_buttons_js_code_long => 'Lua 코드 (길게 누를 때)';
 
   @override
-  String get custom_buttons_startup => 'lua 코드 (시작 시)';
+  String get custom_buttons_startup => 'Lua 코드 (시작 시)';
 
   @override
   String get custom_buttons_add_warning =>
@@ -2600,11 +2600,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get video_list_empty => '비디오 목록이 비어 있습니다';
-
-  @override
-  String playback_speed_multiplier(Object value) {
-    return 'x$value';
-  }
 
   @override
   String could_not_launch_url(Object url) {

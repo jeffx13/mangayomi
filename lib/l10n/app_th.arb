@@ -468,7 +468,7 @@
   "anime_extensions_repo": "ที่เก็บส่วนขยายอนิเมะ",
   "novel_extensions_repo": "ที่เก็บส่วนขยายโนเวล",
   "undefined": "ไม่ได้กำหนด",
-  "empty_extensions_repo": "คุณไม่มี URL ที่เก็บข้อมูลที่นี่ คลิกปุ่มเพิ่มเพื่อเพิ่ม!",
+  "empty_extensions_repo": "คุณไม่มี URL ที่เก็บข้อมูลที่นี่",
   "add_extensions_repo": "เพิ่ม URL ที่เก็บข้อมูล",
   "remove_extensions_repo": "ลบ URL ที่เก็บข้อมูล",
   "manage_manga_repo_urls": "จัดการ URL ที่เก็บมังงะ",
@@ -856,7 +856,6 @@
   "cloudflare_resolution_webview_server_start_failed": "ไม่สามารถเริ่มเซิร์ฟเวอร์แก้ปัญหา Cloudflare ได้",
   "tracker_token_expired": "โทเค็น {tracker} หมดอายุ",
   "video_list_empty": "รายการวิดีโอว่างเปล่า",
-  "playback_speed_multiplier": "x{value}",
   "could_not_launch_url": "ไม่สามารถเปิด {url} ได้",
   "start_server_on_launch": "เริ่มเซิร์ฟเวอร์เมื่อเปิดแอป",
   "runtime_status": "สถานะการทำงาน",
@@ -1138,11 +1137,6 @@
   "@tracker_token_expired": {
     "placeholders": {
       "tracker": {}
-    }
-  },
-  "@playback_speed_multiplier": {
-    "placeholders": {
-      "value": {}
     }
   },
   "@could_not_launch_url": {

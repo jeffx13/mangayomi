@@ -175,9 +175,9 @@ class _ReadingSummary extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final summary = ref.watch(readingSummaryProvider).asData?.value;
-    if (summary == null) return const SizedBox.shrink();
-    final (:series, :read, :watched, :seconds) = summary;
+    final summary = ref.watch(readingSummaryProvider);
+    final (:series, :read, :watched, :seconds) =
+        summary.value ?? (series: 0, read: 0, watched: 0, seconds: 0);
     final l10n = context.l10n;
     final tokens = context.shiori;
     final (doneLabel, timeLabel) = watched == 0
@@ -190,49 +190,58 @@ class _ReadingSummary extends ConsumerWidget {
       ('${read + watched}', doneLabel),
       (durationText(l10n, seconds), timeLabel),
     ];
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        ShioriSpace.s16,
-        0,
-        ShioriSpace.s16,
-        ShioriSpace.s8,
-      ),
-      child: Row(
-        spacing: ShioriSpace.s8,
-        children: [
-          for (final (value, label) in stats)
-            Expanded(
-              child: Material(
-                color: tokens.color.ink2,
-                borderRadius: BorderRadius.circular(ShioriShape.card),
-                clipBehavior: Clip.antiAlias,
-                child: InkWell(
-                  onTap: () => context.push('/statistics'),
-                  child: Padding(
-                    padding: const EdgeInsets.all(ShioriSpace.s12),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          value,
-                          style: tokens.text.seriesTitle.copyWith(
-                            color: tokens.color.fg,
-                            fontFeatures: const [FontFeature.tabularFigures()],
+    // Its room is kept while it counts, or the list below would jump.
+    return Visibility(
+      visible: summary.hasValue,
+      maintainSize: true,
+      maintainAnimation: true,
+      maintainState: true,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          ShioriSpace.s16,
+          0,
+          ShioriSpace.s16,
+          ShioriSpace.s8,
+        ),
+        child: Row(
+          spacing: ShioriSpace.s8,
+          children: [
+            for (final (value, label) in stats)
+              Expanded(
+                child: Material(
+                  color: tokens.color.ink2,
+                  borderRadius: BorderRadius.circular(ShioriShape.card),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: () => context.push('/statistics'),
+                    child: Padding(
+                      padding: const EdgeInsets.all(ShioriSpace.s12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            value,
+                            style: tokens.text.seriesTitle.copyWith(
+                              color: tokens.color.fg,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
                           ),
-                        ),
-                        Text(
-                          label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: tokens.caption,
-                        ),
-                      ],
+                          Text(
+                            label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: tokens.caption,
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }

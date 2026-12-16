@@ -467,7 +467,7 @@
   "anime_extensions_repo": "مستودع إضافات الأنمي",
   "novel_extensions_repo": "مستودع إضافات الروايات",
   "undefined": "غير محدد",
-  "empty_extensions_repo": "ليس لديك أي عناوين URL للمستودع هنا. انقر على زر الإضافة لإضافة واحد!",
+  "empty_extensions_repo": "ليس لديك أي عناوين URL للمستودع هنا",
   "add_extensions_repo": "إضافة عنوان URL للمستودع",
   "remove_extensions_repo": "إزالة عنوان URL للمستودع",
   "manage_manga_repo_urls": "إدارة عناوين URL لمستودع المانجا",
@@ -1009,7 +1009,6 @@
   "cloudflare_resolution_webview_server_start_failed": "تعذر بدء خادم حل Cloudflare.",
   "tracker_token_expired": "انتهت صلاحية رمز {tracker}",
   "video_list_empty": "قائمة الفيديو فارغة",
-  "playback_speed_multiplier": "x{value}",
   "could_not_launch_url": "تعذر فتح {url}",
   "start_server_on_launch": "تشغيل الخادم عند بدء التطبيق",
   "runtime_status": "حالة التشغيل",
@@ -1167,11 +1166,6 @@
   "@tracker_token_expired": {
     "placeholders": {
       "tracker": {}
-    }
-  },
-  "@playback_speed_multiplier": {
-    "placeholders": {
-      "value": {}
     }
   },
   "@could_not_launch_url": {

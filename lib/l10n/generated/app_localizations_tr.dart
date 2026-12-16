@@ -2136,8 +2136,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get undefined => 'Tanımsız';
 
   @override
-  String get empty_extensions_repo =>
-      'Burada hiçbir depo URL\'si yok. Bir tane eklemek için artı düğmesine tıklayın!';
+  String get empty_extensions_repo => 'Burada hiçbir depo URL\'si yok';
 
   @override
   String get add_extensions_repo => 'Depo URL\'si ekle';
@@ -2656,11 +2655,6 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get video_list_empty => 'Video listesi boş';
-
-  @override
-  String playback_speed_multiplier(Object value) {
-    return 'x$value';
-  }
 
   @override
   String could_not_launch_url(Object url) {

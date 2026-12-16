@@ -2131,7 +2131,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get empty_extensions_repo =>
-      'Anda tidak memiliki URL repositori di sini. Klik tombol tambah untuk menambahkan satu!';
+      'Anda tidak memiliki URL repositori di sini';
 
   @override
   String get add_extensions_repo => 'Tambahkan URL repositori';
@@ -2653,11 +2653,6 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get video_list_empty => 'Daftar video kosong';
-
-  @override
-  String playback_speed_multiplier(Object value) {
-    return 'x$value';
-  }
 
   @override
   String could_not_launch_url(Object url) {

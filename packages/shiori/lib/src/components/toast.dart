@@ -152,7 +152,8 @@ class ShioriToastCard extends StatelessWidget {
               showIcon ? ShioriSpace.s16 : ShioriSpace.s8,
               ShioriSpace.s12,
               ShioriSpace.s16,
-              ShioriSpace.s12,
+              // An action's button has that much room of its own below it.
+              actions.isEmpty ? ShioriSpace.s12 : 0,
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,

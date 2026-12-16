@@ -465,7 +465,7 @@
   "anime_extensions_repo": "Репозиторий расширений аниме",
   "novel_extensions_repo": "Репозиторий расширений новелл",
   "undefined": "Не определено",
-  "empty_extensions_repo": "У вас здесь нет URL-адресов репозитория. Нажмите кнопку добавления, чтобы добавить один!",
+  "empty_extensions_repo": "У вас здесь нет URL-адресов репозитория",
   "add_extensions_repo": "Добавить URL репозитория",
   "remove_extensions_repo": "Удалить URL репозитория",
   "manage_manga_repo_urls": "Управление URL-адресами репозитория манги",
@@ -1007,7 +1007,6 @@
   "cloudflare_resolution_webview_server_start_failed": "Не удалось запустить сервер разрешения Cloudflare.",
   "tracker_token_expired": "Срок действия токена {tracker} истек",
   "video_list_empty": "Список видео пуст",
-  "playback_speed_multiplier": "x{value}",
   "could_not_launch_url": "Не удалось открыть {url}",
   "start_server_on_launch": "Запускать сервер при старте",
   "runtime_status": "Состояние среды",
@@ -1165,11 +1164,6 @@
   "@tracker_token_expired": {
     "placeholders": {
       "tracker": {}
-    }
-  },
-  "@playback_speed_multiplier": {
-    "placeholders": {
-      "value": {}
     }
   },
   "@could_not_launch_url": {

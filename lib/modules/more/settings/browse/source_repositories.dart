@@ -198,11 +198,14 @@ class _SourceRepositoriesState extends ConsumerState<SourceRepositories> {
                 );
               },
             ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _showAddRepoDialog(context),
-        icon: const Icon(Symbols.add_rounded),
-        label: Text(l10n.add),
-      ),
+      // Empty, the page has its own button for it.
+      floatingActionButton: repositories.isEmpty
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: () => _showAddRepoDialog(context),
+              icon: const Icon(Symbols.add_rounded),
+              label: Text(l10n.add),
+            ),
     );
   }
 

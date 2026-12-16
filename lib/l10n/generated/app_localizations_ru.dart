@@ -2150,8 +2150,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get undefined => 'Не определено';
 
   @override
-  String get empty_extensions_repo =>
-      'У вас здесь нет URL-адресов репозитория. Нажмите кнопку добавления, чтобы добавить один!';
+  String get empty_extensions_repo => 'У вас здесь нет URL-адресов репозитория';
 
   @override
   String get add_extensions_repo => 'Добавить URL репозитория';
@@ -2680,11 +2679,6 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get video_list_empty => 'Список видео пуст';
-
-  @override
-  String playback_speed_multiplier(Object value) {
-    return 'x$value';
-  }
 
   @override
   String could_not_launch_url(Object url) {

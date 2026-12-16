@@ -1,5 +1,8 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mangayomi/providers/browse_state_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
+import 'package:mangayomi/utils/error_toast.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:shiori/shiori.dart';
 
@@ -12,7 +15,7 @@ import 'package:shiori/shiori.dart';
 ///
 /// Every colour here comes from the theme, because the palette is chosen at
 /// runtime and any fixed colour would be wrong on somebody else's scheme.
-class ErrorState extends StatelessWidget {
+class ErrorState extends ConsumerWidget {
   const ErrorState({
     super.key,
     this.message,
@@ -28,7 +31,8 @@ class ErrorState extends StatelessWidget {
   /// Human readable line. Falls back to a generic message when null.
   final String? message;
 
-  /// Technical cause, kept for bug reports but visually demoted. Nothing is
+  /// Technical cause, kept for bug reports but visually demoted: its first
+  /// line, and the stack trace after it in developer mode only. Nothing is
   /// rendered for it when null or empty.
   final String? detail;
 
@@ -52,11 +56,15 @@ class ErrorState extends StatelessWidget {
   final VoidCallback? onSecondary;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final tokens = context.shiori;
     final c = tokens.color;
-    final detailText = detail?.trim();
+    final detailText = switch (detail?.trim()) {
+      null || '' => null,
+      final text when ref.watch(developerModeStateProvider) => text,
+      final text => errorToastMessage(text),
+    };
     final circle = tokens.scaled(compact ? 56 : 72);
 
     return Center(
@@ -90,7 +98,7 @@ class ErrorState extends StatelessWidget {
               textAlign: TextAlign.center,
               style: tokens.text.section.copyWith(color: c.fg),
             ),
-            if (detailText != null && detailText.isNotEmpty) ...[
+            if (detailText != null) ...[
               const SizedBox(height: ShioriSpace.s8),
               ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 520),

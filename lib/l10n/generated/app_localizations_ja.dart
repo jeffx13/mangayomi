@@ -2090,7 +2090,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get undefined => '未定義';
 
   @override
-  String get empty_extensions_repo => 'リポジトリURLがありません。追加するにはプラスボタンをクリックしてください！';
+  String get empty_extensions_repo => 'リポジトリがまだありません';
 
   @override
   String get add_extensions_repo => 'リポジトリURLを追加';
@@ -2190,7 +2190,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get chapter_completed => 'チャプター完了';
 
   @override
-  String get continue_to_next_chapter => '次のチャプターを読むにはスクロールを続けてください';
+  String get continue_to_next_chapter => 'そのまま進むと次のチャプターを読めます';
 
   @override
   String get no_next_chapter => '次のチャプターはありません';
@@ -2211,7 +2211,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get enable_hardware_accel => 'ハードウェアアクセラレーション';
 
   @override
-  String get enable_hardware_accel_info => 'バグやクラッシュが発生している場合はオン/オフを切り替えてください';
+  String get enable_hardware_accel_info => '動画がカクつく、乱れる、クラッシュするときに切り替えてください';
 
   @override
   String get track_library_navigate => '既存のローカルエントリに移動';
@@ -2267,7 +2267,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get mpv_redownload => 'mpv設定ファイルを再ダウンロード';
 
   @override
-  String get mpv_redownload_info => '古い設定ファイルを新しいものに置き換えます！';
+  String get mpv_redownload_info => '古い設定ファイルを新しいものに置き換えます';
 
   @override
   String get mpv_download => 'MPV設定ファイルが必要です！\n今すぐダウンロードしますか？';
@@ -2596,11 +2596,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get video_list_empty => '動画リストが空です';
-
-  @override
-  String playback_speed_multiplier(Object value) {
-    return 'x$value';
-  }
 
   @override
   String could_not_launch_url(Object url) {

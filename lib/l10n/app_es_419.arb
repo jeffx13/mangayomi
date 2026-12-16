@@ -747,7 +747,7 @@
   "anime_extensions_repo": "Repositorio de extensiones de anime",
   "novel_extensions_repo": "Repositorio de extensiones de novelas",
   "undefined": "Indefinido",
-  "empty_extensions_repo": "No tienes ninguna URL de repositorio aquí. ¡Haz clic en el botón más para agregar una!",
+  "empty_extensions_repo": "No tienes ninguna URL de repositorio aquí",
   "add_extensions_repo": "Agregar URL del repositorio",
   "remove_extensions_repo": "Eliminar URL del repositorio",
   "manage_manga_repo_urls": "Gestionar URLs del repositorio de manga",
@@ -1257,7 +1257,6 @@
   "cloudflare_resolution_webview_server_start_failed": "No se pudo iniciar el servidor Webview de resolución de Cloudflare.",
   "tracker_token_expired": "Token de {tracker} expirado",
   "video_list_empty": "La lista de vídeos está vacía",
-  "playback_speed_multiplier": "x{value}",
   "could_not_launch_url": "No se pudo abrir {url}",
   "start_server_on_launch": "Iniciar servidor al arrancar",
   "runtime_status": "Estado de ejecución",
@@ -1410,11 +1409,6 @@
   "@tracker_token_expired": {
     "placeholders": {
       "tracker": {}
-    }
-  },
-  "@playback_speed_multiplier": {
-    "placeholders": {
-      "value": {}
     }
   },
   "@could_not_launch_url": {

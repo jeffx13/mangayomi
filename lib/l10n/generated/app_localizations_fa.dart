@@ -2138,8 +2138,7 @@ class AppLocalizationsFa extends AppLocalizations {
   String get undefined => 'تعریف‌نشده';
 
   @override
-  String get empty_extensions_repo =>
-      'شما هیچ نشانی URL مخزنی در اینجا ندارید. برای افزودن یکی، روی دکمه به‌علاوه ضربه بزنید!';
+  String get empty_extensions_repo => 'شما هیچ نشانی URL مخزنی در اینجا ندارید';
 
   @override
   String get add_extensions_repo => 'افزودن نشانی URL مخزن';
@@ -2658,11 +2657,6 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get video_list_empty => 'فهرست ویدیوها خالی است';
-
-  @override
-  String playback_speed_multiplier(Object value) {
-    return 'x$value';
-  }
 
   @override
   String could_not_launch_url(Object url) {

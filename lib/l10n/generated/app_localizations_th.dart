@@ -2126,8 +2126,7 @@ class AppLocalizationsTh extends AppLocalizations {
   String get undefined => 'ไม่ได้กำหนด';
 
   @override
-  String get empty_extensions_repo =>
-      'คุณไม่มี URL ที่เก็บข้อมูลที่นี่ คลิกปุ่มเพิ่มเพื่อเพิ่ม!';
+  String get empty_extensions_repo => 'คุณไม่มี URL ที่เก็บข้อมูลที่นี่';
 
   @override
   String get add_extensions_repo => 'เพิ่ม URL ที่เก็บข้อมูล';
@@ -2642,11 +2641,6 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get video_list_empty => 'รายการวิดีโอว่างเปล่า';
-
-  @override
-  String playback_speed_multiplier(Object value) {
-    return 'x$value';
-  }
 
   @override
   String could_not_launch_url(Object url) {

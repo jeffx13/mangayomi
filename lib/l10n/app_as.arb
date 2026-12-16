@@ -485,7 +485,7 @@
   "android_proxy_server": "Android প্ৰক্সি চাৰ্ভাৰ (M-Extension-Server)",
   "get_sync_server": "সিংক চাৰ্ভাৰ ইয়াত প্ৰাপ্ত কৰক",
   "undefined": "অপৰিভাষিত",
-  "empty_extensions_repo": "আপোনাৰ ইয়াত কোনো ৰিপজিটৰী URL নাই। এটা যোগ কৰিবলৈ প্লাছ বুটামত ক্লিক কৰক!",
+  "empty_extensions_repo": "আপোনাৰ ইয়াত কোনো ৰিপজিটৰী URL নাই",
   "add_extensions_repo": "ৰিপ' URL যোগ কৰক",
   "remove_extensions_repo": "ৰিপ' URL আঁতৰাওক",
   "manage_manga_repo_urls": "মাংগা ৰিপ' URL পৰিচালনা কৰক",
@@ -977,7 +977,6 @@
   "cloudflare_resolution_webview_server_start_failed": "Cloudflare সমাধান চাৰ্ভাৰ আৰম্ভ নহ'ল।",
   "tracker_token_expired": "{tracker} টোকেনৰ ম্যাদ উকলিল",
   "video_list_empty": "ভিডিঅ' তালিকা খালী",
-  "playback_speed_multiplier": "x{value}",
   "could_not_launch_url": "{url} খুলিব পৰা নগ'ল",
   "start_server_on_launch": "আৰম্ভণিতে চাৰ্ভাৰ চলাওক",
   "runtime_status": "ৰানটাইম স্থিতি",
@@ -1135,11 +1134,6 @@
   "@tracker_token_expired": {
     "placeholders": {
       "tracker": {}
-    }
-  },
-  "@playback_speed_multiplier": {
-    "placeholders": {
-      "value": {}
     }
   },
   "@could_not_launch_url": {

@@ -2128,8 +2128,7 @@ class AppLocalizationsAs extends AppLocalizations {
   String get undefined => 'অপৰিভাষিত';
 
   @override
-  String get empty_extensions_repo =>
-      'আপোনাৰ ইয়াত কোনো ৰিপজিটৰী URL নাই। এটা যোগ কৰিবলৈ প্লাছ বুটামত ক্লিক কৰক!';
+  String get empty_extensions_repo => 'আপোনাৰ ইয়াত কোনো ৰিপজিটৰী URL নাই';
 
   @override
   String get add_extensions_repo => 'ৰিপ\' URL যোগ কৰক';
@@ -2649,11 +2648,6 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String get video_list_empty => 'ভিডিঅ\' তালিকা খালী';
-
-  @override
-  String playback_speed_multiplier(Object value) {
-    return 'x$value';
-  }
 
   @override
   String could_not_launch_url(Object url) {

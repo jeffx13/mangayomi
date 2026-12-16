@@ -150,6 +150,18 @@ ThemeData _withTokens(
     dividerTheme: DividerThemeData(color: colors.hairline, thickness: 0.5),
     // In line with the rest of the page: Material insets a card by 4 points.
     cardTheme: theme.cardTheme.copyWith(margin: EdgeInsets.zero),
+    // A sheet opened without showShioriSheet looks like one opened with it.
+    bottomSheetTheme: theme.bottomSheetTheme.copyWith(
+      backgroundColor: colors.ink1,
+      modalBackgroundColor: colors.ink1,
+      dragHandleColor: colors.fg.withValues(alpha: Alphas.hairline * 2),
+      dragHandleSize: const Size(36, ShioriSpace.s4),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(ShioriShape.sheet),
+        ),
+      ),
+    ),
     // App bars title a screen in the section size: the screen's own large
     // title, where it has one, is set in the content.
     appBarTheme: theme.appBarTheme.copyWith(

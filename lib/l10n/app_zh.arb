@@ -570,14 +570,14 @@
   "extension_notes": "备注：{notes}",
   "end_of_chapter": "章节结束",
   "chapter_completed": "章节完成",
-  "continue_to_next_chapter": "继续滚动阅读下一章",
+  "continue_to_next_chapter": "继续往后翻，阅读下一章",
   "no_next_chapter": "没有下一章",
   "nothing_to_resume": "还没有可继续的内容",
   "you_have_finished_reading": "您已读完",
   "return_to_the_list_of_chapters": "返回章节列表",
   "hwdec": "硬件解码器",
   "enable_hardware_accel": "硬件加速",
-  "enable_hardware_accel_info": "如果遇到错误或崩溃，请打开/关闭",
+  "enable_hardware_accel_info": "视频卡顿、花屏或崩溃时，可以切换此项",
   "track_library_navigate": "转到现有本地条目",
   "track_library_add": "添加到本地库",
   "track_library_add_confirm": "将跟踪项目添加到本地库",
@@ -598,23 +598,23 @@
   "custom_buttons_need_mpv": "仅在此项开启时，自定义按钮才会运行。点按打开高级设置。",
   "mpv_info": "支持 mpv/scripts/ 下的 .js 脚本",
   "mpv_redownload": "重新下载 mpv 配置文件",
-  "mpv_redownload_info": "用新配置文件替换旧配置文件！",
+  "mpv_redownload_info": "用新的配置文件替换旧的",
   "mpv_download": "需要 MPV 配置文件！\n现在下载？",
   "mpv_reset_message": "这会用应用自带的文件替换 mpv.conf、input.conf、着色器和脚本，你对它们的修改将丢失。",
   "mpv_config_ready": "MPV 配置文件已就绪",
   "mpv_config_folder_failed": "无法打开 mpv 文件夹。请检查应用是否有存储权限。",
   "custom_buttons": "自定义按钮",
-  "custom_buttons_info": "使用自定义按钮执行 lua 代码，请只添加可信的代码",
+  "custom_buttons_info": "使用自定义按钮执行 Lua 代码，请只添加可信的代码",
   "custom_buttons_edit": "编辑自定义按钮",
   "custom_buttons_add": "添加自定义按钮",
   "custom_buttons_added": "已添加自定义按钮！",
   "custom_buttons_delete": "删除自定义按钮",
   "custom_buttons_text": "按钮文本",
   "custom_buttons_text_req": "按钮文本必填",
-  "custom_buttons_js_code": "lua 代码",
-  "custom_buttons_js_code_req": "lua 代码必填",
-  "custom_buttons_js_code_long": "lua 代码（长按时）",
-  "custom_buttons_startup": "lua 代码（启动时）",
+  "custom_buttons_js_code": "Lua 代码",
+  "custom_buttons_js_code_req": "Lua 代码必填",
+  "custom_buttons_js_code_long": "Lua 代码（长按时）",
+  "custom_buttons_startup": "Lua 代码（启动时）",
   "decoder": "解码器",
   "decoder_info": "硬件解码、像素格式、去色带",
   "enable_gpu_next": "启用 gpu-next（仅限 Android）",
@@ -1116,7 +1116,6 @@
   "cloudflare_verification_required": "需要 Cloudflare 验证（HTTP {code}）",
   "tracker_token_expired": "{tracker} 令牌已过期",
   "video_list_empty": "视频列表为空",
-  "playback_speed_multiplier": "{value}x",
   "could_not_launch_url": "无法打开 {url}",
   "start_server_on_launch": "启动时开启服务",
   "runtime_status": "运行状态",
@@ -1283,11 +1282,6 @@
   "@tracker_token_expired": {
     "placeholders": {
       "tracker": {}
-    }
-  },
-  "@playback_speed_multiplier": {
-    "placeholders": {
-      "value": {}
     }
   },
   "@could_not_launch_url": {

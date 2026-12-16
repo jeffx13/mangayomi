@@ -2151,8 +2151,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get undefined => 'Indéfini';
 
   @override
-  String get empty_extensions_repo =>
-      'Vous n\'avez aucune URL de dépôt ici. Cliquez sur le bouton plus pour en ajouter une !';
+  String get empty_extensions_repo => 'Vous n\'avez aucune URL de dépôt ici';
 
   @override
   String get add_extensions_repo => 'Ajouter une URL de dépôt';
@@ -2678,11 +2677,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get video_list_empty => 'La liste des vidéos est vide';
-
-  @override
-  String playback_speed_multiplier(Object value) {
-    return 'x$value';
-  }
 
   @override
   String could_not_launch_url(Object url) {

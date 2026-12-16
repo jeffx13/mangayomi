@@ -1581,7 +1581,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get move_series_to_bottom => 'Move series to bottom';
 
   @override
-  String get login => 'Login';
+  String get login => 'Log in';
 
   @override
   String login_into(Object tracker) {
@@ -2175,8 +2175,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get undefined => 'undefined';
 
   @override
-  String get empty_extensions_repo =>
-      'You don\'t have any repository urls here. Click on the plus button to add one!';
+  String get empty_extensions_repo => 'You don\'t have any repositories yet';
 
   @override
   String get add_extensions_repo => 'Add repo URL';
@@ -2279,8 +2278,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chapter_completed => 'Chapter completed';
 
   @override
-  String get continue_to_next_chapter =>
-      'Continue scrolling to read the next chapter';
+  String get continue_to_next_chapter => 'Keep going to read the next chapter';
 
   @override
   String get no_next_chapter => 'No next chapter';
@@ -2302,7 +2300,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get enable_hardware_accel_info =>
-      'Turn it on/off if you are experiencing bugs or crashes';
+      'Switch it if videos stutter, show glitches or crash';
 
   @override
   String get track_library_navigate => 'Go to existing local entry';
@@ -2361,7 +2359,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mpv_redownload => 'Redownload mpv config files';
 
   @override
-  String get mpv_redownload_info => 'Replaces old config files with new one!';
+  String get mpv_redownload_info =>
+      'Replaces the old config files with new ones';
 
   @override
   String get mpv_download => 'MPV config files are required!\nDownload now?';
@@ -2382,7 +2381,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get custom_buttons_info =>
-      'Execute lua code with custom buttons. Only add code you trust';
+      'Execute Lua code with custom buttons. Only add code you trust';
 
   @override
   String get custom_buttons_edit => 'Edit custom buttons';
@@ -2403,16 +2402,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get custom_buttons_text_req => 'Button text required';
 
   @override
-  String get custom_buttons_js_code => 'lua code';
+  String get custom_buttons_js_code => 'Lua code';
 
   @override
-  String get custom_buttons_js_code_req => 'lua code required';
+  String get custom_buttons_js_code_req => 'Lua code required';
 
   @override
-  String get custom_buttons_js_code_long => 'lua code (on long press)';
+  String get custom_buttons_js_code_long => 'Lua code (on long press)';
 
   @override
-  String get custom_buttons_startup => 'lua code (on startup)';
+  String get custom_buttons_startup => 'Lua code (on startup)';
 
   @override
   String get custom_buttons_add_warning =>
@@ -2693,11 +2692,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get video_list_empty => 'Video list is empty';
-
-  @override
-  String playback_speed_multiplier(Object value) {
-    return 'x$value';
-  }
 
   @override
   String could_not_launch_url(Object url) {

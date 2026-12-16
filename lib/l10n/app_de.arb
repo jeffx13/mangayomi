@@ -679,7 +679,7 @@
   "sources_settings": "Quellen-Einstellungen",
   "include_sensitive_settings": "Sensible Einstellungen einbeziehen (z. B. Tracker-Login-Tokens)",
   "create": "Erstellen",
-  "empty_extensions_repo": "Du hast derzeit keinen Repository-Link hier. Klicke auf das Plus-Symbol, um einen hinzuzufügen!",
+  "empty_extensions_repo": "Du hast derzeit keinen Repository-Link hier",
   "add_extensions_repo": "Repository-Link hinzufügen",
   "remove_extensions_repo": "Repository-Link entfernen",
   "manage_manga_repo_url": "Verwalte Repository-Links für Manga",
@@ -980,7 +980,6 @@
   "cloudflare_resolution_webview_server_start_failed": "Cloudflare Resolution Webview Server konnte nicht gestartet werden.",
   "tracker_token_expired": "{tracker}-Token abgelaufen",
   "video_list_empty": "Videoliste ist leer",
-  "playback_speed_multiplier": "x{value}",
   "could_not_launch_url": "{url} konnte nicht geöffnet werden",
   "start_server_on_launch": "Server beim Start starten",
   "runtime_status": "Laufzeitstatus",
@@ -1138,11 +1137,6 @@
   "@tracker_token_expired": {
     "placeholders": {
       "tracker": {}
-    }
-  },
-  "@playback_speed_multiplier": {
-    "placeholders": {
-      "value": {}
     }
   },
   "@could_not_launch_url": {

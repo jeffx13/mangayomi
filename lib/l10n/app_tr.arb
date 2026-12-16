@@ -465,7 +465,7 @@
   "anime_extensions_repo": "Anime uzantıları deposu",
   "novel_extensions_repo": "Roman uzantıları deposu",
   "undefined": "Tanımsız",
-  "empty_extensions_repo": "Burada hiçbir depo URL'si yok. Bir tane eklemek için artı düğmesine tıklayın!",
+  "empty_extensions_repo": "Burada hiçbir depo URL'si yok",
   "add_extensions_repo": "Depo URL'si ekle",
   "remove_extensions_repo": "Depo URL'sini kaldır",
   "manage_manga_repo_urls": "Manga depo URL'lerini yönet",
@@ -977,7 +977,6 @@
   "cloudflare_resolution_webview_server_start_failed": "Cloudflare çözüm sunucusu başlatılamadı.",
   "tracker_token_expired": "{tracker} belirtecinin süresi doldu",
   "video_list_empty": "Video listesi boş",
-  "playback_speed_multiplier": "x{value}",
   "could_not_launch_url": "{url} açılamadı",
   "start_server_on_launch": "Başlangıçta sunucuyu başlat",
   "runtime_status": "Çalışma durumu",
@@ -1135,11 +1134,6 @@
   "@tracker_token_expired": {
     "placeholders": {
       "tracker": {}
-    }
-  },
-  "@playback_speed_multiplier": {
-    "placeholders": {
-      "value": {}
     }
   },
   "@could_not_launch_url": {

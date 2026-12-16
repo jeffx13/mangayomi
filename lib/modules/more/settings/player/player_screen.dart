@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mangayomi/modules/anime/utils/temporary_playback_speed.dart';
 import 'package:mangayomi/providers/player_state_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/utils/language.dart';
@@ -60,7 +61,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                   1.5,
                   1.75,
                   2.0,
-                ], l10n.playback_speed_multiplier),
+                ], temporaryPlaybackSpeedLabel),
                 onChanged: (v) =>
                     ref.read(defaultPlayBackSpeedStateProvider.notifier).set(v),
               ),

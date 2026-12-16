@@ -485,7 +485,7 @@
   "android_proxy_server": "Android प्रॉक्सी सर्वर (M-Extension-Server)",
   "get_sync_server": "सिंक सर्वर यहां प्राप्त करें",
   "undefined": "अपरिभाषित",
-  "empty_extensions_repo": "यहां आपके पास कोई रिपोजिटरी URL नहीं है। एक जोड़ने के लिए प्लस बटन पर क्लिक करें!",
+  "empty_extensions_repo": "यहां आपके पास कोई रिपोजिटरी URL नहीं है",
   "add_extensions_repo": "रेपो URL जोड़ें",
   "remove_extensions_repo": "रेपो URL हटाएं",
   "manage_manga_repo_urls": "मंगा रेपो URL प्रबंधित करें",
@@ -1007,7 +1007,6 @@
   "cloudflare_resolution_webview_server_start_failed": "क्लाउडफ्लेयर रिज़ॉल्यूशन सर्वर प्रारंभ नहीं हो सका।",
   "tracker_token_expired": "{tracker} टोकन समाप्त हो गया",
   "video_list_empty": "वीडियो सूची खाली है",
-  "playback_speed_multiplier": "x{value}",
   "could_not_launch_url": "{url} को खोला नहीं जा सका",
   "start_server_on_launch": "लॉन्च पर सर्वर प्रारंभ करें",
   "runtime_status": "रनटाइम स्थिति",
@@ -1165,11 +1164,6 @@
   "@tracker_token_expired": {
     "placeholders": {
       "tracker": {}
-    }
-  },
-  "@playback_speed_multiplier": {
-    "placeholders": {
-      "value": {}
     }
   },
   "@could_not_launch_url": {

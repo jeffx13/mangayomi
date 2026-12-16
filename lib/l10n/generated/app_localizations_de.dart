@@ -2146,7 +2146,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get empty_extensions_repo =>
-      'Du hast derzeit keinen Repository-Link hier. Klicke auf das Plus-Symbol, um einen hinzuzufügen!';
+      'Du hast derzeit keinen Repository-Link hier';
 
   @override
   String get add_extensions_repo => 'Repository-Link hinzufügen';
@@ -2671,11 +2671,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get video_list_empty => 'Videoliste ist leer';
-
-  @override
-  String playback_speed_multiplier(Object value) {
-    return 'x$value';
-  }
 
   @override
   String could_not_launch_url(Object url) {

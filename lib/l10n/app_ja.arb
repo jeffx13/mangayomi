@@ -493,7 +493,7 @@
   "novel_extensions_repo": "小説拡張機能リポジトリ",
   "android_proxy_server": "Androidプロキシサーバー（M-Extension-Server）",
   "get_sync_server": "同期サーバーをここで入手",
-  "empty_extensions_repo": "リポジトリURLがありません。追加するにはプラスボタンをクリックしてください！",
+  "empty_extensions_repo": "リポジトリがまだありません",
   "add_extensions_repo": "リポジトリURLを追加",
   "remove_extensions_repo": "リポジトリURLを削除",
   "manage_manga_repo_urls": "マンガリポジトリURLを管理",
@@ -522,14 +522,14 @@
   "repo_unreachable": "リポジトリに接続できませんでした。接続を確認してください。",
   "end_of_chapter": "チャプターの終わり",
   "chapter_completed": "チャプター完了",
-  "continue_to_next_chapter": "次のチャプターを読むにはスクロールを続けてください",
+  "continue_to_next_chapter": "そのまま進むと次のチャプターを読めます",
   "no_next_chapter": "次のチャプターはありません",
   "nothing_to_resume": "再開できるものはまだありません",
   "you_have_finished_reading": "読了しました",
   "return_to_the_list_of_chapters": "チャプターリストに戻る",
   "hwdec": "ハードウェアデコーダー",
   "enable_hardware_accel": "ハードウェアアクセラレーション",
-  "enable_hardware_accel_info": "バグやクラッシュが発生している場合はオン/オフを切り替えてください",
+  "enable_hardware_accel_info": "動画がカクつく、乱れる、クラッシュするときに切り替えてください",
   "track_library_navigate": "既存のローカルエントリに移動",
   "track_library_add": "ローカルライブラリに追加",
   "track_library_add_confirm": "追跡アイテムをローカルライブラリに追加",
@@ -550,7 +550,7 @@
   "custom_buttons_need_mpv": "この設定がオンの間だけカスタムボタンが動作します。タップして詳細設定を開きます。",
   "mpv_info": "mpv/scripts/配下の.jsスクリプトをサポート",
   "mpv_redownload": "mpv設定ファイルを再ダウンロード",
-  "mpv_redownload_info": "古い設定ファイルを新しいものに置き換えます！",
+  "mpv_redownload_info": "古い設定ファイルを新しいものに置き換えます",
   "mpv_download": "MPV設定ファイルが必要です！\n今すぐダウンロードしますか？",
   "mpv_reset_message": "mpv.conf、input.conf、シェーダー、スクリプトをアプリ付属のものに置き換えます。変更した内容は失われます。",
   "mpv_config_ready": "MPV設定ファイルの準備ができました",
@@ -1063,7 +1063,6 @@
   "cloudflare_verification_required": "Cloudflare の確認が必要です（HTTP {code}）",
   "tracker_token_expired": "{tracker}のトークンが期限切れです",
   "video_list_empty": "動画リストが空です",
-  "playback_speed_multiplier": "x{value}",
   "could_not_launch_url": "{url} を開けませんでした",
   "start_server_on_launch": "起動時にサーバーを開始",
   "runtime_status": "実行状態",
@@ -1353,11 +1352,6 @@
   "@tracker_token_expired": {
     "placeholders": {
       "tracker": {}
-    }
-  },
-  "@playback_speed_multiplier": {
-    "placeholders": {
-      "value": {}
     }
   },
   "@could_not_launch_url": {
