@@ -1148,6 +1148,9 @@ class AppLocalizationsTh extends AppLocalizations {
   String get nothing_read_recently => 'ยังไม่ได้อ่านอะไรเลย';
 
   @override
+  String get nothing_watched_recently => 'Nothing watched recently';
+
+  @override
   String get status => 'สถานะ';
 
   @override
@@ -4109,6 +4112,12 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get chapters_read => 'ตอนที่อ่านแล้ว';
+
+  @override
+  String get read_or_seen => 'Read or seen';
+
+  @override
+  String get time_spent => 'Time spent';
 
   @override
   String get search_settings => 'ค้นหาการตั้งค่า';

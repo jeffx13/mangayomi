@@ -149,24 +149,26 @@ class MoreScreenState extends ConsumerState<MoreScreen> {
   }
 }
 
-/// The reader's library in three numbers, across the media they use:
-/// series, chapters read, time spent. Counted in the database, never by
-/// loading rows; a tap opens the full statistics.
-final readingSummaryProvider = FutureProvider.autoDispose<(int, int, int)>((
-  ref,
-) async {
-  final types = ref.watch(animeOnlyTvModeProvider)
-      ? const [ItemType.anime]
-      : visibleItemTypes(ref.watch(hideItemsStateProvider));
-  var series = 0, read = 0, seconds = 0;
-  for (final type in types) {
-    series += await mangaRepository.countFavoritesByItemType(type);
-    read += await chapterRepository.countReadByFavoriteItemType(type);
-    final times = await historyRepository.getReadingTimesByItemType(type);
-    seconds += times.fold<int>(0, (sum, v) => sum + (v ?? 0));
-  }
-  return (series, read, seconds);
-});
+/// The reader's library in numbers, across the media they use: series,
+/// chapters read, episodes watched, time spent. Counted in the database,
+/// never by loading rows; a tap opens the full statistics.
+final readingSummaryProvider =
+    FutureProvider.autoDispose<
+      ({int series, int read, int watched, int seconds})
+    >((ref) async {
+      final types = ref.watch(animeOnlyTvModeProvider)
+          ? const [ItemType.anime]
+          : visibleItemTypes(ref.watch(hideItemsStateProvider));
+      var series = 0, read = 0, watched = 0, seconds = 0;
+      for (final type in types) {
+        series += await mangaRepository.countFavoritesByItemType(type);
+        final done = await chapterRepository.countReadByFavoriteItemType(type);
+        type == ItemType.anime ? watched += done : read += done;
+        final times = await historyRepository.getReadingTimesByItemType(type);
+        seconds += times.fold<int>(0, (sum, v) => sum + (v ?? 0));
+      }
+      return (series: series, read: read, watched: watched, seconds: seconds);
+    });
 
 class _ReadingSummary extends ConsumerWidget {
   const _ReadingSummary();
@@ -175,13 +177,18 @@ class _ReadingSummary extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final summary = ref.watch(readingSummaryProvider).asData?.value;
     if (summary == null) return const SizedBox.shrink();
-    final (series, read, seconds) = summary;
+    final (:series, :read, :watched, :seconds) = summary;
     final l10n = context.l10n;
     final tokens = context.shiori;
+    final (doneLabel, timeLabel) = watched == 0
+        ? (l10n.chapters_read, l10n.reading_time)
+        : read == 0
+        ? (l10n.watched_count, l10n.watching_time)
+        : (l10n.read_or_seen, l10n.time_spent);
     final stats = [
       ('$series', l10n.series),
-      ('$read', l10n.chapters_read),
-      (durationText(l10n, seconds), l10n.reading_time),
+      ('${read + watched}', doneLabel),
+      (durationText(l10n, seconds), timeLabel),
     ];
     return Padding(
       padding: const EdgeInsets.fromLTRB(

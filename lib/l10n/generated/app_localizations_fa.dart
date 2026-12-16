@@ -1148,6 +1148,9 @@ class AppLocalizationsFa extends AppLocalizations {
   String get nothing_read_recently => 'به‌تازگی چیزی خوانده نشده است';
 
   @override
+  String get nothing_watched_recently => 'Nothing watched recently';
+
+  @override
   String get status => 'وضعیت';
 
   @override
@@ -4142,6 +4145,12 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get chapters_read => 'فصل‌های خوانده‌شده';
+
+  @override
+  String get read_or_seen => 'Read or seen';
+
+  @override
+  String get time_spent => 'Time spent';
 
   @override
   String get search_settings => 'جستجوی تنظیمات';

@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
+import 'package:mangayomi/repositories/history_repository.dart';
 import 'package:mangayomi/repositories/update_repository.dart';
 import 'package:mangayomi/modules/calendar/models/upcoming_ui_model.dart';
 import 'package:mangayomi/modules/calendar/providers/calendar_provider.dart';
@@ -22,6 +23,7 @@ import 'package:mangayomi/modules/main_view/providers/tv_mode_provider.dart';
 import 'package:super_sliver_list/super_sliver_list.dart';
 
 class CalendarScreen extends ConsumerStatefulWidget {
+  /// The media shown first; without one, what was last read or watched.
   final ItemType? itemType;
   const CalendarScreen({super.key, this.itemType});
 
@@ -50,7 +52,10 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     _visibleTypes = ref.read(animeOnlyTvModeProvider)
         ? const [ItemType.anime]
         : visibleItemTypes(ref.read(hideItemsStateProvider));
-    final initialItemType = widget.itemType ?? ItemType.manga;
+    final initialItemType =
+        widget.itemType ??
+        historyRepository.getLatestHistory()?.itemType ??
+        ItemType.manga;
     if (_visibleTypes.contains(initialItemType)) {
       itemType = initialItemType;
     } else {

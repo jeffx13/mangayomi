@@ -1165,6 +1165,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get nothing_read_recently => 'Недавно ничего не читалось';
 
   @override
+  String get nothing_watched_recently => 'Nothing watched recently';
+
+  @override
   String get status => 'Статус';
 
   @override
@@ -4166,6 +4169,12 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get chapters_read => 'Прочитано глав';
+
+  @override
+  String get read_or_seen => 'Read or seen';
+
+  @override
+  String get time_spent => 'Time spent';
 
   @override
   String get search_settings => 'Поиск настроек';

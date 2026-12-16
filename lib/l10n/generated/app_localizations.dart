@@ -2115,6 +2115,12 @@ abstract class AppLocalizations {
   /// **'Nothing read recently'**
   String get nothing_read_recently;
 
+  /// No description provided for @nothing_watched_recently.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing watched recently'**
+  String get nothing_watched_recently;
+
   /// No description provided for @status.
   ///
   /// In en, this message translates to:
@@ -7364,6 +7370,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Chapters read'**
   String get chapters_read;
+
+  /// No description provided for @read_or_seen.
+  ///
+  /// In en, this message translates to:
+  /// **'Read or seen'**
+  String get read_or_seen;
+
+  /// No description provided for @time_spent.
+  ///
+  /// In en, this message translates to:
+  /// **'Time spent'**
+  String get time_spent;
 
   /// No description provided for @search_settings.
   ///

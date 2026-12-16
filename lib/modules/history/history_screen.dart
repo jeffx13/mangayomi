@@ -265,7 +265,9 @@ class _HistoryTabState extends ConsumerState<HistoryTab>
         }
         return ShioriEmptyState(
           icon: Symbols.history_rounded,
-          title: l10n.nothing_read_recently,
+          title: widget.itemType == ItemType.anime
+              ? l10n.nothing_watched_recently
+              : l10n.nothing_read_recently,
           actionLabel: l10n.library,
           onAction: () => context.go(libraryRouteFor(widget.itemType)),
         );

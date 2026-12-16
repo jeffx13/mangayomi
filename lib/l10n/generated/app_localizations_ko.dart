@@ -1130,6 +1130,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get nothing_read_recently => '최근에 읽은 항목이 없습니다';
 
   @override
+  String get nothing_watched_recently => '최근에 시청한 항목이 없습니다';
+
+  @override
   String get status => '상태';
 
   @override
@@ -4040,6 +4043,12 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get chapters_read => '읽은 챕터';
+
+  @override
+  String get read_or_seen => '읽거나 본 항목';
+
+  @override
+  String get time_spent => '보낸 시간';
 
   @override
   String get search_settings => '설정 검색';

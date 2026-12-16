@@ -1150,6 +1150,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String get nothing_read_recently => 'हाल ही में कुछ भी नहीं पढ़ा';
 
   @override
+  String get nothing_watched_recently => 'Nothing watched recently';
+
+  @override
   String get status => 'स्थिति';
 
   @override
@@ -4125,6 +4128,12 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get chapters_read => 'पढ़े गए अध्याय';
+
+  @override
+  String get read_or_seen => 'Read or seen';
+
+  @override
+  String get time_spent => 'Time spent';
 
   @override
   String get search_settings => 'सेटिंग खोजें';

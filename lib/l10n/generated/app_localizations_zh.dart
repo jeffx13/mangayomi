@@ -1120,6 +1120,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get nothing_read_recently => '最近未阅读';
 
   @override
+  String get nothing_watched_recently => '最近未观看';
+
+  @override
   String get status => '状态';
 
   @override
@@ -3968,6 +3971,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get chapters_read => '已读章节';
+
+  @override
+  String get read_or_seen => '已读和已看';
+
+  @override
+  String get time_spent => '总用时';
 
   @override
   String get search_settings => '搜索设置';

@@ -1125,6 +1125,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get nothing_read_recently => '最近読んだものがありません';
 
   @override
+  String get nothing_watched_recently => '最近視聴したものがありません';
+
+  @override
   String get status => 'ステータス';
 
   @override
@@ -4015,6 +4018,12 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get chapters_read => '読んだチャプター';
+
+  @override
+  String get read_or_seen => '既読・視聴済み';
+
+  @override
+  String get time_spent => '合計時間';
 
   @override
   String get search_settings => '設定を検索';

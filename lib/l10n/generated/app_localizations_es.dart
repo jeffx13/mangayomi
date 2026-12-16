@@ -1156,6 +1156,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get nothing_read_recently => 'Nada leído recientemente';
 
   @override
+  String get nothing_watched_recently => 'Nothing watched recently';
+
+  @override
   String get status => 'Estado';
 
   @override
@@ -4168,6 +4171,12 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get chapters_read => 'Capítulos leídos';
+
+  @override
+  String get read_or_seen => 'Read or seen';
+
+  @override
+  String get time_spent => 'Time spent';
 
   @override
   String get search_settings => 'Buscar ajustes';
