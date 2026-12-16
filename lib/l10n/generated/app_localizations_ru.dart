@@ -6689,4 +6689,11 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get skip_intro_length => 'Skip length';
+
+  @override
+  String get danmaku_delay => 'Comment delay';
+
+  @override
+  String get danmaku_delay_hint =>
+      'For comments that come too early (+) or too late (-). Kept for this series.';
 }

@@ -1123,6 +1123,7 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
           player: _player,
           episode: widget.episode,
           fit: docked ? BoxFit.contain : fit,
+          picks: _picks,
         ),
       ),
       controls,

@@ -63,4 +63,11 @@ void main() {
       contain,
     ]);
   });
+
+  test('a comment delay reads with its sign', () {
+    expect(commentDelayLabel(0), '0 s');
+    expect(commentDelayLabel(1.5), '+1.5 s');
+    expect(commentDelayLabel(-3), '-3 s');
+    expect(commentDelayLabel(60), '+60 s');
+  });
 }

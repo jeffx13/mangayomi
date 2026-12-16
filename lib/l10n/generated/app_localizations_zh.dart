@@ -6359,4 +6359,10 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get skip_intro_length => '跳过时长';
+
+  @override
+  String get danmaku_delay => '弹幕延迟';
+
+  @override
+  String get danmaku_delay_hint => '弹幕出现得太早就往 + 调，太晚就往 - 调。只对本作品生效，并会记住。';
 }

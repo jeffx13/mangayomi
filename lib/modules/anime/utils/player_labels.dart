@@ -1,6 +1,16 @@
 import 'package:flutter/painting.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
 
+/// A comment delay in seconds as "+1.5 s", "-3 s" or "0 s".
+String commentDelayLabel(double seconds) {
+  if (seconds == 0) return '0 s';
+  final size = seconds.abs();
+  final text = size == size.roundToDouble()
+      ? '${size.round()}'
+      : size.toStringAsFixed(1);
+  return '${seconds > 0 ? '+' : '-'}$text s';
+}
+
 /// Shortens a source quality label like "1080p (Sub)" to "1080-sub"/"1080-dub".
 String shortQualityLabel(String raw) {
   final lower = raw.toLowerCase();

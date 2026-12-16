@@ -6428,4 +6428,10 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get skip_intro_length => 'スキップの長さ';
+
+  @override
+  String get danmaku_delay => '弾幕のずれ';
+
+  @override
+  String get danmaku_delay_hint => '弾幕が早すぎるときは +、遅すぎるときは - に。この作品だけに保存されます。';
 }

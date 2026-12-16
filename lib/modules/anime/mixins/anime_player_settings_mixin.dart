@@ -183,7 +183,8 @@ mixin AnimePlayerSettingsMixin<T extends riv.ConsumerStatefulWidget>
           label: context.l10n.danmaku,
           icon: Symbols.chat_rounded,
           group: context.l10n.group_subtitles,
-          contentBuilder: (context) => const DanmakuSettingsSection(),
+          contentBuilder: (context) =>
+              DanmakuSettingsSection(picks: seriesPicks),
         ),
       if (mpvChapterMarks.value.isNotEmpty)
         DrilldownSection(

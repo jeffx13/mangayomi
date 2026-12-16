@@ -2225,5 +2225,7 @@
   "last_backup": "上次备份：{when}",
   "replace_summary_current_kinds": "图书馆现有 {manga} 部漫画、{anime} 部动画、{novels} 本小说。",
   "device_sync_leave_message": "两边都不会删除任何内容。在此期间你在这里删除的内容，会在此设备重新加入后恢复。",
-  "skip_intro_length": "跳过时长"
+  "skip_intro_length": "跳过时长",
+  "danmaku_delay": "弹幕延迟",
+  "danmaku_delay_hint": "弹幕出现得太早就往 + 调，太晚就往 - 调。只对本作品生效，并会记住。"
 }

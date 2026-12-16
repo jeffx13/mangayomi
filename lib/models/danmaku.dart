@@ -213,6 +213,16 @@ class DanmakuCursor {
   List<Danmaku> _shown = const [];
   int _next = 0;
   double _last = _unsynced;
+  double _delay = 0;
+
+  /// Seconds the comments show later than their own times (earlier when
+  /// negative); changing it starts over at the next [advance].
+  double get delay => _delay;
+  set delay(double seconds) {
+    if (seconds == _delay) return;
+    _delay = seconds;
+    unsync();
+  }
 
   /// Swaps the list, keeping the place the clock is at.
   void setShown(List<Danmaku> shown) {
@@ -223,11 +233,12 @@ class DanmakuCursor {
   /// The next [advance] resyncs, whatever the clock says.
   void unsync() => _last = _unsynced;
 
-  /// [clear] runs on a resync; [add] runs for each due comment, with the
-  /// share of its [scrollSecs] (or [staticSecs], for one that stands still)
-  /// that has passed, unless [cap] is above 0 and [onScreen] is at it.
+  /// [clock] is the video's position in seconds. [clear] runs on a resync;
+  /// [add] runs for each due comment, with the share of its [scrollSecs] (or
+  /// [staticSecs], for one that stands still) that has passed, unless [cap]
+  /// is above 0 and [onScreen] is at it.
   void advance(
-    double now, {
+    double clock, {
     required double scrollSecs,
     required double staticSecs,
     required int cap,
@@ -235,6 +246,7 @@ class DanmakuCursor {
     required void Function() clear,
     required void Function(Danmaku d, double elapsed) add,
   }) {
+    final now = clock - _delay;
     if (now < _last || now - _last > 2) {
       clear();
       _next = _firstAfter(now - max(scrollSecs, staticSecs));

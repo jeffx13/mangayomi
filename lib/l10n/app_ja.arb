@@ -2286,5 +2286,7 @@
   "last_backup": "最終バックアップ: {when}",
   "replace_summary_current_kinds": "今のライブラリには漫画 {manga} 件、アニメ {anime} 件、小説 {novels} 件があります。",
   "device_sync_leave_message": "こちらでもあちらでも、何も削除されません。その間にここで削除したものは、このデバイスが再び参加すると戻ります。",
-  "skip_intro_length": "スキップの長さ"
+  "skip_intro_length": "スキップの長さ",
+  "danmaku_delay": "弾幕のずれ",
+  "danmaku_delay_hint": "弾幕が早すぎるときは +、遅すぎるときは - に。この作品だけに保存されます。"
 }

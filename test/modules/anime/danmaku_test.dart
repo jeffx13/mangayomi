@@ -169,6 +169,32 @@ void main() {
       expect(added, ['1.0'], reason: 'cleared, then back on screen');
     });
 
+    test('a delay shows a comment later, also after a seek', () {
+      final (cursor, added, run) = rig([10]);
+      cursor.delay = 2;
+      run(0);
+      run(11.9);
+      expect(added, isEmpty, reason: 'due at 12 s');
+      run(12.1);
+      expect(added, ['10.0']);
+      run(30);
+      run(11.5);
+      expect(added, isEmpty, reason: 'a seek back starts over, still early');
+      run(12.5);
+      expect(added, ['10.0']);
+    });
+
+    test('a negative delay shows it earlier, and a change starts over', () {
+      final (cursor, added, run) = rig([10]);
+      cursor.delay = -3;
+      run(0);
+      run(7.5);
+      expect(added, ['10.0']);
+      cursor.delay = 0;
+      expect(run(7.6), 1, reason: 'the shift changed: resync');
+      expect(added, isEmpty);
+    });
+
     test('a new list keeps the clock\'s place', () {
       final (cursor, added, run) = rig([1, 2]);
       run(0);

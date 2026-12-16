@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/danmaku.dart';
 import 'package:mangayomi/providers/player_state_provider.dart';
+import 'package:mangayomi/modules/anime/utils/player_labels.dart';
+import 'package:mangayomi/modules/anime/utils/series_picks.dart';
 import 'package:mangayomi/modules/anime/widgets/settings/settings_rows.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/services/get_video_list.dart';
@@ -22,11 +24,15 @@ class DanmakuLayer extends ConsumerStatefulWidget {
     required this.player,
     required this.episode,
     required this.fit,
+    required this.picks,
   });
 
   final Player player;
   final Chapter episode;
   final BoxFit fit;
+
+  /// The series' picks, whose comment delay shifts the comments.
+  final SeriesPicks picks;
 
   @override
   ConsumerState<DanmakuLayer> createState() => _DanmakuLayerState();
@@ -46,6 +52,8 @@ class _DanmakuLayerState extends ConsumerState<DanmakuLayer>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _cursor.delay = widget.picks.commentDelaySecs;
+    widget.picks.addListener(_onDelay);
     final stream = widget.player.stream;
     void rebuild(_) {
       if (mounted) setState(() {});
@@ -63,6 +71,7 @@ class _DanmakuLayerState extends ConsumerState<DanmakuLayer>
 
   @override
   void dispose() {
+    widget.picks.removeListener(_onDelay);
     WidgetsBinding.instance.removeObserver(this);
     for (final subscription in _subscriptions) {
       subscription.cancel();
@@ -77,6 +86,12 @@ class _DanmakuLayerState extends ConsumerState<DanmakuLayer>
     } else {
       _controller?.pause();
     }
+  }
+
+  // Places the comments already on screen as a seek does.
+  void _onDelay() {
+    _cursor.delay = widget.picks.commentDelaySecs;
+    _onPosition(widget.player.state.position);
   }
 
   void _onPosition(Duration position) {
@@ -214,7 +229,10 @@ class _DanmakuLayerState extends ConsumerState<DanmakuLayer>
 /// The player settings' Danmaku section, with AoWave's options, ranges and
 /// defaults.
 class DanmakuSettingsSection extends ConsumerWidget {
-  const DanmakuSettingsSection({super.key});
+  const DanmakuSettingsSection({super.key, required this.picks});
+
+  /// The series' picks, which keep the comment delay.
+  final SeriesPicks picks;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -310,6 +328,44 @@ class DanmakuSettingsSection extends ConsumerWidget {
             subtitle: l10n.show_danmaku_subtitle,
             value: o.enabled,
             onChanged: (v) => notifier.set((o) => o.enabled = v),
+          ),
+          ListenableBuilder(
+            listenable: picks,
+            builder: (context, _) {
+              final halves = (picks.commentDelaySecs * 2).round();
+              void set(int v) =>
+                  picks.commentDelaySecs = v.clamp(-120, 120) / 2;
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SettingsStepperRow(
+                    label: l10n.danmaku_delay,
+                    value: commentDelayLabel(halves / 2),
+                    onDecrement: () => set(halves - 1),
+                    onIncrement: () => set(halves + 1),
+                  ),
+                  Slider(
+                    value: halves.toDouble(),
+                    min: -120,
+                    max: 120,
+                    divisions: 240,
+                    label: commentDelayLabel(halves / 2),
+                    onChanged: (v) => set(v.round()),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: ShioriSpace.s16,
+                    ),
+                    child: Text(
+                      l10n.danmaku_delay_hint,
+                      style: tokens.caption.copyWith(
+                        color: tokens.color.fgMuted,
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            },
           ),
           Padding(
             padding: const EdgeInsets.symmetric(vertical: ShioriSpace.s8),

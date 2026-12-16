@@ -11449,6 +11449,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Skip length'**
   String get skip_intro_length;
+
+  /// No description provided for @danmaku_delay.
+  ///
+  /// In en, this message translates to:
+  /// **'Comment delay'**
+  String get danmaku_delay;
+
+  /// No description provided for @danmaku_delay_hint.
+  ///
+  /// In en, this message translates to:
+  /// **'For comments that come too early (+) or too late (-). Kept for this series.'**
+  String get danmaku_delay_hint;
 }
 
 class _AppLocalizationsDelegate
