@@ -169,7 +169,8 @@ Future<dynamic> updateMangaDetail(
 
       final rows = <Chapter>[];
       final newChapters = <Chapter>[];
-      final chaptersToUpdate = <Chapter>[];
+      // Those the source lists again, as they were.
+      final known = <Chapter, Object>{};
       for (final (i, chap) in listed.indexed) {
         final url = chap.url!.trim();
         final existing = stored[i];
@@ -208,6 +209,7 @@ Future<dynamic> updateMangaDetail(
             ChapterCache().remove(existing);
           }
           final syncedBefore = _syncedChapter(existing);
+          known[existing] = _fromSource(existing);
           existing
             ..name = kept ? existing.name : chap.name
             ..url = active ? existing.url : url
@@ -226,14 +228,16 @@ Future<dynamic> updateMangaDetail(
             existing.updatedAt = now;
           }
           rows.add(existing);
-          chaptersToUpdate.add(existing);
         }
       }
       final oldestFirst = setPlaces(title, rows);
 
-      if (chaptersToUpdate.isNotEmpty) {
-        await chapterRepository.putAllAsync(chaptersToUpdate);
-      }
+      // Most titles come back as they were, some with thousands of chapters.
+      final changed = [
+        for (final MapEntry(key: chapter, value: before) in known.entries)
+          if (_fromSource(chapter) != before) chapter,
+      ];
+      if (changed.isNotEmpty) await chapterRepository.putAllAsync(changed);
       if (consolidated.updates.isNotEmpty) {
         for (final update in consolidated.updates) {
           update.chapterName = update.chapter.value?.name;
@@ -284,10 +288,12 @@ Future<dynamic> updateMangaDetail(
           : [...existingChapters, ...newChapters];
       if (allChapters.isNotEmpty) {
         final interval = FetchInterval.calculateInterval(allChapters);
-        manga
-          ..id = savedMangaId
-          ..smartUpdateDays = interval;
-        await mangaRepository.putAsync(manga);
+        if (manga.smartUpdateDays != interval) {
+          manga
+            ..id = savedMangaId
+            ..smartUpdateDays = interval;
+          await mangaRepository.putAsync(manga);
+        }
       }
     }, afterCommit: announce);
     updateErrors.remove(mangaId);
@@ -412,6 +418,10 @@ Object _synced(Manga m) => (
   m.itemType,
   m.genre?.join('\n'),
 );
+
+/// All that a refresh writes in a chapter.
+Object _fromSource(Chapter c) =>
+    (_syncedChapter(c), c.number, c.isExtra, c.place);
 
 Object _syncedChapter(Chapter c) => (
   c.name,

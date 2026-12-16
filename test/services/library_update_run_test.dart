@@ -193,6 +193,46 @@ void main() {
     expect(most, 3);
   });
 
+  test('leaves a chapter the source lists as before unwritten', () async {
+    db.writeTxnSync(() {
+      final manga = _manga(1, 'A');
+      db.mangas.putSync(manga);
+      db.chapters.putAllSync([
+        for (final n in [1, 2])
+          Chapter(mangaId: 1, name: 'Chapter $n', url: '/1/$n', scanlator: '')
+            ..manga.value = manga,
+      ]);
+    });
+    var date = '2000';
+    final (container, asked) = sources(
+      (url) => MManga(
+        link: url,
+        chapters: [
+          MChapter(name: 'Chapter 2', url: '/1/2', dateUpload: date),
+          MChapter(name: 'Chapter 1', url: '/1/1', dateUpload: '1000'),
+        ],
+      ),
+    );
+    Future<void> update() async {
+      final result = await container
+          .read(libraryUpdateProvider.notifier)
+          .runUpdate(mangaList: [db.mangas.getSync(1)!], itemtype: '');
+      expect([for (final f in result.failures) f.error], isEmpty);
+      await pumpEventQueue();
+    }
+
+    // The first run gives each its date and its place.
+    await update();
+    var written = 0;
+    final watch = db.chapters.watchObjectLazy(1).listen((_) => written++);
+    addTearDown(watch.cancel);
+    date = '3000';
+    await update();
+    expect(asked, hasLength(2));
+    expect(db.chapters.getSync(2)!.dateUpload, '3000');
+    expect(written, 0);
+  });
+
   test('tells what was new, and how many titles the rules left out', () async {
     final titles = [
       _manga(1, 'A'),
