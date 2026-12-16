@@ -96,9 +96,26 @@ const titleKeyedSettingsKeys = {
   'downloadNewChaptersExcludedCategories',
 };
 
+// This device's connection, and what it may load over it. A restore brings
+// these back, so that only sync keeps them local too.
+const connectionSettingsKeys = {
+  'downloadedOnlyMode',
+  'downloadOnlyOnWifi',
+  'autoLibraryUpdateWifiOnly',
+  'allowConcurrentDownloads',
+  'concurrentDownloads',
+  'downloadDelaySeconds',
+  'btServerPort',
+  'cfProxyUrl',
+  'doHEnabled',
+  'doHProviderId',
+  'customDohUrl',
+};
+
 const syncLocalSettingsKeys = {
   ...deviceLocalSettingsKeys,
   ...titleKeyedSettingsKeys,
+  ...connectionSettingsKeys,
 };
 
 /// What other devices get of [settings]: none of this device's own values,
@@ -107,6 +124,18 @@ Map<String, dynamic> sharedSettings(Settings settings) {
   final json = settings.toJson()..['cookiesList'] = [];
   syncLocalSettingsKeys.forEach(json.remove);
   return json;
+}
+
+/// What is sent of [settings]: [sharedSettings], and those that an older app
+/// takes from here and would reset if they were missing, which would allow
+/// its downloads over cellular.
+Map<String, dynamic> settingsToSend(Settings settings) {
+  final json = settings.toJson();
+  return {
+    ...sharedSettings(settings),
+    for (final key in {...connectionSettingsKeys, 'fullScreenReader'})
+      key: json[key],
+  };
 }
 
 /// [incoming] with this device's values for [keys] and its row id kept.

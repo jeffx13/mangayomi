@@ -144,6 +144,54 @@ void main() {
     expect(one, other);
   });
 
+  test('each device keeps its own connection and download limits', () async {
+    final phone = await device(settingsAt: 100, colour: 7);
+    phone.add('/a', at: 100, favorite: true);
+    phone.set((s) => s.downloadOnlyOnWifi = true);
+    final desktop = await device(settingsAt: 200, colour: 8);
+    desktop.add('/b', at: 100, favorite: true);
+    desktop.set((s) => s.concurrentDownloads = 9);
+
+    for (final each in [phone, desktop, phone, desktop]) {
+      expect(await each.sync(), isTrue);
+    }
+    expect(phone.colour, 8);
+    expect(phone.settings.downloadOnlyOnWifi, isTrue);
+    expect(phone.settings.concurrentDownloads, 2);
+    expect(desktop.settings.downloadOnlyOnWifi, isFalse);
+    expect(desktop.settings.concurrentDownloads, 9);
+  });
+
+  // It takes a setting that is missing as its default.
+  test('an older app keeps its settings, and leaves newer ones be', () async {
+    final phone = await device(settingsAt: 100, colour: 7);
+    phone.add('/a', at: 100, favorite: true);
+    phone.set(
+      (s) => s
+        ..downloadOnlyOnWifi = true
+        ..fullScreenReader = false
+        ..downloadVideoQuality = 2,
+    );
+    await phone.sync();
+    final taken = host.handle({'since': 0})['settings'] as Map;
+    final data = Map<String, dynamic>.from(taken['data'] as Map);
+    expect(data['downloadOnlyOnWifi'], isTrue);
+    expect(data['fullScreenReader'], isFalse);
+    expect(data.containsKey('hwdecMode'), isFalse);
+
+    data
+      ..remove('downloadVideoQuality')
+      ..['downloadOnlyOnWifi'] = false
+      ..['flexSchemeColorIndex'] = 8;
+    host.handle({
+      'settings': {'data': data, 'updatedAt': 200},
+    });
+    await phone.sync();
+    expect(phone.colour, 8);
+    expect(phone.settings.downloadVideoQuality, 2);
+    expect(phone.settings.downloadOnlyOnWifi, isTrue);
+  });
+
   // "Download only" moved the mark both directions count from, and what the
   // device had before was never sent.
   test('"Download only" first does not keep the rest from going up', () async {
@@ -371,5 +419,13 @@ class _Device {
     };
   }
 
-  int? get colour => db.settings.getSync(227)!.flexSchemeColorIndex;
+  Settings get settings => db.settings.getSync(227)!;
+
+  int? get colour => settings.flexSchemeColorIndex;
+
+  void set(void Function(Settings s) change) => db.writeTxnSync(() {
+    final changed = settings;
+    change(changed);
+    db.settings.putSync(changed);
+  });
 }

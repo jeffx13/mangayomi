@@ -681,9 +681,12 @@ class SyncEntityApplier {
     if (!evenOlder && (oldSettings.updatedAt ?? 0) >= incomingUpdatedAt) {
       return false;
     }
-    final data = Map<String, dynamic>.from(wire['data'] as Map);
-    data['updatedAt'] = incomingUpdatedAt;
-    final settings = Settings.fromJson(data);
+    final settings = Settings.fromJson({
+      // Missing there: never set, or a setting the sender's app does not have.
+      ...oldSettings.toJson(),
+      ...Map<String, dynamic>.from(wire['data'] as Map),
+      'updatedAt': incomingUpdatedAt,
+    });
     settingsRepository.putSync(
       keepLocalSettings(settings, oldSettings, syncLocalSettingsKeys)
         ..cookiesList = oldSettings.cookiesList,

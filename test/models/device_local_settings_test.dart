@@ -16,6 +16,8 @@ void main() {
     ..secureScreen = 0
     ..backupEncryptionEnabled = true
     ..autoBackupLocation = r'D:\Backups'
+    ..downloadOnlyOnWifi = false
+    ..doHEnabled = true
     ..skipReadChapters = true;
   final mine = Settings()
     ..id = 227
@@ -30,6 +32,8 @@ void main() {
     ..secureScreen = 1
     ..backupEncryptionEnabled = false
     ..autoBackupLocation = '/backups'
+    ..downloadOnlyOnWifi = true
+    ..doHEnabled = false
     ..skipReadChapters = false;
 
   test('sync keeps this device values and takes shared preferences', () {
@@ -43,6 +47,8 @@ void main() {
     expect(result.appUiScale, 1.0);
     expect(result.chapterNumberDisplayMangaIds, [1]);
     expect(result.pipOnLeave, true);
+    expect(result.downloadOnlyOnWifi, true);
+    expect(result.doHEnabled, false);
     expect(result.skipReadChapters, true);
   });
 
@@ -56,11 +62,14 @@ void main() {
     }
   });
 
-  test('a restore keeps this device but takes the backup title lists', () {
+  test('a restore keeps this device but takes the backup title lists and '
+      'connection', () {
     final result = keepLocalSettings(other, mine, deviceLocalSettingsKeys);
     expect(result.hwdecMode, 'auto');
     expect(result.downloadQueuePaused, false);
     expect(result.chapterNumberDisplayMangaIds, [7]);
+    expect(result.downloadOnlyOnWifi, false);
+    expect(result.doHEnabled, true);
   });
 
   test("what the player remembers stays this device's", () {

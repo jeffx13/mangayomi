@@ -509,7 +509,7 @@ Map<String, dynamic> _settingsToWire(
   Settings settings, {
   int? forcedUpdatedAt,
 }) {
-  final json = sharedSettings(settings);
+  final json = settingsToSend(settings);
   json['updatedAt'] = forcedUpdatedAt ?? json['updatedAt'] ?? 0;
   return {'data': json, 'updatedAt': json['updatedAt']};
 }
