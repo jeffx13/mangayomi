@@ -74,6 +74,11 @@ class _MangaHomeScreenState extends ConsumerState<MangaHomeScreen> {
   int _page = 1;
   bool _hasNextPage = true;
 
+  /// Whether the list goes on: with a next page, or with more of what a source
+  /// returned at once.
+  bool get _hasMore =>
+      source.isFullData! ? _mangaList.length > _fullDataLength : _hasNextPage;
+
   /// Why loading the last next page failed, shown with Retry at the list's
   /// end.
   Object? _pageError;
@@ -163,7 +168,7 @@ class _MangaHomeScreenState extends ConsumerState<MangaHomeScreen> {
         if (page != null && _addNew(page.list)) {
           _page++;
           _hasNextPage = page.hasNextPage;
-        } else if (!source.isFullData!) {
+        } else {
           _hasNextPage = false;
         }
       });
@@ -184,6 +189,7 @@ class _MangaHomeScreenState extends ConsumerState<MangaHomeScreen> {
     _mangaList.clear();
     _listed.clear();
     _page = 1;
+    _fullDataLength = 50;
     _hasNextPage = true;
     _isLoading = false;
     _pageError = null;
@@ -236,7 +242,7 @@ class _MangaHomeScreenState extends ConsumerState<MangaHomeScreen> {
     final position = _scrollController.position;
     if (position.pixels >= position.maxScrollExtent - _prefetchDistance) {
       if (_mangaList.isNotEmpty &&
-          _hasNextPage &&
+          _hasMore &&
           _pageError == null &&
           !_isLoading &&
           !(_getManga?.isLoading ?? false)) {
@@ -698,7 +704,7 @@ class _MangaHomeScreenState extends ConsumerState<MangaHomeScreen> {
                             ),
                           );
                         }
-                        return !(data!.list.isNotEmpty && _hasNextPage)
+                        return !(data!.list.isNotEmpty && _hasMore)
                             ? Container()
                             : _isLoading
                             ? const Center(
