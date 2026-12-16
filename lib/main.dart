@@ -14,9 +14,11 @@ import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:mangayomi/modules/anime/mpv_config.dart';
+import 'package:mangayomi/modules/anime/utils/series_picks.dart';
 import 'package:mangayomi/modules/app_links/deep_links.dart';
 import 'package:mangayomi/modules/app_links/open_files.dart';
 import 'package:mangayomi/repositories/db.dart';
+import 'package:mangayomi/utils/error_toast.dart';
 import 'package:mangayomi/utils/rotation_lock.dart';
 export 'package:mangayomi/repositories/db.dart';
 export 'package:mangayomi/services/http/m_client.dart' show webViewEnvironment;
@@ -174,6 +176,12 @@ Future<void> _prepare() async {
   }
   if (Platform.isWindows) {
     registerProtocolHandler("mangayomi");
+  }
+  try {
+    final support = await getApplicationSupportDirectory();
+    await SeriesPicks.load(File(p.join(support.path, 'series_picks.json')));
+  } catch (error, stack) {
+    recordError(error, stack: stack, source: 'series_picks');
   }
   _prepared = true;
 }

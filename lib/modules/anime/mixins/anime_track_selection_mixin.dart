@@ -69,7 +69,7 @@ mixin AnimeTrackSelectionMixin<T extends riv.ConsumerStatefulWidget>
       try {
         unawaited(setSubtitleTrack(activeSubtitleTrack!));
       } catch (_) {}
-    } else if (pickedSub?.id == 'no' ||
+    } else if (pickedSub?.off == true ||
         (pickedSub == null && !subtitlesOnByDefault)) {
       unawaited(setSubtitleTrack(SubtitleTrack.no()));
     } else if (sourceSubs.isNotEmpty) {
@@ -301,7 +301,7 @@ mixin AnimeTrackSelectionMixin<T extends riv.ConsumerStatefulWidget>
   /// Picks a subtitle track by hand; the series' other episodes start with
   /// it.
   Future<void> pickSubtitleTrack(SubtitleTrack track) {
-    seriesPicks.subtitle = track;
+    seriesPicks.subtitle = TrackPick.subtitle(track);
     return setSubtitleTrack(track);
   }
 
@@ -442,7 +442,7 @@ mixin AnimeTrackSelectionMixin<T extends riv.ConsumerStatefulWidget>
 
   /// Picks an audio track by hand; the series' other episodes start with it.
   Future<void> pickAudioTrack(AudioTrack track) {
-    seriesPicks.audio = track;
+    seriesPicks.audio = track.id == 'no' ? null : TrackPick.audio(track);
     return setAudioTrack(track);
   }
 

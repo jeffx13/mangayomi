@@ -1,6 +1,9 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/models/video.dart';
 import 'package:mangayomi/modules/anime/utils/series_picks.dart';
+import 'package:media_kit/media_kit.dart';
 
 void main() {
   group('SeriesPicks.of', () {
@@ -14,6 +17,83 @@ void main() {
       SeriesPicks.of(null).quality = '720p';
       expect(SeriesPicks.of(null).quality, isNull);
     });
+  });
+
+  group('kept between runs', () {
+    late Directory dir;
+    late File file;
+
+    setUp(() {
+      dir = Directory.systemTemp.createTempSync('series_picks');
+      file = File('${dir.path}/series_picks.json');
+    });
+    tearDown(() async {
+      await SeriesPicks.flush();
+      dir.deleteSync(recursive: true);
+    });
+
+    Future<SeriesPicks> reload(int id) async {
+      await SeriesPicks.flush();
+      await SeriesPicks.load(file);
+      return SeriesPicks.of(id);
+    }
+
+    test('the picks that outlast a run come back from the file', () async {
+      await SeriesPicks.load(file);
+      SeriesPicks.of(3)
+        ..quality = '1080p'
+        ..subtitle = TrackPick.subtitle(
+          SubtitleTrack.uri('x', title: 'English', language: 'en'),
+        )
+        ..audio = TrackPick.audio(AudioTrack('1', 'Japanese', 'ja'))
+        ..introLength = 90
+        ..commentDelaySecs = -1.5
+        ..speed = 2
+        ..subDelayMs = 300;
+      final back = await reload(3);
+      expect(back.quality, '1080p');
+      expect(
+        (back.subtitle!.title, back.subtitle!.language),
+        ('English', 'en'),
+      );
+      expect((back.audio!.title, back.audio!.language), ('Japanese', 'ja'));
+      expect((back.introLength, back.commentDelaySecs), (90, -1.5));
+      expect((back.speed, back.subDelayMs), (null, null));
+    });
+
+    test('subtitles off come back as off', () async {
+      await SeriesPicks.load(file);
+      SeriesPicks.of(4).subtitle = TrackPick.subtitle(SubtitleTrack.no());
+      final back = await reload(4);
+      expect(back.subtitle!.off, isTrue);
+    });
+
+    test('a pick undone in the same breath is never written', () async {
+      await SeriesPicks.load(file);
+      final picks = SeriesPicks.of(5)..quality = '720p';
+      await SeriesPicks.flush();
+      picks.quality = '360p';
+      picks.quality = '720p';
+      expect((await reload(5)).quality, '720p');
+    });
+
+    test('a broken or missing file is no picks', () async {
+      await SeriesPicks.load(file);
+      expect(SeriesPicks.of(6).quality, isNull);
+      file.writeAsStringSync('{"6": {"quality": ');
+      await SeriesPicks.load(file);
+      expect(SeriesPicks.of(6).quality, isNull);
+      file.writeAsStringSync('{"6": {"quality": 7}, "7": {"quality": "480p"}}');
+      await SeriesPicks.load(file);
+      expect(SeriesPicks.of(6).quality, isNull, reason: 'one bad entry');
+      expect(SeriesPicks.of(7).quality, '480p', reason: 'the rest is read');
+    });
+  });
+
+  test('a number an mpv script set as text reads without its quotes', () {
+    expect(readMpvNumber('85'), 85);
+    expect(readMpvNumber('"85"'), 85);
+    expect(readMpvNumber(''), isNull);
   });
 
   group('videoOfQuality', () {

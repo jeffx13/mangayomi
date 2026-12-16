@@ -1,31 +1,195 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
 import 'package:mangayomi/models/video.dart' as vid;
 import 'package:mangayomi/modules/anime/utils/audio_track_label.dart';
 import 'package:media_kit/media_kit.dart';
+import 'package:mangayomi/utils/error_toast.dart';
+import 'package:mangayomi/utils/log/logger.dart';
 
 /// The mpv property the skip button reads its length from, in seconds.
 const introLengthProperty = 'user-data/current-anime/intro-length';
 
-/// The viewer's choices while watching a series, kept while the app runs:
-/// its other episodes (Next, Previous, autoplay, or opened again) start
-/// with the same quality, subtitles (or none), audio, speed, subtitle
-/// delay and speed, and skip length. A relaunch, or another series, starts
-/// from the settings.
-class SeriesPicks {
-  String? quality;
-  SubtitleTrack? subtitle;
-  AudioTrack? audio;
+/// The number an mpv property holds, which a script may have set as text and
+/// mpv then reads back in quotes.
+int? readMpvNumber(String raw) =>
+    num.tryParse(raw.trim().replaceAll('"', ''))?.round();
+
+/// A subtitle or audio track picked in one episode, found again in another
+/// by its title and language; [off] is no subtitles.
+class TrackPick {
+  const TrackPick({this.title, this.language, this.off = false});
+
+  TrackPick.subtitle(SubtitleTrack track)
+    : this(title: track.title, language: track.language, off: track.id == 'no');
+
+  TrackPick.audio(AudioTrack track)
+    : this(title: track.title, language: track.language);
+
+  final String? title;
+  final String? language;
+  final bool off;
+
+  static TrackPick? fromJson(Object? json) => json is! Map
+      ? null
+      : TrackPick(
+          title: json['title'] as String?,
+          language: json['language'] as String?,
+          off: json['off'] == true,
+        );
+
+  Map<String, dynamic> toJson() => {
+    if (off) 'off': true,
+    if (title != null) 'title': title,
+    if (language != null) 'language': language,
+  };
+}
+
+/// The viewer's choices while watching a series: its other episodes (Next,
+/// Previous, autoplay, or opened again) start with the same quality,
+/// subtitles (or none), audio, skip length and comment delay, and, while the
+/// app runs, speed and subtitle delay and speed. Another series starts from
+/// the settings.
+///
+/// The first five are kept in a file between runs ([load]); a change writes
+/// it once the code that made it has finished, so a pick undone in the same
+/// breath (a fallback after a failed stream) is never written.
+class SeriesPicks extends ChangeNotifier {
+  SeriesPicks() : _persist = false;
+  SeriesPicks._persisted() : _persist = true;
+
+  final bool _persist;
+
+  String? _quality;
+  TrackPick? _subtitle;
+  TrackPick? _audio;
+  int? _introLength;
+  double _commentDelaySecs = 0;
+
   double? speed;
   int? subDelayMs;
   double? subSpeed;
-  int? introLength;
+
+  String? get quality => _quality;
+  set quality(String? v) => _change(() => _quality = v);
+
+  TrackPick? get subtitle => _subtitle;
+  set subtitle(TrackPick? v) => _change(() => _subtitle = v);
+
+  TrackPick? get audio => _audio;
+  set audio(TrackPick? v) => _change(() => _audio = v);
+
+  int? get introLength => _introLength;
+  set introLength(int? v) => _change(() => _introLength = v);
+
+  /// How much later the comments show than their own times, in seconds;
+  /// negative for earlier.
+  double get commentDelaySecs => _commentDelaySecs;
+  set commentDelaySecs(double v) => _change(() => _commentDelaySecs = v);
+
+  void _change(void Function() set) {
+    set();
+    notifyListeners();
+    if (_persist) _scheduleSave();
+  }
+
+  bool get _isEmpty =>
+      _quality == null &&
+      _subtitle == null &&
+      _audio == null &&
+      _introLength == null &&
+      _commentDelaySecs == 0;
+
+  Map<String, dynamic> _toJson() => {
+    'quality': ?_quality,
+    if (_subtitle != null) 'subtitle': _subtitle!.toJson(),
+    if (_audio != null) 'audio': _audio!.toJson(),
+    'introLength': ?_introLength,
+    if (_commentDelaySecs != 0) 'commentDelaySecs': _commentDelaySecs,
+  };
+
+  SeriesPicks._fromJson(Map json) : _persist = true {
+    _quality = json['quality'] as String?;
+    _subtitle = TrackPick.fromJson(json['subtitle']);
+    _audio = TrackPick.fromJson(json['audio']);
+    _introLength = (json['introLength'] as num?)?.toInt();
+    _commentDelaySecs = (json['commentDelaySecs'] as num?)?.toDouble() ?? 0;
+  }
 
   static final _bySeries = <int, SeriesPicks>{};
+  static File? _file;
+  static Future<void> _writing = Future.value();
+  static bool _saveQueued = false;
 
   /// The choices for the series [seriesId]; an episode without a series gets
   /// a set that isn't kept.
   static SeriesPicks of(int? seriesId) => seriesId == null
       ? SeriesPicks()
-      : _bySeries.putIfAbsent(seriesId, SeriesPicks.new);
+      : _bySeries.putIfAbsent(seriesId, SeriesPicks._persisted);
+
+  /// Reads the kept choices from [file], which later changes write back to;
+  /// a missing or unreadable file is no choices.
+  static Future<void> load(File file) async {
+    _file = file;
+    _bySeries.clear();
+    try {
+      final json = jsonDecode(await file.readAsString());
+      if (json is! Map) return;
+      for (final MapEntry(:key, :value) in json.entries) {
+        final id = int.tryParse('$key');
+        if (id == null || value is! Map) continue;
+        try {
+          _bySeries[id] = SeriesPicks._fromJson(value);
+        } on TypeError {
+          // One series' entry in the wrong shape leaves the others.
+        }
+      }
+    } on PathNotFoundException {
+      return;
+    } catch (error, stack) {
+      recordError(
+        error,
+        stack: stack,
+        source: 'series_picks',
+        level: LogLevel.warning,
+      );
+    }
+  }
+
+  /// Completes once what has changed so far is written.
+  @visibleForTesting
+  static Future<void> flush() => _writing;
+
+  // One write waits at most, for the one under way: a slider changes its pick
+  // many times a second.
+  static void _scheduleSave() {
+    if (_file == null || _saveQueued) return;
+    _saveQueued = true;
+    _writing = _writing.then((_) {
+      _saveQueued = false;
+      return _write();
+    });
+  }
+
+  // Through a temporary file, so a kill mid-write leaves the last good one.
+  static Future<void> _write() async {
+    final file = _file!;
+    final temporary = File('${file.path}.tmp');
+    try {
+      await temporary.writeAsString(
+        jsonEncode({
+          for (final MapEntry(:key, :value) in _bySeries.entries)
+            if (!value._isEmpty) '$key': value._toJson(),
+        }),
+        flush: true,
+      );
+      await temporary.rename(file.path);
+    } catch (error, stack) {
+      recordError(error, stack: stack, source: 'series_picks');
+    }
+  }
 }
 
 /// The video in [videos] with the [quality] picked for another episode, or
