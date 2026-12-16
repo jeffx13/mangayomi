@@ -40,6 +40,13 @@ class SettingsEntry {
 /// exists and that no settings row is left out.
 final settingsIndex = <SettingsEntry>[
   SettingsEntry(
+    title: (l) => l.default_category,
+    subtitle: (l) => l.default_category_description,
+    section: (l) => l.categories,
+    route: '/categories',
+    extra: (false, 0),
+  ),
+  SettingsEntry(
     title: (l) => l.general,
     section: (l) => l.general,
     route: '/general',

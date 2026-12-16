@@ -11444,6 +11444,88 @@ abstract class AppLocalizations {
   /// **'Nothing is deleted, here or there. What you delete here in the meantime comes back if this device joins again.'**
   String get device_sync_leave_message;
 
+  /// No description provided for @default_category.
+  ///
+  /// In en, this message translates to:
+  /// **'Default category'**
+  String get default_category;
+
+  /// No description provided for @default_category_description.
+  ///
+  /// In en, this message translates to:
+  /// **'Where a title goes when you add it to the library'**
+  String get default_category_description;
+
+  /// No description provided for @default_category_ask.
+  ///
+  /// In en, this message translates to:
+  /// **'Always ask'**
+  String get default_category_ask;
+
+  /// No description provided for @default_category_none.
+  ///
+  /// In en, this message translates to:
+  /// **'No category'**
+  String get default_category_none;
+
+  /// No description provided for @added_to_category.
+  ///
+  /// In en, this message translates to:
+  /// **'Added to {name}'**
+  String added_to_category(String name);
+
+  /// No description provided for @change.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get change;
+
+  /// No description provided for @mark_all_as_read.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark all as read'**
+  String get mark_all_as_read;
+
+  /// No description provided for @marked_as_read.
+  ///
+  /// In en, this message translates to:
+  /// **'Marked as read'**
+  String get marked_as_read;
+
+  /// No description provided for @import_mode_message_kinds.
+  ///
+  /// In en, this message translates to:
+  /// **'Merge this backup into your library, or replace your {kinds, select, manga{manga} anime{anime} other{manga and anime}} with it.'**
+  String import_mode_message_kinds(String kinds);
+
+  /// No description provided for @import_mode_replace_subtitle_kinds.
+  ///
+  /// In en, this message translates to:
+  /// **'Deletes your {kinds, select, manga{manga} anime{anime} other{manga and anime}} and puts this backup\'s in their place. Everything else stays as it is.'**
+  String import_mode_replace_subtitle_kinds(String kinds);
+
+  /// No description provided for @replace_summary_title_kinds.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready to replace your {kinds, select, manga{manga} anime{anime} other{manga and anime}}'**
+  String replace_summary_title_kinds(String kinds);
+
+  /// No description provided for @replace_summary_message_kinds.
+  ///
+  /// In en, this message translates to:
+  /// **'This deletes your {kinds, select, manga{manga} anime{anime} other{manga and anime}} ({currentCount} series) and replaces them with {backupCount} series from this backup. Everything else stays as it is, local books included. This can only be undone by rolling back.'**
+  String replace_summary_message_kinds(
+    String kinds,
+    int currentCount,
+    int backupCount,
+  );
+
+  /// No description provided for @replace_result_message_kinds.
+  ///
+  /// In en, this message translates to:
+  /// **'Replaced your {kinds, select, manga{manga} anime{anime} other{manga and anime}} with {count} series from the backup.'**
+  String replace_result_message_kinds(String kinds, int count);
+
   /// No description provided for @skip_intro_length.
   ///
   /// In en, this message translates to:

@@ -348,6 +348,14 @@ class Settings {
   /// one). App state rather than a preference: kept on this device and out
   /// of sync.
   int? libraryLastCategoryIdMangas;
+
+  /// Where a title added to the library goes: null asks, 0 is no category,
+  /// else a category's id.
+  int? defaultMangaCategory;
+
+  int? defaultAnimeCategory;
+
+  int? defaultNovelCategory;
   int? libraryLastCategoryIdAnime;
   int? libraryLastCategoryIdNovel;
 
@@ -745,6 +753,9 @@ class Settings {
     this.showUpdatesBadge = true,
     this.updatesLastSeenAt,
     this.libraryLastCategoryIdMangas,
+    this.defaultMangaCategory,
+    this.defaultAnimeCategory,
+    this.defaultNovelCategory,
     this.libraryLastCategoryIdAnime,
     this.libraryLastCategoryIdNovel,
     this.tintSurfacesWithPalette = false,
@@ -1123,6 +1134,9 @@ class Settings {
     showUpdatesBadge = json['showUpdatesBadge'] ?? true;
     updatesLastSeenAt = json['updatesLastSeenAt'];
     libraryLastCategoryIdMangas = json['libraryLastCategoryIdMangas'];
+    defaultMangaCategory = json['defaultMangaCategory'];
+    defaultAnimeCategory = json['defaultAnimeCategory'];
+    defaultNovelCategory = json['defaultNovelCategory'];
     libraryLastCategoryIdAnime = json['libraryLastCategoryIdAnime'];
     libraryLastCategoryIdNovel = json['libraryLastCategoryIdNovel'];
     tintSurfacesWithPalette = json['tintSurfacesWithPalette'] ?? false;
@@ -1419,6 +1433,9 @@ class Settings {
     'showUpdatesBadge': showUpdatesBadge,
     'updatesLastSeenAt': updatesLastSeenAt,
     'libraryLastCategoryIdMangas': libraryLastCategoryIdMangas,
+    'defaultMangaCategory': defaultMangaCategory,
+    'defaultAnimeCategory': defaultAnimeCategory,
+    'defaultNovelCategory': defaultNovelCategory,
     'libraryLastCategoryIdAnime': libraryLastCategoryIdAnime,
     'libraryLastCategoryIdNovel': libraryLastCategoryIdNovel,
     'tintSurfacesWithPalette': tintSurfacesWithPalette,

@@ -3,7 +3,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/modules/widgets/error_state.dart';
 import 'package:shiori/shiori.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mangayomi/l10n/generated/app_localizations.dart';
+import 'package:mangayomi/modules/library/utils/default_category.dart';
+import 'package:mangayomi/providers/date_format_state_provider.dart';
 import 'package:mangayomi/repositories/category_repository.dart';
+import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/models/category.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/providers/category_providers.dart';
@@ -131,6 +135,7 @@ class _CategoriesTabState extends ConsumerState<CategoriesTab> {
 
           return ReorderableListView.builder(
             buildDefaultDragHandles: false,
+            header: _defaultCategoryRow(l10n, _entries),
             itemCount: _entries.length,
             padding: const EdgeInsets.only(bottom: 100),
             onReorderItem: (int oldIndex, int newIndex) async {
@@ -169,6 +174,29 @@ class _CategoriesTabState extends ConsumerState<CategoriesTab> {
               icon: const Icon(Symbols.add_rounded),
               label: Text(l10n.add),
             ),
+    );
+  }
+
+  // -1 stands for asking; a category that is gone asks again.
+  Widget _defaultCategoryRow(AppLocalizations l10n, List<Category> entries) {
+    final settings = ref.watch(settingsStreamProvider).asData?.value;
+    if (settings == null) return const SizedBox.shrink();
+    final chosen = defaultCategoryId(settings, widget.itemType);
+    final value = chosen == 0 || entries.any((c) => c.id == chosen)
+        ? chosen ?? -1
+        : -1;
+    return ShioriValueRow<int>(
+      title: l10n.default_category,
+      description: l10n.default_category_description,
+      value: value,
+      options: [
+        ShioriChoice(-1, l10n.default_category_ask),
+        ShioriChoice(0, l10n.default_category_none),
+        for (final c in entries) ShioriChoice(c.id!, c.name!),
+      ],
+      onChanged: (id) => settingsRepository.update(
+        (s) => setDefaultCategoryId(s, widget.itemType, id == -1 ? null : id),
+      ),
     );
   }
 

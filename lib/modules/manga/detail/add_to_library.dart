@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/eval/model/m_manga.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/mass_migration/services/mass_migration_service.dart';
+import 'package:mangayomi/modules/library/utils/default_category.dart';
 import 'package:mangayomi/modules/library/widgets/category_selection_dialog.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
@@ -78,16 +79,31 @@ Future<void> _addToLibrary(
   WidgetRef ref,
   Manga model,
 ) async {
-  final checkCategoryList = categoryRepository.isNotEmptyByItemType(
-    model.itemType,
+  void ask() => showCategorySelectionDialog(
+    context: context,
+    ref: ref,
+    itemType: model.itemType,
+    singleManga: model,
   );
-  if (checkCategoryList) {
-    showCategorySelectionDialog(
-      context: context,
-      ref: ref,
-      itemType: model.itemType,
-      singleManga: model,
+  final added = await addToDefaultCategory(model);
+  if (added != null) {
+    if (!context.mounted) return;
+    final l10n = context.l10n;
+    botToast(
+      added.isEmpty
+          ? l10n.added_to_library
+          : l10n.added_to_category(added.map((c) => c.name).join(', ')),
+      tone: ShioriToastTone.success,
+      actions: [
+        ShioriToastAction(l10n.change, () {
+          if (context.mounted) ask();
+        }),
+      ],
     );
+    return;
+  }
+  if (categoryRepository.isNotEmptyByItemType(model.itemType)) {
+    ask();
   } else {
     model.favorite = true;
     model.dateAdded = DateTime.now().millisecondsSinceEpoch;

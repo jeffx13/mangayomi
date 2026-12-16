@@ -6457,6 +6457,86 @@ class AppLocalizationsKo extends AppLocalizations {
       '이곳이나 그곳에서 아무것도 삭제되지 않습니다. 그동안 여기에서 삭제한 항목은 이 기기가 다시 참여하면 돌아옵니다.';
 
   @override
+  String get default_category => '기본 카테고리';
+
+  @override
+  String get default_category_description => '보관함에 작품을 추가할 때 넣을 카테고리';
+
+  @override
+  String get default_category_ask => '항상 묻기';
+
+  @override
+  String get default_category_none => '카테고리 없음';
+
+  @override
+  String added_to_category(String name) {
+    return '$name에 추가했습니다';
+  }
+
+  @override
+  String get change => '변경';
+
+  @override
+  String get mark_all_as_read => '모두 읽음으로 표시';
+
+  @override
+  String get marked_as_read => '읽음으로 표시했습니다';
+
+  @override
+  String import_mode_message_kinds(String kinds) {
+    String _temp0 = intl.Intl.selectLogic(kinds, {
+      'manga': '만화만',
+      'anime': '애니메이션만',
+      'other': '만화와 애니메이션만',
+    });
+    return '이 백업을 현재 보관함에 병합할지, $_temp0 덮어쓸지 선택하세요.';
+  }
+
+  @override
+  String import_mode_replace_subtitle_kinds(String kinds) {
+    String _temp0 = intl.Intl.selectLogic(kinds, {
+      'manga': '만화를',
+      'anime': '애니메이션을',
+      'other': '만화와 애니메이션을',
+    });
+    return '현재 $_temp0 모두 삭제하고 이 백업으로 덮어씁니다. 나머지는 그대로입니다.';
+  }
+
+  @override
+  String replace_summary_title_kinds(String kinds) {
+    String _temp0 = intl.Intl.selectLogic(kinds, {
+      'manga': '만화를',
+      'anime': '애니메이션을',
+      'other': '만화와 애니메이션을',
+    });
+    return '$_temp0 덮어쓸 준비가 되었습니다';
+  }
+
+  @override
+  String replace_summary_message_kinds(
+    String kinds,
+    int currentCount,
+    int backupCount,
+  ) {
+    String _temp0 = intl.Intl.selectLogic(kinds, {
+      'manga': '만화',
+      'anime': '애니메이션',
+      'other': '만화와 애니메이션',
+    });
+    return '이 작업은 현재 $_temp0 시리즈 $currentCount개를 삭제하고 백업에 있는 $backupCount개의 시리즈로 덮어씁니다. 로컬 도서를 포함해 나머지는 그대로입니다. 롤백을 통해서만 되돌릴 수 있습니다.';
+  }
+
+  @override
+  String replace_result_message_kinds(String kinds, int count) {
+    String _temp0 = intl.Intl.selectLogic(kinds, {
+      'manga': '만화를',
+      'anime': '애니메이션을',
+      'other': '만화와 애니메이션을',
+    });
+    return '$_temp0 백업에 있는 $count개의 시리즈로 덮어썼습니다.';
+  }
+
+  @override
   String get skip_intro_length => '건너뛰기 길이';
 
   @override

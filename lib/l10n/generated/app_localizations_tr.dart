@@ -6654,6 +6654,87 @@ class AppLocalizationsTr extends AppLocalizations {
       'Nothing is deleted, here or there. What you delete here in the meantime comes back if this device joins again.';
 
   @override
+  String get default_category => 'Default category';
+
+  @override
+  String get default_category_description =>
+      'Where a title goes when you add it to the library';
+
+  @override
+  String get default_category_ask => 'Always ask';
+
+  @override
+  String get default_category_none => 'No category';
+
+  @override
+  String added_to_category(String name) {
+    return 'Added to $name';
+  }
+
+  @override
+  String get change => 'Change';
+
+  @override
+  String get mark_all_as_read => 'Mark all as read';
+
+  @override
+  String get marked_as_read => 'Marked as read';
+
+  @override
+  String import_mode_message_kinds(String kinds) {
+    String _temp0 = intl.Intl.selectLogic(kinds, {
+      'manga': 'manga',
+      'anime': 'anime',
+      'other': 'manga and anime',
+    });
+    return 'Merge this backup into your library, or replace your $_temp0 with it.';
+  }
+
+  @override
+  String import_mode_replace_subtitle_kinds(String kinds) {
+    String _temp0 = intl.Intl.selectLogic(kinds, {
+      'manga': 'manga',
+      'anime': 'anime',
+      'other': 'manga and anime',
+    });
+    return 'Deletes your $_temp0 and puts this backup\'s in their place. Everything else stays as it is.';
+  }
+
+  @override
+  String replace_summary_title_kinds(String kinds) {
+    String _temp0 = intl.Intl.selectLogic(kinds, {
+      'manga': 'manga',
+      'anime': 'anime',
+      'other': 'manga and anime',
+    });
+    return 'Ready to replace your $_temp0';
+  }
+
+  @override
+  String replace_summary_message_kinds(
+    String kinds,
+    int currentCount,
+    int backupCount,
+  ) {
+    String _temp0 = intl.Intl.selectLogic(kinds, {
+      'manga': 'manga',
+      'anime': 'anime',
+      'other': 'manga and anime',
+    });
+    return 'This deletes your $_temp0 ($currentCount series) and replaces them with $backupCount series from this backup. Everything else stays as it is, local books included. This can only be undone by rolling back.';
+  }
+
+  @override
+  String replace_result_message_kinds(String kinds, int count) {
+    String _temp0 = intl.Intl.selectLogic(kinds, {
+      'manga': 'manga',
+      'anime': 'anime',
+      'other': 'manga and anime',
+    });
+    return 'Replaced your $_temp0 with $count series from the backup.';
+  }
+
+  @override
   String get skip_intro_length => 'Skip length';
 
   @override

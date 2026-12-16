@@ -6427,6 +6427,86 @@ class AppLocalizationsJa extends AppLocalizations {
       'こちらでもあちらでも、何も削除されません。その間にここで削除したものは、このデバイスが再び参加すると戻ります。';
 
   @override
+  String get default_category => 'デフォルトカテゴリ';
+
+  @override
+  String get default_category_description => 'ライブラリに追加した作品を入れるカテゴリ';
+
+  @override
+  String get default_category_ask => '毎回確認';
+
+  @override
+  String get default_category_none => 'カテゴリなし';
+
+  @override
+  String added_to_category(String name) {
+    return '$nameに追加しました';
+  }
+
+  @override
+  String get change => '変更';
+
+  @override
+  String get mark_all_as_read => 'すべて既読にする';
+
+  @override
+  String get marked_as_read => '既読にしました';
+
+  @override
+  String import_mode_message_kinds(String kinds) {
+    String _temp0 = intl.Intl.selectLogic(kinds, {
+      'manga': '漫画',
+      'anime': 'アニメ',
+      'other': '漫画とアニメ',
+    });
+    return 'このバックアップを現在のライブラリに統合するか、$_temp0だけを置き換えるか選択してください。';
+  }
+
+  @override
+  String import_mode_replace_subtitle_kinds(String kinds) {
+    String _temp0 = intl.Intl.selectLogic(kinds, {
+      'manga': '漫画',
+      'anime': 'アニメ',
+      'other': '漫画とアニメ',
+    });
+    return '現在の$_temp0を削除し、このバックアップのもので置き換えます。それ以外はそのままです。';
+  }
+
+  @override
+  String replace_summary_title_kinds(String kinds) {
+    String _temp0 = intl.Intl.selectLogic(kinds, {
+      'manga': '漫画',
+      'anime': 'アニメ',
+      'other': '漫画とアニメ',
+    });
+    return '$_temp0を置き換える準備ができました';
+  }
+
+  @override
+  String replace_summary_message_kinds(
+    String kinds,
+    int currentCount,
+    int backupCount,
+  ) {
+    String _temp0 = intl.Intl.selectLogic(kinds, {
+      'manga': '漫画',
+      'anime': 'アニメ',
+      'other': '漫画とアニメ',
+    });
+    return '現在の$_temp0$currentCount作品を削除し、バックアップの$backupCount作品に置き換えます。ローカルの本を含め、それ以外はそのままです。ロールバックしない限り元に戻せません。';
+  }
+
+  @override
+  String replace_result_message_kinds(String kinds, int count) {
+    String _temp0 = intl.Intl.selectLogic(kinds, {
+      'manga': '漫画',
+      'anime': 'アニメ',
+      'other': '漫画とアニメ',
+    });
+    return '$_temp0をバックアップの$count作品に置き換えました。';
+  }
+
+  @override
   String get skip_intro_length => 'スキップの長さ';
 
   @override

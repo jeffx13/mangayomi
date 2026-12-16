@@ -6358,6 +6358,86 @@ class AppLocalizationsZh extends AppLocalizations {
       '两边都不会删除任何内容。在此期间你在这里删除的内容，会在此设备重新加入后恢复。';
 
   @override
+  String get default_category => '默认类别';
+
+  @override
+  String get default_category_description => '将作品加入图书馆时放入的类别';
+
+  @override
+  String get default_category_ask => '每次询问';
+
+  @override
+  String get default_category_none => '无类别';
+
+  @override
+  String added_to_category(String name) {
+    return '已添加到 $name';
+  }
+
+  @override
+  String get change => '更改';
+
+  @override
+  String get mark_all_as_read => '全部标为已读';
+
+  @override
+  String get marked_as_read => '已标为已读';
+
+  @override
+  String import_mode_message_kinds(String kinds) {
+    String _temp0 = intl.Intl.selectLogic(kinds, {
+      'manga': '漫画',
+      'anime': '动画',
+      'other': '漫画和动画',
+    });
+    return '将此备份合并到当前图书馆，或用它替换你的$_temp0。';
+  }
+
+  @override
+  String import_mode_replace_subtitle_kinds(String kinds) {
+    String _temp0 = intl.Intl.selectLogic(kinds, {
+      'manga': '漫画',
+      'anime': '动画',
+      'other': '漫画和动画',
+    });
+    return '删除你的$_temp0，换成此备份中的。其他内容保持不变。';
+  }
+
+  @override
+  String replace_summary_title_kinds(String kinds) {
+    String _temp0 = intl.Intl.selectLogic(kinds, {
+      'manga': '漫画',
+      'anime': '动画',
+      'other': '漫画和动画',
+    });
+    return '准备替换你的$_temp0';
+  }
+
+  @override
+  String replace_summary_message_kinds(
+    String kinds,
+    int currentCount,
+    int backupCount,
+  ) {
+    String _temp0 = intl.Intl.selectLogic(kinds, {
+      'manga': '漫画',
+      'anime': '动画',
+      'other': '漫画和动画',
+    });
+    return '这将删除你的$_temp0（$currentCount 项），并替换为备份中的 $backupCount 项。其他内容保持不变，包括本地书籍。除非回滚，否则无法撤销。';
+  }
+
+  @override
+  String replace_result_message_kinds(String kinds, int count) {
+    String _temp0 = intl.Intl.selectLogic(kinds, {
+      'manga': '漫画',
+      'anime': '动画',
+      'other': '漫画和动画',
+    });
+    return '已将你的$_temp0替换为备份中的 $count 项。';
+  }
+
+  @override
   String get skip_intro_length => '跳过时长';
 
   @override

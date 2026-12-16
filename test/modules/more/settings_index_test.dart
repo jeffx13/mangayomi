@@ -104,6 +104,7 @@ void main() {
                   !f.path.endsWith('settings_index.dart'),
             ),
       File('lib/modules/reader_common/utils/reader_orientation.dart'),
+      File('lib/modules/more/categories/categories_screen.dart'),
       File('lib/modules/more/vocabulary/vocabulary_screen.dart'),
       File('lib/modules/novel/widgets/novel_reader_settings_sheet.dart'),
       File('lib/modules/novel/widgets/novel_general_settings_tab.dart'),
