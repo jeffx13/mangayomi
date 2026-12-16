@@ -361,6 +361,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
                     completedFilterType: completedFilterType,
                     trackingFilterType: trackingFilterType,
                     sortType: sortType,
+                    reverse: reverse,
                     downloadedOnly: downloadedOnly,
                     searchQuery: searchQuery,
                     ignoreFiltersOnSearch: _ignoreFiltersOnSearch,

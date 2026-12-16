@@ -7,7 +7,6 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
-import 'package:mangayomi/modules/library/providers/book_progress.dart';
 import 'package:mangayomi/modules/library/providers/isar_providers.dart';
 import 'package:mangayomi/modules/library/providers/library_filter_provider.dart';
 import 'package:mangayomi/modules/library/providers/library_source_badge_provider.dart';
@@ -106,6 +105,7 @@ class LibraryBody extends ConsumerWidget {
             completedFilterType: completedFilterType,
             trackingFilterType: trackingFilterType,
             sortType: sortType ?? 0,
+            reverse: reverse,
             downloadedOnly: downloadedOnly,
             searchQuery: searchQuery,
             ignoreFiltersOnSearch: ignoreFiltersOnSearch,
@@ -185,19 +185,10 @@ class LibraryBody extends ConsumerWidget {
           );
         }
 
-        final entriesManga = reverse
-            ? sortType == 3
-                  ? sortByUnreadCount(
-                      entries,
-                      unreadCountOf: (manga) => unreadAmount(manga, settings),
-                      descending: true,
-                    )
-                  : entries.reversed.toList()
-            : entries;
         return refreshable(
           displayType == DisplayType.list
               ? LibraryListViewWidget(
-                  entriesManga: entriesManga,
+                  entriesManga: entries,
                   continueReaderBtn: continueReaderBtn,
                   downloadedChapter: downloadedChapter,
                   language: language,
@@ -206,7 +197,7 @@ class LibraryBody extends ConsumerWidget {
                   settings: settings,
                 )
               : LibraryGridViewWidget(
-                  entriesManga: entriesManga,
+                  entriesManga: entries,
                   isCoverOnlyGrid: !(displayType == DisplayType.compactGrid),
                   isComfortableGrid: displayType == DisplayType.comfortableGrid,
                   continueReaderBtn: continueReaderBtn,
@@ -293,11 +284,9 @@ class CategoryBadge extends ConsumerWidget {
         withoutCategories: categoryId == null,
       ),
     );
-    final sortType = ref
-        .watch(
-          sortLibraryMangaStateProvider(itemType: itemType, settings: settings),
-        )
-        .index;
+    final sort = ref.watch(
+      sortLibraryMangaStateProvider(itemType: itemType, settings: settings),
+    );
 
     return mangas.when(
       data: (data) {
@@ -310,7 +299,8 @@ class CategoryBadge extends ConsumerWidget {
             bookmarkedFilterType: bookmarkedFilterType,
             completedFilterType: completedFilterType,
             trackingFilterType: trackingFilterType,
-            sortType: sortType ?? 0,
+            sortType: sort.index ?? 0,
+            reverse: sort.reverse ?? false,
             downloadedOnly: downloadedOnly,
             searchQuery: searchQuery,
             ignoreFiltersOnSearch: ignoreFiltersOnSearch,

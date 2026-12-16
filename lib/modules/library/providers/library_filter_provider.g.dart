@@ -164,6 +164,7 @@ final class FilteredLibraryMangaProvider
       int completedFilterType,
       int trackingFilterType,
       int sortType,
+      bool reverse,
       bool downloadedOnly,
       String searchQuery,
       bool ignoreFiltersOnSearch,
@@ -207,6 +208,7 @@ final class FilteredLibraryMangaProvider
               int completedFilterType,
               int trackingFilterType,
               int sortType,
+              bool reverse,
               bool downloadedOnly,
               String searchQuery,
               bool ignoreFiltersOnSearch,
@@ -223,6 +225,7 @@ final class FilteredLibraryMangaProvider
       completedFilterType: argument.completedFilterType,
       trackingFilterType: argument.trackingFilterType,
       sortType: argument.sortType,
+      reverse: argument.reverse,
       downloadedOnly: argument.downloadedOnly,
       searchQuery: argument.searchQuery,
       ignoreFiltersOnSearch: argument.ignoreFiltersOnSearch,
@@ -251,7 +254,7 @@ final class FilteredLibraryMangaProvider
 }
 
 String _$filteredLibraryMangaHash() =>
-    r'2f87caac9952fc4fd0b0d1ab0d7a9b29c034f035';
+    r'a8f94b57faf966e9380b2ec2c237efa22af376eb';
 
 /// Filters and sorts a list of [Manga] based on library filter/sort settings.
 
@@ -268,6 +271,7 @@ final class FilteredLibraryMangaFamily extends $Family
             int completedFilterType,
             int trackingFilterType,
             int sortType,
+            bool reverse,
             bool downloadedOnly,
             String searchQuery,
             bool ignoreFiltersOnSearch,
@@ -295,6 +299,7 @@ final class FilteredLibraryMangaFamily extends $Family
     required int completedFilterType,
     required int trackingFilterType,
     required int sortType,
+    required bool reverse,
     required bool downloadedOnly,
     required String searchQuery,
     required bool ignoreFiltersOnSearch,
@@ -310,6 +315,7 @@ final class FilteredLibraryMangaFamily extends $Family
       completedFilterType: completedFilterType,
       trackingFilterType: trackingFilterType,
       sortType: sortType,
+      reverse: reverse,
       downloadedOnly: downloadedOnly,
       searchQuery: searchQuery,
       ignoreFiltersOnSearch: ignoreFiltersOnSearch,

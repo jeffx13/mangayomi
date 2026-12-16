@@ -1,9 +1,14 @@
+import 'dart:async';
+
 import 'package:collection/collection.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/modules/library/providers/book_progress.dart';
+import 'package:mangayomi/modules/library/providers/isar_providers.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/repositories/download_repository.dart';
 import 'package:mangayomi/repositories/track_repository.dart';
+import 'package:mangayomi/services/library_updater.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:mangayomi/models/download.dart';
 part 'library_filter_provider.g.dart';
@@ -74,6 +79,35 @@ Stream<Set<int>> trackedMangaIds(Ref ref) {
   );
 }
 
+/// What each title was last sorted by, per sort and id. The library keeps to
+/// it while [_keepsOrderProvider] says so: no cover moves, and the chapters of
+/// every title are not loaded again for each one updated.
+final _sortedByProvider = Provider(
+  (ref) => <(int, int?), Comparable<dynamic>>{},
+);
+
+/// Whether an update runs, or has just ended and its last titles have yet to
+/// come in: sorting before they do would move the covers twice.
+final _keepsOrderProvider = NotifierProvider(_KeepsOrder.new);
+
+class _KeepsOrder extends Notifier<bool> {
+  @override
+  bool build() {
+    Timer? settle;
+    ref.onDispose(() => settle?.cancel());
+    final running = libraryUpdateProvider.select((s) => s.running);
+    ref.listen(running, (_, now) {
+      settle?.cancel();
+      if (now) {
+        state = true;
+      } else {
+        settle = Timer(libraryListDelay * 1.2, () => state = false);
+      }
+    });
+    return ref.read(running);
+  }
+}
+
 /// Filters and sorts a list of [Manga] based on library filter/sort settings.
 @riverpod
 List<Manga> filteredLibraryManga(
@@ -86,6 +120,7 @@ List<Manga> filteredLibraryManga(
   required int completedFilterType,
   required int trackingFilterType,
   required int sortType,
+  required bool reverse,
   required bool downloadedOnly,
   required String searchQuery,
   required bool ignoreFiltersOnSearch,
@@ -176,70 +211,33 @@ List<Manga> filteredLibraryManga(
     }).toList();
   }
 
-  // Sort
-  if (mangas.isNotEmpty) {
-    if (sortType == 3) {
-      final unreadCounts = <int, int>{};
-      for (final manga in mangas) {
-        if (manga.id != null) {
-          // Scanlator-aware unread count (respects the per-manga filter).
-          unreadCounts[manga.id!] = unreadAmount(manga, settings);
-        }
-      }
-      mangas = sortByUnreadCount(
-        mangas,
-        unreadCountOf: (manga) =>
-            manga.id != null ? (unreadCounts[manga.id] ?? 0) : 0,
-      );
-    } else if (sortType == 4) {
-      final totalCounts = <int, int>{};
-      for (final manga in mangas) {
-        if (manga.id != null) {
-          totalCounts[manga.id!] = titleSize(manga);
-        }
-      }
-      mergeSort(
-        mangas,
-        compare: (a, b) {
-          final aVal = a.id != null ? (totalCounts[a.id] ?? 0) : 0;
-          final bVal = b.id != null ? (totalCounts[b.id] ?? 0) : 0;
-          return aVal.compareTo(bVal);
-        },
-      );
-    } else if (sortType == 5) {
-      final lastUpload = {
-        for (final manga in mangas)
-          manga.id: manga.chapters.lastOrNull?.dateUpload ?? "",
-      };
-      mergeSort(
-        mangas,
-        compare: (a, b) =>
-            (lastUpload[a.id] ?? "").compareTo(lastUpload[b.id] ?? ""),
-      );
-    } else {
-      mergeSort(
-        mangas,
-        compare: (a, b) {
-          switch (sortType) {
-            case 0:
-              return (a.name ?? '').toLowerCase().compareTo(
-                (b.name ?? '').toLowerCase(),
-              );
-            case 1:
-              return (a.lastRead ?? 0).compareTo(b.lastRead ?? 0);
-            case 2:
-              return (a.lastUpdate ?? 0).compareTo(b.lastUpdate ?? 0);
-            case 6:
-              return (a.dateAdded ?? 0).compareTo(b.dateAdded ?? 0);
-            default:
-              return 0;
-          }
-        },
-      );
-    }
+  final keepsOrder = ref.watch(_keepsOrderProvider);
+  final sortedBy = ref.watch(_sortedByProvider);
+  Comparable<dynamic> keyOf(Manga manga) {
+    final known = sortedBy[(sortType, manga.id)];
+    if (keepsOrder && known != null) return known;
+    return sortedBy[(sortType, manga.id)] = switch (sortType) {
+      1 => manga.lastRead ?? 0,
+      2 => manga.lastUpdate ?? 0,
+      // Without extras and hidden scanlators, as the badge counts it.
+      3 => unreadAmount(manga, settings),
+      4 => titleSize(manga),
+      5 => manga.chapters.lastOrNull?.dateUpload ?? '',
+      6 => manga.dateAdded ?? 0,
+      _ => (manga.name ?? '').toLowerCase(),
+    };
   }
 
-  return mangas;
+  if (sortType == 3) {
+    return sortByUnreadCount(
+      mangas,
+      unreadCountOf: (manga) => keyOf(manga) as int,
+      descending: reverse,
+    );
+  }
+  final keys = {for (final manga in mangas) manga: keyOf(manga)};
+  mergeSort(mangas, compare: (a, b) => keys[a]!.compareTo(keys[b]!));
+  return reverse ? mangas.reversed.toList() : mangas;
 }
 
 bool _matchesSearchQuery(Manga manga, String query) {

@@ -2,7 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
+import 'package:mangayomi/modules/library/providers/isar_providers.dart';
 import 'package:mangayomi/modules/library/providers/library_filter_provider.dart';
+import 'package:mangayomi/services/library_updater.dart';
 
 Manga _manga(
   int id,
@@ -28,13 +30,7 @@ Manga _manga(
   );
 }
 
-List<String> _run(
-  List<Manga> data, {
-  bool downloadedOnly = false,
-  String search = '',
-  bool ignoreFiltersOnSearch = false,
-  List<String> sourceIds = const [],
-}) {
+ProviderContainer _container() {
   final container = ProviderContainer(
     overrides: [
       downloadedChapterIdsProvider.overrideWith((ref) => Stream.value(<int>{})),
@@ -42,7 +38,20 @@ List<String> _run(
     ],
   );
   addTearDown(container.dispose);
-  return container
+  return container;
+}
+
+List<String> _run(
+  List<Manga> data, {
+  ProviderContainer? container,
+  int sortType = 0,
+  bool reverse = false,
+  bool downloadedOnly = false,
+  String search = '',
+  bool ignoreFiltersOnSearch = false,
+  List<String> sourceIds = const [],
+}) {
+  return (container ?? _container())
       .read(
         filteredLibraryMangaProvider(
           data: data,
@@ -52,7 +61,8 @@ List<String> _run(
           bookmarkedFilterType: 0,
           completedFilterType: 0,
           trackingFilterType: 0,
-          sortType: 0,
+          sortType: sortType,
+          reverse: reverse,
           downloadedOnly: downloadedOnly,
           searchQuery: search,
           ignoreFiltersOnSearch: ignoreFiltersOnSearch,
@@ -77,6 +87,43 @@ void main() {
       for (var i = 0; i < 100; i++) _manga(i, i.isEven ? 'a' : 'A'),
     ];
     expect(_run(tied), [for (var i = 0; i < 100; i++) i.isEven ? 'a' : 'A']);
+  });
+
+  testWidgets('keeps its order while an update runs, and settles once after', (
+    tester,
+  ) async {
+    final container = _container();
+    List<String> newestFirst(List<(int, int)> updated) => _run(
+      [for (final (id, at) in updated) _manga(id, '$id')..lastUpdate = at],
+      container: container,
+      sortType: 2,
+      reverse: true,
+    );
+    expect(newestFirst([(1, 10), (2, 20), (3, 30)]), ['3', '2', '1']);
+
+    final update = container.read(libraryUpdateProvider.notifier)..begin();
+    // The first title checked, and one new to the library meanwhile.
+    expect(newestFirst([(1, 40), (2, 20), (3, 30), (4, 25)]), [
+      '3',
+      '4',
+      '2',
+      '1',
+    ]);
+    update.end();
+    // The last titles come in a moment after the end.
+    expect(newestFirst([(1, 40), (2, 20), (3, 30), (4, 50)]), [
+      '3',
+      '4',
+      '2',
+      '1',
+    ]);
+    await tester.pump(libraryListDelay * 2);
+    expect(newestFirst([(1, 40), (2, 20), (3, 30), (4, 50)]), [
+      '4',
+      '1',
+      '3',
+      '2',
+    ]);
   });
 
   test('the source filter keeps only the chosen sources', () {

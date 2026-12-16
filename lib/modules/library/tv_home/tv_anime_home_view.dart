@@ -15,7 +15,6 @@ import 'package:mangayomi/modules/main_view/providers/tv_mode_provider.dart';
 import 'package:mangayomi/providers/category_providers.dart';
 import 'package:mangayomi/providers/downloaded_only_state_provider.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
-import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/modules/library/tv_home/widgets/tv_home_top_bar.dart';
 import 'package:mangayomi/modules/library/tv_home/widgets/tv_home_hero.dart';
@@ -181,7 +180,7 @@ class _TvAnimeHomeViewState extends ConsumerState<TvAnimeHomeView> {
           final sortState = ref.watch(
             sortLibraryMangaStateProvider(itemType: it, settings: settings),
           );
-          final filtered = ref.watch(
+          final entries = ref.watch(
             filteredLibraryMangaProvider(
               data: visible,
               downloadFilterType: ref.watch(
@@ -227,6 +226,7 @@ class _TvAnimeHomeViewState extends ConsumerState<TvAnimeHomeView> {
                 ),
               ),
               sortType: sortState.index ?? 0,
+              reverse: sortState.reverse ?? false,
               downloadedOnly: ref.watch(downloadedOnlyStateProvider),
               searchQuery: _query.trim(),
               ignoreFiltersOnSearch: false,
@@ -242,16 +242,6 @@ class _TvAnimeHomeViewState extends ConsumerState<TvAnimeHomeView> {
               settings: settings,
             ),
           );
-          final entries = (sortState.reverse ?? false)
-              ? sortState.index == 3
-                    ? sortByUnreadCount(
-                        filtered,
-                        unreadCountOf: (manga) =>
-                            manga.unreadChaptersCount(settings),
-                        descending: true,
-                      )
-                    : filtered.reversed.toList()
-              : filtered;
 
           // Continue Watching = every anime you've actually played, from watch
           // history, most-recently-watched first.

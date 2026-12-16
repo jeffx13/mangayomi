@@ -9,6 +9,9 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:mangayomi/utils/stream_throttle.dart';
 part 'isar_providers.g.dart';
 
+/// How long the library waits at most before it shows what was written.
+const libraryListDelay = Duration(milliseconds: 500);
+
 @riverpod
 Stream<List<Manga>> getAllMangaStream(
   Ref ref, {
@@ -23,7 +26,7 @@ Stream<List<Manga>> getAllMangaStream(
       categoryId: categoryId,
       removedFolders: ref.watch(removedLocalFoldersProvider),
     ),
-    const Duration(milliseconds: 500),
+    libraryListDelay,
   );
 }
 
