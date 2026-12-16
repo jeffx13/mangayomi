@@ -2,10 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 import 'package:mangayomi/modules/browse/sources/widgets/source_list_tile.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:mangayomi/eval/model/m_manga.dart';
 import 'package:mangayomi/eval/model/m_pages.dart';
-import 'package:mangayomi/repositories/category_repository.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/repositories/source_repository.dart';
 import 'package:mangayomi/models/manga.dart';
@@ -13,10 +11,9 @@ import 'package:mangayomi/models/track_search.dart';
 import 'package:mangayomi/modules/library/widgets/search_text_form_field.dart';
 import 'package:mangayomi/modules/mass_migration/services/mass_migration_service.dart';
 import 'package:mangayomi/providers/track_state_providers.dart';
-import 'package:mangayomi/modules/manga/detail/widgets/chapter_filter_list_tile_widget.dart';
+import 'package:mangayomi/modules/manga/detail/add_to_library.dart';
 import 'package:mangayomi/providers/browse_state_provider.dart';
 import 'package:mangayomi/modules/widgets/error_state.dart';
-import 'package:mangayomi/eval/model/m_bridge.dart' show botToast;
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/services/fetch_gate.dart';
@@ -429,7 +426,7 @@ class _MigrationMangaGlobalImageCardState
                                       Navigator.pop(ctx);
                                     }
                                   })
-                                : () => _addTrackManga(context),
+                                : () => _guarded(() => _addTrackManga(ctx)),
                           _ => null,
                         },
                 ),
@@ -478,130 +475,45 @@ class _MigrationMangaGlobalImageCardState
     );
   }
 
-  Future<void> _addTrackManga(BuildContext context) async {
-    List<int> categoryIds = [];
-    showDialog(
-      context: context,
-      builder: (context) {
-        return StatefulBuilder(
-          builder: (context, setState) {
-            final l10n = l10nLocalizations(context)!;
-            return ShioriDialog(
-              title: l10n.set_categories,
-              content: SizedBox(
-                width: context.width(0.8),
-                child: StreamBuilder(
-                  stream: categoryRepository.watchByItemType(
-                    widget.oldManga.itemType,
-                  ),
-                  builder: (context, snapshot) {
-                    if (snapshot.hasData && snapshot.data!.isNotEmpty) {
-                      final entries = snapshot.data!;
-                      return SuperListView.builder(
-                        shrinkWrap: true,
-                        itemCount: entries.length,
-                        itemBuilder: (context, index) {
-                          return ListTileChapterFilter(
-                            label: entries[index].name!,
-                            onTap: () {
-                              setState(() {
-                                if (categoryIds.contains(entries[index].id)) {
-                                  categoryIds.remove(entries[index].id);
-                                } else {
-                                  categoryIds.add(entries[index].id!);
-                                }
-                              });
-                            },
-                            type: categoryIds.contains(entries[index].id)
-                                ? 1
-                                : 0,
-                          );
-                        },
-                      );
-                    }
-                    return Container();
-                  },
-                ),
-              ),
-              actions: [
-                ShioriButton.quiet(
-                  label: l10n.edit,
-                  onPressed: () {
-                    context.push(
-                      "/categories",
-                      extra: (
-                        true,
-                        widget.oldManga.itemType == ItemType.manga
-                            ? 0
-                            : widget.oldManga.itemType == ItemType.anime
-                            ? 1
-                            : 2,
-                      ),
-                    );
-                    Navigator.pop(context);
-                  },
-                ),
-                ShioriButton.quiet(
-                  label: l10n.cancel,
-                  onPressed: () => Navigator.pop(context),
-                ),
-                ValueListenableBuilder(
-                  valueListenable: _busy,
-                  builder: (_, busy, _) => ShioriButton(
-                    label: l10n.ok,
-                    onPressed: busy
-                        ? null
-                        : () => _guarded(() async {
-                            final model = widget.manga;
-                            final manga = Manga(
-                              name: model.name,
-                              artist: model.artist,
-                              author: model.author,
-                              description: model.description,
-                              imageUrl: model.imageUrl,
-                              link: model.link,
-                              genre: model.genre,
-                              status: model.status ?? Status.unknown,
-                              source: widget.source.name,
-                              lang: widget.source.lang,
-                              itemType: widget.oldManga.itemType,
-                              favorite: true,
-                              categories: categoryIds,
-                              dateAdded: DateTime.now().millisecondsSinceEpoch,
-                              updatedAt: DateTime.now().millisecondsSinceEpoch,
-                              sourceId: widget.source.id,
-                            );
-                            final mangaId = await mangaRepository.put(manga);
-                            if (mangaId != -1) {
-                              await ref
-                                  .read(
-                                    trackStateProvider(
-                                      track: null,
-                                      itemType: widget.oldManga.itemType,
-                                      widgetRef: ref,
-                                    ).notifier,
-                                  )
-                                  .setTrackSearch(
-                                    widget.trackSearch!,
-                                    mangaId,
-                                    widget.trackSearch!.syncId!,
-                                  );
-                            }
-                            if (context.mounted) {
-                              Navigator.pop(context);
-                              Navigator.pop(context);
-                              Navigator.pop(context);
-                              botToast(l10n.added_to_library);
-                            }
-                          }),
-                  ),
-                ),
-              ],
-            );
-          },
-        );
-      },
+  /// Puts the title in the library from this source, as any other is, matched
+  /// to the tracker's entry.
+  Future<void> _addTrackManga(BuildContext dialog) async {
+    final found = widget.manga;
+    final track = widget.trackSearch!;
+    final manga = await mangaRepository.findOrCreate(
+      Manga(
+        name: found.name,
+        artist: found.artist,
+        author: found.author,
+        description: found.description,
+        imageUrl: found.imageUrl,
+        link: found.link,
+        genre: found.genre,
+        status: found.status ?? Status.unknown,
+        source: widget.source.name,
+        lang: widget.source.lang,
+        itemType: widget.oldManga.itemType,
+        sourceId: widget.source.id,
+      ),
+      lang: widget.source.lang,
     );
+    await ref
+        .read(
+          trackStateProvider(
+            track: null,
+            itemType: widget.oldManga.itemType,
+            widgetRef: ref,
+          ).notifier,
+        )
+        .setTrackSearch(track, manga.id!, track.syncId!);
+    if (!dialog.mounted) return;
+    Navigator.pop(dialog);
+    if (!mounted) return;
+    void leave() => Navigator.pop(context);
+    if (!(manga.favorite ?? false)) {
+      await addToLibraryFlow(context, ref, manga, onMigrated: leave);
+    }
+    if (mounted && (manga.favorite ?? false)) leave();
   }
 
   Future<void> _migrateManga(MManga preview) async {
