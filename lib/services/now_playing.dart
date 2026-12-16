@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/services/http/custom_extended_image_provider.dart';
@@ -54,6 +55,10 @@ abstract final class NowPlaying {
 
   static bool get supported => isMobile && isApple;
 
+  /// Whether something plays, which keeps the app running off the screen;
+  /// known where [supported].
+  static final playing = ValueNotifier(false);
+
   /// Makes [owner] what plays. The owner before it hears of it
   /// ([NowPlayingCommand.replaced]) on every platform, once the frame being
   /// built is done.
@@ -93,6 +98,7 @@ abstract final class NowPlaying {
     bool video = false,
   }) {
     if (!supported || _owner != owner) return;
+    playing.value = rate > 0;
     // Hold back the key until its image is loaded, or iOS would keep no image
     // under it.
     final hasArtwork = artworkKey != null && artwork != null;
@@ -148,6 +154,7 @@ abstract final class NowPlaying {
     _onCommand = null;
     _artworkKey = null;
     if (!supported) return;
+    playing.value = false;
     _channel.setMethodCallHandler(null);
     _channel.invokeMethod<void>('clear').ignore();
   }

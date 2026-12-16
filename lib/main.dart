@@ -57,6 +57,7 @@ import 'package:mangayomi/utils/app_lock.dart';
 import 'package:mangayomi/services/secure_screen.dart';
 import 'package:mangayomi/modules/manga/download/providers/download_provider.dart';
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
+import 'package:mangayomi/services/background_work/away_pause.dart';
 import 'package:mangayomi/services/background_work/background_work.dart';
 import 'package:mangayomi/services/background_work/download_work.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
@@ -405,7 +406,21 @@ class _MyAppState extends ConsumerState<MyApp>
   /// Whether downloads were paused before iOS suspended the app, to resume
   /// on return.
   bool _downloadsPausedForBackground = false;
-  Timer? _backgroundPauseTimer;
+  late final _awayPause = AwayPause(
+    pause: () {
+      ref.read(libraryUpdateProvider.notifier).hold();
+      if (downloadsPaused.value || scheduledDownloads.value.isEmpty) return;
+      pauseDownloads(remember: false);
+      _downloadsPausedForBackground = true;
+    },
+    resume: () {
+      if (_downloadsPausedForBackground) {
+        _downloadsPausedForBackground = false;
+        resumeDownloads(ProviderScope.containerOf(context, listen: false));
+      }
+      ref.read(libraryUpdateProvider.notifier).release();
+    },
+  );
   StreamSubscription<List<ConnectivityResult>>? _connectivity;
 
   void _startDownloadQueue() {
@@ -445,21 +460,9 @@ class _MyAppState extends ConsumerState<MyApp>
       // before iOS suspends the app. Checked before the lock below, so it runs
       // even when the app locks on leaving, but not when it was already locked.
       if (_backgroundedAt == null) unawaited(syncIfIdle(ref));
-      // iOS suspends the app about 30 seconds after it leaves, which fails
-      // running downloads and library updates, so stop them first, still
-      // queued, and resume on return.
-      if (Platform.isIOS && _backgroundedAt == null) {
-        BackgroundWork.renewIosTask();
-        _backgroundPauseTimer?.cancel();
-        _backgroundPauseTimer = Timer(const Duration(seconds: 20), () {
-          ref.read(libraryUpdateProvider.notifier).hold();
-          if (downloadsPaused.value || scheduledDownloads.value.isEmpty) {
-            return;
-          }
-          pauseDownloads(remember: false);
-          _downloadsPausedForBackground = true;
-        });
-      }
+      // Running downloads and library updates would fail once iOS suspends the
+      // app, so they stop first, still queued.
+      if (Platform.isIOS) _awayPause.leave();
       // Lock the app when going to background (if lock is enabled), or note
       // when it left for a lock delay to count from.
       _backgroundedAt ??= DateTime.now();
@@ -469,12 +472,7 @@ class _MyAppState extends ConsumerState<MyApp>
       }
     } else if (state == AppLifecycleState.resumed) {
       final wasAway = _backgroundedAt != null;
-      _backgroundPauseTimer?.cancel();
-      if (_downloadsPausedForBackground) {
-        _downloadsPausedForBackground = false;
-        resumeDownloads(ProviderScope.containerOf(context, listen: false));
-      }
-      ref.read(libraryUpdateProvider.notifier).release();
+      _awayPause.comeBack();
       if (ref.read(appLockEnabledStateProvider) &&
           shouldLockOnResume(
             delayMinutes: ref.read(appLockDelayStateProvider),
@@ -663,7 +661,7 @@ class _MyAppState extends ConsumerState<MyApp>
   void dispose() {
     DownloadWork.instance.dispose();
     _connectivity?.cancel();
-    _backgroundPauseTimer?.cancel();
+    _awayPause.dispose();
     FlutterForegroundTask.removeTaskDataCallback(BackgroundWork.handleAction);
     WidgetsBinding.instance.removeObserver(this);
     if (!isMobile) {
