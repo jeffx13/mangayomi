@@ -17,6 +17,9 @@ workflows:
         - 'actions/setup-go@v7.1.0'
         - 'actions/setup-java@v4.9.1'
         - 'actions/upload-artifact@v4.6.2'
+    '.github/workflows/libmpv.yml':
+        - 'actions/checkout@v4.4.0'
+        - 'actions/upload-artifact@v4.6.2'
     '.github/workflows/release.yml':
         - 'actions/checkout@v4.4.0'
         - 'actions/upload-artifact@v4.6.2'
