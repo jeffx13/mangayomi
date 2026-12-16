@@ -355,4 +355,14 @@ void main() {
     expect(oldAnime.complete, isTrue);
     expect(isar.categorys.getSync(animeCategory.id!), isNotNull);
   });
+
+  test('a library is empty without favorites and local titles', () {
+    expect(mangaRepository.isLibraryEmpty(), isTrue);
+    final local = _fill(_title('Local', ItemType.manga, local: true));
+    expect(mangaRepository.isLibraryEmpty(), isFalse);
+    isar.writeTxnSync(() => isar.mangas.deleteSync(local.mangaId));
+    expect(mangaRepository.isLibraryEmpty(), isTrue);
+    _fill(_title('Mine', ItemType.novel));
+    expect(mangaRepository.isLibraryEmpty(), isFalse);
+  });
 }

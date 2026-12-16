@@ -212,6 +212,11 @@ class MangaRepository {
   int countFavorites() =>
       isar.mangas.where().favoriteEqualToAnyItemType(true).countSync();
 
+  /// No title in the library and no local one.
+  bool isLibraryEmpty() =>
+      countFavorites() == 0 &&
+      isar.mangas.filter().isLocalArchiveEqualTo(true).isEmptySync();
+
   List<Manga> getByItemType(ItemType itemType) =>
       isar.mangas.filter().itemTypeEqualTo(itemType).findAllSync();
 

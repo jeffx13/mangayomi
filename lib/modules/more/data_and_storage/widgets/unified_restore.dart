@@ -44,6 +44,8 @@ Future<bool> performRestore(BuildContext context, WidgetRef ref) async {
     // wrong backup here could overwrite good server data — ask first.
     final (hasServer, syncOn) = _syncState(ref);
 
+    // Nothing to lose: the restore needs no choice or warning.
+    final emptyLibrary = mangaRepository.isLibraryEmpty();
     final backupType = peekBackupType(path);
     final isMihonFamily =
         backupType == BackupType.mihon ||
@@ -51,7 +53,12 @@ Future<bool> performRestore(BuildContext context, WidgetRef ref) async {
         backupType == BackupType.neko;
 
     if (backupType == BackupType.mangayomi) {
-      return await _performMangayomiRestore(context, ref, path);
+      return await _performMangayomiRestore(
+        context,
+        ref,
+        path,
+        emptyLibrary: emptyLibrary,
+      );
     }
     // It restored nothing but counted as restored.
     if (backupType == BackupType.unknown) {
@@ -61,8 +68,10 @@ Future<bool> performRestore(BuildContext context, WidgetRef ref) async {
 
     if (!isMihonFamily) {
       if (!context.mounted) return false;
-      final confirmed = await _confirmPlainRestore(context);
-      if (confirmed != true || !context.mounted) return false;
+      if (!emptyLibrary) {
+        final confirmed = await _confirmPlainRestore(context);
+        if (confirmed != true || !context.mounted) return false;
+      }
       bool? syncAfterRestore;
       if (hasServer) {
         if (!context.mounted) return false;
@@ -106,7 +115,9 @@ Future<bool> performRestore(BuildContext context, WidgetRef ref) async {
     if (!context.mounted) return false;
     // A replace takes only the kinds the file holds titles of.
     final kinds = preview.kinds;
-    final keepExisting = kinds.isEmpty
+    final keepExisting = emptyLibrary
+        ? false
+        : kinds.isEmpty
         ? true
         : await _chooseImportMode(context, kinds: kinds);
     if (keepExisting == null || !context.mounted) return false;
@@ -135,10 +146,12 @@ Future<bool> performRestore(BuildContext context, WidgetRef ref) async {
     }
 
     if (!context.mounted) return false;
-    final proceed = keepExisting
-        ? await _confirmImportSummary(context, preview)
-        : await _confirmReplaceSummary(context, preview, kinds: kinds);
-    if (proceed != true || !context.mounted) return false;
+    if (!emptyLibrary) {
+      final proceed = keepExisting
+          ? await _confirmImportSummary(context, preview)
+          : await _confirmReplaceSummary(context, preview, kinds: kinds);
+      if (proceed != true || !context.mounted) return false;
+    }
 
     bool? syncAfterRestore;
     if (hasServer) {
@@ -151,7 +164,7 @@ Future<bool> performRestore(BuildContext context, WidgetRef ref) async {
       if (!context.mounted) return false;
     }
 
-    final resultDescription = keepExisting
+    final resultDescription = keepExisting || emptyLibrary
         ? l10n.import_result_message(
             preview.newSeriesCount,
             preview.updatedSeriesCount,
@@ -204,8 +217,9 @@ Future<bool> performRestore(BuildContext context, WidgetRef ref) async {
 Future<bool> _performMangayomiRestore(
   BuildContext context,
   WidgetRef ref,
-  String path,
-) async {
+  String path, {
+  required bool emptyLibrary,
+}) async {
   String? safetyBackupPath;
   try {
     final Map<String, dynamic> backup;
@@ -231,7 +245,9 @@ Future<bool> _performMangayomiRestore(
     final l10n = context.l10n;
     final preview = previewMangayomiBackup(backup);
 
-    final keepExisting = await _chooseImportMode(context);
+    final keepExisting = emptyLibrary
+        ? false
+        : await _chooseImportMode(context);
     if (keepExisting == null || !context.mounted) return false;
 
     var categoryDecisions = const <String, bool>{};
@@ -258,10 +274,12 @@ Future<bool> _performMangayomiRestore(
     }
 
     if (!context.mounted) return false;
-    final proceed = keepExisting
-        ? await _confirmImportSummary(context, preview)
-        : await _confirmReplaceSummary(context, preview);
-    if (proceed != true || !context.mounted) return false;
+    if (!emptyLibrary) {
+      final proceed = keepExisting
+          ? await _confirmImportSummary(context, preview)
+          : await _confirmReplaceSummary(context, preview);
+      if (proceed != true || !context.mounted) return false;
+    }
 
     // Same question the other backup formats ask: a restore that the sync
     // server is never told about leaves the server on the old library.
@@ -276,7 +294,7 @@ Future<bool> _performMangayomiRestore(
       if (!context.mounted) return false;
     }
 
-    final resultDescription = keepExisting
+    final resultDescription = keepExisting || emptyLibrary
         ? l10n.import_result_message(
             preview.newSeriesCount,
             preview.updatedSeriesCount,
