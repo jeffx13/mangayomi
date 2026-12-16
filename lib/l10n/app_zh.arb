@@ -2247,5 +2247,6 @@
   "replace_result_message_kinds": "已将你的{kinds, select, manga{漫画} anime{动画} other{漫画和动画}}替换为备份中的 {count} 项。",
   "skip_intro_length": "跳过时长",
   "danmaku_delay": "弹幕延迟",
-  "danmaku_delay_hint": "弹幕出现得太早就往 + 调，太晚就往 - 调。只对本作品生效，并会记住。"
+  "danmaku_delay_hint": "弹幕出现得太早就往 + 调，太晚就往 - 调。只对本作品生效，并会记住。",
+  "fullscreen_phone_info": "阅读时隐藏时间和电量。"
 }

@@ -284,13 +284,12 @@ final settingsIndex = <SettingsEntry>[
     route: '/readerSettingsSection',
     extra: 0,
   ),
-  if (!isMobile)
-    SettingsEntry(
-      title: (l) => l.fullscreen,
-      section: (l) => l.reader,
-      route: '/readerSettingsSection',
-      extra: 0,
-    ),
+  SettingsEntry(
+    title: (l) => l.fullscreen,
+    section: (l) => l.reader,
+    route: '/readerSettingsSection',
+    extra: 0,
+  ),
   SettingsEntry(
     title: (l) => l.animate_page_transitions,
     section: (l) => l.reader,

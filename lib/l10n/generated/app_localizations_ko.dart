@@ -6568,4 +6568,7 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get danmaku_delay_hint =>
       '탄막이 너무 빠르면 +, 너무 늦으면 - 로 맞추세요. 이 작품에만 저장됩니다.';
+
+  @override
+  String get fullscreen_phone_info => '읽는 동안 시계와 배터리 표시를 숨깁니다.';
 }

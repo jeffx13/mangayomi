@@ -11,6 +11,7 @@ import 'package:mangayomi/modules/more/settings/reader/reader_switches.dart';
 import 'package:mangayomi/services/http/m_client.dart' show hasWebView;
 import 'package:mangayomi/services/volume_keys.dart';
 import 'package:mangayomi/modules/reader_common/utils/reader_orientation.dart';
+import 'package:mangayomi/utils/platform_utils.dart';
 
 class GeneralSettingsTab extends ConsumerWidget {
   final ValueNotifier<bool>? autoScrollPage;
@@ -54,6 +55,7 @@ class GeneralSettingsTab extends ConsumerWidget {
               ref.read(keepScreenOnReaderStateProvider.notifier).set(value);
             },
           ),
+          if (isMobile) const ReaderSwitchRow(ReaderSwitch.fullScreen),
           // The book reader has its own status line, spacing and taps.
           if (!hasWebView)
             NovelSwitchSetting(

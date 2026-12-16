@@ -11585,6 +11585,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'For comments that come too early (+) or too late (-). Kept for this series.'**
   String get danmaku_delay_hint;
+
+  /// No description provided for @fullscreen_phone_info.
+  ///
+  /// In en, this message translates to:
+  /// **'Hides the clock and battery while reading.'**
+  String get fullscreen_phone_info;
 }
 
 class _AppLocalizationsDelegate

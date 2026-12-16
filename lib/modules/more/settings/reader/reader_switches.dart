@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/providers/reader_state_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
+import 'package:mangayomi/utils/platform_utils.dart';
 
 /// The reader's on/off settings, described once: what each is called, what
 /// it says under its name, and the setting it reads and writes. The reader's
@@ -26,6 +27,7 @@ enum ReaderSwitch {
   landscapeZoom,
   usePageTapZones,
   keepScreenOn,
+  fullScreen,
   showPageGaps,
   flashOnPageChange,
   showNavigationOverlayOnStart,
@@ -54,6 +56,7 @@ enum ReaderSwitch {
     landscapeZoom => l10n.landscape_zoom,
     usePageTapZones => l10n.use_page_tap_zones,
     keepScreenOn => l10n.keep_screen_on,
+    fullScreen => l10n.fullscreen,
     showPageGaps => l10n.show_page_gaps,
     flashOnPageChange => l10n.flash_on_page_change,
     showNavigationOverlayOnStart => l10n.show_navigation_overlay_on_start,
@@ -73,6 +76,8 @@ enum ReaderSwitch {
     doublePageSingleFirstPage => l10n.double_page_single_first_page_subtitle,
     doublePageAuto => l10n.double_page_auto_subtitle,
     flashOnPageChange => l10n.flash_on_page_change_subtitle,
+    fullScreen when isMobile => l10n.fullscreen_phone_info,
+    fullScreen when isLinuxWayland => l10n.fullscreen_wayland_info,
     splitTallImages => l10n.split_tall_images_subtitle,
     skipReadChapters => l10n.skip_read_chapters_subtitle,
     skipDuplicateChapters => l10n.skip_duplicate_chapters_subtitle,
@@ -101,6 +106,7 @@ enum ReaderSwitch {
     landscapeZoom => ref.watch(landscapeZoomStateProvider),
     usePageTapZones => ref.watch(usePageTapZonesStateProvider),
     keepScreenOn => ref.watch(keepScreenOnReaderStateProvider),
+    fullScreen => ref.watch(fullScreenReaderStateProvider),
     showPageGaps => ref.watch(showPageGapsStateProvider),
     flashOnPageChange => ref.watch(flashOnPageChangeStateProvider),
     showNavigationOverlayOnStart => ref.watch(
@@ -149,6 +155,8 @@ enum ReaderSwitch {
         ref.read(usePageTapZonesStateProvider.notifier).set(value);
       case keepScreenOn:
         ref.read(keepScreenOnReaderStateProvider.notifier).set(value);
+      case fullScreen:
+        ref.read(fullScreenReaderStateProvider.notifier).set(value);
       case showPageGaps:
         ref.read(showPageGapsStateProvider.notifier).set(value);
       case flashOnPageChange:

@@ -2307,5 +2307,6 @@
   "replace_result_message_kinds": "{kinds, select, manga{漫画} anime{アニメ} other{漫画とアニメ}}をバックアップの{count}作品に置き換えました。",
   "skip_intro_length": "スキップの長さ",
   "danmaku_delay": "弾幕のずれ",
-  "danmaku_delay_hint": "弾幕が早すぎるときは +、遅すぎるときは - に。この作品だけに保存されます。"
+  "danmaku_delay_hint": "弾幕が早すぎるときは +、遅すぎるときは - に。この作品だけに保存されます。",
+  "fullscreen_phone_info": "読書中は時刻とバッテリー残量を隠します。"
 }

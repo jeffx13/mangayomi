@@ -41,7 +41,6 @@ class ReaderSettingsModal {
     required ValueChanged<ReaderMode> onReaderModeChanged,
     required ValueChanged<ReaderMode> onSetDefaultMode,
     required void Function(bool enabled, double offset) onAutoScrollSave,
-    required VoidCallback onFullScreenToggle,
     required VoidCallback onAutoPageScroll,
     String seriesName = '',
   }) async {
@@ -78,7 +77,7 @@ class ReaderSettingsModal {
         ),
 
         // General Tab
-        _GeneralTab(onFullScreenToggle: onFullScreenToggle),
+        const _GeneralTab(),
 
         // Custom Filter Tab
         _CustomFilterTab(filterOn: filterOn),
@@ -258,15 +257,12 @@ class _ReadingModeTab extends ConsumerWidget {
 
 /// What is changed while reading; the rest lives in Settings.
 class _GeneralTab extends ConsumerWidget {
-  final VoidCallback onFullScreenToggle;
-
-  const _GeneralTab({required this.onFullScreenToggle});
+  const _GeneralTab();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final scaleType = ref.watch(scaleTypeStateProvider);
-    final fullScreenReader = ref.watch(fullScreenReaderStateProvider);
     final backgroundColor = ref.watch(backgroundColorStateProvider);
     final navigationLayout = ref.watch(readerNavigationLayoutStateProvider);
     final tappingInversion = ref.watch(tappingInversionStateProvider);
@@ -334,12 +330,7 @@ class _GeneralTab extends ConsumerWidget {
                 onChanged: (v) =>
                     ref.read(scaleTypeStateProvider.notifier).set(v),
               ),
-              if (!isMobile)
-                ShioriSwitchRow(
-                  title: l10n.fullscreen,
-                  value: fullScreenReader,
-                  onChanged: (_) => onFullScreenToggle(),
-                ),
+              const ReaderSwitchRow(ReaderSwitch.fullScreen),
               const ReaderOrientationRow(),
               const ReaderScreenBrightnessRow(),
               const ReaderSwitchRow(ReaderSwitch.showPageNumber),

@@ -6796,6 +6796,10 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get danmaku_delay_hint =>
       'For comments that come too early (+) or too late (-). Kept for this series.';
+
+  @override
+  String get fullscreen_phone_info =>
+      'Hides the clock and battery while reading.';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).

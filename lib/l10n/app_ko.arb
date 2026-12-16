@@ -2206,5 +2206,6 @@
   "replace_result_message_kinds": "{kinds, select, manga{만화를} anime{애니메이션을} other{만화와 애니메이션을}} 백업에 있는 {count}개의 시리즈로 덮어썼습니다.",
   "skip_intro_length": "건너뛰기 길이",
   "danmaku_delay": "탄막 시간 조정",
-  "danmaku_delay_hint": "탄막이 너무 빠르면 +, 너무 늦으면 - 로 맞추세요. 이 작품에만 저장됩니다."
+  "danmaku_delay_hint": "탄막이 너무 빠르면 +, 너무 늦으면 - 로 맞추세요. 이 작품에만 저장됩니다.",
+  "fullscreen_phone_info": "읽는 동안 시계와 배터리 표시를 숨깁니다."
 }

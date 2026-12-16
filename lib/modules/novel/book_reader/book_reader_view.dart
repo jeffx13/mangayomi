@@ -1481,6 +1481,12 @@ class BookReaderState extends ConsumerState<BookReaderView>
       readerScreenBrightnessStateProvider,
       (_, v) => applyReaderScreenBrightness(v),
     );
+    ref.listen(fullScreenReaderStateProvider, (_, on) {
+      if (isDesktop) return;
+      on
+          ? SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersive)
+          : restoreSystemUI();
+    });
     final colors = options.colors;
     final pad = MediaQuery.viewPaddingOf(context);
     final server = _server;

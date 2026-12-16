@@ -54,7 +54,6 @@ class ReaderScreen extends ConsumerWidget {
     final pagePreloadAmount = ref.watch(pagePreloadAmountStateProvider);
     final scaleType = ref.watch(scaleTypeStateProvider);
     final backgroundColor = ref.watch(backgroundColorStateProvider);
-    final fullScreenReader = ref.watch(fullScreenReaderStateProvider);
     final webtoonSidePadding = ref.watch(webtoonSidePaddingStateProvider);
 
     // ── Page Layout & Zoom ──
@@ -119,14 +118,7 @@ class ReaderScreen extends ConsumerWidget {
               onChanged: (v) =>
                   ref.read(backgroundColorStateProvider.notifier).set(v),
             ),
-            if (!isMobile)
-              ShioriSwitchRow(
-                title: l10n.fullscreen,
-                subtitle: isLinuxWayland ? l10n.fullscreen_wayland_info : null,
-                value: fullScreenReader,
-                onChanged: (v) =>
-                    ref.read(fullScreenReaderStateProvider.notifier).set(v),
-              ),
+            const ReaderSwitchRow(ReaderSwitch.fullScreen),
             const ReaderOrientationRow(),
             const ReaderScreenBrightnessRow(),
             const ReaderSwitchRow(ReaderSwitch.showPageNumber),

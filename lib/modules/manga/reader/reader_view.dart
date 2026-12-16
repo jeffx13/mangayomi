@@ -500,16 +500,28 @@ class _MangaChapterPageGalleryState
   Color _backgroundColor(BuildContext context) =>
       context.shiori.color.ink1.withValues(alpha: Alphas.chrome);
 
-  /// Toggles fullscreen. [value] is whether it is on now; F11 passes none,
-  /// so off desktop the reader's own setting stands in for it.
-  void _setFullScreen({bool? value}) async {
-    if (isDesktop) {
-      value = await windowManager.isFullScreen();
-      setFullScreen(value: !value);
-    }
+  /// Toggles fullscreen, going by the window itself on desktop: it may have
+  /// left it without the reader.
+  void _toggleFullScreen() async {
+    final setting = fullScreenReaderStateProvider;
+    final on = isDesktop
+        ? !await windowManager.isFullScreen()
+        : !ref.read(setting);
     if (!mounted) return;
-    final bool isOn = value ?? ref.read(fullScreenReaderStateProvider);
-    ref.read(fullScreenReaderStateProvider.notifier).set(!isOn);
+    if (ref.read(setting) == on) _applyFullScreen(on);
+    ref.read(setting.notifier).set(on);
+  }
+
+  /// Takes the whole screen or gives it back: the window on desktop, elsewhere
+  /// the status bar, which stays while the reader's own bars are up.
+  void _applyFullScreen(bool on) {
+    if (isDesktop) {
+      setFullScreen(value: on);
+    } else if (on && !_isView) {
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersive);
+    } else {
+      restoreSystemUI();
+    }
   }
 
   /// Goes to either next or previous chapter
@@ -547,6 +559,24 @@ class _MangaChapterPageGalleryState
 
   @override
   Widget build(BuildContext context) {
+    // What the status bar lies over: the page's own colour, or the reader's
+    // bars, which bring it back in full screen.
+    final underStatusBar = ref.watch(fullScreenReaderStateProvider)
+        ? null
+        : getBackgroundColor(ref.watch(backgroundColorStateProvider));
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value:
+          ThemeData.estimateBrightnessForColor(
+                underStatusBar ?? context.shiori.color.ink1,
+              ) ==
+              Brightness.dark
+          ? SystemUiOverlayStyle.light
+          : SystemUiOverlayStyle.dark,
+      child: _reader(context),
+    );
+  }
+
+  Widget _reader(BuildContext context) {
     final backgroundColor = ref.watch(backgroundColorStateProvider);
     final fullScreenReader = ref.watch(fullScreenReaderStateProvider);
     final readerMode = ref.watch(_currentReaderMode);
@@ -569,6 +599,10 @@ class _MangaChapterPageGalleryState
     ]) {
       ref.listen<bool>(cuts, (_, _) => _recutPages());
     }
+    ref.listen<bool>(
+      fullScreenReaderStateProvider,
+      (_, on) => _applyFullScreen(on),
+    );
     ref.listen<int>(readerOrientationStateProvider, (_, value) {
       applyReaderOrientation(value);
     });
@@ -601,7 +635,7 @@ class _MangaChapterPageGalleryState
       onPreviousPage: () => turnPage(forward: false),
       onNextPage: () => turnPage(forward: true),
       onEscape: () => _goBack(context),
-      onFullScreen: () => _setFullScreen(),
+      onFullScreen: _toggleFullScreen,
       onNextChapter: () => _goToChapter(true),
       onPreviousChapter: () => _goToChapter(false),
       onToggleUI: _isViewFunction,
@@ -851,12 +885,6 @@ class _MangaChapterPageGalleryState
                           onAutoScrollSave: (enabled, offset) {
                             _readerController.setAutoScroll(enabled, offset);
                           },
-                          onFullScreenToggle: () {
-                            final fullScreen = ref.read(
-                              fullScreenReaderStateProvider,
-                            );
-                            _setFullScreen(value: !fullScreen);
-                          },
                         ),
                         currentReaderModeProvider: _currentReaderMode,
                         currentPageListenable: _currentPageDisplayIndex,
@@ -896,7 +924,10 @@ class _MangaChapterPageGalleryState
                       // name for a moment, the series keeping a mode of its own.
                       Positioned(
                         top:
-                            MediaQuery.paddingOf(context).top + ShioriSpace.s16,
+                            ShioriSpace.s16 +
+                            (fullScreenReader
+                                ? MediaQuery.paddingOf(context).top
+                                : 0),
                         left: 0,
                         right: 0,
                         child: IgnorePointer(
@@ -1027,13 +1058,9 @@ class _MangaChapterPageGalleryState
     // Use post-frame callback instead of Future.delayed(1ms) timing hack
     await Future(() {});
     if (!mounted) return;
-    final fullScreenReader = ref.read(fullScreenReaderStateProvider);
-    if (fullScreenReader) {
-      if (isDesktop) {
-        if (mayEnterFullScreenOnItsOwn) setFullScreen(value: true);
-      } else {
-        SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersive);
-      }
+    if (ref.read(fullScreenReaderStateProvider) &&
+        (!isDesktop || mayEnterFullScreenOnItsOwn)) {
+      _applyFullScreen(true);
     }
     _setReaderMode(readerMode);
 
@@ -1227,18 +1254,13 @@ class _MangaChapterPageGalleryState
   }
 
   void _isViewFunction() {
-    final fullScreenReader = ref.read(fullScreenReaderStateProvider);
     if (context.mounted) {
       setState(() {
         _isView = !_isView;
       });
     }
-    if (fullScreenReader) {
-      if (_isView) {
-        restoreSystemUI();
-      } else {
-        SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersive);
-      }
+    if (!isDesktop && ref.read(fullScreenReaderStateProvider)) {
+      _applyFullScreen(true);
     }
   }
 }

@@ -2450,5 +2450,6 @@
   "@replace_result_message_kinds": {"placeholders": {"kinds": {"type": "String"}, "count": {"type": "int"}}},
   "skip_intro_length": "Skip length",
   "danmaku_delay": "Comment delay",
-  "danmaku_delay_hint": "For comments that come too early (+) or too late (-). Kept for this series."
+  "danmaku_delay_hint": "For comments that come too early (+) or too late (-). Kept for this series.",
+  "fullscreen_phone_info": "Hides the clock and battery while reading."
 }

@@ -6537,4 +6537,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get danmaku_delay_hint => '弾幕が早すぎるときは +、遅すぎるときは - に。この作品だけに保存されます。';
+
+  @override
+  String get fullscreen_phone_info => '読書中は時刻とバッテリー残量を隠します。';
 }
