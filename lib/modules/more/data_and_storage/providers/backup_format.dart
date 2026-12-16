@@ -92,6 +92,12 @@ class TachiBkImportPreview {
   /// The titles the backup holds, by kind.
   final Map<ItemType, int> titlesByType;
 
+  /// The kinds it holds titles of.
+  Set<ItemType> get kinds => {
+    for (final MapEntry(key: kind, value: count) in titlesByType.entries)
+      if (count > 0) kind,
+  };
+
   /// How many of them are local books, and which of their folders are not set
   /// up on this device.
   final int localBooks;

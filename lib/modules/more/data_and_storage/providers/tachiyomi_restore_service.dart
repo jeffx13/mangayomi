@@ -11,19 +11,17 @@ import 'package:mangayomi/models/history.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/modules/more/data_and_storage/providers/backup_format.dart';
+import 'package:mangayomi/modules/more/data_and_storage/providers/proto/BackupAnime.pb.dart';
 import 'package:mangayomi/modules/more/data_and_storage/providers/proto/BackupAniyomi.pb.dart';
 import 'package:mangayomi/modules/more/data_and_storage/providers/proto/BackupHistory.pb.dart';
 import 'package:mangayomi/modules/more/data_and_storage/providers/proto/BackupMihon.pb.dart';
 import 'package:mangayomi/modules/more/data_and_storage/providers/restore_invalidation.dart';
 import 'package:mangayomi/repositories/category_repository.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
-import 'package:mangayomi/repositories/download_repository.dart';
 import 'package:mangayomi/repositories/history_repository.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/repositories/restore_repository.dart';
 import 'package:mangayomi/repositories/source_repository.dart';
-import 'package:mangayomi/repositories/track_repository.dart';
-import 'package:mangayomi/repositories/update_repository.dart';
 import 'package:protobuf/protobuf.dart';
 
 /// Service responsible for restoring protobuf backups from Mihon, Aniyomi, and Neko.
@@ -66,19 +64,29 @@ class TachiyomiRestoreService {
       );
     }
 
+    final backupAnime = bkType == BackupType.aniyomi
+        ? BackupAniyomi.fromBuffer(content)
+        : null;
+    final animeEntries = backupAnime == null
+        ? const <BackupAnime>[]
+        : backupAnime.backupAnime.isNotEmpty
+        ? backupAnime.backupAnime
+        : backupAnime.legacyBackupAnime;
+
     // Stamped on every row written, so a merge's incremental sync sends them.
     final now = DateTime.now().millisecondsSinceEpoch;
     final categoryByOrder = <int, Category>{};
     await restoreRepository.run(() {
       if (!merge) {
-        categoryRepository.clearSync();
-        mangaRepository.clearSync();
-        chapterRepository.clearSync();
-        historyRepository.clearSync();
+        // Only the kinds the file holds: it knows nothing of the others.
+        restoreRepository.clearKindsSync({
+          if (backup.backupManga.isNotEmpty) ItemType.manga,
+          if (animeEntries.isNotEmpty) ItemType.anime,
+        });
       }
-      final existingCategories = merge
-          ? categoryRepository.getByItemType(ItemType.manga)
-          : <Category>[];
+      final existingCategories = categoryRepository.getByItemType(
+        ItemType.manga,
+      );
       for (var category in backup.backupCategories) {
         final order = protoInt(category.order);
         final existing = existingCategories.firstWhereOrNull(
@@ -213,22 +221,18 @@ class TachiyomiRestoreService {
       }
     });
 
-    if (bkType == BackupType.aniyomi) {
-      final backupAnime = BackupAniyomi.fromBuffer(content);
+    if (backupAnime != null) {
       final animeCategories = backupAnime.backupAnimeCategories.isNotEmpty
           ? backupAnime.backupAnimeCategories
           : backupAnime.legacyBackupAnimeCategories;
-      final animeEntries = backupAnime.backupAnime.isNotEmpty
-          ? backupAnime.backupAnime
-          : backupAnime.legacyBackupAnime;
       final animeSources = backupAnime.backupAnimeSources.isNotEmpty
           ? backupAnime.backupAnimeSources
           : backupAnime.legacyBackupAnimeSources;
       final categoryByOrder = <int, Category>{};
       await restoreRepository.run(() {
-        final existingAnimeCategories = merge
-            ? categoryRepository.getByItemType(ItemType.anime)
-            : <Category>[];
+        final existingAnimeCategories = categoryRepository.getByItemType(
+          ItemType.anime,
+        );
         for (var category in animeCategories) {
           final order = protoInt(category.order);
           final existing = existingAnimeCategories.firstWhereOrNull(
@@ -365,14 +369,8 @@ class TachiyomiRestoreService {
       });
     }
 
-    await restoreRepository.run(() {
-      if (!merge) {
-        downloadRepository.clearSync();
-        updateRepository.clearSync();
-        trackRepository.clearSync();
-      }
-    });
-    invalidateCommonRestoreState(ref, clearPendingChanges: !merge);
+    // The other kinds' unsent deletions stay to be sent.
+    invalidateCommonRestoreState(ref, clearPendingChanges: false);
   }
 
   /// Writes the series' History row. Mihon keeps the real reading time and

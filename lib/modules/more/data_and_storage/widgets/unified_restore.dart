@@ -104,7 +104,11 @@ Future<bool> performRestore(BuildContext context, WidgetRef ref) async {
     }
 
     if (!context.mounted) return false;
-    final keepExisting = await _chooseImportMode(context);
+    // A replace takes only the kinds the file holds titles of.
+    final kinds = preview.kinds;
+    final keepExisting = kinds.isEmpty
+        ? true
+        : await _chooseImportMode(context, kinds: kinds);
     if (keepExisting == null || !context.mounted) return false;
 
     var categoryDecisions = const <String, bool>{};
@@ -133,7 +137,7 @@ Future<bool> performRestore(BuildContext context, WidgetRef ref) async {
     if (!context.mounted) return false;
     final proceed = keepExisting
         ? await _confirmImportSummary(context, preview)
-        : await _confirmReplaceSummary(context, preview);
+        : await _confirmReplaceSummary(context, preview, kinds: kinds);
     if (proceed != true || !context.mounted) return false;
 
     bool? syncAfterRestore;
@@ -153,7 +157,8 @@ Future<bool> performRestore(BuildContext context, WidgetRef ref) async {
             preview.updatedSeriesCount,
             preview.newChapterCount,
           )
-        : l10n.replace_result_message(
+        : l10n.replace_result_message_kinds(
+            _select(kinds),
             preview.newSeriesCount + preview.updatedSeriesCount,
           );
 
@@ -328,7 +333,9 @@ Future<bool?> _confirmPlainRestore(BuildContext context) {
 /// Keep what is in the library and add the backup's, or replace it. An empty
 /// library offers Replace first: only that brings back settings and
 /// extensions.
-Future<bool?> _chooseImportMode(BuildContext context) {
+///
+/// [kinds] are those a replace takes, null for the whole library.
+Future<bool?> _chooseImportMode(BuildContext context, {Set<ItemType>? kinds}) {
   final l10n = context.l10n;
   final options = [
     ShioriChoice(
@@ -340,19 +347,27 @@ Future<bool?> _chooseImportMode(BuildContext context) {
     ShioriChoice(
       false,
       l10n.import_mode_replace,
-      subtitle: l10n.import_mode_replace_subtitle,
+      subtitle: kinds == null
+          ? l10n.import_mode_replace_subtitle
+          : l10n.import_mode_replace_subtitle_kinds(_select(kinds)),
       icon: Symbols.delete_sweep_rounded,
     ),
   ];
   return showShioriChoice<bool>(
     context,
     title: l10n.import_mode_title,
-    message: l10n.import_mode_message,
+    message: kinds == null
+        ? l10n.import_mode_message
+        : l10n.import_mode_message_kinds(_select(kinds)),
     options: mangaRepository.countFavorites() == 0
         ? options.reversed.toList()
         : options,
   );
 }
+
+/// How the texts on replacing some kinds alone name [kinds].
+String _select(Set<ItemType> kinds) =>
+    kinds.length == 1 ? kinds.single.name : 'other';
 
 /// The categories both sides have: the ticked ones are kept.
 Future<Map<String, bool>?> _resolveCategoryConflicts(
@@ -492,11 +507,17 @@ String _withContents(
 
 Future<bool?> _confirmReplaceSummary(
   BuildContext context,
-  TachiBkImportPreview preview,
-) async {
+  TachiBkImportPreview preview, {
+  Set<ItemType>? kinds,
+}) async {
   final current = {
     for (final type in ItemType.values)
-      type: await mangaRepository.countFavoritesByItemType(type),
+      type: kinds == null
+          ? await mangaRepository.countFavoritesByItemType(type)
+          : kinds.contains(type)
+          ? (await mangaRepository.getFavoritesNonLocalArchiveByItemType(type))
+                .length
+          : 0,
   };
   if (!context.mounted) return null;
   final l10n = context.l10n;
@@ -504,14 +525,22 @@ Future<bool?> _confirmReplaceSummary(
   final backupCount = preview.newSeriesCount + preview.updatedSeriesCount;
   return showShioriConfirm(
     context,
-    title: l10n.replace_summary_title,
+    title: kinds == null
+        ? l10n.replace_summary_title
+        : l10n.replace_summary_title_kinds(_select(kinds)),
     message: _withContents(
       l10n,
       [
-        l10n.replace_summary_message(currentCount, backupCount),
+        kinds == null
+            ? l10n.replace_summary_message(currentCount, backupCount)
+            : l10n.replace_summary_message_kinds(
+                _select(kinds),
+                currentCount,
+                backupCount,
+              ),
         // Next to the backup's own: a backup of manga alone takes the novels
         // and anime away too.
-        if (currentCount > 0)
+        if (kinds == null && currentCount > 0)
           l10n.replace_summary_current_kinds(
             current[ItemType.manga]!,
             current[ItemType.anime]!,
