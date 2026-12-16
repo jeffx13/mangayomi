@@ -11,6 +11,7 @@ import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/models/track.dart';
 import 'package:mangayomi/models/update.dart';
+import 'package:mangayomi/repositories/chapter_consolidation.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/db_write_queue.dart';
 import 'package:mangayomi/repositories/history_repository.dart';
@@ -106,6 +107,22 @@ class MangaRepository {
       .and()
       .itemTypeEqualTo(itemType)
       .findFirstSync();
+
+  /// The other rows that are [manga] at its source, under one of [links].
+  List<Manga> twinsOf(Manga manga, Set<String> links) => isar.mangas
+      .where()
+      .sourceEqualTo(manga.source)
+      .filter()
+      .langEqualTo(manga.lang)
+      .itemTypeEqualTo(manga.itemType)
+      .anyOf(links, (q, link) => q.linkEqualTo(link))
+      .findAllSync()
+      .where(
+        (m) =>
+            m.id != manga.id &&
+            (m.sourceId == null || m.sourceId == manga.sourceId),
+      )
+      .toList();
 
   /// The local title of [itemType] saved at [link], for a write transaction.
   Future<Manga?> findLocalByLink(String link, ItemType itemType) => isar.mangas
@@ -522,7 +539,7 @@ class MangaRepository {
   // Folds each of `others` into `primary`: chapters/history/updates/tracks
   // that don't already exist on primary (matched by chapter url, then track
   // syncId) are reassigned to it, duplicates are dropped in favour of
-  // primary's copy (keeping read state if only the dropped copy had it), and
+  // primary's copy, which takes over their progress, marks and notes, and
   // each of `others` is deleted once its rows are gone.
   Future<void> mergeGroup(Manga primary, List<Manga> others) =>
       dbWriteQueue.run(() {
@@ -545,18 +562,13 @@ class MangaRepository {
               final key = _chapterDedupKey(chapter);
               final existing = key != null ? primaryByUrl[key] : null;
               if (existing != null) {
-                final otherHasState =
-                    (chapter.isRead ?? false) ||
-                    (chapter.lastPageRead ?? '').isNotEmpty;
-                final existingHasState =
-                    (existing.isRead ?? false) ||
-                    (existing.lastPageRead ?? '').isNotEmpty;
-                if (otherHasState && !existingHasState) {
-                  existing.isRead = chapter.isRead;
-                  existing.lastPageRead = chapter.lastPageRead;
-                  existing.updatedAt = now;
-                  chaptersToUpdate.add(existing);
+                final place = existing.lastPageRead;
+                mergeChapterProgress(existing, [existing, chapter]);
+                if (existing.lastPageRead != place) {
+                  existing.position = chapter.position;
                 }
+                existing.updatedAt = now;
+                chaptersToUpdate.add(existing);
                 remap[chapter.id!] = existing;
                 chaptersToDelete.add(chapter);
               } else {
@@ -623,6 +635,19 @@ class MangaRepository {
             }
 
             for (final chapter in chaptersToDelete) {
+              // Two titles of one name at one source share a download folder.
+              final download = isar.downloads.getSync(chapter.id!);
+              final kept = remap[chapter.id!]!;
+              if (download != null &&
+                  download.namedById != true &&
+                  other.name == primary.name &&
+                  isar.downloads.getSync(kept.id!) == null) {
+                isar.downloads.putSync(
+                  download
+                    ..id = kept.id
+                    ..chapter.value = kept,
+                );
+              }
               isar.downloads.deleteSync(chapter.id!);
               isar.chapters.deleteSync(chapter.id!);
               _recordRemoval(
@@ -633,6 +658,26 @@ class MangaRepository {
             }
             isar.mangas.deleteSync(otherId);
             _recordRemoval(ActionType.removeItem, otherId, other.clientId);
+          }
+
+          // One row a title: the latest place, with the time of them all.
+          final histories = historyRepository.getAllByMangaIdSortedByDate(
+            primary.id,
+          );
+          if (histories.length > 1) {
+            final seconds = histories.fold(
+              0,
+              (sum, h) => sum + (h.readingTimeSeconds ?? 0),
+            );
+            isar.historys.putSync(
+              histories.removeLast()
+                ..readingTimeSeconds = seconds
+                ..updatedAt = now,
+            );
+            for (final h in histories) {
+              isar.historys.deleteSync(h.id!);
+              _recordRemoval(ActionType.removeHistory, h.id, h.clientId);
+            }
           }
         });
       });

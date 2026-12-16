@@ -26,7 +26,7 @@ int bulkCategoryTileType({
   return titlesWith == titles ? 1 : 3;
 }
 
-void showCategorySelectionDialog({
+Future<void> showCategorySelectionDialog({
   required BuildContext context,
   required WidgetRef ref,
   required ItemType itemType,
@@ -45,7 +45,7 @@ void showCategorySelectionDialog({
   // A bulk change only applies the categories tapped; each title keeps its
   // others.
   final touched = <int>{};
-  showDialog(
+  return showDialog<void>(
     context: context,
     builder: (context) => StatefulBuilder(
       builder: (context, setState) => ShioriDialog(

@@ -4,6 +4,7 @@ import 'package:mangayomi/models/book_annotation.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/mass_migration/services/mass_migration_service.dart';
+import 'package:mangayomi/repositories/chapter_consolidation.dart';
 
 double _score(String title, String candidate) => scoreMassMigrationCandidate(
   manga: Manga(

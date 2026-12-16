@@ -79,16 +79,18 @@ Future<void> _addToLibrary(
   WidgetRef ref,
   Manga model,
 ) async {
-  void ask() => showCategorySelectionDialog(
-    context: context,
+  // The message outlives the page, or the card, the title was added from.
+  final navigator = Navigator.of(context);
+  Future<void> ask() => showCategorySelectionDialog(
+    context: navigator.context,
     ref: ref,
     itemType: model.itemType,
     singleManga: model,
   );
   final added = await addToDefaultCategory(model);
   if (added != null) {
-    if (!context.mounted) return;
-    final l10n = context.l10n;
+    if (!navigator.mounted) return;
+    final l10n = navigator.context.l10n;
     botToast(
       added.isEmpty
           ? l10n.added_to_library
@@ -96,14 +98,14 @@ Future<void> _addToLibrary(
       tone: ShioriToastTone.success,
       actions: [
         ShioriToastAction(l10n.change, () {
-          if (context.mounted) ask();
+          if (navigator.mounted) ask();
         }),
       ],
     );
     return;
   }
   if (categoryRepository.isNotEmptyByItemType(model.itemType)) {
-    ask();
+    if (navigator.mounted) await ask();
   } else {
     model.favorite = true;
     model.dateAdded = DateTime.now().millisecondsSinceEpoch;
@@ -145,9 +147,8 @@ Future<_DuplicateLibraryAction?> _showAlreadyInLibraryDialog(
 }
 
 /// Rewrites [oldManga] (the existing library entry) to track this source
-/// instead, folding in its chapters/progress via the same path the manual
-/// Migrate screen uses, then drops [newManga], whose data is now redundant
-/// with the migrated [oldManga]. Returns why it could not, null when it did.
+/// instead, by the same path as the Migrate screen, which folds [newManga]
+/// into it. Returns why it could not, null when it did.
 Future<String?> _migrateExistingToThisSource(
   WidgetRef ref,
   Manga oldManga,
@@ -179,6 +180,5 @@ Future<String?> _migrateExistingToThisSource(
     preview: preview,
     destinationSource: destinationSource,
   );
-  await mangaRepository.deleteLibrarySourceGroup([newManga]);
   return null;
 }

@@ -245,6 +245,8 @@ Future<void> mergeMangaGroup(Manga primary, List<Manga> others) async {
       ?_chapterDedupKey(c),
   };
   for (final other in others) {
+    // Of the same name, they share their downloads' folder.
+    if (other.name == primary.name) continue;
     for (final chapter in chapterRepository.getAllByMangaId(other.id)) {
       final key = _chapterDedupKey(chapter);
       if (key != null && primaryUrlKeys.contains(key)) {

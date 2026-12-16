@@ -5,7 +5,6 @@ import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/eval/model/m_manga.dart';
-import 'package:mangayomi/models/book_annotation.dart';
 import 'package:mangayomi/models/changed.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/history.dart';
@@ -14,6 +13,7 @@ import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/modules/mass_migration/models/mass_migration_models.dart';
 import 'package:mangayomi/modules/manga/detail/providers/isar_providers.dart';
 import 'package:mangayomi/providers/sync_providers.dart';
+import 'package:mangayomi/repositories/chapter_consolidation.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/download_repository.dart';
 import 'package:mangayomi/repositories/history_repository.dart';
@@ -69,6 +69,13 @@ Future<void> migrateLibraryItem({
     await e.key.deleteDownloadedEntities(e.value);
     e.key.cancelDownloads(e.key.id);
   }
+  // Browsed at its new source before, or in the library from there as well:
+  // the title would be here twice.
+  final twins = mangaRepository.twinsOf(oldManga, {
+    ?selectedManga.link,
+    ?oldManga.link,
+  });
+  if (twins.isNotEmpty) await mangaRepository.mergeGroup(oldManga, twins);
   ref.read(updateErrorsProvider.notifier).remove(oldManga.id!);
   ref.invalidate(getMangaDetailStreamProvider(mangaId: oldManga.id!));
 }
@@ -79,6 +86,7 @@ class _MigrationSnapshot {
     required this.sourceTitle,
     this.historyChapter,
     this.historyDate,
+    this.readingSeconds = 0,
   });
 
   final List<Chapter> chaptersProgress;
@@ -91,6 +99,7 @@ class _MigrationSnapshot {
   /// The last thing read.
   final Chapter? historyChapter;
   final String? historyDate;
+  final int readingSeconds;
 }
 
 _MigrationSnapshot _captureMigrationSnapshot({
@@ -148,6 +157,7 @@ _MigrationSnapshot _captureMigrationSnapshot({
     sourceTitle: sourceTitle,
     historyChapter: historyChapter,
     historyDate: historyDate,
+    readingSeconds: histories.map((h) => h.readingTimeSeconds ?? 0).sum,
   );
 }
 
@@ -261,8 +271,12 @@ void _restoreMigrationProgress({
     chapterRepository.putAllSync(updatedChapters);
   }
 
-  final historyChapter = replacementFor[snapshot.historyChapter?.id];
-  if (historyChapter != null) {
+  // Where the new source lacks the chapter last read, the last one read that
+  // it has.
+  final historyChapter =
+      replacementFor[snapshot.historyChapter?.id] ??
+      updatedChapters.lastWhereOrNull((c) => c.isRead ?? false);
+  if (snapshot.historyChapter != null && historyChapter != null) {
     historyRepository.putSync(
       History(
         mangaId: oldManga.id,
@@ -271,6 +285,7 @@ void _restoreMigrationProgress({
             DateTime.now().millisecondsSinceEpoch.toString(),
         itemType: oldManga.itemType,
         chapterId: historyChapter.id,
+        readingTimeSeconds: snapshot.readingSeconds,
       )..chapter.value = historyChapter,
     );
   }
@@ -320,30 +335,6 @@ Map<int?, Chapter> chapterReplacements(
       else if (byName[name(old)] case [final sameName])
         old.id: sameName,
   };
-}
-
-/// Progress from several old chapters that share one number (two scanlation
-/// groups, a recap) onto the one chapter that replaces them, with their
-/// highlights and notes.
-@visibleForTesting
-void mergeChapterProgress(Chapter chapter, List<Chapter> olds) {
-  chapter
-    ..isRead = olds.any((c) => c.isRead ?? false)
-    ..isBookmarked = olds.any((c) => c.isBookmarked ?? false)
-    ..annotations = olds
-        .map((c) => c.annotations)
-        .fold(chapter.annotations, mergeAnnotations);
-  // The furthest page or fraction, as it was written.
-  String? furthest;
-  var furthestValue = double.negativeInfinity;
-  for (final old in olds) {
-    final value = double.tryParse(old.lastPageRead ?? '');
-    if (value != null && value > furthestValue) {
-      furthest = old.lastPageRead;
-      furthestValue = value;
-    }
-  }
-  chapter.lastPageRead = furthest ?? olds.first.lastPageRead;
 }
 
 Future<MassMigrationSearchResult> findBestMassMigrationMatch({

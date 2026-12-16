@@ -42,6 +42,13 @@ void main() {
     expect(matchBrowsedTitle([other, unset], _title('A', '/a')), unset);
   });
 
+  test('of two rows of one title the one in the library is opened', () {
+    final browsed = _title('A', '/a');
+    final kept = _title('A', '/a')..favorite = true;
+    expect(matchBrowsedTitle([browsed, kept], _title('A', '/a')), kept);
+    expect(matchBrowsedTitle([browsed], _title('A', '/a')), browsed);
+  });
+
   group('a title already in the library', () {
     final local = _title('Book', 'Books/Book', sourceId: null)
       ..isLocalArchive = true;

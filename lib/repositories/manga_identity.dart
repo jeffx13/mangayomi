@@ -1,18 +1,21 @@
 import 'package:mangayomi/models/manga.dart';
 
 /// The stored row that is the same browsed title as [wanted]: the same link,
-/// or the same name when [wanted] has no link. A row saved without a source
-/// id belongs to whichever source opens it first.
+/// or the same name when [wanted] has no link, and of several the one in the
+/// library. A row saved without a source id belongs to whichever source opens
+/// it first.
 Manga? matchBrowsedTitle(Iterable<Manga> candidates, Manga wanted) {
+  Manga? match;
   for (final row in candidates) {
     if (row.sourceId != null && row.sourceId != wanted.sourceId) continue;
     if (wanted.link != null
         ? row.link == wanted.link
         : row.name == wanted.name) {
-      return row;
+      if (row.favorite ?? false) return row;
+      match ??= row;
     }
   }
-  return null;
+  return match;
 }
 
 /// Whether the library title [existing] can follow [added]'s source: [added]

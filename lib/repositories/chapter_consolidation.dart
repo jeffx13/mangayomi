@@ -392,3 +392,26 @@ Future<ChapterConsolidation> consolidateChapterDuplicates(
   (c.name ?? '').replaceForbiddenCharacters(' '),
   c.archivePath ?? '',
 );
+
+/// Progress from several old chapters that share one number (two scanlation
+/// groups, a recap) onto the one chapter that replaces them, with their
+/// highlights and notes.
+void mergeChapterProgress(Chapter chapter, List<Chapter> olds) {
+  chapter
+    ..isRead = olds.any((c) => c.isRead ?? false)
+    ..isBookmarked = olds.any((c) => c.isBookmarked ?? false)
+    ..annotations = olds
+        .map((c) => c.annotations)
+        .fold(chapter.annotations, mergeAnnotations);
+  // The furthest page or fraction, as it was written.
+  String? furthest;
+  var furthestValue = double.negativeInfinity;
+  for (final old in olds) {
+    final value = double.tryParse(old.lastPageRead ?? '');
+    if (value != null && value > furthestValue) {
+      furthest = old.lastPageRead;
+      furthestValue = value;
+    }
+  }
+  chapter.lastPageRead = furthest ?? olds.first.lastPageRead;
+}
