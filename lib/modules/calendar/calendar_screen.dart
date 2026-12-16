@@ -19,6 +19,7 @@ import 'package:mangayomi/utils/date.dart';
 import 'package:mangayomi/utils/fetch_interval.dart';
 import 'package:mangayomi/utils/item_type_filters.dart';
 import 'package:mangayomi/utils/item_type_localization.dart';
+import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:mangayomi/modules/main_view/providers/tv_mode_provider.dart';
 import 'package:super_sliver_list/super_sliver_list.dart';
 
@@ -192,7 +193,11 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
             },
           ),
 
-        const SliverToBoxAdapter(child: SizedBox(height: ShioriSpace.s16)),
+        SliverToBoxAdapter(
+          child: SizedBox(
+            height: ShioriSpace.s16 + pageBottomInsets(context).bottom,
+          ),
+        ),
       ],
     );
   }

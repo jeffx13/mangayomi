@@ -51,7 +51,7 @@ class GestureHintOverlay extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: onDismiss,
         child: ColoredBox(
-          // Near black: the controls below must not show through the words.
+          // shiori: near black, so the controls don't show through the words
           color: Colors.black87,
           child: SafeArea(
             child: Padding(

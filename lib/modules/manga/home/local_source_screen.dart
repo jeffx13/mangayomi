@@ -381,29 +381,37 @@ class _LocalSourceScreenState extends ConsumerState<LocalSourceScreen> {
     return showShioriSheet<void>(
       context,
       title: name,
-      builder: (sheet) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: ShioriSpace.s16,
-        children: [
-          Text(
-            downloading
-                ? l10n.local_book_in_icloud
-                : error == null
-                ? l10n.local_books_unreadable(name)
-                : l10n.local_book_unreadable_error(name, error),
-          ),
-          if (downloading)
-            ShioriButton(
-              label: l10n.download,
-              icon: Symbols.cloud_download_rounded,
-              onPressed: () {
-                Navigator.pop(sheet);
-                unawaited(
-                  ref.read(downloadLocalTitleProvider(file.title).future),
-                );
-              },
+      builder: (sheet) => Padding(
+        padding: const EdgeInsets.fromLTRB(
+          ShioriSpace.s16,
+          0,
+          ShioriSpace.s16,
+          ShioriSpace.s16,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: ShioriSpace.s16,
+          children: [
+            Text(
+              downloading
+                  ? l10n.local_book_in_icloud
+                  : error == null
+                  ? l10n.local_books_unreadable(name)
+                  : l10n.local_book_unreadable_error(name, error),
             ),
-        ],
+            if (downloading)
+              ShioriButton(
+                label: l10n.download,
+                icon: Symbols.cloud_download_rounded,
+                onPressed: () {
+                  Navigator.pop(sheet);
+                  unawaited(
+                    ref.read(downloadLocalTitleProvider(file.title).future),
+                  );
+                },
+              ),
+          ],
+        ),
       ),
     );
   }

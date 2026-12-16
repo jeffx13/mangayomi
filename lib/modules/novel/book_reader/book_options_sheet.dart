@@ -141,7 +141,7 @@ class BookOptions extends ConsumerWidget {
       controller: scroll,
       padding: web == null
           ? pageInsets(context) + const EdgeInsets.symmetric(vertical: 8)
-          : const EdgeInsets.only(bottom: 24),
+          : EdgeInsets.only(bottom: 16 + MediaQuery.paddingOf(context).bottom),
       children: [
         // Settings has it, and the lookup's options, in tabs of their own.
         if (web != null) const ReaderScreenBrightnessRow(),

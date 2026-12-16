@@ -117,11 +117,13 @@ class _CustomButtonScreenState extends ConsumerState<CustomButtonScreen> {
               ],
             )
           : content,
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _edit(null),
-        icon: const Icon(Symbols.add_rounded),
-        label: Text(l10n.add),
-      ),
+      floatingActionButton: (customButtons.asData?.value.isEmpty ?? true)
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: () => _edit(null),
+              icon: const Icon(Symbols.add_rounded),
+              label: Text(l10n.add),
+            ),
     );
   }
 

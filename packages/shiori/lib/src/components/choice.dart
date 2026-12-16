@@ -256,32 +256,37 @@ class _MultiChoiceState<T> extends State<_MultiChoice<T>> {
       children: [
         if (widget.message != null) _Message(widget.message!),
         Flexible(
-          child: _ChoiceList(
-            itemCount: widget.options.length,
-            initialIndex: -1,
-            itemBuilder: (_, i) {
-              final option = widget.options[i];
-              return CheckboxListTile(
-                autofocus: i == 0,
-                value: _checked.contains(option.value),
-                secondary:
-                    option.leading ??
-                    (option.icon == null ? null : Icon(option.icon)),
-                title: Text(option.label),
-                subtitle: option.subtitle == null
-                    ? null
-                    : Text(option.subtitle!),
-                onChanged: (on) => setState(
-                  () => on == true
-                      ? _checked.add(option.value)
-                      : _checked.remove(option.value),
-                ),
-              );
-            },
+          child: MediaQuery.removePadding(
+            context: context,
+            removeBottom: true,
+            child: _ChoiceList(
+              itemCount: widget.options.length,
+              initialIndex: -1,
+              itemBuilder: (_, i) {
+                final option = widget.options[i];
+                return CheckboxListTile(
+                  autofocus: i == 0,
+                  value: _checked.contains(option.value),
+                  secondary:
+                      option.leading ??
+                      (option.icon == null ? null : Icon(option.icon)),
+                  title: Text(option.label),
+                  subtitle: option.subtitle == null
+                      ? null
+                      : Text(option.subtitle!),
+                  onChanged: (on) => setState(
+                    () => on == true
+                        ? _checked.add(option.value)
+                        : _checked.remove(option.value),
+                  ),
+                );
+              },
+            ),
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.all(ShioriSpace.s16),
+        SafeArea(
+          top: false,
+          minimum: const EdgeInsets.all(ShioriSpace.s16),
           child: ShioriButton(
             label: widget.confirmLabel,
             expand: true,
@@ -346,7 +351,9 @@ class _ChoiceListState extends State<_ChoiceList> {
     return ListView.builder(
       controller: _controller,
       shrinkWrap: true,
-      padding: const EdgeInsets.only(bottom: ShioriSpace.s8),
+      padding: EdgeInsets.only(
+        bottom: ShioriSpace.s8 + MediaQuery.paddingOf(context).bottom,
+      ),
       itemCount: widget.itemCount,
       itemBuilder: widget.itemBuilder,
     );

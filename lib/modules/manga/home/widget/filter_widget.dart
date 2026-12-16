@@ -89,7 +89,6 @@ class FilterWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = context.shiori;
     return SuperListView.builder(
-      padding: EdgeInsets.zero,
       itemCount: filterList.length,
       primary: false,
       shrinkWrap: true,

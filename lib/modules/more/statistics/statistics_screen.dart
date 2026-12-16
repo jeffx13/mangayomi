@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/modules/widgets/error_state.dart';
 import 'package:shiori/shiori.dart';
@@ -7,9 +9,11 @@ import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/providers/reader_state_provider.dart';
 import 'package:mangayomi/modules/more/statistics/statistics_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
+import 'package:mangayomi/repositories/history_repository.dart';
 import 'package:mangayomi/utils/duration_text.dart';
 import 'package:mangayomi/utils/item_type_filters.dart';
 import 'package:mangayomi/utils/item_type_localization.dart';
+import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:mangayomi/modules/main_view/providers/tv_mode_provider.dart';
 
 class StatisticsScreen extends ConsumerStatefulWidget {
@@ -33,8 +37,11 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen>
     _visibleTabTypes = ref.read(animeOnlyTvModeProvider)
         ? const [ItemType.anime]
         : visibleItemTypes(ref.read(hideItemsStateProvider));
+    // The media last read or watched, as the calendar opens on.
+    final last = historyRepository.getLatestHistory()?.itemType;
     _tabController = TabController(
       length: _visibleTabTypes.length,
+      initialIndex: max(0, _visibleTabTypes.indexWhere((t) => t == last)),
       vsync: this,
     );
   }
@@ -128,7 +135,8 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen>
             : 0;
         final totalReadingTimeSeconds = stats.totalReadingTimeSeconds;
         return SingleChildScrollView(
-          padding: const EdgeInsets.all(ShioriSpace.s16),
+          padding:
+              const EdgeInsets.all(ShioriSpace.s16) + pageBottomInsets(context),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

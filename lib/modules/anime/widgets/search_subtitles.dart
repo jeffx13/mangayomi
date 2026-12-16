@@ -129,7 +129,9 @@ class _SubtitlesWidgetSearchState extends ConsumerState<SubtitlesWidgetSearch> {
     } else {
       body = ListView.builder(
         shrinkWrap: true,
-        padding: const EdgeInsets.only(bottom: ShioriSpace.s16),
+        padding: EdgeInsets.only(
+          bottom: ShioriSpace.s16 + MediaQuery.paddingOf(context).bottom,
+        ),
         itemCount: count,
         itemBuilder: (context, index) => subtitles != null
             ? _subtitleRow(context, subtitles![index], index)

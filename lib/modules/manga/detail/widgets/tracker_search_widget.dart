@@ -95,7 +95,9 @@ class _TrackerWidgetSearchState extends ConsumerState<TrackerWidgetSearch> {
     } else {
       body = ListView.builder(
         shrinkWrap: true,
-        padding: const EdgeInsets.only(bottom: ShioriSpace.s16),
+        padding: EdgeInsets.only(
+          bottom: ShioriSpace.s16 + media.padding.bottom,
+        ),
         itemCount: _results.length,
         itemBuilder: (context, index) => _ResultRow(
           result: _results[index],

@@ -166,7 +166,9 @@ class _NoteSheetState extends State<_NoteSheet> {
       20,
       0,
       20,
-      MediaQuery.viewInsetsOf(context).bottom + 16,
+      MediaQuery.viewInsetsOf(context).bottom +
+          MediaQuery.paddingOf(context).bottom +
+          16,
     ),
     child: SingleChildScrollView(
       child: Column(

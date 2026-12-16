@@ -420,7 +420,12 @@ class _VocabularyScreenState extends ConsumerState<VocabularyScreen> {
         final theme = Theme.of(sheet);
         final at = findWord(w.sentence, w.word);
         return SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+          padding: EdgeInsets.fromLTRB(
+            20,
+            0,
+            20,
+            16 + MediaQuery.paddingOf(sheet).bottom,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -566,7 +571,12 @@ class AnkiSettings extends ConsumerWidget {
         field(l10n.anki_back_field, o.ankiBack, (x, v) => x.ankiBack = v),
         if (Platform.isIOS)
           field(l10n.anki_profile, o.ankiProfile, (x, v) => x.ankiProfile = v),
-        SizedBox(height: 16 + MediaQuery.viewInsetsOf(context).bottom),
+        SizedBox(
+          height:
+              16 +
+              MediaQuery.viewInsetsOf(context).bottom +
+              MediaQuery.paddingOf(context).bottom,
+        ),
       ],
     );
   }

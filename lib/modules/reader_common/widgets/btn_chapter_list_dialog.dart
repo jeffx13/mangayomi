@@ -148,7 +148,9 @@ class _ChapterListWidgetState extends State<ChapterListWidget> {
         shrinkWrap: chapterList.length <= 20,
         slivers: [
           SliverPadding(
-            padding: const EdgeInsets.all(ShioriSpace.s12),
+            padding:
+                const EdgeInsets.all(ShioriSpace.s12) +
+                EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
             sliver: SuperSliverList.builder(
               listController: _listController,
               itemCount: chapterList.length,

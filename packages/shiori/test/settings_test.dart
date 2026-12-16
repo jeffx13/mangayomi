@@ -177,6 +177,80 @@ void main() {
     expect(picked, 'Noto Serif');
   });
 
+  testWidgets('a sheet ends clear of the home indicator', (tester) async {
+    tester.view
+      ..padding = const FakeViewPadding(bottom: 100)
+      ..viewPadding = const FakeViewPadding(bottom: 100);
+    addTearDown(tester.view.reset);
+    final edge =
+        (tester.view.physicalSize.height - 100) / tester.view.devicePixelRatio;
+    final options = [
+      for (var i = 0; i < 40; i++) ShioriChoice('$i', 'option $i'),
+    ];
+    await tester.pumpWidget(
+      _host(
+        Builder(
+          builder: (context) => Column(
+            children: [
+              TextButton(
+                onPressed: () =>
+                    showShioriChoice(context, title: 'One', options: options),
+                child: const Text('one'),
+              ),
+              TextButton(
+                onPressed: () => showShioriMultiChoice(
+                  context,
+                  title: 'Many',
+                  options: options,
+                  confirmLabel: 'Done',
+                ),
+                child: const Text('many'),
+              ),
+              TextButton(
+                onPressed: () => showShioriSheet<void>(
+                  context,
+                  builder: (_) => const SafeArea(
+                    child: Column(
+                      children: [SizedBox(height: 2000), Text('last')],
+                    ),
+                  ),
+                ),
+                child: const Text('any'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    Future<double> endOf(String button, Finder last) async {
+      await tester.tap(find.text(button));
+      await tester.pumpAndSettle();
+      await tester.drag(
+        find
+            .descendant(
+              of: find.byType(BottomSheet),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+        const Offset(0, -5000),
+      );
+      await tester.pumpAndSettle();
+      final end = tester.getBottomLeft(last).dy;
+      Navigator.of(tester.element(last)).pop();
+      await tester.pumpAndSettle();
+      return end;
+    }
+
+    expect(await endOf('one', find.text('option 39')), lessThanOrEqualTo(edge));
+    expect(
+      await endOf('many', find.byType(ShioriButton)),
+      lessThanOrEqualTo(edge),
+    );
+    // Once: content with room of its own is not given it twice.
+    expect(await endOf('any', find.text('last')), closeTo(edge, 0.01));
+  });
+
   testWidgets('showShioriMultiChoice returns what is checked on confirm', (
     tester,
   ) async {

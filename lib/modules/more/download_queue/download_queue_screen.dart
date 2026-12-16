@@ -142,6 +142,7 @@ class _DownloadQueueScreenState extends ConsumerState<DownloadQueueScreen> {
           ),
           body: ReorderableListView.builder(
             buildDefaultDragHandles: false,
+            padding: pageInsets(context),
             itemCount: entries.length,
             // onReorderItem already accounts for the item being lifted out at
             // oldIndex, so newIndex arrives adjusted and must not be shifted

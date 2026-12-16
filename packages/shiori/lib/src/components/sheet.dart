@@ -7,8 +7,9 @@ import '../tokens.dart';
 ///
 /// The sheet sizes to its content up to [maxHeightFactor] of the screen and
 /// lifts above the keyboard. [title] adds a header row under the handle.
-/// With [scrollable] (the default) the content scrolls past the height cap;
-/// pass false when the content is, or holds, a scrolling list of its own.
+/// With [scrollable] (the default) the content scrolls past the height cap
+/// and ends clear of the home indicator; pass false when the content is, or
+/// holds, a scrolling list of its own, which then has to.
 Future<T?> showShioriSheet<T>(
   BuildContext context, {
   required WidgetBuilder builder,
@@ -62,9 +63,9 @@ class ShioriSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = context.shiori;
-    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    final media = MediaQuery.of(context);
     return Padding(
-      padding: EdgeInsets.only(bottom: keyboard),
+      padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -100,10 +101,16 @@ class ShioriSheet extends StatelessWidget {
             ),
           Flexible(
             // The padding above already clears the keyboard.
-            child: MediaQuery.removeViewInsets(
-              context: context,
-              removeBottom: true,
-              child: scrollable ? SingleChildScrollView(child: child) : child,
+            child: MediaQuery(
+              data: media
+                  .removeViewInsets(removeBottom: true)
+                  .removePadding(removeBottom: scrollable),
+              child: scrollable
+                  ? SingleChildScrollView(
+                      padding: EdgeInsets.only(bottom: media.padding.bottom),
+                      child: child,
+                    )
+                  : child,
             ),
           ),
         ],
