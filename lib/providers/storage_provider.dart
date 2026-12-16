@@ -181,6 +181,27 @@ class StorageProvider {
     return directory;
   }
 
+  /// The settings of each folder downloads were kept in before the current
+  /// one that still exists, to ask [getDirectory] and [getMangaMainDirectory]
+  /// where it keeps things. The default folder, and one that is the current
+  /// folder in another spelling, are listed once.
+  Future<List<Settings>> getEarlierDownloadSettings({
+    Settings? settings,
+  }) async {
+    final source = settings ?? settingsRepository.currentOrNull;
+    final seen = <String>[(await getDirectory(settings: settings))!.path];
+    final earlier = <Settings>[];
+    for (final location in source?.earlierDownloadLocations ?? const []) {
+      final candidate = Settings(downloadLocation: location);
+      final directory = await getDirectory(settings: candidate);
+      if (directory == null || !directory.existsSync()) continue;
+      if (seen.any((known) => path.equals(known, directory.path))) continue;
+      seen.add(directory.path);
+      earlier.add(candidate);
+    }
+    return earlier;
+  }
+
   Future<Directory?> getMangaMainDirectory(
     Chapter chapter, {
     Settings? settings,

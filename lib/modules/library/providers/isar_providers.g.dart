@@ -68,7 +68,7 @@ final class GetAllMangaStreamProvider
   }
 }
 
-String _$getAllMangaStreamHash() => r'3c8e1d2077fdb59001eb0e7ac5e2dddf44de00d4';
+String _$getAllMangaStreamHash() => r'd5b2e62c97380cf7a173477a1d8db8a7de830457';
 
 final class GetAllMangaStreamFamily extends $Family
     with

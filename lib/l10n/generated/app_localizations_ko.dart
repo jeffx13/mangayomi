@@ -669,25 +669,25 @@ class AppLocalizationsKo extends AppLocalizations {
   String get save_as_cbz_archive => 'CBZ 압축 파일로 저장';
 
   @override
-  String get delete_download_after_reading => '읽은 후 다운로드 삭제';
+  String get delete_download_after_reading => '읽거나 본 후 다운로드 삭제';
 
   @override
-  String get delete_after_reading_slot => '삭제할 화';
+  String get delete_after_reading_slot => '삭제할 챕터 또는 에피소드';
 
   @override
-  String get delete_after_reading_last => '방금 읽은 화';
+  String get delete_after_reading_last => '방금 읽거나 본 것';
 
   @override
   String delete_after_reading_nth(int n) {
-    return '$n화 전';
+    return '$n개 전의 챕터 또는 에피소드';
   }
 
   @override
   String get delete_after_reading_slot_subtitle =>
-      '읽은 화를 몇 개 남겨 두면 오프라인에서도 다시 볼 수 있습니다.';
+      '읽은 챕터나 본 에피소드를 몇 개 남겨 두면 오프라인에서도 다시 볼 수 있습니다.';
 
   @override
-  String get delete_bookmarked_after_reading => '북마크한 화도 함께 삭제';
+  String get delete_bookmarked_after_reading => '북마크한 챕터나 에피소드도 함께 삭제';
 
   @override
   String get auto_download => '자동 다운로드';
@@ -5174,7 +5174,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get downloads_stay_where_they_are =>
-      '지금까지 다운로드한 항목은 원래 폴더에 남으며, 앱은 더 이상 그곳에서 찾지 못합니다. 새 다운로드는 새 폴더에 저장됩니다.';
+      '지금까지 다운로드한 항목은 원래 폴더에 남습니다. 폴더가 있는 한 앱은 그곳에서 계속 찾고 삭제할 수 있습니다. 새 다운로드는 새 폴더에 저장됩니다.';
 
   @override
   String get mark_previous_as_read => '이전 항목을 읽음으로 표시';
@@ -6455,6 +6455,29 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get device_sync_leave_message =>
       '이곳이나 그곳에서 아무것도 삭제되지 않습니다. 그동안 여기에서 삭제한 항목은 이 기기가 다시 참여하면 돌아옵니다.';
+
+  @override
+  String get download_video_quality => '동영상 화질';
+
+  @override
+  String get download_video_quality_subtitle =>
+      '소스가 여러 동영상을 제공할 때 에피소드 다운로드에서 고르는 동영상입니다.';
+
+  @override
+  String get download_video_first => '소스의 첫 번째';
+
+  @override
+  String get download_video_best => '최고 화질';
+
+  @override
+  String get download_video_smallest => '최소 용량';
+
+  @override
+  String get keep_screen_on_while_downloading => '다운로드 중 화면 켜 두기';
+
+  @override
+  String get keep_screen_on_while_downloading_subtitle =>
+      'iPhone에서는 화면이 잠기면 곧 다운로드가 멈춥니다.';
 
   @override
   String get default_category => '기본 카테고리';

@@ -10,6 +10,7 @@ const deviceLocalSettingsKeys = {
   'namedLocalFolders',
   'removedLocalFolders',
   'downloadLocation',
+  'earlierDownloadLocations',
   'autoBackupLocation',
   'booksFolderName',
   'lastTrackerLibraryLocation',
@@ -58,6 +59,7 @@ const deviceLocalSettingsKeys = {
   // Device state.
   'appUiScale',
   'downloadQueuePaused',
+  'keepScreenOnWhileDownloading',
   'incognitoMode',
   'skippedAppVersion',
   'checkForAppUpdates',

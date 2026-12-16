@@ -201,7 +201,7 @@ final class DownloadLocationStateProvider
 }
 
 String _$downloadLocationStateHash() =>
-    r'57fcf64aacbd5a5ce46bb117f213aea0119209c3';
+    r'ca2e649cecd35efa3dbd3fb695aef758e72b140f';
 
 abstract class _$DownloadLocationState extends $Notifier<(String, String)> {
   (String, String) build();

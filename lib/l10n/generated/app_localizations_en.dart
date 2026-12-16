@@ -690,32 +690,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String get save_as_cbz_archive => 'Save as CBZ archive';
 
   @override
-  String get delete_download_after_reading => 'Delete download after reading';
+  String get delete_download_after_reading =>
+      'Delete download after reading or watching';
 
   @override
-  String get delete_after_reading_slot => 'Delete which chapter';
+  String get delete_after_reading_slot => 'Delete which chapter or episode';
 
   @override
-  String get delete_after_reading_last => 'The chapter just read';
+  String get delete_after_reading_last => 'The one just read or watched';
 
   @override
   String delete_after_reading_nth(int n) {
     String _temp0 = intl.Intl.pluralLogic(
       n,
       locale: localeName,
-      other: '$n chapters back',
-      one: '1 chapter back',
+      other: '$n chapters or episodes back',
+      one: '1 chapter or episode back',
     );
     return '$_temp0';
   }
 
   @override
   String get delete_after_reading_slot_subtitle =>
-      'Keeping a few read chapters lets you go back to them offline.';
+      'Keeping a few finished chapters or episodes lets you go back to them offline.';
 
   @override
   String get delete_bookmarked_after_reading =>
-      'Also delete bookmarked chapters';
+      'Also delete bookmarked chapters and episodes';
 
   @override
   String get auto_download => 'Auto download';
@@ -5381,7 +5382,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get downloads_stay_where_they_are =>
-      'Downloads made so far stay in the folder they are in, and the app will no longer find them there. New downloads go to the new folder.';
+      'Downloads made so far stay in the folder they are in. The app still finds and deletes them there while the folder exists. New downloads go to the new folder.';
 
   @override
   String get mark_previous_as_read => 'Mark previous as read';
@@ -6734,6 +6735,30 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get device_sync_leave_message =>
       'Nothing is deleted, here or there. What you delete here in the meantime comes back if this device joins again.';
+
+  @override
+  String get download_video_quality => 'Video quality';
+
+  @override
+  String get download_video_quality_subtitle =>
+      'Which video an episode download takes when the source offers several.';
+
+  @override
+  String get download_video_first => 'The source\'s first';
+
+  @override
+  String get download_video_best => 'Best';
+
+  @override
+  String get download_video_smallest => 'Smallest';
+
+  @override
+  String get keep_screen_on_while_downloading =>
+      'Keep screen on while downloading';
+
+  @override
+  String get keep_screen_on_while_downloading_subtitle =>
+      'Downloads on iPhone stop soon after the screen locks.';
 
   @override
   String get default_category => 'Default category';

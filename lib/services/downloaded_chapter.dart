@@ -87,25 +87,57 @@ Future<Directory> downloadedSubtitlesDirectory(Chapter episode) async {
   return Directory(p.join(directory.path, '${name}_subtitles'));
 }
 
+/// The earlier download locations ("" is the default folder) once downloads
+/// go from [from] to [to]: [from] joins them, and [to] leaves them, being
+/// the current one again.
+List<String> earlierLocationsAfterMove(
+  List<String> earlier, {
+  required String from,
+  required String to,
+}) => [
+  for (final location in {...earlier, from})
+    if (location != to) location,
+];
+
+/// Where downloads of [chapter] are kept: the current download folder's
+/// directory, then those of earlier download folders that still exist.
+/// Downloads are written to the first alone, and deleted from all of them.
+Future<List<Directory>> downloadDirectories(
+  Chapter chapter, {
+  Settings? settings,
+}) async {
+  final storage = StorageProvider();
+  final directories = <Directory>[
+    ?await storage.getMangaMainDirectory(chapter, settings: settings),
+  ];
+  for (final earlier in await storage.getEarlierDownloadSettings(
+    settings: settings,
+  )) {
+    final directory = await storage.getMangaMainDirectory(
+      chapter,
+      settings: earlier,
+    );
+    if (directory != null && directory.existsSync()) directories.add(directory);
+  }
+  return directories;
+}
+
 /// Every directory a download of [chapter] could live in, most likely first.
 ///
-/// The default is `<downloads>/<ItemType>/<source> (LANG)/<manga>/`. Versions
-/// 0.8.6 and 0.8.7 sent downloads to a local folder instead, so anything the
-/// user downloaded on those builds is under `<local folder>/<manga>/` and stays
-/// there. The location was restored upstream but the files were not moved.
+/// The default is `<downloads>/<ItemType>/<source> (LANG)/<manga>/`, in the
+/// current download folder and then the earlier ones ([downloadDirectories]).
+/// Versions 0.8.6 and 0.8.7 sent downloads to a local folder instead, so
+/// anything the user downloaded on those builds is under
+/// `<local folder>/<manga>/` and stays there. The location was restored
+/// upstream but the files were not moved.
 ///
 /// For finding one only: what is in a local folder may as well be the user's
-/// own copy, so a download is deleted from the default directory alone.
+/// own copy, so a download is deleted from [downloadDirectories] alone.
 Future<List<Directory>> downloadedMangaDirectories(
   Chapter chapter, {
   Settings? settings,
 }) async {
-  final directories = <Directory>[];
-  final defaultDirectory = await StorageProvider().getMangaMainDirectory(
-    chapter,
-    settings: settings,
-  );
-  if (defaultDirectory != null) directories.add(defaultDirectory);
+  final directories = await downloadDirectories(chapter, settings: settings);
 
   final mangaName = chapter.manga.value?.name;
   if (mangaName == null) return directories;

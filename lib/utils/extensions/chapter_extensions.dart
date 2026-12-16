@@ -125,8 +125,10 @@ extension ChapterExtension on Chapter {
         (record.namedById == null && record.isDownload != true)) {
       return const [];
     }
-    final mangaDir = await StorageProvider().getMangaMainDirectory(this);
-    return mangaDir == null ? const [] : downloadedEntitiesIn(mangaDir);
+    return [
+      for (final dir in await downloadDirectories(this))
+        ...await downloadedEntitiesIn(dir),
+    ];
   }
 
   Future<void> deleteDownloadedEntities(List<FileSystemEntity> entities) async {

@@ -411,4 +411,101 @@ void main() {
       expect(isar.downloads.getSync(1), isNull);
     },
   );
+
+  test('earlier download folders are read and deleted from', () {
+    expect(earlierLocationsAfterMove(['/a'], from: '', to: '/b'), ['/a', '']);
+    expect(earlierLocationsAfterMove(['/a', ''], from: '/b', to: ''), [
+      '/a',
+      '/b',
+    ]);
+    expect(earlierLocationsAfterMove(['/a'], from: '/a', to: '/a'), isEmpty);
+  });
+
+  test('downloads in an earlier folder are found and deleted, '
+      'a local folder never', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final overrides = HttpOverrides.current;
+    HttpOverrides.global = null;
+    addTearDown(() => HttpOverrides.global = overrides);
+    await Isar.initializeIsarCore(download: true);
+    final paths = PathProviderPlatform.instance;
+    PathProviderPlatform.instance = _Paths(directory.path);
+    addTearDown(() => PathProviderPlatform.instance = paths);
+    isar = await Isar.open(
+      [MangaSchema, ChapterSchema, DownloadSchema, SettingsSchema],
+      directory: directory.path,
+      name: 'earlier_${directory.path.hashCode}',
+    );
+    addTearDown(() => isar.close(deleteFromDisk: true));
+    final books = p.join(directory.path, 'books');
+    final chosen = Directory(p.join(directory.path, 'chosen'))..createSync();
+    final old = Directory(p.join(directory.path, 'old'))..createSync();
+    final settings = Settings()
+      ..localFolders = [books]
+      ..downloadLocation = chosen.path
+      // The default folder, one that exists, and one that is gone.
+      ..earlierDownloadLocations = [
+        '',
+        old.path,
+        p.join(directory.path, 'gone'),
+      ];
+    final chapter = Chapter(id: 1, mangaId: 1, name: 'Chapter 1')
+      ..manga.value = (Manga(
+        source: 'test',
+        author: '',
+        artist: '',
+        genre: const [],
+        imageUrl: '',
+        lang: 'en',
+        link: '/work',
+        name: 'Work',
+        status: Status.ongoing,
+        description: '',
+        sourceId: 1,
+      )..id = 1);
+    await isar.writeTxn(() async {
+      await isar.settings.put(settings);
+      await isar.mangas.put(chapter.manga.value!);
+      await isar.chapters.put(chapter);
+      await isar.downloads.put(
+        Download(
+          id: 1,
+          succeeded: 100,
+          failed: 0,
+          total: 100,
+          isDownload: true,
+          isStartDownload: true,
+        ),
+      );
+    });
+    final storage = StorageProvider();
+    Future<File> archiveIn(Settings where) async => File(
+      p.join(
+        (await storage.getMangaMainDirectory(chapter, settings: where))!.path,
+        'Chapter 1.cbz',
+      ),
+    )..createSync(recursive: true);
+    final inDefault = await archiveIn(Settings());
+    final inOld = await archiveIn(Settings(downloadLocation: old.path));
+    final inLocal = File(p.join(books, 'Work', 'Chapter 1.cbz'))
+      ..createSync(recursive: true);
+
+    final found = await downloadedMangaDirectories(chapter);
+    final listed = found.map((d) => d.path).toList();
+    expect(listed.take(3), [
+      (await storage.getMangaMainDirectory(chapter))!.path,
+      p.dirname(inDefault.path),
+      p.dirname(inOld.path),
+    ]);
+    expect(listed, contains(p.join(books, 'Work')));
+    expect(listed.where((f) => f.contains('gone')), isEmpty);
+    expect(await chapter.hasDownloadedFiles(), isTrue);
+
+    await chapter.deleteDownloadedEntities(
+      await chapter.downloadedFilesOnDisk(),
+    );
+    expect(inDefault.existsSync(), isFalse);
+    expect(inOld.existsSync(), isFalse);
+    expect(inLocal.existsSync(), isTrue);
+  });
 }

@@ -666,24 +666,24 @@ class AppLocalizationsZh extends AppLocalizations {
   String get save_as_cbz_archive => '保存为CBZ档案';
 
   @override
-  String get delete_download_after_reading => '完成阅读后删除下载内容';
+  String get delete_download_after_reading => '读完或看完后删除下载内容';
 
   @override
-  String get delete_after_reading_slot => '删除哪个章节';
+  String get delete_after_reading_slot => '删除哪个章节或剧集';
 
   @override
-  String get delete_after_reading_last => '刚读完的章节';
+  String get delete_after_reading_last => '刚读完或看完的那个';
 
   @override
   String delete_after_reading_nth(int n) {
-    return '往前 $n 个章节';
+    return '往前 $n 个章节或剧集';
   }
 
   @override
-  String get delete_after_reading_slot_subtitle => '保留几个已读章节，方便离线时回看。';
+  String get delete_after_reading_slot_subtitle => '保留几个已读章节或已看剧集，方便离线时回看。';
 
   @override
-  String get delete_bookmarked_after_reading => '同时删除已书签的章节';
+  String get delete_bookmarked_after_reading => '同时删除已加书签的章节和剧集';
 
   @override
   String get auto_download => '自动下载';
@@ -5085,7 +5085,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get downloads_stay_where_they_are =>
-      '已下载的内容会留在原来的文件夹中，应用将不再在那里找到它们。新的下载会保存到新文件夹。';
+      '已下载的内容会留在原来的文件夹中，只要该文件夹仍然存在，应用仍会在那里找到并删除它们。新的下载会保存到新文件夹。';
 
   @override
   String get mark_previous_as_read => '将之前的标记为已读';
@@ -6356,6 +6356,28 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get device_sync_leave_message =>
       '两边都不会删除任何内容。在此期间你在这里删除的内容，会在此设备重新加入后恢复。';
+
+  @override
+  String get download_video_quality => '视频画质';
+
+  @override
+  String get download_video_quality_subtitle => '来源提供多个视频时，下载剧集所选用的那一个。';
+
+  @override
+  String get download_video_first => '来源的第一个';
+
+  @override
+  String get download_video_best => '最高';
+
+  @override
+  String get download_video_smallest => '最小';
+
+  @override
+  String get keep_screen_on_while_downloading => '下载时保持屏幕常亮';
+
+  @override
+  String get keep_screen_on_while_downloading_subtitle =>
+      'iPhone 上的下载会在屏幕锁定后不久停止。';
 
   @override
   String get default_category => '默认类别';

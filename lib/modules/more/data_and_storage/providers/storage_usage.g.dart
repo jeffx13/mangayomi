@@ -63,17 +63,20 @@ abstract class _$TotalChapterCacheSizeState extends $Notifier<String> {
   }
 }
 
-/// The space downloads take in the download folder, formatted.
+/// The space downloads take in the download folder and the earlier ones,
+/// formatted.
 
 @ProviderFor(downloadsSize)
 final downloadsSizeProvider = DownloadsSizeProvider._();
 
-/// The space downloads take in the download folder, formatted.
+/// The space downloads take in the download folder and the earlier ones,
+/// formatted.
 
 final class DownloadsSizeProvider
     extends $FunctionalProvider<AsyncValue<String>, String, FutureOr<String>>
     with $FutureModifier<String>, $FutureProvider<String> {
-  /// The space downloads take in the download folder, formatted.
+  /// The space downloads take in the download folder and the earlier ones,
+  /// formatted.
   DownloadsSizeProvider._()
     : super(
         from: null,
@@ -99,7 +102,7 @@ final class DownloadsSizeProvider
   }
 }
 
-String _$downloadsSizeHash() => r'e4780db28867f8ea0270f048653915a2e1364f6d';
+String _$downloadsSizeHash() => r'1e07ce51a172004bf4d58a4a39d2a6ef5e0d78b8';
 
 @ProviderFor(ClearChapterCacheOnAppLaunchState)
 final clearChapterCacheOnAppLaunchStateProvider =

@@ -60,13 +60,26 @@ class TotalChapterCacheSizeState extends _$TotalChapterCacheSizeState {
   }
 }
 
-/// The space downloads take in the download folder, formatted.
+/// The download folder and the earlier ones that still exist.
+Future<List<Directory>> _downloadFolders() async {
+  final storage = StorageProvider();
+  final current = await storage.getDirectory();
+  return [
+    ?current,
+    for (final earlier in await storage.getEarlierDownloadSettings())
+      ?await storage.getDirectory(settings: earlier),
+  ];
+}
+
+/// The space downloads take in the download folder and the earlier ones,
+/// formatted.
 @riverpod
 Future<String> downloadsSize(Ref ref) async {
-  final dir = await StorageProvider().getDirectory();
-  if (dir == null) return 0.formattedFileSize();
-  return (await _directorySize(Directory('${dir.path}/downloads')))
-      .formattedFileSize();
+  var total = 0;
+  for (final dir in await _downloadFolders()) {
+    total += await _directorySize(Directory('${dir.path}/downloads'));
+  }
+  return total.formattedFileSize();
 }
 
 /// Deletes every downloaded chapter and episode, files and records, through
@@ -83,12 +96,20 @@ Future<void> deleteAllDownloads() async {
   for (final id in await downloadRepository.getAllIds()) {
     await downloadRepository.delete(id);
   }
-  if ((settingsRepository.current.downloadLocation ?? '').isNotEmpty) return;
-  final root = await StorageProvider().getDirectory();
-  for (final kind in const ['Manga', 'Anime', 'Novel']) {
-    try {
-      await Directory('${root!.path}/downloads/$kind').delete(recursive: true);
-    } catch (_) {}
+  final storage = StorageProvider();
+  final own = [
+    if ((settingsRepository.current.downloadLocation ?? '').isEmpty)
+      ?await storage.getDirectory(),
+    for (final earlier in await storage.getEarlierDownloadSettings())
+      if ((earlier.downloadLocation ?? '').isEmpty)
+        ?await storage.getDirectory(settings: earlier),
+  ];
+  for (final root in own) {
+    for (final kind in const ['Manga', 'Anime', 'Novel']) {
+      try {
+        await Directory('${root.path}/downloads/$kind').delete(recursive: true);
+      } catch (_) {}
+    }
   }
 }
 

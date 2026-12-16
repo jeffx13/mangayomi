@@ -605,6 +605,17 @@ class Settings {
   /// is changed. Device-local: sync doesn't change it.
   String? bookReaderOptions;
 
+  /// Which video a download takes from an episode's list: 0 the source's
+  /// first, 1 the best, 2 the smallest.
+  int? downloadVideoQuality;
+
+  /// Whether the screen stays on while downloads run. Device-local.
+  bool? keepScreenOnWhileDownloading;
+
+  /// Download folders used before the current one ("" is the default
+  /// folder), still searched for downloads. Device-local.
+  List<String>? earlierDownloadLocations;
+
   Settings({
     this.id = 227,
     this.updatedAt = 0,
@@ -785,6 +796,9 @@ class Settings {
     this.localFolders,
     this.namedLocalFolders,
     this.removedLocalFolders,
+    this.downloadVideoQuality = 0,
+    this.keepScreenOnWhileDownloading = false,
+    this.earlierDownloadLocations,
     this.appLockEnabled = false,
     this.libraryFilterMangasCompletedType = 0,
     this.libraryFilterAnimeCompletedType = 0,
@@ -1263,6 +1277,11 @@ class Settings {
     hideNotificationContent = json['hideNotificationContent'];
     danmakuOptions = json['danmakuOptions'];
     bookReaderOptions = json['bookReaderOptions'];
+    downloadVideoQuality = json['downloadVideoQuality'];
+    keepScreenOnWhileDownloading = json['keepScreenOnWhileDownloading'];
+    earlierDownloadLocations = (json['earlierDownloadLocations'] as List?)
+        ?.whereType<String>()
+        .toList();
   }
 
   Map<String, dynamic> toJson() => {
@@ -1549,5 +1568,8 @@ class Settings {
     'hideNotificationContent': hideNotificationContent,
     'danmakuOptions': danmakuOptions,
     'bookReaderOptions': bookReaderOptions,
+    'downloadVideoQuality': downloadVideoQuality,
+    'keepScreenOnWhileDownloading': keepScreenOnWhileDownloading,
+    'earlierDownloadLocations': earlierDownloadLocations,
   };
 }

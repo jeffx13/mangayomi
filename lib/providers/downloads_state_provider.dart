@@ -1,5 +1,6 @@
 import 'package:mangayomi/providers/storage_provider.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
+import 'package:mangayomi/services/downloaded_chapter.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:path/path.dart' as path;
 part 'downloads_state_provider.g.dart';
@@ -53,7 +54,14 @@ class DownloadLocationState extends _$DownloadLocationState {
   }
 
   Future<void> set(String location) async {
-    settingsRepository.update((s) => s.downloadLocation = location);
+    settingsRepository.update((s) {
+      s.earlierDownloadLocations = earlierLocationsAfterMove(
+        s.earlierDownloadLocations ?? const [],
+        from: s.downloadLocation ?? '',
+        to: location,
+      );
+      s.downloadLocation = location;
+    });
     final defaultPath = await _defaultPath();
     if (ref.mounted) state = (defaultPath, location);
   }

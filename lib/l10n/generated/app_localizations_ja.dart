@@ -665,25 +665,25 @@ class AppLocalizationsJa extends AppLocalizations {
   String get save_as_cbz_archive => 'CBZアーカイブとして保存';
 
   @override
-  String get delete_download_after_reading => '読後に削除';
+  String get delete_download_after_reading => '読了・視聴後に削除';
 
   @override
-  String get delete_after_reading_slot => '削除するチャプター';
+  String get delete_after_reading_slot => '削除するチャプターまたはエピソード';
 
   @override
-  String get delete_after_reading_last => '読んだばかりのチャプター';
+  String get delete_after_reading_last => '読んだ・見たばかりのもの';
 
   @override
   String delete_after_reading_nth(int n) {
-    return '$n チャプター前';
+    return '$n 件前のチャプターまたはエピソード';
   }
 
   @override
   String get delete_after_reading_slot_subtitle =>
-      '読んだチャプターを少し残しておくと、オフラインでも読み返せます。';
+      '読んだチャプターや見たエピソードを少し残しておくと、オフラインでも見返せます。';
 
   @override
-  String get delete_bookmarked_after_reading => 'ブックマーク済みのチャプターも削除';
+  String get delete_bookmarked_after_reading => 'ブックマーク済みのチャプターやエピソードも削除';
 
   @override
   String get auto_download => '自動ダウンロード';
@@ -5149,7 +5149,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get downloads_stay_where_they_are =>
-      'これまでのダウンロードは元のフォルダに残り、アプリはそこで見つけられなくなります。新しいダウンロードは新しいフォルダに保存されます。';
+      'これまでのダウンロードは元のフォルダに残ります。そのフォルダがある限り、アプリはそこでダウンロードを見つけたり削除したりできます。新しいダウンロードは新しいフォルダに保存されます。';
 
   @override
   String get mark_previous_as_read => '前を既読にする';
@@ -6425,6 +6425,29 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get device_sync_leave_message =>
       'こちらでもあちらでも、何も削除されません。その間にここで削除したものは、このデバイスが再び参加すると戻ります。';
+
+  @override
+  String get download_video_quality => '動画の画質';
+
+  @override
+  String get download_video_quality_subtitle =>
+      'ソースが複数の動画を提供している場合に、エピソードのダウンロードで選ぶ動画です。';
+
+  @override
+  String get download_video_first => 'ソースの先頭';
+
+  @override
+  String get download_video_best => '最高画質';
+
+  @override
+  String get download_video_smallest => '最小サイズ';
+
+  @override
+  String get keep_screen_on_while_downloading => 'ダウンロード中は画面をオンにしておく';
+
+  @override
+  String get keep_screen_on_while_downloading_subtitle =>
+      'iPhone では、画面がロックされるとまもなくダウンロードが停止します。';
 
   @override
   String get default_category => 'デフォルトカテゴリ';

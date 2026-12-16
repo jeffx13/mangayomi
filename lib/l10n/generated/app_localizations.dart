@@ -1278,37 +1278,37 @@ abstract class AppLocalizations {
   /// No description provided for @delete_download_after_reading.
   ///
   /// In en, this message translates to:
-  /// **'Delete download after reading'**
+  /// **'Delete download after reading or watching'**
   String get delete_download_after_reading;
 
   /// No description provided for @delete_after_reading_slot.
   ///
   /// In en, this message translates to:
-  /// **'Delete which chapter'**
+  /// **'Delete which chapter or episode'**
   String get delete_after_reading_slot;
 
   /// No description provided for @delete_after_reading_last.
   ///
   /// In en, this message translates to:
-  /// **'The chapter just read'**
+  /// **'The one just read or watched'**
   String get delete_after_reading_last;
 
   /// No description provided for @delete_after_reading_nth.
   ///
   /// In en, this message translates to:
-  /// **'{n, plural, =1{1 chapter back} other{{n} chapters back}}'**
+  /// **'{n, plural, =1{1 chapter or episode back} other{{n} chapters or episodes back}}'**
   String delete_after_reading_nth(int n);
 
   /// No description provided for @delete_after_reading_slot_subtitle.
   ///
   /// In en, this message translates to:
-  /// **'Keeping a few read chapters lets you go back to them offline.'**
+  /// **'Keeping a few finished chapters or episodes lets you go back to them offline.'**
   String get delete_after_reading_slot_subtitle;
 
   /// No description provided for @delete_bookmarked_after_reading.
   ///
   /// In en, this message translates to:
-  /// **'Also delete bookmarked chapters'**
+  /// **'Also delete bookmarked chapters and episodes'**
   String get delete_bookmarked_after_reading;
 
   /// No description provided for @auto_download.
@@ -9287,7 +9287,7 @@ abstract class AppLocalizations {
   /// No description provided for @downloads_stay_where_they_are.
   ///
   /// In en, this message translates to:
-  /// **'Downloads made so far stay in the folder they are in, and the app will no longer find them there. New downloads go to the new folder.'**
+  /// **'Downloads made so far stay in the folder they are in. The app still finds and deletes them there while the folder exists. New downloads go to the new folder.'**
   String get downloads_stay_where_they_are;
 
   /// No description provided for @mark_previous_as_read.
@@ -11443,6 +11443,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Nothing is deleted, here or there. What you delete here in the meantime comes back if this device joins again.'**
   String get device_sync_leave_message;
+
+  /// No description provided for @download_video_quality.
+  ///
+  /// In en, this message translates to:
+  /// **'Video quality'**
+  String get download_video_quality;
+
+  /// No description provided for @download_video_quality_subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Which video an episode download takes when the source offers several.'**
+  String get download_video_quality_subtitle;
+
+  /// No description provided for @download_video_first.
+  ///
+  /// In en, this message translates to:
+  /// **'The source\'s first'**
+  String get download_video_first;
+
+  /// No description provided for @download_video_best.
+  ///
+  /// In en, this message translates to:
+  /// **'Best'**
+  String get download_video_best;
+
+  /// No description provided for @download_video_smallest.
+  ///
+  /// In en, this message translates to:
+  /// **'Smallest'**
+  String get download_video_smallest;
+
+  /// No description provided for @keep_screen_on_while_downloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep screen on while downloading'**
+  String get keep_screen_on_while_downloading;
+
+  /// No description provided for @keep_screen_on_while_downloading_subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloads on iPhone stop soon after the screen locks.'**
+  String get keep_screen_on_while_downloading_subtitle;
 
   /// No description provided for @default_category.
   ///

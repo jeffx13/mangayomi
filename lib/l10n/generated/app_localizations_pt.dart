@@ -5328,7 +5328,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get downloads_stay_where_they_are =>
-      'Downloads made so far stay in the folder they are in, and the app will no longer find them there. New downloads go to the new folder.';
+      'Downloads made so far stay in the folder they are in. The app still finds and deletes them there while the folder exists. New downloads go to the new folder.';
 
   @override
   String get mark_previous_as_read => 'Mark previous as read';
@@ -6681,6 +6681,30 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get device_sync_leave_message =>
       'Nothing is deleted, here or there. What you delete here in the meantime comes back if this device joins again.';
+
+  @override
+  String get download_video_quality => 'Video quality';
+
+  @override
+  String get download_video_quality_subtitle =>
+      'Which video an episode download takes when the source offers several.';
+
+  @override
+  String get download_video_first => 'The source\'s first';
+
+  @override
+  String get download_video_best => 'Best';
+
+  @override
+  String get download_video_smallest => 'Smallest';
+
+  @override
+  String get keep_screen_on_while_downloading =>
+      'Keep screen on while downloading';
+
+  @override
+  String get keep_screen_on_while_downloading_subtitle =>
+      'Downloads on iPhone stop soon after the screen locks.';
 
   @override
   String get default_category => 'Default category';
