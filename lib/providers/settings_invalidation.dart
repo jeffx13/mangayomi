@@ -4,6 +4,7 @@ import 'package:mangayomi/providers/app_font_family.dart';
 import 'package:mangayomi/providers/blend_level_state_provider.dart';
 import 'package:mangayomi/providers/browse_state_provider.dart';
 import 'package:mangayomi/providers/downloaded_only_state_provider.dart';
+import 'package:mangayomi/providers/downloads_state_provider.dart';
 import 'package:mangayomi/providers/flex_scheme_color_state_provider.dart';
 import 'package:mangayomi/providers/floating_navigation_bar_state_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
@@ -29,6 +30,7 @@ void invalidateSettingsDerivedProviders(Ref ref) {
   ref.invalidate(hideItemsStateProvider);
   ref.invalidate(appFontFamilyProvider);
   ref.invalidate(downloadedOnlyStateProvider);
+  ref.invalidate(onlyOnWifiStateProvider);
   ref.invalidate(extensionsRepoStateProvider(ItemType.manga));
   ref.invalidate(extensionsRepoStateProvider(ItemType.anime));
   ref.invalidate(extensionsRepoStateProvider(ItemType.novel));

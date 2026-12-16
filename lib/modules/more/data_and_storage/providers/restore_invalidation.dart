@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mangayomi/modules/more/settings/general/providers/doh_provider_notifier.dart';
 import 'package:mangayomi/providers/settings_invalidation.dart';
 import 'package:mangayomi/providers/sync_providers.dart';
 import 'package:mangayomi/router/router.dart';
@@ -13,5 +14,6 @@ void invalidateCommonRestoreState(Ref ref, {bool clearPendingChanges = true}) {
     ref.read(synchingProvider(syncId: 1).notifier).clearAllChangedParts(true);
   }
   invalidateSettingsDerivedProviders(ref);
+  ref.invalidate(doHProviderStateProvider);
   ref.read(routerCurrentLocationStateProvider.notifier).refresh();
 }

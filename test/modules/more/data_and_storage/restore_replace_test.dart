@@ -33,6 +33,8 @@ import 'package:mangayomi/modules/more/data_and_storage/providers/proto/BackupMa
 import 'package:mangayomi/modules/more/data_and_storage/providers/proto/BackupMihon.pb.dart';
 import 'package:mangayomi/modules/more/data_and_storage/providers/proto/BackupSource.pb.dart';
 import 'package:mangayomi/modules/more/data_and_storage/providers/restore.dart';
+import 'package:mangayomi/modules/more/settings/general/providers/doh_provider_notifier.dart';
+import 'package:mangayomi/providers/downloads_state_provider.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/router/router.dart';
 import 'package:mangayomi/services/local_books/file_scanner.dart';
@@ -284,6 +286,36 @@ void main() {
 
     expect(_library(), ['New']);
     expect(_scans, 1);
+  });
+
+  testWidgets("a backup's connection settings count at once", (tester) async {
+    final (ctx, ref) = await _pumpShell(tester);
+    // As a running download and the settings screen hold them.
+    final wifi = ref.listenManual(onlyOnWifiStateProvider, (_, _) {});
+    final dns = ref.listenManual(doHProviderStateProvider, (_, _) {});
+    expect((wifi.read(), dns.read().enabled), (false, false));
+
+    await tester.runAsync(() async {
+      await isar.writeTxn(
+        () => isar.settings.put(
+          Settings()
+            ..downloadOnlyOnWifi = true
+            ..doHEnabled = true,
+        ),
+      );
+      final path = await writeMangayomiBackupZip(
+        list: const [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+        directory: directory.path,
+        encrypt: false,
+      );
+      await isar.writeTxn(() => isar.settings.put(Settings()));
+
+      await ref.read(
+        doRestoreProvider(path: path, context: ctx, merge: false).future,
+      );
+    });
+
+    expect((wifi.read(), dns.read().enabled), (true, true));
   });
 
   testWidgets('saved words come back once, whichever way they are restored', (
