@@ -780,9 +780,12 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
       final defaultSkipIntroLength = ref.read(
         defaultSkipIntroLengthStateProvider,
       );
-      (_player.platform as NativePlayer).setProperty(
-        introLengthProperty,
-        "${_picks.introLength ?? defaultSkipIntroLength}",
+      unawaited(
+        setMpvInt(
+          _player.platform as NativePlayer,
+          introLengthProperty,
+          _picks.introLength ?? defaultSkipIntroLength,
+        ),
       );
     } catch (_) {}
     if (isDesktop) {
@@ -1175,7 +1178,8 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
                       doubleSpeed: (value) {
                         _isDoubleSpeed.value = value ?? false;
                       },
-                      defaultSkipIntroLength: skipIntroLength,
+                      skipIntroLength: () =>
+                          _picks.introLength ?? skipIntroLength,
                       desktopFullScreenPlayer: widget.desktopFullScreenPlayer,
                       chapterMarks: _chapterMarks,
                       revealControls: _revealControls,

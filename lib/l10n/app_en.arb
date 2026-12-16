@@ -2421,5 +2421,6 @@
   "@last_backup": {"placeholders": {"when": {"type": "String"}}},
   "replace_summary_current_kinds": "{manga} manga, {anime} anime, {novels, plural, =1{1 novel} other{{novels} novels}} in your library now.",
   "@replace_summary_current_kinds": {"placeholders": {"manga": {}, "anime": {}, "novels": {}}},
-  "device_sync_leave_message": "Nothing is deleted, here or there. What you delete here in the meantime comes back if this device joins again."
+  "device_sync_leave_message": "Nothing is deleted, here or there. What you delete here in the meantime comes back if this device joins again.",
+  "skip_intro_length": "Skip length"
 }

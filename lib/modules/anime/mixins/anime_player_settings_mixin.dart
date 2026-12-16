@@ -286,7 +286,9 @@ mixin AnimePlayerSettingsMixin<T extends riv.ConsumerStatefulWidget>
             if (!mounted) return;
             showPlayerShortcuts(
               this.context,
-              skipIntroSeconds: ref.read(defaultSkipIntroLengthStateProvider),
+              skipIntroSeconds:
+                  seriesPicks.introLength ??
+                  ref.read(defaultSkipIntroLengthStateProvider),
               shaders: mpvUseMpvConfig,
               bindings: ref.read(keyBindingsStateProvider),
             );

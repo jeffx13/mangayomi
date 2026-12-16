@@ -6455,4 +6455,7 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get device_sync_leave_message =>
       '이곳이나 그곳에서 아무것도 삭제되지 않습니다. 그동안 여기에서 삭제한 항목은 이 기기가 다시 참여하면 돌아옵니다.';
+
+  @override
+  String get skip_intro_length => '건너뛰기 길이';
 }

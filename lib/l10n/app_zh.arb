@@ -2224,5 +2224,6 @@
   "n_chapters_queued_paused": "{count, plural, =1{1 章已加入队列，下载已暂停。} other{{count} 章已加入队列，下载已暂停。}}",
   "last_backup": "上次备份：{when}",
   "replace_summary_current_kinds": "图书馆现有 {manga} 部漫画、{anime} 部动画、{novels} 本小说。",
-  "device_sync_leave_message": "两边都不会删除任何内容。在此期间你在这里删除的内容，会在此设备重新加入后恢复。"
+  "device_sync_leave_message": "两边都不会删除任何内容。在此期间你在这里删除的内容，会在此设备重新加入后恢复。",
+  "skip_intro_length": "跳过时长"
 }

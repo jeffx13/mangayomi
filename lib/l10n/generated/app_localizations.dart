@@ -11443,6 +11443,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Nothing is deleted, here or there. What you delete here in the meantime comes back if this device joins again.'**
   String get device_sync_leave_message;
+
+  /// No description provided for @skip_intro_length.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip length'**
+  String get skip_intro_length;
 }
 
 class _AppLocalizationsDelegate

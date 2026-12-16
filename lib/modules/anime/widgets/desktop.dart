@@ -42,7 +42,9 @@ class DesktopControllerWidget extends ConsumerStatefulWidget {
 
   /// The opening and the ending, in milliseconds, marked on the timeline.
   final ValueListenable<List<(int, int)>>? skipRanges;
-  final int defaultSkipIntroLength;
+
+  /// The length the skip-intro key skips, read when it is pressed.
+  final int Function() skipIntroLength;
   final void Function(bool) desktopFullScreenPlayer;
   final ValueNotifier<List<(String, int)>> chapterMarks;
   // Bumped by the player on each d-pad key so the desktop controls can reveal on
@@ -60,7 +62,7 @@ class DesktopControllerWidget extends ConsumerStatefulWidget {
     this.skipRanges,
     required this.tempDuration,
     required this.doubleSpeed,
-    required this.defaultSkipIntroLength,
+    required this.skipIntroLength,
     required this.desktopFullScreenPlayer,
     required this.chapterMarks,
     this.revealControls,
@@ -184,7 +186,7 @@ class _DesktopControllerWidgetState
   void _showShortcuts() {
     showPlayerShortcuts(
       context,
-      skipIntroSeconds: widget.defaultSkipIntroLength,
+      skipIntroSeconds: widget.skipIntroLength(),
       shaders: ref.read(useMpvConfigStateProvider),
       bindings: ref.read(keyBindingsStateProvider),
     );
@@ -348,7 +350,7 @@ class _DesktopControllerWidgetState
       PlayerShortcut.seekForwardShort: () => _seekByKey(playerShortSeekSeconds),
       PlayerShortcut.seekBackLong: () => _seekByKey(-playerLongSeekSeconds),
       PlayerShortcut.seekForwardLong: () => _seekByKey(playerLongSeekSeconds),
-      PlayerShortcut.skipIntro: () => _seekByKey(widget.defaultSkipIntroLength),
+      PlayerShortcut.skipIntro: () => _seekByKey(widget.skipIntroLength()),
       PlayerShortcut.volumeUp: () => _changeVolume(5.0),
       PlayerShortcut.volumeDown: () => _changeVolume(-5.0),
       PlayerShortcut.mute: _toggleMute,

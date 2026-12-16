@@ -6,12 +6,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' as riv;
 import 'package:mangayomi/models/chapter.dart';
+import 'package:mangayomi/models/custom_button.dart';
 import 'package:mangayomi/modules/anime/mixins/anime_mpv_bridge_mixin.dart';
 import 'package:mangayomi/modules/anime/mixins/anime_player_settings_mixin.dart';
 import 'package:mangayomi/modules/anime/mixins/anime_track_selection_mixin.dart';
 import 'package:mangayomi/modules/anime/utils/always_on_top.dart';
 import 'package:mangayomi/modules/anime/utils/player_shortcuts.dart';
 import 'package:mangayomi/modules/anime/utils/seek_clamp.dart';
+import 'package:mangayomi/modules/anime/utils/series_picks.dart';
 import 'package:mangayomi/modules/anime/widgets/desktop.dart';
 import 'package:mangayomi/modules/anime/widgets/mobile_player_controls_layout.dart';
 import 'package:mangayomi/modules/anime/widgets/play_or_pause_button.dart';
@@ -70,47 +72,77 @@ mixin AnimePlayerControlsMixin<T extends riv.ConsumerStatefulWidget>
     final defaultSkipIntroLength = ref.watch(
       defaultSkipIntroLengthStateProvider,
     );
-    return ValueListenableBuilder(
-      valueListenable: mpvCustomButton,
-      builder: (context, value, child) {
-        if (!(value?.visible ?? true)) return const SizedBox.shrink();
+    return ListenableBuilder(
+      listenable: seriesPicks,
+      builder: (context, _) => ValueListenableBuilder(
+        valueListenable: mpvCustomButton,
+        builder: (context, value, child) {
+          final skipLength = seriesPicks.introLength ?? defaultSkipIntroLength;
+          return _seekToButton(context, value, skipLength, iconOnly);
+        },
+      ),
+    );
+  }
 
-        final label = value?.currentTitle ?? "+$defaultSkipIntroLength";
-        void onPressed() {
-          if (value != null) {
-            value.onPress();
-          } else {
-            unawaited(mpvSeekBy(defaultSkipIntroLength));
-          }
-        }
+  /// The skip button: the custom one when it is on, else a pill skipping
+  /// [skipLength] seconds, which a long press changes on a wheel.
+  Widget _seekToButton(
+    BuildContext context,
+    ActiveCustomButton? value,
+    int skipLength,
+    bool iconOnly,
+  ) {
+    if (!(value?.visible ?? true)) return const SizedBox.shrink();
 
-        final onLongPress = value == null ? null : () => value.onLongPress();
-        if (iconOnly) {
-          return MobilePlayerCompactSeekControl(
-            key: const ValueKey('mobile-player-portrait-seek-button'),
-            tooltip:
-                value?.currentTitle ??
-                context.l10n.shortcut_seek_forward(defaultSkipIntroLength),
-            seconds: value == null
-                ? defaultSkipIntroLength
-                : titleSeconds(value.currentTitle),
-            onPressed: onPressed,
-            onLongPress: onLongPress,
-          );
-        }
+    final label = value?.currentTitle ?? "+$skipLength";
+    void onPressed() {
+      if (value != null) {
+        value.onPress();
+      } else {
+        unawaited(mpvSeekBy(skipLength));
+      }
+    }
 
-        // One of the player's pills, so it reads over the video in either
-        // theme; a long press is the custom button's second action.
-        return PlayerPillButton(
-          icon: Symbols.fast_forward_rounded,
-          label: label,
-          tooltip:
-              value?.currentTitle ??
-              context.l10n.shortcut_seek_forward(defaultSkipIntroLength),
-          onTap: onPressed,
-          onLongPress: onLongPress,
-        );
-      },
+    void onLongPress() {
+      if (value != null) {
+        value.onLongPress();
+        return;
+      }
+      unawaited(
+        pickNumber(
+          title: context.l10n.skip_intro_length,
+          format: '%d s',
+          start: 0,
+          stop: 255,
+          step: 1,
+          property: introLengthProperty,
+          current: skipLength,
+        ),
+      );
+    }
+
+    if (iconOnly) {
+      return MobilePlayerCompactSeekControl(
+        key: const ValueKey('mobile-player-portrait-seek-button'),
+        tooltip:
+            value?.currentTitle ??
+            context.l10n.shortcut_seek_forward(skipLength),
+        seconds: value == null ? skipLength : titleSeconds(value.currentTitle),
+        onPressed: onPressed,
+        onLongPress: onLongPress,
+      );
+    }
+
+    // One of the player's pills, so it reads over the video in either
+    // theme; a long press changes the length, or is the custom button's
+    // second action.
+    return PlayerPillButton(
+      icon: Symbols.fast_forward_rounded,
+      label: label,
+      tooltip:
+          value?.currentTitle ?? context.l10n.shortcut_seek_forward(skipLength),
+      onTap: onPressed,
+      onLongPress: onLongPress,
     );
   }
 

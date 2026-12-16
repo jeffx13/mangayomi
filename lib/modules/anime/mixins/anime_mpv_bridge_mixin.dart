@@ -275,62 +275,13 @@ mixin AnimeMpvBridgeMixin<T extends riv.ConsumerStatefulWidget>
         final start = int.parse(data[2]);
         final stop = int.parse(data[3]);
         final step = int.parse(data[4]);
-        final property = data[5];
-        // Opens at the value set last, not at the bottom of the range.
-        final now = num.tryParse(await nativePlayer.getProperty(property))
-            ?.round();
-        int currentValue = now == null ? start : max(start, min(stop, now));
-        if (!mounted) break;
-        await showDialog(
-          context: context,
-          builder: (context) {
-            return ShioriDialog(
-              title: data[0],
-              content: StatefulBuilder(
-                builder: (context, setState) => Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    NumberPicker(
-                      value: currentValue,
-                      minValue: start,
-                      maxValue: stop,
-                      step: step,
-                      haptics: true,
-                      textMapper: (numberText) =>
-                          data[1].replaceAll("%d", numberText),
-                      onChanged: (value) =>
-                          setState(() => currentValue = value),
-                    ),
-                  ],
-                ),
-              ),
-              actions: [
-                ShioriButton.quiet(
-                  label: context.l10n.cancel,
-                  onPressed: () => Navigator.pop(context),
-                ),
-                ShioriButton(
-                  label: context.l10n.ok,
-                  onPressed: () async {
-                    if (property == introLengthProperty) {
-                      seriesPicks.introLength = currentValue;
-                    }
-                    final namePtr = property.toNativeUtf8();
-                    final valuePtr = calloc<Int64>(1)..value = currentValue;
-                    nativePlayer.mpv.mpv_set_property(
-                      nativePlayer.ctx,
-                      namePtr.cast(),
-                      generated.mpv_format.MPV_FORMAT_INT64,
-                      valuePtr.cast(),
-                    );
-                    malloc.free(namePtr);
-                    malloc.free(valuePtr);
-                    Navigator.pop(context);
-                  },
-                ),
-              ],
-            );
-          },
+        await pickNumber(
+          title: data[0],
+          format: data[1],
+          start: start,
+          stop: stop,
+          step: step,
+          property: data[5],
         );
         nativePlayer.setProperty("user-data/aniyomi/launch_int_picker", "");
         break;
@@ -353,6 +304,58 @@ mixin AnimeMpvBridgeMixin<T extends riv.ConsumerStatefulWidget>
         mpvSelectedShader.value = text ?? '';
         break;
     }
+  }
+
+  /// Asks for a number on a wheel, opening at [current] or else the value of
+  /// the mpv [property], and sets the property to the pick. The skip length
+  /// is also kept for the series.
+  Future<void> pickNumber({
+    required String title,
+    required String format,
+    required int start,
+    required int stop,
+    required int step,
+    required String property,
+    int? current,
+  }) async {
+    final nativePlayer = mpvBridgePlayer.platform as NativePlayer;
+    final now =
+        current ?? readMpvNumber(await nativePlayer.getProperty(property));
+    int value = now == null ? start : max(start, min(stop, now));
+    if (!mounted) return;
+    await showDialog(
+      context: context,
+      builder: (context) => ShioriDialog(
+        title: title,
+        content: StatefulBuilder(
+          builder: (context, setState) => NumberPicker(
+            value: value,
+            minValue: start,
+            maxValue: stop,
+            step: step,
+            haptics: true,
+            textMapper: (numberText) => format.replaceAll("%d", numberText),
+            onChanged: (picked) => setState(() => value = picked),
+          ),
+        ),
+        actions: [
+          ShioriButton.quiet(
+            label: context.l10n.cancel,
+            onPressed: () => Navigator.pop(context),
+          ),
+          ShioriButton(
+            label: context.l10n.ok,
+            onPressed: () {
+              if (property == introLengthProperty) {
+                seriesPicks.introLength = value;
+              }
+              unawaited(setMpvInt(nativePlayer, property, value));
+              Navigator.pop(context);
+            },
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _handleMpvNumberEvents(String propName, int value) async {
@@ -489,4 +492,21 @@ mp.register_script_message('call_button_${button.id}_long', button${button.id}lo
       } catch (_) {}
     }
   }
+}
+
+/// Sets an mpv property as a number, which a Lua script's observer asking
+/// for one gets and mpv reads back without quotes; set as text it is neither.
+Future<void> setMpvInt(NativePlayer player, String name, int value) async {
+  await player.waitForPlayerInitialization;
+  if (player.disposed) return;
+  final namePtr = name.toNativeUtf8();
+  final valuePtr = calloc<Int64>(1)..value = value;
+  player.mpv.mpv_set_property(
+    player.ctx,
+    namePtr.cast(),
+    generated.mpv_format.MPV_FORMAT_INT64,
+    valuePtr.cast(),
+  );
+  malloc.free(namePtr);
+  malloc.free(valuePtr);
 }

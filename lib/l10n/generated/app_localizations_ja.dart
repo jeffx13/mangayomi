@@ -6425,4 +6425,7 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get device_sync_leave_message =>
       'こちらでもあちらでも、何も削除されません。その間にここで削除したものは、このデバイスが再び参加すると戻ります。';
+
+  @override
+  String get skip_intro_length => 'スキップの長さ';
 }

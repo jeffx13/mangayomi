@@ -6641,4 +6641,7 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get device_sync_leave_message =>
       'Nothing is deleted, here or there. What you delete here in the meantime comes back if this device joins again.';
+
+  @override
+  String get skip_intro_length => 'Skip length';
 }

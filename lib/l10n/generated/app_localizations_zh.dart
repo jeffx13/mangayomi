@@ -6356,4 +6356,7 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get device_sync_leave_message =>
       '两边都不会删除任何内容。在此期间你在这里删除的内容，会在此设备重新加入后恢复。';
+
+  @override
+  String get skip_intro_length => '跳过时长';
 }

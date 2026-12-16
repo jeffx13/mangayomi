@@ -2285,5 +2285,6 @@
   "n_chapters_queued_paused": "{count, plural, =1{1 チャプターをキューに追加しました。ダウンロードは一時停止中です。} other{{count} チャプターをキューに追加しました。ダウンロードは一時停止中です。}}",
   "last_backup": "最終バックアップ: {when}",
   "replace_summary_current_kinds": "今のライブラリには漫画 {manga} 件、アニメ {anime} 件、小説 {novels} 件があります。",
-  "device_sync_leave_message": "こちらでもあちらでも、何も削除されません。その間にここで削除したものは、このデバイスが再び参加すると戻ります。"
+  "device_sync_leave_message": "こちらでもあちらでも、何も削除されません。その間にここで削除したものは、このデバイスが再び参加すると戻ります。",
+  "skip_intro_length": "スキップの長さ"
 }
