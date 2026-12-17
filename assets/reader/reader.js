@@ -98,6 +98,7 @@ const defaults = {
     horizontal: false, // vertical books laid out horizontally
     lineGuide: false,
     instantLookup: true, // a long-pressed word opens its card at once
+    lookupEdge: 'auto', // where the app puts the card: auto | top | bottom
     // New highlights use the last color and style chosen.
     highlightColor: 'yellow',
     highlightUnderline: false,
@@ -243,7 +244,9 @@ const textLightness = el => {
 
 /** Marks the lines a book centers or right-aligns, so our justify or start
  * alignment does not override them, and the boxes it paints dark, whose
- * text must not take a light theme's dark colour. */
+ * text must not take a light theme's dark colour. What a picture behind the
+ * text looks like, the text's own colour tells; one for dark text goes in a
+ * dark theme. */
 const markAlignment = doc => {
     const ours = [...doc.querySelectorAll('style')]
         .filter(s => s.textContent.startsWith('/* mangayomi */'))
@@ -1290,7 +1293,7 @@ const letGo = async p => {
 }
 
 // ---------------------------------------------------------------------------
-// The menu by a selection: Copy, Look up, Highlight, Note
+// The menu by a selection: Copy, Look up or Translate, Highlight, Read aloud
 // ---------------------------------------------------------------------------
 
 let selectionTimer
@@ -1352,7 +1355,7 @@ const onSelection = (doc, index) => {
         // Clone it: the selection's range is live.
         const range = sel.getRangeAt(0).cloneRange()
         const text = selectionText(range)
-        if (lookup || (options.instantLookup && isWord(text))) lookUp(doc, index, range, null)
+        if (lookup || (options.instantLookup && isWord(text))) lookUp(doc, index, range)
         else if (hasWords(text) && isShort(text)) {
             post('prefetch', { text, lang: langOf(doc), ...tryOr(() => sentenceOf(range), { context: text, contextAt: 0 }) })
         }
@@ -1372,27 +1375,26 @@ const tryOr = (f, fallback) => {
     }
 }
 
-/** Whether ranges [a] and [b] cover the same text. */
-const samePlace = (a, b) => {
+/** Whether the card is open for the words at [range] in [doc]. */
+const isLookedUp = (doc, range) => {
+    if (lookup?.doc !== doc) return false
     try {
-        return a.compareBoundaryPoints(Range.START_TO_START, b) === 0
-            && a.compareBoundaryPoints(Range.END_TO_END, b) === 0
+        return lookup.range.compareBoundaryPoints(Range.START_TO_START, range) === 0
+            && lookup.range.compareBoundaryPoints(Range.END_TO_END, range) === 0
     } catch {
         return false
     }
 }
 
-/** Opens the app's lookup card for [range], keeping it selected, on the
- * [side] the menu asked for ('dictionary' or 'translate'); null for a
- * long-pressed word, which the app opens on the side used last. */
-const lookUp = (doc, index, range, side) => {
+/** Opens the app's lookup card for [range], keeping it selected. */
+const lookUp = (doc, index, range) => {
     keepLookup()
     hideMenu()
     const text = selectionText(range)
     if (!hasWords(text)) return
     // The same words again, as iOS reselects them, change nothing; the same
     // word elsewhere is a new lookup.
-    if (!side && lookup?.doc === doc && lookup.text === text && samePlace(lookup.range, range)) return
+    if (isLookedUp(doc, range)) return
     // All of it before the lookup starts: a section that has just unloaded
     // throws, which must not leave a lookup without a card.
     const rects = tryOr(() => [...range.getClientRects()]
@@ -1404,7 +1406,7 @@ const lookUp = (doc, index, range, side) => {
     lookup = { doc, text, range, marked: null }
     const top = rects[0]?.top, bottom = rects.at(-1)?.bottom
     post('lookup', {
-        text, side, context, contextAt,
+        text, context, contextAt,
         lang: langOf(doc),
         // Show the card on the other half of the screen, clear of the words.
         lower: rects.length > 0 && (top + bottom) / 2 > innerHeight / 2,
@@ -1456,7 +1458,7 @@ const endLookup = () => {
     selectionCleared = performance.now()
 }
 
-/** Closes the lookup card; Copy, Highlight and Note end the lookup. */
+/** Closes the lookup card, as the menu's other buttons do. */
 const closeLookup = () => {
     if (!lookup) return
     endLookup()
@@ -1468,6 +1470,20 @@ const button = (label, action, cls) => {
     b.type = 'button'
     b.textContent = label
     if (cls) b.className = cls
+    // A finger's touch is the button's alone: iOS gives its selection handles
+    // the touches around them, and a tap takes the selection, and the menu
+    // with it, before its click comes.
+    const press = on => b.classList.toggle('pressed', on)
+    b.addEventListener('touchstart', e => { e.preventDefault(); press(true) }, { passive: false })
+    b.addEventListener('touchmove', ({ changedTouches: [t] }) =>
+        press(b.contains(document.elementFromPoint(t.clientX, t.clientY))), { passive: true })
+    b.addEventListener('touchcancel', () => press(false))
+    b.addEventListener('touchend', e => {
+        e.preventDefault()
+        if (!b.classList.contains('pressed')) return
+        press(false)
+        action()
+    })
     // Keep focus, and so the book's selection, off the menu.
     b.addEventListener('pointerdown', e => {
         e.preventDefault()
@@ -1478,7 +1494,9 @@ const button = (label, action, cls) => {
     return b
 }
 
-const place = rects => {
+/** Shows the menu [gap] over the words at [rects], or under them where there
+ * is no room or [under] asks for it. */
+const place = (rects, gap = 10, under = false) => {
     menu.hidden = false
     // A fixed menu shrinks to the room right of its old left edge.
     menu.style.left = '0'
@@ -1487,9 +1505,9 @@ const place = rects => {
     const first = rects[0], last = rects.at(-1)
     const top = options.insets.top + 4
     const bottom = innerHeight - options.insets.bottom - 4
-    let y = first.top - m.height - 10
-    if (y < top) y = last.bottom + 10
-    if (y + m.height > bottom) y = Math.max(top, (first.top + last.bottom - m.height) / 2)
+    const places = [first.top - m.height - gap, last.bottom + gap]
+    const y = (under ? places.reverse() : places).find(y => y >= top && y + m.height <= bottom)
+        ?? Math.max(top, (first.top + last.bottom - m.height) / 2)
     const cx = (Math.min(first.left, last.left) + Math.max(first.right, last.right)) / 2
     const x = Math.min(Math.max(8, cx - m.width / 2), innerWidth - m.width - 8)
     menu.style.left = `${Math.round(x)}px`
@@ -1618,22 +1636,15 @@ const showSelectionMenu = (doc, index, range) => {
             closeLookup()
             clearSelection(doc)
         }),
-        // A passage is for translating; punctuation, for neither.
-        hasWords(text) && isShort(text) && button(l.lookup, () => lookUp(doc, index, range, 'dictionary')),
-        hasWords(text) && button(l.translate, () => lookUp(doc, index, range, 'translate')),
+        // A passage is for translating, which is all its card does. An open
+        // card needs no button, and punctuation has nothing to look up.
+        hasWords(text) && !isLookedUp(doc, range)
+            && button(isShort(text) ? l.lookup : l.translate, () => lookUp(doc, index, range)),
         !noted && button(l.highlight, () => {
             const a = highlight(doc, index, range)
             closeLookup()
             clearSelection(doc)
             if (a) showAnnotationMenu(a)
-        }),
-        // Nothing is drawn until the app saves a note for it.
-        !noted && button(l.note, () => {
-            const a = newHighlight(index, range)
-            const there = sameHighlight(a)
-            closeLookup()
-            clearSelection(doc)
-            post('note', there ? { annotation: there } : { annotation: a, draft: true })
         }),
         !noted && l.readAloud && hasWords(text) && button(l.readAloud, () => {
             post('readFrom', { index, ...textFrom(doc, range.startContainer, range.startOffset) })
@@ -1643,7 +1654,11 @@ const showSelectionMenu = (doc, index, range) => {
     ].filter(Boolean))
     const rects = [...range.getClientRects()]
         .filter(r => r.width || r.height).map(r => outerRect(doc, r))
-    if (rects.length) place([rects[0], rects.at(-1)])
+    const [first, last] = [rects[0], rects.at(-1)]
+    // Clear of iOS's selection handles, and of the card, which lies over the
+    // other half of the screen.
+    if (first) place([first, last], 24, !!lookup && options.lookupEdge !== 'bottom'
+        && first.top + last.bottom > innerHeight)
     // The app's bars would cover it.
     post('menu')
 }

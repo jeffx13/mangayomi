@@ -11414,12 +11414,6 @@ abstract class AppLocalizations {
   /// **'Paused by the sleep timer'**
   String get sleep_timer_paused;
 
-  /// No description provided for @book_read_from_here.
-  ///
-  /// In en, this message translates to:
-  /// **'Read aloud from here'**
-  String get book_read_from_here;
-
   /// No description provided for @tts_back_to_voice.
   ///
   /// In en, this message translates to:

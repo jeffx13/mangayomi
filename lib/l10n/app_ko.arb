@@ -2173,7 +2173,6 @@
   "book_sleep_chapter_end": "장 끝까지",
   "sleep_episode_end": "에피소드 끝까지",
   "sleep_timer_paused": "취침 타이머로 일시정지됨",
-  "book_read_from_here": "여기부터 읽어 주기",
   "tts_back_to_voice": "읽고 있는 곳으로 돌아가기",
   "tts_voice_automatic": "자동",
   "tts_voice_system": "시스템 음성",

@@ -3,8 +3,11 @@
 // 22 or later (for its WebSocket) and Chrome, Chromium or Edge.
 //
 //   node test/reader/run.mjs [--only TEXT] [--chrome PATH] [--shots DIR]
+//       [--tests FILE] [--book PATH]
 //
 // --shots saves a PNG wherever a test calls page.shot(name), to look at.
+// --tests runs another file's tests, and --book serves a book of yours to
+// them at /book/own.epub: to see what the page does with it.
 // Each test opens the page afresh on a phone-sized screen. Outside the app
 // the page puts what it would send the app in window.__messages, and asks
 // window.__answer for replies (reader.js, `post`).
@@ -14,8 +17,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { extname, join, resolve, sep } from 'node:path'
-import { fileURLToPath } from 'node:url'
-import { tests } from './tests.mjs'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const root = fileURLToPath(new URL('../..', import.meta.url))
 const pageRoot = resolve(root, 'assets', 'reader')
@@ -23,6 +25,7 @@ const flag = name => {
     const i = process.argv.indexOf(name)
     return i > 0 ? process.argv[i + 1] : undefined
 }
+const { tests } = await import(flag('--tests') ? pathToFileURL(resolve(flag('--tests'))) : './tests.mjs')
 
 // ---------------------------------------------------------------------------
 // The book: three chapters, a footnote, a link across chapters
@@ -225,6 +228,7 @@ const server = createServer((req, res) => {
     else if (path === '/book/merged.epub') body = mergedEpub
     else if (path === '/book/long.epub') body = makeLongEpub()
     else if (path === '/book/anchors.epub') body = makeAnchorsEpub()
+    else if (path === '/book/own.epub') body = readFileSync(flag('--book'))
     else if (path.startsWith('/reader/')) {
         const file = resolve(pageRoot, path.slice('/reader/'.length))
         if (file.startsWith(pageRoot + sep) && existsSync(file)) {

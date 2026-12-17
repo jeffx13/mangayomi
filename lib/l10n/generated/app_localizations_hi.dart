@@ -6597,9 +6597,6 @@ class AppLocalizationsHi extends AppLocalizations {
   String get sleep_timer_paused => 'Paused by the sleep timer';
 
   @override
-  String get book_read_from_here => 'Read aloud from here';
-
-  @override
   String get tts_back_to_voice => 'Back to the spoken text';
 
   @override

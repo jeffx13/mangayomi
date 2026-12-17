@@ -681,7 +681,7 @@ class BookReaderState extends ConsumerState<BookReaderView>
         'close': l10n.close,
         'underline': l10n.book_underline,
         if (NovelTtsService.instance.isSupported)
-          'readAloud': l10n.book_read_from_here,
+          'readAloud': l10n.book_read_aloud,
         'colors': {
           'yellow': l10n.book_color_yellow,
           'green': l10n.book_color_green,
@@ -891,10 +891,7 @@ class BookReaderState extends ConsumerState<BookReaderView>
           at: (m['contextAt'] as num?)?.toInt(),
         );
       case 'note':
-        await _editNote(
-          Map<String, dynamic>.from(m['annotation'] as Map),
-          draft: m['draft'] == true,
-        );
+        await _editNote(Map<String, dynamic>.from(m['annotation'] as Map));
       case 'highlightStyle':
         ref
             .read(bookReaderOptionsProvider.notifier)

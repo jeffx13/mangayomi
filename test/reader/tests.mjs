@@ -89,8 +89,7 @@ test('a long-pressed word opens its card at once, and the menu shows', async (pa
     await page.shot('selection-menu')
     assert.equal(r.lookup.text, 'coaches')
     assert.match(r.lookup.context, /^The coaches left London at dawn, and by noon/)
-    assert.deepEqual(r.buttons, ['Copy', 'Look up', 'Translate', 'Highlight', 'Note'])
-    assert.equal(r.lookup.side, null, 'the side used last')
+    assert.deepEqual(r.buttons, ['Copy', 'Highlight'], 'the card is the look-up')
     assert.ok(r.lookup.top < r.lookup.bottom, 'where the words are')
 })
 
@@ -138,6 +137,7 @@ test('with instant lookup off, a word gets the menu only', async (page, assert) 
 
 test("the menu's own tap keeps the card, and marks the word once the selection goes", async (page, assert) => {
     const r = await page.evaluate(async () => {
+        reader.setOptions({ instantLookup: false })
         const doc = t.doc(0)
         const marks = () => t.contents().find(c => c.doc === doc).overlayer.element.childElementCount
         t.select(doc, 'coaches')
@@ -149,28 +149,77 @@ test("the menu's own tap keeps the card, and marks the word once the selection g
         doc.getSelection().removeAllRanges()
         await t.sleep(1700)
         return {
-            sent: t.since(at).map(m => `${m.type}:${m.side}`),
+            sent: t.since(at).map(m => `${m.type}:${m.text}`),
             added: marks() - before,
         }
     })
-    assert.deepEqual(r.sent, ['lookup:dictionary'])
+    assert.deepEqual(r.sent, ['lookup:coaches'])
     assert.equal(r.added, 1, 'the looked-up word is marked')
 })
 
-test('Translate opens the card on its translation side', async (page, assert) => {
+test('a finger on the menu acts as it lifts, though its touch took the selection', async (page, assert) => {
     const r = await page.evaluate(async () => {
-        reader.setOptions({ instantLookup: false })
-        t.select(t.doc(0), 'coaches')
+        const doc = t.doc(0)
+        t.select(doc, 'left London at')
         await t.until(() => !t.menu().hidden, 'the menu')
+        const copy = t.menu().querySelector('button')
+        const { left, top } = copy.getBoundingClientRect()
+        const finger = (type, y) => copy.dispatchEvent(new TouchEvent(type, {
+            bubbles: true, cancelable: true,
+            changedTouches: [new Touch({ identifier: 1, target: copy, clientX: left + 8, clientY: y })],
+        }))
         const at = t.at()
-        t.press('Translate')
-        const lookup = await t.until(() => t.since(at, 'lookup')[0], 'the card')
-        return { text: lookup.text, side: lookup.side }
+        finger('touchstart', top + 8)
+        finger('touchmove', top + 200)
+        finger('touchend', top + 200)
+        const slidOff = t.since(at).length
+        const passedOn = finger('touchstart', top + 8)
+        doc.getSelection().removeAllRanges()
+        await t.sleep(300)
+        finger('touchend', top + 8)
+        return { slidOff, passedOn, sent: t.since(at).map(m => `${m.type}:${m.text}`) }
     })
-    assert.deepEqual(r, { text: 'coaches', side: 'translate' })
+    assert.deepEqual(r, { slidOff: 0, passedOn: false, sent: ['copy:left London at'] })
 })
 
-test('a passage gets Translate but not Look up, and punctuation neither', async (page, assert) => {
+test("the menu leaves room for iOS's selection handles, and keeps off the card", async (page, assert) => {
+    const r = await page.evaluate(async () => {
+        const doc = t.doc(0)
+        /** The menu's place by the word at [y]: how far over it, or under. */
+        const by = async (y, options) => {
+            reader.setOptions(options)
+            const frame = doc.defaultView.frameElement.getBoundingClientRect()
+            const { startContainer: node, startOffset: at } =
+                doc.caretRangeFromPoint(innerWidth / 2 - frame.left, y - frame.top)
+            const from = node.data.lastIndexOf(' ', at) + 1
+            const range = doc.createRange()
+            range.setStart(node, from)
+            range.setEnd(node, from + /^\w+/.exec(node.data.slice(from))[0].length)
+            const sel = doc.getSelection()
+            sel.removeAllRanges()
+            sel.addRange(range)
+            await t.until(() => !t.menu().hidden, 'the menu')
+            const word = range.getBoundingClientRect(), menu = t.menu().getBoundingClientRect()
+            const over = Math.round(word.top + frame.top - menu.bottom)
+            sel.removeAllRanges()
+            await t.until(() => t.menu().hidden, 'the menu to go')
+            await t.sleep(300)
+            return over
+        }
+        return {
+            upper: await by(300, {}),
+            lower: await by(600, {}),
+            lowerCardBelow: await by(600, { lookupEdge: 'bottom' }),
+            lowerNoCard: await by(600, { instantLookup: false }),
+        }
+    })
+    assert.equal(r.upper, 24)
+    assert.ok(r.lower < -24, 'under the word, with the card at the top')
+    assert.equal(r.lowerCardBelow, 24)
+    assert.equal(r.lowerNoCard, 24)
+})
+
+test('a passage gets Translate, and punctuation neither that nor Look up', async (page, assert) => {
     const r = await page.evaluate(async () => {
         reader.setOptions({ instantLookup: false })
         const doc = t.doc(0)
@@ -181,12 +230,14 @@ test('a passage gets Translate but not Look up, and punctuation neither', async 
             return t.buttons()
         }
         const passage = await menuFor('left London at dawn, and by noon')
+        const phrase = await menuFor('left London at')
         const at = t.at()
         const comma = await menuFor(', ')
-        return { passage, comma, sent: t.since(at).map(m => m.type).filter(m => m !== 'relocate') }
+        return { passage, phrase, comma, sent: t.since(at).map(m => m.type).filter(m => m !== 'relocate') }
     })
-    assert.deepEqual(r.passage, ['Copy', 'Translate', 'Highlight', 'Note'])
-    assert.deepEqual(r.comma, ['Copy', 'Highlight', 'Note'])
+    assert.deepEqual(r.passage, ['Copy', 'Translate', 'Highlight'])
+    assert.deepEqual(r.phrase, ['Copy', 'Look up', 'Highlight'])
+    assert.deepEqual(r.comma, ['Copy', 'Highlight'])
     assert.deepEqual(r.sent, ['menu'], 'nothing looked up ahead')
 })
 
@@ -658,7 +709,7 @@ test('a word in a footnote card can be looked up, but not highlighted', async (p
     assert.equal(r.lookup.text, 'ended')
     assert.match(r.lookup.context, /^The war had ended a year before/)
     assert.equal(r.lookup.cfi, null)
-    assert.deepEqual(r.buttons, ['Copy', 'Look up', 'Translate'])
+    assert.deepEqual(r.buttons, ['Copy'])
 })
 
 test('time left in the chapter runs to the next contents item, not the file', async (page, assert) => {
@@ -1466,21 +1517,16 @@ const highlightIn = async (page, text) => page.evaluate(async text => {
     return t.until(() => t.since(at, 'annotation')[0]?.annotation, 'the highlight')
 }, text)
 
-test('Note draws nothing until a note is written', async (page, assert) => {
+test("Highlight draws at once, and its menu has the note's button", async (page, assert) => {
+    const a = await highlightIn(page, 'London')
     const r = await page.evaluate(async () => {
-        const doc = t.doc(0)
-        const marks = () => t.contents().find(c => c.doc === doc).overlayer.element.childElementCount
-        reader.setOptions({ instantLookup: false })
-        t.select(doc, 'coaches')
-        await t.until(() => !t.menu().hidden, 'the menu')
-        const before = marks()
+        const buttons = t.buttons()
         const at = t.at()
         t.press('Note')
-        await t.sleep(300)
-        return { sent: t.since(at).map(m => `${m.type}:${m.draft ?? ''}`), added: marks() - before }
+        return { buttons, note: t.since(at, 'note')[0].annotation.id }
     })
-    assert.deepEqual(r.sent, ['note:true'])
-    assert.equal(r.added, 0)
+    assert.deepEqual(r.buttons.slice(-3), ['Note', 'Copy', 'Delete'])
+    assert.equal(r.note, a.id)
 })
 
 test("a highlight's menu fits a phone, its note shown, with a dot on the page", async (page, assert) => {

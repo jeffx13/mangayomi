@@ -26,6 +26,10 @@ extension _ReadAloud on BookReaderState {
   /// one has none left (a cover, a last page of pictures).
   Future<void> _readFrom(int? index, String before, String after) async {
     if (index == null) return;
+    // Not on from its old place, as the lookup card closes.
+    if (NovelTtsService.instance.waiting) {
+      unawaited(NovelTtsService.instance.pause());
+    }
     final ask = ++_speechAsk;
     final book = _spokenBook();
     final from = after.isEmpty && before.isNotEmpty ? book.after(index) : index;

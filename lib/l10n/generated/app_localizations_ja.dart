@@ -6391,9 +6391,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get sleep_timer_paused => 'スリープタイマーで一時停止しました';
 
   @override
-  String get book_read_from_here => 'ここから読み上げ';
-
-  @override
   String get tts_back_to_voice => '読み上げている箇所に戻る';
 
   @override

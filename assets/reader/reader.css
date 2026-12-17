@@ -87,7 +87,7 @@ html, body {
   box-shadow: 0 4px 18px rgba(0, 0, 0, 0.28);
   overflow: hidden;
   touch-action: manipulation;
-  /* Five labels, or longer ones, take two rows on a narrow phone */
+  /* Long labels take two rows on a narrow phone */
   flex-wrap: wrap;
   justify-content: center;
 }
@@ -105,7 +105,7 @@ html, body {
   cursor: pointer;
 }
 #menu button + button { border-left: 1px solid color-mix(in srgb, currentColor 18%, transparent); }
-#menu button:active, #menu button:focus-visible { background: color-mix(in srgb, currentColor 14%, transparent); outline: none; }
+#menu button:is(:active, .pressed, :focus-visible) { background: color-mix(in srgb, currentColor 14%, transparent); outline: none; }
 #menu .swatch {
   width: 44px;
   padding: 0;
@@ -140,7 +140,7 @@ html, body {
   -webkit-line-clamp: 3;
   overflow: hidden;
 }
-/* Five labels in a row on a narrow phone */
+/* Four labels in a row on a narrow phone */
 @media (max-width: 400px) {
   #menu button { padding: 12px 9px; }
   #menu .swatch { width: 40px; }

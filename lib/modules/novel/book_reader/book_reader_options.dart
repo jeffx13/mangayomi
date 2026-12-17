@@ -395,6 +395,7 @@ class BookReaderOptions {
       'horizontal': horizontal,
       'lineGuide': lineGuide,
       'instantLookup': instantLookup,
+      'lookupEdge': lookupEdge,
       'highlightColor': highlightColor,
       'highlightUnderline': highlightUnderline,
     };

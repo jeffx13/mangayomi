@@ -6420,9 +6420,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get sleep_timer_paused => '취침 타이머로 일시정지됨';
 
   @override
-  String get book_read_from_here => '여기부터 읽어 주기';
-
-  @override
   String get tts_back_to_voice => '읽고 있는 곳으로 돌아가기';
 
   @override

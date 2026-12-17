@@ -46,16 +46,14 @@ extension _Notes on BookReaderState {
     );
   }
 
-  /// Edits [a]'s note. A [draft] is a highlight created for a note: it is
-  /// only kept and drawn once a note is written.
-  Future<void> _editNote(Map<String, dynamic> a, {bool draft = false}) async {
+  Future<void> _editNote(Map<String, dynamic> a) async {
     final text = await editBookNote(
       context,
       text: '${a['text'] ?? ''}',
       note: '${a['note'] ?? ''}',
       color: highlightColors[a['color']],
     );
-    if (text == null || (draft && text.isEmpty)) return;
+    if (text == null) return;
     final next = {
       ...a,
       'note': text,

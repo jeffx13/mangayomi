@@ -2272,7 +2272,6 @@
   "book_sleep_chapter_end": "章の終わり",
   "sleep_episode_end": "エピソードの終わり",
   "sleep_timer_paused": "スリープタイマーで一時停止しました",
-  "book_read_from_here": "ここから読み上げ",
   "tts_back_to_voice": "読み上げている箇所に戻る",
   "tts_voice_automatic": "自動",
   "tts_voice_system": "システムの音声",

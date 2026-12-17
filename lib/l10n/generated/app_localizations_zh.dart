@@ -6322,9 +6322,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get sleep_timer_paused => '睡眠定时已暂停播放';
 
   @override
-  String get book_read_from_here => '从这里朗读';
-
-  @override
   String get tts_back_to_voice => '回到朗读处';
 
   @override
