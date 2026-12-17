@@ -85,9 +85,17 @@ jobs:
         working-directory: rust
         run: cargo build --lib
 
-      # Repository tests open a real Isar database and download its native
-      # core on first use; the C++ image decoder is built by hook/build.dart
-      # with the runner's clang.
+      # Tests open a real Isar database, whose native core they would download
+      # on first use; a widget test can't, so not whichever comes first.
+      - name: Download Isar's core
+        run: |
+          version=$(grep -A 8 '^  isar_community:' pubspec.lock | sed -n 's/.*version: "\(.*\)"/\1/p')
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/libisar.so" \
+            "https://binaries.isar-community.dev/$version/libisar_linux_x64.so"
+          echo "LD_LIBRARY_PATH=$RUNNER_TEMP" >> "$GITHUB_ENV"
+
+      # The C++ image decoder is built by hook/build.dart with the runner's
+      # clang.
       - name: Run tests
         run: flutter test
 
