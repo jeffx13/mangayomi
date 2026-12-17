@@ -215,6 +215,9 @@ jobs:
           echo "udid=$udid" >> "$GITHUB_ENV"
           xcrun simctl boot "$udid"
           xcrun simctl bootstatus "$udid" -b
+          # WebKit's first start on a runner has taken 25 s, and the reader gives
+          # its page 30: Safari gets it over with.
+          xcrun simctl openurl "$udid" http://127.0.0.1/ || true
           xcrun simctl install "$udid" build/ios/iphonesimulator/Runner.app
           xcrun simctl launch "$udid" com.kodjodevf.mangayomi
           mkdir -p shots
