@@ -1032,7 +1032,7 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
       );
       if (widget.isTorrent) {
         Future.delayed(const Duration(seconds: 10)).then((_) {
-          if (mounted && !_reachedPosition) {
+          if (mounted) {
             _openMedia(
               _video.value!,
               position: _streamController.getCurrentPosition(),
