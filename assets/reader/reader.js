@@ -142,6 +142,14 @@ const fontFaces = () => {
 
 const isCJK = lang => /^(zh|ja|ko)\b/i.test(lang ?? '')
 
+/** Whether the open book is Chinese: books often say English when they are. */
+const isChinese = () => {
+    const lang = view?.language?.canonical ?? ''
+    const title = JSON.stringify(view?.book?.metadata?.title ?? '')
+    return /^zh\b/i.test(lang) || !isCJK(lang) && /\p{Script=Han}/u.test(title)
+        && !/[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(title)
+}
+
 /** Returns the CSS added to each section: [before the book's, after it]. */
 const bookStyles = () => {
     const o = options
@@ -189,10 +197,12 @@ const bookStyles = () => {
             /* line art drawn for white paper disappears on a dark page */
             body img { background-color: #f2f2f2; }`
             : ''}
-        /* its white ground goes into the page's, and its ink into the text's */
-        body img[data-mg-char] { opacity: .85; ${t.dark
-        ? 'background-color: #fff; filter: invert(1); mix-blend-mode: screen;'
+        /* black on white: its ground goes into the page's */
+        body img[data-mg-ink] { ${t.dark
+        ? 'background-color: #fff; filter: invert(1); mix-blend-mode: screen; opacity: .85;'
         : 'mix-blend-mode: multiply;'} }
+        body img[data-mg-ink="character"] { opacity: .85; }
+        ${isChinese() ? 'body { text-autospace: normal; }' : ''}
         body[data-mg-picture] { display: grid !important; align-content: center;
             min-height: 99%; }
         ${o.horizontal ? 'body, body * { writing-mode: horizontal-tb !important; }' : ''}
@@ -269,46 +279,68 @@ const markAlignment = doc => {
         for (const s of ours) s.media = ''
     }
     const pictures = [...doc.body?.querySelectorAll('img, svg, video') ?? []]
-    for (const img of charactersIn(pictures.filter(p => p.localName === 'img')))
-        img.setAttribute('data-mg-char', '')
-    // A cover stands in the middle of its page.
-    if (pictures.length === 1 && !doc.body.textContent.trim()) doc.body.setAttribute('data-mg-picture', '')
+    // A page that is one picture, a cover or an illustration, shows it as it
+    // is, in the middle.
+    if (pictures.length === 1 && !doc.body.textContent.trim())
+        doc.body.setAttribute('data-mg-picture', '')
+    else if (!view?.isFixedLayout) void markInk(pictures.filter(p => p.localName === 'img'))
 }
 
-/** Those of [imgs] that stand in their line for a character no font has: no
- * bigger than one, and drawn as text is. */
-const charactersIn = imgs => {
-    const inked = new Map()
-    return imgs.filter(img => {
+/** Marks those of [imgs] that are black on white: a character no font has,
+ * standing in its line, and a drawing or a table. Drawings are decoded for it
+ * one at a time, away from the page's work, so a chapter full of them opens as
+ * fast. */
+const markInk = async imgs => {
+    const known = new Map()
+    const tones = img => {
+        if (!known.has(img.src)) known.set(img.src, tonesOf(img))
+        return known.get(img.src) ?? { white: 0, black: 0 }
+    }
+    // All are measured before any is marked: a mark has the page laid out anew.
+    const inLine = new Set(imgs.filter(img => {
         const line = img.parentElement
         const em = parseFloat(img.ownerDocument.defaultView.getComputedStyle(line).fontSize)
         const { width, height } = img.getBoundingClientRect()
-        if (!height || height > 1.8 * em || width > 2.2 * em || !line.textContent.trim()) return false
-        if (!inked.has(img.src)) inked.set(img.src, isInked(img))
-        return inked.get(img.src)
-    })
+        return height && height <= 1.8 * em && width <= 2.2 * em && line.textContent.trim()
+    }))
+    for (const img of inLine) {
+        const { white, black } = tones(img)
+        if (white > 0.25 && black > 0.02) img.setAttribute('data-mg-ink', 'character')
+    }
+    for (const img of imgs) {
+        if (inLine.has(img)) continue
+        await img.decode().catch(() => {})
+        const { white, black } = tones(img)
+        // Mostly paper and hardly any gray: not a photo, nor a shaded face,
+        // which nobody wants to see as a negative.
+        if (white >= 0.75 && white + black >= 0.85 && black > 0.003)
+            img.setAttribute('data-mg-ink', 'drawing')
+    }
 }
 
-/** Whether [img] is dark on white or on nothing, without color. */
-const isInked = img => {
-    const size = 16
-    const drawing = Object.assign(document.createElement('canvas'), { width: size, height: size })
+/** How much of [img] is white and how much black; null when it has color or
+ * can't be read (not loaded, or another site's). */
+const tonesOf = img => {
+    const size = 64
+    const all = size * size
+    const sample = Object.assign(document.createElement('canvas'), { width: size, height: size })
         .getContext('2d', { willReadFrequently: true })
-    drawing.fillStyle = '#fff'
-    drawing.fillRect(0, 0, size, size)
+    sample.imageSmoothingEnabled = false
+    sample.fillStyle = '#fff'
+    sample.fillRect(0, 0, size, size)
     try {
-        drawing.drawImage(img, 0, 0, size, size)
-        const { data } = drawing.getImageData(0, 0, size, size)
-        let ink = 0, ground = 0
+        sample.drawImage(img, 0, 0, size, size)
+        const { data } = sample.getImageData(0, 0, size, size)
+        let white = 0, black = 0, color = 0
         for (let i = 0; i < data.length; i += 4) {
-            const [r, g, b] = data.subarray(i, i + 3)
-            if (Math.max(r, g, b) - Math.min(r, g, b) > 48) return false
-            if (g < 128) ink++
-            else if (g > 200) ground++
+            const [r, g, b] = [data[i], data[i + 1], data[i + 2]]
+            if (Math.max(r, g, b) - Math.min(r, g, b) > 48) color++
+            if (g > 200) white++
+            else if (g < 128) black++
         }
-        return ink > 4 && ground > size * size / 4
+        return color > all * 0.02 ? null : { white: white / all, black: black / all }
     } catch {
-        return false // not loaded, or another site's
+        return null
     }
 }
 

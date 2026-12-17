@@ -1417,29 +1417,33 @@ test("a book's dark box keeps readable text in a light theme", async (page, asse
         'and a picture for dark text goes in a dark theme')
 })
 
-test('a character drawn as a picture looks like the text around it', async (page, assert) => {
+test('what is drawn black on white goes with the theme, pictures stay', async (page, assert) => {
     const r = await page.evaluate(async () => {
-        const drawn = (ink, ground) => {
+        const drawn = (ink, ground, lines = 5) => {
             const c = Object.assign(document.createElement('canvas'), { width: 44, height: 51 })
             const g = c.getContext('2d')
             if (ground) Object.assign(g, { fillStyle: ground }).fillRect(0, 0, 44, 51)
             g.fillStyle = ink
-            for (let y = 6; y < 48; y += 10) g.fillRect(6, y, 32, 4)
-            g.fillRect(20, 6, 4, 40)
+            for (let n = 0; n < lines; n++) g.fillRect(6, 6 + n * 10, 32, 4)
             return `src="${c.toDataURL()}"`
         }
         const chapter = `<!DOCTYPE html><html><body>
             <p>字<img id="glyph" style="height:1em" ${drawn('#000', '#fff')}>字<img id="clear" style="height:1em" ${drawn('#000')}></p>
             <p>注<img id="icon" style="height:1em" ${drawn('#06c', '#fff')}></p>
-            <p>图<img id="figure" ${drawn('#000', '#fff')} style="height:20em"></p></body></html>`
-        const cover = `<!DOCTYPE html><html><body><div><img id="cover" ${drawn('#222', '#eee')} style="width:80%"></div></body></html>`
+            <p>图<img id="diagram" style="height:9em" ${drawn('#000', '#fff', 2)}></p>
+            <p>图<img id="photo" style="height:9em" ${drawn('#000', '#999', 2)}></p>
+            <p>图<img id="chart" style="height:9em" ${drawn('#c00', '#fff', 2)}></p></body></html>`
+        const cover = `<!DOCTYPE html><html><body><div><img id="cover" ${drawn('#000', '#fff', 2)} style="width:80%"></div></body></html>`
         globalThis.__answer = m => m.type === 'section' ? (m.index ? cover : chapter) : null
         await reader.open({ sections: [{ title: 'One' }, { title: 'Two' }], title: 'Web', language: 'zh', options: { view: 'paged' } })
-        const doc = await t.until(() => t.doc(0)?.getElementById('glyph') && t.doc(0), 'the chapter')
-        const looks = () => ['glyph', 'clear', 'icon', 'figure'].map(id => {
-            const { filter, mixBlendMode } = doc.defaultView.getComputedStyle(doc.getElementById(id))
+        const doc = await t.until(() => t.doc(0)?.querySelector('#diagram[data-mg-ink]') && t.doc(0), 'the drawing')
+        await t.sleep(100)
+        const look = el => {
+            const { filter, mixBlendMode } = el.ownerDocument.defaultView.getComputedStyle(el)
             return `${filter} ${mixBlendMode}`
-        })
+        }
+        const looks = () => Object.fromEntries([...doc.images].map(i => [i.id, look(i)]))
+        const spacing = getComputedStyle(doc.body).textAutospace
         const light = looks()
         reader.setOptions({ theme: { bg: '#000000', fg: '#d0d0d0', link: '#64b5ff', dark: true } })
         const dark = looks()
@@ -1447,11 +1451,14 @@ test('a character drawn as a picture looks like the text around it', async (page
         const second = await t.until(() => t.doc(1)?.getElementById('cover'), 'the cover')
         await t.sleep(200)
         const box = second.getBoundingClientRect(), page = second.ownerDocument.documentElement.getBoundingClientRect()
-        return { light, dark, off: Math.abs((box.top + box.bottom) / 2 - (page.top + page.bottom) / 2) }
+        return { light, dark, spacing, cover: look(second), off: Math.abs((box.top + box.bottom) / 2 - (page.top + page.bottom) / 2) }
     })
-    assert.deepEqual(r.light, ['none multiply', 'none multiply', 'none normal', 'none normal'])
-    assert.deepEqual(r.dark, ['invert(1) screen', 'invert(1) screen', 'none normal', 'none normal'])
-    assert.ok(r.off < 8, `a cover stands in the middle of its page: ${r.off}px off`)
+    const stays = { icon: 'none normal', photo: 'none normal', chart: 'none normal' }
+    assert.deepEqual(r.light, { glyph: 'none multiply', clear: 'none multiply', diagram: 'none multiply', ...stays })
+    assert.deepEqual(r.dark, { glyph: 'invert(1) screen', clear: 'invert(1) screen', diagram: 'invert(1) screen', ...stays })
+    assert.equal(r.cover, 'none normal', 'a page that is one picture shows it as it is')
+    assert.ok(r.off < 8, `and in the middle: ${r.off}px off`)
+    assert.equal(r.spacing, 'normal', 'Chinese stands off from numbers')
 })
 
 test("a web novel's counts are not made up", async (page, assert) => {
