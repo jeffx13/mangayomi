@@ -32,7 +32,7 @@ class MainScreen extends ConsumerStatefulWidget {
 }
 
 class _MainScreenState extends ConsumerState<MainScreen>
-    with MainScreenLifecycleMixin {
+    with MainScreenLifecycleMixin, WidgetsBindingObserver {
   late final String _defaultLocation;
 
   final NavDestinationBuilders _navBuilders = NavDestinationBuilders();
@@ -51,6 +51,7 @@ class _MainScreenState extends ConsumerState<MainScreen>
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
 
     final navigationOrder = ref.read(navigationOrderStateProvider);
     final hiddenItems = ref.read(hideItemsStateProvider);
@@ -72,8 +73,16 @@ class _MainScreenState extends ConsumerState<MainScreen>
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     disposeLifecycleServices();
     super.dispose();
+  }
+
+  // A tab's Scaffold does this itself, but not for a list with a controller of
+  // its own, nor below a band across the top (Incognito, Downloaded only).
+  @override
+  void handleStatusBarTap() {
+    if (ModalRoute.of(context)?.isCurrent ?? true) scrollTabToTop(context);
   }
 
   bool _onPageScroll(

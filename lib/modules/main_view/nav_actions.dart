@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/gestures.dart' show HitTestResult;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -12,6 +13,7 @@ import 'package:mangayomi/providers/reader_state_provider.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/history_repository.dart';
 import 'package:mangayomi/router/push_router.dart';
+import 'package:mangayomi/router/router.dart';
 import 'package:mangayomi/utils/item_type_filters.dart';
 
 final libLocationRegex = RegExp(r"^/(Manga|Anime|Novel)Library$");
@@ -73,11 +75,46 @@ bool isNavDoubleTap<T>(
       now.difference(lastTapTime) < navDoubleTapWindow;
 }
 
+/// Brings the list on screen below [shell] back to its top. The other tabs
+/// and their lists are there too, only out of sight, and several lists have a
+/// controller of their own: the one to move is the one a finger would reach.
+void scrollTabToTop(BuildContext shell) {
+  bool onScreen(BuildContext context) {
+    final box = context.findRenderObject();
+    if (box is! RenderBox || !box.hasSize) return false;
+    final hit = HitTestResult();
+    WidgetsBinding.instance.hitTestInView(
+      hit,
+      box.localToGlobal(box.size.center(Offset.zero)),
+      View.of(context).viewId,
+    );
+    return hit.path.any((entry) => entry.target == box);
+  }
+
+  void visit(Element element) {
+    if (element case StatefulElement(state: final ScrollableState list)
+        when axisDirectionToAxis(list.axisDirection) == Axis.vertical) {
+      if (onScreen(element)) {
+        // As a Scaffold answers a tap on the iPhone's clock.
+        list.position.animateTo(
+          list.position.minScrollExtent,
+          duration: const Duration(seconds: 1),
+          curve: Curves.easeOutCirc,
+        );
+      }
+      return;
+    }
+    element.visitChildElements(visit);
+  }
+
+  shell.visitChildElements(visit);
+}
+
 /// Opens [destination] from a tap on the navigation: a group resolves to the
-/// member last visited. A second tap inside the double-tap window opens
-/// Global Search on a library, or resumes reading on Activity and History,
-/// as it always has on their own routes. Shared by the bottom bar and the
-/// rail.
+/// member last visited, and the tab one is on goes back to the top of its
+/// list. A second tap inside the double-tap window opens Global Search on a
+/// library, or resumes reading on Activity and History, as it always has on
+/// their own routes. Shared by the bottom bar and the rail.
 void openNavDestination(
   BuildContext context,
   WidgetRef ref,
@@ -102,6 +139,10 @@ void openNavDestination(
   final itemType = itemTypeForNavDest(target);
   if (isDoubleTap && itemType != null) {
     context.push('/globalSearch', extra: (null, itemType));
+    return;
+  }
+  if (target == ref.read(routerCurrentLocationStateProvider)) {
+    scrollTabToTop(context);
     return;
   }
   GoRouter.of(context).go(target);
