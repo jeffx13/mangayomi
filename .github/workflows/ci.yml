@@ -198,12 +198,15 @@ jobs:
         uses: dtolnay/rust-toolchain@master
         with:
           toolchain: ${{ env.CARGOKIT_TOOLCHAIN }}
-          targets: aarch64-apple-ios-sim,x86_64-apple-ios
+          targets: aarch64-apple-ios-sim
 
       - name: Install dependencies
         run: flutter pub get
 
+      # Without it the app is built for Intel too, which no runner here is.
       - name: Build for the simulator
+        env:
+          FLUTTER_XCODE_ARCHS: arm64
         run: flutter build ios --simulator --debug
 
       - name: Launch on an iPhone simulator
