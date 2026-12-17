@@ -12,6 +12,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -29,6 +30,7 @@ import 'package:mangayomi/modules/novel/book_reader/book_reader_options.dart';
 import 'package:mangayomi/modules/lookup/lookup_dictionary_view.dart';
 import 'package:mangayomi/modules/lookup/lookup_sources.dart';
 import 'package:mangayomi/modules/lookup/lookup_http.dart';
+import 'package:mangayomi/modules/lookup/offline_dictionary.dart';
 import 'package:mangayomi/repositories/vocabulary_repository.dart';
 import 'package:shiori/shiori.dart';
 
@@ -161,6 +163,9 @@ const cases = [
   Shot('landscape', 'coaches', _coaches, line: 1, size: landscape),
 ];
 
+/// The words of the cards a finger moves, one to a test (see setUpAll).
+const _dragged = ['carriages', 'stages', 'wagons'];
+
 /// Google's translations of the sentences and words.
 const _translations = {
   _coaches: '四轮大马车沿着通往客栈的路颠簸而行。',
@@ -217,6 +222,7 @@ const _googleWords = {
 
 final _youdao = {
   'coaches': coaches,
+  for (final word in _dragged) word: coaches,
   'cyclers': cyclers,
   'took': {
     'ec': ec(['v. 拿，取；带走（take 的过去式）'], lemma: 'take', uk: 'tʊk'),
@@ -423,7 +429,7 @@ Widget _page(BookTheme t, Shot s) {
   );
 }
 
-Widget _frame(Shot s, Key key) {
+Widget _frame(Shot s, Key key, {VoidCallback? onClose}) {
   final word = _wordAt(s);
   final lookup = BookLookup.fromPage(
     {
@@ -471,7 +477,11 @@ Widget _frame(Shot s, Key key) {
             child: Stack(
               children: [
                 Positioned.fill(child: _page(theme, s)),
-                BookLookupCard(lookup: lookup, colors: theme, onClose: () {}),
+                BookLookupCard(
+                  lookup: lookup,
+                  colors: theme,
+                  onClose: onClose ?? () {},
+                ),
               ],
             ),
           ),
@@ -576,6 +586,8 @@ void main() {
           const MethodChannel('plugins.flutter.io/path_provider'),
           (_) async => Directory.systemTemp.createTempSync('lookup').path,
         );
+    // An answer kept from one test's clock never comes in another's.
+    await OfflineDictionaryFiles.instance.dictionary;
     if (!live) {
       // Read first inside the zone, so the shared client is the fake.
       http.runWithClient(
@@ -829,6 +841,141 @@ void main() {
     expect(at('“hello”', 9).termAt, 10);
     expect(at(' hello', 8).termAt, 9);
     expect(at('hello', null).termAt, isNull);
+  });
+
+  group('a finger on the card', () {
+    final card = find
+        .descendant(
+          of: find.byType(BookLookupCard),
+          matching: find.byType(DecoratedBox),
+        )
+        .first;
+    late double rest;
+    var closed = 0;
+    var clock = Duration.zero;
+
+    Future<void> open(WidgetTester tester, String word, {int line = 2}) async {
+      final shot = Shot('', word, 'The $word rattled along.', line: line);
+      tester.view.physicalSize = phone;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      closed = 0;
+      await tester.pumpWidget(
+        shotApp(_frame(shot, const ValueKey('card'), onClose: () => closed++)),
+      );
+      await settle(tester);
+      rest = tester.getSize(card).height;
+    }
+
+    /// Moves [finger] by [dy] in [frames], as a finger does.
+    Future<void> go(
+      WidgetTester tester,
+      TestGesture finger,
+      double dy, {
+      int frames = 10,
+    }) async {
+      for (var i = 0; i < frames; i++) {
+        clock += const Duration(milliseconds: 16);
+        await finger.moveBy(Offset(0, dy / frames), timeStamp: clock);
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+    }
+
+    Future<TestGesture> touch(WidgetTester tester, Offset at, int way) async {
+      final finger = await tester.startGesture(at);
+      // What tells a drag from a tap.
+      await finger.moveBy(Offset(0, (kTouchSlop + 1) * way));
+      return finger;
+    }
+
+    Future<void> lift(WidgetTester tester, TestGesture finger) async {
+      // Still first, so it lets go at no speed.
+      await tester.pump(const Duration(milliseconds: 200));
+      await finger.up();
+      await tester.pumpAndSettle();
+    }
+
+    for (final (edge, word, line) in [
+      ('bottom', _dragged[0], 2),
+      ('top', _dragged[1], 19),
+    ]) {
+      testWidgets('moves the one at the $edge with it, both ways', (
+        tester,
+      ) async {
+        final away = edge == 'top' ? 1 : -1;
+        await open(tester, word, line: line);
+        final bounds = tester.getRect(card);
+        final handle = edge == 'top'
+            ? bounds.bottomCenter - const Offset(0, 12)
+            : bounds.topCenter + const Offset(0, 12);
+        double height() => tester.getSize(card).height;
+        var finger = await touch(tester, handle, away);
+        await go(tester, finger, 60.0 * away);
+        expect(height(), moreOrLessEquals(rest + 60, epsilon: 1));
+        await go(tester, finger, -40.0 * away);
+        expect(height(), moreOrLessEquals(rest + 20, epsilon: 1));
+        // Past the height it had, it slides off its edge.
+        await go(tester, finger, -50.0 * away);
+        expect(height(), moreOrLessEquals(rest, epsilon: 1));
+        expect(
+          (tester.getRect(card).center - bounds.center).dy,
+          moreOrLessEquals(-30.0 * away, epsilon: 1),
+        );
+        await lift(tester, finger);
+        expect(tester.getRect(card), bounds);
+        expect(closed, 0);
+        // Most of the way: the rest of the way by itself, as far as its text
+        // goes, and a tap on the handle brings it back.
+        finger = await touch(tester, handle, away);
+        await go(tester, finger, 400.0 * away);
+        final tall = height();
+        expect(tall, greaterThan(rest + 60));
+        expect(tall, lessThanOrEqualTo(phone.height * 0.85));
+        await lift(tester, finger);
+        expect(height(), moreOrLessEquals(tall, epsilon: 1));
+        expect(find.text('Less'), findsOneWidget);
+        await tester.tapAt(handle + Offset(0, (tall - rest) * away));
+        await tester.pumpAndSettle();
+        expect(tester.getRect(card), bounds);
+        // Far enough off its edge, it closes.
+        finger = await touch(tester, handle, -away);
+        await go(tester, finger, -100.0 * away);
+        await lift(tester, finger);
+        expect(closed, 1);
+      });
+    }
+
+    testWidgets('on its text grows it before the text scrolls', (tester) async {
+      await open(tester, _dragged[2]);
+      final text = tester.state<ScrollableState>(
+        find.descendant(
+          of: find.byType(BookLookupCard),
+          matching: find.byType(Scrollable),
+        ),
+      );
+      final at = tester.getRect(card).center;
+      var finger = await touch(tester, at, -1);
+      await go(tester, finger, -30);
+      expect(
+        tester.getSize(card).height,
+        moreOrLessEquals(rest + 30, epsilon: 1),
+      );
+      expect(text.position.pixels, 0);
+      // Let go at speed, it opens.
+      await go(tester, finger, -40, frames: 3);
+      await finger.up(timeStamp: clock);
+      await tester.pumpAndSettle();
+      final tall = tester.getSize(card).height;
+      expect(tall, greaterThan(rest + 60));
+      // Back by the text, from its start.
+      finger = await touch(tester, at, 1);
+      await go(tester, finger, tall - rest);
+      expect(tester.getSize(card).height, moreOrLessEquals(rest, epsilon: 1));
+      await lift(tester, finger);
+      expect(tester.getSize(card).height, rest);
+      expect(find.text('More'), findsOneWidget);
+      expect(closed, 0);
+    });
   });
 
   testWidgets('the card builds at desktop density', (tester) async {

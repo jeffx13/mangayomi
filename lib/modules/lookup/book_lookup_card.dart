@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/physics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/eval/model/m_bridge.dart' show botToast;
@@ -219,9 +220,9 @@ class _Answers {
 /// live, as tall as its content up to 40% of the screen. Its dictionary
 /// side shows the word's entry from the dictionary chosen; its translation
 /// side the selection, its sentence and what it means there, from the
-/// translator chosen; a switch in its header flips between them. Swipe it
-/// away from anywhere on it, or tap X; drag its header up or tap More for
-/// more.
+/// translator chosen; a switch in its header flips between them. It follows
+/// a finger from anywhere on it: away from its edge for more, back for less,
+/// and off its edge to close, as X does.
 class BookLookupCard extends ConsumerStatefulWidget {
   const BookLookupCard({
     super.key,
@@ -277,14 +278,23 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
   /// The card's offset toward its edge: dragging moves it every frame
   /// without a rebuild.
   late final _offset = AnimationController.unbounded(vsync: this);
+
+  /// How tall the card may be while it is [_moving], with a finger or after
+  /// one: between [_rest], the height it expands from, and [_most].
+  late final _room = AnimationController.unbounded(vsync: this);
+  bool _moving = false;
+  double _rest = 0, _most = 0;
+
+  /// Whether a finger has it.
+  bool _held = false;
+  final _body = GlobalKey();
+  late final _text = _CardText(this);
   bool _top = false;
 
   /// Set when a lookup arrives: the next build picks its edge.
   bool _place = true;
   bool _shown = false;
   bool _closing = false;
-  double _hidden = 0;
-  double _drag = 0;
 
   @override
   void initState() {
@@ -328,8 +338,7 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
     if (identical(l, was)) return;
     if (_closing) {
       _closing = false;
-      _offset.stop();
-      unawaited(_slide(0));
+      unawaited(_glide(_offset, 0));
     }
     if (l.text != was.text ||
         l.sentence != was.sentence ||
@@ -346,6 +355,8 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
   @override
   void dispose() {
     _offset.dispose();
+    _room.dispose();
+    _text.dispose();
     super.dispose();
   }
 
@@ -355,7 +366,8 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
     final l = widget.lookup;
     final o = _o;
     final gen = ++_gen;
-    _expanded = false;
+    _expanded = _moving = false;
+    _room.stop();
     _lateMatch = null;
     _fromBook = fromBook;
     final sentence =
@@ -616,8 +628,8 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
   /// says.
   void _flip() {
     setState(() => _top = !_top);
-    _offset.value = _hidden;
-    unawaited(_slide(0));
+    _offset.value = _height + _shadow;
+    unawaited(_glide(_offset, 0));
   }
 
   Future<void> _pickLanguage({bool second = false}) => pickTranslateLanguage(
@@ -629,59 +641,160 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
 
   Duration get _motion => ShioriMotion.of(context, ShioriMotion.standard);
 
-  TickerFuture _slide(double to, {Curve curve = Curves.easeOutCubic}) =>
-      _offset.animateTo(to, duration: _motion, curve: curve);
+  static const _spring = SpringDescription(
+    mass: 1,
+    stiffness: 420,
+    damping: 41, // just enough not to swing past
+  );
 
-  /// Slides the card off its edge, then closes it, unless a new lookup
-  /// arrives first.
-  void _dismiss() {
+  /// What the card's shadow takes beyond its height.
+  static const _shadow = 24.0;
+
+  /// Springs [what] to [to], going on from [velocity].
+  TickerFuture _glide(
+    AnimationController what,
+    double to, {
+    double velocity = 0,
+    Tolerance tolerance = const Tolerance(distance: 0.5, velocity: 10),
+  }) {
+    if (_motion == Duration.zero) {
+      what.value = to;
+      return TickerFuture.complete();
+    }
+    return what.animateWith(
+      SpringSimulation(
+        _spring,
+        what.value,
+        to,
+        velocity,
+        snapToEnd: true,
+        tolerance: tolerance,
+      ),
+    );
+  }
+
+  /// Slides the card off its edge, then closes it, unless a finger catches it
+  /// or a new lookup arrives first.
+  void _dismiss([double velocity = 0]) {
     if (_closing) return;
     _closing = true;
-    _slide(_hidden, curve: Curves.easeInCubic).then((_) {
+    _glide(
+      _offset,
+      _height + _shadow,
+      velocity: velocity,
+      tolerance: const Tolerance(distance: _shadow, velocity: double.infinity),
+    ).then((_) {
       if (_closing && mounted) widget.onClose();
     });
   }
 
-  /// A drag of [dy] on the header: toward the card's edge it collapses an
-  /// expanded card, then moves it toward closing; away from the edge it
-  /// expands it.
-  void _onDrag(double dy) {
-    final toward = _top ? -dy : dy;
-    if (toward > 0 && _expanded && _offset.value == 0) {
-      _drag += toward;
-      if (_drag > 24) setState(() => _expanded = false);
-      return;
-    }
-    if (toward > 0 || _offset.value > 0) {
-      _offset.value = (_offset.value + toward).clamp(0.0, _hidden);
-      return;
-    }
-    _drag -= toward;
-    if (!_expanded && _drag > 24) setState(() => _expanded = true);
+  /// The card's height, as it was last laid out.
+  double get _height => _body.currentContext?.size?.height ?? 0;
+
+  /// Its height with all of its text, as far as there is room.
+  double get _full => math.min(
+    _most,
+    _height + (_text.hasClients ? _text.position.maxScrollExtent : 0),
+  );
+
+  /// Has the card's height follow [_room], from what it is now.
+  void _take() {
+    if (_moving) return;
+    _room.value = _height;
+    if (!_expanded) _rest = _height;
+    setState(() => _moving = true);
   }
 
-  /// The end of a drag, at [velocity] toward the card's edge.
-  void _onDragEnd(double velocity) {
-    _drag = 0;
-    if (velocity > 700 || _offset.value > 72) return _dismiss();
-    if (velocity < -700 && !_expanded) setState(() => _expanded = true);
-    unawaited(_slide(0));
-  }
-
-  /// A list overscrolled toward the card's edge moves the card, so it can be
-  /// swiped away from anywhere; ignored while the card slides in.
-  bool _onScroll(ScrollNotification n) {
-    if (n.metrics.axis != Axis.vertical || _offset.isAnimating) return false;
-    if (n is OverscrollNotification && n.dragDetails != null) {
-      final toward = _top ? n.overscroll : -n.overscroll;
-      if (toward > 0) {
-        _offset.value = (_offset.value + toward).clamp(0.0, _hidden);
+  /// Moves the card with a finger that went [dy] on: away from its edge it
+  /// grows and shows more; toward it, it shrinks to what it was, unless
+  /// [slide], then slides off.
+  void _follow(double dy, {bool slide = false}) {
+    _take();
+    _held = true;
+    _closing = false;
+    var toward = _top ? -dy : dy;
+    if (toward < 0) {
+      final back = math.min(_offset.value, -toward);
+      _offset.value -= back;
+      toward += back;
+      if (toward == 0) return;
+      if (_expanded) {
+        _room.value = math.min(_room.value - toward, _full);
+      } else {
+        // How tall it can get is known once the rest of its text is laid out.
+        _room.value -= toward;
+        setState(() => _expanded = true);
       }
-    } else if (n is ScrollEndNotification && _offset.value > 0) {
-      final v = n.dragDetails?.velocity.pixelsPerSecond.dy ?? 0;
-      _onDragEnd(_top ? -v : v);
+    } else {
+      final less = slide
+          ? 0.0
+          : math.min(toward, math.max(0.0, _room.value - _rest));
+      _room.value -= less;
+      _offset.value = math.min(
+        _offset.value + toward - less,
+        _height + _shadow,
+      );
     }
-    return false;
+  }
+
+  /// The finger let go, at [velocity] toward the card's edge.
+  void _release(double velocity) {
+    if (!_held) return;
+    _held = false;
+    if (_offset.value > 72 || velocity > 700 && _room.value <= _rest + 1) {
+      return _dismiss(velocity);
+    }
+    _settle(velocity: velocity);
+  }
+
+  /// Brings the card to rest with all its text, or as it was, as [open]
+  /// says; else at the nearer of them to where [velocity] was taking it.
+  void _settle({bool? open, double velocity = 0}) {
+    _take();
+    if (open ?? false) setState(() => _expanded = true);
+    // Once the text is laid out, so its height is known.
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) {
+        if (!mounted || _held || !_moving) return;
+        final left = _room.value - _offset.value - velocity * 0.3;
+        if (open == null && left < _rest / 2) return _dismiss(velocity);
+        final opens = open ?? (_expanded && left > (_rest + _full) / 2);
+        if (!opens && _text.hasClients && _text.offset > 0) {
+          _motion == Duration.zero
+              ? _text.jumpTo(0)
+              : unawaited(
+                  _text.animateTo(
+                    0,
+                    duration: _motion,
+                    curve: Curves.easeOutCubic,
+                  ),
+                );
+        }
+        unawaited(_glide(_offset, 0, velocity: velocity));
+        _glide(_room, opens ? _full : _rest, velocity: -velocity).then((_) {
+          if (!mounted) return;
+          setState(() {
+            _expanded = opens;
+            _moving = false;
+          });
+        });
+      })
+      ..ensureVisualUpdate();
+  }
+
+  /// Whether the card, not its [text], moves with a finger on the text that
+  /// went [dy] on: past the text's end, and to grow a card at the bottom
+  /// before its text scrolls.
+  bool _pull(double dy, ScrollMetrics text) {
+    final up = dy < 0;
+    final takes =
+        _offset.value > 0 ||
+        (up != _top
+            ? (!_top || text.extentBefore == 0) &&
+                  (!_expanded || _height < _full - 0.5)
+            : (up ? text.extentAfter : text.extentBefore) == 0);
+    if (takes) _follow(dy, slide: _top);
+    return takes;
   }
 
   static const _physics = AlwaysScrollableScrollPhysics(
@@ -719,15 +832,15 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
     final edge = _top ? pad.top : pad.bottom;
     // As much of the screen as the reader sees, the inset under it
     // included; in landscape, enough for a sense or two.
+    _most = size.height * 0.85;
     final max = _expanded
-        ? size.height * 0.85
-        : math.max(size.height * 0.4, math.min(260.0, size.height * 0.85));
-    _hidden = size.height * 0.85 + edge + 24;
+        ? _most
+        : math.max(size.height * 0.4, math.min(260.0, _most));
     if (slideIn) {
       // Start off screen and slide in.
-      _offset.value = _hidden;
+      _offset.value = max + _shadow;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) unawaited(_slide(0));
+        if (mounted) unawaited(_glide(_offset, 0));
       });
     }
     return Positioned(
@@ -778,30 +891,45 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
       ),
       child: Material(
         type: MaterialType.transparency,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: max),
-          child: AnimatedSize(
-            duration: _motion,
-            curve: Curves.easeOutCubic,
-            alignment: _top ? Alignment.topCenter : Alignment.bottomCenter,
-            child: Padding(
-              padding: EdgeInsets.only(
-                top: _top ? edge : 0,
-                bottom: _top ? 0 : edge,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onVerticalDragUpdate: (d) => _follow(d.delta.dy),
+          onVerticalDragEnd: (d) {
+            final v = d.velocity.pixelsPerSecond.dy;
+            _release(_top ? -v : v);
+          },
+          child: AnimatedBuilder(
+            animation: _room,
+            builder: (context, child) => ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: _moving ? math.max(_room.value, _rest) : max,
               ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (!_top) _grabber(context),
-                  _header(context),
-                  Flexible(
-                    child: _side == 'translate' || !_a.short
-                        ? _translationSide(context)
-                        : _dictionarySide(context),
-                  ),
-                  if (_top) _grabber(context),
-                ],
+              child: child,
+            ),
+            child: AnimatedSize(
+              duration: _motion,
+              curve: Curves.easeOutCubic,
+              alignment: Alignment.topCenter,
+              child: Padding(
+                key: _body,
+                padding: EdgeInsets.only(
+                  top: _top ? edge : 0,
+                  bottom: _top ? 0 : edge,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (!_top) _grabber(context),
+                    _header(context),
+                    Flexible(
+                      child: _side == 'translate' || !_a.short
+                          ? _translationSide(context)
+                          : _dictionarySide(context),
+                    ),
+                    if (_top) _grabber(context),
+                  ],
+                ),
               ),
             ),
           ),
@@ -862,8 +990,7 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
     );
   }
 
-  /// The handle on the card's inner edge: it drags the card like the
-  /// header, and a tap shows more or less.
+  /// The handle on the card's inner edge; a tap shows more or less.
   Widget _grabber(BuildContext context) {
     final l10n = context.l10n;
     return Semantics(
@@ -872,12 +999,7 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
       excludeSemantics: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: () => setState(() => _expanded = !_expanded),
-        onVerticalDragUpdate: (d) => _onDrag(d.delta.dy),
-        onVerticalDragEnd: (d) {
-          final v = d.velocity.pixelsPerSecond.dy;
-          _onDragEnd(_top ? -v : v);
-        },
+        onTap: () => _settle(open: !_expanded),
         child: SizedBox(
           height: 24,
           child: Center(
@@ -915,112 +1037,101 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
     onPressed: onPressed,
   );
 
-  /// The word with its pronunciation under it, and the card's buttons, which
-  /// drag the card too.
+  /// The word with its pronunciation under it, and the card's buttons.
   Widget _header(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final tts = NovelTtsService.instance;
     final short = _a.short;
-    return GestureDetector(
-      behavior: HitTestBehavior.translucent,
-      onVerticalDragUpdate: (d) => _onDrag(d.delta.dy),
-      onVerticalDragEnd: (d) {
-        final v = d.velocity.pixelsPerSecond.dy;
-        _onDragEnd(_top ? -v : v);
-      },
-      child: Padding(
-        padding: EdgeInsetsDirectional.fromSTEB(
-          _back.isEmpty ? 20 : 4,
-          _top ? 6 : 0,
-          6,
-          0,
-        ),
-        child: Row(
-          children: [
-            if (_back.isNotEmpty)
-              _iconButton(
-                Symbols.arrow_back_rounded,
-                l10n.book_lookup_back,
-                _goBack,
-              ),
-            Expanded(
-              child: FutureBuilder<String?>(
-                future: _sound,
-                builder: (context, r) => Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    LayoutBuilder(
-                      builder: (context, box) {
-                        final title = short
-                            ? _a.term
-                            : l10n.book_lookup_translation;
-                        return Text(
-                          title,
-                          maxLines: short ? 2 : 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: _fitWords(
-                            context,
-                            title,
-                            theme.textTheme.titleLarge!.copyWith(
-                              fontWeight: FontWeight.w600,
-                            ),
-                            box.maxWidth,
-                          ),
-                        );
-                      },
-                    ),
-                    if (r.data case final sound? when sound.isNotEmpty)
-                      Text(
-                        sound,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                        ),
-                      ),
-                    if (_known && _saved == null)
-                      Text(
-                        l10n.book_lookup_known,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: scheme.primary,
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-            if (short && (tts.isSupported || onIOS))
-              _iconButton(
-                Symbols.volume_up_rounded,
-                l10n.book_lookup_speak,
-                _speak,
-              ),
-            // Words go in the word list, not passages.
-            if (_fromBook && short)
-              _iconButton(
-                _saved == null
-                    ? Symbols.bookmark_add_rounded
-                    : Symbols.bookmark_added_rounded,
-                _saved == null
-                    ? l10n.book_lookup_save
-                    : l10n.book_lookup_remove,
-                _toggleSave,
-                color: _saved == null ? null : scheme.primary,
-                selected: _saved != null,
-              ),
-            if (short) _sideSwitch(context),
+    return Padding(
+      padding: EdgeInsetsDirectional.fromSTEB(
+        _back.isEmpty ? 20 : 4,
+        _top ? 6 : 0,
+        6,
+        0,
+      ),
+      child: Row(
+        children: [
+          if (_back.isNotEmpty)
             _iconButton(
-              Symbols.close_rounded,
-              MaterialLocalizations.of(context).closeButtonTooltip,
-              _dismiss,
+              Symbols.arrow_back_rounded,
+              l10n.book_lookup_back,
+              _goBack,
             ),
-          ],
-        ),
+          Expanded(
+            child: FutureBuilder<String?>(
+              future: _sound,
+              builder: (context, r) => Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  LayoutBuilder(
+                    builder: (context, box) {
+                      final title = short
+                          ? _a.term
+                          : l10n.book_lookup_translation;
+                      return Text(
+                        title,
+                        maxLines: short ? 2 : 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: _fitWords(
+                          context,
+                          title,
+                          theme.textTheme.titleLarge!.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                          box.maxWidth,
+                        ),
+                      );
+                    },
+                  ),
+                  if (r.data case final sound? when sound.isNotEmpty)
+                    Text(
+                      sound,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  if (_known && _saved == null)
+                    Text(
+                      l10n.book_lookup_known,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.primary,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          if (short && (tts.isSupported || onIOS))
+            _iconButton(
+              Symbols.volume_up_rounded,
+              l10n.book_lookup_speak,
+              _speak,
+            ),
+          // Words go in the word list, not passages.
+          if (_fromBook && short)
+            _iconButton(
+              _saved == null
+                  ? Symbols.bookmark_add_rounded
+                  : Symbols.bookmark_added_rounded,
+              _saved == null ? l10n.book_lookup_save : l10n.book_lookup_remove,
+              _toggleSave,
+              color: _saved == null ? null : scheme.primary,
+              selected: _saved != null,
+            ),
+          if (short) _sideSwitch(context),
+          _iconButton(
+            Symbols.close_rounded,
+            MaterialLocalizations.of(context).closeButtonTooltip,
+            _dismiss,
+          ),
+        ],
       ),
     );
   }
@@ -1103,8 +1214,7 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
   }
 
   /// What the card shows under its header, scrolled when it is taller than
-  /// the card; a pull past either end drags the card. Its foot fades over
-  /// the padding under the text.
+  /// the card ([_pull]). Its foot fades over the padding under the text.
   Widget _scroll(Widget child) => ShaderMask(
     blendMode: BlendMode.dstIn,
     shaderCallback: (r) => LinearGradient(
@@ -1113,14 +1223,11 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
       colors: const [Colors.black, Colors.black, Colors.transparent],
       stops: [0, r.height > 24 ? 1 - 10 / r.height : 0.5, 1],
     ).createShader(Offset.zero & r.size),
-    child: NotificationListener<ScrollNotification>(
-      onNotification: _onScroll,
-      child: SingleChildScrollView(
-        primary: false,
-        physics: _physics,
-        padding: const EdgeInsetsDirectional.fromSTEB(20, 2, 16, 12),
-        child: child,
-      ),
+    child: SingleChildScrollView(
+      controller: _text,
+      physics: _physics,
+      padding: const EdgeInsetsDirectional.fromSTEB(20, 2, 16, 12),
+      child: child,
     ),
   );
 
@@ -1202,7 +1309,7 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
           if (more || _expanded)
             TextButton(
               style: small,
-              onPressed: () => setState(() => _expanded = !_expanded),
+              onPressed: () => _settle(open: !_expanded),
               child: Text(
                 _expanded ? l10n.book_lookup_less : l10n.book_lookup_more,
               ),
@@ -1215,6 +1322,55 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
         ],
       ),
     );
+  }
+}
+
+/// The card's text, whose drags the card takes where [_BookLookupCardState._pull]
+/// says.
+class _CardText extends ScrollController {
+  _CardText(this.card);
+  final _BookLookupCardState card;
+
+  @override
+  ScrollPosition createScrollPosition(
+    ScrollPhysics physics,
+    ScrollContext context,
+    ScrollPosition? oldPosition,
+  ) => _CardTextPosition(
+    card,
+    physics: physics,
+    context: context,
+    oldPosition: oldPosition,
+  );
+}
+
+class _CardTextPosition extends ScrollPositionWithSingleContext {
+  _CardTextPosition(
+    this.card, {
+    required super.physics,
+    required super.context,
+    super.oldPosition,
+  });
+  final _BookLookupCardState card;
+
+  /// Whether this drag last moved the card.
+  bool _pulled = false;
+
+  @override
+  void applyUserOffset(double delta) {
+    _pulled = card._pull(delta, this);
+    if (!_pulled) super.applyUserOffset(delta);
+  }
+
+  @override
+  void goBallistic(double velocity) {
+    // The finger's speed, the other way.
+    final speed = _pulled ? velocity : 0.0;
+    if (activity is DragScrollActivity) {
+      card._release(card._top ? speed : -speed);
+    }
+    super.goBallistic(_pulled ? 0 : velocity);
+    _pulled = false;
   }
 }
 
