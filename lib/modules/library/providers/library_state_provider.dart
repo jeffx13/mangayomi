@@ -6,7 +6,7 @@ import 'package:mangayomi/modules/manga/detail/chapter_bulk_actions.dart';
 import 'package:mangayomi/modules/manga/detail/providers/state_providers.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
-import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
+import 'package:mangayomi/services/trackers/tell_after_undo.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 part 'library_state_provider.g.dart';
@@ -672,7 +672,7 @@ class MangasSetIsReadState extends _$MangasSetIsReadState {
     final undo = markChapters(
       [for (final id in mangaIds) ...mangaRepository.getById(id).chapters],
       read: markAsRead,
-      toTracker: (highest) => highest.updateTrackChapterRead(ref),
+      toTrackers: (highest) => tellTrackersAfterUndo(ref.container, highest),
     );
     ref.read(isLongPressedStateProvider.notifier).update(false);
     ref.read(mangasListStateProvider.notifier).clear();

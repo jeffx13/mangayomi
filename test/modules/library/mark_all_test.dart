@@ -13,6 +13,7 @@ import 'package:mangayomi/repositories/db_write_queue.dart';
 void main() {
   test('marking titles read can be taken back, places included', () async {
     await Isar.initializeIsarCore(download: true);
+    TestWidgetsFlutterBinding.ensureInitialized();
     final dir = await Directory.systemTemp.createTemp('mark-all-');
     final db = await StorageProvider().initDB(dir.path);
     app.isar = db;

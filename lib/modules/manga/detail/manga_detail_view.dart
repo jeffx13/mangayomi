@@ -39,6 +39,7 @@ import 'package:super_sliver_list/super_sliver_list.dart';
 import 'package:mangayomi/modules/manga/detail/widgets/read_action.dart';
 import 'package:mangayomi/providers/incognito_mode_state_provider.dart';
 import 'package:mangayomi/services/local_books/file_scanner.dart';
+import 'package:mangayomi/services/trackers/tell_after_undo.dart';
 
 class MangaDetailView extends ConsumerStatefulWidget {
   final Widget? titleDescription;
@@ -530,7 +531,10 @@ class _MangaDetailViewState extends ConsumerState<MangaDetailView> {
     final undo = markChapters(
       chapters,
       read: read,
-      toTracker: (highest) => highest.updateTrackChapterRead(ref),
+      toTrackers: (highest) => tellTrackersAfterUndo(
+        ProviderScope.containerOf(context, listen: false),
+        highest,
+      ),
     );
     ref.read(isLongPressedStateProvider.notifier).update(false);
     ref.read(chaptersListStateProvider.notifier).clear();

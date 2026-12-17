@@ -18,7 +18,6 @@ import 'package:mangayomi/providers/installed_sources_provider.dart';
 import 'package:mangayomi/modules/updates/providers/updates_last_seen_provider.dart';
 import 'package:mangayomi/modules/manga/detail/chapter_bulk_actions.dart';
 import 'package:mangayomi/modules/updates/widgets/series_updates.dart';
-import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
 import 'package:mangayomi/eval/model/m_bridge.dart' show botToast;
 import 'package:mangayomi/modules/updates/widgets/update_chapter_list_tile_widget.dart';
 import 'package:mangayomi/modules/updates/update_errors_screen.dart';
@@ -28,6 +27,7 @@ import 'package:mangayomi/modules/library/widgets/library_update_runner.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/router/router.dart';
 import 'package:mangayomi/services/library_updater.dart';
+import 'package:mangayomi/services/trackers/tell_after_undo.dart';
 import 'package:mangayomi/utils/date.dart';
 import 'package:mangayomi/modules/widgets/entry_badge_chip.dart';
 import 'package:mangayomi/modules/widgets/error_state.dart';
@@ -231,7 +231,10 @@ class _UpdateTabState extends ConsumerState<UpdateTab>
     final undo = markChapters(
       chapterRepository.getAllByIds([for (final c in chapters) c.id!]).nonNulls,
       read: true,
-      toTracker: (highest) => highest.updateTrackChapterRead(ref),
+      toTrackers: (highest) => tellTrackersAfterUndo(
+        ProviderScope.containerOf(context, listen: false),
+        highest,
+      ),
     );
     botToast(
       widget.itemType.markedAs(context.l10n, read: true),

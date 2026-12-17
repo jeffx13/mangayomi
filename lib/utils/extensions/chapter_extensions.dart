@@ -174,7 +174,7 @@ extension ChapterExtension on Chapter {
   }
 
   void updateTrackChapterRead(dynamic ref) {
-    if (!(ref is WidgetRef || ref is Ref)) return;
+    if (!(ref is WidgetRef || ref is Ref || ref is ProviderContainer)) return;
     final updateProgressAfterReading = ref.read(
       updateProgressAfterReadingStateProvider,
     );

@@ -91,7 +91,7 @@ void handleLongOrSecondaryTap(bool isLongPressed, WidgetRef ref, Manga entry) {
 /// Handles a primary tap on a library entry.
 ///
 /// In selection mode ([isLongPressed]) it toggles the entry. Otherwise it
-/// navigates to the reader and refreshes the library providers on return.
+/// opens the title's page, or a local book where it was left.
 Future<void> onTapEntry({
   required bool isLongPressed,
   required WidgetRef ref,
