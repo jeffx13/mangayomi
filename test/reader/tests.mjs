@@ -1344,16 +1344,63 @@ test("a book's dark box keeps readable text in a light theme", async (page, asse
     const r = await page.evaluate(async () => {
         const chapter = `<!DOCTYPE html><html><body><p id="plain">Plain.</p>
             <div style="background:#222;color:#eee"><p id="boxed">Boxed <a href="http://x.test/">link</a>.</p></div>
+            <p id="ribbon" style="background-image:url(data:,ribbon);color:#fff">White on a picture.</p>
+            <p id="paper" style="background-image:url(data:,paper)">Dark on a picture.</p>
             </body></html>`
         globalThis.__answer = m => m.type === 'section' ? chapter : null
         await reader.open({ sections: [{ title: 'One' }], title: 'Web', language: 'en' })
         const doc = await t.until(() => t.doc(0)?.getElementById('boxed') && t.doc(0), 'the chapter')
-        const color = id => doc.defaultView.getComputedStyle(doc.querySelector(id)).color
-        return { plain: color('#plain'), boxed: color('#boxed'), link: color('#boxed a') }
+        const style = id => doc.defaultView.getComputedStyle(doc.querySelector(id))
+        const color = id => style(id).color
+        const light = { plain: color('#plain'), boxed: color('#boxed'), link: color('#boxed a'), ribbon: color('#ribbon'), paper: color('#paper') }
+        reader.setOptions({ theme: { bg: '#000000', fg: '#d0d0d0', link: '#64b5ff', dark: true } })
+        const dark = { ribbon: style('#ribbon').backgroundImage, paper: style('#paper').backgroundImage, text: color('#paper') }
+        return { ...light, dark }
     })
     assert.equal(r.plain, 'rgb(28, 28, 30)')
     assert.equal(r.boxed, 'rgb(242, 242, 242)')
     assert.equal(r.link, 'rgb(138, 180, 255)')
+    assert.equal(r.ribbon, 'rgb(242, 242, 242)', "a picture's light text stays light")
+    assert.equal(r.paper, 'rgb(28, 28, 30)')
+    assert.deepEqual(r.dark, { ribbon: 'url("data:,ribbon")', paper: 'none', text: 'rgb(208, 208, 208)' },
+        'and a picture for dark text goes in a dark theme')
+})
+
+test('a character drawn as a picture looks like the text around it', async (page, assert) => {
+    const r = await page.evaluate(async () => {
+        const drawn = (ink, ground) => {
+            const c = Object.assign(document.createElement('canvas'), { width: 44, height: 51 })
+            const g = c.getContext('2d')
+            if (ground) Object.assign(g, { fillStyle: ground }).fillRect(0, 0, 44, 51)
+            g.fillStyle = ink
+            for (let y = 6; y < 48; y += 10) g.fillRect(6, y, 32, 4)
+            g.fillRect(20, 6, 4, 40)
+            return `src="${c.toDataURL()}"`
+        }
+        const chapter = `<!DOCTYPE html><html><body>
+            <p>字<img id="glyph" style="height:1em" ${drawn('#000', '#fff')}>字<img id="clear" style="height:1em" ${drawn('#000')}></p>
+            <p>注<img id="icon" style="height:1em" ${drawn('#06c', '#fff')}></p>
+            <p>图<img id="figure" ${drawn('#000', '#fff')} style="height:20em"></p></body></html>`
+        const cover = `<!DOCTYPE html><html><body><div><img id="cover" ${drawn('#222', '#eee')} style="width:80%"></div></body></html>`
+        globalThis.__answer = m => m.type === 'section' ? (m.index ? cover : chapter) : null
+        await reader.open({ sections: [{ title: 'One' }, { title: 'Two' }], title: 'Web', language: 'zh', options: { view: 'paged' } })
+        const doc = await t.until(() => t.doc(0)?.getElementById('glyph') && t.doc(0), 'the chapter')
+        const looks = () => ['glyph', 'clear', 'icon', 'figure'].map(id => {
+            const { filter, mixBlendMode } = doc.defaultView.getComputedStyle(doc.getElementById(id))
+            return `${filter} ${mixBlendMode}`
+        })
+        const light = looks()
+        reader.setOptions({ theme: { bg: '#000000', fg: '#d0d0d0', link: '#64b5ff', dark: true } })
+        const dark = looks()
+        await t.view().renderer.goTo({ index: 1, anchor: () => 0 })
+        const second = await t.until(() => t.doc(1)?.getElementById('cover'), 'the cover')
+        await t.sleep(200)
+        const box = second.getBoundingClientRect(), page = second.ownerDocument.documentElement.getBoundingClientRect()
+        return { light, dark, off: Math.abs((box.top + box.bottom) / 2 - (page.top + page.bottom) / 2) }
+    })
+    assert.deepEqual(r.light, ['none multiply', 'none multiply', 'none normal', 'none normal'])
+    assert.deepEqual(r.dark, ['invert(1) screen', 'invert(1) screen', 'none normal', 'none normal'])
+    assert.ok(r.off < 8, `a cover stands in the middle of its page: ${r.off}px off`)
 })
 
 test("a web novel's counts are not made up", async (page, assert) => {

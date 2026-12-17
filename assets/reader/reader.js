@@ -177,7 +177,8 @@ const bookStyles = () => {
             samp, font, sub, sup, u, q, abbr, dfn, label, caption, section, article,
             aside, header, footer, nav, figure) { color: inherit !important; }
         a:any-link, a:any-link * { color: ${t.link} !important; }
-        ${t.dark ? '' : `body [data-mg-dark] { color: #f2f2f2 !important; }
+        ${t.dark ? 'body [data-mg-light] { background-image: none !important; }'
+        : `body [data-mg-dark] { color: #f2f2f2 !important; }
         body [data-mg-dark] a:any-link, body [data-mg-dark] a:any-link * { color: #8ab4ff !important; }`}
         ${t.dark ? `body :where(div, p, span, section, article, aside, table, tr, td, th,
             blockquote, pre, code, ul, ol, li, dl, dd, dt, header, footer, figure, figcaption)
@@ -187,6 +188,12 @@ const bookStyles = () => {
             /* line art drawn for white paper disappears on a dark page */
             body img { background-color: #f2f2f2; }`
             : ''}
+        /* its white ground goes into the page's, and its ink into the text's */
+        body img[data-mg-char] { opacity: .85; ${t.dark
+        ? 'background-color: #fff; filter: invert(1); mix-blend-mode: screen;'
+        : 'mix-blend-mode: multiply;'} }
+        body[data-mg-picture] { display: grid !important; align-content: center;
+            min-height: 99%; }
         ${o.horizontal ? 'body, body * { writing-mode: horizontal-tb !important; }' : ''}
         ${plain ? `html, body, body :not(code, pre, kbd, samp, code *, pre *)
             { font-family: Georgia, "Iowan Old Style", "Times New Roman", serif !important; }
@@ -219,10 +226,19 @@ const bookStyles = () => {
     return [before, after]
 }
 
-/** Whether [color], a computed CSS color, is a mostly opaque dark one. */
-const isDark = color => {
+/** How light [color], a computed CSS color, is, up to 255; NaN when it is
+ * mostly clear. */
+const lightness = color => {
     const [r, g, b, a = 1] = color.match(/[\d.]+/g)?.map(Number) ?? []
-    return b != null && a >= 0.5 && 0.299 * r + 0.587 * g + 0.114 * b < 128
+    return a >= 0.5 ? 0.299 * r + 0.587 * g + 0.114 * b : NaN
+}
+
+/** How light the book has the first text in [el]; NaN without any. */
+const textLightness = el => {
+    const texts = el.ownerDocument.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+    let node
+    while ((node = texts.nextNode()) && !node.data.trim());
+    return node ? lightness(el.ownerDocument.defaultView.getComputedStyle(node.parentElement).color) : NaN
 }
 
 /** Marks the lines a book centers or right-aligns, so our justify or start
@@ -240,11 +256,56 @@ const markAlignment = doc => {
                 el.setAttribute('data-mg-align', align === '-webkit-center' ? 'center' : align)
         }
         for (const el of doc.body?.querySelectorAll('*') ?? []) {
-            if (isDark(doc.defaultView.getComputedStyle(el).backgroundColor))
+            const { backgroundColor, backgroundImage } = doc.defaultView.getComputedStyle(el)
+            const text = backgroundImage === 'none' ? NaN : textLightness(el)
+            if (text >= 128 || !(text < 128) && lightness(backgroundColor) < 128)
                 el.setAttribute('data-mg-dark', '')
+            else if (text < 128) el.setAttribute('data-mg-light', '')
         }
     } finally {
         for (const s of ours) s.media = ''
+    }
+    const pictures = [...doc.body?.querySelectorAll('img, svg, video') ?? []]
+    for (const img of charactersIn(pictures.filter(p => p.localName === 'img')))
+        img.setAttribute('data-mg-char', '')
+    // A cover stands in the middle of its page.
+    if (pictures.length === 1 && !doc.body.textContent.trim()) doc.body.setAttribute('data-mg-picture', '')
+}
+
+/** Those of [imgs] that stand in their line for a character no font has: no
+ * bigger than one, and drawn as text is. */
+const charactersIn = imgs => {
+    const inked = new Map()
+    return imgs.filter(img => {
+        const line = img.parentElement
+        const em = parseFloat(img.ownerDocument.defaultView.getComputedStyle(line).fontSize)
+        const { width, height } = img.getBoundingClientRect()
+        if (!height || height > 1.8 * em || width > 2.2 * em || !line.textContent.trim()) return false
+        if (!inked.has(img.src)) inked.set(img.src, isInked(img))
+        return inked.get(img.src)
+    })
+}
+
+/** Whether [img] is dark on white or on nothing, without color. */
+const isInked = img => {
+    const size = 16
+    const drawing = Object.assign(document.createElement('canvas'), { width: size, height: size })
+        .getContext('2d', { willReadFrequently: true })
+    drawing.fillStyle = '#fff'
+    drawing.fillRect(0, 0, size, size)
+    try {
+        drawing.drawImage(img, 0, 0, size, size)
+        const { data } = drawing.getImageData(0, 0, size, size)
+        let ink = 0, ground = 0
+        for (let i = 0; i < data.length; i += 4) {
+            const [r, g, b] = data.subarray(i, i + 3)
+            if (Math.max(r, g, b) - Math.min(r, g, b) > 48) return false
+            if (g < 128) ink++
+            else if (g > 200) ground++
+        }
+        return ink > 4 && ground > size * size / 4
+    } catch {
+        return false // not loaded, or another site's
     }
 }
 
