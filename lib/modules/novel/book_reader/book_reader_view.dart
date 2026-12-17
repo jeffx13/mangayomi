@@ -278,6 +278,8 @@ class BookReaderState extends ConsumerState<BookReaderView>
     ref.listenManual(readAloudProvider, (_, now) {
       if (now == null) unawaited(_call('ttsClear'));
     });
+    // Not once the page asks for it: its own loading takes a while.
+    if (_web) _webTexts.of(_opened).ignore();
     unawaited(_prepare());
   }
 
