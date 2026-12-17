@@ -1,13 +1,18 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:mangayomi/modules/lookup/dictionary.dart';
 import 'package:mangayomi/modules/lookup/lookup_sources.dart';
 import 'package:mangayomi/modules/lookup/lookup_http.dart';
 import 'package:mangayomi/modules/lookup/translations.dart';
 import 'package:mangayomi/modules/novel/book_reader/book_reader_options.dart';
+
+import 'dictionary_fixtures.dart';
 
 /// Answers the lookups' requests with [answer] for the rest of this file.
 http.Response Function(http.Request) answer = (_) => http.Response('', 500);
@@ -104,5 +109,71 @@ void main() {
     // A quotation in an English book.
     expect(await translate('Il faut cultiver notre jardin.'), 'translated');
     expect(asked, [passage, 'Il faut cultiver notre jardin.']);
+  });
+
+  group('a Chinese word on an iPhone', () {
+    const channel = MethodChannel('com.kodjodevf.mangayomi.lookup');
+    late List<(String, String)> dictionaries;
+
+    /// Youdao answers with [youdao], and nothing else is reached.
+    Future<WordEntry?> lookUp(
+      String word, {
+      Map<String, dynamic>? youdao,
+      String chosen = 'guifan',
+    }) {
+      answer = (r) => switch (r.url.host) {
+        'dict.youdao.com' when youdao != null => json(youdao),
+        'www.moedict.tw' || 'en.wiktionary.org' => http.Response('', 404),
+        _ => http.Response('', 500),
+      };
+      return lookUpEntry(
+        word,
+        'zh',
+        BookReaderOptions()
+          ..translateTo = 'zh-Hans'
+          ..dictionaryZh = chosen,
+      );
+    }
+
+    setUp(() {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      TestWidgetsFlutterBinding.ensureInitialized();
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+            channel,
+            (call) async => call.method == 'definitions'
+                ? [
+                    for (final (name, text) in dictionaries)
+                      {
+                        'name': name,
+                        'runs': [
+                          {'t': text},
+                        ],
+                      },
+                  ]
+                : null,
+          );
+    });
+    tearDown(() => debugDefaultTargetPlatformOverride = null);
+
+    test('is not answered in Japanese', () async {
+      dictionaries = [('スーパー大辞林', 'ふい【布衣】布の着物。')];
+      final entry = await lookUp('投靠', youdao: touKao, chosen: 'apple');
+      expect(entry?.source, 'guifan');
+      expect(entry?.instead, isNull);
+      expect(await lookUp('布衣', youdao: {}, chosen: 'apple'), isNull);
+    });
+
+    test('comes from the iPhone when the dictionary is out of reach', () async {
+      dictionaries = [
+        ('スーパー大辞林', 'じゅうぶん【充分】'),
+        ('现代汉语规范词典', '充分 chōngfèn 足够。'),
+      ];
+      final entry = await lookUp('充分');
+      expect((entry?.source, entry?.instead), ('apple', 'guifan'));
+      expect(entry?.sections.single.name, '现代汉语规范词典');
+      dictionaries = [];
+      await expectLater(lookUp('充足'), throwsException);
+    });
   });
 }

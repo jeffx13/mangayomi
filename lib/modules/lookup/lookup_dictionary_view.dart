@@ -10,7 +10,6 @@ import 'package:mangayomi/modules/lookup/dictionary.dart';
 import 'package:mangayomi/modules/lookup/lookup_sources.dart';
 import 'package:mangayomi/modules/lookup/offline_dictionary.dart';
 import 'package:mangayomi/modules/lookup/translations.dart';
-import 'package:mangayomi/modules/lookup/wiktionary.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/utils/extensions/others.dart';
 import 'package:shiori/shiori.dart';
@@ -24,11 +23,13 @@ class LookupDictionaryView extends StatelessWidget {
   const LookupDictionaryView({
     super.key,
     required this.term,
+    required this.parts,
     required this.view,
     required this.lateMatch,
     required this.phrase,
     required this.translation,
     required this.dictionary,
+    required this.askedAll,
     required this.fallback,
     required this.dictionaryName,
     required this.translatorName,
@@ -42,6 +43,9 @@ class LookupDictionaryView extends StatelessWidget {
   });
 
   final String term;
+
+  /// Words in it to look up instead when it has no entry.
+  final List<String> parts;
   final Future<WordEntry?> view;
 
   /// A sense the sentence's translation points at after the card is up:
@@ -55,6 +59,9 @@ class LookupDictionaryView extends StatelessWidget {
   /// The dictionary chosen.
   final String dictionary;
 
+  /// Whether the others were asked when this one had no entry.
+  final bool askedAll;
+
   /// Another dictionary to offer when this one fails.
   final String? fallback;
   final String Function(String id) dictionaryName;
@@ -65,7 +72,9 @@ class LookupDictionaryView extends StatelessWidget {
   /// else three.
   final bool withSentence;
   final Widget Function(Widget child) scroll;
-  final Widget Function({bool more}) footer;
+
+  /// The card's footer; [source] is the dictionary that answered.
+  final Widget Function({bool more, String? source}) footer;
   final LookUpWord onLookUp;
   final VoidCallback onRetry;
   final void Function(String dictionary) onTry;
@@ -84,12 +93,12 @@ class LookupDictionaryView extends StatelessWidget {
     },
   );
 
-  Widget _framed(Widget child, {bool more = false}) => Column(
+  Widget _framed(Widget child, {bool more = false, String? source}) => Column(
     mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       Flexible(child: scroll(child)),
-      footer(more: more),
+      footer(more: more, source: source),
     ],
   );
 
@@ -134,6 +143,7 @@ class LookupDictionaryView extends StatelessWidget {
         ],
       ),
       more: more,
+      source: entry.source,
     );
   }
 
@@ -299,17 +309,24 @@ class LookupDictionaryView extends StatelessWidget {
                       ),
                     if (expanded)
                       if (senses[row.first].example case final ex?)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 2),
-                          child: TappableText(
-                            [ex, ?senses[row.first].exampleMeaning].join('\n'),
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: faint,
-                              fontStyle: FontStyle.italic,
+                        for (final line in [
+                          ex,
+                          ?senses[row.first].exampleMeaning,
+                        ])
+                          Padding(
+                            padding: const EdgeInsets.only(top: 2),
+                            child: TappableText(
+                              line,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: faint,
+                                // Chinese has no italics.
+                                fontStyle: hasCjk(line)
+                                    ? null
+                                    : FontStyle.italic,
+                              ),
+                              onWord: (w) => onLookUp(w, fromBook: false),
                             ),
-                            onWord: (w) => onLookUp(w, fromBook: false),
                           ),
-                        ),
                   ],
                 ),
               ),
@@ -430,12 +447,13 @@ class LookupDictionaryView extends StatelessWidget {
   Widget _noEntry(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
-    final parts = partsToLookUp(term);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          l10n.book_lookup_no_entry_in(term, dictionaryName(dictionary)),
+          askedAll
+              ? l10n.book_lookup_no_entry(term)
+              : l10n.book_lookup_no_entry_in(term, dictionaryName(dictionary)),
           style: theme.textTheme.bodyMedium?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
           ),

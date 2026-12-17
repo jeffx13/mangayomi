@@ -1365,6 +1365,14 @@ const onSelection = (doc, index) => {
 
 const langOf = doc => doc.documentElement.lang || view.language?.canonical || ''
 
+/** The longer words of a short Chinese or Japanese [text], which has no
+ * spaces to tell them by. */
+const wordsIn = text => {
+    if (!CJK.test(text) || !isShort(text) || !Intl.Segmenter) return []
+    return [...new Intl.Segmenter('zh', { granularity: 'word' }).segment(text)]
+        .filter(s => s.isWordLike && s.segment.length > 1).map(s => s.segment)
+}
+
 /** [f]'s answer, or [fallback] when it throws. */
 const tryOr = (f, fallback) => {
     try {
@@ -1408,6 +1416,7 @@ const lookUp = (doc, index, range) => {
     post('lookup', {
         text, context, contextAt,
         lang: langOf(doc),
+        words: wordsIn(text),
         // Show the card on the other half of the screen, clear of the words.
         lower: rects.length > 0 && (top + bottom) / 2 > innerHeight / 2,
         top, bottom,

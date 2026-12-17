@@ -10520,6 +10520,12 @@ abstract class AppLocalizations {
   /// **'{chosen} couldn\'t be reached, so this is from {used}.'**
   String book_lookup_instead(String chosen, String used);
 
+  /// No description provided for @book_lookup_no_entry.
+  ///
+  /// In en, this message translates to:
+  /// **'None of the dictionaries has “{word}”.'**
+  String book_lookup_no_entry(String word);
+
   /// No description provided for @book_lookup_no_entry_in.
   ///
   /// In en, this message translates to:
@@ -10694,11 +10700,65 @@ abstract class AppLocalizations {
   /// **'A friendly paragraph about the word, then its senses'**
   String get book_dictionary_about_vocabulary;
 
+  /// No description provided for @book_dictionary_en.
+  ///
+  /// In en, this message translates to:
+  /// **'Dictionary for English'**
+  String get book_dictionary_en;
+
+  /// No description provided for @book_dictionary_zh.
+  ///
+  /// In en, this message translates to:
+  /// **'Dictionary for Chinese'**
+  String get book_dictionary_zh;
+
+  /// No description provided for @book_dictionaries_note_zh.
+  ///
+  /// In en, this message translates to:
+  /// **'A word the dictionary doesn\'t have is looked up in the others, from the top.'**
+  String get book_dictionaries_note_zh;
+
   /// No description provided for @book_dictionary_about_apple.
   ///
   /// In en, this message translates to:
-  /// **'The dictionaries downloaded on this iPhone'**
+  /// **'The dictionaries turned on in this iPhone\'s Settings, under General, Dictionary'**
   String get book_dictionary_about_apple;
+
+  /// No description provided for @book_dictionary_about_guifan.
+  ///
+  /// In en, this message translates to:
+  /// **'Definitions in Chinese with examples, and the English'**
+  String get book_dictionary_about_guifan;
+
+  /// No description provided for @book_dictionary_about_moedict.
+  ///
+  /// In en, this message translates to:
+  /// **'Taiwan\'s Ministry of Education: older words too, with quotations'**
+  String get book_dictionary_about_moedict;
+
+  /// No description provided for @book_dictionary_about_hanying.
+  ///
+  /// In en, this message translates to:
+  /// **'Chinese words in English, with examples'**
+  String get book_dictionary_about_hanying;
+
+  /// No description provided for @book_dictionary_about_baike.
+  ///
+  /// In en, this message translates to:
+  /// **'Baidu\'s encyclopedia: people, places and events'**
+  String get book_dictionary_about_baike;
+
+  /// No description provided for @book_dictionary_about_wiktionary.
+  ///
+  /// In en, this message translates to:
+  /// **'Definitions in English'**
+  String get book_dictionary_about_wiktionary;
+
+  /// No description provided for @book_lookup_google.
+  ///
+  /// In en, this message translates to:
+  /// **'Search on Google'**
+  String get book_lookup_google;
 
   /// No description provided for @book_translator_apple.
   ///

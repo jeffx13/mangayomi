@@ -49,7 +49,7 @@ const _perceived = 'She perceived a change in his voice.';
 const _passage = '$_coaches And by noon they had reached the river.';
 
 /// What a frame shows: [text] looked up in [sentence], which starts on the
-/// page's [line], on the [side] the page asks for, from [dictionary] and
+/// page's [line], on the [side] used last, from [dictionary] and
 /// [translator]; then [action]: More, the phrase chip, or a word in a
 /// definition.
 class Shot {
@@ -67,15 +67,18 @@ class Shot {
     this.scale = 1,
     this.into = 'zh-Hans',
     this.second = '',
+    this.words = const [],
   });
+
+  /// The words the page finds in [text].
+  final List<String> words;
 
   /// The language translated into, and the one for text already in it.
   final String into, second;
 
   final String name, text, sentence;
   final int line, theme;
-  final String? side;
-  final String dictionary, translator, action;
+  final String side, dictionary, translator, action;
   final Size size;
   final double scale;
 
@@ -124,14 +127,13 @@ const cases = [
     theme: _night,
     dictionary: 'apple',
   ),
-  Shot('passage', _passage, _passage, side: null),
-  Shot('same-language', _passage, _passage, side: null, into: 'en'),
+  Shot('passage', _passage, _passage),
+  Shot('same-language', _passage, _passage, into: 'en'),
   Shot(
     'second-language',
     _passage,
     _passage,
     theme: _night,
-    side: null,
     into: 'en',
     second: 'zh-Hans',
   ),
@@ -161,6 +163,11 @@ const cases = [
   ),
   Shot('long-word', 'disappointment', _long),
   Shot('landscape', 'coaches', _coaches, line: 1, size: landscape),
+  Shot('chinese', '投靠', '他只好去投靠远方的亲戚。'),
+  Shot('chinese-more', '投靠', '他只好去投靠远方的亲戚。', theme: _night, action: 'more'),
+  Shot('chinese-older', '东厂', '东厂的人来了。', theme: _paper),
+  Shot('chinese-name', '青云寺', '他在青云寺住了三年。', theme: _night),
+  Shot('chinese-none', '老亲戚家族', '那是老亲戚家族的事。', words: ['亲戚', '家族']),
 ];
 
 /// The words of the cards a finger moves, one to a test (see setUpAll).
@@ -229,6 +236,16 @@ final _youdao = {
   },
   'took off': tookOff,
   'perceived': perceived,
+  '投靠': touKao,
+  '东厂': const <String, Object>{},
+  '青云寺': {
+    'baike': {
+      'summarys': [
+        {'key': '青云寺', 'summary': '青云寺是山中的一座古寺，始建于唐代，历代多次重修。'},
+      ],
+    },
+  },
+  '老亲戚家族': const <String, Object>{},
 };
 
 /// Real pages, cut down: test/modules/novel/fixtures.
@@ -302,6 +319,7 @@ class _Options extends BookReaderOptionsNotifier {
   @override
   BookReaderOptions build() => BookReaderOptions()
     ..translateTo = shot.into
+    ..lookupSide = shot.side
     ..translateSecond = shot.second
     ..dictionary = shot.dictionary
     ..translator = shot.translator;
@@ -339,6 +357,12 @@ http.Response _canned(http.Request r) {
       headers: json,
     );
   }
+  if (u.host == 'www.moedict.tw') {
+    return Uri.decodeFull(u.path) == '/a/東廠.json'
+        ? http.Response(jsonEncode(dongChang), 200, headers: json)
+        : http.Response('', 404);
+  }
+  if (u.host == 'en.wiktionary.org') return http.Response('', 404);
   if (_redirects['${u.host}${u.path}'] case final to?) {
     return http.Response('', 302, headers: {'location': to}, isRedirect: true);
   }
@@ -358,6 +382,11 @@ Future<Object?> _ios(MethodCall call) async => switch (call.method) {
   'canDefine' || 'hasDefinition' => true,
   'definitions' => _apple[call.arguments] ?? const <Object>[],
   'translate' => {'status': 'download', 'source': 'en'},
+  'script' => switch (call.arguments) {
+    {'text': final String text, 'to': 'Hant'} => text.replaceAll('东厂', '東廠'),
+    {'text': final String text} => text.replaceAll('東廠', '东厂'),
+    _ => null,
+  },
   'explain' =>
     (call.arguments as Map)['word'] == 'coaches' ? '这里指旧时载客的四轮马车，不是教练。' : null,
   _ => null,
@@ -436,7 +465,7 @@ Widget _frame(Shot s, Key key, {VoidCallback? onClose}) {
       'text': s.text,
       'lang': 'en',
       'context': s.sentence,
-      'side': s.side,
+      'words': s.words,
       'lower': (word.top + word.bottom) / 2 > s.size.height / 2,
       'top': word.top,
       'bottom': word.bottom,
@@ -763,6 +792,52 @@ void main() {
         inFrame('unreachable', find.textContaining("couldn't be reached")),
         findsOneWidget,
       );
+      // A Chinese word: its pinyin, its meaning in Chinese and a way on.
+      for (final text in ['tóukào', '规范词典', 'Google']) {
+        expect(inFrame('chinese', find.text(text)), findsOneWidget);
+      }
+      expect(inFrame('chinese', find.textContaining('投奔依靠')), findsOneWidget);
+      expect(
+        inFrame('chinese-more', find.textContaining('投靠亲戚')),
+        findsOneWidget,
+      );
+      // One the dictionary chosen hasn't, from the next that has it.
+      expect(inFrame('chinese-older', find.text('國語辭典')), findsOneWidget);
+      expect(
+        inFrame('chinese-older', find.textContaining('宦官')),
+        findsOneWidget,
+      );
+      expect(
+        inFrame('chinese-name', find.textContaining('山中的一座古寺')),
+        findsOneWidget,
+      );
+      final opened = <String>[];
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+            const MethodChannel('plugins.flutter.io/url_launcher'),
+            (call) async {
+              opened.add('${(call.arguments as Map)['url']}');
+              return true;
+            },
+          );
+      await tester.tap(inFrame('chinese', find.text('Google')));
+      await tester.pump();
+      expect(opened.map(Uri.parse).single.queryParameters, {'q': '投靠'});
+      // None has it: its longer words before its characters.
+      expect(
+        inFrame(
+          'chinese-none',
+          find.textContaining('None of the dictionaries'),
+        ),
+        findsOneWidget,
+      );
+      final chips = tester.widgetList<ActionChip>(
+        inFrame('chinese-none', find.byType(ActionChip)),
+      );
+      expect(
+        [for (final c in chips) (c.label as Text).data],
+        ['亲戚', '家族', '老', '亲', '戚', '家', '族'],
+      );
       // Saving a word the dictionary can't answer keeps its translation.
       await tester.tap(
         inFrame('unreachable', find.byTooltip('Save to Vocabulary')),
@@ -996,8 +1071,9 @@ void main() {
   ) async {
     final frames = [
       ('settings', const Shot('', '', ''), ''),
-      ('dictionaries', const Shot('', '', ''), 'Dictionary'),
+      ('dictionaries', const Shot('', '', ''), 'Dictionary for English'),
       ('translators', const Shot('', '', '', translator: 'ai'), 'Translator'),
+      ('chinese', const Shot('', '', ''), 'Dictionary for Chinese'),
     ];
     tester.view.physicalSize = Size(
       frames.length * (phone.width + shotGap) + shotGap,
@@ -1038,6 +1114,10 @@ void main() {
       expect(inFrame(1, find.text(name)), findsOneWidget);
     }
     expect(inFrame(1, find.text("Oxford Learner's")), findsNothing);
+    for (final name in ['现代汉语规范词典', '國語辭典', '汉英大辞典', '百度百科']) {
+      // The chosen one's name is on the settings behind the sheet too.
+      expect(inFrame(3, find.text(name)), findsAtLeast(1));
+    }
     expect(inFrame(2, find.text('API address')), findsOneWidget);
     expect(inFrame(2, find.text('Key')), findsOneWidget);
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));

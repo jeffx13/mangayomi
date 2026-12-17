@@ -369,6 +369,12 @@ enum Signing {
         guard let args = call.arguments as? [String: Any],
               let text = args["text"] as? String else { return result(nil) }
         result(Lookup.reading(text, lang: args["lang"] as? String ?? ""))
+      case "script":
+        // Chinese in simplified (Hans) or traditional (Hant) characters.
+        guard let args = call.arguments as? [String: Any],
+              let text = args["text"] as? String else { return result(nil) }
+        let transform = args["to"] as? String == "Hant" ? "Hans-Hant" : "Hant-Hans"
+        result(text.applyingTransform(StringTransform(rawValue: transform), reverse: false))
       case "translate":
         guard #available(iOS 18.0, *),
               let args = call.arguments as? [String: Any],

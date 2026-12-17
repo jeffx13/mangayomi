@@ -1,7 +1,7 @@
 // Where the lookup card's answers come from: the dictionary and translator
-// chosen in Settings, what stands in when a dictionary can't be reached,
-// the reader's own keys, and Apple's dictionaries, translation and
-// on-device model on iOS (AppDelegate.swift).
+// chosen in Settings, what stands in when a dictionary can't be reached or
+// hasn't a Chinese word, the reader's own keys, and Apple's dictionaries,
+// translation and on-device model on iOS (AppDelegate.swift).
 import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
@@ -9,6 +9,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:mangayomi/modules/novel/book_reader/book_reader_options.dart';
+import 'package:mangayomi/modules/lookup/chinese_dictionaries.dart';
 import 'package:mangayomi/modules/lookup/dictionary.dart';
 import 'package:mangayomi/modules/lookup/offline_dictionary.dart';
 import 'package:mangayomi/modules/lookup/translations.dart';
@@ -44,13 +45,27 @@ const englishDictionaries = [
   'apple',
 ];
 
+/// The dictionaries for Chinese words, in the order they stand in for one that
+/// hasn't the word.
+const chineseDictionaries = [
+  'guifan',
+  'moedict',
+  'hanying',
+  'apple',
+  'baike',
+  'wiktionary',
+];
+
 const translators = ['google', 'apple', 'deepl', 'azure', 'ai'];
 
 const _notOffered = {'oxford'};
 
+/// MoeDict needs iOS to turn words into traditional characters.
+const _onlyOnIOS = {'apple', 'moedict'};
+
 /// Whether [id] (a dictionary or translator) works on this device.
 bool availableHere(String id) =>
-    !_notOffered.contains(id) && (id != 'apple' || onIOS);
+    !_notOffered.contains(id) && (!_onlyOnIOS.contains(id) || onIOS);
 
 /// Strips the punctuation around [text].
 String lookupTerm(String text) => text.trim().replaceAll(
@@ -160,10 +175,15 @@ String? fallbackTranslator(String failed, BookReaderOptions o) {
 String? fallbackDictionary(String failed) =>
     failed == 'youdao' ? null : 'youdao';
 
-/// The dictionary that answers for [word]: [chosen] for English, else the
-/// iOS dictionaries or Wiktionary (see [lookUpEntry]).
-String dictionaryUsed(String chosen, String lang, String word) =>
-    isEnglish(lang, word) ? chosen : (onIOS ? 'apple' : 'wiktionary');
+/// The dictionary chosen for [word] in a book in [lang]: one for English and
+/// one for Chinese. Null for another language, whose words the iOS
+/// dictionaries and Wiktionary answer for.
+String? dictionaryFor(BookReaderOptions o, String lang, String word) =>
+    isEnglish(lang, word)
+    ? o.dictionary
+    : isChinese(lang, word)
+    ? o.dictionaryZh
+    : null;
 
 /// The offline dictionary is chosen but isn't on this device.
 class OfflineMissing implements Exception {
@@ -193,8 +213,20 @@ Future<List<String>> _basesOf(String word) async {
 
 final _apple = <String, Future<WordEntry?>>{};
 
-/// [word]'s entries in the dictionaries downloaded on this iPhone.
-Future<WordEntry?> appleEntry(String word) => _apple[word] ??=
+/// [word]'s entries in the dictionaries turned on on this iPhone that are
+/// written in [language], the word's, or in the reader's.
+Future<WordEntry?> appleEntry(
+  String word,
+  String language,
+  BookReaderOptions o,
+) async => appleEntryIn(await _appleEntries(word), {
+  language,
+  o.translateTo.isEmpty
+      ? PlatformDispatcher.instance.locale.languageCode
+      : baseLanguage(o.translateTo),
+});
+
+Future<WordEntry?> _appleEntries(String word) => _apple[word] ??=
     () async {
       final r = await lookupChannel<List<Object?>>(
         'definitions',
@@ -216,9 +248,10 @@ Future<bool> appleDefinitionsInCard() async =>
 
 /// [word]'s entry for a book in [lang] from [dictionary] (the chosen one by
 /// default). When it can't be reached, the offline dictionary answers if it
-/// is downloaded, then the iOS dictionaries. A word in another language
-/// than English: the iOS dictionaries, then Wiktionary. A possessive the
-/// dictionary has no entry for shows its word's, marked as possessive.
+/// is downloaded, then the iOS dictionaries. A Chinese word: the first of
+/// [chineseDictionaries] that has it. One in another language: the iOS
+/// dictionaries, then Wiktionary. A possessive the dictionary has no entry
+/// for shows its word's, marked as possessive.
 Future<WordEntry?> lookUpEntry(
   String word,
   String lang,
@@ -243,8 +276,9 @@ Future<WordEntry?> _entry(
   BookReaderOptions o,
   String? dictionary,
 ) async {
-  final chosen = dictionary ?? o.dictionary;
-  if (!isEnglish(lang, word)) return _otherLanguage(word, lang);
+  final chosen = dictionary ?? dictionaryFor(o, lang, word);
+  if (chosen == null) return _otherLanguage(word, bookLanguage(lang), o);
+  if (!isEnglish(lang, word)) return _chinese(word, lang, o, chosen);
   final offline = await OfflineDictionaryFiles.instance.dictionary;
   if (chosen == 'offline') {
     if (offline == null) throw const OfflineMissing();
@@ -254,7 +288,7 @@ Future<WordEntry?> _entry(
     chosen,
     () => switch (chosen) {
       'youdao' => youdao(word).timeout(const Duration(seconds: 8)),
-      'apple' => appleEntry(word),
+      'apple' => appleEntry(word, 'en', o),
       _ => webEntry(
         chosen,
         word,
@@ -263,20 +297,79 @@ Future<WordEntry?> _entry(
     },
     [
       if (offline != null) () => _offline(offline, word),
-      if (chosen != 'apple' && onIOS) () => appleEntry(word),
+      if (chosen != 'apple' && onIOS) () => appleEntry(word, 'en', o),
     ],
   );
 }
 
-Future<WordEntry?> _otherLanguage(String word, String lang) async {
-  if (onIOS) {
-    final apple = await appleEntry(word)
+/// [text] in traditional or simplified characters, where iOS can tell.
+Future<String> _inScript(String text, {required bool traditional}) async =>
+    await lookupChannel<String>('script', {
+      'text': text,
+      'to': traditional ? 'Hant' : 'Hans',
+    }) ??
+    text;
+
+/// A Chinese [word]'s entry in [chosen], or in the first of the others that
+/// has it; on this device first when [chosen] can't be reached.
+Future<WordEntry?> _chinese(
+  String word,
+  String lang,
+  BookReaderOptions o,
+  String chosen,
+) async {
+  Future<WordEntry?> entryIn(String id) => switch (id) {
+    'apple' => appleEntry(word, 'zh', o),
+    'moedict' => moedict(
+      word,
+      _inScript,
+      traditional: RegExp('hant|tw|hk', caseSensitive: false).hasMatch(lang),
+    ),
+    'wiktionary' => _wiktionary(word, 'zh'),
+    _ => youdaoChinese(word).then((entries) => entries[id]),
+  }.timeout(const Duration(seconds: 8));
+
+  (Object, StackTrace)? failure;
+  try {
+    final entry = await entryIn(chosen);
+    if (entry != null) return entry;
+  } catch (e, st) {
+    failure = (e, st);
+  }
+  for (final id in [if (failure != null) 'apple', ...chineseDictionaries]) {
+    if (id == chosen || !availableHere(id)) continue;
+    final entry = await entryIn(id)
         .then<WordEntry?>((e) => e, onError: (Object _) => null);
+    if (entry == null) continue;
+    return failure == null ? entry : entry.copyWith(instead: chosen);
+  }
+  if (failure case (final e, final st)) Error.throwWithStackTrace(e, st);
+  return null;
+}
+
+Future<WordEntry?> _otherLanguage(
+  String word,
+  String language,
+  BookReaderOptions o,
+) async {
+  if (onIOS) {
+    final apple = await appleEntry(
+      word,
+      language,
+      o,
+    ).then<WordEntry?>((e) => e, onError: (Object _) => null);
     if (apple != null) return apple;
   }
-  final d = await define(word, lang);
+  return _wiktionary(word, language);
+}
+
+/// [word]'s senses in Wiktionary: in [language] when it has any; those of
+/// Japanese, say, for Chinese characters would mislead.
+Future<WordEntry?> _wiktionary(String word, String language) async {
+  final d = await define(word, language);
+  final own = d.senses.where((s) => s.lang == language).toList();
   final senses = [
-    for (final s in d.senses)
+    for (final s in own.isEmpty && !hasCjk(word) ? d.senses : own)
       for (final m in s.meanings.take(3))
         DictSense(shortPart(s.part), '', definition: m),
   ];
@@ -497,8 +590,10 @@ void prefetchLookup(
   unawaited(lookUpEntry(term, lang, o).then((_) {}, onError: ignore));
   // Only a free translator asks ahead: a keyed one's quota or bill is not
   // spent on a selection made to copy or highlight, and the model's request
-  // (the word with its sentence) is not this one.
+  // (the word with its sentence) is not this one. The dictionary side marks
+  // the sense a sentence uses for English alone.
   if (sentence.isNotEmpty &&
+      (o.lookupSide == 'translate' || isEnglish(lang, term)) &&
       !const {'deepl', 'azure', 'ai'}.contains(o.translator) &&
       translatorReady(o.translator, o)) {
     unawaited(

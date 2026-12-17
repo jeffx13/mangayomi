@@ -162,6 +162,7 @@ class BookReaderOptions {
       ''; // for text already in that one; empty: the device's
   List<String> recentTranslateTo = []; // the last few chosen
   String dictionary = 'youdao'; // an id in lookup_sources.dart
+  String dictionaryZh = 'guifan'; // the one for Chinese words
   String translator = 'google'; // google, apple, deepl, azure or ai
   String accent = 'uk'; // the pronunciation shown and played: uk or us
   String lookupSide =
@@ -233,6 +234,7 @@ class BookReaderOptions {
         'wiktionary' || 'oxford' => 'youdao',
         final d => d,
       }
+      ..dictionaryZh = v('dictionaryZh', o.dictionaryZh)
       ..translator = v('translator', o.translator)
       ..accent = v('accent', o.accent)
       ..lookupSide = v('lookupSide', o.lookupSide)
@@ -312,6 +314,7 @@ class BookReaderOptions {
     'translateSecond': translateSecond,
     'recentTranslateTo': recentTranslateTo,
     'dictionary': dictionary,
+    'dictionaryZh': dictionaryZh,
     'translator': translator,
     'accent': accent,
     'lookupSide': lookupSide,
@@ -449,6 +452,7 @@ class BookReaderOptionsNotifier extends Notifier<BookReaderOptions> {
           'translateSecond',
           'recentTranslateTo',
           'dictionary',
+          'dictionaryZh',
           'translator',
           'accent',
           'lookupSide',

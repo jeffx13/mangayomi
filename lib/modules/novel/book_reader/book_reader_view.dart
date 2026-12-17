@@ -856,9 +856,8 @@ class BookReaderState extends ConsumerState<BookReaderView>
         );
         if (lookup.term.isEmpty) return null;
         // The dictionary side, with iOS Dictionary chosen, may be Apple's.
-        final side =
-            lookup.side ?? ref.read(bookReaderOptionsProvider).lookupSide;
-        if (side == 'dictionary' && await appleDictionaryFirst(ref, lookup)) {
+        if (ref.read(bookReaderOptionsProvider).lookupSide == 'dictionary' &&
+            await appleDictionaryFirst(ref, lookup)) {
           if (seq == _lookupSeq && mounted) {
             _showLookup(null);
             unawaited(_call('endLookup'));

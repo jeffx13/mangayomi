@@ -20,6 +20,7 @@ import 'package:mangayomi/modules/novel/tts/novel_tts_service.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/repositories/vocabulary_repository.dart';
 import 'package:shiori/shiori.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 /// What the page asked to look up, and where it was selected.
 class BookLookup {
@@ -31,10 +32,7 @@ class BookLookup {
        lang = '${m['lang'] ?? ''}',
        sentence = '${m['context'] ?? ''}',
        sentenceAt = (m['contextAt'] as num?)?.toInt(),
-       side = switch (m['side']) {
-         'dictionary' || 'translate' => m['side'] as String,
-         _ => null,
-       },
+       words = [...?(m['words'] as List?)?.whereType<String>()],
        lower = m['lower'] == true,
        top = (m['top'] as num?)?.toDouble(),
        bottom = (m['bottom'] as num?)?.toDouble(),
@@ -56,9 +54,8 @@ class BookLookup {
   /// Where [text] starts in [sentence], when the page said.
   final int? sentenceAt;
 
-  /// The side the menu asked for (Look up or Translate); null for a
-  /// long-pressed word, which opens the side used last.
-  final String? side;
+  /// The words in [text], where no spaces say.
+  final List<String> words;
 
   /// Whether the selection is in the lower half of the screen, which puts
   /// the card at the top.
@@ -89,8 +86,9 @@ class BookLookup {
 /// chosen, iOS won't let the card show its entries, and it has the word.
 /// Opening it is the caller's, which knows whether the lookup is current.
 Future<bool> appleDictionaryFirst(WidgetRef ref, BookLookup lookup) async {
+  final o = ref.read(bookReaderOptionsProvider);
   if (!onIOS ||
-      ref.read(bookReaderOptionsProvider).dictionary != 'apple' ||
+      dictionaryFor(o, lookup.lang, lookup.term) != 'apple' ||
       !lookupIsShort(lookup.text) ||
       await appleDefinitionsInCard()) {
     return false;
@@ -134,13 +132,18 @@ class _Answers {
   final BookReaderOptions o;
   final String translator;
 
-  /// The dictionary asked: the chosen one, or the one tried instead.
-  final String dictionary;
+  /// The dictionary asked: the chosen one, or the one tried instead; null for
+  /// a word in a language without a choice.
+  final String? dictionary;
 
   late final bool short = lookupIsShort(term);
 
-  /// Whether another dictionary than the chosen one answers for the term.
-  late final bool otherLanguage = short && !isEnglish(lang, term);
+  /// The term's own language, which a book's label may not be.
+  late final String language = isEnglish(lang, term)
+      ? 'en'
+      : isChinese(lang, term) && bookLanguage(lang) != 'zh'
+      ? 'zh'
+      : lang;
 
   late final Future<WordEntry?> entry = short
       ? lookUpEntry(term, lang, o, dictionary: dictionary)
@@ -299,14 +302,14 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
   @override
   void initState() {
     super.initState();
-    _side =
-        widget.lookup.side ?? ref.read(bookReaderOptionsProvider).lookupSide;
+    _side = _o.lookupSide;
     _start(widget.lookup.term);
     // A source or language changed in Settings, or picked in the card.
     ref.listenManual(
       bookReaderOptionsProvider.select(
         (o) => (
           o.dictionary,
+          o.dictionaryZh,
           o.translator,
           translateTarget(o),
           o.translateSecond,
@@ -342,11 +345,10 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
     }
     if (l.text != was.text ||
         l.sentence != was.sentence ||
-        l.book.cfi != was.book.cfi ||
-        l.side != was.side) {
+        l.book.cfi != was.book.cfi) {
       _back.clear();
       _translator = _dictionary = null;
-      _side = l.side ?? ref.read(bookReaderOptionsProvider).lookupSide;
+      _side = _o.lookupSide;
       _start(l.term);
     }
     _place = true;
@@ -385,7 +387,7 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
       target: translateTarget(o),
       o: o,
       translator: _translator ?? o.translator,
-      dictionary: _dictionary ?? o.dictionary,
+      dictionary: _dictionary ?? dictionaryFor(o, lang, term),
       onSecond: () {
         if (mounted && gen == _gen) setState(() {});
       },
@@ -393,16 +395,16 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
     if (!a.short) _side = 'translate';
     final us = o.accent == 'us';
     _sound = a.short
-        ? a.entry
-              .then((e) => e?.phonetic(us: us), onError: (Object _) => null)
-              .then(
-                (ipa) async => ipa != null
-                    ? '/$ipa/'
-                    : await lookupChannel<String>('readings', {
-                        'text': term,
-                        'lang': lang,
-                      }).then((r) => r, onError: (Object _) => null),
-              )
+        ? a.entry.then<WordEntry?>((e) => e, onError: (Object _) => null).then((
+            e,
+          ) async {
+            if (e != null && e.reading.isNotEmpty) return e.reading;
+            if (e?.phonetic(us: us) case final ipa?) return '/$ipa/';
+            return lookupChannel<String>('readings', {
+              'text': term,
+              'lang': lang,
+            }).then((r) => r, onError: (Object _) => null);
+          })
         : Future.value();
     _saved = fromBook ? vocabularyRepository.find(term, l.sentence) : null;
     _known = false;
@@ -524,6 +526,7 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
       if (entry != null && entry.sections.isNotEmpty) {
         return appleMeaning(entry);
       }
+      if (entry?.blurb case final blurb?) return blurb;
       // No entry: the word's translation, as for a name.
       return a.word.then((t) => t.text);
     }
@@ -571,7 +574,7 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
     final (a, l, view, sound, gen) = (_a, widget.lookup, _view, _sound, _gen);
     final draft = VocabularyWord(
       word: a.term,
-      lang: l.lang,
+      lang: a.language,
       meaning: '',
       sentence: l.sentence,
       bookTitle: l.book.title,
@@ -617,12 +620,18 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
     final url = entry?.audio(us: _o.accent == 'us');
     await voice.speakWord(
       a.term,
-      widget.lookup.lang,
+      a.language,
       recording: url == null
           ? null
           : () async => await lookupChannel<bool>('play', url) == true,
     );
   }
+
+  /// Searches the word on Google, in the browser.
+  Future<void> _google() => launchUrl(
+    Uri.https('www.google.com', '/search', {'q': _a.term}),
+    mode: LaunchMode.externalApplication,
+  );
 
   /// Moves this card to the other edge; the next card opens where Settings
   /// says.
@@ -938,24 +947,34 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
     );
   }
 
+  /// The dictionary asked, or the first of those for a language without a
+  /// choice.
+  String get _asked => _a.dictionary ?? (onIOS ? 'apple' : 'wiktionary');
+
   Widget _dictionarySide(BuildContext context) {
     final o = _o;
+    final l = widget.lookup;
+    final english = isEnglish(_a.lang, _a.term);
     return LookupDictionaryView(
       term: _a.term,
+      parts: {
+        if (_a.term == l.term) ...l.words.where((w) => w != l.term),
+        ...partsToLookUp(_a.term),
+      }.take(10).toList(),
       view: _view,
       lateMatch: _lateMatch,
       phrase: _a.phrase,
       translation: () => _a.word,
-      dictionary: _a.otherLanguage
-          ? dictionaryUsed(_a.dictionary, _a.lang, _a.term)
-          : _a.dictionary,
-      fallback: _a.otherLanguage ? null : fallbackDictionary(_a.dictionary),
+      dictionary: _asked,
+      askedAll: !english,
+      fallback: english ? fallbackDictionary(_asked) : null,
       dictionaryName: (id) => dictionaryLabel(context, id),
       translatorName: translatorLabel(context, _a.translator, o),
       expanded: _expanded,
       withSentence: _a.sentence.isNotEmpty,
       scroll: _scroll,
-      footer: ({bool more = false}) => _footer(context, more: more),
+      footer: ({bool more = false, String? source}) =>
+          _footer(context, more: more, source: source),
       onLookUp: _open,
       onRetry: _retry,
       onTry: (id) => setState(() {
@@ -1231,9 +1250,10 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
     ),
   );
 
-  /// Where the answer comes from (a tap picks another, which sticks), the
-  /// language, More, and the card's other edge.
-  Widget _footer(BuildContext context, {bool more = false}) {
+  /// Where the answer comes from, [source] when a dictionary has given it (a
+  /// tap picks another, which sticks), then a search on Google, or the language
+  /// translated into, More, and the card's other edge.
+  Widget _footer(BuildContext context, {bool more = false, String? source}) {
     final l10n = context.l10n;
     final o = _o;
     final dictionary = _side == 'dictionary' && _a.short;
@@ -1247,21 +1267,25 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
       child: Row(
         children: [
           Expanded(
-            // The source's name takes the room it needs; the language
-            // button keeps at least what shows its arrow and a word.
+            // The source's name takes the room it needs; the button after it
+            // keeps at least what shows its sign and a word.
             child: LayoutBuilder(
               builder: (context, box) => Row(
                 children: [
                   ConstrainedBox(
                     constraints: BoxConstraints(
-                      maxWidth: math.max(0, box.maxWidth - 72),
+                      maxWidth: math.max(0, box.maxWidth - 84),
                     ),
                     child: TextButton(
                       style: small,
-                      onPressed: dictionary && _a.otherLanguage
+                      onPressed: dictionary && _a.dictionary == null
                           ? null
                           : () => dictionary
-                                ? pickDictionary(context, ref)
+                                ? pickDictionary(
+                                    context,
+                                    ref,
+                                    chinese: !isEnglish(_a.lang, _a.term),
+                                  )
                                 : pickTranslator(context, ref),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -1271,11 +1295,7 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
                               dictionary
                                   ? dictionaryLabel(
                                       context,
-                                      dictionaryUsed(
-                                        _a.dictionary,
-                                        _a.lang,
-                                        _a.term,
-                                      ),
+                                      source ?? _asked,
                                       short: true,
                                     )
                                   : translatorLabel(context, _a.translator, o),
@@ -1289,18 +1309,35 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
                     ),
                   ),
                   Flexible(
-                    child: TextButton(
-                      style: small,
-                      // The language it shows, the first or the second.
-                      onPressed: () => _pickLanguage(
-                        second: _a.target != translateTarget(o),
-                      ),
-                      child: Text(
-                        '→ ${languageName(_a.target)}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
+                    child: dictionary
+                        ? Tooltip(
+                            message: l10n.book_lookup_google,
+                            child: TextButton.icon(
+                              style: small,
+                              icon: const Icon(
+                                Symbols.search_rounded,
+                                size: 18,
+                              ),
+                              label: const Text(
+                                'Google',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              onPressed: _google,
+                            ),
+                          )
+                        : TextButton(
+                            style: small,
+                            // The language it shows, the first or the second.
+                            onPressed: () => _pickLanguage(
+                              second: _a.target != translateTarget(o),
+                            ),
+                            child: Text(
+                              '→ ${languageName(_a.target)}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
                   ),
                 ],
               ),

@@ -5806,6 +5806,11 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String book_lookup_no_entry(String word) {
+    return '所有词典中都没有“$word”。';
+  }
+
+  @override
   String book_lookup_no_entry_in(String word, String dictionary) {
     return '$dictionary中没有“$word”。';
   }
@@ -5920,7 +5925,34 @@ class AppLocalizationsZh extends AppLocalizations {
   String get book_dictionary_about_vocabulary => '先用一段话讲解单词，再列出义项';
 
   @override
-  String get book_dictionary_about_apple => '此 iPhone 上已下载的词典';
+  String get book_dictionary_en => '英文词典';
+
+  @override
+  String get book_dictionary_zh => '中文词典';
+
+  @override
+  String get book_dictionaries_note_zh => '所选词典没有的词，会从上到下查其他词典。';
+
+  @override
+  String get book_dictionary_about_apple => '此 iPhone“设置 > 通用 > 词典”中已打开的词典';
+
+  @override
+  String get book_dictionary_about_guifan => '中文释义和例句，附英文';
+
+  @override
+  String get book_dictionary_about_moedict => '台湾教育部辞典：也收古语词，附古籍引文';
+
+  @override
+  String get book_dictionary_about_hanying => '中文词的英文释义和例句';
+
+  @override
+  String get book_dictionary_about_baike => '百度的百科全书：人物、地名和事件';
+
+  @override
+  String get book_dictionary_about_wiktionary => '英文释义';
+
+  @override
+  String get book_lookup_google => '用 Google 搜索';
 
   @override
   String get book_translator_apple => 'Apple 翻译';

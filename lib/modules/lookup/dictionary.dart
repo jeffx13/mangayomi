@@ -55,6 +55,7 @@ class WordEntry {
     this.form = '',
     this.uk,
     this.us,
+    this.reading = '',
     this.senses = const [],
     this.english = const [],
     this.audioUk,
@@ -71,6 +72,9 @@ class WordEntry {
 
   /// The British and American IPA, without slashes.
   final String? uk, us;
+
+  /// A Chinese word's pinyin.
+  final String reading;
   final List<DictSense> senses;
   final List<String> english;
 
@@ -112,6 +116,7 @@ class WordEntry {
     form: form ?? this.form,
     uk: uk,
     us: us,
+    reading: reading,
     senses: senses,
     english: english,
     audioUk: audioUk,
@@ -624,6 +629,43 @@ bool isEnglish(String lang, String word) {
   final latin = RegExp(r"^[A-Za-zÀ-ɏ][A-Za-zÀ-ɏ '’\-]*$").hasMatch(word.trim());
   if (base.isEmpty || const {'zh', 'ja', 'ko'}.contains(base)) return latin;
   return base == 'en' && !hasCjk(word);
+}
+
+final _kana = RegExp(
+  r'[\p{Script=Hiragana}\p{Script=Katakana}]',
+  unicode: true,
+);
+final _hangul = RegExp(r'\p{Script=Hangul}', unicode: true);
+
+/// Whether [word] in a book in [lang] is Chinese: it has Chinese characters
+/// and the book isn't Japanese or Korean. Books often mislabel, so any other
+/// label is taken for a wrong one.
+bool isChinese(String lang, String word) =>
+    !const {'ja', 'ko'}.contains(bookLanguage(lang)) &&
+    _han.hasMatch(word) &&
+    !_kana.hasMatch(word) &&
+    !_hangul.hasMatch(word);
+
+/// [entry] without the iOS dictionaries written in Japanese, Korean or
+/// Chinese, unless that is among [languages]: iOS asks every dictionary turned
+/// on in its Settings, so a Japanese one answers for Chinese characters too.
+/// Null when none is left.
+WordEntry? appleEntryIn(WordEntry? entry, Set<String> languages) {
+  if (entry == null) return null;
+  final sections = entry.sections.where((s) {
+    final text = s.runs.map((r) => r.text).join();
+    final written = _kana.hasMatch(text)
+        ? 'ja'
+        : _hangul.hasMatch(text)
+        ? 'ko'
+        : _han.hasMatch(text)
+        ? 'zh'
+        : null;
+    return written == null || languages.contains(written);
+  }).toList();
+  return sections.isEmpty
+      ? null
+      : WordEntry(word: entry.word, source: entry.source, sections: sections);
 }
 
 /// The iOS dictionaries' entries for [word] as AppDelegate.swift sends

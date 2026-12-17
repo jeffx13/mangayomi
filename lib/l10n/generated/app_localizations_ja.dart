@@ -5874,6 +5874,11 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String book_lookup_no_entry(String word) {
+    return '「$word」はどの辞書にもありません。';
+  }
+
+  @override
   String book_lookup_no_entry_in(String word, String dictionary) {
     return '$dictionaryに「$word」は載っていません。';
   }
@@ -5988,7 +5993,34 @@ class AppLocalizationsJa extends AppLocalizations {
   String get book_dictionary_about_vocabulary => '単語についての読みやすい解説と語義';
 
   @override
-  String get book_dictionary_about_apple => 'この iPhone にダウンロードされた辞書';
+  String get book_dictionary_en => '英語の辞書';
+
+  @override
+  String get book_dictionary_zh => '中国語の辞書';
+
+  @override
+  String get book_dictionaries_note_zh => '選んだ辞書にない語は、ほかの辞書を上から順に調べます。';
+
+  @override
+  String get book_dictionary_about_apple => 'この iPhone の「設定」>「一般」>「辞書」でオンにした辞書';
+
+  @override
+  String get book_dictionary_about_guifan => '中国語の語釈と用例、英語付き';
+
+  @override
+  String get book_dictionary_about_moedict => '台湾教育部の辞書。古い言葉も引用例付き';
+
+  @override
+  String get book_dictionary_about_hanying => '中国語の語の英訳と用例';
+
+  @override
+  String get book_dictionary_about_baike => '百度の百科事典。人物、地名、出来事';
+
+  @override
+  String get book_dictionary_about_wiktionary => '英語の語釈';
+
+  @override
+  String get book_lookup_google => 'Google で検索';
 
   @override
   String get book_translator_apple => 'Apple 翻訳';

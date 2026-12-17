@@ -180,3 +180,136 @@ Uint8List pack(List<List<String>> records) {
         ..add(data.takeBytes()))
       .takeBytes();
 }
+
+/// Youdao's answers for Chinese words, cut down.
+final touKao = <String, dynamic>{
+  'newhh': {
+    'dataList': [
+      {
+        'pinyin': 'tóukào',
+        'cat': '动词',
+        'sense': [
+          {
+            'def': ['投奔依靠'],
+            'examples': ['<self>投靠</self>亲戚。'],
+            'cat': '动词',
+          },
+        ],
+        'word': '投靠',
+      },
+    ],
+  },
+  'wuguanghua': {
+    'dataList': [
+      {
+        'trs': [
+          {
+            'tr': {'en': 'go and seek refuge with sb.', 'cn': '前去依靠别人'},
+            'sents': [
+              {
+                'en': "go and seek refuge with a friend of one's father's",
+                'cn': '投靠父亲的一个朋友',
+              },
+            ],
+          },
+          {
+            'tr': {'en': 'give oneself up to; surrender to'},
+          },
+        ],
+      },
+    ],
+  },
+  'simple': {
+    'word': [
+      {'phone': 'tóu kào'},
+    ],
+  },
+};
+
+/// A character with two readings, one of its senses split in two.
+final zhong = <String, dynamic>{
+  'newhh': {
+    'dataList': [
+      {
+        'pinyin': 'chónɡ',
+        'sense': [
+          {
+            'def': ['重叠；重复'],
+            'cat': '动词',
+            'subsense': [
+              {
+                'def': ['层'],
+                'examples': ['万<self>重</self>山'],
+              },
+            ],
+          },
+        ],
+      },
+      {
+        'pinyin': 'zhòng',
+        'sense': [
+          {
+            'def': ['重要'],
+            'cat': '形容词',
+            'style': '文',
+          },
+        ],
+      },
+    ],
+  },
+};
+
+/// A word only the short Chinese-English list and the encyclopedia have.
+final tShirt = <String, dynamic>{
+  'ce': {
+    'word': [
+      {
+        'trs': [
+          {
+            'tr': [
+              {
+                'l': {
+                  'i': [
+                    '',
+                    {'#text': 'T-shirt', '@action': 'link'},
+                  ],
+                },
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  'baike': {
+    'summarys': [
+      {'summary': 'T恤衫是T-shirt的音译名。 ', 'key': 'T恤'},
+    ],
+  },
+  'simple': {
+    'word': [
+      {'phone': ''},
+    ],
+  },
+};
+
+/// MoeDict's answer for 東廠, cut down.
+final dongChang = <String, dynamic>{
+  'h': [
+    {
+      'b': 'ㄉㄨㄥ ㄔㄤˇ',
+      'd': [
+        {
+          'f': '`明朝~`時~，`專~`由~`宦官~`掌理~`事務~`的~`特務~`機關~。',
+          'q': ['《`明史~》：「`東廠~`之~`設~。」'],
+          'type': '`名~',
+        },
+      ],
+      'p': 'dōng chǎng',
+    },
+  ],
+  't': '`東~`廠~',
+  'translation': {
+    'English': ['Eastern Depot'],
+  },
+};

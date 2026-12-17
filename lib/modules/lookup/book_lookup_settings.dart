@@ -228,6 +228,10 @@ String dictionaryLabel(BuildContext context, String id, {bool short = false}) =>
       'google' => 'Google',
       'vocabulary' => 'Vocabulary.com',
       'apple' => context.l10n.book_ios_dictionary,
+      'guifan' => short ? '规范词典' : '现代汉语规范词典',
+      'moedict' => '國語辭典',
+      'hanying' => '汉英大辞典',
+      'baike' => '百度百科',
       'wiktionary' => 'Wiktionary',
       _ => id,
     };
@@ -245,6 +249,11 @@ String _dictionaryAbout(BuildContext context, String id) {
     'google' => l10n.book_dictionary_about_google,
     'vocabulary' => l10n.book_dictionary_about_vocabulary,
     'apple' => l10n.book_dictionary_about_apple,
+    'guifan' => l10n.book_dictionary_about_guifan,
+    'moedict' => l10n.book_dictionary_about_moedict,
+    'hanying' => l10n.book_dictionary_about_hanying,
+    'baike' => l10n.book_dictionary_about_baike,
+    'wiktionary' => l10n.book_dictionary_about_wiktionary,
     _ => '',
   };
 }
@@ -288,9 +297,13 @@ Future<void> _sheet(BuildContext context, Widget child) =>
       builder: (_) => child,
     );
 
-/// Picks the dictionary, which the card uses from then on.
-Future<void> pickDictionary(BuildContext context, WidgetRef ref) =>
-    _sheet(context, const _DictionarySheet());
+/// Picks the dictionary for English words or for [chinese] ones, which the
+/// card uses from then on.
+Future<void> pickDictionary(
+  BuildContext context,
+  WidgetRef ref, {
+  bool chinese = false,
+}) => _sheet(context, _DictionarySheet(chinese: chinese));
 
 /// Picks the translator, with the key a keyed one needs.
 Future<void> pickTranslator(BuildContext context, WidgetRef ref) async {
@@ -333,16 +346,18 @@ Widget _choice(
 );
 
 class _DictionarySheet extends ConsumerWidget {
-  const _DictionarySheet();
+  const _DictionarySheet({required this.chinese});
+  final bool chinese;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final o = ref.watch(bookReaderOptionsProvider);
     final l10n = context.l10n;
+    final chosen = chinese ? o.dictionaryZh : o.dictionary;
     void pick(String id) {
       ref
           .read(bookReaderOptionsProvider.notifier)
-          .set((x) => x.dictionary = id);
+          .set((x) => chinese ? x.dictionaryZh = id : x.dictionary = id);
       Navigator.pop(context);
     }
 
@@ -350,26 +365,34 @@ class _DictionarySheet extends ConsumerWidget {
       context,
       title: dictionaryLabel(context, id),
       about: _dictionaryAbout(context, id),
-      selected: o.dictionary == id,
+      selected: chosen == id,
       onTap: () => pick(id),
       trailing: id == 'offline'
-          ? _OfflineDictionaryTile(selected: o.dictionary == id)
+          ? _OfflineDictionaryTile(selected: chosen == id)
           : null,
     );
 
     return ListView(
       shrinkWrap: true,
       children: [
-        _heading(context, l10n.book_dictionaries_bilingual),
-        for (final id in bilingualDictionaries)
-          if (availableHere(id)) item(id),
-        _heading(context, l10n.book_dictionaries_english),
-        for (final id in englishDictionaries)
-          if (availableHere(id)) item(id),
+        if (chinese) ...[
+          _heading(context, l10n.book_dictionary_zh),
+          for (final id in chineseDictionaries)
+            if (availableHere(id)) item(id),
+        ] else ...[
+          _heading(context, l10n.book_dictionaries_bilingual),
+          for (final id in bilingualDictionaries)
+            if (availableHere(id)) item(id),
+          _heading(context, l10n.book_dictionaries_english),
+          for (final id in englishDictionaries)
+            if (availableHere(id)) item(id),
+        ],
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
           child: Text(
-            l10n.book_dictionaries_note,
+            chinese
+                ? l10n.book_dictionaries_note_zh
+                : l10n.book_dictionaries_note,
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
@@ -601,9 +624,15 @@ class LookupSettings extends ConsumerWidget {
       children: [
         ListTile(
           dense: true,
-          title: Text(l10n.book_dictionary),
+          title: Text(l10n.book_dictionary_en),
           trailing: value(dictionaryLabel(context, o.dictionary)),
           onTap: () => pickDictionary(context, ref),
+        ),
+        ListTile(
+          dense: true,
+          title: Text(l10n.book_dictionary_zh),
+          trailing: value(dictionaryLabel(context, o.dictionaryZh)),
+          onTap: () => pickDictionary(context, ref, chinese: true),
         ),
         ListTile(
           dense: true,

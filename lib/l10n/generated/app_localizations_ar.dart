@@ -6045,6 +6045,11 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String book_lookup_no_entry(String word) {
+    return 'None of the dictionaries has “$word”.';
+  }
+
+  @override
   String book_lookup_no_entry_in(String word, String dictionary) {
     return 'No entry for “$word” in $dictionary.';
   }
@@ -6169,8 +6174,40 @@ class AppLocalizationsAr extends AppLocalizations {
       'A friendly paragraph about the word, then its senses';
 
   @override
+  String get book_dictionary_en => 'Dictionary for English';
+
+  @override
+  String get book_dictionary_zh => 'Dictionary for Chinese';
+
+  @override
+  String get book_dictionaries_note_zh =>
+      'A word the dictionary doesn\'t have is looked up in the others, from the top.';
+
+  @override
   String get book_dictionary_about_apple =>
-      'The dictionaries downloaded on this iPhone';
+      'The dictionaries turned on in this iPhone\'s Settings, under General, Dictionary';
+
+  @override
+  String get book_dictionary_about_guifan =>
+      'Definitions in Chinese with examples, and the English';
+
+  @override
+  String get book_dictionary_about_moedict =>
+      'Taiwan\'s Ministry of Education: older words too, with quotations';
+
+  @override
+  String get book_dictionary_about_hanying =>
+      'Chinese words in English, with examples';
+
+  @override
+  String get book_dictionary_about_baike =>
+      'Baidu\'s encyclopedia: people, places and events';
+
+  @override
+  String get book_dictionary_about_wiktionary => 'Definitions in English';
+
+  @override
+  String get book_lookup_google => 'Search on Google';
 
   @override
   String get book_translator_apple => 'Apple Translate';

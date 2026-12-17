@@ -5901,6 +5901,11 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String book_lookup_no_entry(String word) {
+    return '어떤 사전에도 “$word”이(가) 없습니다.';
+  }
+
+  @override
   String book_lookup_no_entry_in(String word, String dictionary) {
     return '$dictionary에 “$word” 항목이 없습니다.';
   }
@@ -6015,7 +6020,34 @@ class AppLocalizationsKo extends AppLocalizations {
   String get book_dictionary_about_vocabulary => '단어에 대한 친절한 설명과 뜻';
 
   @override
-  String get book_dictionary_about_apple => '이 iPhone에 다운로드된 사전';
+  String get book_dictionary_en => '영어 사전';
+
+  @override
+  String get book_dictionary_zh => '중국어 사전';
+
+  @override
+  String get book_dictionaries_note_zh => '선택한 사전에 없는 단어는 다른 사전에서 위에서부터 찾습니다.';
+
+  @override
+  String get book_dictionary_about_apple => '이 iPhone의 설정 > 일반 > 사전에서 켠 사전';
+
+  @override
+  String get book_dictionary_about_guifan => '중국어 뜻풀이와 예문, 영어 뜻 포함';
+
+  @override
+  String get book_dictionary_about_moedict => '대만 교육부 사전: 옛말도 인용문과 함께';
+
+  @override
+  String get book_dictionary_about_hanying => '중국어 단어의 영어 뜻과 예문';
+
+  @override
+  String get book_dictionary_about_baike => '바이두 백과사전: 인물, 장소, 사건';
+
+  @override
+  String get book_dictionary_about_wiktionary => '영어 뜻풀이';
+
+  @override
+  String get book_lookup_google => 'Google에서 검색';
 
   @override
   String get book_translator_apple => 'Apple 번역';
