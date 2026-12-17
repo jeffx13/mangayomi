@@ -129,7 +129,7 @@ class _SubtitleSectionWidgetState extends State<SubtitleSectionWidget> {
           SettingsStepperRow(
             label: context.l10n.subtitle_speed,
             controller: widget.subSpeedController,
-            suffix: 'x',
+            suffix: '×',
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             onDecrement: () => _setSpeed(_subSpeed - 0.01),
             onIncrement: () => _setSpeed(_subSpeed + 0.01),
