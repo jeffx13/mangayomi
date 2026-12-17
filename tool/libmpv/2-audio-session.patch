@@ -1,0 +1,32 @@
+--- a/audio/out/ao_audiounit.m
++++ b/audio/out/ao_audiounit.m
+@@ -115,8 +115,6 @@
+ 
+     MP_VERBOSE(ao, "max channels: %ld, requested: %d\n", maxChannels, (int)ao->channels.num);
+ 
+-    [instance setCategory:AVAudioSessionCategoryPlayback error:nil];
+-    [instance setMode:AVAudioSessionModeMoviePlayback error:nil];
+     [instance setActive:YES error:nil];
+     [instance setPreferredOutputNumberOfChannels:prefChannels error:nil];
+ 
+@@ -217,6 +215,8 @@
+     struct priv *p = ao->priv;
+     AVAudioSession *instance = AVAudioSession.sharedInstance;
+ 
++    // A call or another app's sound ends the session.
++    [instance setActive:YES error:nil];
+     p->device_latency = [instance outputLatency];
+ 
+     OSStatus err = AudioOutputUnitStart(p->audio_unit);
+@@ -229,11 +229,6 @@
+     AudioOutputUnitStop(p->audio_unit);
+     AudioUnitUninitialize(p->audio_unit);
+     AudioComponentInstanceDispose(p->audio_unit);
+-
+-    [AVAudioSession.sharedInstance
+-        setActive:NO
+-        withOptions:AVAudioSessionSetActiveOptionNotifyOthersOnDeactivation
+-        error:nil];
+ }
+ 
+ static int init(struct ao *ao)

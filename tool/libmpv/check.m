@@ -2,6 +2,7 @@
 // the GPU, on the CPU while the app is away, and on the GPU again, and with a
 // decoder that goes missing. Run in the iOS simulator by check.sh, which makes
 // the clips: each frame has its number in black and white blocks along its top.
+#import <AVFoundation/AVFoundation.h>
 #import <Foundation/Foundation.h>
 #import <OpenGLES/EAGL.h>
 #import <OpenGLES/ES3/gl.h>
@@ -206,6 +207,29 @@ static void lose_the_decoder(NSString *file) {
   check(t.lost <= 2 && !t.back && decoded_by(@"videotoolbox"), @"until there is one again");
 }
 
+// The audio session is the app's: a player that opens its sound and closes
+// leaves it as it was.
+static void leave_the_session(NSString *file) {
+  AVAudioSession *session = AVAudioSession.sharedInstance;
+  [session setCategory:AVAudioSessionCategoryAmbient error:nil];
+  NSString *before = [session.category stringByAppendingString:session.mode];
+  mpv_handle *player = mpv_create();
+  must(mpv_set_option_string(player, "ao", "audiounit,null"), "ao");
+  must(mpv_set_option_string(player, "vid", "no"), "vid");
+  must(mpv_initialize(player), "mpv");
+  const char *args[] = {"loadfile", file.fileSystemRepresentation, NULL};
+  must(mpv_command(player, args), "loadfile");
+  for (double end = now() + 10; now() < end;)
+    if (mpv_wait_event(player, 1)->event_id == MPV_EVENT_PLAYBACK_RESTART) break;
+  char *ao = mpv_get_property_string(player, "current-ao");
+  NSString *playing = [session.category stringByAppendingString:session.mode];
+  mpv_terminate_destroy(player);
+  NSString *after = [session.category stringByAppendingString:session.mode];
+  check([playing isEqual:before] && [after isEqual:before],
+        [NSString stringWithFormat:@"the audio session stays the app's (%s: %@, %@, %@)", ao, before, playing, after]);
+  mpv_free(ao);
+}
+
 int main(int argc, char **argv) {
   @autoreleasepool {
     setvbuf(stdout, NULL, _IOLBF, 0);
@@ -286,6 +310,8 @@ int main(int argc, char **argv) {
     mpv_render_context_free(ctx);
     mpv_terminate_destroy(mpv);
     check(true, @"closes while away");
+
+    leave_the_session(a);
   }
   printf("%s\n", failures ? "FAILED" : "all ok");
   return failures ? 1 : 0;

@@ -2,7 +2,8 @@
 # Builds mpv for iPhones with the patches beside this script and puts it in
 # place of the one in the libraries the app used before, which stay as they
 # are: FFmpeg 6.0, libass and the others, built by libmpv-darwin-build. Same
-# source, same options and the same two patches as theirs (1 and 2).
+# source, same options and the same first patch as theirs; their second makes
+# mpv mix with other apps' sound, ours leaves the audio session to the app.
 #
 #   tool/libmpv/build.sh DIR    (macOS with Xcode, meson, ninja, pkg-config)
 #

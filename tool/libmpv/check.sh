@@ -19,7 +19,7 @@ done
 rm -rf include && mkdir include && cp -R mpv/libmpv include/mpv
 compile() { xcrun --sdk iphonesimulator clang -arch arm64 -mios-simulator-version-min=15.0 -O2 -g "$@"; }
 compile -fobjc-arc -DGLES_SILENCE_DEPRECATION -Iinclude -Fsim -framework Mpv \
-  -framework Foundation -framework OpenGLES -Wl,-rpath,@executable_path/sim -o check "$here/check.m"
+  -framework Foundation -framework AVFoundation -framework OpenGLES -Wl,-rpath,@executable_path/sim -o check "$here/check.m"
 compile -dynamiclib -framework CoreFoundation -framework CoreMedia -framework VideoToolbox \
   -o lose_decoder.dylib "$here/lose_decoder.c"
 export SIMCTL_CHILD_DYLD_INSERT_LIBRARIES=$PWD/lose_decoder.dylib
