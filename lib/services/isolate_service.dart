@@ -7,9 +7,11 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:mangayomi/eval/interface.dart';
 import 'package:mangayomi/eval/lib.dart';
 import 'package:mangayomi/repositories/db.dart';
+import 'package:mangayomi/models/danmaku.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/providers/storage_provider.dart';
 import 'package:mangayomi/services/http/m_client.dart';
+import 'package:mangayomi/src/rust/frb_generated.dart';
 import 'package:mangayomi/utils/error_toast.dart';
 import 'package:mangayomi/utils/log/log.dart';
 
@@ -43,6 +45,44 @@ Future<dynamic> _callService(
     default:
       throw Exception('Unknown service type: $serviceType');
   }
+}
+
+/// A JavaScript source's comments, fetched and read in an isolate of their
+/// own: a popular episode has tens of thousands, and reading them held the
+/// app's own thread, the video's picture with it, for a second or more.
+Future<List<Danmaku>> _danmakuApart(Source source, String url) async {
+  final database = isar.directory!;
+  final (port, token, logging) = (cfPort, webviewBridgeToken, useLogger);
+  final (comments, failure, logs) = await Isolate.run(() async {
+    try {
+      await RustLib.init();
+    } catch (e) {
+      // MClient has Dart's HTTP client to fall back on.
+      Logger.add(LoggerLevel.warning, 'getDanmaku: $e');
+    }
+    isar = await StorageProvider().initDB(database);
+    cfPort = port;
+    webviewBridgeToken = token;
+    useLogger = logging;
+    var comments = const <Danmaku>[];
+    Object? failure;
+    try {
+      comments = await withExtensionService(
+        source,
+        '',
+        (service) => service.getDanmaku(url),
+      );
+    } catch (e) {
+      failure = e;
+    }
+    await isar.close();
+    return (comments, failure, Logger.logs);
+  });
+  for (final (level, line, _) in logs) {
+    Logger.add(level, line);
+  }
+  if (failure != null) throw failure;
+  return comments;
 }
 
 class _IsolateData {
@@ -280,18 +320,23 @@ class GetIsolateService {
     bool? useLogger,
   }) async {
     if (source?.sourceCodeLanguage != SourceCodeLanguage.lnreader) {
-      return withExtensionService(
-        source!,
-        proxyServer ?? '',
-        (service) async => await _callService(
-          service,
-          serviceType,
-          url: url,
-          page: page,
-          query: query,
-          filterList: filterList,
-        ) as T,
-      ).timeout(
+      final answer =
+          serviceType == 'getDanmaku' &&
+              source!.sourceCodeLanguage == SourceCodeLanguage.javascript
+          ? _danmakuApart(source, url!) as Future<T>
+          : withExtensionService(
+              source!,
+              proxyServer ?? '',
+              (service) async => await _callService(
+                service,
+                serviceType,
+                url: url,
+                page: page,
+                query: query,
+                filterList: filterList,
+              ) as T,
+            );
+      return answer.timeout(
         const Duration(seconds: 60),
         onTimeout: () => throw TimeoutException(
           'No response from ${source.name}',
