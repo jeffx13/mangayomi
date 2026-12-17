@@ -380,7 +380,7 @@ class _MangaHomeScreenState extends ConsumerState<MangaHomeScreen> {
       DisplayType.compactGrid => Symbols.view_module_rounded,
       _ => Symbols.view_list_rounded,
     };
-    return Scaffold(
+    final page = Scaffold(
       appBar: AppBar(
         title: _isSearch
             ? null
@@ -840,5 +840,6 @@ class _MangaHomeScreenState extends ConsumerState<MangaHomeScreen> {
         ],
       ),
     );
+    return scrollsByClock(_scrollController, page: page);
   }
 }

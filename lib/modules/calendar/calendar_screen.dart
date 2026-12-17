@@ -78,7 +78,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     final l10n = context.l10n;
     final data = ref.watch(getCalendarStreamProvider(itemType: itemType));
 
-    return Scaffold(
+    final page = Scaffold(
       appBar: AppBar(
         title: Text(l10n.calendar),
         actions: [
@@ -121,6 +121,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
         loading: () => const ProgressCenter(),
       ),
     );
+    return scrollsByClock(_scrollController, page: page);
   }
 
   Widget _buildContent(List<UpcomingUIModel> items, Map<DateTime, int> events) {

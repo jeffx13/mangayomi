@@ -185,7 +185,7 @@ class _MangaDetailViewState extends ConsumerState<MangaDetailView> {
         current != null && chapters.any((c) => c.id == current.id)
         ? () => _jumpTo(chapters, current)
         : null;
-    return Stack(
+    final page = Stack(
       children: [
         DetailBanner(manga: widget.manga!, offsetProvider: offetProvider),
         Scaffold(
@@ -523,6 +523,7 @@ class _MangaDetailViewState extends ConsumerState<MangaDetailView> {
         ),
       ],
     );
+    return scrollsByClock(_scrollController, page: page);
   }
 
   /// Marks [chapters] and ends the selection. Their places go with the marks,

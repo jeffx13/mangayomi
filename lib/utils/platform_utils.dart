@@ -188,3 +188,14 @@ EdgeInsets pageBottomInsets(BuildContext context) => EdgeInsets.only(
 /// [pageBottomInsets] below the last row.
 EdgeInsets pageInsets(BuildContext context) =>
     tvOverscanHorizontalInsets(context) + pageBottomInsets(context);
+
+/// [page] with [list] answering to the iPhone's clock: a tap there brings it
+/// back to its top. A Scaffold moves the primary controller alone, which a
+/// list with a controller of its own is not on; the page's other lists keep
+/// off this one.
+Widget scrollsByClock(ScrollController list, {required Widget page}) =>
+    PrimaryScrollController(
+      controller: list,
+      automaticallyInheritForPlatforms: const {},
+      child: page,
+    );

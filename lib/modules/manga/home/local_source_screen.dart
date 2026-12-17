@@ -74,7 +74,7 @@ class _LocalSourceScreenState extends ConsumerState<LocalSourceScreen> {
     final l10n = context.l10n;
     final displayType = ref.watch(mangaHomeDisplayTypeStateProvider);
     final titles = ref.watch(localListedProvider(_type));
-    return Scaffold(
+    final page = Scaffold(
       appBar: AppBar(
         title: _searching
             ? null
@@ -171,6 +171,7 @@ class _LocalSourceScreenState extends ConsumerState<LocalSourceScreen> {
         data: (rows) => _body(context, rows, displayType),
       ),
     );
+    return scrollsByClock(_scroll, page: page);
   }
 
   Widget _body(BuildContext context, List<Manga> rows, DisplayType display) {
