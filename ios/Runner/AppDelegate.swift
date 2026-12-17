@@ -175,6 +175,12 @@ enum Signing {
       case "disable":
         self?.disableVolumeKeys()
         result(nil)
+      case "showVolume":
+        // The player's, left by package:volume_controller; not the reader's.
+        self?.keyWindow()?.subviews
+          .filter { $0 is MPVolumeView && $0 !== self?.volumeView }
+          .forEach { $0.removeFromSuperview() }
+        result(nil)
       default:
         result(FlutterMethodNotImplemented)
       }

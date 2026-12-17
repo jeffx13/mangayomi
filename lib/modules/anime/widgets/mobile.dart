@@ -19,6 +19,7 @@ import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:volume_controller/volume_controller.dart';
 import 'package:mangayomi/services/screen_brightness.dart';
+import 'package:mangayomi/services/volume_keys.dart';
 import 'package:mangayomi/modules/reader_common/reader_chapter_navigation.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
@@ -104,8 +105,10 @@ class _MobileControllerWidgetState extends ConsumerState<MobileControllerWidget>
   final ValueNotifier<double> _volumeValue = ValueNotifier(0.0);
   final ValueNotifier<bool> _volumeIndicator = ValueNotifier(false);
   Timer? _volumeTimer;
-  // The default event stream in package:volume_controller is buggy.
-  bool _volumeInterceptEventStream = false;
+
+  /// Whether the finger on the video changes the volume, on the right half,
+  /// or the brightness.
+  bool _dragsVolume = false;
 
   Offset _dragInitialDelta =
       Offset.zero; // Initial position for horizontal drag
@@ -156,13 +159,6 @@ class _MobileControllerWidgetState extends ConsumerState<MobileControllerWidget>
         widget.videoController.player.stream.buffering.listen((event) {
           setState(() {
             buffering = event;
-            if (event) {
-              _mountSeekBackwardButton = false;
-              _mountSeekForwardButton = false;
-              _hideSeekBackwardButton = false;
-              _hideSeekForwardButton = false;
-              _seekBarDeltaValueNotifier = null;
-            }
           });
         }),
         widget.videoController.player.stream.playing.listen((playing) {
@@ -228,6 +224,7 @@ class _MobileControllerWidgetState extends ConsumerState<MobileControllerWidget>
     }
     _timer?.cancel();
     _volumeTimer?.cancel();
+    unawaited(VolumeKeys.showVolume());
     _brightnessTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _rememberVolumeAndBrightness();
@@ -235,7 +232,6 @@ class _MobileControllerWidgetState extends ConsumerState<MobileControllerWidget>
     _volumeIndicator.dispose();
     _brightnessValue.dispose();
     _brightnessIndicator.dispose();
-    _volumeController.removeListener();
 
     // Only if the player set one, so a reader's own is never left on; the
     // next episode keeps it.
@@ -319,20 +315,16 @@ class _MobileControllerWidgetState extends ConsumerState<MobileControllerWidget>
     final diff = _dragInitialDelta.dx - details.localPosition.dx;
     final duration = widget.videoController.player.state.duration.inSeconds;
     final position = widget.videoController.player.state.position.inSeconds;
+    if (duration == 0) return;
 
     final seconds = -(diff * duration / horizontalGestureSensitivity).round();
-    final relativePosition = position + seconds;
-
-    if (relativePosition <= duration && relativePosition >= 0) {
-      setState(() {
-        swipeDuration = seconds;
-        showSwipeDuration = true;
-        _seekBarDeltaValueNotifier = Duration(
-          seconds:
-              widget.videoController.player.state.position.inSeconds + seconds,
-        );
-      });
-    }
+    // A swipe past the start or the end stops there.
+    final target = (position + seconds).clamp(0, duration);
+    setState(() {
+      swipeDuration = target - position;
+      showSwipeDuration = true;
+      _seekBarDeltaValueNotifier = Duration(seconds: target);
+    });
   }
 
   void onHorizontalDragEnd({bool seek = true}) {
@@ -373,14 +365,9 @@ class _MobileControllerWidgetState extends ConsumerState<MobileControllerWidget>
             ? settingsRepository.current.playerVolume
             : null;
         if (remembered != null) {
-          _volumeController.setVolume(remembered.clamp(0.0, 1.0));
+          await _volumeController.setVolume(remembered.clamp(0.0, 1.0));
+          if (mounted) _leaveVolumeToThePhone();
         }
-        _volumeValue.value = await _volumeController.getVolume();
-        _volumeController.addListener((value) {
-          if (mounted && !_volumeInterceptEventStream) {
-            _volumeValue.value = value;
-          }
-        });
       } catch (_) {}
     });
 
@@ -392,23 +379,53 @@ class _MobileControllerWidgetState extends ConsumerState<MobileControllerWidget>
         _brightnessHeld = true;
         await ScreenBrightness.set(remembered.clamp(0.0, 1.0));
       }
-      final current = await ScreenBrightness.current();
-      if (mounted && current != null) _brightnessValue.value = current;
+      await _readBrightness();
     });
   }
+
+  Future<void> _readBrightness() async {
+    final current = await ScreenBrightness.current();
+    if (mounted && current != null) _brightnessValue.value = current;
+  }
+
+  Future<void> _readVolume() async {
+    try {
+      final current = await _volumeController.getVolume();
+      if (mounted) _volumeValue.value = current;
+    } catch (_) {}
+  }
+
+  /// A swipe goes on from what the phone has by now: its buttons, Control
+  /// Center and automatic brightness change it too.
+  void onVerticalDragDown(DragDownDetails details) {
+    _dragsVolume = _onRightHalf(details.localPosition);
+    unawaited(_dragsVolume ? _readVolume() : _readBrightness());
+  }
+
+  bool _onRightHalf(Offset position) =>
+      position.dx > (MediaQuery.sizeOf(context).width - _gestureInset * 2) / 2;
 
   /// Remembers the volume and brightness for the next episode, when set to:
   /// as a gesture ends, and before Next opens the next episode.
   void _rememberVolumeAndBrightness() {
-    final volume = _rememberVolume ? _volumeValue.value : null;
-    final brightness = _brightnessHeld && _rememberBrightness
-        ? _brightnessValue.value
-        : null;
-    if (volume == null && brightness == null) return;
-    settingsRepository.update((s) {
-      if (volume != null) s.playerVolume = volume;
-      if (brightness != null) s.playerBrightness = brightness;
-    });
+    if (_rememberVolume) {
+      _volumeController
+          .getVolume()
+          .then((v) => settingsRepository.update((s) => s.playerVolume = v))
+          .ignore();
+    }
+    if (_brightnessHeld && _rememberBrightness) {
+      final brightness = _brightnessValue.value;
+      settingsRepository.update((s) => s.playerBrightness = brightness);
+    }
+  }
+
+  /// A moment after the volume was set here, or iOS would show that too.
+  void _leaveVolumeToThePhone() {
+    _volumeTimer = Timer(
+      const Duration(milliseconds: 300),
+      VolumeKeys.showVolume,
+    );
   }
 
   Future<void> setVolume(double value) async {
@@ -417,13 +434,12 @@ class _MobileControllerWidgetState extends ConsumerState<MobileControllerWidget>
     } catch (_) {}
     _volumeValue.value = value;
     _volumeIndicator.value = true;
-    _volumeInterceptEventStream = true;
     _volumeTimer?.cancel();
     _volumeTimer = Timer(const Duration(milliseconds: 200), () {
       if (mounted) {
         _volumeIndicator.value = false;
-        _volumeInterceptEventStream = false;
         _rememberVolumeAndBrightness();
+        _leaveVolumeToThePhone();
       }
     });
   }
@@ -629,10 +645,7 @@ class _MobileControllerWidgetState extends ConsumerState<MobileControllerWidget>
                         onDoubleTapDown: _handleTapDown,
                         onDoubleTap: () {
                           if (_tapPosition != null &&
-                              _tapPosition!.dx >
-                                  (MediaQuery.sizeOf(context).width -
-                                          (_gestureInset * 2)) /
-                                      2) {
+                              _onRightHalf(_tapPosition!)) {
                             onDoubleTapSeekForward();
                           } else {
                             onDoubleTapSeekBackward();
@@ -656,28 +669,16 @@ class _MobileControllerWidgetState extends ConsumerState<MobileControllerWidget>
                         },
                         onHorizontalDragCancel: () =>
                             onHorizontalDragEnd(seek: false),
-                        onVerticalDragUpdate: (e) async {
+                        onVerticalDragDown: onVerticalDragDown,
+                        onVerticalDragUpdate: (e) {
                           if (widget.isLocked?.value == true) return;
-                          final delta = e.delta.dy;
-                          final Offset position = e.localPosition;
-
-                          if (position.dx <=
-                              MediaQuery.of(context).size.width / 2) {
-                            // Left side of screen swiped
-
-                            final brightness =
-                                _brightnessValue.value -
-                                delta / verticalGestureSensitivity;
-                            final result = brightness.clamp(0.0, 1.0);
-                            setBrightness(result);
+                          final delta = e.delta.dy / verticalGestureSensitivity;
+                          if (_dragsVolume) {
+                            setVolume((_volumeValue.value - delta).clamp(0, 1));
                           } else {
-                            // Right side of screen swiped
-
-                            final volume =
-                                _volumeValue.value -
-                                delta / verticalGestureSensitivity;
-                            final result = volume.clamp(0.0, 1.0);
-                            setVolume(result);
+                            setBrightness(
+                              (_brightnessValue.value - delta).clamp(0, 1),
+                            );
                           }
                         },
                         child: Listener(

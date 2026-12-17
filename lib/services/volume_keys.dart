@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:mangayomi/utils/platform_utils.dart';
 
 /// The volume buttons as page turns, through the app's own platform channel
 /// rather than a plugin.
@@ -40,6 +41,18 @@ class VolumeKeys {
       _onPress = null;
     } on PlatformException {
       _onPress = null;
+    }
+  }
+
+  /// Has iOS show the volume again as the buttons change it. It shows none
+  /// while the view through which an app sets it is in the window, where
+  /// package:volume_controller leaves it.
+  static Future<void> showVolume() async {
+    if (!isIOS) return;
+    try {
+      await _channel.invokeMethod('showVolume');
+    } on MissingPluginException {
+      // An older build.
     }
   }
 
