@@ -48,6 +48,11 @@ void main() {
         ..audio = TrackPick.audio(AudioTrack('1', 'Japanese', 'ja'))
         ..introLength = 90
         ..commentDelaySecs = -1.5
+        ..skipOpening = true
+        ..openingStart = 65
+        ..skipEnding = true
+        ..endingLength = 100
+        ..show = (malId: 52991, title: 'Frieren')
         ..speed = 2
         ..subDelayMs = 300;
       final back = await reload(3);
@@ -58,6 +63,9 @@ void main() {
       );
       expect((back.audio!.title, back.audio!.language), ('Japanese', 'ja'));
       expect((back.introLength, back.commentDelaySecs), (90, -1.5));
+      expect((back.skipOpening, back.openingStart), (true, 65));
+      expect((back.skipEnding, back.endingLength), (true, 100));
+      expect(back.show, (malId: 52991, title: 'Frieren'));
       expect((back.speed, back.subDelayMs), (null, null));
     });
 

@@ -1,111 +1,49 @@
 import 'dart:convert';
 
+import 'package:http/http.dart' show Client;
+import 'package:http_interceptor/http_interceptor.dart' show InterceptedClient;
+import 'package:mangayomi/models/chapter.dart';
+import 'package:mangayomi/models/skip_times.dart';
+import 'package:mangayomi/services/discovery/title_match.dart';
 import 'package:mangayomi/services/http/m_client.dart';
-import 'package:riverpod_annotation/riverpod_annotation.dart';
-import 'package:mangayomi/utils/error_toast.dart';
-part 'aniskip.g.dart';
+import 'package:mangayomi/utils/chapter_recognition.dart';
 
-// credits: https://github.com/aniyomiorg/aniyomi/blob/master/app/src/main/java/eu/kanade/tachiyomi/util/AniSkipApi.kt
-@riverpod
-class AniSkip extends _$AniSkip {
-  // AniSkip is optional playback metadata and deliberately falls back to no
-  // skip markers when its API is unavailable. A challenge here must not imply
-  // that the independently loaded video is blocked.
-  final http = MClient.init(
-    reqcopyWith: {'useDartHttpClient': true},
-    showCloudFlareError: false,
+/// The times are an extra that playback never waits for, so a challenge here
+/// must not look as if the video were blocked.
+InterceptedClient aniSkipClient() => MClient.init(
+  reqcopyWith: {'useDartHttpClient': true},
+  showCloudFlareError: false,
+);
+
+/// The number AniSkip knows [episode] of [title] by in [show]. A special or
+/// 12.5 has none, nor has one of another season that a source lists along.
+int? episodeNumberIn(SkipShow show, String title, Chapter episode) {
+  final (season, number) = ChapterRecognition().seasonAndNumberOf(
+    title,
+    episode,
   );
-  @override
-  void build() {}
-
-  Future<List<Results>?> getResult(
-    (int, int) id,
-    int episodeNumber,
-    double episodeLength,
-  ) async {
-    try {
-      final malId = await _getMalId(id);
-
-      final url =
-          "https://api.aniskip.com/v2/skip-times/$malId/$episodeNumber?types[]=ed&types[]=mixed-ed&types[]=mixed-op&types[]=op&types[]=recap&episodeLength=$episodeLength";
-      final response = await http.get(Uri.parse(url));
-      final res = AniSkipResponse.fromJson(json.decode(response.body));
-
-      return (res.found ?? false) ? res.results : null;
-    } catch (error, stackTrace) {
-      recordError(error, stack: stackTrace, source: 'aniskip');
-      return null;
-    }
+  if (season > 0 &&
+      [title, show.title].every((name) => showKey(name).season != season)) {
+    return null;
   }
-
-  Future<int> _getMalId((int, int) id) async {
-    if (id.$2 == 1) return id.$1;
-    if (id.$2 != 2) throw "";
-
-    final query =
-        """
-      query{
-        Media(id:${id.$1}){idMal}
-      }
-    """;
-    final response = await http.post(
-      Uri.parse("https://graphql.anilist.co"),
-      body: json.encode({"query": query}),
-      headers: {"Content-Type": "application/json"},
-    );
-
-    return jsonDecode(response.body)["data"]["Media"]["idMal"] ?? 0;
-  }
+  return number != null && number >= 1 && number == number.roundToDouble()
+      ? number.toInt()
+      : null;
 }
 
-class AniSkipResponse {
-  bool? found;
-  List<Results>? results;
-  String? message;
-  int? statusCode;
-
-  AniSkipResponse({this.found, this.results, this.message, this.statusCode});
-
-  factory AniSkipResponse.fromJson(Map<String, dynamic> json) {
-    return AniSkipResponse(
-      found: json['found'],
-      results: (json['results'] as List?)
-          ?.map((e) => Results.fromJson(e))
-          .toList(),
-      message: json['message'],
-      statusCode: json['statusCode'],
-    );
-  }
-}
-
-class Results {
-  Interval? interval;
-  String? skipType;
-  String? skipId;
-  double? episodeLength;
-
-  Results({this.interval, this.skipType, this.skipId, this.episodeLength});
-
-  factory Results.fromJson(Map<String, dynamic> json) {
-    return Results(
-      interval: Interval.fromJson(json['interval']),
-      skipType: json['skipType'],
-      skipId: json['skipId'],
-      episodeLength: (json['episodeLength'] as num?)?.toDouble(),
-    );
-  }
-}
-
-class Interval {
-  double? startTime;
-  double? endTime;
-
-  Interval({this.startTime, this.endTime});
-
-  factory Interval.fromJson(Map<String, dynamic> json) {
-    return Interval(
-      startTime: double.parse(json['startTime'].toString()),
-      endTime: double.parse(json['endTime'].toString()),
-    );
-  }
+/// The parts AniSkip has for an episode of the show [malId] on MyAnimeList.
+/// [length] is the video's: cuts of other lengths have other times.
+Future<List<SkipSpan>> fetchSkipTimes(
+  int malId,
+  int episode,
+  Duration length, {
+  Client? client,
+}) async {
+  final response = await (client ?? aniSkipClient()).get(
+    Uri.https('api.aniskip.com', '/v2/skip-times/$malId/$episode', {
+      'types': ['op', 'ed', 'mixed-op', 'mixed-ed', 'recap'],
+      'episodeLength': '${length.inMilliseconds / 1000}',
+    }),
+  );
+  return readSkipTimes(jsonDecode(response.body), length);
 }

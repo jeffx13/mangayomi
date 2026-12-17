@@ -1804,13 +1804,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get default_skip_forward_skip_length => 'طول التخطي الافتراضي للأمام';
 
   @override
-  String get aniskip_requires_info =>
-      'AniSkip يتطلب تتبع الأنمي باستخدام MAL أو Anilist للعمل.';
-
-  @override
-  String get enable_aniskip => 'تمكين AniSkip';
-
-  @override
   String get enable_auto_skip => 'تمكين التخطي التلقائي';
 
   @override
@@ -1824,6 +1817,66 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get skip_recap => 'Skip recap';
+
+  @override
+  String get openings_endings => 'Openings and endings';
+
+  @override
+  String get enable_auto_skip_info => 'Off shows a Skip button instead.';
+
+  @override
+  String get aniskip_info =>
+      'AniSkip has the times of many anime, marked by viewers and found by the show\'s title. Where it has none, the show\'s own times are used: set them while watching, in the player\'s settings.';
+
+  @override
+  String get aniskip_about => 'Times marked by viewers, for many anime.';
+
+  @override
+  String get aniskip_searching => 'Looking for this episode…';
+
+  @override
+  String get aniskip_no_times => 'No times for this episode';
+
+  @override
+  String get aniskip_no_show => 'Show not found';
+
+  @override
+  String get aniskip_failed => 'AniSkip couldn\'t be reached';
+
+  @override
+  String get aniskip_show => 'Show';
+
+  @override
+  String get own_skip_times => 'This show\'s own times';
+
+  @override
+  String get own_skip_times_info => 'Used where AniSkip has none.';
+
+  @override
+  String get skip_part_opening => 'Opening';
+
+  @override
+  String get skip_part_ending => 'Ending';
+
+  @override
+  String get skip_part_recap => 'Recap';
+
+  @override
+  String get skip_starts_at => 'Starts at';
+
+  @override
+  String skip_starts_here(String time) {
+    return 'Starts here ($time)';
+  }
+
+  @override
+  String get opening_skipped => 'Opening skipped';
+
+  @override
+  String get ending_skipped => 'Ending skipped';
+
+  @override
+  String get recap_skipped => 'Recap skipped';
 
   @override
   String get fullscreen => 'شاشة كاملة';

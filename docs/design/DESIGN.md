@@ -444,14 +444,15 @@ either side. Just above the foot, on the left, the lock and the skip (+85 s
 or the source's own button), where desktop puts its skip. At the foot, one
 `ShioriOverlayPanel` floating clear of the edges: the timeline, with the time
 played on the left and the time left on the right (a tap shows the length),
-the chapters and the opening and ending AniSkip knows marked on it; under
-it, the chapter on the left and, on the right, `ShioriOverlayPill`s that keep
+the chapters, the opening and the ending marked on it; under it, the
+chapter on the left and, on the right, `ShioriOverlayPill`s that keep
 their value in sight (quality, subtitles, audio, speed, fit), then the
 settings and fullscreen. The settings are only there, on every platform. A
 swipe for the brightness or the volume shows a `ShioriGestureGauge` on the
-side the thumb is on. Locked, only a labelled Unlock pill remains. Skip intro
-and Next episode sit above the panel, never under it. A speed is written one
-way everywhere: "1×", "1.5×".
+side the thumb is on. Locked, only a labelled Unlock pill remains. Skip
+opening (Undo, where the opening was skipped by itself) and Next episode sit
+above the panel, never under it. A speed is written one way everywhere: "1×",
+"1.5×".
 
 Desktop and TV share the panel. On desktop, the bar under the timeline
 (episodes, play as a small accent disc, the jumps, the volume, the pills)

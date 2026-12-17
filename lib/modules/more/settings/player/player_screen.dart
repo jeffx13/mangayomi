@@ -136,31 +136,29 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
             ],
           ),
           ShioriSettingsGroup(
-            title: l10n.aniskip,
-            footer: l10n.aniskip_requires_info,
+            title: l10n.openings_endings,
+            footer: l10n.aniskip_info,
             children: [
               ShioriSwitchRow(
-                title: l10n.enable_aniskip,
+                title: l10n.enable_auto_skip,
+                subtitle: l10n.enable_auto_skip_info,
+                value: enableAutoSkip,
+                onChanged: (v) =>
+                    ref.read(enableAutoSkipStateProvider.notifier).set(v),
+              ),
+              ShioriSwitchRow(
+                title: l10n.aniskip,
                 value: enableAniSkip,
                 onChanged: (v) =>
                     ref.read(enableAniSkipStateProvider.notifier).set(v),
               ),
-              if (enableAniSkip) ...[
-                ShioriSwitchRow(
-                  title: l10n.enable_auto_skip,
-                  value: enableAutoSkip,
-                  onChanged: (v) =>
-                      ref.read(enableAutoSkipStateProvider.notifier).set(v),
-                ),
-                ShioriValueRow<int>(
-                  title: l10n.aniskip_button_timeout,
-                  value: aniSkipTimeoutLength,
-                  options: choices([5, 6, 7, 8, 9, 10], l10n.seconds_short),
-                  onChanged: (v) => ref
-                      .read(aniSkipTimeoutLengthStateProvider.notifier)
-                      .set(v),
-                ),
-              ],
+              ShioriValueRow<int>(
+                title: l10n.aniskip_button_timeout,
+                value: aniSkipTimeoutLength,
+                options: choices([5, 6, 7, 8, 9, 10], l10n.seconds_short),
+                onChanged: (v) =>
+                    ref.read(aniSkipTimeoutLengthStateProvider.notifier).set(v),
+              ),
             ],
           ),
           ShioriSettingsGroup(

@@ -19,15 +19,13 @@ import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/modules/anime/providers/anime_player_controller_provider.dart';
 import 'package:mangayomi/modules/anime/utils/mpv_subtitle_options.dart';
 import 'package:mangayomi/modules/anime/widgets/mobile_player_controls_layout.dart';
-import 'package:mangayomi/providers/l10n_providers.dart';
+import 'package:mangayomi/modules/anime/widgets/settings/number_wheel.dart';
 import 'package:mangayomi/providers/storage_provider.dart';
 import 'package:mangayomi/repositories/custom_button_repository.dart';
 import 'package:media_kit/generated/libmpv/bindings.dart' as generated;
 import 'package:media_kit/media_kit.dart';
-import 'package:numberpicker/numberpicker.dart';
 import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
-import 'package:shiori/shiori.dart';
 import 'package:mangayomi/modules/anime/utils/series_picks.dart';
 
 /// Encapsulates libmpv property observation, Aniyomi/Mangayomi Lua script IPC,
@@ -326,47 +324,19 @@ mixin AnimeMpvBridgeMixin<T extends riv.ConsumerStatefulWidget>
     final nativePlayer = mpvBridgePlayer.platform as NativePlayer;
     final now =
         current ?? readMpvNumber(await nativePlayer.getProperty(property));
-    int value = now == null ? start : max(start, min(stop, now));
     if (!mounted) return;
-    await showDialog(
-      context: context,
-      builder: (context) => ShioriDialog(
-        title: title,
-        content: StatefulBuilder(
-          builder: (context, setState) => NumberPicker(
-            value: value,
-            minValue: start,
-            maxValue: stop,
-            step: step,
-            haptics: true,
-            textStyle: context.shiori.text.row.copyWith(
-              color: context.shiori.color.fgMuted,
-            ),
-            selectedTextStyle: context.shiori.text.seriesTitle.copyWith(
-              color: context.shiori.color.accentInk,
-            ),
-            textMapper: (numberText) => format.replaceAll("%d", numberText),
-            onChanged: (picked) => setState(() => value = picked),
-          ),
-        ),
-        actions: [
-          ShioriButton.quiet(
-            label: context.l10n.cancel,
-            onPressed: () => Navigator.pop(context),
-          ),
-          ShioriButton(
-            label: context.l10n.ok,
-            onPressed: () {
-              if (property == introLengthProperty) {
-                seriesPicks.introLength = value;
-              }
-              unawaited(setMpvInt(nativePlayer, property, value));
-              Navigator.pop(context);
-            },
-          ),
-        ],
-      ),
+    final value = await pickOnWheel(
+      context,
+      title: title,
+      label: (number) => format.replaceAll('%d', '$number'),
+      value: now ?? start,
+      from: start,
+      to: stop,
+      step: step,
     );
+    if (value == null) return;
+    if (property == introLengthProperty) seriesPicks.introLength = value;
+    await setMpvInt(nativePlayer, property, value);
   }
 
   Future<void> _handleMpvNumberEvents(String propName, int value) async {

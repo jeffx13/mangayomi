@@ -1750,14 +1750,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get default_skip_forward_skip_length => 'ダブルタップのスキップ時間';
 
   @override
-  String get aniskip_requires_info =>
-      'AniSkipを機能させるには、アニメをMALまたはAnilistで追跡する必要があります。';
-
-  @override
-  String get enable_aniskip => 'AniSkipを有効化';
-
-  @override
-  String get enable_auto_skip => '自動スキップを有効化';
+  String get enable_auto_skip => '自動でスキップ';
 
   @override
   String get aniskip_button_timeout => 'ボタンタイムアウト';
@@ -1770,6 +1763,66 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get skip_recap => 'あらすじをスキップ';
+
+  @override
+  String get openings_endings => 'オープニングとエンディング';
+
+  @override
+  String get enable_auto_skip_info => 'オフのときはスキップボタンを表示します。';
+
+  @override
+  String get aniskip_info =>
+      'AniSkip には視聴者が記録した多くのアニメの時間があり、作品名で探します。ない場合は、視聴中にプレーヤーの設定で決めた作品ごとの時間を使います。';
+
+  @override
+  String get aniskip_about => '視聴者が記録した、多くのアニメの時間です。';
+
+  @override
+  String get aniskip_searching => 'このエピソードを検索中…';
+
+  @override
+  String get aniskip_no_times => 'このエピソードの時間はありません';
+
+  @override
+  String get aniskip_no_show => '作品が見つかりません';
+
+  @override
+  String get aniskip_failed => 'AniSkip に接続できませんでした';
+
+  @override
+  String get aniskip_show => '作品';
+
+  @override
+  String get own_skip_times => 'この作品の時間';
+
+  @override
+  String get own_skip_times_info => 'AniSkip に時間がないときに使います。';
+
+  @override
+  String get skip_part_opening => 'オープニング';
+
+  @override
+  String get skip_part_ending => 'エンディング';
+
+  @override
+  String get skip_part_recap => 'あらすじ';
+
+  @override
+  String get skip_starts_at => '開始位置';
+
+  @override
+  String skip_starts_here(String time) {
+    return 'ここから始まる（$time）';
+  }
+
+  @override
+  String get opening_skipped => 'オープニングをスキップしました';
+
+  @override
+  String get ending_skipped => 'エンディングをスキップしました';
+
+  @override
+  String get recap_skipped => 'あらすじをスキップしました';
 
   @override
   String get fullscreen => 'フルスクリーン';

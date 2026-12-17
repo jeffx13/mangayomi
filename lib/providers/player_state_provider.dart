@@ -102,9 +102,12 @@ class FullScreenPlayerState extends _$FullScreenPlayerState {
 
 @riverpod
 class EnableAniSkipState extends _$EnableAniSkipState {
+  // Never set, it goes with skipping automatically, which is where the times
+  // are wanted.
   @override
   bool build() {
-    return settingsRepository.current.enableAniSkip ?? false;
+    return settingsRepository.current.enableAniSkip ??
+        ref.watch(enableAutoSkipStateProvider);
   }
 
   void set(bool value) {
@@ -120,9 +123,13 @@ class EnableAutoSkipState extends _$EnableAutoSkipState {
     return settingsRepository.current.enableAutoSkip ?? false;
   }
 
+  /// Off again, it leaves AniSkip on for the Skip button.
   void set(bool value) {
     state = value;
-    settingsRepository.update((s) => s.enableAutoSkip = value);
+    settingsRepository.update((s) {
+      s.enableAutoSkip = value;
+      if (value) s.enableAniSkip ??= true;
+    });
   }
 }
 

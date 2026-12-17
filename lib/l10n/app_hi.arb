@@ -396,8 +396,6 @@
   "check_for_app_updates": "स्टार्टअप पर ऐप अपडेट जांचें",
   "video_audio_info": "पसंदीदा भाषाएं, पिच करेक्शन, ऑडियो चैनल",
   "default_skip_forward_skip_length": "डिफ़ॉल्ट स्किप फॉरवर्ड स्किप लंबाई",
-  "aniskip_requires_info": "AniSkip को काम करने के लिए एनीमे को MAL या Anilist के साथ ट्रैक किया जाना चाहिए।",
-  "enable_aniskip": "AniSkip सक्षम करें",
   "enable_auto_skip": "स्वचालित स्किप सक्षम करें",
   "aniskip_button_timeout": "बटन टाइमआउट",
   "skip_opening": "ओपनिंग स्किप करें",

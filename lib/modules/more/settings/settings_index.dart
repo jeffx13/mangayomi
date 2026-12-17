@@ -639,21 +639,23 @@ final settingsIndex = <SettingsEntry>[
     route: '/playerMode',
   ),
   SettingsEntry(
-    title: (l) => l.enable_aniskip,
+    title: (l) => l.enable_auto_skip,
+    subtitle: (l) => l.enable_auto_skip_info,
     section: (l) => l.internal_player,
-    group: (l) => l.aniskip,
+    group: (l) => l.openings_endings,
     route: '/playerMode',
   ),
   SettingsEntry(
-    title: (l) => l.enable_auto_skip,
+    title: (l) => l.aniskip,
+    subtitle: (l) => l.aniskip_info,
     section: (l) => l.internal_player,
-    group: (l) => l.aniskip,
+    group: (l) => l.openings_endings,
     route: '/playerMode',
   ),
   SettingsEntry(
     title: (l) => l.aniskip_button_timeout,
     section: (l) => l.internal_player,
-    group: (l) => l.aniskip,
+    group: (l) => l.openings_endings,
     route: '/playerMode',
   ),
   SettingsEntry(

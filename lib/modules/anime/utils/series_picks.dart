@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:mangayomi/models/skip_times.dart';
 import 'package:mangayomi/models/video.dart' as vid;
 import 'package:mangayomi/modules/anime/utils/audio_track_label.dart';
 import 'package:media_kit/media_kit.dart';
@@ -49,11 +50,11 @@ class TrackPick {
 
 /// The viewer's choices while watching a series: its other episodes (Next,
 /// Previous, autoplay, or opened again) start with the same quality,
-/// subtitles (or none), audio, skip length and comment delay, and, while the
-/// app runs, speed and subtitle delay and speed. Another series starts from
-/// the settings.
+/// subtitles (or none), audio, skip length, comment delay and opening and
+/// ending, and, while the app runs, speed and subtitle delay and speed. Another
+/// series starts from the settings.
 ///
-/// The first five are kept in a file between runs ([load]); a change writes
+/// All but those last are kept in a file between runs ([load]); a change writes
 /// it once the code that made it has finished, so a pick undone in the same
 /// breath (a fallback after a failed stream) is never written.
 class SeriesPicks extends ChangeNotifier {
@@ -67,6 +68,13 @@ class SeriesPicks extends ChangeNotifier {
   TrackPick? _audio;
   int? _introLength;
   double _commentDelaySecs = 0;
+  bool _skipOpening = false;
+  bool _skipEnding = false;
+  int _openingStart = 0;
+  int _endingLength = defaultEndingLength;
+  SkipShow? _show;
+
+  static const defaultEndingLength = 90;
 
   double? speed;
   int? subDelayMs;
@@ -89,6 +97,28 @@ class SeriesPicks extends ChangeNotifier {
   double get commentDelaySecs => _commentDelaySecs;
   set commentDelaySecs(double v) => _change(() => _commentDelaySecs = v);
 
+  /// Whether episodes AniSkip has no opening for have one at [openingStart],
+  /// as long as the skip button goes.
+  bool get skipOpening => _skipOpening;
+  set skipOpening(bool v) => _change(() => _skipOpening = v);
+
+  /// Where the opening starts, in seconds.
+  int get openingStart => _openingStart;
+  set openingStart(int v) => _change(() => _openingStart = v);
+
+  /// Whether episodes AniSkip has no ending for end with one of
+  /// [endingLength].
+  bool get skipEnding => _skipEnding;
+  set skipEnding(bool v) => _change(() => _skipEnding = v);
+
+  /// How long before the end the ending starts, in seconds.
+  int get endingLength => _endingLength;
+  set endingLength(int v) => _change(() => _endingLength = v);
+
+  /// The show to ask AniSkip about, once found or picked.
+  SkipShow? get show => _show;
+  set show(SkipShow? v) => _change(() => _show = v);
+
   void _change(void Function() set) {
     set();
     notifyListeners();
@@ -100,7 +130,12 @@ class SeriesPicks extends ChangeNotifier {
       _subtitle == null &&
       _audio == null &&
       _introLength == null &&
-      _commentDelaySecs == 0;
+      _commentDelaySecs == 0 &&
+      !_skipOpening &&
+      !_skipEnding &&
+      _openingStart == 0 &&
+      _endingLength == defaultEndingLength &&
+      _show == null;
 
   Map<String, dynamic> _toJson() => {
     'quality': ?_quality,
@@ -108,6 +143,12 @@ class SeriesPicks extends ChangeNotifier {
     if (_audio != null) 'audio': _audio!.toJson(),
     'introLength': ?_introLength,
     if (_commentDelaySecs != 0) 'commentDelaySecs': _commentDelaySecs,
+    if (_skipOpening) 'skipOpening': true,
+    if (_skipEnding) 'skipEnding': true,
+    if (_openingStart != 0) 'openingStart': _openingStart,
+    if (_endingLength != defaultEndingLength) 'endingLength': _endingLength,
+    if (_show case final show?)
+      'show': {'malId': show.malId, 'title': show.title},
   };
 
   SeriesPicks._fromJson(Map json) : _persist = true {
@@ -116,6 +157,17 @@ class SeriesPicks extends ChangeNotifier {
     _audio = TrackPick.fromJson(json['audio']);
     _introLength = (json['introLength'] as num?)?.toInt();
     _commentDelaySecs = (json['commentDelaySecs'] as num?)?.toDouble() ?? 0;
+    _skipOpening = json['skipOpening'] == true;
+    _skipEnding = json['skipEnding'] == true;
+    _openingStart = (json['openingStart'] as num?)?.toInt() ?? 0;
+    _endingLength =
+        (json['endingLength'] as num?)?.toInt() ?? defaultEndingLength;
+    if (json['show'] case {
+      'malId': final int malId,
+      'title': final String title,
+    }) {
+      _show = (malId: malId, title: title);
+    }
   }
 
   static final _bySeries = <int, SeriesPicks>{};

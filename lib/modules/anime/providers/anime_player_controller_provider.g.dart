@@ -59,7 +59,7 @@ final class AnimeStreamControllerProvider
 }
 
 String _$animeStreamControllerHash() =>
-    r'3be3fe4217dec8f066b6d1938cedd9fc5c48d17d';
+    r'e011a07d5b62f1b055af3596062b4289bd970431';
 
 final class AnimeStreamControllerFamily extends $Family
     with

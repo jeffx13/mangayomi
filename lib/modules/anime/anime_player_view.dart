@@ -12,12 +12,14 @@ import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/custom_button.dart';
 import 'package:mangayomi/models/settings.dart';
+import 'package:mangayomi/models/skip_times.dart';
 import 'package:mangayomi/models/video.dart' as vid;
 import 'package:mangayomi/modules/anime/mixins/anime_mpv_bridge_mixin.dart';
 import 'package:mangayomi/modules/anime/mixins/anime_player_controls_mixin.dart';
 import 'package:mangayomi/modules/anime/mixins/anime_player_background_mixin.dart';
 import 'package:mangayomi/modules/anime/mixins/anime_player_orientation_mixin.dart';
 import 'package:mangayomi/modules/anime/mixins/anime_player_settings_mixin.dart';
+import 'package:mangayomi/modules/anime/mixins/anime_skip_mixin.dart';
 import 'package:mangayomi/modules/anime/mixins/anime_track_selection_mixin.dart';
 import 'package:mangayomi/modules/anime/providers/anime_player_controller_provider.dart';
 import 'package:mangayomi/modules/anime/providers/auto_play_next_provider.dart';
@@ -32,7 +34,7 @@ import 'package:mangayomi/modules/anime/utils/series_picks.dart';
 import 'package:mangayomi/modules/anime/utils/player_lifecycle.dart';
 import 'package:mangayomi/modules/reader_common/reader_chapter_navigation.dart';
 import 'package:mangayomi/modules/anime/widgets/anime_screenshot_sheet.dart';
-import 'package:mangayomi/modules/anime/widgets/aniskip_countdown_btn.dart';
+import 'package:mangayomi/modules/anime/widgets/skip_pill.dart';
 import 'package:mangayomi/modules/anime/widgets/gesture_hint_overlay.dart';
 import 'package:mangayomi/modules/anime/widgets/playback_failure_card.dart';
 import 'package:mangayomi/modules/anime/widgets/up_next_chip.dart';
@@ -54,7 +56,6 @@ import 'package:mangayomi/modules/reader_common/widgets/reader_app_bar.dart'
     show buildWebViewData;
 import 'package:mangayomi/modules/widgets/progress_center.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
-import 'package:mangayomi/services/aniskip.dart';
 import 'package:mangayomi/services/background_work/background_work.dart';
 import 'package:mangayomi/services/get_video_list.dart';
 import 'package:mangayomi/services/now_playing.dart';
@@ -303,8 +304,6 @@ class AnimeStreamPage extends riv.ConsumerStatefulWidget {
   riv.ConsumerState<AnimeStreamPage> createState() => _AnimeStreamPageState();
 }
 
-enum _AniSkipPhase { none, opening, ending, recap }
-
 typedef _VideoList = (List<vid.Video>, bool, List<String>, Directory?);
 
 /// When the user first opens a video (on Desktop).
@@ -318,6 +317,7 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
         WidgetsBindingObserver,
         AnimeMpvBridgeMixin,
         AnimeTrackSelectionMixin,
+        AnimeSkipMixin,
         AnimePlayerSettingsMixin,
         AnimePlayerControlsMixin,
         AnimePlayerOrientationMixin,
@@ -405,6 +405,10 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
 
   @override
   Player get trackPlayer => _player;
+  @override
+  ValueNotifier<Duration> get skipPosition => _currentPosition;
+  @override
+  ValueNotifier<Duration?> get skipTotal => _currentTotalDuration;
   @override
   List<vid.Video> get trackVideos => _videos;
   @override
@@ -589,6 +593,10 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
   /// open, not from the viewer, and doesn't overwrite the saved position.
   bool _reachedPosition = false;
 
+  /// Whether it plays from its start on: until then its position is not where
+  /// the viewer is, and nothing is skipped by it.
+  bool _fromStart = false;
+
   /// The title's last-read time and History row are written when playback
   /// starts and when the viewer leaves, not on every periodic save.
   bool _historyStamped = false;
@@ -602,18 +610,9 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
   final ValueNotifier<ActiveCustomButton?> _customButton = ValueNotifier(null);
   final ValueNotifier<List<CustomButton>?> _customButtons = ValueNotifier(null);
   final ValueNotifier<bool> _isLocked = ValueNotifier(false);
-  late final ValueNotifier<_AniSkipPhase> _skipPhase = ValueNotifier(
-    _AniSkipPhase.none,
-  );
-
-  /// The episode's opening, ending and recap, from AniSkip.
-  Map<_AniSkipPhase, Results> _skips = const {};
 
   /// The autoplay switch in the settings, mirroring its provider.
   final ValueNotifier<bool> _autoplayNext = ValueNotifier(true);
-
-  /// The opening, ending and recap, in milliseconds, for the timeline to mark.
-  final ValueNotifier<List<(int, int)>> _skipRanges = ValueNotifier(const []);
   bool _includeSubtitles = false;
   late final _subDelayController = TextEditingController(
     text: '${_picks.subDelayMs ?? 0}',
@@ -716,12 +715,11 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
     if (_askedFor?.$1 == next) _askedFor = null;
   }
 
-  /// Asks once the credits are near, so that the next episode starts at once.
-  void _askAhead(Duration position) {
-    final total = _currentTotalDuration.value ?? Duration.zero;
+  /// Asks once the episode has little [left], so that the next starts at once.
+  void _askAhead(Duration left) {
     if (_askedAhead ||
-        total <= Duration.zero ||
-        total - position > const Duration(minutes: 3) ||
+        (_currentTotalDuration.value ?? Duration.zero) <= Duration.zero ||
+        left > const Duration(minutes: 3) ||
         widget.isTorrent ||
         !_goesOn) {
       return;
@@ -811,9 +809,7 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
     _watchStopwatch
       ..reset()
       ..start();
-    _skips = const {};
-    _skipRanges.value = const [];
-    _skipPhase.value = _AniSkipPhase.none;
+    resetSkips();
     _chapterMarks.value = const [];
     _currentChapterMark.value = null;
     activeSubtitleTrack = null;
@@ -828,7 +824,7 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
     await _openMedia(_video.value!, position: start, replace: true);
     unawaited(PendingDownloadDeletions.flush());
     if (!mounted) return;
-    if (ref.read(enableAniSkipStateProvider)) _initAniSkip();
+    unawaited(lookUpSkips());
     discordRpc?.showChapterDetails(ref, next);
     downloadAhead(ref, next);
   }
@@ -891,14 +887,32 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
   }
 
   void _unifiedPositionHandler(Duration position) {
-    final currentSecs = position.inSeconds;
     _setCurrentAudSub(position);
-    _setSkipPhase(currentSecs);
-    final left = (_currentTotalDuration.value ?? Duration.zero) - position;
+    // Some media begin at 0 and are sought to their start from there.
+    _fromStart =
+        _fromStart ||
+        position > Duration.zero &&
+            position >= _start - const Duration(seconds: 5);
+    final over = _fromStart
+        ? followSkips(position)
+        : _currentTotalDuration.value ?? Duration.zero;
+    final left = over - position;
     _endsIn.value = left > Duration.zero && left <= upNextWindow
         ? left.inSeconds
         : null;
-    _askAhead(position);
+    _askAhead(left);
+  }
+
+  /// What the end of the episode does, done at the start of its ending.
+  @override
+  void endEpisode() {
+    final total = _currentTotalDuration.value ?? Duration.zero;
+    if (hasNextEpisode && _goesOn) {
+      _currentPosition.value = total;
+      unawaited(_handlePlaybackCompleted(true));
+    } else {
+      unawaited(_player.seek(total));
+    }
   }
 
   void _setCurrentAudSub(Duration position) {
@@ -911,22 +925,6 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
       }
     }
     initializeDefaultSubtitleAndAudioTracks();
-  }
-
-  void _setSkipPhase(int secs) {
-    var newPhase = _AniSkipPhase.none;
-    for (final MapEntry(key: phase, value: skip) in _skips.entries) {
-      final start = skip.interval?.startTime;
-      final end = skip.interval?.endTime;
-      if (start != null &&
-          end != null &&
-          secs >= start.ceil() &&
-          secs < end.toInt()) {
-        newPhase = phase;
-        break;
-      }
-    }
-    if (_skipPhase.value != newPhase) _skipPhase.value = newPhase;
   }
 
   void _updateRpcTimestamp() {
@@ -1022,6 +1020,7 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
     );
     _playerErrorSub = _player.stream.error.listen(reportPlaybackError);
     startBackground();
+    startSkips();
     _tracksSub = _player.stream.tracks.listen((_) {
       syncActiveAudioTrackFromMpv();
       syncActiveSubtitleTrackFromMpv();
@@ -1054,7 +1053,7 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
       _setPlaybackSpeed(
         _picks.speed ?? ref.read(defaultPlayBackSpeedStateProvider),
       );
-      if (ref.read(enableAniSkipStateProvider)) _initAniSkip();
+      unawaited(lookUpSkips());
     });
     initCustomButton();
     discordRpc?.showChapterDetails(ref, _episode);
@@ -1133,7 +1132,7 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
   }) async {
     final start = _start =
         position ?? (_reachedPosition ? _currentPosition.value : _start);
-    _reachedPosition = false;
+    _reachedPosition = _fromStart = false;
     resetAudioFallbackState(resetRequestedLanguage: true);
     clearPlaybackFailure(opening: prefs.videoTrack!.id);
     final media = playbackMedia(
@@ -1168,43 +1167,6 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
     } catch (_) {
       // It never played, or the player closed.
     }
-  }
-
-  Future<void> _initAniSkip() async {
-    final controller = _streamController;
-    bool current() => mounted && controller == _streamController;
-    // Waits for the media to buffer, which can take longer than the player
-    // stays open; closing the player first ends the stream without an element.
-    try {
-      await _player.stream.buffer.first;
-    } on StateError {
-      return;
-    }
-    if (!current()) return;
-    // The lookup reads its provider after a delay the player may not survive.
-    controller
-        .getAniSkipResults((result) {
-          if (!current()) return;
-          Results? of(String type) =>
-              result.where((r) => r.skipType == type).firstOrNull;
-          // A mixed opening or ending (the song over the episode's own footage)
-          // is skipped as one too.
-          _skips = {
-            _AniSkipPhase.opening: ?(of('op') ?? of('mixed-op')),
-            _AniSkipPhase.ending: ?(of('ed') ?? of('mixed-ed')),
-            _AniSkipPhase.recap: ?of('recap'),
-          };
-          _skipRanges.value = [
-            for (final r in _skips.values)
-              if (r.interval?.startTime != null && r.interval?.endTime != null)
-                (
-                  (r.interval!.startTime! * 1000).round(),
-                  (r.interval!.endTime! * 1000).round(),
-                ),
-          ];
-          setState(() {});
-        }, episodeDuration: _player.state.duration)
-        .catchError((_) => null);
   }
 
   // Bumped on each d-pad key (see _onPlayerKey) so the mobile controls reveal
@@ -1257,6 +1219,7 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
           .catchError((_) {})
           .whenComplete(PendingDownloadDeletions.flush),
     );
+    disposeSkips();
     _currentPosition.dispose();
     _stayOnEpisode.dispose();
     _currentTotalDuration.dispose();
@@ -1267,9 +1230,7 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
     _tempPosition.dispose();
     _fit.dispose();
     _isLocked.dispose();
-    _skipRanges.dispose();
     _autoplayNext.dispose();
-    _skipPhase.dispose();
     _subDelayController.dispose();
     _audioDelayController.dispose();
     _subSpeedController.dispose();
@@ -1371,12 +1332,44 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
     ],
   );
 
+  /// Offers to skip the part playing now, or to go back to the one that was
+  /// just skipped by itself.
+  Widget _skipPill(BuildContext context) {
+    if (_isLocked.value) return const SizedBox.shrink();
+    final l10n = context.l10n;
+    final seconds = ref.read(aniSkipTimeoutLengthStateProvider);
+    if (skipOffer.value case final span?) {
+      return SkipPill(
+        key: ValueKey(span),
+        label: switch (span.part) {
+          SkipPart.opening => l10n.skip_opening,
+          SkipPart.ending => l10n.skip_ending,
+          SkipPart.recap => l10n.skip_recap,
+        },
+        seconds: seconds,
+        onTap: () => skipPart(span),
+      );
+    }
+    if (skipUndo.value case final undo?) {
+      final skipped = switch (undo.span.part) {
+        SkipPart.opening => l10n.opening_skipped,
+        SkipPart.ending => l10n.ending_skipped,
+        SkipPart.recap => l10n.recap_skipped,
+      };
+      return SkipPill(
+        key: ValueKey(undo),
+        label: '$skipped · ${l10n.undo}',
+        seconds: seconds,
+        onTap: undoSkip,
+        onTimeout: () => skipUndo.value = null,
+      );
+    }
+    return const SizedBox.shrink();
+  }
+
   Widget _videoPlayer(BuildContext context) {
     final fit = _fit.value;
     _resize(fit);
-    final enableAniSkip = ref.read(enableAniSkipStateProvider);
-    final enableAutoSkip = ref.read(enableAutoSkipStateProvider);
-    final aniSkipTimeoutLength = ref.read(aniSkipTimeoutLengthStateProvider);
     final skipIntroLength = ref.read(defaultSkipIntroLengthStateProvider);
     final splitSettingsTv = isTv && _tvSettingsOpen;
     final docked = splitSettingsTv;
@@ -1425,7 +1418,7 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
                       desktopFullScreenPlayer: widget.desktopFullScreenPlayer,
                       chapterMarks: _chapterMarks,
                       revealControls: _revealControls,
-                      skipRanges: _skipRanges,
+                      skipRanges: skipRanges,
                       openEpisode: (episode) =>
                           pushToNewEpisode(context, episode),
                     )
@@ -1438,7 +1431,7 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
                       revealControls: _revealControls,
                       chapterMarks: _chapterMarks,
                       isLocked: _isLocked,
-                      skipRanges: _skipRanges,
+                      skipRanges: skipRanges,
                       openEpisode: (episode) =>
                           pushToNewEpisode(context, episode),
                     ),
@@ -1497,37 +1490,14 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
         ),
         // Above the floating panel, on its right edge, where the eye already
         // goes for what comes next.
-        if (enableAniSkip && _skips.isNotEmpty)
-          Positioned(
-            right: insets.right + ShioriSpace.s8,
-            bottom: insets.bottom + _aboveControlsPanel,
-            child: ValueListenableBuilder<bool>(
-              valueListenable: _isLocked,
-              builder: (context, isLocked, _) {
-                if (isLocked) return const SizedBox.shrink();
-                return ValueListenableBuilder<_AniSkipPhase>(
-                  valueListenable: _skipPhase,
-                  builder: (context, phase, _) {
-                    if (phase == _AniSkipPhase.none) {
-                      return const SizedBox.shrink();
-                    }
-                    return AniSkipCountDownButton(
-                      key: Key('skip_${phase.name}'),
-                      autoSkip: enableAutoSkip,
-                      timeoutLength: aniSkipTimeoutLength,
-                      skipTypeText: switch (phase) {
-                        _AniSkipPhase.opening => context.l10n.skip_opening,
-                        _AniSkipPhase.ending => context.l10n.skip_ending,
-                        _ => context.l10n.skip_recap,
-                      },
-                      player: _player,
-                      aniSkipResult: _skips[phase],
-                    );
-                  },
-                );
-              },
-            ),
+        Positioned(
+          right: insets.right + ShioriSpace.s8,
+          bottom: insets.bottom + _aboveControlsPanel,
+          child: ListenableBuilder(
+            listenable: Listenable.merge([_isLocked, skipOffer, skipUndo]),
+            builder: (context, _) => _skipPill(context),
           ),
+        ),
         // "Next episode in 12 s" over the last seconds, when the player is set
         // to roll on: say so, and let the viewer stay.
         if (hasNextEpisode)
@@ -1553,7 +1523,10 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
                                     context,
                                     _streamController.getNextEpisode(),
                                   ),
-                                  onCancel: () => _stayOnEpisode.value = true,
+                                  onCancel: () {
+                                    _stayOnEpisode.value = true;
+                                    keepEnding();
+                                  },
                                 ),
                         ),
                 );

@@ -396,8 +396,6 @@
   "check_for_app_updates": "ষ্টাৰ্টআপত এপ আপডেট পৰীক্ষা কৰক",
   "video_audio_info": "পচন্দৰ ভাষা, পিচ সংশোধন, অডিঅ' চেনেল",
   "default_skip_forward_skip_length": "ডিফল্ট স্কিপ ফৰৱাৰ্ড স্কিপ দৈৰ্ঘ্য",
-  "aniskip_requires_info": "AniSkip কাম কৰিবলৈ এনিমে MAL বা Anilistৰ সৈতে ট্ৰেক কৰা হ'ব লাগিব।",
-  "enable_aniskip": "AniSkip সক্ষম কৰক",
   "enable_auto_skip": "স্বয়ংক্ৰিয় স্কিপ সক্ষম কৰক",
   "aniskip_button_timeout": "বুটাম টাইমআউট",
   "skip_opening": "ওপেনিং স্কিপ কৰক",

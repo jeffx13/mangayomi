@@ -365,7 +365,7 @@ final class EnableAniSkipStateProvider
 }
 
 String _$enableAniSkipStateHash() =>
-    r'bf94db4c311e27192c0f05938032a7b18dd3a4b5';
+    r'1ebff1debbdc8d01ad7cf14c4ed5b670c4138e4f';
 
 abstract class _$EnableAniSkipState extends $Notifier<bool> {
   bool build();
@@ -418,7 +418,7 @@ final class EnableAutoSkipStateProvider
 }
 
 String _$enableAutoSkipStateHash() =>
-    r'e9680772c27972ab498294ba57c9f1595ab73897';
+    r'7f22c04ecd51287926ca237f2ed2f6464337add6';
 
 abstract class _$EnableAutoSkipState extends $Notifier<bool> {
   bool build();

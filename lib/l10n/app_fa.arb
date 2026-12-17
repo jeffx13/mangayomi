@@ -477,8 +477,6 @@
   "no_sources_installed": "هیچ منبعی نصب نشده است!",
   "show_extensions": "نمایش افزونه‌ها",
   "default_skip_forward_skip_length": "مدت‌زمان پیش‌فرض پرش به جلو",
-  "aniskip_requires_info": "برای کارکرد AniSkip، انیمه باید با MAL یا AniList پیگیری شود.",
-  "enable_aniskip": "فعال‌سازی AniSkip",
   "enable_auto_skip": "فعال‌سازی پرش خودکار",
   "aniskip_button_timeout": "مدت نمایش دکمه",
   "skip_opening": "رد کردن تیتراژ آغازین",

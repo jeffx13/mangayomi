@@ -597,8 +597,6 @@
   "no_sources_installed": "Keine Quellen installiert!",
   "show_extensions": "Erweiterungen anzeigen",
   "default_skip_forward_skip_length": "Standardmäßige Länge des Vorwärtsspringens",
-  "aniskip_requires_info": "MAL oder Anilist tracking muss konfiguriert werden, damit AniSkip funktioniert.",
-  "enable_aniskip": "AniSkip aktivieren",
   "enable_auto_skip": "Automatisches Überspringen aktivieren",
   "aniskip_button_timeout": "Timeout für Taste",
   "skip_opening": "Opening überspringen",

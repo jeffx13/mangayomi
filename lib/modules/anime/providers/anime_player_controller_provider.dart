@@ -1,14 +1,11 @@
 import 'package:flutter_riverpod/misc.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
-import 'package:mangayomi/repositories/track_repository.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/modules/reader_common/mixins/chapter_controller_mixin.dart';
 import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
 import 'package:mangayomi/providers/player_state_provider.dart';
-import 'package:mangayomi/services/aniskip.dart';
 import 'package:mangayomi/services/download_manager/delete_after_reading.dart';
-import 'package:mangayomi/utils/chapter_recognition.dart';
 import 'package:mangayomi/utils/riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 part 'anime_player_controller_provider.g.dart';
@@ -131,52 +128,5 @@ class AnimeStreamController extends _$AnimeStreamController
     setCurrentPosition(completedPosition, totalDuration, save: true);
     await setHistoryUpdate(elapsedSeconds: elapsedSeconds);
     return ended;
-  }
-
-  // ---------------------------------------------------------------------------
-  // AniSkip
-  // ---------------------------------------------------------------------------
-
-  (int, int)? _getTrackId() {
-    final malId = trackRepository.getMediaIdBySyncAndManga(
-      1,
-      episode.manga.value!.id!,
-    );
-    final aniId = trackRepository.getMediaIdBySyncAndManga(
-      2,
-      episode.manga.value!.id!,
-    );
-    return switch (malId) {
-      != null => (malId, 1),
-      == null => switch (aniId) {
-        != null => (aniId, 2),
-        _ => null,
-      },
-      _ => null,
-    };
-  }
-
-  Future<List<Results>?> getAniSkipResults(
-    Function(List<Results>) result, {
-    Duration episodeDuration = Duration.zero,
-  }) async {
-    final episodeLength = episodeDuration.inSeconds.toDouble();
-    await Future.delayed(const Duration(milliseconds: 300));
-    final id = _getTrackId();
-    if (id != null) {
-      final res = await ref
-          .read(aniSkipProvider.notifier)
-          .getResult(
-            id,
-            ChapterRecognition().episodeNumberOf(
-              episode.manga.value!.name!,
-              episode,
-            ),
-            episodeLength,
-          );
-      result.call(res ?? []);
-      return res;
-    }
-    return null;
   }
 }

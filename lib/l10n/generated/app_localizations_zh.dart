@@ -1733,13 +1733,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get default_skip_forward_skip_length => '双击跳过时长';
 
   @override
-  String get aniskip_requires_info => 'AniSkip需要跟踪使用MAL或Anilist进行的动漫才能工作。';
-
-  @override
-  String get enable_aniskip => '启用AniSkip';
-
-  @override
-  String get enable_auto_skip => '启用自动跳过';
+  String get enable_auto_skip => '自动跳过';
 
   @override
   String get aniskip_button_timeout => '按钮超时';
@@ -1752,6 +1746,66 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get skip_recap => '跳过前情提要';
+
+  @override
+  String get openings_endings => '片头与片尾';
+
+  @override
+  String get enable_auto_skip_info => '关闭时改为显示“跳过”按钮。';
+
+  @override
+  String get aniskip_info =>
+      'AniSkip 有许多动画由观众标记的时间，按作品标题查找。没有时使用该作品自己的时间，可在观看时于播放器设置中设定。';
+
+  @override
+  String get aniskip_about => '由观众标记的时间，涵盖许多动画。';
+
+  @override
+  String get aniskip_searching => '正在查找本集…';
+
+  @override
+  String get aniskip_no_times => '没有本集的时间';
+
+  @override
+  String get aniskip_no_show => '未找到作品';
+
+  @override
+  String get aniskip_failed => '无法连接 AniSkip';
+
+  @override
+  String get aniskip_show => '作品';
+
+  @override
+  String get own_skip_times => '本作品自己的时间';
+
+  @override
+  String get own_skip_times_info => '在 AniSkip 没有时间时使用。';
+
+  @override
+  String get skip_part_opening => '片头';
+
+  @override
+  String get skip_part_ending => '片尾';
+
+  @override
+  String get skip_part_recap => '前情提要';
+
+  @override
+  String get skip_starts_at => '开始时间';
+
+  @override
+  String skip_starts_here(String time) {
+    return '从这里开始（$time）';
+  }
+
+  @override
+  String get opening_skipped => '已跳过片头';
+
+  @override
+  String get ending_skipped => '已跳过片尾';
+
+  @override
+  String get recap_skipped => '已跳过前情提要';
 
   @override
   String get fullscreen => '全屏';

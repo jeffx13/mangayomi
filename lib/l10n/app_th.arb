@@ -337,8 +337,6 @@
   "no_sources_installed": "ยังไม่มีแหล่งใดถูกติดตั้ง!",
   "show_extensions": "แสดงส่วนขยาย",
   "default_skip_forward_skip_length": "ค่าพื้นฐานความยาวการข้ามไปข้างหน้า",
-  "aniskip_requires_info": "AniSkip จำเป็นต้องใช้การติดตามอนิเมะ MAL หรือ Anilist เพื่อใช้งาน",
-  "enable_aniskip": "เปิดใช้ AniSkip",
   "enable_auto_skip": "เปิดการข้ามอัตโนมัติ",
   "aniskip_button_timeout": "ปุ่มหมดเวลา",
   "skip_opening": "ข้ามตอนเปิด",

@@ -4,18 +4,21 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' as riv;
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/modules/anime/mixins/anime_mpv_bridge_mixin.dart';
+import 'package:mangayomi/modules/anime/mixins/anime_skip_mixin.dart';
 import 'package:mangayomi/modules/anime/mixins/anime_track_selection_mixin.dart';
 import 'package:mangayomi/modules/anime/providers/auto_play_next_provider.dart';
 import 'package:mangayomi/modules/anime/utils/audio_track_label.dart';
 import 'package:mangayomi/modules/anime/utils/player_labels.dart';
 import 'package:mangayomi/modules/anime/utils/player_shortcuts.dart';
 import 'package:mangayomi/modules/anime/utils/player_sleep.dart';
+import 'package:mangayomi/modules/anime/utils/series_picks.dart';
 import 'package:mangayomi/modules/anime/utils/temporary_playback_speed.dart';
 import 'package:mangayomi/modules/anime/utils/track_list_builder.dart';
 import 'package:mangayomi/modules/anime/utils/video_prefs.dart';
 import 'package:mangayomi/modules/anime/widgets/audio_section_widget.dart';
 import 'package:mangayomi/modules/anime/widgets/danmaku_layer.dart';
 import 'package:mangayomi/modules/anime/widgets/player_settings_sections.dart';
+import 'package:mangayomi/modules/anime/widgets/skip_section_widget.dart';
 import 'package:mangayomi/modules/anime/widgets/subtitle_section_widget.dart';
 import 'package:mangayomi/modules/anime/utils/video_filters.dart';
 import 'package:mangayomi/modules/anime/widgets/video_filters_section.dart';
@@ -35,7 +38,8 @@ mixin AnimePlayerSettingsMixin<T extends riv.ConsumerStatefulWidget>
     on
         riv.ConsumerState<T>,
         AnimeMpvBridgeMixin<T>,
-        AnimeTrackSelectionMixin<T> {
+        AnimeTrackSelectionMixin<T>,
+        AnimeSkipMixin<T> {
   Chapter get settingsEpisode;
   GlobalKey<VideoState> get settingsVideoStateKey;
   ValueNotifier<double> get settingsPlaybackSpeed;
@@ -235,6 +239,33 @@ mixin AnimePlayerSettingsMixin<T extends riv.ConsumerStatefulWidget>
           builder: (context, fit, _) => Text(fitLabel(context.l10n, fit)),
         ),
         contentBuilder: (context) => _fitSectionWidget(context),
+      ),
+      DrilldownSection(
+        label: context.l10n.openings_endings,
+        icon: Symbols.fast_forward_rounded,
+        group: context.l10n.group_playback,
+        valueBuilder: (context) => riv.Consumer(
+          builder: (context, ref, _) => Text(
+            ref.watch(enableAutoSkipStateProvider) ? context.l10n.automaic : '',
+          ),
+        ),
+        contentBuilder: (context) => SkipSectionWidget(
+          picks: seriesPicks,
+          title: settingsEpisode.manga.value?.name ?? '',
+          report: skipReport,
+          position: skipPosition,
+          total: skipTotal,
+          onShow: pickSkipShow,
+          onPickOpeningLength: () => pickNumber(
+            title: context.l10n.skip_intro_length,
+            format: '%d s',
+            start: 0,
+            stop: 255,
+            step: 1,
+            property: introLengthProperty,
+            current: openingLength,
+          ),
+        ),
       ),
       DrilldownSection(
         label: context.l10n.autoplay_next,

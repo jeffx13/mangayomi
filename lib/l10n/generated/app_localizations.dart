@@ -3285,22 +3285,10 @@ abstract class AppLocalizations {
   /// **'Double-tap skip length'**
   String get default_skip_forward_skip_length;
 
-  /// No description provided for @aniskip_requires_info.
-  ///
-  /// In en, this message translates to:
-  /// **'AniSkip works only for anime tracked with MAL or AniList.'**
-  String get aniskip_requires_info;
-
-  /// No description provided for @enable_aniskip.
-  ///
-  /// In en, this message translates to:
-  /// **'Enable AniSkip'**
-  String get enable_aniskip;
-
   /// No description provided for @enable_auto_skip.
   ///
   /// In en, this message translates to:
-  /// **'Enable auto skip'**
+  /// **'Skip automatically'**
   String get enable_auto_skip;
 
   /// No description provided for @aniskip_button_timeout.
@@ -3326,6 +3314,120 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Skip recap'**
   String get skip_recap;
+
+  /// No description provided for @openings_endings.
+  ///
+  /// In en, this message translates to:
+  /// **'Openings and endings'**
+  String get openings_endings;
+
+  /// No description provided for @enable_auto_skip_info.
+  ///
+  /// In en, this message translates to:
+  /// **'Off shows a Skip button instead.'**
+  String get enable_auto_skip_info;
+
+  /// No description provided for @aniskip_info.
+  ///
+  /// In en, this message translates to:
+  /// **'AniSkip has the times of many anime, marked by viewers and found by the show\'s title. Where it has none, the show\'s own times are used: set them while watching, in the player\'s settings.'**
+  String get aniskip_info;
+
+  /// No description provided for @aniskip_about.
+  ///
+  /// In en, this message translates to:
+  /// **'Times marked by viewers, for many anime.'**
+  String get aniskip_about;
+
+  /// No description provided for @aniskip_searching.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking for this episode…'**
+  String get aniskip_searching;
+
+  /// No description provided for @aniskip_no_times.
+  ///
+  /// In en, this message translates to:
+  /// **'No times for this episode'**
+  String get aniskip_no_times;
+
+  /// No description provided for @aniskip_no_show.
+  ///
+  /// In en, this message translates to:
+  /// **'Show not found'**
+  String get aniskip_no_show;
+
+  /// No description provided for @aniskip_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'AniSkip couldn\'t be reached'**
+  String get aniskip_failed;
+
+  /// No description provided for @aniskip_show.
+  ///
+  /// In en, this message translates to:
+  /// **'Show'**
+  String get aniskip_show;
+
+  /// No description provided for @own_skip_times.
+  ///
+  /// In en, this message translates to:
+  /// **'This show\'s own times'**
+  String get own_skip_times;
+
+  /// No description provided for @own_skip_times_info.
+  ///
+  /// In en, this message translates to:
+  /// **'Used where AniSkip has none.'**
+  String get own_skip_times_info;
+
+  /// No description provided for @skip_part_opening.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening'**
+  String get skip_part_opening;
+
+  /// No description provided for @skip_part_ending.
+  ///
+  /// In en, this message translates to:
+  /// **'Ending'**
+  String get skip_part_ending;
+
+  /// No description provided for @skip_part_recap.
+  ///
+  /// In en, this message translates to:
+  /// **'Recap'**
+  String get skip_part_recap;
+
+  /// No description provided for @skip_starts_at.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts at'**
+  String get skip_starts_at;
+
+  /// No description provided for @skip_starts_here.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts here ({time})'**
+  String skip_starts_here(String time);
+
+  /// No description provided for @opening_skipped.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening skipped'**
+  String get opening_skipped;
+
+  /// No description provided for @ending_skipped.
+  ///
+  /// In en, this message translates to:
+  /// **'Ending skipped'**
+  String get ending_skipped;
+
+  /// No description provided for @recap_skipped.
+  ///
+  /// In en, this message translates to:
+  /// **'Recap skipped'**
+  String get recap_skipped;
 
   /// No description provided for @fullscreen.
   ///

@@ -24,6 +24,7 @@ This is a fork of Mangayomi 0.9.97 by Moustapha Kodjo Amadou, continued from [ma
 ### What this fork adds
 
 * **Danmaku**: a video site's scrolling comments over its episodes, on the video's own clock, with filters for spam, size, speed, area and density. Downloads keep them.
+* **Openings and endings**: skipped by themselves or with a button, at the times [AniSkip](https://aniskip.com/) has, or at ones set for the show where it has none.
 * **Book reader**: EPUB, Kindle (MOBI, AZW3) and FB2 books and web novels in a reader built on [foliate-js](https://github.com/readest/foliate-js): themes, fonts, page curl, highlights, notes, bookmarks and whole-book search.
 * **Look up and translate**: select a word for a dictionary entry (Youdao, Bing, Cambridge, Longman, Google, Vocabulary.com, the offline ECDICT, and Apple's dictionaries on iOS) or a translation (Google, Apple, DeepL, Microsoft or an AI model). Saved words collect in Vocabulary and go on to Anki.
 * **Your own books**: local folders, iCloud Drive included, become titles, and on iOS a book opened in Mangayomi from Files joins the library.

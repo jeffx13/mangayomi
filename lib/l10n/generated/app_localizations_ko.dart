@@ -1754,14 +1754,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get default_skip_forward_skip_length => '두 번 탭 건너뛰기 시간';
 
   @override
-  String get aniskip_requires_info =>
-      'AniSkip이 작동하려면 애니를 MAL이나 Anilist로 트래킹해야 합니다.';
-
-  @override
-  String get enable_aniskip => 'AniSkip 활성화';
-
-  @override
-  String get enable_auto_skip => '자동 건너뛰기 활성화';
+  String get enable_auto_skip => '자동으로 건너뛰기';
 
   @override
   String get aniskip_button_timeout => '버튼 시간 초과';
@@ -1774,6 +1767,66 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get skip_recap => '요약 건너뛰기';
+
+  @override
+  String get openings_endings => '오프닝과 엔딩';
+
+  @override
+  String get enable_auto_skip_info => '끄면 대신 건너뛰기 버튼을 표시합니다.';
+
+  @override
+  String get aniskip_info =>
+      'AniSkip에는 시청자가 표시한 여러 애니의 시간이 있으며 작품 제목으로 찾습니다. 없으면 시청 중 플레이어 설정에서 정한 작품별 시간을 사용합니다.';
+
+  @override
+  String get aniskip_about => '시청자가 표시한 여러 애니의 시간입니다.';
+
+  @override
+  String get aniskip_searching => '이 에피소드를 찾는 중…';
+
+  @override
+  String get aniskip_no_times => '이 에피소드의 시간이 없습니다';
+
+  @override
+  String get aniskip_no_show => '작품을 찾을 수 없습니다';
+
+  @override
+  String get aniskip_failed => 'AniSkip에 연결할 수 없습니다';
+
+  @override
+  String get aniskip_show => '작품';
+
+  @override
+  String get own_skip_times => '이 작품의 시간';
+
+  @override
+  String get own_skip_times_info => 'AniSkip에 시간이 없을 때 사용합니다.';
+
+  @override
+  String get skip_part_opening => '오프닝';
+
+  @override
+  String get skip_part_ending => '엔딩';
+
+  @override
+  String get skip_part_recap => '요약';
+
+  @override
+  String get skip_starts_at => '시작 위치';
+
+  @override
+  String skip_starts_here(String time) {
+    return '여기서 시작 ($time)';
+  }
+
+  @override
+  String get opening_skipped => '오프닝을 건너뛰었습니다';
+
+  @override
+  String get ending_skipped => '엔딩을 건너뛰었습니다';
+
+  @override
+  String get recap_skipped => '요약을 건너뛰었습니다';
 
   @override
   String get fullscreen => '전체 화면';
