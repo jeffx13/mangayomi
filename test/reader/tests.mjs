@@ -1417,6 +1417,27 @@ test("a book's dark box keeps readable text in a light theme", async (page, asse
         'and a picture for dark text goes in a dark theme')
 })
 
+test('a Chinese book takes the font for Chinese books, another the other', async (page, assert) => {
+    const r = await page.evaluate(async () => {
+        globalThis.__answer = m => m.type === 'section' ? '<!DOCTYPE html><html><body><p>字</p></body></html>' : null
+        const fonts = async (title, language, fontZh) => {
+            const at = t.at()
+            await reader.open({ sections: [{ title: 'One' }], title, language, options: { font: 'Georgia', fontZh } })
+            const { chinese } = await t.until(() => t.since(at, 'opened')[0], 'the book')
+            const doc = await t.until(() => t.doc(0)?.querySelector('p') && t.doc(0), 'the chapter')
+            return { chinese, family: getComputedStyle(doc.querySelector('p')).fontFamily,
+                names: [...doc.fonts].some(f => /楷体_GB2312/.test(f.family)) }
+        }
+        return [await fonts('明朝那些事', 'en', 'song'), await fonts('明朝那些事', 'zh', 'original'),
+            await fonts('君の名は', 'und', 'song'), await fonts('Emma', 'en', 'song')]
+    })
+    assert.match(r[0].family, /^"?mg-song/, 'a Chinese book that says English')
+    assert.doesNotMatch(r[1].family, /mg-|^Georgia$/, 'its own')
+    assert.deepEqual(r.map(x => x.chinese), [true, true, false, false])
+    assert.deepEqual(r.map(x => x.names), [true, true, false, false], 'the names Chinese books ask for')
+    assert.deepEqual(r.slice(2).map(x => x.family), ['Georgia', 'Georgia'])
+})
+
 test('what is drawn black on white goes with the theme, pictures stay', async (page, assert) => {
     const r = await page.evaluate(async () => {
         const drawn = (ink, ground, lines = 5) => {

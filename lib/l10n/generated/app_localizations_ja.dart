@@ -6287,6 +6287,17 @@ class AppLocalizationsJa extends AppLocalizations {
   String get book_font_original => 'オリジナル';
 
   @override
+  String get book_font_zh => '中国語の本のフォント';
+
+  @override
+  String book_font_delete_msg(String size) {
+    return 'このフォントを削除しますか？使うには再ダウンロードが必要です（$size）。';
+  }
+
+  @override
+  String get book_font_failed => 'フォントをダウンロードできませんでした。';
+
+  @override
   String get book_view => '表示';
 
   @override

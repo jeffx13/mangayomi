@@ -6316,6 +6316,17 @@ class AppLocalizationsKo extends AppLocalizations {
   String get book_font_original => '원본';
 
   @override
+  String get book_font_zh => '중국어 책의 글꼴';
+
+  @override
+  String book_font_delete_msg(String size) {
+    return '이 글꼴을 삭제할까요? 다시 쓰려면 다운로드해야 합니다($size).';
+  }
+
+  @override
+  String get book_font_failed => '글꼴을 다운로드하지 못했습니다.';
+
+  @override
   String get book_view => '보기';
 
   @override

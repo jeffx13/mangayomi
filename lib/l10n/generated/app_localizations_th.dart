@@ -6473,6 +6473,17 @@ class AppLocalizationsTh extends AppLocalizations {
   String get book_font_original => 'Original';
 
   @override
+  String get book_font_zh => 'Font for Chinese books';
+
+  @override
+  String book_font_delete_msg(String size) {
+    return 'Delete this font? It must be downloaded again to use it ($size).';
+  }
+
+  @override
+  String get book_font_failed => 'Couldn\'t download the font.';
+
+  @override
   String get book_view => 'View';
 
   @override

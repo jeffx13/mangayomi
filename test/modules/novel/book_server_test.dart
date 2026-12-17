@@ -1,9 +1,10 @@
 // The loopback server decides who on the device can read the open book, so
 // its access rules are checked against a real server, with the reader's
 // pure helpers beside them.
+import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/modules/novel/book_reader/book_reader_options.dart';
 import 'package:mangayomi/modules/novel/book_reader/book_server.dart';
@@ -107,6 +108,25 @@ void main() {
 
         server.unregister('t2');
         expect(await status(picture('https://img.test/a.png')), 404);
+      },
+    );
+
+    test(
+      "a font for Chinese books is served once it's on the device",
+      () async {
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(
+              const MethodChannel('plugins.flutter.io/path_provider'),
+              (_) async => dir.path,
+            );
+        expect(await status(atToken('reader/fonts/kai')), 404);
+        final font = chineseFonts.singleWhere((f) => f.id == 'kai').file!;
+        (await font.file)
+          ..createSync(recursive: true)
+          ..writeAsStringSync('font');
+        final response = await get(atToken('reader/fonts/kai'));
+        expect(response.headers.contentType?.mimeType, 'font/ttf');
+        expect(await utf8.decodeStream(response), 'font');
       },
     );
 

@@ -6218,6 +6218,17 @@ class AppLocalizationsZh extends AppLocalizations {
   String get book_font_original => '原书字体';
 
   @override
+  String get book_font_zh => '中文书的字体';
+
+  @override
+  String book_font_delete_msg(String size) {
+    return '删除此字体？再次使用需要重新下载（$size）。';
+  }
+
+  @override
+  String get book_font_failed => '字体下载失败。';
+
+  @override
   String get book_view => '阅读方式';
 
   @override

@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/modules/novel/tts/speech_rules.dart';
 import 'package:mangayomi/modules/novel/tts/voices.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
+import 'package:mangayomi/services/downloaded_file.dart';
 
 // shiori-file: the page's themes and highlight colors, which the reader
 // picks from and the page paints with
@@ -122,6 +123,43 @@ final List<BookFont> bookFonts = [
   const BookFont('OpenDyslexic', '"OpenDyslexic", sans-serif'),
 ];
 
+/// A typeface for Chinese books, which the [bookFonts] have no characters of.
+class ChineseFont {
+  const ChineseFont(this.id, this.label, [this.file]);
+
+  /// The page's name for it (chineseFaces in assets/reader/reader.js).
+  final String id;
+  final String label;
+
+  /// Downloaded when the font is first picked; null for one that is there.
+  final DownloadedFile? file;
+}
+
+/// The book's own, the system's, then Noto Serif SC and LXGW WenKai Lite (both
+/// OFL 1.1) from their makers, since an iPhone has no such typefaces.
+final chineseFonts = [
+  const ChineseFont('original', 'Original'),
+  const ChineseFont('heiti', '黑体'),
+  ChineseFont(
+    'song',
+    '宋体',
+    DownloadedFile(
+      'fonts/NotoSerifSC-Regular.otf',
+      'https://raw.githubusercontent.com/notofonts/noto-cjk/Serif2.003/Serif/SubsetOTF/SC/NotoSerifSC-Regular.otf',
+      11625800,
+    ),
+  ),
+  ChineseFont(
+    'kai',
+    '楷体',
+    DownloadedFile(
+      'fonts/LXGWWenKaiLite-Regular.ttf',
+      'https://github.com/lxgw/LxgwWenKai-Lite/releases/download/v1.530/LXGWWenKaiLite-Regular.ttf',
+      13949472,
+    ),
+  ),
+];
+
 /// The book reader's layout and display options, stored on this device only.
 class BookReaderOptions {
   BookReaderOptions();
@@ -132,6 +170,7 @@ class BookReaderOptions {
   int customBg = 0xFF292832;
   int customFg = 0xFFCCCCCC;
   String font = 'original';
+  String fontZh = 'original'; // a [chineseFonts] id, for Chinese books
   int fontSize = 100; // percent of the book's
   double lineHeight = 0; // 0: the book's
   int margin = 6; // percent of the width, each side
@@ -200,6 +239,7 @@ class BookReaderOptions {
       ..customBg = v('customBg', o.customBg)
       ..customFg = v('customFg', o.customFg)
       ..font = v('font', o.font)
+      ..fontZh = v('fontZh', o.fontZh)
       ..fontSize = v('fontSize', o.fontSize)
       ..lineHeight = n('lineHeight', o.lineHeight)
       ..margin = v('margin', o.margin)
@@ -286,6 +326,7 @@ class BookReaderOptions {
     'customBg': customBg,
     'customFg': customFg,
     'font': font,
+    'fontZh': fontZh,
     'fontSize': fontSize,
     'lineHeight': lineHeight,
     'margin': margin,
@@ -379,6 +420,7 @@ class BookReaderOptions {
         'dark': c.dark,
       },
       'font': font,
+      'fontZh': fontZh,
       'fontSize': fontSize,
       'lineHeight': lineHeight,
       'margin': margin,

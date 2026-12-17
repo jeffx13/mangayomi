@@ -240,7 +240,11 @@ extension _Chrome on BookReaderState {
                       icon: const Icon(Symbols.text_format_rounded),
                       onPressed: () {
                         _setState(() => _chrome = false);
-                        showBookOptions(context, web: _web);
+                        showBookOptions(
+                          context,
+                          web: _web,
+                          chinese: _info?.chinese ?? false,
+                        );
                       },
                     ),
                     IconButton(

@@ -11204,6 +11204,24 @@ abstract class AppLocalizations {
   /// **'Original'**
   String get book_font_original;
 
+  /// No description provided for @book_font_zh.
+  ///
+  /// In en, this message translates to:
+  /// **'Font for Chinese books'**
+  String get book_font_zh;
+
+  /// No description provided for @book_font_delete_msg.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this font? It must be downloaded again to use it ({size}).'**
+  String book_font_delete_msg(String size);
+
+  /// No description provided for @book_font_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t download the font.'**
+  String get book_font_failed;
+
   /// No description provided for @book_view.
   ///
   /// In en, this message translates to:

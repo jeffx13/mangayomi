@@ -2,17 +2,23 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mangayomi/eval/model/m_bridge.dart' show botToast;
 import 'package:mangayomi/modules/lookup/book_lookup_settings.dart';
 import 'package:mangayomi/modules/novel/book_reader/book_reader_options.dart';
 import 'package:mangayomi/modules/novel/widgets/novel_settings_controls.dart';
 import 'package:mangayomi/modules/reader_common/utils/reader_orientation.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
+import 'package:mangayomi/utils/extensions/others.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:shiori/shiori.dart';
 
 /// The Aa panel: theme, size, font, layout and the status line. Changes
 /// apply to the page immediately.
-void showBookOptions(BuildContext context, {required bool web}) {
+void showBookOptions(
+  BuildContext context, {
+  required bool web,
+  required bool chinese,
+}) {
   unawaited(
     showModalBottomSheet<void>(
       context: context,
@@ -26,7 +32,8 @@ void showBookOptions(BuildContext context, {required bool web}) {
         initialChildSize: 0.5,
         minChildSize: 0.3,
         maxChildSize: 0.92,
-        builder: (context, scroll) => BookOptions(scroll: scroll, web: web),
+        builder: (context, scroll) =>
+            BookOptions(scroll: scroll, web: web, chinese: chinese),
       ),
     ),
   );
@@ -39,11 +46,14 @@ int _argb(String hex) => 0xFF000000 | int.parse(hex.substring(1), radix: 16);
 
 /// The panel's options; Settings shows them too.
 class BookOptions extends ConsumerWidget {
-  const BookOptions({super.key, this.scroll, this.web});
+  const BookOptions({super.key, this.scroll, this.web, this.chinese});
   final ScrollController? scroll;
 
   /// Whether the open book is a web novel; null in Settings, for both kinds.
   final bool? web;
+
+  /// Whether the open book is Chinese; null in Settings, for both kinds.
+  final bool? chinese;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -75,6 +85,21 @@ class BookOptions extends ConsumerWidget {
       child: Text(
         text,
         style: TextStyle(color: scheme.primary, fontWeight: FontWeight.w600),
+      ),
+    );
+
+    Widget chips(List<Widget> chips) => SizedBox(
+      height: 48,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        children: [
+          for (final chip in chips)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: chip,
+            ),
+        ],
       ),
     );
 
@@ -260,28 +285,27 @@ class BookOptions extends ConsumerWidget {
           ),
         ),
         // Fonts, each name in its own face
-        heading(l10n.book_font),
-        SizedBox(
-          height: 48,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            children: [
-              for (final f in bookFonts)
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: ChoiceChip(
-                    label: Text(
-                      f.css == 'original' ? l10n.book_font_original : f.label,
-                      style: TextStyle(fontFamily: f.family),
-                    ),
-                    selected: o.font == f.css,
-                    onSelected: (_) => set((x) => x.font = f.css),
-                  ),
+        if (chinese != true) ...[
+          heading(l10n.book_font),
+          chips([
+            for (final f in bookFonts)
+              ChoiceChip(
+                label: Text(
+                  f.css == 'original' ? l10n.book_font_original : f.label,
+                  style: TextStyle(fontFamily: f.family),
                 ),
-            ],
-          ),
-        ),
+                selected: o.font == f.css,
+                onSelected: (_) => set((x) => x.font = f.css),
+              ),
+          ]),
+        ],
+        if (chinese != false) ...[
+          heading(chinese == null ? l10n.book_font_zh : l10n.book_font),
+          chips([
+            for (final f in chineseFonts)
+              _ChineseFontChip(f, deletable: chinese == null),
+          ]),
+        ],
         // Views and movement
         for (final kind in kinds) ...[
           heading(
@@ -437,6 +461,116 @@ class BookOptions extends ConsumerWidget {
         const SizedBox(height: 8),
         const Center(child: _ResetButton()),
       ],
+    );
+  }
+}
+
+/// A typeface for Chinese books, downloaded when it is picked if it isn't on
+/// this device yet.
+class _ChineseFontChip extends ConsumerStatefulWidget {
+  const _ChineseFontChip(this.font, {required this.deletable});
+  final ChineseFont font;
+
+  /// Whether a downloaded one can be deleted here.
+  final bool deletable;
+
+  @override
+  ConsumerState<_ChineseFontChip> createState() => _ChineseFontChipState();
+}
+
+class _ChineseFontChipState extends ConsumerState<_ChineseFontChip> {
+  static final _noProgress = ValueNotifier<double?>(null);
+
+  late final _options = ref.read(bookReaderOptionsProvider.notifier);
+  late final _id = widget.font.id;
+  late final _file = widget.font.file;
+  late bool _here = _file == null;
+
+  @override
+  void initState() {
+    super.initState();
+    _file?.changed.addListener(_look);
+    _look();
+  }
+
+  @override
+  void dispose() {
+    _file?.changed.removeListener(_look);
+    super.dispose();
+  }
+
+  Future<void> _look() async {
+    final size = await _file?.size().then<int?>(
+      (s) => s,
+      onError: (Object _) => null,
+    );
+    if (mounted) setState(() => _here = _file == null || size != null);
+  }
+
+  Future<void> _pick() async {
+    final failed = context.l10n.book_font_failed;
+    final options = _options;
+    if (_file case final file? when !_here) {
+      if (file.progress.value != null) return;
+      try {
+        await file.download();
+      } catch (e) {
+        debugPrint('font download: $e');
+        botToast(failed);
+        return;
+      }
+    }
+    options.set((o) => o.fontZh = _id);
+  }
+
+  Future<void> _delete() async {
+    final l10n = context.l10n;
+    final file = _file!;
+    final confirmed = await showShioriConfirm(
+      context,
+      title: widget.font.label,
+      message: l10n.book_font_delete_msg(
+        file.downloadBytes.formattedFileSize(),
+      ),
+      confirmLabel: l10n.delete,
+      cancelLabel: l10n.cancel,
+      destructive: true,
+    );
+    if (!confirmed) return;
+    _options.set((o) {
+      if (o.fontZh == _id) o.fontZh = 'original';
+    });
+    await file.delete();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final selected = ref.watch(
+      bookReaderOptionsProvider.select((o) => o.fontZh == _id),
+    );
+    final name = _id == 'original'
+        ? l10n.book_font_original
+        : widget.font.label;
+    final size = _file?.downloadBytes.formattedFileSize();
+    return ValueListenableBuilder<double?>(
+      valueListenable: _file?.progress ?? _noProgress,
+      builder: (context, progress, _) => InputChip(
+        avatar: progress != null
+            ? CircularProgressIndicator(
+                value: progress == 0 ? null : progress,
+                strokeWidth: 2,
+              )
+            : _here
+            ? null
+            : const Icon(Symbols.download_rounded),
+        label: Text(_here ? name : '$name · $size'),
+        selected: selected && _here,
+        onSelected: (_) => _pick(),
+        onDeleted: widget.deletable && _here && _file != null ? _delete : null,
+        deleteIcon: const Icon(Symbols.delete_rounded),
+        deleteButtonTooltipMessage: l10n.delete,
+      ),
     );
   }
 }

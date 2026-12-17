@@ -106,6 +106,7 @@ class BookInfo {
       ],
       title = m['title'] as String? ?? '',
       language = m['language'] as String? ?? '',
+      chinese = m['chinese'] == true,
       lastPage = m['lastPage'] as String?,
       rtl = m['dir'] == 'rtl',
       fixed = m['fixedLayout'] == true;
@@ -128,6 +129,9 @@ class BookInfo {
 
   /// The language the book declares: a BCP 47 tag, und or empty.
   final String language;
+
+  /// Whether it is Chinese, whatever it declares.
+  final bool chinese;
   final String? lastPage;
   final bool rtl;
 

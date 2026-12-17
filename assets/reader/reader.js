@@ -77,6 +77,7 @@ const scrollFade = 14
 const defaults = {
     theme: { bg: '#ffffff', fg: '#1c1c1e', link: '#1a64c8', dark: false },
     font: 'original', // or a CSS font-family list
+    fontZh: 'original', // a Chinese book's instead: or heiti | song | kai
     fontSize: 100, // percent of the book's size
     lineHeight: 0, // 0: the book's
     margin: 6, // percent, each side
@@ -137,7 +138,29 @@ const fontFaces = () => {
         src: url("${fontsBase}OpenDyslexic-Regular.otf"); }`)
     faces.push(`@font-face { font-family: "OpenDyslexic"; font-weight: 700;
         src: url("${fontsBase}OpenDyslexic-Bold.otf"); }`)
+    if (isChinese()) for (const [id, names] of Object.entries(chineseFaces)) {
+        const file = `url("${fontsBase}${id}")`
+        faces.push(`@font-face { font-family: "mg-${id}"; font-display: block; src: ${file}; }`)
+        for (const name of names) faces.push(`@font-face { font-family: "${name}";
+            font-display: block; src: local("${name}"), ${file}; }`)
+    }
     return faces.join('\n')
+}
+
+/** The typefaces the app can download for Chinese books (chineseFonts in
+ * book_reader_options.dart), and the names those ask for them by: they leave
+ * them to the device, and an iPhone has neither. */
+const chineseFaces = {
+    song: ['宋体', 'SimSun', 'STSong', 'Songti SC', '华文宋体'],
+    kai: ['楷体', 'KaiTi', '楷体_GB2312', 'KaiTi_GB2312', 'STKaiti', 'Kaiti SC', '华文楷体'],
+}
+
+/** The typeface chosen for the open book; empty for the book's own. */
+const chosenFont = () => {
+    const { font, fontZh } = options
+    if (!isChinese()) return font === 'original' ? '' : font
+    if (fontZh === 'heiti') return '-apple-system, "PingFang SC", "Microsoft YaHei", sans-serif'
+    return fontZh in chineseFaces ? `"mg-${fontZh}", serif` : ''
 }
 
 const isCJK = lang => /^(zh|ja|ko)\b/i.test(lang ?? '')
@@ -210,8 +233,8 @@ const bookStyles = () => {
             { font-family: Georgia, "Iowan Old Style", "Times New Roman", serif !important; }
             body ${text} { line-height: 1.55 !important; }
             body ${block} { text-indent: 0 !important; }` : ''}
-        ${o.font !== 'original' ? `html, body, body :not(code, pre, kbd, samp, code *, pre *)
-            { font-family: ${o.font} !important; }` : ''}
+        ${chosenFont() ? `html, body, body :not(code, pre, kbd, samp, code *, pre *)
+            { font-family: ${chosenFont()} !important; }` : ''}
         ${o.lineHeight > 0 ? `body ${text} { line-height: ${o.lineHeight} !important; }` : ''}
         ${o.letterSpacing ? `body { letter-spacing: ${o.letterSpacing}em !important; }` : ''}
         ${o.wordSpacing ? `body { word-spacing: ${o.wordSpacing}em !important; }` : ''}
@@ -717,6 +740,7 @@ const openBook = async ({ url, sections, title, language, position, textStart,
         title: typeof metadata.title === 'string' ? metadata.title : '',
         author: typeof author === 'string' ? author : '',
         language: view.language?.canonical ?? '',
+        chinese: isChinese(),
         dir: book.dir ?? 'ltr',
         fixedLayout: view.isFixedLayout,
         lastPage: pageList.at(-1)?.label ?? null,

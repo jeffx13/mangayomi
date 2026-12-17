@@ -1285,6 +1285,7 @@ final settingsIndex = <SettingsEntry>[
               (AppLocalizations l) => l.theme,
               (AppLocalizations l) => l.font_size,
               (AppLocalizations l) => l.book_font,
+              (AppLocalizations l) => l.book_font_zh,
               (AppLocalizations l) => l.book_view_books,
               (AppLocalizations l) => l.book_view_web,
               (AppLocalizations l) => l.book_stop_at_chapter_ends,

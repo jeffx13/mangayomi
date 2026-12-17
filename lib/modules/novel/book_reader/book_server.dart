@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_inappwebview/flutter_inappwebview.dart' show WebUri;
+import 'package:mangayomi/modules/novel/book_reader/book_reader_options.dart';
 import 'package:mangayomi/utils/downloaded_page_file.dart';
 import 'package:path/path.dart' as p;
 
@@ -102,11 +103,7 @@ class BookServer {
         if (file == null) {
           response.statusCode = HttpStatus.notFound;
         } else {
-          response.headers
-            ..contentType = _type(file.path)
-            ..contentLength = await file.length()
-            ..set(HttpHeaders.cacheControlHeader, 'no-store');
-          await response.addStream(file.openRead());
+          await _sendFile(response, file);
         }
       } else if (path[1] == 'picture') {
         final url = request.uri.queryParameters['u'] ?? '';
@@ -126,6 +123,11 @@ class BookServer {
           // Segments are decoded, so `..%2F` becomes a `../` inside one.
           !path.any((s) => s.contains('..') || s.contains(r'\'))) {
         final name = path.skip(2).join('/');
+        final font = chineseFonts
+            .where((f) => name == 'fonts/${f.id}')
+            .firstOrNull
+            ?.file;
+        if (font != null) return await _sendFile(response, await font.file);
         // Serve the app's bundled OpenDyslexic instead of a second copy.
         final asset = name.startsWith('fonts/OpenDyslexic-')
             ? 'assets/fonts/OpenDyslexic/${p.basename(name)}'
@@ -161,6 +163,16 @@ class BookServer {
     }
   }
 
+  /// Never kept by the web view, which would store another copy each time
+  /// the app starts, under that start's address.
+  static Future<void> _sendFile(HttpResponse response, File file) async {
+    response.headers
+      ..contentType = _type(file.path)
+      ..contentLength = await file.length()
+      ..set(HttpHeaders.cacheControlHeader, 'no-store');
+    await response.addStream(file.openRead());
+  }
+
   static ContentType _type(String name) =>
       switch (p.extension(name).toLowerCase()) {
         '.html' => ContentType.html,
@@ -168,6 +180,7 @@ class BookServer {
         '.css' => ContentType('text', 'css', charset: 'utf-8'),
         '.woff2' => ContentType('font', 'woff2'),
         '.otf' => ContentType('font', 'otf'),
+        '.ttf' => ContentType('font', 'ttf'),
         '.epub' => ContentType('application', 'epub+zip'),
         _ => ContentType.binary,
       };

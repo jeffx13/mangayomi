@@ -3,11 +3,12 @@
 // 22 or later (for its WebSocket) and Chrome, Chromium or Edge.
 //
 //   node test/reader/run.mjs [--only TEXT] [--chrome PATH] [--shots DIR]
-//       [--tests FILE] [--book PATH]
+//       [--tests FILE] [--book PATH] [--fonts DIR]
 //
 // --shots saves a PNG wherever a test calls page.shot(name), to look at.
 // --tests runs another file's tests, and --book serves a book of yours to
-// them at /book/own.epub: to see what the page does with it.
+// them at /book/own.epub: to see what the page does with it. --fonts has the
+// files the app downloads for Chinese books, named song and kai.
 // Each test opens the page afresh on a phone-sized screen. Outside the app
 // the page puts what it would send the app in window.__messages, and asks
 // window.__answer for replies (reader.js, `post`).
@@ -231,9 +232,13 @@ const server = createServer((req, res) => {
     else if (path === '/book/own.epub') body = readFileSync(flag('--book'))
     else if (path.startsWith('/reader/')) {
         const file = resolve(pageRoot, path.slice('/reader/'.length))
+        const font = flag('--fonts') && join(flag('--fonts'), path.slice('/reader/fonts/'.length))
         if (file.startsWith(pageRoot + sep) && existsSync(file)) {
             body = readFileSync(file)
             type = extname(file)
+        } else if (font && /\/fonts\/(song|kai)$/.test(path)) {
+            body = readFileSync(font)
+            type = ''
         }
     }
     if (!body) {
