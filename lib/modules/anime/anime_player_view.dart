@@ -851,11 +851,11 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
     _routeExitInProgress = true;
     widget.desktopFullScreenPlayer.call(ref.read(fullscreenProvider));
     widget.onEpisodeReplacement();
+    // Before the controls go with the video: they hand the brightness on.
+    ReaderChapterNavigation.markNavigatingToChapter();
     await _retireVideoTexture();
-    if (context.mounted) {
-      ReaderChapterNavigation.markNavigatingToChapter();
-      pushReplacementMangaReaderView(context: context, chapter: episode);
-    }
+    if (!context.mounted) return ReaderChapterNavigation.reset();
+    pushReplacementMangaReaderView(context: context, chapter: episode);
   }
 
   Future<void> _retireVideoTexture() async {
