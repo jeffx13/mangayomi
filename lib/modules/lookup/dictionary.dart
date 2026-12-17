@@ -519,6 +519,25 @@ class OfflineDictionary {
     return parseOfflineRecord(word, f);
   }
 
+  /// A Chinese [word]'s entry in a file of tool/cedict.py's, where a word in
+  /// traditional characters may only name its simplified one.
+  WordEntry? lookupChinese(String word) {
+    var f = _record(word.trim().toLowerCase())?.split('\t');
+    if (f != null && f.length == 2) f = _record(f[1])?.split('\t');
+    if (f == null || f.length < 3) return null;
+    final sounds = [for (var i = 1; i < f.length; i += 2) f[i]];
+    return WordEntry(
+      word: word,
+      source: 'cedict',
+      reading: sounds.join(', '),
+      senses: [
+        for (final (i, sound) in sounds.indexed)
+          for (final meaning in f[i * 2 + 2].split('/'))
+            DictSense(sounds.length > 1 ? sound : '', '', definition: meaning),
+      ],
+    );
+  }
+
   void close() => _file.closeSync();
 }
 

@@ -51,6 +51,7 @@ const chineseDictionaries = [
   'guifan',
   'moedict',
   'hanying',
+  'cedict',
   'apple',
   'baike',
   'wiktionary',
@@ -190,7 +191,8 @@ String? dictionaryFor(BookReaderOptions o, String lang, String word) =>
 
 /// The offline dictionary is chosen but isn't on this device.
 class OfflineMissing implements Exception {
-  const OfflineMissing();
+  const OfflineMissing(this.files);
+  final OfflineDictionaryFiles files;
 }
 
 /// iOS didn't let the app read its dictionaries' entries.
@@ -207,10 +209,21 @@ WordEntry? _offline(OfflineDictionary? d, String word) {
   }
 }
 
+Future<WordEntry?> _offlineChinese(String word) async {
+  final files = OfflineDictionaryFiles.chinese;
+  final d = await files.dictionary;
+  if (d == null) throw OfflineMissing(files);
+  try {
+    return d.lookupChinese(word);
+  } on FileSystemException {
+    return null;
+  }
+}
+
 /// The words an inflected [word] may come from: the offline dictionary's
 /// bases, then guesses.
 Future<List<String>> _basesOf(String word) async {
-  final d = await OfflineDictionaryFiles.instance.dictionary;
+  final d = await OfflineDictionaryFiles.english.dictionary;
   return baseCandidates(word, (w) => _offline(d, w)?.base);
 }
 
@@ -282,9 +295,9 @@ Future<WordEntry?> _entry(
   final chosen = dictionary ?? dictionaryFor(o, lang, word);
   if (chosen == null) return _otherLanguage(word, bookLanguage(lang), o);
   if (!isEnglish(lang, word)) return _chinese(word, lang, o, chosen);
-  final offline = await OfflineDictionaryFiles.instance.dictionary;
+  final offline = await OfflineDictionaryFiles.english.dictionary;
   if (chosen == 'offline') {
-    if (offline == null) throw const OfflineMissing();
+    if (offline == null) throw OfflineMissing(OfflineDictionaryFiles.english);
     return _offline(offline, word);
   }
   return withFallbacks(
@@ -329,6 +342,7 @@ Future<WordEntry?> _chinese(
       traditional: RegExp('hant|tw|hk', caseSensitive: false).hasMatch(lang),
     ),
     'wiktionary' => _wiktionary(word, 'zh'),
+    'cedict' => _offlineChinese(word),
     _ => youdaoChinese(word).then((entries) => entries[id]),
   }.timeout(const Duration(seconds: 8));
 
@@ -336,13 +350,18 @@ Future<WordEntry?> _chinese(
   try {
     final entry = await entryIn(chosen);
     if (entry != null) return entry;
+  } on OfflineMissing {
+    rethrow;
   } catch (e, st) {
     failure = (e, st);
   }
   Future<WordEntry?> tried(String id) =>
       entryIn(id).then((e) => e, onError: (Object _) => null);
   final others = [
-    for (final id in {if (failure != null) 'apple', ...chineseDictionaries})
+    for (final id in {
+      if (failure != null) ...['cedict', 'apple'],
+      ...chineseDictionaries,
+    })
       if (id != chosen && availableHere(id))
         if (failure == null || !_youdaos.containsAll([id, chosen])) id,
   ];

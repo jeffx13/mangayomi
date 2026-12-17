@@ -6308,6 +6308,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Chinese words in English, with examples';
 
   @override
+  String get book_dictionary_about_cedict =>
+      'Chinese to English without a connection: CC-CEDICT (CC BY-SA 4.0)';
+
+  @override
   String get book_dictionary_about_baike =>
       'Baidu\'s encyclopedia: people, places and events';
 

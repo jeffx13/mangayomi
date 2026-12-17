@@ -2160,6 +2160,7 @@
   "book_dictionary_about_guifan": "中国語の語釈と用例、英語付き",
   "book_dictionary_about_moedict": "台湾教育部の辞書。古い言葉も引用例付き",
   "book_dictionary_about_hanying": "中国語の語の英訳と用例",
+  "book_dictionary_about_cedict": "中国語の語の英訳。オフラインで使えます：CC-CEDICT（CC BY-SA 4.0）",
   "book_dictionary_about_baike": "百度の百科事典。人物、地名、出来事",
   "book_dictionary_about_wiktionary": "英語の語釈",
   "book_lookup_google": "Google で検索",

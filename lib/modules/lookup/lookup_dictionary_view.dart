@@ -504,7 +504,9 @@ class LookupDictionaryView extends StatelessWidget {
   /// No dictionary answered: why, and what to do.
   Widget _unreachable(BuildContext context, Object? error) {
     final l10n = context.l10n;
-    if (error is OfflineMissing) return _OfflineDownload(onDone: onRetry);
+    if (error case OfflineMissing(:final files)) {
+      return _OfflineDownload(files: files, onDone: onRetry);
+    }
     final name = dictionaryName(dictionary);
     final other = fallback;
     return Column(
@@ -569,13 +571,13 @@ class _Note extends StatelessWidget {
 
 /// The chosen offline dictionary isn't downloaded: download it here.
 class _OfflineDownload extends StatelessWidget {
-  const _OfflineDownload({required this.onDone});
+  const _OfflineDownload({required this.files, required this.onDone});
+  final OfflineDictionaryFiles files;
   final VoidCallback onDone;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final files = OfflineDictionaryFiles.instance;
     return ValueListenableBuilder<double?>(
       valueListenable: files.progress,
       builder: (context, progress, _) => Column(
@@ -590,7 +592,7 @@ class _OfflineDownload extends StatelessWidget {
               icon: const Icon(Symbols.download_rounded, size: 18),
               label: Text(
                 l10n.book_offline_download(
-                  OfflineDictionaryFiles.downloadBytes.formattedFileSize(),
+                  files.downloadBytes.formattedFileSize(),
                 ),
               ),
               onPressed: () async {

@@ -221,7 +221,7 @@ String dictionaryLabel(BuildContext context, String id, {bool short = false}) =>
         short
             ? context.l10n.book_dictionary_cambridge_zh_short
             : context.l10n.book_dictionary_cambridge_zh,
-      'offline' => context.l10n.book_offline_dictionary,
+      'offline' || 'cedict' => context.l10n.book_offline_dictionary,
       'cambridge' => 'Cambridge',
       'oxford' => "Oxford Learner's",
       'longman' => 'Longman',
@@ -252,6 +252,7 @@ String _dictionaryAbout(BuildContext context, String id) {
     'guifan' => l10n.book_dictionary_about_guifan,
     'moedict' => l10n.book_dictionary_about_moedict,
     'hanying' => l10n.book_dictionary_about_hanying,
+    'cedict' => l10n.book_dictionary_about_cedict,
     'baike' => l10n.book_dictionary_about_baike,
     'wiktionary' => l10n.book_dictionary_about_wiktionary,
     _ => '',
@@ -367,9 +368,17 @@ class _DictionarySheet extends ConsumerWidget {
       about: _dictionaryAbout(context, id),
       selected: chosen == id,
       onTap: () => pick(id),
-      trailing: id == 'offline'
-          ? _OfflineDictionaryTile(selected: chosen == id)
-          : null,
+      trailing: switch (id) {
+        'offline' => _OfflineDictionaryTile(
+          files: OfflineDictionaryFiles.english,
+          selected: chosen == id,
+        ),
+        'cedict' => _OfflineDictionaryTile(
+          files: OfflineDictionaryFiles.chinese,
+          selected: chosen == id,
+        ),
+        _ => null,
+      },
     );
 
     return ListView(
@@ -713,7 +722,8 @@ class LookupSettings extends ConsumerWidget {
 /// Downloads or deletes the offline English-Chinese dictionary, at the end
 /// of its row in the dictionary picker.
 class _OfflineDictionaryTile extends StatefulWidget {
-  const _OfflineDictionaryTile({required this.selected});
+  const _OfflineDictionaryTile({required this.files, required this.selected});
+  final OfflineDictionaryFiles files;
   final bool selected;
 
   @override
@@ -721,7 +731,7 @@ class _OfflineDictionaryTile extends StatefulWidget {
 }
 
 class _OfflineDictionaryTileState extends State<_OfflineDictionaryTile> {
-  static final _files = OfflineDictionaryFiles.instance;
+  OfflineDictionaryFiles get _files => widget.files;
   int? _size;
 
   @override
@@ -760,7 +770,7 @@ class _OfflineDictionaryTileState extends State<_OfflineDictionaryTile> {
       context,
       title: l10n.book_offline_dictionary,
       message: l10n.book_offline_delete_msg(
-        OfflineDictionaryFiles.downloadBytes.formattedFileSize(),
+        _files.downloadBytes.formattedFileSize(),
       ),
       confirmLabel: l10n.delete,
       cancelLabel: l10n.cancel,
@@ -802,7 +812,7 @@ class _OfflineDictionaryTileState extends State<_OfflineDictionaryTile> {
               onPressed: _download,
               child: Text(
                 l10n.book_offline_download(
-                  OfflineDictionaryFiles.downloadBytes.formattedFileSize(),
+                  _files.downloadBytes.formattedFileSize(),
                 ),
               ),
             ),

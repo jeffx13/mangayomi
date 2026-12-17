@@ -150,6 +150,30 @@ void main() {
       expect(dict.length, 5);
     });
 
+    test('a Chinese word has its readings, whichever characters it is in', () {
+      final file = File('${dir.path}/cedict.bin')
+        ..writeAsBytesSync(
+          pack([
+            ['东西', 'dōngxī', 'east and west', 'dōngxi', 'thing; stuff/person'],
+            ['投靠', 'tóukào', 'to rely on help from sb'],
+            ['東西', '东西'],
+          ]),
+        );
+      final chinese = OfflineDictionary.open(file.path)!;
+      try {
+        final e = chinese.lookupChinese('東西')!;
+        expect((e.word, e.reading), ('東西', 'dōngxī, dōngxi'));
+        expect(
+          [for (final s in e.senses) '${s.part}: ${s.definition}'],
+          ['dōngxī: east and west', 'dōngxi: thing; stuff', 'dōngxi: person'],
+        );
+        expect(chinese.lookupChinese('投靠')!.senses.single.part, isEmpty);
+        expect(chinese.lookupChinese('东'), isNull);
+      } finally {
+        chinese.close();
+      }
+    });
+
     test('a file that is not one opens as null', () {
       final bad = File('${dir.path}/bad.bin')..writeAsStringSync('nope');
       expect(OfflineDictionary.open(bad.path), isNull);

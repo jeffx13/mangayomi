@@ -10742,6 +10742,12 @@ abstract class AppLocalizations {
   /// **'Chinese words in English, with examples'**
   String get book_dictionary_about_hanying;
 
+  /// No description provided for @book_dictionary_about_cedict.
+  ///
+  /// In en, this message translates to:
+  /// **'Chinese to English without a connection: CC-CEDICT (CC BY-SA 4.0)'**
+  String get book_dictionary_about_cedict;
+
   /// No description provided for @book_dictionary_about_baike.
   ///
   /// In en, this message translates to:

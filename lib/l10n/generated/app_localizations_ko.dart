@@ -6041,6 +6041,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get book_dictionary_about_hanying => '중국어 단어의 영어 뜻과 예문';
 
   @override
+  String get book_dictionary_about_cedict =>
+      '연결 없이 쓰는 중국어 단어의 영어 뜻: CC-CEDICT(CC BY-SA 4.0)';
+
+  @override
   String get book_dictionary_about_baike => '바이두 백과사전: 인물, 장소, 사건';
 
   @override

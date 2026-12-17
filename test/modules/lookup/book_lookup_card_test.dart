@@ -636,7 +636,8 @@ void main() {
           (_) async => Directory.systemTemp.createTempSync('lookup').path,
         );
     // An answer kept from one test's clock never comes in another's.
-    await OfflineDictionaryFiles.instance.dictionary;
+    await OfflineDictionaryFiles.english.dictionary;
+    await OfflineDictionaryFiles.chinese.dictionary;
     if (!live) {
       // Read first inside the zone, so the shared client is the fake.
       http.runWithClient(

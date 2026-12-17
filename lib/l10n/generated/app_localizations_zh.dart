@@ -5946,6 +5946,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get book_dictionary_about_hanying => '中文词的英文释义和例句';
 
   @override
+  String get book_dictionary_about_cedict =>
+      '中文词的英文释义，无需联网：CC-CEDICT（CC BY-SA 4.0）';
+
+  @override
   String get book_dictionary_about_baike => '百度的百科全书：人物、地名和事件';
 
   @override

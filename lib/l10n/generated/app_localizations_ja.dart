@@ -6014,6 +6014,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get book_dictionary_about_hanying => '中国語の語の英訳と用例';
 
   @override
+  String get book_dictionary_about_cedict =>
+      '中国語の語の英訳。オフラインで使えます：CC-CEDICT（CC BY-SA 4.0）';
+
+  @override
   String get book_dictionary_about_baike => '百度の百科事典。人物、地名、出来事';
 
   @override

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -9,6 +10,7 @@ import 'package:http/testing.dart';
 import 'package:mangayomi/modules/lookup/dictionary.dart';
 import 'package:mangayomi/modules/lookup/lookup_sources.dart';
 import 'package:mangayomi/modules/lookup/lookup_http.dart';
+import 'package:mangayomi/modules/lookup/offline_dictionary.dart';
 import 'package:mangayomi/modules/lookup/translations.dart';
 import 'package:mangayomi/modules/novel/book_reader/book_reader_options.dart';
 
@@ -24,14 +26,24 @@ http.Response json(Object body) => http.Response(
 );
 
 void main() {
+  final dir = Directory.systemTemp.createTempSync('lookup_sources');
   setUpAll(() {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+          const MethodChannel('plugins.flutter.io/path_provider'),
+          (_) async => dir.path,
+        );
     FlutterSecureStorage.setMockInitialValues({});
     http.runWithClient(
       () => lookupClient,
       () => MockClient((r) async => answer(r)),
     );
   });
-  tearDownAll(() => lookupClient.close());
+  tearDownAll(() {
+    lookupClient.close();
+    dir.deleteSync(recursive: true);
+  });
 
   test('marks stay with the word they belong to', () {
     for (final word in ['हिन्दी', 'สวัสดี', 'كِتَابٌ', 'cafe\u0301']) {
@@ -142,7 +154,6 @@ void main() {
 
     setUp(() {
       debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-      TestWidgetsFlutterBinding.ensureInitialized();
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(
             channel,
@@ -181,6 +192,28 @@ void main() {
       await expectLater(lookUp('充足'), throwsException);
       // One answer holds Youdao's three.
       expect(asked.where((h) => h == 'dict.youdao.com'), hasLength(1));
+    });
+
+    test('comes from the offline dictionary first, once downloaded', () async {
+      final files = OfflineDictionaryFiles.chinese;
+      dictionaries = [('现代汉语规范词典', '充沛 chōngpèi 充足而旺盛。')];
+      // Chosen, it asks to be downloaded rather than have others answer.
+      await expectLater(
+        lookUp('充沛', chosen: 'cedict'),
+        throwsA(isA<OfflineMissing>()),
+      );
+      await files.delete();
+      File('${dir.path}/${files.path}')
+        ..createSync(recursive: true)
+        ..writeAsBytesSync(
+          pack([
+            ['充沛', 'chōngpèi', 'abundant; plentiful'],
+          ]),
+        );
+      final entry = await lookUp('充沛');
+      expect((entry?.source, entry?.instead), ('cedict', 'guifan'));
+      expect((await lookUp('充沛', chosen: 'cedict'))?.reading, 'chōngpèi');
+      await files.delete();
     });
   });
 }
