@@ -1327,7 +1327,8 @@ final settingsIndex = <SettingsEntry>[
       route: '/novelReaderMode',
     ),
   for (final title in [
-    (AppLocalizations l) => l.book_dictionary,
+    (AppLocalizations l) => l.book_dictionary_en,
+    (AppLocalizations l) => l.book_dictionary_zh,
     (AppLocalizations l) => l.book_translator,
     (AppLocalizations l) => l.book_translate_into,
     (AppLocalizations l) => l.book_pronunciation,
