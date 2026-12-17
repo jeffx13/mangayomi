@@ -51,6 +51,7 @@ abstract final class NowPlaying {
   static const _channel = MethodChannel('com.kodjodevf.mangayomi.now_playing');
   static Object? _owner;
   static NowPlayingHandler? _onCommand;
+  static bool _video = false;
   static String? _artworkKey;
 
   static bool get supported => isMobile && isApple;
@@ -61,16 +62,23 @@ abstract final class NowPlaying {
 
   /// Makes [owner] what plays. The owner before it hears of it
   /// ([NowPlayingCommand.replaced]) on every platform, once the frame being
-  /// built is done.
-  static void claim(Object owner, NowPlayingHandler onCommand) {
+  /// built is done. A [video] has iOS's audio session for movies: other apps'
+  /// audio stops once its sound starts, and goes on after it.
+  static void claim(
+    Object owner,
+    NowPlayingHandler onCommand, {
+    bool video = false,
+  }) {
     if (_owner == owner) return;
     if (_onCommand case final before?) {
       scheduleMicrotask(() => before(NowPlayingCommand.replaced, null));
     }
     _owner = owner;
     _onCommand = onCommand;
+    _video = video;
     _artworkKey = null;
     if (!supported) return;
+    _channel.invokeMethod<void>('video', video).ignore();
     _channel.setMethodCallHandler((call) async {
       if (call.method != 'command') return;
       final args = call.arguments as Map;
@@ -95,7 +103,6 @@ abstract final class NowPlaying {
     Uint8List? artwork,
     required Set<String> commands,
     Duration skip = const Duration(seconds: 10),
-    bool video = false,
   }) {
     if (!supported || _owner != owner) return;
     playing.value = rate > 0;
@@ -114,7 +121,7 @@ abstract final class NowPlaying {
       if (sendArtwork) 'artwork': artwork,
       'commands': commands.toList(),
       'skip': skip.inSeconds.toDouble(),
-      'video': video,
+      'video': _video,
     }).ignore();
   }
 
@@ -148,7 +155,9 @@ abstract final class NowPlaying {
     }
   }
 
-  static void release(Object owner) {
+  /// [toNextVideo] keeps the audio session for another video about to claim
+  /// it, else [endVideo] gives it up.
+  static void release(Object owner, {bool toNextVideo = false}) {
     if (_owner != owner) return;
     _owner = null;
     _onCommand = null;
@@ -157,5 +166,12 @@ abstract final class NowPlaying {
     playing.value = false;
     _channel.setMethodCallHandler(null);
     _channel.invokeMethod<void>('clear').ignore();
+    if (!toNextVideo) endVideo();
+  }
+
+  static void endVideo() {
+    if (!_video || !supported) return;
+    _video = false;
+    _channel.invokeMethod<void>('video', false).ignore();
   }
 }

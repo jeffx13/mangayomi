@@ -57,6 +57,7 @@ import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/services/aniskip.dart';
 import 'package:mangayomi/services/background_work/background_work.dart';
 import 'package:mangayomi/services/get_video_list.dart';
+import 'package:mangayomi/services/now_playing.dart';
 import 'package:mangayomi/services/torrent_server.dart';
 import 'package:mangayomi/utils/extensions/build_context_extensions.dart';
 import 'package:mangayomi/utils/language.dart';
@@ -134,6 +135,7 @@ class _AnimePlayerViewState extends riv.ConsumerState<AnimePlayerView> {
     if (_continuing && !_playerBuilt && !switching && !isDesktop) {
       releaseHandedOverOrientation();
       releaseHandedOverBrightness();
+      NowPlaying.endVideo();
     }
     super.dispose();
   }

@@ -7,6 +7,7 @@ import 'package:media_kit/media_kit.dart';
 import 'package:mangayomi/eval/model/m_bridge.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/modules/anime/utils/player_sleep.dart';
+import 'package:mangayomi/modules/reader_common/reader_chapter_navigation.dart';
 import 'package:mangayomi/providers/player_state_provider.dart';
 import 'package:mangayomi/services/now_playing.dart';
 import 'package:mangayomi/utils/headers.dart';
@@ -124,7 +125,7 @@ mixin AnimePlayerBackgroundMixin<T extends riv.ConsumerStatefulWidget>
         if (!playing) saveProgressNow();
       }),
     );
-    NowPlaying.claim(this, _onNowPlayingCommand);
+    NowPlaying.claim(this, _onNowPlayingCommand, video: true);
     if (!NowPlaying.supported) return;
     _subs.addAll([
       stream.playing.listen((_) => _pushNowPlaying()),
@@ -142,7 +143,11 @@ mixin AnimePlayerBackgroundMixin<T extends riv.ConsumerStatefulWidget>
       sub.cancel();
     }
     _subs.clear();
-    NowPlaying.release(this);
+    // Through Next, other apps' audio would come on while the next one loads.
+    NowPlaying.release(
+      this,
+      toNextVideo: ReaderChapterNavigation.isNavigatingToChapter,
+    );
   }
 
   /// iOS advances the lock screen's clock by itself, so the position is only
@@ -181,7 +186,6 @@ mixin AnimePlayerBackgroundMixin<T extends riv.ConsumerStatefulWidget>
       skip: Duration(
         seconds: ref.read(defaultDoubleTapToSkipLengthStateProvider),
       ),
-      video: true,
     );
   }
 

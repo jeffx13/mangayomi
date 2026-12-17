@@ -59,17 +59,17 @@ dependencies:
     git:
       url: https://github.com/jeffx13/media-kit.git
       path: media_kit
-      ref: b03c29074106dd109d50fcb845365a399e2dce91
+      ref: 1cb7fac08160cb11ae2d88899f71715060ecd628
   media_kit_video:
     git:
       url: https://github.com/jeffx13/media-kit.git
       path: media_kit_video
-      ref: b03c29074106dd109d50fcb845365a399e2dce91
+      ref: 1cb7fac08160cb11ae2d88899f71715060ecd628
   media_kit_libs_video:
     git:
       url: https://github.com/jeffx13/media-kit.git
       path: libs/universal/media_kit_libs_video
-      ref: b03c29074106dd109d50fcb845365a399e2dce91
+      ref: 1cb7fac08160cb11ae2d88899f71715060ecd628
   crypto: ^3.0.7
   cupertino_icons: ^1.0.9
   window_manager: ^0.5.1
@@ -129,7 +129,7 @@ dependency_overrides:
     git:
       url: https://github.com/jeffx13/media-kit.git
       path: media_kit
-      ref: b03c29074106dd109d50fcb845365a399e2dce91
+      ref: 1cb7fac08160cb11ae2d88899f71715060ecd628
   # flutter_inappwebview takes its iOS package from pub.dev; the fork's
   # iOS fixes (the reader's edit menu) need it named here
   flutter_inappwebview_ios:

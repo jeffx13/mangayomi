@@ -194,15 +194,16 @@ void main() {
       debugPlatformOverride = TargetPlatform.iOS;
       const channel = MethodChannel('com.kodjodevf.mangayomi.now_playing');
       final messenger = binding.defaultBinaryMessenger;
-      final session = <Object?>[];
+      final session = <Object?>[], movies = <Object?>[];
       messenger.setMockMethodCallHandler(channel, (call) async {
         if (call.method == 'spokenAudio') session.add(call.arguments);
+        if (call.method == 'video') movies.add(call.arguments);
         return null;
       });
       addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
       final video = Object();
       Future<void> play() async {
-        NowPlaying.claim(video, (_, _) {});
+        NowPlaying.claim(video, (_, _) {}, video: true);
         await settle();
         await settle();
       }
@@ -221,7 +222,18 @@ void main() {
       await play();
       expect(engine.speaking, isFalse);
       expect(session, [true, false, true, false]);
+
+      // The next episode's player takes over before this one closes.
+      final next = Object();
+      movies.clear();
+      NowPlaying.claim(next, (_, _) {}, video: true);
       NowPlaying.release(video);
+      expect(movies, [true]);
+      // Or after it, and is closed before it plays.
+      NowPlaying.release(next, toNextVideo: true);
+      expect(movies, [true]);
+      NowPlaying.endVideo();
+      expect(movies, [true, false]);
     });
 
     test('a word said over a paused voice leaves it its place', () async {

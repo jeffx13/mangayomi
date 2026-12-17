@@ -65,11 +65,13 @@ enum Signing {
   /// The volume this app is setting, so the change it causes is not taken
   /// for a button press.
   private var volumeTarget: Float?
-  // What owns the audio session (see applyAudioSession): read-aloud, the
-  // volume buttons, and the session as it was before either.
+  // What owns the audio session (see applyAudioSession): read-aloud, a video,
+  // the volume buttons, and the session as it was before any of them.
   private var spokenAudioOn = false
+  private var videoOn = false
   private var volumeKeysOn = false
   private var sessionBefore: (AVAudioSession.Category, AVAudioSession.Mode, AVAudioSession.CategoryOptions)?
+  private let audioSessionQueue = DispatchQueue(label: "com.kodjodevf.mangayomi.audio_session")
   // The screen's brightness before a reader set its own, given back on
   // "reset".
   private var brightnessBeforeReading: CGFloat?
@@ -249,6 +251,10 @@ enum Signing {
         result(nil)
       case "clear":
         self?.clearNowPlaying()
+        result(nil)
+      case "video":
+        self?.videoOn = call.arguments as? Bool ?? false
+        self?.applyAudioSession()
         result(nil)
       case "spokenAudio":
         self?.spokenAudioOn = call.arguments as? Bool ?? false
@@ -573,31 +579,38 @@ enum Signing {
   /// Configures the audio session for whatever owns the audio. Read-aloud
   /// uses spoken audio, which keeps playing when the phone is locked, another
   /// app is open or the ring switch is on silent, and pauses other apps'
-  /// audio. Otherwise the volume buttons use an active ambient session that
-  /// mixes with other apps, so presses are detected without cutting their
-  /// audio. Otherwise the earlier session is restored, so the video player
-  /// keeps its own.
+  /// audio. So does a video, from when its sound starts: mpv only makes the
+  /// session active. Neither may mix with other apps, or iOS shows no
+  /// controls for it on the lock screen. Otherwise the volume buttons use an
+  /// active ambient session that does mix, so presses are detected without
+  /// cutting other apps' audio. With none of them the audio goes back to the
+  /// other apps.
   fileprivate func applyAudioSession() {
     let session = AVAudioSession.sharedInstance()
-    guard spokenAudioOn || volumeKeysOn else {
-      if let (category, mode, options) = sessionBefore {
+    guard spokenAudioOn || videoOn || volumeKeysOn else {
+      guard let (category, mode, options) = sessionBefore else { return }
+      sessionBefore = nil
+      // Off the main thread, as it waits for the sound to stop.
+      audioSessionQueue.async {
         try? session.setActive(false, options: .notifyOthersOnDeactivation)
         try? session.setCategory(category, mode: mode, options: options)
-        sessionBefore = nil
       }
       return
     }
-    if sessionBefore == nil {
-      sessionBefore = (session.category, session.mode, session.categoryOptions)
+    audioSessionQueue.sync {
+      if sessionBefore == nil {
+        sessionBefore = (session.category, session.mode, session.categoryOptions)
+      }
+      if spokenAudioOn {
+        try? session.setCategory(.playback, mode: .spokenAudio, options: [])
+      } else if videoOn {
+        try? session.setCategory(.playback, mode: .moviePlayback, options: [])
+        return
+      } else {
+        try? session.setCategory(.ambient, mode: .default, options: [.mixWithOthers])
+      }
+      try? session.setActive(true)
     }
-    if spokenAudioOn {
-      try? session.setCategory(.playback, mode: .spokenAudio, options: [])
-    } else {
-      // Reset the mode the video player may have set (movie playback): with it,
-      // the ambient category would not apply.
-      try? session.setCategory(.ambient, mode: .default, options: [.mixWithOthers])
-    }
-    try? session.setActive(true)
   }
 
   private func updateNowPlaying(_ args: [String: Any]) {

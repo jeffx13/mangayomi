@@ -77,14 +77,12 @@ Future<AzureUsage> azureUsage() async {
   return _usage = AzureUsage(File(p.join(dir.path, 'azure_speech_usage.json')));
 }
 
-/// Plays the engine's audio with media_kit. mpv is told to leave the iOS
-/// audio session alone, so the spoken-audio session read aloud sets (and the
-/// lock screen) stays as it is.
+/// Plays the engine's audio with media_kit, in the spoken-audio session that
+/// read aloud sets on iOS.
 class MediaKitAzurePlayer implements AzureAudioPlayer {
   MediaKitAzurePlayer()
     : _player = Player(
         configuration: const PlayerConfiguration(
-          iosManageAudioSession: false,
           options: {
             'audio-pitch-correction': 'yes',
             // Else a file counts as ended with its last quarter second still
