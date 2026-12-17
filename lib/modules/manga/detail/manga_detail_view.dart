@@ -222,7 +222,8 @@ class _MangaDetailViewState extends ConsumerState<MangaDetailView> {
                 Expanded(
                   child: Scrollbar(
                     interactive: true,
-                    thickness: 12,
+                    // iOS draws its own, thin until it is held.
+                    thickness: isIOS ? null : 12,
                     radius: const Radius.circular(ShioriShape.card),
                     controller: _scrollController,
                     child: CustomScrollView(

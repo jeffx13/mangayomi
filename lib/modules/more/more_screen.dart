@@ -35,29 +35,23 @@ class MoreScreenState extends ConsumerState<MoreScreen> {
       if (location == '/more') ref.invalidate(readingSummaryProvider);
     });
     return Scaffold(
+      // Pinned, as the other tabs' titles are: the list would scroll under
+      // the clock.
+      appBar: AppBar(
+        centerTitle: false,
+        backgroundColor: Colors.transparent,
+        title: Text(
+          l10n.more,
+          style: context.shiori.text.screenTitle.copyWith(
+            color: context.shiori.color.fg,
+          ),
+        ),
+      ),
       body: SingleChildScrollView(
         padding: pageInsets(context),
         child: Column(
           children: [
-            SizedBox(height: MediaQuery.paddingOf(context).top),
-            Padding(
-              // As high as the other tabs' titles.
-              padding: const EdgeInsets.fromLTRB(
-                ShioriSpace.s16,
-                ShioriSpace.s8,
-                ShioriSpace.s16,
-                ShioriSpace.s16,
-              ),
-              child: Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: Text(
-                  l10n.more,
-                  style: context.shiori.text.screenTitle.copyWith(
-                    color: context.shiori.color.fg,
-                  ),
-                ),
-              ),
-            ),
+            const SizedBox(height: ShioriSpace.s4),
             const _ReadingSummary(),
             // What the whole app does for now: only what is downloaded, or
             // nothing kept in the history.

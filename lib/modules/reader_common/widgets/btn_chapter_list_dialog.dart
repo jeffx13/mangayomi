@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/modules/reader_common/reader_chapter_navigation.dart';
+import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:shiori/shiori.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
@@ -138,7 +139,8 @@ class _ChapterListWidgetState extends State<ChapterListWidget> {
   Widget build(BuildContext context) {
     return Scrollbar(
       interactive: true,
-      thickness: 8,
+      // iOS draws its own, thin until it is held.
+      thickness: isIOS ? null : 8,
       radius: const Radius.circular(ShioriShape.card),
       controller: controller,
       child: CustomScrollView(

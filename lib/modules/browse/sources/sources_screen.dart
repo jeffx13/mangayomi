@@ -155,7 +155,8 @@ class _SourcesScreenState extends ConsumerState<SourcesScreen> {
           return Scrollbar(
             interactive: true,
             controller: controller,
-            thickness: 12,
+            // iOS draws its own, thin until it is held.
+            thickness: isIOS ? null : 12,
             radius: const Radius.circular(ShioriShape.card),
             child: CustomScrollView(
               controller: controller,
