@@ -7,7 +7,7 @@ import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/history/providers/isar_providers.dart';
 import 'package:mangayomi/modules/library/providers/book_progress.dart';
 import 'package:mangayomi/modules/library/providers/library_filter_provider.dart';
-import 'package:mangayomi/modules/library/widgets/library_entry_utils.dart';
+import 'package:mangayomi/utils/cached_network.dart';
 import 'package:mangayomi/modules/manga/detail/widgets/read_action.dart';
 import 'package:mangayomi/modules/widgets/text_lines_height.dart';
 import 'package:mangayomi/providers/downloaded_only_state_provider.dart';

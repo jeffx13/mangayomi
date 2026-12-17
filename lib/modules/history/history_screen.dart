@@ -1,7 +1,6 @@
 import 'package:mangayomi/utils/item_type_localization.dart';
 
 import 'dart:async';
-import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/modules/main_view/nav_groups.dart';
@@ -20,10 +19,8 @@ import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/history/providers/isar_providers.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/utils/cached_network.dart';
-import 'package:mangayomi/utils/constant.dart';
 import 'package:mangayomi/utils/date.dart';
 import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
-import 'package:mangayomi/utils/headers.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:mangayomi/modules/widgets/deferred_cover_image.dart';
 import 'package:mangayomi/modules/widgets/error_state.dart';
@@ -319,31 +316,16 @@ class _HistoryTabState extends ConsumerState<HistoryTab>
     );
   }
 
-  Widget _getCoverImage(Manga manga) {
-    const width = _thumbHeight * coverAspect;
-    return DeferredCoverImage(
-      width: width,
-      height: _thumbHeight,
-      builder: (context) => manga.customCoverImage != null
-          ? Image.memory(manga.customCoverImage as Uint8List, fit: BoxFit.cover)
-          : cachedNetworkImage(
-              clearMemoryCacheWhenDispose: true,
-              headers: ref.watch(
-                headersProvider(
-                  source: manga.source!,
-                  lang: manga.lang!,
-                  sourceId: manga.sourceId,
-                ),
-              ),
-              imageUrl: toImgUrl(
-                manga.customCoverFromTracker ?? manga.imageUrl ?? "",
-              ),
-              width: width,
-              height: _thumbHeight,
-              fit: BoxFit.cover,
-            ),
-    );
-  }
+  Widget _getCoverImage(Manga manga) => DeferredCoverImage(
+    width: _thumbHeight * coverAspect,
+    height: _thumbHeight,
+    builder: (context) => Image(
+      image: resolveCoverImage(manga, ref),
+      fit: BoxFit.cover,
+      gaplessPlayback: true,
+      errorBuilder: (_, _, _) => const SizedBox.shrink(),
+    ),
+  );
 
   /// Removes one row at once, with "Undo" in the toast. Removing a line of
   /// history is easy to take back, so it no longer asks first.

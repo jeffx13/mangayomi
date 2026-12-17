@@ -197,13 +197,8 @@ class _GlobalSearchResultCardState extends ConsumerState<GlobalSearchResultCard>
   }
 
   Widget _cover(BuildContext context, Manga? matched) {
-    if (matched?.customCoverImage case final custom?) {
-      return Image.memory(
-        custom as Uint8List,
-        fit: BoxFit.cover,
-        cacheWidth: (widget.width * MediaQuery.devicePixelRatioOf(context))
-            .round(),
-      );
+    if (matched?.customCoverImage != null) {
+      return Image(image: customCoverThumbnail(matched!), fit: BoxFit.cover);
     }
     return cachedNetworkImage(
       headers: ref.watch(

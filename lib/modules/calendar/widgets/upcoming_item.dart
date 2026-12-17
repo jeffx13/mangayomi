@@ -1,13 +1,9 @@
-import 'dart:typed_data';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/utils/cached_network.dart';
-import 'package:mangayomi/utils/constant.dart';
-import 'package:mangayomi/utils/headers.dart';
 
 const _upcomingItemHeight = 96.0;
 
@@ -25,7 +21,7 @@ class UpcomingItem extends ConsumerWidget {
       leading: ShioriThumbnail(
         height: _upcomingItemHeight - ShioriSpace.s16,
         child: Image(
-          image: _getImageProvider(ref),
+          image: resolveCoverImage(manga, ref),
           fit: BoxFit.cover,
           gaplessPlayback: true,
           errorBuilder: (_, _, _) =>
@@ -41,22 +37,6 @@ class UpcomingItem extends ConsumerWidget {
         if (days != null) l10n.every_n_days(days),
       ].join(' · '),
       onTap: onTap,
-    );
-  }
-
-  ImageProvider _getImageProvider(WidgetRef ref) {
-    if (manga.customCoverImage != null) {
-      return MemoryImage(manga.customCoverImage as Uint8List);
-    }
-    return coverProvider(
-      toImgUrl(manga.customCoverFromTracker ?? manga.imageUrl ?? ''),
-      headers: ref.watch(
-        headersProvider(
-          source: manga.source ?? '',
-          lang: manga.lang ?? '',
-          sourceId: manga.sourceId,
-        ),
-      ),
     );
   }
 }

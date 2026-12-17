@@ -1,15 +1,11 @@
-import 'dart:typed_data';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/utils/cached_network.dart';
-import 'package:mangayomi/utils/constant.dart';
 import 'package:mangayomi/modules/manga/detail/widgets/chapter_swipe.dart';
 import 'package:mangayomi/modules/manga/download/download_page_widget.dart';
 import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
-import 'package:mangayomi/utils/headers.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/widgets/deferred_cover_image.dart';
@@ -25,19 +21,6 @@ class UpdateChapterListTileWidget extends ConsumerWidget {
     required this.manga,
     super.key,
   });
-
-  ImageProvider _cover(WidgetRef ref) => manga.customCoverImage != null
-      ? MemoryImage(manga.customCoverImage as Uint8List)
-      : coverProvider(
-          toImgUrl(manga.customCoverFromTracker ?? manga.imageUrl ?? ''),
-          headers: ref.watch(
-            headersProvider(
-              source: manga.source!,
-              lang: manga.lang!,
-              sourceId: manga.sourceId,
-            ),
-          ),
-        );
 
   /// The cover, the title and the chapter. [openDetail] lets the cover open
   /// the series on its own, which only a pointer can reach.
@@ -60,7 +43,7 @@ class UpdateChapterListTileWidget extends ConsumerWidget {
           width: height * coverAspect,
           height: height,
           builder: (context) => Image(
-            image: _cover(ref),
+            image: resolveCoverImage(manga, ref),
             fit: BoxFit.cover,
             gaplessPlayback: true,
             errorBuilder: (_, _, _) => const SizedBox.shrink(),

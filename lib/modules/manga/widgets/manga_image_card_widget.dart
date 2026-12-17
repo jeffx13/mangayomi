@@ -3,7 +3,6 @@ import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/modules/manga/detail/add_to_library.dart';
 
 import 'dart:async';
-import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/modules/widgets/in_library_badge.dart';
@@ -55,8 +54,7 @@ class MangaImageCardWidget extends ConsumerWidget {
       ),
       isComfortableGrid: isComfortableGrid,
       image: hasData && libraryManga!.customCoverImage != null
-          ? MemoryImage(libraryManga!.customCoverImage as Uint8List)
-                as ImageProvider
+          ? customCoverThumbnail(libraryManga!)
           : coverProvider(
               toImgUrl(
                 hasData
@@ -128,8 +126,7 @@ class MangaImageCardListTileWidget extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final hasData = libraryManga != null;
     final image = hasData && libraryManga!.customCoverImage != null
-        ? MemoryImage(libraryManga!.customCoverImage as Uint8List)
-              as ImageProvider
+        ? customCoverThumbnail(libraryManga!)
         : coverProvider(
             toImgUrl(
               hasData

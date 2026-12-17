@@ -1,8 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mangayomi/modules/library/widgets/library_entry_utils.dart'
-    show resolveCoverImage;
+import 'package:mangayomi/utils/cached_network.dart';
 import 'package:mangayomi/modules/manga/detail/providers/isar_providers.dart';
 import 'package:mangayomi/modules/novel/tts/novel_tts_service.dart';
 import 'package:mangayomi/modules/novel/tts/read_aloud.dart';

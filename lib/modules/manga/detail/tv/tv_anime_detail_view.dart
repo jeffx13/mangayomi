@@ -8,7 +8,7 @@ import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/track.dart';
 import 'package:mangayomi/modules/library/widgets/category_selection_dialog.dart';
-import 'package:mangayomi/modules/library/widgets/library_entry_utils.dart';
+import 'package:mangayomi/utils/cached_network.dart';
 import 'package:mangayomi/modules/manga/detail/providers/isar_providers.dart';
 import 'package:mangayomi/services/update_manga_detail_providers.dart';
 import 'package:mangayomi/modules/manga/detail/tv/widgets/tv_detail_episodes_panel.dart';

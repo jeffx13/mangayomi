@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mangayomi/utils/cached_network.dart';
 import 'package:mangayomi/eval/model/m_bridge.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/models/manga.dart';
@@ -292,33 +293,32 @@ class _MangaInfoHeaderState extends ConsumerState<MangaInfoHeader> {
     context.push('/mangaHomeGenre', extra: (source, genre));
   }
 
-  Widget _coverCard() {
-    final imageProvider = widget.manga.customCoverImage != null
-        ? MemoryImage(widget.manga.customCoverImage as Uint8List)
-              as ImageProvider
-        : CustomExtendedNetworkImageProvider(
-            toImgUrl(
-              widget.manga.customCoverFromTracker ??
-                  widget.manga.imageUrl ??
-                  "",
-            ),
-            headers: widget.manga.isLocalArchive!
-                ? null
-                : ref.watch(
-                    headersProvider(
-                      source: widget.manga.source!,
-                      lang: widget.manga.lang!,
-                      sourceId: widget.manga.sourceId,
-                    ),
+  /// The cover at its full size, for the viewer.
+  ImageProvider _fullCover() => widget.manga.customCoverImage != null
+      ? MemoryImage(widget.manga.customCoverImage as Uint8List) as ImageProvider
+      : CustomExtendedNetworkImageProvider(
+          toImgUrl(
+            widget.manga.customCoverFromTracker ?? widget.manga.imageUrl ?? "",
+          ),
+          headers: widget.manga.isLocalArchive!
+              ? null
+              : ref.read(
+                  headersProvider(
+                    source: widget.manga.source!,
+                    lang: widget.manga.lang!,
+                    sourceId: widget.manga.sourceId,
                   ),
-          );
+                ),
+        );
+
+  Widget _coverCard() {
     final id = widget.manga.id;
     final cover = ClipRRect(
       borderRadius: BorderRadius.circular(ShioriShape.cover),
       child: ColoredBox(
         color: context.shiori.color.ink2,
         child: Image(
-          image: imageProvider,
+          image: resolveCoverImage(widget.manga, ref),
           fit: BoxFit.cover,
           gaplessPlayback: true,
           errorBuilder: (_, _, _) => const SizedBox.shrink(),
@@ -335,7 +335,7 @@ class _MangaInfoHeaderState extends ConsumerState<MangaInfoHeader> {
         label: widget.manga.name,
         child: GestureDetector(
           onTap: () {
-            _openImage(imageProvider);
+            _openImage(_fullCover());
           },
           child: SizedBox(
             width: 100,

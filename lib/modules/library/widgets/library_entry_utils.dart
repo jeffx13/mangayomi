@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:mangayomi/services/local_books/file_scanner.dart'
     show localScanReportStateProvider;
 import 'package:collection/collection.dart';
@@ -16,9 +14,6 @@ import 'package:mangayomi/modules/manga/detail/widgets/read_action.dart';
 import 'package:mangayomi/providers/incognito_mode_state_provider.dart';
 import 'package:mangayomi/router/push_router.dart';
 import 'package:mangayomi/modules/manga/widgets/manga_image_card_widget.dart';
-import 'package:mangayomi/utils/cached_network.dart';
-import 'package:mangayomi/utils/constant.dart';
-import 'package:mangayomi/utils/headers.dart';
 import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:shiori/shiori.dart';
@@ -26,55 +21,6 @@ import 'package:shiori/shiori.dart';
 import 'package:mangayomi/modules/widgets/entry_badge_chip.dart';
 
 export 'package:mangayomi/modules/widgets/entry_badge_chip.dart';
-
-/// Resolves the correct [ImageProvider] for a manga entry, preferring a custom
-/// local cover over the remote URL. Remote covers are wrapped in
-/// [coverProvider] so they decode at thumbnail resolution rather than the
-/// source resolution — see refs #609.
-ImageProvider resolveCoverImage(Manga entry, WidgetRef ref) {
-  if (entry.customCoverImage != null) return customCoverThumbnail(entry);
-  // An orphaned/corrupted entry can have a null source or lang (e.g. its
-  // source was uninstalled, or a legacy record). Skip source headers in that
-  // case instead of force-unwrapping — otherwise the whole tile throws while
-  // building and the entry becomes an un-removable "gray square". See #708.
-  final canUseSourceHeaders =
-      !(entry.isLocalArchive ?? false) &&
-      entry.source != null &&
-      entry.lang != null;
-  return coverProvider(
-    toImgUrl(entry.customCoverFromTracker ?? entry.imageUrl ?? ''),
-    headers: canUseSourceHeaders
-        ? ref.watch(
-            headersProvider(
-              source: entry.source!,
-              lang: entry.lang!,
-              sourceId: entry.sourceId,
-            ),
-          )
-        : null,
-  );
-}
-
-/// Custom covers by title, decoded once at thumbnail size. Each read of a
-/// title returns a new list of the same bytes, whose new key decoded the
-/// full image again on every rebuild.
-// Keyed by length, so a new cover of exactly the same length only shows
-// after a restart; hash the bytes if that ever happens.
-final _customCovers = <int, (int, ImageProvider)>{};
-
-ImageProvider customCoverThumbnail(Manga entry) {
-  final bytes = entry.customCoverImage!;
-  final id = entry.id ?? -1;
-  final cached = _customCovers[id];
-  if (cached != null && cached.$1 == bytes.length) return cached.$2;
-  final provider = ResizeImage(
-    MemoryImage(bytes as Uint8List),
-    width: coverDecodeWidth,
-    policy: ResizeImagePolicy.fit,
-  );
-  _customCovers[id] = (bytes.length, provider);
-  return provider;
-}
 
 /// Handles a long-press or secondary tap on a library entry.
 ///

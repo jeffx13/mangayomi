@@ -2,8 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/models/manga.dart';
-import 'package:mangayomi/modules/library/widgets/library_entry_utils.dart'
-    show customCoverThumbnail;
 import 'package:mangayomi/modules/manga/detail/add_to_library.dart';
 import 'package:mangayomi/modules/manga/widgets/manga_image_card_widget.dart';
 import 'package:mangayomi/modules/widgets/bottom_text_widget.dart';

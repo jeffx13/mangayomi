@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -10,8 +8,6 @@ import 'package:mangayomi/modules/updates/widgets/update_chapter_list_tile_widge
 import 'package:mangayomi/modules/widgets/deferred_cover_image.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/utils/cached_network.dart';
-import 'package:mangayomi/utils/constant.dart';
-import 'package:mangayomi/utils/headers.dart';
 import 'package:shiori/shiori.dart';
 
 /// One series' new chapters on one day.
@@ -107,22 +103,7 @@ class _SeriesUpdatesTileState extends ConsumerState<SeriesUpdatesTile> {
                 width: height * coverAspect,
                 height: height,
                 builder: (context) => Image(
-                  image: manga.customCoverImage != null
-                      ? MemoryImage(manga.customCoverImage as Uint8List)
-                      : coverProvider(
-                          toImgUrl(
-                            manga.customCoverFromTracker ??
-                                manga.imageUrl ??
-                                '',
-                          ),
-                          headers: ref.watch(
-                            headersProvider(
-                              source: manga.source!,
-                              lang: manga.lang!,
-                              sourceId: manga.sourceId,
-                            ),
-                          ),
-                        ),
+                  image: resolveCoverImage(manga, ref),
                   fit: BoxFit.cover,
                   gaplessPlayback: true,
                   errorBuilder: (_, _, _) => const SizedBox.shrink(),

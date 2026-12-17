@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -32,8 +30,8 @@ class DetailBanner extends ConsumerWidget {
           ? Stack(
               children: [
                 manga.customCoverImage != null
-                    ? Image.memory(
-                        manga.customCoverImage as Uint8List,
+                    ? Image(
+                        image: customCoverThumbnail(manga),
                         width: context.width(1),
                         height: 300,
                         fit: BoxFit.cover,
@@ -42,7 +40,6 @@ class DetailBanner extends ConsumerWidget {
                     // decode it resized instead of at full cover
                     // resolution.
                     : cachedNetworkImage(
-                        clearMemoryCacheWhenDispose: true,
                         headers: manga.isLocalArchive!
                             ? null
                             : ref.watch(

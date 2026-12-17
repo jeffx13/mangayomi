@@ -1,7 +1,13 @@
+import 'dart:typed_data';
+
 import 'package:extended_image/extended_image.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
+import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/services/http/custom_extended_image_provider.dart';
+import 'package:mangayomi/utils/constant.dart';
+import 'package:mangayomi/utils/headers.dart';
 
 /// The width in pixels thumbnails decode at: a 180-point cover on a 3x
 /// screen, or 250 on 2x. Smaller images keep their own size.
@@ -47,6 +53,54 @@ ImageProvider coverProvider(
   );
 }
 
+/// A title's cover for a grid, a list or a card: its custom one, else the
+/// source's, either way at thumbnail size. Every screen asks here, so they
+/// share one copy in memory and a title's page opens with its cover in place.
+ImageProvider resolveCoverImage(Manga entry, WidgetRef ref) {
+  if (entry.customCoverImage != null) return customCoverThumbnail(entry);
+  // An orphaned/corrupted entry can have a null source or lang (e.g. its
+  // source was uninstalled, or a legacy record). Skip source headers in that
+  // case instead of force-unwrapping — otherwise the whole tile throws while
+  // building and the entry becomes an un-removable "gray square". See #708.
+  final canUseSourceHeaders =
+      !(entry.isLocalArchive ?? false) &&
+      entry.source != null &&
+      entry.lang != null;
+  return coverProvider(
+    toImgUrl(entry.customCoverFromTracker ?? entry.imageUrl ?? ''),
+    headers: canUseSourceHeaders
+        ? ref.watch(
+            headersProvider(
+              source: entry.source!,
+              lang: entry.lang!,
+              sourceId: entry.sourceId,
+            ),
+          )
+        : null,
+  );
+}
+
+/// Custom covers by title, decoded once at thumbnail size. Each read of a
+/// title returns a new list of the same bytes, whose new key decoded the
+/// full image again on every rebuild.
+// Keyed by length, so a new cover of exactly the same length only shows
+// after a restart; hash the bytes if that ever happens.
+final _customCovers = <int, (int, ImageProvider)>{};
+
+ImageProvider customCoverThumbnail(Manga entry) {
+  final bytes = entry.customCoverImage!;
+  final id = entry.id ?? -1;
+  final cached = _customCovers[id];
+  if (cached != null && cached.$1 == bytes.length) return cached.$2;
+  final provider = ResizeImage(
+    MemoryImage(bytes as Uint8List),
+    width: coverDecodeWidth,
+    policy: ResizeImagePolicy.fit,
+  );
+  _customCovers[id] = (bytes.length, provider);
+  return provider;
+}
+
 // A host that does not answer gives up instead of leaving a tile loading.
 const _imageTimeLimit = Duration(seconds: 20);
 
@@ -58,7 +112,6 @@ Widget cachedNetworkImage({
   required BoxFit? fit,
   AlignmentGeometry? alignment,
   bool useCustomNetworkImage = true,
-  bool clearMemoryCacheWhenDispose = false,
   Widget errorWidget = const Icon(Symbols.error_rounded, fill: 1, size: 50),
 }) {
   // All callers are cards and thumbnails, so decode at thumbnail size.
@@ -81,7 +134,6 @@ Widget cachedNetworkImage({
     filterQuality: FilterQuality.medium,
     mode: ExtendedImageMode.none,
     handleLoadingProgress: true,
-    clearMemoryCacheWhenDispose: clearMemoryCacheWhenDispose,
     loadStateChanged: (state) {
       if (state.extendedImageLoadState == LoadState.failed) {
         return errorWidget;
