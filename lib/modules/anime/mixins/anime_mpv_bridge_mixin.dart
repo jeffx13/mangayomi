@@ -18,6 +18,7 @@ import 'package:mangayomi/models/custom_button.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/modules/anime/providers/anime_player_controller_provider.dart';
 import 'package:mangayomi/modules/anime/utils/mpv_subtitle_options.dart';
+import 'package:mangayomi/modules/anime/widgets/mobile_player_controls_layout.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/providers/storage_provider.dart';
 import 'package:mangayomi/repositories/custom_button_repository.dart';
@@ -282,6 +283,10 @@ mixin AnimeMpvBridgeMixin<T extends riv.ConsumerStatefulWidget>
           stop: stop,
           step: step,
           property: data[5],
+          // Where the skip length is asked for: the number on the button.
+          current: data[5] == introLengthProperty
+              ? titleSeconds(mpvCustomButton.value?.currentTitle ?? '')
+              : null,
         );
         nativePlayer.setProperty("user-data/aniyomi/launch_int_picker", "");
         break;

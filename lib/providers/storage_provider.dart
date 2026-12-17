@@ -378,14 +378,21 @@ class StorageProvider {
         .idIsNotNull()
         .findFirst();
     if (customButton == null) {
-      await isar.writeTxn(
-        () => isar.customButtons.put(
-          CustomButton(
-            title: "+85 s",
-            codePress: """local intro_length = mp.get_property_native("user-data/current-anime/intro-length")
+      await isar.writeTxn(() => isar.customButtons.put(defaultCustomButton()));
+    }
+
+    return isar;
+  }
+}
+
+/// The player's skip button as a script of its own, for those who use mpv's
+/// configuration.
+CustomButton defaultCustomButton() => CustomButton(
+  title: "+85 s",
+  codePress: """local intro_length = mp.get_property_native("user-data/current-anime/intro-length")
 aniyomi.right_seek_by(intro_length)""",
-            codeLongPress: """aniyomi.int_picker("Change intro length", "%ds", 0, 255, 1, "user-data/current-anime/intro-length")""",
-            codeStartup: """function update_button(_, length)
+  codeLongPress: """aniyomi.int_picker("Change intro length", "%ds", 0, 255, 1, "user-data/current-anime/intro-length")""",
+  codeStartup: """function update_button(_, length)
   if length ~= nil then
     if length == 0 then
 	  aniyomi.hide_button()
@@ -400,16 +407,9 @@ end
 if \$isPrimary then
   mp.observe_property("user-data/current-anime/intro-length", "number", update_button)
 end""",
-            isFavourite: true,
-            pos: 0,
-          ),
-        ),
-      );
-    }
-
-    return isar;
-  }
-}
+  isFavourite: true,
+  pos: 0,
+);
 
 /// Whether [permission] is granted, asking for it when it is not.
 ///
