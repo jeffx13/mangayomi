@@ -78,7 +78,8 @@ jobs:
       # its errors, and which toolchain built each Rust crate.
       - name: Build the IPA
         run: |
-          if ! flutter build ios --release --no-codesign --verbose > build-ios.log 2>&1; then
+          if ! flutter build ios --release --no-codesign --verbose \
+            --dart-define=RELEASE_TAG="$GITHUB_REF_NAME" > build-ios.log 2>&1; then
             grep -n -B25 -E 'Segmentation fault|error:|Error \(Xcode\)' build-ios.log | tail -n 150
             exit 1
           fi

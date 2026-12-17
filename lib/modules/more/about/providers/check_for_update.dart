@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/services/fetch_sources_list.dart';
 import 'package:mangayomi/services/http/m_client.dart';
+import 'package:mangayomi/utils/device_description.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -107,7 +108,7 @@ Future<UpdateInfo?> _getUpdateIfAvailable({bool requireAssets = true}) async {
   if (latest == null) {
     return null;
   }
-  if (compareVersions(info.version, latest.version) >= 0) {
+  if (compareVersions(appVersion(info), latest.version) >= 0) {
     return null;
   }
   if (requireAssets && !_hasPlatformAssets(latest.assets)) {

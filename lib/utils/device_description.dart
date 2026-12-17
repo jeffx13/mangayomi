@@ -37,11 +37,20 @@ Future<String> deviceDescription() async {
   return Platform.operatingSystem;
 }
 
+/// The tag this build was released under, which the release workflow gives it.
+const _releaseTag = String.fromEnvironment('RELEASE_TAG');
+
+/// The app's version, "0.9.99", or a test build's, "0.9.99-test.8": to iOS
+/// both are 0.9.99.
+String appVersion(PackageInfo info) => _releaseTag.startsWith(RegExp(r'v\d'))
+    ? _releaseTag.substring(1)
+    : info.version;
+
 /// The app version and build, for the "Mangayomi version" field.
 Future<String> appVersionDescription() async {
   try {
     final info = await PackageInfo.fromPlatform();
-    return '${info.version} (${info.buildNumber})';
+    return '${appVersion(info)} (${info.buildNumber})';
   } catch (_) {
     return 'unknown';
   }

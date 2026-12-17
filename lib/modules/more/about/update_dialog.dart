@@ -19,6 +19,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:mangayomi/modules/more/about/apk_installer.dart';
 import 'package:mangayomi/services/external_browser.dart';
+import 'package:mangayomi/utils/device_description.dart';
 import 'package:mangayomi/utils/error_toast.dart';
 import 'package:mangayomi/utils/extensions/others.dart';
 
@@ -90,7 +91,7 @@ class _DownloadFileScreenState extends ConsumerState<DownloadFileScreen> {
       final info = await PackageInfo.fromPlatform();
       if (mounted) {
         setState(() {
-          _currentVersion = info.version;
+          _currentVersion = appVersion(info);
         });
       }
     } catch (error, stackTrace) {

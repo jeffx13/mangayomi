@@ -23,6 +23,7 @@ import 'package:mangayomi/utils/share.dart';
 import 'package:path/path.dart' as path;
 import 'package:share_plus/share_plus.dart';
 import 'package:mangayomi/services/external_browser.dart';
+import 'package:mangayomi/utils/device_description.dart';
 
 class AboutScreen extends ConsumerWidget {
   const AboutScreen({super.key});
@@ -54,7 +55,7 @@ class AboutScreen extends ConsumerWidget {
                         height: 88,
                       ),
                       Text(
-                        '${l10n.version} ${data.version}',
+                        '${l10n.version} ${appVersion(data)}',
                         style: context.shiori.caption,
                       ),
                     ],
@@ -81,7 +82,7 @@ class AboutScreen extends ConsumerWidget {
                       onTap: () => _launchInBrowser(
                         context,
                         Uri.parse(
-                          'https://github.com/jeffx13/mangayomi/releases/tag/v${data.version}',
+                          'https://github.com/jeffx13/mangayomi/releases/tag/v${appVersion(data)}',
                         ),
                       ),
                     ),
