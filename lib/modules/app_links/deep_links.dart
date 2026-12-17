@@ -1,19 +1,23 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:app_links/app_links.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mangayomi/core/navigation/app_navigator.dart';
 import 'package:mangayomi/eval/model/m_bridge.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/models/custom_button.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/models/source.dart';
+import 'package:mangayomi/modules/main_view/nav_actions.dart';
 import 'package:mangayomi/providers/browse_state_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
+import 'package:mangayomi/providers/security_state_provider.dart';
 import 'package:mangayomi/repositories/custom_button_repository.dart';
+import 'package:mangayomi/router/router.dart';
 import 'package:mangayomi/services/http/m_client.dart';
 import 'package:mangayomi/utils/error_toast.dart';
 import 'package:shiori/shiori.dart';
@@ -37,7 +41,8 @@ class LinkDebounce {
 }
 
 /// Handles `mangayomi://add-repo` and `mangayomi://add-button` links, each
-/// behind a dialog that shows what it would add.
+/// behind a dialog that shows what it would add, and `mangayomi://continue`,
+/// which opens the last title.
 class DeepLinks {
   DeepLinks(this._ref);
 
@@ -62,8 +67,41 @@ class DeepLinks {
 
   void dispose() => _subscription?.cancel();
 
+  /// Puts Continue, as [title], in the menu of the app's icon on an iPhone's
+  /// home screen. It comes back as its link.
+  static Future<void> offerContinue(String title) async {
+    if (!Platform.isIOS) return;
+    await const MethodChannel(
+      'com.kodjodevf.mangayomi.icon_menu',
+    ).invokeMethod('offer', {'title': title, 'link': 'mangayomi://continue'});
+  }
+
+  bool _continueAsked = false;
+
+  /// Opens the last title if a link asked for it, once the app is in front and
+  /// unlocked: a video would play behind the lock. To be called when either
+  /// may have changed.
+  void continueIfAsked() {
+    final context = navigatorKey.currentContext;
+    if (!_continueAsked ||
+        context == null ||
+        WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed ||
+        _ref.read(appLockedProvider)) {
+      return;
+    }
+    _continueAsked = false;
+    // What is open is the last title already.
+    if (isReadingScreen(_ref.read(routerCurrentLocationStateProvider))) return;
+    unawaited(resumeLatestHistory(context));
+  }
+
   Future<void> _handle(Uri uri) async {
     switch (uri.host) {
+      case "continue":
+        _continueAsked = true;
+        // At launch it arrives before the first frame.
+        await WidgetsBinding.instance.endOfFrame;
+        continueIfAsked();
       case "add-repo":
         final repoName = uri.queryParameters["repo_name"];
         final repoUrl = uri.queryParameters["repo_url"];

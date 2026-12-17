@@ -360,6 +360,17 @@ class _MyAppState extends ConsumerState<MyApp>
     );
     _initBackgroundWork();
     _deepLinks = DeepLinks(ref)..listen();
+    ref.listenManual(
+      l10nLocaleStateProvider,
+      (_, locale) => DeepLinks.offerContinue(
+        lookupAppLocalizations(
+          basicLocaleListResolution([
+            locale,
+          ], AppLocalizations.supportedLocales),
+        ).continue_reading,
+      ),
+      fireImmediately: true,
+    );
     OpenedFiles.listen((files) => openFiles(ref, files));
     if (ref.read(useMpvConfigStateProvider)) unawaited(setupMpvConfig());
 
@@ -508,6 +519,7 @@ class _MyAppState extends ConsumerState<MyApp>
         checkUpdatesAfterAway(ref);
         ref.read(checkAndBackupProvider);
       }
+      _deepLinks.continueIfAsked();
     }
   }
 
@@ -589,10 +601,7 @@ class _MyAppState extends ConsumerState<MyApp>
             ? _MouseBackButtonHandler(router: router, child: base)
             : base;
 
-        final locked =
-            !Platform.isLinux &&
-            ref.watch(appLockEnabledStateProvider) &&
-            !ref.watch(appUnlockedStateProvider);
+        final locked = ref.watch(appLockedProvider);
         return AppLayers(
           app: withBackHandler,
           appInert: locked,
@@ -606,6 +615,7 @@ class _MyAppState extends ConsumerState<MyApp>
                 onUnlocked: () {
                   unawaited(syncIfIdle(ref));
                   unawaited(_autoUpdateLibrary());
+                  _deepLinks.continueIfAsked();
                 },
               ),
             // Above the lock screen, because a measurement is not worth

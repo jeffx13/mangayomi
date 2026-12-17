@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mangayomi/modules/main_view/nav_actions.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/more/about/providers/check_for_update.dart';
 import 'package:mangayomi/modules/more/about/update_dialog.dart';
@@ -149,13 +150,7 @@ mixin MainScreenLifecycleMixin<T extends ConsumerStatefulWidget>
       if (matches.isNotEmpty) {
         final last = matches.last;
         final top = last is ImperativeRouteMatch ? last.matches : matches;
-        if (const {
-          '/mangaReaderView',
-          '/novelReaderView',
-          '/animePlayerView',
-        }.contains(top.uri.path)) {
-          return;
-        }
+        if (isReadingScreen(top.uri.path)) return;
       }
       delegate.removeListener(attempt);
       showUpdateDialog(context, update);

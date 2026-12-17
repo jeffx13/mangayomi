@@ -347,6 +347,22 @@ jobs:
           xcrun simctl spawn "$udid" launchctl list | grep -q com.kodjodevf.mangayomi || fail="the app crashed opening the book"
           if [ -n "$fail" ]; then echo "$fail (see shots/log-open-in.txt and the screenshots)"; exit 1; fi
 
+      # Started from Continue in its icon's menu (MANGAYOMI_ICON_MENU, read by
+      # simulator builds only), the app must open the same book again.
+      - name: Continue from the app's icon
+        run: |
+          xcrun simctl terminate "$udid" com.kodjodevf.mangayomi || true
+          start=$(date '+%Y-%m-%d %H:%M:%S')
+          SIMCTL_CHILD_MANGAYOMI_ICON_MENU=1 xcrun simctl launch "$udid" com.kodjodevf.mangayomi
+          SECONDS=0
+          until grep -q "\[book reader\] opened" shots/log-continue.txt 2>/dev/null || [ "$SECONDS" -ge 120 ]; do
+            sleep 10
+            xcrun simctl spawn "$udid" log show --start "$start" --predicate 'process == "Runner"' > shots/log-continue.txt || true
+          done
+          xcrun simctl io "$udid" screenshot shots/continue.png
+          grep "\[icon menu\]" shots/log-continue.txt || { echo "the icon has no menu"; exit 1; }
+          grep "\[book reader\] opened" shots/log-continue.txt || { echo "Continue did not open the book"; exit 1; }
+
       - name: Upload the screenshots
         if: always()
         uses: actions/upload-artifact@v4.6.2

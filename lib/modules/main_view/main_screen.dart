@@ -111,12 +111,6 @@ class _MainScreenState extends ConsumerState<MainScreen>
     if (_navShrink.reset()) setState(() {});
   }
 
-  static bool _isReadingScreen(String? location) {
-    return location == '/mangaReaderView' ||
-        location == '/animePlayerView' ||
-        location == '/novelReaderView';
-  }
-
   @override
   Widget build(BuildContext context) {
     ref.listen<Locale>(l10nLocaleStateProvider, (previous, next) {
@@ -155,7 +149,7 @@ class _MainScreenState extends ConsumerState<MainScreen>
         final prefersNavRail = context.prefersNavRail(
           useFloatingNav: useFloatingNav,
         );
-        final isReadingScreen = _isReadingScreen(location);
+        final onReadingScreen = isReadingScreen(location);
         List<String> dest = navigationOrder
             .where((nav) => !hideItems.contains(nav))
             .toList();
@@ -183,9 +177,9 @@ class _MainScreenState extends ConsumerState<MainScreen>
           enabled: useFloatingNav,
           child: Column(
             children: [
-              if (!isReadingScreen)
+              if (!onReadingScreen)
                 DownloadedOnlyBar(downloadedOnly: downloadedOnly),
-              if (!isReadingScreen)
+              if (!onReadingScreen)
                 // Under the downloaded-only band, the band takes the
                 // status bar's space.
                 MediaQuery.removePadding(
@@ -198,7 +192,7 @@ class _MainScreenState extends ConsumerState<MainScreen>
                   context: context,
                   // A band takes the status bar's space.
                   removeTop:
-                      !isReadingScreen && (downloadedOnly || incognitoMode),
+                      !onReadingScreen && (downloadedOnly || incognitoMode),
                   child: Scaffold(
                     extendBody: useFloatingNav,
                     body: NotificationListener<ScrollNotification>(

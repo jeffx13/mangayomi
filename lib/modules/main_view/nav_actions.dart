@@ -8,6 +8,7 @@ import 'package:mangayomi/eval/model/m_bridge.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/history/providers/isar_providers.dart';
 import 'package:mangayomi/modules/main_view/nav_groups.dart';
+import 'package:mangayomi/modules/manga/detail/widgets/read_action.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/providers/reader_state_provider.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
@@ -38,8 +39,15 @@ ItemType? itemTypeForNavDest(String dest) => switch (dest) {
 /// count as a double-tap/double-click, rather than two separate single taps.
 const navDoubleTapWindow = Duration(milliseconds: 450);
 
+/// Whether [location] is a reader or the player.
+bool isReadingScreen(String? location) => const {
+  '/mangaReaderView',
+  '/animePlayerView',
+  '/novelReaderView',
+}.contains(location);
+
 /// Resumes the most recently read/watched entry from history (optionally filtered by [itemType]),
-/// or shows a snackbar if none found.
+/// with the next chapter once that one is finished, or shows a snackbar if none found.
 Future<void> resumeLatestHistory(
   BuildContext context, [
   ItemType? itemType,
@@ -49,8 +57,10 @@ Future<void> resumeLatestHistory(
       ? historyRepository.getLatestHistory(itemType)
       : historyRepository.getLatestHistory();
   if (history != null && history.chapterId != null) {
-    final chapter = chapterRepository.findByIdSync(history.chapterId!);
-    if (chapter != null && chapter.manga.value != null) {
+    final last = chapterRepository.findByIdSync(history.chapterId!);
+    final manga = last?.manga.value;
+    if (last != null && manga != null) {
+      final chapter = pickUpAfter(manga, last)..manga.value ??= manga;
       await pushMangaReaderView(context: context, chapter: chapter);
       return;
     }

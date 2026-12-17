@@ -1,5 +1,6 @@
 import UIKit
 import Flutter
+import app_links
 import AVFoundation
 import MediaPlayer
 import Libmtorrentserver
@@ -293,6 +294,28 @@ enum Signing {
       }
     })
     OpenedFiles.channel = openedFiles
+
+    // The menu of the app's icon on the home screen: Dart names its item in the
+    // app's language, and it comes back as a link (SceneDelegate).
+    let iconMenu = FlutterMethodChannel(
+      name: "com.kodjodevf.mangayomi.icon_menu",
+      binaryMessenger: messenger
+    )
+    iconMenu.setMethodCallHandler({ (call: FlutterMethodCall, result: @escaping FlutterResult) in
+      guard call.method == "offer",
+            let args = call.arguments as? [String: String],
+            let title = args["title"], let link = args["link"] else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      UIApplication.shared.shortcutItems = [
+        UIApplicationShortcutItem(
+          type: link, localizedTitle: title, localizedSubtitle: nil,
+          icon: UIApplicationShortcutIcon(systemImageName: "play.fill"), userInfo: nil
+        )
+      ]
+      result(nil)
+    })
 
     // The book reader's lookup card: Apple's dictionary, on-device translation
     // (iOS 18+) or the translation sheet (iOS 17.4), the word's recording, and
@@ -1714,8 +1737,9 @@ enum OpenedFiles {
   }
 }
 
-/// The scene delegate: Flutter's, plus files opened in the app, which no
-/// plugin handles; links (mangayomi://) still go to the plugins.
+/// The scene delegate: Flutter's, plus files opened in the app and the menu of
+/// its icon, which no plugin handles; links (mangayomi://) still go to the
+/// plugins.
 class SceneDelegate: FlutterSceneDelegate {
   override func scene(
     _ scene: UIScene,
@@ -1724,13 +1748,34 @@ class SceneDelegate: FlutterSceneDelegate {
   ) {
     super.scene(scene, willConnectTo: session, options: connectionOptions)
     OpenedFiles.take(connectionOptions.urlContexts)
+    follow(connectionOptions.shortcutItem)
     #if targetEnvironment(simulator)
-    // CI's simulator run opens a book as Files' Open in does. Simulator
-    // builds only, so it is not in the IPA.
-    if let path = ProcessInfo.processInfo.environment["MANGAYOMI_OPEN_FILE"] {
+    // CI's simulator run opens a book as Files' Open in does, then starts the
+    // app from its icon's menu. Simulator builds only, so it is not in the IPA.
+    let environment = ProcessInfo.processInfo.environment
+    if let path = environment["MANGAYOMI_OPEN_FILE"] {
       OpenedFiles.take([(url: URL(fileURLWithPath: path), inPlace: true)])
     }
+    if environment["MANGAYOMI_ICON_MENU"] != nil {
+      follow(UIApplication.shared.shortcutItems?.first)
+    }
     #endif
+  }
+
+  override func windowScene(
+    _ windowScene: UIWindowScene,
+    performActionFor shortcutItem: UIApplicationShortcutItem,
+    completionHandler: @escaping (Bool) -> Void
+  ) {
+    follow(shortcutItem)
+    completionHandler(true)
+  }
+
+  /// Follows the link an item of the icon's menu has for its type.
+  private func follow(_ item: UIApplicationShortcutItem?) {
+    guard let item, let link = URL(string: item.type) else { return }
+    nativeLog.notice("[icon menu] \(item.type, privacy: .public)")
+    AppLinks.shared.handleLink(url: link)
   }
 
   override func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {

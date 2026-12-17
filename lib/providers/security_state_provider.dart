@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:mangayomi/providers/incognito_mode_state_provider.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/services/secure_screen.dart';
@@ -32,6 +34,13 @@ class AppUnlockedState extends _$AppUnlockedState {
 
   void lock() => state = false;
 }
+
+/// Whether the lock screen covers the app.
+@riverpod
+bool appLocked(Ref ref) =>
+    !Platform.isLinux &&
+    ref.watch(appLockEnabledStateProvider) &&
+    !ref.watch(appUnlockedStateProvider);
 
 @riverpod
 class AppLockDelayState extends _$AppLockDelayState {

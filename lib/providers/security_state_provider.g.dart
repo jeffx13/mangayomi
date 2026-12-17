@@ -124,6 +124,51 @@ abstract class _$AppUnlockedState extends $Notifier<bool> {
   }
 }
 
+/// Whether the lock screen covers the app.
+
+@ProviderFor(appLocked)
+final appLockedProvider = AppLockedProvider._();
+
+/// Whether the lock screen covers the app.
+
+final class AppLockedProvider extends $FunctionalProvider<bool, bool, bool>
+    with $Provider<bool> {
+  /// Whether the lock screen covers the app.
+  AppLockedProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'appLockedProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$appLockedHash();
+
+  @$internal
+  @override
+  $ProviderElement<bool> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  bool create(Ref ref) {
+    return appLocked(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
+}
+
+String _$appLockedHash() => r'dd8082bd4877f58bc0870d1707051f5d3d76bc6a';
+
 @ProviderFor(AppLockDelayState)
 final appLockDelayStateProvider = AppLockDelayStateProvider._();
 

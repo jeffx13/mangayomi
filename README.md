@@ -28,7 +28,7 @@ This is a fork of Mangayomi 0.9.97 by Moustapha Kodjo Amadou, continued from [ma
 * **Look up and translate**: select a word for a dictionary entry (Youdao, Bing, Cambridge, Longman, Google, Vocabulary.com, the offline ECDICT, and Apple's dictionaries on iOS) or a translation (Google, Apple, DeepL, Microsoft or an AI model). Saved words collect in Vocabulary and go on to Anki.
 * **Your own books**: local folders, iCloud Drive included, become titles, and on iOS a book opened in Mangayomi from Files joins the library.
 * **Sync**: pair with a host on your network or use a sync server, and your progress, highlights, bookmarks and saved words follow you.
-* **On the iPhone**: picture-in-picture, lock-screen controls, background audio and rotation that follows the lock in the player; read-aloud that reads on with the phone locked.
+* **On the iPhone**: picture-in-picture, lock-screen controls, background audio and rotation that follows the lock in the player; read-aloud that reads on with the phone locked. Hold the app's icon for Continue, which opens the last title; the link `mangayomi://continue` does the same for the Action button or a shortcut.
 * Many fixes across the readers, player, library, downloads, trackers and extensions. Each [release](https://github.com/jeffx13/mangayomi/releases)'s notes list them.
 
 ## Installing on iOS
