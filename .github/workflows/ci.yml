@@ -352,6 +352,10 @@ jobs:
       - name: Continue from the app's icon
         run: |
           xcrun simctl terminate "$udid" com.kodjodevf.mangayomi || true
+          # Held before it runs, the app stays on its launch screen.
+          xcrun simctl launch --wait-for-debugger "$udid" com.kodjodevf.mangayomi
+          xcrun simctl io "$udid" screenshot shots/launch-screen.png
+          xcrun simctl terminate "$udid" com.kodjodevf.mangayomi || true
           start=$(date '+%Y-%m-%d %H:%M:%S')
           SIMCTL_CHILD_MANGAYOMI_ICON_MENU=1 xcrun simctl launch "$udid" com.kodjodevf.mangayomi
           SECONDS=0
