@@ -192,12 +192,23 @@ String _expand(String template, Match m) {
   return b.toString();
 }
 
+/// What books decorate their lines with, which a voice may say by name, and a
+/// line of marks alone. A ○ among letters is a zero: 二○○八.
+const _decorations = SpeechRule(
+  find:
+      r'^[^\p{L}\p{N}]+$'
+      r'|[\u2022\u203b\u3013\u25a0-\u25ca\u25cc-\u2775\u2794-\u27bf]+'
+      r'|(?<![\p{L}\p{N}\u25cb])\u25cb(?![\p{L}\p{N}\u25cb])',
+  regex: true,
+);
+
 /// [text] with each enabled rule applied in order to the previous one's
-/// output. A rule with an empty find or an invalid pattern is skipped.
+/// output, then without its decorations. A rule with an empty find or an
+/// invalid pattern is skipped.
 SpokenText applySpeechRules(String text, List<SpeechRule> rules) {
   var current = text;
   final steps = <_Step>[];
-  for (final rule in rules) {
+  for (final rule in [...rules, _decorations]) {
     if (!rule.enabled || rule.find.isEmpty) continue;
     final Iterable<Match> found;
     if (rule.regex) {

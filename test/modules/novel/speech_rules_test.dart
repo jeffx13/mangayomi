@@ -19,7 +19,7 @@ void main() {
       applySpeechRules('ab-cd', [re(r'(\w+)-(\w+)', r'$2 $1 [$&] $$ $5')]).text,
       r'cd ab [ab-cd] $ $5',
     );
-    expect(applySpeechRules('x', [re('(y)?x', r'<$1>')]).text, '<>');
+    expect(applySpeechRules('x', [re('(y)?x', r'<$1>z')]).text, '<>z');
   });
 
   test('rules chain in order', () {
@@ -49,6 +49,21 @@ void main() {
     final s = applySpeechRules('a[1]b', [re(r'\[\d\]', '')]);
     expect(s.text, 'ab');
     expect(s.sourceOffset(1), 4);
+  });
+
+  test("a book's decorations are not spoken, unless a rule names them", () {
+    String said(String text, [List<SpeechRule> rules = const []]) =>
+        applySpeechRules(text, rules).text.trim();
+    expect(said('○ 一切的事情都从1328年开始'), '一切的事情都从1328年开始');
+    expect(said('◆ 我们从一份档案开始'), '我们从一份档案开始');
+    expect(said('※注意★'), '注意');
+    expect(said('二○○八年，○○三号'), '二○○八年，○○三号');
+    expect(said('❶ 第一'), '❶ 第一');
+    for (final line in ['* * *', '＊＊＊', '———', '###', '◇◆◇']) {
+      expect(said(line), isEmpty, reason: line);
+    }
+    expect(said('◆ 我们', [plain('◆', '第一节')]), '第一节 我们');
+    expect(applySpeechRules('◆ 我们', const []).sourceOffset(1), 2);
   });
 
   test('offsets compose through chained rules, with Chinese text', () {
