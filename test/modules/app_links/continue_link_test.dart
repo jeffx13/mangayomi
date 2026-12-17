@@ -39,7 +39,7 @@ void main() {
       name: 'continue_link_test',
     );
     await app.isar.writeTxn(() async {
-      await app.isar.settings.put(Settings(appLockEnabled: true));
+      await app.isar.settings.put(Settings());
       for (final (id, title) in [(1, 'Older'), (2, 'Last')]) {
         final manga = Manga(
           id: id,
@@ -111,11 +111,19 @@ void main() {
         ),
       ],
     );
+    var locked = false;
     final container = ProviderContainer(
-      overrides: [routerProvider.overrideWithValue(router)],
+      overrides: [
+        routerProvider.overrideWithValue(router),
+        appLockedProvider.overrideWith((_) => locked),
+      ],
     );
     addTearDown(container.dispose);
-    container.listen(appLockedProvider, (_, _) {});
+    void lock(bool on) {
+      locked = on;
+      container.invalidate(appLockedProvider);
+    }
+
     container.listen(routerCurrentLocationStateProvider, (_, _) {});
     late DeepLinks deepLinks;
     await tester.pumpWidget(
@@ -135,19 +143,18 @@ void main() {
     await tester.pumpAndSettle();
 
     // A lock with a delay closes only once the app is in front.
-    final lock = container.read(appUnlockedStateProvider.notifier)..unlock();
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
     links.success('mangayomi://continue');
     await tester.pumpAndSettle();
     expect(opened, isEmpty, reason: 'the app is not in front yet');
 
-    lock.lock();
+    lock(true);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     deepLinks.continueIfAsked();
     await tester.pumpAndSettle();
     expect(opened, isEmpty, reason: 'the app is locked');
 
-    lock.unlock();
+    lock(false);
     deepLinks.continueIfAsked();
     await tester.pumpAndSettle();
     expect(find.text('Reader 22'), findsOneWidget);
