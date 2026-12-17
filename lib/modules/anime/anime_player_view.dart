@@ -578,6 +578,10 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
   );
   final ValueNotifier<Duration?> _currentTotalDuration = ValueNotifier(null);
 
+  /// The seconds left, over the last ones, where the next episode is
+  /// announced. Its own value, so the chip is not rebuilt for every frame.
+  final ValueNotifier<int?> _endsIn = ValueNotifier(null);
+
   /// Whether the current media has played past its start. Until then,
   /// position 0 comes from a reload (a quality switch, Retry) or a failed
   /// open, not from the viewer, and doesn't overwrite the saved position.
@@ -799,6 +803,7 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
     final start = _streamController.getCurrentPosition();
     _currentPosition.value = start;
     _currentTotalDuration.value = null;
+    _endsIn.value = null;
     _historyStamped = false;
     _stayOnEpisode.value = false;
     _watchStopwatch
@@ -887,6 +892,10 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
     final currentSecs = position.inSeconds;
     _setCurrentAudSub(position);
     _setSkipPhase(currentSecs);
+    final left = (_currentTotalDuration.value ?? Duration.zero) - position;
+    _endsIn.value = left > Duration.zero && left <= upNextWindow
+        ? left.inSeconds
+        : null;
     _askAhead(position);
   }
 
@@ -1249,6 +1258,7 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
     _currentPosition.dispose();
     _stayOnEpisode.dispose();
     _currentTotalDuration.dispose();
+    _endsIn.dispose();
     _video.dispose();
     _playbackSpeed.dispose();
     _isDoubleSpeed.dispose();
@@ -1531,26 +1541,18 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
                   listenable: Listenable.merge([_stayOnEpisode, playerSleep]),
                   builder: (context, _) => !_goesOn
                       ? const SizedBox.shrink()
-                      : ValueListenableBuilder<Duration>(
-                          valueListenable: _currentPosition,
-                          builder: (context, position, _) {
-                            final total = _currentTotalDuration.value;
-                            if (total == null || total <= Duration.zero) {
-                              return const SizedBox.shrink();
-                            }
-                            final left = total - position;
-                            if (left <= Duration.zero || left > upNextWindow) {
-                              return const SizedBox.shrink();
-                            }
-                            return UpNextChip(
-                              secondsLeft: left.inSeconds,
-                              onPlayNow: () => pushToNewEpisode(
-                                context,
-                                _streamController.getNextEpisode(),
-                              ),
-                              onCancel: () => _stayOnEpisode.value = true,
-                            );
-                          },
+                      : ValueListenableBuilder<int?>(
+                          valueListenable: _endsIn,
+                          builder: (context, seconds, _) => seconds == null
+                              ? const SizedBox.shrink()
+                              : UpNextChip(
+                                  secondsLeft: seconds,
+                                  onPlayNow: () => pushToNewEpisode(
+                                    context,
+                                    _streamController.getNextEpisode(),
+                                  ),
+                                  onCancel: () => _stayOnEpisode.value = true,
+                                ),
                         ),
                 );
               },
