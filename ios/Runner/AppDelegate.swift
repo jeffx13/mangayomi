@@ -375,6 +375,14 @@ enum Signing {
               let text = args["text"] as? String else { return result(nil) }
         let transform = args["to"] as? String == "Hant" ? "Hans-Hant" : "Hant-Hans"
         result(text.applyingTransform(StringTransform(rawValue: transform), reverse: false))
+      case "wordAt":
+        // The word around a place in a text without spaces, counted as Dart does.
+        guard let args = call.arguments as? [String: Any],
+              let text = args["text"] as? String,
+              let at = args["at"] as? Int, at >= 0, at < text.utf16.count else { return result(nil) }
+        let tokenizer = NLTokenizer(unit: .word)
+        tokenizer.string = text
+        result(String(text[tokenizer.tokenRange(at: String.Index(utf16Offset: at, in: text))]))
       case "translate":
         guard #available(iOS 18.0, *),
               let args = call.arguments as? [String: Any],

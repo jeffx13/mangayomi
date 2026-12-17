@@ -707,7 +707,7 @@ class LookupSkeleton extends StatelessWidget {
   }
 }
 
-/// Text in which a tap on an English word looks it up.
+/// Text in which a tap on an English or Chinese word looks it up.
 class TappableText extends StatefulWidget {
   const TappableText(
     this.text, {
@@ -733,17 +733,39 @@ class TappableText extends StatefulWidget {
 class _TappableTextState extends State<TappableText> {
   final _key = GlobalKey();
 
-  void _onTap(TapUpDetails d) {
+  Future<void> _onTap(TapUpDetails d) async {
     final box = _key.currentContext?.findRenderObject();
     if (box is! RenderParagraph) return;
-    final at = box.getPositionForOffset(box.globalToLocal(d.globalPosition));
-    final range = box.getWordBoundary(at);
+    final finger = box.globalToLocal(d.globalPosition);
+    final range = box.getWordBoundary(box.getPositionForOffset(finger));
     final skip = widget.lead?.toPlainText().length ?? 0;
     final text = widget.text;
     final (start, end) = (range.start - skip, range.end - skip);
     if (start < 0 || end > text.length) return;
-    final word = text.substring(start, end);
-    if (RegExp(r"^[A-Za-z][A-Za-z'’\-]*$").hasMatch(word)) widget.onWord(word);
+    // Beside the text the nearest word is none the finger meant.
+    final place = TextSelection(
+      baseOffset: range.start,
+      extentOffset: range.end,
+    );
+    if (!box
+        .getBoxesForSelection(place)
+        .any((b) => b.toRect().inflate(6).contains(finger))) {
+      return;
+    }
+    var word = text.substring(start, end);
+    if (isChinese('', word)) {
+      // Flutter finds only the character; iOS, the word around it.
+      word =
+          await lookupChannel<String>('wordAt', {
+            'text': text,
+            'at': start,
+          }).then<String?>((w) => w, onError: (Object _) => null) ??
+          word;
+      if (!mounted || widget.text != text) return;
+    } else if (!RegExp(r"^[A-Za-z][A-Za-z'’\-]*$").hasMatch(word)) {
+      return;
+    }
+    widget.onWord(word);
   }
 
   @override

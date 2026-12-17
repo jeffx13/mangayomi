@@ -376,7 +376,7 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
         !fromBook || l.sentence.isEmpty || lookupTerm(l.sentence) == term
         ? ''
         : l.sentence;
-    // A word tapped in the card's own text is English.
+    // A word tapped in the card's own text is English, or plainly Chinese.
     final lang = fromBook ? l.lang : 'en';
     final a = _a = _Answers(
       term: term,
@@ -1105,7 +1105,10 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
                       );
                     },
                   ),
-                  if (r.data case final sound? when sound.isNotEmpty)
+                  if (r.data case final sound?
+                      when sound.isNotEmpty &&
+                          // Not the word's before this one.
+                          r.connectionState == ConnectionState.done)
                     Text(
                       sound,
                       maxLines: 1,
@@ -1303,7 +1306,11 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
-                          const Icon(Symbols.arrow_drop_down_rounded, size: 20),
+                          if (!dictionary || _a.dictionary != null)
+                            const Icon(
+                              Symbols.arrow_drop_down_rounded,
+                              size: 20,
+                            ),
                         ],
                       ),
                     ),

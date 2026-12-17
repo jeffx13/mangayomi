@@ -237,6 +237,20 @@ final _youdao = {
   'took off': tookOff,
   'perceived': perceived,
   '投靠': touKao,
+  '依靠': {
+    'newhh': {
+      'dataList': [
+        {
+          'pinyin': 'yīkào',
+          'sense': [
+            {
+              'def': ['指望别的人或事物来达到目的'],
+            },
+          ],
+        },
+      ],
+    },
+  },
   '东厂': const <String, Object>{},
   '青云寺': {
     'baike': {
@@ -385,6 +399,12 @@ Future<Object?> _ios(MethodCall call) async => switch (call.method) {
   'script' => switch (call.arguments) {
     {'text': final String text, 'to': 'Hant'} => text.replaceAll('东厂', '東廠'),
     {'text': final String text} => text.replaceAll('東廠', '东厂'),
+    _ => null,
+  },
+  'wordAt' => switch (call.arguments) {
+    {'text': final String text, 'at': final int at}
+        when '依靠'.contains(text[at]) =>
+      '依靠',
     _ => null,
   },
   'explain' =>
@@ -823,6 +843,28 @@ void main() {
       await tester.tap(inFrame('chinese', find.text('Google')));
       await tester.pump();
       expect(opened.map(Uri.parse).single.queryParameters, {'q': '投靠'});
+      // A tap in its definition looks up the word there, with Back; one beside
+      // the text is none.
+      final definition = tester.renderObject<RenderParagraph>(
+        inFrame('chinese', find.textContaining('投奔依靠', findRichText: true)),
+      );
+      final at = definition.text.toPlainText().indexOf('靠');
+      final box = definition
+          .getBoxesForSelection(
+            TextSelection(baseOffset: at, extentOffset: at + 1),
+          )
+          .single
+          .toRect();
+      await tester.tapAt(
+        definition.localToGlobal(box.centerRight + const Offset(40, 0)),
+      );
+      await settle(tester, times: 6);
+      expect(inFrame('chinese', find.text('依靠')), findsNothing);
+      await tester.tapAt(definition.localToGlobal(box.center));
+      await settle(tester, times: 6);
+      expect(inFrame('chinese', find.text('依靠')), findsOneWidget);
+      expect(inFrame('chinese', find.text('yīkào')), findsOneWidget);
+      expect(inFrame('chinese', find.byTooltip('Back')), findsOneWidget);
       // None has it: its longer words before its characters.
       expect(
         inFrame(
