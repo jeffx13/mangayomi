@@ -373,18 +373,6 @@ class StorageProvider {
       }
     }
 
-    final prefs = await isar.trackPreferences
-        .filter()
-        .syncIdIsNotNull()
-        .findAll();
-    if (prefs.isNotEmpty) {
-      await isar.writeTxn(
-        () => isar.trackPreferences.putAll([
-          for (final pref in prefs) pref..refreshing = true,
-        ]),
-      );
-    }
-
     final customButton = await isar.customButtons
         .filter()
         .idIsNotNull()

@@ -1,4 +1,5 @@
 import 'package:mangayomi/repositories/settings_repository.dart';
+import 'package:mangayomi/repositories/track_repository.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 
 import 'dart:async';
@@ -198,6 +199,7 @@ Future<void> _launch(StorageProvider storage) async {
     // lives in scoped storage, and `createDirectorySafely` asks the first time
     // a public path needs writing.
     isar = await storage.initDB(null, inspector: kDebugMode);
+    await trackRepository.markAllRefreshing();
   } catch (e, st) {
     AppLogger.log('Startup failed: $e\n$st', logLevel: LogLevel.error);
     CrashReports.record(source: 'startup', error: e, stack: st);

@@ -144,6 +144,13 @@ class TrackRepository {
   Future<List<TrackPreference>> getAllPreferencesWithSyncId() =>
       isar.trackPreferences.filter().syncIdIsNotNull().findAll();
 
+  /// Marks every account as not checked yet, which the app does as it starts:
+  /// the tracker library waits for each check. Not a part of opening the
+  /// database, as the isolates that run sources open it at any time.
+  Future<void> markAllRefreshing() async => putAllPreferences([
+    for (final p in await getAllPreferencesWithSyncId()) p..refreshing = true,
+  ]);
+
   int? getMediaIdBySyncAndManga(int syncId, int mangaId) => isar.tracks
       .filter()
       .syncIdEqualTo(syncId)
