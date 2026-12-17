@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/models/danmaku.dart';
 
@@ -81,127 +83,152 @@ void main() {
     expect(low.first.time < 100 && low.last.time > 11800, isTrue);
   });
 
-  group('DanmakuCursor', () {
-    Danmaku at(double t) => Danmaku(t, '$t');
+  group('placeDanmaku', () {
+    const width = 800.0;
 
-    (DanmakuCursor, List<String>, int Function(double, {int cap, int onScreen}))
-    rig(List<double> times) {
-      final cursor = DanmakuCursor()..setShown([for (final t in times) at(t)]);
-      final added = <String>[];
-      int run(double now, {int cap = 0, int onScreen = 0}) {
-        var cleared = 0;
-        cursor.advance(
-          now,
-          scrollSecs: 10,
-          staticSecs: 5,
-          cap: cap,
-          onScreen: () => onScreen,
-          clear: () {
-            cleared++;
-            added.clear();
-          },
-          add: (d, _) => added.add(d.text),
-        );
-        return cleared;
+    /// Each comment's width is its text's, 20 a character.
+    List<PlacedDanmaku> place(
+      List<Danmaku> shown, {
+      int lanes = 6,
+      int most = 0,
+    }) => placeDanmaku(
+      shown,
+      width: width,
+      lanes: lanes,
+      scrollSecs: 10,
+      most: most,
+      widthOf: (d) => d.text.length * 20,
+    );
+
+    test('comments in a lane never touch, however long each is', () {
+      final random = Random(3);
+      final placed = place([
+        for (var t = 0.0; t < 120; t += .1)
+          Danmaku(
+            t,
+            'x' * (1 + random.nextInt(50)),
+            mode: const [1, 1, 1, 1, 4, 5][random.nextInt(6)],
+          ),
+      ]);
+      expect(placed.where((p) => p.scrolls).length, greaterThan(100));
+      expect(placed.where((p) => !p.scrolls).length, greaterThan(50));
+      for (var now = 0.0; now < 130; now += .05) {
+        final scrolling = <int, List<(double, double)>>{};
+        final standing = <(bool, int)>{};
+        for (final p in placed) {
+          final passed = now - p.comment.time;
+          if (passed < 0 || passed >= (p.scrolls ? 10 : danmakuStandSecs)) {
+            continue;
+          }
+          if (!p.scrolls) {
+            expect(
+              standing.add((p.atBottom, p.lane)),
+              isTrue,
+              reason: 'two stand in lane ${p.lane} at $now',
+            );
+            continue;
+          }
+          final own = p.comment.text.length * 20.0;
+          final left = width - passed / 10 * (width + own);
+          (scrolling[p.lane] ??= []).add((left, left + own));
+        }
+        for (final MapEntry(key: lane, value: spans) in scrolling.entries) {
+          spans.sort((a, b) => a.$1.compareTo(b.$1));
+          for (var i = 1; i < spans.length; i++) {
+            expect(
+              spans[i].$1,
+              greaterThanOrEqualTo(spans[i - 1].$2 - 1e-6),
+              reason: 'two meet in lane $lane at $now',
+            );
+          }
+        }
       }
-
-      return (cursor, added, run);
-    }
-
-    test('hands over each comment once as the clock passes it', () {
-      final (_, added, run) = rig([1, 2, 3]);
-      run(0);
-      run(0.5);
-      run(1.5);
-      run(1.8);
-      run(2.5);
-      expect(added, ['1.0', '2.0']);
     });
 
-    test('a seek back or a long gap starts over at the new time', () {
-      final (_, added, run) = rig([1, 2, 10, 11]);
-      run(0);
-      run(1.5);
-      expect(run(0.5), 1, reason: 'backwards');
-      expect(added, isEmpty);
-      run(1.5);
-      expect(added, ['1.0'], reason: 'the one at 1 shows again');
-      expect(run(11.5), 1, reason: 'forward past 2 s');
-      expect(added, ['2.0', '10.0', '11.0'], reason: 'those still on screen');
-    });
-
-    test('a comment comes with the share of its time that has passed', () {
-      final cursor = DanmakuCursor()
-        ..setShown(const [
-          Danmaku(1, 'gone'),
-          Danmaku(6, 'top, gone', mode: 5),
-          Danmaku(7, 'scroll'),
-          Danmaku(11, 'top', mode: 5),
-          Danmaku(12, 'now'),
-        ]);
-      final at = <String, double>{};
-      cursor.advance(
-        12,
-        scrollSecs: 10,
-        staticSecs: 5,
-        cap: 0,
-        onScreen: () => 0,
-        clear: () {},
-        add: (d, elapsed) => at[d.text] = elapsed,
+    test('a comment takes the highest free lane, or none at all', () {
+      final placed = place([
+        for (var i = 0; i < 4; i++) Danmaku(1, 'scroll $i'),
+        for (var i = 0; i < 4; i++) Danmaku(1, 'top $i', mode: 5),
+        for (var i = 0; i < 4; i++) Danmaku(1, 'bottom $i', mode: 4),
+        const Danmaku(5.9, 'late', mode: 5),
+        const Danmaku(6, 'after', mode: 5),
+      ], lanes: 3);
+      expect(
+        [for (final p in placed) (p.comment.text, p.lane)],
+        [
+          for (var i = 0; i < 3; i++) ('scroll $i', i),
+          for (var i = 0; i < 3; i++) ('top $i', i),
+          ('bottom 0', 2),
+          ('after', 0),
+        ],
+        reason: 'the two lowest lanes are for the subtitles',
       );
-      expect(at, {'scroll': 0.5, 'top': 0.2, 'now': 0.0});
     });
 
-    test('a comment due while the screen is full is dropped, not delayed', () {
-      final (_, added, run) = rig([1, 2]);
-      run(0);
-      run(1.5, cap: 1, onScreen: 1);
-      run(2.5, cap: 1, onScreen: 0);
-      expect(added, ['2.0']);
+    test('one that would pass the limit on screen is left out', () {
+      final placed = place([
+        const Danmaku(1, 'a'),
+        const Danmaku(2, 'b', mode: 5),
+        const Danmaku(3, 'c'),
+        const Danmaku(7, 'd'),
+        const Danmaku(8, 'e'),
+        const Danmaku(11, 'f'),
+      ], most: 2);
+      expect(
+        [for (final p in placed) p.comment.text],
+        ['a', 'b', 'd', 'f'],
+        reason: 'b goes at 7, a at 11',
+      );
     });
 
-    test('unsync makes the next event a resync', () {
-      final (cursor, added, run) = rig([1, 2]);
-      run(0);
-      run(1.5);
-      cursor.unsync();
-      expect(run(1.6), 1);
-      expect(added, ['1.0'], reason: 'cleared, then back on screen');
+    test('one at the top too wide to stand there scrolls', () {
+      final placed = place([
+        Danmaku(1, 'x' * 40, mode: 5),
+        Danmaku(1, 'x' * 41, mode: 5),
+      ]);
+      expect([for (final p in placed) p.scrolls], [false, true]);
+    });
+  });
+
+  group('VideoClock', () {
+    test('keeps in step with the player without a jump to be seen', () {
+      final clock = VideoClock()..hear(60);
+      clock.step(0);
+      var video = 60.0, worst = 0.0;
+      for (var frame = 1; frame <= 1200; frame++) {
+        final before = clock.now;
+        video += 1 / 60;
+        // A picture every 24th of a second, told of a moment later.
+        if (frame % 5 < 2) clock.hear(video - .03);
+        // The screen's frames run a little fast.
+        clock.step(1 / 59.5);
+        worst = max(worst, (clock.now - before - 1 / 60).abs());
+      }
+      expect(clock.now, closeTo(video, .06));
+      expect(worst, lessThan(.004));
     });
 
-    test('a delay shows a comment later, also after a seek', () {
-      final (cursor, added, run) = rig([10]);
-      cursor.delay = 2;
-      run(0);
-      run(11.9);
-      expect(added, isEmpty, reason: 'due at 12 s');
-      run(12.1);
-      expect(added, ['10.0']);
-      run(30);
-      run(11.5);
-      expect(added, isEmpty, reason: 'a seek back starts over, still early');
-      run(12.5);
-      expect(added, ['10.0']);
+    test('goes where a seek went, playing or not', () {
+      final clock = VideoClock()..hear(60);
+      clock.step(1 / 60);
+      expect(clock.now, 60);
+      clock
+        ..hear(50)
+        ..step(1 / 60);
+      expect(clock.now, 50);
+      clock
+        ..hear(50.5)
+        ..step(0);
+      expect(clock.now, 50.5);
     });
 
-    test('a negative delay shows it earlier, and a change starts over', () {
-      final (cursor, added, run) = rig([10]);
-      cursor.delay = -3;
-      run(0);
-      run(7.5);
-      expect(added, ['10.0']);
-      cursor.delay = 0;
-      expect(run(7.6), 1, reason: 'the shift changed: resync');
-      expect(added, isEmpty);
-    });
-
-    test('a new list keeps the clock\'s place', () {
-      final (cursor, added, run) = rig([1, 2]);
-      run(0);
-      run(1.5);
-      cursor.setShown([at(1), at(1.2), at(1.8)]);
-      run(1.9);
-      expect(added, ['1.0', '1.8']);
+    test('a pause leaves the comments where they are', () {
+      final clock = VideoClock()..hear(60);
+      clock
+        ..step(0)
+        ..hear(60.04)
+        ..step(0);
+      expect(clock.now, 60);
     });
   });
 }

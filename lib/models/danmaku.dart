@@ -1,3 +1,4 @@
+import 'dart:collection';
 import 'dart:math';
 
 import 'package:collection/collection.dart';
@@ -204,72 +205,112 @@ List<Danmaku> _capByWeight(List<Danmaku> sorted) {
   return out;
 }
 
-/// Walks a time-sorted comment list along the video's clock: each call to
-/// [advance] hands over the comments that came due, and a seek, or a gap in
-/// the clock's events, starts over with those on screen at the new time.
-class DanmakuCursor {
-  static const _unsynced = -1e9;
+/// How long a comment that stands at the top or bottom shows, in the video's
+/// time.
+const danmakuStandSecs = 5.0;
 
-  List<Danmaku> _shown = const [];
-  int _next = 0;
-  double _last = _unsynced;
-  double _delay = 0;
+/// A comment and the lane it shows in: the rest of its place follows from the
+/// video's time.
+class PlacedDanmaku {
+  const PlacedDanmaku(this.comment, this.lane, {required this.scrolls});
 
-  /// Seconds the comments show later than their own times (earlier when
-  /// negative); changing it starts over at the next [advance].
-  double get delay => _delay;
-  set delay(double seconds) {
-    if (seconds == _delay) return;
-    _delay = seconds;
-    unsync();
-  }
+  final Danmaku comment;
 
-  /// Swaps the list, keeping the place the clock is at.
-  void setShown(List<Danmaku> shown) {
-    _shown = shown;
-    _next = _firstAfter(_last);
-  }
+  /// Counted from the top, or from the bottom for one that stands there.
+  final int lane;
 
-  /// The next [advance] resyncs, whatever the clock says.
-  void unsync() => _last = _unsynced;
+  /// Crosses the picture from right to left; the others stand in its middle.
+  final bool scrolls;
 
-  /// [clock] is the video's position in seconds. [clear] runs on a resync;
-  /// [add] runs for each due comment, with the share of its [scrollSecs] (or
-  /// [staticSecs], for one that stands still) that has passed, unless [cap]
-  /// is above 0 and [onScreen] is at it.
-  void advance(
-    double clock, {
-    required double scrollSecs,
-    required double staticSecs,
-    required int cap,
-    required int Function() onScreen,
-    required void Function() clear,
-    required void Function(Danmaku d, double elapsed) add,
-  }) {
-    final now = clock - _delay;
-    if (now < _last || now - _last > 2) {
-      clear();
-      _next = _firstAfter(now - max(scrollSecs, staticSecs));
-    }
-    for (; _next < _shown.length && _shown[_next].time <= now; _next++) {
-      final d = _shown[_next];
-      final elapsed = (now - d.time) / (d.scrolls ? scrollSecs : staticSecs);
-      if (elapsed >= 1 || (cap > 0 && onScreen() >= cap)) continue;
-      add(d, elapsed);
-    }
-    _last = now;
-  }
+  bool get atBottom => !scrolls && comment.mode == 4;
+}
 
-  int _firstAfter(double seconds) {
-    var lo = 0, hi = _shown.length;
-    while (lo < hi) {
-      final mid = (lo + hi) >> 1;
-      if (_shown[mid].time <= seconds) {
-        lo = mid + 1;
-      } else {
-        hi = mid;
+/// Gives the comments of [shown], which are in time order, their lanes for the
+/// whole episode, so that a moment looks the same however the viewer got to
+/// it. One that finds no lane free, or [most] (no limit at 0) on screen, is
+/// left out.
+///
+/// A scrolling one crosses the [width] in [scrollSecs] however long it is, so
+/// a longer one is faster: it waits until it cannot reach the one before it in
+/// its lane.
+List<PlacedDanmaku> placeDanmaku(
+  List<Danmaku> shown, {
+  required double width,
+  required int lanes,
+  required double scrollSecs,
+  required int most,
+  required double Function(Danmaku d) widthOf,
+}) {
+  final placed = <PlacedDanmaku>[];
+  // The last one to scroll into each lane: when, and which part of its way
+  // brings it all in.
+  final came = List.filled(lanes, double.negativeInfinity);
+  final part = List.filled(lanes, 0.0);
+  // Until when each lane is stood in.
+  final top = List.filled(lanes, double.negativeInfinity);
+  final bottom = List.filled(lanes, double.negativeInfinity);
+  // When those on screen leave it.
+  final scrolling = Queue<double>(), standing = Queue<double>();
+
+  for (final d in shown) {
+    for (final leaving in [scrolling, standing]) {
+      while (leaving.isNotEmpty && leaving.first <= d.time) {
+        leaving.removeFirst();
       }
     }
-    return lo;
+    if (most > 0 && scrolling.length + standing.length >= most) continue;
+
+    final own = widthOf(d);
+    // Standing, one wider than the picture would be cut off at both ends.
+    final scrolls = d.scrolls || own > width;
+    final ownPart = own / (width + own);
+    final until = d.mode == 4 ? bottom : top;
+    bool free(int lane) => scrolls
+        ? d.time - came[lane] >= scrollSecs * max(part[lane], ownPart)
+        : until[lane] <= d.time;
+    // The two lowest lanes are the subtitles'.
+    var lane = !scrolls && d.mode == 4 ? 2 : 0;
+    while (lane < lanes && !free(lane)) {
+      lane++;
+    }
+    if (lane >= lanes) continue;
+
+    if (scrolls) {
+      came[lane] = d.time;
+      part[lane] = ownPart;
+      scrolling.add(d.time + scrollSecs);
+    } else {
+      until[lane] = d.time + danmakuStandSecs;
+      standing.add(until[lane]);
+    }
+    placed.add(PlacedDanmaku(d, lane, scrolls: scrolls));
+  }
+  return placed;
+}
+
+/// The video's time, in seconds, between the player's reports of it, which
+/// come a few dozen times a second and not quite evenly.
+class VideoClock {
+  double now = 0;
+  double? _heard;
+
+  /// The player says where the video is.
+  void hear(double seconds) => _heard = seconds;
+
+  /// [passed] seconds of video went by; none while it stands still. A report
+  /// since then pulls the clock into step too gently to be seen, or after a
+  /// seek sets it. Standing still, one about a frame off is passed over: it
+  /// would twitch the picture just as it stops.
+  void step(double passed) {
+    now += passed;
+    final heard = _heard;
+    if (heard == null) return;
+    _heard = null;
+    final off = heard - now;
+    if (off.abs() > (passed > 0 ? 0.5 : 0.1)) {
+      now = heard;
+    } else if (passed > 0) {
+      now += off * 0.05;
+    }
   }
 }
