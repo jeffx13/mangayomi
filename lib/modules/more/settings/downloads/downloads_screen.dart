@@ -109,7 +109,9 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
               ),
               ShioriSwitchRow(
                 title: l10n.keep_screen_on_while_downloading,
-                subtitle: l10n.keep_screen_on_while_downloading_subtitle,
+                subtitle: isIOS
+                    ? l10n.keep_screen_on_while_downloading_subtitle
+                    : null,
                 value: ref.watch(keepScreenOnWhileDownloadingStateProvider),
                 onChanged: (v) => ref
                     .read(keepScreenOnWhileDownloadingStateProvider.notifier)

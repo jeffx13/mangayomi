@@ -801,7 +801,7 @@ final settingsIndex = <SettingsEntry>[
   ),
   SettingsEntry(
     title: (l) => l.keep_screen_on_while_downloading,
-    subtitle: (l) => l.keep_screen_on_while_downloading_subtitle,
+    subtitle: isIOS ? (l) => l.keep_screen_on_while_downloading_subtitle : null,
     section: (l) => l.downloads,
     route: '/downloads',
   ),
