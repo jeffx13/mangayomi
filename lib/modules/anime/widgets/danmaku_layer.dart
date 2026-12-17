@@ -214,6 +214,7 @@ double _emsOf(String text, FontWeight weight) {
 final _ems = <FontWeight, Map<int, double>>{};
 
 double _measure(String character, FontWeight weight) {
+  // shiori: only measured
   final line = _line(character, ui.TextStyle(fontSize: 20), weight);
   final ems = line.maxIntrinsicWidth / 20;
   line.dispose();
@@ -369,13 +370,14 @@ class _DanmakuPainter extends CustomPainter {
         ..strokeWidth = outline;
       if (d.colorful) {
         around.shader = const LinearGradient(
+          // shiori: the site's colors for such comments
           colors: [Color(0xFFF2509E), Color(0xFF308BCD)],
         ).createShader(Offset.zero & size);
       } else {
         // White around a color that black would drown.
         around.color = color.computeLuminance() < 0.18
-            ? const Color(0xFFFFFFFF)
-            : const Color(0xFF000000);
+            ? Colors.white
+            : Colors.black;
       }
       final line = _line(
         d.text,
