@@ -80,8 +80,19 @@ class AnimePlayerView extends riv.ConsumerStatefulWidget {
   riv.ConsumerState<AnimePlayerView> createState() => _AnimePlayerViewState();
 }
 
+/// The next episode, whose videos the open player asked for, and when. Its
+/// page takes this very object, as they are kept under it.
+(Chapter, DateTime)? _askedFor;
+
 class _AnimePlayerViewState extends riv.ConsumerState<AnimePlayerView> {
-  late Chapter episode = chapterRepository.getById(widget.episodeId);
+  late Chapter episode = switch (_askedFor) {
+    // Links may expire.
+    (final next, final at)
+        when next.id == widget.episodeId &&
+            DateTime.now().difference(at) < const Duration(minutes: 10) =>
+      next,
+    _ => chapterRepository.getById(widget.episodeId),
+  };
   List<String> _infoHashList = [];
   bool desktopFullScreenPlayer = false;
   bool _episodeReplacementInProgress = false;
@@ -675,8 +686,9 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
   /// or the app is away and builds nothing.
   bool get _offScreen => _inPip || !WidgetsBinding.instance.framesEnabled;
 
-  /// The next episode and its videos, asked for while off screen.
+  /// The next episode and its videos, asked for before this one ends.
   (Chapter, riv.ProviderSubscription<Future<_VideoList>>)? _ahead;
+  bool _askedAhead = false;
 
   /// Keeps the videos of an episode gone on to until the page asks for them.
   riv.ProviderSubscription<Future<_VideoList>>? _videosHere;
@@ -688,22 +700,28 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
       getVideoListProvider(episode: next).future,
       (_, _) {},
     );
-    videos.read().ignore();
+    _askedFor = (next, DateTime.now());
+    // Asked again by its own page.
+    videos.read().then((_) {}, onError: (_) => _forgetAsked(next));
     return _ahead = (next, videos);
   }
 
-  /// Asks shortly before the end, so that the next episode starts at once.
+  void _forgetAsked(Chapter? next) {
+    if (_askedFor?.$1 == next) _askedFor = null;
+  }
+
+  /// Asks once the credits are near, so that the next episode starts at once.
   void _askAhead(Duration position) {
     final total = _currentTotalDuration.value ?? Duration.zero;
-    if (_ahead == null &&
-        total > Duration.zero &&
-        total - position <= upNextWindow &&
-        _offScreen &&
-        !widget.isTorrent &&
-        _goesOn &&
-        hasNextEpisode) {
-      _askForNext();
+    if (_askedAhead ||
+        total <= Duration.zero ||
+        total - position > const Duration(minutes: 3) ||
+        widget.isTorrent ||
+        !_goesOn) {
+      return;
     }
+    _askedAhead = true;
+    if (hasNextEpisode) _askForNext();
   }
 
   /// Plays the next episode in this player: off screen no page can be built
@@ -743,6 +761,7 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
     if (!wanted()) return;
     source.close();
     _ahead = null;
+    _forgetAsked(next);
     if (WidgetsBinding.instance.framesEnabled) {
       pushToNewEpisode(context, next);
     } else {
@@ -766,6 +785,8 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
     _videosHere?.close();
     _videosHere = _ahead?.$2;
     _ahead = null;
+    _askedAhead = false;
+    _askedFor = null;
 
     _episode = next;
     _videos = videos;
@@ -1011,7 +1032,7 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
       );
       if (widget.isTorrent) {
         Future.delayed(const Duration(seconds: 10)).then((_) {
-          if (mounted) {
+          if (mounted && !_reachedPosition) {
             _openMedia(
               _video.value!,
               position: _streamController.getCurrentPosition(),
@@ -1108,22 +1129,34 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
       prefs.videoTrack!.id,
       isLocal: _isLocal,
       httpHeaders: prefs.headers,
-      start: start,
+      // Even 0 is a seek to mpv, which loads a stream's first part again.
+      start: start > Duration.zero ? start : null,
     );
     await (replace
         ? (_player.platform as NativePlayer).open(media, replace: true)
         : _player.open(media, play: play));
-    if (start > Duration.zero) {
-      unawaited(
-        _player.stream.duration
-            .firstWhere((d) => d > Duration.zero)
-            .timeout(const Duration(seconds: 8))
-            .then((_) => mounted ? _player.seek(start) : null)
-            .catchError((_) {}),
-      );
-    }
+    unawaited(_seekIfAtBeginning(start));
     unawaited(syncActiveAudioTrackFromMpv());
     unawaited(syncActiveSubtitleTrackFromMpv());
+  }
+
+  /// Some media open at their beginning whatever [start] they were given.
+  /// Only those are sought: a stream would load the same part twice.
+  Future<void> _seekIfAtBeginning(Duration start) async {
+    const beginning = Duration(seconds: 5), patience = Duration(seconds: 30);
+    if (start <= beginning) return;
+    try {
+      await _player.stream.duration
+          .firstWhere((d) => d > Duration.zero)
+          .timeout(patience);
+      if (_player.state.position >= beginning &&
+          await _player.stream.position.first.timeout(patience) >= beginning) {
+        return;
+      }
+      if (mounted && start == _start) await _player.seek(start);
+    } catch (_) {
+      // It never played, or the player closed.
+    }
   }
 
   Future<void> _initAniSkip() async {
@@ -1187,6 +1220,7 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
     _subSpeedController.removeListener(onSubSpeedChanged);
     _subSettingsSub?.close();
     WidgetsBinding.instance.removeObserver(this);
+    _forgetAsked(_ahead?.$1);
     _setCurrentPosition(history: true, saveWatchTime: true);
     if (isDesktop && _rememberVolume) {
       final volume = _player.state.volume;
