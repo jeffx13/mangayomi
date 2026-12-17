@@ -6345,7 +6345,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get book_voice_download_how =>
-      'Mangayomi ではなく iOS の「設定」アプリ（灰色の歯車）を開き、「声」を検索して言語を選び、「拡張」または「プレミアム」と付いた声をダウンロードしてください。ここに表示されるようになります。';
+      'Mangayomi ではなく iOS の「設定」アプリ（灰色の歯車）を開き、「アクセシビリティ」›「リーダーと読み上げ」›「声」で言語を選び、「拡張」または「プレミアム」と付いた声をダウンロードしてください。ここに表示されるようになります。';
 
   @override
   String get speech_rules => '読み方のルール';

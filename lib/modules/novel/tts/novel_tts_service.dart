@@ -316,7 +316,8 @@ class NovelTtsService extends ChangeNotifier {
 
   /// The voice kept for each language, by [voiceKey], as name, locale and
   /// identifier. A language without one, or whose voice is not among
-  /// [getVoices] (anymore), is read in the best one installed for it.
+  /// [getVoices] (anymore), is read in the cloud's or the best one installed
+  /// for it.
   void setVoices(Map<String, Map<String, String>> voices) {
     if (mapEquals(_voices.map(_flat), voices.map(_flat))) return;
     _voices = voices;
@@ -388,11 +389,13 @@ class NovelTtsService extends ChangeNotifier {
     return jsonEncode({'locale': locale, ...?voice});
   }
 
-  /// The engine to read with, and its voice.
+  /// The engine to read with, and its voice: the one kept for the language,
+  /// else the cloud's while it has a key.
   Future<(SpeechEngine, String)> _chosen() async {
-    final kept = _voices[voiceKey(_localeOf(_language))];
-    if (kept != null && isCloudVoice(kept) && !_cloudFailed) {
-      if (await _cloud() case final engine?) return (engine, kept['name']!);
+    final key = voiceKey(_localeOf(_language));
+    final voice = _voices[key] ?? azureVoiceFor(key);
+    if (voice != null && isCloudVoice(voice) && !_cloudFailed) {
+      if (await _cloud() case final engine?) return (engine, voice['name']!);
     }
     return (_local, _voiceFor(_language));
   }

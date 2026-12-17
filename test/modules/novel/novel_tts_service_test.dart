@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/modules/novel/tts/novel_tts_service.dart';
 import 'package:mangayomi/modules/novel/tts/speech_engine.dart';
@@ -15,6 +16,8 @@ import '../../support/fake_speech_engine.dart';
 Future<void> settle() => Future<void>.delayed(Duration.zero);
 
 void main() {
+  // No Azure key.
+  FlutterSecureStorage.setMockInitialValues({});
   final binding = TestWidgetsFlutterBinding.ensureInitialized();
   final tts = NovelTtsService.instance;
   void plugin(Future<Object?> Function(MethodCall call)? handler) => binding
@@ -471,27 +474,33 @@ void main() {
     Future<void> changed() =>
         Future<void>.delayed(const Duration(milliseconds: 300));
 
-    test('reads the language it is kept for', () async {
+    test('reads the languages it has a voice for', () async {
       await start(['One two.', 'Three.']);
       expect(cloud.spoken.single.text, 'One two.');
       expect(cloud.voices.single, 'en-US-AvaMultilingualNeural');
       expect(local.spoken, isEmpty);
-      // Another language, then none kept: the system's, from the word.
+      // Another language: the system's, from the word.
       cloud.hear('two');
-      tts.setLanguage('zh');
+      tts.setLanguage('ja');
       await changed();
       expect(cloud.speaking, isFalse);
       expect(
         (local.spoken.single.text, local.spoken.single.from),
         ('One two.', 4),
       );
-      tts.setLanguage('en');
+      // None kept, so Automatic: the cloud's own for the language.
+      tts
+        ..setVoices({})
+        ..setLanguage('zh');
       await changed();
       expect(local.speaking, isFalse);
-      expect(cloud.spoken.length, 2);
-      tts.setVoices({});
+      expect(cloud.voices.last, 'zh-CN-XiaoxiaoNeural');
+      // One of the system's kept is read in that one.
+      tts.setVoices({
+        'zh': {'name': 'Meijia', 'locale': 'zh-TW'},
+      });
       await changed();
-      expect(local.spoken.length, 2);
+      expect((local.speaking, cloud.speaking), (true, false));
       expect(fallbacks, isEmpty);
     });
 

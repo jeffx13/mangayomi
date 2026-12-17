@@ -515,6 +515,7 @@ void main() {
       await saveShot(tester, screen, '$dir/voices-azure.png');
     }
     expect(find.text('This month: 0 of 500,000 free characters'), findsOne);
+    expect(find.textContaining('晓晓 · Xiaoxiao · Azure'), findsOne);
     await choose(tester, '云希 · Yunxi');
     expect(chosen(tester, '云希 · Yunxi'), isTrue);
     expect(chosen(tester, 'Automatic'), isFalse);

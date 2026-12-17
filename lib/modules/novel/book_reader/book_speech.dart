@@ -404,7 +404,9 @@ class _VoiceSheetState extends ConsumerState<_VoiceSheet> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final installed = _installed ?? const <Voice>[];
-    final best = bestVoice(installed, _want);
+    final best =
+        (_azure == null ? null : azureVoiceFor(_key)) ??
+        bestVoice(installed, _want);
     final azure = _azure == null ? const <Voice>[] : _ours(_azure!.voices);
     final kept = ref.watch(bookReaderOptionsProvider).voices[_key];
     final chosen =
@@ -442,7 +444,7 @@ class _VoiceSheetState extends ConsumerState<_VoiceSheet> {
           title: l10n.tts_voice_automatic,
           subtitle: best == null
               ? l10n.tts_voice_system
-              : '${best['name']} · ${_about(best)}',
+              : '${best['label'] ?? best['name']} · ${_about(best)}',
           trailing: chosen == null ? const Icon(Symbols.check_rounded) : null,
           onTap: () => _choose(null),
         ),

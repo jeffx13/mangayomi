@@ -2258,7 +2258,7 @@
   "book_voice_premium": "プレミアム",
   "book_voice_enhanced": "拡張",
   "book_voice_download": "より良い Apple の音声を入手",
-  "book_voice_download_how": "Mangayomi ではなく iOS の「設定」アプリ（灰色の歯車）を開き、「声」を検索して言語を選び、「拡張」または「プレミアム」と付いた声をダウンロードしてください。ここに表示されるようになります。",
+  "book_voice_download_how": "Mangayomi ではなく iOS の「設定」アプリ（灰色の歯車）を開き、「アクセシビリティ」›「リーダーと読み上げ」›「声」で言語を選び、「拡張」または「プレミアム」と付いた声をダウンロードしてください。ここに表示されるようになります。",
   "speech_rules": "読み方のルール",
   "speech_rules_empty": "ルールは、音声が読み上げる前に、名前や語句を指定した読み方に置き換えます。",
   "speech_rule_add": "ルールを追加",

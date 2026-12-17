@@ -215,6 +215,11 @@ final azureFavorites = <Voice>[
     _voice(name, name.substring(0, 5), label),
 ];
 
+/// The one Automatic reads a language in, by its [voiceKey]; null leaves the
+/// language to the system's voices.
+Voice? azureVoiceFor(String key) =>
+    azureFavorites.where((v) => voiceKey(v['locale']!) == key).firstOrNull;
+
 Voice _voice(String name, String locale, String label) => {
   'engine': 'azure',
   'name': name,

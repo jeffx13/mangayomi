@@ -6567,7 +6567,7 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get book_voice_download_how =>
-      'Leave Mangayomi and open iOS\'s own Settings (the gray gear). Search there for “Voices”, choose the language, and download one marked Enhanced or Premium. It then shows here.';
+      'Leave Mangayomi and open iOS\'s own Settings (the gray gear), then Accessibility › Read & Speak › Voices. Choose the language and download a voice marked Enhanced or Premium. It then shows here.';
 
   @override
   String get speech_rules => 'Pronunciation rules';

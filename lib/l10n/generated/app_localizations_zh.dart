@@ -6276,7 +6276,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get book_voice_download_how =>
-      '离开 Mangayomi，打开 iOS 自带的“设置”（灰色齿轮），在其中搜索“声音”，选择语言，下载标有“增强”或“高级”的声音，之后它会显示在这里。';
+      '离开 Mangayomi，打开 iOS 自带的“设置”（灰色齿轮），依次进入“无障碍”›“阅读与朗读”›“声音”，选择语言，下载标有“增强”或“高级”的声音，之后它会显示在这里。';
 
   @override
   String get speech_rules => '发音规则';

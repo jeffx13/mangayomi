@@ -11333,7 +11333,7 @@ abstract class AppLocalizations {
   /// No description provided for @book_voice_download_how.
   ///
   /// In en, this message translates to:
-  /// **'Leave Mangayomi and open iOS\'s own Settings (the gray gear). Search there for “Voices”, choose the language, and download one marked Enhanced or Premium. It then shows here.'**
+  /// **'Leave Mangayomi and open iOS\'s own Settings (the gray gear), then Accessibility › Read & Speak › Voices. Choose the language and download a voice marked Enhanced or Premium. It then shows here.'**
   String get book_voice_download_how;
 
   /// No description provided for @speech_rules.
