@@ -114,6 +114,7 @@ void main() {
   group('a Chinese word on an iPhone', () {
     const channel = MethodChannel('com.kodjodevf.mangayomi.lookup');
     late List<(String, String)> dictionaries;
+    final asked = <String>[];
 
     /// Youdao answers with [youdao], and nothing else is reached.
     Future<WordEntry?> lookUp(
@@ -121,10 +122,14 @@ void main() {
       Map<String, dynamic>? youdao,
       String chosen = 'guifan',
     }) {
-      answer = (r) => switch (r.url.host) {
-        'dict.youdao.com' when youdao != null => json(youdao),
-        'www.moedict.tw' || 'en.wiktionary.org' => http.Response('', 404),
-        _ => http.Response('', 500),
+      asked.clear();
+      answer = (r) {
+        asked.add(r.url.host);
+        return switch (r.url.host) {
+          'dict.youdao.com' when youdao != null => json(youdao),
+          'www.moedict.tw' || 'en.wiktionary.org' => http.Response('', 404),
+          _ => http.Response('', 500),
+        };
       };
       return lookUpEntry(
         word,
@@ -174,6 +179,8 @@ void main() {
       expect(entry?.sections.single.name, '现代汉语规范词典');
       dictionaries = [];
       await expectLater(lookUp('充足'), throwsException);
+      // One answer holds Youdao's three.
+      expect(asked.where((h) => h == 'dict.youdao.com'), hasLength(1));
     });
   });
 }

@@ -56,6 +56,9 @@ const chineseDictionaries = [
   'wiktionary',
 ];
 
+/// Those of them that come in one answer of Youdao's.
+const _youdaos = {'guifan', 'hanying', 'baike'};
+
 const translators = ['google', 'apple', 'deepl', 'azure', 'ai'];
 
 const _notOffered = {'oxford'};
@@ -336,10 +339,20 @@ Future<WordEntry?> _chinese(
   } catch (e, st) {
     failure = (e, st);
   }
-  for (final id in [if (failure != null) 'apple', ...chineseDictionaries]) {
-    if (id == chosen || !availableHere(id)) continue;
-    final entry = await entryIn(id)
-        .then<WordEntry?>((e) => e, onError: (Object _) => null);
+  Future<WordEntry?> tried(String id) =>
+      entryIn(id).then((e) => e, onError: (Object _) => null);
+  final others = [
+    for (final id in {if (failure != null) 'apple', ...chineseDictionaries})
+      if (id != chosen && availableHere(id))
+        if (failure == null || !_youdaos.containsAll([id, chosen])) id,
+  ];
+  // On a bad connection each takes its time to fail, so all are asked at once.
+  final asked = {
+    if (failure != null)
+      for (final id in others) id: tried(id),
+  };
+  for (final id in others) {
+    final entry = await (asked[id] ?? tried(id));
     if (entry == null) continue;
     return failure == null ? entry : entry.copyWith(instead: chosen);
   }
