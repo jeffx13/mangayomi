@@ -21,6 +21,7 @@ class AutoDownloadGroup extends ConsumerWidget {
       downloadNewChaptersExcludedCategoriesStateProvider,
     );
     final ahead = ref.watch(downloadAheadWhileReadingStateProvider);
+    final episodesAhead = ref.watch(downloadAheadWhileWatchingStateProvider);
     final categories = categoryRepository.getAll()
       ..sort((a, b) {
         final byType = a.forItemType.index.compareTo(b.forItemType.index);
@@ -73,6 +74,22 @@ class AutoDownloadGroup extends ConsumerWidget {
           onChanged: (v) =>
               ref.read(downloadAheadWhileReadingStateProvider.notifier).set(v),
         ),
+        ShioriValueRow<int>(
+          title: l10n.download_ahead_watching,
+          description: episodesAhead == 0
+              ? l10n.download_ahead_watching_subtitle
+              : null,
+          value: episodesAhead,
+          options: [
+            for (final n in episodesAheadCounts)
+              ShioriChoice(
+                n,
+                n == 0 ? l10n.off : l10n.download_ahead_episodes(n),
+              ),
+          ],
+          onChanged: (v) =>
+              ref.read(downloadAheadWhileWatchingStateProvider.notifier).set(v),
+        ),
       ],
     );
   }
@@ -80,6 +97,9 @@ class AutoDownloadGroup extends ConsumerWidget {
 
 /// The chapters Download ahead can be set to; 0 is off.
 const downloadAheadCounts = [0, 2, 3, 5, 10];
+
+/// The same for episodes, each of which takes hundreds of megabytes.
+const episodesAheadCounts = [0, 1, 2, 3, 5];
 
 /// A set of categories picked in a sheet, every media type together.
 class _CategoriesRow extends StatelessWidget {

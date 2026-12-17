@@ -2052,7 +2052,7 @@ final class MangasSetIsReadStateProvider
 }
 
 String _$mangasSetIsReadStateHash() =>
-    r'90f49f1b41fdcb77707eb64035ae4266044300cc';
+    r'beaea7748dcc14608490035952a4c8cbd497cf4b';
 
 final class MangasSetIsReadStateFamily extends $Family
     with

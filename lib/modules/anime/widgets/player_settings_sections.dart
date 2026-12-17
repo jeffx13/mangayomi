@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mangayomi/l10n/generated/app_localizations.dart';
+import 'package:mangayomi/modules/anime/utils/player_sleep.dart';
 import 'package:mangayomi/modules/anime/utils/temporary_playback_speed.dart';
 import 'package:mangayomi/models/custom_button.dart';
 import 'package:mangayomi/modules/anime/providers/state_provider.dart';
@@ -103,6 +105,46 @@ class ChaptersSectionWidget extends StatelessWidget {
 }
 
 /// The player settings sheet's "playback speed" section.
+String sleepLabel(AppLocalizations l10n, int? minutes) => switch (minutes) {
+  null => l10n.off,
+  PlayerSleep.endOfEpisode => l10n.sleep_episode_end,
+  _ => l10n.duration_minutes(minutes),
+};
+
+class SleepSectionWidget extends StatelessWidget {
+  const SleepSectionWidget({super.key, required this.onDone});
+
+  final VoidCallback onDone;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: ShioriSpace.s8),
+    child: ValueListenableBuilder<int?>(
+      valueListenable: playerSleep,
+      builder: (context, current, _) => Column(
+        children: [
+          for (final minutes in const [
+            null,
+            PlayerSleep.endOfEpisode,
+            15,
+            30,
+            45,
+            60,
+          ])
+            SettingsOptionRow(
+              label: sleepLabel(context.l10n, minutes),
+              selected: current == minutes,
+              onTap: () {
+                playerSleep.set(minutes);
+                onDone();
+              },
+            ),
+        ],
+      ),
+    ),
+  );
+}
+
 class SpeedSectionWidget extends StatelessWidget {
   static const speeds = [0.25, 0.5, 0.75, 1.0, 1.25, 1.50, 1.75, 2.0];
 

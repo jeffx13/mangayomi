@@ -606,6 +606,60 @@ abstract class _$DownloadAheadWhileReadingState extends $Notifier<int> {
   }
 }
 
+@ProviderFor(DownloadAheadWhileWatchingState)
+final downloadAheadWhileWatchingStateProvider =
+    DownloadAheadWhileWatchingStateProvider._();
+
+final class DownloadAheadWhileWatchingStateProvider
+    extends $NotifierProvider<DownloadAheadWhileWatchingState, int> {
+  DownloadAheadWhileWatchingStateProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'downloadAheadWhileWatchingStateProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$downloadAheadWhileWatchingStateHash();
+
+  @$internal
+  @override
+  DownloadAheadWhileWatchingState create() => DownloadAheadWhileWatchingState();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(int value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<int>(value),
+    );
+  }
+}
+
+String _$downloadAheadWhileWatchingStateHash() =>
+    r'a183b1779eae247e7e0dad4521dcb92f66ae8380';
+
+abstract class _$DownloadAheadWhileWatchingState extends $Notifier<int> {
+  int build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<int, int>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<int, int>,
+              int,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
 @ProviderFor(DeleteAfterReadingSlotState)
 final deleteAfterReadingSlotStateProvider =
     DeleteAfterReadingSlotStateProvider._();

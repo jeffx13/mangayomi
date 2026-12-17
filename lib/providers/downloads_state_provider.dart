@@ -178,6 +178,20 @@ class DownloadAheadWhileReadingState extends _$DownloadAheadWhileReadingState {
 }
 
 @riverpod
+class DownloadAheadWhileWatchingState
+    extends _$DownloadAheadWhileWatchingState {
+  @override
+  int build() {
+    return settingsRepository.current.downloadAheadWhileWatching ?? 0;
+  }
+
+  void set(int value) {
+    state = value;
+    settingsRepository.update((s) => s.downloadAheadWhileWatching = value);
+  }
+}
+
+@riverpod
 class DeleteAfterReadingSlotState extends _$DeleteAfterReadingSlotState {
   @override
   int build() {

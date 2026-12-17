@@ -23,6 +23,7 @@ import 'package:mangayomi/modules/anime/providers/anime_player_controller_provid
 import 'package:mangayomi/modules/anime/providers/auto_play_next_provider.dart';
 import 'package:mangayomi/modules/anime/utils/playback_media.dart';
 import 'package:mangayomi/modules/anime/utils/player_labels.dart';
+import 'package:mangayomi/modules/anime/utils/player_sleep.dart';
 import 'package:mangayomi/modules/anime/utils/seek_clamp.dart';
 import 'package:mangayomi/modules/anime/utils/video_filters.dart';
 import 'package:mangayomi/modules/anime/utils/video_prefs.dart';
@@ -37,6 +38,7 @@ import 'package:mangayomi/modules/anime/widgets/playback_failure_card.dart';
 import 'package:mangayomi/modules/anime/widgets/up_next_chip.dart';
 import 'package:mangayomi/modules/anime/widgets/tv_player_settings_panel.dart';
 import 'package:mangayomi/modules/main_view/providers/tv_mode_provider.dart';
+import 'package:mangayomi/modules/more/download_queue/download_ahead.dart';
 import 'package:mangayomi/modules/anime/widgets/desktop.dart';
 import 'package:mangayomi/modules/anime/widgets/mobile.dart';
 import 'package:mangayomi/modules/anime/widgets/subtitle_view.dart';
@@ -114,7 +116,10 @@ class _AnimePlayerViewState extends riv.ConsumerState<AnimePlayerView> {
         MTorrentServer().removeTorrent(infoHash);
       }
     }
-    if (!switching) restoreSystemUI();
+    if (!switching) {
+      restoreSystemUI();
+      playerSleep.set(null);
+    }
     if (_continuing && !_playerBuilt && !switching && !isDesktop) {
       releaseHandedOverOrientation();
       releaseHandedOverBrightness();
@@ -617,6 +622,12 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
   /// it does not roll on into the next one when it ends.
   final ValueNotifier<bool> _stayOnEpisode = ValueNotifier(false);
 
+  /// Whether the next episode follows this one by itself.
+  bool get _goesOn =>
+      ref.read(autoPlayNextEpisodeProvider) &&
+      !_stayOnEpisode.value &&
+      playerSleep.value != PlayerSleep.endOfEpisode;
+
   bool _nextEpisodeWhenBack = false;
 
   late final StreamSubscription<bool> _completed;
@@ -643,12 +654,12 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
 
     final hasNext = hasNextEpisode;
     // A stream that ends early shouldn't move on to the next episode.
-    if (ended &&
-        hasNext &&
-        ref.read(autoPlayNextEpisodeProvider) &&
-        !_stayOnEpisode.value) {
+    if (ended && hasNext && _goesOn) {
       playNextEpisode();
       return;
+    }
+    if (ended && playerSleep.value == PlayerSleep.endOfEpisode) {
+      playerSleep.set(null);
     }
 
     // If the last episode of an Anime has ended, exit fullscreen mode.
@@ -689,8 +700,7 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
         total - position <= upNextWindow &&
         _offScreen &&
         !widget.isTorrent &&
-        ref.read(autoPlayNextEpisodeProvider) &&
-        !_stayOnEpisode.value &&
+        _goesOn &&
         hasNextEpisode) {
       _askForNext();
     }
@@ -792,6 +802,7 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
     if (!mounted) return;
     if (ref.read(enableAniSkipStateProvider)) _initAniSkip();
     discordRpc?.showChapterDetails(ref, next);
+    downloadAhead(ref, next);
   }
 
   Future<void> _seekTo(int absoluteSeconds) async {
@@ -1015,6 +1026,9 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
     });
     initCustomButton();
     discordRpc?.showChapterDetails(ref, _episode);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) downloadAhead(ref, _episode);
+    });
     _currentPosition.addListener(_updateRpcTimestamp);
     _subDelayController.addListener(onSubDelayChanged);
     _subSpeedController.addListener(onSubSpeedChanged);
@@ -1479,9 +1493,9 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
                 if (!ref.watch(autoPlayNextEpisodeProvider)) {
                   return const SizedBox.shrink();
                 }
-                return ValueListenableBuilder<bool>(
-                  valueListenable: _stayOnEpisode,
-                  builder: (context, stay, _) => stay
+                return ListenableBuilder(
+                  listenable: Listenable.merge([_stayOnEpisode, playerSleep]),
+                  builder: (context, _) => !_goesOn
                       ? const SizedBox.shrink()
                       : ValueListenableBuilder<Duration>(
                           valueListenable: _currentPosition,

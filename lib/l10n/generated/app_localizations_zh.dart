@@ -715,6 +715,17 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get download_ahead_watching => '观看时提前下载';
+
+  @override
+  String get download_ahead_watching_subtitle => '观看库中作品的已下载剧集时，下载接下来的未看剧集。';
+
+  @override
+  String download_ahead_episodes(int n) {
+    return '接下来的 $n 集';
+  }
+
+  @override
   String get concurrent_downloads => '并发下载';
 
   @override
@@ -6249,6 +6260,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get book_sleep_chapter_end => '本章结束时';
+
+  @override
+  String get sleep_episode_end => '本集结束时';
+
+  @override
+  String get sleep_timer_paused => '睡眠定时已暂停播放';
 
   @override
   String get book_read_from_here => '从这里朗读';

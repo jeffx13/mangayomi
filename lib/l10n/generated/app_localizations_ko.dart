@@ -721,6 +721,18 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String get download_ahead_watching => '시청 중 미리 다운로드';
+
+  @override
+  String get download_ahead_watching_subtitle =>
+      '보관함에 있는 작품의 다운로드된 에피소드를 시청하는 동안, 다음 시청하지 않은 에피소드를 다운로드합니다.';
+
+  @override
+  String download_ahead_episodes(int n) {
+    return '다음 에피소드 $n개';
+  }
+
+  @override
   String get concurrent_downloads => '동시 다운로드 수';
 
   @override
@@ -6347,6 +6359,12 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get book_sleep_chapter_end => '장 끝까지';
+
+  @override
+  String get sleep_episode_end => '에피소드 끝까지';
+
+  @override
+  String get sleep_timer_paused => '취침 타이머로 일시정지됨';
 
   @override
   String get book_read_from_here => '여기부터 읽어 주기';

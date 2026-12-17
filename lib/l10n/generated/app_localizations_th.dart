@@ -734,6 +734,24 @@ class AppLocalizationsTh extends AppLocalizations {
   }
 
   @override
+  String get download_ahead_watching => 'Download ahead while watching';
+
+  @override
+  String get download_ahead_watching_subtitle =>
+      'While watching a downloaded episode of a series in the library, download the next unwatched ones.';
+
+  @override
+  String download_ahead_episodes(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Next $n episodes',
+      one: 'Next episode',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get concurrent_downloads => 'ดาวน์โหลดพร้อมกัน';
 
   @override
@@ -6493,6 +6511,12 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get book_sleep_chapter_end => 'End of chapter';
+
+  @override
+  String get sleep_episode_end => 'End of episode';
+
+  @override
+  String get sleep_timer_paused => 'Paused by the sleep timer';
 
   @override
   String get book_read_from_here => 'Read aloud from here';

@@ -4,10 +4,13 @@ import 'dart:typed_data';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' as riv;
 import 'package:media_kit/media_kit.dart';
+import 'package:mangayomi/eval/model/m_bridge.dart';
 import 'package:mangayomi/models/chapter.dart';
+import 'package:mangayomi/modules/anime/utils/player_sleep.dart';
 import 'package:mangayomi/providers/player_state_provider.dart';
 import 'package:mangayomi/services/now_playing.dart';
 import 'package:mangayomi/utils/headers.dart';
+import 'package:mangayomi/utils/localized_message.dart';
 import 'package:mangayomi/utils/log/logger.dart';
 
 /// The player in the background. iOS's Now Playing shows the episode on the
@@ -106,8 +109,14 @@ mixin AnimePlayerBackgroundMixin<T extends riv.ConsumerStatefulWidget>
   }
 
   void startBackground() {
-    _saveTimer = Timer.periodic(const Duration(seconds: 15), (_) {
-      if (backgroundPlayer.state.playing) saveProgressNow();
+    const step = Duration(seconds: 15);
+    _saveTimer = Timer.periodic(step, (_) {
+      if (!backgroundPlayer.state.playing) return;
+      saveProgressNow();
+      if (playerSleep.count(step)) {
+        backgroundPlayer.pause();
+        botToast(localizedMessage((l10n) => l10n.sleep_timer_paused));
+      }
     });
     final stream = backgroundPlayer.stream;
     _subs.add(

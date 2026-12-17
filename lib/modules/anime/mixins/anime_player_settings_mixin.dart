@@ -9,6 +9,7 @@ import 'package:mangayomi/modules/anime/providers/auto_play_next_provider.dart';
 import 'package:mangayomi/modules/anime/utils/audio_track_label.dart';
 import 'package:mangayomi/modules/anime/utils/player_labels.dart';
 import 'package:mangayomi/modules/anime/utils/player_shortcuts.dart';
+import 'package:mangayomi/modules/anime/utils/player_sleep.dart';
 import 'package:mangayomi/modules/anime/utils/temporary_playback_speed.dart';
 import 'package:mangayomi/modules/anime/utils/track_list_builder.dart';
 import 'package:mangayomi/modules/anime/utils/video_prefs.dart';
@@ -247,6 +248,18 @@ mixin AnimePlayerSettingsMixin<T extends riv.ConsumerStatefulWidget>
           }
           settingsAutoplayNext.value = on;
         },
+      ),
+      DrilldownSection(
+        label: context.l10n.book_sleep_timer,
+        icon: Symbols.bedtime_rounded,
+        group: context.l10n.group_playback,
+        valueBuilder: (context) => ValueListenableBuilder<int?>(
+          valueListenable: playerSleep,
+          builder: (context, minutes, _) =>
+              Text(sleepLabel(context.l10n, minutes)),
+        ),
+        contentBuilder: (context) =>
+            SleepSectionWidget(onDone: () => _popSettings(context)),
       ),
       if (mpvUseMpvConfig)
         DrilldownSection(

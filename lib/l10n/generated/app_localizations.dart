@@ -1365,6 +1365,24 @@ abstract class AppLocalizations {
   /// **'{n, plural, =1{Next chapter} other{Next {n} chapters}}'**
   String download_ahead_count(int n);
 
+  /// No description provided for @download_ahead_watching.
+  ///
+  /// In en, this message translates to:
+  /// **'Download ahead while watching'**
+  String get download_ahead_watching;
+
+  /// No description provided for @download_ahead_watching_subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'While watching a downloaded episode of a series in the library, download the next unwatched ones.'**
+  String get download_ahead_watching_subtitle;
+
+  /// No description provided for @download_ahead_episodes.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{Next episode} other{Next {n} episodes}}'**
+  String download_ahead_episodes(int n);
+
   /// No description provided for @concurrent_downloads.
   ///
   /// In en, this message translates to:
@@ -11281,6 +11299,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'End of chapter'**
   String get book_sleep_chapter_end;
+
+  /// No description provided for @sleep_episode_end.
+  ///
+  /// In en, this message translates to:
+  /// **'End of episode'**
+  String get sleep_episode_end;
+
+  /// No description provided for @sleep_timer_paused.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused by the sleep timer'**
+  String get sleep_timer_paused;
 
   /// No description provided for @book_read_from_here.
   ///

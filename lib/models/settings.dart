@@ -585,6 +585,8 @@ class Settings {
 
   int? downloadAheadWhileReading;
 
+  int? downloadAheadWhileWatching;
+
   bool? downloadNewChapters;
 
   List<int>? downloadNewChaptersCategories;
@@ -869,6 +871,7 @@ class Settings {
     this.deleteAfterReadingSlot = 0,
     this.deleteBookmarkedAfterReading = false,
     this.downloadAheadWhileReading = 0,
+    this.downloadAheadWhileWatching = 0,
     this.downloadNewChapters = false,
     this.downloadNewChaptersCategories,
     this.downloadNewChaptersExcludedCategories,
@@ -1266,6 +1269,7 @@ class Settings {
     deleteAfterReadingSlot = json['deleteAfterReadingSlot'];
     deleteBookmarkedAfterReading = json['deleteBookmarkedAfterReading'];
     downloadAheadWhileReading = json['downloadAheadWhileReading'];
+    downloadAheadWhileWatching = json['downloadAheadWhileWatching'];
     downloadNewChapters = json['downloadNewChapters'];
     downloadNewChaptersCategories =
         (json['downloadNewChaptersCategories'] as List?)?.cast<int>();
@@ -1558,6 +1562,7 @@ class Settings {
     'deleteAfterReadingSlot': deleteAfterReadingSlot,
     'deleteBookmarkedAfterReading': deleteBookmarkedAfterReading,
     'downloadAheadWhileReading': downloadAheadWhileReading,
+    'downloadAheadWhileWatching': downloadAheadWhileWatching,
     'downloadNewChapters': downloadNewChapters,
     'downloadNewChaptersCategories': downloadNewChaptersCategories,
     'downloadNewChaptersExcludedCategories':

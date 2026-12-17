@@ -717,6 +717,18 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String get download_ahead_watching => '視聴中に先読みダウンロード';
+
+  @override
+  String get download_ahead_watching_subtitle =>
+      'ライブラリの作品のダウンロード済みエピソードを視聴している間に、次の未視聴エピソードをダウンロードします。';
+
+  @override
+  String download_ahead_episodes(int n) {
+    return '次の$nエピソード';
+  }
+
+  @override
   String get concurrent_downloads => '同時ダウンロード';
 
   @override
@@ -6318,6 +6330,12 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get book_sleep_chapter_end => '章の終わり';
+
+  @override
+  String get sleep_episode_end => 'エピソードの終わり';
+
+  @override
+  String get sleep_timer_paused => 'スリープタイマーで一時停止しました';
 
   @override
   String get book_read_from_here => 'ここから読み上げ';
