@@ -195,6 +195,34 @@ $_searchFields
       const [];
 }
 
+/// The anime AniList finds for each of [names], asked for in one request, with
+/// the other names it has for them.
+Future<List<List<DiscoveryMedia>>> searchAnime(List<String> names) async {
+  final variables = {for (final (i, name) in names.indexed) 'q$i': name};
+  final pages = [
+    for (final q in variables.keys)
+      '''
+      $q: Page(perPage: 8) {
+        media(type: ANIME, sort: SEARCH_MATCH, search: \$$q) {
+$_searchFields
+    synonyms
+        }
+      }''',
+  ];
+  final data = await _executeGraphQL(
+    'query(${variables.keys.map((q) => '\$$q: String').join(', ')}) {\n'
+    '${pages.join('\n')}\n}',
+    variables,
+  );
+  return [
+    for (final q in variables.keys)
+      [
+        for (final media in data?[q]?['media'] as List? ?? const [])
+          DiscoveryMedia.fromJson(media as Map<String, dynamic>),
+      ],
+  ];
+}
+
 /// Best-effort resolve a title to a media id, and say who it belongs to.
 ///
 /// The recommendation and watch-order screens only know a name. When AniList
@@ -316,6 +344,7 @@ class DiscoveryMedia {
   final String? romaji;
   final String? english;
   final String? native;
+  final List<String> synonyms;
   final String? coverImage;
   final String? coverColor;
   final String? bannerImage;
@@ -339,6 +368,7 @@ class DiscoveryMedia {
     this.romaji,
     this.english,
     this.native,
+    this.synonyms = const [],
     this.coverImage,
     this.coverColor,
     this.bannerImage,
@@ -380,6 +410,7 @@ class DiscoveryMedia {
       romaji: t?["romaji"] as String?,
       english: t?["english"] as String?,
       native: t?["native"] as String?,
+      synonyms: [...?(json["synonyms"] as List?)?.whereType<String>()],
       coverImage: cover?["large"] as String?,
       coverColor: cover?["color"] as String?,
       bannerImage: json["bannerImage"] as String?,

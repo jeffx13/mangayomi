@@ -37,6 +37,33 @@ void main() {
     );
   });
 
+  group('the show a title names', () {
+    test('its season and part count, however they are written', () {
+      for (final (a, b) in [
+        ('进击的巨人第3季', '进击的巨人 第三季'),
+        ('SPY x FAMILY Season 2', 'Spy x Family 2nd Season'),
+        ('Spy x Family S2', 'SPY x FAMILY Season 2'),
+        ('SAKAMOTO DAYS 第2クール', 'Sakamoto Days Part 2'),
+        ('葬送的芙莉莲（国语）', '葬送的芙莉莲'),
+      ]) {
+        expect(showKey(a), showKey(b), reason: '$a / $b');
+      }
+      for (final (a, b) in [
+        ('进击的巨人', '进击的巨人 第二季'),
+        ('Sakamoto Days', 'Sakamoto Days Part 2'),
+        ('Spy x Family Part 2', 'Spy x Family Season 2'),
+      ]) {
+        expect(showKey(a), isNot(showKey(b)), reason: '$a / $b');
+      }
+    });
+
+    test('the language of a dub is no part of its name', () {
+      expect(withoutDub('Frieren (Dub)'), 'Frieren');
+      expect(withoutDub('斗破苍穹 中配版'), '斗破苍穹');
+      expect(withoutDub('国语'), '国语', reason: 'nothing else is left');
+    });
+  });
+
   group('similarity', () {
     test('the same title, differently punctuated, is the same title', () {
       expect(titleSimilarity('Chainsaw Man', 'chainsaw-man'), 1);

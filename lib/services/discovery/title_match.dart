@@ -6,6 +6,8 @@
 /// lookup ends up confidently describing a different series.
 library;
 
+import 'package:mangayomi/utils/chapter_recognition.dart';
+
 /// Lowercased, accents and width folded, punctuation dropped, whitespace
 /// collapsed.
 ///
@@ -34,6 +36,58 @@ String _foldWidthAndAccents(String text) {
     }
   }
   return out.toString();
+}
+
+/// What tells one show from the next in a title, however it is written: its
+/// name without case, spaces and punctuation, and the season and part it says
+/// it is ("第3季", "Season 3", "3rd Season"; "Part 2", "第2クール").
+typedef ShowKey = ({String name, int season, int part});
+
+const _ordinal = '([0-9]+|[一二三四五六七八九十]+)';
+final _partMark = RegExp('第\\s*$_ordinal\\s*(?:部分|クール)|\\bpart[ .]*([0-9]+)');
+final _seasonMark = RegExp(
+  '第\\s*$_ordinal\\s*[季期部]|\\bs(?:eason)?\\s*([0-9]+)\\b|'
+  '\\b([0-9]+)(?:st|nd|rd|th) season',
+);
+
+/// The language of a dub, which sources put last: "（国语）", "中配版", "(Dub)".
+final _dubMark = RegExp(
+  r'\s*(?:(?:中文配音|国语|國語|日语|日語|粤语|粵語|普通话|中配|日配)版?|'
+  r'[(\[（【]\s*(?:中文配音|国语|國語|日语|日語|粤语|粵語|普通话|中配|日配|'
+  r'dub(?:bed)?|sub(?:bed)?|uncensored|tv)版?\s*[)\]）】])\s*$',
+  caseSensitive: false,
+);
+
+/// [title] without the language a source has dubbed it in.
+String withoutDub(String title) {
+  final name = title.replaceFirst(_dubMark, '').trim();
+  return name.isEmpty ? title : name;
+}
+
+/// The number [match] found: 3 in "第3季" and in "第三季".
+int ordinalIn(Match match) {
+  final text = [for (var i = 1; i <= match.groupCount; i++) match[i]]
+      .nonNulls
+      .first;
+  return int.tryParse(text) ?? ChapterRecognition.chineseNumber(text);
+}
+
+ShowKey showKey(String title) {
+  var season = 1, part = 1;
+  final name = _foldWidthAndAccents(withoutDub(title).toLowerCase())
+      .replaceAllMapped(_partMark, (m) {
+        part = ordinalIn(m);
+        return ' ';
+      })
+      .replaceAllMapped(_seasonMark, (m) {
+        season = ordinalIn(m);
+        return ' ';
+      });
+  return (
+    name: normalizeTitle(name).replaceAll(' ', ''),
+    season: season,
+    part: part,
+  );
 }
 
 List<String> _tokens(String normalized) =>
