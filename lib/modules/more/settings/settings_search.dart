@@ -68,7 +68,7 @@ class SettingsSearchDelegate extends SearchDelegate<void> {
   Widget buildLeading(BuildContext context) => IconButton(
     tooltip: MaterialLocalizations.of(context).backButtonTooltip,
     onPressed: () => close(context, null),
-    icon: const Icon(Symbols.arrow_back_rounded),
+    icon: const BackButtonIcon(),
   );
 
   @override

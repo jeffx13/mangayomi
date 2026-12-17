@@ -316,7 +316,7 @@ class _CodeEditorPageState extends ConsumerState<CodeEditorPage> {
         ),
         leading: IconButton(
           tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-          icon: const Icon(Symbols.arrow_back_rounded, fill: 1),
+          icon: const BackButtonIcon(),
           onPressed: () {
             if (source != null) sourceRepository.save(source!);
             Navigator.pop(context, source);

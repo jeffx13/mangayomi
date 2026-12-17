@@ -545,7 +545,7 @@ mixin AnimePlayerControlsMixin<T extends riv.ConsumerStatefulWidget>
           tooltip: MaterialLocalizations.of(context).backButtonTooltip,
           size: 24,
           onPressed: controlsGoBackToDetail,
-          icon: const Icon(Symbols.arrow_back_rounded),
+          icon: const BackButtonIcon(),
         ),
         title: title,
         wideActions: Row(

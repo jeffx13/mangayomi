@@ -341,12 +341,9 @@ class _DrilldownHeader extends StatelessWidget {
                           .backButtonTooltip,
                       key: const ValueKey('back-button'),
                       onPressed: onBack,
-                      icon: Icon(
-                        Symbols.arrow_back_rounded,
-                        fill: 1,
-                        color: onSurface,
-                        size: 20,
-                      ),
+                      color: onSurface,
+                      iconSize: 20,
+                      icon: const BackButtonIcon(),
                       splashRadius: 20,
                       padding: const EdgeInsets.all(ShioriSpace.s12),
                       constraints: BoxConstraints(

@@ -104,7 +104,7 @@ class ChaptersSectionWidget extends StatelessWidget {
   }
 }
 
-/// The player settings sheet's "playback speed" section.
+/// What the sleep timer is set to: see [PlayerSleep].
 String sleepLabel(AppLocalizations l10n, int? minutes) => switch (minutes) {
   null => l10n.off,
   PlayerSleep.endOfEpisode => l10n.sleep_episode_end,
@@ -145,6 +145,7 @@ class SleepSectionWidget extends StatelessWidget {
   );
 }
 
+/// The player settings sheet's "playback speed" section.
 class SpeedSectionWidget extends StatelessWidget {
   static const speeds = [0.25, 0.5, 0.75, 1.0, 1.25, 1.50, 1.75, 2.0];
 

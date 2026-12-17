@@ -215,7 +215,7 @@ extension _Chrome on BookReaderState {
                   IconButton(
                     tooltip: MaterialLocalizations.of(context)
                         .backButtonTooltip,
-                    icon: const Icon(Symbols.arrow_back_rounded),
+                    icon: const BackButtonIcon(),
                     onPressed: () => context.pop(),
                   ),
                   Expanded(

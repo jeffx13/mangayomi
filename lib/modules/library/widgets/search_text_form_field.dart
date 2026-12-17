@@ -47,7 +47,7 @@ class SeachFormTextField extends StatelessWidget {
             prefixIcon: IconButton(
               tooltip: MaterialLocalizations.of(context).backButtonTooltip,
               onPressed: onPressed,
-              icon: const Icon(Symbols.arrow_back_rounded, fill: 1),
+              icon: const BackButtonIcon(),
             ),
             suffixIcon: value.text.isEmpty
                 ? null

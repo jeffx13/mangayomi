@@ -164,7 +164,7 @@ class _SubtitlesWidgetSearchState extends ConsumerState<SubtitlesWidgetSearch> {
                     IconButton(
                       tooltip: l10n.back_to_results,
                       onPressed: _back,
-                      icon: const Icon(Symbols.arrow_back_rounded),
+                      icon: const BackButtonIcon(),
                     )
                   else
                     const SizedBox(width: ShioriSpace.s8),
