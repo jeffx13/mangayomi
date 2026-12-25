@@ -1,7 +1,5 @@
-// What makes this device known to the others it syncs with, kept in the
-// OS secure storage: its key and certificate, and on a host, which devices
-// may sync with it. A device that cannot keep them there cannot host or
-// pair: there is no plain-text fallback for a private key.
+// Key, certificate and paired devices, in the OS secure storage only: without
+// it a device cannot host or pair, a private key has no plain-text fallback.
 import 'dart:convert';
 
 import 'package:mangayomi_sync/mangayomi_sync.dart';
@@ -40,8 +38,20 @@ class SyncSecrets {
   static const _pairedKey = 'sync_host_paired_devices';
   static const _portKey = 'sync_host_port';
 
+  // Reads followed by writes run one at a time, so two first runs make one
+  // identity and two edits of the paired list both land.
+  static Future<void> _queue = Future.value();
+
+  static Future<T> _serial<T>(Future<T> Function() job) {
+    final result = _queue.then((_) => job());
+    _queue = result.then((_) {}, onError: (_) {});
+    return result;
+  }
+
   /// This device's identity, made the first time it is needed.
-  Future<SyncIdentity> identity() async {
+  Future<SyncIdentity> identity() => _serial(_identity);
+
+  Future<SyncIdentity> _identity() async {
     final stored = await _store.read(_identityKey);
     if (stored != null) {
       final json = jsonDecode(stored) as Map<String, dynamic>;
@@ -66,13 +76,6 @@ class SyncSecrets {
     return identity;
   }
 
-  /// Forgets this device's identity: every device it paired with, or that
-  /// paired with it, has to pair again.
-  Future<void> resetIdentity() async {
-    await _store.delete(_identityKey);
-    await _store.delete(_pairedKey);
-  }
-
   Future<List<PairedDevice>> pairedDevices() async {
     final stored = await _store.read(_pairedKey);
     if (stored == null) return const [];
@@ -82,22 +85,22 @@ class SyncSecrets {
     ];
   }
 
-  Future<void> addPairedDevice(PairedDevice device) async {
+  Future<void> addPairedDevice(PairedDevice device) => _serial(() async {
     final devices = await pairedDevices();
     await _savePaired([
       for (final known in devices)
         if (known.fingerprint != device.fingerprint) known,
       device,
     ]);
-  }
+  });
 
-  Future<void> removePairedDevice(String fingerprint) async {
+  Future<void> removePairedDevice(String fingerprint) => _serial(() async {
     final devices = await pairedDevices();
     await _savePaired([
       for (final known in devices)
         if (known.fingerprint != fingerprint) known,
     ]);
-  }
+  });
 
   Future<void> _savePaired(List<PairedDevice> devices) => _store.write(
     _pairedKey,

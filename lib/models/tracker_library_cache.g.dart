@@ -19,8 +19,13 @@ const TrackerLibraryCacheSchema = CollectionSchema(
   id: 5954674730608738374,
   properties: {
     r'key': PropertySchema(id: 0, name: r'key', type: IsarType.string),
-    r'tracks': PropertySchema(
+    r'savedAt': PropertySchema(
       id: 1,
+      name: r'savedAt',
+      type: IsarType.dateTime,
+    ),
+    r'tracks': PropertySchema(
+      id: 2,
       name: r'tracks',
       type: IsarType.objectList,
 
@@ -68,8 +73,9 @@ void _trackerLibraryCacheSerialize(
   Map<Type, List<int>> allOffsets,
 ) {
   writer.writeString(offsets[0], object.key);
+  writer.writeDateTime(offsets[1], object.savedAt);
   writer.writeObjectList<TrackSearch>(
-    offsets[1],
+    offsets[2],
     allOffsets,
     TrackSearchSchema.serialize,
     object.tracks,
@@ -84,9 +90,10 @@ TrackerLibraryCache _trackerLibraryCacheDeserialize(
 ) {
   final object = TrackerLibraryCache();
   object.key = reader.readString(offsets[0]);
+  object.savedAt = reader.readDateTimeOrNull(offsets[1]);
   object.tracks =
       reader.readObjectList<TrackSearch>(
-        offsets[1],
+        offsets[2],
         TrackSearchSchema.deserialize,
         allOffsets,
         TrackSearch(),
@@ -105,6 +112,8 @@ P _trackerLibraryCacheDeserializeProp<P>(
     case 0:
       return (reader.readString(offset)) as P;
     case 1:
+      return (reader.readDateTimeOrNull(offset)) as P;
+    case 2:
       return (reader.readObjectList<TrackSearch>(
                 offset,
                 TrackSearchSchema.deserialize,
@@ -413,6 +422,79 @@ extension TrackerLibraryCacheQueryFilter
   }
 
   QueryBuilder<TrackerLibraryCache, TrackerLibraryCache, QAfterFilterCondition>
+  savedAtIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'savedAt'),
+      );
+    });
+  }
+
+  QueryBuilder<TrackerLibraryCache, TrackerLibraryCache, QAfterFilterCondition>
+  savedAtIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'savedAt'),
+      );
+    });
+  }
+
+  QueryBuilder<TrackerLibraryCache, TrackerLibraryCache, QAfterFilterCondition>
+  savedAtEqualTo(DateTime? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'savedAt', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<TrackerLibraryCache, TrackerLibraryCache, QAfterFilterCondition>
+  savedAtGreaterThan(DateTime? value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'savedAt',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrackerLibraryCache, TrackerLibraryCache, QAfterFilterCondition>
+  savedAtLessThan(DateTime? value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'savedAt',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrackerLibraryCache, TrackerLibraryCache, QAfterFilterCondition>
+  savedAtBetween(
+    DateTime? lower,
+    DateTime? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'savedAt',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrackerLibraryCache, TrackerLibraryCache, QAfterFilterCondition>
   tracksLengthEqualTo(int length) {
     return QueryBuilder.apply(this, (query) {
       return query.listLength(r'tracks', length, true, length, true);
@@ -504,6 +586,20 @@ extension TrackerLibraryCacheQuerySortBy
       return query.addSortBy(r'key', Sort.desc);
     });
   }
+
+  QueryBuilder<TrackerLibraryCache, TrackerLibraryCache, QAfterSortBy>
+  sortBySavedAt() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'savedAt', Sort.asc);
+    });
+  }
+
+  QueryBuilder<TrackerLibraryCache, TrackerLibraryCache, QAfterSortBy>
+  sortBySavedAtDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'savedAt', Sort.desc);
+    });
+  }
 }
 
 extension TrackerLibraryCacheQuerySortThenBy
@@ -535,6 +631,20 @@ extension TrackerLibraryCacheQuerySortThenBy
       return query.addSortBy(r'key', Sort.desc);
     });
   }
+
+  QueryBuilder<TrackerLibraryCache, TrackerLibraryCache, QAfterSortBy>
+  thenBySavedAt() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'savedAt', Sort.asc);
+    });
+  }
+
+  QueryBuilder<TrackerLibraryCache, TrackerLibraryCache, QAfterSortBy>
+  thenBySavedAtDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'savedAt', Sort.desc);
+    });
+  }
 }
 
 extension TrackerLibraryCacheQueryWhereDistinct
@@ -543,6 +653,13 @@ extension TrackerLibraryCacheQueryWhereDistinct
   distinctByKey({bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'key', caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<TrackerLibraryCache, TrackerLibraryCache, QDistinct>
+  distinctBySavedAt() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'savedAt');
     });
   }
 }
@@ -558,6 +675,13 @@ extension TrackerLibraryCacheQueryProperty
   QueryBuilder<TrackerLibraryCache, String, QQueryOperations> keyProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'key');
+    });
+  }
+
+  QueryBuilder<TrackerLibraryCache, DateTime?, QQueryOperations>
+  savedAtProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'savedAt');
     });
   }
 

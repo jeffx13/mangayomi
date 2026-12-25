@@ -1,246 +1,111 @@
-// Applying a sync response's pulled entities to local storage. Additive
-// only: a row absent from a page never means "delete this", only
-// `tombstones` does. Order matters - categories before manga (manga's
-// category links reference them), manga before chapters/tracks/histories/
-// updates (they all reference a manga by clientId).
-//
-// Deliberately knows nothing about theme/locale/app-state providers: it
-// reports whether incoming settings were actually applied (a wire payload
-// can arrive even when the local copy is already newer) and leaves it to
-// the caller - which already deals in Riverpod state - to decide what to
-// invalidate.
-import 'package:mangayomi/models/category.dart';
-import 'package:mangayomi/models/chapter.dart';
+// Additive only: a row absent from a page means nothing, only `tombstones`
+// deletes. Categories, then titles, then what references a title.
+import 'dart:math';
+
 import 'package:mangayomi/models/history.dart';
-import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/models/track.dart';
 import 'package:mangayomi/models/update.dart';
-import 'package:mangayomi/repositories/category_repository.dart';
+import 'package:mangayomi/models/vocabulary_word.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/history_repository.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/repositories/track_repository.dart';
 import 'package:mangayomi/repositories/update_repository.dart';
+import 'package:mangayomi/repositories/vocabulary_repository.dart';
+import 'package:mangayomi/models/device_local_settings.dart';
+import 'package:mangayomi/services/sync/host_ids.dart';
+import 'package:mangayomi/services/sync/pulled_chapters.dart';
+import 'package:mangayomi/services/sync/pulled_deletions.dart';
+import 'package:mangayomi/services/sync/pulled_titles.dart';
 import 'package:mangayomi/services/sync/sync_wire_types.dart';
+import 'package:mangayomi/services/sync/untold_removals.dart';
+import 'package:mangayomi/services/trackers/track_progress.dart';
 
 class SyncEntityApplier {
   const SyncEntityApplier();
 
-  // Isar requires every write - even a single put() - to run inside an
-  // explicit transaction; it does not open one on its own the way some other
-  // embedded databases do. Kept fully synchronous (writeTxnSync + putSync/
-  // deleteSync throughout, no await anywhere in the callback) rather than
-  // async writeTxn: a sync transaction is one uninterrupted call with no
-  // event-loop turn in the middle, so there's no window for it to overlap
-  // with anything else. One page's whole apply is one transaction, not one
-  // per row, so a page of a few thousand rows doesn't cost a few thousand
-  // separate commits. Routed through dbWriteQueue like every other write
-  // path in the app, so it still queues behind other writes instead of
-  // colliding with them.
-  ///
-  /// Returns true if incoming settings were actually written (i.e. they
-  /// were newer than the local copy), so the caller can invalidate whatever
-  /// depends on them.
-  Future<bool> apply(Map<String, dynamic> response) async {
+  /// True if the settings were written ([takeSettings]: older ones too). Rows
+  /// ahead of their parent wait in [waiting]. [takeIds], for a sync that sends
+  /// nothing, takes the host's ids: the host knows no other.
+  Future<bool> apply(
+    Map<String, dynamic> response, {
+    Map<String, List<Map<String, dynamic>>>? waiting,
+    bool takeSettings = false,
+    bool takeIds = false,
+    UntoldRemovals? removals,
+  }) async {
     var settingsChanged = false;
-    await mangaRepository.writeTransaction(() {
-      final remaps = _MangaChapterRemaps(
-        manga: (response['mangaClientIdRemap'] as Map?)?.map(
-          (k, v) => MapEntry(int.parse(k as String), v as int),
-        ),
-        chapter: (response['chapterClientIdRemap'] as Map?)?.map(
-          (k, v) => MapEntry(int.parse(k as String), v as int),
-        ),
-      );
-      if (remaps.manga != null) _applyMangaRemap(remaps.manga!);
-      if (remaps.chapter != null) _applyChapterRemap(remaps.chapter!);
+    List<Map<String, dynamic>> rowsOf(String key) => [
+      ...?waiting?.remove(key),
+      for (final row
+          in (response[key] as List? ?? []).cast<Map<String, dynamic>>())
+        if (!(removals?.holds(key, row) ?? false)) row,
+    ];
+    void applyOrWait(String key, bool Function(Map<String, dynamic>) apply) {
+      for (final row in rowsOf(key)) {
+        if (!apply(row)) waiting?.putIfAbsent(key, () => []).add(row);
+      }
+    }
 
-      for (final row in (response['categories'] as List? ?? [])) {
-        _applyCategory(row as Map<String, dynamic>);
-      }
-      for (final row in (response['manga'] as List? ?? [])) {
-        _applyManga(row as Map<String, dynamic>);
-      }
-      for (final row in (response['chapters'] as List? ?? [])) {
-        _applyChapter(row as Map<String, dynamic>);
-      }
-      for (final row in (response['tracks'] as List? ?? [])) {
-        _applyTrack(row as Map<String, dynamic>);
-      }
-      for (final row in (response['histories'] as List? ?? [])) {
-        _applyHistory(row as Map<String, dynamic>);
-      }
-      for (final row in (response['updates'] as List? ?? [])) {
-        _applyUpdate(row as Map<String, dynamic>);
-      }
+    final tombstoned = response['tombstones'] as Map<String, dynamic>?;
+    if (tombstoned != null) await deleteDownloadedFilesOf(tombstoned);
+    // One synchronous transaction per page, queued behind other writes: no
+    // event-loop turn lets anything overlap it.
+    await mangaRepository.writeTransaction(() {
+      takeHostIds(response);
+      final titles = PulledTitles(takeIds: takeIds);
+      rowsOf('categories').forEach(titles.applyCategory);
+      rowsOf('manga').forEach(titles.applyTitle);
+      final chapters = PulledChapters(takeIds: takeIds);
+      applyOrWait('chapters', chapters.apply);
+      applyOrWait('tracks', _applyTrack);
+      applyOrWait('histories', _applyHistory);
+      applyOrWait('updates', (row) => _applyUpdate(row, chapters));
+      rowsOf('words').forEach(_applyWord);
       if (response['settings'] != null) {
         settingsChanged = _applySettings(
           response['settings'] as Map<String, dynamic>,
+          evenOlder: takeSettings,
         );
       }
 
       final tombstones = response['tombstones'] as Map<String, dynamic>?;
-      if (tombstones != null) _applyTombstones(tombstones);
+      if (tombstones != null) applyDeletions(tombstones);
     });
     return settingsChanged;
   }
 
-  // A manga upload matched a title another device already established under
-  // a different clientId. Adopt the server's canonical id locally so this
-  // device stops uploading it as a new duplicate every sync from now on.
-  void _applyMangaRemap(Map<int, int> remap) {
-    for (final entry in remap.entries) {
-      final manga = mangaRepository.getByClientId(entry.key);
-      if (manga != null) {
-        manga.clientId = entry.value;
-        mangaRepository.putSync(manga);
-      }
-    }
-  }
-
-  void _applyChapterRemap(Map<int, int> remap) {
-    for (final entry in remap.entries) {
-      final chapter = chapterRepository.getByClientId(entry.key);
-      if (chapter != null) {
-        chapter.clientId = entry.value;
-        chapterRepository.putSync(chapter);
-      }
-    }
-  }
-
-  void _applyCategory(Map<String, dynamic> wire) {
-    final incoming = wire['updatedAt'] as int;
-    final existing = categoryRepository.getByClientId(wire['clientId'] as int);
-    if (existing != null && (existing.updatedAt ?? 0) >= incoming) return;
-    final category =
-        existing ?? Category(name: '', forItemType: ItemType.manga);
-    category
-      ..clientId = wire['clientId'] as int
-      ..name = wire['name'] as String
-      ..forItemType = itemTypeFromWire(wire['forItemType'] as String)
-      ..pos = wire['pos'] as int?
-      ..hide = wire['hide'] as bool?
-      ..shouldUpdate = wire['shouldUpdate'] as bool?
-      ..updatedAt = incoming;
-    categoryRepository.putSync(category);
-  }
-
-  void _applyManga(Map<String, dynamic> wire) {
-    final incoming = wire['updatedAt'] as int;
-    final clientId = wire['clientId'] as int;
-    var existing = mangaRepository.getByClientId(clientId);
-    // Not known by clientId yet: this device may have added the same title
-    // on its own before ever syncing. Fall back to a natural-key match so it
-    // adopts that row instead of creating a duplicate.
-    existing ??= mangaRepository.findByLinkAndItemType(
-      (wire['link'] as String?) ?? '',
-      itemTypeFromWire(wire['itemType'] as String),
-    );
-    if (existing != null && (existing.updatedAt ?? 0) >= incoming) return;
-
-    final categoryClientIds = (wire['categoryClientIds'] as List?)?.cast<int>();
-    final localCategoryIds = categoryClientIds
-        ?.map((id) => categoryRepository.getByClientId(id)?.id)
-        .nonNulls
-        .toList();
-
-    final manga =
-        existing ??
-        Manga(
-          source: null,
-          author: null,
-          artist: null,
-          genre: null,
-          imageUrl: null,
-          lang: null,
-          link: null,
-          name: null,
-          status: Status.unknown,
-          description: null,
-          sourceId: null,
-        );
-    manga
-      ..clientId = clientId
-      ..source = wire['source'] as String?
-      ..sourceId = wire['sourceId'] as int?
-      ..link = wire['link'] as String?
-      ..itemType = itemTypeFromWire(wire['itemType'] as String)
-      ..name = wire['name'] as String?
-      ..imageUrl = wire['imageUrl'] as String?
-      ..description = wire['description'] as String?
-      ..author = wire['author'] as String?
-      ..artist = wire['artist'] as String?
-      ..status = statusFromWire(wire['status'] as String?)
-      ..genre = (wire['genre'] as List?)?.cast<String>()
-      ..lang = wire['lang'] as String?
-      ..lastUpdate = wire['lastUpdate'] as int?
-      ..favorite = wire['favorite'] as bool?
-      ..dateAdded = wire['dateAdded'] as int?
-      ..lastRead = wire['lastRead'] as int?
-      ..isLocalArchive = wire['isLocalArchive'] as bool?
-      ..customCoverFromTracker = wire['customCoverFromTracker'] as String?
-      ..smartUpdateDays = wire['smartUpdateDays'] as int?
-      ..updatedAt = incoming;
-    if (localCategoryIds != null) manga.categories = localCategoryIds;
-    mangaRepository.putSync(manga);
-  }
-
-  void _applyChapter(Map<String, dynamic> wire) {
+  bool _applyTrack(Map<String, dynamic> wire) {
     final incoming = wire['updatedAt'] as int;
     final clientId = wire['clientId'] as int;
     final mangaLocal = mangaRepository.getByClientId(
       wire['mangaClientId'] as int,
     );
-    if (mangaLocal == null) return; // orphaned reference, nothing to attach to
-
-    var existing = chapterRepository.getByClientId(clientId);
-    existing ??= chapterRepository.findByUrlAndMangaId(
-      (wire['url'] as String?) ?? '',
-      mangaLocal.id!,
-    );
-    if (existing != null && (existing.updatedAt ?? 0) >= incoming) return;
-
-    final chapter =
-        existing ??
-        Chapter(mangaId: mangaLocal.id, name: wire['name'] as String?);
-    chapter
-      ..clientId = clientId
-      ..mangaId = mangaLocal.id
-      ..name = wire['name'] as String?
-      ..url = wire['url'] as String?
-      ..scanlator = wire['scanlator'] as String?
-      ..dateUpload = (wire['dateUpload'] as int?)?.toString() ?? ''
-      ..isFiller = wire['isFiller'] as bool?
-      ..thumbnailUrl = wire['thumbnailUrl'] as String?
-      ..description = wire['description'] as String?
-      ..downloadSize = (wire['downloadSize'] as int?)?.toString()
-      ..duration = (wire['duration'] as int?)?.toString()
-      ..isRead = wire['isRead'] as bool?
-      ..isBookmarked = wire['isBookmarked'] as bool?
-      ..lastPageRead = wire['lastPageRead'] as String?
-      ..manga.value = mangaLocal
-      ..updatedAt = incoming;
-    chapterRepository.putSync(chapter);
-    chapter.manga.saveSync();
-  }
-
-  void _applyTrack(Map<String, dynamic> wire) {
-    final incoming = wire['updatedAt'] as int;
-    final clientId = wire['clientId'] as int;
-    final mangaLocal = mangaRepository.getByClientId(
-      wire['mangaClientId'] as int,
-    );
-    if (mangaLocal == null) return;
+    if (mangaLocal == null) return false;
 
     var existing = trackRepository.getByClientId(clientId);
-    existing ??= trackRepository.findBySyncIdAndMangaId(
-      wire['syncId'] as int?,
-      mangaLocal.id,
-    );
-    if (existing != null && (existing.updatedAt ?? 0) >= incoming) return;
+    var older = (existing?.updatedAt ?? 0) >= incoming;
+    final unlisted = wire['unlisted'] == true;
+    if (existing == null) {
+      existing = trackRepository.findBySyncIdAndMangaId(
+        wire['syncId'] as int?,
+        mangaLocal.id,
+        season: wire['season'] as int?,
+      );
+      // Linked on both before they met: one on the list wins over one that is
+      // not, which an app may have linked by itself.
+      older = existing != null && existing.onList == unlisted
+          ? unlisted
+          : (existing?.updatedAt ?? 0) >= incoming;
+    }
+    if (existing != null && older) return true;
 
+    // What waits here to be sent goes on top of what came.
+    final waiting = existing?.pendingSync == true ? existing!.copy() : null;
+    // An addition stays whole.
+    if (waiting?.unlisted == true && unlisted) return true;
     final track =
         existing ??
         Track(status: trackStatusFromWire(wire['status'] as String?));
@@ -259,11 +124,23 @@ class SyncEntityApplier {
       ..finishedReadingDate = wire['finishedReadingDate'] as int?
       ..trackingUrl = wire['trackingUrl'] as String?
       ..itemType = itemTypeFromWire(wire['itemType'] as String)
-      ..updatedAt = incoming;
-    trackRepository.putSync(track);
+      ..updatedAt = max(incoming, (existing?.updatedAt ?? 0) + 1);
+    // Not in the row of an older app, host or server.
+    if (wire.containsKey('unlisted')) {
+      track.unlisted = wire['unlisted'] as bool?;
+    }
+    if (wire.containsKey('season')) track.season = wire['season'] as int?;
+    // Dated as it came: it goes up once the tracker has it, or two devices that
+    // both wait would send their rows in turns.
+    trackRepository.putSync(
+      waiting == null
+          ? track
+          : withWaiting(track, waiting, mangaLocal.itemType),
+    );
+    return true;
   }
 
-  void _applyHistory(Map<String, dynamic> wire) {
+  bool _applyHistory(Map<String, dynamic> wire) {
     final incoming = wire['updatedAt'] as int;
     final clientId = wire['clientId'] as int;
     final mangaLocal = mangaRepository.getByClientId(
@@ -272,11 +149,13 @@ class SyncEntityApplier {
     final chapterLocal = chapterRepository.getByClientId(
       wire['chapterClientId'] as int,
     );
-    if (mangaLocal == null || chapterLocal == null) return;
+    if (mangaLocal == null || chapterLocal == null) return false;
 
     var existing = historyRepository.getByClientId(clientId);
-    existing ??= historyRepository.findByChapterId(chapterLocal.id);
-    if (existing != null && (existing.updatedAt ?? 0) >= incoming) return;
+    // The app keeps one history row per title, so another device's row for a
+    // different episode replaces it rather than adding a second.
+    existing ??= historyRepository.findFirstByMangaId(mangaLocal.id);
+    if (existing != null && (existing.updatedAt ?? 0) >= incoming) return true;
 
     final history =
         existing ??
@@ -291,28 +170,38 @@ class SyncEntityApplier {
       ..mangaId = mangaLocal.id
       ..chapterId = chapterLocal.id
       ..itemType = itemTypeFromWire(wire['itemType'] as String)
-      ..date = (wire['date'] as int?)?.toString() ?? ''
+      // History groups and sorts by date, and can't read an empty one.
+      ..date = ((wire['date'] as int?) ?? incoming).toString()
       ..readingTimeSeconds = wire['readingTimeSeconds'] as int?
       ..chapter.value = chapterLocal
       ..updatedAt = incoming;
     historyRepository.putSync(history);
     history.chapter.saveSync();
+    for (final other in historyRepository.findAllByMangaId(mangaLocal.id!)) {
+      if (other.id != history.id) historyRepository.deleteSync(other.id!);
+    }
+    // Reading is no edit of the title, which therefore doesn't come with it.
+    final readAt = int.parse(history.date!);
+    if ((mangaLocal.lastRead ?? 0) < readAt) {
+      mangaRepository.putSync(mangaLocal..lastRead = readAt);
+    }
+    return true;
   }
 
-  void _applyUpdate(Map<String, dynamic> wire) {
+  bool _applyUpdate(Map<String, dynamic> wire, PulledChapters chapters) {
     final incoming = wire['updatedAt'] as int;
     final clientId = wire['clientId'] as int;
     final mangaLocal = mangaRepository.getByClientId(
       wire['mangaClientId'] as int,
     );
-    if (mangaLocal == null) return;
+    if (mangaLocal == null) return false;
 
     var existing = updateRepository.getByClientId(clientId);
     existing ??= updateRepository.findByMangaIdAndChapterName(
       mangaLocal.id,
       wire['chapterName'] as String?,
     );
-    if (existing != null && (existing.updatedAt ?? 0) >= incoming) return;
+    if (existing != null && (existing.updatedAt ?? 0) >= incoming) return true;
 
     final update =
         existing ??
@@ -325,85 +214,79 @@ class SyncEntityApplier {
       ..clientId = clientId
       ..mangaId = mangaLocal.id
       ..chapterName = wire['chapterName'] as String?
-      ..date = (wire['date'] as int?)?.toString() ?? ''
+      ..date = ((wire['date'] as int?) ?? incoming).toString()
       ..updatedAt = incoming;
-    final chapterLocal = chapterRepository.findByUrlAndMangaId(
-      '',
-      mangaLocal.id!,
-    );
+    final chapterLocal = chapters.named(mangaLocal, update.chapterName);
     if (chapterLocal == null) {
       updateRepository.putSync(update);
     } else {
       updateRepository.putSync(update..chapter.value = chapterLocal);
       update.chapter.saveSync();
     }
+    return true;
   }
 
-  /// Returns true if the incoming settings were newer than the local copy
-  /// and therefore actually applied.
-  bool _applySettings(Map<String, dynamic> wire) {
+  void _applyWord(Map<String, dynamic> wire) {
+    final incoming = wire['updatedAt'] as int;
+    final clientId = wire['clientId'] as int;
+    final word = wire['word'] as String;
+    final sentence = wire['sentence'] as String? ?? '';
+    // Saved on two devices it is one word, with the lower id on both, as for
+    // a category.
+    final existing =
+        vocabularyRepository.getByClientId(clientId) ??
+        vocabularyRepository.find(word, sentence);
+    final previous = existing?.clientId;
+    final id = previous == null ? clientId : min(previous, clientId);
+    if (existing != null && (existing.updatedAt ?? 0) >= incoming) {
+      final taken = existing.takeProgress(wire, newer: false);
+      if (id != previous || taken) {
+        vocabularyRepository.putSync(existing..clientId = id);
+      }
+      return;
+    }
+    vocabularyRepository.putSync(
+      (existing ?? VocabularyWord(word: ''))
+        ..clientId = id
+        ..word = word
+        ..base = wire['base'] as String?
+        ..lang = wire['lang'] as String? ?? ''
+        ..reading = wire['reading'] as String?
+        ..meaning = wire['meaning'] as String? ?? ''
+        // A host or app without the field sends none.
+        ..dictionary = wire['dictionary'] as String? ?? existing?.dictionary
+        ..note = wire['note'] as String? ?? existing?.note
+        ..sentence = sentence
+        ..bookTitle = wire['bookTitle'] as String? ?? ''
+        ..source = wire['source'] as String?
+        ..link = wire['link'] as String?
+        ..chapterUrl = wire['chapterUrl'] as String?
+        ..archivePath = wire['archivePath'] as String? ?? existing?.archivePath
+        ..cfi = wire['cfi'] as String?
+        ..createdAt = (wire['createdAt'] as num?)?.toInt() ?? incoming
+        ..updatedAt = incoming
+        ..takeProgress(wire, newer: true),
+    );
+  }
+
+  /// Returns true if the incoming settings were newer than the local copy,
+  /// or taken [evenOlder], and therefore actually applied.
+  bool _applySettings(Map<String, dynamic> wire, {required bool evenOlder}) {
     final incomingUpdatedAt = wire['updatedAt'] as int;
     final oldSettings = settingsRepository.current;
-    if ((oldSettings.updatedAt ?? 0) >= incomingUpdatedAt) return false;
-    final data = Map<String, dynamic>.from(wire['data'] as Map);
-    data['updatedAt'] = incomingUpdatedAt;
-    final settings = Settings.fromJson(data);
+    if (!evenOlder && (oldSettings.updatedAt ?? 0) >= incomingUpdatedAt) {
+      return false;
+    }
+    final settings = Settings.fromJson({
+      // Missing there: never set, or a setting the sender's app does not have.
+      ...oldSettings.toJson(),
+      ...Map<String, dynamic>.from(wire['data'] as Map),
+      'updatedAt': incomingUpdatedAt,
+    });
     settingsRepository.putSync(
-      _preserveDeviceLocalSettings(settings, oldSettings)
+      keepLocalSettings(settings, oldSettings, syncLocalSettingsKeys)
         ..cookiesList = oldSettings.cookiesList,
     );
     return true;
   }
-
-  // Deleted on the server by another device (or an admin). Deletes the same
-  // row locally too, straight through the collection - no need to record
-  // this back into ChangedPart, it's not this device's outgoing change.
-  void _applyTombstones(Map<String, dynamic> tombstones) {
-    for (final clientId in (tombstones['categories'] as List? ?? [])) {
-      final row = categoryRepository.getByClientId(clientId as int);
-      if (row != null) categoryRepository.deleteSync(row.id!);
-    }
-    for (final clientId in (tombstones['manga'] as List? ?? [])) {
-      final row = mangaRepository.getByClientId(clientId as int);
-      if (row != null) mangaRepository.deleteSync(row.id!);
-    }
-    for (final clientId in (tombstones['chapters'] as List? ?? [])) {
-      final row = chapterRepository.getByClientId(clientId as int);
-      if (row != null) chapterRepository.deleteSync(row.id!);
-    }
-    for (final clientId in (tombstones['tracks'] as List? ?? [])) {
-      final row = trackRepository.getByClientId(clientId as int);
-      if (row != null) trackRepository.deleteSync(row.id!);
-    }
-    for (final clientId in (tombstones['histories'] as List? ?? [])) {
-      final row = historyRepository.getByClientId(clientId as int);
-      if (row != null) historyRepository.deleteSync(row.id!);
-    }
-    for (final clientId in (tombstones['updates'] as List? ?? [])) {
-      final row = updateRepository.getByClientId(clientId as int);
-      if (row != null) updateRepository.deleteSync(row.id!);
-    }
-  }
-}
-
-class _MangaChapterRemaps {
-  final Map<int, int>? manga;
-  final Map<int, int>? chapter;
-  _MangaChapterRemaps({this.manga, this.chapter});
-}
-
-Settings _preserveDeviceLocalSettings(Settings incoming, Settings current) {
-  return incoming
-    ..id = current.id
-    ..localFolders = current.localFolders
-    ..namedLocalFolders = current.namedLocalFolders
-    ..downloadLocalFolderName = current.downloadLocalFolderName
-    ..askDownloadDestination = current.askDownloadDestination
-    ..androidProxyServer = current.androidProxyServer
-    ..jrePath = current.jrePath
-    ..extensionServerPath = current.extensionServerPath
-    ..updatesLastSeenAt = current.updatesLastSeenAt
-    ..libraryLastCategoryIdMangas = current.libraryLastCategoryIdMangas
-    ..libraryLastCategoryIdAnime = current.libraryLastCategoryIdAnime
-    ..libraryLastCategoryIdNovel = current.libraryLastCategoryIdNovel;
 }

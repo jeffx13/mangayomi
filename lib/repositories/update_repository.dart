@@ -8,45 +8,49 @@ import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/update.dart';
 import 'package:mangayomi/repositories/db_write_queue.dart';
+import 'package:mangayomi/utils/stream_throttle.dart';
 
 class UpdateRepository {
   List<Update> getAll() => isar.updates.filter().idIsNotNull().findAllSync();
 
   List<Update> getChangedSince(int since) => isar.updates
-      .filter()
+      .where()
       .updatedAtGreaterThan(since, include: true)
       .findAllSync();
 
-  Update? getByClientId(int clientId) => isar.updates
-      .filter()
-      .clientIdEqualTo(clientId)
-      .or()
-      .idEqualTo(clientId)
-      .findFirstSync();
+  Update? getByClientId(int clientId) =>
+      isar.updates.where().clientIdEqualTo(clientId).findFirstSync();
 
   Update? findByMangaIdAndChapterName(int? mangaId, String? chapterName) => isar
       .updates
-      .filter()
+      .where()
       .mangaIdEqualTo(mangaId)
+      .filter()
       .chapterNameEqualTo(chapterName)
       .findFirstSync();
-
-  // Async twin, for callers already inside an async writeTxn/writeTransactionAsync
-  // — Isar rejects a sync findAllSync() call from inside an async transaction.
-  Future<List<Update>> getAllAsync() =>
-      isar.updates.filter().idIsNotNull().findAll();
 
   List<Update> getAllByMangaId(int? mangaId) => mangaId == null
       ? const []
       : isar.updates.where().mangaIdEqualTo(mangaId).findAllSync();
 
-  /// The updates of [itemType] whose chapter is still unread: what the tab's
-  /// count shows, as the navigation badge counts across every type.
-  Stream<List<Update>> watchUnreadByItemType(ItemType itemType) => isar.updates
-      .filter()
-      .chapter((q) => q.manga((q) => q.itemTypeEqualTo(itemType)))
-      .chapter((c) => c.not().isReadEqualTo(true))
-      .watch(fireImmediately: true);
+  /// Only titles in the library: a removed one keeps its rows, hidden.
+  Stream<List<Update>> watchUnreadByItemType(ItemType itemType) {
+    final query = isar.updates
+        .filter()
+        .chapter(
+          (q) =>
+              q.manga((q) => q.itemTypeEqualTo(itemType).favoriteEqualTo(true)),
+        )
+        .chapter((c) => c.not().isReadEqualTo(true))
+        .build();
+    return _paced(query);
+  }
+
+  // Read at most twice a second: a library update writes one title at a time.
+  Stream<List<Update>> _paced(Query<Update> query) => throttleLatest(
+    dbWriteQueue.heard(query.watchLazy(fireImmediately: true)),
+    const Duration(milliseconds: 500),
+  ).map((_) => query.findAllSync());
 
   Future<List<Id>> getIdsByItemType(ItemType itemType) => isar.updates
       .filter()
@@ -55,15 +59,43 @@ class UpdateRepository {
       .idProperty()
       .findAll();
 
-  // Filter unread in the query itself — loading every linked chapter with
-  // loadSync() in the builder ran N+1 sync DB reads on the always-mounted nav
-  // bar for every update write.
+  // The query filters the read ones: loading each link slowed every write.
   Stream<List<Update>> watchUnreadExcludingHiddenItemTypes({
     required bool hideManga,
     required bool hideAnime,
     required bool hideNovel,
+    required int since,
+  }) => _paced(
+    _unread(
+      hideManga: hideManga,
+      hideAnime: hideAnime,
+      hideNovel: hideNovel,
+      since: since,
+    ).build(),
+  );
+
+  List<Update> getUnreadExcludingHiddenItemTypes({
+    required bool hideManga,
+    required bool hideAnime,
+    required bool hideNovel,
+    required int since,
+  }) => _unread(
+    hideManga: hideManga,
+    hideAnime: hideAnime,
+    hideNovel: hideNovel,
+    since: since,
+  ).findAllSync();
+
+  QueryBuilder<Update, Update, QAfterFilterCondition> _unread({
+    required bool hideManga,
+    required bool hideAnime,
+    required bool hideNovel,
+    required int since,
   }) => isar.updates
       .filter()
+      // First, so only newer rows load links; ms compare as text.
+      .dateGreaterThan('$since')
+      .and()
       .optional(
         hideManga,
         (q) => q.chapter(
@@ -82,46 +114,41 @@ class UpdateRepository {
           (c) => c.manga((m) => m.not().itemTypeEqualTo(ItemType.novel)),
         ),
       )
-      .chapter((c) => c.not().isReadEqualTo(true))
-      .watch(fireImmediately: true);
+      .chapter(
+        (c) =>
+            c.not().isReadEqualTo(true).manga((m) => m.favoriteEqualTo(true)),
+      );
 
   Stream<List<Update>> watchByMangaIds(List<int> mangaIds) => isar.updates
       .filter()
       .anyOf(mangaIds, (q, int id) => q.mangaIdEqualTo(id))
-      .watch(fireImmediately: true);
+      .live();
+
+  List<Update> getByMangaIds(List<int> mangaIds) => isar.updates
+      .filter()
+      .anyOf(mangaIds, (q, int id) => q.mangaIdEqualTo(id))
+      .findAllSync();
 
   int countByMangaIds(List<int> mangaIds) => isar.updates
       .filter()
       .anyOf(mangaIds, (q, id) => q.mangaIdEqualTo(id))
       .countSync();
 
-  // Records sync outbox entries for each id first (its own transaction,
-  // matching the original two-step shape), then deletes the rows.
-  Future<void> deleteAll(List<int> ids) async {
-    await dbWriteQueue.run(() {
-      isar.writeTxnSync(() {
-        for (var id in ids) {
-          final clientId = isar.updates.getSync(id)?.clientId;
-          changedPartRepository.recordIfSyncOn(
-            ActionType.removeUpdate,
-            id,
-            "{}",
-            false,
-            clientId: clientId,
-          );
-        }
-      });
+  Future<void> deleteAll(List<int> ids) => dbWriteQueue.run(() {
+    isar.writeTxnSync(() {
+      for (final id in ids) {
+        final clientId = isar.updates.getSync(id)?.clientId;
+        isar.updates.deleteSync(id);
+        changedPartRepository.recordRemoval(
+          ActionType.removeUpdate,
+          id,
+          clientId,
+        );
+      }
     });
-    await dbWriteQueue.run(
-      () => isar.writeTxn(() => isar.updates.deleteAll(ids)),
-    );
-  }
+  });
 
-  // Sync primitive below is for callers already inside a write transaction
-  // opened by transaction()/writeTransaction() — it doesn't queue on its own.
-  void deleteAllByMangaIdSync(int? mangaId) =>
-      isar.updates.where().mangaIdEqualTo(mangaId).deleteAllSync();
-
+  // For callers already inside a write transaction: this does not queue.
   void putSync(Update update) => isar.updates.putSync(update);
 
   void deleteSync(int id) => isar.updates.deleteSync(id);
@@ -133,11 +160,7 @@ class UpdateRepository {
   Future<void> putAllAsync(List<Update> updates) =>
       isar.updates.putAll(updates);
 
-  Future<int> putAsync(Update update) => isar.updates.put(update);
-
-  Future<bool> deleteAsync(int id) => isar.updates.delete(id);
-
-  // Escape hatch for update-rooted transactions too specific to name.
+  // For transactions too specific to name.
   Future<T> transaction<T>(FutureOr<T> Function() body) =>
       dbWriteQueue.run(body);
 
@@ -150,3 +173,7 @@ class UpdateRepository {
 }
 
 final updateRepository = UpdateRepository();
+
+/// Dates are when the library update found the chapter, in epoch ms.
+int countNewUpdates(Iterable<Update> updates, int lastSeenAt) =>
+    updates.where((u) => (int.tryParse(u.date ?? '') ?? 0) > lastSeenAt).length;

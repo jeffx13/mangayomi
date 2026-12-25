@@ -8,10 +8,52 @@ import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/history.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/repositories/db_write_queue.dart';
+import 'package:mangayomi/repositories/manga_repository.dart';
 
 class HistoryRepository {
   History? findByMangaId(int mangaId) =>
       isar.historys.where().mangaIdEqualTo(mangaId).findFirstSync();
+
+  Stream<void> watchLazy() => dbWriteQueue.heard(isar.historys.watchLazy());
+
+  List<History> newestByItemType(ItemType itemType, int count) => isar.historys
+      .filter()
+      .chapter((q) => q.manga((q) => q.itemTypeEqualTo(itemType)))
+      .sortByDateDesc()
+      .limit(count)
+      .findAllSync();
+
+  /// [search] is part of a title's name.
+  List<History> page(
+    ItemType itemType, {
+    String search = '',
+    required int offset,
+    required int limit,
+  }) => isar.historys
+      .filter()
+      .chapter(
+        (q) => q.manga(
+          (q) => q
+              .itemTypeEqualTo(itemType)
+              .optional(search.isNotEmpty, (q) => q.namedLike(search)),
+        ),
+      )
+      .sortByDateDesc()
+      .offset(offset)
+      .limit(limit)
+      .findAllSync();
+
+  Set<int> mangaIdsByItemType(ItemType itemType) => isar.historys
+      .filter()
+      .chapter((q) => q.manga((q) => q.itemTypeEqualTo(itemType)))
+      .mangaIdProperty()
+      .findAllSync()
+      .nonNulls
+      .toSet();
+
+  Stream<void> watchLazyByMangaId(int mangaId) => dbWriteQueue.heard(
+    isar.historys.where().mangaIdEqualTo(mangaId).watchLazy(),
+  );
 
   bool isEmptyForManga(int? mangaId) => mangaId == null
       ? true
@@ -21,74 +63,64 @@ class HistoryRepository {
       ? null
       : isar.historys.where().mangaIdEqualTo(mangaId).findFirstSync();
 
-  History? findByChapterId(int? chapterId) => chapterId == null
-      ? null
-      : isar.historys.where().chapterIdEqualTo(chapterId).findFirstSync();
+  List<History> findAllByMangaId(int mangaId) =>
+      isar.historys.where().mangaIdEqualTo(mangaId).findAllSync();
 
-  History? getLatestHistory([ItemType? itemType]) {
-    if (itemType == null) {
-      return isar.historys
-          .filter()
-          .chapterIdIsNotNull()
-          .sortByDateDesc()
-          .findFirstSync();
-    }
-    return isar.historys
-        .filter()
-        .chapterIdIsNotNull()
-        .and()
-        .group(
+  /// The newest row, of [itemType] when given, outside [removedFolders].
+  History? getLatestHistory([
+    ItemType? itemType,
+    Set<String> removedFolders = const {},
+  ]) => isar.historys
+      .filter()
+      .chapterIdIsNotNull()
+      .optional(
+        itemType != null,
+        (q) => q.group(
           (q) => q
-              .itemTypeEqualTo(itemType)
+              .itemTypeEqualTo(itemType!)
               .or()
               .chapter((q) => q.manga((q) => q.itemTypeEqualTo(itemType))),
-        )
-        .sortByDateDesc()
-        .findFirstSync();
-  }
+        ),
+      )
+      .optional(
+        removedFolders.isNotEmpty,
+        (q) => q.chapter(
+          (q) => q.manga((q) => q.outsideRemovedFolders(removedFolders)),
+        ),
+      )
+      .sortByDateDesc()
+      .findFirstSync();
+
+  Future<History?> findByChapterIdAsync(int chapterId) =>
+      isar.historys.where().chapterIdEqualTo(chapterId).findFirst();
 
   List<History> getAll() => isar.historys.filter().idIsNotNull().findAllSync();
 
   List<History> getChangedSince(int since) => isar.historys
-      .filter()
+      .where()
       .updatedAtGreaterThan(since, include: true)
       .findAllSync();
 
-  History? getByClientId(int clientId) => isar.historys
-      .filter()
-      .clientIdEqualTo(clientId)
-      .or()
-      .idEqualTo(clientId)
-      .findFirstSync();
-
-  // Async twin, for callers already inside an async writeTxn/writeTransactionAsync
-  // — Isar rejects a sync findAllSync() call from inside an async transaction.
-  Future<List<History>> getAllAsync() =>
-      isar.historys.filter().idIsNotNull().findAll();
+  History? getByClientId(int clientId) =>
+      isar.historys.where().clientIdEqualTo(clientId).findFirstSync();
 
   Stream<List<History>> watchByItemType(ItemType itemType) => isar.historys
       .filter()
       .idIsNotNull()
       .and()
       .chapter((q) => q.manga((q) => q.itemTypeEqualTo(itemType)))
-      .watch(fireImmediately: true);
+      .live();
 
-  // idIsNotNull() removed — every Isar document has a non-null id.
-  // The itemType hash-index on History + the link traversal does the filtering.
   Stream<List<History>> watchByItemTypeAndSearch(
     ItemType itemType,
     String search,
   ) => isar.historys
       .filter()
       .chapter(
-        (q) => q.manga(
-          (q) => q
-              .itemTypeEqualTo(itemType)
-              .and()
-              .nameContains(search, caseSensitive: false),
-        ),
+        (q) =>
+            q.manga((q) => q.itemTypeEqualTo(itemType).and().namedLike(search)),
       )
-      .watch(fireImmediately: true);
+      .live();
 
   Future<List<Id>> getIdsByItemType(ItemType itemType) => isar.historys
       .filter()
@@ -96,10 +128,17 @@ class HistoryRepository {
       .idProperty()
       .findAll();
 
-  Future<List<int?>> getReadingTimesByItemType(ItemType itemType) => isar
-      .historys
+  /// With [inLibrary], only the time of titles in the library.
+  Future<List<int?>> getReadingTimesByItemType(
+    ItemType itemType, {
+    bool inLibrary = false,
+  }) => isar.historys
       .filter()
       .itemTypeEqualTo(itemType)
+      .optional(
+        inLibrary,
+        (q) => q.chapter((q) => q.manga((q) => q.favoriteEqualTo(true))),
+      )
       .readingTimeSecondsProperty()
       .findAll();
 
@@ -115,36 +154,70 @@ class HistoryRepository {
   List<History> getAllByMangaIdSortedByDate(int? mangaId) =>
       isar.historys.filter().mangaIdEqualTo(mangaId).sortByDate().findAllSync();
 
-  // Stamps updatedAt for callers that just want to persist a mutated History
-  // they already hold, without setting the timestamp themselves. Also saves
-  // its chapter link, since every current caller needs that too.
-  Future<void> save(History history) => dbWriteQueue.run(() {
-    isar.writeTxnSync(() {
-      history.updatedAt = DateTime.now().millisecondsSinceEpoch;
-      isar.historys.putSync(history);
-      history.chapter.saveSync();
-    });
+  /// [manga] is read or heard now, at [chapter], for [seconds] more. In one
+  /// write, so that none comes in between: two at once made two rows. A title
+  /// deleted meanwhile stays deleted.
+  Future<void> readNow(Manga manga, Chapter chapter, {int seconds = 0}) =>
+      writeTransaction(() {
+        final now = DateTime.now().millisecondsSinceEpoch;
+        if (!mangaRepository.markReadSync(manga.id!, now)) return;
+        final history =
+            findFirstByMangaId(manga.id) ??
+            History(
+              mangaId: manga.id,
+              itemType: manga.itemType,
+              chapterId: chapter.id,
+              date: '$now',
+            );
+        history
+          ..chapterId = chapter.id
+          ..chapter.value = chapter
+          ..date = '$now'
+          ..updatedAt = now;
+        if (seconds > 0) {
+          history.readingTimeSeconds =
+              (history.readingTimeSeconds ?? 0) + seconds;
+        }
+        isar.historys.putSync(history);
+        history.chapter.saveSync();
+      });
+
+  /// [seconds] more with a title, of which its row keeps the date.
+  Future<void> addTime(int mangaId, int seconds) => writeTransaction(() {
+    final history = findFirstByMangaId(mangaId);
+    if (history == null || seconds <= 0) return;
+    isar.historys.putSync(
+      history..readingTimeSeconds = (history.readingTimeSeconds ?? 0) + seconds,
+    );
   });
 
-  Future<void> deleteAll(List<int> ids) =>
-      dbWriteQueue.run(() => isar.writeTxn(() => isar.historys.deleteAll(ids)));
+  Future<void> deleteAll(List<int> ids) => dbWriteQueue.run(() {
+    isar.writeTxnSync(() {
+      for (final id in ids) {
+        final clientId = isar.historys.getSync(id)?.clientId;
+        isar.historys.deleteSync(id);
+        changedPartRepository.recordRemoval(
+          ActionType.removeHistory,
+          id,
+          clientId,
+        );
+      }
+    });
+  });
 
   Future<void> delete(int id) => dbWriteQueue.run(() {
     isar.writeTxnSync(() {
       final clientId = isar.historys.getSync(id)?.clientId;
       isar.historys.deleteSync(id);
-      changedPartRepository.recordIfSyncOn(
+      changedPartRepository.recordRemoval(
         ActionType.removeHistory,
         id,
-        "{}",
-        false,
-        clientId: clientId,
+        clientId,
       );
     });
   });
 
-  // Sync primitives below are for callers already inside a write transaction
-  // opened by transaction()/writeTransaction() — they don't queue on their own.
+  // For callers already inside a write transaction: these don't queue.
 
   void deleteSync(int id) => isar.historys.deleteSync(id);
 
@@ -155,11 +228,20 @@ class HistoryRepository {
 
   void clearSync() => isar.historys.clearSync();
 
-  Future<int> putAsync(History history) => isar.historys.put(history);
+  /// Within the caller's write transaction.
+  Future<void> moveChapterAsync(int from, Chapter to) async {
+    for (final history
+        in await isar.historys.where().chapterIdEqualTo(from).findAll()) {
+      history
+        ..chapterId = to.id
+        ..chapter.value = to
+        ..updatedAt = DateTime.now().millisecondsSinceEpoch;
+      await isar.historys.put(history);
+      await history.chapter.save();
+    }
+  }
 
-  Future<bool> deleteAsync(int id) => isar.historys.delete(id);
-
-  // Escape hatch for history-rooted transactions too specific to name.
+  // For transactions too specific to name.
   Future<T> transaction<T>(FutureOr<T> Function() body) =>
       dbWriteQueue.run(body);
 

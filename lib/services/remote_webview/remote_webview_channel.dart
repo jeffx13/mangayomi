@@ -19,13 +19,8 @@ class RemoteWebViewException implements Exception {
   String toString() => 'RemoteWebViewException: $message';
 }
 
-/// The message layer of the remote WebView protocol, shared with the
-/// extension server's `RemoteWebViewConnection`.
-///
-/// Frames are JSON text, symmetric in both directions:
-/// - `{"type":"req","id":1,"method":"loadUrl","params":{...}}` expects one
-/// - `{"type":"res","id":1,"result":...}` or `{"type":"res","id":1,"error":"..."}`
-/// - `{"type":"evt","method":"pageFinished","params":{...}}` expects nothing.
+/// JSON text frames both ways, shared with the server's `RemoteWebViewConnection`:
+/// `req` and `res` carry an id, `evt` expects no answer.
 class RemoteWebViewChannel {
   RemoteWebViewChannel({required this._send});
 

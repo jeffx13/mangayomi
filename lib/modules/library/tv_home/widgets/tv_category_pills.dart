@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
-import 'package:mangayomi/eval/model/m_bridge.dart';
+import 'package:mangayomi/utils/toast.dart';
 import 'package:mangayomi/models/category.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/more/categories/widgets/custom_textfield.dart';
@@ -8,8 +8,7 @@ import 'package:mangayomi/modules/widgets/tv_pill.dart';
 import 'package:mangayomi/repositories/category_repository.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 
-/// The category filter bar under the search row: [All] + a pill per category +
-/// [+ Category]. Selecting sets the filter but keeps focus on the pill.
+/// Selecting keeps the focus on the pill.
 class TvCategoryPills extends StatefulWidget {
   const TvCategoryPills({
     super.key,
@@ -28,9 +27,7 @@ class TvCategoryPills extends StatefulWidget {
 }
 
 class _CategoryPillsState extends State<TvCategoryPills> {
-  /// "All" is the one pill that always exists, so it's where focus lands when
-  /// the pill that had it leaves the tree — hiding it, or unhiding the last
-  /// hidden category and losing the Hidden pill with it.
+  /// Where focus goes when the pill that had it leaves the tree.
   final _allNode = FocusNode(debugLabel: 'tvPillAll');
 
   @override
@@ -45,14 +42,12 @@ class _CategoryPillsState extends State<TvCategoryPills> {
     });
   }
 
-  /// Hold OK on a category pill to hide it: the pill goes away and so do its
-  /// titles, matching what hiding does in the library. Unconfirmed, because the
-  /// toast that names the way back doubles as the undo prompt.
+  /// Not asked first: the message that names the way back also undoes.
   void _hide(Category category) {
     categoryRepository.setHidden(category, true);
     if (widget.selected == category.id) widget.onSelect(null);
     _focusAll();
-    botToast('Hid “${category.name}” · hold OK on “All” to unhide');
+    botToast(context.l10n.tv_category_hidden(category.name ?? ''));
   }
 
   @override
@@ -63,15 +58,14 @@ class _CategoryPillsState extends State<TvCategoryPills> {
         builder: (context, constraints) => SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: ConstrainedBox(
-            // minWidth = viewport, so the Row centers its pills when they fit
-            // and simply grows/scrolls when there are many categories.
+            // Centers the pills when they fit, and scrolls when they don't.
             constraints: BoxConstraints(minWidth: constraints.maxWidth),
             child: FocusTraversalGroup(
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   TvPill(
-                    label: 'All',
+                    label: context.l10n.all,
                     focusNode: _allNode,
                     selected: widget.selected == null,
                     autofocus: true,
@@ -83,7 +77,7 @@ class _CategoryPillsState extends State<TvCategoryPills> {
                   ),
                   for (final c in widget.categories)
                     Padding(
-                      padding: const EdgeInsets.only(left: 8),
+                      padding: const EdgeInsetsDirectional.only(start: 8),
                       child: TvPill(
                         label: c.name ?? '',
                         selected: widget.selected == c.id,
@@ -92,7 +86,7 @@ class _CategoryPillsState extends State<TvCategoryPills> {
                       ),
                     ),
                   Padding(
-                    padding: const EdgeInsets.only(left: 8),
+                    padding: const EdgeInsetsDirectional.only(start: 8),
                     child: TvPill(
                       label: context.l10n.category,
                       icon: Symbols.add_rounded,
@@ -110,21 +104,13 @@ class _CategoryPillsState extends State<TvCategoryPills> {
   }
 }
 
-// The filter pill moved to the shared `TvPill` widget
-// (lib/modules/widgets/tv_pill.dart), reused by the Browse tab switcher.
-
-/// Reuses the categories screen's add-category flow to create an anime category
-/// inline from the home.
-/// Has no chip, no icon, nothing on screen: a visible "Hidden" affordance would
-/// advertise the categories the user hid, which is most of what hiding is for.
-/// Reached from the "All" pill — hold OK on it, or press Menu while it's
-/// focused. Hiding leaves focus there, so the toast can name the way back.
+/// Nothing on screen leads here: a button would tell of what is hidden.
 Future<void> _showHiddenCategoriesDialog(
   BuildContext context,
   List<Category> hidden,
 ) async {
   if (hidden.isEmpty) {
-    botToast('No hidden categories');
+    botToast(context.l10n.tv_no_hidden_categories);
     return;
   }
   // Picking one shows it again.

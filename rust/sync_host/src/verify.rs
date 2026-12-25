@@ -1,14 +1,5 @@
-//! Certificate checks for both ends of a sync connection, run during the TLS
-//! handshake: a peer that fails them is cut off before a single byte of a
-//! request is read or written.
-//!
-//! Devices use self-signed certificates, so there is no chain to follow: a
-//! certificate is accepted for its fingerprint alone. rustls still checks
-//! that the peer holds the certificate's private key, through the handshake
-//! signature verified below.
-//!
-//! Adapted from the certificate verifiers of LocalSend
-//! (https://github.com/localsend/localsend, Apache-2.0).
+//! Certificates are accepted by fingerprint alone; the handshake signature proves
+//! the key. Adapted from LocalSend (https://github.com/localsend/localsend, Apache-2.0).
 
 use super::identity::fingerprint;
 use rustls::client::danger::{HandshakeSignatureValid, ServerCertVerified, ServerCertVerifier};

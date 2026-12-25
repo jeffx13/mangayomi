@@ -23,10 +23,6 @@ class JsUnpacker {
     return _packedRegex.hasMatch(scriptBlock);
   }
 
-  static List<String> detectMultiple(List<String> scriptBlocks) {
-    return scriptBlocks.where(detect).toList();
-  }
-
   static List<String> unpack(String scriptBlock) {
     return detect(scriptBlock) ? _unpacking(scriptBlock).toList() : <String>[];
   }
@@ -45,12 +41,13 @@ class JsUnpacker {
       final count = int.tryParse(match.group(3)!) ?? 0;
       final unbaser = Unbaser(radix);
 
-      if (symtab != null && symtab.length == count) {
+      if (symtab != null && symtab.length == count && unbaser.supported) {
         final unpackedPayload = payload!.replaceAllMapped(_unpackReplaceRegex, (
           match,
         ) {
           final word = match.group(0)!;
-          final unbased = symtab[unbaser.unbase(word)];
+          final index = unbaser.unbase(word);
+          final unbased = index < symtab.length ? symtab[index] : '';
           return unbased.isEmpty ? word : unbased;
         });
         yield unpackedPayload;
@@ -69,6 +66,9 @@ class Unbaser {
   };
 
   Unbaser(this.base);
+
+  bool get supported =>
+      (base >= 2 && base <= 36) || _alphabet.containsKey(base);
 
   int unbase(String value) {
     if (base >= 2 && base <= 36) {

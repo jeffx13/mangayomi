@@ -42,7 +42,7 @@ final class BackupCompressionLevelProvider
 }
 
 String _$backupCompressionLevelHash() =>
-    r'5d680a749ac9f017bddcd30d244182e85a529614';
+    r'22b7ba91d991f324635035046f062f19063c6b2e';
 
 abstract class _$BackupCompressionLevel extends $Notifier<int> {
   int build();

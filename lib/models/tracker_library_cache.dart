@@ -2,9 +2,7 @@ import 'package:isar_community/isar.dart';
 import 'package:mangayomi/models/track_search.dart';
 part 'tracker_library_cache.g.dart';
 
-/// One tracker library section's last fetched entries, so reopening the
-/// tracker library shows them without hitting the tracker again. Cleared
-/// per tracker and item type when the user refreshes.
+/// The last fetched entries of one section, until the user refreshes.
 @collection
 @Name("Tracker Library Cache")
 class TrackerLibraryCache {
@@ -15,6 +13,9 @@ class TrackerLibraryCache {
   late String key;
 
   List<TrackSearch> tracks = [];
+
+  /// When they were fetched; null once they are due again.
+  DateTime? savedAt;
 }
 
 /// FNV-1a 64bit, the string-to-Id hash recommended by Isar.

@@ -3,6 +3,10 @@ import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/models/manga.dart';
+import 'package:mangayomi/services/default_category.dart';
+import 'package:mangayomi/services/local_books/local_archive.dart'
+    show fillTitle, keepImported;
+import 'package:mangayomi/services/local_books/scan_rules.dart' show isStoredId;
 import 'package:mangayomi/services/torrent_server.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 part 'add_torrent.g.dart';
@@ -35,7 +39,6 @@ Future addTorrentFromUrlOrFromFile(
     final manga =
         mManga ??
         Manga(
-          favorite: true,
           source: 'torrent',
           author: '',
           itemType: ItemType.anime,
@@ -53,6 +56,7 @@ Future addTorrentFromUrlOrFromFile(
           updatedAt: dateNow,
           sourceId: null,
         );
+    if (mManga == null) putInLibrary(manga);
 
     if (url != null) {
       manga.customCoverImage = null;
@@ -68,25 +72,30 @@ Future addTorrentFromUrlOrFromFile(
         chapters.manga.saveSync();
       });
     } else {
-      for (var file in files!.reversed) {
-        String name = _getName(file.path!);
+      await fillTitle(manga, () async {
+        for (var file in files!.reversed) {
+          String name = _getName(file.path!);
 
-        if (init) {
-          manga.customCoverImage = null;
+          if (init) {
+            manga.customCoverImage = null;
+          }
+
+          if (!isStoredId(manga.id)) await mangaRepository.save(manga);
+          // The picker's copy goes when the system empties its folder.
+          final path = await keepImported(file.path!, manga.id!);
+          await mangaRepository.writeTransaction(() {
+            mangaRepository.putSync(manga);
+            final chapters = Chapter(
+              name: name,
+              archivePath: path,
+              mangaId: manga.id,
+              updatedAt: DateTime.now().millisecondsSinceEpoch,
+            )..manga.value = manga;
+            chapterRepository.putSync(chapters);
+            chapters.manga.saveSync();
+          });
         }
-
-        await mangaRepository.writeTransaction(() {
-          mangaRepository.putSync(manga);
-          final chapters = Chapter(
-            name: name,
-            archivePath: file.path,
-            mangaId: manga.id,
-            updatedAt: DateTime.now().millisecondsSinceEpoch,
-          )..manga.value = manga;
-          chapterRepository.putSync(chapters);
-          chapters.manga.saveSync();
-        });
-      }
+      });
     }
   }
   return "";

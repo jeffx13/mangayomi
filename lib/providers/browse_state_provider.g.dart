@@ -42,7 +42,7 @@ final class AndroidProxyServerStateProvider
 }
 
 String _$androidProxyServerStateHash() =>
-    r'5af5a18f670cfcb8860a589ead27e1d63ec2b84e';
+    r'4fc8e3565feb0e56f6a1f4fe758d7eced53b77b5';
 
 abstract class _$AndroidProxyServerState extends $Notifier<String> {
   String build();
@@ -55,62 +55,6 @@ abstract class _$AndroidProxyServerState extends $Notifier<String> {
             as $ClassProviderElement<
               AnyNotifier<String, String>,
               String,
-              Object?,
-              Object?
-            >;
-    return element.handleCreate(ref, build);
-  }
-}
-
-@ProviderFor(AutoStartExtensionServerOnLaunchState)
-final autoStartExtensionServerOnLaunchStateProvider =
-    AutoStartExtensionServerOnLaunchStateProvider._();
-
-final class AutoStartExtensionServerOnLaunchStateProvider
-    extends $NotifierProvider<AutoStartExtensionServerOnLaunchState, bool> {
-  AutoStartExtensionServerOnLaunchStateProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: null,
-        name: r'autoStartExtensionServerOnLaunchStateProvider',
-        isAutoDispose: true,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
-
-  @override
-  String debugGetCreateSourceHash() =>
-      _$autoStartExtensionServerOnLaunchStateHash();
-
-  @$internal
-  @override
-  AutoStartExtensionServerOnLaunchState create() =>
-      AutoStartExtensionServerOnLaunchState();
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(bool value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<bool>(value),
-    );
-  }
-}
-
-String _$autoStartExtensionServerOnLaunchStateHash() =>
-    r'd312820e810888adde370f3b6fb74ee34cdde354';
-
-abstract class _$AutoStartExtensionServerOnLaunchState extends $Notifier<bool> {
-  bool build();
-  @$mustCallSuper
-  @override
-  WhenComplete runBuild() {
-    final ref = this.ref as $Ref<bool, bool>;
-    final element =
-        ref.element
-            as $ClassProviderElement<
-              AnyNotifier<bool, bool>,
-              bool,
               Object?,
               Object?
             >;
@@ -152,7 +96,7 @@ final class OnlyIncludePinnedSourceStateProvider
 }
 
 String _$onlyIncludePinnedSourceStateHash() =>
-    r'4bf4198428614f48e0f293a7c3675744fe110b57';
+    r'235015f40fd36b3a8253fcaf3f4ceae6e80d0282';
 
 abstract class _$OnlyIncludePinnedSourceState extends $Notifier<bool> {
   bool build();
@@ -204,7 +148,7 @@ final class ShowNSFWStateProvider
   }
 }
 
-String _$showNSFWStateHash() => r'5be75c412238453697f9dae2a1ff6f18bb0e2b10';
+String _$showNSFWStateHash() => r'a6f208f7bc81a61bec0afdc4a053ff6b5045f249';
 
 abstract class _$ShowNSFWState extends $Notifier<bool> {
   bool build();
@@ -258,7 +202,7 @@ final class ShowNavDoubleTapTooltipStateProvider
 }
 
 String _$showNavDoubleTapTooltipStateHash() =>
-    r'e0c10c8c89933775a5a7e29d68ccb044eda11a90';
+    r'0d623f4886cd09ecadcaf2fc6fcf225c4eac4f1c';
 
 abstract class _$ShowNavDoubleTapTooltipState extends $Notifier<bool> {
   bool build();
@@ -328,7 +272,7 @@ final class ExtensionsRepoStateProvider
 }
 
 String _$extensionsRepoStateHash() =>
-    r'f2b58963761600458e0ff0544e0f76a2f341fc07';
+    r'fea49b34e2e82d5b817c2ffd58e2f01c555f8015';
 
 final class ExtensionsRepoStateFamily extends $Family
     with
@@ -409,7 +353,7 @@ final class AutoUpdateExtensionsStateProvider
 }
 
 String _$autoUpdateExtensionsStateHash() =>
-    r'b48592e06dd793eccd601c1cecddc76d655dd577';
+    r'bb108ae0345e8dc9bc73bdc34b155f8d656bc37b';
 
 abstract class _$AutoUpdateExtensionsState extends $Notifier<bool> {
   bool build();
@@ -463,7 +407,7 @@ final class CheckForExtensionsUpdateStateProvider
 }
 
 String _$checkForExtensionsUpdateStateHash() =>
-    r'afa9cd5f07c10a9a239a19858d87c7a6419842f6';
+    r'8b72ffd81b76632032b1709fa1249b2cc08f502e';
 
 abstract class _$CheckForExtensionsUpdateState extends $Notifier<bool> {
   bool build();
@@ -483,12 +427,25 @@ abstract class _$CheckForExtensionsUpdateState extends $Notifier<bool> {
   }
 }
 
+/// The repository at [jsonUrl], or null when it is no index with sources.
+/// Throws when the address can't be reached.
+
 @ProviderFor(getRepoInfos)
 final getRepoInfosProvider = GetRepoInfosFamily._();
 
+/// The repository at [jsonUrl], or null when it is no index with sources.
+/// Throws when the address can't be reached.
+
 final class GetRepoInfosProvider
-    extends $FunctionalProvider<AsyncValue<Repo?>, Repo?, FutureOr<Repo?>>
-    with $FutureModifier<Repo?>, $FutureProvider<Repo?> {
+    extends
+        $FunctionalProvider<
+          AsyncValue<RepoInfo?>,
+          RepoInfo?,
+          FutureOr<RepoInfo?>
+        >
+    with $FutureModifier<RepoInfo?>, $FutureProvider<RepoInfo?> {
+  /// The repository at [jsonUrl], or null when it is no index with sources.
+  /// Throws when the address can't be reached.
   GetRepoInfosProvider._({
     required GetRepoInfosFamily super.from,
     required String super.argument,
@@ -512,11 +469,11 @@ final class GetRepoInfosProvider
 
   @$internal
   @override
-  $FutureProviderElement<Repo?> $createElement($ProviderPointer pointer) =>
+  $FutureProviderElement<RepoInfo?> $createElement($ProviderPointer pointer) =>
       $FutureProviderElement(pointer);
 
   @override
-  FutureOr<Repo?> create(Ref ref) {
+  FutureOr<RepoInfo?> create(Ref ref) {
     final argument = this.argument as String;
     return getRepoInfos(ref, jsonUrl: argument);
   }
@@ -532,10 +489,13 @@ final class GetRepoInfosProvider
   }
 }
 
-String _$getRepoInfosHash() => r'3bb175fd2be99ad6c0764de12caf1ff2f200f82a';
+String _$getRepoInfosHash() => r'10da6730adf840133f12639c2330e42956852999';
+
+/// The repository at [jsonUrl], or null when it is no index with sources.
+/// Throws when the address can't be reached.
 
 final class GetRepoInfosFamily extends $Family
-    with $FunctionalFamilyOverride<FutureOr<Repo?>, String> {
+    with $FunctionalFamilyOverride<FutureOr<RepoInfo?>, String> {
   GetRepoInfosFamily._()
     : super(
         retry: null,
@@ -544,6 +504,9 @@ final class GetRepoInfosFamily extends $Family
         $allTransitiveDependencies: null,
         isAutoDispose: true,
       );
+
+  /// The repository at [jsonUrl], or null when it is no index with sources.
+  /// Throws when the address can't be reached.
 
   GetRepoInfosProvider call({required String jsonUrl}) =>
       GetRepoInfosProvider._(argument: jsonUrl, from: this);

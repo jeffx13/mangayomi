@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:isar_community/isar.dart';
+import 'package:mangayomi/models/book_annotation.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/download.dart';
 import 'package:mangayomi/models/history.dart';
@@ -11,8 +12,7 @@ import 'package:mangayomi/utils/chapter_recognition.dart';
 import 'package:mangayomi/utils/extensions/string_extensions.dart';
 import 'package:path/path.dart' as p;
 
-// Published only after commit, while the shared write queue is still held.
-// A stale UI download request can then follow its old ID to the survivor.
+// Published after commit, so a stale download request finds the survivor.
 final _chapterAliases = Expando<Map<int, int>>();
 
 void publishChapterAliases(Isar database, Map<int, Chapter> canonical) {
@@ -60,6 +60,10 @@ void Function() retainReadingChapter(Isar database, int id) {
 bool _isReadingChapter(Isar database, int id) =>
     (_readingChapters[database]?[id] ?? 0) > 0;
 
+Set<int> readingChapterIds(Isar database) => {
+  ...?_readingChapters[database]?.keys,
+};
+
 class ChapterConsolidation {
   ChapterConsolidation(
     this.chapters,
@@ -67,6 +71,7 @@ class ChapterConsolidation {
     this.storageIds,
     this.activeIds, [
     this.updates = const [],
+    this.removedClientIds = const {},
   ]);
 
   final List<Chapter> chapters;
@@ -75,9 +80,10 @@ class ChapterConsolidation {
   final Set<int> storageIds;
   final Set<int> activeIds;
   final List<Update> updates;
+  final Map<int, int?> removedClientIds;
 }
 
-/// Called inside the catalog's write transaction. No files are moved or deleted.
+/// Inside the catalog's write transaction; no file is touched.
 Future<ChapterConsolidation> consolidateChapterDuplicates(
   Isar database,
   List<Chapter> chapters, {
@@ -144,6 +150,10 @@ Future<ChapterConsolidation> consolidateChapterDuplicates(
                 folder,
                 '$archiveName.mp4',
                 '$name.html',
+                // A download next to a same-named chapter's includes its id.
+                '$archiveName [${c.id}].cbz',
+                '$archiveName [${c.id}].mp4',
+                '$folder [${c.id}]',
               ].contains(p.basename(path)),
             )
             .toSet();
@@ -159,8 +169,7 @@ Future<ChapterConsolidation> consolidateChapterDuplicates(
       storageIds.addAll(byId.keys);
     }
   }
-  // Union both keys: A shares a URL with B, and B a label with C, so aliases
-  // must all resolve to the same survivor rather than a subsequently deleted B.
+  // Union both keys, or an alias could resolve to a row that is then deleted.
   final parents = {for (final id in byId.keys) id: id};
   int root(int id) {
     var target = id;
@@ -180,9 +189,9 @@ Future<ChapterConsolidation> consolidateChapterDuplicates(
   final recognition = ChapterRecognition();
   for (final c in chapters) {
     final url = c.url?.trim();
-    final label = c.name == null
+    final label = c.name == null || c.number != null
         ? null
-        : recognition.chapterIdentityKey(mangaName, c.name!, c.scanlator ?? '');
+        : recognition.sameChapterKey(mangaName, c.name!, c.scanlator ?? '');
     for (final (key, map) in [
       (url == null || url.isEmpty ? null : url.getUrlWithoutDomain, urls),
       (label, labels),
@@ -226,12 +235,12 @@ Future<ChapterConsolidation> consolidateChapterDuplicates(
   var settingsChanged = false;
   final canonical = Map<int, Chapter>.of(byId);
   final removed = <int>{};
+  final removedClientIds = <int, int?>{};
   final movedUpdates = <Update>[];
 
   for (final group in groups.values.where((g) => g.length > 1)) {
     final ids = group.map((c) => c.id!).toSet();
-    // Keep an in-flight worker's ID, path and queue record valid. A later
-    // refresh can consolidate once the workers/queued requests have finished.
+    // A running or queued download keeps its id; a later refresh consolidates.
     if (ids.any(
       (id) =>
           activeIds.contains(id) ||
@@ -253,8 +262,7 @@ Future<ChapterConsolidation> consolidateChapterDuplicates(
                     .toSet()
                     .length >
                 1)) {
-      // Distinct local editions/partial folders cannot be combined by changing
-      // database IDs alone. Keep both resources addressable for now.
+      // Separate editions or partial folders can't be merged by ids alone.
       continue;
     }
     int downloadRank(Chapter c) => downloads[c.id!]?.isDownload == true
@@ -274,17 +282,8 @@ Future<ChapterConsolidation> consolidateChapterDuplicates(
       final timestamp = int.tryParse(h.date ?? '') ?? h.updatedAt ?? 0;
       if (timestamp > (historyTimes[id] ?? 0)) historyTimes[id!] = timestamp;
     }
-    final indices = <int, int>{};
-    for (final index
-        in settings?.chapterPageIndexList ?? <ChapterPageIndex>[]) {
-      if (index.chapterId != null && index.index != null) {
-        indices.putIfAbsent(index.chapterId!, () => index.index!);
-      }
-    }
     final progress = group
-        .where(
-          (c) => (c.lastPageRead ?? '').isNotEmpty || indices.containsKey(c.id),
-        )
+        .where((c) => (c.lastPageRead ?? '').isNotEmpty)
         .toList();
     progress.sort((a, b) {
       final recent = (historyTimes[b.id] ?? 0).compareTo(
@@ -293,18 +292,20 @@ Future<ChapterConsolidation> consolidateChapterDuplicates(
       if (recent != 0) return recent;
       final stamp = (b.updatedAt ?? 0).compareTo(a.updatedAt ?? 0);
       if (stamp != 0) return stamp;
-      final page = (double.tryParse(b.lastPageRead ?? '') ?? indices[b.id] ?? 0)
-          .compareTo(
-            double.tryParse(a.lastPageRead ?? '') ?? indices[a.id] ?? 0,
-          );
+      final page = (double.tryParse(b.lastPageRead ?? '') ?? 0).compareTo(
+        double.tryParse(a.lastPageRead ?? '') ?? 0,
+      );
       return page != 0 ? page : a.id!.compareTo(b.id!);
     });
     final owner = progress.isEmpty ? keep : progress.first;
-    final ownerPage = owner.lastPageRead;
     keep
       ..isRead = group.any((c) => c.isRead == true)
       ..isBookmarked = group.any((c) => c.isBookmarked == true)
-      ..lastPageRead = ownerPage
+      ..lastPageRead = owner.lastPageRead
+      ..position = [owner, ...group].map((c) => c.position).nonNulls.firstOrNull
+      ..annotations = group
+          .map((c) => c.annotations)
+          .fold(keep.annotations, mergeAnnotations)
       ..updatedAt = now;
     await database.chapters.put(keep);
     for (final c in group) {
@@ -353,18 +354,6 @@ Future<ChapterConsolidation> consolidateChapterDuplicates(
       await database.downloads.deleteAll(drops.toList());
     }
     if (settings != null) {
-      final oldIndices = settings.chapterPageIndexList;
-      if (oldIndices?.any((i) => ids.contains(i.chapterId)) ?? false) {
-        final page = int.tryParse(ownerPage ?? '');
-        final index =
-            indices[owner.id] ?? (page != null && page > 0 ? page - 1 : null);
-        settings.chapterPageIndexList = [
-          for (final i in oldIndices!)
-            if (!ids.contains(i.chapterId)) i,
-          if (index != null) ChapterPageIndex(chapterId: keep.id, index: index),
-        ];
-        settingsChanged = true;
-      }
       final order = settings.downloadQueueOrder;
       if (order?.any(drops.contains) ?? false) {
         settings.downloadQueueOrder = {
@@ -376,11 +365,11 @@ Future<ChapterConsolidation> consolidateChapterDuplicates(
     }
     await database.chapters.deleteAll(drops.toList());
     removed.addAll(drops);
+    for (final c in group) {
+      if (drops.contains(c.id)) removedClientIds[c.id!] = c.clientId;
+    }
   }
-  if (settingsChanged) {
-    settings!.updatedAt = now;
-    await database.settings.put(settings);
-  }
+  if (settingsChanged) await database.settings.put(settings!);
   return ChapterConsolidation(
     chapters.where((c) => !removed.contains(c.id)).toList(),
     canonical,
@@ -389,13 +378,36 @@ Future<ChapterConsolidation> consolidateChapterDuplicates(
         : storageIds.difference(removed),
     activeIds,
     movedUpdates,
+    removedClientIds,
   );
 }
 
-// Exactly the labels used by the existing folder/CBZ lookup. IDs are not part
-// of either filename, so consolidating compatible records needs no file writes.
+// The labels of the folder and CBZ lookup. Only same-named chapters have ids
+// in their download names, so merging the others moves no file.
 (String, String, String) _storageIdentity(Chapter c) => (
   '${(c.scanlator ?? '').isEmpty ? '' : '${c.scanlator!.replaceForbiddenCharacters('_')}_'}${(c.name ?? '').replaceForbiddenCharacters('_').trim()}',
   (c.name ?? '').replaceForbiddenCharacters(' '),
   c.archivePath ?? '',
 );
+
+/// For several old chapters of one number: two groups, or a recap.
+void mergeChapterProgress(Chapter chapter, List<Chapter> olds) {
+  chapter
+    ..isRead = olds.any((c) => c.isRead ?? false)
+    ..isBookmarked = olds.any((c) => c.isBookmarked ?? false)
+    ..annotations = olds
+        .map((c) => c.annotations)
+        .fold(chapter.annotations, mergeAnnotations);
+  Chapter? furthest;
+  var furthestValue = double.negativeInfinity;
+  for (final old in olds) {
+    final value = double.tryParse(old.lastPageRead ?? '');
+    if (value != null && value > furthestValue) {
+      furthest = old;
+      furthestValue = value;
+    }
+  }
+  chapter
+    ..lastPageRead = (furthest ?? olds.first).lastPageRead
+    ..pageCount = (furthest ?? olds.first).pageCount;
+}

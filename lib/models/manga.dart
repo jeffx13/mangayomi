@@ -1,5 +1,8 @@
 import 'package:isar_community/isar.dart';
 import 'package:mangayomi/models/chapter.dart';
+import 'package:mangayomi/models/listed_season.dart';
+import 'package:mangayomi/models/release_plan.dart';
+import 'package:mangayomi/models/tracker_ids.dart';
 part 'manga.g.dart';
 
 @collection
@@ -24,8 +27,6 @@ class Manga {
 
   @enumerated
   late Status status;
-
-  bool? isManga;
 
   @Index()
   @enumerated
@@ -55,9 +56,24 @@ class Manga {
 
   String? customCoverFromTracker;
 
-  /// only update X days after `lastUpdate`
-  int? smartUpdateDays;
+  /// `folder:<stamp>`, `epub:<file>:<stamp>` or `derived`; null for a cover
+  /// chosen in the app, which the scan never replaces.
+  String? coverStamp;
 
+  /// When the source says the next release comes, in epoch milliseconds;
+  /// rewritten at every load.
+  int? nextUpdate;
+
+  /// When it gets something new, set by hand; read by [ownReleases].
+  String? releasePlan;
+
+  /// Its ids on trackers, as its source names them; read by [idsOnTrackers].
+  String? trackerIds;
+
+  /// The entries a tracker splits it into; read by [listedSeasons].
+  String? seasons;
+
+  @Index()
   int? updatedAt;
 
   int? sourceId;
@@ -80,7 +96,6 @@ class Manga {
     required this.status,
     required this.description,
     required this.sourceId,
-    this.isManga,
     this.itemType = ItemType.manga,
     this.dateAdded,
     this.lastUpdate,
@@ -89,7 +104,11 @@ class Manga {
     this.isLocalArchive = false,
     this.customCoverImage,
     this.customCoverFromTracker,
-    this.smartUpdateDays,
+    this.coverStamp,
+    this.nextUpdate,
+    this.releasePlan,
+    this.trackerIds,
+    this.seasons,
     this.updatedAt = 0,
   });
 
@@ -101,23 +120,28 @@ class Manga {
     customCoverImage = json['customCoverImage']?.cast<int>();
     dateAdded = json['dateAdded'];
     description = json['description'];
-    favorite = json['favorite']!;
-    genre = json['genre']?.cast<String>();
+    // A backup has what the app wrote at the time: a missing field takes the
+    // constructor's default, since screens read some of them without checks.
+    favorite = json['favorite'] ?? false;
+    genre = json['genre']?.cast<String>() ?? [];
     id = json['id'];
     imageUrl = json['imageUrl'];
-    isLocalArchive = json['isLocalArchive'];
-    isManga = json['isManga'];
+    isLocalArchive = json['isLocalArchive'] ?? false;
     itemType = ItemType.values[json['itemType'] ?? 0];
     lang = json['lang'];
-    lastRead = json['lastRead'];
+    lastRead = json['lastRead'] ?? 0;
     lastUpdate = json['lastUpdate'];
     link = json['link'];
     name = json['name'];
     source = json['source'];
     status = Status.values[json['status']];
     customCoverFromTracker = json['customCoverFromTracker'];
-    smartUpdateDays = json['smartUpdateDays'];
-    updatedAt = json['updatedAt'];
+    coverStamp = json['coverStamp'];
+    nextUpdate = json['nextUpdate'];
+    releasePlan = json['releasePlan'];
+    trackerIds = json['trackerIds'];
+    seasons = json['seasons'];
+    updatedAt = json['updatedAt'] ?? 0;
     sourceId = json['sourceId'];
   }
 
@@ -143,10 +167,32 @@ class Manga {
     'source': source,
     'status': status.index,
     'customCoverFromTracker': customCoverFromTracker,
-    'smartUpdateDays': smartUpdateDays,
+    'coverStamp': coverStamp,
+    'nextUpdate': nextUpdate,
+    'releasePlan': releasePlan,
+    'trackerIds': trackerIds,
+    'seasons': seasons,
     'updatedAt': updatedAt ?? 0,
     'sourceId': sourceId,
   };
+}
+
+extension ImportedManga on Manga {
+  /// Nothing but the app's own copy of picked files: out of the library, it is
+  /// gone.
+  bool get isImported => (isLocalArchive ?? false) && source != 'local';
+}
+
+extension StoredAsText on Manga {
+  ReleasePlan? get ownReleases => ReleasePlan.decode(releasePlan);
+
+  /// Whether the person said that nothing more comes.
+  bool get getsNothingMore => ownReleases?.days.isEmpty ?? false;
+
+  /// The title's id on each tracker its source names one for, by sync id.
+  Map<int, int> get idsOnTrackers => decodeTrackerIds(trackerIds);
+
+  List<ListedSeason> get listedSeasons => ListedSeason.decode(seasons);
 }
 
 enum Status {
@@ -156,6 +202,24 @@ enum Status {
   unknown,
   onHiatus,
   publishingFinished,
+}
+
+/// The status Mihon numbers [idx], in its backups and details.json.
+Status convertStatusFromTachiBk(int idx) {
+  switch (idx) {
+    case 1:
+      return Status.ongoing;
+    case 2:
+      return Status.completed;
+    case 4:
+      return Status.publishingFinished;
+    case 5:
+      return Status.canceled;
+    case 6:
+      return Status.onHiatus;
+    default:
+      return Status.unknown;
+  }
 }
 
 enum ItemType { manga, anime, novel }

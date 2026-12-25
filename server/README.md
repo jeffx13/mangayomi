@@ -1,8 +1,10 @@
-# Mangayomi sync server
+# Tabiyomi sync server
 
-Keeps your Mangayomi library, reading progress, history, tracking and
+Keeps your Tabiyomi library, reading progress, history, tracking and
 settings in sync across your devices, on a machine you own: a home server,
-a NAS, a Raspberry Pi, or an always-on computer.
+a NAS, a Raspberry Pi, or an always-on computer. Its command and its data
+directory keep the name `mangayomi-sync-server`, so a server already set up
+goes on as it is.
 
 Devices pair with it the same way they pair with a device that hosts sync:
 scan a QR code, accept the device, done. There are no accounts or passwords.
@@ -12,7 +14,7 @@ accepted, and a device only trusts this server.
 ## Run it
 
 Download the archive for your system from the
-[latest release](https://github.com/kodjodevf/mangayomi/releases/tag/sync-server),
+[latest release](https://github.com/jeffx13/tabiyomi/releases/tag/sync-server),
 unpack it, and run:
 
 ```sh
@@ -36,19 +38,19 @@ While the server runs, in another terminal on the same machine:
 ./bin/mangayomi-sync-server pair
 ```
 
-It shows a QR code and a link. In Mangayomi, go to **Settings → Sync → Sync
-between your devices**. Under **Join a host**, choose **Scan the host's QR
-code** or **Paste a pairing link**. When the device asks to pair, `pair` asks
-you to allow it. Check that the name and address are your device's before
-you say yes.
+It shows a QR code and a link. In Tabiyomi, go to **Settings → Backup and
+sync → Sync between your devices**. Under **Join a host**, choose **Scan the
+host's QR code** or **Paste a pairing link**. When the device asks to pair,
+`pair` asks you to allow it. Check that the name and address are your device's
+before you say yes.
 
 A code works once, for 5 minutes (`--minutes` up to 30). After 5 wrong codes
 it stops working, and you run `pair` again. `pair --yes` lets in the first
 device that sends the right code without asking, for when no one is at the
 terminal.
 
-The device then syncs on its own. **Auto sync** on the same screen sets how
-often.
+The device then syncs as you open, leave and return to the app. **Also while
+the app is open** on the same screen sets how often it does in between.
 
 ### The admin page
 
@@ -92,7 +94,7 @@ removes its chapters, history and tracking on every device.
 
 ## Host on a device or run the server?
 
-Mangayomi can also host sync itself: on one device, turn on **Host sync on
+Tabiyomi can also host sync itself: on one device, turn on **Host sync on
 this device** on the same screen, and pair the others with it. It works the
 same way, but the other devices only sync while the app is open on the host.
 Run the server when you want sync to work at any time, from anywhere.
@@ -133,7 +135,9 @@ and how to install it. Add any `serve` options after `--`.
 - **Linux:** a systemd unit that runs the server as your user.
 - **macOS:** a launchd agent, which logs to `server.log` in the data
   directory.
-- **Windows:** a scheduled task that starts the server when you sign in.
+- **Windows:** a PowerShell script that registers a scheduled task. It starts
+  the server when you sign in, keeps it running on battery and past 72 hours,
+  restarts it if it stops, and logs to `server.log` in the data directory.
 
 ## Commands
 
@@ -180,6 +184,8 @@ The directory holds:
   private.
 - `sync.db`: everything synced, and the paired devices. Copy it safely with
   `backup`.
+- `backups/`: the automatic backups devices copy here, the last five of each
+  device. The admin page lists and deletes them.
 - `admin.json`: the admin page's port and token, readable by you alone.
 - `server.lock`: keeps a second server off the same directory.
 
@@ -243,7 +249,7 @@ without its token. Run `admin` again and open the new link.
 **Where are the logs?**
 `serve` logs to the terminal; add `--verbose` to see every sync. As a service:
 `journalctl -u mangayomi-sync-server` on Linux, `server.log` in the data
-directory on macOS.
+directory on macOS and Windows.
 
 
 ## Build from source

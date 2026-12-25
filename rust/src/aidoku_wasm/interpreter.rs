@@ -1,18 +1,12 @@
-//! Core WASM execution engine: instantiates an Aidoku `.wasm` module with
-//! `wasmi`, wires up all host import namespaces, and exposes the small set
-//! of exported functions real sources implement (`get_manga_list`,
-//! `get_search_manga_list`, `get_manga_update`, `get_page_list`,
-//! `get_filters`, `get_listings`, `get_base_url`, `handle_deep_link`,
-//! `handle_basic_login`, `handle_web_login`, `handle_key_migration`).
-//!
-//! `get_home`/`get_settings`/`process_page_image` are intentionally left as
-//! thin stubs for now (see module docs in `mod.rs`) -- they're secondary
-//! features not exercised by the primary browse/read pipeline.
+//! Runs an Aidoku `.wasm` with `wasmi`: the host imports and the source's exports.
 
 use std::collections::HashMap;
 
 use flutter_rust_bridge::frb;
-use wasmi::{Engine, Instance, Linker, Memory, Module, Store, Val};
+use wasmi::{
+    Config, Engine, Func, Instance, Linker, Memory, Module, Store, StoreLimits, StoreLimitsBuilder,
+    TrapCode, Val,
+};
 
 use super::host_defaults;
 use super::host_net::{self, RequestHandler};
@@ -21,16 +15,36 @@ use super::postcard::{PostcardReader, PostcardWriter};
 use super::store::{GlobalStore, StoredValue};
 use super::{host_canvas, host_env, host_html, host_js, host_std};
 
+/// Instructions one exported call may run before it is stopped.
+#[cfg(not(test))]
+const CALL_FUEL: u64 = 10_000_000_000;
+#[cfg(test)]
+const CALL_FUEL: u64 = 1_000_000;
+
+/// Largest linear memory a source may grow to.
+const MAX_MEMORY_BYTES: usize = 256 * 1024 * 1024;
+
+const TIMED_OUT: &str = "extension timed out";
+
 #[frb(opaque)]
 pub(crate) struct HostState {
+    limits: StoreLimits,
     pub store: GlobalStore,
     pub memory: Option<Memory>,
     pub source_key: String,
     pub print_handler: Option<Box<dyn Fn(String) + Send + Sync>>,
     pub partial_result_handler: Option<Box<dyn Fn(Vec<u8>) + Send + Sync>>,
+    /// Told of each `defaults.set`, so that Dart keeps it past a restart.
+    pub defaults_handler: Option<Box<dyn Fn(String) + Send + Sync>>,
     pub request_handler: RequestHandler,
     pub js_handler: Option<host_js::JsHandler>,
     pub tokio_handle: tokio::runtime::Handle,
+    /// Cause of the last failed host call, shown if the source then returns its error code.
+    pub last_error: Option<String>,
+    /// The source's last printed line, which is its panic text when it aborts.
+    pub last_print: Option<String>,
+    /// What the source asked to be held to, with `net.set_rate_limit`.
+    pub rate_limit: Option<host_net::RateLimit>,
 }
 
 #[derive(Debug, Clone, Copy, Default)]
@@ -94,22 +108,34 @@ impl AidokuInterpreter {
         print_handler: Option<Box<dyn Fn(String) + Send + Sync>>,
         partial_result_handler: Option<Box<dyn Fn(Vec<u8>) + Send + Sync>>,
         js_handler: Option<host_js::JsHandler>,
+        defaults_handler: Option<Box<dyn Fn(String) + Send + Sync>>,
         tokio_handle: tokio::runtime::Handle,
     ) -> anyhow::Result<Self> {
-        let engine = Engine::default();
+        let mut config = Config::default();
+        config.consume_fuel(true);
+        let engine = Engine::new(&config);
         let module = Module::new(&engine, bytes)?;
 
         let host_state = HostState {
+            limits: StoreLimitsBuilder::new()
+                .memory_size(MAX_MEMORY_BYTES)
+                .build(),
             store: GlobalStore::new(),
             memory: None,
             source_key,
             print_handler,
             partial_result_handler,
+            defaults_handler,
             request_handler,
             js_handler,
             tokio_handle,
+            last_error: None,
+            last_print: None,
+            rate_limit: None,
         };
         let mut store = Store::new(&engine, host_state);
+        store.limiter(|state| &mut state.limits);
+        store.set_fuel(CALL_FUEL)?;
 
         let mut linker: Linker<HostState> = Linker::new(&engine);
         host_std::link(&mut linker)?;
@@ -155,7 +181,8 @@ impl AidokuInterpreter {
 
     fn start(&mut self) -> anyhow::Result<()> {
         if let Some(func) = self.instance.get_func(&mut self.store, "start") {
-            func.call(&mut self.store, &[], &mut [])?;
+            self.invoke(func, &[], &mut [])
+                .map_err(|e| anyhow::anyhow!(e))?;
         }
         Ok(())
     }
@@ -168,15 +195,28 @@ impl AidokuInterpreter {
         self.store.data_mut().store.remove(desc);
     }
 
+    /// Runs an export with a fresh fuel budget, so a runaway loop ends in a timeout error.
+    fn invoke(&mut self, func: Func, params: &[Val], results: &mut [Val]) -> Result<(), String> {
+        self.store.set_fuel(CALL_FUEL).map_err(|e| e.to_string())?;
+        func.call(&mut self.store, params, results).map_err(|e| {
+            if e.as_trap_code() == Some(TrapCode::OutOfFuel) {
+                TIMED_OUT.to_string()
+            } else {
+                e.to_string()
+            }
+        })
+    }
+
     fn call_raw(&mut self, name: &str, args: &[i32]) -> IResult<i32> {
         let func = self
             .instance
             .get_func(&mut self.store, name)
             .ok_or(SourceError::Unimplemented)?;
         let params: Vec<Val> = args.iter().map(|a| Val::I32(*a)).collect();
+        self.store.data_mut().last_error = None;
         let mut results = [Val::I32(0)];
-        func.call(&mut self.store, &params, &mut results)
-            .map_err(|e| SourceError::Message(e.to_string()))?;
+        self.invoke(func, &params, &mut results)
+            .map_err(SourceError::Message)?;
         match results[0] {
             Val::I32(v) => Ok(v),
             _ => Err(SourceError::Deserialize),
@@ -185,21 +225,22 @@ impl AidokuInterpreter {
 
     fn handle_result(&mut self, result: i32) -> IResult<Vec<u8>> {
         if result < 0 {
-            return Err(SourceError::from_code(result, None));
+            let cause = self.store.data_mut().last_error.take();
+            return Err(SourceError::from_code(result, cause));
         }
         let pointer = result;
         let length = super::memory::read_u32(self.memory, &self.store, pointer)
             .map_err(|_| SourceError::Deserialize)?;
         if length == 0xFFFF_FFFF {
-            let str_len = super::memory::read_u32(self.memory, &self.store, pointer + 8)
+            let str_len = super::memory::read_u32(self.memory, &self.store, pointer.wrapping_add(8))
                 .map_err(|_| SourceError::Deserialize)?
                 .wrapping_sub(12);
-            let msg = super::memory::read_string(self.memory, &self.store, pointer + 12, str_len as i32)
+            let msg = super::memory::read_string(self.memory, &self.store, pointer.wrapping_add(12), str_len as i32)
                 .unwrap_or_default();
             self.free_result(pointer);
             return Err(SourceError::Message(msg));
         }
-        let data = super::memory::read_bytes(self.memory, &self.store, pointer + 8, length as i32 - 8)
+        let data = super::memory::read_bytes(self.memory, &self.store, pointer.wrapping_add(8), (length as i32).wrapping_sub(8))
             .map_err(|_| SourceError::Deserialize)?;
         self.free_result(pointer);
         Ok(data)
@@ -207,13 +248,9 @@ impl AidokuInterpreter {
 
     fn free_result(&mut self, pointer: i32) {
         if let Some(func) = self.instance.get_func(&mut self.store, "free_result") {
-            let _ = func.call(&mut self.store, &[Val::I32(pointer)], &mut []);
+            let _ = self.invoke(func, &[Val::I32(pointer)], &mut []);
         }
     }
-
-    // -----------------------------------------------------------------
-    // High level API
-    // -----------------------------------------------------------------
 
     pub fn get_manga_list(&mut self, listing: &Listing, page: i32) -> IResult<MangaPageResult> {
         let mut w = PostcardWriter::new();
@@ -392,5 +429,55 @@ impl AidokuInterpreter {
 
     pub fn dispose(&mut self) {
         self.store.data_mut().store.clear();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::aidoku_wasm::host_net::NetResponseData;
+
+    fn create(wasm: &[u8]) -> anyhow::Result<AidokuInterpreter> {
+        let runtime = tokio::runtime::Runtime::new().unwrap();
+        let handler: RequestHandler = std::sync::Arc::new(|_| {
+            Box::pin(async {
+                NetResponseData {
+                    status_code: 0,
+                    headers: HashMap::new(),
+                    body: Vec::new(),
+                    error: None,
+                }
+            })
+        });
+        AidokuInterpreter::create(wasm, "t".into(), handler, None, None, None, None, runtime.handle().clone())
+    }
+
+    /// A module exporting one page of memory and a `start` that never returns.
+    const SPIN: &[u8] = &[
+        0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00, // header
+        0x01, 0x04, 0x01, 0x60, 0x00, 0x00, // type () -> ()
+        0x03, 0x02, 0x01, 0x00, // one function
+        0x05, 0x03, 0x01, 0x00, 0x01, // memory, 1 page
+        0x07, 0x12, 0x02, 0x06, b'm', b'e', b'm', b'o', b'r', b'y', 0x02, 0x00, 0x05, b's', b't',
+        b'a', b'r', b't', 0x00, 0x00, // exports
+        0x0a, 0x09, 0x01, 0x07, 0x00, 0x03, 0x40, 0x0c, 0x00, 0x0b, 0x0b, // loop { br 0 }
+    ];
+
+    /// A module whose memory starts at 5000 pages (320 MB).
+    const HUGE_MEMORY: &[u8] = &[
+        0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00, // header
+        0x05, 0x04, 0x01, 0x00, 0x88, 0x27, // memory, 5000 pages
+        0x07, 0x0a, 0x01, 0x06, b'm', b'e', b'm', b'o', b'r', b'y', 0x02, 0x00, // export
+    ];
+
+    #[test]
+    fn runaway_loop_is_stopped() {
+        let err = create(SPIN).err().expect("a loop must not complete");
+        assert!(err.to_string().contains(TIMED_OUT), "{err}");
+    }
+
+    #[test]
+    fn memory_beyond_the_cap_is_refused() {
+        assert!(create(HUGE_MEMORY).is_err());
     }
 }

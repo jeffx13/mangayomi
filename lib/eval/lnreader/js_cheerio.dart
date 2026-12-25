@@ -1,482 +1,340 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:flutter_qjs/flutter_qjs.dart';
 import 'package:html/dom.dart';
 import 'package:html/parser.dart';
+import 'package:mangayomi/eval/lnreader/cheerio_functions.dart';
 import 'package:mangayomi/utils/extensions/dom_extensions.dart';
+import 'package:pseudom/pseudom.dart' as pseudom;
 
+/// LNReader's cheerio: the page stays in Dart, JavaScript names a node by number.
 class JsCheerio {
-  late JavascriptRuntime runtime;
-  final Map<int, Element?> _elements = {};
-  int _elementKey = 0;
+  final JavascriptRuntime runtime;
+  final List<Node> _nodes = [];
+  final Map<Node, int> _numbers = Map.identity();
+  final Map<String, pseudom.SelectorGroups?> _selectors = {};
 
   JsCheerio(this.runtime);
 
   void init() {
-    runtime.onMessage('load', (dynamic args) {
-      final html = args[0];
-      final doc = parse(html);
-      if (_elements.length > 5000) {
-        _elements.clear();
-        _elementKey = 0;
-      }
-      _elementKey++;
-      _elements[_elementKey] = doc.body;
-      return _elementKey;
-    });
-
-    runtime.onMessage('elements_text', (dynamic args) {
-      final keys = (args as List).cast<int>();
-      final buffer = StringBuffer();
-      for (var i = 0; i < keys.length; i++) {
-        final el = _elements[keys[i]];
-        if (el != null) {
-          if (buffer.isNotEmpty) buffer.write('\n');
-          buffer.write(el.text);
-        }
-      }
-      return buffer.toString();
-    });
-
-    runtime.onMessage('elements_find', (dynamic args) {
-      final keys = (args[0] as List).cast<int>();
-      final selector = args[1] as String;
-      final List<int> resultKeys = [];
-      for (final key in keys) {
-        final el = _elements[key];
-        if (el != null) {
-          final matches = el.select(selector);
-          if (matches != null) {
-            for (final match in matches) {
-              _elementKey++;
-              _elements[_elementKey] = match;
-              resultKeys.add(_elementKey);
-            }
-          }
-        }
-      }
-      return jsonEncode(resultKeys);
-    });
-
-    runtime.onMessage('elements_children', (dynamic args) {
-      final keys = (args as List).cast<int>();
-      final List<int> resultKeys = [];
-      for (final key in keys) {
-        final el = _elements[key];
-        if (el != null) {
-          for (final child in el.children) {
-            _elementKey++;
-            _elements[_elementKey] = child;
-            resultKeys.add(_elementKey);
-          }
-        }
-      }
-      return jsonEncode(resultKeys);
-    });
-
-    runtime.onMessage('element_call', (dynamic args) {
-      final method = args[0] as String;
-      final key = args[1] as int;
-      final element = _elements[key];
-
-      if (element == null) return null;
-
-      final methodArgs = args.length > 2 ? args[2] : [];
-
-      dynamic result;
-
-      switch (method) {
-        case 'text':
-          result = element.text;
-          break;
-        case 'html':
-        case 'innerHtml':
-          result = element.innerHtml;
-          break;
-        case 'outerHtml':
-          result = element.outerHtml;
-          break;
-        case 'addClass':
-          element.classes.add(methodArgs[0]);
-          break;
-        case 'removeClass':
-          element.classes.remove(methodArgs[0]);
-          break;
-        case 'hasClass':
-          result = element.classes.contains(methodArgs[0]);
-          break;
-        case 'attr':
-          result = element.attributes[methodArgs[0]] ?? '';
-          break;
-        case 'setAttr':
-          element.attributes[methodArgs[0]] = methodArgs[1];
-          break;
-        case 'removeAttr':
-          element.attributes.remove(methodArgs[0]);
-          break;
-        case 'val':
-          result = element.attributes['value'] ?? '';
-          break;
-        case 'setVal':
-          element.attributes['value'] = methodArgs[0];
-          break;
-        case 'children':
-          final children = element.children;
-          List<int> keys = [];
-          for (var child in children) {
-            _elementKey++;
-            _elements[_elementKey] = child;
-            keys.add(_elementKey);
-          }
-          result = jsonEncode(keys);
-          break;
-        case 'parent':
-          final parent = element.parent;
-          if (parent != null) {
-            _elementKey++;
-            _elements[_elementKey] = parent;
-            result = _elementKey;
-          }
-          break;
-        case 'find':
-          final selector = methodArgs[0];
-          final elements = element.select(selector);
-          List<int> keys = [];
-          for (var el in elements ?? []) {
-            _elementKey++;
-            _elements[_elementKey] = el;
-            keys.add(_elementKey);
-          }
-          result = jsonEncode(keys);
-          break;
-        case 'first':
-          final first = element.children.firstOrNull;
-          if (first != null) {
-            _elementKey++;
-            _elements[_elementKey] = first;
-            result = _elementKey;
-          }
-          break;
-        case 'last':
-          final last = element.children.lastOrNull;
-          if (last != null) {
-            _elementKey++;
-            _elements[_elementKey] = last;
-            result = _elementKey;
-          }
-          break;
-        case 'next':
-          final next = element.nextElementSibling;
-          if (next != null) {
-            _elementKey++;
-            _elements[_elementKey] = next;
-            result = _elementKey;
-          }
-          break;
-        case 'prev':
-          final prev = element.previousElementSibling;
-          if (prev != null) {
-            _elementKey++;
-            _elements[_elementKey] = prev;
-            result = _elementKey;
-          }
-          break;
-        case 'append':
-          final htmlToAppend = methodArgs[0];
-          final newNodes = parse(htmlToAppend).children;
-          for (var node in newNodes) {
-            element.append(node);
-          }
-          break;
-        case 'prepend':
-          final htmlToPrepend = methodArgs[0];
-          final newNodes = parse(htmlToPrepend).children;
-          for (var node in newNodes.reversed) {
-            element.insertBefore(node, element.firstChild);
-          }
-          break;
-        case 'empty':
-          element.children.clear();
-          break;
-        case 'remove':
-          element.remove();
-          break;
-        default:
-          result = 'Unsupported method: $method';
-      }
-
-      return result;
-    });
-
-    runtime.evaluate('''
-class Element {
-  constructor(key) {
-    this._key = key;
-  }
-
-  _call(method, args = []) {
-    return sendMessage("element_call", JSON.stringify([method, this._key, args]));
-  }
-
-  text() { return this._call("text"); }
-  html() { return this._call("html"); }
-  outerHtml() { return this._call("outerHtml"); }
-  val() { return this._call("val"); }
-  attr(name) { return this._call("attr", [name]); }
-  hasClass(cls) { return this._call("hasClass", [cls]); }
-
-  addClass(cls) { this._call("addClass", [cls]); return this; }
-  removeClass(cls) { this._call("removeClass", [cls]); return this; }
-  setAttr(name, value) { this._call("setAttr", [name, value]); return this; }
-  removeAttr(name) { this._call("removeAttr", [name]); return this; }
-  setVal(value) { this._call("setVal", [value]); return this; }
-
-  append(html) { this._call("append", [html]); return this; }
-  prepend(html) { this._call("prepend", [html]); return this; }
-  empty() { this._call("empty"); return this; }
-  remove() { this._call("remove"); return this; }
-
-  children() {
-    const keys = JSON.parse(this._call("children"));
-    return new ElementCollection(keys.map(k => new Element(k)));
-  }
-
-  find(selector) {
-    const keys = JSON.parse(this._call("find", [selector]));
-    return new ElementCollection(keys.map(k => new Element(k)));
-  }
-
-  parent() {
-    return new Element(this._call("parent"));
-  }
-
-  next() {
-    return new Element(this._call("next"));
-  }
-
-  prev() {
-    return new Element(this._call("prev"));
-  }
-
-  first() {
-    return new Element(this._call("first"));
-  }
-
-  last() {
-    return new Element(this._call("last"));
-  }
-}
-
-class ElementCollection {
-  constructor(elements) {
-    this.elements = elements;
-  }
-
-  text() {
-    if (this.elements.length === 0) return "";
-    if (this.elements.length === 1) return this.elements[0].text();
-    const keys = this.elements.map(el => el._key);
-    return sendMessage("elements_text", JSON.stringify(keys)) ?? "";
-  }
-
-  html() {
-    return this.first()?.html();
-  }
-
-  outerHtml() {
-    return this.first()?.outerHtml();
-  }
-
-  attr(name) {
-    return this.first()?.attr(name);
-  }
-
-  hasClass(cls) {
-    return this.first()?.hasClass(cls);
-  }
-
-  each(fn) {
-    for (let i = 0; i < this.elements.length; i++) {
-      if (fn(i, this.elements[i]) === false) break;
-    }
-    return this;
-  }
-
-  eq(index) {
-    const idx = index < 0 ? this.elements.length + index : index;
-    const el = this.elements[idx];
-    return new ElementCollection(el ? [el] : []);
-  }
-
-  map(fn) {
-    return new ElementCollection(this.elements.map((el, i) => fn(i, el)));
-  }
-
-  filter(fn) {
-    return new ElementCollection(this.elements.filter(function (el, i) {
-      try {
-        return fn(i, el);
-      } catch (_) {
-        return false;
-      }
-    }));
-  }
-
-  addClass(cls) {
-    this.elements.forEach(el => el.addClass(cls));
-    return this;
-  }
-
-  removeClass(cls) {
-    this.elements.forEach(el => el.removeClass(cls));
-    return this;
-  }
-
-  setAttr(name, value) {
-    this.elements.forEach(el => el.setAttr(name, value));
-    return this;
-  }
-
-  removeAttr(name) {
-    this.elements.forEach(el => el.removeAttr(name));
-    return this;
-  }
-
-  setVal(value) {
-    this.elements.forEach(el => el.setVal(value));
-    return this;
-  }
-
-  append(html) {
-    this.elements.forEach(el => el.append(html));
-    return this;
-  }
-
-  prepend(html) {
-    this.elements.forEach(el => el.prepend(html));
-    return this;
-  }
-
-  empty() {
-    this.elements.forEach(el => el.empty());
-    return this;
-  }
-
-  remove() {
-    this.elements.forEach(el => el.remove());
-    return this;
-  }
-
-  find(selector) {
-    if (this.elements.length === 0) return new ElementCollection([]);
-    if (this.elements.length === 1) return this.elements[0].find(selector);
-    const keys = this.elements.map(el => el._key);
-    const resultKeys = JSON.parse(sendMessage("elements_find", JSON.stringify([keys, selector])));
-    return new ElementCollection(resultKeys.map(k => new Element(k)));
-  }
-
-  children() {
-    if (this.elements.length === 0) return new ElementCollection([]);
-    if (this.elements.length === 1) return this.elements[0].children();
-    const keys = this.elements.map(el => el._key);
-    const resultKeys = JSON.parse(sendMessage("elements_children", JSON.stringify(keys)));
-    return new ElementCollection(resultKeys.map(k => new Element(k)));
-  }
-
-  parent() {
-    const parents = this.elements.map(el => new Element(el._call("parent")));
-    return new ElementCollection(parents);
-  }
-
-  next() {
-    const nextEls = this.elements.map(el => new Element(el._call("next")));
-    return new ElementCollection(nextEls);
-  }
-
-  prev() {
-    const prevEls = this.elements.map(el => new Element(el._call("prev")));
-    return new ElementCollection(prevEls);
-  }
-
-  first() {
-    return this.get(0);
-  }
-
-  last() {
-    return this.get(this.elements.length - 1);
-  }
-
-  get(index) {
-    return this.elements[index] || new Stub();
-  }
-
-  length() {
-    return this.elements.length;
-  }
-
-  toArray() {
-    return this.elements;
-  }
-
-  [Symbol.iterator]() {
-    return this.elements[Symbol.iterator]();
-  }
-}
-
-class Stub {
-  text() {
-    return "";
-  }
-  html() {
-    return "";
-  }
-  outerHtml() {
-    return "";
-  }
-  val() {
-    return "";
-  }
-  attr(name) {
-    return "";
-  }
-  hasClass(cls) {
-    return false;
-  }
-}
-
-function load(html) {
-  const rootKey = sendMessage("load", JSON.stringify([html]));
-  const root = new Element(rootKey);
-
-  const \$ = function(input) {
-    if (input instanceof ElementCollection) {
-      return input;
-    } else if (input instanceof Element) {
-      return input;
-    } else if (typeof input === "string") {
-      return root.find(input); // returns ElementCollection
-    } else if (input && input._key) {
-      return new ElementCollection([new Element(input._key)]);
-    } else {
-      return new ElementCollection([new Element(input)]);
-    }
-  };
-
-  \$.html = function() {
-    return root.html();
-  };
-  \$.root = root;
-  \$.Element = Element;
-  \$.Collection = ElementCollection;
-
-  return \$;
-}
-  ''');
+    runtime.onMessage(
+      'cheerio',
+      (dynamic call) => jsonEncode(_answer(call as List)),
+    );
+    runtime.evaluate(cheerioFunctions);
   }
 
   void dispose() {
-    if (_elements.isEmpty) return;
-    _elements.clear();
-    _elementKey = 0;
+    _nodes.clear();
+    _numbers.clear();
+    _selectors.clear();
+  }
+
+  Object? _answer(List call) {
+    switch (call) {
+      case ['load', final String html, final bool whole]:
+        return _tell([whole ? parse(html) : parseFragment(html)]).single;
+      case ['parse', final String html]:
+        return _tell(parseFragment(html).nodes);
+      case ['find', final List among, final String selector]:
+        return _tell(_find(_of(among), selector));
+      case ['matching', final List among, final String selector]:
+        return _tell(_matching(_of(among), selector));
+      case [
+        'related',
+        final List among,
+        final String way,
+        final Object? until,
+        final bool first,
+      ]:
+        final stop = until == null ? null : _test(until);
+        return _tell({
+          for (final node in _of(among))
+            ...(first
+                ? _related(node, way).take(1)
+                : _related(
+                    node,
+                    way,
+                  ).takeWhile((n) => !(stop?.call(n) ?? false))),
+        });
+      case ['closest', final List among, final Object by]:
+        final test = _test(by);
+        return _tell({
+          for (final node in _of(among))
+            ...[node, ..._related(node, 'parents')].where(test).take(1),
+        });
+      case ['ordered', final List among]:
+        final wanted = _of(among).toSet();
+        return _tell([
+          for (final root in {for (final node in wanted) _root(node)})
+            ..._inside(root).where(wanted.contains),
+        ]);
+      case ['kind', final int number]:
+        return switch (_nodes[number]) {
+          Element(localName: final name && ('script' || 'style')) => [
+            name,
+            name,
+          ],
+          Element(:final localName) => ['tag', localName],
+          Text() => const ['text'],
+          Comment() => const ['comment'],
+          DocumentType() => const ['directive', '!doctype'],
+          _ => const ['root', 'root'],
+        };
+      case ['data', final int number]:
+        return switch (_nodes[number]) {
+          Text(:final data) => data,
+          Comment(:final data) => data,
+          _ => null,
+        };
+      case ['text', final List among]:
+        return _of(among).map(_text).join();
+      case ['setText', final List among, final String text]:
+        for (final node in _of(among)) {
+          node.text = text;
+        }
+      case ['inner', final int number]:
+        return switch (_nodes[number]) {
+          Text() || Comment() => null,
+          Element(:final innerHtml) => innerHtml,
+          final root => root.nodes.map(_outer).join(),
+        };
+      case ['outer', final List among]:
+        return _of(among).map(_outer).join();
+      case ['attributes', final int number]:
+        return _nodes[number].attributes.map(
+          (name, value) => MapEntry('$name', value),
+        );
+      case ['attribute', final int number, final String name]:
+        return _nodes[number].attributes[_name(_nodes[number], name)];
+      case [
+        'setAttribute',
+        final List among,
+        final String name,
+        final String? value,
+      ]:
+        for (final node in _of(among)) {
+          if (value == null) {
+            node.attributes.remove(_name(node, name));
+          } else {
+            node.attributes[_name(node, name)] = value;
+          }
+        }
+      case [
+        'insert',
+        final int number,
+        final String place,
+        final List content,
+        final bool copy,
+      ]:
+        _insert(_nodes[number], place, content, copy: copy);
+      case ['remove', final List among]:
+        for (final node in _of(among)) {
+          node.remove();
+        }
+      case ['empty', final List among]:
+        for (final node in _of(among)) {
+          node.nodes.clear();
+        }
+      case ['copy', final List among]:
+        return _tell(_of(among).map((node) => node.clone(true)));
+      default:
+        throw ArgumentError.value(call.first, 'call');
+    }
+    return null;
+  }
+
+  List<Node> _of(List numbers) => [
+    for (final number in numbers) _nodes[number as int],
+  ];
+
+  List<int> _tell(Iterable<Node> nodes) => [
+    for (final node in nodes)
+      _numbers.putIfAbsent(node, () {
+        _nodes.add(node);
+        return _nodes.length - 1;
+      }),
+  ];
+
+  /// [selector] read once; null where it can't be. jQuery's `:contains()`
+  /// minds the case, jsoup's, which the other sources mean by it, does not.
+  pseudom.SelectorGroups? _read(String selector) => _selectors.putIfAbsent(
+    selector,
+    () => parseSelector(
+      selector
+          .replaceAll(':contains(', ':containsWholeText(')
+          .replaceAll(':icontains(', ':contains('),
+    ),
+  );
+
+  /// jQuery's own pseudo-classes, which count among what matched so far, and
+  /// so can't be asked of one element: `li:first a`, `tr:eq(2)`.
+  static final _position = RegExp(
+    r':(first|last|even|odd|eq|gt|lt)(?:\(\s*(-?\d+)\s*\))?(?![\w(-])',
+  );
+
+  Iterable<Element> _find(Iterable<Node> among, String selector) {
+    final position = _position.firstMatch(selector);
+    if (position == null) {
+      final read = _read(selector);
+      return {
+        if (read != null)
+          for (final node in among) ...read.select(node),
+      };
+    }
+    final parts = pseudom.splitList(selector);
+    if (parts.length > 1) {
+      return {for (final part in parts) ..._find(among, part.trim())};
+    }
+    final before = selector.substring(0, position.start);
+    final picked = _pick(
+      _find(
+        among,
+        RegExp(r'(^|[\s>+~])$').hasMatch(before) ? '$before*' : before,
+      ),
+      position,
+    );
+    final rest = selector.substring(position.end);
+    if (rest.isEmpty) return picked;
+    return RegExp(r'^[\s>]').hasMatch(rest)
+        ? _find(picked, rest.trim())
+        : _matching(picked, rest);
+  }
+
+  Iterable<Element> _matching(Iterable<Node> among, String selector) {
+    final elements = among.whereType<Element>();
+    final position = _position.firstMatch(selector);
+    if (position == null) {
+      final read = _read(selector);
+      return read == null ? const [] : elements.where(read.matches);
+    }
+    final before = selector.substring(0, position.start);
+    final rest = selector.substring(position.end);
+    final picked = _pick(
+      before.isEmpty ? elements : _matching(elements, before),
+      position,
+    );
+    return rest.isEmpty ? picked : _matching(picked, rest);
+  }
+
+  static List<Element> _pick(Iterable<Element> found, RegExpMatch position) {
+    final all = found.toList();
+    final number = int.parse(position[2] ?? '0');
+    final at = number < 0 ? max(0, all.length + number) : number;
+    return switch (position[1]) {
+      'first' => all.take(1).toList(),
+      'last' => [if (all.isNotEmpty) all.last],
+      'even' => [for (var i = 0; i < all.length; i += 2) all[i]],
+      'odd' => [for (var i = 1; i < all.length; i += 2) all[i]],
+      'eq' => all.skip(at).take(1).toList(),
+      'gt' => all.skip(at + 1).toList(),
+      _ => all.take(at).toList(),
+    };
+  }
+
+  /// Whether a node is one that [by] means: a selector, or nodes' numbers.
+  bool Function(Node) _test(Object by) {
+    if (by is List) return _of(by).toSet().contains;
+    final read = _read(by as String);
+    return (node) => node is Element && (read?.matches(node) ?? false);
+  }
+
+  static Iterable<Node> _related(Node node, String way) {
+    final beside = node.parentNode?.nodes ?? const <Node>[];
+    return switch (way) {
+      'contents' => node.nodes,
+      'children' => node.nodes.whereType<Element>(),
+      'parentNode' => [?node.parentNode],
+      'parents' => _above(node),
+      'siblings' => beside.whereType<Element>().where((n) => n != node),
+      'nextSibling' => beside.skipWhile((n) => n != node).skip(1).take(1),
+      'nextAll' =>
+        beside.skipWhile((n) => n != node).skip(1).whereType<Element>(),
+      'previousSibling' => [?beside.takeWhile((n) => n != node).lastOrNull],
+      'prevAll' =>
+        beside
+            .takeWhile((n) => n != node)
+            .whereType<Element>()
+            .toList()
+            .reversed,
+      _ => throw ArgumentError.value(way, 'way'),
+    };
+  }
+
+  static Iterable<Element> _above(Node node) sync* {
+    for (var up = node.parent; up != null; up = up.parent) {
+      yield up;
+    }
+  }
+
+  static Node _root(Node node) {
+    var root = node;
+    while (root.parentNode != null) {
+      root = root.parentNode!;
+    }
+    return root;
+  }
+
+  static Iterable<Node> _inside(Node node) sync* {
+    yield node;
+    for (final child in node.nodes) {
+      yield* _inside(child);
+    }
+  }
+
+  static String _text(Node node) => switch (node) {
+    Text(:final data) => data,
+    Element(:final text) => text,
+    Comment() => '',
+    _ => node.nodes.map(_text).join(),
+  };
+
+  static String _outer(Node node) => switch (node) {
+    Element(:final outerHtml) => outerHtml,
+    Document(:final outerHtml) => outerHtml,
+    _ => (DocumentFragment()..append(node.clone(true))).outerHtml,
+  };
+
+  /// [name] as [node] keeps it: one with a prefix (`xlink:href`) is no string
+  /// there.
+  static Object _name(Node node, String name) => name.contains(':')
+      ? node.attributes.keys.firstWhere(
+          (key) => '$key' == name,
+          orElse: () => name,
+        )
+      : name;
+
+  /// Puts [content], HTML or nodes' numbers, at [target]'s [place], named as
+  /// cheerio's function for it.
+  void _insert(Node target, String place, List content, {required bool copy}) {
+    final inside = place == 'append' || place == 'prepend';
+    final into = inside ? target : target.parentNode;
+    if (into == null) return;
+    final nodes = [
+      for (final item in content)
+        if (item is String)
+          ...parseFragment(
+            item,
+            container: into is Element ? into.localName! : 'div',
+          ).nodes
+        else if (copy)
+          _nodes[item as int].clone(true)
+        else
+          _nodes[item as int],
+    ];
+    for (final node in nodes) {
+      if (node != target) node.remove();
+    }
+    final next = switch (place) {
+      'append' => null,
+      'prepend' => into.firstChild,
+      'after' => _related(target, 'nextSibling').firstOrNull,
+      _ => target,
+    };
+    for (final node in nodes) {
+      if (node != target) into.insertBefore(node, next);
+    }
+    if (place == 'replaceWith' && !nodes.contains(target)) target.remove();
   }
 }

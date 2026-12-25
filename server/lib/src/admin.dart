@@ -1,12 +1,11 @@
-// The server's admin API and page, for the user running it: open pairing,
-// accept a device, see and forget devices. Only on this machine's loopback,
-// only with the token in admin.json (readable by that user alone), and only
-// under a Host it expects, so a web page cannot reach it through a DNS name
-// it points at 127.0.0.1.
+// Loopback only, only with the token in admin.json, and only under an expected
+// Host, so no web page reaches it through a DNS name at 127.0.0.1.
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
+
+import 'package:mangayomi_sync/mangayomi_sync.dart';
 
 import 'admin_page.dart';
 import 'data_dir.dart';
@@ -15,7 +14,7 @@ import 'log.dart';
 import 'qr_render.dart';
 import 'sync_server.dart';
 
-const serverVersion = '0.1.2';
+const serverVersion = '0.1.4';
 
 /// Where a running server's admin API is, and the token it takes.
 class AdminAccess {
@@ -54,6 +53,7 @@ class AdminServer {
   );
 
   static const defaultPort = 53320;
+  static const maxPairingMinutes = 30;
 
   final HttpServer _http;
   final AdminAccess access;
@@ -146,13 +146,15 @@ class AdminServer {
     final segments = path.split('/').where((s) => s.isNotEmpty).toList();
     switch ((request.method, segments)) {
       case ('GET', ['status']):
-        return _send(response, 200, _status());
+        return _send(response, 200, await _status());
       case ('POST', ['pairing']):
         final minutes = int.tryParse(
           request.uri.queryParameters['minutes'] ?? '',
         );
         await _server.openPairing(
-          lasting: Duration(minutes: (minutes ?? 5).clamp(1, 30)),
+          lasting: Duration(
+            minutes: (minutes ?? 5).clamp(1, maxPairingMinutes),
+          ),
         );
         return _send(response, 200, _pairing()!);
       case ('DELETE', ['pairing']):
@@ -178,12 +180,27 @@ class AdminServer {
         return _server.forget(fingerprint.toUpperCase())
             ? _send(response, 200, {'forgotten': true})
             : _send(response, 404, {'error': 'No such device'});
+      case ('DELETE', ['backups', final device, final name]):
+        var deleted = false;
+        try {
+          deleted =
+              await _server.backups?.delete(
+                device,
+                Uri.decodeComponent(name),
+              ) ??
+              false;
+        } on SyncRequestInvalid {
+          // No backup is kept under such a name.
+        }
+        return deleted
+            ? _send(response, 200, {'deleted': true})
+            : _send(response, 404, {'error': 'No such backup'});
       default:
         return _send(response, 404, {'error': 'Not found'});
     }
   }
 
-  Map<String, Object?> _status() {
+  Future<Map<String, Object?>> _status() async {
     final counts = _database.counts();
     return {
       'version': serverVersion,
@@ -192,6 +209,10 @@ class AdminServer {
       'rows': counts.rows,
       'tombstones': counts.tombstones,
       'devices': _devices(),
+      'backups': [
+        for (final backup in await _server.backups?.list() ?? const [])
+          backup.toJson(),
+      ],
       'pairing': _pairing(),
       'pending': [for (final pairing in _server.pending) pairing.toJson()],
     };
@@ -204,6 +225,7 @@ class AdminServer {
       'link': invite.toLink(),
       'code': invite.code,
       'addresses': invite.addresses,
+      if (invite.addresses.isEmpty) 'warning': SyncServer.noAddressWarning,
       'expiresAt': _server.inviteExpires?.millisecondsSinceEpoch,
     };
   }

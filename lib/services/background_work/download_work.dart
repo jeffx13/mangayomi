@@ -2,12 +2,11 @@ import 'dart:async';
 
 import 'package:mangayomi/models/download.dart';
 import 'package:mangayomi/repositories/download_repository.dart';
+import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/services/background_work/background_work.dart';
 import 'package:mangayomi/services/download_manager/download_gate.dart';
+import 'package:mangayomi/services/keep_awake.dart';
 
-/// Keeps the background work notification in step with the downloads of this
-/// session: begun with the first, ended with the last, counting the chapters
-/// done since the queue started and showing the one furthest along.
 class DownloadWork {
   DownloadWork._();
 
@@ -15,22 +14,36 @@ class DownloadWork {
 
   /// Every download scheduled since the queue was last empty.
   final _seen = <int>{};
-  StreamSubscription<List<Download>>? _progress;
+  StreamSubscription<void>? _progress;
 
   void start() {
     scheduledDownloads.addListener(_onScheduled);
-    // Progress is written to the queue records, not to the scheduled set.
-    _progress = downloadRepository.watchPendingStarted().listen(
-      (_) => _report(),
-    );
+    // Progress goes to the queue records, not to the scheduled set; it also
+    // takes back a screen that a closing video player let go.
+    _progress = downloadRepository.watchPendingStarted().listen((_) {
+      syncKeepAwake();
+      _report();
+    });
   }
 
   void dispose() {
     scheduledDownloads.removeListener(_onScheduled);
     unawaited(_progress?.cancel());
+    KeepAwake.release(KeepAwake.downloading);
+  }
+
+  void syncKeepAwake() {
+    final keep =
+        scheduledDownloads.value.isNotEmpty &&
+        (settingsRepository.currentOrNull?.keepScreenOnWhileDownloading ??
+            false);
+    keep
+        ? KeepAwake.hold(KeepAwake.downloading)
+        : KeepAwake.release(KeepAwake.downloading);
   }
 
   void _onScheduled() {
+    syncKeepAwake();
     final scheduled = scheduledDownloads.value;
     if (scheduled.isEmpty) {
       _seen.clear();

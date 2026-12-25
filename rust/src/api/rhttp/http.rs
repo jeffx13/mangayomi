@@ -280,7 +280,7 @@ async fn make_http_request_helper(
             // We use the debug string because it contains more information
             let inner = e.source();
             let is_cert_error = match inner {
-                // TODO: This is a hacky way to check if the error is a certificate error
+                // reqwest tells a certificate error apart only by its text.
                 Some(inner) => format!("{:?}", inner).contains("InvalidCertificate"),
                 None => false,
             };

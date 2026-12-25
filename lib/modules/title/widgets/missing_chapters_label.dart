@@ -1,0 +1,108 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:mangayomi/models/manga.dart';
+import 'package:mangayomi/providers/l10n_providers.dart';
+import 'package:mangayomi/utils/chapter_gaps.dart';
+import 'package:mangayomi/utils/extensions/manga_extensions.dart';
+import 'package:shiori/shiori.dart';
+
+class MissingChaptersLabel extends StatelessWidget {
+  const MissingChaptersLabel({super.key, required this.manga});
+
+  final Manga manga;
+
+  @override
+  Widget build(BuildContext context) {
+    final ranges = manga.missingChapterRanges();
+    final count = ranges.numberCount;
+    if (count <= 0) return const SizedBox.shrink();
+    final l10n = context.l10n;
+    final anime = manga.itemType == ItemType.anime;
+    final color = context.shiori.color.error.foreground;
+    return Semantics(
+      button: true,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(ShioriShape.badge),
+        onTap: () => showMissingChapters(context, manga, ranges),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            minHeight: context.shiori.density.minTarget,
+          ),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            widthFactor: 1,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: ShioriSpace.s4,
+              children: [
+                Flexible(
+                  child: Text(
+                    anime
+                        ? l10n.missing_episodes(count)
+                        : l10n.missing_chapters(count),
+                    style: context.shiori.text.meta.copyWith(color: color),
+                  ),
+                ),
+                Icon(
+                  Symbols.info_rounded,
+                  size: context.shiori.scaled(14),
+                  color: color,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+Future<void> showMissingChapters(
+  BuildContext context,
+  Manga manga,
+  List<ChapterNumberRange> ranges,
+) {
+  final l10n = context.l10n;
+  return showDialog<void>(
+    context: context,
+    builder: (dialogContext) => ShioriDialog(
+      title: manga.itemType == ItemType.anime
+          ? l10n.missing_episodes_title
+          : l10n.missing_chapters_title,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: ShioriSpace.s12,
+        children: [
+          // Scrolls rather than pushing the dialog off screen.
+          ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(dialogContext).height * 0.4,
+            ),
+            child: SingleChildScrollView(
+              child: SelectableText(
+                formatChapterNumberRanges(ranges),
+                style: dialogContext.shiori.text.section.copyWith(
+                  color: dialogContext.shiori.color.fg,
+                ),
+              ),
+            ),
+          ),
+          Text(
+            manga.itemType == ItemType.anime
+                ? l10n.missing_episodes_info
+                : l10n.missing_chapters_info,
+            style: dialogContext.shiori.text.meta.copyWith(
+              color: dialogContext.shiori.color.fgMuted,
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        ShioriButton(
+          label: l10n.close,
+          onPressed: () => Navigator.pop(dialogContext),
+        ),
+      ],
+    ),
+  );
+}

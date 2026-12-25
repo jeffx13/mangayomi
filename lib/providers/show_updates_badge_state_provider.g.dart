@@ -42,7 +42,7 @@ final class ShowUpdatesBadgeStateProvider
 }
 
 String _$showUpdatesBadgeStateHash() =>
-    r'e46041b73cb7b66a127073b69f672dde14717b26';
+    r'74d3089db7f1e9ac0a3c1289971c5e4b0d78b091';
 
 abstract class _$ShowUpdatesBadgeState extends $Notifier<bool> {
   bool build();

@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:isar_community/isar.dart';
+import 'package:mangayomi/models/changed.dart';
+import 'package:mangayomi/repositories/changed_part_repository.dart';
 import 'package:mangayomi/repositories/db.dart';
 import 'package:mangayomi/models/category.dart';
 import 'package:mangayomi/models/manga.dart';
@@ -9,28 +11,18 @@ import 'package:mangayomi/repositories/db_write_queue.dart';
 class CategoryRepository {
   Category? findById(int id) => isar.categorys.getSync(id);
 
-  Stream<List<Category>> watchAll() =>
-      isar.categorys.where().watch(fireImmediately: true);
+  Stream<List<Category>> watchAll() => isar.categorys.where().live();
 
   List<Category> getAll() =>
       isar.categorys.filter().idIsNotNull().findAllSync();
 
   List<Category> getChangedSince(int since) => isar.categorys
-      .filter()
+      .where()
       .updatedAtGreaterThan(since, include: true)
       .findAllSync();
 
-  Category? getByClientId(int clientId) => isar.categorys
-      .filter()
-      .clientIdEqualTo(clientId)
-      .or()
-      .idEqualTo(clientId)
-      .findFirstSync();
-
-  // Async twin, for callers already inside an async writeTxn/writeTransactionAsync
-  // — Isar rejects a sync findAllSync() call from inside an async transaction.
-  Future<List<Category>> getAllAsync() =>
-      isar.categorys.filter().idIsNotNull().findAll();
+  Category? getByClientId(int clientId) =>
+      isar.categorys.where().clientIdEqualTo(clientId).findFirstSync();
 
   bool isNotEmptyByItemType(ItemType itemType) => isar.categorys
       .filter()
@@ -42,27 +34,20 @@ class CategoryRepository {
   List<Category> getByItemType(ItemType itemType) =>
       isar.categorys.filter().forItemTypeEqualTo(itemType).findAllSync();
 
-  Stream<List<Category>> watchByItemTypeSimple(ItemType itemType) => isar
-      .categorys
-      .filter()
-      .forItemTypeEqualTo(itemType)
-      .watch(fireImmediately: true);
+  Stream<List<Category>> watchByItemTypeSimple(ItemType itemType) =>
+      isar.categorys.filter().forItemTypeEqualTo(itemType).live();
 
   Stream<List<Category>> watchByItemType(ItemType itemType) => isar.categorys
       .filter()
       .idIsNotNull()
       .and()
       .forItemTypeEqualTo(itemType)
-      .watch(fireImmediately: true);
+      .live();
 
-  Future<void> setHidden(Category category, bool hidden) => dbWriteQueue.run(
-    () {
-      isar.writeTxnSync(() => isar.categorys.putSync(category..hide = hidden));
-    },
-  );
+  Future<void> setHidden(Category category, bool hidden) =>
+      save(category..hide = hidden);
 
-  // Stamps updatedAt for callers that just want to persist a mutated Category
-  // they already hold, without setting the timestamp themselves.
+  // Stamps updatedAt.
   Future<void> save(Category category) => dbWriteQueue.run(() {
     isar.writeTxnSync(() {
       category.updatedAt = DateTime.now().millisecondsSinceEpoch;
@@ -74,44 +59,60 @@ class CategoryRepository {
     () => isar.writeTxn(() => isar.categorys.putAll(categories)),
   );
 
-  // Uncategorizes every manga that had this category, then deletes it.
+  // The titles are stamped, so that other devices get the new list.
   Future<void> remove(Category category) => dbWriteQueue.run(
-    () => isar.writeTxn(() async {
-      final items = await isar.mangas
-          .filter()
-          .categoriesElementEqualTo(category.id!)
-          .findAll();
-      final updatedItems = items.map((manga) {
-        final cats = List<int>.from(manga.categories ?? []);
-        cats.remove(category.id!);
-        manga.categories = cats;
-        return manga;
-      }).toList();
-      await isar.mangas.putAll(updatedItems);
-      await isar.categorys.delete(category.id!);
+    () => isar.writeTxnSync(() {
+      unassignSync(
+        category.id!,
+        updatedAt: DateTime.now().millisecondsSinceEpoch,
+      );
+      isar.categorys.deleteSync(category.id!);
+      changedPartRepository.recordRemoval(
+        ActionType.removeCategory,
+        category.id,
+        category.clientId,
+      );
     }),
   );
 
+  // A null [updatedAt] leaves the titles' stamps alone.
+  void unassignSync(int categoryId, {int? updatedAt}) {
+    final items = isar.mangas
+        .filter()
+        .categoriesElementEqualTo(categoryId)
+        .findAllSync();
+    for (final manga in items) {
+      manga.categories = [...?manga.categories]..remove(categoryId);
+      if (updatedAt != null) manga.updatedAt = updatedAt;
+    }
+    isar.mangas.putAllSync(items);
+  }
+
   Future<void> create(Category category) => dbWriteQueue.run(() {
     isar.writeTxnSync(() {
+      // The id is only assigned by the first put.
+      isar.categorys.putSync(category);
       isar.categorys.putSync(category..pos = category.id);
-      final nulls = isar.categorys.filter().posIsNull().findAllSync();
-      for (final c in nulls) {
-        c.pos = c.id;
+      // An earlier version stored no position, or the unassigned id: sorts first.
+      final unplaced = isar.categorys
+          .filter()
+          .posIsNull()
+          .or()
+          .posEqualTo(Isar.autoIncrement)
+          .findAllSync();
+      final now = DateTime.now().millisecondsSinceEpoch;
+      for (final c in unplaced) {
+        c
+          ..pos = c.id
+          ..updatedAt = now;
       }
-      if (nulls.isNotEmpty) {
-        isar.categorys.putAllSync(nulls);
+      if (unplaced.isNotEmpty) {
+        isar.categorys.putAllSync(unplaced);
       }
     });
   });
 
-  // Sync/async primitives below are for callers already inside a write
-  // transaction opened by transaction()/writeTransaction() — they don't
-  // queue on their own.
-  Future<int> putAsync(Category category) => isar.categorys.put(category);
-
-  Future<bool> deleteAsync(int id) => isar.categorys.delete(id);
-
+  // For callers already inside a write transaction: these don't queue.
   int putSync(Category category) => isar.categorys.putSync(category);
 
   void deleteSync(int id) => isar.categorys.deleteSync(id);
@@ -121,7 +122,7 @@ class CategoryRepository {
 
   void clearSync() => isar.categorys.clearSync();
 
-  // Escape hatch for category-rooted transactions too specific to name.
+  // For transactions too specific to name.
   Future<T> transaction<T>(FutureOr<T> Function() body) =>
       dbWriteQueue.run(body);
 

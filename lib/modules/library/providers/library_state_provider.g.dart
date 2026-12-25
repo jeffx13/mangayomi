@@ -60,7 +60,7 @@ final class LibraryDisplayTypeStateProvider
 }
 
 String _$libraryDisplayTypeStateHash() =>
-    r'521b4fe8fac01994cdcc2228070ebb60a7d68131';
+    r'e2e427075b5b5f4de8cd138ed159b48fc00926e8';
 
 final class LibraryDisplayTypeStateFamily extends $Family
     with
@@ -167,7 +167,7 @@ final class LibraryGridSizeStateProvider
 }
 
 String _$libraryGridSizeStateHash() =>
-    r'348939cae58b2184c3cbec2dd35cfabc6d7ffcf2';
+    r'798490fcdaf76462d7b014d508a66fb85962b970';
 
 final class LibraryGridSizeStateFamily extends $Family
     with
@@ -209,36 +209,39 @@ abstract class _$LibraryGridSizeState extends $Notifier<int?> {
   }
 }
 
-@ProviderFor(MangaFilterDownloadedState)
-final mangaFilterDownloadedStateProvider = MangaFilterDownloadedStateFamily._();
+/// 0 off, 1 only what matches, 2 only what does not.
 
-final class MangaFilterDownloadedStateProvider
-    extends $NotifierProvider<MangaFilterDownloadedState, int> {
-  MangaFilterDownloadedStateProvider._({
-    required MangaFilterDownloadedStateFamily super.from,
-    required ({List<Manga> mangaList, ItemType itemType, Settings settings})
-    super.argument,
+@ProviderFor(LibraryFilterState)
+final libraryFilterStateProvider = LibraryFilterStateFamily._();
+
+/// 0 off, 1 only what matches, 2 only what does not.
+final class LibraryFilterStateProvider
+    extends $NotifierProvider<LibraryFilterState, int> {
+  /// 0 off, 1 only what matches, 2 only what does not.
+  LibraryFilterStateProvider._({
+    required LibraryFilterStateFamily super.from,
+    required ({ItemType itemType, LibraryFilter filter}) super.argument,
   }) : super(
          retry: null,
-         name: r'mangaFilterDownloadedStateProvider',
+         name: r'libraryFilterStateProvider',
          isAutoDispose: true,
          dependencies: null,
          $allTransitiveDependencies: null,
        );
 
   @override
-  String debugGetCreateSourceHash() => _$mangaFilterDownloadedStateHash();
+  String debugGetCreateSourceHash() => _$libraryFilterStateHash();
 
   @override
   String toString() {
-    return r'mangaFilterDownloadedStateProvider'
+    return r'libraryFilterStateProvider'
         ''
         '$argument';
   }
 
   @$internal
   @override
-  MangaFilterDownloadedState create() => MangaFilterDownloadedState();
+  LibraryFilterState create() => LibraryFilterState();
 
   /// {@macro riverpod.override_with_value}
   Override overrideWithValue(int value) {
@@ -250,8 +253,7 @@ final class MangaFilterDownloadedStateProvider
 
   @override
   bool operator ==(Object other) {
-    return other is MangaFilterDownloadedStateProvider &&
-        other.argument == argument;
+    return other is LibraryFilterStateProvider && other.argument == argument;
   }
 
   @override
@@ -260,53 +262,51 @@ final class MangaFilterDownloadedStateProvider
   }
 }
 
-String _$mangaFilterDownloadedStateHash() =>
-    r'd209c155ca6073f886e3fd2bd097f511981c6e0c';
+String _$libraryFilterStateHash() =>
+    r'71fbe6647cea0cafa613f688ebea586d77147d7d';
 
-final class MangaFilterDownloadedStateFamily extends $Family
+/// 0 off, 1 only what matches, 2 only what does not.
+
+final class LibraryFilterStateFamily extends $Family
     with
         $ClassFamilyOverride<
-          MangaFilterDownloadedState,
+          LibraryFilterState,
           int,
           int,
           int,
-          ({List<Manga> mangaList, ItemType itemType, Settings settings})
+          ({ItemType itemType, LibraryFilter filter})
         > {
-  MangaFilterDownloadedStateFamily._()
+  LibraryFilterStateFamily._()
     : super(
         retry: null,
-        name: r'mangaFilterDownloadedStateProvider',
+        name: r'libraryFilterStateProvider',
         dependencies: null,
         $allTransitiveDependencies: null,
         isAutoDispose: true,
       );
 
-  MangaFilterDownloadedStateProvider call({
-    required List<Manga> mangaList,
+  /// 0 off, 1 only what matches, 2 only what does not.
+
+  LibraryFilterStateProvider call({
     required ItemType itemType,
-    required Settings settings,
-  }) => MangaFilterDownloadedStateProvider._(
-    argument: (mangaList: mangaList, itemType: itemType, settings: settings),
+    required LibraryFilter filter,
+  }) => LibraryFilterStateProvider._(
+    argument: (itemType: itemType, filter: filter),
     from: this,
   );
 
   @override
-  String toString() => r'mangaFilterDownloadedStateProvider';
+  String toString() => r'libraryFilterStateProvider';
 }
 
-abstract class _$MangaFilterDownloadedState extends $Notifier<int> {
-  late final _$args =
-      ref.$arg
-          as ({List<Manga> mangaList, ItemType itemType, Settings settings});
-  List<Manga> get mangaList => _$args.mangaList;
-  ItemType get itemType => _$args.itemType;
-  Settings get settings => _$args.settings;
+/// 0 off, 1 only what matches, 2 only what does not.
 
-  int build({
-    required List<Manga> mangaList,
-    required ItemType itemType,
-    required Settings settings,
-  });
+abstract class _$LibraryFilterState extends $Notifier<int> {
+  late final _$args = ref.$arg as ({ItemType itemType, LibraryFilter filter});
+  ItemType get itemType => _$args.itemType;
+  LibraryFilter get filter => _$args.filter;
+
+  int build({required ItemType itemType, required LibraryFilter filter});
   @$mustCallSuper
   @override
   WhenComplete runBuild() {
@@ -321,57 +321,52 @@ abstract class _$MangaFilterDownloadedState extends $Notifier<int> {
             >;
     return element.handleCreate(
       ref,
-      () => build(
-        mangaList: _$args.mangaList,
-        itemType: _$args.itemType,
-        settings: _$args.settings,
-      ),
+      () => build(itemType: _$args.itemType, filter: _$args.filter),
     );
   }
 }
 
-@ProviderFor(MangaFilterUnreadState)
-final mangaFilterUnreadStateProvider = MangaFilterUnreadStateFamily._();
+@ProviderFor(LibraryPickedSourcesState)
+final libraryPickedSourcesStateProvider = LibraryPickedSourcesStateFamily._();
 
-final class MangaFilterUnreadStateProvider
-    extends $NotifierProvider<MangaFilterUnreadState, int> {
-  MangaFilterUnreadStateProvider._({
-    required MangaFilterUnreadStateFamily super.from,
-    required ({List<Manga> mangaList, ItemType itemType, Settings settings})
-    super.argument,
+final class LibraryPickedSourcesStateProvider
+    extends $NotifierProvider<LibraryPickedSourcesState, List<String>> {
+  LibraryPickedSourcesStateProvider._({
+    required LibraryPickedSourcesStateFamily super.from,
+    required ItemType super.argument,
   }) : super(
          retry: null,
-         name: r'mangaFilterUnreadStateProvider',
+         name: r'libraryPickedSourcesStateProvider',
          isAutoDispose: true,
          dependencies: null,
          $allTransitiveDependencies: null,
        );
 
   @override
-  String debugGetCreateSourceHash() => _$mangaFilterUnreadStateHash();
+  String debugGetCreateSourceHash() => _$libraryPickedSourcesStateHash();
 
   @override
   String toString() {
-    return r'mangaFilterUnreadStateProvider'
+    return r'libraryPickedSourcesStateProvider'
         ''
-        '$argument';
+        '($argument)';
   }
 
   @$internal
   @override
-  MangaFilterUnreadState create() => MangaFilterUnreadState();
+  LibraryPickedSourcesState create() => LibraryPickedSourcesState();
 
   /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(int value) {
+  Override overrideWithValue(List<String> value) {
     return $ProviderOverride(
       origin: this,
-      providerOverride: $SyncValueProvider<int>(value),
+      providerOverride: $SyncValueProvider<List<String>>(value),
     );
   }
 
   @override
   bool operator ==(Object other) {
-    return other is MangaFilterUnreadStateProvider &&
+    return other is LibraryPickedSourcesStateProvider &&
         other.argument == argument;
   }
 
@@ -381,119 +376,109 @@ final class MangaFilterUnreadStateProvider
   }
 }
 
-String _$mangaFilterUnreadStateHash() =>
-    r'42864f7e48406f0a703605842963013407a75ea8';
+String _$libraryPickedSourcesStateHash() =>
+    r'8335d09c5830fa8ce91b752c8cc87bd44176d811';
 
-final class MangaFilterUnreadStateFamily extends $Family
+final class LibraryPickedSourcesStateFamily extends $Family
     with
         $ClassFamilyOverride<
-          MangaFilterUnreadState,
-          int,
-          int,
-          int,
-          ({List<Manga> mangaList, ItemType itemType, Settings settings})
+          LibraryPickedSourcesState,
+          List<String>,
+          List<String>,
+          List<String>,
+          ItemType
         > {
-  MangaFilterUnreadStateFamily._()
+  LibraryPickedSourcesStateFamily._()
     : super(
         retry: null,
-        name: r'mangaFilterUnreadStateProvider',
+        name: r'libraryPickedSourcesStateProvider',
         dependencies: null,
         $allTransitiveDependencies: null,
         isAutoDispose: true,
       );
 
-  MangaFilterUnreadStateProvider call({
-    required List<Manga> mangaList,
-    required ItemType itemType,
-    required Settings settings,
-  }) => MangaFilterUnreadStateProvider._(
-    argument: (mangaList: mangaList, itemType: itemType, settings: settings),
-    from: this,
-  );
+  LibraryPickedSourcesStateProvider call({required ItemType itemType}) =>
+      LibraryPickedSourcesStateProvider._(argument: itemType, from: this);
 
   @override
-  String toString() => r'mangaFilterUnreadStateProvider';
+  String toString() => r'libraryPickedSourcesStateProvider';
 }
 
-abstract class _$MangaFilterUnreadState extends $Notifier<int> {
-  late final _$args =
-      ref.$arg
-          as ({List<Manga> mangaList, ItemType itemType, Settings settings});
-  List<Manga> get mangaList => _$args.mangaList;
-  ItemType get itemType => _$args.itemType;
-  Settings get settings => _$args.settings;
+abstract class _$LibraryPickedSourcesState extends $Notifier<List<String>> {
+  late final _$args = ref.$arg as ItemType;
+  ItemType get itemType => _$args;
 
-  int build({
-    required List<Manga> mangaList,
-    required ItemType itemType,
-    required Settings settings,
-  });
+  List<String> build({required ItemType itemType});
   @$mustCallSuper
   @override
   WhenComplete runBuild() {
-    final ref = this.ref as $Ref<int, int>;
+    final ref = this.ref as $Ref<List<String>, List<String>>;
     final element =
         ref.element
             as $ClassProviderElement<
-              AnyNotifier<int, int>,
-              int,
+              AnyNotifier<List<String>, List<String>>,
+              List<String>,
               Object?,
               Object?
             >;
-    return element.handleCreate(
-      ref,
-      () => build(
-        mangaList: _$args.mangaList,
-        itemType: _$args.itemType,
-        settings: _$args.settings,
-      ),
-    );
+    return element.handleCreate(ref, () => build(itemType: _$args));
   }
 }
 
-@ProviderFor(MangaFilterStartedState)
-final mangaFilterStartedStateProvider = MangaFilterStartedStateFamily._();
+/// The same list until it changes: the filtered titles are kept under it.
 
-final class MangaFilterStartedStateProvider
-    extends $NotifierProvider<MangaFilterStartedState, int> {
-  MangaFilterStartedStateProvider._({
-    required MangaFilterStartedStateFamily super.from,
-    required ({List<Manga> mangaList, ItemType itemType, Settings settings})
-    super.argument,
+@ProviderFor(librarySourceIds)
+final librarySourceIdsProvider = LibrarySourceIdsFamily._();
+
+/// The same list until it changes: the filtered titles are kept under it.
+
+final class LibrarySourceIdsProvider
+    extends $FunctionalProvider<List<String>, List<String>, List<String>>
+    with $Provider<List<String>> {
+  /// The same list until it changes: the filtered titles are kept under it.
+  LibrarySourceIdsProvider._({
+    required LibrarySourceIdsFamily super.from,
+    required ItemType super.argument,
   }) : super(
          retry: null,
-         name: r'mangaFilterStartedStateProvider',
+         name: r'librarySourceIdsProvider',
          isAutoDispose: true,
          dependencies: null,
          $allTransitiveDependencies: null,
        );
 
   @override
-  String debugGetCreateSourceHash() => _$mangaFilterStartedStateHash();
+  String debugGetCreateSourceHash() => _$librarySourceIdsHash();
 
   @override
   String toString() {
-    return r'mangaFilterStartedStateProvider'
+    return r'librarySourceIdsProvider'
         ''
-        '$argument';
+        '($argument)';
   }
 
   @$internal
   @override
-  MangaFilterStartedState create() => MangaFilterStartedState();
+  $ProviderElement<List<String>> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  List<String> create(Ref ref) {
+    final argument = this.argument as ItemType;
+    return librarySourceIds(ref, itemType: argument);
+  }
 
   /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(int value) {
+  Override overrideWithValue(List<String> value) {
     return $ProviderOverride(
       origin: this,
-      providerOverride: $SyncValueProvider<int>(value),
+      providerOverride: $SyncValueProvider<List<String>>(value),
     );
   }
 
   @override
   bool operator ==(Object other) {
-    return other is MangaFilterStartedStateProvider &&
-        other.argument == argument;
+    return other is LibrarySourceIdsProvider && other.argument == argument;
   }
 
   @override
@@ -502,604 +487,67 @@ final class MangaFilterStartedStateProvider
   }
 }
 
-String _$mangaFilterStartedStateHash() =>
-    r'd55742270033b3322100af602aca5b8594b5fa2e';
+String _$librarySourceIdsHash() => r'ac381552ec84e20848ecba95e2ee3f4efc1d923e';
 
-final class MangaFilterStartedStateFamily extends $Family
-    with
-        $ClassFamilyOverride<
-          MangaFilterStartedState,
-          int,
-          int,
-          int,
-          ({List<Manga> mangaList, ItemType itemType, Settings settings})
-        > {
-  MangaFilterStartedStateFamily._()
+/// The same list until it changes: the filtered titles are kept under it.
+
+final class LibrarySourceIdsFamily extends $Family
+    with $FunctionalFamilyOverride<List<String>, ItemType> {
+  LibrarySourceIdsFamily._()
     : super(
         retry: null,
-        name: r'mangaFilterStartedStateProvider',
+        name: r'librarySourceIdsProvider',
         dependencies: null,
         $allTransitiveDependencies: null,
         isAutoDispose: true,
       );
 
-  MangaFilterStartedStateProvider call({
-    required List<Manga> mangaList,
-    required ItemType itemType,
-    required Settings settings,
-  }) => MangaFilterStartedStateProvider._(
-    argument: (mangaList: mangaList, itemType: itemType, settings: settings),
-    from: this,
-  );
+  /// The same list until it changes: the filtered titles are kept under it.
+
+  LibrarySourceIdsProvider call({required ItemType itemType}) =>
+      LibrarySourceIdsProvider._(argument: itemType, from: this);
 
   @override
-  String toString() => r'mangaFilterStartedStateProvider';
+  String toString() => r'librarySourceIdsProvider';
 }
 
-abstract class _$MangaFilterStartedState extends $Notifier<int> {
-  late final _$args =
-      ref.$arg
-          as ({List<Manga> mangaList, ItemType itemType, Settings settings});
-  List<Manga> get mangaList => _$args.mangaList;
-  ItemType get itemType => _$args.itemType;
-  Settings get settings => _$args.settings;
+@ProviderFor(libraryUnfiltered)
+final libraryUnfilteredProvider = LibraryUnfilteredFamily._();
 
-  int build({
-    required List<Manga> mangaList,
-    required ItemType itemType,
-    required Settings settings,
-  });
-  @$mustCallSuper
-  @override
-  WhenComplete runBuild() {
-    final ref = this.ref as $Ref<int, int>;
-    final element =
-        ref.element
-            as $ClassProviderElement<
-              AnyNotifier<int, int>,
-              int,
-              Object?,
-              Object?
-            >;
-    return element.handleCreate(
-      ref,
-      () => build(
-        mangaList: _$args.mangaList,
-        itemType: _$args.itemType,
-        settings: _$args.settings,
-      ),
-    );
-  }
-}
-
-@ProviderFor(MangaFilterBookmarkedState)
-final mangaFilterBookmarkedStateProvider = MangaFilterBookmarkedStateFamily._();
-
-final class MangaFilterBookmarkedStateProvider
-    extends $NotifierProvider<MangaFilterBookmarkedState, int> {
-  MangaFilterBookmarkedStateProvider._({
-    required MangaFilterBookmarkedStateFamily super.from,
-    required ({List<Manga> mangaList, ItemType itemType, Settings settings})
-    super.argument,
+final class LibraryUnfilteredProvider
+    extends $FunctionalProvider<bool, bool, bool>
+    with $Provider<bool> {
+  LibraryUnfilteredProvider._({
+    required LibraryUnfilteredFamily super.from,
+    required ItemType super.argument,
   }) : super(
          retry: null,
-         name: r'mangaFilterBookmarkedStateProvider',
+         name: r'libraryUnfilteredProvider',
          isAutoDispose: true,
          dependencies: null,
          $allTransitiveDependencies: null,
        );
 
   @override
-  String debugGetCreateSourceHash() => _$mangaFilterBookmarkedStateHash();
+  String debugGetCreateSourceHash() => _$libraryUnfilteredHash();
 
   @override
   String toString() {
-    return r'mangaFilterBookmarkedStateProvider'
+    return r'libraryUnfilteredProvider'
         ''
-        '$argument';
+        '($argument)';
   }
 
   @$internal
   @override
-  MangaFilterBookmarkedState create() => MangaFilterBookmarkedState();
+  $ProviderElement<bool> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
 
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(int value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<int>(value),
-    );
+  @override
+  bool create(Ref ref) {
+    final argument = this.argument as ItemType;
+    return libraryUnfiltered(ref, itemType: argument);
   }
-
-  @override
-  bool operator ==(Object other) {
-    return other is MangaFilterBookmarkedStateProvider &&
-        other.argument == argument;
-  }
-
-  @override
-  int get hashCode {
-    return argument.hashCode;
-  }
-}
-
-String _$mangaFilterBookmarkedStateHash() =>
-    r'011fd1f046520bfaaac91ac514724aa66f9d70c4';
-
-final class MangaFilterBookmarkedStateFamily extends $Family
-    with
-        $ClassFamilyOverride<
-          MangaFilterBookmarkedState,
-          int,
-          int,
-          int,
-          ({List<Manga> mangaList, ItemType itemType, Settings settings})
-        > {
-  MangaFilterBookmarkedStateFamily._()
-    : super(
-        retry: null,
-        name: r'mangaFilterBookmarkedStateProvider',
-        dependencies: null,
-        $allTransitiveDependencies: null,
-        isAutoDispose: true,
-      );
-
-  MangaFilterBookmarkedStateProvider call({
-    required List<Manga> mangaList,
-    required ItemType itemType,
-    required Settings settings,
-  }) => MangaFilterBookmarkedStateProvider._(
-    argument: (mangaList: mangaList, itemType: itemType, settings: settings),
-    from: this,
-  );
-
-  @override
-  String toString() => r'mangaFilterBookmarkedStateProvider';
-}
-
-abstract class _$MangaFilterBookmarkedState extends $Notifier<int> {
-  late final _$args =
-      ref.$arg
-          as ({List<Manga> mangaList, ItemType itemType, Settings settings});
-  List<Manga> get mangaList => _$args.mangaList;
-  ItemType get itemType => _$args.itemType;
-  Settings get settings => _$args.settings;
-
-  int build({
-    required List<Manga> mangaList,
-    required ItemType itemType,
-    required Settings settings,
-  });
-  @$mustCallSuper
-  @override
-  WhenComplete runBuild() {
-    final ref = this.ref as $Ref<int, int>;
-    final element =
-        ref.element
-            as $ClassProviderElement<
-              AnyNotifier<int, int>,
-              int,
-              Object?,
-              Object?
-            >;
-    return element.handleCreate(
-      ref,
-      () => build(
-        mangaList: _$args.mangaList,
-        itemType: _$args.itemType,
-        settings: _$args.settings,
-      ),
-    );
-  }
-}
-
-@ProviderFor(MangaFilterCompletedState)
-final mangaFilterCompletedStateProvider = MangaFilterCompletedStateFamily._();
-
-final class MangaFilterCompletedStateProvider
-    extends $NotifierProvider<MangaFilterCompletedState, int> {
-  MangaFilterCompletedStateProvider._({
-    required MangaFilterCompletedStateFamily super.from,
-    required ({List<Manga> mangaList, ItemType itemType, Settings settings})
-    super.argument,
-  }) : super(
-         retry: null,
-         name: r'mangaFilterCompletedStateProvider',
-         isAutoDispose: true,
-         dependencies: null,
-         $allTransitiveDependencies: null,
-       );
-
-  @override
-  String debugGetCreateSourceHash() => _$mangaFilterCompletedStateHash();
-
-  @override
-  String toString() {
-    return r'mangaFilterCompletedStateProvider'
-        ''
-        '$argument';
-  }
-
-  @$internal
-  @override
-  MangaFilterCompletedState create() => MangaFilterCompletedState();
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(int value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<int>(value),
-    );
-  }
-
-  @override
-  bool operator ==(Object other) {
-    return other is MangaFilterCompletedStateProvider &&
-        other.argument == argument;
-  }
-
-  @override
-  int get hashCode {
-    return argument.hashCode;
-  }
-}
-
-String _$mangaFilterCompletedStateHash() =>
-    r'16c9cd6f339ef41f05f98c60a55415b669375369';
-
-final class MangaFilterCompletedStateFamily extends $Family
-    with
-        $ClassFamilyOverride<
-          MangaFilterCompletedState,
-          int,
-          int,
-          int,
-          ({List<Manga> mangaList, ItemType itemType, Settings settings})
-        > {
-  MangaFilterCompletedStateFamily._()
-    : super(
-        retry: null,
-        name: r'mangaFilterCompletedStateProvider',
-        dependencies: null,
-        $allTransitiveDependencies: null,
-        isAutoDispose: true,
-      );
-
-  MangaFilterCompletedStateProvider call({
-    required List<Manga> mangaList,
-    required ItemType itemType,
-    required Settings settings,
-  }) => MangaFilterCompletedStateProvider._(
-    argument: (mangaList: mangaList, itemType: itemType, settings: settings),
-    from: this,
-  );
-
-  @override
-  String toString() => r'mangaFilterCompletedStateProvider';
-}
-
-abstract class _$MangaFilterCompletedState extends $Notifier<int> {
-  late final _$args =
-      ref.$arg
-          as ({List<Manga> mangaList, ItemType itemType, Settings settings});
-  List<Manga> get mangaList => _$args.mangaList;
-  ItemType get itemType => _$args.itemType;
-  Settings get settings => _$args.settings;
-
-  int build({
-    required List<Manga> mangaList,
-    required ItemType itemType,
-    required Settings settings,
-  });
-  @$mustCallSuper
-  @override
-  WhenComplete runBuild() {
-    final ref = this.ref as $Ref<int, int>;
-    final element =
-        ref.element
-            as $ClassProviderElement<
-              AnyNotifier<int, int>,
-              int,
-              Object?,
-              Object?
-            >;
-    return element.handleCreate(
-      ref,
-      () => build(
-        mangaList: _$args.mangaList,
-        itemType: _$args.itemType,
-        settings: _$args.settings,
-      ),
-    );
-  }
-}
-
-@ProviderFor(MangaFilterTrackingState)
-final mangaFilterTrackingStateProvider = MangaFilterTrackingStateFamily._();
-
-final class MangaFilterTrackingStateProvider
-    extends $NotifierProvider<MangaFilterTrackingState, int> {
-  MangaFilterTrackingStateProvider._({
-    required MangaFilterTrackingStateFamily super.from,
-    required ({List<Manga> mangaList, ItemType itemType, Settings settings})
-    super.argument,
-  }) : super(
-         retry: null,
-         name: r'mangaFilterTrackingStateProvider',
-         isAutoDispose: true,
-         dependencies: null,
-         $allTransitiveDependencies: null,
-       );
-
-  @override
-  String debugGetCreateSourceHash() => _$mangaFilterTrackingStateHash();
-
-  @override
-  String toString() {
-    return r'mangaFilterTrackingStateProvider'
-        ''
-        '$argument';
-  }
-
-  @$internal
-  @override
-  MangaFilterTrackingState create() => MangaFilterTrackingState();
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(int value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<int>(value),
-    );
-  }
-
-  @override
-  bool operator ==(Object other) {
-    return other is MangaFilterTrackingStateProvider &&
-        other.argument == argument;
-  }
-
-  @override
-  int get hashCode {
-    return argument.hashCode;
-  }
-}
-
-String _$mangaFilterTrackingStateHash() =>
-    r'16886316c80561e46c6cd6c34fc7e06d5964623e';
-
-final class MangaFilterTrackingStateFamily extends $Family
-    with
-        $ClassFamilyOverride<
-          MangaFilterTrackingState,
-          int,
-          int,
-          int,
-          ({List<Manga> mangaList, ItemType itemType, Settings settings})
-        > {
-  MangaFilterTrackingStateFamily._()
-    : super(
-        retry: null,
-        name: r'mangaFilterTrackingStateProvider',
-        dependencies: null,
-        $allTransitiveDependencies: null,
-        isAutoDispose: true,
-      );
-
-  MangaFilterTrackingStateProvider call({
-    required List<Manga> mangaList,
-    required ItemType itemType,
-    required Settings settings,
-  }) => MangaFilterTrackingStateProvider._(
-    argument: (mangaList: mangaList, itemType: itemType, settings: settings),
-    from: this,
-  );
-
-  @override
-  String toString() => r'mangaFilterTrackingStateProvider';
-}
-
-abstract class _$MangaFilterTrackingState extends $Notifier<int> {
-  late final _$args =
-      ref.$arg
-          as ({List<Manga> mangaList, ItemType itemType, Settings settings});
-  List<Manga> get mangaList => _$args.mangaList;
-  ItemType get itemType => _$args.itemType;
-  Settings get settings => _$args.settings;
-
-  int build({
-    required List<Manga> mangaList,
-    required ItemType itemType,
-    required Settings settings,
-  });
-  @$mustCallSuper
-  @override
-  WhenComplete runBuild() {
-    final ref = this.ref as $Ref<int, int>;
-    final element =
-        ref.element
-            as $ClassProviderElement<
-              AnyNotifier<int, int>,
-              int,
-              Object?,
-              Object?
-            >;
-    return element.handleCreate(
-      ref,
-      () => build(
-        mangaList: _$args.mangaList,
-        itemType: _$args.itemType,
-        settings: _$args.settings,
-      ),
-    );
-  }
-}
-
-@ProviderFor(MangaFilterSourceState)
-final mangaFilterSourceStateProvider = MangaFilterSourceStateFamily._();
-
-final class MangaFilterSourceStateProvider
-    extends
-        $NotifierProvider<
-          MangaFilterSourceState,
-          (List<String>, List<String>, List<String>)
-        > {
-  MangaFilterSourceStateProvider._({
-    required MangaFilterSourceStateFamily super.from,
-    required ({List<Manga> mangaList, ItemType itemType, Settings settings})
-    super.argument,
-  }) : super(
-         retry: null,
-         name: r'mangaFilterSourceStateProvider',
-         isAutoDispose: true,
-         dependencies: null,
-         $allTransitiveDependencies: null,
-       );
-
-  @override
-  String debugGetCreateSourceHash() => _$mangaFilterSourceStateHash();
-
-  @override
-  String toString() {
-    return r'mangaFilterSourceStateProvider'
-        ''
-        '$argument';
-  }
-
-  @$internal
-  @override
-  MangaFilterSourceState create() => MangaFilterSourceState();
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue((List<String>, List<String>, List<String>) value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride:
-          $SyncValueProvider<(List<String>, List<String>, List<String>)>(value),
-    );
-  }
-
-  @override
-  bool operator ==(Object other) {
-    return other is MangaFilterSourceStateProvider &&
-        other.argument == argument;
-  }
-
-  @override
-  int get hashCode {
-    return argument.hashCode;
-  }
-}
-
-String _$mangaFilterSourceStateHash() =>
-    r'045578db4403b26946889e57243603c9f3196d4f';
-
-final class MangaFilterSourceStateFamily extends $Family
-    with
-        $ClassFamilyOverride<
-          MangaFilterSourceState,
-          (List<String>, List<String>, List<String>),
-          (List<String>, List<String>, List<String>),
-          (List<String>, List<String>, List<String>),
-          ({List<Manga> mangaList, ItemType itemType, Settings settings})
-        > {
-  MangaFilterSourceStateFamily._()
-    : super(
-        retry: null,
-        name: r'mangaFilterSourceStateProvider',
-        dependencies: null,
-        $allTransitiveDependencies: null,
-        isAutoDispose: true,
-      );
-
-  MangaFilterSourceStateProvider call({
-    required List<Manga> mangaList,
-    required ItemType itemType,
-    required Settings settings,
-  }) => MangaFilterSourceStateProvider._(
-    argument: (mangaList: mangaList, itemType: itemType, settings: settings),
-    from: this,
-  );
-
-  @override
-  String toString() => r'mangaFilterSourceStateProvider';
-}
-
-abstract class _$MangaFilterSourceState
-    extends $Notifier<(List<String>, List<String>, List<String>)> {
-  late final _$args =
-      ref.$arg
-          as ({List<Manga> mangaList, ItemType itemType, Settings settings});
-  List<Manga> get mangaList => _$args.mangaList;
-  ItemType get itemType => _$args.itemType;
-  Settings get settings => _$args.settings;
-
-  (List<String>, List<String>, List<String>) build({
-    required List<Manga> mangaList,
-    required ItemType itemType,
-    required Settings settings,
-  });
-  @$mustCallSuper
-  @override
-  WhenComplete runBuild() {
-    final ref =
-        this.ref
-            as $Ref<
-              (List<String>, List<String>, List<String>),
-              (List<String>, List<String>, List<String>)
-            >;
-    final element =
-        ref.element
-            as $ClassProviderElement<
-              AnyNotifier<
-                (List<String>, List<String>, List<String>),
-                (List<String>, List<String>, List<String>)
-              >,
-              (List<String>, List<String>, List<String>),
-              Object?,
-              Object?
-            >;
-    return element.handleCreate(
-      ref,
-      () => build(
-        mangaList: _$args.mangaList,
-        itemType: _$args.itemType,
-        settings: _$args.settings,
-      ),
-    );
-  }
-}
-
-@ProviderFor(MangasFilterResultState)
-final mangasFilterResultStateProvider = MangasFilterResultStateFamily._();
-
-final class MangasFilterResultStateProvider
-    extends $NotifierProvider<MangasFilterResultState, bool> {
-  MangasFilterResultStateProvider._({
-    required MangasFilterResultStateFamily super.from,
-    required ({List<Manga> mangaList, ItemType itemType, Settings settings})
-    super.argument,
-  }) : super(
-         retry: null,
-         name: r'mangasFilterResultStateProvider',
-         isAutoDispose: true,
-         dependencies: null,
-         $allTransitiveDependencies: null,
-       );
-
-  @override
-  String debugGetCreateSourceHash() => _$mangasFilterResultStateHash();
-
-  @override
-  String toString() {
-    return r'mangasFilterResultStateProvider'
-        ''
-        '$argument';
-  }
-
-  @$internal
-  @override
-  MangasFilterResultState create() => MangasFilterResultState();
 
   /// {@macro riverpod.override_with_value}
   Override overrideWithValue(bool value) {
@@ -1111,8 +559,7 @@ final class MangasFilterResultStateProvider
 
   @override
   bool operator ==(Object other) {
-    return other is MangasFilterResultStateProvider &&
-        other.argument == argument;
+    return other is LibraryUnfilteredProvider && other.argument == argument;
   }
 
   @override
@@ -1121,52 +568,121 @@ final class MangasFilterResultStateProvider
   }
 }
 
-String _$mangasFilterResultStateHash() =>
-    r'ad6d3e947f219ad87d0ed126b4b17331295599a5';
+String _$libraryUnfilteredHash() => r'9fc91163e5f2907abb6c5501a765d7223ccc0d36';
 
-final class MangasFilterResultStateFamily extends $Family
-    with
-        $ClassFamilyOverride<
-          MangasFilterResultState,
-          bool,
-          bool,
-          bool,
-          ({List<Manga> mangaList, ItemType itemType, Settings settings})
-        > {
-  MangasFilterResultStateFamily._()
+final class LibraryUnfilteredFamily extends $Family
+    with $FunctionalFamilyOverride<bool, ItemType> {
+  LibraryUnfilteredFamily._()
     : super(
         retry: null,
-        name: r'mangasFilterResultStateProvider',
+        name: r'libraryUnfilteredProvider',
         dependencies: null,
         $allTransitiveDependencies: null,
         isAutoDispose: true,
       );
 
-  MangasFilterResultStateProvider call({
-    required List<Manga> mangaList,
+  LibraryUnfilteredProvider call({required ItemType itemType}) =>
+      LibraryUnfilteredProvider._(argument: itemType, from: this);
+
+  @override
+  String toString() => r'libraryUnfilteredProvider';
+}
+
+@ProviderFor(LibrarySwitchState)
+final librarySwitchStateProvider = LibrarySwitchStateFamily._();
+
+final class LibrarySwitchStateProvider
+    extends $NotifierProvider<LibrarySwitchState, bool> {
+  LibrarySwitchStateProvider._({
+    required LibrarySwitchStateFamily super.from,
+    required ({ItemType itemType, Settings settings, LibrarySwitch which})
+    super.argument,
+  }) : super(
+         retry: null,
+         name: r'librarySwitchStateProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$librarySwitchStateHash();
+
+  @override
+  String toString() {
+    return r'librarySwitchStateProvider'
+        ''
+        '$argument';
+  }
+
+  @$internal
+  @override
+  LibrarySwitchState create() => LibrarySwitchState();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is LibrarySwitchStateProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$librarySwitchStateHash() =>
+    r'14fe19e464e21b0262650daa953f6fb12cf573c2';
+
+final class LibrarySwitchStateFamily extends $Family
+    with
+        $ClassFamilyOverride<
+          LibrarySwitchState,
+          bool,
+          bool,
+          bool,
+          ({ItemType itemType, Settings settings, LibrarySwitch which})
+        > {
+  LibrarySwitchStateFamily._()
+    : super(
+        retry: null,
+        name: r'librarySwitchStateProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  LibrarySwitchStateProvider call({
     required ItemType itemType,
     required Settings settings,
-  }) => MangasFilterResultStateProvider._(
-    argument: (mangaList: mangaList, itemType: itemType, settings: settings),
+    required LibrarySwitch which,
+  }) => LibrarySwitchStateProvider._(
+    argument: (itemType: itemType, settings: settings, which: which),
     from: this,
   );
 
   @override
-  String toString() => r'mangasFilterResultStateProvider';
+  String toString() => r'librarySwitchStateProvider';
 }
 
-abstract class _$MangasFilterResultState extends $Notifier<bool> {
+abstract class _$LibrarySwitchState extends $Notifier<bool> {
   late final _$args =
-      ref.$arg
-          as ({List<Manga> mangaList, ItemType itemType, Settings settings});
-  List<Manga> get mangaList => _$args.mangaList;
+      ref.$arg as ({ItemType itemType, Settings settings, LibrarySwitch which});
   ItemType get itemType => _$args.itemType;
   Settings get settings => _$args.settings;
+  LibrarySwitch get which => _$args.which;
 
   bool build({
-    required List<Manga> mangaList,
     required ItemType itemType,
     required Settings settings,
+    required LibrarySwitch which,
   });
   @$mustCallSuper
   @override
@@ -1183,663 +699,10 @@ abstract class _$MangasFilterResultState extends $Notifier<bool> {
     return element.handleCreate(
       ref,
       () => build(
-        mangaList: _$args.mangaList,
         itemType: _$args.itemType,
         settings: _$args.settings,
+        which: _$args.which,
       ),
-    );
-  }
-}
-
-@ProviderFor(LibraryShowCategoryTabsState)
-final libraryShowCategoryTabsStateProvider =
-    LibraryShowCategoryTabsStateFamily._();
-
-final class LibraryShowCategoryTabsStateProvider
-    extends $NotifierProvider<LibraryShowCategoryTabsState, bool> {
-  LibraryShowCategoryTabsStateProvider._({
-    required LibraryShowCategoryTabsStateFamily super.from,
-    required ({ItemType itemType, Settings settings}) super.argument,
-  }) : super(
-         retry: null,
-         name: r'libraryShowCategoryTabsStateProvider',
-         isAutoDispose: true,
-         dependencies: null,
-         $allTransitiveDependencies: null,
-       );
-
-  @override
-  String debugGetCreateSourceHash() => _$libraryShowCategoryTabsStateHash();
-
-  @override
-  String toString() {
-    return r'libraryShowCategoryTabsStateProvider'
-        ''
-        '$argument';
-  }
-
-  @$internal
-  @override
-  LibraryShowCategoryTabsState create() => LibraryShowCategoryTabsState();
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(bool value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<bool>(value),
-    );
-  }
-
-  @override
-  bool operator ==(Object other) {
-    return other is LibraryShowCategoryTabsStateProvider &&
-        other.argument == argument;
-  }
-
-  @override
-  int get hashCode {
-    return argument.hashCode;
-  }
-}
-
-String _$libraryShowCategoryTabsStateHash() =>
-    r'9dd38f0826f7728db4f8aef1a24f9807d0af65aa';
-
-final class LibraryShowCategoryTabsStateFamily extends $Family
-    with
-        $ClassFamilyOverride<
-          LibraryShowCategoryTabsState,
-          bool,
-          bool,
-          bool,
-          ({ItemType itemType, Settings settings})
-        > {
-  LibraryShowCategoryTabsStateFamily._()
-    : super(
-        retry: null,
-        name: r'libraryShowCategoryTabsStateProvider',
-        dependencies: null,
-        $allTransitiveDependencies: null,
-        isAutoDispose: true,
-      );
-
-  LibraryShowCategoryTabsStateProvider call({
-    required ItemType itemType,
-    required Settings settings,
-  }) => LibraryShowCategoryTabsStateProvider._(
-    argument: (itemType: itemType, settings: settings),
-    from: this,
-  );
-
-  @override
-  String toString() => r'libraryShowCategoryTabsStateProvider';
-}
-
-abstract class _$LibraryShowCategoryTabsState extends $Notifier<bool> {
-  late final _$args = ref.$arg as ({ItemType itemType, Settings settings});
-  ItemType get itemType => _$args.itemType;
-  Settings get settings => _$args.settings;
-
-  bool build({required ItemType itemType, required Settings settings});
-  @$mustCallSuper
-  @override
-  WhenComplete runBuild() {
-    final ref = this.ref as $Ref<bool, bool>;
-    final element =
-        ref.element
-            as $ClassProviderElement<
-              AnyNotifier<bool, bool>,
-              bool,
-              Object?,
-              Object?
-            >;
-    return element.handleCreate(
-      ref,
-      () => build(itemType: _$args.itemType, settings: _$args.settings),
-    );
-  }
-}
-
-@ProviderFor(LibraryDownloadedChaptersState)
-final libraryDownloadedChaptersStateProvider =
-    LibraryDownloadedChaptersStateFamily._();
-
-final class LibraryDownloadedChaptersStateProvider
-    extends $NotifierProvider<LibraryDownloadedChaptersState, bool> {
-  LibraryDownloadedChaptersStateProvider._({
-    required LibraryDownloadedChaptersStateFamily super.from,
-    required ({ItemType itemType, Settings settings}) super.argument,
-  }) : super(
-         retry: null,
-         name: r'libraryDownloadedChaptersStateProvider',
-         isAutoDispose: true,
-         dependencies: null,
-         $allTransitiveDependencies: null,
-       );
-
-  @override
-  String debugGetCreateSourceHash() => _$libraryDownloadedChaptersStateHash();
-
-  @override
-  String toString() {
-    return r'libraryDownloadedChaptersStateProvider'
-        ''
-        '$argument';
-  }
-
-  @$internal
-  @override
-  LibraryDownloadedChaptersState create() => LibraryDownloadedChaptersState();
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(bool value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<bool>(value),
-    );
-  }
-
-  @override
-  bool operator ==(Object other) {
-    return other is LibraryDownloadedChaptersStateProvider &&
-        other.argument == argument;
-  }
-
-  @override
-  int get hashCode {
-    return argument.hashCode;
-  }
-}
-
-String _$libraryDownloadedChaptersStateHash() =>
-    r'c58036a1f9c8efedb90766f3fc8a573741586578';
-
-final class LibraryDownloadedChaptersStateFamily extends $Family
-    with
-        $ClassFamilyOverride<
-          LibraryDownloadedChaptersState,
-          bool,
-          bool,
-          bool,
-          ({ItemType itemType, Settings settings})
-        > {
-  LibraryDownloadedChaptersStateFamily._()
-    : super(
-        retry: null,
-        name: r'libraryDownloadedChaptersStateProvider',
-        dependencies: null,
-        $allTransitiveDependencies: null,
-        isAutoDispose: true,
-      );
-
-  LibraryDownloadedChaptersStateProvider call({
-    required ItemType itemType,
-    required Settings settings,
-  }) => LibraryDownloadedChaptersStateProvider._(
-    argument: (itemType: itemType, settings: settings),
-    from: this,
-  );
-
-  @override
-  String toString() => r'libraryDownloadedChaptersStateProvider';
-}
-
-abstract class _$LibraryDownloadedChaptersState extends $Notifier<bool> {
-  late final _$args = ref.$arg as ({ItemType itemType, Settings settings});
-  ItemType get itemType => _$args.itemType;
-  Settings get settings => _$args.settings;
-
-  bool build({required ItemType itemType, required Settings settings});
-  @$mustCallSuper
-  @override
-  WhenComplete runBuild() {
-    final ref = this.ref as $Ref<bool, bool>;
-    final element =
-        ref.element
-            as $ClassProviderElement<
-              AnyNotifier<bool, bool>,
-              bool,
-              Object?,
-              Object?
-            >;
-    return element.handleCreate(
-      ref,
-      () => build(itemType: _$args.itemType, settings: _$args.settings),
-    );
-  }
-}
-
-@ProviderFor(LibraryLanguageState)
-final libraryLanguageStateProvider = LibraryLanguageStateFamily._();
-
-final class LibraryLanguageStateProvider
-    extends $NotifierProvider<LibraryLanguageState, bool> {
-  LibraryLanguageStateProvider._({
-    required LibraryLanguageStateFamily super.from,
-    required ({ItemType itemType, Settings settings}) super.argument,
-  }) : super(
-         retry: null,
-         name: r'libraryLanguageStateProvider',
-         isAutoDispose: true,
-         dependencies: null,
-         $allTransitiveDependencies: null,
-       );
-
-  @override
-  String debugGetCreateSourceHash() => _$libraryLanguageStateHash();
-
-  @override
-  String toString() {
-    return r'libraryLanguageStateProvider'
-        ''
-        '$argument';
-  }
-
-  @$internal
-  @override
-  LibraryLanguageState create() => LibraryLanguageState();
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(bool value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<bool>(value),
-    );
-  }
-
-  @override
-  bool operator ==(Object other) {
-    return other is LibraryLanguageStateProvider && other.argument == argument;
-  }
-
-  @override
-  int get hashCode {
-    return argument.hashCode;
-  }
-}
-
-String _$libraryLanguageStateHash() =>
-    r'629f7e7cb623327dfd86303001fce5470c9f6ddf';
-
-final class LibraryLanguageStateFamily extends $Family
-    with
-        $ClassFamilyOverride<
-          LibraryLanguageState,
-          bool,
-          bool,
-          bool,
-          ({ItemType itemType, Settings settings})
-        > {
-  LibraryLanguageStateFamily._()
-    : super(
-        retry: null,
-        name: r'libraryLanguageStateProvider',
-        dependencies: null,
-        $allTransitiveDependencies: null,
-        isAutoDispose: true,
-      );
-
-  LibraryLanguageStateProvider call({
-    required ItemType itemType,
-    required Settings settings,
-  }) => LibraryLanguageStateProvider._(
-    argument: (itemType: itemType, settings: settings),
-    from: this,
-  );
-
-  @override
-  String toString() => r'libraryLanguageStateProvider';
-}
-
-abstract class _$LibraryLanguageState extends $Notifier<bool> {
-  late final _$args = ref.$arg as ({ItemType itemType, Settings settings});
-  ItemType get itemType => _$args.itemType;
-  Settings get settings => _$args.settings;
-
-  bool build({required ItemType itemType, required Settings settings});
-  @$mustCallSuper
-  @override
-  WhenComplete runBuild() {
-    final ref = this.ref as $Ref<bool, bool>;
-    final element =
-        ref.element
-            as $ClassProviderElement<
-              AnyNotifier<bool, bool>,
-              bool,
-              Object?,
-              Object?
-            >;
-    return element.handleCreate(
-      ref,
-      () => build(itemType: _$args.itemType, settings: _$args.settings),
-    );
-  }
-}
-
-@ProviderFor(LibraryLocalSourceState)
-final libraryLocalSourceStateProvider = LibraryLocalSourceStateFamily._();
-
-final class LibraryLocalSourceStateProvider
-    extends $NotifierProvider<LibraryLocalSourceState, bool> {
-  LibraryLocalSourceStateProvider._({
-    required LibraryLocalSourceStateFamily super.from,
-    required ({ItemType itemType, Settings settings}) super.argument,
-  }) : super(
-         retry: null,
-         name: r'libraryLocalSourceStateProvider',
-         isAutoDispose: true,
-         dependencies: null,
-         $allTransitiveDependencies: null,
-       );
-
-  @override
-  String debugGetCreateSourceHash() => _$libraryLocalSourceStateHash();
-
-  @override
-  String toString() {
-    return r'libraryLocalSourceStateProvider'
-        ''
-        '$argument';
-  }
-
-  @$internal
-  @override
-  LibraryLocalSourceState create() => LibraryLocalSourceState();
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(bool value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<bool>(value),
-    );
-  }
-
-  @override
-  bool operator ==(Object other) {
-    return other is LibraryLocalSourceStateProvider &&
-        other.argument == argument;
-  }
-
-  @override
-  int get hashCode {
-    return argument.hashCode;
-  }
-}
-
-String _$libraryLocalSourceStateHash() =>
-    r'971613def73be4d0109a8e5d3f856a07b0dc5c2d';
-
-final class LibraryLocalSourceStateFamily extends $Family
-    with
-        $ClassFamilyOverride<
-          LibraryLocalSourceState,
-          bool,
-          bool,
-          bool,
-          ({ItemType itemType, Settings settings})
-        > {
-  LibraryLocalSourceStateFamily._()
-    : super(
-        retry: null,
-        name: r'libraryLocalSourceStateProvider',
-        dependencies: null,
-        $allTransitiveDependencies: null,
-        isAutoDispose: true,
-      );
-
-  LibraryLocalSourceStateProvider call({
-    required ItemType itemType,
-    required Settings settings,
-  }) => LibraryLocalSourceStateProvider._(
-    argument: (itemType: itemType, settings: settings),
-    from: this,
-  );
-
-  @override
-  String toString() => r'libraryLocalSourceStateProvider';
-}
-
-abstract class _$LibraryLocalSourceState extends $Notifier<bool> {
-  late final _$args = ref.$arg as ({ItemType itemType, Settings settings});
-  ItemType get itemType => _$args.itemType;
-  Settings get settings => _$args.settings;
-
-  bool build({required ItemType itemType, required Settings settings});
-  @$mustCallSuper
-  @override
-  WhenComplete runBuild() {
-    final ref = this.ref as $Ref<bool, bool>;
-    final element =
-        ref.element
-            as $ClassProviderElement<
-              AnyNotifier<bool, bool>,
-              bool,
-              Object?,
-              Object?
-            >;
-    return element.handleCreate(
-      ref,
-      () => build(itemType: _$args.itemType, settings: _$args.settings),
-    );
-  }
-}
-
-@ProviderFor(LibraryShowNumbersOfItemsState)
-final libraryShowNumbersOfItemsStateProvider =
-    LibraryShowNumbersOfItemsStateFamily._();
-
-final class LibraryShowNumbersOfItemsStateProvider
-    extends $NotifierProvider<LibraryShowNumbersOfItemsState, bool> {
-  LibraryShowNumbersOfItemsStateProvider._({
-    required LibraryShowNumbersOfItemsStateFamily super.from,
-    required ({ItemType itemType, Settings settings}) super.argument,
-  }) : super(
-         retry: null,
-         name: r'libraryShowNumbersOfItemsStateProvider',
-         isAutoDispose: true,
-         dependencies: null,
-         $allTransitiveDependencies: null,
-       );
-
-  @override
-  String debugGetCreateSourceHash() => _$libraryShowNumbersOfItemsStateHash();
-
-  @override
-  String toString() {
-    return r'libraryShowNumbersOfItemsStateProvider'
-        ''
-        '$argument';
-  }
-
-  @$internal
-  @override
-  LibraryShowNumbersOfItemsState create() => LibraryShowNumbersOfItemsState();
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(bool value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<bool>(value),
-    );
-  }
-
-  @override
-  bool operator ==(Object other) {
-    return other is LibraryShowNumbersOfItemsStateProvider &&
-        other.argument == argument;
-  }
-
-  @override
-  int get hashCode {
-    return argument.hashCode;
-  }
-}
-
-String _$libraryShowNumbersOfItemsStateHash() =>
-    r'9cbe0d59f776e530ef64b40a6e8bd288b67843d2';
-
-final class LibraryShowNumbersOfItemsStateFamily extends $Family
-    with
-        $ClassFamilyOverride<
-          LibraryShowNumbersOfItemsState,
-          bool,
-          bool,
-          bool,
-          ({ItemType itemType, Settings settings})
-        > {
-  LibraryShowNumbersOfItemsStateFamily._()
-    : super(
-        retry: null,
-        name: r'libraryShowNumbersOfItemsStateProvider',
-        dependencies: null,
-        $allTransitiveDependencies: null,
-        isAutoDispose: true,
-      );
-
-  LibraryShowNumbersOfItemsStateProvider call({
-    required ItemType itemType,
-    required Settings settings,
-  }) => LibraryShowNumbersOfItemsStateProvider._(
-    argument: (itemType: itemType, settings: settings),
-    from: this,
-  );
-
-  @override
-  String toString() => r'libraryShowNumbersOfItemsStateProvider';
-}
-
-abstract class _$LibraryShowNumbersOfItemsState extends $Notifier<bool> {
-  late final _$args = ref.$arg as ({ItemType itemType, Settings settings});
-  ItemType get itemType => _$args.itemType;
-  Settings get settings => _$args.settings;
-
-  bool build({required ItemType itemType, required Settings settings});
-  @$mustCallSuper
-  @override
-  WhenComplete runBuild() {
-    final ref = this.ref as $Ref<bool, bool>;
-    final element =
-        ref.element
-            as $ClassProviderElement<
-              AnyNotifier<bool, bool>,
-              bool,
-              Object?,
-              Object?
-            >;
-    return element.handleCreate(
-      ref,
-      () => build(itemType: _$args.itemType, settings: _$args.settings),
-    );
-  }
-}
-
-@ProviderFor(LibraryShowContinueReadingButtonState)
-final libraryShowContinueReadingButtonStateProvider =
-    LibraryShowContinueReadingButtonStateFamily._();
-
-final class LibraryShowContinueReadingButtonStateProvider
-    extends $NotifierProvider<LibraryShowContinueReadingButtonState, bool> {
-  LibraryShowContinueReadingButtonStateProvider._({
-    required LibraryShowContinueReadingButtonStateFamily super.from,
-    required ({ItemType itemType, Settings settings}) super.argument,
-  }) : super(
-         retry: null,
-         name: r'libraryShowContinueReadingButtonStateProvider',
-         isAutoDispose: true,
-         dependencies: null,
-         $allTransitiveDependencies: null,
-       );
-
-  @override
-  String debugGetCreateSourceHash() =>
-      _$libraryShowContinueReadingButtonStateHash();
-
-  @override
-  String toString() {
-    return r'libraryShowContinueReadingButtonStateProvider'
-        ''
-        '$argument';
-  }
-
-  @$internal
-  @override
-  LibraryShowContinueReadingButtonState create() =>
-      LibraryShowContinueReadingButtonState();
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(bool value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<bool>(value),
-    );
-  }
-
-  @override
-  bool operator ==(Object other) {
-    return other is LibraryShowContinueReadingButtonStateProvider &&
-        other.argument == argument;
-  }
-
-  @override
-  int get hashCode {
-    return argument.hashCode;
-  }
-}
-
-String _$libraryShowContinueReadingButtonStateHash() =>
-    r'55bbf3262837651eafc7a34cbaa4f1c24e587c82';
-
-final class LibraryShowContinueReadingButtonStateFamily extends $Family
-    with
-        $ClassFamilyOverride<
-          LibraryShowContinueReadingButtonState,
-          bool,
-          bool,
-          bool,
-          ({ItemType itemType, Settings settings})
-        > {
-  LibraryShowContinueReadingButtonStateFamily._()
-    : super(
-        retry: null,
-        name: r'libraryShowContinueReadingButtonStateProvider',
-        dependencies: null,
-        $allTransitiveDependencies: null,
-        isAutoDispose: true,
-      );
-
-  LibraryShowContinueReadingButtonStateProvider call({
-    required ItemType itemType,
-    required Settings settings,
-  }) => LibraryShowContinueReadingButtonStateProvider._(
-    argument: (itemType: itemType, settings: settings),
-    from: this,
-  );
-
-  @override
-  String toString() => r'libraryShowContinueReadingButtonStateProvider';
-}
-
-abstract class _$LibraryShowContinueReadingButtonState extends $Notifier<bool> {
-  late final _$args = ref.$arg as ({ItemType itemType, Settings settings});
-  ItemType get itemType => _$args.itemType;
-  Settings get settings => _$args.settings;
-
-  bool build({required ItemType itemType, required Settings settings});
-  @$mustCallSuper
-  @override
-  WhenComplete runBuild() {
-    final ref = this.ref as $Ref<bool, bool>;
-    final element =
-        ref.element
-            as $ClassProviderElement<
-              AnyNotifier<bool, bool>,
-              bool,
-              Object?,
-              Object?
-            >;
-    return element.handleCreate(
-      ref,
-      () => build(itemType: _$args.itemType, settings: _$args.settings),
     );
   }
 }
@@ -1894,7 +757,7 @@ final class SortLibraryMangaStateProvider
 }
 
 String _$sortLibraryMangaStateHash() =>
-    r'abf901ae0407fc8fd5ef02ae05587a443e46be8a';
+    r'3f9ad71c0f673156484e1c8afdea9654d275ace6';
 
 final class SortLibraryMangaStateFamily extends $Family
     with
@@ -2003,112 +866,5 @@ abstract class _$MangasListState extends $Notifier<Set<int>> {
               Object?
             >;
     return element.handleCreate(ref, build);
-  }
-}
-
-@ProviderFor(MangasSetIsReadState)
-final mangasSetIsReadStateProvider = MangasSetIsReadStateFamily._();
-
-final class MangasSetIsReadStateProvider
-    extends $NotifierProvider<MangasSetIsReadState, void> {
-  MangasSetIsReadStateProvider._({
-    required MangasSetIsReadStateFamily super.from,
-    required ({Set<int> mangaIds, bool markAsRead}) super.argument,
-  }) : super(
-         retry: null,
-         name: r'mangasSetIsReadStateProvider',
-         isAutoDispose: true,
-         dependencies: null,
-         $allTransitiveDependencies: null,
-       );
-
-  @override
-  String debugGetCreateSourceHash() => _$mangasSetIsReadStateHash();
-
-  @override
-  String toString() {
-    return r'mangasSetIsReadStateProvider'
-        ''
-        '$argument';
-  }
-
-  @$internal
-  @override
-  MangasSetIsReadState create() => MangasSetIsReadState();
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(void value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<void>(value),
-    );
-  }
-
-  @override
-  bool operator ==(Object other) {
-    return other is MangasSetIsReadStateProvider && other.argument == argument;
-  }
-
-  @override
-  int get hashCode {
-    return argument.hashCode;
-  }
-}
-
-String _$mangasSetIsReadStateHash() =>
-    r'06defa0ca5ca63076c1e92d143bcbab0848558c0';
-
-final class MangasSetIsReadStateFamily extends $Family
-    with
-        $ClassFamilyOverride<
-          MangasSetIsReadState,
-          void,
-          void,
-          void,
-          ({Set<int> mangaIds, bool markAsRead})
-        > {
-  MangasSetIsReadStateFamily._()
-    : super(
-        retry: null,
-        name: r'mangasSetIsReadStateProvider',
-        dependencies: null,
-        $allTransitiveDependencies: null,
-        isAutoDispose: true,
-      );
-
-  MangasSetIsReadStateProvider call({
-    required Set<int> mangaIds,
-    required bool markAsRead,
-  }) => MangasSetIsReadStateProvider._(
-    argument: (mangaIds: mangaIds, markAsRead: markAsRead),
-    from: this,
-  );
-
-  @override
-  String toString() => r'mangasSetIsReadStateProvider';
-}
-
-abstract class _$MangasSetIsReadState extends $Notifier<void> {
-  late final _$args = ref.$arg as ({Set<int> mangaIds, bool markAsRead});
-  Set<int> get mangaIds => _$args.mangaIds;
-  bool get markAsRead => _$args.markAsRead;
-
-  void build({required Set<int> mangaIds, required bool markAsRead});
-  @$mustCallSuper
-  @override
-  WhenComplete runBuild() {
-    final ref = this.ref as $Ref<void, void>;
-    final element =
-        ref.element
-            as $ClassProviderElement<
-              AnyNotifier<void, void>,
-              void,
-              Object?,
-              Object?
-            >;
-    return element.handleCreate(
-      ref,
-      () => build(mangaIds: _$args.mangaIds, markAsRead: _$args.markAsRead),
-    );
   }
 }

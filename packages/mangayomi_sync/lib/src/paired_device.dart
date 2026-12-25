@@ -31,3 +31,24 @@ class PairedDevice {
     if (lastSyncAt != null) 'lastSyncAt': lastSyncAt,
   };
 }
+
+/// The most bytes of a device name a host takes.
+const maxDeviceNameBytes = 200;
+
+/// [name] as a host takes it: trimmed, and cut to [maxDeviceNameBytes] of
+/// UTF-8 between characters. Null when nothing is left.
+String? fitDeviceName(String name) {
+  final runes = name.trim().runes.toList();
+  final fitted = StringBuffer();
+  var bytes = 0;
+  for (final rune in runes) {
+    final size = rune < 0x80
+        ? 1
+        : (rune < 0x800 ? 2 : (rune < 0x10000 ? 3 : 4));
+    if (bytes + size > maxDeviceNameBytes) break;
+    bytes += size;
+    fitted.writeCharCode(rune);
+  }
+  final result = fitted.toString().trim();
+  return result.isEmpty ? null : result;
+}

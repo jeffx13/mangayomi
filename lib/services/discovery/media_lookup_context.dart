@@ -5,11 +5,7 @@ enum MediaKind { unknown, anime, movie, show }
 
 enum DiscoveryCatalog { anilist, trakt, automatic }
 
-/// The stable metadata needed to look up recommendations and watch order.
-///
-/// This deliberately copies values out of [Manga] and [Track]. It does not
-/// retain either Isar object, so it remains safe to pass between screens and
-/// asynchronous discovery requests.
+/// Copies out of [Manga] and [Track], so no Isar object is held across awaits.
 final class MediaLookupContext {
   const MediaLookupContext({
     required this.title,
@@ -68,7 +64,7 @@ final class MediaLookupContext {
                     _chapterKind(sourceName, chapterName) ??
                     MediaKind.unknown),
       catalog: catalog,
-      anilistId: anilistTrack?.mediaId,
+      anilistId: anilistTrack?.mediaId ?? manga.idsOnTrackers[2],
       tmdbId: sourceIdentity?.id,
       traktId: traktIdentity?.id,
     );

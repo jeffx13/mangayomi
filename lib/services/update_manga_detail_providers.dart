@@ -1,19 +1,31 @@
+import 'package:collection/collection.dart';
+import 'package:mangayomi/services/trackers/source_links.dart';
+import 'package:mangayomi/eval/model/m_chapter.dart';
+import 'package:mangayomi/utils/chapter_order.dart';
 import 'package:mangayomi/utils/chapter_recognition.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/update.dart';
 import 'package:mangayomi/models/manga.dart';
+import 'package:mangayomi/models/tracker_ids.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/repositories/update_repository.dart';
 import 'package:mangayomi/services/chapter_cache.dart';
 import 'package:mangayomi/services/downloaded_chapter.dart';
 import 'package:mangayomi/services/get_detail.dart';
+import 'package:mangayomi/services/releases/awaited_release.dart';
+import 'package:mangayomi/services/releases/release_history.dart';
+import 'package:mangayomi/services/releases/release_outlook.dart';
+import 'package:mangayomi/services/update_errors_provider.dart';
+import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 import 'package:mangayomi/utils/extensions/string_extensions.dart';
-import 'package:mangayomi/utils/fetch_interval.dart';
 import 'package:mangayomi/utils/utils.dart';
 import 'package:mangayomi/utils/error_toast.dart';
+import 'package:mangayomi/utils/log/logger.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:mangayomi/services/download_manager/download_gate.dart';
+import 'package:mangayomi/services/http/site_checks.dart';
+import 'package:mangayomi/services/source_failure.dart';
 part 'update_manga_detail_providers.g.dart';
 
 @riverpod
@@ -23,6 +35,9 @@ Future<dynamic> updateMangaDetail(
   required bool isInit,
   bool showToast = true,
 }) async {
+  // Taken before the first await: this provider may be disposed by the end.
+  final updateErrors = ref.read(updateErrorsProvider.notifier);
+  final container = ref.container;
   try {
     final initialManga = mangaRepository.findById(mangaId!);
     if (initialManga == null) return;
@@ -31,7 +46,7 @@ Future<dynamic> updateMangaDetail(
     manga.chapters.loadSync();
 
     if ((manga.isLocalArchive ?? false) ||
-        (manga.chapters.isNotEmpty && isInit)) {
+        (manga.chapters.isNotEmpty && !manga.neverLoaded && isInit)) {
       return;
     }
     final source = getSource(
@@ -63,9 +78,9 @@ Future<dynamic> updateMangaDetail(
     final now = DateTime.now().millisecondsSinceEpoch;
 
     manga
-      ..imageUrl = imgUrl == null
-          ? null
-          : imgUrl.startsWith('http')
+      ..imageUrl = (imgUrl ?? '').isEmpty
+          ? imgUrl
+          : imgUrl!.startsWith('http')
           ? imgUrl
           : '${source.baseUrl ?? ''}/${imgUrl.getUrlWithoutDomain}'
       ..name = getManga.name.trimmedOrDefault(manga.name)
@@ -85,12 +100,14 @@ Future<dynamic> updateMangaDetail(
       ..updatedAt = now;
 
     final chaps = getManga.chapters;
+    final nextUpdate = statedNextUpdate(getManga);
 
     final metadata = manga;
     final aliases = <int, Chapter>{};
+    final dropped = <int, int?>{};
+    void announce() => chapterRepository.afterConsolidation(aliases, dropped);
     await mangaRepository.writeTransactionAsync(() async {
-      // Reading, another refresh, or source migration may have changed the
-      // stored objects while the network request was in flight.
+      // Reading, a refresh or a migration may have changed them meanwhile.
       final current = await mangaRepository.findByIdAsync(mangaId);
       if (current == null ||
           current.link != requestedLink ||
@@ -100,6 +117,7 @@ Future<dynamic> updateMangaDetail(
           current.itemType != requestedItemType) {
         return;
       }
+      final neverLoaded = current.neverLoaded;
       final originalChapters = await chapterRepository.getAllByMangaIds([
         mangaId,
       ]);
@@ -111,10 +129,11 @@ Future<dynamic> updateMangaDetail(
         resolveDirectories: downloadedMangaDirectories,
       );
       aliases.addAll(consolidated.canonicalById);
+      dropped.addAll(consolidated.removedClientIds);
+      final syncedBefore = _synced(current);
       current
         ..imageUrl = metadata.imageUrl
-        // Storage paths include the work/chapter labels. Metadata changes must
-        // not strand completed archives or partial download folders.
+        // Storage paths carry these labels: renaming would strand downloads.
         ..name = consolidated.storageIds.isNotEmpty
             ? current.name
             : metadata.name
@@ -126,107 +145,72 @@ Future<dynamic> updateMangaDetail(
         ..link = metadata.link
         ..itemType = metadata.itemType
         ..lastUpdate = now
-        ..updatedAt = now;
+        ..nextUpdate = nextUpdate ?? stillStated(current.nextUpdate)
+        ..trackerIds = withSourceIds(current.trackerIds, getManga.trackerIds);
+      if (_synced(current) != syncedBefore) current.updatedAt = now;
       manga = current;
       final savedMangaId = await mangaRepository.putAsync(manga);
 
       if (chaps == null || chaps.isEmpty) return;
 
       final existingChapters = consolidated.chapters;
-      final recognition = ChapterRecognition();
-
-      // Season and episode together, never the episode alone. The episode
-      // alone makes season 2 episode 1 the same chapter as season 1 episode 1,
-      // so whichever arrives second is dropped before it reaches the library
-      // and a two season show displays one season.
-      //
-      // Not parseChapterNumber either: that truncates, so 12, 12.1 and 12.5
-      // all answer 12 and two of the three are dropped the same way.
-      String? identityOf(Chapter c, {bool withScanlator = true}) {
-        if (c.name == null) return null;
-        return recognition.chapterIdentityKey(
-          manga.name ?? '',
-          c.name!,
-          withScanlator ? (c.scanlator ?? '') : null,
-        );
-      }
+      bool namesTrailer(String? name, String? badge) =>
+          manga.itemType == ItemType.anime &&
+          ChapterRecognition.namesTrailer(
+            manga.name ?? '',
+            name ?? '',
+            badge ?? '',
+          );
+      final trailers = {
+        for (final c in existingChapters)
+          if (namesTrailer(c.name, c.scanlator)) c,
+      };
+      // A first load's chapters have no added day, nor a place in Updates.
+      final firstLoad = neverLoaded || existingChapters.isEmpty;
+      final title = manga.name ?? '';
 
       final existingByUrl = <String, Chapter>{};
-      final existingByComposite = <String, Chapter>{};
       for (final c in originalChapters) {
-        final candidate = consolidated.canonicalById[c.id] ?? c;
-        final u = c.url?.trim();
-        final urlKey = (u == null || u.isEmpty) ? null : u.getUrlWithoutDomain;
-        final compositeKey = identityOf(c);
-
-        final prior =
-            (urlKey != null ? existingByUrl[urlKey] : null) ??
-            (compositeKey != null ? existingByComposite[compositeKey] : null);
-        if (prior == null) {
-          if (urlKey != null) existingByUrl[urlKey] = candidate;
-          if (compositeKey != null) {
-            existingByComposite[compositeKey] = candidate;
-          }
-        } else {
-          final priorHasState =
-              (prior.isRead ?? false) || (prior.lastPageRead ?? '').isNotEmpty;
-          final keep = priorHasState ? prior : candidate;
-          if (urlKey != null) existingByUrl[urlKey] = keep;
-          if (compositeKey != null) existingByComposite[compositeKey] = keep;
-        }
-      }
-
-      // Keyed without the scanlator: the same episode from a different group
-      // is still that episode, so read state carries. Keyed with the season
-      // for the same reason as above.
-      final readByEpisode = <String, bool>{};
-      for (final c in existingChapters) {
-        final key = identityOf(c, withScanlator: false);
-        if (key != null) {
-          readByEpisode[key] =
-              (readByEpisode[key] ?? false) || (c.isRead ?? false);
-        }
-      }
-
-      final newChapters = <Chapter>[];
-      final seenKeys = <String>{};
-      final chaptersToUpdate = <Chapter>[];
-
-      for (final chap in chaps) {
-        final url = chap.url?.trim();
-        if (url == null || url.isEmpty) continue;
-        final key = url.getUrlWithoutDomain;
-
-        final compositeKey = chap.name == null
-            ? null
-            : recognition.chapterIdentityKey(
-                manga.name!,
-                chap.name!,
-                chap.scanlator ?? '',
-              );
-        final episodeKey = chap.name == null
-            ? null
-            : recognition.chapterIdentityKey(manga.name!, chap.name!);
-
-        if (!seenKeys.add(key)) continue;
-        if (compositeKey != null && !seenKeys.add('c:$compositeKey')) {
+        final key = _urlKey(c.url);
+        if (key == null) continue;
+        final prior = existingByUrl[key];
+        if (prior != null &&
+            ((prior.isRead ?? false) ||
+                (prior.lastPageRead ?? '').isNotEmpty)) {
           continue;
         }
+        existingByUrl[key] = consolidated.canonicalById[c.id] ?? c;
+      }
 
-        final existing =
-            existingByUrl[key] ??
-            (compositeKey != null ? existingByComposite[compositeKey] : null);
+      final listed = _withoutRepeats(title, chaps);
+      final stored = _storedRows(
+        title,
+        listed,
+        existingByUrl,
+        existingChapters,
+      );
+      final alreadyRead = _readElsewhere(title, [
+        for (final c in existingChapters)
+          if (!trailers.contains(c)) c,
+      ]);
 
+      final rows = <Chapter>[];
+      final newChapters = <Chapter>[];
+      // Trailers whose address now holds the episode.
+      final cameOut = <Chapter>[];
+      // Those the source lists again, as they were.
+      final known = <Chapter, Object>{};
+      for (final (i, chap) in listed.indexed) {
+        final url = chap.url!.trim();
+        final existing = stored[i];
+        final isTrailer = namesTrailer(chap.name, chap.scanlator);
         if (existing == null) {
-          final alreadyRead =
-              episodeKey != null && (readByEpisode[episodeKey] ?? false);
-
           final newChapter = Chapter(
-            name: chap.name!,
+            name: chap.name ?? '',
             url: url,
-            dateUpload: chap.dateUpload == null
+            dateUpload: (chap.dateUpload ?? '').isEmpty && !firstLoad
                 ? now.toString()
-                : chap.dateUpload.toString(),
+                : chap.dateUpload ?? '',
             scanlator: chap.scanlator ?? '',
             mangaId: savedMangaId,
             updatedAt: now,
@@ -235,45 +219,85 @@ Future<dynamic> updateMangaDetail(
             description: chap.description,
             downloadSize: chap.downloadSize,
             duration: chap.duration,
+            number: chap.number,
+            isExtra: (chap.extra ?? false) || isTrailer,
+            isTrailer: isTrailer,
+            isRead: isTrailer,
           )..manga.value = manga;
 
-          if (alreadyRead) {
-            newChapter.isRead = alreadyRead;
+          if (!isTrailer && alreadyRead(chap)) {
+            newChapter.isRead = true;
             newChapter.lastPageRead = "1";
           }
 
-          existingByUrl[key] = newChapter;
-          if (compositeKey != null) {
-            existingByComposite[compositeKey] = newChapter;
-          }
-
+          rows.add(newChapter);
           newChapters.add(newChapter);
         } else {
           final active =
               consolidated.activeIds.contains(existing.id) ||
               isDownloadScheduled(existing.id);
-          final stored =
-              consolidated.storageIds.contains(existing.id) || active;
+          final kept = consolidated.storageIds.contains(existing.id) || active;
           if (!active && existing.url != url) {
             ChapterCache().remove(existing);
           }
+          final syncedBefore = _syncedChapter(existing);
+          known[existing] = _fromSource(existing);
           existing
-            ..name = stored ? existing.name : chap.name
+            ..name = kept ? existing.name : chap.name
             ..url = active ? existing.url : url
-            ..scanlator = stored ? existing.scanlator : chap.scanlator
-            ..updatedAt = now
+            ..scanlator = kept ? existing.scanlator : chap.scanlator
             ..isFiller = chap.isFiller
             ..thumbnailUrl = chap.thumbnailUrl
             ..description = chap.description
             ..downloadSize = chap.downloadSize
-            ..duration = chap.duration;
-          chaptersToUpdate.add(existing);
+            // What the player measured, in milliseconds, stays.
+            ..duration = int.tryParse(existing.duration ?? '') == null
+                ? chap.duration ?? existing.duration
+                : existing.duration
+            ..dateUpload = dateToKeep(existing.dateUpload, chap.dateUpload, now)
+            ..number = chap.number
+            ..isExtra = (chap.extra ?? false) || isTrailer
+            ..isTrailer = isTrailer;
+          if (isTrailer) {
+            existing.isRead = true;
+          } else if (trailers.contains(existing)) {
+            // As marked unread by hand, or a sync would keep the trailer's mark.
+            existing
+              ..isRead = false
+              ..lastPageRead = '1'
+              ..dateUpload = (chap.dateUpload ?? '').isEmpty
+                  ? '$now'
+                  : chap.dateUpload;
+            cameOut.add(existing);
+          }
+          if (_syncedChapter(existing) != syncedBefore) {
+            existing.updatedAt = now;
+          }
+          rows.add(existing);
         }
       }
-
-      if (chaptersToUpdate.isNotEmpty) {
-        await chapterRepository.putAllAsync(chaptersToUpdate);
+      final oldestFirst = setPlaces(title, rows);
+      final over = _overTrailers(title, rows, trailers)
+        ..removeWhere(
+          (c) =>
+              consolidated.storageIds.contains(c.id) ||
+              consolidated.activeIds.contains(c.id) ||
+              isDownloadScheduled(c.id),
+        );
+      if (over.isNotEmpty) {
+        newChapters.removeWhere(over.contains);
+        known.removeWhere((chapter, _) => over.contains(chapter));
+        final stored = existingChapters.where(over.contains);
+        dropped.addAll({for (final c in stored) c.id!: c.clientId});
+        await chapterRepository.removeAllAsync([for (final c in stored) c.id!]);
       }
+
+      // Most titles come back as they were, some with thousands of chapters.
+      final changed = [
+        for (final MapEntry(key: chapter, value: before) in known.entries)
+          if (_fromSource(chapter) != before) chapter,
+      ];
+      if (changed.isNotEmpty) await chapterRepository.putAllAsync(changed);
       if (consolidated.updates.isNotEmpty) {
         for (final update in consolidated.updates) {
           update.chapterName = update.chapter.value?.name;
@@ -282,9 +306,9 @@ Future<dynamic> updateMangaDetail(
       }
 
       if (newChapters.isNotEmpty) {
-        final hasExisting = existingChapters.isNotEmpty;
-
-        final orderedNew = newChapters.reversed.toList();
+        final orderedNew = oldestFirst
+            ? newChapters
+            : newChapters.reversed.toList();
 
         for (final chap in orderedNew) {
           chap.manga.value = manga;
@@ -294,45 +318,234 @@ Future<dynamic> updateMangaDetail(
         for (final chap in orderedNew) {
           await chap.manga.save();
         }
-
-        final updatesToInsert = <Update>[];
-        for (final chap in orderedNew) {
-          if (hasExisting && !(chap.isRead ?? false)) {
-            updatesToInsert.add(
+      }
+      final updates = [
+        if (!firstLoad)
+          for (final chap in [
+            ...oldestFirst ? newChapters : newChapters.reversed,
+            ...cameOut,
+          ])
+            if (!(chap.isRead ?? false))
               Update(
                 mangaId: savedMangaId,
                 chapterName: chap.name,
                 date: now.toString(),
                 updatedAt: now,
               )..chapter.value = chap,
-            );
-          }
-        }
-
-        if (updatesToInsert.isNotEmpty) {
-          await updateRepository.putAllAsync(updatesToInsert);
-          for (final upd in updatesToInsert) {
-            await upd.chapter.save();
-          }
+      ];
+      if (updates.isNotEmpty) {
+        await updateRepository.putAllAsync(updates);
+        for (final update in updates) {
+          await update.chapter.save();
         }
       }
-
-      final allChapters = newChapters.isEmpty
-          ? existingChapters
-          : [...existingChapters, ...newChapters];
-      if (allChapters.isNotEmpty) {
-        final interval = FetchInterval.calculateInterval(allChapters);
-        manga
-          ..id = savedMangaId
-          ..smartUpdateDays = interval;
-        await mangaRepository.putAsync(manga);
-      }
-    }, afterCommit: () => chapterRepository.publishAliases(aliases));
+    }, afterCommit: announce);
+    await linkBySourceIds([manga]);
+    updateErrors.remove(mangaId);
   } catch (e, s) {
-    if (showToast) {
-      toastError(e, stack: s, source: 'updateMangaDetail');
+    if (!showToast) rethrow;
+    if (checkOf(e) case final check?) {
+      final again = updateMangaDetailProvider(mangaId: mangaId, isInit: isInit);
+      siteChecks.waitFor(check, () {
+        container
+          ..invalidate(again)
+          ..read(again.future).ignore();
+      }, who: mangaId);
     } else {
-      rethrow;
+      toastError(e, stack: s, source: 'updateMangaDetail');
     }
   }
 }
+
+const _loadedAtOnce = 2;
+final _added = <int>[];
+var _loaders = 0;
+
+/// Quietly: where it fails, the title's page asks again.
+Future<void> loadAddedTitle(ProviderContainer container, int mangaId) async {
+  _added.add(mangaId);
+  if (_loaders >= _loadedAtOnce) return;
+  _loaders++;
+  while (_added.isNotEmpty) {
+    final provider = updateMangaDetailProvider(
+      mangaId: _added.removeAt(0),
+      isInit: true,
+      showToast: false,
+    );
+    final loading = container.listen(provider.future, (_, _) {});
+    try {
+      await loading.read();
+    } catch (error, stack) {
+      recordError(
+        error,
+        stack: stack,
+        source: 'updateMangaDetail',
+        level: LogLevel.warning,
+      );
+    } finally {
+      loading.close();
+    }
+  }
+  _loaders--;
+}
+
+String? _urlKey(String? url) {
+  final trimmed = url?.trim() ?? '';
+  return trimmed.isEmpty ? null : trimmed.getUrlWithoutDomain;
+}
+
+/// The number alone tells nothing: "Side Story 1" is not "Chapter 1".
+List<MChapter> _withoutRepeats(String title, List<MChapter> chapters) {
+  final recognition = ChapterRecognition();
+  final seen = <String>{};
+  return chapters.where((c) {
+    final url = _urlKey(c.url);
+    if (url == null || !seen.add(url)) return false;
+    // The source's own number is a position in its list, not an identity.
+    if (c.number != null) return true;
+    final same = recognition.sameChapterKey(title, c.name ?? '', c.scanlator);
+    return same == null || seen.add('c:$same');
+  }).toList();
+}
+
+/// The trailers of [rows], as the source lists them, whose episode or a later
+/// one is there, and those of [stored] that it no longer lists.
+Set<Chapter> _overTrailers(
+  String title,
+  List<Chapter> rows,
+  Set<Chapter> stored,
+) {
+  final listed = {
+    for (final c in rows)
+      if (c.isTrailer ?? false) c,
+  };
+  final over = stored.difference(rows.toSet());
+  if (listed.isEmpty) return over;
+  final recognition = ChapterRecognition();
+  final episodes = [
+    for (final c in rows)
+      if (!(c.isExtra ?? false)) c,
+  ];
+  final newest = episodes.map((c) => c.place!).maxOrNull ?? -1;
+  final numbers = {
+    for (final c in episodes) recognition.seasonAndNumberOf(title, c),
+  };
+  bool isHere((int, double?) episode) =>
+      episode.$2 != null && numbers.contains(episode);
+  return over..addAll([
+    for (final c in listed)
+      if (c.place! < newest || isHere(recognition.seasonAndNumberOf(title, c)))
+        c,
+  ]);
+}
+
+/// By season: episode 1 of season 2 is not that of season 1.
+bool Function(MChapter) _readElsewhere(String title, List<Chapter> stored) {
+  final recognition = ChapterRecognition();
+  String? episode(String? name, double? number) =>
+      number != null ? null : recognition.chapterIdentityKey(title, name ?? '');
+  late final read = stored
+      .where((c) => c.isRead ?? false)
+      .groupListsBy((c) => episode(c.name, c.number));
+  return (chapter) {
+    final copies = switch (episode(chapter.name, chapter.number)) {
+      null => null,
+      final key => read[key],
+    };
+    final name = ChapterRecognition.plainName(chapter.name ?? '');
+    return copies?.any(
+          (c) =>
+              (c.scanlator ?? '') != (chapter.scanlator ?? '') ||
+              ChapterRecognition.plainName(c.name ?? '') == name,
+        ) ??
+        false;
+  };
+}
+
+/// By address, else name, else number; never a choice between two, which could
+/// hand one chapter's progress to another.
+List<Chapter?> _storedRows(
+  String title,
+  List<MChapter> listed,
+  Map<String, Chapter> byUrl,
+  List<Chapter> stored,
+) {
+  final recognition = ChapterRecognition();
+  String? byName(String name, String scanlator) =>
+      recognition.sameChapterKey(title, name, scanlator) ??
+      '$scanlator::${ChapterRecognition.plainName(name)}';
+  String? byNumber(String name, String scanlator) =>
+      recognition.chapterIdentityKey(title, name, scanlator);
+
+  final claimed = <int?>{};
+  final rows = [
+    for (final c in listed)
+      if (byUrl[_urlKey(c.url)] case final row? when claimed.add(row.id))
+        row
+      else
+        null,
+  ];
+  if (!rows.contains(null)) return rows;
+  final urls = {for (final c in listed) _urlKey(c.url)};
+  final gone = [
+    for (final c in stored)
+      if (!urls.contains(_urlKey(c.url))) c,
+  ];
+  for (final keyOf in [byName, byNumber]) {
+    final left = gone
+        .where((c) => !claimed.contains(c.id))
+        .groupListsBy((c) => keyOf(c.name ?? '', c.scanlator ?? ''));
+    final open =
+        [
+          for (final (i, row) in rows.indexed)
+            if (row == null) i,
+        ].groupListsBy(
+          (i) => keyOf(listed[i].name ?? '', listed[i].scanlator ?? ''),
+        );
+    for (final MapEntry(:key, value: places) in open.entries) {
+      if (key == null || places.length > 1) continue;
+      if (left[key] case [final row]) {
+        rows[places.single] = row;
+        claimed.add(row.id);
+      }
+    }
+  }
+  return rows;
+}
+
+// A newer timestamp would carry this device's marks over newer ones elsewhere,
+// so what a site rewords at every visit doesn't count.
+
+Object _synced(Manga m) => (
+  Uri.tryParse(m.imageUrl ?? '')?.path ?? m.imageUrl,
+  m.name,
+  m.author,
+  m.artist,
+  m.status,
+  m.description,
+  m.link,
+  m.itemType,
+  m.genre?.join('\n'),
+  m.trackerIds,
+);
+
+Object _syncedChapter(Chapter c) => (
+  c.name,
+  c.url,
+  c.scanlator,
+  c.isFiller,
+  c.description,
+  c.duration,
+  c.isRead,
+);
+
+Object _fromSource(Chapter c) => (
+  _syncedChapter(c),
+  c.thumbnailUrl,
+  c.downloadSize,
+  c.dateUpload,
+  c.number,
+  c.isExtra,
+  c.isTrailer,
+  c.place,
+);

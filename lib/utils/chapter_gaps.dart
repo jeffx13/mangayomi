@@ -11,11 +11,7 @@ extension ChapterNumberRangeCount on List<ChapterNumberRange> {
       fold(0, (count, range) => count + range.last - range.first + 1);
 }
 
-/// The whole numbers absent between the lowest and the highest of
-/// [numbers], as runs: 1, 2, 4, 7 gives 3 and 5–6.
-///
-/// A decimal extra (12.5) counts for its whole chapter, as it is not part
-/// of the main numbering, and negative numbers are left out.
+/// Whole numbers, as runs: 1, 2, 4, 7 gives 3 and 5-6. A 12.5 counts as 12.
 List<ChapterNumberRange> missingNumberRanges(Iterable<double> numbers) {
   final present =
       numbers.where((n) => n >= 0).map((n) => n.floor()).toSet().toList()
@@ -30,24 +26,40 @@ List<ChapterNumberRange> missingNumberRanges(Iterable<double> numbers) {
 }
 
 /// The chapter numbers of [chapters] that [ChapterRecognition] can read,
-/// season set aside.
+/// ignoring the season. An air date in a name (`20261029期`) doesn't count.
 Iterable<double> recognizedChapterNumbers(
   String mangaTitle,
   Iterable<Chapter> chapters,
 ) {
   final recognition = ChapterRecognition();
   return chapters
-      .map((c) => recognition.rawSeasonAndNumber(mangaTitle, c.name ?? '').$2)
-      .whereType<double>();
+      .map((c) => recognition.seasonAndNumberOf(mangaTitle, c).$2)
+      .whereType<double>()
+      .where((n) => n < ChapterRecognition.largestChapterNumber);
 }
 
-/// The chapter numbers skipped going from [from] to [to] that no chapter of
-/// [chapters] carries: none when [to] does not come after [from], when
-/// either has no number, or when they are in different seasons, whose
-/// numbering starts over.
-///
-/// A number some chapter does carry is not missing, only left out by the
-/// reader's filters, so it is not counted.
+/// Season by season, as each numbers from the start.
+List<ChapterNumberRange> missingChapterNumberRanges(
+  String mangaTitle,
+  Iterable<Chapter> chapters,
+) {
+  final recognition = ChapterRecognition();
+  final bySeason = <int, List<double>>{};
+  for (final chapter in chapters) {
+    final (season, number) = recognition.seasonAndNumberOf(mangaTitle, chapter);
+    if (number == null || number >= ChapterRecognition.largestChapterNumber) {
+      continue;
+    }
+    (bySeason[season] ??= []).add(number);
+  }
+  return [
+    for (final season in bySeason.keys.toList()..sort())
+      ...missingNumberRanges(bySeason[season]!),
+  ];
+}
+
+/// None across seasons or without numbers; a number some chapter carries is
+/// only filtered out, not missing.
 List<ChapterNumberRange> missingNumbersBetween(
   String mangaTitle,
   Chapter from,
@@ -55,15 +67,11 @@ List<ChapterNumberRange> missingNumbersBetween(
   Iterable<Chapter> chapters,
 ) {
   final recognition = ChapterRecognition();
-  final (fromSeason, a) = recognition.rawSeasonAndNumber(
-    mangaTitle,
-    from.name ?? '',
-  );
-  final (toSeason, b) = recognition.rawSeasonAndNumber(
-    mangaTitle,
-    to.name ?? '',
-  );
+  final (fromSeason, a) = recognition.seasonAndNumberOf(mangaTitle, from);
+  final (toSeason, b) = recognition.seasonAndNumberOf(mangaTitle, to);
+  const largest = ChapterRecognition.largestChapterNumber;
   if (a == null || b == null || a < 0 || b < 0) return const [];
+  if (a >= largest || b >= largest) return const [];
   if (fromSeason != toSeason) return const [];
   final low = a.floor();
   final high = b.floor();

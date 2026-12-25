@@ -6,26 +6,26 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/modules/library/providers/library_state_provider.dart';
+import 'package:mangayomi/modules/library/providers/tri_state_filter.dart';
 import 'package:mangayomi/modules/main_view/providers/tv_mode_provider.dart';
 import 'package:mangayomi/modules/library/providers/library_source_badge_provider.dart';
-import 'package:mangayomi/modules/manga/detail/widgets/chapter_filter_list_tile_widget.dart';
-import 'package:mangayomi/modules/manga/detail/widgets/chapter_sort_list_tile_widget.dart';
-import 'package:mangayomi/modules/widgets/custom_draggable_tabbar.dart';
+import 'package:mangayomi/modules/title/widgets/chapter_filter_list_tile_widget.dart';
+import 'package:mangayomi/modules/title/widgets/chapter_sort_list_tile_widget.dart';
+import 'package:mangayomi/modules/widgets/tabbed_sheet.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 
-/// Shows the library filter/sort/display settings sheet. [entries] is the
-/// whole library of [itemType], before any filter: its extensions are the
-/// ones offered, and its filters are the ones the library screen applies.
+/// [entries] is unfiltered: its extensions are the ones offered.
 void showLibrarySettingsSheet({
   required BuildContext context,
-  required TickerProvider vsync,
   required Settings settings,
   required ItemType itemType,
   required List<Manga> entries,
 }) {
   final l10n = l10nLocalizations(context)!;
-  customDraggableTabBar(
+  showTabbedSheet(
+    context,
+    of: SheetOf.library,
     tabs: [
       Tab(text: l10n.filter),
       Tab(text: l10n.sort),
@@ -36,12 +36,8 @@ void showLibrarySettingsSheet({
       _SortTab(itemType: itemType, settings: settings),
       _DisplayTab(itemType: itemType, settings: settings),
     ],
-    context: context,
-    vsync: vsync,
   );
 }
-
-// ─── Filter Tab ───────────────────────────────────────────────────────────────
 
 class _FilterTab extends ConsumerWidget {
   final ItemType itemType;
@@ -57,182 +53,64 @@ class _FilterTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = l10nLocalizations(context)!;
-    final sources = ref.watch(
-      mangaFilterSourceStateProvider(
-        mangaList: entries,
-        itemType: itemType,
-        settings: settings,
-      ),
-    );
-    final sourceFilterTitle =
-        "${l10n.filter} "
-        "${switch (itemType) {
-          ItemType.manga => l10n.manga_extensions,
-          ItemType.anime => l10n.anime_extensions,
-          _ => l10n.novel_extensions,
-        }}";
+    final available = librarySources(entries);
+    final picked = ref
+        .watch(libraryPickedSourcesStateProvider(itemType: itemType))
+        .where(available.contains)
+        .toList();
     return Column(
       children: [
-        ListTileChapterFilter(
-          label: l10n.downloaded,
-          type: ref.watch(
-            mangaFilterDownloadedStateProvider(
-              itemType: itemType,
-              mangaList: entries,
-              settings: settings,
+        for (final filter in LibraryFilter.values)
+          ListTileChapterFilter(
+            label: switch (filter) {
+              LibraryFilter.downloaded => l10n.downloaded,
+              LibraryFilter.unread =>
+                itemType != ItemType.anime ? l10n.unread : l10n.unwatched,
+              LibraryFilter.started => l10n.started,
+              LibraryFilter.bookmarked => l10n.bookmarked,
+              LibraryFilter.completed => l10n.completed,
+              LibraryFilter.tracking => l10n.tracked,
+            },
+            type: ref.watch(
+              libraryFilterStateProvider(itemType: itemType, filter: filter),
             ),
-          ),
-          onTap: () {
-            ref
+            onTap: () => ref
                 .read(
-                  mangaFilterDownloadedStateProvider(
+                  libraryFilterStateProvider(
                     itemType: itemType,
-                    mangaList: entries,
-                    settings: settings,
+                    filter: filter,
                   ).notifier,
                 )
-                .update();
-          },
-        ),
-        ListTileChapterFilter(
-          label: itemType != ItemType.anime ? l10n.unread : l10n.unwatched,
-          type: ref.watch(
-            mangaFilterUnreadStateProvider(
-              itemType: itemType,
-              mangaList: entries,
-              settings: settings,
-            ),
+                .cycle(),
           ),
-          onTap: () {
-            ref
-                .read(
-                  mangaFilterUnreadStateProvider(
-                    itemType: itemType,
-                    mangaList: entries,
-                    settings: settings,
-                  ).notifier,
-                )
-                .update();
-          },
-        ),
-        ListTileChapterFilter(
-          label: l10n.started,
-          type: ref.watch(
-            mangaFilterStartedStateProvider(
-              itemType: itemType,
-              mangaList: entries,
-              settings: settings,
-            ),
-          ),
-          onTap: () {
-            ref
-                .read(
-                  mangaFilterStartedStateProvider(
-                    itemType: itemType,
-                    mangaList: entries,
-                    settings: settings,
-                  ).notifier,
-                )
-                .update();
-          },
-        ),
-        ListTileChapterFilter(
-          label: l10n.bookmarked,
-          type: ref.watch(
-            mangaFilterBookmarkedStateProvider(
-              itemType: itemType,
-              mangaList: entries,
-              settings: settings,
-            ),
-          ),
-          onTap: () {
-            ref
-                .read(
-                  mangaFilterBookmarkedStateProvider(
-                    itemType: itemType,
-                    mangaList: entries,
-                    settings: settings,
-                  ).notifier,
-                )
-                .update();
-          },
-        ),
-        ListTileChapterFilter(
-          label: l10n.completed,
-          type: ref.watch(
-            mangaFilterCompletedStateProvider(
-              itemType: itemType,
-              mangaList: entries,
-              settings: settings,
-            ),
-          ),
-          onTap: () {
-            ref
-                .read(
-                  mangaFilterCompletedStateProvider(
-                    itemType: itemType,
-                    mangaList: entries,
-                    settings: settings,
-                  ).notifier,
-                )
-                .update();
-          },
-        ),
-        ListTileChapterFilter(
-          label: l10n.tracked,
-          type: ref.watch(
-            mangaFilterTrackingStateProvider(
-              itemType: itemType,
-              mangaList: entries,
-              settings: settings,
-            ),
-          ),
-          onTap: () {
-            ref
-                .read(
-                  mangaFilterTrackingStateProvider(
-                    itemType: itemType,
-                    mangaList: entries,
-                    settings: settings,
-                  ).notifier,
-                )
-                .update();
-          },
-        ),
-        // Also with a single extension left while one is picked: the
-        // filter must stay there to be lifted.
-        if (sources.$1.length > 1 || sources.$2.isNotEmpty)
+        // While one is picked, the filter must stay to be lifted.
+        if (available.length > 1 || picked.isNotEmpty)
           ShioriSettingRow(
             icon: Symbols.filter_list_rounded,
-            title: sourceFilterTitle,
+            title: l10n.extensions,
             // The ones shown; all of them when none is ticked.
-            subtitle: sources.$2.isEmpty ? null : sources.$2.join(', '),
+            subtitle: picked.isEmpty ? null : picked.join(', '),
             onTap: () async {
-              final picked = await showShioriMultiChoice<String>(
+              final chosen = await showShioriMultiChoice<String>(
                 context,
-                title: sourceFilterTitle,
+                title: l10n.extensions,
                 confirmLabel: l10n.filter,
-                selected: sources.$2.toSet(),
-                options: [for (final s in sources.$1) ShioriChoice(s, s)],
+                selected: picked.toSet(),
+                options: [for (final s in available) ShioriChoice(s, s)],
               );
-              if (picked == null) return;
+              if (chosen == null) return;
               ref
                   .read(
-                    mangaFilterSourceStateProvider(
-                      mangaList: entries,
-                      itemType: itemType,
-                      settings: settings,
-                    ).notifier,
+                    libraryPickedSourcesStateProvider(itemType: itemType)
+                        .notifier,
                   )
-                  .set(picked.toList());
+                  .set(chosen.toList());
             },
           ),
       ],
     );
   }
 }
-
-// ─── Sort Tab ─────────────────────────────────────────────────────────────────
 
 class _SortTab extends ConsumerWidget {
   final ItemType itemType;
@@ -258,7 +136,8 @@ class _SortTab extends ConsumerWidget {
         for (var i = 0; i < 7; i++)
           ListTileChapterSort(
             label: _getSortNameByIndex(i, context, itemType),
-            reverse: reverse,
+            // The row's `reverse` is ascending, the library's is descending.
+            reverse: !reverse,
             onTap: () {
               ref
                   .read(
@@ -289,8 +168,6 @@ String _getSortNameByIndex(int index, BuildContext context, ItemType itemType) {
   };
 }
 
-// ─── Display Tab ──────────────────────────────────────────────────────────────
-
 class _DisplayTab extends ConsumerWidget {
   final ItemType itemType;
   final Settings settings;
@@ -309,43 +186,26 @@ class _DisplayTab extends ConsumerWidget {
         settings: settings,
       ).notifier,
     );
-    final showCategoryTabs = ref.watch(
-      libraryShowCategoryTabsStateProvider(
+    Widget toggle(String label, LibrarySwitch which) {
+      final provider = librarySwitchStateProvider(
         itemType: itemType,
         settings: settings,
-      ),
-    );
-    final continueReaderBtn = ref.watch(
-      libraryShowContinueReadingButtonStateProvider(
-        itemType: itemType,
-        settings: settings,
-      ),
-    );
-    final showNumbersOfItems = ref.watch(
-      libraryShowNumbersOfItemsStateProvider(
-        itemType: itemType,
-        settings: settings,
-      ),
-    );
-    final downloadedChapter = ref.watch(
-      libraryDownloadedChaptersStateProvider(
-        itemType: itemType,
-        settings: settings,
-      ),
-    );
-    final language = ref.watch(
-      libraryLanguageStateProvider(itemType: itemType, settings: settings),
-    );
-    final localSource = ref.watch(
-      libraryLocalSourceStateProvider(itemType: itemType, settings: settings),
-    );
+        which: which,
+      );
+      final on = ref.watch(provider);
+      return ListTileChapterFilter(
+        label: label,
+        type: on ? 1 : 0,
+        onTap: () => ref.read(provider.notifier).set(!on),
+      );
+    }
+
     final sourceBadge = ref.watch(librarySourceBadgeProvider);
     return SingleChildScrollView(
       physics: const NeverScrollableScrollPhysics(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Display mode
           _SectionLabel(l10n.display_mode),
           Padding(
             padding: const EdgeInsets.symmetric(
@@ -366,45 +226,20 @@ class _DisplayTab extends ConsumerWidget {
             ),
           ),
 
-          // Grid size
           _GridSizeSlider(itemType: itemType),
 
-          // Badges section
           _SectionLabel(l10n.badges),
           Padding(
             padding: const EdgeInsets.only(top: ShioriSpace.s4),
             child: Column(
               children: [
-                ListTileChapterFilter(
-                  label: itemType != ItemType.anime
+                toggle(
+                  itemType != ItemType.anime
                       ? l10n.downloaded_chapters
                       : l10n.downloaded_episodes,
-                  type: downloadedChapter ? 1 : 0,
-                  onTap: () {
-                    ref
-                        .read(
-                          libraryDownloadedChaptersStateProvider(
-                            itemType: itemType,
-                            settings: settings,
-                          ).notifier,
-                        )
-                        .set(!downloadedChapter);
-                  },
+                  LibrarySwitch.downloadedBadge,
                 ),
-                ListTileChapterFilter(
-                  label: l10n.language,
-                  type: language ? 1 : 0,
-                  onTap: () {
-                    ref
-                        .read(
-                          libraryLanguageStateProvider(
-                            itemType: itemType,
-                            settings: settings,
-                          ).notifier,
-                        )
-                        .set(!language);
-                  },
-                ),
+                toggle(l10n.language, LibrarySwitch.languageBadge),
                 ListTileChapterFilter(
                   label: l10n.source,
                   type: sourceBadge ? 1 : 0,
@@ -414,73 +249,26 @@ class _DisplayTab extends ConsumerWidget {
                         .set(!sourceBadge);
                   },
                 ),
-                ListTileChapterFilter(
-                  label: l10n.local_source,
-                  type: localSource ? 1 : 0,
-                  onTap: () {
-                    ref
-                        .read(
-                          libraryLocalSourceStateProvider(
-                            itemType: itemType,
-                            settings: settings,
-                          ).notifier,
-                        )
-                        .set(!localSource);
-                  },
-                ),
-                ListTileChapterFilter(
-                  label: itemType != ItemType.anime
+                toggle(l10n.own_files, LibrarySwitch.ownFilesBadge),
+                toggle(
+                  itemType != ItemType.anime
                       ? l10n.show_continue_reading_buttons
                       : l10n.show_continue_watching_buttons,
-                  type: continueReaderBtn ? 1 : 0,
-                  onTap: () {
-                    ref
-                        .read(
-                          libraryShowContinueReadingButtonStateProvider(
-                            itemType: itemType,
-                            settings: settings,
-                          ).notifier,
-                        )
-                        .set(!continueReaderBtn);
-                  },
+                  LibrarySwitch.continueButton,
                 ),
               ],
             ),
           ),
 
-          // Tabs section
           _SectionLabel(l10n.tabs),
           Padding(
             padding: const EdgeInsets.only(top: ShioriSpace.s4),
             child: Column(
               children: [
-                ListTileChapterFilter(
-                  label: l10n.show_category_tabs,
-                  type: showCategoryTabs ? 1 : 0,
-                  onTap: () {
-                    ref
-                        .read(
-                          libraryShowCategoryTabsStateProvider(
-                            itemType: itemType,
-                            settings: settings,
-                          ).notifier,
-                        )
-                        .set(!showCategoryTabs);
-                  },
-                ),
-                ListTileChapterFilter(
-                  label: l10n.show_numbers_of_items,
-                  type: showNumbersOfItems ? 1 : 0,
-                  onTap: () {
-                    ref
-                        .read(
-                          libraryShowNumbersOfItemsStateProvider(
-                            itemType: itemType,
-                            settings: settings,
-                          ).notifier,
-                        )
-                        .set(!showNumbersOfItems);
-                  },
+                toggle(l10n.show_category_tabs, LibrarySwitch.categoryTabs),
+                toggle(
+                  l10n.show_numbers_of_items,
+                  LibrarySwitch.numbersOfItems,
                 ),
                 Consumer(
                   builder: (context, ref, _) {
@@ -510,7 +298,7 @@ class _DisplayTab extends ConsumerWidget {
             ),
           ),
 
-          // TV home section - only the anime home has these rows.
+          // Only the TV's anime home has these rows.
           if (isTv && itemType == ItemType.anime) ...[
             _SectionLabel(context.l10n.tv_home_rows),
             Padding(
@@ -534,8 +322,6 @@ class _DisplayTab extends ConsumerWidget {
   }
 }
 
-/// A section's title in the sheet: the group label, where a settings group
-/// puts it.
 class _SectionLabel extends StatelessWidget {
   const _SectionLabel(this.title);
 
@@ -552,8 +338,6 @@ class _SectionLabel extends StatelessWidget {
     child: ShioriGroupLabel(title),
   );
 }
-
-// ─── Grid Size Slider ─────────────────────────────────────────────────────────
 
 class _GridSizeSlider extends ConsumerWidget {
   final ItemType itemType;

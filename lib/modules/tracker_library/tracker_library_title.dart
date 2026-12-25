@@ -1,15 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mangayomi/modules/more/settings/track/providers/track_providers.dart';
+import 'package:mangayomi/providers/track_providers.dart';
 import 'package:mangayomi/modules/widgets/tracker_account_avatar.dart';
 import 'package:shiori/shiori.dart';
 
-/// The app bar title for a tracker's library: the service and item type, with
-/// the account underneath it.
-///
-/// Watches the preference rather than reading it once, so signing out drops
-/// the account from the title instead of leaving a stale name above an empty
-/// list.
+/// Watched, so signing out drops the account from the title.
 class TrackerLibraryTitle extends ConsumerWidget {
   const TrackerLibraryTitle({
     super.key,

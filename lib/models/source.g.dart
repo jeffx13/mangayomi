@@ -59,82 +59,81 @@ const SourceSchema = CollectionSchema(
       type: IsarType.bool,
     ),
     r'isLocal': PropertySchema(id: 13, name: r'isLocal', type: IsarType.bool),
-    r'isManga': PropertySchema(id: 14, name: r'isManga', type: IsarType.bool),
-    r'isNsfw': PropertySchema(id: 15, name: r'isNsfw', type: IsarType.bool),
+    r'isNsfw': PropertySchema(id: 14, name: r'isNsfw', type: IsarType.bool),
     r'isObsolete': PropertySchema(
-      id: 16,
+      id: 15,
       name: r'isObsolete',
       type: IsarType.bool,
     ),
-    r'isPinned': PropertySchema(id: 17, name: r'isPinned', type: IsarType.bool),
+    r'isPinned': PropertySchema(id: 16, name: r'isPinned', type: IsarType.bool),
     r'isTorrent': PropertySchema(
-      id: 18,
+      id: 17,
       name: r'isTorrent',
       type: IsarType.bool,
     ),
     r'itemType': PropertySchema(
-      id: 19,
+      id: 18,
       name: r'itemType',
       type: IsarType.byte,
       enumMap: _SourceitemTypeEnumValueMap,
     ),
-    r'lang': PropertySchema(id: 20, name: r'lang', type: IsarType.string),
-    r'lastUsed': PropertySchema(id: 21, name: r'lastUsed', type: IsarType.bool),
-    r'name': PropertySchema(id: 22, name: r'name', type: IsarType.string),
-    r'notes': PropertySchema(id: 23, name: r'notes', type: IsarType.string),
+    r'lang': PropertySchema(id: 19, name: r'lang', type: IsarType.string),
+    r'lastUsed': PropertySchema(id: 20, name: r'lastUsed', type: IsarType.bool),
+    r'name': PropertySchema(id: 21, name: r'name', type: IsarType.string),
+    r'notes': PropertySchema(id: 22, name: r'notes', type: IsarType.string),
     r'preferenceList': PropertySchema(
-      id: 24,
+      id: 23,
       name: r'preferenceList',
       type: IsarType.string,
     ),
     r'repo': PropertySchema(
-      id: 25,
+      id: 24,
       name: r'repo',
       type: IsarType.object,
 
       target: r'Repo',
     ),
     r'sourceCode': PropertySchema(
-      id: 26,
+      id: 25,
       name: r'sourceCode',
       type: IsarType.string,
     ),
     r'sourceCodeLanguage': PropertySchema(
-      id: 27,
+      id: 26,
       name: r'sourceCodeLanguage',
       type: IsarType.byte,
       enumMap: _SourcesourceCodeLanguageEnumValueMap,
     ),
     r'sourceCodeUrl': PropertySchema(
-      id: 28,
+      id: 27,
       name: r'sourceCodeUrl',
       type: IsarType.string,
     ),
     r'supportLatest': PropertySchema(
-      id: 29,
+      id: 28,
       name: r'supportLatest',
       type: IsarType.bool,
     ),
     r'typeSource': PropertySchema(
-      id: 30,
+      id: 29,
       name: r'typeSource',
       type: IsarType.string,
     ),
     r'updateRepo': PropertySchema(
-      id: 31,
+      id: 30,
       name: r'updateRepo',
       type: IsarType.object,
 
       target: r'Repo',
     ),
     r'updatedAt': PropertySchema(
-      id: 32,
+      id: 31,
       name: r'updatedAt',
       type: IsarType.long,
     ),
-    r'version': PropertySchema(id: 33, name: r'version', type: IsarType.string),
+    r'version': PropertySchema(id: 32, name: r'version', type: IsarType.string),
     r'versionLast': PropertySchema(
-      id: 34,
+      id: 33,
       name: r'versionLast',
       type: IsarType.string,
     ),
@@ -351,37 +350,36 @@ void _sourceSerialize(
   writer.writeBool(offsets[11], object.isAdded);
   writer.writeBool(offsets[12], object.isFullData);
   writer.writeBool(offsets[13], object.isLocal);
-  writer.writeBool(offsets[14], object.isManga);
-  writer.writeBool(offsets[15], object.isNsfw);
-  writer.writeBool(offsets[16], object.isObsolete);
-  writer.writeBool(offsets[17], object.isPinned);
-  writer.writeBool(offsets[18], object.isTorrent);
-  writer.writeByte(offsets[19], object.itemType.index);
-  writer.writeString(offsets[20], object.lang);
-  writer.writeBool(offsets[21], object.lastUsed);
-  writer.writeString(offsets[22], object.name);
-  writer.writeString(offsets[23], object.notes);
-  writer.writeString(offsets[24], object.preferenceList);
+  writer.writeBool(offsets[14], object.isNsfw);
+  writer.writeBool(offsets[15], object.isObsolete);
+  writer.writeBool(offsets[16], object.isPinned);
+  writer.writeBool(offsets[17], object.isTorrent);
+  writer.writeByte(offsets[18], object.itemType.index);
+  writer.writeString(offsets[19], object.lang);
+  writer.writeBool(offsets[20], object.lastUsed);
+  writer.writeString(offsets[21], object.name);
+  writer.writeString(offsets[22], object.notes);
+  writer.writeString(offsets[23], object.preferenceList);
   writer.writeObject<Repo>(
-    offsets[25],
+    offsets[24],
     allOffsets,
     RepoSchema.serialize,
     object.repo,
   );
-  writer.writeString(offsets[26], object.sourceCode);
-  writer.writeByte(offsets[27], object.sourceCodeLanguage.index);
-  writer.writeString(offsets[28], object.sourceCodeUrl);
-  writer.writeBool(offsets[29], object.supportLatest);
-  writer.writeString(offsets[30], object.typeSource);
+  writer.writeString(offsets[25], object.sourceCode);
+  writer.writeByte(offsets[26], object.sourceCodeLanguage.index);
+  writer.writeString(offsets[27], object.sourceCodeUrl);
+  writer.writeBool(offsets[28], object.supportLatest);
+  writer.writeString(offsets[29], object.typeSource);
   writer.writeObject<Repo>(
-    offsets[31],
+    offsets[30],
     allOffsets,
     RepoSchema.serialize,
     object.updateRepo,
   );
-  writer.writeLong(offsets[32], object.updatedAt);
-  writer.writeString(offsets[33], object.version);
-  writer.writeString(offsets[34], object.versionLast);
+  writer.writeLong(offsets[31], object.updatedAt);
+  writer.writeString(offsets[32], object.version);
+  writer.writeString(offsets[33], object.versionLast);
 }
 
 Source _sourceDeserialize(
@@ -406,38 +404,37 @@ Source _sourceDeserialize(
     isAdded: reader.readBoolOrNull(offsets[11]),
     isFullData: reader.readBoolOrNull(offsets[12]),
     isLocal: reader.readBoolOrNull(offsets[13]),
-    isManga: reader.readBoolOrNull(offsets[14]),
-    isNsfw: reader.readBoolOrNull(offsets[15]),
-    isObsolete: reader.readBoolOrNull(offsets[16]),
-    isPinned: reader.readBoolOrNull(offsets[17]),
+    isNsfw: reader.readBoolOrNull(offsets[14]),
+    isObsolete: reader.readBoolOrNull(offsets[15]),
+    isPinned: reader.readBoolOrNull(offsets[16]),
     itemType:
-        _SourceitemTypeValueEnumMap[reader.readByteOrNull(offsets[19])] ??
+        _SourceitemTypeValueEnumMap[reader.readByteOrNull(offsets[18])] ??
         ItemType.manga,
-    lang: reader.readStringOrNull(offsets[20]),
-    lastUsed: reader.readBoolOrNull(offsets[21]),
-    name: reader.readStringOrNull(offsets[22]),
-    notes: reader.readStringOrNull(offsets[23]),
-    preferenceList: reader.readStringOrNull(offsets[24]),
+    lang: reader.readStringOrNull(offsets[19]),
+    lastUsed: reader.readBoolOrNull(offsets[20]),
+    name: reader.readStringOrNull(offsets[21]),
+    notes: reader.readStringOrNull(offsets[22]),
+    preferenceList: reader.readStringOrNull(offsets[23]),
     repo: reader.readObjectOrNull<Repo>(
-      offsets[25],
+      offsets[24],
       RepoSchema.deserialize,
       allOffsets,
     ),
-    sourceCode: reader.readStringOrNull(offsets[26]),
-    sourceCodeUrl: reader.readStringOrNull(offsets[28]),
-    supportLatest: reader.readBoolOrNull(offsets[29]),
-    typeSource: reader.readStringOrNull(offsets[30]),
-    updatedAt: reader.readLongOrNull(offsets[32]),
-    version: reader.readStringOrNull(offsets[33]),
-    versionLast: reader.readStringOrNull(offsets[34]),
+    sourceCode: reader.readStringOrNull(offsets[25]),
+    sourceCodeUrl: reader.readStringOrNull(offsets[27]),
+    supportLatest: reader.readBoolOrNull(offsets[28]),
+    typeSource: reader.readStringOrNull(offsets[29]),
+    updatedAt: reader.readLongOrNull(offsets[31]),
+    version: reader.readStringOrNull(offsets[32]),
+    versionLast: reader.readStringOrNull(offsets[33]),
   );
   object.sourceCodeLanguage =
       _SourcesourceCodeLanguageValueEnumMap[reader.readByteOrNull(
-        offsets[27],
+        offsets[26],
       )] ??
       SourceCodeLanguage.dart;
   object.updateRepo = reader.readObjectOrNull<Repo>(
-    offsets[31],
+    offsets[30],
     RepoSchema.deserialize,
     allOffsets,
   );
@@ -486,54 +483,52 @@ P _sourceDeserializeProp<P>(
     case 16:
       return (reader.readBoolOrNull(offset)) as P;
     case 17:
-      return (reader.readBoolOrNull(offset)) as P;
-    case 18:
       return (reader.readBool(offset)) as P;
-    case 19:
+    case 18:
       return (_SourceitemTypeValueEnumMap[reader.readByteOrNull(offset)] ??
               ItemType.manga)
           as P;
-    case 20:
+    case 19:
       return (reader.readStringOrNull(offset)) as P;
-    case 21:
+    case 20:
       return (reader.readBoolOrNull(offset)) as P;
+    case 21:
+      return (reader.readStringOrNull(offset)) as P;
     case 22:
       return (reader.readStringOrNull(offset)) as P;
     case 23:
       return (reader.readStringOrNull(offset)) as P;
     case 24:
-      return (reader.readStringOrNull(offset)) as P;
-    case 25:
       return (reader.readObjectOrNull<Repo>(
         offset,
         RepoSchema.deserialize,
         allOffsets,
       )) as P;
-    case 26:
+    case 25:
       return (reader.readStringOrNull(offset)) as P;
-    case 27:
+    case 26:
       return (_SourcesourceCodeLanguageValueEnumMap[reader.readByteOrNull(
                 offset,
               )] ??
               SourceCodeLanguage.dart)
           as P;
+    case 27:
+      return (reader.readStringOrNull(offset)) as P;
     case 28:
-      return (reader.readStringOrNull(offset)) as P;
-    case 29:
       return (reader.readBoolOrNull(offset)) as P;
-    case 30:
+    case 29:
       return (reader.readStringOrNull(offset)) as P;
-    case 31:
+    case 30:
       return (reader.readObjectOrNull<Repo>(
         offset,
         RepoSchema.deserialize,
         allOffsets,
       )) as P;
-    case 32:
+    case 31:
       return (reader.readLongOrNull(offset)) as P;
-    case 33:
+    case 32:
       return (reader.readStringOrNull(offset)) as P;
-    case 34:
+    case 33:
       return (reader.readStringOrNull(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -2683,32 +2678,6 @@ extension SourceQueryFilter on QueryBuilder<Source, Source, QFilterCondition> {
     });
   }
 
-  QueryBuilder<Source, Source, QAfterFilterCondition> isMangaIsNull() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        const FilterCondition.isNull(property: r'isManga'),
-      );
-    });
-  }
-
-  QueryBuilder<Source, Source, QAfterFilterCondition> isMangaIsNotNull() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        const FilterCondition.isNotNull(property: r'isManga'),
-      );
-    });
-  }
-
-  QueryBuilder<Source, Source, QAfterFilterCondition> isMangaEqualTo(
-    bool? value,
-  ) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.equalTo(property: r'isManga', value: value),
-      );
-    });
-  }
-
   QueryBuilder<Source, Source, QAfterFilterCondition> isNsfwIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
@@ -4724,18 +4693,6 @@ extension SourceQuerySortBy on QueryBuilder<Source, Source, QSortBy> {
     });
   }
 
-  QueryBuilder<Source, Source, QAfterSortBy> sortByIsManga() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'isManga', Sort.asc);
-    });
-  }
-
-  QueryBuilder<Source, Source, QAfterSortBy> sortByIsMangaDesc() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'isManga', Sort.desc);
-    });
-  }
-
   QueryBuilder<Source, Source, QAfterSortBy> sortByIsNsfw() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'isNsfw', Sort.asc);
@@ -5134,18 +5091,6 @@ extension SourceQuerySortThenBy on QueryBuilder<Source, Source, QSortThenBy> {
     });
   }
 
-  QueryBuilder<Source, Source, QAfterSortBy> thenByIsManga() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'isManga', Sort.asc);
-    });
-  }
-
-  QueryBuilder<Source, Source, QAfterSortBy> thenByIsMangaDesc() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'isManga', Sort.desc);
-    });
-  }
-
   QueryBuilder<Source, Source, QAfterSortBy> thenByIsNsfw() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'isNsfw', Sort.asc);
@@ -5472,12 +5417,6 @@ extension SourceQueryWhereDistinct on QueryBuilder<Source, Source, QDistinct> {
     });
   }
 
-  QueryBuilder<Source, Source, QDistinct> distinctByIsManga() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addDistinctBy(r'isManga');
-    });
-  }
-
   QueryBuilder<Source, Source, QDistinct> distinctByIsNsfw() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'isNsfw');
@@ -5699,12 +5638,6 @@ extension SourceQueryProperty on QueryBuilder<Source, Source, QQueryProperty> {
   QueryBuilder<Source, bool?, QQueryOperations> isLocalProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'isLocal');
-    });
-  }
-
-  QueryBuilder<Source, bool?, QQueryOperations> isMangaProperty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addPropertyName(r'isManga');
     });
   }
 

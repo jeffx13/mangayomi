@@ -29,13 +29,8 @@ const TrackPreferenceSchema = CollectionSchema(
     ),
     r'oAuth': PropertySchema(id: 2, name: r'oAuth', type: IsarType.string),
     r'prefs': PropertySchema(id: 3, name: r'prefs', type: IsarType.string),
-    r'refreshing': PropertySchema(
-      id: 4,
-      name: r'refreshing',
-      type: IsarType.bool,
-    ),
     r'username': PropertySchema(
-      id: 5,
+      id: 4,
       name: r'username',
       type: IsarType.string,
     ),
@@ -105,8 +100,7 @@ void _trackPreferenceSerialize(
   writer.writeString(offsets[1], object.displayName);
   writer.writeString(offsets[2], object.oAuth);
   writer.writeString(offsets[3], object.prefs);
-  writer.writeBool(offsets[4], object.refreshing);
-  writer.writeString(offsets[5], object.username);
+  writer.writeString(offsets[4], object.username);
 }
 
 TrackPreference _trackPreferenceDeserialize(
@@ -120,9 +114,8 @@ TrackPreference _trackPreferenceDeserialize(
     displayName: reader.readStringOrNull(offsets[1]),
     oAuth: reader.readStringOrNull(offsets[2]),
     prefs: reader.readStringOrNull(offsets[3]),
-    refreshing: reader.readBoolOrNull(offsets[4]),
     syncId: id,
-    username: reader.readStringOrNull(offsets[5]),
+    username: reader.readStringOrNull(offsets[4]),
   );
   return object;
 }
@@ -143,8 +136,6 @@ P _trackPreferenceDeserializeProp<P>(
     case 3:
       return (reader.readStringOrNull(offset)) as P;
     case 4:
-      return (reader.readBoolOrNull(offset)) as P;
-    case 5:
       return (reader.readStringOrNull(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -887,33 +878,6 @@ extension TrackPreferenceQueryFilter
   }
 
   QueryBuilder<TrackPreference, TrackPreference, QAfterFilterCondition>
-  refreshingIsNull() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        const FilterCondition.isNull(property: r'refreshing'),
-      );
-    });
-  }
-
-  QueryBuilder<TrackPreference, TrackPreference, QAfterFilterCondition>
-  refreshingIsNotNull() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        const FilterCondition.isNotNull(property: r'refreshing'),
-      );
-    });
-  }
-
-  QueryBuilder<TrackPreference, TrackPreference, QAfterFilterCondition>
-  refreshingEqualTo(bool? value) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.equalTo(property: r'refreshing', value: value),
-      );
-    });
-  }
-
-  QueryBuilder<TrackPreference, TrackPreference, QAfterFilterCondition>
   syncIdIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
@@ -1209,20 +1173,6 @@ extension TrackPreferenceQuerySortBy
   }
 
   QueryBuilder<TrackPreference, TrackPreference, QAfterSortBy>
-  sortByRefreshing() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'refreshing', Sort.asc);
-    });
-  }
-
-  QueryBuilder<TrackPreference, TrackPreference, QAfterSortBy>
-  sortByRefreshingDesc() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'refreshing', Sort.desc);
-    });
-  }
-
-  QueryBuilder<TrackPreference, TrackPreference, QAfterSortBy>
   sortByUsername() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'username', Sort.asc);
@@ -1293,20 +1243,6 @@ extension TrackPreferenceQuerySortThenBy
     });
   }
 
-  QueryBuilder<TrackPreference, TrackPreference, QAfterSortBy>
-  thenByRefreshing() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'refreshing', Sort.asc);
-    });
-  }
-
-  QueryBuilder<TrackPreference, TrackPreference, QAfterSortBy>
-  thenByRefreshingDesc() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'refreshing', Sort.desc);
-    });
-  }
-
   QueryBuilder<TrackPreference, TrackPreference, QAfterSortBy> thenBySyncId() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'syncId', Sort.asc);
@@ -1367,13 +1303,6 @@ extension TrackPreferenceQueryWhereDistinct
     });
   }
 
-  QueryBuilder<TrackPreference, TrackPreference, QDistinct>
-  distinctByRefreshing() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addDistinctBy(r'refreshing');
-    });
-  }
-
   QueryBuilder<TrackPreference, TrackPreference, QDistinct> distinctByUsername({
     bool caseSensitive = true,
   }) {
@@ -1413,12 +1342,6 @@ extension TrackPreferenceQueryProperty
   QueryBuilder<TrackPreference, String?, QQueryOperations> prefsProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'prefs');
-    });
-  }
-
-  QueryBuilder<TrackPreference, bool?, QQueryOperations> refreshingProperty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addPropertyName(r'refreshing');
     });
   }
 

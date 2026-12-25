@@ -3,7 +3,8 @@ import 'dart:async';
 import 'package:mangayomi/eval/model/m_manga.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/providers/browse_state_provider.dart';
-import 'package:mangayomi/services/isolate_service.dart';
+import 'package:mangayomi/services/source_workers.dart';
+import 'package:mangayomi/services/source_failure.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 part 'get_detail.g.dart';
 
@@ -15,10 +16,11 @@ Future<MManga> getDetail(
 }) async {
   final proxyServer = ref.read(androidProxyServerStateProvider);
 
-  return getIsolateService.get<MManga>(
-    url: url,
-    source: source,
-    serviceType: 'getDetail',
-    proxyServer: proxyServer,
+  return explainingSourceFailures(
+    () => sourceWorkers.getDetail(
+      source: source,
+      url: url,
+      proxyServer: proxyServer,
+    ),
   );
 }

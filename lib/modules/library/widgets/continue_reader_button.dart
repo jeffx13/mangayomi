@@ -1,9 +1,12 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
-import 'package:mangayomi/modules/manga/detail/widgets/read_action.dart';
-import 'package:mangayomi/modules/more/providers/incognito_mode_state_provider.dart';
+import 'package:mangayomi/modules/title/providers/state_providers.dart';
+import 'package:mangayomi/modules/title/widgets/read_action.dart';
+import 'package:mangayomi/providers/incognito_mode_state_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
 import 'package:mangayomi/utils/extensions/manga_extensions.dart';
@@ -21,33 +24,40 @@ class ContinueReaderButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // Nothing left to read (caught up, or no chapters yet): no button. Uses
-    // the same scanlator-aware count as the unread badge, so the two agree.
-    if (entry.unreadChaptersCount(settings) == 0) {
+    // Nothing to read, or a tap on the cover selects: no button.
+    if (ref.watch(isLongPressedStateProvider) ||
+        entry.unreadChaptersCount(settings) == 0) {
       return const SizedBox.shrink();
     }
-    // The button looks the same regardless of history, so the last-read
-    // chapter is resolved on tap — a live watch per grid cell made scrolling
-    // large libraries churn dozens of query subscriptions.
+    // Looked up on tap: a watch per cell made large libraries scroll badly.
     final tokens = context.shiori;
     final c = tokens.color;
     final size = tokens.scaled(32);
     return Semantics(
       button: true,
       label: context.l10n.resume,
-      child: Material(
-        color: c.accent,
-        shape: const CircleBorder(),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: () => _resume(context, ref),
-          child: SizedBox.square(
-            dimension: size,
-            child: Icon(
-              Symbols.play_arrow_rounded,
-              fill: 1,
-              size: size * 0.6,
-              color: c.onAccent,
+      child: GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onTap: () => _resume(context, ref),
+        child: SizedBox.square(
+          dimension: math.max(size, tokens.density.minTarget),
+          child: Center(
+            child: Material(
+              color: c.accent,
+              shape: const CircleBorder(),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: () => _resume(context, ref),
+                child: SizedBox.square(
+                  dimension: size,
+                  child: Icon(
+                    Symbols.play_arrow_rounded,
+                    fill: 1,
+                    size: size * 0.6,
+                    color: c.onAccent,
+                  ),
+                ),
+              ),
             ),
           ),
         ),
@@ -56,15 +66,16 @@ class ContinueReaderButton extends ConsumerWidget {
   }
 
   void _resume(BuildContext context, WidgetRef ref) {
-    final lastRead = resumeChapterFor(
-      entry,
-      incognito: ref.read(incognitoModeStateProvider),
+    final chapter =
+        resumeTargetFor(
+          entry,
+          incognito: ref.read(incognitoModeStateProvider),
+        ) ??
+        firstUnreadChapterFor(entry);
+    // A read chapter named here is one being read again.
+    (chapter ?? entry.chapters.first).pushToReaderView(
+      context,
+      ignoreIsRead: true,
     );
-    // Reopen the chapter in progress; once it is finished, move on to the
-    // first unread one instead of landing on the last page of a read chapter.
-    final chapter = lastRead != null && !(lastRead.isRead ?? false)
-        ? lastRead
-        : firstUnreadChapterFor(entry);
-    (chapter ?? entry.chapters.first).pushToReaderView(context);
   }
 }

@@ -1,3 +1,4 @@
+import 'package:mangayomi/models/danmaku.dart';
 import 'package:mangayomi/models/page.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/models/video.dart';
@@ -25,11 +26,16 @@ abstract interface class ExtensionService {
 
   Future<MPages> search(String query, int page, List<dynamic> filters);
 
+  /// A title's details and chapters. Where the source says when the next one
+  /// comes, [MManga.nextUpdate] carries it.
   Future<MManga> getDetail(String url);
 
   Future<List<PageUrl>> getPageList(String url);
 
   Future<List<Video>> getVideoList(String url);
+
+  /// The episode's bullet comments; empty where the source has none.
+  Future<List<Danmaku>> getDanmaku(String url);
 
   Future<String> getHtmlContent(String name, String url);
 

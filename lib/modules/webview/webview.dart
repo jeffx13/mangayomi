@@ -8,13 +8,15 @@ import 'package:shiori/shiori.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:mangayomi/modules/more/settings/general/providers/general_state_provider.dart';
+import 'package:mangayomi/modules/webview/in_app_browser.dart';
+import 'package:mangayomi/modules/webview/linux_webview.dart';
+import 'package:mangayomi/modules/widgets/error_state.dart';
+import 'package:mangayomi/providers/general_state_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/services/external_browser.dart';
+import 'package:mangayomi/services/http/cloudflare_challenge.dart';
 import 'package:mangayomi/services/http/m_client.dart';
 import 'package:mangayomi/utils/constant.dart';
-import 'package:mangayomi/utils/error_toast.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:mangayomi/utils/share.dart';
@@ -22,7 +24,16 @@ import 'package:mangayomi/utils/share.dart';
 class MangaWebView extends ConsumerStatefulWidget {
   final String url;
   final String title;
-  const MangaWebView({super.key, required this.url, required this.title});
+
+  /// Whether it shows a site's check, and closes with true once that lets the
+  /// app in.
+  final bool check;
+  const MangaWebView({
+    super.key,
+    required this.url,
+    required this.title,
+    this.check = false,
+  });
 
   @override
   ConsumerState<MangaWebView> createState() => _MangaWebViewState();
@@ -38,7 +49,11 @@ class _MangaWebViewState extends ConsumerState<MangaWebView> {
     super.didChangeDependencies();
     if (_initialized) return;
     _initialized = true;
-    if (Platform.isLinux || Platform.isWindows) {
+    if (isWindows && !hasWebView) {
+      // Without WebView2 the system's browser shows the page.
+      unawaited(ExternalBrowser.open(widget.url));
+      WidgetsBinding.instance.addPostFrameCallback((_) => _popWebviewRoute());
+    } else if (Platform.isLinux || Platform.isWindows) {
       _runWebViewDesktop();
     } else {
       setState(() {
@@ -49,12 +64,10 @@ class _MangaWebViewState extends ConsumerState<MangaWebView> {
 
   @override
   void dispose() {
-    // Always stop the cookie poll, even if the route is popped externally
-    // (e.g. router/back) without going through _popWebviewRoute — otherwise the
-    // periodic timer keeps hitting a closed WebView and pins this State.
-    _cookieTimer?.cancel();
+    // Also where the route is popped from outside (router, back): the window
+    // and its cookie poll must not outlive the page.
     if (Platform.isLinux) {
-      _closeDesktopWebview();
+      _linux.close();
     } else {
       _closeBrowser();
     }
@@ -63,10 +76,7 @@ class _MangaWebViewState extends ConsumerState<MangaWebView> {
 
   bool _browserClosed = false;
 
-  /// Closes and disposes the Windows in-app browser at most once. It can be
-  /// asked to close from three places for one teardown (the in-app close
-  /// button, the native window's own close via onExit, and dispose()) —
-  /// disposing twice crashes with "used after being disposed".
+  /// Closes at most once: disposing twice throws "used after being disposed".
   void _closeBrowser() {
     if (_browserClosed) return;
     _browserClosed = true;
@@ -76,31 +86,38 @@ class _MangaWebViewState extends ConsumerState<MangaWebView> {
     browser?.dispose();
   }
 
-  Webview? _desktopWebview;
-  Timer? _cookieTimer;
-  bool _webviewClosed = false;
+  late final _linux = LinuxWebView(
+    onNavigation: (state) {
+      if (!mounted) return;
+      setState(() {
+        _progress = state.isLoading ? 0 : 1;
+        _canGoback = state.canGoBack;
+        _canGoForward = state.canGoForward;
+      });
+    },
+    onUrl: (url) {
+      if (mounted && url != _url) setState(() => _url = url);
+    },
+    onClosed: _popWebviewRoute,
+  );
   bool _routePopped = false;
 
-  /// Closes the native desktop WebView window at most once. On Linux the close
-  /// can be triggered from three places for a single teardown (the in-app
-  /// button, the `onClose` callback after the user closes the window, and
-  /// `dispose()`). Closing more than once removes the WebView's FlView and then
-  /// the GTK embedder paints the now-invalid view on the next frame → SIGSEGV.
-  /// Guarding it keeps the app from aggravating that. See #752.
-  void _closeDesktopWebview() {
-    if (_webviewClosed) return;
-    _webviewClosed = true;
-    _desktopWebview?.close();
-  }
-
-  /// Pops this route at most once and stops the cookie poll.
-  void _popWebviewRoute() {
+  /// Pops this route at most once.
+  void _popWebviewRoute([bool passed = false]) {
     if (_routePopped) return;
     _routePopped = true;
-    _cookieTimer?.cancel();
     if (mounted) {
-      Navigator.pop(context);
+      Navigator.pop(context, passed);
     }
+  }
+
+  /// After each page, whose cookies the app has by then.
+  Future<void> _closeOncePassed() async {
+    if (!widget.check || _routePopped || await siteStillAsks(widget.url)) {
+      return;
+    }
+    if (Platform.isWindows) _closeBrowser();
+    _popWebviewRoute(true);
   }
 
   Future<void> _runWebViewDesktop() async {
@@ -111,63 +128,11 @@ class _MangaWebViewState extends ConsumerState<MangaWebView> {
     if (Platform.isLinux) {
       // Like Windows, the controls live in this screen rather than in the
       // webview window, so the native title bar only shows the title and host.
-      // Opened as a child of this window and centred on it, so size it to
-      // cover the area below the toolbar.
-      final size = MediaQuery.sizeOf(context);
-      _desktopWebview = await WebviewWindow.create(
-        configuration: CreateConfiguration(
-          title: widget.title,
-          brightness: Brightness.dark,
-          titleBar: const TitleBarOptions(
-            showNavigation: false,
-            showReload: false,
-          ),
-          windowWidth: (size.width - 64).round(),
-          windowHeight: (size.height - 180).round(),
-        ),
+      await _linux.open(
+        widget.url,
+        title: widget.title,
+        size: MediaQuery.sizeOf(context),
       );
-      final navigation = _desktopWebview!.navigationState;
-      navigation.addListener(() {
-        if (!mounted) return;
-        final state = navigation.value;
-        setState(() {
-          _progress = state.isLoading ? 0 : 1;
-          _canGoback = state.canGoBack;
-          _canGoForward = state.canGoForward;
-        });
-      });
-
-      _cookieTimer = Timer.periodic(const Duration(seconds: 1), (_) async {
-        try {
-          final cookieList = await _desktopWebview!.getAllCookies();
-          final ua =
-              (await _desktopWebview!.evaluateJavaScript("navigator.userAgent"))
-                  as String? ??
-              "";
-          final cookie = cookieList
-              .map((e) => "${e.name}=${e.value}")
-              .join(";");
-          await MClient.setCookie(widget.url, ua, null, cookie: cookie);
-          // location.href is the main frame's URL; the plugin's URL requests
-          // also include iframes (ads, captchas).
-          final url = await _desktopWebview!.evaluateJavaScript(
-            "location.href",
-          ) as String?;
-          if (mounted && url != null && url != 'about:blank' && url != _url) {
-            setState(() => _url = url);
-          }
-        } catch (e, stackTrace) {
-          recordError(e, stack: stackTrace, source: 'webview cookie poll');
-        }
-      });
-      _desktopWebview!
-        ..launch(widget.url)
-        ..onClose.whenComplete(() {
-          // The native window has already closed itself; mark it so dispose()
-          // doesn't try to close it again, then pop this route once.
-          _webviewClosed = true;
-          _popWebviewRoute();
-        });
     } else {
       browser = MyInAppBrowser(
         context: context,
@@ -183,19 +148,18 @@ class _MangaWebViewState extends ConsumerState<MangaWebView> {
             setState(() {
               _progress = progress / 100;
               _url = url.toString();
-              _title = title!;
+              _title = title ?? _title;
               _canGoback = canGoback ?? false;
               _canGoForward = canGoForward ?? false;
             });
           }
         },
         onExitCallback: () {
-          // The native window has already torn itself down; mark it closed so
-          // dispose() and the in-app close button don't try to close/dispose
-          // it again, then pop this route once.
+          // The window has torn itself down: don't close or dispose it again.
           _browserClosed = true;
-          if (mounted) Navigator.pop(context);
+          _popWebviewRoute();
         },
+        onLoaded: _closeOncePassed,
       );
       await browser!.openUrlRequest(
         urlRequest: URLRequest(url: WebUri(widget.url)),
@@ -218,13 +182,31 @@ class _MangaWebViewState extends ConsumerState<MangaWebView> {
   late String _title = widget.title;
   bool _canGoback = false;
   bool _canGoForward = false;
+
+  /// Why the first page did not open. iOS then shows nothing at all; a later
+  /// page that fails leaves the one before it.
+  String? _failure;
+  bool _opened = false;
+
+  void _reload() {
+    if (Platform.isLinux) {
+      _linux.reload();
+    } else if (_failure == null) {
+      _webViewController?.reload();
+    } else {
+      // Nothing is open that could be reloaded.
+      _webViewController?.loadUrl(urlRequest: URLRequest(url: WebUri(_url)));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = l10nLocalizations(context);
     return Material(
       child: SafeArea(
         child: PopScope(
-          canPop: false,
+          // With no page to go back to, the iPhone's edge swipe leaves.
+          canPop: !_canGoback,
           onPopInvokedWithResult: (didPop, result) async {
             if (didPop) return;
             final canGoback = await _webViewController?.canGoBack();
@@ -263,14 +245,14 @@ class _MangaWebViewState extends ConsumerState<MangaWebView> {
                               .closeButtonTooltip,
                           onPressed: () {
                             if (Platform.isLinux) {
-                              _closeDesktopWebview();
+                              _linux.close();
                               _popWebviewRoute();
                               return;
                             }
                             if (Platform.isWindows) {
                               _closeBrowser();
                             }
-                            Navigator.pop(context);
+                            _popWebviewRoute();
                           },
                           icon: const Icon(Symbols.close_rounded, fill: 1),
                         ),
@@ -291,7 +273,7 @@ class _MangaWebViewState extends ConsumerState<MangaWebView> {
                       onPressed: _canGoback
                           ? () {
                               if (Platform.isLinux) {
-                                _desktopWebview?.back();
+                                _linux.back();
                               } else {
                                 _webViewController?.goBack();
                               }
@@ -312,7 +294,7 @@ class _MangaWebViewState extends ConsumerState<MangaWebView> {
                       onPressed: _canGoForward
                           ? () {
                               if (Platform.isLinux) {
-                                _desktopWebview?.forward();
+                                _linux.forward();
                               } else {
                                 _webViewController?.goForward();
                               }
@@ -326,9 +308,7 @@ class _MangaWebViewState extends ConsumerState<MangaWebView> {
                         ShioriMenuItem(
                           label: l10n!.refresh,
                           icon: Symbols.refresh_rounded,
-                          onSelected: () => Platform.isLinux
-                              ? _desktopWebview?.reload()
-                              : _webViewController?.reload(),
+                          onSelected: _reload,
                         ),
                         ShioriMenuItem(
                           label: l10n.share,
@@ -361,13 +341,15 @@ class _MangaWebViewState extends ConsumerState<MangaWebView> {
                           label: l10n.clear_cookie,
                           icon: Symbols.cookie_rounded,
                           destructive: true,
-                          onSelected: () {
+                          onSelected: () async {
                             if (Platform.isLinux) {
                               WebviewWindow.clearAll();
                             } else {
-                              CookieManager.instance().deleteAllCookies();
+                              await CookieManager.instance().deleteCookies(
+                                url: WebUri(_url),
+                              );
                             }
-                            MClient.deleteAllCookies(_url);
+                            await MClient.deleteAllCookies(_url);
                           },
                         ),
                       ],
@@ -384,60 +366,42 @@ class _MangaWebViewState extends ConsumerState<MangaWebView> {
                   : Container(),
               if (isNotWebviewWindow)
                 Expanded(
-                  // Android's WebView drives its own d-pad focus once it
-                  // has focus, but nothing here ever gave it any, so on a
-                  // TV the remote could not reach into the page at all.
-                  // That matters most for a Cloudflare challenge, which
-                  // is the whole reason this screen exists. Autofocus it
-                  // on TV so the keys land in the page rather than the
-                  // toolbar.
-                  child: Focus(
-                    autofocus: isTv,
-                    child: InAppWebView(
-                      webViewEnvironment: webViewEnvironment,
-                      onWebViewCreated: (controller) async {
-                        _webViewController = controller;
-                      },
-                      onLoadStart: (controller, url) async {
-                        setState(() {
-                          _url = url.toString();
-                        });
-                      },
-                      shouldOverrideUrlLoading:
-                          (controller, navigationAction) async {
-                            var uri = navigationAction.request.url!;
-                            if (![
-                              "http",
-                              "https",
-                              "file",
-                              "chrome",
-                              "data",
-                              "javascript",
-                              "about",
-                            ].contains(uri.scheme)) {
-                              if (await canLaunchUrl(uri)) {
-                                await launchUrl(uri);
-                                return NavigationActionPolicy.CANCEL;
-                              }
-                            }
-                            return NavigationActionPolicy.ALLOW;
+                  // A TV remote reaches into Android's WebView only once it has focus.
+                  child: Stack(
+                    children: [
+                      Focus(
+                        autofocus: isTv,
+                        child: InAppWebView(
+                          webViewEnvironment: webViewEnvironment,
+                          onWebViewCreated: (controller) async {
+                            _webViewController = controller;
                           },
-                      onLoadStop: (controller, url) async {
-                        if (mounted) {
-                          setState(() {
-                            _url = url.toString();
-                          });
-                        }
-                      },
-                      onProgressChanged: (controller, progress) async {
-                        if (mounted) {
-                          setState(() {
-                            _progress = progress / 100;
-                          });
-                        }
-                      },
-                      onUpdateVisitedHistory:
-                          (controller, url, isReload) async {
+                          onLoadStart: (controller, url) async {
+                            if (mounted) {
+                              setState(() {
+                                _url = url.toString();
+                                _failure = null;
+                              });
+                            }
+                          },
+                          onReceivedError: (controller, request, error) {
+                            if (_opened ||
+                                !mounted ||
+                                request.isForMainFrame == false ||
+                                error.type == WebResourceErrorType.CANCELLED) {
+                              return;
+                            }
+                            setState(() {
+                              _failure = error.description;
+                              _progress = 1;
+                            });
+                          },
+                          shouldOverrideUrlLoading: (
+                            controller,
+                            navigationAction,
+                          ) => navigationPolicy(navigationAction),
+                          onPageCommitVisible: (_, _) => _opened = true,
+                          onLoadStop: (controller, url) async {
                             final ua =
                                 await controller.evaluateJavascript(
                                   source: "navigator.userAgent",
@@ -448,21 +412,51 @@ class _MangaWebViewState extends ConsumerState<MangaWebView> {
                               ua,
                               controller,
                             );
-                            final canGoback = await controller.canGoBack();
-                            final canGoForward = await controller
-                                .canGoForward();
-                            final title = await controller.getTitle();
+                            unawaited(_closeOncePassed());
                             if (mounted) {
                               setState(() {
                                 _url = url.toString();
-                                _title = title!;
-                                _canGoback = canGoback;
-                                _canGoForward = canGoForward;
                               });
                             }
                           },
-                      initialUrlRequest: URLRequest(url: WebUri(widget.url)),
-                    ),
+                          onProgressChanged: (controller, progress) async {
+                            if (mounted) {
+                              setState(() {
+                                _progress = progress / 100;
+                              });
+                            }
+                          },
+                          onUpdateVisitedHistory:
+                              (controller, url, isReload) async {
+                                final canGoback = await controller.canGoBack();
+                                final canGoForward = await controller
+                                    .canGoForward();
+                                final title = await controller.getTitle();
+                                if (mounted) {
+                                  setState(() {
+                                    _url = url.toString();
+                                    _title = title ?? _title;
+                                    _canGoback = canGoback;
+                                    _canGoForward = canGoForward;
+                                  });
+                                }
+                              },
+                          initialUrlRequest: URLRequest(
+                            url: WebUri(widget.url),
+                          ),
+                        ),
+                      ),
+                      if (_failure case final failure?)
+                        Positioned.fill(
+                          child: ColoredBox(
+                            color: context.shiori.color.ink0,
+                            child: ErrorState(
+                              detail: failure,
+                              onRetry: _reload,
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
             ],
@@ -470,67 +464,5 @@ class _MangaWebViewState extends ConsumerState<MangaWebView> {
         ),
       ),
     );
-  }
-}
-
-class MyInAppBrowser extends InAppBrowser {
-  BuildContext context;
-  void Function(InAppWebViewController) controller;
-  void Function(int) onProgress;
-  void Function() onExitCallback;
-  MyInAppBrowser({
-    required this.context,
-    required this.controller,
-    required this.onProgress,
-    required this.onExitCallback,
-  }) : super(webViewEnvironment: webViewEnvironment);
-
-  @override
-  Future onBrowserCreated() async {
-    controller.call(webViewController!);
-  }
-
-  @override
-  void onProgressChanged(progress) {
-    onProgress.call(progress);
-  }
-
-  @override
-  void onExit() {
-    onExitCallback.call();
-  }
-
-  @override
-  void onLoadStop(url) async {
-    if (webViewController != null) {
-      final ua =
-          await webViewController!.evaluateJavascript(
-            source: "navigator.userAgent",
-          ) ??
-          "";
-      await MClient.setCookie(url.toString(), ua, webViewController);
-    }
-  }
-
-  @override
-  Future<NavigationActionPolicy> shouldOverrideUrlLoading(
-    navigationAction,
-  ) async {
-    var uri = navigationAction.request.url!;
-    if (![
-      "http",
-      "https",
-      "file",
-      "chrome",
-      "data",
-      "javascript",
-      "about",
-    ].contains(uri.scheme)) {
-      if (await canLaunchUrl(uri)) {
-        await launchUrl(uri);
-        return NavigationActionPolicy.CANCEL;
-      }
-    }
-    return NavigationActionPolicy.ALLOW;
   }
 }

@@ -6,9 +6,7 @@ import 'package:mangayomi/utils/avif.dart';
 import 'package:mangayomi/utils/reg_exp_matcher.dart';
 import 'package:path/path.dart' as p;
 
-/// Every extension a downloaded page might legitimately be saved under.
-/// Order matters only as a tie-breaker if a directory somehow has more than
-/// one file for the same page index (shouldn't normally happen).
+/// The order breaks ties between files of one page.
 const List<String> knownPageImageExtensions = [
   '.jpg',
   '.png',
@@ -17,13 +15,7 @@ const List<String> knownPageImageExtensions = [
   '.avif',
 ];
 
-/// Superset of [knownPageImageExtensions] for recognizing image files
-/// mangayomi didn't create itself - user-added local comics, archive
-/// contents, anything from outside the downloader. Includes the '.jpeg'
-/// spelling some external tools use, which detectImageExtension never
-/// produces, so [knownPageImageExtensions] deliberately excludes it - a
-/// lookup for one of mangayomi's own downloaded pages should never need to
-/// check for a spelling it never writes.
+/// Also for files the app didn't write, which may be spelled '.jpeg'.
 const List<String> recognizedImageExtensions = [
   ...knownPageImageExtensions,
   '.jpeg',
@@ -35,11 +27,7 @@ bool isRecognizedImageFile(String path) {
   return recognizedImageExtensions.contains(p.extension(path).toLowerCase());
 }
 
-/// Sniffs [bytes] for a known image-format magic number and returns the
-/// matching extension (including the leading dot). Falls back to '.jpg' for
-/// anything unrecognized - matches the historical always-.jpg behavior for
-/// the (hopefully rare) case of a format this doesn't know how to detect,
-/// rather than failing the download outright over a cosmetic mislabel.
+/// '.jpg' where unrecognized, rather than failing the download.
 String detectImageExtension(Uint8List bytes) {
   if (isJpegImage(bytes)) return knownPageImageExtensions[0];
   if (isPngImage(bytes)) return knownPageImageExtensions[1];
@@ -49,9 +37,62 @@ String detectImageExtension(Uint8List bytes) {
   return knownPageImageExtensions[0];
 }
 
-/// The mime type for an extension from [detectImageExtension]/
-/// [knownPageImageExtensions]. Falls back to 'image/jpeg' for anything else,
-/// matching detectImageExtension's own jpg fallback.
+/// The media type of [bytes], by the same sniffing as [detectImageExtension].
+String imageMimeType(Uint8List bytes) => switch (detectImageExtension(bytes)) {
+  '.png' => 'image/png',
+  '.webp' => 'image/webp',
+  '.gif' => 'image/gif',
+  '.avif' => 'image/avif',
+  _ => 'image/jpeg',
+};
+
+/// Whether [bytes] start like one of the formats in
+/// [knownPageImageExtensions], unlike an error page or a cut-off body.
+bool isKnownImage(Uint8List bytes) =>
+    isJpegImage(bytes) ||
+    isPngImage(bytes) ||
+    isWebpImage(bytes) ||
+    isGifImage(bytes) ||
+    isAvifImage(bytes);
+
+/// Only a known image, through a temporary name so no partial file is left.
+Future<bool> writeImageCacheFile(File file, Uint8List bytes) async {
+  if (!isKnownImage(bytes)) return false;
+  final partial = File('${file.path}.part');
+  await partial.writeAsBytes(bytes);
+  await partial.rename(file.path);
+  return true;
+}
+
+/// Whether [file] starts like a known image; a file that does not is deleted.
+Future<bool> isValidImageCacheFile(File file) async {
+  final reader = await file.open();
+  try {
+    if (isKnownImage(await reader.read(64))) return true;
+  } finally {
+    await reader.close();
+  }
+  try {
+    await file.delete();
+  } catch (_) {}
+  return false;
+}
+
+/// Empty or plain text, such as an HTML challenge; unknown binary formats pass.
+bool isNotPageImage(Uint8List bytes) {
+  if (bytes.isEmpty) return true;
+  if (isJpegImage(bytes) ||
+      isPngImage(bytes) ||
+      isWebpImage(bytes) ||
+      isGifImage(bytes) ||
+      isAvifImage(bytes)) {
+    return false;
+  }
+  return bytes
+      .take(256)
+      .every((b) => b == 9 || b == 10 || b == 13 || (b >= 32 && b < 127));
+}
+
 String mimeTypeForImageExtension(String extension) {
   return switch (extension.toLowerCase()) {
     '.png' => 'image/png',
@@ -103,11 +144,30 @@ bool isGifImage(Uint8List bytes) {
       bytes[5] == 0x61; // 'a'
 }
 
-/// The single source of truth for "does an exported cover already exist in
-/// [directory], and under what extension" - same tolerant-extension lookup
-/// as [findDownloadedPageFile], but for the fixed "cover" basename that
-/// exportMangaMetadata/exportMangaCoverFromFile write under (see
-/// export_metadata.dart), rather than a page index.
+/// Whether a picture starting with [header] moves: a GIF, or a WebP whose
+/// extended header says it is animated.
+bool isAnimatedImage(Uint8List header) =>
+    isGifImage(header) ||
+    header.length > 20 &&
+        String.fromCharCodes(header, 0, 4) == 'RIFF' &&
+        String.fromCharCodes(header, 8, 16) == 'WEBPVP8X' &&
+        header[20] & 0x02 != 0;
+
+/// [isAnimatedImage] of the file at [path], from its first bytes; false where
+/// there is none to read.
+bool isAnimatedFile(String path) {
+  try {
+    final file = File(path).openSync();
+    try {
+      return isAnimatedImage(file.readSync(21));
+    } finally {
+      file.closeSync();
+    }
+  } on FileSystemException {
+    return false;
+  }
+}
+
 File? findMangaCoverFile(Directory directory) {
   for (final ext in knownPageImageExtensions) {
     final file = File(p.join(directory.path, 'cover$ext'));
@@ -116,28 +176,41 @@ File? findMangaCoverFile(Directory directory) {
   return null;
 }
 
-/// Ensures image bytes end up at a stable temp-file path. Skips writing
-/// when the file already exists. Caller supplies [extension] so caching
-/// works without running [bytesProvider] unnecessarily.
+/// The one folder the reader's page copies go to, so Clear cache can empty it.
+Directory pageTempDirectory() =>
+    Directory(p.join(Directory.systemTemp.path, 'tabiyomi_page_tmp'));
+
+final _pageTempWrites = <String, Future<File>>{};
+var _pageTempCounter = 0;
+
+/// A finished file is reused, and callers asking while it is written share the
+/// write.
 Future<File> cacheImageBytesToTempFile({
-  required Directory tempDir,
+  Directory? directory,
   required String baseName,
   required String extension,
   required FutureOr<Uint8List> Function() bytesProvider,
-}) async {
-  final file = File(p.join(tempDir.path, '$baseName$extension'));
-  if (!await file.exists()) {
-    final bytes = await bytesProvider();
-    await file.writeAsBytes(bytes, flush: true);
-  }
-  return file;
+}) {
+  final file = File(
+    p.join((directory ?? pageTempDirectory()).path, '$baseName$extension'),
+  );
+  return _pageTempWrites[file.path] ??= () async {
+    try {
+      if (!await file.exists()) {
+        final bytes = await bytesProvider();
+        await file.parent.create(recursive: true);
+        final part = File('${file.path}.${_pageTempCounter++}.part');
+        await part.writeAsBytes(bytes, flush: true);
+        await part.rename(file.path);
+      }
+      return file;
+    } finally {
+      _pageTempWrites.remove(file.path);
+    }
+  }();
 }
 
-/// The single source of truth for "where is page [index] of this chapter on
-/// disk". Looks for a file named `padIndex(index)` under any known image
-/// extension and returns it if found, regardless of which extension it
-/// actually has - callers should never reconstruct this path by hand with a
-/// hardcoded extension.
+/// Under any image extension: never build the path with a fixed one.
 File? findDownloadedPageFile(Directory directory, int index) {
   final base = padIndex(index);
   for (final ext in knownPageImageExtensions) {

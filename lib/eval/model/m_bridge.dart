@@ -1,18 +1,11 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:bot_toast/bot_toast.dart';
-import 'package:shiori/shiori.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:go_router/go_router.dart';
 import 'package:html/dom.dart' hide Text;
-import 'package:intl/date_symbol_data_local.dart';
-import 'package:intl/intl.dart';
 import 'package:js_packer/js_packer.dart';
 import 'package:mangayomi/eval/model/document.dart';
 import 'package:mangayomi/eval/http_response_extensions.dart';
 import 'package:mangayomi/models/manga.dart';
-import 'package:mangayomi/router/router.dart';
 import 'package:mangayomi/services/anime_extractors/dood_extractor.dart';
 import 'package:mangayomi/services/anime_extractors/filemoon.dart';
 import 'package:mangayomi/services/anime_extractors/gogocdn_extractor.dart';
@@ -37,39 +30,6 @@ import 'package:xpath_selector_html_parser/xpath_selector_html_parser.dart';
 import 'package:encrypt/encrypt.dart' as encrypt;
 import 'package:convert/convert.dart' show hex;
 import 'package:mangayomi/services/anime_extractors/quarkuc_extractor.dart';
-
-class WordSet {
-  final List<String> words;
-  late final List<String> _lowerWords;
-
-  WordSet(this.words) {
-    _lowerWords = words.map((w) => w.toLowerCase()).toList();
-  }
-
-  bool anyWordIn(String dateString) {
-    final lower = dateString.toLowerCase();
-    for (final word in _lowerWords) {
-      if (lower.contains(word)) return true;
-    }
-    return false;
-  }
-
-  bool startsWith(String dateString) {
-    final lower = dateString.toLowerCase();
-    for (final word in _lowerWords) {
-      if (lower.startsWith(word)) return true;
-    }
-    return false;
-  }
-
-  bool endsWith(String dateString) {
-    final lower = dateString.toLowerCase();
-    for (final word in _lowerWords) {
-      if (lower.endsWith(word)) return true;
-    }
-    return false;
-  }
-}
 
 class MBridge {
   static MDocument parsHtml(String html) {
@@ -101,17 +61,15 @@ class MBridge {
     }
   }
 
-  ///Convert serie status to int
-  ///[status] contains the current status of the serie
-  ///[statusList] contains a list of map of many static status
+  /// The status [statusList] gives for [status], unknown where it has none.
   static Status parseStatus(String status, List statusList) {
+    final needle = status.toLowerCase().trim();
+    if (needle.isEmpty) return Status.unknown;
     for (var element in statusList) {
       Map statusMap = {};
       statusMap = element;
       for (var element in statusMap.entries) {
-        if (element.key.toString().toLowerCase().contains(
-          status.toLowerCase().trim(),
-        )) {
+        if (element.key.toString().toLowerCase().contains(needle)) {
           return switch (element.value as int) {
             0 => Status.ongoing,
             1 => Status.completed,
@@ -157,43 +115,6 @@ class MBridge {
     } catch (_) {
       return "";
     }
-  }
-
-  //Parse a list of dates to millisecondsSinceEpoch
-  static List parseDates(
-    List value,
-    String dateFormat,
-    String dateFormatLocale,
-  ) {
-    final val = <String>[];
-    for (final element in value) {
-      if (element != null) {
-        final str = element.toString().trim();
-        if (str.isNotEmpty) {
-          val.add(str);
-        }
-      }
-    }
-    if (val.isEmpty) return [];
-
-    bool error = false;
-    final valD = <String>[];
-    final fallbackNow = DateTime.now().millisecondsSinceEpoch.toString();
-
-    for (final date in val) {
-      String dateStr = "";
-      if (error) {
-        dateStr = fallbackNow;
-      } else {
-        dateStr = parseChapterDate(date, dateFormat, dateFormatLocale, (v) {
-          dateFormat = v.$1;
-          dateFormatLocale = v.$2;
-          error = v.$3;
-        });
-      }
-      valD.add(dateStr);
-    }
-    return valD;
   }
 
   static List sortMapList(List list, String value, int type) {
@@ -260,23 +181,27 @@ class MBridge {
     );
   }
 
-  static final Map<CloudDriveType, QuarkUcExtractor> _extractorCache = {};
-  static final Set<String> _initializedLocales = {};
+  static final Map<(CloudDriveType, String), QuarkUcExtractor> _extractorCache =
+      {};
 
-  static QuarkUcExtractor _getExtractor(String cookie, CloudDriveType type) {
-    if (!_extractorCache.containsKey(type)) {
-      QuarkUcExtractor extractor = QuarkUcExtractor();
-      extractor.initCloudDrive(cookie, type);
-      _extractorCache[type] = extractor;
-    }
-    return _extractorCache[type]!;
+  // The cookie is shared per host, so every call re-applies its own.
+  static Future<QuarkUcExtractor> _getExtractor(
+    String cookie,
+    CloudDriveType type,
+  ) async {
+    final extractor = _extractorCache.putIfAbsent((
+      type,
+      cookie,
+    ), QuarkUcExtractor.new);
+    await extractor.initCloudDrive(cookie, type);
+    return extractor;
   }
 
   static Future<List<Map<String, String>>> quarkFilesExtractor(
     List<String> url,
     String cookie,
   ) async {
-    var quark = _getExtractor(cookie, CloudDriveType.quark);
+    var quark = await _getExtractor(cookie, CloudDriveType.quark);
     return await quark.videoFilesFromUrl(url);
   }
 
@@ -284,7 +209,7 @@ class MBridge {
     String url,
     String cookie,
   ) async {
-    var quark = _getExtractor(cookie, CloudDriveType.quark);
+    var quark = await _getExtractor(cookie, CloudDriveType.quark);
     return await quark.videosFromUrl(url);
   }
 
@@ -292,7 +217,7 @@ class MBridge {
     List<String> url,
     String cookie,
   ) async {
-    var uc = _getExtractor(cookie, CloudDriveType.uc);
+    var uc = await _getExtractor(cookie, CloudDriveType.uc);
     return await uc.videoFilesFromUrl(url);
   }
 
@@ -300,7 +225,7 @@ class MBridge {
     String url,
     String cookie,
   ) async {
-    var uc = _getExtractor(cookie, CloudDriveType.uc);
+    var uc = await _getExtractor(cookie, CloudDriveType.uc);
     return await uc.videosFromUrl(url);
   }
 
@@ -331,348 +256,6 @@ class MBridge {
 
   static String substringAfterLast(String text, String pattern) {
     return text.split(pattern).last;
-  }
-
-  static final RegExp _digitsOnlyRegExp = RegExp(r'^\d+$');
-  static final RegExp _digitsRegExp = RegExp(r'\d+');
-  static final RegExp _ordinalRegExp = RegExp(
-    r'(\d+)(st|nd|rd|th)\b',
-    caseSensitive: false,
-  );
-  static final RegExp _hasLettersRegExp = RegExp(r'\p{L}', unicode: true);
-
-  static final WordSet _yesterdayWords = WordSet([
-    'yesterday',
-    'ayer',
-    'hier',
-    'ieri',
-    'gestern',
-    'dün',
-    'kemarin',
-    'يوم واحد',
-    'أمس',
-    '昨天',
-    'hôm qua',
-  ]);
-  static final WordSet _todayWords = WordSet([
-    'today',
-    'hoy',
-    "aujourd'hui",
-    'oggi',
-    'heute',
-    'bugün',
-    'hari ini',
-    'اليوم',
-    '今天',
-    'hôm nay',
-  ]);
-  static final WordSet _twoDaysAgoWords = WordSet([
-    'يومين',
-    'anteayer',
-    'avant-hier',
-    "l'altro ieri",
-    'vorgestern',
-    '前天',
-    'hôm kia',
-  ]);
-  static final WordSet _agoSuffixWords = WordSet([
-    'ago',
-    'atrás',
-    'önce',
-    'قبل',
-    'fa',
-    'vor',
-    'trước',
-  ]);
-  static final WordSet _agoPrefixWords = WordSet(['hace', 'il y a', 'vor']);
-
-  static final WordSet _daysWords = WordSet([
-    'hari',
-    'gün',
-    'jour',
-    'día',
-    'dia',
-    'day',
-    'วัน',
-    'ngày',
-    'giorni',
-    'أيام',
-    '天',
-    'd',
-    'tage',
-    'tag',
-  ]);
-  static final WordSet _hoursWords = WordSet([
-    'jam',
-    'saat',
-    'heure',
-    'hora',
-    'hour',
-    'ชั่วโมง',
-    'giờ',
-    'ore',
-    'ساعة',
-    '小时',
-    'h',
-    'stunden',
-    'stunde',
-  ]);
-  static final WordSet _minutesWords = WordSet([
-    'menit',
-    'dakika',
-    'min',
-    'minute',
-    'minuto',
-    'นาที',
-    'دقائق',
-    'm',
-    'minuten',
-  ]);
-  static final WordSet _secondsWords = WordSet([
-    'detik',
-    'segundo',
-    'second',
-    'วินาที',
-    'sec',
-    's',
-    'sekunden',
-  ]);
-  static final WordSet _weeksWords = WordSet([
-    'week',
-    'semana',
-    'semaine',
-    'woche',
-    'settimana',
-    'tuần',
-    'w',
-  ]);
-  static final WordSet _monthsWords = WordSet([
-    'month',
-    'mes',
-    'mois',
-    'monat',
-    'mese',
-    'tháng',
-    'mês',
-  ]);
-  static final WordSet _yearsWords = WordSet([
-    'year',
-    'año',
-    'an',
-    'jahr',
-    'anno',
-    'năm',
-    'ano',
-  ]);
-
-  static final Map<String, DateFormat> _dateFormatCache = {};
-
-  static DateFormat? _tryGetDateFormat(String pattern, String locale) {
-    final key = '$pattern|$locale';
-    final cached = _dateFormatCache[key];
-    if (cached != null) return cached;
-    try {
-      if (locale.isNotEmpty && !_initializedLocales.contains(locale)) {
-        try {
-          initializeDateFormatting(locale);
-        } catch (_) {}
-        _initializedLocales.add(locale);
-      }
-      final format = DateFormat(pattern, locale.isEmpty ? null : locale);
-      if (_dateFormatCache.length > 500) {
-        _dateFormatCache.clear();
-      }
-      _dateFormatCache[key] = format;
-      return format;
-    } catch (_) {
-      return null;
-    }
-  }
-
-  static int _parseRelativeDate(String date, String lowerDate) {
-    final match = _digitsRegExp.firstMatch(date);
-    if (match == null) return 0;
-    final number = int.tryParse(match.group(0)!);
-    if (number == null) return 0;
-    final cal = DateTime.now();
-
-    if (_daysWords.anyWordIn(lowerDate)) {
-      return cal.subtract(Duration(days: number)).millisecondsSinceEpoch;
-    } else if (_hoursWords.anyWordIn(lowerDate)) {
-      return cal.subtract(Duration(hours: number)).millisecondsSinceEpoch;
-    } else if (_minutesWords.anyWordIn(lowerDate)) {
-      return cal.subtract(Duration(minutes: number)).millisecondsSinceEpoch;
-    } else if (_secondsWords.anyWordIn(lowerDate)) {
-      return cal.subtract(Duration(seconds: number)).millisecondsSinceEpoch;
-    } else if (_weeksWords.anyWordIn(lowerDate)) {
-      return cal.subtract(Duration(days: number * 7)).millisecondsSinceEpoch;
-    } else if (_monthsWords.anyWordIn(lowerDate)) {
-      return cal.subtract(Duration(days: number * 30)).millisecondsSinceEpoch;
-    } else if (_yearsWords.anyWordIn(lowerDate)) {
-      return cal.subtract(Duration(days: number * 365)).millisecondsSinceEpoch;
-    } else {
-      return 0;
-    }
-  }
-
-  //Parse a chapter date to millisecondsSinceEpoch
-  static String parseChapterDate(
-    String date,
-    String dateFormat,
-    String dateFormatLocale,
-    Function((String, String, bool)) newLocale,
-  ) {
-    final trimmedDate = date.trim();
-    if (trimmedDate.isEmpty) {
-      return DateTime.now().millisecondsSinceEpoch.toString();
-    }
-
-    // 1. Direct timestamp check (Unix epoch in seconds or milliseconds)
-    if (_digitsOnlyRegExp.hasMatch(trimmedDate)) {
-      final timestamp = int.tryParse(trimmedDate);
-      if (timestamp != null) {
-        if (trimmedDate.length == 10) {
-          return (timestamp * 1000).toString();
-        } else if (trimmedDate.length >= 12 && trimmedDate.length <= 14) {
-          return timestamp.toString();
-        }
-      }
-    }
-
-    // 2. Direct ISO-8601 with time check (e.g. 2023-10-15T12:00:00Z)
-    if (trimmedDate.contains('T')) {
-      final isoDate = DateTime.tryParse(trimmedDate);
-      if (isoDate != null) {
-        return isoDate.millisecondsSinceEpoch.toString();
-      }
-    }
-
-    final lowerDate = trimmedDate.toLowerCase();
-
-    // 3. Fast relative dates
-    if (_todayWords.startsWith(lowerDate)) {
-      final cal = DateTime.now();
-      return DateTime(
-        cal.year,
-        cal.month,
-        cal.day,
-      ).millisecondsSinceEpoch.toString();
-    }
-    if (_yesterdayWords.startsWith(lowerDate)) {
-      final cal = DateTime.now().subtract(const Duration(days: 1));
-      return DateTime(
-        cal.year,
-        cal.month,
-        cal.day,
-      ).millisecondsSinceEpoch.toString();
-    }
-    if (_twoDaysAgoWords.startsWith(lowerDate)) {
-      final cal = DateTime.now().subtract(const Duration(days: 2));
-      return DateTime(
-        cal.year,
-        cal.month,
-        cal.day,
-      ).millisecondsSinceEpoch.toString();
-    }
-    if (_agoSuffixWords.endsWith(lowerDate) ||
-        _agoPrefixWords.startsWith(lowerDate)) {
-      final rel = _parseRelativeDate(trimmedDate, lowerDate);
-      if (rel > 0) return rel.toString();
-    }
-
-    // 4. Clean ordinal suffixes (1st, 2nd, 3rd, 4th, etc.)
-    final cleanedDate = _ordinalRegExp.hasMatch(trimmedDate)
-        ? trimmedDate.replaceAllMapped(_ordinalRegExp, (m) => m.group(1)!)
-        : trimmedDate;
-
-    // 5. If dateFormat is specified and non-empty, try it first
-    if (dateFormat.isNotEmpty) {
-      final formatter = _tryGetDateFormat(dateFormat, dateFormatLocale);
-      if (formatter != null) {
-        try {
-          return formatter.parse(cleanedDate).millisecondsSinceEpoch.toString();
-        } catch (_) {}
-      }
-    }
-
-    // 6. Fast fallback format detection
-    final hasLetters = _hasLettersRegExp.hasMatch(cleanedDate);
-
-    if (!hasLetters) {
-      // Pure numeric date with separators (e.g. "12/10/2023", "2023-10-12")
-      // Digits and separators are locale-independent. Test on 'en' only.
-      for (final format in _numericDateFormats) {
-        final formatter = _tryGetDateFormat(format, 'en');
-        if (formatter != null) {
-          try {
-            final ms = formatter
-                .parse(cleanedDate)
-                .millisecondsSinceEpoch
-                .toString();
-            newLocale((format, 'en', false));
-            return ms;
-          } catch (_) {}
-        }
-      }
-    } else {
-      // Contains letters (month names). Test common extension locales first.
-      final targetLocales = <String>[
-        if (dateFormatLocale.isNotEmpty) dateFormatLocale,
-        ..._commonLocales,
-      ];
-      final seenLocales = <String>{};
-
-      for (final locale in targetLocales) {
-        if (!seenLocales.add(locale)) continue;
-        for (final format in _textualDateFormats) {
-          final formatter = _tryGetDateFormat(format, locale);
-          if (formatter != null) {
-            try {
-              final ms = formatter
-                  .parse(cleanedDate)
-                  .millisecondsSinceEpoch
-                  .toString();
-              newLocale((format, locale, false));
-              return ms;
-            } catch (_) {}
-          }
-        }
-      }
-
-      // If common locales failed, test remaining locales as last resort
-      final allLocales = DateFormat.allLocalesWithSymbols();
-      for (final locale in allLocales) {
-        if (seenLocales.contains(locale)) continue;
-        seenLocales.add(locale);
-        for (final format in _textualDateFormats) {
-          final formatter = _tryGetDateFormat(format, locale);
-          if (formatter != null) {
-            try {
-              final ms = formatter
-                  .parse(cleanedDate)
-                  .millisecondsSinceEpoch
-                  .toString();
-              newLocale((format, locale, false));
-              return ms;
-            } catch (_) {}
-          }
-        }
-      }
-    }
-
-    // 7. Fallback to relative date if relative keywords were somewhere inside the string
-    final rel = _parseRelativeDate(trimmedDate, lowerDate);
-    if (rel > 0) return rel.toString();
-
-    // 8. Fallback to ISO-8601 parsing
-    final isoDate = DateTime.tryParse(trimmedDate);
-    if (isoDate != null) {
-      return isoDate.millisecondsSinceEpoch.toString();
-    }
-
-    // 9. All parsing attempts failed
-    newLocale((dateFormat, dateFormatLocale, true));
-    return DateTime.now().millisecondsSinceEpoch.toString();
   }
 
   static String deobfuscateJsPassword(String inputString) {
@@ -742,37 +325,8 @@ class MBridge {
     return CryptoAES.decryptAESCryptoJS(encrypted, passphrase);
   }
 
-  static Video toVideo(
-    String url,
-    String quality,
-    String originalUrl,
-    String? headers,
-    List<Track>? subtitles,
-    List<Track>? audios,
-  ) {
-    return Video(
-      url,
-      quality,
-      originalUrl,
-      headers: decodeHeaders(headers),
-      subtitles: subtitles ?? [],
-      audios: audios ?? [],
-    );
-  }
-
-  /// AES-GCM decryption for extensions (parity with Java's
-  /// `Cipher.getInstance("AES/GCM/NoPadding")`).
-  ///
-  /// - [encrypted] : base64 ciphertext. If the 16-byte GCM auth tag is already
-  ///                 appended to it (as Java's `Cipher.doFinal` produces),
-  ///                 pass an empty [tagHex].
-  /// - [keyHex]    : hex-encoded key (16/24/32 bytes → AES-128/192/256)
-  /// - [ivHex]     : hex-encoded IV / nonce (typically 12 bytes for GCM)
-  /// - [tagHex]    : hex-encoded auth tag (usually 16 bytes), appended to the
-  ///                 ciphertext before decryption; empty if already appended
-  ///
-  /// Returns the decrypted UTF-8 string, or the original [encrypted] input if
-  /// decryption/authentication fails (mirrors [cryptoHandler]'s behavior).
+  /// AES-GCM as Java's `AES/GCM/NoPadding`: base64 in, hex key, IV and tag. [tagHex]
+  /// is empty where the tag is already appended. Throws [FormatException].
   static String decryptAESGCM(
     String encrypted,
     String keyHex,
@@ -792,8 +346,8 @@ class MBridge {
         encrypt.AES(key, mode: encrypt.AESMode.gcm),
       );
       return encrypter.decrypt(encrypt.Encrypted(dataWithTag), iv: iv);
-    } catch (_) {
-      return encrypted;
+    } on Object catch (e) {
+      throw FormatException('decryptAESGCM failed: $e');
     }
   }
 
@@ -813,158 +367,10 @@ class MBridge {
         final en = encryptt.$1.decrypt64(text, iv: encryptt.$2);
         return en;
       }
-    } catch (_) {
-      return text;
+    } on Object catch (e) {
+      throw FormatException('cryptoHandler failed: $e');
     }
   }
-}
-
-const List<String> _commonLocales = [
-  'en',
-  'en_US',
-  'es',
-  'fr',
-  'pt',
-  'pt_BR',
-  'id',
-  'it',
-  'ru',
-  'de',
-  'tr',
-  'vi',
-  'ar',
-  'ja',
-  'ko',
-  'zh',
-  'th',
-  'pl',
-];
-
-const List<String> _numericDateFormats = [
-  'yyyy-MM-dd',
-  'dd/MM/yyyy',
-  'MM/dd/yyyy',
-  'yyyy/MM/dd',
-  'dd-MM-yyyy',
-  'MM-dd-yyyy',
-  'dd.MM.yyyy',
-  'MM.dd.yyyy',
-  'yyyy.MM.dd',
-  'd/M/yyyy',
-  'M/d/yyyy',
-  'yyyy/M/d',
-  'd-M-yyyy',
-  'M-d-yyyy',
-  'yyyy-M-d',
-  'd.M.yyyy',
-  'M.d.yyyy',
-  'yyyy.M.d',
-  'dd/mm/yyyy',
-];
-
-const List<String> _textualDateFormats = [
-  'dd MMMM yyyy',
-  'MMMM dd, yyyy',
-  'yyyy MMMM dd',
-  'dd MMM yyyy',
-  'MMM dd yyyy',
-  'yyyy MMM dd',
-  'dd MMMM, yyyy',
-  'yyyy, MMMM dd',
-  'MMMM dd yyyy',
-  'MMM dd, yyyy',
-  'dd LLLL yyyy',
-  'LLLL dd, yyyy',
-  'yyyy LLLL dd',
-  'LLLL dd yyyy',
-  'MMMMM dd, yyyy',
-  'MMM d, yyy',
-  'MMM d, yyyy',
-  'd MMMM yyyy',
-  "dd 'de' MMMM 'de' yyyy",
-  "d MMMM'،' yyyy",
-  "yyyy'年'M'月'd",
-  'd MMMM, yyyy',
-  "dd 'de' MMMMM 'de' yyyy",
-  'dd MMMMM, yyyy',
-  'MMMM d, yyyy',
-  'MMM dd,yyyy',
-];
-
-/// Shows a brief message over the app, drawn as a Shiori toast.
-///
-/// BotToast still hosts it (the overlay, the queue, swipe to dismiss, the
-/// timer); Shiori draws it. [tone] sets the icon and tint, and
-/// [hasCloudFlare] adds a "Resolve challenge" action that opens [url] in the
-/// webview. [actions] add buttons under the message; each one dismisses the
-/// toast before it runs. Returns a function that dismisses the toast.
-void Function() botToast(
-  String title, {
-  int second = 10,
-  double? fontSize,
-  double alignX = 0,
-  double alignY = 0.99,
-  bool hasCloudFlare = false,
-  String? url,
-  int animationDuration = 200,
-  List<DismissDirection> dismissDirections = const [
-    DismissDirection.horizontal,
-    DismissDirection.down,
-  ],
-  bool onlyOne = true,
-  bool showIcon = true,
-  int maxLines = 6,
-  VoidCallback? onDetails,
-  String? detailsLabel,
-  ShioriToastTone? tone,
-  List<ShioriToastAction> actions = const [],
-}) {
-  final context = navigatorKey.currentState?.context;
-  return BotToast.showCustomNotification(
-    onlyOne: onlyOne,
-    dismissDirections: dismissDirections,
-    align: Alignment(alignX, alignY),
-    duration: Duration(seconds: second),
-    animationDuration: Duration(milliseconds: animationDuration),
-    animationReverseDuration: Duration(milliseconds: animationDuration),
-    toastBuilder: (cancel) {
-      void resolveChallenge() {
-        cancel();
-        context?.push("/mangawebview", extra: {'url': url, 'title': ''});
-      }
-
-      return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: ShioriSpace.s16),
-        child: ShioriToastCard(
-          message: title,
-          fontSize: fontSize,
-          maxLines: maxLines,
-          showIcon: showIcon,
-          tone:
-              tone ??
-              (hasCloudFlare ? ShioriToastTone.warning : ShioriToastTone.info),
-          actions: [
-            if (hasCloudFlare)
-              ShioriToastAction(
-                'Resolve challenge',
-                resolveChallenge,
-                semanticLabel: 'Resolve Cloudflare challenge',
-              )
-            else if (onDetails != null)
-              ShioriToastAction(detailsLabel ?? 'Details', () {
-                cancel();
-                onDetails();
-              }),
-            for (final action in actions)
-              ShioriToastAction(action.label, () {
-                cancel();
-                action.onPressed();
-              }, semanticLabel: action.semanticLabel),
-          ],
-        ),
-      );
-    },
-  );
 }
 
 (encrypt.Encrypter, encrypt.IV) _encrypt(String keyy, String ivv) {

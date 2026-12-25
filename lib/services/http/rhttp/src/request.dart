@@ -17,11 +17,6 @@ Future<HttpResponse> requestInternalGeneric(HttpRequest request) async {
     throw RhttpClientDisposedException(request);
   }
 
-  final url = switch (request.settings?.baseUrl) {
-    String baseUrl => baseUrl + request.url,
-    null => request.url,
-  };
-
   try {
     final cancelRefCompleter = Completer<rust_lib.CancellationToken>();
     final responseCompleter = Completer<rust.HttpResponse>();
@@ -29,7 +24,7 @@ Future<HttpResponse> requestInternalGeneric(HttpRequest request) async {
       client: request.client?.ref,
       settings: request.settings?.toRustType(),
       method: request.method,
-      url: url,
+      url: request.url,
       query: request.query?.entries.map((e) => (e.key, e.value)).toList(),
       headers: request.headers,
       body: request.body,

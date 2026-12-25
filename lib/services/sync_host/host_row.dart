@@ -2,11 +2,8 @@ import 'package:isar_community/isar.dart';
 
 part 'host_row.g.dart';
 
-/// One synced row as the host keeps it: the wire form a device uploaded,
-/// with what the host needs to page through changes and resolve duplicates.
-///
-/// The host keeps its own database, apart from this device's library: the
-/// host device syncs with it like any other device does.
+/// The host's database is its own, apart from this device's library, which
+/// syncs with it like any other.
 @collection
 @Name('SyncHostRow')
 class HostRow {
@@ -22,9 +19,8 @@ class HostRow {
 
   late int clientId;
 
-  /// When the host stored this version, on its own clock, never twice the
-  /// same value: what devices page through, in place of the uploading
-  /// device's clock, so an edit made offline still reaches the others.
+  /// Host clock, never twice the same: devices page through this, not their own
+  /// clocks, so an edit made offline still reaches the others.
   @Index()
   late int receivedAt;
 

@@ -1,18 +1,5 @@
-//! Catching the crashes Dart cannot see.
-//!
-//! Mangayomi already funnels Dart errors into a report the reader can send.
-//! A native crash escapes all of that: SIGSEGV kills the process outright, so
-//! `FlutterError.onError`, `PlatformDispatcher.onError` and `runZonedGuarded`
-//! never run and nothing reaches logs.txt. Issue #902 is exactly that, a
-//! segfault during video playback that left no trace anywhere.
-//!
-//! This installs a signal handler that writes one short line before the
-//! process dies, then lets it die exactly as it would have.
-//!
-//! Everything in the handler is restricted to what POSIX allows after a fatal
-//! signal: `open`, `write`, `close`, `signal` and `raise`. No allocation, no
-//! locks, no formatting. That rules out most of Rust's standard library, hence
-//! the hand-rolled integer writing below.
+//! A native crash never reaches Dart's handlers, so a signal handler writes one
+//! line. Only async-signal-safe calls there: no allocation, locks or formatting.
 
 #[cfg(unix)]
 pub mod imp {
@@ -31,9 +18,10 @@ pub mod imp {
 
     static INSTALLED: AtomicBool = AtomicBool::new(false);
 
-    /// The signals worth catching. SIGABRT covers a Rust panic that aborts and
-    /// an assertion failure in a native dependency; the rest are hardware
-    /// faults.
+    /// The handlers that were installed before ours, by position in SIGNALS.
+    static mut PREVIOUS: [libc::sigaction; 5] = unsafe { std::mem::zeroed() };
+
+    /// SIGABRT covers a Rust panic and native assertions; the rest are faults.
     const SIGNALS: [c_int; 5] = [
         libc::SIGSEGV,
         libc::SIGBUS,
@@ -61,17 +49,23 @@ pub mod imp {
                     write_all(fd, b"\n");
                     let ctx = CONTEXT_LEN.load(Ordering::Relaxed);
                     if ctx > 0 {
-                        write_all(fd, &*(&raw const CONTEXT as *const [u8; 256]));
+                        let context = &raw const CONTEXT as *const u8;
+                        write_all(fd, std::slice::from_raw_parts(context, ctx.min(255)));
                         write_all(fd, b"\n");
                     }
                     libc::close(fd);
                 }
             }
 
-            // Put the default handler back and re-raise, so the process still
-            // dies the way it would have and the OS still writes its core
-            // dump. This records the crash, it does not swallow it.
-            libc::signal(sig, libc::SIG_DFL);
+            // Restore the earlier handler and re-raise, so the OS still writes its tombstone.
+            match SIGNALS.iter().position(|&s| s == sig) {
+                Some(i) => {
+                    libc::sigaction(sig, &raw const PREVIOUS[i], std::ptr::null_mut());
+                }
+                None => {
+                    libc::signal(sig, libc::SIG_DFL);
+                }
+            }
             libc::raise(sig);
         }
     }
@@ -132,9 +126,7 @@ pub mod imp {
         if bytes.is_empty() || bytes.len() >= 1023 {
             return false;
         }
-        // Record the path before the idempotence check, or a second call
-        // with a different path keeps the first one and writes somewhere the
-        // caller is not looking.
+        // Before the idempotence check, or a second path would be ignored.
         unsafe {
             let dst = &raw mut CRASH_PATH as *mut u8;
             std::ptr::copy_nonoverlapping(bytes.as_ptr(), dst, bytes.len());
@@ -142,23 +134,23 @@ pub mod imp {
         }
         PATH_LEN.store(bytes.len(), Ordering::SeqCst);
 
-        if INSTALLED.swap(true, Ordering::SeqCst) {
+        if INSTALLED.load(Ordering::SeqCst) {
             return true;
         }
 
-        for sig in SIGNALS {
+        for (i, sig) in SIGNALS.into_iter().enumerate() {
             unsafe {
                 let mut action: libc::sigaction = std::mem::zeroed();
                 action.sa_sigaction = handler as *const () as usize;
-                // ONSTACK so a stack overflow, which is what #902 looks like,
-                // still has somewhere to run the handler. Without it the
-                // handler faults again on the exhausted stack and writes
-                // nothing.
+                // ONSTACK, so a stack overflow still has somewhere to run the handler.
                 action.sa_flags = libc::SA_ONSTACK | libc::SA_RESTART;
                 libc::sigemptyset(&mut action.sa_mask);
-                libc::sigaction(sig, &action, std::ptr::null_mut());
+                libc::sigaction(sig, &action, &raw mut PREVIOUS[i]);
             }
         }
+        // Only now: a process forked while the handlers were going in must
+        // see it unfinished and install its own. Installing twice is harmless.
+        INSTALLED.store(true, Ordering::SeqCst);
         true
     }
 
@@ -177,9 +169,7 @@ pub mod imp {
 
 #[cfg(not(unix))]
 mod imp {
-    /// Windows has no sigaction. Structured exception handling is the
-    /// equivalent and is not wired up, so this reports honestly that nothing
-    /// was installed rather than pretending otherwise.
+    /// Windows has no sigaction, and structured exception handling is not wired up.
     pub fn install(_path: &str) -> bool {
         false
     }
@@ -189,10 +179,7 @@ mod imp {
 use std::ffi::CStr;
 use std::os::raw::{c_char, c_int};
 
-/// Installs the native crash handler. Returns 1 when it is watching.
-///
-/// Called through `dart:ffi` rather than flutter_rust_bridge, so that adding
-/// it does not mean regenerating the bridge for every platform.
+/// Installs the crash handler, 1 when watching. Called through `dart:ffi`.
 ///
 /// # Safety
 /// `path` must be a NUL-terminated C string that stays valid for this call.
@@ -207,7 +194,7 @@ pub unsafe extern "C" fn mangayomi_install_crash_handler(path: *const c_char) ->
     }
 }
 
-/// Records what the app is doing, so the next crash says where it happened.
+/// Records what the app is doing, for the next crash to say.
 ///
 /// # Safety
 /// `context` must be a NUL-terminated C string that stays valid for this call.
@@ -226,16 +213,24 @@ mod tests {
     use super::*;
     use std::ffi::CString;
 
-    /// Crashes a child process for real and reads back what the handler left.
-    ///
-    /// This forks rather than raising in the test process, because the handler
-    /// deliberately re-raises and lets the signal kill whoever it was.
+    /// Forks: the handler re-raises and the signal kills whoever it was.
     fn crash_child(sig: c_int, path: &str, context: Option<&str>) -> String {
         let c_path = CString::new(path).unwrap();
         unsafe {
             let pid = libc::fork();
             assert!(pid >= 0, "fork failed");
             if pid == 0 {
+                // The handler hands on to the one it replaced, and the test harness's returns for
+                // a raised signal: start from the default action.
+                for sig in [
+                    libc::SIGSEGV,
+                    libc::SIGBUS,
+                    libc::SIGILL,
+                    libc::SIGFPE,
+                    libc::SIGABRT,
+                ] {
+                    libc::signal(sig, libc::SIG_DFL);
+                }
                 mangayomi_install_crash_handler(c_path.as_ptr());
                 if let Some(context) = context {
                     let c_ctx = CString::new(context).unwrap();
@@ -278,7 +273,7 @@ mod tests {
         let path = temp_path("context");
         let written = crash_child(libc::SIGSEGV, &path, Some("/animePlayer"));
 
-        assert!(written.contains("/animePlayer"), "got: {written:?}");
+        assert_eq!(written, "signal 11 SIGSEGV\n/animePlayer\n");
         let _ = std::fs::remove_file(&path);
     }
 
@@ -305,8 +300,54 @@ mod tests {
 
     #[test]
     fn installing_twice_is_harmless() {
-        assert!(imp::install("/tmp/mangayomi_crash_twice"));
-        assert!(imp::install("/tmp/mangayomi_crash_twice"));
+        let path = temp_path("twice");
+        // In a child: handlers installed in the test process would be
+        // inherited by every child the other tests fork.
+        unsafe {
+            let pid = libc::fork();
+            assert!(pid >= 0, "fork failed");
+            if pid == 0 {
+                let ok = imp::install(&path) && imp::install(&path);
+                libc::_exit(if ok { 0 } else { 1 });
+            }
+            let mut status = 0;
+            libc::waitpid(pid, &mut status, 0);
+            assert!(libc::WIFEXITED(status), "the child crashed");
+            assert_eq!(libc::WEXITSTATUS(status), 0, "an install failed");
+        }
+    }
+
+    /// Stands in for the platform's crash reporter.
+    extern "C" fn earlier_handler(_sig: c_int) {
+        unsafe { libc::_exit(42) };
+    }
+
+    #[test]
+    fn hands_the_signal_to_the_handler_it_replaced() {
+        let path = temp_path("chain");
+        let c_path = CString::new(path.as_str()).unwrap();
+        unsafe {
+            let pid = libc::fork();
+            assert!(pid >= 0, "fork failed");
+            if pid == 0 {
+                libc::signal(
+                    libc::SIGSEGV,
+                    earlier_handler as *const () as libc::sighandler_t,
+                );
+                mangayomi_install_crash_handler(c_path.as_ptr());
+                libc::raise(libc::SIGSEGV);
+                libc::_exit(0);
+            }
+            let mut status = 0;
+            libc::waitpid(pid, &mut status, 0);
+            assert!(
+                libc::WIFEXITED(status) && libc::WEXITSTATUS(status) == 42,
+                "the earlier handler never ran"
+            );
+        }
+        let written = std::fs::read_to_string(&path).unwrap_or_default();
+        assert!(written.contains("SIGSEGV"), "got: {written:?}");
+        let _ = std::fs::remove_file(&path);
     }
 
     #[test]

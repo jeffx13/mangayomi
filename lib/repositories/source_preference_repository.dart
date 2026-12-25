@@ -56,6 +56,19 @@ class SourcePreferenceRepository {
     }
   }
 
+  List<SourcePreferenceStringValue> getAllStringValues() {
+    try {
+      return isar.sourcePreferenceStringValues.where().findAllSync();
+    } catch (error, stackTrace) {
+      recordError(
+        error,
+        stack: stackTrace,
+        source: 'source_preference_repository',
+      );
+      return [];
+    }
+  }
+
   SourcePreferenceStringValue? findStringValueByKey(
     int? sourceId,
     String? key,
@@ -76,7 +89,7 @@ class SourcePreferenceRepository {
     }
   }
 
-  // Also updates the source's embedded preferenceList alongside the top-level SourcePreference row.
+  // The source's embedded preferenceList is updated too.
   Future<void> save(
     SourcePreference sourcePreference,
     Source source,
@@ -100,46 +113,76 @@ class SourcePreferenceRepository {
           );
         }
       }
-      if (existing != null) {
-        await isar.sourcePreferences.put(sourcePreference);
-      } else {
-        await isar.sourcePreferences.put(
-          sourcePreference..sourceId = source.id,
-        );
-      }
+      // Another read may have stored it meanwhile: one row a setting.
+      final stored = isar.sourcePreferences
+          .filter()
+          .sourceIdEqualTo(source.id)
+          .keyEqualTo(sourcePreference.key);
+      final id = existing?.id ?? (await stored.findFirst())?.id;
+      await stored.deleteAll();
+      await isar.sourcePreferences.put(
+        sourcePreference
+          ..id = id ?? Isar.autoIncrement
+          ..sourceId = source.id,
+      );
     }),
   );
 
   Future<void> saveStringValue(
     int sourceId,
     String key,
-    String value,
-    SourcePreferenceStringValue? existing,
-  ) => dbWriteQueue.run(
+    String value, {
+    int? expiresAt,
+  }) => dbWriteQueue.run(
     () => isar.writeTxn(() async {
-      if (existing != null) {
-        await isar.sourcePreferenceStringValues.put(existing..value = value);
-      } else {
-        await isar.sourcePreferenceStringValues.put(
-          SourcePreferenceStringValue()
-            ..key = key
-            ..sourceId = sourceId
-            ..value = value,
-        );
-      }
+      final existing = await isar.sourcePreferenceStringValues
+          .filter()
+          .sourceIdEqualTo(sourceId)
+          .keyEqualTo(key)
+          .findFirst();
+      await isar.sourcePreferenceStringValues.put(
+        (existing ??
+              (SourcePreferenceStringValue()
+                ..key = key
+                ..sourceId = sourceId))
+          ..value = value
+          ..expiresAt = expiresAt,
+      );
     }),
   );
+
+  Future<void> deleteStringValue(SourcePreferenceStringValue value) =>
+      dbWriteQueue.run(
+        () => isar.writeTxn(
+          () => isar.sourcePreferenceStringValues.delete(value.id),
+        ),
+      );
+
+  /// By name, in its turn among the writes: one just asked for counts too.
+  Future<void> deleteStringValueByKey(int? sourceId, String? key) =>
+      dbWriteQueue.run(
+        () => isar.writeTxn(
+          () => isar.sourcePreferenceStringValues
+              .filter()
+              .sourceIdEqualTo(sourceId)
+              .keyEqualTo(key)
+              .deleteAll(),
+        ),
+      );
 
   Future<T> transaction<T>(FutureOr<T> Function() body) =>
       dbWriteQueue.run(body);
 
-  // Sync primitives below are for callers already inside a write transaction
-  // opened by another repository's transaction()/writeTransaction() (e.g.
-  // restoreRepository) — they don't queue on their own.
+  // For callers already inside a write transaction: these don't queue.
   void putAllSync(List<SourcePreference> preferences) =>
       isar.sourcePreferences.putAllSync(preferences);
 
   void clearSync() => isar.sourcePreferences.clearSync();
+
+  void putAllStringValuesSync(List<SourcePreferenceStringValue> values) =>
+      isar.sourcePreferenceStringValues.putAllSync(values);
+
+  void clearStringValuesSync() => isar.sourcePreferenceStringValues.clearSync();
 }
 
 final sourcePreferenceRepository = SourcePreferenceRepository();

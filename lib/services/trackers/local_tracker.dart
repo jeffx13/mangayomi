@@ -10,12 +10,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'base_tracker.dart';
 part 'local_tracker.g.dart';
 
-/// A tracker kept on this device only (#52): status, progress, score and
-/// dates for a series, with no account and nothing sent anywhere.
-///
-/// It is turned on in the tracking settings, where the other trackers are
-/// signed into, and then sits beside them in every series' tracking sheet.
-/// Its entries point at the series itself rather than at a site's page.
+/// A tracker on this device only, with no account and nothing sent.
 @riverpod
 class LocalTracker extends _$LocalTracker implements BaseTracker {
   @override
@@ -35,17 +30,19 @@ class LocalTracker extends _$LocalTracker implements BaseTracker {
   void disable() => _tracks.logout();
 
   @override
-  Future<bool> checkRefresh() async {
-    _tracks.setRefreshing(false);
-    return true;
-  }
+  Future<bool> checkRefresh() async => true;
 
   @override
   Future<Track?> findLibItem(Track track, bool isManga) async =>
       _withSeriesLength(track);
 
   @override
-  Future<Track> update(Track track, bool isManga) async => _withSeriesLength(
+  Future<Track> update(
+    Track track,
+    bool isManga, {
+    Track? before,
+    bool rated = false,
+  }) async => _withSeriesLength(
     stampLocalTrackDates(track, DateTime.now().millisecondsSinceEpoch),
   );
 
@@ -62,7 +59,11 @@ class LocalTracker extends _$LocalTracker implements BaseTracker {
     return track;
   }
 
-  /// Read by kind rather than [isManga], which is false for a novel too.
+  /// Nothing is held anywhere but in the row itself.
+  @override
+  Future<void> remove(Track track, bool isManga) async {}
+
+  /// Read by kind: the local tracker lists a novel with manga.
   @override
   List<TrackStatus> statusList(bool isManga) =>
       localTrackStatuses(itemType != ItemType.anime);
@@ -124,17 +125,13 @@ List<TrackStatus> localTrackStatuses(bool isManga) => [
   isManga ? TrackStatus.reReading : TrackStatus.reWatching,
 ];
 
-/// How many chapters or episodes a series has, as far as the device knows:
-/// the count once it is finished, and 0 — unknown — while it still runs,
-/// so progress is not capped at what has come out so far.
+/// 0, unknown, while the series runs, so progress is not capped.
 int localSeriesLength(Status status, int chapterCount) =>
     status == Status.completed || status == Status.publishingFinished
     ? chapterCount
     : 0;
 
-/// Fills in the start and finish dates an online tracker would set on its
-/// side: started when the first chapter is counted, finished when the entry
-/// is marked completed. A date already there is left alone.
+/// The dates an online tracker would set itself; ones there are kept.
 Track stampLocalTrackDates(Track track, int now) {
   if ((track.startedReadingDate ?? 0) <= 0 &&
       ((track.lastChapterRead ?? 0) > 0 ||

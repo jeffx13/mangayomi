@@ -1,24 +1,18 @@
-import 'dart:typed_data';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:mangayomi/utils/toast.dart';
 import 'package:mangayomi/models/manga.dart';
-import 'package:mangayomi/modules/manga/detail/widgets/migrate_screen.dart';
+import 'package:mangayomi/modules/library/widgets/library_update_runner.dart';
+import 'package:mangayomi/modules/title/widgets/migrate_screen.dart';
+import 'package:mangayomi/router/router.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/services/update_errors_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/utils/cached_network.dart';
-import 'package:mangayomi/utils/constant.dart';
-import 'package:mangayomi/utils/headers.dart';
 
-/// Persistent list of the last library update's failures. Each entry can be
-/// dismissed or migrated away, so recurring source failures don't have to be
-/// caught in the transient post-update dialog.
-///
-/// Failures are grouped by source: a source that is down fails for every
-/// series it holds, usually with the same message, and reads as one group
-/// with that message said once rather than a wall of identical rows.
+/// Grouped by source: one that is down says the same for every title.
 class UpdateErrorsScreen extends ConsumerWidget {
   const UpdateErrorsScreen({super.key});
 
@@ -30,17 +24,49 @@ class UpdateErrorsScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(l10n.update_errors),
         actions: [
-          if (errors.isNotEmpty)
+          if (errors.isNotEmpty) ...[
+            IconButton(
+              tooltip: l10n.retry_failed,
+              icon: const Icon(Symbols.refresh_rounded),
+              onPressed: () {
+                final failed = mangaRepository
+                    .getAllByIds([for (final e in errors) e.mangaId])
+                    .nonNulls
+                    .toList();
+                if (failed.isEmpty) return;
+                updateLibrary(
+                  ref: ref,
+                  context: context,
+                  mangaList: failed,
+                  itemType: failed.first.itemType,
+                );
+              },
+            ),
             IconButton(
               tooltip: l10n.clear_all,
               icon: const Icon(Symbols.clear_all_rounded, fill: 1),
-              onPressed: () => ref.read(updateErrorsProvider.notifier).clear(),
+              onPressed: () {
+                final notifier = ref.read(updateErrorsProvider.notifier)
+                  ..clear();
+                botToast(
+                  l10n.update_errors_cleared,
+                  second: 5,
+                  tone: ShioriToastTone.success,
+                  actions: [
+                    ShioriToastAction(
+                      l10n.undo,
+                      () => notifier.merge(const [], errors),
+                    ),
+                  ],
+                );
+              },
             ),
+          ],
         ],
       ),
       body: errors.isEmpty
           ? ShioriEmptyState(
-              icon: Symbols.check_circle_rounded,
+              mood: ShioriMood.asleep,
               title: l10n.no_update_errors,
               compact: true,
             )
@@ -78,6 +104,13 @@ class UpdateErrorsScreen extends ConsumerWidget {
     List<(UpdateError, Manga?)> entries,
   ) {
     final tokens = context.shiori;
+    // The title may have left the library by the time the page is back.
+    Future<void> open(Future<Object?> page) async {
+      final notifier = ref.read(updateErrorsProvider.notifier);
+      await page;
+      notifier.prune();
+    }
+
     final messages = entries.map((e) => e.$1.error.trim()).toSet();
     // Said once under the source when every series failed the same way.
     final shared = messages.length == 1 ? messages.first : null;
@@ -105,6 +138,10 @@ class UpdateErrorsScreen extends ConsumerWidget {
           leading: ShioriThumbnail(child: _cover(context, ref, manga)),
           title: err.name,
           subtitle: shared == null ? err.error : null,
+          onTap: manga == null
+              ? null
+              : () =>
+                    open(context.push('/manga-reader/detail', extra: manga.id)),
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -112,10 +149,10 @@ class UpdateErrorsScreen extends ConsumerWidget {
                 IconButton(
                   tooltip: context.l10n.migrate,
                   icon: const Icon(Symbols.swap_horiz_rounded),
-                  onPressed: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => MigrationScreen(manga: manga),
+                  onPressed: () => open(
+                    Navigator.push(
+                      context,
+                      createRoute(page: MigrationScreen(manga: manga)),
                     ),
                   ),
                 ),
@@ -131,31 +168,14 @@ class UpdateErrorsScreen extends ConsumerWidget {
     ];
   }
 
-  /// The series' cover as the other lists draw it: the custom one, else the
-  /// tracker's or the source's, with the source's headers.
   Widget _cover(BuildContext context, WidgetRef ref, Manga? manga) {
     final placeholder = Icon(
       Symbols.image_rounded,
       color: context.shiori.color.fgMuted,
     );
     if (manga == null) return placeholder;
-    final custom = manga.customCoverImage;
-    if (custom != null && custom.isNotEmpty) {
-      return Image.memory(Uint8List.fromList(custom), fit: BoxFit.cover);
-    }
-    final url = manga.customCoverFromTracker ?? manga.imageUrl ?? '';
-    if (url.isEmpty || manga.source == null) return placeholder;
     return Image(
-      image: coverProvider(
-        toImgUrl(url),
-        headers: ref.watch(
-          headersProvider(
-            source: manga.source!,
-            lang: manga.lang ?? '',
-            sourceId: manga.sourceId,
-          ),
-        ),
-      ),
+      image: resolveCoverImage(manga, ref, line: true),
       fit: BoxFit.cover,
       gaplessPlayback: true,
       errorBuilder: (_, _, _) => placeholder,

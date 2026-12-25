@@ -3,6 +3,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mangayomi/services/keep_awake.dart';
 import 'package:mangayomi/models/sync_preference.dart';
 import 'package:mangayomi/providers/sync_progress_provider.dart';
 import 'package:mangayomi/providers/sync_providers.dart';
@@ -30,9 +31,11 @@ class SyncHostState {
     this.running = false,
     this.busy = false,
     this.port,
+    this.takenPort,
     this.error,
     this.invite,
     this.pending,
+    this.pairingClosed = false,
     this.devices = const [],
   });
 
@@ -42,21 +45,29 @@ class SyncHostState {
   final bool busy;
   final int? port;
 
+  /// The port paired devices expect, when something else has it.
+  final int? takenPort;
+
   /// Why the host could not start.
   final Object? error;
 
   /// The invite on screen, while a device may pair.
   final PairingInvite? invite;
   final PendingPairing? pending;
+
+  /// Whether too many wrong codes closed pairing on the [invite] on screen.
+  final bool pairingClosed;
   final List<PairedDevice> devices;
 
   SyncHostState copyWith({
     bool? running,
     bool? busy,
     int? port,
+    int? takenPort,
     Object? error,
     PairingInvite? invite,
     PendingPairing? pending,
+    bool? pairingClosed,
     List<PairedDevice>? devices,
     bool clearError = false,
     bool clearInvite = false,
@@ -65,9 +76,11 @@ class SyncHostState {
     running: running ?? this.running,
     busy: busy ?? this.busy,
     port: port ?? this.port,
+    takenPort: takenPort ?? this.takenPort,
     error: clearError ? null : error ?? this.error,
     invite: clearInvite ? null : invite ?? this.invite,
     pending: clearPending ? null : pending ?? this.pending,
+    pairingClosed: !clearInvite && (pairingClosed ?? this.pairingClosed),
     devices: devices ?? this.devices,
   );
 }
@@ -101,13 +114,26 @@ class SyncHostController extends Notifier<SyncHostState> {
         secrets: _secrets,
         approve: _approve,
         onPaired: (_) => _refreshDevices(),
+        onPairingClosed: () {
+          if (ref.mounted && state.invite != null) {
+            state = state.copyWith(pairingClosed: true);
+          }
+        },
         onSynced: _scheduleLocalSync,
+        // Between a device's requests too.
+        onServed: () =>
+            KeepAwake.holdFor(KeepAwake.serving, const Duration(minutes: 1)),
+        backups: await ref.read(syncBackupShelfProvider.future),
+        onBackupsChanged: () {
+          if (ref.mounted) ref.invalidate(keptBackupsProvider);
+        },
       );
       _service = service;
       state = state.copyWith(
         running: true,
         busy: false,
         port: service.port,
+        takenPort: service.takenPort,
         devices: await _secrets.pairedDevices(),
       );
     } catch (error, stack) {
@@ -120,6 +146,7 @@ class SyncHostController extends Notifier<SyncHostState> {
     final service = _service;
     if (service == null) return;
     _service = null;
+    KeepAwake.release(KeepAwake.serving);
     state.pending?.answer(false);
     state = state.copyWith(busy: true, clearInvite: true, clearPending: true);
     try {
@@ -136,7 +163,7 @@ class SyncHostController extends Notifier<SyncHostState> {
     if (service == null) return null;
     try {
       final invite = await service.openPairing();
-      state = state.copyWith(invite: invite);
+      state = state.copyWith(invite: invite, pairingClosed: false);
       return invite;
     } catch (error, stack) {
       recordError(error, stack: stack, source: 'sync_host');

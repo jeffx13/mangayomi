@@ -17,13 +17,18 @@ const TrackSchema = CollectionSchema(
   name: r'Track',
   id: 6244076704169336260,
   properties: {
-    r'clientId': PropertySchema(id: 0, name: r'clientId', type: IsarType.long),
+    r'changedByHand': PropertySchema(
+      id: 0,
+      name: r'changedByHand',
+      type: IsarType.byteList,
+      enumMap: _TrackchangedByHandEnumValueMap,
+    ),
+    r'clientId': PropertySchema(id: 1, name: r'clientId', type: IsarType.long),
     r'finishedReadingDate': PropertySchema(
-      id: 1,
+      id: 2,
       name: r'finishedReadingDate',
       type: IsarType.long,
     ),
-    r'isManga': PropertySchema(id: 2, name: r'isManga', type: IsarType.bool),
     r'itemType': PropertySchema(
       id: 3,
       name: r'itemType',
@@ -42,32 +47,39 @@ const TrackSchema = CollectionSchema(
     ),
     r'mangaId': PropertySchema(id: 6, name: r'mangaId', type: IsarType.long),
     r'mediaId': PropertySchema(id: 7, name: r'mediaId', type: IsarType.long),
-    r'score': PropertySchema(id: 8, name: r'score', type: IsarType.long),
+    r'pendingSync': PropertySchema(
+      id: 8,
+      name: r'pendingSync',
+      type: IsarType.bool,
+    ),
+    r'score': PropertySchema(id: 9, name: r'score', type: IsarType.long),
+    r'season': PropertySchema(id: 10, name: r'season', type: IsarType.long),
     r'startedReadingDate': PropertySchema(
-      id: 9,
+      id: 11,
       name: r'startedReadingDate',
       type: IsarType.long,
     ),
     r'status': PropertySchema(
-      id: 10,
+      id: 12,
       name: r'status',
       type: IsarType.byte,
       enumMap: _TrackstatusEnumValueMap,
     ),
-    r'syncId': PropertySchema(id: 11, name: r'syncId', type: IsarType.long),
-    r'title': PropertySchema(id: 12, name: r'title', type: IsarType.string),
+    r'syncId': PropertySchema(id: 13, name: r'syncId', type: IsarType.long),
+    r'title': PropertySchema(id: 14, name: r'title', type: IsarType.string),
     r'totalChapter': PropertySchema(
-      id: 13,
+      id: 15,
       name: r'totalChapter',
       type: IsarType.long,
     ),
     r'trackingUrl': PropertySchema(
-      id: 14,
+      id: 16,
       name: r'trackingUrl',
       type: IsarType.string,
     ),
+    r'unlisted': PropertySchema(id: 17, name: r'unlisted', type: IsarType.bool),
     r'updatedAt': PropertySchema(
-      id: 15,
+      id: 18,
       name: r'updatedAt',
       type: IsarType.long,
     ),
@@ -123,6 +135,19 @@ const TrackSchema = CollectionSchema(
         ),
       ],
     ),
+    r'updatedAt': IndexSchema(
+      id: -6238191080293565125,
+      name: r'updatedAt',
+      unique: false,
+      replace: false,
+      properties: [
+        IndexPropertySchema(
+          name: r'updatedAt',
+          type: IndexType.value,
+          caseSensitive: false,
+        ),
+      ],
+    ),
   },
   links: {},
   embeddedSchemas: {},
@@ -139,6 +164,12 @@ int _trackEstimateSize(
   Map<Type, List<int>> allOffsets,
 ) {
   var bytesCount = offsets.last;
+  {
+    final value = object.changedByHand;
+    if (value != null) {
+      bytesCount += 3 + value.length;
+    }
+  }
   {
     final value = object.title;
     if (value != null) {
@@ -160,22 +191,28 @@ void _trackSerialize(
   List<int> offsets,
   Map<Type, List<int>> allOffsets,
 ) {
-  writer.writeLong(offsets[0], object.clientId);
-  writer.writeLong(offsets[1], object.finishedReadingDate);
-  writer.writeBool(offsets[2], object.isManga);
+  writer.writeByteList(
+    offsets[0],
+    object.changedByHand?.map((e) => e.index).toList(),
+  );
+  writer.writeLong(offsets[1], object.clientId);
+  writer.writeLong(offsets[2], object.finishedReadingDate);
   writer.writeByte(offsets[3], object.itemType.index);
   writer.writeLong(offsets[4], object.lastChapterRead);
   writer.writeLong(offsets[5], object.libraryId);
   writer.writeLong(offsets[6], object.mangaId);
   writer.writeLong(offsets[7], object.mediaId);
-  writer.writeLong(offsets[8], object.score);
-  writer.writeLong(offsets[9], object.startedReadingDate);
-  writer.writeByte(offsets[10], object.status.index);
-  writer.writeLong(offsets[11], object.syncId);
-  writer.writeString(offsets[12], object.title);
-  writer.writeLong(offsets[13], object.totalChapter);
-  writer.writeString(offsets[14], object.trackingUrl);
-  writer.writeLong(offsets[15], object.updatedAt);
+  writer.writeBool(offsets[8], object.pendingSync);
+  writer.writeLong(offsets[9], object.score);
+  writer.writeLong(offsets[10], object.season);
+  writer.writeLong(offsets[11], object.startedReadingDate);
+  writer.writeByte(offsets[12], object.status.index);
+  writer.writeLong(offsets[13], object.syncId);
+  writer.writeString(offsets[14], object.title);
+  writer.writeLong(offsets[15], object.totalChapter);
+  writer.writeString(offsets[16], object.trackingUrl);
+  writer.writeBool(offsets[17], object.unlisted);
+  writer.writeLong(offsets[18], object.updatedAt);
 }
 
 Track _trackDeserialize(
@@ -185,10 +222,9 @@ Track _trackDeserialize(
   Map<Type, List<int>> allOffsets,
 ) {
   final object = Track(
-    clientId: reader.readLongOrNull(offsets[0]),
-    finishedReadingDate: reader.readLongOrNull(offsets[1]),
+    clientId: reader.readLongOrNull(offsets[1]),
+    finishedReadingDate: reader.readLongOrNull(offsets[2]),
     id: id,
-    isManga: reader.readBoolOrNull(offsets[2]),
     itemType:
         _TrackitemTypeValueEnumMap[reader.readByteOrNull(offsets[3])] ??
         ItemType.manga,
@@ -196,17 +232,24 @@ Track _trackDeserialize(
     libraryId: reader.readLongOrNull(offsets[5]),
     mangaId: reader.readLongOrNull(offsets[6]),
     mediaId: reader.readLongOrNull(offsets[7]),
-    score: reader.readLongOrNull(offsets[8]),
-    startedReadingDate: reader.readLongOrNull(offsets[9]),
+    score: reader.readLongOrNull(offsets[9]),
+    season: reader.readLongOrNull(offsets[10]),
+    startedReadingDate: reader.readLongOrNull(offsets[11]),
     status:
-        _TrackstatusValueEnumMap[reader.readByteOrNull(offsets[10])] ??
+        _TrackstatusValueEnumMap[reader.readByteOrNull(offsets[12])] ??
         TrackStatus.reading,
-    syncId: reader.readLongOrNull(offsets[11]),
-    title: reader.readStringOrNull(offsets[12]),
-    totalChapter: reader.readLongOrNull(offsets[13]),
-    trackingUrl: reader.readStringOrNull(offsets[14]),
-    updatedAt: reader.readLongOrNull(offsets[15]),
+    syncId: reader.readLongOrNull(offsets[13]),
+    title: reader.readStringOrNull(offsets[14]),
+    totalChapter: reader.readLongOrNull(offsets[15]),
+    trackingUrl: reader.readStringOrNull(offsets[16]),
+    unlisted: reader.readBoolOrNull(offsets[17]),
+    updatedAt: reader.readLongOrNull(offsets[18]),
   );
+  object.changedByHand = reader
+      .readByteList(offsets[0])
+      ?.map((e) => _TrackchangedByHandValueEnumMap[e] ?? TrackField.status)
+      .toList();
+  object.pendingSync = reader.readBoolOrNull(offsets[8]);
   return object;
 }
 
@@ -218,11 +261,17 @@ P _trackDeserializeProp<P>(
 ) {
   switch (propertyId) {
     case 0:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader
+              .readByteList(offset)
+              ?.map(
+                (e) => _TrackchangedByHandValueEnumMap[e] ?? TrackField.status,
+              )
+              .toList())
+          as P;
     case 1:
       return (reader.readLongOrNull(offset)) as P;
     case 2:
-      return (reader.readBoolOrNull(offset)) as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 3:
       return (_TrackitemTypeValueEnumMap[reader.readByteOrNull(offset)] ??
               ItemType.manga)
@@ -236,28 +285,48 @@ P _trackDeserializeProp<P>(
     case 7:
       return (reader.readLongOrNull(offset)) as P;
     case 8:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readBoolOrNull(offset)) as P;
     case 9:
       return (reader.readLongOrNull(offset)) as P;
     case 10:
-      return (_TrackstatusValueEnumMap[reader.readByteOrNull(offset)] ??
-              TrackStatus.reading)
-          as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 11:
       return (reader.readLongOrNull(offset)) as P;
     case 12:
-      return (reader.readStringOrNull(offset)) as P;
+      return (_TrackstatusValueEnumMap[reader.readByteOrNull(offset)] ??
+              TrackStatus.reading)
+          as P;
     case 13:
       return (reader.readLongOrNull(offset)) as P;
     case 14:
       return (reader.readStringOrNull(offset)) as P;
     case 15:
       return (reader.readLongOrNull(offset)) as P;
+    case 16:
+      return (reader.readStringOrNull(offset)) as P;
+    case 17:
+      return (reader.readBoolOrNull(offset)) as P;
+    case 18:
+      return (reader.readLongOrNull(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
   }
 }
 
+const _TrackchangedByHandEnumValueMap = {
+  'status': 0,
+  'progress': 1,
+  'score': 2,
+  'started': 3,
+  'finished': 4,
+};
+const _TrackchangedByHandValueEnumMap = {
+  0: TrackField.status,
+  1: TrackField.progress,
+  2: TrackField.score,
+  3: TrackField.started,
+  4: TrackField.finished,
+};
 const _TrackitemTypeEnumValueMap = {'manga': 0, 'anime': 1, 'novel': 2};
 const _TrackitemTypeValueEnumMap = {
   0: ItemType.manga,
@@ -326,6 +395,14 @@ extension TrackQueryWhereSort on QueryBuilder<Track, Track, QWhere> {
     return QueryBuilder.apply(this, (query) {
       return query.addWhereClause(
         const IndexWhereClause.any(indexName: r'syncId'),
+      );
+    });
+  }
+
+  QueryBuilder<Track, Track, QAfterWhere> anyUpdatedAt() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        const IndexWhereClause.any(indexName: r'updatedAt'),
       );
     });
   }
@@ -886,9 +963,259 @@ extension TrackQueryWhere on QueryBuilder<Track, Track, QWhereClause> {
       );
     });
   }
+
+  QueryBuilder<Track, Track, QAfterWhereClause> updatedAtIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        IndexWhereClause.equalTo(indexName: r'updatedAt', value: [null]),
+      );
+    });
+  }
+
+  QueryBuilder<Track, Track, QAfterWhereClause> updatedAtIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        IndexWhereClause.between(
+          indexName: r'updatedAt',
+          lower: [null],
+          includeLower: false,
+          upper: [],
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Track, Track, QAfterWhereClause> updatedAtEqualTo(
+    int? updatedAt,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        IndexWhereClause.equalTo(indexName: r'updatedAt', value: [updatedAt]),
+      );
+    });
+  }
+
+  QueryBuilder<Track, Track, QAfterWhereClause> updatedAtNotEqualTo(
+    int? updatedAt,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      if (query.whereSort == Sort.asc) {
+        return query
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'updatedAt',
+                lower: [],
+                upper: [updatedAt],
+                includeUpper: false,
+              ),
+            )
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'updatedAt',
+                lower: [updatedAt],
+                includeLower: false,
+                upper: [],
+              ),
+            );
+      } else {
+        return query
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'updatedAt',
+                lower: [updatedAt],
+                includeLower: false,
+                upper: [],
+              ),
+            )
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'updatedAt',
+                lower: [],
+                upper: [updatedAt],
+                includeUpper: false,
+              ),
+            );
+      }
+    });
+  }
+
+  QueryBuilder<Track, Track, QAfterWhereClause> updatedAtGreaterThan(
+    int? updatedAt, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        IndexWhereClause.between(
+          indexName: r'updatedAt',
+          lower: [updatedAt],
+          includeLower: include,
+          upper: [],
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Track, Track, QAfterWhereClause> updatedAtLessThan(
+    int? updatedAt, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        IndexWhereClause.between(
+          indexName: r'updatedAt',
+          lower: [],
+          upper: [updatedAt],
+          includeUpper: include,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Track, Track, QAfterWhereClause> updatedAtBetween(
+    int? lowerUpdatedAt,
+    int? upperUpdatedAt, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        IndexWhereClause.between(
+          indexName: r'updatedAt',
+          lower: [lowerUpdatedAt],
+          includeLower: includeLower,
+          upper: [upperUpdatedAt],
+          includeUpper: includeUpper,
+        ),
+      );
+    });
+  }
 }
 
 extension TrackQueryFilter on QueryBuilder<Track, Track, QFilterCondition> {
+  QueryBuilder<Track, Track, QAfterFilterCondition> changedByHandIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'changedByHand'),
+      );
+    });
+  }
+
+  QueryBuilder<Track, Track, QAfterFilterCondition> changedByHandIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'changedByHand'),
+      );
+    });
+  }
+
+  QueryBuilder<Track, Track, QAfterFilterCondition> changedByHandElementEqualTo(
+    TrackField value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'changedByHand', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<Track, Track, QAfterFilterCondition>
+  changedByHandElementGreaterThan(TrackField value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'changedByHand',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Track, Track, QAfterFilterCondition>
+  changedByHandElementLessThan(TrackField value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'changedByHand',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Track, Track, QAfterFilterCondition> changedByHandElementBetween(
+    TrackField lower,
+    TrackField upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'changedByHand',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Track, Track, QAfterFilterCondition> changedByHandLengthEqualTo(
+    int length,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(r'changedByHand', length, true, length, true);
+    });
+  }
+
+  QueryBuilder<Track, Track, QAfterFilterCondition> changedByHandIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(r'changedByHand', 0, true, 0, true);
+    });
+  }
+
+  QueryBuilder<Track, Track, QAfterFilterCondition> changedByHandIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(r'changedByHand', 0, false, 999999, true);
+    });
+  }
+
+  QueryBuilder<Track, Track, QAfterFilterCondition> changedByHandLengthLessThan(
+    int length, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(r'changedByHand', 0, true, length, include);
+    });
+  }
+
+  QueryBuilder<Track, Track, QAfterFilterCondition>
+  changedByHandLengthGreaterThan(int length, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(r'changedByHand', length, include, 999999, true);
+    });
+  }
+
+  QueryBuilder<Track, Track, QAfterFilterCondition> changedByHandLengthBetween(
+    int lower,
+    int upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(
+        r'changedByHand',
+        lower,
+        includeLower,
+        upper,
+        includeUpper,
+      );
+    });
+  }
+
   QueryBuilder<Track, Track, QAfterFilterCondition> clientIdIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
@@ -1108,32 +1435,6 @@ extension TrackQueryFilter on QueryBuilder<Track, Track, QFilterCondition> {
           upper: upper,
           includeUpper: includeUpper,
         ),
-      );
-    });
-  }
-
-  QueryBuilder<Track, Track, QAfterFilterCondition> isMangaIsNull() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        const FilterCondition.isNull(property: r'isManga'),
-      );
-    });
-  }
-
-  QueryBuilder<Track, Track, QAfterFilterCondition> isMangaIsNotNull() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        const FilterCondition.isNotNull(property: r'isManga'),
-      );
-    });
-  }
-
-  QueryBuilder<Track, Track, QAfterFilterCondition> isMangaEqualTo(
-    bool? value,
-  ) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.equalTo(property: r'isManga', value: value),
       );
     });
   }
@@ -1493,6 +1794,32 @@ extension TrackQueryFilter on QueryBuilder<Track, Track, QFilterCondition> {
     });
   }
 
+  QueryBuilder<Track, Track, QAfterFilterCondition> pendingSyncIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'pendingSync'),
+      );
+    });
+  }
+
+  QueryBuilder<Track, Track, QAfterFilterCondition> pendingSyncIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'pendingSync'),
+      );
+    });
+  }
+
+  QueryBuilder<Track, Track, QAfterFilterCondition> pendingSyncEqualTo(
+    bool? value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'pendingSync', value: value),
+      );
+    });
+  }
+
   QueryBuilder<Track, Track, QAfterFilterCondition> scoreIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
@@ -1557,6 +1884,79 @@ extension TrackQueryFilter on QueryBuilder<Track, Track, QFilterCondition> {
       return query.addFilterCondition(
         FilterCondition.between(
           property: r'score',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Track, Track, QAfterFilterCondition> seasonIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'season'),
+      );
+    });
+  }
+
+  QueryBuilder<Track, Track, QAfterFilterCondition> seasonIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'season'),
+      );
+    });
+  }
+
+  QueryBuilder<Track, Track, QAfterFilterCondition> seasonEqualTo(int? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'season', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<Track, Track, QAfterFilterCondition> seasonGreaterThan(
+    int? value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'season',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Track, Track, QAfterFilterCondition> seasonLessThan(
+    int? value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'season',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Track, Track, QAfterFilterCondition> seasonBetween(
+    int? lower,
+    int? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'season',
           lower: lower,
           includeLower: includeLower,
           upper: upper,
@@ -2171,6 +2571,32 @@ extension TrackQueryFilter on QueryBuilder<Track, Track, QFilterCondition> {
     });
   }
 
+  QueryBuilder<Track, Track, QAfterFilterCondition> unlistedIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'unlisted'),
+      );
+    });
+  }
+
+  QueryBuilder<Track, Track, QAfterFilterCondition> unlistedIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'unlisted'),
+      );
+    });
+  }
+
+  QueryBuilder<Track, Track, QAfterFilterCondition> unlistedEqualTo(
+    bool? value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'unlisted', value: value),
+      );
+    });
+  }
+
   QueryBuilder<Track, Track, QAfterFilterCondition> updatedAtIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
@@ -2276,18 +2702,6 @@ extension TrackQuerySortBy on QueryBuilder<Track, Track, QSortBy> {
     });
   }
 
-  QueryBuilder<Track, Track, QAfterSortBy> sortByIsManga() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'isManga', Sort.asc);
-    });
-  }
-
-  QueryBuilder<Track, Track, QAfterSortBy> sortByIsMangaDesc() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'isManga', Sort.desc);
-    });
-  }
-
   QueryBuilder<Track, Track, QAfterSortBy> sortByItemType() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'itemType', Sort.asc);
@@ -2348,6 +2762,18 @@ extension TrackQuerySortBy on QueryBuilder<Track, Track, QSortBy> {
     });
   }
 
+  QueryBuilder<Track, Track, QAfterSortBy> sortByPendingSync() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'pendingSync', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Track, Track, QAfterSortBy> sortByPendingSyncDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'pendingSync', Sort.desc);
+    });
+  }
+
   QueryBuilder<Track, Track, QAfterSortBy> sortByScore() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'score', Sort.asc);
@@ -2357,6 +2783,18 @@ extension TrackQuerySortBy on QueryBuilder<Track, Track, QSortBy> {
   QueryBuilder<Track, Track, QAfterSortBy> sortByScoreDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'score', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Track, Track, QAfterSortBy> sortBySeason() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'season', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Track, Track, QAfterSortBy> sortBySeasonDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'season', Sort.desc);
     });
   }
 
@@ -2432,6 +2870,18 @@ extension TrackQuerySortBy on QueryBuilder<Track, Track, QSortBy> {
     });
   }
 
+  QueryBuilder<Track, Track, QAfterSortBy> sortByUnlisted() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'unlisted', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Track, Track, QAfterSortBy> sortByUnlistedDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'unlisted', Sort.desc);
+    });
+  }
+
   QueryBuilder<Track, Track, QAfterSortBy> sortByUpdatedAt() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'updatedAt', Sort.asc);
@@ -2479,18 +2929,6 @@ extension TrackQuerySortThenBy on QueryBuilder<Track, Track, QSortThenBy> {
   QueryBuilder<Track, Track, QAfterSortBy> thenByIdDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'id', Sort.desc);
-    });
-  }
-
-  QueryBuilder<Track, Track, QAfterSortBy> thenByIsManga() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'isManga', Sort.asc);
-    });
-  }
-
-  QueryBuilder<Track, Track, QAfterSortBy> thenByIsMangaDesc() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'isManga', Sort.desc);
     });
   }
 
@@ -2554,6 +2992,18 @@ extension TrackQuerySortThenBy on QueryBuilder<Track, Track, QSortThenBy> {
     });
   }
 
+  QueryBuilder<Track, Track, QAfterSortBy> thenByPendingSync() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'pendingSync', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Track, Track, QAfterSortBy> thenByPendingSyncDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'pendingSync', Sort.desc);
+    });
+  }
+
   QueryBuilder<Track, Track, QAfterSortBy> thenByScore() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'score', Sort.asc);
@@ -2563,6 +3013,18 @@ extension TrackQuerySortThenBy on QueryBuilder<Track, Track, QSortThenBy> {
   QueryBuilder<Track, Track, QAfterSortBy> thenByScoreDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'score', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Track, Track, QAfterSortBy> thenBySeason() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'season', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Track, Track, QAfterSortBy> thenBySeasonDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'season', Sort.desc);
     });
   }
 
@@ -2638,6 +3100,18 @@ extension TrackQuerySortThenBy on QueryBuilder<Track, Track, QSortThenBy> {
     });
   }
 
+  QueryBuilder<Track, Track, QAfterSortBy> thenByUnlisted() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'unlisted', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Track, Track, QAfterSortBy> thenByUnlistedDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'unlisted', Sort.desc);
+    });
+  }
+
   QueryBuilder<Track, Track, QAfterSortBy> thenByUpdatedAt() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'updatedAt', Sort.asc);
@@ -2652,6 +3126,12 @@ extension TrackQuerySortThenBy on QueryBuilder<Track, Track, QSortThenBy> {
 }
 
 extension TrackQueryWhereDistinct on QueryBuilder<Track, Track, QDistinct> {
+  QueryBuilder<Track, Track, QDistinct> distinctByChangedByHand() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'changedByHand');
+    });
+  }
+
   QueryBuilder<Track, Track, QDistinct> distinctByClientId() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'clientId');
@@ -2661,12 +3141,6 @@ extension TrackQueryWhereDistinct on QueryBuilder<Track, Track, QDistinct> {
   QueryBuilder<Track, Track, QDistinct> distinctByFinishedReadingDate() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'finishedReadingDate');
-    });
-  }
-
-  QueryBuilder<Track, Track, QDistinct> distinctByIsManga() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addDistinctBy(r'isManga');
     });
   }
 
@@ -2700,9 +3174,21 @@ extension TrackQueryWhereDistinct on QueryBuilder<Track, Track, QDistinct> {
     });
   }
 
+  QueryBuilder<Track, Track, QDistinct> distinctByPendingSync() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'pendingSync');
+    });
+  }
+
   QueryBuilder<Track, Track, QDistinct> distinctByScore() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'score');
+    });
+  }
+
+  QueryBuilder<Track, Track, QDistinct> distinctBySeason() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'season');
     });
   }
 
@@ -2746,6 +3232,12 @@ extension TrackQueryWhereDistinct on QueryBuilder<Track, Track, QDistinct> {
     });
   }
 
+  QueryBuilder<Track, Track, QDistinct> distinctByUnlisted() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'unlisted');
+    });
+  }
+
   QueryBuilder<Track, Track, QDistinct> distinctByUpdatedAt() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'updatedAt');
@@ -2760,6 +3252,13 @@ extension TrackQueryProperty on QueryBuilder<Track, Track, QQueryProperty> {
     });
   }
 
+  QueryBuilder<Track, List<TrackField>?, QQueryOperations>
+  changedByHandProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'changedByHand');
+    });
+  }
+
   QueryBuilder<Track, int?, QQueryOperations> clientIdProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'clientId');
@@ -2769,12 +3268,6 @@ extension TrackQueryProperty on QueryBuilder<Track, Track, QQueryProperty> {
   QueryBuilder<Track, int?, QQueryOperations> finishedReadingDateProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'finishedReadingDate');
-    });
-  }
-
-  QueryBuilder<Track, bool?, QQueryOperations> isMangaProperty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addPropertyName(r'isManga');
     });
   }
 
@@ -2808,9 +3301,21 @@ extension TrackQueryProperty on QueryBuilder<Track, Track, QQueryProperty> {
     });
   }
 
+  QueryBuilder<Track, bool?, QQueryOperations> pendingSyncProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'pendingSync');
+    });
+  }
+
   QueryBuilder<Track, int?, QQueryOperations> scoreProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'score');
+    });
+  }
+
+  QueryBuilder<Track, int?, QQueryOperations> seasonProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'season');
     });
   }
 
@@ -2847,6 +3352,12 @@ extension TrackQueryProperty on QueryBuilder<Track, Track, QQueryProperty> {
   QueryBuilder<Track, String?, QQueryOperations> trackingUrlProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'trackingUrl');
+    });
+  }
+
+  QueryBuilder<Track, bool?, QQueryOperations> unlistedProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'unlisted');
     });
   }
 

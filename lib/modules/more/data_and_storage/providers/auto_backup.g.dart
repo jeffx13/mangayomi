@@ -42,7 +42,7 @@ final class BackupFrequencyStateProvider
 }
 
 String _$backupFrequencyStateHash() =>
-    r'024555164a32d29b5e4ceea7526fb6eee2b97414';
+    r'1279e4d30c8e275bbf4bd1dc4746ebc08c1a29fb';
 
 abstract class _$BackupFrequencyState extends $Notifier<int> {
   int build();
@@ -55,60 +55,6 @@ abstract class _$BackupFrequencyState extends $Notifier<int> {
             as $ClassProviderElement<
               AnyNotifier<int, int>,
               int,
-              Object?,
-              Object?
-            >;
-    return element.handleCreate(ref, build);
-  }
-}
-
-@ProviderFor(BackupFrequencyOptionsState)
-final backupFrequencyOptionsStateProvider =
-    BackupFrequencyOptionsStateProvider._();
-
-final class BackupFrequencyOptionsStateProvider
-    extends $NotifierProvider<BackupFrequencyOptionsState, List<int>> {
-  BackupFrequencyOptionsStateProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: null,
-        name: r'backupFrequencyOptionsStateProvider',
-        isAutoDispose: true,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
-
-  @override
-  String debugGetCreateSourceHash() => _$backupFrequencyOptionsStateHash();
-
-  @$internal
-  @override
-  BackupFrequencyOptionsState create() => BackupFrequencyOptionsState();
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(List<int> value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<List<int>>(value),
-    );
-  }
-}
-
-String _$backupFrequencyOptionsStateHash() =>
-    r'8935109dcde30adac4ae1d9ec1b87f2dd3965d00';
-
-abstract class _$BackupFrequencyOptionsState extends $Notifier<List<int>> {
-  List<int> build();
-  @$mustCallSuper
-  @override
-  WhenComplete runBuild() {
-    final ref = this.ref as $Ref<List<int>, List<int>>;
-    final element =
-        ref.element
-            as $ClassProviderElement<
-              AnyNotifier<List<int>, List<int>>,
-              List<int>,
               Object?,
               Object?
             >;
@@ -149,7 +95,7 @@ final class AutoBackupLocationStateProvider
 }
 
 String _$autoBackupLocationStateHash() =>
-    r'ef65fcd5133f4a5b45f00069b3f7030fe5487c25';
+    r'15ea8c749e5c58d070d94a7e2e15e202097df072';
 
 abstract class _$AutoBackupLocationState extends $Notifier<(String, String)> {
   (String, String) build();
@@ -200,4 +146,52 @@ final class CheckAndBackupProvider
   }
 }
 
-String _$checkAndBackupHash() => r'433c39a082ac1b6a22de555c2f00c331c15a726a';
+String _$checkAndBackupHash() => r'1c7a0781b9a0e88b339bba7468253194d3797824';
+
+/// The newest backup in the backup folder, so the reader can see the schedule
+/// works and take it elsewhere; null without one.
+
+@ProviderFor(lastBackup)
+final lastBackupProvider = LastBackupProvider._();
+
+/// The newest backup in the backup folder, so the reader can see the schedule
+/// works and take it elsewhere; null without one.
+
+final class LastBackupProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<({String path, int size, DateTime written})?>,
+          ({String path, int size, DateTime written})?,
+          FutureOr<({String path, int size, DateTime written})?>
+        >
+    with
+        $FutureModifier<({String path, int size, DateTime written})?>,
+        $FutureProvider<({String path, int size, DateTime written})?> {
+  /// The newest backup in the backup folder, so the reader can see the schedule
+  /// works and take it elsewhere; null without one.
+  LastBackupProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'lastBackupProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$lastBackupHash();
+
+  @$internal
+  @override
+  $FutureProviderElement<({String path, int size, DateTime written})?>
+  $createElement($ProviderPointer pointer) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<({String path, int size, DateTime written})?> create(Ref ref) {
+    return lastBackup(ref);
+  }
+}
+
+String _$lastBackupHash() => r'12b7aceccc36b12324b7b3cdfc94da1969b483e0';

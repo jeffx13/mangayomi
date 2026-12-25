@@ -1,22 +1,41 @@
+import 'dart:convert';
+import 'dart:math' as math;
+
+import 'package:mangayomi/modules/history/history_entry.dart';
+import 'package:mangayomi/modules/widgets/whole_text.dart';
+import 'package:mangayomi/providers/settings_invalidation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/history.dart';
 import 'package:mangayomi/models/manga.dart';
-import 'package:mangayomi/modules/history/providers/isar_providers.dart';
-import 'package:mangayomi/modules/library/widgets/library_entry_utils.dart';
+import 'package:mangayomi/models/settings.dart';
+import 'package:mangayomi/modules/library/providers/isar_providers.dart';
+import 'package:mangayomi/modules/library/providers/book_progress.dart';
+import 'package:mangayomi/modules/library/providers/library_filter_provider.dart';
+import 'package:mangayomi/services/reader/chapter_name.dart';
+import 'package:mangayomi/utils/cached_network.dart';
+import 'package:mangayomi/modules/title/widgets/read_action.dart';
+import 'package:mangayomi/modules/widgets/text_lines_height.dart';
+import 'package:mangayomi/providers/downloaded_only_state_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
+import 'package:mangayomi/repositories/history_repository.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
+import 'package:mangayomi/services/local_books/folder_rules.dart';
+import 'package:mangayomi/services/local_books/removed_folders.dart';
+import 'package:mangayomi/services/reader/chapter_progress.dart';
 import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
 import 'package:shiori/shiori.dart';
 
-/// Whether libraries open on the "Continue" row.
 class ContinueShelfState extends Notifier<bool> {
   @override
-  bool build() => settingsRepository.current.showContinueShelf ?? true;
+  bool build() {
+    ref.watch(settingsRowProvider);
+    return settingsRepository.current.showContinueShelf ?? true;
+  }
 
   void set(bool value) {
     state = value;
@@ -28,8 +47,6 @@ final continueShelfProvider = NotifierProvider<ContinueShelfState, bool>(
   ContinueShelfState.new,
 );
 
-/// A series to pick up again: where the reader stopped, and how far through
-/// the series that is.
 class ContinueEntry {
   const ContinueEntry({
     required this.manga,
@@ -44,15 +61,15 @@ class ContinueEntry {
   final double progress;
 }
 
-/// The series to offer under "Continue": the most recently read first, each
-/// once, only those still in the library, at most [limit].
-///
-/// [chapterById] and [mangaById] are resolved in one batch by the caller,
-/// so building the shelf costs two reads rather than two per row.
+/// Most recently read first; [opens] leaves out the chapters it refuses.
 List<ContinueEntry> continueEntries(
   List<History> history, {
   required Map<int, Chapter> chapterById,
   required Map<int, Manga> mangaById,
+  Chapter Function(Manga manga, Chapter last)? pickUp,
+  double Function(Manga manga)? progressOf,
+  bool Function(Manga manga, Chapter chapter)? opens,
+  Set<String> removedFolders = const {},
   int limit = 12,
 }) {
   int when(History h) => int.tryParse(h.date ?? '') ?? 0;
@@ -60,17 +77,22 @@ List<ContinueEntry> continueEntries(
   final seen = <int>{};
   final out = <ContinueEntry>[];
   for (final h in sorted) {
-    final chapter = chapterById[h.chapterId];
-    final manga = mangaById[chapter?.mangaId ?? h.mangaId];
-    if (chapter == null || manga == null || manga.id == null) continue;
+    final last = chapterById[h.chapterId];
+    final manga = mangaById[last?.mangaId ?? h.mangaId];
+    if (last == null || manga == null || manga.id == null) continue;
     if (!(manga.favorite ?? false) || !seen.add(manga.id!)) continue;
-    final chapters = manga.chapters.toList();
-    final read = chapters.where((c) => c.isRead ?? false).length;
+    if ((manga.isLocalArchive ?? false) &&
+        inRemovedFolder(manga.link, removedFolders)) {
+      continue;
+    }
+    final chapter = pickUp?.call(manga, last) ?? last;
+    if (isFinished(manga.itemType, chapter)) continue;
+    if (!(opens?.call(manga, chapter) ?? true)) continue;
     out.add(
       ContinueEntry(
         manga: manga,
         chapter: chapter,
-        progress: chapters.isEmpty ? 0 : read / chapters.length,
+        progress: progressOf?.call(manga) ?? 0,
       ),
     );
     if (out.length == limit) break;
@@ -78,107 +100,314 @@ List<ContinueEntry> continueEntries(
   return out;
 }
 
-/// "Continue" at the top of a library: the series in progress for this
-/// media, one tap from the reader. Renders nothing when there is none.
+/// In batches, so a long history is not read in full.
+List<ContinueEntry> continueEntriesInBatches(
+  List<History> Function(int count) newest, {
+  required Map<int, Chapter> Function(List<int> ids) chaptersByIds,
+  required Map<int, Manga> Function(List<int> ids) mangaByIds,
+  Chapter Function(Manga manga, Chapter last)? pickUp,
+  double Function(Manga manga)? progressOf,
+  bool Function(Manga manga, Chapter chapter)? opens,
+  Set<String> removedFolders = const {},
+  int limit = 12,
+  int batch = 24,
+}) {
+  var count = batch;
+  while (true) {
+    final rows = newest(count);
+    final chapterById = chaptersByIds(
+      rows.map((h) => h.chapterId).nonNulls.toList(),
+    );
+    final mangaById = mangaByIds(
+      {
+        ...chapterById.values.map((c) => c.mangaId).nonNulls,
+        ...rows.map((h) => h.mangaId).nonNulls,
+      }.toList(),
+    );
+    final out = continueEntries(
+      rows,
+      chapterById: chapterById,
+      mangaById: mangaById,
+      pickUp: pickUp,
+      progressOf: progressOf,
+      opens: opens,
+      removedFolders: removedFolders,
+      limit: limit,
+    );
+    if (out.length >= limit || rows.length < count) return out;
+    count *= 2;
+  }
+}
+
+/// Loads every chapter of the title.
+final _followingProvider = Provider.autoDispose
+    .family<Map<int, (Object, Chapter)>, ItemType>((ref, itemType) => {});
+
+/// Kept: the library rebuilds on each tap of a selection.
+final _continueEntriesProvider = Provider.autoDispose
+    .family<List<ContinueEntry>, ItemType>((ref, itemType) {
+      final changes = [
+        historyRepository.watchLazy().listen((_) => ref.invalidateSelf()),
+        chapterRepository.watchReadChanges().listen(
+          (_) => ref.invalidateSelf(),
+        ),
+      ];
+      ref.onDispose(() {
+        for (final change in changes) {
+          change.cancel();
+        }
+      });
+      ref.watch(
+        getAllMangaStreamProvider(categoryId: null, itemType: itemType),
+      );
+      // A shared setting, or this device's chapter filters of a title.
+      ref.watch(
+        getSettingsStreamProvider.select(
+          (settings) => switch (settings.value) {
+            final s? => jsonEncode([
+              s.updatedAt,
+              s.filterScanlatorList,
+              s.chapterFilterUnreadList,
+              s.chapterFilterBookmarkedList,
+              s.chapterFilterDownloadedList,
+            ]),
+            null => null,
+          },
+        ),
+      );
+      // Null unless only what is downloaded is shown.
+      final onDevice = ref.watch(downloadedOnlyStateProvider)
+          ? ref.watch(downloadedChapterIdsProvider).value ?? const <int>{}
+          : null;
+      final following = ref.watch(_followingProvider(itemType));
+      final removed = ref.watch(removedLocalFoldersProvider);
+      return continueEntriesInBatches(
+        (count) => historyRepository.newestByItemType(itemType, count),
+        chaptersByIds: (ids) => {
+          for (final c in chapterRepository.getAllByIds(ids).nonNulls) c.id!: c,
+        },
+        mangaByIds: (ids) => {
+          for (final m in mangaRepository.getAllByIds(ids).nonNulls) m.id!: m,
+        },
+        pickUp: (manga, last) => _pickUp(following, manga, last),
+        progressOf: _progress,
+        opens: (manga, chapter) =>
+            onDevice == null ||
+            (manga.isLocalArchive ?? false) ||
+            onDevice.contains(chapter.id),
+        removedFolders: removed,
+      );
+    });
+
+Chapter _pickUp(
+  Map<int, (Object, Chapter)> following,
+  Manga manga,
+  Chapter last,
+) {
+  if (!isFinished(manga.itemType, last)) return last;
+  final total = chapterRepository.countByMangaId(manga.id);
+  final read = chapterRepository.countReadByMangaId(manga.id);
+  if (read == total) return last;
+  final settings = settingsRepository.current;
+  final asOf = (
+    last.id,
+    total,
+    read,
+    settings.updatedAt,
+    _ownFilters(settings, manga.id!),
+  );
+  if (following[manga.id] case (final known, final next) when known == asOf) {
+    // Its place may have moved since, which the key doesn't tell.
+    return chapterRepository.findByIdSync(next.id!) ?? next;
+  }
+  final next = pickUpAfter(manga, last);
+  following[manga.id!] = (asOf, next);
+  return next;
+}
+
+/// They stay on this device, so they move no `updatedAt`.
+String _ownFilters(Settings settings, int id) => [
+  settings.filterScanlatorList
+      ?.where((e) => e.mangaId == id)
+      .firstOrNull
+      ?.scanlators,
+  settings.chapterFilterUnreadList
+      ?.where((e) => e.mangaId == id)
+      .firstOrNull
+      ?.type,
+  settings.chapterFilterBookmarkedList
+      ?.where((e) => e.mangaId == id)
+      .firstOrNull
+      ?.type,
+  settings.chapterFilterDownloadedList
+      ?.where((e) => e.mangaId == id)
+      .firstOrNull
+      ?.type,
+].join();
+
+double _progress(Manga manga) {
+  if (isBookTitle(manga)) return (bookPercentRead(manga.chapters) ?? 0) / 100;
+  final total = chapterRepository.countByMangaId(manga.id);
+  return total == 0
+      ? 0
+      : chapterRepository.countReadByMangaId(manga.id) / total;
+}
+
+/// Gives way on a page too low for it, as a phone on its side.
 class ContinueShelf extends ConsumerWidget {
   const ContinueShelf({super.key, required this.itemType});
 
   final ItemType itemType;
 
-  static const double _coverWidth = 96;
+  static const _coverWidth = 46.0;
+  static const _coverHeight = 66.0;
+  static const _wordsWidth = 150.0;
+
+  /// Wider for what an episode is called.
+  static const _episodeWordsWidth = 172.0;
+
+  static const _lineHeight = 3.0;
+
+  /// The lowest a page gets that still has the row.
+  static const _leastPage = 500.0;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (!ref.watch(continueShelfProvider)) return const SizedBox.shrink();
-    final history = ref.watch(getAllHistoryStreamProvider(itemType: itemType));
-    final entries = history.whenOrNull(
-      data: (rows) {
-        final chapterIds = rows.map((h) => h.chapterId).nonNulls.toList();
-        final chapterById = {
-          for (final c in chapterRepository.getAllByIds(chapterIds).nonNulls)
-            c.id!: c,
-        };
-        final mangaIds = chapterById.values
-            .map((c) => c.mangaId)
-            .nonNulls
-            .toSet()
-            .toList();
-        final mangaById = {
-          for (final m in mangaRepository.getAllByIds(mangaIds).nonNulls)
-            m.id!: m,
-        };
-        return continueEntries(
-          rows,
-          chapterById: chapterById,
-          mangaById: mangaById,
-        );
-      },
-    );
-    if (entries == null || entries.isEmpty) return const SizedBox.shrink();
-
-    final tokens = context.shiori;
-    final text = tokens.text;
-    // A cover, then two lines of title and one of chapter under it,
-    // measured in the fonts and text size they are drawn in: an estimate
-    // from the font sizes alone fell a few pixels short of a two-line title.
-    // Each style is merged into the ambient one, as Text does, so the
-    // measure uses the theme's font family and not the default one.
-    final scaler = MediaQuery.textScalerOf(context);
-    final ambient = DefaultTextStyle.of(context).style;
-    double linesOf(TextStyle style, int count) {
-      final painter = TextPainter(
-        text: TextSpan(
-          text: List.filled(count, 'Hg').join('\n'),
-          style: ambient.merge(style),
-        ),
-        textDirection: TextDirection.ltr,
-        textScaler: scaler,
-      )..layout();
-      final height = painter.height;
-      painter.dispose();
-      return height;
+    if (MediaQuery.sizeOf(context).height < _leastPage) {
+      return const SizedBox.shrink();
     }
+    if (!ref.watch(continueShelfProvider)) return const SizedBox.shrink();
+    final entries = ref.watch(_continueEntriesProvider(itemType));
+    if (entries.isEmpty) return const SizedBox.shrink();
 
-    final tileHeight =
-        _coverWidth / coverAspect +
-        ShioriSpace.s4 +
-        linesOf(text.card, 2) +
-        linesOf(text.meta, 1);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        ShioriSectionHeader(
-          title: context.l10n.continue_reading,
-          overline: true,
-        ),
-        SizedBox(
-          height: tileHeight,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: ShioriSpace.s16),
-            itemCount: entries.length,
-            separatorBuilder: (_, _) => const SizedBox(width: ShioriSpace.s12),
-            itemBuilder: (context, i) {
-              final e = entries[i];
-              return SizedBox(
-                width: _coverWidth,
-                child: ShioriCoverTile(
-                  subtitle: e.chapter.name,
-                  cover: ShioriCover(
-                    image: resolveCoverImage(e.manga, ref),
-                    title: e.manga.name ?? '',
-                    progress: e.progress,
-                    onTap: () => e.chapter.pushToReaderView(context),
-                    onLongPress: () =>
-                        context.push('/manga-reader/detail', extra: e.manga.id),
-                  ),
-                ),
-              );
-            },
+    final text = context.shiori.text;
+    // Two lines of name and one of chapter over the line, or one and an
+    // episode with its time left, or the cover.
+    final card = textLinesHeight(context, text.card, 1);
+    final meta = textLinesHeight(context, text.meta, 1);
+    final height = math.max(
+      _coverHeight,
+      card + math.max(card, meta) + meta + ShioriSpace.s4 + _lineHeight,
+    );
+    // Larger words get more room; the next one must still show.
+    final scale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.6);
+    final words = math.min(
+      (itemType == ItemType.anime ? _episodeWordsWidth : _wordsWidth) * scale,
+      MediaQuery.sizeOf(context).width -
+          _coverWidth -
+          ShioriSpace.s48 -
+          ShioriSpace.s32,
+    );
+    // Without a heading to see, the row still has its name to hear.
+    return Semantics(
+      container: true,
+      explicitChildNodes: true,
+      label: context.l10n.continue_reading,
+      child: SizedBox(
+        height: height + ShioriSpace.s8,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(
+            horizontal: ShioriSpace.s16,
+            vertical: ShioriSpace.s4,
+          ),
+          itemCount: entries.length,
+          separatorBuilder: (_, _) => const SizedBox(width: ShioriSpace.s12),
+          itemBuilder: (context, i) => SizedBox(
+            width: _coverWidth + ShioriSpace.s12 + words,
+            child: _ContinueTile(entries[i], itemType: itemType, words: words),
           ),
         ),
-        const SizedBox(height: ShioriSpace.s8),
-      ],
+      ),
+    );
+  }
+}
+
+class _ContinueTile extends ConsumerWidget {
+  const _ContinueTile(
+    this.entry, {
+    required this.itemType,
+    required this.words,
+  });
+
+  final ContinueEntry entry;
+  final ItemType itemType;
+
+  final double words;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tokens = context.shiori;
+    final c = tokens.color;
+    final quiet = tokens.text.meta.copyWith(color: c.fgMuted);
+    final manga = entry.manga;
+    final chapter = entry.chapter;
+    final l10n = context.l10n;
+    final left = itemType == ItemType.anime
+        ? historyProgress(itemType, chapter, l10n)
+        : null;
+    void details() => context.push('/manga-reader/detail', extra: manga.id);
+    return MergeSemantics(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(ShioriShape.cover),
+        onTap: () => chapter.pushToReaderView(context, ignoreIsRead: true),
+        onLongPress: details,
+        onSecondaryTap: details,
+        child: Row(
+          spacing: ShioriSpace.s12,
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(ShioriShape.cover),
+              child: ColoredBox(
+                color: c.ink2,
+                child: Image(
+                  image: resolveCoverImage(manga, ref),
+                  width: ContinueShelf._coverWidth,
+                  height: ContinueShelf._coverHeight,
+                  fit: BoxFit.cover,
+                  gaplessPlayback: true,
+                  excludeFromSemantics: true,
+                  errorBuilder: (_, _, _) => const SizedBox(
+                    width: ContinueShelf._coverWidth,
+                    height: ContinueShelf._coverHeight,
+                  ),
+                ),
+              ),
+            ),
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  WholeText.name(
+                    manga.name ?? '',
+                    width: words,
+                    maxLines: left == null ? 2 : 1,
+                    style: tokens.text.card.copyWith(color: c.fg),
+                  ),
+                  for (final line in [
+                    nameOfChapter(chapter, manga, l10n),
+                    ?left,
+                  ])
+                    Text(
+                      line,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: quiet,
+                    ),
+                  const SizedBox(height: ShioriSpace.s4),
+                  ExcludeSemantics(
+                    child: ShioriProgressBar(
+                      value: entry.progress,
+                      height: ContinueShelf._lineHeight,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

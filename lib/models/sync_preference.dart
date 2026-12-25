@@ -6,25 +6,26 @@ part 'sync_preference.g.dart';
 class SyncPreference {
   Id? syncId;
 
-  String? email;
-
-  String? authToken;
-
   int? since;
 
-  String? sessionToken;
+  /// This device's clock when the last uploading sync started; [since] is the
+  /// host's, which may differ.
+  int? uploadedFrom;
 
-  /// `https://ip:port` of a host on another device, the sync server's URL,
-  /// or [thisDeviceHost].
+  /// [uploadedFrom] of the last sync whose host accepted words. Older hosts
+  /// drop them, so they are sent again until one does.
+  int? wordsSince;
+
+  /// `https://ip:port` of a host on another device or of the sync server, or
+  /// [thisDeviceHost].
   String? server;
 
   /// The SHA-256 of the host's certificate when [server] is a host on
   /// another device: the only certificate this device accepts from it.
   String? hostFingerprint;
 
-  /// Every address the host's invite gave, [server] among them: tried in
-  /// turn when [server] does not answer, such as a home network address
-  /// away from home.
+  /// Every address of the host's invite, tried in turn when [server] does not
+  /// answer, such as a home address away from home.
   List<String>? hostAddresses;
 
   /// Whether this device hosts sync for the others, from app launch on.
@@ -36,12 +37,29 @@ class SyncPreference {
 
   int? lastSync;
 
+  /// When the first sync since the last good one did not go through.
+  int? failingSince;
+
+  /// Whether automatic backups are copied to the host: on unless turned off.
+  bool? copyBackups;
+
+  /// The automatic backup last offered to the host, which it kept or turned
+  /// down, so that it is offered once.
+  String? copiedBackup;
+
+  /// When a backup was last kept by the host, and its size.
+  int? backupCopiedAt;
+  int? backupCopiedSize;
+
+  /// The host's size limit, when the backup offered last was over it.
+  int? backupLimit;
+
+  /// The host is from before it could keep backups.
+  bool? hostKeepsNoBackups;
+
   SyncPreference({
     this.syncId,
-    this.email,
-    this.authToken,
     this.since,
-    this.sessionToken,
     this.server,
     this.hostFingerprint,
     this.hostAddresses,
@@ -49,14 +67,12 @@ class SyncPreference {
     this.syncOn = false,
     this.autoSyncFrequency = 0,
     this.lastSync,
+    this.copyBackups,
   });
 
   SyncPreference.fromJson(Map<String, dynamic> json) {
     syncId = json['syncId'];
-    email = json['email'];
-    authToken = json['authToken'];
     since = json['since'];
-    sessionToken = json['sessionToken'];
     server = json['server'];
     hostFingerprint = json['hostFingerprint'];
     hostAddresses = (json['hostAddresses'] as List?)?.cast<String>();
@@ -64,14 +80,18 @@ class SyncPreference {
     syncOn = json['syncOn'] ?? false;
     autoSyncFrequency = json['autoSyncFrequency'] ?? 0;
     lastSync = json['lastSync'];
+    failingSince = json['failingSince'];
+    copyBackups = json['copyBackups'];
+    copiedBackup = json['copiedBackup'];
+    backupCopiedAt = json['backupCopiedAt'];
+    backupCopiedSize = json['backupCopiedSize'];
+    backupLimit = json['backupLimit'];
+    hostKeepsNoBackups = json['hostKeepsNoBackups'];
   }
 
   Map<String, dynamic> toJson() => {
     'syncId': syncId,
-    'email': email,
-    'authToken': authToken,
     'since': since,
-    'sessionToken': sessionToken,
     'server': server,
     'hostFingerprint': hostFingerprint,
     'hostAddresses': hostAddresses,
@@ -79,6 +99,13 @@ class SyncPreference {
     'syncOn': syncOn,
     'autoSyncFrequency': autoSyncFrequency,
     'lastSync': lastSync,
+    'failingSince': failingSince,
+    'copyBackups': copyBackups,
+    'copiedBackup': copiedBackup,
+    'backupCopiedAt': backupCopiedAt,
+    'backupCopiedSize': backupCopiedSize,
+    'backupLimit': backupLimit,
+    'hostKeepsNoBackups': hostKeepsNoBackups,
   };
 
   /// [server] when this device syncs with the host it runs itself.
@@ -92,12 +119,17 @@ class SyncPreference {
       if (address != server) address,
   ];
 
-  /// Whether this device has something to sync with: the sync server it
-  /// logged into, or a host, its own or one it paired with.
+  /// Whether this device has something to sync with: a host, its own or one
+  /// it paired with.
   @ignore
   bool get isConnected =>
       (server?.isNotEmpty ?? false) &&
-      ((authToken?.isNotEmpty ?? false) ||
-          hostFingerprint != null ||
-          server == thisDeviceHost);
+      (hostFingerprint != null || server == thisDeviceHost);
+
+  /// Whether sync is on and has not gone through for about a day by [now].
+  bool stuck(DateTime now) =>
+      syncOn &&
+      isConnected &&
+      failingSince != null &&
+      now.millisecondsSinceEpoch - failingSince! >= Duration.millisecondsPerDay;
 }

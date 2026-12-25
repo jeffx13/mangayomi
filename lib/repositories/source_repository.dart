@@ -1,14 +1,17 @@
 import 'dart:async';
 
+import 'package:collection/collection.dart';
 import 'package:isar_community/isar.dart';
 import 'package:mangayomi/eval/model/source_preference.dart';
-import 'package:mangayomi/repositories/changed_part_repository.dart';
 import 'package:mangayomi/repositories/db.dart';
-import 'package:mangayomi/models/changed.dart';
 import 'package:mangayomi/models/manga.dart';
-import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/repositories/db_write_queue.dart';
+import 'package:mangayomi/utils/platform_utils.dart';
+
+bool sourceRunsHere(Source source) =>
+    source.sourceCodeLanguage != SourceCodeLanguage.mihon ||
+    mihonRuntimeAvailable;
 
 class SourceRepository {
   Source? getById(int id) => isar.sources.getSync(id);
@@ -19,9 +22,8 @@ class SourceRepository {
 
   List<Source> getAllOrInstalled({bool installedOnly = false}) {
     var sourcesFilter = isar.sources.filter().idIsNotNull();
-    if (installedOnly) {
-      sourcesFilter = sourcesFilter.isActiveEqualTo(true).isAddedEqualTo(true);
-    }
+    // Hidden or switched-off sources still open their titles.
+    if (installedOnly) sourcesFilter = sourcesFilter.isAddedEqualTo(true);
     return sourcesFilter.findAllSync();
   }
 
@@ -36,21 +38,14 @@ class SourceRepository {
   Source? findByNameAndLang(String? name, String? lang) =>
       isar.sources.filter().nameEqualTo(name).langEqualTo(lang).findFirstSync();
 
-  List<Source> getInstalledByItemType(ItemType itemType) => isar.sources
-      .filter()
-      .isAddedEqualTo(true)
-      .itemTypeEqualTo(itemType)
-      .findAllSync();
-
-  // Use composite index (itemType, isAdded) via where() for an index scan,
-  // then narrow to isActive=true with a secondary filter on the small result set.
+  // The index narrows by type and added; the rest filters that small set.
   Stream<List<Source>> watchAddedAndActiveByItemType(ItemType itemType) => isar
       .sources
       .where()
       .itemTypeIsAddedEqualTo(itemType, true)
       .filter()
       .isActiveEqualTo(true)
-      .watch(fireImmediately: true);
+      .live();
 
   Stream<List<Source>> watchWithCodeByItemType(ItemType itemType) => isar
       .sources
@@ -58,116 +53,79 @@ class SourceRepository {
       .sourceCodeIsNotEmpty()
       .and()
       .itemTypeEqualTo(itemType)
-      .watch(fireImmediately: true);
+      .live();
 
-  bool isNotEmptyActiveByItemTypeLangName(
-    ItemType itemType,
-    String lang,
-    String name,
-  ) => isar.sources
-      .where()
-      .itemTypeIsAddedEqualTo(itemType, true)
-      .filter()
-      .langContains(lang, caseSensitive: false)
-      .and()
-      .nameContains(name, caseSensitive: false)
-      .and()
-      .isActiveEqualTo(true)
-      .isNotEmptySync();
+  /// By id, or else by name and language: a reinstall gives a new id.
+  QueryBuilder<Source, Source, QAfterFilterCondition> _sourceOf(Manga manga) =>
+      isar.sources
+          .where()
+          .itemTypeIsAddedEqualTo(manga.itemType, true)
+          .filter()
+          .group(
+            (q) => q
+                .idEqualTo(manga.sourceId)
+                .or()
+                .group(
+                  (q) => q
+                      .nameEqualTo(manga.source, caseSensitive: false)
+                      .langEqualTo(manga.lang),
+                ),
+          );
 
-  List<Source> getActiveByItemTypeLangName(
-    ItemType itemType,
-    String lang,
-    String name,
-  ) => isar.sources
-      .where()
-      .itemTypeIsAddedEqualTo(itemType, true)
-      .filter()
-      .langContains(lang, caseSensitive: false)
-      .and()
-      .nameContains(name, caseSensitive: false)
-      .and()
-      .isActiveEqualTo(true)
-      .findAllSync();
+  bool hasSourceOf(Manga manga) => _sourceOf(manga).isNotEmptySync();
 
-  Stream<List<Source>> watchActiveByItemTypeLangName(
-    ItemType itemType,
-    String lang,
-    String name,
-  ) => isar.sources
-      .where()
-      .itemTypeIsAddedEqualTo(itemType, true)
-      .filter()
-      .langContains(lang, caseSensitive: false)
-      .and()
-      .nameContains(name, caseSensitive: false)
-      .and()
-      .isActiveEqualTo(true)
-      .watch(fireImmediately: true);
+  Stream<bool> watchHasSourceOf(Manga manga) =>
+      _sourceOf(manga).live().map((found) => found.isNotEmpty);
 
-  Stream<List<Source>> watchActiveExcludingHiddenItemTypes({
-    required bool hideManga,
-    required bool hideAnime,
-    required bool hideNovel,
-  }) => isar.sources
-      .where()
-      .isActiveEqualTo(true)
-      .filter()
-      .optional(hideManga, (q) => q.not().itemTypeEqualTo(ItemType.manga))
-      .optional(hideAnime, (q) => q.not().itemTypeEqualTo(ItemType.anime))
-      .optional(hideNovel, (q) => q.not().itemTypeEqualTo(ItemType.novel))
-      .watch(fireImmediately: true);
+  Stream<List<Source>> watchInstalled() =>
+      isar.sources.filter().isAddedEqualTo(true).live();
 
-  List<Source> getPinnedByItemType(ItemType itemType) => isar.sources
+  Stream<void> watchLazy() => dbWriteQueue.heard(isar.sources.watchLazy());
+
+  Stream<bool> watchAnyMihon() => isar.sources
       .filter()
-      .isPinnedEqualTo(true)
-      .and()
-      .itemTypeEqualTo(itemType)
-      .findAllSync();
+      .sourceCodeLanguageEqualTo(SourceCodeLanguage.mihon)
+      .limit(1)
+      .live()
+      .map((found) => found.isNotEmpty);
+
+  /// Pinned first, then the last used, then by name.
+  List<Source> getUsableByItemType(
+    ItemType itemType, {
+    bool pinnedOnly = false,
+  }) => getAddedByItemType(itemType)
+      .where(
+        (s) =>
+            (s.isActive ?? true) &&
+            (!pinnedOnly || (s.isPinned ?? false)) &&
+            sourceRunsHere(s),
+      )
+      .sortedBy(
+        (s) =>
+            '${s.isPinned ?? false
+                ? 0
+                : s.lastUsed ?? false
+                ? 1
+                : 2}${s.name?.toLowerCase()}',
+      );
 
   List<Source> getAddedByItemType(ItemType itemType) =>
       isar.sources.where().itemTypeIsAddedEqualTo(itemType, true).findAllSync();
 
-  List<Id> getOrphanedLocalIds() => isar.sources
-      .filter()
-      .idIsNotNull()
-      .isLocalEqualTo(true)
-      .isAddedEqualTo(false)
-      .idProperty()
-      .findAllSync();
-
   List<Source> getByItemType(ItemType itemType) =>
       isar.sources.filter().itemTypeEqualTo(itemType).findAllSync();
 
-  Stream<List<Source>> watchByItemType(ItemType itemType) => isar.sources
+  Stream<List<Source>> watchByItemType(ItemType itemType) =>
+      isar.sources.filter().itemTypeEqualTo(itemType).live();
+
+  /// Offers of a hidden repository are the tab's to leave out.
+  Stream<List<Source>> watchListedByItemType(ItemType itemType) => isar.sources
       .filter()
       .itemTypeEqualTo(itemType)
-      .watch(fireImmediately: true);
+      .group((q) => q.isActiveEqualTo(true).or().isAddedEqualTo(true))
+      .live();
 
-  Stream<List<Source>> watchActiveByItemType(ItemType itemType) => isar.sources
-      .where()
-      .isActiveEqualTo(true)
-      .filter()
-      .itemTypeEqualTo(itemType)
-      .watch(fireImmediately: true);
-
-  // where().isActiveEqualTo() uses the isActive index for an efficient primary
-  // scan; itemType and repo-visibility are secondary filters on the smaller set.
-  Stream<List<Source>> watchActiveVisibleByItemType(ItemType itemType) => isar
-      .sources
-      .where()
-      .isActiveEqualTo(true)
-      .filter()
-      .itemTypeEqualTo(itemType)
-      .group(
-        (q) => q.repoIsNull().or().repo(
-          (q) => q.hiddenIsNull().or().hiddenEqualTo(false),
-        ),
-      )
-      .watch(fireImmediately: true);
-
-  // Stamps updatedAt for callers that just want to persist a mutated Source
-  // they already hold, without setting the timestamp themselves.
+  // Stamps updatedAt.
   Future<void> save(Source source) => dbWriteQueue.run(() {
     isar.writeTxnSync(() {
       source.updatedAt = DateTime.now().millisecondsSinceEpoch;
@@ -175,35 +133,61 @@ class SourceRepository {
     });
   });
 
+  /// Not a change of the person's, so `updatedAt` stays.
+  Future<void> saveHeaders(int id, String headers) => dbWriteQueue.run(
+    () => isar.writeTxn(() async {
+      final source = await isar.sources.get(id);
+      if (source != null) await isar.sources.put(source..headers = headers);
+    }),
+  );
+
+  /// Learned from the source's code, so `updatedAt` stays too.
+  Future<void> saveSupportLatest(int id, bool? supported) => dbWriteQueue.run(
+    () => isar.writeTxn(() async {
+      final source = await isar.sources.get(id);
+      if (source != null) {
+        await isar.sources.put(source..supportLatest = supported);
+      }
+    }),
+  );
+
   Future<void> delete(int id) =>
       dbWriteQueue.run(() => isar.writeTxn(() => isar.sources.delete(id)));
 
   Future<void> clearAll() =>
       dbWriteQueue.run(() => isar.writeTxnSync(() => isar.sources.clearSync()));
 
-  // Sync primitive below is for callers already inside a write transaction
-  // opened by another repository's transaction()/writeTransaction() (e.g.
-  // restoreRepository) — it doesn't queue on its own.
+  // For callers already inside a write transaction: this does not queue.
   void putAllSync(List<Source> sources) => isar.sources.putAllSync(sources);
 
   void clearSync() => isar.sources.clearSync();
 
-  // Marks source as the last one tapped into within itemType, so it sorts
-  // first next time; every other source of that itemType loses the flag.
+  // Only one source of a type carries the flag.
   Future<void> markLastUsed(ItemType itemType, int? sourceId) =>
       dbWriteQueue.run(
         () => isar.writeTxn(() async {
-          final sources = await isar.sources
+          final now = DateTime.now().millisecondsSinceEpoch;
+          final changed = await isar.sources
               .filter()
-              .idIsNotNull()
               .itemTypeEqualTo(itemType)
+              .lastUsedEqualTo(true)
               .findAll();
-          final updated = sources.map((src) {
-            return src
-              ..lastUsed = src.id == sourceId
-              ..updatedAt = DateTime.now().millisecondsSinceEpoch;
-          }).toList();
-          await isar.sources.putAll(updated);
+          for (final src in changed) {
+            src
+              ..lastUsed = false
+              ..updatedAt = now;
+          }
+          final target = sourceId == null
+              ? null
+              : changed.where((s) => s.id == sourceId).firstOrNull ??
+                    await isar.sources.get(sourceId);
+          if (target != null) {
+            target
+              ..lastUsed = true
+              ..updatedAt = now;
+            if (!changed.contains(target)) changed.add(target);
+          }
+          await isar.sources.putAll(changed);
         }),
       );
 
@@ -214,11 +198,7 @@ class SourceRepository {
   Future<void> deleteAll(List<int> ids) =>
       dbWriteQueue.run(() => isar.writeTxn(() => isar.sources.deleteAll(ids)));
 
-  // Obsolete/local sources have nothing to reinstall from, so they're fully
-  // deleted; everything else just gets its code/flags cleared so it drops
-  // back to "not installed" without losing its browse-list entry. Either way
-  // its preferences (both value tables) are wiped, since they're meaningless
-  // once the source is gone or has no code to read them.
+  // An obsolete or local source is deleted, having nothing to reinstall from.
   Future<void> uninstall(Source source) => dbWriteQueue.run(() {
     final sourcePrefsIds = isar.sourcePreferences
         .filter()
@@ -233,12 +213,6 @@ class SourceRepository {
     isar.writeTxnSync(() {
       if ((source.isObsolete ?? false) || (source.isLocal ?? false)) {
         isar.sources.deleteSync(source.id!);
-        changedPartRepository.recordIfSyncOn(
-          ActionType.removeExtension,
-          source.id,
-          "{}",
-          false,
-        );
       } else {
         isar.sources.putSync(
           source
@@ -254,7 +228,7 @@ class SourceRepository {
     });
   });
 
-  // Escape hatch for source-rooted transactions too specific to name.
+  // For transactions too specific to name.
   Future<T> transaction<T>(FutureOr<T> Function() body) =>
       dbWriteQueue.run(body);
 }

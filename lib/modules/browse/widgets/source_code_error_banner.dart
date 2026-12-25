@@ -2,18 +2,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:mangayomi/eval/model/m_bridge.dart';
+import 'package:mangayomi/utils/toast.dart';
 import 'package:mangayomi/models/source.dart';
-import 'package:mangayomi/modules/more/settings/browse/providers/browse_state_provider.dart';
+import 'package:mangayomi/providers/browse_state_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/services/source_code_errors.dart';
 import 'package:shiori/shiori.dart';
 
-/// In developer mode, what failed when [source]'s code was run, on the page
-/// itself: which call, the error and its stack, to copy or to fix in the
-/// code editor straight away, rather than leaving to read the logs and
-/// coming back. Readers, outside developer mode, see nothing: the screen
-/// has fallen back and goes on.
+/// In developer mode, what failed when [source]'s code ran, on the page itself.
 class SourceCodeErrorBanner extends ConsumerWidget {
   const SourceCodeErrorBanner({super.key, required this.source});
 
@@ -56,7 +52,7 @@ class _Banner extends StatelessWidget {
         color: scheme.errorContainer,
         borderRadius: BorderRadius.circular(ShioriShape.card),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(
+          padding: const EdgeInsetsDirectional.fromSTEB(
             ShioriSpace.s12,
             ShioriSpace.s12,
             ShioriSpace.s4,

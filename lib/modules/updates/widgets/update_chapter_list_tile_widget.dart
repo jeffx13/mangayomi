@@ -1,55 +1,68 @@
-import 'dart:typed_data';
-
+import 'package:mangayomi/modules/updates/widgets/update_menu.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mangayomi/models/chapter.dart';
+import 'package:mangayomi/services/reader/chapter_name.dart';
 import 'package:mangayomi/utils/cached_network.dart';
-import 'package:mangayomi/utils/constant.dart';
-import 'package:mangayomi/modules/manga/detail/widgets/chapter_swipe.dart';
-import 'package:mangayomi/modules/manga/download/download_page_widget.dart';
+import 'package:mangayomi/providers/l10n_providers.dart';
+import 'package:mangayomi/modules/downloads/download_page_widget.dart';
 import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
-import 'package:mangayomi/utils/headers.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/widgets/deferred_cover_image.dart';
+import 'package:mangayomi/providers/installed_sources_provider.dart';
 import 'package:mangayomi/modules/widgets/tv_row_button.dart';
 import 'package:shiori/shiori.dart';
 
 class UpdateChapterListTileWidget extends ConsumerWidget {
   final Chapter chapter;
   final Manga manga;
-  final bool sourceExist;
+
+  /// What a tap reads, where that is not [chapter]: an older unread one.
+  final Chapter? opens;
+
+  /// Under its title's own row, which has the cover and the name.
+  final bool underTitle;
+
   const UpdateChapterListTileWidget({
     required this.chapter,
     required this.manga,
-    required this.sourceExist,
+    this.opens,
+    this.underTitle = false,
     super.key,
   });
 
-  ImageProvider _cover(WidgetRef ref) => manga.customCoverImage != null
-      ? MemoryImage(manga.customCoverImage as Uint8List)
-      : coverProvider(
-          toImgUrl(manga.customCoverFromTracker ?? manga.imageUrl ?? ''),
-          headers: ref.watch(
-            headersProvider(
-              source: manga.source!,
-              lang: manga.lang!,
-              sourceId: manga.sourceId,
-            ),
-          ),
-        );
+  Chapter get _target => opens ?? chapter;
 
-  /// The cover, the title and the chapter. [openDetail] lets the cover open
-  /// the series on its own, which only a pointer can reach.
+  void _read(BuildContext context) => (_target..manga.value = manga)
+      .pushToReaderView(context, ignoreIsRead: true);
+
+  /// Only a pointer can reach [openDetail] on the cover.
   ShioriListRow _row(
     BuildContext context,
     WidgetRef ref, {
     VoidCallback? onTap,
+    VoidCallback? onHold,
     bool openDetail = false,
     Widget? trailing,
   }) {
     final height = context.shiori.density.rowHeight - ShioriSpace.s8;
+    final l10n = context.l10n;
+    final name = nameOfChapter(chapter, manga, l10n);
+    if (underTitle) {
+      return ShioriListRow(
+        leading: SizedBox(width: height * coverAspect),
+        title: name,
+        titleMaxLines: 2,
+        subtitle: chapter.scanlator,
+        dimmed: chapter.isRead ?? false,
+        onTap: onTap,
+        onLongPress: onHold,
+        onSecondaryTap: onHold,
+        trailing: trailing,
+      );
+    }
     return ShioriListRow(
       leading: ShioriThumbnail(
         height: height,
@@ -61,7 +74,7 @@ class UpdateChapterListTileWidget extends ConsumerWidget {
           width: height * coverAspect,
           height: height,
           builder: (context) => Image(
-            image: _cover(ref),
+            image: resolveCoverImage(manga, ref, line: true),
             fit: BoxFit.cover,
             gaplessPlayback: true,
             errorBuilder: (_, _, _) => const SizedBox.shrink(),
@@ -69,26 +82,30 @@ class UpdateChapterListTileWidget extends ConsumerWidget {
         ),
       ),
       title: manga.name!,
-      subtitle: chapter.name,
+      subtitle: _target.id == chapter.id || (_target.isRead ?? false)
+          ? name
+          : '$name · ${l10n.next_named(nameOfChapter(_target, manga, l10n))}',
       dimmed: chapter.isRead ?? false,
       onTap: onTap,
+      onLongPress: onHold,
+      onSecondaryTap: onHold,
       trailing: trailing,
     );
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // Two focusable targets on TV, matching the Browse source rows: the entry
-    // itself, and its download control. The cover's tap-to-detail is folded
-    // into the entry, since a third stop for it would only slow the remote
-    // down, and the detail is a press away from the reader anyway.
+    final sources = ref.watch(installedSourcesProvider).asData?.value;
+    final sourceExist = sources != null && hasInstalledSource(sources, manga);
+    void menu() => showUpdateMenu(context, manga, [chapter]);
+    // Two focus stops on a TV: the entry, cover included, and its download.
     if (isTv) {
       return TvListRow(
         children: [
           Expanded(
             child: TvRowButton(
-              onTap: () =>
-                  chapter.pushToReaderView(context, ignoreIsRead: true),
+              onTap: () => _read(context),
+              onLongPress: menu,
               child: _row(context, ref),
             ),
           ),
@@ -100,17 +117,13 @@ class UpdateChapterListTileWidget extends ConsumerWidget {
         ],
       );
     }
-    // The same swipes as in a series' chapter list: mark read, bookmark,
-    // download, as Settings › Reader says.
-    return ChapterSwipe(
-      chapter: chapter,
-      builder: (context) => _row(
-        context,
-        ref,
-        openDetail: true,
-        onTap: () => chapter.pushToReaderView(context, ignoreIsRead: true),
-        trailing: sourceExist ? ChapterPageDownload(chapter: chapter) : null,
-      ),
+    return _row(
+      context,
+      ref,
+      openDetail: true,
+      onTap: () => _read(context),
+      onHold: menu,
+      trailing: sourceExist ? ChapterPageDownload(chapter: chapter) : null,
     );
   }
 }

@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_web_auth_2/flutter_web_auth_2.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -17,17 +19,8 @@ class BrowserApp {
   final String name;
 }
 
-/// Routes external links through a browser the user chose.
-///
-/// Each public entry point only dispatches on the platform and hands off to a
-/// small per-platform function. Only Linux has a real implementation (browsers
-/// listed from `.desktop` files, launched via `gtk-launch`); every other
-/// platform falls to the shared `_default` function, which is where a Windows
-/// or macOS implementation goes.
-///
-/// `url_launcher`'s [LaunchMode.externalApplication] always uses the OS default
-/// handler and cannot name an app, so Linux launches the saved `.desktop` id
-/// directly with `gtk-launch`.
+/// Only Linux can name a browser, launched by its `.desktop` id, which
+/// url_launcher can't; the others use the default.
 class ExternalBrowser {
   const ExternalBrowser._();
 
@@ -35,23 +28,14 @@ class ExternalBrowser {
   static String get savedId =>
       settingsRepository.currentOrNull?.externalBrowser ?? '';
 
-  /// Persists [id] as the browser to open external links with. An empty string
-  /// means the system default.
-  ///
-  /// A local-state write: which browsers are installed is a property of this
-  /// machine, so the choice must not be treated as a settings change that
-  /// travels to another device.
+  /// Empty is the system default. Kept on this device, as its browsers are.
   static void save(String id) {
-    settingsRepository.updateLocalState((s) => s.externalBrowser = id);
+    settingsRepository.update((s) => s.externalBrowser = id);
   }
 
   // --- installed browsers -------------------------------------------------
 
-  /// The browsers installed on this machine, sorted by name.
-  ///
-  /// Cached: this is read on every external link, and re-scanning the `.desktop`
-  /// directories each time is wasteful. [refreshAvailable] forces a fresh scan
-  /// (used when the picker opens, so a newly installed browser still shows).
+  /// Cached, as it is read on every link; [refreshAvailable] scans again.
   static List<BrowserApp> available() => _cache ??= _listBrowsers();
 
   static void refreshAvailable() => _cache = null;
@@ -124,9 +108,8 @@ class ExternalBrowser {
         final result = await Process.run(
           'gtk-launch',
           [id, url],
-          // An AppImage points LD_LIBRARY_PATH/LD_PRELOAD at its own bundled
-          // libraries. An empty value stops the launched browser inheriting
-          // them and loading the wrong shared objects.
+          // An AppImage's library paths would make the browser load the wrong
+          // libraries.
           environment: {'LD_LIBRARY_PATH': '', 'LD_PRELOAD': ''},
         );
         if (result.exitCode == 0) return true;
@@ -157,20 +140,13 @@ class ExternalBrowser {
   static Timer? _oauthTimer;
 
   /// Runs an OAuth login and returns the callback URI (the code is in its
-  /// query), or null on failure/timeout.
+  /// query), or null on failure, timeout or a dismissed sign-in.
   static Future<Uri?> openOAuth(
     String authUrl, {
     required int port,
     required String callbackUrlScheme,
   }) {
     if (Platform.isLinux) return _openOAuthLinux(authUrl, port: port);
-    // TODO(platforms): implement the macOS and Windows chosen-browser login.
-    if (Platform.isMacOS) {
-      return _openOAuthDefault(authUrl, callbackUrlScheme: callbackUrlScheme);
-    }
-    if (Platform.isWindows) {
-      return _openOAuthDefault(authUrl, callbackUrlScheme: callbackUrlScheme);
-    }
     return _openOAuthDefault(authUrl, callbackUrlScheme: callbackUrlScheme);
   }
 
@@ -225,22 +201,31 @@ class ExternalBrowser {
   static Future<Uri?> _openOAuthDefault(
     String authUrl, {
     required String callbackUrlScheme,
-  }) async {
-    return Uri.parse(
-      await FlutterWebAuth2.authenticate(
-        url: authUrl,
-        callbackUrlScheme: callbackUrlScheme,
-      ),
-    );
+  }) => oAuthCallback(
+    () => FlutterWebAuth2.authenticate(
+      url: authUrl,
+      callbackUrlScheme: callbackUrlScheme,
+    ),
+  );
+
+  /// The callback [authenticate] returns, or null when the user dismissed the
+  /// sign-in sheet.
+  @visibleForTesting
+  static Future<Uri?> oAuthCallback(
+    Future<String> Function() authenticate,
+  ) async {
+    try {
+      return Uri.parse(await authenticate());
+    } on PlatformException catch (e) {
+      if (e.code == 'CANCELED') return null;
+      rethrow;
+    }
   }
 
   // --- linux desktop files ------------------------------------------------
 
-  /// The directories that hold `.desktop` files, highest priority first.
-  ///
-  /// XDG_DATA_HOME/XDG_DATA_DIRS are the standard source; the snap and Flatpak
-  /// export directories are added explicitly because they are not always
-  /// present in the app's own environment.
+  /// Highest priority first; snap and Flatpak exports aren't always in the
+  /// app's XDG_DATA_DIRS.
   static List<String> _applicationDirs() {
     final home = Platform.environment['HOME'] ?? '';
     final dataHome =

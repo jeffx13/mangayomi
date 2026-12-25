@@ -14,9 +14,7 @@ class BaseHttpRequest {
   /// The URL to request.
   final String url;
 
-  /// Query parameters.
-  /// This can be null, if there are no query parameters
-  /// or if they are already part of the URL.
+  /// Null where there are none or the URL has them.
   final Map<String, String>? query;
 
   /// Headers to send with the request.
@@ -27,11 +25,6 @@ class BaseHttpRequest {
 
   /// The cancel token to use for the request.
   final CancelToken? cancelToken;
-
-  /// Map that can be used to store additional information.
-  /// Primarily used by interceptors.
-  /// This is not const to allow for modifications.
-  final Map<String, dynamic> additionalData = {};
 
   BaseHttpRequest({
     required this.method,

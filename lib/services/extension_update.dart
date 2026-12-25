@@ -1,6 +1,6 @@
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/models/source.dart';
-import 'package:mangayomi/services/fetch_sources_list.dart';
+import 'package:mangayomi/repositories/source_repository.dart';
 
 /// One repository's listing of an extension.
 class ExtensionOffer {
@@ -10,9 +10,7 @@ class ExtensionOffer {
   final Source listing;
 }
 
-/// Whether [a] and [b] are the same repository, by the index they are read
-/// from, spelled as the list of repositories tells them apart. A repository
-/// without one is nobody's.
+/// Whether [a] and [b] are read from the same index; one without an address never.
 bool isSameRepo(Repo? a, Repo? b) {
   final key = _indexKey(a);
   return key.isNotEmpty && key == _indexKey(b);
@@ -23,16 +21,16 @@ String _indexKey(Repo? repo) {
   return url.endsWith('/') ? url.substring(0, url.length - 1) : url;
 }
 
-/// The update to offer for [installed] among [offers], or null when none is
-/// newer than what is installed.
-///
-/// The repository it was installed from comes first: its newest build is
-/// the update whenever it has one, however new another repository's is.
-/// Only when it has none does the newest build elsewhere count, and that one
-/// is installed only on the reader's say (see [isForeignUpdate]): any
-/// repository can list an extension under the same id, and nothing else
-/// tells a fork from an impostor. An extension with no known origin takes
-/// the newest build anywhere, as it always did.
+/// Whether [source] is installed and its repositories have a newer version
+/// this device can run.
+bool hasUpdate(Source source) =>
+    (source.isAdded ?? false) &&
+    !(source.isObsolete ?? false) &&
+    sourceRunsHere(source) &&
+    compareVersions(source.version ?? '', source.versionLast ?? '') < 0;
+
+/// The update for [installed]: its own repository's newest, else the newest
+/// elsewhere, which only the reader may install (see [isForeignUpdate]).
 ExtensionOffer? chooseUpdate(
   Source installed,
   Iterable<ExtensionOffer> offers,
@@ -59,31 +57,21 @@ ExtensionOffer _newest(List<ExtensionOffer> offers) => offers.reduce(
       : a,
 );
 
-/// Whether [source]'s pending update comes from another repository than the
-/// one it was installed from: installing it moves the extension over to that
-/// repository, which the reader decides.
+/// Whether the update moves the extension to another repository.
 bool isForeignUpdate(Source source) =>
     source.updateRepo != null &&
     source.repo != null &&
     !isSameRepo(source.updateRepo, source.repo);
 
-/// A repository as the reader knows it: its name, or its address when it
-/// has none or when [other] goes by the same name, since two repositories
-/// with one name must not read as one.
+/// A repository's name, or its address where [other] shares the name or none is.
 String repoLabel(Repo? repo, Repo? other) {
   final name = repo?.name ?? '';
   if (name.isNotEmpty && name != other?.name) return name;
   return Uri.tryParse(repo?.jsonUrl ?? '')?.host ?? name;
 }
 
-/// The repositories to ask, in order, to update or reinstall [installed]
-/// from [repos] (those added for its kind).
-///
-/// The update's own repository when one is known, as found on the last
-/// refresh; otherwise the one it was installed from. Reinstalling an
-/// extension whose code is missing ([anyVersion]) may then fall back on the
-/// others, as installing does. With neither known, every repository is
-/// asked.
+/// The repositories to ask: the update's, else the origin's; with [anyVersion]
+/// (code missing) then the others, and all where neither is known.
 List<Repo> reposForUpdate(
   List<Repo> repos,
   Source installed, {
@@ -98,10 +86,8 @@ List<Repo> reposForUpdate(
   return [target, ...repos.where((r) => !isSameRepo(r, target))];
 }
 
-/// The addresses extensions were installed from that [repos] no longer has,
-/// when it matters: another repository offers such an extension an update,
-/// which would otherwise count as coming from elsewhere. A repository can
-/// move, and its old address then still names the new one.
+/// Origins no longer in [repos] that matter: a repository that moved would count
+/// as another one's.
 Set<String> movedOriginCandidates(
   Iterable<Source> installed,
   List<Repo> repos,
@@ -117,4 +103,70 @@ Set<String> movedOriginCandidates(
     }
   }
   return candidates;
+}
+
+/// Compares two versions, a pre-release such as `1.0.0-beta.1` coming before
+/// `1.0.0` and `-beta.2` after `-beta.1`. Build metadata (`+127`) is ignored.
+int compareVersions(String version1, String version2) {
+  final (core1, preRelease1) = _splitVersion(version1);
+  final (core2, preRelease2) = _splitVersion(version2);
+
+  final v1Parts = core1.split('.');
+  final v2Parts = core2.split('.');
+  final maxLength = v1Parts.length > v2Parts.length
+      ? v1Parts.length
+      : v2Parts.length;
+
+  for (var i = 0; i < maxLength; i++) {
+    final v1Value = i < v1Parts.length ? (int.tryParse(v1Parts[i]) ?? 0) : 0;
+    final v2Value = i < v2Parts.length ? (int.tryParse(v2Parts[i]) ?? 0) : 0;
+
+    final comparison = v1Value.compareTo(v2Value);
+    if (comparison != 0) return comparison;
+  }
+
+  return _comparePreReleases(preRelease1, preRelease2);
+}
+
+(String, String) _splitVersion(String version) {
+  final clean = version
+      .trim()
+      .replaceFirst(RegExp(r'^[vV]'), '')
+      .split('+')
+      .first;
+  final dash = clean.indexOf('-');
+  if (dash == -1) return (clean, '');
+  return (clean.substring(0, dash), clean.substring(dash + 1).toLowerCase());
+}
+
+int _comparePreReleases(String preRelease1, String preRelease2) {
+  if (preRelease1 == preRelease2) return 0;
+  // The final version comes after all of its pre-releases.
+  if (preRelease1.isEmpty) return 1;
+  if (preRelease2.isEmpty) return -1;
+
+  final v1Parts = preRelease1.split('.');
+  final v2Parts = preRelease2.split('.');
+  final minLength = v1Parts.length < v2Parts.length
+      ? v1Parts.length
+      : v2Parts.length;
+
+  for (var i = 0; i < minLength; i++) {
+    final v1Value = int.tryParse(v1Parts[i]);
+    final v2Value = int.tryParse(v2Parts[i]);
+
+    final int comparison;
+    if (v1Value != null && v2Value != null) {
+      comparison = v1Value.compareTo(v2Value);
+    } else if (v1Value != null) {
+      comparison = -1;
+    } else if (v2Value != null) {
+      comparison = 1;
+    } else {
+      comparison = v1Parts[i].compareTo(v2Parts[i]).sign;
+    }
+    if (comparison != 0) return comparison;
+  }
+
+  return v1Parts.length.compareTo(v2Parts.length);
 }

@@ -1,313 +1,235 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
+import 'package:mangayomi/services/http/doh/dns_wire.dart';
+import 'package:mangayomi/utils/app_identity.dart';
 import 'package:mangayomi/services/http/doh/doh_providers.dart';
+import 'package:mangayomi/services/http/rhttp/rhttp.dart'
+    show RhttpCompatibleClient;
+import 'package:mangayomi/services/http/rhttp/src/model/settings.dart';
 
-/// Cache entry with dynamic TTL
 class _CacheEntry {
   final List<String> ips;
-  final DateTime timestamp;
-  final int ttl; // in seconds
+  final DateTime expires;
 
-  _CacheEntry(this.ips, this.timestamp, {this.ttl = 300}); // default 5 min
+  _CacheEntry(this.ips, int ttlSeconds)
+    : expires = DateTime.now().add(Duration(seconds: ttlSeconds));
 
-  bool get isExpired => DateTime.now().difference(timestamp).inSeconds > ttl;
+  bool get isFresh => DateTime.now().isBefore(expires);
 }
 
-/// Provider stats for circuit breaker
-class _ProviderStats {
-  int successCount = 0;
-  int failureCount = 0;
-  DateTime lastFailure = DateTime.now();
-  bool isCircuitOpen = false;
+/// Bootstrap addresses (TLS still checks the name) get past a poisoned DNS.
+class _Endpoint {
+  final HttpClient? _io;
+  final http.Client? _http2;
+  int _current = 0;
 
-  double get successRate => (successCount + failureCount) == 0
-      ? 100
-      : (successCount / (successCount + failureCount)) * 100;
+  _Endpoint(DoHProvider provider)
+    : _http2 = provider.http2Only
+          ? DoHResolver.createHttp2Client(provider)
+          : null,
+      _io = provider.http2Only ? null : HttpClient() {
+    final io = _io;
+    final bootstrapIPs = provider.bootstrapIPs;
+    if (io == null) return;
+    io.connectionTimeout = DoHResolver._requestTimeout;
+    if (bootstrapIPs.isEmpty) return;
+    io.connectionFactory = (uri, proxyHost, proxyPort) {
+      if (proxyHost != null) return Socket.startConnect(proxyHost, proxyPort!);
+      final ip = bootstrapIPs[_current % bootstrapIPs.length];
+      return Socket.startConnect(InternetAddress(ip), uri.port).then(
+        (task) => ConnectionTask.fromSocket(
+          task.socket.then((s) => SecureSocket.secure(s, host: uri.host)),
+          task.cancel,
+        ),
+      );
+    };
+  }
 
-  bool shouldRetry() {
-    if (!isCircuitOpen) return true;
-    // Retry after 1 minute if circuit is open
-    return DateTime.now().difference(lastFailure).inSeconds > 60;
+  void useNextAddress() => _current++;
+
+  Future<Uint8List> get(Uri url, Map<String, String> headers) async {
+    final http2 = _http2;
+    if (http2 != null) {
+      final response = await http2
+          .get(url, headers: headers)
+          .timeout(DoHResolver._requestTimeout);
+      if (response.statusCode != 200) {
+        throw HttpException('HTTP ${response.statusCode}', uri: url);
+      }
+      return response.bodyBytes;
+    }
+    final request = await _io!.getUrl(url);
+    headers.forEach(request.headers.set);
+    final response = await request.close().timeout(DoHResolver._requestTimeout);
+    final body = await consolidateHttpClientResponseBytes(response)
+        .timeout(DoHResolver._requestTimeout);
+    if (response.statusCode != 200) {
+      throw HttpException('HTTP ${response.statusCode}', uri: url);
+    }
+    return body;
+  }
+
+  void close() {
+    _io?.close(force: true);
+    _http2?.close();
   }
 }
 
-/// DoH (DNS-over-HTTPS) Resolver
+/// DoH (DNS-over-HTTPS, RFC 8484) resolver. The chosen provider is the only
+/// one asked; whatever it cannot answer goes to the system resolver.
 class DoHResolver {
-  /// Cache for resolved domains with dynamic TTL
   static final Map<String, _CacheEntry> _cache = {};
-
-  /// Provider statistics for circuit breaker
-  static final Map<int, _ProviderStats> _providerStats = {};
-
-  /// Rate limiting (max requests per second per host)
-  static final Map<String, List<DateTime>> _requestHistory = {};
-  static const int _maxRequestsPerSecond = 10;
+  static final Map<String, Future<List<String>>> _inFlight = {};
+  static final Map<String, _Endpoint> _endpoints = {};
+  static final Map<String, ({int count, DateTime last})> _failures = {};
 
   static const Duration _requestTimeout = Duration(seconds: 5);
+  static const int _failuresToOpenCircuit = 3;
+  static const Duration _circuitOpenFor = Duration(minutes: 1);
+  static const int _missTtl = 30;
 
-  /// Resolve hostname using specified DoH provider with A and AAAA records
-  /// Uses bootstrap IPs to avoid circular DNS resolution
-  static Future<List<String>> resolve(
-    String host, {
-    DoHProvider? provider,
-    bool ipv6 = true,
-  }) async {
-    // Use default (Cloudflare) if not specified
+  /// Names a public resolver cannot know: IP literals, `localhost`, single
+  /// labels and the usual local suffixes.
+  @visibleForTesting
+  static bool isLocalName(String host) {
+    final name = host.toLowerCase();
+    return InternetAddress.tryParse(name) != null ||
+        !name.contains('.') ||
+        name.endsWith('.local') ||
+        name.endsWith('.lan') ||
+        name.endsWith('.localhost') ||
+        name.endsWith('.internal') ||
+        name.endsWith('.home.arpa');
+  }
+
+  static Future<List<String>> resolve(String host, {DoHProvider? provider}) {
+    if (isLocalName(host)) return systemLookup(host);
     provider ??= DoHProviders.cloudflare;
-
-    // Validate bootstrap IPs
-    if (provider.bootstrapIPs.isEmpty) {
-      _log('Provider ${provider.name} has no bootstrap IPs', isError: true);
-      return [];
-    }
-
-    // Rate limiting check
-    if (!_checkRateLimit(host)) {
-      _log('Rate limit exceeded for $host', isError: true);
-      return [];
-    }
-
-    // Check cache first (cache key includes both host and provider)
-    final cacheKey = '$host:${provider.id}';
-    final cached = _cache[cacheKey];
-    if (cached != null && !cached.isExpired) {
-      _log('Cache hit for $host on ${provider.name}');
-      return cached.ips;
-    }
-
-    try {
-      // Try resolution with specified provider
-      var ips = await _resolveFromProvider(host, provider);
-
-      // If no IPv4, try IPv6
-      if (ips.isEmpty && ipv6) {
-        _log('No IPv4 for $host, trying IPv6');
-        ips = await _resolveFromProvider(host, provider, recordType: 'AAAA');
-      }
-
-      if (ips.isNotEmpty) {
-        _getProviderStats(provider.id).successCount++;
-        // Cache with dynamic TTL (default 5 min)
-        _cache[cacheKey] = _CacheEntry(ips, DateTime.now(), ttl: 300);
-        return ips;
-      }
-
-      // If primary provider fails, try fallback
-      _log('Resolution failed with ${provider.name}, trying fallback');
-      return await _resolveWithFallback(host, provider, ipv6: ipv6);
-    } catch (e) {
-      _getProviderStats(provider.id).failureCount++;
-      _getProviderStats(provider.id).lastFailure = DateTime.now();
-      _log('Error resolving $host: $e', isError: true);
-      return [];
-    }
+    final key = '${provider.url}|$host';
+    final cached = _cache[key];
+    if (cached != null && cached.isFresh) return Future.value(cached.ips);
+    return _inFlight.putIfAbsent(key, () {
+      // Block body: whenComplete waits on a Future the callback returns.
+      return _lookup(host, provider!, key).whenComplete(() {
+        _inFlight.remove(key);
+      });
+    });
   }
 
-  /// Resolve using specific provider via hostname
-  static Future<List<String>> _resolveFromProvider(
+  static Future<List<String>> _lookup(
     String host,
-    DoHProvider provider, {
-    String recordType = 'A',
-  }) async {
-    // Check circuit breaker
-    final stats = _getProviderStats(provider.id);
-    if (!stats.shouldRetry()) {
-      _log('Provider ${provider.name} circuit breaker is open', isError: true);
-      return [];
-    }
-
-    try {
-      final directResult = await _queryDoHViaHostname(
-        host,
-        provider,
-        recordType,
-      );
-      if (directResult.isNotEmpty) {
-        _log('Resolved $host via ${provider.name} (hostname mode)');
-        stats.successCount++;
-        return directResult;
-      }
-    } catch (e) {
-      _log('Hostname mode failed for ${provider.name}: $e');
-      stats.failureCount++;
-      stats.lastFailure = DateTime.now();
-      if (stats.failureCount >= 3) {
-        stats.isCircuitOpen = true;
-        _log('Circuit breaker opened for ${provider.name}', isError: true);
-      }
-    }
-
-    return [];
-  }
-
-  /// Long-lived clients per provider so DoH lookups reuse connections instead
-  /// of paying a fresh TLS handshake per DNS query.
-  static final Map<String, HttpClient> _hostnameClients = {};
-
-  static HttpClient _hostnameClientFor(DoHProvider provider) =>
-      _hostnameClients.putIfAbsent(
-        provider.url,
-        () => HttpClient()..connectionTimeout = _requestTimeout,
-      );
-
-  /// Query DoH by provider hostname (relies on platform DNS for provider host)
-  static Future<List<String>> _queryDoHViaHostname(
-    String targetHost,
     DoHProvider provider,
-    String recordType,
+    String key,
   ) async {
-    final uri = Uri.parse(provider.url);
-    final client = _hostnameClientFor(provider);
-
-    final request = await client.getUrl(
-      Uri(
-        scheme: uri.scheme,
-        host: uri.host,
-        port: uri.port,
-        path: uri.path,
-        query: 'name=$targetHost&type=$recordType',
-      ),
-    );
-
-    request.headers.set('Accept', 'application/dns-json');
-    request.headers.set('User-Agent', 'Mangayomi/1.0');
-
-    final response = await request.close().timeout(_requestTimeout);
-
-    if (response.statusCode == 200) {
-      final body = await utf8.decodeStream(response);
-      return _parseDoHResponse(body);
+    final answers = await _askProvider(host, provider);
+    if (answers.isNotEmpty) {
+      final ttl = answers.map((a) => a.ttl).reduce(min).clamp(_missTtl, 300);
+      final ips = [for (final a in answers) a.ip];
+      _cache[key] = _CacheEntry(ips, ttl);
+      return ips;
     }
-
-    _log('HTTP ${response.statusCode} from hostname (${provider.name})');
-    return [];
+    final ips = await systemLookup(host);
+    _cache[key] = _CacheEntry(ips, _missTtl);
+    return ips;
   }
 
-  /// Fallback resolution with other providers
-  static Future<List<String>> _resolveWithFallback(
+  /// A and, when there is none, AAAA records; empty when the provider has
+  /// no answer, errs, or has failed too often lately.
+  static Future<List<DnsAnswer>> _askProvider(
     String host,
-    DoHProvider primary, {
-    bool ipv6 = true,
-  }) async {
-    // Try other providers in order
-    for (final provider in DoHProviders.all) {
-      if (provider.id == primary.id) continue;
-
-      // Skip providers with open circuit
-      final stats = _getProviderStats(provider.id);
-      if (!stats.shouldRetry()) {
-        _log('Skipping ${provider.name} (circuit open)');
-        continue;
-      }
-
-      try {
-        var ips = await _resolveFromProvider(host, provider);
-
-        if (ips.isEmpty && ipv6) {
-          ips = await _resolveFromProvider(host, provider, recordType: 'AAAA');
-        }
-
-        if (ips.isNotEmpty) {
-          stats.successCount++;
-          final cacheKey = '$host:${provider.id}';
-          _cache[cacheKey] = _CacheEntry(ips, DateTime.now(), ttl: 300);
-          _log('Fallback success with ${provider.name}');
-          return ips;
-        }
-      } catch (e) {
-        _log('Fallback failed with ${provider.name}: $e');
-        continue;
-      }
+    DoHProvider provider,
+  ) async {
+    final failures = _failures[provider.url];
+    if (failures != null &&
+        failures.count >= _failuresToOpenCircuit &&
+        DateTime.now().difference(failures.last) < _circuitOpenFor) {
+      return [];
     }
-
-    _log('All providers exhausted for $host', isError: true);
-    return [];
-  }
-
-  /// Parse DoH JSON response (RFC 8484 format) and extract TTL
-  static List<String> _parseDoHResponse(String jsonBody) {
     try {
-      final json = jsonDecode(jsonBody) as Map<String, dynamic>;
-      final answers = json['Answer'] as List?;
+      final endpoint = _endpoints.putIfAbsent(
+        provider.url,
+        () => _Endpoint(provider),
+      );
+      var answers = await _query(endpoint, provider, host, dnsTypeA);
+      if (answers.isEmpty) {
+        answers = await _query(endpoint, provider, host, dnsTypeAAAA);
+      }
+      _failures.remove(provider.url);
+      return answers;
+    } catch (e) {
+      _failures[provider.url] = (
+        count: (failures?.count ?? 0) + 1,
+        last: DateTime.now(),
+      );
+      _endpoints[provider.url]?.useNextAddress();
+      _log('${provider.name} failed for $host: $e');
+      return [];
+    }
+  }
 
-      if (answers != null && answers.isNotEmpty) {
-        final ips = answers
-            .map((answer) {
-              if (answer is Map && answer.containsKey('data')) {
-                return answer['data'] as String;
-              }
-              return null;
-            })
-            .whereType<String>()
-            .where(_isValidIp)
-            .toList();
+  static Future<List<DnsAnswer>> _query(
+    _Endpoint endpoint,
+    DoHProvider provider,
+    String host,
+    int type,
+  ) async {
+    final url = Uri.parse(provider.url);
+    final body = await endpoint.get(
+      url.replace(
+        queryParameters: {
+          ...url.queryParameters,
+          'dns': encodeDnsQuery(host, type),
+        },
+      ),
+      {'Accept': 'application/dns-message', 'User-Agent': '$appName/1.0'},
+    );
+    return decodeDnsResponse(body);
+  }
 
-        if (ips.isNotEmpty) {
-          // Extract TTL from first answer if available
-          final ttl = (answers.first is Map && answers.first.containsKey('TTL'))
-              ? (answers.first['TTL'] as int?) ?? 300
-              : 300;
-          _log('Parsed ${ips.length} record(s) with TTL $ttl');
+  /// The native client for providers that need HTTP/2, bound to the
+  /// provider's bootstrap addresses.
+  @visibleForTesting
+  static http.Client Function(DoHProvider provider) createHttp2Client =
+      (provider) => RhttpCompatibleClient.createSync(
+        settings: ClientSettings(
+          timeout: _requestTimeout,
+          timeoutSettings: const TimeoutSettings(
+            connectTimeout: _requestTimeout,
+          ),
+          dnsSettings: DnsSettings.static(
+            overrides: {Uri.parse(provider.url).host: provider.bootstrapIPs},
+          ),
+        ),
+      );
+
+  @visibleForTesting
+  static Future<List<String>> Function(String host) systemLookup =
+      (host) async {
+        try {
+          final found = await InternetAddress.lookup(host)
+              .timeout(const Duration(seconds: 10));
+          return [for (final a in found) a.address];
+        } catch (_) {
+          return [];
         }
+      };
 
-        return ips;
-      }
-    } catch (e) {
-      _log('Failed to parse DoH response: $e', isError: true);
-    }
-
-    return [];
+  static void _log(String message) {
+    if (kDebugMode) debugPrint('DoH: $message');
   }
 
-  /// Check if IP address is valid (IPv4 or IPv6)
-  static bool _isValidIp(String ip) {
-    try {
-      InternetAddress(ip);
-      return true;
-    } catch (e) {
-      return false;
+  @visibleForTesting
+  static void reset() {
+    _cache.clear();
+    _inFlight.clear();
+    _failures.clear();
+    for (final e in _endpoints.values) {
+      e.close();
     }
-  }
-
-  /// Rate limiting: check if request is allowed
-  static bool _checkRateLimit(String host) {
-    final now = DateTime.now();
-    final cutoffTime = now.subtract(Duration(seconds: 1));
-
-    // Get or create request history for this host
-    _requestHistory[host] ??= [];
-    final history = _requestHistory[host]!;
-
-    // Remove old entries outside 1-second window
-    history.removeWhere((t) => t.isBefore(cutoffTime));
-
-    // Check if limit exceeded
-    if (history.length >= _maxRequestsPerSecond) {
-      return false;
-    }
-
-    // Record new request
-    history.add(now);
-    return true;
-  }
-
-  /// Get or create provider stats
-  static _ProviderStats _getProviderStats(int providerId) {
-    return _providerStats.putIfAbsent(providerId, () => _ProviderStats());
-  }
-
-  static void _log(String message, {bool isError = false}) {
-    final timestamp = DateTime.now().toIso8601String();
-    if (kDebugMode) {
-      if (isError) {
-        print('❌ [$timestamp] DoH: $message');
-      } else {
-        // ignore: avoid_print
-        print('✓ [$timestamp] DoH: $message');
-      }
-    }
+    _endpoints.clear();
   }
 }

@@ -24,17 +24,16 @@ const CategorySchema = CollectionSchema(
       type: IsarType.byte,
       enumMap: _CategoryforItemTypeEnumValueMap,
     ),
-    r'forManga': PropertySchema(id: 2, name: r'forManga', type: IsarType.bool),
-    r'hide': PropertySchema(id: 3, name: r'hide', type: IsarType.bool),
-    r'name': PropertySchema(id: 4, name: r'name', type: IsarType.string),
-    r'pos': PropertySchema(id: 5, name: r'pos', type: IsarType.long),
+    r'hide': PropertySchema(id: 2, name: r'hide', type: IsarType.bool),
+    r'name': PropertySchema(id: 3, name: r'name', type: IsarType.string),
+    r'pos': PropertySchema(id: 4, name: r'pos', type: IsarType.long),
     r'shouldUpdate': PropertySchema(
-      id: 6,
+      id: 5,
       name: r'shouldUpdate',
       type: IsarType.bool,
     ),
     r'updatedAt': PropertySchema(
-      id: 7,
+      id: 6,
       name: r'updatedAt',
       type: IsarType.long,
     ),
@@ -54,6 +53,19 @@ const CategorySchema = CollectionSchema(
       properties: [
         IndexPropertySchema(
           name: r'clientId',
+          type: IndexType.value,
+          caseSensitive: false,
+        ),
+      ],
+    ),
+    r'updatedAt': IndexSchema(
+      id: -6238191080293565125,
+      name: r'updatedAt',
+      unique: false,
+      replace: false,
+      properties: [
+        IndexPropertySchema(
+          name: r'updatedAt',
           type: IndexType.value,
           caseSensitive: false,
         ),
@@ -92,12 +104,11 @@ void _categorySerialize(
 ) {
   writer.writeLong(offsets[0], object.clientId);
   writer.writeByte(offsets[1], object.forItemType.index);
-  writer.writeBool(offsets[2], object.forManga);
-  writer.writeBool(offsets[3], object.hide);
-  writer.writeString(offsets[4], object.name);
-  writer.writeLong(offsets[5], object.pos);
-  writer.writeBool(offsets[6], object.shouldUpdate);
-  writer.writeLong(offsets[7], object.updatedAt);
+  writer.writeBool(offsets[2], object.hide);
+  writer.writeString(offsets[3], object.name);
+  writer.writeLong(offsets[4], object.pos);
+  writer.writeBool(offsets[5], object.shouldUpdate);
+  writer.writeLong(offsets[6], object.updatedAt);
 }
 
 Category _categoryDeserialize(
@@ -111,14 +122,13 @@ Category _categoryDeserialize(
     forItemType:
         _CategoryforItemTypeValueEnumMap[reader.readByteOrNull(offsets[1])] ??
         ItemType.manga,
-    hide: reader.readBoolOrNull(offsets[3]),
+    hide: reader.readBoolOrNull(offsets[2]),
     id: id,
-    name: reader.readStringOrNull(offsets[4]),
-    pos: reader.readLongOrNull(offsets[5]),
-    shouldUpdate: reader.readBoolOrNull(offsets[6]),
-    updatedAt: reader.readLongOrNull(offsets[7]),
+    name: reader.readStringOrNull(offsets[3]),
+    pos: reader.readLongOrNull(offsets[4]),
+    shouldUpdate: reader.readBoolOrNull(offsets[5]),
+    updatedAt: reader.readLongOrNull(offsets[6]),
   );
-  object.forManga = reader.readBoolOrNull(offsets[2]);
   return object;
 }
 
@@ -138,14 +148,12 @@ P _categoryDeserializeProp<P>(
     case 2:
       return (reader.readBoolOrNull(offset)) as P;
     case 3:
-      return (reader.readBoolOrNull(offset)) as P;
-    case 4:
       return (reader.readStringOrNull(offset)) as P;
-    case 5:
+    case 4:
       return (reader.readLongOrNull(offset)) as P;
-    case 6:
+    case 5:
       return (reader.readBoolOrNull(offset)) as P;
-    case 7:
+    case 6:
       return (reader.readLongOrNull(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -182,6 +190,14 @@ extension CategoryQueryWhereSort on QueryBuilder<Category, Category, QWhere> {
     return QueryBuilder.apply(this, (query) {
       return query.addWhereClause(
         const IndexWhereClause.any(indexName: r'clientId'),
+      );
+    });
+  }
+
+  QueryBuilder<Category, Category, QAfterWhere> anyUpdatedAt() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        const IndexWhereClause.any(indexName: r'updatedAt'),
       );
     });
   }
@@ -381,6 +397,132 @@ extension CategoryQueryWhere on QueryBuilder<Category, Category, QWhereClause> {
       );
     });
   }
+
+  QueryBuilder<Category, Category, QAfterWhereClause> updatedAtIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        IndexWhereClause.equalTo(indexName: r'updatedAt', value: [null]),
+      );
+    });
+  }
+
+  QueryBuilder<Category, Category, QAfterWhereClause> updatedAtIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        IndexWhereClause.between(
+          indexName: r'updatedAt',
+          lower: [null],
+          includeLower: false,
+          upper: [],
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Category, Category, QAfterWhereClause> updatedAtEqualTo(
+    int? updatedAt,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        IndexWhereClause.equalTo(indexName: r'updatedAt', value: [updatedAt]),
+      );
+    });
+  }
+
+  QueryBuilder<Category, Category, QAfterWhereClause> updatedAtNotEqualTo(
+    int? updatedAt,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      if (query.whereSort == Sort.asc) {
+        return query
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'updatedAt',
+                lower: [],
+                upper: [updatedAt],
+                includeUpper: false,
+              ),
+            )
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'updatedAt',
+                lower: [updatedAt],
+                includeLower: false,
+                upper: [],
+              ),
+            );
+      } else {
+        return query
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'updatedAt',
+                lower: [updatedAt],
+                includeLower: false,
+                upper: [],
+              ),
+            )
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'updatedAt',
+                lower: [],
+                upper: [updatedAt],
+                includeUpper: false,
+              ),
+            );
+      }
+    });
+  }
+
+  QueryBuilder<Category, Category, QAfterWhereClause> updatedAtGreaterThan(
+    int? updatedAt, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        IndexWhereClause.between(
+          indexName: r'updatedAt',
+          lower: [updatedAt],
+          includeLower: include,
+          upper: [],
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Category, Category, QAfterWhereClause> updatedAtLessThan(
+    int? updatedAt, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        IndexWhereClause.between(
+          indexName: r'updatedAt',
+          lower: [],
+          upper: [updatedAt],
+          includeUpper: include,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Category, Category, QAfterWhereClause> updatedAtBetween(
+    int? lowerUpdatedAt,
+    int? upperUpdatedAt, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        IndexWhereClause.between(
+          indexName: r'updatedAt',
+          lower: [lowerUpdatedAt],
+          includeLower: includeLower,
+          upper: [upperUpdatedAt],
+          includeUpper: includeUpper,
+        ),
+      );
+    });
+  }
 }
 
 extension CategoryQueryFilter
@@ -513,32 +655,6 @@ extension CategoryQueryFilter
           upper: upper,
           includeUpper: includeUpper,
         ),
-      );
-    });
-  }
-
-  QueryBuilder<Category, Category, QAfterFilterCondition> forMangaIsNull() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        const FilterCondition.isNull(property: r'forManga'),
-      );
-    });
-  }
-
-  QueryBuilder<Category, Category, QAfterFilterCondition> forMangaIsNotNull() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        const FilterCondition.isNotNull(property: r'forManga'),
-      );
-    });
-  }
-
-  QueryBuilder<Category, Category, QAfterFilterCondition> forMangaEqualTo(
-    bool? value,
-  ) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.equalTo(property: r'forManga', value: value),
       );
     });
   }
@@ -1013,18 +1129,6 @@ extension CategoryQuerySortBy on QueryBuilder<Category, Category, QSortBy> {
     });
   }
 
-  QueryBuilder<Category, Category, QAfterSortBy> sortByForManga() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'forManga', Sort.asc);
-    });
-  }
-
-  QueryBuilder<Category, Category, QAfterSortBy> sortByForMangaDesc() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'forManga', Sort.desc);
-    });
-  }
-
   QueryBuilder<Category, Category, QAfterSortBy> sortByHide() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'hide', Sort.asc);
@@ -1109,18 +1213,6 @@ extension CategoryQuerySortThenBy
   QueryBuilder<Category, Category, QAfterSortBy> thenByForItemTypeDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'forItemType', Sort.desc);
-    });
-  }
-
-  QueryBuilder<Category, Category, QAfterSortBy> thenByForManga() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'forManga', Sort.asc);
-    });
-  }
-
-  QueryBuilder<Category, Category, QAfterSortBy> thenByForMangaDesc() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'forManga', Sort.desc);
     });
   }
 
@@ -1211,12 +1303,6 @@ extension CategoryQueryWhereDistinct
     });
   }
 
-  QueryBuilder<Category, Category, QDistinct> distinctByForManga() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addDistinctBy(r'forManga');
-    });
-  }
-
   QueryBuilder<Category, Category, QDistinct> distinctByHide() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'hide');
@@ -1267,12 +1353,6 @@ extension CategoryQueryProperty
   QueryBuilder<Category, ItemType, QQueryOperations> forItemTypeProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'forItemType');
-    });
-  }
-
-  QueryBuilder<Category, bool?, QQueryOperations> forMangaProperty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addPropertyName(r'forManga');
     });
   }
 

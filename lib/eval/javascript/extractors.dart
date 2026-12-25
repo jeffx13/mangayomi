@@ -153,14 +153,14 @@ async function streamlareExtractor(url, prefix, suffix) {
 async function sendVidExtractor(url, headers, prefix) {
     const result = await sendMessage(
         "sendVidExtractor",
-        JSON.stringify([url, JSON.stringify(headers), prefix])
+        JSON.stringify([url, headers, prefix])
     );
     return JSON.parse(result);
 }
 async function yourUploadExtractor(url, headers, name, prefix) {
     const result = await sendMessage(
         "yourUploadExtractor",
-        JSON.stringify([url, JSON.stringify(headers), name, prefix])
+        JSON.stringify([url, headers, name, prefix])
     );
     return JSON.parse(result);
 }
@@ -188,7 +188,7 @@ async function streamTapeExtractor(url, quality) {
 async function mp4UploadExtractor(url, headers, prefix, suffix) {
     const result = await sendMessage(
         "mp4UploadExtractor",
-        JSON.stringify([url, JSON.stringify(headers), prefix, suffix])
+        JSON.stringify([url, headers, prefix, suffix])
     );
     return JSON.parse(result);
 }

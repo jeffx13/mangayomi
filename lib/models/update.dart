@@ -19,6 +19,7 @@ class Update {
 
   String? date;
 
+  @Index()
   int? updatedAt;
 
   Update({
@@ -36,7 +37,7 @@ class Update {
     mangaId = json['mangaId'];
     chapterName = json['chapterName'];
     date = json['date'];
-    updatedAt = json['updatedAt'];
+    updatedAt = json['updatedAt'] ?? 0;
   }
 
   Map<String, dynamic> toJson() => {

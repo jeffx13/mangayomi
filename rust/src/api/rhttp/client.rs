@@ -107,19 +107,8 @@ impl RequestClient {
     }
 }
 
-/// A TLS config that trusts the bundled Mozilla root store instead of the
-/// platform's.
-///
-/// reqwest 0.13 dropped the `rustls-tls-webpki-roots` feature this app used to
-/// build with, and its `rustls` feature verifies against the OS trust store
-/// through `rustls-platform-verifier`. On Android that crate has to be handed
-/// a JNI environment and an Android `Context` before anything uses it, and
-/// nothing here can do that: Flutter does not pass a `Context` down to the
-/// Rust side. So the first HTTPS request panicked with
-/// "Expect rustls-platform-verifier to be initialized" (#917, #918).
-///
-/// Bundling the roots is what the app did before v0.8.9, needs no platform
-/// setup, and behaves the same on every target.
+/// Bundled Mozilla roots: the platform verifier needs an Android `Context` Flutter
+/// never gives Rust, and the first request panics.
 fn webpki_tls_config() -> Result<rustls::ClientConfig, RhttpError> {
     let mut roots = rustls::RootCertStore::empty();
     roots.extend(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
@@ -136,12 +125,7 @@ fn webpki_tls_config() -> Result<rustls::ClientConfig, RhttpError> {
         .map(|builder| builder.with_root_certificates(roots).with_no_client_auth())
 }
 
-/// Whether the caller asked for something the bundled-roots config cannot
-/// express, in which case reqwest's own TLS handling is left alone.
-///
-/// Those paths still go through the platform verifier and so still need it
-/// initialized, but they are opt-in and were already broken; this is about not
-/// silently discarding a certificate or a version pin somebody set on purpose.
+/// A pinned certificate or version needs reqwest's own TLS, not to be dropped.
 fn wants_custom_tls(settings: &Option<TlsSettings>) -> bool {
     match settings {
         None => false,
@@ -385,9 +369,7 @@ pub fn create_dynamic_resolver_sync(
     })
 }
 
-// According to reqwest documentation,
-// the port "0" will use the "conventional port for the given scheme"
-// e.g. 80 for HTTP, 443 for HTTPS.
+// Port "0" means the scheme's conventional port in reqwest.
 const FALLBACK_PORT: &'static str = "0";
 
 pub(crate) trait SocketAddrDigester {
@@ -462,10 +444,7 @@ mod tls_tests {
         })));
     }
 
-    /// Proves the bundled roots actually verify a real certificate chain.
-    ///
-    /// Needs the network, so it does not run by default:
-    /// `cargo test -- --ignored tls`
+    /// Needs the network: `cargo test -- --ignored tls`.
     #[test]
     #[ignore]
     fn a_real_https_request_succeeds() {

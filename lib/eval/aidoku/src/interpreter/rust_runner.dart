@@ -18,6 +18,29 @@ class AidokuRustRunner implements AidokuRunner {
   @override
   SourceFeatures get features => _features;
 
+  /// The key and value of the engine's message for a `defaults.set`, else null.
+  static (String, Object?)? parseDefaultSet(String message) {
+    final parts = message.split('\u001e');
+    if (parts.length < 4 || parts.first != '\u0001defaults') return null;
+    final text = parts.sublist(3).join('\u001e');
+    final Object? value = switch (parts[1]) {
+      '1' => text == 'true',
+      '2' => int.parse(text),
+      '3' => double.parse(text),
+      '4' => text,
+      '5' => [
+        for (final item in text.split('\u001f'))
+          if (item.isNotEmpty) item,
+      ],
+      '6' => Uint8List.fromList([
+        for (var i = 0; i + 1 < text.length; i += 2)
+          int.parse(text.substring(i, i + 2), radix: 16),
+      ]),
+      _ => null,
+    };
+    return (parts[2], value);
+  }
+
   /// Creates a new [AidokuRustRunner] from WASM bytes and an HTTP request handler callback.
   static Future<AidokuRustRunner> create({
     required Uint8List bytes,
@@ -25,19 +48,30 @@ class AidokuRustRunner implements AidokuRunner {
     required FutureOr<rust.AidokuNetResponse> Function(rust.AidokuNetRequest)
     requestHandler,
     void Function(String message)? printHandler,
+    void Function(String key, Object? value)? onDefaultSet,
     FutureOr<rust_js.AidokuJsResponse> Function(rust_js.AidokuJsRequest)?
     jsHandler,
+    Iterable<String> Function()? cookieHosts,
   }) async {
     AidokuLogger.log(
       'RustRunner',
       'create: instantiating native Rust WASM module for "$sourceKey" (${bytes.length} bytes)...',
     );
-    final jsManager = AidokuJsManager();
+    final jsManager = AidokuJsManager(cookieHosts: cookieHosts);
     final rustSource = await rust.AidokuSource.create(
       wasmBytes: bytes,
       sourceKey: sourceKey,
       requestHandler: requestHandler,
       printHandler: (msg) {
+        if (parseDefaultSet(msg) case (final key, final value)) {
+          try {
+            onDefaultSet?.call(key, value);
+          } catch (e, st) {
+            // A throw here would reach the engine as a crash of the source.
+            AidokuLogger.error('RustRunner', 'keeping $key: $e', e, st);
+          }
+          return;
+        }
         AidokuLogger.log('RustRunner:WasmPrint', msg);
         printHandler?.call(msg);
       },
@@ -140,24 +174,6 @@ class AidokuRustRunner implements AidokuRunner {
   }
 
   @override
-  Future<Home> getHome() async {
-    AidokuLogger.log(
-      'RustRunner',
-      'getHome: not supported natively in Rust, returning empty home',
-    );
-    return Home(components: const []);
-  }
-
-  @override
-  Future<Uint8List?> processPageImage(
-    Response response, {
-    PageContext? context,
-  }) async {
-    AidokuLogger.log('RustRunner', 'processPageImage: returning null');
-    return null;
-  }
-
-  @override
   Future<ImageRequestResult?> getImageRequest(
     String url, {
     PageContext? context,
@@ -185,75 +201,10 @@ class AidokuRustRunner implements AidokuRunner {
   }
 
   @override
-  Future<List<Setting>> getSettings() async {
-    AidokuLogger.log('RustRunner', 'getSettings: returning empty');
-    return const [];
-  }
-
-  @override
   Future<List<Listing>> getListings() async {
     AidokuLogger.log('RustRunner', 'getListings: fetching listings');
     final listings = await _rustSource.getListings();
     return listings.map(_mapListing).toList();
-  }
-
-  @override
-  Future<String?> getBaseUrl() async {
-    AidokuLogger.log('RustRunner', 'getBaseUrl: fetching base URL');
-    return await _rustSource.getBaseUrl();
-  }
-
-  @override
-  Future<DeepLinkResult?> handleDeepLink(String url) async {
-    AidokuLogger.log('RustRunner', 'handleDeepLink: url="$url"');
-    final res = await _rustSource.handleDeepLink(url: url);
-    if (res == null) return null;
-    return DeepLinkResult(
-      mangaKey: res.mangaKey,
-      chapterKey: res.chapterKey,
-      listing: res.listing != null ? _mapListing(res.listing!) : null,
-    );
-  }
-
-  @override
-  Future<bool> handleBasicLogin(
-    String key,
-    String username,
-    String password,
-  ) async {
-    AidokuLogger.log(
-      'RustRunner',
-      'handleBasicLogin: key="$key", user="$username"',
-    );
-    return await _rustSource.handleBasicLogin(
-      key: key,
-      username: username,
-      password: password,
-    );
-  }
-
-  @override
-  Future<bool> handleWebLogin(String key, Map<String, String> cookies) async {
-    AidokuLogger.log('RustRunner', 'handleWebLogin: key="$key"');
-    final cookieList = cookies.entries.map((e) => (e.key, e.value)).toList();
-    return await _rustSource.handleWebLogin(key: key, cookies: cookieList);
-  }
-
-  @override
-  Future<String> handleMigration(
-    int kind,
-    String mangaKey,
-    String? chapterKey,
-  ) async {
-    AidokuLogger.log(
-      'RustRunner',
-      'handleMigration: kind=$kind, mangaKey="$mangaKey", chapterKey="$chapterKey"',
-    );
-    return await _rustSource.handleMigration(
-      kind: kind,
-      mangaKey: mangaKey,
-      chapterKey: chapterKey,
-    );
   }
 
   @override

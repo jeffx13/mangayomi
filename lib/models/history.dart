@@ -17,8 +17,6 @@ class History {
   @Index()
   int? chapterId;
 
-  bool? isManga;
-
   @Index()
   @enumerated
   late ItemType itemType;
@@ -27,6 +25,7 @@ class History {
 
   String? date;
 
+  @Index()
   int? updatedAt;
 
   int? readingTimeSeconds;
@@ -34,7 +33,6 @@ class History {
   History({
     this.id = Isar.autoIncrement,
     this.clientId,
-    this.isManga,
     required this.itemType,
     required this.chapterId,
     required this.mangaId,
@@ -48,10 +46,9 @@ class History {
     clientId = json['clientId'];
     date = json['date'];
     id = json['id'];
-    isManga = json['isManga'];
     itemType = ItemType.values[json['itemType'] ?? 0];
     mangaId = json['mangaId'];
-    updatedAt = json['updatedAt'];
+    updatedAt = json['updatedAt'] ?? 0;
     readingTimeSeconds = json['readingTimeSeconds'];
   }
 

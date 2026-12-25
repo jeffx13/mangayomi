@@ -3,6 +3,8 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:http_interceptor/http_interceptor.dart';
+import 'package:mangayomi/utils/localized_message.dart';
+import 'package:mangayomi/models/danmaku.dart';
 import 'package:mangayomi/eval/http_response_extensions.dart';
 import 'package:mangayomi/eval/model/filter.dart';
 import 'package:mangayomi/eval/model/m_chapter.dart';
@@ -14,7 +16,9 @@ import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/models/video.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/services/http/cf_proxy_store.dart';
+import 'package:mangayomi/services/http/cloudflare_challenge.dart';
 import 'package:mangayomi/services/http/m_client.dart';
+import 'package:mangayomi/services/http/webview_server.dart';
 import 'package:mangayomi/utils/constant.dart';
 
 import '../../models/manga.dart';
@@ -62,82 +66,19 @@ class MihonExtensionService implements ExtensionService {
     return source.baseUrl!;
   }
 
-  @override
-  Future<MPages> getPopular(int page) async {
+  /// One page of the list the server's [method] gives.
+  Future<MPages> _pages(
+    String method,
+    int page, {
+    String search = '',
+    List<dynamic>? filters,
+  }) async {
     final name = source.itemType == ItemType.anime ? "Anime" : "Manga";
     final res = await _dalvik({
-      "method": "getPopular$name",
-      "page": page + 1,
-      "search": "",
-      "preferences": getSourcePreferences(),
-      "data": source.sourceCode,
-      "lang": source.lang,
-      "sourceId": source.id?.toString(),
-    });
-    final data = jsonDecode(res.body) as Map<String, dynamic>;
-    final pages = MangaPages.fromJson(data, source.itemType);
-    return MPages(
-      list: pages.list
-          .map(
-            (e) => MManga(
-              name: e.title,
-              link: e.url,
-              artist: e.artist,
-              author: e.author,
-              description: e.description,
-              genre: e.genre,
-              status: e.status,
-              imageUrl: e.thumbnailUrl,
-              chapters: [],
-            ),
-          )
-          .toList(),
-      hasNextPage: pages.hasNextPage,
-    );
-  }
-
-  @override
-  Future<MPages> getLatestUpdates(int page) async {
-    final name = source.itemType == ItemType.anime ? "Anime" : "Manga";
-    final res = await _dalvik({
-      "method": "getLatest$name",
-      "page": page + 1,
-      "search": "",
-      "preferences": getSourcePreferences(),
-      "data": source.sourceCode,
-      "lang": source.lang,
-      "sourceId": source.id?.toString(),
-    });
-    final data = jsonDecode(res.body) as Map<String, dynamic>;
-    final pages = MangaPages.fromJson(data, source.itemType);
-    return MPages(
-      list: pages.list
-          .map(
-            (e) => MManga(
-              name: e.title,
-              link: e.url,
-              artist: e.artist,
-              author: e.author,
-              description: e.description,
-              genre: e.genre,
-              status: e.status,
-              imageUrl: e.thumbnailUrl,
-              chapters: [],
-            ),
-          )
-          .toList(),
-      hasNextPage: pages.hasNextPage,
-    );
-  }
-
-  @override
-  Future<MPages> search(String query, int page, List<dynamic> filters) async {
-    final name = source.itemType == ItemType.anime ? "Anime" : "Manga";
-    final res = await _dalvik({
-      "method": "getSearch$name",
+      "method": "$method$name",
       "page": max(1, page),
-      "search": query,
-      "filterList": _convertFilters(filters),
+      "search": search,
+      if (filters != null) "filterList": _convertFilters(filters),
       "preferences": getSourcePreferences(),
       "data": source.sourceCode,
       "lang": source.lang,
@@ -164,6 +105,16 @@ class MihonExtensionService implements ExtensionService {
       hasNextPage: pages.hasNextPage,
     );
   }
+
+  @override
+  Future<MPages> getPopular(int page) => _pages("getPopular", page);
+
+  @override
+  Future<MPages> getLatestUpdates(int page) => _pages("getLatest", page);
+
+  @override
+  Future<MPages> search(String query, int page, List<dynamic> filters) =>
+      _pages("getSearch", page, search: query, filters: filters);
 
   @override
   Future<MManga> getDetail(String url) async {
@@ -222,9 +173,10 @@ class MihonExtensionService implements ExtensionService {
           (e) => MChapter(
             name: e['name'],
             url: e['url'],
-            dateUpload:
-                (e['date_upload'] as int?)?.toString() ??
-                DateTime.now().millisecondsSinceEpoch.toString(),
+            dateUpload: switch (e['date_upload']) {
+              final int ms when ms > 0 => ms.toString(),
+              _ => null,
+            },
             scanlator: e['scanlator'],
           ),
         )
@@ -251,6 +203,9 @@ class MihonExtensionService implements ExtensionService {
         )
         .toList();
   }
+
+  @override
+  Future<List<Danmaku>> getDanmaku(String url) async => const [];
 
   @override
   Future<List<Video>> getVideoList(String url) async {
@@ -397,14 +352,10 @@ class MihonExtensionService implements ExtensionService {
       if (source.baseUrl != null && source.baseUrl!.isNotEmpty)
         ...MClient.getCookiesPref(source.baseUrl!),
       'user-agent': userAgent,
-      // Which source of the extension this call is for. The id sent alongside
-      // it is a Dart hashCode of the original one (see ExtensionStoreService),
-      // which the server cannot reproduce on the JVM, so an extension holding
-      // several sources would otherwise always resolve to the same one.
+      // The id below is a Dart hashCode the server cannot reproduce, so an extension
+      // with several sources would always resolve to the same one.
       'source-base-url': ?source.baseUrl,
-      // Lets an extension server that supports it solve the challenge itself,
-      // which is better placed than the retry below: it owns the request and
-      // its cookie jar. Servers that don't support it ignore the header.
+      // A server that can solve the challenge itself owns the request and its cookies.
       if (cfProxyUrl.isNotEmpty) 'cf-proxy-url': cfProxyUrl,
       // Where the server reaches this app's WebViews, and the secret it must
       // present: extension WebViews then run here as real WebViews.
@@ -415,13 +366,8 @@ class MihonExtensionService implements ExtensionService {
     };
   }
 
-  /// Posts [body] to the extension server, with one best-effort compatibility
-  /// retry through the configured bypass proxy for legacy bridge servers.
-  ///
-  /// These extensions run inside the extension server, so their requests never
-  /// pass through [MClient]'s retry policy. The legacy bridge response contains
-  /// only an HTTP status and no challenge header, so this fallback must never
-  /// be presented to the user as proof that Cloudflare caused the error.
+  /// Extension server requests skip [MClient]'s retry; legacy servers answer only a
+  /// status, so the proxy retry is no proof that Cloudflare was the cause.
   Future<Response> _dalvik(Map<String, dynamic> body) async {
     var res = await _postDalvik(body);
     if (_isForbiddenResponse(res)) {
@@ -435,6 +381,7 @@ class MihonExtensionService implements ExtensionService {
         try {
           final resolveRes = await client.post(
             Uri.parse('http://127.0.0.1:$cfPort/resolve_cf'),
+            headers: webviewServerHeaders,
             body: jsonEncode({'url': source.baseUrl!}),
           );
           if (resolveRes.statusCode == 200) {
@@ -480,20 +427,16 @@ void hasError(Response response) {
     final parsed = jsonDecode(response.body);
     if (parsed is Map<String, dynamic>) decoded = parsed;
   } catch (_) {
-    // Not valid JSON - the Android extension bridge (the device/emulator
-    // configured in Settings > Browse > Extension Server) returned something
-    // other than the expected response, most likely because it crashed, was
-    // unreachable, or dropped the connection mid-response. Say so clearly
-    // instead of letting the caller's own jsonDecode() on the same empty/
-    // malformed body fail moments later with a bare "Unexpected end of
-    // input" that gives no indication of the actual cause.
+    // An empty or broken answer is the server's: say that, not what jsonDecode would.
     if (response.body.trim().isEmpty) {
-      throw "The Android extension bridge server returned an empty response "
-          "(HTTP ${response.statusCode}). Check that the device/emulator set "
-          "in Settings > Browse > Extension Server is running and reachable.";
+      throw localizedMessage(
+        (l10n) => l10n.extension_server_silent(response.statusCode),
+      );
     }
-    throw "The Android extension bridge server returned an unexpected "
-        "response (HTTP ${response.statusCode}): ${response.body}";
+    final what = localizedMessage(
+      (l10n) => l10n.extension_server_unreadable(response.statusCode),
+    );
+    throw "$what: ${response.body}";
   }
 
   final errorMessage = decoded?['error'];

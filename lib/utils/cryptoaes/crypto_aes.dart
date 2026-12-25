@@ -6,57 +6,45 @@ import 'package:crypto/crypto.dart';
 import 'package:encrypt/encrypt.dart' as encrypt;
 
 class CryptoAES {
-  static String encryptAESCryptoJS(String plainText, String passphrase) {
-    try {
-      final salt = genRandomWithNonZero(8);
-      var keyndIV = deriveKeyAndIV(passphrase.trim(), salt);
-      final key = encrypt.Key(keyndIV.$1);
-      final iv = encrypt.IV(keyndIV.$2);
+  static final _header = utf8.encode('Salted__');
 
-      final encrypter = encrypt.Encrypter(
-        encrypt.AES(key, mode: encrypt.AESMode.cbc, padding: "PKCS7"),
-      );
-      final encrypted = encrypter.encrypt(plainText.trim(), iv: iv);
-      Uint8List encryptedBytesWithSalt = Uint8List.fromList(
-        createUint8ListFromString("Salted__") + salt + encrypted.bytes,
-      );
-      return base64.encode(encryptedBytesWithSalt);
-    } catch (error) {
-      rethrow;
-    }
+  static String encryptAESCryptoJS(String plainText, String passphrase) {
+    final salt = genRandomSalt(8);
+    var keyndIV = deriveKeyAndIV(passphrase.trim(), salt);
+    final key = encrypt.Key(keyndIV.$1);
+    final iv = encrypt.IV(keyndIV.$2);
+
+    final encrypter = encrypt.Encrypter(
+      encrypt.AES(key, mode: encrypt.AESMode.cbc, padding: "PKCS7"),
+    );
+    final encrypted = encrypter.encrypt(plainText.trim(), iv: iv);
+    return base64.encode(Uint8List.fromList(_header + salt + encrypted.bytes));
   }
 
   static String decryptAESCryptoJS(String encrypted, String passphrase) {
-    try {
-      Uint8List encryptedBytesWithSalt = base64.decode(encrypted.trim());
-
-      Uint8List encryptedBytes = encryptedBytesWithSalt.sublist(
-        16,
-        encryptedBytesWithSalt.length,
-      );
-      final salt = encryptedBytesWithSalt.sublist(8, 16);
-      var keyndIV = deriveKeyAndIV(passphrase.trim(), salt);
-      final key = encrypt.Key(keyndIV.$1);
-      final iv = encrypt.IV(keyndIV.$2);
-
-      final encrypter = encrypt.Encrypter(
-        encrypt.AES(key, mode: encrypt.AESMode.cbc, padding: "PKCS7"),
-      );
-      final decrypted = encrypter.decrypt64(
-        base64.encode(encryptedBytes),
-        iv: iv,
-      );
-      return decrypted;
-    } catch (error) {
-      rethrow;
+    final data = base64.decode(base64.normalize(encrypted.trim()));
+    if (data.length < 16 || !_header.indexed.every((e) => data[e.$1] == e.$2)) {
+      throw const FormatException('Not an OpenSSL "Salted__" payload');
     }
+    final keyndIV = deriveKeyAndIV(passphrase.trim(), data.sublist(8, 16));
+    final encrypter = encrypt.Encrypter(
+      encrypt.AES(
+        encrypt.Key(keyndIV.$1),
+        mode: encrypt.AESMode.cbc,
+        padding: "PKCS7",
+      ),
+    );
+    return encrypter.decrypt(
+      encrypt.Encrypted(Uint8List.fromList(data.sublist(16))),
+      iv: encrypt.IV(keyndIV.$2),
+    );
   }
 
   static (Uint8List, Uint8List) deriveKeyAndIV(
     String passphrase,
     Uint8List salt,
   ) {
-    var password = createUint8ListFromString(passphrase);
+    var password = Uint8List.fromList(utf8.encode(passphrase));
     Uint8List concatenatedHashes = Uint8List(0);
     Uint8List currentHash = Uint8List(0);
     bool enoughBytesForKey = false;
@@ -80,21 +68,10 @@ class CryptoAES {
     return (keyBtyes, ivBtyes);
   }
 
-  static Uint8List createUint8ListFromString(String s) {
-    var ret = Uint8List(s.length);
-    for (var i = 0; i < s.length; i++) {
-      ret[i] = s.codeUnitAt(i);
-    }
-    return ret;
-  }
-
-  static Uint8List genRandomWithNonZero(int seedLength) {
+  static Uint8List genRandomSalt(int length) {
     final random = Random.secure();
-    const int randomMax = 245;
-    final Uint8List uint8list = Uint8List(seedLength);
-    for (int i = 0; i < seedLength; i++) {
-      uint8list[i] = random.nextInt(randomMax) + 1;
-    }
-    return uint8list;
+    return Uint8List.fromList(
+      List.generate(length, (_) => random.nextInt(256)),
+    );
   }
 }

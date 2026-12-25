@@ -2,10 +2,7 @@ import 'package:mangayomi/eval/lib.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/services/source_code_errors.dart';
 
-/// The source's search filters, or none when its code will not run (empty,
-/// broken, half installed): the screens that ask, a source's home among
-/// them, then open and say why it gives nothing, rather than failing to
-/// build.
+/// None when the source's code will not run, so its screens open and say why.
 List<dynamic> getFilterList({required Source source}) {
   try {
     final filters = getCachedExtensionService(

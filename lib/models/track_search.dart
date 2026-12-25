@@ -37,6 +37,25 @@ class TrackSearch {
 
   String? startDate;
 
+  /// Where the list it came with names them.
+  List<String>? genres;
+
+  /// The entry's id on MyAnimeList, where another tracker names it.
+  int? malId;
+
+  /// TV, MOVIE and the like, where [publishingType] does not say.
+  String? format;
+
+  /// Its name in the language it was made in.
+  String? originalTitle;
+
+  /// Episodes out so far, of one still going on.
+  int? aired;
+
+  /// Every name the tracker found it by.
+  @ignore
+  List<String> names = const [];
+
   TrackSearch({
     this.id,
     this.libraryId,
@@ -55,39 +74,19 @@ class TrackSearch {
     this.publishingType = '',
     this.startDate = '',
     this.summary = '',
+    this.genres,
+    this.malId,
+    this.format,
+    this.originalTitle,
+    this.aired,
+    this.names = const [],
   });
+}
 
-  TrackSearch.fromJson(Map<String, dynamic> json) {
-    id = json['id'];
-    libraryId = json['libraryId'];
-    mediaId = json['mediaId'];
-    syncId = json['syncId'];
-    title = json['title'];
-    lastChapterRead = json['lastChapterRead'];
-    totalChapter = json['totalChapter'];
-    score = json['score'];
-    status = json['status'];
-    startedReadingDate = json['startedReadingDate'];
-    finishedReadingDate = json['finishedReadingDate'];
-    trackingUrl = json['trackingUrl'];
-    coverUrl = json['coverUrl'];
-    publishingStatus = json['publishingStatus'];
+extension TrackSearchScore on TrackSearch {
+  /// The score for a badge, or null when the tracker has none.
+  String? get scoreLabel {
+    final s = score;
+    return s == null || s <= 0 ? null : s.toStringAsFixed(1);
   }
-
-  Map<String, dynamic> toJson() => {
-    'id': id,
-    'libraryId': libraryId,
-    'mediaId': mediaId,
-    'syncId': syncId,
-    'title': title,
-    'lastChapterRead': lastChapterRead,
-    'totalChapter': totalChapter,
-    'score': score,
-    'status': status,
-    'startedReadingDate': startedReadingDate,
-    'finishedReadingDate': finishedReadingDate,
-    'trackingUrl': trackingUrl,
-    'coverUrl': coverUrl,
-    'publishingStatus': publishingStatus,
-  };
 }

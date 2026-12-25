@@ -1,26 +1,14 @@
 import 'package:flutter/foundation.dart';
 import 'package:mangayomi/core/navigation/app_navigator.dart';
-import 'package:mangayomi/eval/model/m_bridge.dart';
+import 'package:mangayomi/utils/toast.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/services/crash_report.dart';
 import 'package:mangayomi/utils/localized_message.dart';
 import 'package:shiori/shiori.dart';
 import 'package:mangayomi/utils/log/logger.dart';
 
-/// Keeps a caught error where it can be found later: in [CrashReports], which
-/// is always on, and in the verbose log when "Enable logs" is turned on.
-///
-/// Use this for any error that is handled without reaching the global
-/// handlers in `main.dart`, otherwise it is only visible if the handled
-/// branch also shows a toast.
-///
-/// In a debug build or with developer mode on, the error is also printed as
-/// it is, tokens included: the log file is redacted, the console is where a
-/// developer needs the real request.
-///
-/// [detail] says what the error was about (an extension name, say). It goes on
-/// a line after the error so the fingerprint, built from the first line, does
-/// not change.
+/// For errors handled short of the global handlers. [detail] goes on a second
+/// line, so the fingerprint stays.
 void recordError(
   Object error, {
   StackTrace? stack,
@@ -28,7 +16,20 @@ void recordError(
   String? detail,
   LogLevel level = LogLevel.error,
 }) {
-  if (detail != null) error = '$error\n$detail';
+  keepError(detail == null ? error : '$error\n$detail', stack, source, level);
+}
+
+/// Where [recordError] takes an error: a worker hands it to the app's thread,
+/// which has the reports and the log.
+void Function(Object error, StackTrace? stack, String source, LogLevel level)
+keepError = _keepError;
+
+void _keepError(
+  Object error,
+  StackTrace? stack,
+  String source,
+  LogLevel level,
+) {
   CrashReports.record(source: source, error: error, stack: stack);
   if (kDebugMode || _developerMode()) {
     debugPrint('[$source] $error${stack == null ? '' : '\n$stack'}');
@@ -51,22 +52,15 @@ bool _developerMode() {
   }
 }
 
-/// Tells the reader something went wrong without putting a stack trace on
-/// their screen.
-///
-/// Several callers used to toast `'$e\n$s'`, which on a phone is a wall of
-/// interpreter frames covering the whole display and saying nothing anyone can
-/// act on. The stack is worth keeping, just not there: it goes to
-/// [CrashReports] and the log, and the toast offers a way through to it.
-///
-/// [message] replaces the error's own first line on screen, for an error
-/// the app can say better in the reader's language.
+/// The stack goes to [CrashReports] and the log, not on screen. [message]
+/// replaces the error's first line.
 void toastError(
   Object error, {
   StackTrace? stack,
   String source = 'caught',
   int seconds = 6,
   String? message,
+  List<ShioriToastAction> actions = const [],
 }) {
   recordError(error, stack: stack, source: source);
   botToast(
@@ -75,19 +69,20 @@ void toastError(
     second: seconds,
     maxLines: 3,
     detailsLabel: localizedMessage((l10n) => l10n.error_reports_banner_action),
-    onDetails: () => AppNavigator.push('/errorReports'),
+    onDetails: AppNavigator.ready
+        ? () => AppNavigator.push('/errorReports')
+        : null,
+    actions: actions,
   );
 }
 
-/// The one line of [error] worth showing, redacted and capped.
-///
-/// Interpreter errors are the long ones: the first line carries the message
-/// and everything after it is frames.
 String errorToastMessage(Object error, {int maxLength = 180}) {
   final first = redact(error.toString())
       .split('\n')
       .map((line) => line.trim())
-      .firstWhere((line) => line.isNotEmpty, orElse: () => '');
+      .firstWhere((line) => line.isNotEmpty, orElse: () => '')
+      // Dart's own word before what an exception says.
+      .replaceFirst(RegExp('^Exception: '), '');
   if (first.isEmpty) return error.runtimeType.toString();
   return first.length <= maxLength
       ? first

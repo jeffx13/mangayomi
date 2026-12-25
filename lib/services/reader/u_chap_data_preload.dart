@@ -1,18 +1,19 @@
 import 'dart:io';
-import 'dart:typed_data';
 import 'dart:ui';
 
+import 'package:flutter/foundation.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/services/reader/decoded_image_budget.dart';
+import 'package:mangayomi/services/reader/page_ground.dart';
 import 'package:mangayomi/models/page.dart';
 import 'package:mangayomi/services/get_chapter_pages.dart';
+import 'package:mangayomi/services/http/page_load_error.dart';
 
 class UChapDataPreload {
   Chapter? chapter;
   Directory? directory;
   PageUrl? pageUrl;
   bool? isLocale;
-  Uint8List? archiveImage;
   int? index;
   GetChapterPagesModel? chapterUrlModel;
   int? pageIndex;
@@ -22,26 +23,49 @@ class UChapDataPreload {
   bool? isLastChapter;
   Rect? srcRect;
 
-  /// The real on-disk path of this page, when it exists as a file of its
-  /// own: a page of a local image folder, or a downloaded page. When set, the
-  /// page is shown from it as it is, with no lookup and no copy to a temp
-  /// file - [getLocalFilePath] returns it directly. Null for everything else
-  /// (archive-file entries, remote pages), which have no single real file
-  /// they can point to up front.
+  /// The file this page is: one of a local folder, of an unpacked archive or
+  /// of a download. Null for a page of the source's.
   String? localImagePath;
 
-  /// Cached rendered dimensions (set after image first loads)
   double? loadedHeight;
   double? loadedWidth;
 
+  /// The whole picture's size in pixels, once it is known: what it is cut by.
+  Size? imageSize;
+
+  /// Whether the picture moves, once its file has said so. It is drawn whole.
+  bool animated = false;
+
+  /// Whether Retry was pressed on this page. Failing again, it offers to
+  /// fetch the chapter's pages anew, for links that no longer work.
+  bool retried = false;
+
+  /// Why the picture could not be loaded, and when, until it is asked for
+  /// again.
+  PageLoadError? failure;
+  DateTime? failedAt;
+
+  void fail(PageLoadError error, [DateTime? at]) {
+    failure = error;
+    failedAt = at ?? DateTime.now();
+  }
+
+  /// The ground the page reads best on, once worked out, and the file it was
+  /// asked of.
+  final ValueNotifier<PageGround?> ground = ValueNotifier(null);
+  String? groundFile;
+
+  /// Has the page's views load it again.
+  final ValueNotifier<int> reload = ValueNotifier(0);
+
+  void loadAgain() {
+    failure = null;
+    reload.value++;
+  }
+
   Image? _decodedImage;
 
-  /// Cached decoded image for MinSubsamplingImage to avoid re-decoding on scroll.
-  ///
-  /// Bounded by [DecodedImageBudget]: when too many pages hold decoded pixels,
-  /// the least recently used are released and re-decoded from the on-disk file
-  /// when needed again. Callers keep the existing contract: dispose the old
-  /// value yourself before assigning a new one (or null).
+  // Held within [DecodedImageBudget]; dispose the old value before assigning.
   Image? get decodedImage {
     final image = _decodedImage;
     if (image != null) DecodedImageBudget.instance.touch(this);
@@ -68,7 +92,6 @@ class UChapDataPreload {
     _decodedImage = null;
   }
 
-  /// Cached resolved local file path for SubsamplingScaleImageView to avoid resolving on scroll
   String? resolvedFilePath;
 
   UChapDataPreload(
@@ -76,7 +99,6 @@ class UChapDataPreload {
     this.directory,
     this.pageUrl,
     this.isLocale,
-    this.archiveImage,
     this.index,
     this.chapterUrlModel,
     this.pageIndex, {
@@ -88,15 +110,31 @@ class UChapDataPreload {
     this.localImagePath,
   });
 
-  /// Identifies this page among its neighbours in a list or page view, for
-  /// widget keys. The parts of a split page (the halves of a wide one, the
-  /// slices of a tall one) share [index] and only differ by [srcRect].
-  String widgetKey(int fallbackIndex) {
-    final half = srcRect == null
+  /// A key for this page: the parts of a cut page differ only by [srcRect].
+  String get widgetKey {
+    final part = srcRect == null
         ? ''
         : '-${srcRect!.left.round()}-${srcRect!.top.round()}';
-    return '${chapter?.id ?? "trans"}-${index ?? fallbackIndex}$half';
+    return '${chapter?.id}-${index ?? "end"}$part';
   }
+
+  /// This page again, cut to [rect] or whole, [size] in pixels.
+  UChapDataPreload recut(Rect? rect, Size size) =>
+      UChapDataPreload(
+          chapter,
+          directory,
+          pageUrl,
+          isLocale,
+          index,
+          chapterUrlModel,
+          pageIndex,
+          srcRect: rect,
+          localImagePath: localImagePath,
+        )
+        ..resolvedFilePath = resolvedFilePath
+        ..loadedWidth = size.width
+        ..loadedHeight = size.height
+        ..imageSize = rect == null ? size : null;
 
   UChapDataPreload.transition({
     required Chapter currentChapter,
@@ -109,7 +147,6 @@ class UChapDataPreload {
        directory = null,
        pageUrl = null,
        isLocale = null,
-       archiveImage = null,
        index = null,
        chapterUrlModel = null,
        srcRect = null,

@@ -1,244 +1,216 @@
 import 'dart:io';
 
+import 'package:mangayomi/utils/toast.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/models/manga.dart';
-import 'package:mangayomi/modules/library/providers/file_scanner.dart';
+import 'package:mangayomi/services/local_books/file_scanner.dart';
+import 'package:mangayomi/modules/app_links/open_files.dart';
 import 'package:mangayomi/modules/library/providers/library_state_provider.dart';
-import 'package:mangayomi/modules/library/providers/local_archive.dart';
-import 'package:mangayomi/modules/manga/detail/providers/state_providers.dart';
+import 'package:mangayomi/services/local_books/local_archive.dart';
+import 'package:mangayomi/modules/title/providers/state_providers.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
-import 'package:mangayomi/providers/storage_provider.dart';
-import 'package:mangayomi/repositories/download_repository.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
-import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
+import 'package:mangayomi/services/downloads_by_title.dart';
+import 'package:mangayomi/services/library_removal.dart';
+import 'package:mangayomi/services/local_books/local_directory_access.dart';
+import 'package:mangayomi/services/local_books/local_folders.dart';
+import 'package:mangayomi/services/local_books/open_rules.dart';
 import 'package:path/path.dart' as p;
+import 'package:mangayomi/utils/error_toast.dart';
+import 'package:mangayomi/utils/localized_message.dart';
 
-/// Shows a dialog for deleting selected manga from library and/or device.
-void showDeleteMangaDialog({
-  required BuildContext context,
-  required WidgetRef ref,
-  required ItemType itemType,
-}) {
-  bool deleteFromLib = false;
-  bool deleteDownloads = false;
-  showDialog(
-    context: context,
-    builder: (context) {
-      return Consumer(
-        builder: (context, ref, child) {
-          final mangaIdsList = ref.watch(mangasListStateProvider);
-          final l10n = l10nLocalizations(context)!;
-          final List<Manga> mangasList = [];
-          for (var id in mangaIdsList) {
-            mangasList.add(mangaRepository.getById(id));
-          }
-          return StatefulBuilder(
-            builder: (context, setState) {
-              final anything = deleteFromLib || deleteDownloads;
-              return ShioriDialog(
-                title: '${l10n.remove} · ${mangasList.length}',
-                content: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    ShioriSwitchRow(
-                      title: l10n.from_library,
-                      value: deleteFromLib,
-                      onChanged: (v) => setState(() => deleteFromLib = v),
-                    ),
-                    ShioriSwitchRow(
-                      title: itemType != ItemType.anime
-                          ? l10n.downloaded_chapters
-                          : l10n.downloaded_episodes,
-                      value: deleteDownloads,
-                      onChanged: (v) => setState(() => deleteDownloads = v),
-                    ),
-                  ],
-                ),
-                actions: [
-                  ShioriButton.quiet(
-                    label: l10n.cancel,
-                    onPressed: () => Navigator.pop(context),
-                  ),
-                  ShioriButton(
-                    label: l10n.remove,
-                    destructive: true,
-                    onPressed: !anything
-                        ? null
-                        : () async {
-                            // From Library
-                            if (deleteFromLib) {
-                              for (var manga in mangasList) {
-                                await mangaRepository.removeFromLibrary(manga);
-                              }
-                            }
-                            // Downloaded Chapters
-                            if (deleteDownloads) {
-                              for (var manga in mangasList) {
-                                String mangaDirectory = "";
-                                if (manga.isLocalArchive ?? false) {
-                                  // For local archives the archive file IS the chapter — there is
-                                  // nothing to re-download. So we delete the physical files and
-                                  // remove all Isar records, mirroring a full library removal.
-                                  mangaDirectory = await _deleteImport(
-                                    manga,
-                                    mangaDirectory,
-                                  );
-                                  await mangaRepository.removeFromLibrary(
-                                    manga,
-                                  );
-                                } else {
-                                  // Regular manga: delete downloaded files and their download
-                                  // records, but leave the manga and chapter metadata intact so
-                                  // the user can re-download later.
-                                  mangaDirectory = await _deleteDownload(
-                                    manga,
-                                    mangaDirectory,
-                                  );
-                                }
-                                // If the manga's base directory is now empty,
-                                // remove it too so we don't leave orphaned folders on disk.
-                                if (mangaDirectory.isNotEmpty) {
-                                  final path = Directory(mangaDirectory);
-                                  if (path.existsSync() &&
-                                      path.listSync().isEmpty) {
-                                    path.deleteSync(recursive: true);
-                                  }
-                                }
-                              }
-                            }
-
-                            ref.read(mangasListStateProvider.notifier).clear();
-                            ref
-                                .read(isLongPressedStateProvider.notifier)
-                                .update(false);
-                            if (context.mounted) {
-                              Navigator.pop(context);
-                            }
-                          },
-                  ),
-                ],
-              );
-            },
-          );
-        },
-      );
-    },
-  );
-}
-
-/// Deletes the physical archive files (zip/cbz/mp4/epub) for a local-archive
-/// manga from disk. Returns the parent directory path so the caller can clean
-/// up the now-empty folder afterwards.
-Future<String> _deleteImport(Manga manga, String mangaDirectory) async {
-  for (var chapter in manga.chapters) {
-    final path = chapter.archivePath;
-    if (path == null) continue;
-    final resolvedPath = await resolveLocalArchivePath(path);
-    final chapterFile = File(resolvedPath);
-    if (mangaDirectory.isEmpty) {
-      mangaDirectory = p.dirname(resolvedPath);
-    }
-    try {
-      if (chapterFile.existsSync()) {
-        chapterFile.deleteSync();
-      }
-    } catch (_) {}
-  }
-  return mangaDirectory;
-}
-
-/// Deletes the downloaded chapter files for a regular (non-local-archive)
-/// manga from disk, then cleans up the corresponding Isar download records.
-/// Returns the manga's base directory path so the caller can remove the
-/// folder if it is left empty.
-Future<String> _deleteDownload(Manga manga, String mangaDirectory) async {
-  Directory? mangaDir;
-  final downloadedIds = (await downloadRepository.getAllIds()).toSet();
-
-  if (downloadedIds.isEmpty) return mangaDirectory;
-
-  for (var chapter in manga.chapters) {
-    if (chapter.id == null || !downloadedIds.contains(chapter.id)) continue;
-
-    await chapter.deleteDownloadedFiles();
-    if (mangaDirectory.isEmpty) {
-      mangaDir ??= await StorageProvider().getMangaMainDirectory(chapter);
-      if (mangaDir != null) mangaDirectory = mangaDir.path;
-    }
-  }
-  return mangaDirectory;
-}
-
-/// Shows a dialog for importing local files (zip, cbz, epub, video).
-void showImportLocalDialog(BuildContext context, ItemType itemType) {
-  final l10n = l10nLocalizations(context)!;
-  final filesText = switch (itemType) {
-    ItemType.manga => ".zip, .cbz, .rar, .cbr",
-    ItemType.anime => ".mp4, .mkv, .avi, and more",
-    ItemType.novel => ".epub",
-  };
-  bool isLoading = false;
-  bool splitChapters = true;
-  showDialog(
-    context: context,
-    builder: (context) => StatefulBuilder(
-      builder: (context, setState) => Consumer(
-        builder: (context, ref, child) => PopScope(
-          // An import in progress finishes before the dialog goes.
-          canPop: !isLoading,
-          child: ShioriDialog(
-            title: l10n.import_local_file,
+/// The message brings them back: only the downloads are asked about.
+Future<void> removeMarkedTitles(
+  BuildContext context,
+  WidgetRef ref,
+  ItemType itemType,
+) async {
+  final titles = [
+    for (final id in ref.read(mangasListStateProvider))
+      ?mangaRepository.findById(id),
+  ];
+  final downloads = downloadsOf({for (final title in titles) title.id!});
+  var fromLibrary = true;
+  var deleteDownloads = false;
+  if (downloads.isNotEmpty) {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) {
+        final l10n = context.l10n;
+        return StatefulBuilder(
+          builder: (context, setState) => ShioriDialog(
+            title: '${l10n.remove} · ${titles.length}',
             content: Column(
               mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(filesText),
-                if (itemType == ItemType.novel)
-                  ShioriSwitchRow(
-                    title: l10n.split_epub_chapters,
-                    subtitle: l10n.split_epub_chapters_description,
-                    value: splitChapters,
-                    onChanged: isLoading
-                        ? null
-                        : (v) => setState(() => splitChapters = v),
-                  ),
+                ShioriSwitchRow(
+                  title: l10n.from_library,
+                  value: fromLibrary,
+                  onChanged: (v) => setState(() => fromLibrary = v),
+                ),
+                ShioriSwitchRow(
+                  title: itemType == ItemType.anime
+                      ? l10n.downloaded_episodes
+                      : l10n.downloaded_chapters,
+                  value: deleteDownloads,
+                  onChanged: (v) => setState(() => deleteDownloads = v),
+                ),
               ],
             ),
             actions: [
               ShioriButton.quiet(
                 label: l10n.cancel,
-                onPressed: isLoading ? null : () => Navigator.pop(context),
+                onPressed: () => Navigator.pop(context, false),
               ),
-              if (isLoading)
-                const Padding(
-                  padding: EdgeInsets.all(ShioriSpace.s8),
-                  child: ShioriLoading.inline(),
-                )
-              else
-                ShioriButton(
-                  icon: Symbols.archive_rounded,
-                  label: l10n.import_files,
-                  onPressed: () async {
-                    setState(() => isLoading = true);
-                    await ref.watch(
-                      importArchivesFromFileProvider(
-                        itemType: itemType,
-                        null,
-                        init: true,
-                        splitChapters: splitChapters,
-                      ).future,
-                    );
-                    if (!context.mounted) return;
-                    setState(() => isLoading = false);
-                    Navigator.pop(context);
-                  },
-                ),
+              ShioriButton(
+                label: l10n.remove,
+                destructive: true,
+                onPressed: fromLibrary || deleteDownloads
+                    ? () => Navigator.pop(context, true)
+                    : null,
+              ),
             ],
           ),
-        ),
-      ),
-    ),
+        );
+      },
+    );
+    if (confirmed != true || !context.mounted) return;
+  }
+  ref.read(mangasListStateProvider.notifier).clear();
+  ref.read(isLongPressedStateProvider.notifier).update(false);
+  await removeTitles(
+    titles,
+    fromLibrary: fromLibrary,
+    downloads: deleteDownloads ? downloads : const [],
   );
+}
+
+/// Also removes files iCloud Drive keeps off the device. Never a local folder
+/// itself, nor one the files were only kept in, like Downloads on desktop.
+Future<({String dir, List<String> failed})> _deleteFiles(Manga manga) async {
+  final own = await resolveLocalArchivePath(manga.link ?? '');
+  final failed = <String>[];
+  final listed = <String>{};
+  for (var chapter in manga.chapters) {
+    final path = chapter.archivePath;
+    if (path == null || path.isEmpty) continue;
+    final resolvedPath = await resolveLocalArchivePath(path);
+    final dir = p.dirname(resolvedPath);
+    // Out of sight behind an unreachable folder is not deleted.
+    if (await localFolderProblem(path) != null) {
+      failed.add(resolvedPath);
+      continue;
+    }
+    try {
+      // On iOS this grants the app access to the folder, as reading it does.
+      if (listed.add(dir)) await LocalDirectoryAccess.listDirectory(dir);
+      if (FileSystemEntity.isDirectorySync(resolvedPath)) {
+        // An image folder inside the title's own folder.
+        if (p.isWithin(own, resolvedPath)) {
+          Directory(resolvedPath).deleteSync(recursive: true);
+        }
+        continue;
+      }
+      final file = File(resolvedPath);
+      if (file.existsSync()) file.deleteSync();
+      final stub = File(p.join(dir, '.${p.basename(resolvedPath)}.icloud'));
+      if (stub.existsSync()) stub.deleteSync();
+    } catch (_) {
+      failed.add(resolvedPath);
+    }
+  }
+  final dir = FileSystemEntity.isDirectorySync(own) ? own : '';
+  return (dir: dir, failed: failed);
+}
+
+Future<bool> confirmDeleteLocalFiles(BuildContext context, Manga manga) {
+  final l10n = l10nLocalizations(context)!;
+  final files = summarizeNames([
+    for (final chapter in manga.chapters)
+      if ((chapter.archivePath ?? '').isNotEmpty)
+        p.basename(chapter.archivePath!),
+  ]);
+  return showShioriConfirm(
+    context,
+    title: manga.name ?? '',
+    message: l10n.delete_local_files_msg(files),
+    confirmLabel: l10n.delete_file_everywhere,
+    cancelLabel: l10n.cancel,
+    destructive: true,
+  );
+}
+
+/// False, and the title stays, when a file or its folder is out of reach.
+Future<bool> deleteLocalTitle(Manga manga) async {
+  final (:dir, :failed) = await _deleteFiles(manga);
+  if (failed.isNotEmpty) {
+    botToast(
+      localizedMessage(
+        (l10n) => l10n.local_files_not_deleted(manga.name ?? ''),
+      ),
+      tone: ShioriToastTone.error,
+      second: 6,
+      maxLines: 3,
+    );
+    return false;
+  }
+  try {
+    final folder = Directory(dir);
+    if (dir.isNotEmpty && folder.existsSync() && folder.listSync().isEmpty) {
+      folder.deleteSync();
+    }
+  } catch (_) {}
+  await mangaRepository.wipeMangas([manga]);
+  return true;
+}
+
+/// A single book opens at once; a single title of another kind is offered.
+Future<void> showImportLocalDialog(
+  BuildContext context,
+  ItemType itemType,
+) async {
+  // The page that asked may be gone by the time they are in.
+  final container = ProviderScope.containerOf(context, listen: false);
+  void Function() hideAdding = () {};
+  try {
+    final files = await pickImportFiles(itemType);
+    if (files.isEmpty) return;
+    hideAdding = botToast(
+      localizedMessage(
+        (l10n) => l10n.adding_book(files.map((f) => f.name).join(', ')),
+      ),
+      second: 3600, // until they are in
+    );
+    final result = await container.read(
+      importArchivesFromFileProvider(
+        null,
+        itemType: itemType,
+        picked: files,
+      ).future,
+    );
+    hideAdding();
+    final titles = result.titles;
+    Future<void> open() => openImported(container, titles.single);
+    if (titles.length == 1 && itemType == ItemType.novel) {
+      reportImport(result);
+      await open();
+    } else if (titles.length == 1) {
+      botToast(
+        result.message ?? localizedMessage((l10n) => l10n.added_to_library),
+        tone: result.failed ? ShioriToastTone.error : ShioriToastTone.info,
+        actions: [
+          ShioriToastAction(localizedMessage((l10n) => l10n.open), open),
+        ],
+      );
+    } else if (result.message == null && titles.isNotEmpty) {
+      botToast(localizedMessage((l10n) => l10n.books_added(titles.length)));
+    } else {
+      reportImport(result);
+    }
+  } catch (e, stack) {
+    hideAdding();
+    toastError(e, stack: stack, source: 'import');
+  }
 }

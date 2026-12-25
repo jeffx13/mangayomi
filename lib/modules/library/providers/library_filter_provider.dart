@@ -1,15 +1,21 @@
+import 'dart:async';
+
+import 'package:collection/collection.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/models/settings.dart';
-import 'package:mangayomi/utils/extensions/manga_extensions.dart';
+import 'package:mangayomi/modules/library/providers/book_progress.dart';
+import 'package:mangayomi/modules/library/providers/isar_providers.dart';
 import 'package:mangayomi/models/manga.dart';
+import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/download_repository.dart';
 import 'package:mangayomi/repositories/track_repository.dart';
+import 'package:mangayomi/services/library_updater.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:mangayomi/models/download.dart';
+import 'package:mangayomi/utils/pinyin.dart';
 part 'library_filter_provider.g.dart';
 
-/// Sorts unread counts while keeping fully-read entries at the end.
-///
-/// Reversing the active unread values must not promote the inactive zero
-/// value above titles that still have something to read.
+/// Reversing the sort must not lift the read ones above those with unread.
 List<T> sortByUnreadCount<T>(
   Iterable<T> values, {
   required int Function(T value) unreadCountOf,
@@ -19,18 +25,20 @@ List<T> sortByUnreadCount<T>(
   final counts = <T, int>{
     for (final value in sorted) value: unreadCountOf(value),
   };
-  sorted.sort((a, b) {
-    final aCount = counts[a]!;
-    final bCount = counts[b]!;
-    if (aCount == 0 && bCount != 0) return 1;
-    if (bCount == 0 && aCount != 0) return -1;
-    return descending ? bCount.compareTo(aCount) : aCount.compareTo(bCount);
-  });
+  mergeSort(
+    sorted,
+    compare: (a, b) {
+      final aCount = counts[a]!;
+      final bCount = counts[b]!;
+      if (aCount == 0 && bCount != 0) return 1;
+      if (bCount == 0 && aCount != 0) return -1;
+      return descending ? bCount.compareTo(aCount) : aCount.compareTo(bCount);
+    },
+  );
   return sorted;
 }
 
-/// Pre-fetches all downloaded chapter IDs in a single Isar query.
-/// Returns a [Set<int>] for O(1) lookup instead of per-chapter queries.
+/// One query for all, not one per chapter.
 @riverpod
 Stream<Set<int>> downloadedChapterIds(Ref ref) {
   return downloadRepository.watchDownloaded().map(
@@ -38,15 +46,52 @@ Stream<Set<int>> downloadedChapterIds(Ref ref) {
   );
 }
 
-/// Pre-fetches all manga IDs that have at least one tracking entry reactively.
+/// One watch serves every chapter row: there are few unfinished downloads.
 @riverpod
-Stream<Set<int>> trackedMangaIds(Ref ref) {
-  return trackRepository.watchAll().map(
-    (tracks) => tracks.map((t) => t.mangaId).whereType<int>().toSet(),
+Stream<Map<int, Download>> pendingDownloads(Ref ref) {
+  return downloadRepository.watchPending().map(
+    (list) => {
+      for (final d in list)
+        if (d.id != null) d.id!: d,
+    },
   );
 }
 
-/// Filters and sorts a list of [Manga] based on library filter/sort settings.
+@riverpod
+Stream<Set<int>> trackedMangaIds(Ref ref) {
+  return trackRepository.watchAll().map(
+    (tracks) => {
+      for (final t in tracks)
+        if (t.onList) ?t.mangaId,
+    },
+  );
+}
+
+/// While the order is kept, no cover moves and no chapters load anew.
+final _sortedByProvider = Provider(
+  (ref) => <(int, int?), Comparable<dynamic>>{},
+);
+
+/// Sorting before the last titles come in would move the covers twice.
+final _keepsOrderProvider = NotifierProvider(_KeepsOrder.new);
+
+class _KeepsOrder extends Notifier<bool> {
+  @override
+  bool build() {
+    Timer? settle;
+    ref.onDispose(() => settle?.cancel());
+    ref.listen(libraryUpdateProvider, (_, now) {
+      settle?.cancel();
+      if (now) {
+        state = true;
+      } else {
+        settle = Timer(libraryListDelay * 1.2, () => state = false);
+      }
+    });
+    return ref.read(libraryUpdateProvider);
+  }
+}
+
 @riverpod
 List<Manga> filteredLibraryManga(
   Ref ref, {
@@ -58,6 +103,7 @@ List<Manga> filteredLibraryManga(
   required int completedFilterType,
   required int trackingFilterType,
   required int sortType,
+  required bool reverse,
   required bool downloadedOnly,
   required String searchQuery,
   required bool ignoreFiltersOnSearch,
@@ -69,76 +115,56 @@ List<Manga> filteredLibraryManga(
   final trackedIds =
       ref.watch(trackedMangaIdsProvider).asData?.value ?? const <int>{};
 
+  final hidden = {
+    for (final f in settings.filterScanlatorList ?? const <FilterScanlator>[])
+      if (f.scanlators?.isNotEmpty ?? false) f.mangaId,
+  };
+  late final unreadByTitle = chapterRepository.unreadByTitle();
+  // As the badge counts it: a book by its share, and without hidden groups.
+  int unreadOf(Manga manga) => isBookTitle(manga) || hidden.contains(manga.id)
+      ? unreadAmount(manga, settings)
+      : unreadByTitle[manga.id] ?? 0;
+
   List<Manga> mangas;
 
-  // Skip all filters, just do search
   if (searchQuery.isNotEmpty && ignoreFiltersOnSearch) {
     mangas = data
         .where((element) => _matchesSearchQuery(element, searchQuery))
         .toList();
   } else {
+    late final downloaded = chapterRepository.titlesOf(downloadedIds);
+    late final started = chapterRepository.startedTitles();
+    late final bookmarked = chapterRepository.bookmarkedTitles();
+    // A local title's files are never recorded as downloads.
+    bool isDownloaded(Manga element) =>
+        (element.isLocalArchive ?? false) || downloaded.contains(element.id);
     mangas = data.where((element) {
-      // Filter by download — uses Set lookup instead of per-chapter Isar query
       if (downloadFilterType == 1 || downloadedOnly) {
-        final hasDownloaded = element.chapters.any(
-          (chap) => chap.id != null && downloadedIds.contains(chap.id),
-        );
-        if (!hasDownloaded) return false;
+        if (!isDownloaded(element)) return false;
       } else if (downloadFilterType == 2) {
-        final allNotDownloaded = element.chapters.every(
-          (chap) => chap.id == null || !downloadedIds.contains(chap.id),
-        );
-        if (!allNotDownloaded) return false;
+        if (isDownloaded(element)) return false;
       }
 
-      // Filter by unread or started
-      if (unreadFilterType == 1 || startedFilterType == 1) {
-        final hasUnread = element.chapters.any((chap) => !chap.isRead!);
-        if (!hasUnread) return false;
-      } else if (unreadFilterType == 2 || startedFilterType == 2) {
-        final allRead = element.chapters.every((chap) => chap.isRead!);
-        if (!allRead) return false;
+      // A filter of 1 keeps what is so, one of 2 what is not.
+      bool drops(int type, bool Function() isSo) =>
+          type != 0 && isSo() != (type == 1);
+      if (drops(unreadFilterType, () => unreadOf(element) > 0) ||
+          drops(startedFilterType, () => started.contains(element.id)) ||
+          drops(bookmarkedFilterType, () => bookmarked.contains(element.id)) ||
+          drops(
+            completedFilterType,
+            () => element.status == Status.completed,
+          ) ||
+          drops(trackingFilterType, () => trackedIds.contains(element.id))) {
+        return false;
       }
 
-      // Filter by bookmarked
-      if (bookmarkedFilterType == 1) {
-        final hasBookmarked = element.chapters.any(
-          (chap) => chap.isBookmarked!,
-        );
-        if (!hasBookmarked) return false;
-      } else if (bookmarkedFilterType == 2) {
-        final allNotBookmarked = element.chapters.every(
-          (chap) => !chap.isBookmarked!,
-        );
-        if (!allNotBookmarked) return false;
-      }
-
-      // Filter by completed status
-      if (completedFilterType == 1) {
-        if (element.status != Status.completed) return false;
-      } else if (completedFilterType == 2) {
-        if (element.status == Status.completed) return false;
-      }
-
-      // Filter by tracking
-      if (trackingFilterType == 1) {
-        if (element.id == null || !trackedIds.contains(element.id)) {
-          return false;
-        }
-      } else if (trackingFilterType == 2) {
-        if (element.id != null && trackedIds.contains(element.id)) {
-          return false;
-        }
-      }
-
-      // Filter by source
       if (sourceIds.isNotEmpty) {
         if (element.source == null || !sourceIds.contains(element.source)) {
           return false;
         }
       }
 
-      // Search filter
       if (searchQuery.isNotEmpty) {
         if (!_matchesSearchQuery(element, searchQuery)) return false;
       }
@@ -147,60 +173,44 @@ List<Manga> filteredLibraryManga(
     }).toList();
   }
 
-  // Sort
-  if (mangas.isNotEmpty) {
-    if (sortType == 3) {
-      final unreadCounts = <int, int>{};
-      for (final manga in mangas) {
-        if (manga.id != null) {
-          // Scanlator-aware unread count (respects the per-manga filter).
-          unreadCounts[manga.id!] = manga.unreadChaptersCount(settings);
-        }
-      }
-      mangas = sortByUnreadCount(
-        mangas,
-        unreadCountOf: (manga) =>
-            manga.id != null ? (unreadCounts[manga.id] ?? 0) : 0,
-      );
-    } else if (sortType == 4) {
-      final totalCounts = <int, int>{};
-      for (final manga in mangas) {
-        if (manga.id != null) {
-          totalCounts[manga.id!] = manga.chapters.length;
-        }
-      }
-      mangas.sort((a, b) {
-        final aVal = a.id != null ? (totalCounts[a.id] ?? 0) : 0;
-        final bVal = b.id != null ? (totalCounts[b.id] ?? 0) : 0;
-        return aVal.compareTo(bVal);
-      });
-    } else if (sortType == 5) {
-      final lastUpload = {
-        for (final manga in mangas)
-          manga.id: manga.chapters.lastOrNull?.dateUpload ?? "",
-      };
-      mangas.sort(
-        (a, b) => (lastUpload[a.id] ?? "").compareTo(lastUpload[b.id] ?? ""),
-      );
-    } else {
-      mangas.sort((a, b) {
-        switch (sortType) {
-          case 0:
-            return a.name!.compareTo(b.name!);
-          case 1:
-            return a.lastRead!.compareTo(b.lastRead!);
-          case 2:
-            return a.lastUpdate?.compareTo(b.lastUpdate ?? 0) ?? 0;
-          case 6:
-            return a.dateAdded?.compareTo(b.dateAdded ?? 0) ?? 0;
-          default:
-            return 0;
-        }
-      });
-    }
+  late final sizes = chapterRepository.countsByTitle();
+  late final newest = chapterRepository.newestUploadByTitle();
+  final keepsOrder = ref.watch(_keepsOrderProvider);
+  final sortedBy = ref.watch(_sortedByProvider);
+  Comparable<dynamic> keyOf(Manga manga) {
+    final known = sortedBy[(sortType, manga.id)];
+    if (keepsOrder && known != null) return known;
+    return sortedBy[(sortType, manga.id)] = switch (sortType) {
+      1 => manga.lastRead ?? 0,
+      2 => manga.lastUpdate ?? 0,
+      3 => unreadOf(manga),
+      // A book by its volumes, not by their sections.
+      4 when isBookTitle(manga) =>
+        manga.chapters.map((c) => c.archivePath ?? '').toSet().length,
+      4 => sizes[manga.id] ?? 0,
+      5 => newest[manga.id] ?? 0,
+      6 => manga.dateAdded ?? 0,
+      _ => nameToSortBy(manga.name ?? ''),
+    };
   }
 
-  return mangas;
+  if (sortType == 3) {
+    return sortByUnreadCount(
+      mangas,
+      unreadCountOf: (manga) => keyOf(manga) as int,
+      descending: reverse,
+    );
+  }
+  final keys = {for (final manga in mangas) manga: keyOf(manga)};
+  mergeSort(
+    mangas,
+    compare: (a, b) => switch ((keys[a]!, keys[b]!)) {
+      // Names, their numbers as numbers: "Title 2" before "Title 10".
+      (final String x, final String y) => compareNatural(x, y),
+      (final x, final y) => x.compareTo(y),
+    },
+  );
+  return reverse ? mangas.reversed.toList() : mangas;
 }
 
 bool _matchesSearchQuery(Manga manga, String query) {
@@ -213,6 +223,9 @@ bool _matchesSearchQuery(Manga manga, String query) {
   return keywords.any(
     (keyword) =>
         (manga.name?.toLowerCase().contains(keyword) ?? false) ||
+        isSpelledLike(manga.name ?? '', keyword) ||
+        (manga.author?.toLowerCase().contains(keyword) ?? false) ||
+        (manga.artist?.toLowerCase().contains(keyword) ?? false) ||
         (manga.source?.toLowerCase().contains(keyword) ?? false) ||
         (manga.genre?.any((g) => g.toLowerCase().contains(keyword)) ?? false),
   );

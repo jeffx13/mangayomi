@@ -38,7 +38,21 @@ const ChangedPartSchema = CollectionSchema(
   deserialize: _changedPartDeserialize,
   deserializeProp: _changedPartDeserializeProp,
   idName: r'id',
-  indexes: {},
+  indexes: {
+    r'isarId': IndexSchema(
+      id: 9148257262157697843,
+      name: r'isarId',
+      unique: false,
+      replace: false,
+      properties: [
+        IndexPropertySchema(
+          name: r'isarId',
+          type: IndexType.value,
+          caseSensitive: false,
+        ),
+      ],
+    ),
+  },
   links: {},
   embeddedSchemas: {},
 
@@ -124,6 +138,7 @@ const _ChangedPartactionTypeEnumValueMap = {
   'removeUpdate': 4,
   'removeExtension': 5,
   'removeTrack': 6,
+  'removeWord': 7,
 };
 const _ChangedPartactionTypeValueEnumMap = {
   0: ActionType.removeItem,
@@ -133,6 +148,7 @@ const _ChangedPartactionTypeValueEnumMap = {
   4: ActionType.removeUpdate,
   5: ActionType.removeExtension,
   6: ActionType.removeTrack,
+  7: ActionType.removeWord,
 };
 
 Id _changedPartGetId(ChangedPart object) {
@@ -156,6 +172,14 @@ extension ChangedPartQueryWhereSort
   QueryBuilder<ChangedPart, ChangedPart, QAfterWhere> anyId() {
     return QueryBuilder.apply(this, (query) {
       return query.addWhereClause(const IdWhereClause.any());
+    });
+  }
+
+  QueryBuilder<ChangedPart, ChangedPart, QAfterWhere> anyIsarId() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        const IndexWhereClause.any(indexName: r'isarId'),
+      );
     });
   }
 }
@@ -226,6 +250,132 @@ extension ChangedPartQueryWhere
           lower: lowerId,
           includeLower: includeLower,
           upper: upperId,
+          includeUpper: includeUpper,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<ChangedPart, ChangedPart, QAfterWhereClause> isarIdIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        IndexWhereClause.equalTo(indexName: r'isarId', value: [null]),
+      );
+    });
+  }
+
+  QueryBuilder<ChangedPart, ChangedPart, QAfterWhereClause> isarIdIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        IndexWhereClause.between(
+          indexName: r'isarId',
+          lower: [null],
+          includeLower: false,
+          upper: [],
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<ChangedPart, ChangedPart, QAfterWhereClause> isarIdEqualTo(
+    int? isarId,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        IndexWhereClause.equalTo(indexName: r'isarId', value: [isarId]),
+      );
+    });
+  }
+
+  QueryBuilder<ChangedPart, ChangedPart, QAfterWhereClause> isarIdNotEqualTo(
+    int? isarId,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      if (query.whereSort == Sort.asc) {
+        return query
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'isarId',
+                lower: [],
+                upper: [isarId],
+                includeUpper: false,
+              ),
+            )
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'isarId',
+                lower: [isarId],
+                includeLower: false,
+                upper: [],
+              ),
+            );
+      } else {
+        return query
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'isarId',
+                lower: [isarId],
+                includeLower: false,
+                upper: [],
+              ),
+            )
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'isarId',
+                lower: [],
+                upper: [isarId],
+                includeUpper: false,
+              ),
+            );
+      }
+    });
+  }
+
+  QueryBuilder<ChangedPart, ChangedPart, QAfterWhereClause> isarIdGreaterThan(
+    int? isarId, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        IndexWhereClause.between(
+          indexName: r'isarId',
+          lower: [isarId],
+          includeLower: include,
+          upper: [],
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<ChangedPart, ChangedPart, QAfterWhereClause> isarIdLessThan(
+    int? isarId, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        IndexWhereClause.between(
+          indexName: r'isarId',
+          lower: [],
+          upper: [isarId],
+          includeUpper: include,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<ChangedPart, ChangedPart, QAfterWhereClause> isarIdBetween(
+    int? lowerIsarId,
+    int? upperIsarId, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        IndexWhereClause.between(
+          indexName: r'isarId',
+          lower: [lowerIsarId],
+          includeLower: includeLower,
+          upper: [upperIsarId],
           includeUpper: includeUpper,
         ),
       );

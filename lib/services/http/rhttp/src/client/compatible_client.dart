@@ -2,32 +2,18 @@ import 'package:http/http.dart';
 import 'package:mangayomi/services/http/rhttp/rhttp.dart';
 import 'package:mangayomi/src/rust/api/rhttp/http.dart' as rust;
 
-/// An HTTP client that is compatible with the `http` package.
-/// This minimizes the changes needed to switch from `http` to `rhttp`
-/// and also avoids vendor lock-in.
-///
-/// This comes with some downsides, such as:
-/// - inferior type safety due to the flaw that `body` is of type `Object?`
-///   instead of a sane supertype.
-/// - body of type [Map] is implicitly interpreted as `x-www-form-urlencoded`
-///   that is only documented in StackOverflow (as of writing this).
-/// - no support for cancellation
-/// - no out-of-the-box support for multipart requests
+/// rhttp behind the `http` package's interface: a Map body is sent as a form,
+/// and there is no cancellation.
 class RhttpCompatibleClient with BaseClient {
   /// The actual client that is used to make requests.
   final RhttpClient client;
 
   RhttpCompatibleClient._(this.client);
 
-  /// Use this method if your app is starting up to simplify the code
-  /// that might arise by using async/await.
-  ///
-  /// Note:
-  /// This method crashes when configured to use HTTP/3.
-  /// See: https://github.com/Tienisto/rhttp/issues/10
+  /// Crashes with HTTP/3: https://github.com/Tienisto/rhttp/issues/10
   factory RhttpCompatibleClient.createSync({ClientSettings? settings}) {
     final client = RhttpClient.createSync(
-      settings: (settings ?? const ClientSettings()).digest(),
+      settings: settings ?? const ClientSettings(),
     );
     return RhttpCompatibleClient._(client);
   }
@@ -139,16 +125,4 @@ class RhttpWrappedRequestAbortedException extends RequestAbortedException {
 
   @override
   String toString() => rhttpException.toString();
-}
-
-extension on ClientSettings {
-  /// Makes sure that the settings conform to the requirements of [BaseClient].
-  ClientSettings digest() {
-    ClientSettings settings = this;
-    if (throwOnStatusCode) {
-      settings = settings.copyWith(throwOnStatusCode: false);
-    }
-
-    return settings;
-  }
 }

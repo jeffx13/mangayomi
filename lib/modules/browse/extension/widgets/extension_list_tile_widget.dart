@@ -7,11 +7,12 @@ import 'package:go_router/go_router.dart';
 import 'package:mangayomi/repositories/source_repository.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/modules/widgets/tv_row_button.dart';
-import 'package:mangayomi/services/fetch_item_sources.dart';
+import 'package:mangayomi/utils/toast.dart';
+import 'package:mangayomi/l10n/generated/app_localizations.dart';
+import 'package:mangayomi/router/router.dart';
+import 'package:mangayomi/modules/browse/extension/widgets/update_extension.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/services/extension_update.dart';
-import 'package:mangayomi/services/fetch_sources_list.dart';
-import 'package:mangayomi/utils/error_toast.dart';
 import 'package:mangayomi/utils/language.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 
@@ -28,58 +29,36 @@ class _ExtensionListTileWidgetState
     extends ConsumerState<ExtensionListTileWidget> {
   bool _isLoading = false;
 
-  bool get _updateAvailable =>
-      (widget.source.isAdded ?? false) &&
-      !(widget.source.isObsolete ?? false) &&
-      compareVersions(
-            widget.source.version ?? '',
-            widget.source.versionLast ?? '',
-          ) <
-          0;
+  bool get _updateAvailable => hasUpdate(widget.source);
 
   bool get _sourceNotEmpty =>
       widget.source.sourceCode != null && widget.source.sourceCode!.isNotEmpty;
 
   Future<void> _handleSourceFetch() async {
-    if (_updateAvailable &&
-        isForeignUpdate(widget.source) &&
-        !await _confirmForeignUpdate()) {
-      return;
-    }
+    if (!await confirmExtensionUpdate(context, widget.source)) return;
+    if (!mounted) return;
     setState(() => _isLoading = true);
-
-    try {
-      final provider = fetchItemSourcesListProvider(
-        id: widget.source.id,
-        reFresh: true,
-        itemType: widget.source.itemType,
-      );
-
-      ref.invalidate(provider);
-      await ref.read(provider.future);
-    } catch (e, stack) {
-      toastError(e, stack: stack, source: 'extension install');
-    } finally {
-      if (mounted) setState(() => _isLoading = false);
-    }
+    final source = widget.source;
+    final l10n = context.l10n;
+    final installing = !_sourceNotEmpty;
+    await fetchExtension(ref, source);
+    // The row moves to the installed ones, and may be gone by now.
+    if (installing) _offerToOpen(source, l10n);
+    if (mounted) setState(() => _isLoading = false);
   }
 
-  /// An update another repository offers moves the extension over to it:
-  /// any repository can list an extension under the same id, so the reader
-  /// says whether this one is to be trusted with it.
-  Future<bool> _confirmForeignUpdate() {
-    final source = widget.source;
-    final name = source.name ?? '';
-    return showShioriConfirm(
-      context,
-      title: context.l10n.update_from_other_repo,
-      message: context.l10n.update_from_other_repo_msg(
-        name,
-        repoLabel(source.repo, source.updateRepo),
-        source.versionLast ?? '',
-        repoLabel(source.updateRepo, source.repo),
-      ),
-      confirmLabel: context.l10n.update,
+  void _offerToOpen(Source listing, AppLocalizations l10n) {
+    final installed = sourceRepository.getById(listing.id!);
+    if (installed == null || !(installed.isAdded ?? false)) return;
+    botToast(
+      l10n.extension_installed(installed.name ?? ''),
+      actions: [
+        ShioriToastAction(l10n.open, () {
+          final context = navigatorKey.currentContext;
+          if (context == null || !context.mounted) return;
+          openSource(context, installed, installed.itemType, latest: false);
+        }),
+      ],
     );
   }
 
@@ -105,23 +84,11 @@ class _ExtensionListTileWidgetState
     }
   }
 
-  IconData _actionIcon(BuildContext context, String label) {
-    if (label == context.l10n.install) return Symbols.download_rounded;
-    if (label == context.l10n.update) return Symbols.system_update_alt_rounded;
-    return Symbols.settings_rounded;
-  }
-
-  Future<void> _openUninstallDialog(BuildContext context) async {
-    final l10n = context.l10n;
-    final confirmed = await showShioriConfirm(
-      context,
-      title: widget.source.name!,
-      message: l10n.uninstall_extension(widget.source.name!),
-      confirmLabel: l10n.uninstall,
-      destructive: true,
-    );
-    if (confirmed) sourceRepository.uninstall(widget.source);
-  }
+  IconData get _actionIcon => !_sourceNotEmpty
+      ? Symbols.download_rounded
+      : _updateAvailable
+      ? Symbols.system_update_alt_rounded
+      : Symbols.settings_rounded;
 
   Widget _icon() => SourceIcon(iconUrl: widget.source.iconUrl);
 
@@ -153,7 +120,7 @@ class _ExtensionListTileWidgetState
             ),
           if (widget.source.isObsolete ?? false)
             EntryBadgeChip(
-              label: context.l10n.obsolete.toUpperCase(),
+              label: shioriUpperCase(context, context.l10n.obsolete),
               tone: tokens.color.offline,
             ),
         ],
@@ -173,21 +140,19 @@ class _ExtensionListTileWidgetState
               IconButton(
                 tooltip: label,
                 onPressed: () => _onActionTap(context),
-                icon: Icon(_actionIcon(context, label)),
+                icon: Icon(_actionIcon),
               ),
               if (_sourceNotEmpty)
                 IconButton(
                   tooltip: context.l10n.uninstall,
-                  onPressed: () => _openUninstallDialog(context),
+                  onPressed: () => confirmUninstall(context, widget.source),
                   icon: const Icon(Symbols.delete_rounded),
                 ),
             ],
           );
   }
 
-  /// The TV row: three focusable buttons once the extension is installed
-  /// (extension / settings or update / uninstall), two while it is not
-  /// (extension / install), mirroring the source rows.
+  /// Extension, settings or update, uninstall; before installing, the first two.
   Widget _buildTvRow(BuildContext context, String label) {
     return TvListRow(
       children: [
@@ -234,13 +199,13 @@ class _ExtensionListTileWidgetState
             onTap: () => _onActionTap(context),
             child: Padding(
               padding: const EdgeInsets.all(ShioriSpace.s12),
-              child: Icon(_actionIcon(context, label), size: 24),
+              child: Icon(_actionIcon, size: 24),
             ),
           ),
           if (_sourceNotEmpty) ...[
             const SizedBox(width: ShioriSpace.s8),
             TvRowButton(
-              onTap: () => _openUninstallDialog(context),
+              onTap: () => confirmUninstall(context, widget.source),
               child: const Padding(
                 padding: EdgeInsets.all(ShioriSpace.s12),
                 child: Icon(Symbols.delete_rounded, size: 24),
@@ -265,10 +230,31 @@ class _ExtensionListTileWidgetState
 
     return ListTile(
       onTap: _isLoading ? null : () => _onMainTap(context),
+      // As a source's row, so that the buttons of both stand in one line.
+      contentPadding: const EdgeInsetsDirectional.only(
+        start: ShioriSpace.s16,
+        end: ShioriSpace.s4,
+      ),
       leading: _icon(),
       title: Text(widget.source.name!),
       subtitle: _meta(context),
       trailing: _buildTrailingButton(context, buttonLabel),
     );
   }
+}
+
+/// Asks, then uninstalls [source]. Returns whether it did.
+Future<bool> confirmUninstall(BuildContext context, Source source) async {
+  final l10n = context.l10n;
+  final confirmed = await showShioriConfirm(
+    context,
+    title: source.name!,
+    message:
+        '${l10n.uninstall_extension(source.name!)}\n\n'
+        '${l10n.uninstall_extension_detail}',
+    confirmLabel: l10n.uninstall,
+    destructive: true,
+  );
+  if (confirmed) sourceRepository.uninstall(source);
+  return confirmed;
 }

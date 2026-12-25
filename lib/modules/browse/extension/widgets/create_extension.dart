@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mangayomi/eval/model/m_bridge.dart';
+import 'package:mangayomi/utils/toast.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/modules/browse/extension/widgets/extension_templates.dart';
@@ -49,6 +48,12 @@ class _CreateExtensionState extends State<CreateExtension> {
       l10n.source_type_torrent,
     ];
     final itemTypeLabels = [l10n.manga, l10n.anime, l10n.novel];
+    final complete = [
+      _name,
+      _lang,
+      _baseUrl,
+      _iconUrl,
+    ].every((value) => value.isNotEmpty);
     final languageLabels = [
       l10n.source_language_dart,
       l10n.source_language_javascript,
@@ -60,7 +65,7 @@ class _CreateExtensionState extends State<CreateExtension> {
       ),
       body: SingleChildScrollView(
         child: Padding(
-          padding: const EdgeInsets.all(ShioriSpace.s8),
+          padding: const EdgeInsets.symmetric(vertical: ShioriSpace.s8),
           child: Column(
             children: [
               ShioriValueRow<int>(
@@ -164,76 +169,72 @@ class _CreateExtensionState extends State<CreateExtension> {
                 onChanged: (value) => setState(() => _isNsfw = value),
               ),
               Padding(
-                padding: const EdgeInsets.all(ShioriSpace.s8),
-                child: Consumer(
-                  builder: (context, ref, child) => ShioriButton(
-                    expand: true,
-                    label: context.l10n.save,
-                    onPressed: () {
-                      if (_name.isNotEmpty &&
-                          _lang.isNotEmpty &&
-                          _baseUrl.isNotEmpty &&
-                          _iconUrl.isNotEmpty) {
-                        try {
-                          if (_isEditMode) {
-                            final source = widget.editSource!
-                              ..baseUrl = _baseUrl
-                              ..apiUrl = _apiUrl
-                              ..iconUrl = _iconUrl
-                              ..notes = _notes
-                              ..isNsfw = _isNsfw
-                              ..typeSource =
-                                  _sourceTypeValues[_sourceTypeIndex];
-                            sourceRepository.save(source);
-                            Navigator.pop(context, source);
-                            botToast("Source updated successfully");
-                            return;
+                padding: const EdgeInsets.all(ShioriSpace.s16),
+                child: ShioriButton(
+                  expand: true,
+                  label: context.l10n.save,
+                  onPressed: !complete
+                      ? null
+                      : () {
+                          try {
+                            if (_isEditMode) {
+                              final source = widget.editSource!
+                                ..baseUrl = _baseUrl
+                                ..apiUrl = _apiUrl
+                                ..iconUrl = _iconUrl
+                                ..notes = _notes
+                                ..isNsfw = _isNsfw
+                                ..typeSource =
+                                    _sourceTypeValues[_sourceTypeIndex];
+                              sourceRepository.save(source);
+                              Navigator.pop(context, source);
+                              botToast(l10n.source_updated_successfully);
+                              return;
+                            }
+                            final id =
+                                _sourceCodeLanguage == SourceCodeLanguage.dart
+                                ? 'mangayomi-$_lang.$_name'.hashCode
+                                : 'mangayomi-js-$_lang.$_name'.hashCode;
+                            final checkIfExist = sourceRepository.getById(id);
+                            if (checkIfExist == null) {
+                              Source source = Source(
+                                id: id,
+                                name: _name,
+                                lang: _lang,
+                                baseUrl: _baseUrl,
+                                apiUrl: _apiUrl,
+                                iconUrl: _iconUrl,
+                                typeSource: _sourceTypeValues[_sourceTypeIndex],
+                                itemType: ItemType.values.elementAt(
+                                  _itemTypeIndex,
+                                ),
+                                isAdded: true,
+                                isActive: true,
+                                version: "0.0.1",
+                                isNsfw: _isNsfw,
+                                notes: _notes,
+                              )..sourceCodeLanguage = _sourceCodeLanguage;
+                              source = source
+                                ..isLocal = true
+                                ..sourceCode =
+                                    _sourceCodeLanguage ==
+                                        SourceCodeLanguage.dart
+                                    ? dartExtensionTemplate
+                                    : jsExtensionTemplate(source);
+                              sourceRepository.save(source);
+                              Navigator.pop(context);
+                              botToast(l10n.source_created_successfully);
+                            } else {
+                              botToast(l10n.source_already_exists);
+                            }
+                          } catch (e) {
+                            botToast(
+                              _isEditMode
+                                  ? l10n.error_when_updating_source
+                                  : l10n.error_when_creating_source,
+                            );
                           }
-                          final id =
-                              _sourceCodeLanguage == SourceCodeLanguage.dart
-                              ? 'mangayomi-$_lang.$_name'.hashCode
-                              : 'mangayomi-js-$_lang.$_name'.hashCode;
-                          final checkIfExist = sourceRepository.getById(id);
-                          if (checkIfExist == null) {
-                            Source source = Source(
-                              id: id,
-                              name: _name,
-                              lang: _lang,
-                              baseUrl: _baseUrl,
-                              apiUrl: _apiUrl,
-                              iconUrl: _iconUrl,
-                              typeSource: _sourceTypeValues[_sourceTypeIndex],
-                              itemType: ItemType.values.elementAt(
-                                _itemTypeIndex,
-                              ),
-                              isAdded: true,
-                              isActive: true,
-                              version: "0.0.1",
-                              isNsfw: _isNsfw,
-                              notes: _notes,
-                            )..sourceCodeLanguage = _sourceCodeLanguage;
-                            source = source
-                              ..isLocal = true
-                              ..sourceCode =
-                                  _sourceCodeLanguage == SourceCodeLanguage.dart
-                                  ? dartExtensionTemplate
-                                  : jsExtensionTemplate(source);
-                            sourceRepository.save(source);
-                            Navigator.pop(context);
-                            botToast(l10n.source_created_successfully);
-                          } else {
-                            botToast(l10n.source_already_exists);
-                          }
-                        } catch (e) {
-                          botToast(
-                            _isEditMode
-                                ? "Error when updating source"
-                                : l10n.error_when_creating_source,
-                          );
-                        }
-                      }
-                    },
-                  ),
+                        },
                 ),
               ),
             ],

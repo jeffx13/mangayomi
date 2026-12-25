@@ -1,14 +1,12 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:path/path.dart' as p;
 
-/// One error the app caught and kept so it can be reported later.
-///
-/// This is deliberately small. It holds what a maintainer needs to act on an
-/// error — what it was, where it happened, which build — and nothing about
-/// what the reader was reading.
+/// What a maintainer needs of an error, and nothing about what was read.
 @immutable
 class CrashReport {
   const CrashReport({
@@ -39,9 +37,7 @@ class CrashReport {
   /// How many identical errors were folded into this entry.
   final int occurrences;
 
-  /// A plain sentence naming the likely cause, or null when the error does not
-  /// match anything recognisable.
-  String? get likelyCause => describeLikelyCause(error);
+  LikelyCause? get likelyCause => LikelyCause.of(error);
 
   /// The first line of [error], which is the part worth putting in a title.
   String get summary {
@@ -76,69 +72,61 @@ class CrashReport {
   }
 }
 
-/// Turns an error into a sentence a reader can act on, or null when it is not
-/// one of the shapes this app produces often enough to name.
-///
-/// This is a guess presented as a guess. It exists so a report says something
-/// more useful than the exception's class name, not to replace the stack.
-String? describeLikelyCause(String error) {
-  final e = error.toLowerCase();
-  if (e.contains('cloudflare') || e.contains('ddos-guard')) {
-    return 'The source is behind Cloudflare and the check did not pass. '
-        'Opening the source in the built-in browser once usually clears it.';
+/// What the errors this app makes often enough to name usually come from: a
+/// guess, presented as one.
+enum LikelyCause {
+  browserCheck,
+  network,
+  timeout,
+  certificate,
+  nestedWrite,
+  database,
+  file,
+  image,
+  unsupported,
+  assumption;
+
+  /// The likely cause of [error], or null for one without a known shape.
+  static LikelyCause? of(String error) {
+    final e = error.toLowerCase();
+    bool says(List<String> words) => words.any(e.contains);
+    if (says(const ['cloudflare', 'ddos-guard'])) return browserCheck;
+    if (says(const [
+      'socketexception',
+      'failed host lookup',
+      'connection closed',
+      'connection refused',
+    ])) {
+      return network;
+    }
+    if (says(const ['timeoutexception', 'timed out'])) return timeout;
+    if (says(const ['handshakeexception', 'certificate'])) return certificate;
+    if (says(const ['isarerror'])) {
+      return says(const ['transaction']) ? nestedWrite : database;
+    }
+    if (says(const ['filesystemexception', 'permission denied'])) return file;
+    if (e.contains('failed to load') && e.contains('http')) return image;
+    if (says(const ['unimplementederror'])) return unsupported;
+    if (says(const ['rangeerror', 'null check operator'])) return assumption;
+    return null;
   }
-  if (e.contains('socketexception') ||
-      e.contains('failed host lookup') ||
-      e.contains('connection closed') ||
-      e.contains('connection refused')) {
-    return 'The app could not reach the network or the source was unreachable.';
-  }
-  if (e.contains('timeoutexception') || e.contains('timed out')) {
-    return 'A request took too long to answer.';
-  }
-  if (e.contains('handshakeexception') || e.contains('certificate')) {
-    return 'The secure connection to the source could not be established.';
-  }
-  if (e.contains('isarerror') && e.contains('transaction')) {
-    return 'A database write ran inside another one. This is an app bug, not '
-        'something the reader did.';
-  }
-  if (e.contains('isarerror')) {
-    return 'The database rejected an operation.';
-  }
-  if (e.contains('filesystemexception') || e.contains('permission denied')) {
-    return 'A file could not be read or written, often a storage permission.';
-  }
-  if (e.contains('failed to load') && e.contains('http')) {
-    return 'An image could not be loaded. The source may need headers the '
-        'extension is not sending, or the link may have expired.';
-  }
-  if (e.contains('unimplementederror')) {
-    return 'Something the app asked for is not implemented on this platform.';
-  }
-  if (e.contains('rangeerror') || e.contains('null check operator')) {
-    return 'The app assumed something was there and it was not. This is an app '
-        'bug.';
-  }
-  return null;
+
+  String text(AppLocalizations l10n) => switch (this) {
+    browserCheck => l10n.error_cause_browser_check,
+    network => l10n.error_cause_network,
+    timeout => l10n.error_cause_timeout,
+    certificate => l10n.error_cause_certificate,
+    nestedWrite => l10n.error_cause_nested_write,
+    database => l10n.error_cause_database,
+    file => l10n.error_cause_file,
+    image => l10n.error_cause_image,
+    unsupported => l10n.error_cause_unsupported,
+    assumption => l10n.error_cause_assumption,
+  };
 }
 
-/// Whether [error] is a thing that goes wrong rather than a thing that is
-/// broken.
-///
-/// A cover that 404s, a CDN that times out, a source that is down: these are
-/// expected on a network, they already show as a broken image in the UI, and
-/// nothing in the app needs changing when one happens. They still reach
-/// FlutterError.onError, though, because an ImageProvider reports a failed
-/// load whether or not the widget drew a placeholder for it.
-///
-/// Left unfiltered they raise the "something went wrong" banner and get filed
-/// as bugs. Issues #915 and #916 are exactly that: two reports about images
-/// not loading from a CDN, sent through the reporter as if the app had
-/// crashed.
-///
-/// These are still recorded, because "images stopped loading" is worth being
-/// able to look up. They just do not interrupt anybody.
+/// Failures of the network, not of the app: recorded, but no banner and no bug
+/// report, though they reach FlutterError.onError.
 bool isExpectedFailure(Object error) {
   final text = error.toString().toLowerCase();
   return text.contains('failed to load http') ||
@@ -160,32 +148,20 @@ bool isExpectedFailure(Object error) {
       text.contains('handshakeexception') ||
       text.contains('cloudflare') ||
       text.contains('ddos-guard') ||
-      // What a half-downloaded or non-image response decodes to. #927 shows
-      // the sequence plainly in its own recent-errors block: two failed
-      // MangaDex page loads, then this, seconds apart. It is the same failure
-      // one step further along, not a separate bug.
+      // What a half-downloaded or non-image response decodes to.
       text.contains('could not decompress image') ||
       text.contains('invalid image data') ||
       text.contains('could not instantiate image codec') ||
       text.contains('imagecodecexception') ||
-      // The Rust HTTP stack's transport errors, which are the same network
-      // failures one layer down. #933 is one of these.
+      // The Rust HTTP stack's transport errors.
       text.contains('rhttpunknownexception') ||
       text.contains('hyper_util') ||
       RegExp(r'(?:http\s*)?status(?:\s*code)?\s*[:=]?\s*[45]\d\d')
           .hasMatch(text);
 }
 
-/// Whether [error] came from an extension rather than from the app.
-///
-/// Extensions are third-party code the app runs in an interpreter, and when
-/// one is wrong the fix belongs in the repository it came from. #914 is an
-/// extension calling `.toList()` on a Map, filed here because the reporter had
-/// no way to tell the difference and the app offered them a button.
-///
-/// d4rt prefixes everything it raises with "Runtime Error:", and wraps
-/// failures inside bridged calls with a recognisable phrase, so this can be
-/// told apart from an app bug with reasonable confidence.
+/// Whether an extension raised it: its bug belongs to its repository. d4rt
+/// prefixes "Runtime Error:".
 bool isExtensionFailure(Object error, {String? source, String? stack}) {
   final text = error.toString();
   final stackText = stack ?? '';
@@ -200,26 +176,17 @@ bool isExtensionFailure(Object error, {String? source, String? stack}) {
       text.startsWith('JSException:') ||
       text.contains('Native error during bridged method call') ||
       text.contains('Undefined property or method') ||
-      // Mihon extensions, which are Kotlin and fail their own way. #935 is a
-      // source answering 500 and the extension's deserialisation reporting a
-      // missing field, named by its JVM package.
+      // Mihon extensions are Kotlin and name their JVM package.
       text.contains('eu.kanade.tachiyomi.extension') ||
       text.contains("is required for type with serial name") ||
-      // LNReader plugins. #936 is a plugin returning a novel with no path.
-      // The old wording is still matched because reports keep arriving from
-      // builds that predate the clearer message.
-      text.contains('path is null') ||
+      // LNReader plugins.
       text.contains('returned a novel with no path');
 }
 
 enum CrashReportScope { app, extension, external }
 
-/// Decides who can act on a report using all the context the recorder kept.
-///
-/// Text alone is not enough: #961 is a generic [FormatException], but its
-/// `updateMangaDetail` source tag says it came from extension output. Stack
-/// markers cover interpreter failures that reach a global error handler and
-/// therefore have a generic source tag.
+/// Source tag and stack count too: a FormatException from a source's details is
+/// the extension's.
 CrashReportScope crashReportScope(CrashReport report) {
   if (isExtensionFailure(
     report.error,
@@ -232,45 +199,45 @@ CrashReportScope crashReportScope(CrashReport report) {
   return CrashReportScope.app;
 }
 
-/// Whether this report belongs in Mangayomi's issue tracker.
-///
-/// Network/image failures need retry or source-specific help, while extension
-/// failures belong to the extension. Offering either a Mangayomi bug button
-/// creates reports that cannot lead to an app fix.
+/// Only what an app fix could cure gets a bug button.
 bool isReportableFailure(CrashReport report) =>
     crashReportScope(report) == CrashReportScope.app;
 
-/// A stable key for "this same thing went wrong again".
-///
-/// The first line only, with digits flattened, so two runs of the same fault
-/// match even though their addresses, ids and timestamps differ. #917 and #918
-/// are one crash reported twice by one person, which is what this is for.
+/// The first line with digits flattened, so two runs of one fault match.
 String fingerprintOf(Object error) {
   final first = error.toString().split('\n').first.trim();
   return first.replaceAll(RegExp(r'\d+'), '#').toLowerCase();
 }
 
-/// Strips anything from [text] that identifies the reader or what they were
-/// reading, so a report can be sent without sending their library with it.
-///
-/// URLs keep their host and lose their path, which is what makes a source
-/// recognisable without naming a title. Home directories become `~`, which
-/// also removes the account name from every file path in a stack.
+/// URLs keep their host alone, home folders become `~`, and paths in the app's
+/// storage go whole, as their folders are titles.
 String redact(String text) {
   var out = text.replaceAllMapped(
-    RegExp(r'https?://([^\s/"\)]+)(/[^\s"\)]*)?'),
+    RegExp(r'https?://(?:[^\s/@"\)]*@)?([^\s/"\)]+)(/[^\s"\)]*)?'),
     (m) => 'https://${m.group(1)}/...',
   );
   out = out.replaceAll(RegExp(r'/(?:Users|home)/[^/\s]+'), '~');
   out = out.replaceAll(
-    RegExp(r'C:\\Users\\[^\\\s]+', caseSensitive: false),
+    RegExp(r'[A-Z]:\\Users\\[^\\\s]+', caseSensitive: false),
     '~',
   );
-  // Anything that looks like a credential, in a header dump or a query.
+  out = out.replaceAll(
+    RegExp(
+      r'/(?:storage|sdcard|mnt|data/user|data/data|var/mobile|var/containers'
+      r'|private/var)\b[^\n"\x27\)]*',
+    ),
+    '~',
+  );
+  // A cookie header carries several `;`-separated pairs.
+  out = out.replaceAllMapped(
+    RegExp(r'''(cookie)(["']?\s*[:=]\s*)([^\n"'}]+)''', caseSensitive: false),
+    (m) => '${m.group(1)}${m.group(2)}<removed>',
+  );
+  // Anything else that looks like a credential, in a header dump or a query.
   out = out.replaceAllMapped(
     RegExp(
-      r'(authorization|cookie|token|api[_-]?key|password|secret)'
-      r'''(["']?\s*[:=]\s*["']?)([^\s,;"'}\)]+)''',
+      r'(authorization|token|api[_-]?key|password|secret)'
+      r'''(["']?\s*[:=]\s*["']?)((?:(?:bearer|basic)\s+)?[^\s,;"'}\)]+)''',
       caseSensitive: false,
     ),
     (m) => '${m.group(1)}${m.group(2)}<removed>',
@@ -278,12 +245,8 @@ String redact(String text) {
   return out;
 }
 
-/// The errors the app caught, kept across launches so they can be reported.
-///
-/// Recording is on for everyone. It is not the verbose log behind the "Enable
-/// logs" setting — that stays off by default and stays opt-in. This keeps only
-/// caught errors, at most [_max] of them, in a file of a few kilobytes, and
-/// none of it leaves the device unless the reader sends it.
+/// On for everyone, unlike the verbose log: at most [_max] caught errors, which
+/// leave the device only if the reader sends them.
 class CrashReports {
   CrashReports._();
 
@@ -292,21 +255,23 @@ class CrashReports {
 
   static final List<CrashReport> _reports = [];
 
-  /// Fingerprints the reader has already opened a report for. Kept so the
-  /// same fault is not filed twice, which is what #917 and #918 are.
+  /// Fingerprints a report was opened for, so the same fault is not filed
+  /// twice.
   static final Set<String> _reported = {};
 
-  /// Recorded before [init] found somewhere to put them. The handlers are
-  /// installed before storage is resolved, so a startup error arrives with
-  /// nowhere to go and waits here.
+  /// Errors raised before [init] has found the storage.
   static final List<CrashReport> _pending = [];
   static File? _file;
   static String? _screen;
-  static bool _seen = false;
   static bool _loaded = false;
 
-  /// The route the app is on, fed by [CrashRouteObserver].
+  /// The route the app is on, fed by [recordCrashScreen].
   static set screen(String? value) => _screen = value;
+
+  static final ValueNotifier<int> _count = ValueNotifier(0);
+
+  /// How many reports there are to send, for a badge that follows them.
+  static ValueListenable<int> get count => _count;
 
   /// Everything kept, newest last.
   static List<CrashReport> get reports => List.unmodifiable(_reports);
@@ -314,28 +279,21 @@ class CrashReports {
   /// The most recent error, or null when nothing has gone wrong.
   static CrashReport? get latest => _reports.isEmpty ? null : _reports.last;
 
-  /// Whether there is something the reader has not been shown yet.
-  static bool get hasUnseen => _reports.isNotEmpty && !_seen;
-
-  /// Loads what earlier runs recorded. Anything recorded before this runs is
-  /// kept in memory and written out here, so an error during startup is not
-  /// lost just because storage was not ready yet.
   static Future<void> init(Directory? directory) {
     final future = _init(directory);
     _ready = future;
     return future;
   }
 
-  /// Completes once what earlier runs recorded has been loaded, so anything
-  /// asking whether there is something to report waits for the answer rather
-  /// than racing it.
+  /// So that a question whether there is something to report waits for what
+  /// earlier runs recorded.
   static Future<void> get ready => _ready ?? Future.value();
   static Future<void>? _ready;
 
   static Future<void> _init(Directory? directory) async {
     if (directory == null) return;
     _file = File(p.join(directory.path, _fileName));
-    _reports.clear();
+    final loaded = <CrashReport>[];
     try {
       if (await _file!.exists()) {
         final decoded = jsonDecode(await _file!.readAsString());
@@ -347,7 +305,7 @@ class CrashReports {
         for (final entry in entries) {
           if (entry is! Map) continue;
           final report = CrashReport.fromJson(Map<String, dynamic>.from(entry));
-          if (report != null) _recordOccurrence(_reports, report);
+          if (report != null) _recordOccurrence(loaded, report);
         }
         if (decoded is Map) {
           for (final f in (decoded['reported'] as List?) ?? const []) {
@@ -357,9 +315,13 @@ class CrashReports {
       }
     } catch (_) {
       // A corrupt file is not worth a crash inside the crash reporter.
-      _reports.clear();
+      loaded.clear();
     }
-    _seen = _reports.isEmpty;
+    // Errors raised while the file was read are already in _reports; they
+    // are newer than the file, so they go after it.
+    _reports
+      ..clear()
+      ..addAll(loaded);
     final hadPending = _pending.isNotEmpty;
     for (final report in _pending) {
       _recordOccurrence(_reports, report);
@@ -367,14 +329,14 @@ class CrashReports {
     _pending.clear();
     _loaded = true;
     _trim();
+    _recount();
     if (hadPending) _flush();
   }
 
-  /// Records one caught error.
-  ///
-  /// Called from error handlers, so it must not throw and must not await:
-  /// anything that fails here would be an error raised while handling an
-  /// error.
+  static void _recount() =>
+      _count.value = _reports.where(isReportableFailure).length;
+
+  /// Called from error handlers, so it must neither throw nor await.
   static void record({
     required String source,
     required Object error,
@@ -391,13 +353,14 @@ class CrashReports {
         // has to say where it was rather than where we are now.
         screen: screen ?? _screen,
       );
-      _recordOccurrence(_reports, report);
+      final isNew = _recordOccurrence(_reports, report);
       if (!_loaded) _recordOccurrence(_pending, report);
-      // Kept for diagnostics, but only an app failure can raise a future
-      // notice or be offered to the app's issue tracker.
-      if (isReportableFailure(report)) _seen = false;
       _trim();
-      _flush();
+      _recount();
+      // A new error is written at once, in case it is the last thing the
+      // process does; a repeat only moves a count, which can wait.
+      if (!_loaded) return;
+      isNew ? _flush() : _flushSoon();
     } catch (_) {}
   }
 
@@ -411,16 +374,11 @@ class CrashReports {
     _flush();
   }
 
-  /// Marks what is kept as shown, so the banner stops offering it.
-  static void markSeen() {
-    _seen = true;
-  }
-
   /// Throws everything away, at the reader's request.
   static void clear() {
     _reports.clear();
     _pending.clear();
-    _seen = true;
+    _count.value = 0;
     _flush();
   }
 
@@ -431,11 +389,13 @@ class CrashReports {
     _reports.clear();
     _pending.clear();
     _reported.clear();
+    _flushTimer?.cancel();
+    _flushTimer = null;
     _file = null;
     _screen = null;
-    _seen = false;
     _loaded = false;
     _ready = null;
+    _count.value = 0;
   }
 
   static void _trim() {
@@ -444,9 +404,9 @@ class CrashReports {
     }
   }
 
-  /// Keeps the newest context for a repeated error without letting one noisy
-  /// image or callback occupy the whole ten-entry history.
-  static void _recordOccurrence(List<CrashReport> reports, CrashReport report) {
+  /// A repeat updates its entry instead of filling the history; returns whether
+  /// [report] is a new one.
+  static bool _recordOccurrence(List<CrashReport> reports, CrashReport report) {
     final existingIndex = reports.indexWhere(
       (existing) =>
           existing.source == report.source &&
@@ -455,7 +415,7 @@ class CrashReports {
     );
     if (existingIndex == -1) {
       reports.add(report);
-      return;
+      return true;
     }
 
     final existing = reports.removeAt(existingIndex);
@@ -469,9 +429,20 @@ class CrashReports {
         occurrences: existing.occurrences + report.occurrences,
       ),
     );
+    return false;
+  }
+
+  static Timer? _flushTimer;
+
+  /// Coalesces a burst of repeats (failing covers, a retry loop) into one
+  /// write instead of a synced write on the UI isolate for each.
+  static void _flushSoon() {
+    _flushTimer ??= Timer(const Duration(seconds: 2), _flush);
   }
 
   static void _flush() {
+    _flushTimer?.cancel();
+    _flushTimer = null;
     final file = _file;
     if (file == null) return;
     try {

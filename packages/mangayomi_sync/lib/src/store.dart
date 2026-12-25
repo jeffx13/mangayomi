@@ -1,6 +1,4 @@
-/// One synced row as a host or server keeps it: the wire form a device
-/// uploaded, with what is needed to page through changes and resolve
-/// duplicates.
+/// A row as a device uploaded it, with what paging and duplicates need.
 class StoredRow {
   StoredRow({
     required this.entity,
@@ -48,11 +46,8 @@ class StoredRow {
   );
 }
 
-/// Where the engine keeps rows. Synchronous, so one sync request applies in
-/// one transaction. Rows are unique by (entity, clientId).
-///
-/// Only rows of the synced entities are ever deleted, so a query for
-/// deleted rows of any entity finds tombstones only.
+/// Synchronous, so a request applies in one transaction. Unique by (entity,
+/// clientId). Only synced entities are deleted: deleted rows are tombstones.
 abstract interface class SyncStore {
   /// Runs [body] atomically: when it throws, nothing it wrote is kept.
   T transaction<T>(T Function() body);
@@ -62,8 +57,9 @@ abstract interface class SyncStore {
   /// Inserts [row], or replaces the row with its entity and clientId.
   void put(StoredRow row);
 
-  /// A row of [entity] that is not deleted and has [naturalKey], if any.
-  StoredRow? liveByNaturalKey(String entity, String naturalKey);
+  /// The rows of [entity] that are not deleted and have [naturalKey]: titles
+  /// in two languages share one.
+  List<StoredRow> liveByNaturalKey(String entity, String naturalKey);
 
   /// The rows of [entity] that are not deleted and belong to [parent].
   List<StoredRow> liveChildren(String entity, int parent);

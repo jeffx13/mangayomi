@@ -232,10 +232,29 @@ class SourcePreferenceStringValue {
   String? key;
   String? value;
 
+  /// Epoch milliseconds after which the value no longer counts, if it expires.
+  int? expiresAt;
+
   SourcePreferenceStringValue({
     this.id = Isar.autoIncrement,
     this.sourceId,
     this.key,
     this.value,
+    this.expiresAt,
   });
+
+  Map<String, dynamic> toJson() => {
+    'sourceId': sourceId,
+    'key': key,
+    'value': value,
+    'expiresAt': expiresAt,
+  };
+
+  factory SourcePreferenceStringValue.fromJson(Map<String, dynamic> json) =>
+      SourcePreferenceStringValue(
+        sourceId: json['sourceId'],
+        key: json['key'],
+        value: json['value'],
+        expiresAt: json['expiresAt'],
+      );
 }

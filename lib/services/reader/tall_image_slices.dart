@@ -8,12 +8,8 @@ const double tallImageMinAspect = 3;
 /// screen.
 const double tallImageSliceAspect = 2;
 
-/// The regions a [width] by [height] image is read in when it is split, top
-/// to bottom, all of the same height; none when it is not tall enough to be
-/// worth it.
-///
-/// Decoding one slice at a time keeps a long strip from being held in
-/// memory whole, which on a phone is what gets the reader killed.
+/// Equal slices of a tall image, none when not worth it: decoded one at a
+/// time, a long strip does not get the phone to kill the reader.
 List<Rect> tallImageSlices(double width, double height) {
   if (width <= 0 || height <= width * tallImageMinAspect) return const [];
   final count = (height / (width * tallImageSliceAspect)).ceil();

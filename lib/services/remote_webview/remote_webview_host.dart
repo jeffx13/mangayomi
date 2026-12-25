@@ -9,12 +9,8 @@ import 'package:mangayomi/services/remote_webview/remote_webview_channel.dart';
 import 'package:mangayomi/services/remote_webview/remote_webview_session.dart';
 import 'package:mangayomi/utils/log/log.dart';
 
-/// Hosts the WebViews of extensions running in the extension server.
-///
-/// The server connects with a WebSocket to `/remote_webview` on the local
-/// webview server, presenting the per-launch token it received with every
-/// extension call. Each `android.webkit.WebView` it creates becomes a
-/// [RemoteWebViewSession] here.
+/// The WebViews of extension server extensions, over a WebSocket to
+/// `/remote_webview` that presents this launch's token.
 class RemoteWebViewHost {
   RemoteWebViewHost._(this._socket) {
     _channel = RemoteWebViewChannel(send: _socket.add)..onRequest = _handle;
@@ -55,10 +51,7 @@ class RemoteWebViewHost {
       await request.response.close();
       return;
     }
-    // The host owns the socket and closes it when the connection ends.
-    // Compression stays off: Dart answers permessage-deflate with a
-    // client_max_window_bits parameter that OkHttp rejects, closing the
-    // connection (1010) right after it opens. Frames never leave loopback.
+    // No compression: OkHttp rejects Dart's permessage-deflate answer (close 1010).
     // ignore: close_sinks
     final socket = await WebSocketTransformer.upgrade(
       request,
@@ -67,10 +60,8 @@ class RemoteWebViewHost {
     RemoteWebViewHost._(socket)._start();
   }
 
-  /// Whether a request may drive WebViews. Browsers always send `Origin` on a
-  /// WebSocket handshake, so refusing it keeps any web page out even if it
-  /// learned the port; the token keeps out other local processes.
-  @visibleForTesting
+  /// Browsers send `Origin`, so refusing it keeps web pages out; the token keeps out
+  /// other local processes.
   static bool isAuthorized(HttpHeaders headers, String token) {
     if (token.isEmpty) return false;
     if (headers.value('origin') != null) return false;

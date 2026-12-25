@@ -1,7 +1,5 @@
-//! Limits on who may connect to the host and how much they may hold.
-//!
-//! The connection limiter is adapted from LocalSend
-//! (https://github.com/localsend/localsend, Apache-2.0).
+//! Who may connect and how much they may hold. The connection limiter is adapted
+//! from LocalSend (https://github.com/localsend/localsend, Apache-2.0).
 
 use std::collections::HashMap;
 use std::net::IpAddr;
@@ -36,10 +34,8 @@ impl ConnectionLimiter {
         })
     }
 
-    /// A slot for a connection from [ip], given back when the permit drops,
-    /// or `None` when the host or this address has no slot left.
-    ///
-    /// Loopback only counts towards the total: it is this device itself.
+    /// A connection slot for [ip], or `None`. Loopback, this device itself, counts only
+    /// towards the total.
     pub(crate) fn try_acquire(self: &Arc<Self>, ip: IpAddr) -> Option<ConnectionPermit> {
         let ip = ip.to_canonical();
         let ip = (!ip.is_loopback()).then_some(ip);
@@ -83,9 +79,7 @@ impl Drop for ConnectionPermit {
     }
 }
 
-/// Whether [ip] belongs to a local network: private and link-local ranges,
-/// loopback, and the shared range 100.64.0.0/10 that VPNs such as Tailscale
-/// hand out. Anything else is the open internet.
+/// Local networks, with 100.64.0.0/10 that VPNs such as Tailscale hand out.
 pub(crate) fn is_local_network(ip: IpAddr) -> bool {
     match ip.to_canonical() {
         IpAddr::V4(ip) => {

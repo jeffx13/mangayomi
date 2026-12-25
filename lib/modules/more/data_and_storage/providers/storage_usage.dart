@@ -1,11 +1,15 @@
 import 'dart:io';
 
-import 'package:mangayomi/eval/model/m_bridge.dart';
+import 'package:mangayomi/utils/toast.dart';
 import 'package:mangayomi/providers/storage_provider.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
+import 'package:mangayomi/utils/downloaded_page_file.dart';
 import 'package:mangayomi/utils/extensions/others.dart';
 import 'package:mangayomi/utils/localized_message.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:mangayomi/repositories/download_repository.dart';
+import 'package:mangayomi/repositories/chapter_repository.dart';
+import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
 part 'storage_usage.g.dart';
 
 @riverpod
@@ -16,74 +20,102 @@ class TotalChapterCacheSizeState extends _$TotalChapterCacheSizeState {
       if (!ref.mounted) return;
       state = value.formattedFileSize();
     });
-    return "0.00 B";
+    return 0.formattedFileSize();
   }
 
   final _storage = StorageProvider();
 
-  Future<void> clearCache({bool showToast = true}) async {
-    String? msg;
+  static const _chapterCaches = ['cacheimagemanga', 'chapter_disk_cache'];
+  static const _coverCache = 'cacheimagecover';
+
+  Future<void> clearCache() async {
+    for (final name in [..._chapterCaches, _coverCache]) {
+      try {
+        final directory = await _storage.getCacheDirectory(name);
+        if (await directory.exists()) await directory.delete(recursive: true);
+      } catch (_) {}
+    }
     try {
-      final dir = await _storage.getCacheDirectory('cacheimagemanga');
-      if (dir.existsSync()) {
-        await dir.delete(recursive: true);
-      }
-      final chapterCacheDir = await _storage.getCacheDirectory(
-        'chapter_disk_cache',
-      );
-      if (chapterCacheDir.existsSync()) {
-        await chapterCacheDir.delete(recursive: true);
-      }
-      msg = "0.00 B";
+      final pageTmp = pageTempDirectory();
+      if (await pageTmp.exists()) await pageTmp.delete(recursive: true);
     } catch (_) {}
     try {
       await _storage.deleteTmpDirectory();
     } catch (_) {}
-    if (msg != null && showToast) {
-      state = msg;
-      botToast(localizedMessage((l10n) => l10n.cache_cleared));
-    }
+    botToast(localizedMessage((l10n) => l10n.cache_cleared));
+    final left = await _getTotalDiskSpace();
+    if (ref.mounted) state = left.formattedFileSize();
   }
 
   Future<int> _getTotalDiskSpace() async {
-    try {
-      final imageCacheSize = await _getdirectorySize(
-        await _storage.getCacheDirectory('cacheimagemanga'),
-      );
-      final chapterCacheSize = await _getdirectorySize(
-        await _storage.getCacheDirectory('chapter_disk_cache'),
-      );
-      return imageCacheSize + chapterCacheSize;
-    } catch (_) {}
-    return 0;
-  }
-
-  Future<int> _getdirectorySize(Directory directory) async {
-    try {
-      if (await directory.exists()) {
-        return await directory
-            .list(recursive: true, followLinks: false)
-            .where((entity) => entity is File)
-            .cast<File>()
-            .fold(0, (total, file) {
-              return total + file.lengthSync();
-            });
-      }
-    } catch (_) {}
-    return 0;
+    var total = 0;
+    for (final name in const [..._chapterCaches, _coverCache]) {
+      total += await _directorySize(await _storage.getCacheDirectory(name));
+    }
+    return total;
   }
 }
 
-@riverpod
-class ClearChapterCacheOnAppLaunchState
-    extends _$ClearChapterCacheOnAppLaunchState {
-  @override
-  bool build() {
-    return settingsRepository.current.clearChapterCacheOnAppLaunch ?? false;
-  }
+/// The download folder and the earlier ones that still exist.
+Future<List<Directory>> _downloadFolders() async {
+  final storage = StorageProvider();
+  final current = await storage.getDirectory();
+  return [
+    ?current,
+    for (final earlier in await storage.getEarlierDownloadSettings())
+      ?await storage.getDirectory(settings: earlier),
+  ];
+}
 
-  void set(bool value) {
-    state = value;
-    settingsRepository.update((s) => s.clearChapterCacheOnAppLaunch = value);
+/// The space downloads take in the download folder and the earlier ones,
+/// formatted.
+@riverpod
+Future<String> downloadsSize(Ref ref) async {
+  var total = 0;
+  for (final dir in await _downloadFolders()) {
+    total += await _directorySize(Directory('${dir.path}/downloads'));
   }
+  return total.formattedFileSize();
+}
+
+/// In the app's own folder, files no record names go too; a folder the user
+/// chose may hold more than downloads.
+Future<void> deleteAllDownloads() async {
+  final ids = await downloadRepository.getAllIds();
+  for (final chapter in chapterRepository.getAllByIds(ids)) {
+    if (chapter == null || chapter.manga.value == null) continue;
+    await chapter.deleteDownloadedFiles();
+  }
+  // Records whose chapter no longer exists.
+  for (final id in await downloadRepository.getAllIds()) {
+    await downloadRepository.delete(id);
+  }
+  final storage = StorageProvider();
+  final own = [
+    if ((settingsRepository.current.downloadLocation ?? '').isEmpty)
+      ?await storage.getDirectory(),
+    for (final earlier in await storage.getEarlierDownloadSettings())
+      if ((earlier.downloadLocation ?? '').isEmpty)
+        ?await storage.getDirectory(settings: earlier),
+  ];
+  for (final root in own) {
+    for (final kind in const ['Manga', 'Anime', 'Novel']) {
+      try {
+        await Directory('${root.path}/downloads/$kind').delete(recursive: true);
+      } catch (_) {}
+    }
+  }
+}
+
+Future<int> _directorySize(Directory directory) async {
+  try {
+    if (await directory.exists()) {
+      return await directory
+          .list(recursive: true, followLinks: false)
+          .where((entity) => entity is File)
+          .cast<File>()
+          .fold<int>(0, (total, file) => total + file.lengthSync());
+    }
+  } catch (_) {}
+  return 0;
 }

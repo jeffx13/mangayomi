@@ -11,32 +11,38 @@ import 'package:flutter/foundation.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/video.dart';
 import 'package:mangayomi/services/http/m_client.dart';
-import 'package:mangayomi/services/http/rhttp/src/model/settings.dart';
+import 'package:mangayomi/services/download_manager/download_gate.dart';
 import 'package:mangayomi/services/download_manager/download_retry.dart';
+import 'package:mangayomi/services/download_manager/m3u8/m3u8_playlist.dart';
 import 'package:mangayomi/services/download_manager/m3u8/models/download.dart';
 import 'package:mangayomi/services/download_manager/m3u8/models/ts_info.dart';
 import 'package:mangayomi/services/download_manager/download_isolate_pool.dart';
-import 'package:mangayomi/services/download_manager/m_downloader.dart';
+import 'package:mangayomi/services/download_manager/subtitle_download.dart';
+import 'package:mangayomi/services/downloaded_chapter.dart'
+    show segmentFolderPrefix;
 import 'package:mangayomi/utils/extensions/string_extensions.dart';
 import 'package:mangayomi/utils/log/logger.dart';
 import 'package:path/path.dart' as path;
-import 'package:convert/convert.dart';
 
 class M3u8Downloader {
   final String m3u8Url;
   final String downloadDir;
   final Map<String, String>? headers;
   final String fileName;
-  final int concurrentDownloads;
+  static const _concurrentDownloads = 4;
   final Chapter chapter;
   final List<Track>? subtitles;
-  final String? subDownloadDir;
+
+  /// Asked once the playlist is read, before any segment is requested, so a
+  /// pause or cancel that came during the fetch still stops the download.
+  final bool Function()? shouldStop;
+
+  /// Follows the lowest-bandwidth variant of a master playlist, not the
+  /// highest.
+  final bool smallestVariant;
 
   static var httpClient = MClient.httpClient(
-    settings: const ClientSettings(
-      throwOnStatusCode: false,
-      tlsSettings: TlsSettings(verifyCertificates: false),
-    ),
+    settings: MClient.downloadSettings,
   );
 
   M3u8Downloader({
@@ -45,9 +51,9 @@ class M3u8Downloader {
     required this.fileName,
     this.headers,
     required this.chapter,
-    this.concurrentDownloads = 4,
     required this.subtitles,
-    this.subDownloadDir,
+    this.shouldStop,
+    this.smallestVariant = false,
   });
 
   void _log(String message) {
@@ -59,29 +65,28 @@ class M3u8Downloader {
 
   void close() {
     DownloadIsolatePool.instance.cancelTask('m3u8_${chapter.id}');
-    isolateChapsSendPorts.remove('${chapter.id}');
   }
 
-  Future<T> _withRetry<T>(Future<T> Function() operation) async {
-    int attempts = 0;
-    while (true) {
-      try {
-        attempts++;
-        return await operation().timeout(const Duration(seconds: 30));
-      } catch (e) {
-        if (attempts >= 3) {
-          throw M3u8DownloaderException('Operation failed after 3 attempts', e);
-        }
-        // Not at once: a server that refused was refused again a moment
-        // later.
-        await Future.delayed(retryDelay(attempts));
-      }
-    }
-  }
+  Future<T> _withRetry<T>(Future<T> Function() operation) => withRetry(
+    operation,
+    3,
+    (attempts, e) =>
+        M3u8DownloaderException('Operation failed after $attempts attempts', e),
+    timeout: const Duration(seconds: 30),
+  );
+
+  /// The sound renditions that go with the variant taken here: their segments
+  /// are not among its own.
+  Future<List<M3u8Sound>> soundRenditions() async => m3u8SoundRenditions(
+    m3u8Url,
+    await _withRetry(() => _getM3u8Body(m3u8Url)),
+    smallest: smallestVariant,
+  );
 
   Future<(List<TsInfo>, Uint8List?, Uint8List?, int?)> _getTsList() async {
     try {
       final (playlistUri, m3u8Body) = await _getMediaPlaylist();
+      requireSupportedM3u8(m3u8Body);
       final tsList = _parseTsList(playlistUri, m3u8Body);
       final mediaSequence = _extractMediaSequence(m3u8Body);
 
@@ -103,8 +108,19 @@ class M3u8Downloader {
     // on the resulting long path even when segment writes succeeded.
     final tempDir = path.join(
       path.dirname(fileName),
-      m3u8TempDirectoryName('${chapter.id}:$m3u8Url'),
+      m3u8TempDirectoryName(chapter.id, m3u8Url),
     );
+    // A source that signs a new URL per fetch strands the earlier attempt.
+    for (final stale in await m3u8TempDirectoriesOf(
+      Directory(path.dirname(fileName)),
+      chapter.id,
+    )) {
+      if (stale.path != tempDir) {
+        try {
+          await stale.delete(recursive: true);
+        } catch (_) {}
+      }
+    }
     await Directory(tempDir).create(recursive: true);
 
     try {
@@ -112,6 +128,9 @@ class M3u8Downloader {
 
       if (tsList.isEmpty) {
         throw M3u8DownloaderException('Playlist contains no media segments');
+      }
+      if (shouldStop?.call() ?? false) {
+        throw const DownloadCancelledException();
       }
       final tsListToDownload = await _filterExistingSegments(tsList, tempDir);
       _log('Downloading ${tsListToDownload.length} segments...');
@@ -125,37 +144,28 @@ class M3u8Downloader {
         mediaSequence,
         onProgress,
       );
-      for (var element in subtitles ?? <Track>[]) {
-        final subtitlesBase = subDownloadDir ?? downloadDir;
-        final subtitleFile = File(
-          path.join('${subtitlesBase}_subtitles', '${element.label}.srt'),
-        );
-        if (subtitleFile.existsSync()) {
-          _log('Subtitle file already exists: ${element.label}');
-          continue;
-        }
-        _log('Downloading subtitle file: ${element.label}');
-        if (element.file == null || element.file!.trim().isEmpty) {
-          _log('Warning: No subtitle file: ${element.label}');
-          continue;
-        }
-        subtitleFile.createSync(recursive: true);
-        if (element.file!.startsWith("http")) {
+      await downloadSubtitles(
+        subtitles ?? <Track>[],
+        '${downloadDir}_subtitles',
+        (track) async {
+          final file = track.file?.trim() ?? '';
+          if (file.isEmpty) return null;
+          if (!file.startsWith('http')) return utf8.encode(file);
           final response = await _withRetry(
-            () =>
-                httpClient.get(Uri.parse(element.file ?? ''), headers: headers),
+            () => httpClient.get(Uri.parse(file), headers: headers),
           );
-          if (response.statusCode != 200) {
-            _log('Warning: Failed to download subtitle file: ${element.label}');
-            continue;
-          }
-          _log('Subtitle file downloaded: ${element.label}');
-          await subtitleFile.writeAsBytes(response.bodyBytes);
-        } else {
-          _log('Subtitle file written: ${element.label}');
-          await subtitleFile.writeAsString(element.file!);
-        }
-      }
+          return response.statusCode == 200 ? response.bodyBytes : null;
+        },
+        _log,
+      );
+      onProgress(
+        DownloadProgress(
+          1,
+          1,
+          chapter.manga.value!.itemType,
+          isCompleted: true,
+        ),
+      );
     } catch (e) {
       AppLogger.log("Download failed", logLevel: LogLevel.error);
       AppLogger.log(e.toString(), logLevel: LogLevel.error);
@@ -187,9 +197,6 @@ class M3u8Downloader {
     final completer = Completer<void>();
     final taskId = 'm3u8_${chapter.id}';
 
-    // Mark as active for compatibility with cancelDownloads()
-    isolateChapsSendPorts['${chapter.id}'] = true;
-
     await DownloadIsolatePool.instance.submitM3u8Download(
       taskId: taskId,
       segments: segments,
@@ -197,7 +204,7 @@ class M3u8Downloader {
       key: key,
       iv: iv,
       mediaSequence: mediaSequence,
-      concurrentDownloads: concurrentDownloads,
+      concurrentDownloads: _concurrentDownloads,
       headers: headers,
       itemType: chapter.manga.value!.itemType,
       onProgress: (progress) {
@@ -206,14 +213,13 @@ class M3u8Downloader {
             totalSegments - segments.length + progress.completed,
             totalSegments,
             progress.itemType,
-            segment: progress.segment,
           ),
         );
       },
       onComplete: () async {
         try {
           // Merge the segments after downloading
-          await _mergeSegments(fileName, tempDir, totalSegments, onProgress);
+          await _mergeSegments(fileName, tempDir, totalSegments);
 
           // Clean up the temporary directory
           if (await Directory(tempDir).exists()) {
@@ -247,19 +253,10 @@ class M3u8Downloader {
     String outputFile,
     String tempDir,
     int totalSegments,
-    void Function(DownloadProgress) onProgress,
   ) async {
     _log('Merging segments...');
     try {
       await _mergeTsToMp4(outputFile, tempDir, totalSegments);
-      onProgress.call(
-        DownloadProgress(
-          1,
-          1,
-          chapter.manga.value!.itemType,
-          isCompleted: true,
-        ),
-      );
       _log('Merge completed successfully');
     } catch (e) {
       throw M3u8DownloaderException('Failed to merge segments', e);
@@ -279,22 +276,27 @@ class M3u8Downloader {
   }
 
   Future<String> _getM3u8Body(String url) async {
-    final response = await httpClient.get(Uri.parse(url), headers: headers);
+    final response = await httpClient
+        .get(Uri.parse(url), headers: headers)
+        .timeout(const Duration(seconds: 30));
     if (response.statusCode != 200) {
       throw M3u8DownloaderException('Failed to load m3u8 body');
     }
-    return response.body;
+    // Playlists are UTF-8, which servers seldom say.
+    return utf8.decode(response.bodyBytes, allowMalformed: true);
   }
 
   Future<(Uri, String)> _getMediaPlaylist() async {
     var playlistUri = Uri.parse(m3u8Url);
     var body = await _withRetry(() => _getM3u8Body(playlistUri.toString()));
 
-    // A source may return a master playlist even when the selected video URL
-    // looks like a media playlist. Follow the highest-bandwidth variant before
-    // interpreting playlist entries as TS segments.
+    // A source may name a master playlist where a media one is expected.
     for (var depth = 0; depth < 5; depth++) {
-      final variantUrl = selectM3u8VariantUrl(playlistUri.toString(), body);
+      final variantUrl = selectM3u8VariantUrl(
+        playlistUri.toString(),
+        body,
+        smallest: smallestVariant,
+      );
       if (variantUrl == null) return (playlistUri, body);
       playlistUri = Uri.parse(variantUrl);
       body = await _withRetry(() => _getM3u8Body(playlistUri.toString()));
@@ -322,44 +324,24 @@ class M3u8Downloader {
     Uri playlistUri,
   ) async {
     try {
-      for (final line in m3u8Body.split('\n')) {
-        if (!line.contains('#EXT-X-KEY')) continue;
-
-        final (keyUrl, iv) = _extractKeyAttributes(line, playlistUri);
-        if (keyUrl == null) break;
-
-        final response = await _withRetry(
-          () => httpClient.get(Uri.parse(keyUrl), headers: headers),
+      final encryption = m3u8EncryptionOf(m3u8Body);
+      if (encryption == null) return (null, null);
+      final keyUrl = resolveM3u8Reference(
+        playlistUri.toString(),
+        encryption.uri,
+      );
+      final response = await _withRetry(
+        () => httpClient.get(Uri.parse(keyUrl), headers: headers),
+      );
+      if (response.statusCode != 200) {
+        throw M3u8DownloaderException(
+          'The key was refused (status ${response.statusCode})',
         );
-        if (response.statusCode == 200) {
-          return (Uint8List.fromList(response.bodyBytes), iv);
-        }
       }
-      return (null, null);
+      return (Uint8List.fromList(response.bodyBytes), encryption.iv);
     } catch (e) {
       throw M3u8DownloaderException('Failed to get m3u8 key and IV', e);
     }
-  }
-
-  (String?, Uint8List?) _extractKeyAttributes(String content, Uri playlistUri) {
-    final keyPattern = RegExp(
-      r'#EXT-X-KEY:METHOD=AES-128(?:,URI="([^"]+)")?(?:,IV=0x([A-F0-9]+))?',
-      caseSensitive: false,
-    );
-    final match = keyPattern.firstMatch(content);
-    if (match == null) return (null, null);
-
-    String? uri = match.group(1);
-    if (uri != null) {
-      uri = resolveM3u8Reference(playlistUri.toString(), uri);
-    }
-
-    final ivStr = match.group(2);
-    final iv = ivStr != null
-        ? Uint8List.fromList(hex.decode(ivStr.replaceFirst('0x', '')))
-        : null;
-
-    return (uri, iv);
   }
 
   int? _extractMediaSequence(String content) {
@@ -371,78 +353,25 @@ class M3u8Downloader {
   }
 }
 
-/// Resolves a playlist reference using URI semantics rather than string
-/// concatenation. Mihon's video proxy routes child URLs through `/video/`; keep
-/// that route rooted whether a manifest includes its leading slash or not.
-String resolveM3u8Reference(String playlistUrl, String reference) {
-  final base = Uri.parse(playlistUrl);
-  final value = reference.trim();
-  if (value.isEmpty) return base.toString();
-
-  final parsed = Uri.parse(value);
-  if (parsed.hasScheme) return parsed.toString();
-  if (parsed.host.isNotEmpty) return base.resolve(value).toString();
-
-  if (base.pathSegments.isNotEmpty &&
-      base.pathSegments.first == 'video' &&
-      parsed.pathSegments.isNotEmpty &&
-      parsed.pathSegments.first == 'video') {
-    return base
-        .replace(
-          path: parsed.path.startsWith('/') ? parsed.path : '/${parsed.path}',
-          query: parsed.hasQuery ? parsed.query : null,
-          fragment: parsed.hasFragment ? parsed.fragment : null,
-        )
-        .toString();
-  }
-  return base.resolve(value).toString();
-}
-
-/// Returns the highest-bandwidth variant URL when [body] is a master playlist.
-/// A media playlist returns null so callers can parse its segment entries.
-String? selectM3u8VariantUrl(String playlistUrl, String body) {
-  final lines = body.split('\n');
-  String? bestUrl;
-  var bestBandwidth = -1;
-  int? pendingBandwidth;
-
-  for (final rawLine in lines) {
-    final line = rawLine.trim();
-    if (line.isEmpty) continue;
-    if (line.toUpperCase().startsWith('#EXT-X-STREAM-INF:')) {
-      final bandwidth = RegExp(
-        r'(?:^|,)BANDWIDTH=(\d+)',
-        caseSensitive: false,
-      ).firstMatch(line)?.group(1);
-      pendingBandwidth = int.tryParse(bandwidth ?? '') ?? 0;
-      continue;
-    }
-    if (pendingBandwidth == null || line.startsWith('#')) continue;
-
-    final resolved = resolveM3u8Reference(playlistUrl, line);
-    if (bestUrl == null || pendingBandwidth >= bestBandwidth) {
-      bestUrl = resolved;
-      bestBandwidth = pendingBandwidth;
-    }
-    pendingBandwidth = null;
-  }
-  return bestUrl;
-}
-
-class M3u8DownloaderException implements Exception {
-  final String message;
-  final dynamic originalError;
-
-  M3u8DownloaderException(this.message, [this.originalError]);
-
-  @override
-  String toString() =>
-      'M3u8DownloaderException: $message${originalError != null ? ' ($originalError)' : ''}';
-}
-
 /// Short, source-specific name prevents long Windows paths and mixing variants.
-String m3u8TempDirectoryName(String url) =>
-    '.tmp_hls_${sha256.convert(utf8.encode(url)).toString().substring(0, 16)}';
+/// The chapter id leads so [m3u8TempDirectoriesOf] can find it again.
+String m3u8TempDirectoryName(int? chapterId, String url) =>
+    '${segmentFolderPrefix(chapterId)}'
+    '${sha256.convert(utf8.encode(url)).toString().substring(0, 16)}';
+
+/// The segment folders chapter [chapterId] left in [dir], whatever stream URL
+/// named them.
+Future<List<Directory>> m3u8TempDirectoriesOf(
+  Directory dir,
+  int? chapterId,
+) async {
+  if (!await dir.exists()) return const [];
+  final prefix = segmentFolderPrefix(chapterId);
+  return [
+    await for (final e in dir.list())
+      if (e is Directory && path.basename(e.path).startsWith(prefix)) e,
+  ];
+}
 
 Future<void> mergeM3u8Segments(
   String output,

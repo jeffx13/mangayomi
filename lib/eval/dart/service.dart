@@ -1,6 +1,6 @@
 import 'package:d4rt/d4rt.dart';
-import 'package:flutter/foundation.dart';
-import 'package:mangayomi/eval/dart/bridge/registrer.dart';
+import 'package:mangayomi/models/danmaku.dart';
+import 'package:mangayomi/eval/dart/bridge/register.dart';
 import 'package:mangayomi/eval/model/filter.dart';
 import 'package:mangayomi/eval/http_response_extensions.dart';
 import 'package:mangayomi/eval/model/m_manga.dart';
@@ -18,11 +18,15 @@ class DartExtensionService implements ExtensionService {
   D4rt? _interpreter;
 
   DartExtensionService(this.source) {
+    final code = source.sourceCode;
+    if (code == null || code.isEmpty) {
+      throw StateError('Extension "${source.name}" has no source code');
+    }
     _interpreter = D4rt();
     RegistrerBridge.registerBridge(_interpreter!);
 
     _interpreter!.execute(
-      source: source.sourceCode!.replaceAll('Client(source)', 'Client()'),
+      source: code.replaceAll('Client(source)', 'Client()'),
       positionalArgs: [source.toMSource()],
     );
   }
@@ -97,30 +101,24 @@ class DartExtensionService implements ExtensionService {
   }
 
   @override
+  Future<List<Danmaku>> getDanmaku(String url) async => const [];
+
+  @override
   Future<List<Video>> getVideoList(String url) async =>
       (await _interpreter!.invoke('getVideoList', [url]) as List).cast<Video>();
 
   @override
-  Future<String> getHtmlContent(String url, String? referer) async =>
-      await _interpreter!.invoke('getHtmlContent', [url, referer]) as String;
+  Future<String> getHtmlContent(String name, String url) async =>
+      await _interpreter!.invoke('getHtmlContent', [name, url]) as String;
 
   @override
   Future<String> cleanHtmlContent(String html) async =>
       await _interpreter!.invoke('cleanHtmlContent', [html]) as String;
 
   @override
-  FilterList getFilterList() {
-    List<dynamic> list = [];
-    try {
-      list = _interpreter!.invoke('getFilterList', []) as List;
-    } catch (e, st) {
-      if (kDebugMode) {
-        print('[DartExtensionService] getFilterList failed: $e\n$st');
-      }
-    }
-
-    return FilterList(_toValueList(list));
-  }
+  FilterList getFilterList() => FilterList(
+    _toValueList(_interpreter!.invoke('getFilterList', []) as List),
+  );
 
   List _toValueList(List filters) {
     return (filters).map((e) {
@@ -151,12 +149,6 @@ class DartExtensionService implements ExtensionService {
   }
 
   @override
-  List<SourcePreference> getSourcePreferences() {
-    try {
-      final result = _interpreter!.invoke('getSourcePreferences', []);
-      return (result as List).cast();
-    } catch (_) {
-      return const [];
-    }
-  }
+  List<SourcePreference> getSourcePreferences() =>
+      (_interpreter!.invoke('getSourcePreferences', []) as List).cast();
 }

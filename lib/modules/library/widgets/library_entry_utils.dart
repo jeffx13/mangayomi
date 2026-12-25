@@ -1,17 +1,20 @@
-import 'dart:typed_data';
-
+import 'package:mangayomi/services/local_books/file_scanner.dart'
+    show localScanReportStateProvider;
+import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/utils/haptics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/models/settings.dart';
+import 'package:mangayomi/modules/library/providers/book_progress.dart';
 import 'package:mangayomi/modules/library/providers/library_filter_provider.dart';
 import 'package:mangayomi/modules/library/providers/library_state_provider.dart';
 import 'package:mangayomi/models/manga.dart';
-import 'package:mangayomi/modules/manga/detail/providers/state_providers.dart';
-import 'package:mangayomi/modules/manga/widgets/manga_image_card_widget.dart';
-import 'package:mangayomi/utils/cached_network.dart';
-import 'package:mangayomi/utils/constant.dart';
-import 'package:mangayomi/utils/headers.dart';
+import 'package:mangayomi/modules/title/providers/state_providers.dart';
+import 'package:mangayomi/modules/title/widgets/read_action.dart';
+import 'package:mangayomi/providers/incognito_mode_state_provider.dart';
+import 'package:mangayomi/repositories/chapter_repository.dart';
+import 'package:mangayomi/router/push_router.dart';
+import 'package:mangayomi/modules/title/widgets/manga_image_card_widget.dart';
 import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:shiori/shiori.dart';
@@ -20,40 +23,6 @@ import 'package:mangayomi/modules/widgets/entry_badge_chip.dart';
 
 export 'package:mangayomi/modules/widgets/entry_badge_chip.dart';
 
-/// Resolves the correct [ImageProvider] for a manga entry, preferring a custom
-/// local cover over the remote URL. Remote covers are wrapped in
-/// [coverProvider] so they decode at thumbnail resolution rather than the
-/// source resolution — see refs #609.
-ImageProvider resolveCoverImage(Manga entry, WidgetRef ref) {
-  if (entry.customCoverImage != null) {
-    return MemoryImage(entry.customCoverImage as Uint8List);
-  }
-  // An orphaned/corrupted entry can have a null source or lang (e.g. its
-  // source was uninstalled, or a legacy record). Skip source headers in that
-  // case instead of force-unwrapping — otherwise the whole tile throws while
-  // building and the entry becomes an un-removable "gray square". See #708.
-  final canUseSourceHeaders =
-      !(entry.isLocalArchive ?? false) &&
-      entry.source != null &&
-      entry.lang != null;
-  return coverProvider(
-    toImgUrl(entry.customCoverFromTracker ?? entry.imageUrl ?? ''),
-    headers: canUseSourceHeaders
-        ? ref.watch(
-            headersProvider(
-              source: entry.source!,
-              lang: entry.lang!,
-              sourceId: entry.sourceId,
-            ),
-          )
-        : null,
-  );
-}
-
-/// Handles a long-press or secondary tap on a library entry.
-///
-/// Toggles long-press selection mode on the first activation, then simply
-/// toggles the individual entry on subsequent taps.
 void handleLongOrSecondaryTap(bool isLongPressed, WidgetRef ref, Manga entry) {
   ref.read(mangasListStateProvider.notifier).update(entry);
   if (!isLongPressed) {
@@ -62,10 +31,6 @@ void handleLongOrSecondaryTap(bool isLongPressed, WidgetRef ref, Manga entry) {
   }
 }
 
-/// Handles a primary tap on a library entry.
-///
-/// In selection mode ([isLongPressed]) it toggles the entry. Otherwise it
-/// navigates to the reader and refreshes the library providers on return.
 Future<void> onTapEntry({
   required bool isLongPressed,
   required WidgetRef ref,
@@ -78,6 +43,24 @@ Future<void> onTapEntry({
   }
 
   final isLocalArchive = entry.isLocalArchive ?? false;
+  // A file that is gone opens the title page, where it can be removed.
+  final missing = ref
+      .read(localScanReportStateProvider)
+      .missingIds
+      .contains(entry.id);
+  if (isLocalArchive && entry.itemType == ItemType.novel && !missing) {
+    final chapter =
+        resumeTargetFor(
+          entry,
+          incognito: ref.read(incognitoModeStateProvider),
+        ) ??
+        entry.getChapterListForReading().firstOrNull;
+    if (chapter != null) {
+      chapter.manga.value ??= entry;
+      await pushMangaReaderView(context: context, chapter: chapter);
+      return;
+    }
+  }
   await pushToMangaReaderDetail(
     ref: ref,
     archiveId: isLocalArchive ? entry.id : null,
@@ -89,10 +72,6 @@ Future<void> onTapEntry({
   );
 }
 
-/// The badges at the top of a library cover: Local, the number of
-/// downloaded chapters, and the number of unread ones, each in its own
-/// status colour. Renders nothing when there is nothing to count, so a cover
-/// never carries an empty "0".
 class LibraryBadgeWidget extends ConsumerWidget {
   final Manga entry;
   final bool showLocal;
@@ -111,36 +90,70 @@ class LibraryBadgeWidget extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final isLocalArchive = entry.isLocalArchive ?? false;
     final hasLocal = showLocal && isLocalArchive;
+    final missing =
+        isLocalArchive &&
+        ref.watch(
+          localScanReportStateProvider.select(
+            (report) => report.missingIds.contains(entry.id),
+          ),
+        );
 
     int downloadCount = 0;
     if (showDownloaded) {
       final downloadedIds =
           ref.watch(downloadedChapterIdsProvider).asData?.value ??
           const <int>{};
-      for (final c in entry.chapters) {
-        if (c.id != null && downloadedIds.contains(c.id)) {
-          downloadCount++;
-        }
+      if (downloadedIds.isNotEmpty) {
+        downloadCount = chapterRepository
+            .idsByMangaId(entry.id)
+            .where(downloadedIds.contains)
+            .length;
       }
     }
 
-    // Scanlator-aware: the badge count respects the per-manga scanlator filter.
-    final unreadCount = entry.unreadChaptersCount(settings);
+    // Books show percent read; their sections aren't chapters to count.
+    final percentRead = isBookTitle(entry)
+        ? bookPercentRead(entry.chapters)
+        : null;
+    final unreadCount = percentRead != null
+        ? 0
+        : entry.unreadChaptersCount(settings);
+    final reading = percentRead != null && percentRead > 0 && percentRead < 100;
 
-    if (!hasLocal && downloadCount == 0 && unreadCount == 0) {
+    if (!hasLocal &&
+        !missing &&
+        downloadCount == 0 &&
+        unreadCount == 0 &&
+        !reading) {
       return const SizedBox.shrink();
     }
 
     final c = context.shiori.color;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
+    return Wrap(
       spacing: 2,
+      runSpacing: 2,
       children: [
+        if (missing)
+          EntryBadgeChip(
+            label: context.l10n.local_missing_badge,
+            tone: c.error,
+          ),
         if (hasLocal) EntryBadgeChip(label: context.l10n.local),
         if (downloadCount > 0)
-          EntryBadgeChip(label: downloadCount.toString(), tone: c.downloaded),
+          EntryBadgeChip(
+            label: downloadCount.toString(),
+            semanticLabel: context.l10n.n_downloaded(downloadCount),
+            tone: c.downloaded,
+          ),
         if (unreadCount > 0)
-          EntryBadgeChip(label: unreadCount.toString(), tone: c.unread),
+          EntryBadgeChip(
+            label: unreadCount.toString(),
+            semanticLabel: entry.itemType == ItemType.anime
+                ? context.l10n.n_unwatched(unreadCount)
+                : context.l10n.n_unread(unreadCount),
+            tone: c.unread,
+          ),
+        if (reading) EntryBadgeChip(label: '$percentRead%', tone: c.unread),
       ],
     );
   }

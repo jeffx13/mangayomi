@@ -4,131 +4,169 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
-
-enum HlsProxyResourceType { playlist, fmp4, transportStream, subtitle, key }
-
-typedef HlsProxyUrlBuilder = String Function(
-  Uri upstream,
-  HlsProxyResourceType type,
-);
-
-/// Rewrites every URI in an HLS playlist so the player only talks to the
-/// loopback proxy. This also gives disguised fMP4 segments a media extension,
-/// which lets players identify them from their contents instead of rejecting
-/// an upstream `.html` suffix before probing the bytes.
-String rewriteHlsPlaylist(
-  String body,
-  Uri playlistUri,
-  HlsProxyUrlBuilder buildProxyUrl,
-) {
-  final isMaster =
-      body.contains('#EXT-X-STREAM-INF') || body.contains('#EXT-X-MEDIA:');
-  final usesFmp4 = body.contains('#EXT-X-MAP:');
-  final uriAttribute = RegExp(r'URI="([^"]+)"');
-  final lines = const LineSplitter().convert(body);
-  final rewritten = <String>[];
-
-  for (final line in lines) {
-    if (line.startsWith('#')) {
-      rewritten.add(
-        line.replaceAllMapped(uriAttribute, (match) {
-          final reference = match.group(1)!;
-          final type = switch (line) {
-            String value when value.startsWith('#EXT-X-MAP:') =>
-              HlsProxyResourceType.fmp4,
-            String value
-                when value.startsWith('#EXT-X-KEY:') ||
-                    value.startsWith('#EXT-X-SESSION-KEY:') =>
-              HlsProxyResourceType.key,
-            String value
-                when value.startsWith('#EXT-X-MEDIA:') ||
-                    value.startsWith('#EXT-X-I-FRAME-STREAM-INF:') ||
-                    value.startsWith('#EXT-X-RENDITION-REPORT:') =>
-              HlsProxyResourceType.playlist,
-            String value
-                when value.startsWith('#EXT-X-PART:') ||
-                    value.startsWith('#EXT-X-PRELOAD-HINT:') =>
-              _mediaResourceType(reference, usesFmp4),
-            _ => HlsProxyResourceType.playlist,
-          };
-          return 'URI="${_rewriteReference(reference, type, playlistUri, buildProxyUrl)}"';
-        }),
-      );
-      continue;
-    }
-
-    if (line.trim().isEmpty) {
-      rewritten.add(line);
-      continue;
-    }
-
-    final type = isMaster
-        ? HlsProxyResourceType.playlist
-        : _mediaResourceType(line, usesFmp4);
-    rewritten.add(
-      _rewriteReference(line.trim(), type, playlistUri, buildProxyUrl),
-    );
-  }
-
-  return '${rewritten.join('\n')}\n';
-}
-
-HlsProxyResourceType _mediaResourceType(String reference, bool usesFmp4) {
-  if (usesFmp4) return HlsProxyResourceType.fmp4;
-
-  final path = Uri.tryParse(reference)?.path.toLowerCase() ?? '';
-  if (path.endsWith('.m3u8')) return HlsProxyResourceType.playlist;
-  if (path.endsWith('.vtt')) return HlsProxyResourceType.subtitle;
-  if (path.endsWith('.mp4') || path.endsWith('.m4s') || path.endsWith('.m4a')) {
-    return HlsProxyResourceType.fmp4;
-  }
-  return HlsProxyResourceType.transportStream;
-}
-
-String _rewriteReference(
-  String reference,
-  HlsProxyResourceType type,
-  Uri playlistUri,
-  HlsProxyUrlBuilder buildProxyUrl,
-) {
-  try {
-    return buildProxyUrl(playlistUri.resolve(reference), type);
-  } on FormatException {
-    return reference;
-  }
-}
+import 'package:mangayomi/services/http/hls_playlist.dart';
+import 'package:mangayomi/services/http/response_url.dart';
 
 class HlsProxyService {
-  HlsProxyService._();
+  /// A proxy of its own on [_address], for a device on the network to load
+  /// from, until [stop].
+  HlsProxyService.at(this._address);
 
-  static final HlsProxyService instance = HlsProxyService._();
+  static final HlsProxyService instance = HlsProxyService.at(
+    InternetAddress.loopbackIPv4,
+  );
 
   static const _maxSessions = 32;
   static const _sessionLifetime = Duration(hours: 4);
   static const _maxPlaylistBytes = 4 * 1024 * 1024;
 
+  final InternetAddress _address;
   final _client = http.Client();
   final _random = Random.secure();
   final _sessions = <String, _HlsProxySession>{};
   HttpServer? _server;
   Future<HttpServer>? _startingServer;
 
+  /// Where it listens, which every address given out names.
+  int? _port;
+
+  /// The stream at [upstreamUrl]; [subtitles] are added to a playlist.
   Future<String> createUrl(
     String upstreamUrl,
-    Map<String, String> headers,
-  ) async {
+    Map<String, String> headers, {
+    ContentType? contentType,
+    List<(String, String)> subtitles = const [],
+    int? shownSubtitle,
+  }) async {
     final upstream = _validatedUpstream(upstreamUrl);
+    final (server, token) = await _newSession(
+      _HlsProxySession(
+        Map.unmodifiable(headers),
+        upstream,
+        contentType: contentType,
+        subtitles: subtitles,
+        shownSubtitle: shownSubtitle,
+      ),
+    );
+    return _buildUrl(
+      server,
+      token,
+      upstream,
+      contentType == null
+          ? HlsProxyResourceType.playlist
+          : HlsProxyResourceType.fmp4,
+    );
+  }
+
+  /// A file of this device, which may be asked for in parts.
+  Future<String> createFileUrl(File file, ContentType contentType) =>
+      _createLocalUrl(
+        // Some players go by the ending.
+        'file.${switch (contentType.subType) {
+          'mp2t' => 'ts',
+          'x-matroska' => 'mkv',
+          final other => other,
+        }}',
+        (request) => _sendFile(request, file, contentType),
+      );
+
+  /// A text made by [body] when it is asked for.
+  Future<String> createTextUrl(
+    String name,
+    ContentType contentType,
+    Future<String> Function() body,
+  ) => _createLocalUrl(name, (request) async {
+    final bytes = utf8.encode(await body());
+    request.response
+      ..headers.contentType = contentType
+      ..contentLength = bytes.length;
+    if (request.method != 'HEAD') request.response.add(bytes);
+    await request.response.close();
+  });
+
+  Future<String> _createLocalUrl(
+    String name,
+    Future<void> Function(HttpRequest) serve,
+  ) async {
+    final (server, token) = await _newSession(
+      _HlsProxySession(const {}, null, serve: serve),
+    );
+    return Uri(
+      scheme: 'http',
+      host: _address.address,
+      port: server.port,
+      pathSegments: [token, name],
+    ).toString();
+  }
+
+  Future<(HttpServer, String)> _newSession(_HlsProxySession session) async {
     final server = await _ensureServer();
     _removeExpiredSessions();
 
-    while (_sessions.length >= _maxSessions) {
+    // One on the network ends with its casting, and all it gave out must last.
+    while (_address.isLoopback && _sessions.length >= _maxSessions) {
       _sessions.remove(_sessions.entries.first.key);
     }
 
     final token = _createToken();
-    _sessions[token] = _HlsProxySession(Map.unmodifiable(headers));
-    return _buildUrl(server, token, upstream, HlsProxyResourceType.playlist);
+    _sessions[token] = session;
+    return (server, token);
+  }
+
+  /// Ends the server, cutting off what it is sending.
+  Future<void> stop() async {
+    _sessions.clear();
+    final server = _server ?? await _startingServer;
+    _server = null;
+    _client.close();
+    await server?.close(force: true);
+  }
+
+  static Future<void> _sendFile(
+    HttpRequest request,
+    File file,
+    ContentType contentType,
+  ) async {
+    final response = request.response;
+    if (!await file.exists()) {
+      response.statusCode = HttpStatus.notFound;
+      return response.close();
+    }
+    final length = await file.length();
+    var start = 0, end = length - 1;
+    final range = RegExp(r'^bytes=(\d*)-(\d*)$')
+        .firstMatch(request.headers.value(HttpHeaders.rangeHeader) ?? '');
+    if (range != null) {
+      final from = int.tryParse(range[1]!), to = int.tryParse(range[2]!);
+      if (from != null) {
+        start = from;
+        if (to != null && to < end) end = to;
+      } else if (to != null) {
+        start = max(0, length - to);
+      }
+      if (start > end) {
+        response
+          ..statusCode = HttpStatus.requestedRangeNotSatisfiable
+          ..headers.set(HttpHeaders.contentRangeHeader, 'bytes */$length');
+        return response.close();
+      }
+      response
+        ..statusCode = HttpStatus.partialContent
+        ..headers.set(
+          HttpHeaders.contentRangeHeader,
+          'bytes $start-$end/$length',
+        );
+    }
+    response
+      ..headers.contentType = contentType
+      ..headers.set(HttpHeaders.acceptRangesHeader, 'bytes')
+      ..contentLength = end - start + 1;
+    if (request.method != 'HEAD') {
+      await response.addStream(file.openRead(start, end + 1));
+    }
+    await response.close();
   }
 
   Future<HttpServer> _ensureServer() {
@@ -153,18 +191,51 @@ class HlsProxyService {
   }
 
   Future<HttpServer> _bindServer() async {
-    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    final server = await HttpServer.bind(_address, _port ?? 0);
     _server = server;
+    _port = server.port;
     unawaited(
-      server.forEach(_handleRequest).catchError((Object _) {
-        if (identical(_server, server)) _server = null;
-      }),
+      server
+          .forEach(_handleRequest)
+          .catchError((Object _) {})
+          .whenComplete(() => _ended(server)),
     );
     return server;
   }
 
+  /// iOS can take the socket of an app it had suspended: the same port is
+  /// bound again, for the addresses given out.
+  Future<void> _ended(HttpServer server) async {
+    if (!identical(_server, server)) return;
+    _server = null;
+    try {
+      await _ensureServer();
+    } on SocketException {
+      _port = null; // gone: a new one for the next video
+    }
+  }
+
+  /// Ends the listening as iOS does.
+  @visibleForTesting
+  Future<void> debugCutOff() async => _server?.close(force: true);
+
   Future<void> _handleRequest(HttpRequest request) async {
     try {
+      // A TV's player is a web page of another origin.
+      if (!_address.isLoopback) {
+        request.response.headers
+          ..set('access-control-allow-origin', '*')
+          ..set('access-control-allow-headers', 'content-type, range')
+          ..set(
+            'access-control-expose-headers',
+            'content-length, content-range, accept-ranges',
+          );
+        if (request.method == 'OPTIONS') {
+          request.response.statusCode = HttpStatus.noContent;
+          await request.response.close();
+          return;
+        }
+      }
       if (request.method != 'GET' && request.method != 'HEAD') {
         request.response.statusCode = HttpStatus.methodNotAllowed;
         request.response.headers.set(HttpHeaders.allowHeader, 'GET, HEAD');
@@ -182,15 +253,28 @@ class HlsProxyService {
         return;
       }
       session.touch();
+      if (session.serve case final serve?) return await serve(request);
 
       final encodedTarget = request.uri.queryParameters['url'];
       if (encodedTarget == null) throw const FormatException('Missing URL');
       final upstream = _validatedUpstream(
         utf8.decode(base64Url.decode(base64Url.normalize(encodedTarget))),
       );
+      // Over a network the token can be overheard: it opens only what this
+      // proxy named itself.
+      if (!_address.isLoopback &&
+          !session.offered.contains(upstream.toString())) {
+        request.response.statusCode = HttpStatus.notFound;
+        await request.response.close();
+        return;
+      }
 
       final upstreamRequest = http.Request(request.method, upstream);
-      _copyRequestHeaders(session.headers, upstreamRequest.headers);
+      _copyRequestHeaders(
+        session.headers,
+        upstreamRequest.headers,
+        sameSite: hlsHostsShareSite(session.top!.host, upstream.host),
+      );
       upstreamRequest.headers[HttpHeaders.acceptEncodingHeader] = 'identity';
       final range = request.headers.value(HttpHeaders.rangeHeader);
       if (range != null) {
@@ -205,7 +289,8 @@ class HlsProxyService {
       if (request.method == 'HEAD') {
         request.response.headers.contentType = isPlaylist
             ? ContentType('application', 'vnd.apple.mpegurl', charset: 'utf-8')
-            : _contentTypeForPath(segments.length >= 2 ? segments[1] : '');
+            : session.contentType ??
+                  _contentTypeForPath(segments.length >= 2 ? segments[1] : '');
         if (!isPlaylist && upstreamResponse.contentLength != null) {
           request.response.contentLength = upstreamResponse.contentLength!;
         }
@@ -221,12 +306,28 @@ class HlsProxyService {
           _maxPlaylistBytes,
         );
         final body = utf8.decode(bytes, allowMalformed: true);
-        final effectiveUri = upstreamResponse.request?.url ?? upstream;
-        final rewritten = rewriteHlsPlaylist(
+        final effectiveUri = responseUrl(upstreamResponse);
+        var rewritten = rewriteHlsPlaylist(
           body,
           effectiveUri,
           (target, type) => _buildUrl(_server!, token, target, type),
         );
+        if (session.subtitles.isNotEmpty &&
+            upstream == session.top &&
+            !request.uri.queryParameters.containsKey('inner')) {
+          final self = _buildUrl(
+            _server!,
+            token,
+            upstream,
+            HlsProxyResourceType.playlist,
+          );
+          rewritten = addHlsSubtitles(
+            rewritten,
+            '$self&inner=1',
+            session.subtitles,
+            session.shownSubtitle,
+          );
+        }
         final output = utf8.encode(rewritten);
         request.response.headers
           ..removeAll(HttpHeaders.contentEncodingHeader)
@@ -238,9 +339,9 @@ class HlsProxyService {
           ..contentLength = output.length;
         request.response.add(output);
       } else {
-        request.response.headers.contentType = _contentTypeForPath(
-          segments.length >= 2 ? segments[1] : '',
-        );
+        request.response.headers.contentType =
+            session.contentType ??
+            _contentTypeForPath(segments.length >= 2 ? segments[1] : '');
         if (upstreamResponse.contentLength != null) {
           request.response.contentLength = upstreamResponse.contentLength!;
         }
@@ -255,6 +356,9 @@ class HlsProxyService {
       await _sendBadGateway(request.response);
     } on SocketException {
       await _sendBadGateway(request.response);
+    } catch (_) {
+      // Such as a player that hung up halfway, or an upstream that timed out.
+      await _sendBadGateway(request.response);
     }
   }
 
@@ -264,11 +368,14 @@ class HlsProxyService {
     Uri upstream,
     HlsProxyResourceType type,
   ) {
+    if (!_address.isLoopback) {
+      _sessions[token]?.offered.add(upstream.toString());
+    }
     final encoded = base64UrlEncode(utf8.encode(upstream.toString()))
         .replaceAll('=', '');
     return Uri(
       scheme: 'http',
-      host: InternetAddress.loopbackIPv4.address,
+      host: _address.address,
       port: server.port,
       pathSegments: [token, _fileNameFor(type)],
       queryParameters: {'url': encoded},
@@ -316,8 +423,9 @@ class HlsProxyService {
 
   static void _copyRequestHeaders(
     Map<String, String> source,
-    Map<String, String> destination,
-  ) {
+    Map<String, String> destination, {
+    required bool sameSite,
+  }) {
     const skipped = {
       HttpHeaders.acceptEncodingHeader,
       HttpHeaders.connectionHeader,
@@ -327,7 +435,9 @@ class HlsProxyService {
       HttpHeaders.transferEncodingHeader,
     };
     for (final entry in source.entries) {
-      if (!skipped.contains(entry.key.toLowerCase())) {
+      final name = entry.key.toLowerCase();
+      if (!sameSite && _credentialHeaders.contains(name)) continue;
+      if (!skipped.contains(name)) {
         destination[entry.key] = entry.value;
       }
     }
@@ -356,14 +466,47 @@ class HlsProxyService {
       // The upstream stream can fail after headers have already been sent.
       // Closing the local response is the only safe recovery at that point.
     }
-    await response.close();
+    try {
+      await response.close();
+    } catch (_) {
+      // Nobody is left to tell.
+    }
   }
 }
 
+const _credentialHeaders = {
+  HttpHeaders.cookieHeader,
+  HttpHeaders.authorizationHeader,
+};
+
+/// Whether [target] is [origin] or one of its subdomains, the only hosts
+/// that may receive the session's cookies and credentials.
+@visibleForTesting
+bool hlsHostsShareSite(String origin, String target) {
+  final a = origin.toLowerCase();
+  final b = target.toLowerCase();
+  return a == b || b.endsWith('.$a');
+}
+
 class _HlsProxySession {
-  _HlsProxySession(this.headers) : _lastUsed = DateTime.now();
+  _HlsProxySession(
+    this.headers,
+    this.top, {
+    this.contentType,
+    this.subtitles = const [],
+    this.shownSubtitle,
+    this.serve,
+  }) : _lastUsed = DateTime.now();
 
   final Map<String, String> headers;
+  final offered = <String>{};
+
+  /// The stream asked for; null when [serve] answers from this device.
+  final Uri? top;
+  final ContentType? contentType;
+  final List<(String, String)> subtitles;
+  final int? shownSubtitle;
+  final Future<void> Function(HttpRequest)? serve;
   DateTime _lastUsed;
 
   bool get isExpired =>

@@ -3,12 +3,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/track.dart';
 import 'package:mangayomi/models/track_search.dart';
-import 'package:mangayomi/modules/manga/detail/providers/track_state_providers.dart';
 import 'package:mangayomi/modules/tracker_library/tracker_library_section.dart';
+import 'package:mangayomi/providers/track_state_providers.dart';
 import 'package:mangayomi/services/trackers/local_tracker.dart';
 import 'package:mangayomi/utils/constant.dart';
 
-/// Builds the list of library sections for the given tracker provider and item type.
+/// An account's shelves move with what is read elsewhere.
+const accountShelfAge = Duration(minutes: 10);
+
+/// The shelves of the connected account of [trackerProvider], [searchQuery]'s
+/// results first where there is one.
 List<TrackLibrarySection> buildTrackerSections({
   required BuildContext context,
   required WidgetRef ref,
@@ -17,15 +21,18 @@ List<TrackLibrarySection> buildTrackerSections({
   String? searchQuery,
 }) {
   final syncId = trackerProvider.syncId;
-  final sections = switch (syncId) {
-    1 => _sectionsMAL(ref, syncId, itemType),
-    2 => _sectionsAL(ref, syncId, itemType),
-    3 => _sectionsKitsu(ref, syncId, itemType),
-    4 => _sectionsSimkl(ref, syncId, itemType),
-    5 => _sectionsTrakt(ref, syncId, itemType),
-    6 => _sectionsLocal(context, ref, syncId, itemType),
-    _ => <TrackLibrarySection>[],
+  final account = _Account(ref, syncId);
+  final sections = switch (trackerProvider) {
+    TrackerProviders.myAnimeList => _sectionsMAL(account, itemType),
+    TrackerProviders.anilist => _sectionsAL(account, itemType),
+    TrackerProviders.kitsu => _sectionsKitsu(account, itemType),
+    TrackerProviders.simkl => _sectionsSimkl(account),
+    TrackerProviders.trakt => _sectionsTrakt(account),
+    TrackerProviders.local => _sectionsLocal(context, ref, syncId, itemType),
   };
+  for (final section in sections) {
+    section.maxAge = accountShelfAge;
+  }
 
   if (searchQuery != null && searchQuery.isNotEmpty) {
     sections.insert(
@@ -33,7 +40,7 @@ List<TrackLibrarySection> buildTrackerSections({
       TrackLibrarySection(
         name: "Search results",
         syncId: syncId,
-        func: _fetchSearch(ref, syncId, searchQuery, itemType),
+        func: () => account.state(itemType).search(searchQuery),
         itemType: itemType,
         isSearch: true,
         cache: syncId != TrackerProviders.local.syncId,
@@ -42,6 +49,59 @@ List<TrackLibrarySection> buildTrackerSections({
   }
 
   return sections;
+}
+
+/// The shelves of one account. Each asks for a [ItemType] and shows as one,
+/// which differ where films are asked for as manga.
+class _Account {
+  _Account(this.ref, this.syncId);
+
+  final WidgetRef ref;
+  final int syncId;
+
+  TrackState state(ItemType itemType) => ref.read(
+    trackStateProvider(
+      track: Track(syncId: syncId, status: TrackStatus.completed),
+      itemType: itemType,
+      widgetRef: ref,
+    ).notifier,
+  );
+
+  TrackLibrarySection _shelf(
+    String name,
+    ItemType asks,
+    ItemType? shows,
+    Future<List<TrackSearch>?> Function(TrackState state) load,
+  ) => TrackLibrarySection(
+    name: name,
+    syncId: syncId,
+    func: () => load(state(asks)),
+    itemType: shows ?? asks,
+  );
+
+  TrackLibrarySection mine(String name, ItemType asks, {ItemType? shows}) =>
+      _shelf(name, asks, shows, (state) => state.fetchUserData());
+
+  TrackLibrarySection planned(String name, ItemType asks) =>
+      _shelf(name, asks, null, (state) => state.fetchPlanningData());
+
+  TrackLibrarySection watchlist(
+    String name,
+    ItemType asks, {
+    ItemType? shows,
+  }) => _shelf(name, asks, shows, (state) => state.fetchWatchlistData());
+
+  TrackLibrarySection ranked(
+    String name,
+    ItemType asks, {
+    String? by,
+    ItemType? shows,
+  }) => _shelf(
+    name,
+    asks,
+    shows,
+    (state) => state.fetchGeneralData(rankingType: by),
+  );
 }
 
 /// One shelf per status, in the order the tracking sheet lists them.
@@ -70,500 +130,85 @@ List<TrackLibrarySection> _sectionsLocal(
   ];
 }
 
-List<TrackLibrarySection> _sectionsTrakt(
-  WidgetRef ref,
-  int syncId,
-  ItemType itemType,
-) {
+List<TrackLibrarySection> _sectionsTrakt(_Account account) {
+  const series = ItemType.anime, movies = ItemType.manga;
+  const shows = ItemType.anime;
   return [
-    TrackLibrarySection(
-      name: "Continue watching series",
-      syncId: syncId,
-      func: _fetchUserData(ref, syncId, ItemType.anime),
-      itemType: ItemType.anime,
-    ),
-    TrackLibrarySection(
-      name: "Watchlist series",
-      syncId: syncId,
-      func: _fetchWatchlistData(ref, syncId, ItemType.anime),
-      itemType: ItemType.anime,
-    ),
-    TrackLibrarySection(
-      name: "Continue watching movies",
-      syncId: syncId,
-      func: _fetchUserData(ref, syncId, ItemType.manga),
-      itemType: ItemType.anime,
-    ),
-    TrackLibrarySection(
-      name: "Watchlist movies",
-      syncId: syncId,
-      func: _fetchWatchlistData(ref, syncId, ItemType.manga),
-      itemType: ItemType.anime,
-    ),
-    TrackLibrarySection(
-      name: "Trending Series",
-      syncId: syncId,
-      func: _fetchGeneralData(ref, syncId, ItemType.anime),
-      itemType: ItemType.anime,
-    ),
-    TrackLibrarySection(
-      name: "Trending Movies",
-      syncId: syncId,
-      func: _fetchGeneralData(ref, syncId, ItemType.manga),
-      itemType: ItemType.anime,
-    ),
-    TrackLibrarySection(
-      name: "Popular Series",
-      syncId: syncId,
-      func: _fetchGeneralData(
-        ref,
-        syncId,
-        ItemType.anime,
-        rankingType: "popular",
-      ),
-      itemType: ItemType.anime,
-    ),
-    TrackLibrarySection(
-      name: "Popular Movies",
-      syncId: syncId,
-      func: _fetchGeneralData(
-        ref,
-        syncId,
-        ItemType.manga,
-        rankingType: "popular",
-      ),
-      itemType: ItemType.anime,
-    ),
-    TrackLibrarySection(
-      name: "Top Series (All Time)",
-      syncId: syncId,
-      func: _fetchGeneralData(
-        ref,
-        syncId,
-        ItemType.anime,
-        rankingType: "favorited/all",
-      ),
-      itemType: ItemType.anime,
-    ),
-    TrackLibrarySection(
-      name: "Top Movies (All Time)",
-      syncId: syncId,
-      func: _fetchGeneralData(
-        ref,
-        syncId,
-        ItemType.manga,
-        rankingType: "favorited/all",
-      ),
-      itemType: ItemType.anime,
+    account.mine('Continue watching series', series),
+    account.watchlist('Watchlist series', series),
+    account.mine('Continue watching movies', movies, shows: shows),
+    account.watchlist('Watchlist movies', movies, shows: shows),
+    account.ranked('Trending Series', series),
+    account.ranked('Trending Movies', movies, shows: shows),
+    account.ranked('Popular Series', series, by: 'popular'),
+    account.ranked('Popular Movies', movies, by: 'popular', shows: shows),
+    account.ranked('Top Series (All Time)', series, by: 'favorited/all'),
+    account.ranked(
+      'Top Movies (All Time)',
+      movies,
+      by: 'favorited/all',
+      shows: shows,
     ),
   ];
 }
 
-List<TrackLibrarySection> _sectionsSimkl(
-  WidgetRef ref,
-  int syncId,
-  ItemType itemType,
-) {
+List<TrackLibrarySection> _sectionsSimkl(_Account account) {
+  const series = ItemType.anime, movies = ItemType.manga;
+  const shows = ItemType.anime;
   return [
-    TrackLibrarySection(
-      name: "Continue watching movies",
-      syncId: syncId,
-      func: _fetchUserData(ref, syncId, ItemType.manga),
-      itemType: ItemType.anime,
-    ),
-    TrackLibrarySection(
-      name: "Continue watching series",
-      syncId: syncId,
-      func: _fetchUserData(ref, syncId, ItemType.anime),
-      itemType: ItemType.anime,
-    ),
-    TrackLibrarySection(
-      name: "Trending Movies",
-      syncId: syncId,
-      func: _fetchGeneralData(ref, syncId, ItemType.manga),
-      itemType: ItemType.anime,
-    ),
-    TrackLibrarySection(
-      name: "Trending Series",
-      syncId: syncId,
-      func: _fetchGeneralData(ref, syncId, ItemType.anime),
-      itemType: ItemType.anime,
-    ),
-    TrackLibrarySection(
-      name: "Airing Series",
-      syncId: syncId,
-      func: _fetchGeneralData(
-        ref,
-        syncId,
-        ItemType.anime,
-        rankingType: "airing",
-      ),
-      itemType: ItemType.anime,
-    ),
-    TrackLibrarySection(
-      name: "Top Series (All Time)",
-      syncId: syncId,
-      func: _fetchGeneralData(ref, syncId, ItemType.anime, rankingType: "best"),
-      itemType: ItemType.anime,
-    ),
+    account.mine('Continue watching movies', movies, shows: shows),
+    account.mine('Continue watching series', series),
+    account.ranked('Trending Movies', movies, shows: shows),
+    account.ranked('Trending Series', series),
+    account.ranked('Airing Series', series, by: 'airing'),
+    account.ranked('Top Series (All Time)', series, by: 'best'),
   ];
 }
 
-List<TrackLibrarySection> _sectionsMAL(
-  WidgetRef ref,
-  int syncId,
-  ItemType itemType,
-) {
+List<TrackLibrarySection> _sectionsMAL(_Account account, ItemType itemType) {
+  const anime = ItemType.anime, manga = ItemType.manga;
   return itemType == ItemType.anime
       ? [
-          TrackLibrarySection(
-            name: "Continue watching",
-            syncId: syncId,
-            func: _fetchUserData(ref, syncId, ItemType.anime),
-            itemType: ItemType.anime,
-          ),
-          TrackLibrarySection(
-            name: "Airing Anime",
-            syncId: syncId,
-            func: _fetchGeneralData(ref, syncId, ItemType.anime),
-            itemType: ItemType.anime,
-          ),
-          TrackLibrarySection(
-            name: "Popular Anime",
-            syncId: syncId,
-            func: _fetchGeneralData(
-              ref,
-              syncId,
-              ItemType.anime,
-              rankingType: "bypopularity",
-            ),
-            itemType: ItemType.anime,
-          ),
-          TrackLibrarySection(
-            name: "Upcoming Anime",
-            syncId: syncId,
-            func: _fetchGeneralData(
-              ref,
-              syncId,
-              ItemType.anime,
-              rankingType: "upcoming",
-            ),
-            itemType: ItemType.anime,
-          ),
+          account.mine('Continue watching', anime),
+          account.ranked('Airing Anime', anime),
+          account.ranked('Popular Anime', anime, by: 'bypopularity'),
+          account.ranked('Upcoming Anime', anime, by: 'upcoming'),
         ]
       : [
-          TrackLibrarySection(
-            name: "Continue reading",
-            syncId: syncId,
-            func: _fetchUserData(ref, syncId, ItemType.manga),
-          ),
-          TrackLibrarySection(
-            name: "Popular Manga",
-            syncId: syncId,
-            func: _fetchGeneralData(
-              ref,
-              syncId,
-              ItemType.manga,
-              rankingType: "bypopularity",
-            ),
-          ),
-          TrackLibrarySection(
-            name: "Top Manga",
-            syncId: syncId,
-            func: _fetchGeneralData(
-              ref,
-              syncId,
-              ItemType.manga,
-              rankingType: "manga",
-            ),
-          ),
-          TrackLibrarySection(
-            name: "Top Manhwa",
-            syncId: syncId,
-            func: _fetchGeneralData(
-              ref,
-              syncId,
-              ItemType.manga,
-              rankingType: "manhwa",
-            ),
-          ),
-          TrackLibrarySection(
-            name: "Top Manhua",
-            syncId: syncId,
-            func: _fetchGeneralData(
-              ref,
-              syncId,
-              ItemType.manga,
-              rankingType: "manhua",
-            ),
-          ),
+          account.mine('Continue reading', manga),
+          account.ranked('Popular Manga', manga, by: 'bypopularity'),
+          account.ranked('Top Manga', manga, by: 'manga'),
+          account.ranked('Top Manhwa', manga, by: 'manhwa'),
+          account.ranked('Top Manhua', manga, by: 'manhua'),
         ];
 }
 
-List<TrackLibrarySection> _sectionsKitsu(
-  WidgetRef ref,
-  int syncId,
-  ItemType itemType,
-) {
-  return itemType == ItemType.anime
-      ? [
-          TrackLibrarySection(
-            name: "Continue watching",
-            syncId: syncId,
-            func: _fetchUserData(ref, syncId, ItemType.anime),
-            itemType: ItemType.anime,
-          ),
-          TrackLibrarySection(
-            name: "Popular Anime",
-            syncId: syncId,
-            func: _fetchGeneralData(ref, syncId, ItemType.anime),
-            itemType: ItemType.anime,
-          ),
-          TrackLibrarySection(
-            name: "Latest Anime",
-            syncId: syncId,
-            func: _fetchGeneralData(
-              ref,
-              syncId,
-              ItemType.anime,
-              rankingType: "-updatedAt",
-            ),
-            itemType: ItemType.anime,
-          ),
-          TrackLibrarySection(
-            name: "Best Rated Anime",
-            syncId: syncId,
-            func: _fetchGeneralData(
-              ref,
-              syncId,
-              ItemType.anime,
-              rankingType: "-averageRating",
-            ),
-            itemType: ItemType.anime,
-          ),
-        ]
-      : [
-          TrackLibrarySection(
-            name: "Continue reading",
-            syncId: syncId,
-            func: _fetchUserData(ref, syncId, ItemType.manga),
-          ),
-          TrackLibrarySection(
-            name: "Popular Manga",
-            syncId: syncId,
-            func: _fetchGeneralData(ref, syncId, ItemType.manga),
-          ),
-          TrackLibrarySection(
-            name: "Latest Manga",
-            syncId: syncId,
-            func: _fetchGeneralData(
-              ref,
-              syncId,
-              ItemType.manga,
-              rankingType: "-updatedAt",
-            ),
-          ),
-          TrackLibrarySection(
-            name: "Best Rated Manga",
-            syncId: syncId,
-            func: _fetchGeneralData(
-              ref,
-              syncId,
-              ItemType.manga,
-              rankingType: "-averageRating",
-            ),
-          ),
-        ];
+List<TrackLibrarySection> _sectionsKitsu(_Account account, ItemType itemType) {
+  final (asks, doing, kind) = itemType == ItemType.anime
+      ? (ItemType.anime, 'watching', 'Anime')
+      : (ItemType.manga, 'reading', 'Manga');
+  return [
+    account.mine('Continue $doing', asks),
+    account.ranked('Popular $kind', asks),
+    account.ranked('Latest $kind', asks, by: '-updatedAt'),
+    account.ranked('Best Rated $kind', asks, by: '-averageRating'),
+  ];
 }
 
-List<TrackLibrarySection> _sectionsAL(
-  WidgetRef ref,
-  int syncId,
-  ItemType itemType,
-) {
-  return itemType == ItemType.anime
-      ? [
-          TrackLibrarySection(
-            name: "Continue watching",
-            syncId: syncId,
-            func: _fetchUserData(ref, syncId, ItemType.anime),
-            itemType: ItemType.anime,
-          ),
-          TrackLibrarySection(
-            name: "Plan to watch",
-            syncId: syncId,
-            func: _fetchPlanningData(ref, syncId, ItemType.anime),
-            itemType: ItemType.anime,
-          ),
-          TrackLibrarySection(
-            name: "Upcoming Anime",
-            syncId: syncId,
-            func: _fetchGeneralData(ref, syncId, ItemType.anime),
-            itemType: ItemType.anime,
-          ),
-          TrackLibrarySection(
-            name: "Popular Anime",
-            syncId: syncId,
-            func: _fetchGeneralData(
-              ref,
-              syncId,
-              ItemType.anime,
-              rankingType: "sort: POPULARITY_DESC",
-            ),
-            itemType: ItemType.anime,
-          ),
-          TrackLibrarySection(
-            name: "Trending Anime",
-            syncId: syncId,
-            func: _fetchGeneralData(
-              ref,
-              syncId,
-              ItemType.anime,
-              rankingType: "sort: TRENDING_DESC",
-            ),
-            itemType: ItemType.anime,
-          ),
-          TrackLibrarySection(
-            name: "Latest Anime",
-            syncId: syncId,
-            func: _fetchGeneralData(
-              ref,
-              syncId,
-              ItemType.anime,
-              rankingType:
-                  "sort: [UPDATED_AT_DESC, POPULARITY_DESC], status: RELEASING",
-            ),
-            itemType: ItemType.anime,
-          ),
-        ]
-      : [
-          TrackLibrarySection(
-            name: "Continue reading",
-            syncId: syncId,
-            func: _fetchUserData(ref, syncId, ItemType.manga),
-          ),
-          TrackLibrarySection(
-            name: "Plan to read",
-            syncId: syncId,
-            func: _fetchPlanningData(ref, syncId, ItemType.manga),
-          ),
-          TrackLibrarySection(
-            name: "Upcoming Manga",
-            syncId: syncId,
-            func: _fetchGeneralData(ref, syncId, ItemType.manga),
-          ),
-          TrackLibrarySection(
-            name: "Popular Manga",
-            syncId: syncId,
-            func: _fetchGeneralData(
-              ref,
-              syncId,
-              ItemType.manga,
-              rankingType: "sort: POPULARITY_DESC",
-            ),
-          ),
-          TrackLibrarySection(
-            name: "Trending Manga",
-            syncId: syncId,
-            func: _fetchGeneralData(
-              ref,
-              syncId,
-              ItemType.manga,
-              rankingType: "sort: TRENDING_DESC",
-            ),
-          ),
-          TrackLibrarySection(
-            name: "Latest Manga",
-            syncId: syncId,
-            func: _fetchGeneralData(
-              ref,
-              syncId,
-              ItemType.manga,
-              rankingType:
-                  "sort: [UPDATED_AT_DESC, POPULARITY_DESC], status: RELEASING",
-            ),
-          ),
-        ];
-}
-
-Future<List<TrackSearch>?> Function() _fetchSearch(
-  WidgetRef ref,
-  int syncId,
-  String query,
-  ItemType itemType,
-) {
-  return () async => await ref
-      .read(
-        trackStateProvider(
-          track: Track(syncId: syncId, status: TrackStatus.completed),
-          itemType: itemType,
-          widgetRef: ref,
-        ).notifier,
-      )
-      .search(query);
-}
-
-Future<List<TrackSearch>?> Function() _fetchGeneralData(
-  WidgetRef ref,
-  int syncId,
-  ItemType itemType, {
-  String? rankingType,
-}) {
-  return () async => await ref
-      .read(
-        trackStateProvider(
-          track: Track(syncId: syncId, status: TrackStatus.completed),
-          itemType: itemType,
-          widgetRef: ref,
-        ).notifier,
-      )
-      .fetchGeneralData(rankingType: rankingType);
-}
-
-Future<List<TrackSearch>?> Function() _fetchUserData(
-  WidgetRef ref,
-  int syncId,
-  ItemType itemType,
-) {
-  return () async => await ref
-      .read(
-        trackStateProvider(
-          track: Track(syncId: syncId, status: TrackStatus.completed),
-          itemType: itemType,
-          widgetRef: ref,
-        ).notifier,
-      )
-      .fetchUserData();
-}
-
-Future<List<TrackSearch>?> Function() _fetchPlanningData(
-  WidgetRef ref,
-  int syncId,
-  ItemType itemType,
-) {
-  return () async => await ref
-      .read(
-        trackStateProvider(
-          track: Track(syncId: syncId, status: TrackStatus.completed),
-          itemType: itemType,
-          widgetRef: ref,
-        ).notifier,
-      )
-      .fetchPlanningData();
-}
-
-Future<List<TrackSearch>?> Function() _fetchWatchlistData(
-  WidgetRef ref,
-  int syncId,
-  ItemType itemType,
-) {
-  return () async => await ref
-      .read(
-        trackStateProvider(
-          track: Track(syncId: syncId, status: TrackStatus.completed),
-          itemType: itemType,
-          widgetRef: ref,
-        ).notifier,
-      )
-      .fetchWatchlistData();
+List<TrackLibrarySection> _sectionsAL(_Account account, ItemType itemType) {
+  final (asks, doing, todo, kind) = itemType == ItemType.anime
+      ? (ItemType.anime, 'watching', 'watch', 'Anime')
+      : (ItemType.manga, 'reading', 'read', 'Manga');
+  return [
+    account.mine('Continue $doing', asks),
+    account.planned('Plan to $todo', asks),
+    account.ranked('Upcoming $kind', asks),
+    account.ranked('Popular $kind', asks, by: 'sort: POPULARITY_DESC'),
+    account.ranked('Trending $kind', asks, by: 'sort: TRENDING_DESC'),
+    account.ranked(
+      'Latest $kind',
+      asks,
+      by: 'sort: [UPDATED_AT_DESC, POPULARITY_DESC], status: RELEASING',
+    ),
+  ];
 }

@@ -1,9 +1,5 @@
-//! A device's identity on the sync network: a key pair and the self-signed
-//! certificate that carries its public half.
-//!
-//! There is no certificate authority between devices. A device is known by
-//! its fingerprint, the SHA-256 of its certificate, which the other side
-//! learns when the two are paired and checks on every connection after.
+//! A key pair and self-signed certificate. There is no authority: devices know each
+//! other by the certificate's SHA-256, learned at pairing.
 
 use anyhow::{anyhow, Context};
 use aws_lc_rs::digest::{digest, SHA256};
@@ -13,7 +9,7 @@ use rustls::pki_types::{CertificateDer, PrivateKeyDer};
 
 /// A device's key pair and certificate, PEM-encoded so the app can keep them
 /// in the platform's secure storage between runs.
-#[derive(Clone, Debug)]
+#[derive(Clone)]
 pub struct Identity {
     /// The private key, PKCS#8.
     pub private_key_pem: String,
@@ -22,19 +18,25 @@ pub struct Identity {
     pub fingerprint: String,
 }
 
+impl std::fmt::Debug for Identity {
+    // Never the private key: a log line or a panic message would keep it.
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Identity")
+            .field("fingerprint", &self.fingerprint)
+            .finish_non_exhaustive()
+    }
+}
+
 impl Identity {
-    /// A new identity on an ECDSA P-256 key, quick to make even on a phone.
-    ///
-    /// The name in the certificate is the same for every device and its
-    /// validity is rcgen's default, which never runs out in practice:
-    /// devices are told apart by fingerprint, never by name or dates.
+    /// ECDSA P-256, quick on a phone. Devices are told apart by fingerprint, never by
+    /// name or dates.
     pub fn generate() -> anyhow::Result<Self> {
         let key = KeyPair::generate_for(&PKCS_ECDSA_P256_SHA256)?;
         let mut params = CertificateParams::default();
         params.distinguished_name = DistinguishedName::new();
         params
             .distinguished_name
-            .push(DnType::CommonName, "Mangayomi device");
+            .push(DnType::CommonName, "Tabiyomi device");
         let certificate = params.self_signed(&key)?;
 
         Ok(Self {
@@ -110,6 +112,16 @@ mod tests {
             identity.fingerprint,
             Identity::generate().unwrap().fingerprint
         );
+    }
+
+    #[test]
+    fn debug_output_leaves_out_the_private_key() {
+        let identity = Identity::generate().unwrap();
+        let shown = format!("{identity:?}");
+
+        assert!(shown.contains(&identity.fingerprint));
+        assert!(!shown.contains("PRIVATE KEY"));
+        assert!(!shown.contains(&identity.private_key_pem));
     }
 
     #[test]

@@ -30,7 +30,7 @@ class ExtensionsLang extends ConsumerWidget {
     final l10n = l10nLocalizations(context)!;
     return Scaffold(
       appBar: AppBar(
-        title: Text(l10n.extensions),
+        title: Text(l10n.language),
         actions: [
           ShioriMenuButton(
             tooltip: MaterialLocalizations.of(context).moreButtonTooltip,
@@ -54,10 +54,11 @@ class ExtensionsLang extends ConsumerWidget {
         builder: (context, snapshot) {
           if (!snapshot.hasData) return const ShioriLoading();
           final List<Source> entries = snapshot.data!;
-          final languages = entries.map((e) => e.lang!).toSet().toList();
+          final languages = {for (final e in entries) e.lang!.toLowerCase()}
+              .toList();
           if (languages.isEmpty) {
             return ShioriEmptyState(
-              icon: Symbols.translate_rounded,
+              mood: ShioriMood.smiling,
               title: l10n.no_result,
               compact: true,
             );

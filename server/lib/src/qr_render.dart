@@ -1,6 +1,4 @@
-// An invite as a QR code: in the terminal for `pair`, as SVG for the admin
-// page. Dark on light whatever the terminal's colours, or many phones would
-// not read it.
+// Dark on light whatever the terminal's colors, or many phones won't read it.
 import 'package:qr/qr.dart';
 
 QrImage _image(String data) => QrImage(

@@ -1,6 +1,6 @@
-// The checks a sync request goes through before the host stores anything
-// from it, field for field those of the sync server's request schema. A
-// row keeps only the fields named here, so a device can store nothing else.
+// Field for field the sync server's request schema. A row keeps only the fields
+// named here, so a device can store nothing else.
+import 'dart:convert';
 
 /// Thrown for a request the host refuses outright, answered with 400.
 class SyncRequestInvalid implements Exception {
@@ -20,6 +20,9 @@ const syncEntities = [
   'tracks',
   'histories',
   'updates',
+  // Hosts from before saved words leave the key out of their response, which
+  // the device reads as not accepted.
+  'words',
 ];
 
 /// Rows of one entity a request may carry, as on the sync server.
@@ -27,23 +30,32 @@ const maxRowsPerEntity = 5000;
 
 const _maxSafeInteger = 9007199254740991;
 const _maxCategoriesPerManga = 200;
+const _maxGenres = 200;
 
-/// Longest link or address. A source may put a lot in a manga's link (JSON
-/// of its own, say), and that link is how it finds the manga again: it can
-/// never be cut, so the limit is far above any address in use. The size of
-/// a whole request is limited apart.
+/// Most the settings a device syncs may take as JSON.
+const _maxSettingsLength = 1048576;
+
+/// Far above any address in use: a link is how a source finds the manga again,
+/// so it can never be cut.
 const _maxLink = 65536;
 
-const _itemTypes = {'MANGA', 'ANIME', 'NOVEL'};
-const _statuses = {
+/// A book reader's exact position in a chapter: a CFI and two numbers.
+const _maxPosition = 4096;
+
+/// A chapter's highlights, notes and bookmarks, as JSON.
+const _maxAnnotations = 262144;
+
+// Each list is in the order of the app's enum of the same values.
+const wireItemTypes = ['MANGA', 'ANIME', 'NOVEL'];
+const wireStatuses = [
   'ONGOING',
   'COMPLETED',
   'CANCELED',
   'UNKNOWN',
   'ON_HIATUS',
   'PUBLISHING_FINISHED',
-};
-const _trackStatuses = {
+];
+const wireTrackStatuses = [
   'READING',
   'COMPLETED',
   'ON_HOLD',
@@ -53,7 +65,7 @@ const _trackStatuses = {
   'WATCHING',
   'PLAN_TO_WATCH',
   'RE_WATCHING',
-};
+];
 
 enum _Kind {
   clientId,
@@ -80,6 +92,10 @@ enum _Fit {
 
   /// Leaves it out. For an optional address, such as a cover.
   drop,
+
+  /// Leaves the field out of the row, which a device reads as unknown rather
+  /// than empty, keeping its own value. For values that merge.
+  omit,
 }
 
 class _Field {
@@ -97,7 +113,8 @@ class _Field {
   final bool required;
   final bool nullable;
 
-  /// Longest text, or most entries in a list.
+  /// Longest text, the longest entry of a list of texts, or most ids in a
+  /// list of ids.
   final int max;
 
   final _Fit fit;
@@ -156,6 +173,9 @@ const _fields = <String, List<_Field>>{
     _Field('source', _Kind.text, max: 200),
     _Field('sourceId', _Kind.integer),
     _Field('link', _Kind.text, max: _maxLink),
+    // A local title's path inside its folder, which each device names itself;
+    // empty where the device has another title at the same path.
+    _Field('localKey', _Kind.text, max: _maxLink, fit: _Fit.omit),
     _itemType,
     _Field('name', _Kind.text, max: 500, fit: _Fit.clip),
     _Field('imageUrl', _Kind.text, max: _maxLink, fit: _Fit.drop),
@@ -171,7 +191,10 @@ const _fields = <String, List<_Field>>{
     _Field('lastRead', _Kind.number),
     _Field('isLocalArchive', _Kind.boolean, nullable: false),
     _Field('customCoverFromTracker', _Kind.text, max: _maxLink, fit: _Fit.drop),
-    _Field('smartUpdateDays', _Kind.integer),
+    // Set by hand, and the source's word: older hosts leave them out.
+    _Field('releasePlan', _Kind.text, max: 500, fit: _Fit.omit),
+    _Field('trackerIds', _Kind.text, max: 500, fit: _Fit.omit),
+    _Field('seasons', _Kind.text, max: 8000, fit: _Fit.omit),
     _Field(
       'categoryClientIds',
       _Kind.clientIds,
@@ -196,6 +219,14 @@ const _fields = <String, List<_Field>>{
     _Field('isRead', _Kind.boolean, nullable: false),
     _Field('isBookmarked', _Kind.boolean, nullable: false),
     _Field('lastPageRead', _Kind.text, max: 50),
+    // Older hosts and servers leave these out, as any field they do not list.
+    _Field('position', _Kind.text, max: _maxPosition, fit: _Fit.omit),
+    _Field('annotations', _Kind.text, max: _maxAnnotations, fit: _Fit.omit),
+    _Field('number', _Kind.number),
+    _Field('isExtra', _Kind.boolean, nullable: false),
+    // A local book's path, `Folder/Title/File.epub`: a device without the
+    // file shows where it is, and another with it tells volumes apart.
+    _Field('archivePath', _Kind.text, max: _maxLink, fit: _Fit.omit),
     _updatedAt,
   ],
   'tracks': [
@@ -212,6 +243,8 @@ const _fields = <String, List<_Field>>{
     _Field('startedReadingDate', _Kind.number),
     _Field('finishedReadingDate', _Kind.number),
     _Field('trackingUrl', _Kind.webUrl, max: _maxLink, fit: _Fit.drop),
+    _Field('unlisted', _Kind.boolean),
+    _Field('season', _Kind.integer),
     _itemType,
     _updatedAt,
   ],
@@ -229,6 +262,44 @@ const _fields = <String, List<_Field>>{
     _mangaClientId,
     _Field('chapterName', _Kind.text, max: 500, fit: _Fit.clip),
     _Field('date', _Kind.number),
+    _updatedAt,
+  ],
+  'words': [
+    _clientId,
+    _Field(
+      'word',
+      _Kind.text,
+      required: true,
+      nullable: false,
+      max: 500,
+      fit: _Fit.clip,
+    ),
+    _Field('base', _Kind.text, max: 500, fit: _Fit.clip),
+    _Field('lang', _Kind.text, max: 35, fit: _Fit.clip),
+    _Field('reading', _Kind.text, max: 500, fit: _Fit.clip),
+    _Field('meaning', _Kind.text, max: 4000, fit: _Fit.clip),
+    _Field('dictionary', _Kind.text, max: 50, fit: _Fit.drop),
+    _Field('note', _Kind.text, max: 4000, fit: _Fit.clip),
+    _Field('sentence', _Kind.text, max: 2000, fit: _Fit.clip),
+    _Field('bookTitle', _Kind.text, max: 500, fit: _Fit.clip),
+    // Where Go to place opens: dropped rather than truncated.
+    _Field('source', _Kind.text, max: 200, fit: _Fit.drop),
+    _Field('link', _Kind.text, max: _maxLink, fit: _Fit.drop),
+    _Field('chapterUrl', _Kind.text, max: _maxLink, fit: _Fit.drop),
+    _Field('archivePath', _Kind.text, max: _maxLink, fit: _Fit.drop),
+    _Field('cfi', _Kind.text, max: _maxPosition, fit: _Fit.drop),
+    _Field('createdAt', _Kind.number),
+    // Reviewing in the app, and the card Anki last got.
+    _Field('due', _Kind.number),
+    _Field('stability', _Kind.number),
+    _Field('difficulty', _Kind.number),
+    _Field('reviewedAt', _Kind.number),
+    _Field('firstReviewedAt', _Kind.number),
+    _Field('reviews', _Kind.integer),
+    _Field('lapses', _Kind.integer),
+    _Field('scheduledAt', _Kind.number),
+    _Field('ankiSent', _Kind.text, max: 64, fit: _Fit.drop),
+    _Field('ankiNote', _Kind.integer),
     _updatedAt,
   ],
 };
@@ -318,13 +389,15 @@ ValidSyncRequest validateSyncRequest(Object? raw) {
   final rawSettings = json['settings'];
   if (rawSettings != null) {
     final data = rawSettings is Map ? _object(rawSettings['data']) : null;
-    if (data == null || rawSettings['updatedAt'] is! num) {
+    final updatedAt = rawSettings is Map ? rawSettings['updatedAt'] : null;
+    if (data == null ||
+        updatedAt is! num ||
+        !updatedAt.isFinite ||
+        updatedAt.abs() > _maxSafeInteger ||
+        jsonEncode(data).length > _maxSettingsLength) {
       throw SyncRequestInvalid('settings');
     }
-    settings = {
-      'data': data,
-      'updatedAt': (rawSettings['updatedAt'] as num).toInt(),
-    };
+    settings = {'data': data, 'updatedAt': updatedAt.toInt()};
   }
 
   return ValidSyncRequest(
@@ -379,8 +452,9 @@ Object _value(Object value, _Field field, String at) {
       if (value is int && value.abs() <= _maxSafeInteger) return value;
     case _Kind.number:
       if (value is num && value.isFinite) {
+        if (field.name != 'updatedAt') return value;
         // Milliseconds, never fractions of them.
-        return field.name == 'updatedAt' ? value.toInt() : value;
+        if (value.abs() <= _maxSafeInteger) return value.toInt();
       }
     case _Kind.boolean:
       if (value is bool) return value;
@@ -389,13 +463,15 @@ Object _value(Object value, _Field field, String at) {
     case _Kind.webUrl:
       if (value is String && fits(value)) return value;
     case _Kind.itemType:
-      if (_itemTypes.contains(value)) return value;
+      if (wireItemTypes.contains(value)) return value;
     case _Kind.status:
-      if (_statuses.contains(value)) return value;
+      if (wireStatuses.contains(value)) return value;
     case _Kind.trackStatus:
-      if (_trackStatuses.contains(value)) return value;
+      if (wireTrackStatuses.contains(value)) return value;
     case _Kind.texts:
-      if (value is List && value.every((e) => e is String && fits(e))) {
+      if (value is List &&
+          value.length <= _maxGenres &&
+          value.every((e) => e is String && fits(e))) {
         return List<String>.from(value);
       }
     case _Kind.clientIds:
@@ -406,13 +482,8 @@ Object _value(Object value, _Field field, String at) {
   throw SyncRequestInvalid(at);
 }
 
-/// [row] of [entity] made to pass [validateSyncRequest], for a device to
-/// send: text that is only shown is shortened, an optional address over its
-/// limit left out. A value that cannot change without changing what it
-/// means, a manga's link say, cannot be made to fit: then `row` is null and
-/// `tooLong` names its field.
-///
-/// Only lengths are fitted: the rest of a row is the device's to get right.
+/// Shown text is shortened, an optional address left out. What can't change (a
+/// link) leaves `row` null and names the field in `tooLong`.
 ({Map<String, dynamic>? row, String? tooLong}) fitSyncRow(
   String entity,
   Map<String, dynamic> row,
@@ -433,11 +504,15 @@ Object _value(Object value, _Field field, String at) {
             edit()[field.name] = _clip(text, field.max);
           case _Fit.drop:
             edit()[field.name] = null;
+          case _Fit.omit:
+            edit().remove(field.name);
         }
       case (_Kind.texts, final List texts)
-          when texts.any((e) => e is String && e.length > field.max):
+          when texts.length > _maxGenres ||
+              texts.any((e) => e is String && e.length > field.max):
         edit()[field.name] = [
-          for (final e in texts) e is String ? _clip(e, field.max) : e,
+          for (final e in texts.take(_maxGenres))
+            e is String ? _clip(e, field.max) : e,
         ];
       case (_Kind.clientIds, final List ids) when ids.length > field.max:
         edit()[field.name] = ids.sublist(0, field.max);

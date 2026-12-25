@@ -19,6 +19,13 @@ class Download {
 
   bool? isStartDownload;
 
+  /// Whether the files have the chapter's id after its name, because a namesake
+  /// had the plain name. Null on older records, whose files are all plain.
+  bool? namedById;
+
+  /// Why the last attempt failed, in one line, shown in the queue.
+  String? error;
+
   final chapter = IsarLink<Chapter>();
 
   Download({
@@ -34,6 +41,7 @@ class Download {
     id = json['id'];
     isDownload = json['isDownload'];
     isStartDownload = json['isStartDownload'];
+    namedById = json['namedById'];
     succeeded = json['succeeded'];
     total = json['total'];
   }
@@ -43,6 +51,7 @@ class Download {
     'id': id,
     'isDownload': isDownload,
     'isStartDownload': isStartDownload,
+    'namedById': namedById,
     'succeeded': succeeded,
     'total': total,
   };

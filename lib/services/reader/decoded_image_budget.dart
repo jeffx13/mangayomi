@@ -3,22 +3,11 @@ import 'dart:collection';
 import 'package:flutter/foundation.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 
-/// Bounds the memory held by decoded page images (`UChapDataPreload.decodedImage`).
-///
-/// Those images used to be kept for every page that had ever been shown, until
-/// the whole chapter was evicted. On a chapter with many small pages that grows
-/// without limit, and decoded pixels (4 bytes each, RGBA) are exactly the kind
-/// of memory a low-RAM iPhone gets killed for.
-///
-/// This keeps the most recently used decoded images up to a byte budget and
-/// releases the least recently used ones beyond it. Releasing only drops the
-/// decoded pixels: the file stays in the on-disk cache, so scrolling back
-/// re-decodes from disk and never re-downloads. A page that is on screen holds
-/// its own clone of the image, so releasing the shared copy never blanks it.
+/// Releases the least recently used decoded pages beyond a byte budget, or a
+/// phone short of memory is killed; their files stay on disk.
 class DecodedImageBudget {
   DecodedImageBudget({required this.maxBytes});
 
-  /// Shared instance used by the reader.
   static final DecodedImageBudget instance = DecodedImageBudget(
     maxBytes: isMobile ? mobileBudgetBytes : desktopBudgetBytes,
   );
@@ -46,7 +35,6 @@ class DecodedImageBudget {
     _trim(keep: owner);
   }
 
-  /// Marks [owner] as most recently used without changing its size.
   void touch(Object owner) {
     final entry = _entries.remove(owner);
     if (entry != null) _entries[owner] = entry;
@@ -58,7 +46,6 @@ class DecodedImageBudget {
     if (entry != null) _totalBytes -= entry.bytes;
   }
 
-  /// Releases all held decoded images and resets the budget to 0 bytes.
   void clear() {
     final entries = _entries.values.toList();
     _entries.clear();

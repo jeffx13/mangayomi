@@ -5,9 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mangayomi/modules/library/tv_home/tv_home_layout.dart';
 
-/// Shown when the anime library is empty — carries a *focusable* action so the
-/// content always has a focus target (otherwise the empty home traps the d-pad
-/// with nothing to move Left from to reach the rail).
+/// Its action can be focused, or the remote has nowhere to move from.
 class TvEmptyHome extends StatefulWidget {
   const TvEmptyHome({super.key});
 
@@ -82,7 +80,9 @@ class _EmptyHomeState extends State<TvEmptyHome> {
                     Text(
                       context.l10n.browse_anime,
                       style: TextStyle(
-                        color: _focused ? ShioriColors.onFill(accent) : accent,
+                        color: _focused
+                            ? ShioriColors.onFill(accent)
+                            : context.shiori.color.fg,
                         fontWeight: FontWeight.w600,
                       ),
                     ),

@@ -1,16 +1,18 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mangayomi/eval/model/m_bridge.dart';
+import 'package:go_router/go_router.dart';
+import 'package:mangayomi/services/reader/chapter_name.dart';
+import 'package:mangayomi/utils/toast.dart';
 import 'package:mangayomi/models/manga.dart';
-import 'package:mangayomi/modules/mass_migration/mass_migration_preview_screen.dart';
-import 'package:mangayomi/modules/mass_migration/models/mass_migration_models.dart';
 import 'package:mangayomi/modules/more/data_and_storage/providers/delete_source.dart';
 import 'package:mangayomi/modules/more/data_and_storage/providers/pre_import_backup.dart';
 import 'package:mangayomi/modules/more/widgets/dialog_actions.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
-import 'package:mangayomi/router/router.dart';
+import 'package:mangayomi/repositories/source_repository.dart';
+import 'package:mangayomi/services/sourceless_titles.dart';
+import 'package:mangayomi/utils/error_toast.dart';
 
 String _itemTypeLabel(BuildContext context, ItemType itemType) {
   final l10n = context.l10n;
@@ -37,17 +39,38 @@ class DeleteSourceTile extends ConsumerWidget {
   }
 }
 
-class MissingSourceCheckTile extends ConsumerWidget {
-  const MissingSourceCheckTile({super.key});
+class SourcelessTitlesTile extends StatefulWidget {
+  const SourcelessTitlesTile({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  State<SourcelessTitlesTile> createState() => _SourcelessTitlesTileState();
+}
+
+class _SourcelessTitlesTileState extends State<SourcelessTitlesTile> {
+  final installed = sourceRepository.watchInstalled();
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return ShioriSettingRow(
-      icon: Symbols.extension_off_rounded,
-      title: l10n.missing_source_check_title,
-      subtitle: l10n.missing_source_check_subtitle,
-      onTap: () => _checkMissingSources(context),
+    return StreamBuilder(
+      stream: installed,
+      builder: (context, _) {
+        final count = sourcelessGroups().fold(
+          0,
+          (sum, group) => sum + group.titles.length,
+        );
+        return ShioriSettingRow(
+          icon: Symbols.extension_off_rounded,
+          title: l10n.sourceless_title,
+          value: count == 0
+              ? l10n.sourceless_none
+              : l10n.sourceless_count(count),
+          onTap: () async {
+            await context.push('/sourcelessTitles');
+            if (mounted) setState(() {});
+          },
+        );
+      },
     );
   }
 }
@@ -65,71 +88,6 @@ class MergeDuplicateMangaTile extends ConsumerWidget {
       onTap: () => _mergeDuplicateManga(context, ref),
     );
   }
-}
-
-Future<void> _checkMissingSources(BuildContext context) async {
-  final l10n = context.l10n;
-  final groups = librarySourceGroupsMissingSource();
-  if (groups.isEmpty) {
-    botToast(l10n.missing_source_check_none_found);
-    return;
-  }
-
-  // Each broken source opens a migration for exactly its series.
-  await showShioriSheet<void>(
-    context,
-    title: l10n.missing_source_check_result_title(groups.length),
-    builder: (sheetContext) => ListView(
-      shrinkWrap: true,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            ShioriSpace.s16,
-            0,
-            ShioriSpace.s16,
-            ShioriSpace.s8,
-          ),
-          child: Text(
-            l10n.missing_source_check_result_message,
-            style: context.shiori.caption,
-          ),
-        ),
-        for (final g in groups)
-          ShioriSettingRow(
-            icon: Symbols.warning_rounded,
-            title: _groupName(g),
-            subtitle:
-                "${_itemTypeLabel(sheetContext, g.itemType)} · ${g.mangaCount}",
-            trailing: const Icon(Symbols.chevron_forward_rounded),
-            onTap: () {
-              // Straight to picking a destination for this exact group -
-              // unlike the normal mass-migration entry points, we already
-              // know which source is broken, so there's no reason to ask
-              // again.
-              final migrationGroups = buildMassMigrationSourceGroups(
-                itemType: g.itemType,
-              );
-              MassMigrationSourceGroup? migrationGroup;
-              for (final mg in migrationGroups) {
-                if (mg.sourceName.trim() == g.sourceName.trim() &&
-                    mg.lang == g.lang) {
-                  migrationGroup = mg;
-                  break;
-                }
-              }
-              Navigator.pop(sheetContext);
-              if (migrationGroup == null || !context.mounted) return;
-              Navigator.push(
-                context,
-                createRoute(
-                  page: MassMigrationPreviewScreen(sourceGroup: migrationGroup),
-                ),
-              );
-            },
-          ),
-      ],
-    ),
-  );
 }
 
 String _groupName(LibrarySourceGroup g) =>
@@ -176,7 +134,9 @@ Future<void> _deleteSource(BuildContext context, WidgetRef ref) async {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  l10n.delete_source_confirm_message(
+                  (group.itemType == ItemType.anime
+                      ? l10n.delete_source_confirm_message_episodes
+                      : l10n.delete_source_confirm_message)(
                     counts.mangaCount,
                     counts.chapterCount,
                     counts.historyCount,
@@ -229,16 +189,8 @@ Future<void> _deleteSource(BuildContext context, WidgetRef ref) async {
   if (confirmed != true || !context.mounted) return;
 
   try {
-    final safetyBackupPath = await createLibrarySafetyBackup();
-    await writeLastLibrarySnapshot(
-      LibrarySafetySnapshot(
-        backupPath: safetyBackupPath,
-        createdAt: DateTime.now().millisecondsSinceEpoch,
-        description: l10n.delete_source_result_message(
-          counts.mangaCount,
-          group.sourceName,
-        ),
-      ),
+    await takeLibrarySafetyCopy(
+      l10n.delete_source_result_message(counts.mangaCount, group.sourceName),
     );
     await deleteSourceLibrary(
       mangaList,
@@ -252,8 +204,13 @@ Future<void> _deleteSource(BuildContext context, WidgetRef ref) async {
     botToast(
       l10n.delete_source_result_message(counts.mangaCount, group.sourceName),
     );
-  } catch (e) {
-    botToast("Error deleting source: $e");
+  } catch (e, s) {
+    toastError(
+      e,
+      stack: s,
+      source: 'delete_source',
+      message: l10n.delete_source_failed(errorToastMessage(e, maxLength: 120)),
+    );
   }
 }
 
@@ -314,7 +271,9 @@ Future<void> _mergeDuplicateManga(BuildContext context, WidgetRef ref) async {
         ShioriChoice(
           m,
           m.name ?? '',
-          subtitle: l10n.merge_manga_chapters_subtitle(
+          subtitle: countOfChapters(
+            l10n,
+            picked.group.itemType,
             chapterCounts[m.id!] ?? 0,
           ),
         ),
@@ -331,7 +290,9 @@ Future<void> _mergeDuplicateManga(BuildContext context, WidgetRef ref) async {
       return ShioriDialog(
         title: l10n.merge_preview_title,
         content: Text(
-          l10n.merge_manga_preview_message(
+          (picked.group.itemType == ItemType.anime
+              ? l10n.merge_manga_preview_message_episodes
+              : l10n.merge_manga_preview_message)(
             preview.totalChapters,
             preview.duplicateChapters,
             preview.keptChapters,
@@ -348,16 +309,8 @@ Future<void> _mergeDuplicateManga(BuildContext context, WidgetRef ref) async {
   if (confirmed != true || !context.mounted) return;
 
   try {
-    final safetyBackupPath = await createLibrarySafetyBackup();
-    await writeLastLibrarySnapshot(
-      LibrarySafetySnapshot(
-        backupPath: safetyBackupPath,
-        createdAt: DateTime.now().millisecondsSinceEpoch,
-        description: l10n.merge_manga_result_message(
-          others.length,
-          primary.name ?? '',
-        ),
-      ),
+    await takeLibrarySafetyCopy(
+      l10n.merge_manga_result_message(others.length, primary.name ?? ''),
     );
     await mergeMangaGroup(primary, others);
     if (!context.mounted) return;
@@ -365,7 +318,12 @@ Future<void> _mergeDuplicateManga(BuildContext context, WidgetRef ref) async {
     botToast(
       l10n.merge_manga_result_message(others.length, primary.name ?? ''),
     );
-  } catch (e) {
-    botToast("Error merging manga: $e");
+  } catch (e, s) {
+    toastError(
+      e,
+      stack: s,
+      source: 'merge_manga',
+      message: l10n.merge_manga_failed(errorToastMessage(e, maxLength: 120)),
+    );
   }
 }

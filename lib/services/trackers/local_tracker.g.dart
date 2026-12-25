@@ -8,29 +8,14 @@ part of 'local_tracker.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// A tracker kept on this device only (#52): status, progress, score and
-/// dates for a series, with no account and nothing sent anywhere.
-///
-/// It is turned on in the tracking settings, where the other trackers are
-/// signed into, and then sits beside them in every series' tracking sheet.
-/// Its entries point at the series itself rather than at a site's page.
+/// A tracker on this device only, with no account and nothing sent.
 
 @ProviderFor(LocalTracker)
 final localTrackerProvider = LocalTrackerFamily._();
 
-/// A tracker kept on this device only (#52): status, progress, score and
-/// dates for a series, with no account and nothing sent anywhere.
-///
-/// It is turned on in the tracking settings, where the other trackers are
-/// signed into, and then sits beside them in every series' tracking sheet.
-/// Its entries point at the series itself rather than at a site's page.
+/// A tracker on this device only, with no account and nothing sent.
 final class LocalTrackerProvider extends $NotifierProvider<LocalTracker, void> {
-  /// A tracker kept on this device only (#52): status, progress, score and
-  /// dates for a series, with no account and nothing sent anywhere.
-  ///
-  /// It is turned on in the tracking settings, where the other trackers are
-  /// signed into, and then sits beside them in every series' tracking sheet.
-  /// Its entries point at the series itself rather than at a site's page.
+  /// A tracker on this device only, with no account and nothing sent.
   LocalTrackerProvider._({
     required LocalTrackerFamily super.from,
     required ({int syncId, ItemType? itemType, dynamic widgetRef})
@@ -76,14 +61,9 @@ final class LocalTrackerProvider extends $NotifierProvider<LocalTracker, void> {
   }
 }
 
-String _$localTrackerHash() => r'f5979c4dd36c4e8595d016ecdc4fd2d53ad03ce4';
+String _$localTrackerHash() => r'547284c99ce53b63ec4cd4b21f9255a045ab3cf5';
 
-/// A tracker kept on this device only (#52): status, progress, score and
-/// dates for a series, with no account and nothing sent anywhere.
-///
-/// It is turned on in the tracking settings, where the other trackers are
-/// signed into, and then sits beside them in every series' tracking sheet.
-/// Its entries point at the series itself rather than at a site's page.
+/// A tracker on this device only, with no account and nothing sent.
 
 final class LocalTrackerFamily extends $Family
     with
@@ -103,12 +83,7 @@ final class LocalTrackerFamily extends $Family
         isAutoDispose: true,
       );
 
-  /// A tracker kept on this device only (#52): status, progress, score and
-  /// dates for a series, with no account and nothing sent anywhere.
-  ///
-  /// It is turned on in the tracking settings, where the other trackers are
-  /// signed into, and then sits beside them in every series' tracking sheet.
-  /// Its entries point at the series itself rather than at a site's page.
+  /// A tracker on this device only, with no account and nothing sent.
 
   LocalTrackerProvider call({
     required int syncId,
@@ -123,12 +98,7 @@ final class LocalTrackerFamily extends $Family
   String toString() => r'localTrackerProvider';
 }
 
-/// A tracker kept on this device only (#52): status, progress, score and
-/// dates for a series, with no account and nothing sent anywhere.
-///
-/// It is turned on in the tracking settings, where the other trackers are
-/// signed into, and then sits beside them in every series' tracking sheet.
-/// Its entries point at the series itself rather than at a site's page.
+/// A tracker on this device only, with no account and nothing sent.
 
 abstract class _$LocalTracker extends $Notifier<void> {
   late final _$args =

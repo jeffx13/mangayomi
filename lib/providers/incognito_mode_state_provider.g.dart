@@ -42,7 +42,7 @@ final class IncognitoModeStateProvider
 }
 
 String _$incognitoModeStateHash() =>
-    r'f02043fd84fb4e785d9f738b1c66b42e76436298';
+    r'f26071a8dea8bc536cf24b9254f0a7df0fd98eb6';
 
 abstract class _$IncognitoModeState extends $Notifier<bool> {
   bool build();

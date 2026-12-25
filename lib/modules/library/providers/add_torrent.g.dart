@@ -66,7 +66,7 @@ final class AddTorrentFromUrlOrFromFileProvider
 }
 
 String _$addTorrentFromUrlOrFromFileHash() =>
-    r'b9f26cf836835a2f9cb5523df5784116105beff9';
+    r'21449b18197fb6f5544017c2c20e87f385a6589d';
 
 final class AddTorrentFromUrlOrFromFileFamily extends $Family
     with

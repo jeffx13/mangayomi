@@ -1,10 +1,6 @@
 import 'package:mangayomi/repositories/settings_repository.dart';
 
-/// Accessor for the external Cloudflare-bypass proxy URL (FlareSolverr /
-/// Byparr), e.g. `http://localhost:8191/v1`.
-///
-/// Stored on the Settings collection (`cfProxyUrl`), alongside the rest of the
-/// app's preferences.
+/// The bypass proxy's URL (FlareSolverr, Byparr), e.g. `http://localhost:8191/v1`.
 class CfProxyStore {
   /// The saved proxy URL, or an empty string if none.
   static String get url => settingsRepository.current.cfProxyUrl ?? '';

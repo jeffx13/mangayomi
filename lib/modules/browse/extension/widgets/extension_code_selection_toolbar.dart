@@ -1,11 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:re_editor/re_editor.dart';
 
-/// Builds the mobile selection menu required by [CodeEditor].
-///
-/// Re-Editor owns the selection gestures, but intentionally leaves the menu UI
-/// to its host app. Without a controller, selected code has no Cut, Copy, Paste,
-/// or Select All actions on iOS and Android.
+/// Re-Editor leaves the selection menu to the app: without one, iOS and Android
+/// offer no Cut, Copy, Paste or Select all.
 SelectionToolbarController createExtensionCodeSelectionToolbar() {
   return MobileSelectionToolbarController(
     builder:

@@ -13,10 +13,12 @@ class MChapterBridge {
           dateUpload: namedArgs.get<String?>('dateUpload'),
           scanlator: namedArgs.get<String?>('scanlator'),
           isFiller: namedArgs.get<bool?>('isFiller'),
-          thumbnailUrl: namedArgs.get<String?>('scanlator'),
-          description: namedArgs.get<String?>('scanlator'),
-          downloadSize: namedArgs.get<String?>('scanlator'),
-          duration: namedArgs.get<String?>('scanlator'),
+          thumbnailUrl: namedArgs.get<String?>('thumbnailUrl'),
+          description: namedArgs.get<String?>('description'),
+          downloadSize: namedArgs.get<String?>('downloadSize'),
+          duration: namedArgs.get<String?>('duration'),
+          number: namedArgs.get<num?>('number')?.toDouble(),
+          extra: namedArgs.get<bool?>('extra') ?? false,
         );
       },
     },
@@ -30,6 +32,8 @@ class MChapterBridge {
       'description': (visitor, target) => (target as MChapter).description,
       'downloadSize': (visitor, target) => (target as MChapter).downloadSize,
       'duration': (visitor, target) => (target as MChapter).duration,
+      'number': (visitor, target) => (target as MChapter).number,
+      'extra': (visitor, target) => (target as MChapter).extra,
     },
     setters: {
       'name': (visitor, target, value) =>
@@ -50,6 +54,10 @@ class MChapterBridge {
           (target as MChapter).downloadSize = value as String?,
       'duration': (visitor, target, value) =>
           (target as MChapter).duration = value as String?,
+      'number': (visitor, target, value) =>
+          (target as MChapter).number = (value as num?)?.toDouble(),
+      'extra': (visitor, target, value) =>
+          (target as MChapter).extra = value as bool?,
     },
   );
   void registerBridgedClasses(D4rt interpreter) {

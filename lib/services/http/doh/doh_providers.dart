@@ -9,8 +9,8 @@ class DoHProvider {
   /// DoH endpoint URL
   final String url;
 
-  /// Bootstrap DNS hosts (IPs) to avoid circular resolution
-  /// Mix of IPv4 and IPv6 for fallback
+  /// Addresses the provider's hostname is reached at, so it never has to be
+  /// resolved by the (possibly poisoned) network's DNS. Empty: use system DNS.
   final List<String> bootstrapIPs;
 
   /// Description for UI
@@ -19,6 +19,9 @@ class DoHProvider {
   /// Region/category info
   final String region;
 
+  /// The provider refuses HTTP/1.1, so it is asked through the native client.
+  final bool http2Only;
+
   const DoHProvider({
     required this.id,
     required this.name,
@@ -26,6 +29,7 @@ class DoHProvider {
     required this.bootstrapIPs,
     required this.description,
     required this.region,
+    this.http2Only = false,
   });
 
   @override
@@ -34,20 +38,16 @@ class DoHProvider {
 
 /// All available DoH providers
 final class DoHProviders {
-  /// Sentinel id for a user-supplied custom DoH endpoint. Kept well clear of
-  /// the preset ids so it survives in the existing `doHProviderId` setting
-  /// without needing a new schema field. The URL itself lives in
-  /// `DohCustomStore`; build the provider with [custom].
+  /// The custom endpoint's id in `doHProviderId`, clear of the presets'.
   static const int customId = 999;
 
-  /// Builds a [DoHProvider] from a user-supplied [url]. Bootstrap IPs are only
-  /// required to be non-empty by the resolver (it connects via the endpoint
-  /// hostname using the platform resolver), so sane public defaults are fine.
+  /// Builds a [DoHProvider] from a user-supplied [url]. It has no bootstrap
+  /// addresses, so its hostname is resolved by the system resolver.
   static DoHProvider custom(String url) => DoHProvider(
     id: customId,
     name: 'Custom',
     url: url,
-    bootstrapIPs: const ['1.1.1.1', '8.8.8.8'],
+    bootstrapIPs: const [],
     description: 'Custom DoH endpoint',
     region: 'Custom',
   );
@@ -110,6 +110,7 @@ final class DoHProviders {
     bootstrapIPs: ['9.9.9.9', '149.112.112.112', '2620:fe::fe', '2620:fe::9'],
     description: 'Privacy-focused with security',
     region: 'Global',
+    http2Only: true,
   );
 
   /// AliDNS - Optimized for Asia
@@ -173,6 +174,7 @@ final class DoHProviders {
     bootstrapIPs: ['194.242.2.2', '2a07:e340::2'],
     description: 'Privacy-focused VPN provider',
     region: 'Global',
+    http2Only: true,
   );
 
   /// ControlD DNS - Unfiltered free option
