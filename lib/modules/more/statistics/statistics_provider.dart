@@ -14,6 +14,9 @@ class StatisticsData {
   final int downloadedItems;
   final int totalReadingTimeSeconds;
 
+  /// What of that time went into titles in the library.
+  final int libraryReadingTimeSeconds;
+
   const StatisticsData({
     required this.totalItems,
     required this.totalChapters,
@@ -21,6 +24,7 @@ class StatisticsData {
     required this.completedItems,
     required this.downloadedItems,
     required this.totalReadingTimeSeconds,
+    required this.libraryReadingTimeSeconds,
   });
 }
 
@@ -29,10 +33,7 @@ Future<StatisticsData> getStatistics(
   Ref ref, {
   required ItemType itemType,
 }) async {
-  // Aggregate inside Isar instead of materialising every favourite manga
-  // and every one of their chapters in Dart. Loading all chapters of a
-  // 75+ manga library exhausts heap on Android and reliably crashes the
-  // statistics screen — see issue #543.
+  // Counted in Isar: loading every chapter ran Android out of memory.
 
   final totalItems = await mangaRepository.countFavoritesByItemType(itemType);
 
@@ -47,31 +48,25 @@ Future<StatisticsData> getStatistics(
   final downloadedCount = await downloadRepository
       .countDownloadedByFavoriteItemType(itemType);
 
-  // Completed items: a favourite manga whose source-reported status is
-  // Completed AND every chapter is read AND there is at least one chapter.
-  // Pull only the IDs of completed favourites, then run two cheap count()
-  // queries per item — never materialise the chapter rows.
+  // Completed by its source, with chapters and none unread.
   final completedFavouriteIds = await mangaRepository.getCompletedFavoriteIds(
     itemType,
   );
 
-  int completedItems = 0;
-  for (final id in completedFavouriteIds) {
-    final total = await chapterRepository.countByMangaIdAsync(id);
-    if (total == 0) continue;
-    final unread = await chapterRepository.countUnreadByMangaId(id);
-    if (unread == 0) completedItems++;
-  }
+  final finished = await Future.wait([
+    for (final id in completedFavouriteIds)
+      () async {
+        final total = await chapterRepository.countByMangaIdAsync(id);
+        if (total == 0) return false;
+        return await chapterRepository.countUnreadByMangaId(id) == 0;
+      }(),
+  ]);
+  final completedItems = finished.where((done) => done).length;
 
-  // Sum reading time without loading full History rows. Project just the
-  // int field — Isar returns a List<int?> of plain ints, far cheaper than
-  // hydrating every history record.
-  final readingTimes = await historyRepository.getReadingTimesByItemType(
+  final totalReadingTimeSeconds = await readingSeconds(itemType);
+  final libraryReadingTimeSeconds = await readingSeconds(
     itemType,
-  );
-  final totalReadingTimeSeconds = readingTimes.fold<int>(
-    0,
-    (sum, v) => sum + (v ?? 0),
+    inLibrary: true,
   );
 
   return StatisticsData(
@@ -81,5 +76,15 @@ Future<StatisticsData> getStatistics(
     completedItems: completedItems,
     downloadedItems: downloadedCount,
     totalReadingTimeSeconds: totalReadingTimeSeconds,
+    libraryReadingTimeSeconds: libraryReadingTimeSeconds,
   );
+}
+
+/// The time spent on [itemType], summed from that one column of the history.
+Future<int> readingSeconds(ItemType itemType, {bool inLibrary = false}) async {
+  final times = await historyRepository.getReadingTimesByItemType(
+    itemType,
+    inLibrary: inLibrary,
+  );
+  return times.fold<int>(0, (sum, v) => sum + (v ?? 0));
 }

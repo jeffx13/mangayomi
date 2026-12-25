@@ -9,58 +9,6 @@ part of 'general_state_provider.dart';
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
 
-@ProviderFor(CustomDnsState)
-final customDnsStateProvider = CustomDnsStateProvider._();
-
-final class CustomDnsStateProvider
-    extends $NotifierProvider<CustomDnsState, String> {
-  CustomDnsStateProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: null,
-        name: r'customDnsStateProvider',
-        isAutoDispose: true,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
-
-  @override
-  String debugGetCreateSourceHash() => _$customDnsStateHash();
-
-  @$internal
-  @override
-  CustomDnsState create() => CustomDnsState();
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(String value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<String>(value),
-    );
-  }
-}
-
-String _$customDnsStateHash() => r'0a6832804e4454c5a4cac26853b792f8b3a285cd';
-
-abstract class _$CustomDnsState extends $Notifier<String> {
-  String build();
-  @$mustCallSuper
-  @override
-  WhenComplete runBuild() {
-    final ref = this.ref as $Ref<String, String>;
-    final element =
-        ref.element
-            as $ClassProviderElement<
-              AnyNotifier<String, String>,
-              String,
-              Object?,
-              Object?
-            >;
-    return element.handleCreate(ref, build);
-  }
-}
-
 @ProviderFor(EnableDiscordRpcState)
 final enableDiscordRpcStateProvider = EnableDiscordRpcStateProvider._();
 
@@ -94,7 +42,7 @@ final class EnableDiscordRpcStateProvider
 }
 
 String _$enableDiscordRpcStateHash() =>
-    r'5418804aafecd671892b6d224b568626dd332e6c';
+    r'376a3d81c847718de5f2dd22a1b255f6560f14b1';
 
 abstract class _$EnableDiscordRpcState extends $Notifier<bool> {
   bool build();
@@ -148,7 +96,7 @@ final class HideDiscordRpcInIncognitoStateProvider
 }
 
 String _$hideDiscordRpcInIncognitoStateHash() =>
-    r'e833bc327a904c4be075fa8bd56fe6857e2931db';
+    r'38b0dd87bb45e31efda31e9ae204edda7f1ce87e';
 
 abstract class _$HideDiscordRpcInIncognitoState extends $Notifier<bool> {
   bool build();
@@ -204,7 +152,7 @@ final class RpcShowReadingWatchingProgressStateProvider
 }
 
 String _$rpcShowReadingWatchingProgressStateHash() =>
-    r'600417beabe737c161b07f84c2f612128c21ad78';
+    r'3e5b16ec6237355ad8cf405b4a1941fb8789b323';
 
 abstract class _$RpcShowReadingWatchingProgressState extends $Notifier<bool> {
   bool build();
@@ -256,7 +204,7 @@ final class RpcShowTitleStateProvider
   }
 }
 
-String _$rpcShowTitleStateHash() => r'e454bb66349c13c9e88bc255b77756851536ab3d';
+String _$rpcShowTitleStateHash() => r'80e61293272efa21409f65e6813ec0ec46646fde';
 
 abstract class _$RpcShowTitleState extends $Notifier<bool> {
   bool build();
@@ -309,7 +257,7 @@ final class RpcShowCoverImageStateProvider
 }
 
 String _$rpcShowCoverImageStateHash() =>
-    r'f172f665d9a956ddadc0efbbf80bc48c12d725e2';
+    r'c00597d7f9c4ef1c920d5be434db13a00e68108f';
 
 abstract class _$RpcShowCoverImageState extends $Notifier<bool> {
   bool build();
@@ -361,7 +309,7 @@ final class UserAgentStateProvider
   }
 }
 
-String _$userAgentStateHash() => r'8b42300ab5d2ea0350db6f3777ec9658fbe94128';
+String _$userAgentStateHash() => r'a09314de489bf9e09a2234e32d8e03a8f4618b05';
 
 abstract class _$UserAgentState extends $Notifier<String> {
   String build();
@@ -415,7 +363,7 @@ final class AutoLibraryUpdateIntervalStateProvider
 }
 
 String _$autoLibraryUpdateIntervalStateHash() =>
-    r'ef59570f9a759cf9eac7a20ea7aa153f435cbfec';
+    r'b4b0b1518ba06ddaed7d3c61508e0d344ff62604';
 
 abstract class _$AutoLibraryUpdateIntervalState extends $Notifier<int> {
   int build();
@@ -469,7 +417,7 @@ final class AutoLibraryUpdateWifiOnlyStateProvider
 }
 
 String _$autoLibraryUpdateWifiOnlyStateHash() =>
-    r'c76e781b056bac7f9413daa61c0be777727c10af';
+    r'3c13bf62a2d83da030696e89a11da104373f271d';
 
 abstract class _$AutoLibraryUpdateWifiOnlyState extends $Notifier<bool> {
   bool build();
@@ -489,29 +437,29 @@ abstract class _$AutoLibraryUpdateWifiOnlyState extends $Notifier<bool> {
   }
 }
 
-@ProviderFor(LibraryUpdateSkipCompletedState)
-final libraryUpdateSkipCompletedStateProvider =
-    LibraryUpdateSkipCompletedStateProvider._();
+@ProviderFor(LibraryUpdateSkipEndedState)
+final libraryUpdateSkipEndedStateProvider =
+    LibraryUpdateSkipEndedStateProvider._();
 
-final class LibraryUpdateSkipCompletedStateProvider
-    extends $NotifierProvider<LibraryUpdateSkipCompletedState, bool> {
-  LibraryUpdateSkipCompletedStateProvider._()
+final class LibraryUpdateSkipEndedStateProvider
+    extends $NotifierProvider<LibraryUpdateSkipEndedState, bool> {
+  LibraryUpdateSkipEndedStateProvider._()
     : super(
         from: null,
         argument: null,
         retry: null,
-        name: r'libraryUpdateSkipCompletedStateProvider',
+        name: r'libraryUpdateSkipEndedStateProvider',
         isAutoDispose: true,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
 
   @override
-  String debugGetCreateSourceHash() => _$libraryUpdateSkipCompletedStateHash();
+  String debugGetCreateSourceHash() => _$libraryUpdateSkipEndedStateHash();
 
   @$internal
   @override
-  LibraryUpdateSkipCompletedState create() => LibraryUpdateSkipCompletedState();
+  LibraryUpdateSkipEndedState create() => LibraryUpdateSkipEndedState();
 
   /// {@macro riverpod.override_with_value}
   Override overrideWithValue(bool value) {
@@ -522,10 +470,10 @@ final class LibraryUpdateSkipCompletedStateProvider
   }
 }
 
-String _$libraryUpdateSkipCompletedStateHash() =>
-    r'5552d607931695ca1af633a8c0d6c77c95684dcb';
+String _$libraryUpdateSkipEndedStateHash() =>
+    r'3f583a564a75456dd4bbe02678227700ad240841';
 
-abstract class _$LibraryUpdateSkipCompletedState extends $Notifier<bool> {
+abstract class _$LibraryUpdateSkipEndedState extends $Notifier<bool> {
   bool build();
   @$mustCallSuper
   @override
@@ -577,7 +525,7 @@ final class LibraryUpdateSkipUnreadStateProvider
 }
 
 String _$libraryUpdateSkipUnreadStateHash() =>
-    r'88ea091932b4f2ff8578f4a3721f60e651e01df8';
+    r'03d1e193bbf9e47e9f667f21c5e9b12735a475c2';
 
 abstract class _$LibraryUpdateSkipUnreadState extends $Notifier<bool> {
   bool build();
@@ -632,7 +580,7 @@ final class LibraryUpdateSkipNotStartedStateProvider
 }
 
 String _$libraryUpdateSkipNotStartedStateHash() =>
-    r'6ca48b30499c586a6c4021f622acc5cce74127df';
+    r'8217cebdb2996d4843cc96132a444db6ecc1eca8';
 
 abstract class _$LibraryUpdateSkipNotStartedState extends $Notifier<bool> {
   bool build();

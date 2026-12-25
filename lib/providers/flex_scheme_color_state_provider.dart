@@ -1,34 +1,63 @@
 import 'package:flex_color_scheme/flex_color_scheme.dart';
-import 'package:mangayomi/providers/theme_mode_state_provider.dart';
+import 'package:flutter/painting.dart' show Color;
+import 'package:mangayomi/models/settings.dart';
+import 'package:mangayomi/providers/color_sets.dart';
+import 'package:mangayomi/providers/settings_invalidation.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 part 'flex_scheme_color_state_provider.g.dart';
 
-/// Provides both the selected theme index and the resolved FlexSchemeColor.
-///
-/// Returns a tuple `(color, index)`:
-/// - `color` -> the resolved FlexSchemeColor (light or dark variant),
-///              depending on the current theme mode
-/// - `index` -> the selected FlexSchemeColor index stored in Isar
+/// The colors in use: the set at [index] of [ThemeAA.schemes], or [own] when
+/// the user's own color replaces it.
+typedef ColorChoice = ({int index, Color? own});
+
 @riverpod
 class FlexSchemeColorState extends _$FlexSchemeColorState {
   @override
-  (FlexSchemeColor color, int index) build() {
-    final index = settingsRepository.current.flexSchemeColorIndex!;
-    final color = ref.read(themeModeStateProvider)
-        ? ThemeAA.schemes[index].dark
-        : ThemeAA.schemes[index].light;
-    return (color, index);
+  ColorChoice build() {
+    ref.watch(settingsRowProvider);
+    final settings = settingsRepository.current;
+    final seed = settings.themeSeedColor;
+    return (
+      index: settings.flexSchemeColorIndex ?? defaultSchemeIndex,
+      own: (settings.useThemeSeedColor ?? false) && seed != null
+          ? Color(seed)
+          : null,
+    );
   }
 
-  void setTheme(FlexSchemeColor color, int index) {
-    state = (color, index);
-    settingsRepository.update((s) => s.flexSchemeColorIndex = index);
+  void setTheme(int index) {
+    state = (index: index, own: null);
+    settingsRepository.update(
+      (s) => s
+        ..flexSchemeColorIndex = index
+        ..useThemeSeedColor = false,
+    );
+  }
+
+  void setOwnColor(Color color) {
+    state = (index: state.index, own: color);
+    settingsRepository.update(
+      (s) => s
+        ..themeSeedColor = color.toARGB32()
+        ..useThemeSeedColor = true,
+    );
   }
 }
 
 class ThemeAA {
-  static const List<FlexSchemeData> schemes = <FlexSchemeData>[
+  static final List<FlexSchemeData> schemes = [
     ...FlexColor.schemesList,
+    ...appColorSets,
   ];
+
+  /// The colors of [choice]. A set this version does not have, synced from a
+  /// newer one, shows the default.
+  static FlexSchemeData of(ColorChoice choice) {
+    if (choice.own case final color?) return ownColorScheme(color);
+    final index = choice.index;
+    return schemes[index >= 0 && index < schemes.length
+        ? index
+        : defaultSchemeIndex];
+  }
 }

@@ -44,7 +44,7 @@ final class TintSurfacesStateProvider
   }
 }
 
-String _$tintSurfacesStateHash() => r'af660d336f626052ad7fbe7d09e167219461ffb1';
+String _$tintSurfacesStateHash() => r'bca6656dcad0a184880f3d91d2813e3e7cb1f63d';
 
 /// Whether the palette colours the surfaces too, or only the accent.
 

@@ -26,29 +26,23 @@ extension on ShioriColors {
   };
 }
 
-/// A count in a filled pill: unread chapters, new episodes.
-///
-/// Renders nothing for a count of zero, so callers do not have to guard it.
+/// A count in a pill; nothing for zero.
 class ShioriBadge extends StatelessWidget {
   const ShioriBadge(
     this.count, {
     super.key,
     this.kind = ShioriStatusKind.unread,
-    this.max = 999,
   });
 
   final int count;
   final ShioriStatusKind kind;
-
-  /// Counts above this show as `max+`.
-  final int max;
 
   @override
   Widget build(BuildContext context) {
     if (count <= 0) return const SizedBox.shrink();
     final tokens = context.shiori;
     final pair = tokens.color.pairFor(kind);
-    final label = count > max ? '$max+' : '$count';
+    final label = count > 999 ? '999+' : '$count';
     return Semantics(
       container: true,
       label: label,
@@ -112,7 +106,9 @@ class ShioriStatusChip extends StatelessWidget {
           children: [
             if (icon != null)
               Icon(icon, size: style.fontSize, color: pair.foreground),
-            Text(label, style: style),
+            Flexible(
+              child: Text(label, style: style, overflow: TextOverflow.ellipsis),
+            ),
           ],
         ),
       ),

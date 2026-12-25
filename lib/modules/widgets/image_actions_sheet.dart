@@ -2,11 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 
-/// The inside of a bottom sheet (open it with showShioriSheet) offering to set an image as the cover, share it or save it
-/// to the gallery. Used for reader pages and for player screenshots.
-///
-/// Each action gets the sheet's own context, to pop it or to anchor the
-/// share popover to it.
+/// Cover, share or save, for showShioriSheet. Each action gets the sheet's
+/// context, to pop it or anchor the share popover.
 class ImageActionsSheet extends StatelessWidget {
   const ImageActionsSheet({
     super.key,

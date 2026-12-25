@@ -1,6 +1,10 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:mangayomi/modules/widgets/tv_pill.dart';
+import 'package:mangayomi/modules/widgets/whole_text.dart';
+import 'package:mangayomi/utils/cached_network.dart';
+import 'package:mangayomi/utils/tv_keys.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:shiori/shiori.dart';
 
@@ -16,15 +20,23 @@ class CoverViewWidget extends StatefulWidget {
   // On TV, the first cover autofocuses so the grid becomes the content scope's
   // focus target (otherwise d-pad focus never reaches it).
   final bool autofocus;
-  // Notifies the parent when this card gains/loses focus — used by the TV home
-  // rows to scroll the focused card into view. Fires on any focus change,
-  // independent of the internal ring (which is gated to d-pad/keyboard input).
+  // The TV home scrolls the focused card into view.
   final ValueChanged<bool>? onFocusChange;
   // 0..1 watch/read progress; when > 0 draws a thin bar along the cover bottom.
   final double progress;
   // Flies the cover to its detail page; see coverHeroTag. Only one cover per
   // series on a screen may carry a tag.
   final Object? heroTag;
+
+  /// Names the cover for a screen reader where [children] show no title.
+  final String? label;
+
+  /// Fills its cell, with the focus ring outside it: the grid keeps the gaps.
+  final bool tight;
+
+  /// Drawn as the cover in place of [image], at 2:3 of the card's width, for a
+  /// row that gives the card no height.
+  final Widget? picture;
   const CoverViewWidget({
     super.key,
     required this.children,
@@ -39,6 +51,9 @@ class CoverViewWidget extends StatefulWidget {
     this.onFocusChange,
     this.progress = 0,
     this.heroTag,
+    this.label,
+    this.tight = false,
+    this.picture,
   });
 
   @override
@@ -48,32 +63,44 @@ class CoverViewWidget extends StatefulWidget {
 class _CoverViewWidgetState extends State<CoverViewWidget> {
   // Held-OK tracking for the TV long-press (see the Focus wrapper in build).
   bool _held = false;
-  // True only between a Select KeyDown and its KeyUp on THIS card. Guards
-  // against a stray KeyUp landing here without its KeyDown: e.g. pressing OK on
-  // a detail screen's Back button pops on KeyDown, and the trailing KeyUp then
-  // arrives at whatever cover regained focus. Without this it read as a tap and
-  // immediately re-opened the detail we just left.
+  // True between this card's Select down and up: the up of a press that closed
+  // another screen would otherwise open it again.
   bool _pressed = false;
 
-  // Whether the card should draw a focus ring. Only set when focus arrives via
-  // keyboard / d-pad navigation (FocusHighlightMode.traditional), so touch
-  // input on phones/tablets never shows a ring. Gives d-pad/remote users on
-  // Android TV — and keyboard users anywhere — a clearly visible focus target.
+  // Only for keys or a d-pad, never for touch.
   bool _focused = false;
 
   @override
   void initState() {
     super.initState();
-    // Track highlight-mode changes so the ring is dropped immediately if the
-    // user switches to touch input while a card is focused (it must never show
-    // for touch), not only when focus is lost.
+    // The ring goes as soon as touch takes over.
     FocusManager.instance.addHighlightModeListener(_onHighlightModeChanged);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _fetch();
+  }
+
+  @override
+  void didUpdateWidget(CoverViewWidget oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.image != oldWidget.image) _fetch();
   }
 
   @override
   void dispose() {
     FocusManager.instance.removeHighlightModeListener(_onHighlightModeChanged);
     super.dispose();
+  }
+
+  /// Ink asks for its picture only as it is painted: a page or a row coming
+  /// into sight would come with empty covers.
+  void _fetch() {
+    final image = widget.image;
+    if (image == null || !TickerMode.valuesOf(context).enabled) return;
+    unawaited(precacheImage(image, context, onError: (_, _) {}));
   }
 
   Widget _hero(Widget child) {
@@ -91,9 +118,7 @@ class _CoverViewWidgetState extends State<CoverViewWidget> {
 
   void _onFocusChange(bool hasFocus) {
     widget.onFocusChange?.call(hasFocus);
-    // On TV always show the ring when focused so something is always visibly
-    // focused; elsewhere only for keyboard/d-pad (traditional) so touch input
-    // never shows it.
+    // A TV always shows where the focus is.
     final show =
         hasFocus &&
         (isTv ||
@@ -113,17 +138,13 @@ class _CoverViewWidgetState extends State<CoverViewWidget> {
         widget.isComfortableGrid && widget.bottomTextWidget != null;
     // Matrix4.scale is deprecated in favour of the explicit per-axis form.
     final pop = _focused ? 1.06 : 1.0;
-    // An InkWell's keyboard activation only ever fires onTap, so a remote
-    // could not reach the long-press actions at all (library multi-select,
-    // most importantly). On TV, when a long-press exists, intercept the select
-    // key above the InkWell and resolve tap vs hold on release, exactly like
-    // TvPill: press-and-release opens, press-and-hold selects. The wrapper
-    // takes no focus of its own; it only sees keys bubbling from the InkWell.
+    // An InkWell's keys only ever tap, so a remote could never long-press:
+    // resolve tap or hold on release, as TvPill does.
     final tokens = context.shiori;
     final c = tokens.color;
     final motion = ShioriMotion.of(context, ShioriMotion.fast);
-    // Multi-selection: the accent veils the cover and a check confirms it,
-    // the same treatment as ShioriCover.
+    // Multi-selection: the accent veils the cover with all that lies on it,
+    // and a check confirms it, so it covers the name and badges too.
     final selection = showOverlay
         ? Positioned.fill(
             child: ColoredBox(
@@ -139,38 +160,60 @@ class _CoverViewWidgetState extends State<CoverViewWidget> {
             ),
           )
         : null;
-    Widget card = Padding(
-      padding: const EdgeInsets.all(ShioriSpace.s4),
-      child: Column(
-        children: [
-          Expanded(
-            child: AnimatedContainer(
-              duration: motion,
-              curve: ShioriMotion.standardCurve,
-              // Focus "pop" — the focused cover lifts slightly, TV-style.
-              transform: Matrix4.identity()..scaleByDouble(pop, pop, pop, 1),
-              transformAlignment: Alignment.center,
-              decoration: BoxDecoration(
-                // The ring sits outside the clip, its radius grown by its
-                // width so the corners stay concentric with the cover.
-                borderRadius: BorderRadius.circular(ShioriShape.cover + 3),
-                border: Border.all(
-                  color: _focused ? c.accent : Colors.transparent,
-                  width: 3,
-                ),
-              ),
-              child: _hero(
-                Material(
-                  borderRadius: BorderRadius.circular(ShioriShape.cover),
-                  color: widget.image == null ? Colors.transparent : c.ink2,
-                  clipBehavior: Clip.antiAlias,
-                  child: InkWell(
-                    autofocus: widget.autofocus,
-                    onTap: widget.onTap,
-                    onLongPress: widget.onLongPress,
-                    onSecondaryTap: widget.onSecondaryTap,
-                    onFocusChange: _onFocusChange,
-                    child: widget.image == null
+    // The ring sits outside the clip, its radius grown by its width so the
+    // corners stay concentric with the cover.
+    final ring = BoxDecoration(
+      borderRadius: BorderRadius.circular(ShioriShape.cover + 3),
+      border: Border.all(
+        color: _focused ? c.accent : Colors.transparent,
+        width: 3,
+        strokeAlign: widget.tight
+            ? BorderSide.strokeAlignOutside
+            : BorderSide.strokeAlignInside,
+      ),
+    );
+    final picture = widget.picture;
+    Widget ink(Widget? child, {Color? focusColor}) => InkWell(
+      autofocus: widget.autofocus,
+      onTap: widget.onTap,
+      onLongPress: widget.onLongPress,
+      onSecondaryTap: widget.onSecondaryTap,
+      onFocusChange: _onFocusChange,
+      focusColor: focusColor,
+      child: child,
+    );
+    final cover = AnimatedContainer(
+      duration: motion,
+      curve: ShioriMotion.standardCurve,
+      // Focus "pop" — the focused cover lifts slightly, TV-style.
+      transform: Matrix4.identity()..scaleByDouble(pop, pop, pop, 1),
+      transformAlignment: Alignment.center,
+      decoration: widget.tight ? null : ring,
+      foregroundDecoration: widget.tight ? ring : null,
+      child: _hero(
+        Material(
+          borderRadius: BorderRadius.circular(ShioriShape.cover),
+          color: widget.image == null && picture == null
+              ? Colors.transparent
+              : c.ink2,
+          clipBehavior: Clip.antiAlias,
+          child: Semantics(
+            label: widget.label,
+            selected: widget.isLongPressed,
+            child: picture != null
+                // The ink lies over the picture, which would hide it.
+                ? Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      picture,
+                      Material(
+                        type: MaterialType.transparency,
+                        child: ink(null, focusColor: Colors.transparent),
+                      ),
+                    ],
+                  )
+                : ink(
+                    widget.image == null
                         ? Stack(
                             children: [
                               widget.isComfortableGrid
@@ -184,7 +227,6 @@ class _CoverViewWidgetState extends State<CoverViewWidget> {
                             image: widget.image!,
                             child: Stack(
                               children: [
-                                ?selection,
                                 ...widget.children,
                                 if (widget.progress > 0)
                                   Positioned(
@@ -196,18 +238,42 @@ class _CoverViewWidgetState extends State<CoverViewWidget> {
                                       color: c.accent,
                                     ),
                                   ),
+                                ?selection,
                               ],
                             ),
                           ),
                   ),
-                ),
-              ),
-            ),
           ),
+        ),
+      ),
+    );
+    Widget card = Padding(
+      padding: widget.tight
+          ? EdgeInsets.zero
+          : const EdgeInsets.all(ShioriSpace.s4),
+      child: Column(
+        mainAxisSize: picture == null ? MainAxisSize.max : MainAxisSize.min,
+        children: [
+          picture == null
+              ? Expanded(child: cover)
+              : AspectRatio(aspectRatio: coverAspect, child: cover),
           // A small gap so the focused card's 3px ring (and its slight scale)
           // clears the title below instead of bleeding onto it.
           if (showBottomText) const SizedBox(height: ShioriSpace.s4),
-          if (showBottomText) widget.bottomTextWidget!,
+          // The title under the cover is part of the card.
+          if (showBottomText)
+            // The cover has the name already where it was given one.
+            ExcludeSemantics(
+              excluding: widget.label != null,
+              child: InkWell(
+                canRequestFocus: false,
+                borderRadius: BorderRadius.circular(ShioriShape.cover),
+                onTap: widget.onTap,
+                onLongPress: widget.onLongPress,
+                onSecondaryTap: widget.onSecondaryTap,
+                child: widget.bottomTextWidget,
+              ),
+            ),
         ],
       ),
     );
@@ -228,9 +294,7 @@ class _CoverViewWidgetState extends State<CoverViewWidget> {
             return KeyEventResult.handled;
           }
           if (event is KeyUpEvent) {
-            // A KeyUp without the matching KeyDown here is a leaked press from
-            // another screen (e.g. a Back button that popped on KeyDown). Drop
-            // it so it can't fire onTap and re-open what we just closed.
+            // A release without its press leaked from another screen.
             if (!_pressed) return KeyEventResult.ignored;
             if (_held) {
               longPress();
@@ -247,6 +311,95 @@ class _CoverViewWidgetState extends State<CoverViewWidget> {
       );
     }
     return card;
+  }
+}
+
+/// A cover's picture, breathing while it loads, and a glyph where there is
+/// none.
+class CoverPicture extends StatelessWidget {
+  const CoverPicture({super.key, required this.image});
+
+  final ImageProvider? image;
+
+  @override
+  Widget build(BuildContext context) {
+    final image = this.image;
+    return ExcludeSemantics(
+      child: image == null
+          ? const MissingCover()
+          : Image(
+              image: image,
+              fit: BoxFit.cover,
+              gaplessPlayback: true,
+              frameBuilder: (context, child, frame, sync) =>
+                  sync || frame != null ? child : const ShioriSkeleton.cover(),
+              errorBuilder: (_, _, _) => const MissingCover(),
+            ),
+    );
+  }
+}
+
+/// A cover in a row of titles, with its name and a muted line under it, which
+/// do what the cover does.
+class CoverTile extends StatelessWidget {
+  const CoverTile({
+    super.key,
+    required this.width,
+    required this.image,
+    required this.title,
+    required this.onTap,
+    this.subtitle,
+    this.autofocus = false,
+  });
+
+  final double width;
+  final ImageProvider? image;
+  final String title;
+  final String? subtitle;
+  final VoidCallback onTap;
+  final bool autofocus;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.shiori;
+    return SizedBox(
+      width: width,
+      child: Semantics(
+        button: true,
+        child: CoverViewWidget(
+          picture: CoverPicture(image: image),
+          tight: true,
+          isComfortableGrid: true,
+          label: title,
+          autofocus: autofocus,
+          onTap: onTap,
+          bottomTextWidget: SizedBox(
+            width: double.infinity,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                WholeText.name(
+                  title,
+                  width: width,
+                  maxLines: 2,
+                  style: tokens.text.card.copyWith(color: tokens.color.fg),
+                ),
+                if (subtitle != null)
+                  Text(
+                    subtitle!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: tokens.text.meta.copyWith(
+                      color: tokens.color.fgMuted,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          children: const [],
+        ),
+      ),
+    );
   }
 }
 

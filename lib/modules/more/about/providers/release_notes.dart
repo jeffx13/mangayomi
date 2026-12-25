@@ -1,9 +1,8 @@
 /// The sections a list of commit-like titles is sorted into.
 enum ReleaseNotesGroup { features, fixes, other }
 
-/// A part of the release notes, under a heading of its own: [group] when the
-/// app sorted it, [title] when the notes were written by hand, neither for
-/// what comes before the first heading.
+/// The notes under one heading: the app's [group] or the writer's [title];
+/// neither before the first heading.
 class ReleaseNotesSection {
   final ReleaseNotesGroup? group;
   final String? title;
@@ -41,10 +40,8 @@ const _commitsPerType = {
   'perf': ReleaseNotesGroup.other,
 };
 
-/// Turns the Markdown of a GitHub release into something to read: notes
-/// generated from pull requests are sorted by what they bring to the reader,
-/// without the work that brings nothing, and notes written by hand keep their
-/// own headings and order.
+/// Notes generated from pull requests are sorted by what a reader gets; those
+/// written by hand keep their headings and order.
 List<ReleaseNotesSection> parseReleaseNotes(String raw) {
   final lines = _readableLines(raw);
   final generated = lines.any(

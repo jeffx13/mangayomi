@@ -1,0 +1,176 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:shiori/shiori.dart';
+import 'package:mangayomi/models/manga.dart';
+import 'package:mangayomi/models/track.dart';
+import 'package:mangayomi/models/track_preference.dart';
+import 'package:mangayomi/modules/title/widgets/tracker_widget.dart';
+import 'package:mangayomi/providers/l10n_providers.dart';
+import 'package:mangayomi/repositories/track_repository.dart';
+import 'package:mangayomi/utils/constant.dart';
+import 'package:super_sliver_list/super_sliver_list.dart';
+
+class TrackingDetail extends StatefulWidget {
+  final TrackPreference trackerPref;
+  const TrackingDetail({super.key, required this.trackerPref});
+
+  @override
+  State<TrackingDetail> createState() => _TrackingDetailState();
+}
+
+class _TrackingDetailState extends State<TrackingDetail>
+    with TickerProviderStateMixin {
+  late TabController _tabBarController;
+  bool get isMovies =>
+      widget.trackerPref.syncId == TrackerProviders.simkl.syncId ||
+      widget.trackerPref.syncId == TrackerProviders.trakt.syncId;
+
+  @override
+  void initState() {
+    super.initState();
+    _tabBarController = TabController(length: isMovies ? 1 : 3, vsync: this);
+  }
+
+  @override
+  void dispose() {
+    _tabBarController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = l10nLocalizations(context)!;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(
+          widget.trackerPref.syncId == -1
+              ? context.l10n.local
+              : trackInfos(widget.trackerPref.syncId!).$2,
+        ),
+        bottom: ShioriTabBar(
+          controller: _tabBarController,
+          tabs: [
+            if (!isMovies) Tab(text: l10n.manga),
+            Tab(text: isMovies ? l10n.tracker_tab_series_movies : l10n.anime),
+            if (!isMovies) Tab(text: l10n.novel),
+          ],
+        ),
+      ),
+      body: TabBarView(
+        controller: _tabBarController,
+        children: [
+          if (!isMovies)
+            TrackingTab(
+              itemType: ItemType.manga,
+              syncId: widget.trackerPref.syncId!,
+            ),
+          TrackingTab(
+            itemType: ItemType.anime,
+            syncId: widget.trackerPref.syncId!,
+          ),
+          if (!isMovies)
+            TrackingTab(
+              itemType: ItemType.novel,
+              syncId: widget.trackerPref.syncId!,
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class TrackingTab extends StatelessWidget {
+  final ItemType itemType;
+  final int syncId;
+  const TrackingTab({super.key, required this.itemType, required this.syncId});
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder(
+      stream: trackRepository.watchByItemTypeAndSyncId(itemType, syncId),
+      builder: (context, snapshot) {
+        if (!snapshot.hasData) return const ShioriLoading();
+        final trackRes = [
+          for (final track in snapshot.data!)
+            if (track.onList) track,
+        ];
+        final mediaIds = trackRes.map((e) => e.mediaId).toSet().toList();
+        if (mediaIds.isEmpty) {
+          return ShioriEmptyState(
+            mood: ShioriMood.asleep,
+            title: context.l10n.n_tracked(0),
+            compact: true,
+          );
+        }
+        return Padding(
+          padding: const EdgeInsets.all(ShioriSpace.s8),
+          child: SuperListView.separated(
+            padding: const EdgeInsets.all(0),
+            itemCount: mediaIds.length,
+            primary: false,
+            shrinkWrap: true,
+            itemBuilder: (context, index) {
+              final mediaId = mediaIds[index];
+              final track = trackRes.firstWhere(
+                (element) => element.mediaId == mediaId,
+              );
+              return ExpansionTile(
+                title: Text(
+                  track.title ?? '',
+                  style: context.shiori.text.row.copyWith(
+                    color: context.shiori.color.fg,
+                  ),
+                ),
+                children: [
+                  TrackingWidget(
+                    itemType: itemType,
+                    syncId: syncId,
+                    mediaId: mediaId!,
+                  ),
+                ],
+              );
+            },
+            separatorBuilder: (_, _) => const Divider(height: 1),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class TrackingWidget extends StatelessWidget {
+  final int syncId;
+  final ItemType itemType;
+  final int mediaId;
+  const TrackingWidget({
+    super.key,
+    required this.mediaId,
+    required this.itemType,
+    required this.syncId,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder(
+      stream: trackRepository.watchByMediaIdAndItemType(mediaId, itemType),
+      builder: (context, snapshot) {
+        // Media ids are each tracker's own: the same number elsewhere is another.
+        final track = snapshot.data
+            ?.where((t) => t.syncId == syncId && t.onList)
+            .firstOrNull;
+        return Padding(
+          padding: const EdgeInsets.all(ShioriSpace.s8),
+          child: track == null
+              ? null
+              : TrackerWidget(
+                  mangaId: track.mangaId!,
+                  syncId: syncId,
+                  trackRes: track,
+                  itemType: itemType,
+                  hide: true,
+                ),
+        );
+      },
+    );
+  }
+}

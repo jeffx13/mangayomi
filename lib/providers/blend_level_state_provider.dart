@@ -1,3 +1,4 @@
+import 'package:mangayomi/providers/settings_invalidation.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 part 'blend_level_state_provider.g.dart';
@@ -6,6 +7,7 @@ part 'blend_level_state_provider.g.dart';
 class BlendLevelState extends _$BlendLevelState {
   @override
   double build() {
+    ref.watch(settingsRowProvider);
     return settingsRepository.current.flexColorSchemeBlendLevel!;
   }
 

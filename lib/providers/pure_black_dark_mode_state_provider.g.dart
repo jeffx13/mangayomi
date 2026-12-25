@@ -42,7 +42,7 @@ final class PureBlackDarkModeStateProvider
 }
 
 String _$pureBlackDarkModeStateHash() =>
-    r'e7b45612086e6265d3c1ad464845b122c3f46fb0';
+    r'e90442ce153b06ba8f0b7ef9ce6f6650903ee55e';
 
 abstract class _$PureBlackDarkModeState extends $Notifier<bool> {
   bool build();

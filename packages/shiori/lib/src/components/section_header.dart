@@ -14,7 +14,8 @@ class ShioriSectionHeader extends StatelessWidget {
     this.actionLabel,
     this.onAction,
     this.actionBusy = false,
-    this.padding = const EdgeInsets.fromLTRB(
+    this.trailing,
+    this.padding = const EdgeInsetsDirectional.fromSTEB(
       ShioriSpace.s16,
       ShioriSpace.s16,
       ShioriSpace.s8,
@@ -38,19 +39,25 @@ class ShioriSectionHeader extends StatelessWidget {
   /// The action is under way: a spinner takes the label's place, in the same
   /// button, so it sits on the same margin and the header keeps its height.
   final bool actionBusy;
+
+  /// An icon button after the action, with the same full tap target.
+  final Widget? trailing;
   final EdgeInsetsGeometry padding;
 
   @override
   Widget build(BuildContext context) {
     final tokens = context.shiori;
     final style = overline
-        ? tokens.groupLabel
+        ? _labelStyle(tokens, title)
         : tokens.text.section.copyWith(color: tokens.color.fg);
-    final text = overline ? title.toUpperCase() : title;
-    final hasAction = actionBusy || (actionLabel != null && onAction != null);
-    // The action keeps a full tap target, taller than the label; the room it
-    // takes over the label comes out of the padding, so a header with an
-    // action sits where one without it does instead of pushing the list down.
+    final text = overline ? shioriUpperCase(context, title) : title;
+    final hasAction =
+        actionBusy ||
+        trailing != null ||
+        (actionLabel != null && onAction != null);
+    final hasLabel = actionBusy || (actionLabel != null && onAction != null);
+    // The action's tap target is taller than the label: take the difference out
+    // of the padding.
     var resolved = padding.resolve(Directionality.of(context));
     if (hasAction) {
       final line = (style.fontSize ?? 14) * (style.height ?? 1.2);
@@ -84,56 +91,88 @@ class ShioriSectionHeader extends StatelessWidget {
                       ),
                   ],
                 ),
+                semanticsLabel: count == null ? title : '$title · $count',
                 style: style,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
             ),
           ),
-          if (hasAction)
+          if (hasLabel)
             TextButton(
               onPressed: actionBusy ? null : onAction,
               style: TextButton.styleFrom(
                 // Narrower than the button's minimum, a spinner would float
                 // inside the margin the label ends on.
                 alignment: AlignmentDirectional.centerEnd,
-                foregroundColor: tokens.color.accentInk,
+                foregroundColor: tokens.color.fg,
                 textStyle: tokens.text.meta.copyWith(
                   fontWeight: FontWeight.w700,
                 ),
               ),
               child: actionBusy
-                  ? const ShioriLoading.inline()
+                  ? Semantics(
+                      label: actionLabel,
+                      liveRegion: true,
+                      child: const ShioriLoading.inline(),
+                    )
                   : Text(actionLabel!),
             ),
+          ?trailing,
         ],
       ),
     );
   }
 }
 
-/// The title of a group, in [ShioriTokens.groupLabel]: what a group of
-/// settings, [ShioriSectionHeader] with `overline` and a list's own group
-/// separators all show, so a group reads the same on every screen.
-///
-/// Set in capitals and announced as a heading. It brings no padding; the
-/// screen places it.
+/// A group's title, in capitals and announced as a heading, without padding.
 class ShioriGroupLabel extends StatelessWidget {
-  const ShioriGroupLabel(this.title, {super.key, this.maxLines = 1});
+  const ShioriGroupLabel(
+    this.title, {
+    super.key,
+    this.maxLines = 1,
+    this.color,
+    this.textAlign,
+  });
 
   final String title;
   final int maxLines;
+
+  /// In place of the muted text color.
+  final Color? color;
+  final TextAlign? textAlign;
 
   @override
   Widget build(BuildContext context) {
     return Semantics(
       header: true,
       child: Text(
-        title.toUpperCase(),
-        style: context.shiori.groupLabel,
+        shioriUpperCase(context, title),
+        semanticsLabel: title,
+        style: _labelStyle(context.shiori, title).copyWith(color: color),
+        textAlign: textAlign,
         maxLines: maxLines,
         overflow: TextOverflow.ellipsis,
       ),
     );
   }
+}
+
+/// The label's letters stand apart, but not in a script whose letters join or
+/// carry marks (Arabic, Devanagari, Thai): spacing would tear those.
+TextStyle _labelStyle(ShioriTokens tokens, String text) =>
+    _joinedScript.hasMatch(text)
+    ? tokens.groupLabel.copyWith(letterSpacing: 0)
+    : tokens.groupLabel;
+
+final _joinedScript = RegExp(r'[\u0600-\u0E7F]');
+
+/// Upper-cases a group label by the app's language: Turkish and Azerbaijani
+/// pair i with İ and ı with I.
+String shioriUpperCase(BuildContext context, String text) {
+  final lang = Localizations.maybeLocaleOf(context)?.languageCode;
+  if (lang == 'tr' || lang == 'az') {
+    text = text.replaceAll('i', 'İ').replaceAll('ı', 'I');
+  }
+  return text.toUpperCase();
 }

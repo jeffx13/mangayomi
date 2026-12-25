@@ -3,10 +3,10 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
+import 'package:mangayomi/router/router.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:shiori/shiori.dart';
 
-/// Every package the app ships with, and the license texts that cover it.
 class _PackageLicenses {
   const _PackageLicenses(this.name, this.texts);
 
@@ -14,8 +14,6 @@ class _PackageLicenses {
   final List<String> texts;
 }
 
-/// Reads [LicenseRegistry], where each package registers its license, and
-/// groups the texts by package name.
 Future<List<_PackageLicenses>> _loadPackageLicenses() async {
   final byPackage = <String, List<String>>{};
   await for (final entry in LicenseRegistry.licenses) {
@@ -49,7 +47,7 @@ class LicensesScreen extends StatelessWidget {
           final packages = snapshot.data ?? const <_PackageLicenses>[];
           if (packages.isEmpty) {
             return ShioriEmptyState(
-              icon: Symbols.gavel_rounded,
+              mood: ShioriMood.smiling,
               title: l10n.open_source_licenses_empty,
             );
           }
@@ -62,10 +60,9 @@ class LicensesScreen extends StatelessWidget {
                   for (final package in packages)
                     ShioriSettingRow(
                       title: package.name,
+                      arrow: true,
                       onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => _LicenseTextScreen(package: package),
-                        ),
+                        createRoute(page: _LicenseTextScreen(package: package)),
                       ),
                     ),
                 ],

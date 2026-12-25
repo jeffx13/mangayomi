@@ -4,12 +4,8 @@ import '../tokens.dart';
 import 'button.dart';
 import 'dialog.dart';
 
-/// Asks for a line of text: a name, a URL, a password. Resolves to the text
-/// confirmed, or null when the dialog is cancelled.
-///
-/// [validator] returns an error to show under the field, or null when the
-/// text is acceptable; the confirm button stays off while the text is
-/// empty unless [allowEmpty]. Enter confirms.
+/// Null when cancelled. [validator] returns the error to show; empty text is
+/// refused unless [allowEmpty].
 Future<String?> showShioriPrompt(
   BuildContext context, {
   required String title,

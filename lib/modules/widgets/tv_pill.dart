@@ -1,22 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 import 'package:flutter/services.dart';
+import 'package:mangayomi/utils/tv_keys.dart';
 
-/// True for the remote / keyboard "select / OK" keys used across the TV UI.
-bool tvIsSelectKey(LogicalKeyboardKey k) =>
-    k == LogicalKeyboardKey.select ||
-    k == LogicalKeyboardKey.enter ||
-    k == LogicalKeyboardKey.numpadEnter ||
-    k == LogicalKeyboardKey.gameButtonA ||
-    k == LogicalKeyboardKey.space;
-
-/// A focusable TV pill (chip) with the accent focused / selected / idle states
-/// shared by the TV home category filter and the Browse tab switcher.
-///
-/// Focused = accent fill + text read on it + a slight scale; selected (not focused) =
-/// accent tint + accent text; idle = muted. Handles remote OK (tap) and held-OK
-/// (long-press), an optional Menu action while focused, and scrolls itself into
-/// view on focus.
+/// A focusable TV chip: OK taps, held OK long-presses, and focus scrolls it
+/// into view.
 class TvPill extends StatefulWidget {
   const TvPill({
     super.key,
@@ -48,11 +36,8 @@ class TvPill extends StatefulWidget {
 class _TvPillState extends State<TvPill> {
   bool _focused = false;
   bool _held = false;
-  // True only between a Select KeyDown and its KeyUp on THIS pill. Guards
-  // against a stray KeyUp arriving without its KeyDown: activating a control
-  // that removes itself (e.g. the source page's search button) reverts focus to
-  // the previously focused pill, and the trailing KeyUp would otherwise fire its
-  // onTap — re-selecting Popular/Latest and closing the search field.
+  // True between this pill's Select down and up: a control that removes itself
+  // hands focus back before the key is up.
   bool _pressed = false;
 
   @override
@@ -61,15 +46,11 @@ class _TvPillState extends State<TvPill> {
     final bg = _focused
         ? accent
         : widget.selected
-        ? accent.withValues(alpha: 0.22)
+        ? context.shiori.color.chosen
         : context.shiori.color.fgMuted.withValues(alpha: 0.14);
     // Read on the accent once focused (ShioriColors.onFill): white sat on
     // the light accent ink of the dark theme.
-    final fg = _focused
-        ? ShioriColors.onFill(accent)
-        : widget.selected
-        ? accent
-        : context.shiori.color.fg;
+    final fg = _focused ? ShioriColors.onFill(accent) : context.shiori.color.fg;
     return Focus(
       focusNode: widget.focusNode,
       autofocus: widget.autofocus,
@@ -93,9 +74,8 @@ class _TvPillState extends State<TvPill> {
           return KeyEventResult.handled;
         }
         if (!tvIsSelectKey(event.logicalKey)) return KeyEventResult.ignored;
-        // A remote reports a held OK as key *repeats*, never as a pointer
-        // long-press. Both tap and hold resolve on release, so whatever a hold
-        // opens never inherits the rest of that press.
+        // A held OK arrives as key repeats, never as a long press; both resolve
+        // on release, so what a hold opens doesn't get the rest of it.
         if (event is KeyDownEvent) {
           _held = false;
           _pressed = true;
@@ -144,14 +124,20 @@ class _TvPillState extends State<TvPill> {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (widget.icon != null) ...[
-                Icon(widget.icon, size: 14, color: fg),
+                Icon(
+                  widget.icon,
+                  size: 14,
+                  color: widget.selected && !_focused ? accent : fg,
+                ),
                 const SizedBox(width: 4),
               ],
               Text(
                 widget.label,
                 style: TextStyle(
                   color: fg,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: widget.selected
+                      ? FontWeight.w700
+                      : FontWeight.w600,
                   fontSize: ShioriType.reference.meta.fontSize,
                 ),
               ),

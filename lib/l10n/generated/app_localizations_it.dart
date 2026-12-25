@@ -10,7 +10,7 @@ class AppLocalizationsIt extends AppLocalizations {
   AppLocalizationsIt([String locale = 'it']) : super(locale);
 
   @override
-  String get library => 'Biblioteca';
+  String get library => 'Libreria';
 
   @override
   String get updates => 'Aggiornamenti';
@@ -23,6 +23,12 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get more => 'Altro';
+
+  @override
+  String get show_more => 'Mostra di più';
+
+  @override
+  String get show_less => 'Mostra meno';
 
   @override
   String get open_random_entry => 'Apri voce casuale';
@@ -49,7 +55,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get started => 'Iniziato';
 
   @override
-  String get bookmarked => 'Segnalibro';
+  String get bookmarked => 'Con segnalibro';
 
   @override
   String get sort => 'Ordina';
@@ -67,21 +73,20 @@ class AppLocalizationsIt extends AppLocalizations {
   String get last_update_check => 'Ultimo controllo aggiornamenti';
 
   @override
-  String last_entry_delete_warning(
+  String delete_last_entries_warning(
     num count,
     Object entryType,
     Object entryTypePlural,
-    Object mediaType,
   ) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
       other:
-          'Stai eliminando tutti e $count $entryTypePlural di questo $mediaType dalla tua libreria.',
+          'Stai eliminando $count $entryTypePlural: sono tutti quelli di questo titolo nella libreria.',
       one:
-          'Stai eliminando l’unico $entryType di questo $mediaType dalla tua libreria.',
+          'Stai eliminando l\'unico $entryType di questo titolo presente nella libreria.',
     );
-    return '$_temp0\nQuesto rimuoverà anche tutto il $mediaType dalla tua libreria.\n\nNota: I file non saranno eliminati.';
+    return '$_temp0\nVerrà rimosso dalla libreria anche il titolo.\n\nNota: i file non verranno eliminati.';
   }
 
   @override
@@ -144,9 +149,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String get language => 'Lingua';
 
   @override
-  String get local_source => 'Fonte locale';
-
-  @override
   String get tabs => 'Schede';
 
   @override
@@ -160,17 +162,17 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get show_continue_reading_buttons =>
-      'Mostra pulsanti di lettura continua';
+      'Mostra pulsanti «Continua a leggere»';
 
   @override
   String get show_continue_watching_buttons =>
       'Mostra pulsanti continua a guardare';
 
   @override
-  String get empty_library => 'Biblioteca vuota';
+  String get empty_library => 'Libreria vuota';
 
   @override
-  String get search => 'Cerca...';
+  String get search => 'Cerca';
 
   @override
   String get no_recent_updates => 'Nessun aggiornamento recente';
@@ -179,25 +181,32 @@ class AppLocalizationsIt extends AppLocalizations {
   String get remove_everything => 'Rimuovi tutto';
 
   @override
-  String get remove_everything_msg =>
-      'Sei sicuro? Tutta la cronologia sarà persa';
+  String get read_again => 'Rileggi';
 
   @override
-  String get remove_all_update_msg =>
-      'Sei sicuro? L\'intero aggiornamento verrà eliminato';
+  String get watch_again => 'Riguarda';
+
+  @override
+  String remove_history_msg(String tab) {
+    return 'Rimuovere la cronologia della scheda $tab? Le altre schede conservano la loro.';
+  }
+
+  @override
+  String remove_updates_msg(String tab) {
+    return 'Rimuovere gli aggiornamenti della scheda $tab? Le altre schede conservano i loro.';
+  }
 
   @override
   String get ok => 'OK';
+
+  @override
+  String get done => 'Fine';
 
   @override
   String get cancel => 'Annulla';
 
   @override
   String get remove => 'Rimuovi';
-
-  @override
-  String get remove_history_msg =>
-      'Questo rimuoverà la data di lettura di questo capitolo. Sei sicuro?';
 
   @override
   String get last_used => 'Ultimo usato';
@@ -215,16 +224,41 @@ class AppLocalizationsIt extends AppLocalizations {
   String get update => 'Aggiorna';
 
   @override
+  String update_named(String name) {
+    return 'Aggiorna $name';
+  }
+
+  @override
   String get latest => 'Più recente';
 
   @override
   String get extensions => 'Estensioni';
 
   @override
+  String get no_extension_repositories =>
+      'Ancora nessun repository di estensioni';
+
+  @override
+  String get add_repository => 'Aggiungi repository';
+
+  @override
+  String get no_extensions_listed => 'Nessuna estensione da mostrare';
+
+  @override
+  String get manage_repositories => 'Repository';
+
+  @override
   String get migrate => 'Migra';
 
   @override
   String get mass_migration_title => 'Migrazione di massa';
+
+  @override
+  String get mass_migration_leave_title => 'Interrompere la migrazione?';
+
+  @override
+  String get mass_migration_leave_msg =>
+      'I titoli già migrati restano migrati; gli altri restano dove sono.';
 
   @override
   String get mass_migration_preview_items => 'Anteprima elementi';
@@ -242,17 +276,6 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get mass_migration_installed => 'Installato';
-
-  @override
-  String mass_migration_items_ready_for_review(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count elementi pronti per la revisione',
-      one: '1 elemento pronto per la revisione',
-    );
-    return '$_temp0';
-  }
 
   @override
   String mass_migration_item_count(int count) {
@@ -278,14 +301,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String mass_migration_processing_item(int current, int total) {
     return 'Elaborazione elemento $current di $total';
   }
-
-  @override
-  String get mass_migration_waiting_next_item =>
-      'Attesa di 2 secondi prima del prossimo elemento...';
-
-  @override
-  String get mass_migration_waiting_next_migration =>
-      'Attesa di 2 secondi prima della prossima migrazione...';
 
   @override
   String mass_migration_matched_so_far(int count) {
@@ -365,7 +380,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get mass_migration_migrated => 'Migrati';
 
   @override
-  String get mass_migration_skipped => 'Salati';
+  String get mass_migration_skipped => 'Saltati';
 
   @override
   String get mass_migration_failed => 'Falliti';
@@ -381,6 +396,14 @@ class AppLocalizationsIt extends AppLocalizations {
       'Nessuna corrispondenza nella destinazione';
 
   @override
+  String get mass_migration_no_destination_chapters =>
+      'La destinazione non elenca capitoli, quindi questo titolo non può essere migrato.';
+
+  @override
+  String get mass_migration_no_destination_episodes =>
+      'La destinazione non elenca episodi, quindi questo titolo non può essere migrato.';
+
+  @override
   String mass_migration_query(Object query) {
     return 'Query: $query';
   }
@@ -392,50 +415,11 @@ class AppLocalizationsIt extends AppLocalizations {
   String get mass_migration_loading => 'Caricamento...';
 
   @override
+  String get loading => 'Caricamento';
+
+  @override
   String get mass_migration_choose_another_result =>
       'Scegli un altro risultato';
-
-  @override
-  String get mass_migration_source_chapters => 'Capitoli sorgente';
-
-  @override
-  String get mass_migration_destination_chapters => 'Capitoli destinazione';
-
-  @override
-  String mass_migration_chapter_count(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count capitoli',
-      one: '1 capitolo',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String mass_migration_source_chapter_count(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count capitoli sorgente',
-      one: '1 capitolo sorgente',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String mass_migration_destination_chapter_count(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count capitoli destinazione',
-      one: '1 capitolo destinazione',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get mass_migration_no_chapters_found => 'Nessun capitolo trovato.';
 
   @override
   String mass_migration_and_more_chapters(int count) {
@@ -452,28 +436,67 @@ class AppLocalizationsIt extends AppLocalizations {
   String get mass_migration_unknown_source => 'Fonte sconosciuta';
 
   @override
-  String get mass_migration_unknown_chapter => 'Capitolo sconosciuto';
+  String get migrate_confirm => 'Migrare a un\'altra fonte';
 
   @override
-  String get migrate_confirm => 'Migrare a un\'altra fonte';
+  String migrate_theirs(String chapters) {
+    return '$chapters.';
+  }
+
+  @override
+  String migrate_theirs_newest(String chapters, String date) {
+    return '$chapters, il più recente: $date.';
+  }
+
+  @override
+  String migrate_yours(int count) {
+    return 'Ne hai $count.';
+  }
+
+  @override
+  String migrate_yours_read(int count, int place) {
+    return 'Ne hai $count; ultimo letto: $place.';
+  }
+
+  @override
+  String migrate_deletes_downloads(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'La migrazione elimina i download dei vecchi titoli.',
+      one: 'La migrazione elimina i download del vecchio titolo.',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get clean_database => 'Pulire il database';
 
   @override
-  String cleaned_database(Object x) {
-    return 'Database pulito! $x voci rimosse';
+  String cleaned_database(num x) {
+    String _temp0 = intl.Intl.pluralLogic(
+      x,
+      locale: localeName,
+      other: '$x voci rimosse',
+      one: '1 voce rimossa',
+    );
+    return 'Database pulito! $_temp0';
   }
 
   @override
   String get clean_database_desc =>
-      'Questo eliminerà tutti gli elementi che non sono stati aggiunti alla libreria!';
+      'Rimuove i titoli che non sono nella libreria, con la loro cronologia. I file locali restano.';
 
   @override
   String get incognito_mode => 'Modalità Incognito';
 
   @override
   String get incognito_mode_description => 'Sospende la cronologia di lettura';
+
+  @override
+  String mode_turned_off(String mode) {
+    return 'Disattivato: $mode';
+  }
 
   @override
   String get downloaded_only => 'Solo scaricati';
@@ -502,7 +525,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get open_source_licenses_subtitle =>
-      'I pacchetti con cui è realizzato Mangayomi e le relative licenze';
+      'I pacchetti con cui è realizzato Tabiyomi e le relative licenze';
 
   @override
   String get open_source_licenses_empty =>
@@ -516,10 +539,6 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get edit_categories => 'Modifica categorie';
-
-  @override
-  String get edit_categories_description =>
-      'Non hai categorie. Tocca il pulsante più per crearne una per organizzare la tua biblioteca';
 
   @override
   String get add => 'Aggiungi';
@@ -537,9 +556,6 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get url => 'URL';
-
-  @override
-  String get category_name_required => '*Richiesto';
 
   @override
   String get add_category_error_exist =>
@@ -560,9 +576,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String get general => 'Generale';
 
   @override
-  String get general_subtitle => 'Lingua app';
-
-  @override
   String get app_language => 'Lingua app';
 
   @override
@@ -572,16 +585,13 @@ class AppLocalizationsIt extends AppLocalizations {
   String get appearance => 'Aspetto';
 
   @override
-  String get appearance_subtitle => 'Tema, formato data e ora';
-
-  @override
   String get theme => 'Tema';
 
   @override
   String get dark_mode => 'Modalità scura';
 
   @override
-  String get follow_system_theme => 'Segui il tema del sistema';
+  String get follow_system_theme => 'Come il dispositivo';
 
   @override
   String get on => 'Attivo';
@@ -590,21 +600,20 @@ class AppLocalizationsIt extends AppLocalizations {
   String get off => 'Disattivo';
 
   @override
-  String get pure_black_dark_mode => 'Modalità scura nero puro';
+  String get pure_black_dark_mode => 'Nero puro';
 
   @override
-  String get tint_surfaces_with_palette =>
-      'Colora le superfici con la tavolozza';
+  String get tint_surfaces_with_palette => 'Colora gli sfondi';
 
   @override
   String get tint_surfaces_with_palette_subtitle =>
-      'Colora sfondi, schede e barre con la tavolozza scelta, come prima. Disattivato, restano neutri e la tavolozza colora solo l\'accento.';
+      'Colora anche sfondi, schede e barre, non solo i pulsanti.';
 
   @override
-  String get timestamp => 'Timestamp';
+  String get timestamp => 'Date';
 
   @override
-  String get relative_timestamp => 'Timestamp relativo';
+  String get relative_timestamp => 'Date relative';
 
   @override
   String get relative_timestamp_short => 'Breve (Oggi, Ieri)';
@@ -622,17 +631,10 @@ class AppLocalizationsIt extends AppLocalizations {
   String get refresh => 'Aggiorna';
 
   @override
-  String get reader_subtitle =>
-      'Modalità di lettura, visualizzazione, navigazione';
-
-  @override
-  String get default_reading_mode => 'Modalità di lettura predefinita';
+  String get reader_subtitle => 'Schermo, pagine, controlli, capitoli';
 
   @override
   String get reading_mode_vertical => 'Verticale';
-
-  @override
-  String get reading_mode_horizontal => 'Orizzontale';
 
   @override
   String get reading_mode_left_to_right => 'Da sinistra a destra';
@@ -668,42 +670,54 @@ class AppLocalizationsIt extends AppLocalizations {
   String get downloads => 'Download';
 
   @override
-  String get downloads_subtitle => 'Impostazioni download';
-
-  @override
   String get download_location => 'Posizione download';
 
   @override
   String get custom_location => 'Posizione personalizzata';
 
   @override
-  String get only_on_wifi => 'Solo su wifi';
+  String on_my_device(String device) {
+    String _temp0 = intl.Intl.selectLogic(device, {
+      'ipad': 'Su iPad',
+      'other': 'Su iPhone',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get only_on_wifi => 'Solo con Wi-Fi';
 
   @override
   String get save_as_cbz_archive => 'Salva come archivio CBZ';
 
   @override
   String get delete_download_after_reading =>
-      'Elimina download dopo la lettura';
+      'Elimina download dopo lettura o visione';
 
   @override
-  String get delete_after_reading_slot => 'Quale capitolo eliminare';
+  String get delete_after_reading_slot => 'Quale capitolo o episodio eliminare';
 
   @override
-  String get delete_after_reading_last => 'Il capitolo appena letto';
+  String get delete_after_reading_last => 'Quello appena letto o visto';
 
   @override
   String delete_after_reading_nth(int n) {
-    return '$n capitoli indietro';
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n capitoli o episodi prima',
+      one: '1 capitolo o episodio prima',
+    );
+    return '$_temp0';
   }
 
   @override
   String get delete_after_reading_slot_subtitle =>
-      'Conservare alcuni capitoli letti ti permette di tornarci offline.';
+      'Conservando alcuni capitoli o episodi finiti puoi tornarci offline.';
 
   @override
   String get delete_bookmarked_after_reading =>
-      'Elimina anche i capitoli con segnalibro';
+      'Elimina anche quelli con segnalibro';
 
   @override
   String get auto_download => 'Download automatico';
@@ -733,20 +747,42 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String download_ahead_count(int n) {
-    return 'Prossimi $n capitoli';
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Prossimi $n capitoli',
+      one: 'Capitolo successivo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get download_ahead_watching =>
+      'Scarica in anticipo durante la visione';
+
+  @override
+  String get download_ahead_watching_subtitle =>
+      'Mentre guardi un episodio scaricato di una serie in libreria, scarica i successivi non visti.';
+
+  @override
+  String download_ahead_episodes(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Prossimi $n episodi',
+      one: 'Episodio successivo',
+    );
+    return '$_temp0';
   }
 
   @override
   String get concurrent_downloads => 'Download simultanei';
 
   @override
-  String get browse_subtitle => 'Fonti, ricerca globale';
-
-  @override
   String get only_include_pinned_sources => 'Includi solo fonti fissate';
 
   @override
-  String get nsfw_sources => 'Fonti NSFW (+18)';
+  String get nsfw_sources => 'Fonti NSFW (18+)';
 
   @override
   String get nsfw_sources_show => 'Mostra nelle liste di fonti ed estensioni';
@@ -759,12 +795,10 @@ class AppLocalizationsIt extends AppLocalizations {
   String get version => 'Versione';
 
   @override
-  String beta_version(Object version) {
-    return 'Beta ($version)';
-  }
+  String get check_for_update => 'Controlla aggiornamenti';
 
   @override
-  String get check_for_update => 'Controlla aggiornamenti';
+  String get release_notes => 'Note di versione';
 
   @override
   String get logs_on => 'Abilita registrazione';
@@ -773,7 +807,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get share_app_logs => 'Condividi i log dell\'app';
 
   @override
-  String get no_app_logs => 'Nessun file log.txt disponibile!';
+  String get no_app_logs => 'Nessun file logs.txt disponibile!';
 
   @override
   String get failed => 'Fallito!';
@@ -796,7 +830,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get next_week => 'Prossima settimana';
 
   @override
-  String get add_to_library => 'Aggiungi alla biblioteca';
+  String get add_to_library => 'Aggiungi alla libreria';
 
   @override
   String get completed => 'Completato';
@@ -815,9 +849,6 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get unknown => 'Sconosciuto';
-
-  @override
-  String get empty_placeholder => 'VUOTO';
 
   @override
   String get error => 'Errore';
@@ -846,18 +877,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String get reset => 'Reset';
 
   @override
-  String get by_source => 'Per fonte';
-
-  @override
-  String get by_chapter_number => 'Per numero di capitolo';
-
-  @override
-  String get by_episode_number => 'Per numero di episodio';
-
-  @override
-  String get by_upload_date => 'Per data di caricamento';
-
-  @override
   String get source_title => 'Titolo della fonte';
 
   @override
@@ -877,16 +896,16 @@ class AppLocalizationsIt extends AppLocalizations {
   String get lang => 'Lingua';
 
   @override
-  String get base_url => 'URL base';
+  String get base_url => 'URL di base';
 
   @override
-  String get api_url_optional => 'URL API (opzionale)';
+  String get api_url_optional => 'URL dell\'API (facoltativo)';
 
   @override
-  String get icon_url => 'URL icona';
+  String get icon_url => 'URL dell\'icona';
 
   @override
-  String get source_icon_url => 'URL icona sorgente';
+  String get source_icon_url => 'URL dell\'icona della fonte';
 
   @override
   String get notes => 'Note';
@@ -914,13 +933,13 @@ class AppLocalizationsIt extends AppLocalizations {
   String get target => 'Destinazione';
 
   @override
-  String get source_type_single => 'singola';
+  String get source_type_single => 'Singola';
 
   @override
-  String get source_type_multi => 'multipla';
+  String get source_type_multi => 'Multipla';
 
   @override
-  String get source_type_torrent => 'torrent';
+  String get source_type_torrent => 'Torrent';
 
   @override
   String get source_language_dart => 'Dart';
@@ -932,14 +951,21 @@ class AppLocalizationsIt extends AppLocalizations {
   String get source_language_lnreader_compiled_js => 'JS compilato LNReader';
 
   @override
-  String get source_created_successfully => 'Sorgente creata con successo';
+  String get source_created_successfully => 'Fonte creata';
 
   @override
-  String get source_already_exists => 'La sorgente esiste già';
+  String get source_updated_successfully => 'Fonte aggiornata';
+
+  @override
+  String get source_already_exists => 'La fonte esiste già';
 
   @override
   String get error_when_creating_source =>
-      'Errore durante la creazione della sorgente';
+      'Errore durante la creazione della fonte';
+
+  @override
+  String get error_when_updating_source =>
+      'Errore durante l\'aggiornamento della fonte';
 
   @override
   String get cookies_deleted => 'Cookie eliminati!';
@@ -957,13 +983,25 @@ class AppLocalizationsIt extends AppLocalizations {
   String get share => 'Condividi';
 
   @override
-  String n_chapters(Object n) {
-    return '$n capitoli';
+  String n_chapters(num n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n capitoli',
+      one: '1 capitolo',
+    );
+    return '$_temp0';
   }
 
   @override
-  String missing_chapters(Object count) {
-    return '$count capitoli mancanti';
+  String missing_chapters(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Mancano $count capitoli',
+      one: 'Manca 1 capitolo',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -997,6 +1035,9 @@ class AppLocalizationsIt extends AppLocalizations {
   String get downloaded_chapter => 'Capitolo scaricato';
 
   @override
+  String get all_pages => 'Tutte le pagine';
+
+  @override
   String page(Object page) {
     return 'Pagina $page';
   }
@@ -1005,7 +1046,44 @@ class AppLocalizationsIt extends AppLocalizations {
   String get global_search => 'Ricerca globale';
 
   @override
-  String get color_blend_level => 'Livello di fusione colore';
+  String get color_blend_level => 'Intensità della tinta';
+
+  @override
+  String get accent_from_covers => 'Colori dalle copertine';
+
+  @override
+  String get accent_from_covers_subtitle =>
+      'Pulsanti e link di un titolo prendono il colore della sua copertina.';
+
+  @override
+  String get own_color => 'Colore personale';
+
+  @override
+  String get own_color_hue => 'Tonalità';
+
+  @override
+  String get own_color_lightness => 'Luminosità';
+
+  @override
+  String get own_color_hex => 'Codice esadecimale';
+
+  @override
+  String get own_color_hex_help => 'Sei caratteri, 0-9 e A-F.';
+
+  @override
+  String get own_color_use => 'Usa colore';
+
+  @override
+  String get app_icon => 'Icona';
+
+  @override
+  String get app_icon_failed => 'Impossibile cambiare l\'icona';
+
+  @override
+  String get color_persimmon => 'Cachi';
+
+  @override
+  String get color_pine => 'Pino';
 
   @override
   String current(Object char) {
@@ -1028,9 +1106,6 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
-  String get no_more_chapter => 'Non ci sono altri capitoli';
-
-  @override
   String get no_result => 'Nessun risultato';
 
   @override
@@ -1046,10 +1121,85 @@ class AppLocalizationsIt extends AppLocalizations {
   String get retry => 'Riprova';
 
   @override
+  String download_failed_for(String chapter, String reason) {
+    return 'Impossibile scaricare $chapter: $reason';
+  }
+
+  @override
+  String downloads_done_and_failed(int done, int failed) {
+    return 'Scaricati: $done; non riusciti: $failed';
+  }
+
+  @override
+  String get waiting_for_wifi => 'In attesa del Wi-Fi';
+
+  @override
+  String get waiting_for_network => 'In attesa della rete';
+
+  @override
+  String get downloads_wait_for_network =>
+      'Nessuna connessione. I download riprendono quando torna.';
+
+  @override
+  String get download_no_video =>
+      'La fonte non ha restituito video scaricabili';
+
+  @override
+  String get download_source_timeout => 'La fonte non ha risposto in tempo';
+
+  @override
+  String get cancel_all_downloads => 'Annulla tutti i download';
+
+  @override
+  String get cancel_all_downloads_msg =>
+      'Annullare tutti i download in coda? Quanto salvato finora viene eliminato.';
+
+  @override
+  String get clear_failed_downloads => 'Rimuovi non riusciti';
+
+  @override
+  String get clear_failed_downloads_msg =>
+      'Rimuovere dalla coda i download non riusciti?';
+
+  @override
+  String update_check_failed(String reason) {
+    return 'Impossibile cercare aggiornamenti: $reason';
+  }
+
+  @override
+  String get retry_failed => 'Riprova non riusciti';
+
+  @override
+  String get backup_created => 'Backup creato';
+
+  @override
+  String backup_failed(String reason) {
+    return 'Backup non riuscito: $reason';
+  }
+
+  @override
+  String get backup_unrecognized =>
+      'Questo file non è un backup che l\'app può ripristinare.';
+
+  @override
+  String restore_failed(String reason) {
+    return 'Impossibile ripristinare: $reason';
+  }
+
+  @override
+  String restore_sync_push_failed(String reason) {
+    return 'Backup ripristinato, ma non inviato al server di sincronizzazione ($reason). Il server conserva i vecchi dati fino alla prossima sincronizzazione riuscita.';
+  }
+
+  @override
   String get add_chapters => 'Aggiungi capitoli';
 
   @override
-  String get delete_chapters => 'Eliminare capitolo?';
+  String get delete_chapters => 'Eliminare dalla libreria?';
+
+  @override
+  String get local_chapters_files_stay =>
+      'I file non vengono eliminati, quindi una nuova scansione può farli ricomparire.';
 
   @override
   String get default0 => 'Predefinito';
@@ -1059,9 +1209,6 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get total_episodes => 'Episodi totali';
-
-  @override
-  String get import_local_file => 'Importa file locale';
 
   @override
   String get import_files => 'File';
@@ -1074,7 +1221,13 @@ class AppLocalizationsIt extends AppLocalizations {
       'Importa ogni capitolo EPUB come voce separata';
 
   @override
+  String get dont_split_epub_chapters => 'Non dividere';
+
+  @override
   String get nothing_read_recently => 'Niente letto di recente';
+
+  @override
+  String get nothing_watched_recently => 'Niente guardato di recente';
 
   @override
   String get status => 'Stato';
@@ -1113,11 +1266,11 @@ class AppLocalizationsIt extends AppLocalizations {
   String get add_tracker => 'Aggiungi tracciamento';
 
   @override
-  String get one_tracker => '1 tracciamento';
+  String get one_tracker => '1 tracker';
 
   @override
   String n_tracker(Object n) {
-    return '$n tracciamenti';
+    return '$n tracker';
   }
 
   @override
@@ -1127,20 +1280,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get syncing => 'Sincronizzazione';
 
   @override
-  String get sync_logged => 'Accesso riuscito';
-
-  @override
-  String get syncing_subtitle =>
-      'Sincronizza i tuoi progressi su più dispositivi tramite un server discord auto-ospitato. Per maggiori informazioni, visita il nostro server discord!';
-
-  @override
-  String get last_sync => 'Ultima sincronizzazione alle: ';
-
-  @override
-  String get sync_login_browser => 'Accedi con il browser';
-
-  @override
-  String get sync_server => 'Indirizzo del server di sincronizzazione';
+  String get last_sync => 'Ultima sincronizzazione';
 
   @override
   String get sync_starting => 'Avvio della sincronizzazione...';
@@ -1171,14 +1311,14 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get sync_button_upload_info =>
-      'Questa operazione sostituirà completamente i dati remoti con i dati locali!';
+      'I dati di questo dispositivo sovrascrivono quelli del server per tutto ciò che hanno in comune. Sul server non viene eliminato nulla.';
 
   @override
   String get sync_button_download => 'Solo scarica';
 
   @override
   String get sync_button_download_info =>
-      'Questa operazione sostituirà completamente i dati locali con i dati remoti!';
+      'Recupera tutto dal server. Su questo dispositivo non viene eliminato nulla.';
 
   @override
   String get sync_status_not_configured => 'Non connesso';
@@ -1191,7 +1331,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get sync_status_unauthorized =>
-      'Sessione scaduta, effettua nuovamente l\'accesso';
+      'Non è più associato. Associalo di nuovo all\'host.';
 
   @override
   String get sync_status_unreachable => 'Server non raggiungibile';
@@ -1203,11 +1343,11 @@ class AppLocalizationsIt extends AppLocalizations {
   String get sync_on => 'Abilita sincronizzazione';
 
   @override
-  String get sync_auto => 'Sincronizzazione automatica';
+  String get sync_auto => 'Anche con l\'app aperta';
 
   @override
-  String get sync_auto_warning =>
-      'La sincronizzazione automatica è attualmente una funzione sperimentale!';
+  String get sync_when_info =>
+      'Con la sincronizzazione attiva, si sincronizza quando apri l\'app, quando esci e quando torni.';
 
   @override
   String get sync_auto_off => 'Disattivato';
@@ -1222,7 +1362,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get sync_auto_30_minutes => 'Ogni 30 minuti';
 
   @override
-  String get sync_auto_1_hour => 'Ogni 1 ora';
+  String get sync_auto_1_hour => 'Ogni ora';
 
   @override
   String get sync_auto_3_hours => 'Ogni 3 ore';
@@ -1232,9 +1372,6 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get sync_auto_12_hours => 'Ogni 12 ore';
-
-  @override
-  String get server_error => 'Errore del server!';
 
   @override
   String get dialog_confirm => 'Conferma';
@@ -1250,11 +1387,16 @@ class AppLocalizationsIt extends AppLocalizations {
       'Riorganizza e regola ogni navigazione in base alle tue esigenze.';
 
   @override
-  String get floating_navigation_bar => 'Barra di navigazione fluttuante';
+  String get tab_bar => 'Barra delle schede';
 
   @override
-  String get floating_navigation_bar_description =>
-      'Una capsula fluttuante al posto della barra di navigazione fissa.';
+  String get tab_bar_glass => 'Vetro';
+
+  @override
+  String get tab_bar_plain => 'Semplice';
+
+  @override
+  String get tab_bar_small => 'Piccola';
 
   @override
   String get show_updates_badge => 'Mostra il badge sull\'icona Aggiornamenti';
@@ -1267,22 +1409,30 @@ class AppLocalizationsIt extends AppLocalizations {
   String get full_screen_player => 'Usa schermo intero';
 
   @override
-  String get full_screen_player_info =>
-      'Usa automaticamente lo schermo intero durante la riproduzione di un video.';
-
-  @override
   String episode_progress(Object n) {
     return 'Progresso: $n';
   }
 
   @override
   String n_episodes(int n) {
-    return '$n episodi';
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n episodi',
+      one: '1 episodio',
+    );
+    return '$_temp0';
   }
 
   @override
-  String missing_episodes(Object count) {
-    return '$count episodi mancanti';
+  String missing_episodes(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Mancano $count episodi',
+      one: 'Manca 1 episodio',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1292,7 +1442,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get anime_sources => 'Fonti Anime';
 
   @override
-  String get novel_sources => 'Fonti romanzo';
+  String get novel_sources => 'Fonti romanzi';
 
   @override
   String get anime_extensions => 'Estensioni Anime';
@@ -1301,7 +1451,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get manga_extensions => 'Estensioni Manga';
 
   @override
-  String get novel_extensions => 'Estensioni romanzo';
+  String get novel_extensions => 'Estensioni romanzi';
 
   @override
   String get extension_settings => 'Impostazioni estensione';
@@ -1319,10 +1469,10 @@ class AppLocalizationsIt extends AppLocalizations {
   String get library_no_category_exist => 'Non hai ancora nessuna categoria';
 
   @override
-  String get watching => 'Guardando';
+  String get watching => 'In visione';
 
   @override
-  String get plan_to_watch => 'In programma di guardare';
+  String get plan_to_watch => 'Da guardare';
 
   @override
   String get re_watching => 'Rivisualizzazione';
@@ -1335,11 +1485,6 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get new_update_available => 'Nuovo aggiornamento disponibile';
-
-  @override
-  String app_version(Object v) {
-    return 'Versione dell\'app: v$v';
-  }
 
   @override
   String get searching_for_updates => 'Ricerca aggiornamenti in corso...';
@@ -1367,7 +1512,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get show_nav_double_tap_tooltip_subtitle =>
-      'Mostra un suggerimento sulle destinazioni Manga/Anime/Romanzi spiegando che il doppio tocco apre la ricerca globale.';
+      'Mostra un suggerimento sulla scheda Libreria spiegando che il doppio tocco apre la ricerca globale.';
 
   @override
   String already_in_library(Object source, Object title) {
@@ -1378,10 +1523,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get add_anyway => 'Aggiungi comunque';
 
   @override
-  String get langauage => 'Lingua';
-
-  @override
-  String get extension_detail => 'Dettaglio estensione';
+  String get extension_detail => 'Dettagli estensione';
 
   @override
   String get scale_type => 'Tipo di scala';
@@ -1390,7 +1532,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get scale_type_fit_screen => 'Adatta allo schermo';
 
   @override
-  String get scale_type_stretch => 'Stira';
+  String get scale_type_stretch => 'Riempi';
 
   @override
   String get scale_type_fit_width => 'Adatta alla larghezza';
@@ -1402,10 +1544,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get scale_type_original_size => 'Dimensione originale';
 
   @override
-  String get scale_type_smart_fit => 'Adattamento intelligente';
-
-  @override
-  String get page_preload_amount => 'Quantità di pagine da precaricare';
+  String get page_preload_amount => 'Pagine precaricate';
 
   @override
   String get page_preload_amount_subtitle =>
@@ -1413,6 +1552,15 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get image_loading_error => 'Questa immagine non può essere caricata';
+
+  @override
+  String get page_error_no_connection => 'Nessuna connessione';
+
+  @override
+  String get page_error_busy => 'Il server è occupato';
+
+  @override
+  String get page_error_not_found => 'Pagina non trovata';
 
   @override
   String get add_episodes => 'Aggiungi episodi';
@@ -1431,10 +1579,6 @@ class AppLocalizationsIt extends AppLocalizations {
       'Aggiornamenti automatici delle estensioni';
 
   @override
-  String get auto_extensions_updates_subtitle =>
-      'Aggiorna automaticamente l\'estensione quando è disponibile una nuova versione.';
-
-  @override
   String get check_for_app_updates =>
       'Controlla gli aggiornamenti dell\'app all\'avvio';
 
@@ -1443,6 +1587,13 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get custom_filter => 'Filtro personalizzato';
+
+  @override
+  String get background_from_page => 'Dalla pagina';
+
+  @override
+  String get background_from_page_hint =>
+      'Le pagine prendono il colore dei propri bordi; le strisce restano nere';
 
   @override
   String get background_color => 'Colore di sfondo';
@@ -1458,9 +1609,6 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get automaic => 'Automatico';
-
-  @override
-  String get preferred_domain => 'Dominio preferito';
 
   @override
   String get load_more => 'Carica altri';
@@ -1492,6 +1640,9 @@ class AppLocalizationsIt extends AppLocalizations {
   String get email_adress => 'Indirizzo email';
 
   @override
+  String get wrong_email_or_password => 'Email o password errati';
+
+  @override
   String get password => 'Password';
 
   @override
@@ -1515,13 +1666,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String get create_backup => 'Crea backup';
 
   @override
-  String get create_backup_dialog_title => 'Cosa vuoi eseguire il backup?';
-
-  @override
-  String get create_backup_subtitle =>
-      'Può essere utilizzato per ripristinare la libreria corrente';
-
-  @override
   String get restore_backup => 'Ripristina backup';
 
   @override
@@ -1537,6 +1681,9 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get no_keyring_warning =>
       'Questo sistema non dispone di un servizio portachiavi (es. gnome-keyring o kwallet su Linux), quindi la password non può essere salvata in sicurezza.\n\nSalvarla non crittografata nel database locale dell\'app?';
+
+  @override
+  String get backup_store_unencrypted => 'Salva senza crittografia';
 
   @override
   String get enter_backup_password => 'Inserisci la password del backup';
@@ -1558,37 +1705,14 @@ class AppLocalizationsIt extends AppLocalizations {
       'È necessaria una password per ripristinare questo backup.';
 
   @override
-  String get restore_backup_subtitle =>
-      'Ripristina la libreria dal file di backup';
-
-  @override
-  String get automatic_backups => 'Backup automatici';
-
-  @override
   String get backup_frequency => 'Frequenza di backup';
 
   @override
   String get backup_location => 'Posizione del backup';
 
   @override
-  String get backup_options => 'Opzioni di backup';
-
-  @override
-  String get backup_options_dialog_title => 'Cosa vuoi eseguire il backup?';
-
-  @override
-  String get backup_options_subtitle =>
-      'Quali informazioni includere nel file di backup';
-
-  @override
   String get backup_and_restore_warning_info =>
       'È consigliabile conservare copie dei backup in altri luoghi';
-
-  @override
-  String get library_entries => 'Voci della libreria';
-
-  @override
-  String get chapters_and_episode => 'Capitoli ed episodi';
 
   @override
   String get every_6_hours => 'Ogni 6 ore';
@@ -1606,25 +1730,21 @@ class AppLocalizationsIt extends AppLocalizations {
   String get weekly => 'Settimanale';
 
   @override
-  String get restore_backup_warning_title =>
-      'Ripristinare un backup sovrascriverà tutti i dati esistenti.\n\nContinuare il ripristino?';
-
-  @override
   String get restore_sync_question_title => 'Sincronizzare questo ripristino?';
 
   @override
-  String get restore_sync_question_message =>
-      'Questo dispositivo è connesso a un server di sincronizzazione. Caricare ora i dati ripristinati?';
+  String get restore_sync_question_message_replace =>
+      'Questo dispositivo è collegato a un server di sincronizzazione. Caricarvi ora la libreria ripristinata? Il contenuto del backup sostituisce la copia sul server; i titoli che non contiene restano sugli altri tuoi dispositivi. Altrimenti non viene caricato nulla.';
+
+  @override
+  String get restore_sync_question_message_merge =>
+      'Questo dispositivo è collegato a un server di sincronizzazione. Sincronizzare ora le modifiche di questo ripristino? I dati più recenti sul server e sugli altri dispositivi vengono conservati. Altrimenti saliranno alla prossima sincronizzazione.';
+
+  @override
+  String get restore_sync_question_skip => 'Non ora';
 
   @override
   String get restore_sync_question_confirm => 'Sì, sincronizza';
-
-  @override
-  String get restore_sync_question_deny => 'No, disattiva sincronizzazione';
-
-  @override
-  String get sync_disabled_after_restore =>
-      'La sincronizzazione è disattivata. Puoi riattivarla nelle Impostazioni.';
 
   @override
   String get restore_sync_disabled_question_title =>
@@ -1656,22 +1776,67 @@ class AppLocalizationsIt extends AppLocalizations {
       'Sincronizzazione unidirezionale per aggiornare il progresso dei capitoli nei servizi di tracciamento. Imposta il tracciamento per le singole voci dal loro pulsante di tracciamento.';
 
   @override
-  String get use_page_tap_zones => 'Usa zone di tocco pagina';
+  String get use_page_tap_zones => 'Tocca i lati per voltare pagina';
 
   @override
-  String get manage_trackers => 'Gestisci tracciatori';
+  String get manage_trackers => 'Gestisci tracker';
 
   @override
   String get restore => 'Ripristina';
 
   @override
+  String get restore_here => 'Ripristina qui';
+
+  @override
+  String get save_as => 'Salva con nome';
+
+  @override
   String get backups => 'Backup';
 
   @override
-  String get by_scanlator => 'Per scanlator';
+  String get by_name => 'Per nome';
 
   @override
-  String get by_name => 'Per nome';
+  String get chapter_order => 'Ordine dei capitoli';
+
+  @override
+  String get sort_in_order => 'In ordine';
+
+  @override
+  String get sort_by_date => 'Per data';
+
+  @override
+  String get sort_by_group => 'Per gruppo';
+
+  @override
+  String get sort_first_to_last => 'Dal primo all\'ultimo';
+
+  @override
+  String get sort_last_to_first => 'Dall\'ultimo al primo';
+
+  @override
+  String get sort_oldest_first => 'Prima i meno recenti';
+
+  @override
+  String get sort_newest_first => 'Prima i più recenti';
+
+  @override
+  String get sort_a_to_z => 'Dalla A alla Z';
+
+  @override
+  String get sort_z_to_a => 'Dalla Z alla A';
+
+  @override
+  String get use_for_all_manga => 'Usa per tutti i manga';
+
+  @override
+  String get use_for_all_novels => 'Usa per tutti i romanzi';
+
+  @override
+  String get use_for_all_anime => 'Usa per tutti gli anime';
+
+  @override
+  String get default_order_changed => 'Ordine predefinito cambiato';
 
   @override
   String get installed => 'Installato';
@@ -1680,14 +1845,14 @@ class AppLocalizationsIt extends AppLocalizations {
   String get auto_scroll => 'Scorrimento automatico';
 
   @override
+  String get auto_scroll_continuous_only =>
+      'Solo leggendo in modalità continua';
+
+  @override
   String get video_audio => 'Audio';
 
   @override
-  String get video_audio_info =>
-      'Lingue preferite, correzione dell\'intonazione, canali audio';
-
-  @override
-  String get player => 'Giocatore';
+  String get player => 'Player';
 
   @override
   String get markEpisodeAsSeenSetting =>
@@ -1715,12 +1880,10 @@ class AppLocalizationsIt extends AppLocalizations {
       'Leggi una copia per ogni numero di capitolo, preferibilmente dallo stesso scanlator.';
 
   @override
-  String get default_skip_intro_length =>
-      'Durata predefinita per saltare l\'introduzione';
+  String get default_skip_intro_length => 'Durata salto intro';
 
   @override
-  String get default_playback_speed_length =>
-      'Durata predefinita per la velocità di riproduzione';
+  String get default_playback_speed_length => 'Velocità predefinita';
 
   @override
   String get updateProgressAfterReading =>
@@ -1733,18 +1896,14 @@ class AppLocalizationsIt extends AppLocalizations {
   String get show_extensions => 'Mostra estensioni';
 
   @override
-  String get default_skip_forward_skip_length =>
-      'Lunghezza predefinita del salto in avanti';
+  String get skip_back_forward_by => 'Salto indietro e avanti';
 
   @override
-  String get aniskip_requires_info =>
-      'AniSkip richiede che l\'anime sia tracciato con MAL o Anilist per funzionare.';
+  String get skip_back_forward_by_info =>
+      'Nel player, sul blocco schermo e nella lettura ad alta voce';
 
   @override
-  String get enable_aniskip => 'Abilita AniSkip';
-
-  @override
-  String get enable_auto_skip => 'Abilita l\'auto-skip';
+  String get enable_auto_skip => 'Salta automaticamente';
 
   @override
   String get aniskip_button_timeout => 'Timeout del pulsante';
@@ -1754,6 +1913,82 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get skip_ending => 'Salta finale';
+
+  @override
+  String get skip_recap => 'Salta riassunto';
+
+  @override
+  String get openings_endings => 'Opening ed ending';
+
+  @override
+  String get enable_auto_skip_info =>
+      'Se disattivato, compare un pulsante Salta.';
+
+  @override
+  String get aniskip_info =>
+      'AniSkip ha i tempi di molti anime, segnati dagli spettatori e trovati in base al titolo della serie. Dove mancano, si usano quelli propri della serie: impostali durante la visione, nelle impostazioni del player.';
+
+  @override
+  String get aniskip_about =>
+      'Tempi segnati dagli spettatori, per molti anime.';
+
+  @override
+  String get aniskip_searching => 'Ricerca di questo episodio…';
+
+  @override
+  String get aniskip_no_times => 'Nessun tempo per questo episodio';
+
+  @override
+  String get aniskip_no_show => 'Serie non trovata';
+
+  @override
+  String get aniskip_failed => 'AniSkip non raggiungibile';
+
+  @override
+  String get aniskip_show => 'Serie';
+
+  @override
+  String get own_skip_times => 'Tempi propri della serie';
+
+  @override
+  String get own_skip_times_info => 'Usati dove AniSkip non ne ha.';
+
+  @override
+  String get skip_button_jumps => 'Il pulsante Salta avanza di';
+
+  @override
+  String get skip_part_opening => 'Opening';
+
+  @override
+  String get skip_part_ending => 'Ending';
+
+  @override
+  String get skip_part_recap => 'Riassunto';
+
+  @override
+  String get skip_starts_at => 'Inizia a';
+
+  @override
+  String skip_starts_here(String time) {
+    return 'Inizia qui ($time)';
+  }
+
+  @override
+  String get skip_ending_too_long =>
+      'Non saltato: l\'ending deve durare meno di metà episodio';
+
+  @override
+  String get skip_ending_too_long_file =>
+      'Non saltato: l\'ending deve durare meno di metà file';
+
+  @override
+  String get opening_skipped => 'Opening saltato';
+
+  @override
+  String get ending_skipped => 'Ending saltato';
+
+  @override
+  String get recap_skipped => 'Riassunto saltato';
 
   @override
   String get fullscreen => 'Schermo intero';
@@ -1766,9 +2001,22 @@ class AppLocalizationsIt extends AppLocalizations {
   String get update_library => 'Aggiorna libreria';
 
   @override
-  String updating_library(Object cur, Object failed, Object max) {
-    return 'Aggiornamento della libreria ($cur / $max) - Fallito: $failed';
+  String get update_category => 'Aggiorna categoria';
+
+  @override
+  String library_update_progress(Object cur, num failed, Object max) {
+    String _temp0 = intl.Intl.pluralLogic(
+      failed,
+      locale: localeName,
+      other: ' · non riusciti: $failed',
+      zero: '',
+    );
+    return '$cur / $max$_temp0';
   }
+
+  @override
+  String get library_update_running =>
+      'È già in corso un aggiornamento della libreria';
 
   @override
   String get next_chapter => 'Capitolo successivo';
@@ -1804,6 +2052,12 @@ class AppLocalizationsIt extends AppLocalizations {
   String get cover_saved => 'Copertina salvata';
 
   @override
+  String get cover_save_failed => 'Impossibile salvare la copertina';
+
+  @override
+  String get cover_share_failed => 'Impossibile condividere la copertina';
+
+  @override
   String get set_as_cover => 'Imposta come copertina';
 
   @override
@@ -1816,7 +2070,29 @@ class AppLocalizationsIt extends AppLocalizations {
   String get picture_saved => 'Immagine salvata';
 
   @override
+  String get picture_saved_to_photos => 'Immagine salvata in Foto';
+
+  @override
   String get cover_updated => 'Copertina aggiornata';
+
+  @override
+  String get cover_removed => 'Copertina rimossa';
+
+  @override
+  String cover_too_large(String size) {
+    return 'L\'immagine di copertina supera i 5 MB ($size MB), quindi è stata saltata.';
+  }
+
+  @override
+  String get all => 'Tutti';
+
+  @override
+  String tv_category_hidden(Object name) {
+    return '“$name” nascosta · tieni premuto OK su “Tutti” per mostrarla';
+  }
+
+  @override
+  String get tv_no_hidden_categories => 'Nessuna categoria nascosta';
 
   @override
   String get include_subtitles => 'Includi sottotitoli';
@@ -1874,13 +2150,18 @@ class AppLocalizationsIt extends AppLocalizations {
   String get disable_all => 'Disabilita tutto';
 
   @override
-  String get font => 'Carattere';
+  String get font => 'Font';
+
+  @override
+  String font_download_failed(String name) {
+    return 'Impossibile scaricare il font $name';
+  }
 
   @override
   String get color => 'Colore';
 
   @override
-  String get font_size => 'Dimensione del carattere';
+  String get font_size => 'Dimensione font';
 
   @override
   String get text => 'Testo';
@@ -1917,22 +2198,18 @@ class AppLocalizationsIt extends AppLocalizations {
       'Se disattivato, gli episodi iniziano senza sottotitoli finché non scegli una traccia.';
 
   @override
-  String get use_libass => 'Abilita libass';
+  String get use_libass => 'Sottotitoli con stile (ASS)';
 
   @override
   String get use_libass_info =>
-      'Usa il rendering dei sottotitoli basato su libass per il backend nativo.';
-
-  @override
-  String get libass_not_disable_message =>
-      'Disabilita `use libass` nelle impostazioni del lettore per poter personalizzare i sottotitoli.';
+      'Disegna i sottotitoli con i loro font, colori e posizioni. Se disattivato, sono tutti testo semplice nel tuo stile.';
 
   @override
   String get override_ass_subtitles => 'Usa il mio stile dei sottotitoli';
 
   @override
   String get override_ass_subtitles_info =>
-      'Applica dimensione e colori a tutti i sottotitoli, ASS compresi. Se disattivato, i sottotitoli usano lo stile predefinito';
+      'Applica le tue dimensioni e i tuoi colori a tutti i sottotitoli, ASS compresi. Se disattivato, usano lo stile predefinito';
 
   @override
   String get torrent_stream => 'Streaming Torrent';
@@ -1941,27 +2218,16 @@ class AppLocalizationsIt extends AppLocalizations {
   String get add_torrent => 'Aggiungi torrent';
 
   @override
-  String get enter_torrent_hint_text =>
-      'Inserisci magnet o URL del file torrent';
+  String get enter_torrent_hint_text => 'Link magnet o URL del file torrent';
 
   @override
-  String get torrent_url => 'URL torrent';
+  String get torrent_url => 'URL del torrent';
 
   @override
   String get or => 'O';
 
   @override
   String get advanced => 'Avanzate';
-
-  @override
-  String get advanced_info => 'Configurazione mpv';
-
-  @override
-  String get use_native_http_client => 'Usa il client HTTP nativo';
-
-  @override
-  String get use_native_http_client_info =>
-      'Supporta automaticamente le funzionalità della piattaforma come le VPN, supporta più funzionalità HTTP come HTTP/3 e la gestione dei reindirizzamenti personalizzati.';
 
   @override
   String n_hour_ago(Object hour) {
@@ -1997,34 +2263,133 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
-  String get data_and_storage => 'Dati e archiviazione';
-
-  @override
-  String get download_location_info => 'Usato per i download dei capitoli';
-
-  @override
   String get storage => 'Archiviazione';
-
-  @override
-  String get clear_chapter_and_episode_cache =>
-      'Cancella cache dei capitoli ed episodi';
 
   @override
   String get cache_cleared => 'Cache cancellata';
 
   @override
-  String get clear_chapter_or_episode_cache_on_app_launch =>
-      'Cancella cache dei capitoli/episodi all\'avvio dell\'app';
+  String get clear_cache => 'Svuota cache';
 
   @override
-  String get app_settings => 'Impostazioni app';
+  String get backup_source_accounts_info =>
+      'Gli account inseriti nelle impostazioni di una fonte vengono salvati solo se il backup ha una password';
 
   @override
-  String get sources_settings => 'Impostazioni fonti';
+  String get backup_keys_and_sign_ins => 'Chiavi e accessi';
 
   @override
-  String get include_sensitive_settings =>
-      'Includi impostazioni sensibili (es. token di login del tracker)';
+  String get backup_keys_and_sign_ins_info =>
+      'Tracker, cookie e chiavi di traduttore, IA e voce';
+
+  @override
+  String get backup_keys_locked_note =>
+      'Il file è protetto da password. Senza, nessuno può aprirlo.';
+
+  @override
+  String get backup_lock_title => 'Proteggi questo backup';
+
+  @override
+  String get backup_lock_info =>
+      'Senza questa password nessuno può aprire il file, neanche per recuperare la tua libreria. Conservala al sicuro.';
+
+  @override
+  String get backup_use_saved_password => 'Usa la mia password di backup';
+
+  @override
+  String get backup_creating => 'Creazione del backup…';
+
+  @override
+  String get backup_opening => 'Apertura del backup…';
+
+  @override
+  String get backup_locked_keys_info =>
+      'Questo backup contiene chiavi e accessi. Inserisci la password con cui è stato protetto.';
+
+  @override
+  String get backup_damaged =>
+      'Questo file di backup è danneggiato o incompleto.';
+
+  @override
+  String get backup_holds => 'Questo backup contiene:';
+
+  @override
+  String backup_sign_ins_count(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count accessi',
+      one: '1 accesso',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String backup_keys_count(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count chiavi',
+      one: '1 chiave',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String backup_cookie_sites(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Cookie di $count siti',
+      one: 'Cookie di 1 sito',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String backup_list_line(String what, String names) {
+    return '$what: $names';
+  }
+
+  @override
+  String backup_cookies_of_sites(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'i cookie di $count siti',
+      one: 'i cookie di 1 sito',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String backup_differs(String names) {
+    return 'Questo dispositivo ne ha di diversi per: $names.';
+  }
+
+  @override
+  String get backup_keep_device => 'Tieni quelli attuali';
+
+  @override
+  String get backup_use_file => 'Usa quelli del backup';
+
+  @override
+  String get backup_came_along => 'Ripristinati:';
+
+  @override
+  String get backup_nothing_came => 'Nessun accesso o chiave è cambiato.';
+
+  @override
+  String get backup_by_hand =>
+      'Da fare ancora a mano: associare di nuovo la sincronizzazione se la usi; riscaricare o importare capitoli, episodi e libri; e configurare il lettore di libri, le cui impostazioni restano su ciascun dispositivo.';
+
+  @override
+  String get backup_keys_not_saved =>
+      'Non è stato possibile salvare alcune chiavi o accessi su questo dispositivo. Inseriscili di nuovo in Impostazioni.';
+
+  @override
+  String get backup_password_missing =>
+      'la password manca su questo dispositivo. Impostala di nuovo in \"Backup e sincronizzazione\".';
 
   @override
   String get create => 'Crea';
@@ -2034,45 +2399,8 @@ class AppLocalizationsIt extends AppLocalizations {
       'I download sono limitati solo al Wi-Fi';
 
   @override
-  String get recommendations => 'Raccomandazioni';
-
-  @override
-  String get recommendations_similar => 'simile';
-
-  @override
-  String get recommendations_weights => 'Pesi di raccomandazione';
-
-  @override
-  String get recommendations_weights_genre => 'Similarità di genere';
-
-  @override
-  String get recommendations_weights_setting => 'Similarità di ambientazione';
-
-  @override
-  String get recommendations_weights_synopsis => 'Similarità di storia';
-
-  @override
-  String get recommendations_weights_theme => 'Similarità di tema';
-
-  @override
-  String get manga_extensions_repo => 'Repository delle estensioni manga';
-
-  @override
-  String get anime_extensions_repo => 'Repository delle estensioni anime';
-
-  @override
-  String get novel_extensions_repo => 'Repository delle estensioni romanzi';
-
-  @override
-  String get custom_dns =>
-      'DNS personalizzato (lascia vuoto per usare il DNS di sistema)';
-
-  @override
   String get android_proxy_server =>
       'Server proxy Android (M-Extension-Server)';
-
-  @override
-  String get get_m_extension_server => 'Ottieni M-Extension-Server';
 
   @override
   String get get_sync_server => 'Ottieni il server di sincronizzazione qui';
@@ -2081,8 +2409,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get undefined => 'Non definito';
 
   @override
-  String get empty_extensions_repo =>
-      'Non hai alcun URL di repository qui. Fai clic sul pulsante più per aggiungerne uno!';
+  String get empty_extensions_repo => 'Non hai alcun URL di repository qui';
 
   @override
   String get add_extensions_repo => 'Aggiungi URL del repository';
@@ -2091,21 +2418,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get remove_extensions_repo => 'Rimuovi URL del repository';
 
   @override
-  String get manage_manga_repo_urls => 'Gestisci gli URL del repository manga';
-
-  @override
-  String get manage_anime_repo_urls => 'Gestisci gli URL del repository anime';
-
-  @override
-  String get manage_novel_repo_urls =>
-      'Gestisci gli URL del repository romanzi';
-
-  @override
   String get url_cannot_be_empty => 'L\'URL non può essere vuoto';
-
-  @override
-  String get url_must_end_with_dot_json_or_dot_pb =>
-      'L\'URL deve terminare con .json / .pb';
 
   @override
   String get repo_url => 'URL del repository';
@@ -2114,11 +2427,22 @@ class AppLocalizationsIt extends AppLocalizations {
   String get invalid_url_format => 'Formato URL non valido';
 
   @override
+  String get repo_url_hint =>
+      'L\'indice di un repository o l\'indirizzo del suo sito';
+
+  @override
+  String get invalid_repo_source => 'Fonte non valida: rimuovila';
+
+  @override
   String get clear_all_sources => 'Cancella tutte le fonti';
 
   @override
   String get clear_all_sources_msg =>
-      'Questo cancellerà completamente tutte le fonti dall\'app. Sei sicuro di voler continuare?';
+      'Rimuove tutte le fonti, comprese le estensioni installate.';
+
+  @override
+  String get clear_all_sources_confirm =>
+      'Vengono cancellate tutte le fonti, comprese le estensioni installate e quelle scritte nell\'editor di codice. L\'operazione non può essere annullata. Continuare?';
 
   @override
   String get sources_cleared => 'Fonti cancellate!';
@@ -2144,10 +2468,13 @@ class AppLocalizationsIt extends AppLocalizations {
   String get genre_search_library => 'Cerca genere nella libreria';
 
   @override
-  String get genre_search_source => 'Esplora nella fonte';
+  String get genre_search_source => 'Sfoglia nella fonte';
 
   @override
   String get source_not_added => 'La fonte non è installata!';
+
+  @override
+  String get chapter_has_no_text => 'Questo capitolo non ha testo.';
 
   @override
   String get load_own_subtitles => 'Carica i tuoi sottotitoli...';
@@ -2162,7 +2489,14 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get unsupported_repo =>
-      'Hai provato ad aggiungere un repository non supportato. Controlla il server discord per ricevere supporto!';
+      'Questo repository non è un indice di estensioni supportato.';
+
+  @override
+  String get adding_repo => 'Aggiunta del repository...';
+
+  @override
+  String get repo_unreachable =>
+      'Impossibile raggiungere il repository. Controlla la connessione.';
 
   @override
   String get end_of_chapter => 'Fine del capitolo';
@@ -2172,10 +2506,13 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get continue_to_next_chapter =>
-      'Continua a scorrere per leggere il prossimo capitolo';
+      'Continua per leggere il capitolo successivo';
 
   @override
   String get no_next_chapter => 'Nessun capitolo successivo';
+
+  @override
+  String get nothing_to_resume => 'Ancora niente da riprendere';
 
   @override
   String get you_have_finished_reading => 'Hai finito di leggere';
@@ -2185,6 +2522,43 @@ class AppLocalizationsIt extends AppLocalizations {
       'Ritorna all\'elenco dei capitoli';
 
   @override
+  String get read_next => 'Leggi il successivo';
+
+  @override
+  String get watch_next => 'Guarda il successivo';
+
+  @override
+  String count_left(int count) {
+    return 'Rimanenti: $count';
+  }
+
+  @override
+  String percent_left(int percent) {
+    return '$percent% rimanente';
+  }
+
+  @override
+  String n_downloaded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count scaricati',
+      one: '$count scaricato',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String n_unread(int count) {
+    return '$count da leggere';
+  }
+
+  @override
+  String n_unwatched(int count) {
+    return '$count da vedere';
+  }
+
+  @override
   String get hwdec => 'Decodificatore hardware';
 
   @override
@@ -2192,31 +2566,252 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get enable_hardware_accel_info =>
-      'Attiva/disattiva se stai riscontrando bug o crash';
+      'Cambiala se i video scattano, mostrano difetti o si bloccano';
 
   @override
-  String get track_library_navigate => 'Vai alla voce locale esistente';
-
-  @override
-  String get track_library_add => 'Aggiungi alla libreria locale';
+  String get track_library_navigate => 'Mostra nella libreria';
 
   @override
   String get track_library_add_confirm =>
-      'Aggiungi elemento tracciato alla libreria locale';
+      'Aggiungere questo titolo alla tua libreria?';
 
   @override
-  String get track_library_not_logged =>
-      'Accedi al tracker corrispondente per usare questa funzione!';
+  String get tracker_not_signed_in =>
+      'Accesso non eseguito. Accedi in Impostazioni > Tracciamento.';
+
+  @override
+  String tracker_linked(String tracker) {
+    return 'Collegato a $tracker';
+  }
+
+  @override
+  String mark_range_as_read(String range) {
+    return 'Segna $range come letti';
+  }
+
+  @override
+  String mark_range_as_watched(String range) {
+    return 'Segna $range come visti';
+  }
+
+  @override
+  String get tracker_unlink => 'Scollega';
+
+  @override
+  String get tracker_not_on_list => 'Non è nella tua lista';
+
+  @override
+  String get tracker_checking => 'Controllo della tua lista…';
+
+  @override
+  String get tracker_check_failed => 'Impossibile controllare la tua lista';
+
+  @override
+  String tracker_add_as(String tracker) {
+    return 'Aggiungi a $tracker come';
+  }
+
+  @override
+  String tracker_at_episode(int number) {
+    return 'Sei all\'episodio $number';
+  }
+
+  @override
+  String tracker_at_chapter(int number) {
+    return 'Sei al capitolo $number';
+  }
+
+  @override
+  String get tracker_is_this_it => 'È questo?';
+
+  @override
+  String get tracker_link_it => 'Sì, collega';
+
+  @override
+  String get tracker_search_another => 'Cercane un altro';
+
+  @override
+  String get tracker_finished => 'Completato';
+
+  @override
+  String get format_ona => 'Serie web';
+
+  @override
+  String get format_movie => 'Film';
+
+  @override
+  String get format_tv => 'Serie TV';
+
+  @override
+  String get format_special => 'Speciale';
+
+  @override
+  String get format_music => 'Video musicale';
+
+  @override
+  String get format_one_shot => 'One shot';
+
+  @override
+  String get format_light_novel => 'Light novel';
+
+  @override
+  String get tracker_airing => 'In onda';
+
+  @override
+  String get tracker_not_out => 'Non ancora uscito';
+
+  @override
+  String tracker_aired_of(int aired, int count) {
+    return '$aired di $count episodi';
+  }
+
+  @override
+  String tracker_open_on(String tracker) {
+    return 'Apri su $tracker';
+  }
+
+  @override
+  String get tracker_stop_info => 'La tua lista sul sito resta com\'è';
+
+  @override
+  String get tracker_remove_from_list => 'Rimuovi dalla mia lista';
+
+  @override
+  String get tracker_remove_info => 'Elimina dal sito stato, punteggio e date';
+
+  @override
+  String tracker_removed(String tracker) {
+    return 'Rimosso dalla tua lista $tracker';
+  }
+
+  @override
+  String tracker_remove_failed(String tracker) {
+    return 'Impossibile rimuoverlo dalla tua lista $tracker';
+  }
+
+  @override
+  String tracker_stopped(String tracker) {
+    return 'Tracciamento su $tracker interrotto';
+  }
+
+  @override
+  String tracker_season_entry(int number, String tracker) {
+    return 'La stagione $number è una voce a sé su $tracker';
+  }
+
+  @override
+  String get tracker_link => 'Collega';
+
+  @override
+  String tracker_link_season(int number) {
+    return 'Collega la stagione $number';
+  }
+
+  @override
+  String get tracker_link_all => 'Sì, collegale tutte';
+
+  @override
+  String get tracker_link_all_seasons => 'Collega tutte le stagioni';
+
+  @override
+  String tracker_seasons_do_not_fit(String tracker) {
+    return 'Le stagioni su $tracker non corrispondono agli episodi presenti qui';
+  }
+
+  @override
+  String tracker_season_entries(String tracker, int entries, int episodes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      entries,
+      locale: localeName,
+      other: '$entries voci',
+      one: '1 voce',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      episodes,
+      locale: localeName,
+      other: '$episodes episodi',
+      one: '1 episodio',
+    );
+    return '$tracker · $_temp0, $_temp1';
+  }
+
+  @override
+  String tracker_your_number_of(int here, int number, String season) {
+    return 'Il tuo $here è il numero $number di $season';
+  }
+
+  @override
+  String tracker_your_number(int here, int number) {
+    return 'Il tuo $here è il numero $number';
+  }
+
+  @override
+  String tracker_mark_before(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Segna le $count precedenti come completate',
+      one: 'Segna la precedente come completata',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String tracker_watched_up_to(int number) {
+    return 'Qui hai guardato fino al $number';
+  }
+
+  @override
+  String tracker_other_seasons(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count altre stagioni',
+      one: '1 altra stagione',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String tracker_episode_range(int first, int last) {
+    return 'Da $first a $last';
+  }
+
+  @override
+  String tracker_begins_at(int number) {
+    return 'Inizia dall\'episodio $number';
+  }
+
+  @override
+  String tracker_later_seasons(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count stagioni successive',
+      one: '1 stagione successiva',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String tracker_earlier_seasons(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count stagioni precedenti',
+      one: '1 stagione precedente',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tracker_tab_series_movies => 'Serie e film';
 
   @override
   String get track_library_switch => 'Passa a un altro tracker';
 
   @override
   String get go_back => 'Indietro';
-
-  @override
-  String get merge_library_nav_mobile =>
-      'Unisci navigazione libreria su mobile';
 
   @override
   String get enable_discord_rpc => 'Attiva Discord RPC';
@@ -2240,25 +2835,40 @@ class AppLocalizationsIt extends AppLocalizations {
   String get enable_mpv => 'Attiva shader / script mpv';
 
   @override
+  String get custom_buttons_need_mpv =>
+      'I pulsanti personalizzati funzionano solo con questa opzione attiva. Tocca per aprire Avanzate.';
+
+  @override
   String get mpv_info => 'Supporta script .js in mpv/scripts/';
 
   @override
-  String get mpv_redownload => 'Riscarica file di configurazione mpv';
+  String get mpv_redownload => 'Ripristina file di mpv';
 
   @override
   String get mpv_redownload_info =>
-      'Sostituisce i vecchi file di configurazione con quelli nuovi!';
+      'Sostituisce i vecchi file di configurazione con quelli nuovi';
 
   @override
   String get mpv_download =>
-      'I file di configurazione MPV sono richiesti!\nScarica ora?';
+      'mpv ha bisogno dei suoi file di configurazione. Aggiungerli ora?';
+
+  @override
+  String get mpv_reset_message =>
+      'Sostituisce mpv.conf, input.conf, gli shader e gli script con quelli inclusi nell\'app. Le tue modifiche andranno perse.';
+
+  @override
+  String get mpv_config_ready => 'I file di configurazione di mpv sono pronti';
+
+  @override
+  String get mpv_config_folder_failed =>
+      'Impossibile aprire la cartella di mpv. Controlla che l\'app possa usare l\'archiviazione.';
 
   @override
   String get custom_buttons => 'Pulsanti personalizzati';
 
   @override
   String get custom_buttons_info =>
-      'Esegui codice lua con pulsanti personalizzati';
+      'Esegui codice Lua con pulsanti personalizzati. Aggiungi solo codice di cui ti fidi';
 
   @override
   String get custom_buttons_edit => 'Modifica pulsanti personalizzati';
@@ -2279,32 +2889,20 @@ class AppLocalizationsIt extends AppLocalizations {
   String get custom_buttons_text_req => 'Testo del pulsante richiesto';
 
   @override
-  String get custom_buttons_js_code => 'Codice lua';
+  String get custom_buttons_js_code => 'Codice Lua';
 
   @override
-  String get custom_buttons_js_code_req => 'Codice lua richiesto';
+  String get custom_buttons_js_code_req => 'Il codice Lua è obbligatorio';
 
   @override
-  String get custom_buttons_js_code_long =>
-      'Codice lua (su pressione prolungata)';
+  String get custom_buttons_js_code_long => 'Codice Lua (pressione prolungata)';
 
   @override
-  String get custom_buttons_startup => 'Codice lua (all\'avvio)';
+  String get custom_buttons_startup => 'Codice Lua (all\'avvio)';
 
   @override
   String get custom_buttons_add_warning =>
-      'Questo pulsante esegue il codice Lua qui sotto nel lettore video, che può accedere ai tuoi file ed eseguire programmi. Aggiungilo solo se ti fidi della provenienza di questo link.';
-
-  @override
-  String n_days(Object n) {
-    return '$n giorni';
-  }
-
-  @override
-  String get decoder => 'Decodificatore';
-
-  @override
-  String get decoder_info => 'Decodifica hardware, formato pixel, debanding';
+      'Questo pulsante esegue il codice Lua qui sotto nel player video, che può accedere ai tuoi file ed eseguire programmi. Aggiungilo solo se ti fidi della provenienza di questo link.';
 
   @override
   String get enable_gpu_next => 'Attiva gpu-next (solo Android)';
@@ -2314,6 +2912,9 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get debanding => 'Debanding';
+
+  @override
+  String get debanding_none => 'Nessuno';
 
   @override
   String get use_yuv420p => 'Usa formato pixel YUV420P';
@@ -2327,7 +2928,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get audio_preferred_languages_info =>
-      'Lingua(e) audio da selezionare per impostazione predefinita su un video con più flussi audio, codici lingua di 2/3 lettere (es: it, en, es). Valori multipli possono essere delimitati da virgola.';
+      'Lingue audio da selezionare in automatico nei video con più tracce. Valgono i codici di due o tre lettere (per esempio en, de, fr). Separane più di uno con virgole.';
 
   @override
   String get enable_audio_pitch_correction =>
@@ -2341,19 +2942,31 @@ class AppLocalizationsIt extends AppLocalizations {
   String get audio_channels => 'Canali audio';
 
   @override
+  String get audio_channels_auto => 'Automatico';
+
+  @override
+  String get audio_channels_auto_safe => 'Automatico (sicuro)';
+
+  @override
+  String get audio_channels_mono => 'Mono';
+
+  @override
+  String get audio_channels_stereo => 'Stereo';
+
+  @override
+  String get audio_channels_reverse_stereo => 'Stereo invertito';
+
+  @override
   String get volume_boost_cap => 'Limite amplificazione volume';
 
   @override
-  String get internal_player => 'Lettore interno';
+  String get subtitle_delay => 'Ritardo';
 
   @override
-  String get internal_player_info => 'Progresso, controlli, orientamento';
+  String get subtitle_timing => 'Sincronizzazione dei sottotitoli';
 
   @override
-  String get subtitle_delay_text => 'Ritardo sottotitoli';
-
-  @override
-  String get subtitle_delay => 'Ritardo (ms)';
+  String get timing => 'Sincronizzazione';
 
   @override
   String get audio_delay => 'Ritardo audio (ms)';
@@ -2375,17 +2988,22 @@ class AppLocalizationsIt extends AppLocalizations {
   String get shaders => 'Shader';
 
   @override
+  String get stats_toggle => 'Mostra/nascondi statistiche';
+
+  @override
+  String stats_page(int page) {
+    return 'Pagina statistiche $page';
+  }
+
+  @override
+  String get clear_shaders => 'Rimuovi shader';
+
+  @override
   String get video_fit => 'Adatta';
 
   @override
-  String get calendar => 'Calendario';
-
-  @override
-  String get calendar_no_data => 'Nessun dato ancora.';
-
-  @override
   String get calendar_info =>
-      'Il calendario può solo prevedere il prossimo caricamento del capitolo in base ai caricamenti precedenti. Alcuni dati potrebbero non essere accurati al 100%!';
+      'Le date provengono dalla fonte o da AniList. Se non le indicano, la data è una stima basata sulle uscite precedenti.';
 
   @override
   String in_n_day(Object days) {
@@ -2402,26 +3020,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get clear_library_desc =>
-      'Scegli di cancellare tutte le voci di manga, anime e/o novel';
-
-  @override
-  String get clear_library_input =>
-      'Digita \'manga\', \'anime\' e/o \'novel\' (separati da virgola) per rimuovere tutte le voci correlate';
-
-  @override
-  String get watch_order => 'Ordine di visione';
-
-  @override
-  String get watch_order_role_current => 'Attuale';
-
-  @override
-  String get watch_order_role_previous => 'Precedente';
-
-  @override
-  String get watch_order_role_next => 'Successivo';
-
-  @override
-  String get watch_order_source_release_order => 'Ordine di uscita';
+      'Scegli di cancellare tutte le voci di manga, anime e/o romanzi';
 
   @override
   String watch_order_source_community_list(String name, String author) {
@@ -2447,6 +3046,9 @@ class AppLocalizationsIt extends AppLocalizations {
   String get watch_order_select_source => 'Fonte dell\'ordine';
 
   @override
+  String get watch_order_incomplete => 'Potrebbero mancare alcuni titoli';
+
+  @override
   String watch_order_season(int number) {
     return 'Stagione $number';
   }
@@ -2454,17 +3056,6 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String watch_order_episode(int number) {
     return 'Episodio $number';
-  }
-
-  @override
-  String get sequels => 'Sequel';
-
-  @override
-  String get recommendations_similarity => 'Similarità:';
-
-  @override
-  String recommendation_rating_accessibility(String rating) {
-    return 'Valutazione $rating';
   }
 
   @override
@@ -2480,20 +3071,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String get rescan_local_folder => 'Rianalizza tutte le cartelle locali ora';
 
   @override
-  String get default_download_destination =>
-      'Destinazione download predefinita';
-
-  @override
-  String get ask_download_destination => 'Chiedi destinazione download';
-
-  @override
-  String get ask_download_destination_desc =>
-      'Scegli una cartella locale ogni volta che avvii un download.';
-
-  @override
-  String get select_download_destination => 'Seleziona destinazione download';
-
-  @override
   String get clear_local_library => 'Svuota libreria locale';
 
   @override
@@ -2502,14 +3079,10 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get clear_local_library_msg =>
-      'Questo rimuoverà cartelle e archivi dalla libreria senza eliminare i file dal disco.';
+      'Vengono rimosse dalla libreria le voci di cartelle e archivi locali. I titoli delle cartelle conservano i progressi di lettura e non vengono aggiunti di nuovo dalla scansione successiva. I titoli importati vengono eliminati insieme alle copie dei file conservate dall\'app; i file nelle tue cartelle restano.';
 
   @override
   String get custom => 'Personalizzato';
-
-  @override
-  String get no_local_folder_available_for_downloads =>
-      'Nessuna cartella locale disponibile per i download';
 
   @override
   String failed_to_create_cbz(Object error) {
@@ -2524,11 +3097,6 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String error_reading_metadata(Object error) {
     return 'Errore durante la lettura dei metadati: $error';
-  }
-
-  @override
-  String error_saving_chapter_episode_to_library(Object error) {
-    return 'Errore salvataggio capitolo/episodio nella libreria: $error';
   }
 
   @override
@@ -2558,13 +3126,12 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
-  String unrecognized_chapter_numbers(Object count) {
-    return '$count capitoli non numerati automaticamente.';
-  }
-
-  @override
   String get cloudflare_resolution_webview_server_start_failed =>
       'Impossibile avviare il server Webview per Cloudflare.';
+
+  @override
+  String get cloudflare_add_bypass_url =>
+      'Controllo di Cloudflare. Aggiungi un URL di bypass in Impostazioni > Fonti.';
 
   @override
   String tracker_token_expired(Object tracker) {
@@ -2575,9 +3142,13 @@ class AppLocalizationsIt extends AppLocalizations {
   String get video_list_empty => 'La lista dei video è vuota';
 
   @override
-  String playback_speed_multiplier(Object value) {
-    return 'x$value';
-  }
+  String get video_ended_early => 'Il video è terminato in anticipo';
+
+  @override
+  String get show_controls => 'Mostra controlli';
+
+  @override
+  String get hide_controls => 'Nascondi controlli';
 
   @override
   String could_not_launch_url(Object url) {
@@ -2585,10 +3156,19 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
-  String get text_size => 'Dimensione testo:';
+  String get text_align => 'Allineamento testo';
 
   @override
-  String get text_align => 'Allineamento testo';
+  String get text_align_left => 'Allinea a sinistra';
+
+  @override
+  String get text_align_center => 'Allinea al centro';
+
+  @override
+  String get text_align_right => 'Allinea a destra';
+
+  @override
+  String get text_align_justify => 'Giustifica';
 
   @override
   String get line_height => 'Altezza linea';
@@ -2612,11 +3192,24 @@ class AppLocalizationsIt extends AppLocalizations {
   String get forceLandscapeMode => 'Forza modalità paesaggio';
 
   @override
-  String get forceLandscapeModeSubtitle =>
-      'Forza il lettore a utilizzare l\'orientamento orizzontale.';
+  String get remember_player_volume => 'Ricorda volume';
 
   @override
-  String get remember_player_volume => 'Ricorda volume';
+  String get picture_in_picture => 'Picture in Picture';
+
+  @override
+  String get pip_on_leave => 'Picture in Picture all\'uscita';
+
+  @override
+  String get pip_on_leave_info =>
+      'Andando alla schermata Home il video continua in una piccola finestra.';
+
+  @override
+  String get keep_audio_in_background => 'Audio in background';
+
+  @override
+  String get keep_audio_in_background_info =>
+      'Se blocchi il telefono o esci dall\'app senza Picture in Picture, l\'audio continua e si controlla dal blocco schermo. Se disattivato, il video si ferma finché non torni.';
 
   @override
   String get remember_player_volume_subtitle =>
@@ -2626,22 +3219,19 @@ class AppLocalizationsIt extends AppLocalizations {
   String get remember_player_brightness => 'Ricorda luminosità';
 
   @override
-  String get dns_over_https => 'DNS-over-HTTPS (DoH)';
+  String get dns_over_https => 'DNS su HTTPS (DoH)';
 
   @override
   String get dns_provider => 'Provider DNS';
 
   @override
-  String get tracked => 'Monitorato';
+  String get tracked => 'Tracciato';
 
   @override
-  String get auth_unlock_msg => 'Autenticati per sbloccare Mangayomi';
+  String get auth_unlock_msg => 'Autenticati per sbloccare Tabiyomi';
 
   @override
-  String get app_locked => 'Mangayomi è bloccato';
-
-  @override
-  String get auth_to_continue => 'Autenticati per continuare';
+  String get app_locked => 'Tabiyomi è bloccato';
 
   @override
   String get authenticating => 'Autenticazione in corso...';
@@ -2653,11 +3243,22 @@ class AppLocalizationsIt extends AppLocalizations {
   String get unlock => 'Sblocca';
 
   @override
+  String get reader_locked_hint =>
+      'Schermo bloccato. Tieni premuto, poi tocca il lucchetto per sbloccare.';
+
+  @override
   String get security => 'Sicurezza';
 
   @override
   String get auth_to_change_security_setting =>
       'Autenticati per modificare le impostazioni di sicurezza';
+
+  @override
+  String get auth_locked_out =>
+      'Troppi tentativi. Attendi un momento o sblocca prima il dispositivo con il codice.';
+
+  @override
+  String get auth_failed => 'Impossibile verificare la tua identità. Riprova.';
 
   @override
   String get app_lock => 'Blocco app';
@@ -2711,6 +3312,9 @@ class AppLocalizationsIt extends AppLocalizations {
   String get background_syncing => 'Sincronizzazione';
 
   @override
+  String get background_casting => 'Trasmissione alla TV';
+
+  @override
   String get background_cancel_downloads => 'Annulla download';
 
   @override
@@ -2733,7 +3337,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get app_lock_description =>
-      'Quando il blocco dell\'app è abilitato, ti verrà richiesto di autenticarti\\ndevice ogni volta che apri l\'app o torni ad essa dallo sfondo.';
+      'Richiede lo sblocco all\'apertura dell\'app e quando ci torni dopo il tempo impostato.';
 
   @override
   String get keep_screen_on => 'Mantieni lo schermo acceso';
@@ -2817,12 +3421,30 @@ class AppLocalizationsIt extends AppLocalizations {
   String get reading_time => 'Tempo di lettura';
 
   @override
-  String average_chapters_per_title(Object title) {
-    return 'Media capitoli per titolo';
+  String duration_days(int count) {
+    return '$count g';
+  }
+
+  @override
+  String duration_hours(int count) {
+    return '$count h';
+  }
+
+  @override
+  String duration_minutes(int count) {
+    return '$count min';
+  }
+
+  @override
+  String minutes_seconds(int minutes, int seconds) {
+    return '$minutes min $seconds s';
   }
 
   @override
   String get read_percentage => 'Percentuale di lettura';
+
+  @override
+  String get watched_percentage => 'Percentuale di visione';
 
   @override
   String get entries => 'Voci';
@@ -2842,10 +3464,6 @@ class AppLocalizationsIt extends AppLocalizations {
       'Scarica il pacchetto server proxy prima di usare le estensioni Mihon. Include JRE e JAR del server.';
 
   @override
-  String get extension_server_intro_ios =>
-      'Scarica il file JAR del server proxy prima di usare le estensioni Mihon. Su iOS serve solo il JAR del server.';
-
-  @override
   String get checking_files => 'Controllo file';
 
   @override
@@ -2861,20 +3479,11 @@ class AppLocalizationsIt extends AppLocalizations {
   String get up_to_date => 'Aggiornato';
 
   @override
-  String get choose_location => 'Scegli posizione';
-
-  @override
-  String get import_existing_jar => 'Importa JAR esistente';
-
-  @override
   String get detect_files_in_selected_folder =>
       'Rileva file nella cartella selezionata';
 
   @override
   String get preparing_download => 'Preparazione download...';
-
-  @override
-  String get app_install_location => 'Posizione installazione app';
 
   @override
   String get install_location => 'Posizione installazione';
@@ -2892,10 +3501,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String get latest_version => 'Ultima versione';
 
   @override
-  String get m_extension_server_description =>
-      'Usa M-Extension-Server quando ti serve un proxy separato per il dispositivo Android. Imposta l\'indirizzo qui e scarica l\'APK da GitHub.';
-
-  @override
   String get set_proxy_address => 'Imposta indirizzo proxy';
 
   @override
@@ -2907,25 +3512,12 @@ class AppLocalizationsIt extends AppLocalizations {
       'Impossibile verificare gli aggiornamenti del server proxy.';
 
   @override
-  String get no_extension_server_bundle_available_for_this_platform =>
-      'Nessun pacchetto server estensioni disponibile per questa piattaforma.';
-
-  @override
-  String failed_to_download_bundle(Object statusCode) {
-    return 'Download del pacchetto fallito ($statusCode).';
-  }
-
-  @override
   String get downloaded_bundle_missing_expected_files =>
       'Il pacchetto scaricato non contiene i file previsti.';
 
   @override
   String get extension_server_files_ready =>
       'File del server estensioni pronti.';
-
-  @override
-  String get ios_extension_server_import_hint =>
-      'Su iOS il server è installato nella sandbox dell\'app. Usa \"Importa JAR esistente\" per caricare un file scaricato.';
 
   @override
   String get select_extension_server_folder =>
@@ -2944,20 +3536,8 @@ class AppLocalizationsIt extends AppLocalizations {
       'File del server estensioni collegati.';
 
   @override
-  String get select_extension_server_jar =>
-      'Seleziona JAR del server estensioni';
-
-  @override
-  String get selected_file_could_not_be_accessed =>
-      'Impossibile accedere al file selezionato.';
-
-  @override
-  String get extension_server_jar_imported =>
-      'JAR del server estensioni importato.';
-
-  @override
-  String get could_not_launch_apk_bridge_page =>
-      'Impossibile aprire la pagina di M-Extension-Server.';
+  String get extension_server_action_failed =>
+      'Non ha funzionato. Controlla la connessione e che la cartella sia scrivibile, poi riprova.';
 
   @override
   String get proxy_server_ip_hint =>
@@ -2967,32 +3547,30 @@ class AppLocalizationsIt extends AppLocalizations {
   String get not_configured => 'Non configurato';
 
   @override
-  String get zero_interpreter => 'Interprete Zero';
-
-  @override
-  String get zero_interpreter_description =>
-      'Controlla il server interprete Zero automaticamente o manualmente.';
-
-  @override
-  String get start_server_on_launch => 'Avvia server all\'avvio';
-
-  @override
-  String get runtime_status => 'Stato runtime';
-
-  @override
-  String get running => 'In esecuzione';
-
-  @override
-  String get stopped => 'Fermato';
-
-  @override
-  String get start => 'Avvia';
-
-  @override
   String get stop => 'Ferma';
 
   @override
-  String get webview => 'Webview';
+  String get webview => 'Vista web';
+
+  @override
+  String get website => 'Sito web';
+
+  @override
+  String get sort_and_display => 'Ordine e visualizzazione';
+
+  @override
+  String get groups => 'Gruppi';
+
+  @override
+  String go_to_number(String number) {
+    return 'Vai al n. $number';
+  }
+
+  @override
+  String get read_more => 'Altro';
+
+  @override
+  String get read_less => 'Meno';
 
   @override
   String get tts => 'Da testo a voce';
@@ -3004,10 +3582,10 @@ class AppLocalizationsIt extends AppLocalizations {
   String get tts_pitch => 'Tonalità';
 
   @override
-  String get tts_language => 'Lingua';
+  String get tts_read_on => 'Continua nel capitolo successivo';
 
   @override
-  String get tts_voice => 'Voce';
+  String get tts_language => 'Lingua';
 
   @override
   String get tts_stop => 'Ferma';
@@ -3019,10 +3597,15 @@ class AppLocalizationsIt extends AppLocalizations {
   String get tts_pause => 'Pausa';
 
   @override
-  String get tts_previous => 'Paragrafo precedente';
+  String get tts_previous => 'Frase precedente';
 
   @override
-  String get tts_next => 'Paragrafo successivo';
+  String get tts_next => 'Frase successiva';
+
+  @override
+  String tts_error(String message) {
+    return 'Lettura ad alta voce non riuscita: $message';
+  }
 
   @override
   String tts_paragraph_progress(Object current, Object total) {
@@ -3030,34 +3613,141 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
-  String get tts_settings => 'Impostazioni TTS';
-
-  @override
   String get tts_default => 'Predefinito';
 
   @override
-  String get webtoon_disable_zoom_out => 'Disattiva zoom indietro Webtoon';
+  String get tts_azure => 'Voci Azure';
+
+  @override
+  String get tts_azure_about =>
+      'Voci naturali, come Ava, Andrew, 晓晓 e 云希, con una tua chiave gratuita';
+
+  @override
+  String get tts_azure_key => 'Chiave vocale';
+
+  @override
+  String get tts_azure_region => 'Area';
+
+  @override
+  String get tts_azure_check => 'Verifica';
+
+  @override
+  String tts_azure_ok(int count) {
+    return 'La chiave funziona: $count voci disponibili.';
+  }
+
+  @override
+  String tts_azure_usage(String used) {
+    return 'Questo mese: $used di 500.000 caratteri gratuiti';
+  }
+
+  @override
+  String get tts_azure_help =>
+      'Crea una risorsa Voce nel portale di Azure; il livello gratuito F0 copre 500.000 caratteri al mese.';
+
+  @override
+  String tts_azure_fallback(String message) {
+    return 'La voce di Azure non è disponibile, quindi continua quella di sistema: $message';
+  }
+
+  @override
+  String get azure_fail_key =>
+      'Azure Speech ha rifiutato la chiave. Controlla la chiave e l\'area.';
+
+  @override
+  String get azure_fail_refused =>
+      'Azure Speech ha rifiutato la richiesta: la chiave, l\'area o i caratteri gratuiti del mese.';
+
+  @override
+  String get azure_fail_limit =>
+      'Raggiunta la quota o il limite di frequenza di Azure Speech.';
+
+  @override
+  String get azure_fail_voice =>
+      'Azure Speech non ha accettato la richiesta; controlla che la voce esista in quest\'area.';
+
+  @override
+  String get azure_fail_timeout =>
+      'Azure Speech ha impiegato troppo a rispondere.';
+
+  @override
+  String get azure_fail_network =>
+      'Impossibile raggiungere Azure Speech. Controlla la connessione e l\'area.';
+
+  @override
+  String azure_fail_other(String reason) {
+    return 'Errore di Azure Speech: $reason';
+  }
+
+  @override
+  String get azure_fail_list =>
+      'Azure Speech ha inviato un elenco illeggibile.';
+
+  @override
+  String get azure_fail_no_audio => 'Azure Speech non ha inviato alcun audio.';
+
+  @override
+  String get azure_fail_key_removed =>
+      'La chiave di Azure Speech è stata rimossa.';
+
+  @override
+  String get tts_fail_refused => 'Il sistema non ha accettato il testo.';
+
+  @override
+  String tts_fail_keep_audio(String reason) {
+    return 'Impossibile salvare l\'audio: $reason';
+  }
+
+  @override
+  String get tts_fail_read_audio => 'Impossibile leggere l\'audio.';
+
+  @override
+  String tts_fail_play_audio(String reason) {
+    return 'Impossibile riprodurre l\'audio: $reason';
+  }
+
+  @override
+  String no_images_in_folder(String path) {
+    return 'Nessuna immagine nella cartella: $path';
+  }
+
+  @override
+  String no_images_in_archive(String path) {
+    return 'Nessuna immagine nell\'archivio: $path';
+  }
+
+  @override
+  String get book_not_a_book => 'Non è un file di libro';
+
+  @override
+  String get book_no_package => 'Manca il documento del pacchetto';
+
+  @override
+  String book_part_unreadable(String part) {
+    return '$part non è leggibile';
+  }
+
+  @override
+  String image_not_loaded(String name) {
+    return 'Immagine non caricata: $name';
+  }
+
+  @override
+  String get webtoon_disable_zoom_out => 'Non rimpicciolire le strisce lunghe';
 
   @override
   String get webtoon_double_tap_zoom_enabled =>
       'Doppio tocco per zoomare Webtoon';
 
   @override
-  String get navigate_to_pan => 'Naviga per panoramica';
+  String get navigate_to_pan => 'Scorri le pagine ingrandite';
 
   @override
   String get navigate_to_pan_subtitle =>
-      'Sposta l\'immagine zoomata prima di girare pagina';
+      'Voltando pagina, prima si scorre quella ingrandita';
 
   @override
   String get split_wide_pages => 'Dividi pagine doppie';
-
-  @override
-  String get split_tall_images => 'Dividi immagini alte';
-
-  @override
-  String get split_tall_images_subtitle =>
-      'Webtoon: mostra le immagini molto alte a fette, decodificate una alla volta, per usare meno memoria. Non insieme a Taglia bordi.';
 
   @override
   String get dual_page_invert => 'Inverti le mezze pagine tagliate';
@@ -3087,7 +3777,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get landscape_zoom => 'Zoom automatico in orizzontale';
 
   @override
-  String get zoom_start_position => 'Posisi di inizio zoom';
+  String get zoom_start_position => 'Posizione iniziale dello zoom';
 
   @override
   String get zoom_start_left => 'Sinistra';
@@ -3097,9 +3787,6 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get zoom_start_center => 'Centro';
-
-  @override
-  String get automatic_background => 'Sfondo automatico';
 
   @override
   String get tapping_inversion => 'Inversione del tocco';
@@ -3136,57 +3823,47 @@ class AppLocalizationsIt extends AppLocalizations {
   String get flash_color_white_black => 'Bianco e Nero';
 
   @override
-  String flash_interval(String n) {
-    return 'Intervallo del flash: $n pagine';
-  }
-
-  @override
-  String flash_duration(String n) {
-    return 'Durata del flash: $n ms';
-  }
-
-  @override
   String get show_navigation_overlay_on_start =>
-      'Mostra l\'overlay di navigazione all\'avvio';
+      'Mostra le zone di tocco all\'apertura';
 
   @override
-  String get reader_hide_threshold => 'Soglia per nascondere il lettore';
+  String get reader_hide_threshold => 'Scorrimento che nasconde i controlli';
 
   @override
-  String get reader_hide_threshold_highest => 'Massimo (5 px)';
+  String get reader_hide_threshold_highest => 'Molto breve (5 px)';
 
   @override
-  String get reader_hide_threshold_high => 'Alto (13 px)';
+  String get reader_hide_threshold_high => 'Breve (13 px)';
 
   @override
-  String get reader_hide_threshold_low => 'Basso (31 px)';
+  String get reader_hide_threshold_low => 'Lungo (31 px)';
 
   @override
-  String get reader_hide_threshold_lowest => 'Minimo (47 px)';
+  String get reader_hide_threshold_lowest => 'Molto lungo (47 px)';
 
   @override
   String get error_no_pages_available => 'Errore: nessuna pagina disponibile';
 
   @override
-  String get app_ui_scale => 'Scala interfaccia';
+  String get app_ui_scale => 'Dimensione testo';
 
   @override
   String get app_ui_scale_subtitle =>
-      'Rendi l\'interfaccia più grande o più piccola per adattarsi allo schermo e alla distanza di visualizzazione.';
+      'Ingrandisce o riduce testi, pulsanti e icone.';
 
   @override
   String get allow_concurrent_downloads => 'Consenti download simultanei';
 
   @override
   String get allow_concurrent_downloads_subtitle =>
-      'Scarica da diverse fonti contemporaneamente. Una singola fonte scarica comunque un capitolo alla volta in modo da non essere sovraccaricata. Spegni per scaricare uno alla volta ovunque.';
+      'Scarica da più fonti insieme. Ogni fonte dà comunque un capitolo alla volta.';
 
   @override
   String get download_delay => 'Ritardo di download';
 
   @override
   String get download_delay_subtitle =>
-      'Spento. Aggiungere un\'attesa con jitter casuale tra i capitoli per essere più delicati sulle fonti.';
+      'Disattivato. Aggiunge un\'attesa casuale tra i capitoli per non sovraccaricare le fonti.';
 
   @override
   String get save_search => 'Salva ricerca';
@@ -3200,7 +3877,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get no_saved_searches =>
-      'Ancora nessuna ricerca salvata per questa fonte.\nEseguire una ricerca e quindi scegliere \"Salva ricerca\".';
+      'Ancora nessuna ricerca salvata per questa fonte.\nEsegui una ricerca, poi scegli \"Salva ricerca\".';
 
   @override
   String get source => 'Fonte';
@@ -3209,15 +3886,31 @@ class AppLocalizationsIt extends AppLocalizations {
   String get something_went_wrong => 'Qualcosa è andato storto';
 
   @override
-  String get startup_failed => 'Mangayomi non è riuscito ad avviarsi';
+  String get failed_offline => 'Nessuna connessione a Internet';
+
+  @override
+  String get failed_offline_advice =>
+      'Si caricherà da solo quando tornerà la connessione.';
+
+  @override
+  String failed_not_answering(String name) {
+    return '$name non risponde';
+  }
+
+  @override
+  String get failed_not_answering_advice =>
+      'Potrebbe essere momentaneamente fuori servizio. Su questo dispositivo è tutto a posto.';
+
+  @override
+  String get startup_failed => 'Tabiyomi non è riuscito ad avviarsi';
 
   @override
   String sources_with_no_results(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count sorgenti senza risultati',
-      one: '1 sorgente senza risultati',
+      other: '$count fonti senza risultati',
+      one: '1 fonte senza risultati',
     );
     return '$_temp0';
   }
@@ -3234,7 +3927,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get import_mode_keep_existing_subtitle =>
-      'Aggiunge nuove serie e aggiorna quelle corrispondenti. Nulla viene eliminato.';
+      'Aggiunge le serie nuove e aggiorna quelle corrispondenti. Nulla viene rimosso dalla libreria, e impostazioni ed estensioni restano come sono.';
 
   @override
   String get import_mode_replace => 'Sostituisci';
@@ -3248,7 +3941,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String replace_summary_message(Object currentCount, Object backupCount) {
-    return 'Questo eliminerà $currentCount serie e le sostituirà con $backupCount serie.';
+    return 'Viene eliminata tutta la libreria attuale ($currentCount serie) e sostituita con $backupCount serie di questo backup. Si può annullare solo tornando allo stato precedente.';
   }
 
   @override
@@ -3264,22 +3957,14 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get category_conflict_message =>
-      'Il backup contiene categorie già esistenti.';
+      'Il backup ha categorie che esistono già nella libreria. Conservale per unire le serie in arrivo alla categoria esistente, oppure eliminale per lasciare quelle serie senza categoria.';
 
   @override
-  String get category_conflict_keep =>
-      'Mantieni — unisci nella categoria esistente';
-
-  @override
-  String get category_conflict_delete =>
-      'Elimina — lascia serie senza categoria';
-
-  @override
-  String get source_conflict_title => 'Sorgenti non trovate';
+  String get source_conflict_title => 'Fonti non trovate';
 
   @override
   String get source_conflict_message =>
-      'Alcune sorgenti non corrispondono a estensioni installate.';
+      'Queste fonti del backup non corrispondono a nessuna estensione installata. Mantieni il nome originale (importate senza una fonte funzionante) o migra a un\'estensione installata per poter aggiornare le serie.';
 
   @override
   String get source_conflict_keep => 'Mantieni nome originale';
@@ -3291,21 +3976,66 @@ class AppLocalizationsIt extends AppLocalizations {
   String import_summary_message(
     Object newSeries,
     Object updatedSeries,
-    Object newChapters,
+    num newChapters,
   ) {
-    return '$newSeries nuove serie, $updatedSeries serie aggiornate e $newChapters nuovi capitoli.';
+    String _temp0 = intl.Intl.pluralLogic(
+      newChapters,
+      locale: localeName,
+      other: 'verranno aggiunti $newChapters nuovi capitoli',
+      one: 'verrà aggiunto 1 nuovo capitolo',
+    );
+    return 'Serie nuove: $newSeries; serie esistenti da aggiornare: $updatedSeries; $_temp0. Nulla di ciò che è già in libreria verrà rimosso.';
   }
 
   @override
   String get import_summary_confirm => 'Importa';
 
   @override
+  String restore_preview_kinds(Object manga, Object anime, num novels) {
+    String _temp0 = intl.Intl.pluralLogic(
+      novels,
+      locale: localeName,
+      other: '$novels romanzi',
+      one: '1 romanzo',
+    );
+    return '$manga manga, $anime anime, $_temp0 in questo backup.';
+  }
+
+  @override
+  String restore_preview_local_books(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count libri locali',
+      one: '1 libro locale',
+    );
+    return '$_temp0.';
+  }
+
+  @override
+  String restore_preview_local_folders(num count, Object folders) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count libri locali',
+      one: '1 libro locale',
+    );
+    return '$_temp0; cartelle non configurate qui: $folders.';
+  }
+
+  @override
   String import_result_message(
     Object newSeries,
     Object updatedSeries,
-    Object newChapters,
+    num newChapters,
   ) {
-    return 'Importate $newSeries nuove serie, aggiornate $updatedSeries, aggiunti $newChapters capitoli.';
+    String _temp0 = intl.Intl.pluralLogic(
+      newChapters,
+      locale: localeName,
+      other: 'aggiunti $newChapters nuovi capitoli',
+      one: 'aggiunto 1 nuovo capitolo',
+    );
+    return 'Serie nuove importate: $newSeries; esistenti aggiornate: $updatedSeries; $_temp0.';
   }
 
   @override
@@ -3316,7 +4046,21 @@ class AppLocalizationsIt extends AppLocalizations {
       'Ripristina la libreria allo snapshot precedente a questa modifica.';
 
   @override
+  String get restore_without_safety_copy_title => 'Nessuna copia di sicurezza';
+
+  @override
+  String restore_without_safety_copy_message(String reason) {
+    return 'Impossibile salvare la libreria attuale ($reason), quindi questo ripristino non si potrà annullare. Ripristinare comunque?';
+  }
+
+  @override
+  String get restore_without_safety_copy_confirm => 'Ripristina comunque';
+
+  @override
   String get roll_back_done => 'Ripristinato allo snapshot precedente.';
+
+  @override
+  String get roll_back_undo_description => 'Prima di tornare indietro';
 
   @override
   String get restoring_backup => 'Ripristino libreria in corso…';
@@ -3326,26 +4070,26 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String roll_back_last_change_subtitle(Object date, Object description) {
-    return 'Snapshot del $date — $description';
+    return 'Snapshot: $date — $description';
   }
 
   @override
   String roll_back_available_count(Object count) {
-    return '$count modifiche recenti disponibili per il ripristino';
+    return 'Modifiche recenti ripristinabili: $count';
   }
 
   @override
-  String get delete_source_title => 'Elimina sorgente e i suoi manga';
+  String get delete_source_title => 'Elimina una fonte e i suoi titoli';
 
   @override
   String get delete_source_subtitle =>
-      'Rimuove tutti i manga di una sorgente con capitoli, download e cronologia.';
+      'Scegli una fonte e rimuovi dalla libreria tutti i suoi titoli, con capitoli, download, cronologia e tracciamento.';
 
   @override
-  String get delete_source_pick_title => 'Scegli sorgente da eliminare';
+  String get delete_source_pick_title => 'Scegli la fonte da eliminare';
 
   @override
-  String get delete_source_empty => 'Nessuna sorgente trovata nella libreria.';
+  String get delete_source_empty => 'Nessuna fonte trovata nella libreria.';
 
   @override
   String delete_source_confirm_title(Object sourceName) {
@@ -3355,11 +4099,57 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String delete_source_confirm_message(
     Object mangaCount,
-    Object chapterCount,
-    Object historyCount,
-    Object updateCount,
+    num chapterCount,
+    num historyCount,
+    num updateCount,
   ) {
-    return 'Elimina definitivamente $mangaCount manga, $chapterCount capitoli, $historyCount voci di cronologia.';
+    String _temp0 = intl.Intl.pluralLogic(
+      chapterCount,
+      locale: localeName,
+      other: '$chapterCount capitoli',
+      one: '1 capitolo',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      historyCount,
+      locale: localeName,
+      other: '$historyCount voci di cronologia',
+      one: '1 voce di cronologia',
+    );
+    String _temp2 = intl.Intl.pluralLogic(
+      updateCount,
+      locale: localeName,
+      other: '$updateCount voci di aggiornamento',
+      one: '1 voce di aggiornamento',
+    );
+    return 'Vengono eliminati definitivamente $mangaCount titoli, $_temp0, $_temp1 e $_temp2. I collegamenti di tracciamento restano. Si può annullare solo tornando allo stato precedente.';
+  }
+
+  @override
+  String delete_source_confirm_message_episodes(
+    Object mangaCount,
+    num chapterCount,
+    num historyCount,
+    num updateCount,
+  ) {
+    String _temp0 = intl.Intl.pluralLogic(
+      chapterCount,
+      locale: localeName,
+      other: '$chapterCount episodi',
+      one: '1 episodio',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      historyCount,
+      locale: localeName,
+      other: '$historyCount voci di cronologia',
+      one: '1 voce di cronologia',
+    );
+    String _temp2 = intl.Intl.pluralLogic(
+      updateCount,
+      locale: localeName,
+      other: '$updateCount voci di aggiornamento',
+      one: '1 voce di aggiornamento',
+    );
+    return 'Vengono eliminati definitivamente $mangaCount titoli, $_temp0, $_temp1 e $_temp2. I collegamenti di tracciamento restano. Si può annullare solo tornando allo stato precedente.';
   }
 
   @override
@@ -3377,21 +4167,27 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String delete_source_result_message(Object mangaCount, Object sourceName) {
-    return 'Eliminati $mangaCount manga da $sourceName.';
+    return 'Eliminati $mangaCount titoli da $sourceName.';
   }
 
   @override
-  String get merge_manga_title => 'Unisci manga duplicati';
+  String delete_source_failed(String reason) {
+    return 'Impossibile eliminare la fonte: $reason';
+  }
+
+  @override
+  String get merge_manga_title => 'Unisci titoli duplicati';
 
   @override
   String get merge_manga_subtitle =>
-      'Trova titoli corrispondenti sotto la stessa sorgente e li unisce in uno solo.';
+      'Trova i titoli con lo stesso nome in una stessa fonte, come dopo aver unito due fonti, e li riunisce in uno.';
 
   @override
-  String get merge_manga_none_found => 'Nessun manga duplicato trovato.';
+  String get merge_manga_none_found =>
+      'Nessun probabile titolo duplicato trovato.';
 
   @override
-  String get merge_manga_pick_title => 'Possibili duplicati';
+  String get merge_manga_pick_title => 'Possibili titoli duplicati';
 
   @override
   String get merge_manga_choose_primary_title =>
@@ -3399,25 +4195,25 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get merge_manga_choose_primary_message =>
-      'Capitoli, cronologia e tracking confluiranno nella voce scelta.';
-
-  @override
-  String merge_manga_chapters_subtitle(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count capitoli',
-      one: '1 capitolo',
-    );
-    return '$_temp0';
-  }
+      'Gli altri vengono uniti a quello che scegli.';
 
   @override
   String get merge_manga_button => 'Unisci';
 
   @override
-  String merge_manga_result_message(Object count, Object mangaName) {
-    return 'Uniti $count manga duplicati in $mangaName.';
+  String merge_manga_result_message(num count, Object mangaName) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Uniti $count titoli duplicati in $mangaName.',
+      one: 'Unito $count titolo duplicato in $mangaName.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String merge_manga_failed(String reason) {
+    return 'Impossibile unire i titoli: $reason';
   }
 
   @override
@@ -3430,7 +4226,17 @@ class AppLocalizationsIt extends AppLocalizations {
     Object keptChapters,
     Object duplicateTracks,
   ) {
-    return '$totalChapters capitoli trovati. $duplicateChapters duplicati verranno scartati, $keptChapters aggiunti.';
+    return 'Capitoli trovati nelle altre voci: $totalChapters. I duplicati ($duplicateChapters) verranno scartati (tenendo la copia con i progressi di lettura); ne verranno aggiunti $keptChapters. Verranno scartati anche i collegamenti di tracciamento duplicati: $duplicateTracks.';
+  }
+
+  @override
+  String merge_manga_preview_message_episodes(
+    Object totalChapters,
+    Object duplicateChapters,
+    Object keptChapters,
+    Object duplicateTracks,
+  ) {
+    return 'Episodi trovati nelle altre voci: $totalChapters. I duplicati ($duplicateChapters) verranno scartati (tenendo la copia con i progressi di visione); ne verranno aggiunti $keptChapters. Verranno scartati anche i collegamenti di tracciamento duplicati: $duplicateTracks.';
   }
 
   @override
@@ -3441,9 +4247,6 @@ class AppLocalizationsIt extends AppLocalizations {
       'Lettura in tempo reale della memoria utilizzata dall\'app. Per misurare sul dispositivo invece di tirare a indovinare: osservalo durante lo scorrimento della libreria o la lettura di un capitolo.';
 
   @override
-  String get beta => 'Beta';
-
-  @override
   String get error_reports => 'Segnalazioni errori';
 
   @override
@@ -3451,16 +4254,53 @@ class AppLocalizationsIt extends AppLocalizations {
       'Errori rilevati dall\'app e modalità di segnalazione';
 
   @override
-  String get error_reports_empty => 'Nessun errore riscontrato.';
+  String get error_reports_empty =>
+      'Nessun errore riscontrato. Gli errori intercettati dall\'app vengono conservati qui, così puoi segnalarli.';
 
   @override
   String get error_reports_likely_cause => 'Causa probabile';
 
   @override
-  String get error_reports_report => 'Segnala su GitHub';
+  String get error_cause_browser_check =>
+      'La fonte è protetta da Cloudflare e la verifica non è stata superata. Di solito basta aprire una volta la fonte nel browser integrato.';
 
   @override
-  String get error_reports_banner => 'Mangayomi ha riscontrato un errore';
+  String get error_cause_network =>
+      'L\'app non è riuscita ad accedere alla rete o la fonte non era raggiungibile.';
+
+  @override
+  String get error_cause_timeout =>
+      'Una richiesta ha impiegato troppo a ricevere risposta.';
+
+  @override
+  String get error_cause_certificate =>
+      'Non è stato possibile stabilire la connessione sicura con la fonte.';
+
+  @override
+  String get error_cause_nested_write =>
+      'Una scrittura nel database è stata eseguita dentro un\'altra. È un bug dell\'app, non qualcosa che hai fatto tu.';
+
+  @override
+  String get error_cause_database => 'Il database ha rifiutato un\'operazione.';
+
+  @override
+  String get error_cause_file =>
+      'Non è stato possibile leggere o scrivere un file, spesso per un permesso di archiviazione.';
+
+  @override
+  String get error_cause_image =>
+      'Non è stato possibile caricare un\'immagine. La fonte potrebbe richiedere header che l\'estensione non sta inviando, oppure il link potrebbe essere scaduto.';
+
+  @override
+  String get error_cause_unsupported =>
+      'Qualcosa che l\'app ha richiesto non è implementato su questa piattaforma.';
+
+  @override
+  String get error_cause_assumption =>
+      'L\'app ha dato per scontato che ci fosse qualcosa che invece non c\'era. È un bug dell\'app.';
+
+  @override
+  String get error_reports_report => 'Segnala su GitHub';
 
   @override
   String get error_reports_banner_action => 'Mostra';
@@ -3472,11 +4312,11 @@ class AppLocalizationsIt extends AppLocalizations {
   String get error_reports_copied => 'Copiato negli appunti';
 
   @override
-  String get error_reports_clear => 'Cancella';
+  String get clear => 'Cancella';
 
   @override
   String get error_reports_extension_failure =>
-      'Questo errore proviene da un\'estensione, non da Mangayomi. Le estensioni sono sviluppate e mantenute da chi gestisce il repository da cui hai installato questa fonte, quindi la correzione deve essere fatta lì. Il nome della fonte e ciò che stavi aprendo sono dettagli utili da fornire.';
+      'Questo errore proviene da un\'estensione, non da Tabiyomi. Le estensioni sono sviluppate e mantenute da chi gestisce il repository da cui hai installato questa fonte, quindi la correzione deve essere fatta lì. Il nome della fonte e ciò che stavi aprendo sono dettagli utili da fornire.';
 
   @override
   String get error_reports_already_reported => 'Già segnalato';
@@ -3490,34 +4330,18 @@ class AppLocalizationsIt extends AppLocalizations {
       'Condivisione non disponibile, copiato negli appunti.';
 
   @override
-  String get onboarding_title => 'Benvenuto in Mangayomi';
+  String get onboarding_title => 'Benvenuto in Tabiyomi';
 
   @override
   String get onboarding_language_title => 'Scegli la tua lingua';
 
   @override
   String get onboarding_language_body =>
-      'Mangayomi viene mostrato in questa lingua. Puoi cambiarla più tardi in Aspetto.';
+      'Tabiyomi viene mostrato in questa lingua. Puoi cambiarla più tardi in Aspetto.';
 
   @override
-  String get onboarding_nav_grouped_body =>
-      'Tieni una scheda per ogni libreria, oppure raggruppale in un\'unica scheda Libreria, con Aggiornamenti e Cronologia in un\'unica scheda Attività.';
-
-  @override
-  String get onboarding_nav_grouped => 'Schede raggruppate';
-
-  @override
-  String get onboarding_nav_grouped_inside =>
-      'Ogni scheda raggruppata si cambia dalla parte superiore della sua schermata';
-
-  @override
-  String get onboarding_libraries_body => 'Scegli cosa leggere e guardare.';
-
-  @override
-  String get onboarding_nav_title => 'Le tue librerie';
-
-  @override
-  String get onboarding_nav_split => 'Schede separate';
+  String get onboarding_libraries_body =>
+      'Scegli cosa leggi e guardi. Ciò che escludi non compare nella barra di navigazione; puoi cambiarlo più tardi in Aspetto.';
 
   @override
   String get onboarding_next => 'Avanti';
@@ -3526,25 +4350,44 @@ class AppLocalizationsIt extends AppLocalizations {
   String get onboarding_restore => 'Ripristina backup';
 
   @override
-  String get onboarding_or_local => 'Oppure usa file già presenti';
+  String get onboarding_pair => 'Associa a un altro dispositivo';
+
+  @override
+  String get onboarding_coming_from => 'Usi già Tabiyomi, Mangayomi o Mihon?';
+
+  @override
+  String get onboarding_open_files => 'Apri file';
 
   @override
   String get onboarding_local_folder => 'Aggiungi cartella';
 
   @override
-  String onboarding_local_existing(Object count) {
-    return '$count cartelle già impostate';
+  String onboarding_local_existing(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count cartelle già configurate',
+      one: '1 cartella già configurata',
+    );
+    return '$_temp0';
   }
 
   @override
-  String get onboarding_local_any_type => 'Manga, anime e novel supportati.';
+  String get onboarding_local_any_type =>
+      'Manga, anime e romanzi vanno bene. Ogni titolo finisce nella libreria giusta in base al contenuto.';
 
   @override
   String get onboarding_local_scanning => 'Scansione cartella';
 
   @override
-  String onboarding_local_found(Object count) {
-    return '$count titoli trovati';
+  String onboarding_local_found(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count titoli trovati',
+      one: '1 titolo trovato',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -3552,21 +4395,22 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get onboarding_local_in_downloads =>
-      'Questa è la cartella dei download dell\'app.';
+      'Questa è la cartella dei download dell\'app. Aggiungendola si crea una seconda copia locale di una libreria che l\'app gestisce già.';
 
   @override
   String get onboarding_local_empty =>
-      'Nessun elemento trovato. Scegli la cartella principale.';
+      'Nessun elemento trovato. Scegli la cartella che contiene le cartelle dei manga, non un singolo manga.';
 
   @override
-  String get onboarding_repo_failed => 'Impossibile leggere il repository.';
+  String get onboarding_repo_failed =>
+      'Impossibile leggere il repository. Controlla l\'indirizzo e la connessione.';
 
   @override
-  String get onboarding_repo_title => 'Aggiungi sorgente';
+  String get onboarding_repo_title => 'Aggiungi una fonte';
 
   @override
   String get onboarding_body =>
-      'Aggiungi un repository per installare ed esplorare le estensioni.';
+      'Tabiyomi non ha fonti proprie. Aggiungi un repository con il suo indirizzo o apri i file che hai.';
 
   @override
   String get onboarding_add => 'Aggiungi repository';
@@ -3579,7 +4423,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get onboarding_later =>
-      'Puoi aggiungerlo più tardi in Impostazioni > Esplora.';
+      'Puoi aggiungerne uno più tardi in Impostazioni, in Fonti.';
 
   @override
   String get onboarding_replay => 'Mostra schermata di benvenuto';
@@ -3587,28 +4431,6 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get onboarding_replay_subtitle =>
       'Riapre la schermata di prima configurazione.';
-
-  @override
-  String get missing_source_check_title => 'Controlla sorgenti mancanti';
-
-  @override
-  String get missing_source_check_subtitle =>
-      'Trova voci la cui estensione non è installata.';
-
-  @override
-  String get missing_source_check_none_found =>
-      'Tutte le sorgenti della libreria sono installate.';
-
-  @override
-  String missing_source_check_result_title(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count sorgenti mancanti',
-      one: '1 sorgente mancante',
-    );
-    return '$_temp0';
-  }
 
   @override
   String global_search_no_sources(String itemType) {
@@ -3632,7 +4454,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get global_search_only_pinned_hint =>
-      'Fissa una fonte o disattiva \"Includi solo fonti fissate\" nelle impostazioni di Sfoglia.';
+      'Fissane una o disattiva “Includi solo fonti fissate” in Impostazioni > Fonti.';
 
   @override
   String get global_search_all_nsfw =>
@@ -3640,11 +4462,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get global_search_all_nsfw_hint =>
-      'Attiva le fonti NSFW nelle impostazioni di Sfoglia per cercarle.';
-
-  @override
-  String get missing_source_check_result_message =>
-      'Queste voci puntano a sorgenti non installate. Tocca per migrare o installare l\'estensione.';
+      'Attiva le fonti NSFW in Impostazioni > Fonti per cercarci.';
 
   @override
   String get related_titles => 'Correlati';
@@ -3654,7 +4472,47 @@ class AppLocalizationsIt extends AppLocalizations {
       'Nessun titolo correlato trovato per questa opera.';
 
   @override
-  String get relation_adaptation => 'Adattamento';
+  String get related_in_order => 'In ordine';
+
+  @override
+  String get related_same_story => 'La stessa storia';
+
+  @override
+  String get related_if_you_like => 'Se ti piace questo';
+
+  @override
+  String get related_you_are_here => 'sei qui';
+
+  @override
+  String get related_in_your_library => 'nella tua libreria';
+
+  @override
+  String get related_seen => 'visto';
+
+  @override
+  String get related_read => 'letto';
+
+  @override
+  String related_n_seen(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count visti',
+      one: '$count visto',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String related_n_read(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count letti',
+      one: '$count letto',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get relation_sequel => 'Sequel';
@@ -3678,10 +4536,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String get auto_library_update => 'Aggiornamenti automatici libreria';
 
   @override
-  String get auto_library_update_subtitle =>
-      'Controlla la presenza di nuovi capitoli per ogni elemento della libreria all\'avvio dell\'app.';
-
-  @override
   String get auto_library_update_never => 'Mai';
 
   @override
@@ -3701,13 +4555,14 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get auto_library_update_wifi_only_subtitle =>
-      'Salta l\'aggiornamento pianificato quando si usano i dati mobili.';
+      'Aggiornamenti automatici e controlli in background aspettano il Wi-Fi.';
 
   @override
   String get library_update_restrictions => 'Salta durante l\'aggiornamento';
 
   @override
-  String get library_update_skip_completed => 'Serie completate';
+  String get library_update_skip_ended =>
+      'Concluse, con tutti gli episodi o capitoli qui';
 
   @override
   String get library_update_skip_unread => 'Serie con capitoli non letti';
@@ -3717,7 +4572,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get library_update_restrictions_subtitle =>
-      'Vale per ogni aggiornamento della libreria. Anche le categorie impostate per saltare gli aggiornamenti vengono escluse quando si aggiorna l\'intera libreria.';
+      'Vale per ogni aggiornamento della libreria. Anche le categorie impostate per saltare gli aggiornamenti vengono escluse quando si aggiorna l\'intera libreria. Un titolo concluso viene comunque controllato una volta al mese.';
 
   @override
   String get library_update_restrictions_none => 'Nessuno';
@@ -3736,6 +4591,51 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get speed => 'Velocità';
+
+  @override
+  String get speed_slider => 'Cursore della velocità';
+
+  @override
+  String get speed_step => 'Passo';
+
+  @override
+  String get speed_slowest => 'Più lenta';
+
+  @override
+  String get speed_fastest => 'Più veloce';
+
+  @override
+  String get player_sleep => 'Timer';
+
+  @override
+  String sound_chapter_of(int current, int total) {
+    return 'capitolo $current di $total';
+  }
+
+  @override
+  String get sound_position => 'Posizione';
+
+  @override
+  String sound_left_in_book(String time) {
+    return '$time alla fine del libro';
+  }
+
+  @override
+  String sound_left_in_file(String time) {
+    return '$time alla fine di questo file';
+  }
+
+  @override
+  String get more_settings => 'Altre impostazioni';
+
+  @override
+  String get subtitle_look => 'Aspetto dei sottotitoli';
+
+  @override
+  String get player_skip => 'Salta';
+
+  @override
+  String get player_full => 'Intero';
 
   @override
   String get theme_dark => 'Scuro';
@@ -3837,7 +4737,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get genre_rows => 'Righe per genere';
 
   @override
-  String get share_backup_file => 'Condividi il backup di Mangayomi';
+  String get share_backup_file => 'Condividi il backup di Tabiyomi';
 
   @override
   String get close => 'Chiudi';
@@ -3853,7 +4753,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get custom_doh_url_helper =>
-      'Deve essere un endpoint DoH (JSON) https';
+      'Un indirizzo https di un server DNS-over-HTTPS, come https://example.com/dns-query';
 
   @override
   String get anime_only_tv_layout => 'Layout TV solo anime';
@@ -3865,7 +4765,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get tv_home_beta => 'Home TV (beta)';
 
   @override
-  String get tv_player_beta => 'Lettore TV (beta)';
+  String get tv_player_beta => 'Player TV (beta)';
 
   @override
   String get mark_as_read => 'Segna come letto';
@@ -3874,19 +4774,73 @@ class AppLocalizationsIt extends AppLocalizations {
   String get mark_as_unread => 'Segna come non letto';
 
   @override
+  String get mark_as_seen => 'Segna come visto';
+
+  @override
+  String get mark_as_unseen => 'Segna come non visto';
+
+  @override
+  String get mark_previous_as_seen => 'Segna precedenti come visti';
+
+  @override
+  String get mark_all_as_seen => 'Segna tutti come visti';
+
+  @override
+  String get marked_as_unread => 'Segnato come non letto';
+
+  @override
+  String get marked_as_seen => 'Segnato come visto';
+
+  @override
+  String get marked_as_unseen => 'Segnato come non visto';
+
+  @override
+  String titles_marked_seen(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count titoli segnati come visti',
+      one: '1 titolo segnato come visto',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String titles_marked_unseen(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count titoli segnati come non visti',
+      one: '1 titolo segnato come non visto',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String delete_downloads_question(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Eliminare questi $count download?',
+      one: 'Eliminare questo download?',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get bookmark => 'Segnalibro';
 
   @override
   String get remove_bookmark => 'Rimuovi segnalibro';
 
   @override
-  String get mark_below_as_read => 'Segna i successivi come letti';
-
-  @override
   String get previous_chapter => 'Capitolo precedente';
 
   @override
   String get pin => 'Fissa';
+
+  @override
+  String get unpin => 'Non fissare più';
 
   @override
   String get go_forward => 'Avanti';
@@ -3934,9 +4888,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String get hide_category => 'Nascondi categoria';
 
   @override
-  String get update_with_library => 'Aggiorna con la libreria';
-
-  @override
   String get skip_updates => 'Salta durante l\'aggiornamento della libreria';
 
   @override
@@ -3944,6 +4895,27 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get hide_repository => 'Nascondi repository';
+
+  @override
+  String get repository_not_answering => 'non risponde';
+
+  @override
+  String get repositories_note =>
+      'Basta un indirizzo: tutto ciò che offre per manga, anime e romanzi compare in Sfoglia.';
+
+  @override
+  String n_updates(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count aggiornamenti',
+      one: '1 aggiornamento',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get show => 'Mostra';
 
   @override
   String get set_as_default => 'Imposta come predefinito';
@@ -3958,24 +4930,10 @@ class AppLocalizationsIt extends AppLocalizations {
   String get activity => 'Attività';
 
   @override
-  String get group_nav_destinations => 'Raggruppa la navigazione';
-
-  @override
-  String get group_nav_destinations_subtitle =>
-      'Una scheda Libreria con un selettore per manga, anime e romanzi, e una scheda Attività per novità e cronologia';
-
-  @override
-  String get search_all_sources => 'Cerca in tutte le fonti';
-
-  @override
   String get continue_reading => 'Continua';
 
   @override
   String get show_continue_shelf => 'Mostra ciò che stai leggendo';
-
-  @override
-  String get show_continue_shelf_subtitle =>
-      'Una riga delle serie in corso in cima alla libreria';
 
   @override
   String get show_active_filters => 'Mostra filtri attivi';
@@ -3990,17 +4948,22 @@ class AppLocalizationsIt extends AppLocalizations {
   String get current_chapter => 'Capitolo attuale';
 
   @override
+  String get current_episode => 'Episodio attuale';
+
+  @override
   String get series => 'Serie';
 
   @override
   String get chapters_read => 'Capitoli letti';
 
   @override
-  String get search_settings => 'Cerca impostazioni';
+  String get read_or_seen => 'Letti o visti';
 
   @override
-  String get search_settings_hint =>
-      'Digita il nome di un\'impostazione o una parola della sua descrizione';
+  String get time_spent => 'Tempo trascorso';
+
+  @override
+  String get search_settings => 'Cerca impostazioni';
 
   @override
   String reading_mode_for(String name) {
@@ -4008,35 +4971,45 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
-  String default_is(String name) {
-    return 'Predefinita: $name';
-  }
-
-  @override
   String get use_default => 'Usa la predefinita';
 
   @override
-  String get is_the_default =>
-      'Questa è la tua modalità di lettura predefinita';
+  String default_manga_is(String name) {
+    return 'Predefinita per manga: $name';
+  }
+
+  @override
+  String default_strip_is(String name) {
+    return 'Predefinita per strisce lunghe: $name';
+  }
+
+  @override
+  String get set_default_manga => 'Imposta per i manga';
+
+  @override
+  String get set_default_strip => 'Imposta per le strisce lunghe';
+
+  @override
+  String get is_default_manga => 'È la predefinita per i manga';
+
+  @override
+  String get is_default_strip => 'È la predefinita per le strisce lunghe';
+
+  @override
+  String get reading_mode_manga => 'Modalità di lettura dei manga';
+
+  @override
+  String get reading_mode_strips => 'Modalità per strisce lunghe';
+
+  @override
+  String get reading_mode_strips_info =>
+      'Per webtoon, manhwa e altri con pagine molto alte';
+
+  @override
+  String get page_options => 'Opzioni pagina';
 
   @override
   String get page_layout => 'Layout di pagina e zoom';
-
-  @override
-  String get reader_section_mode_summary =>
-      'Modalità predefinita, scala, sfondo, precaricamento, schermo intero';
-
-  @override
-  String get reader_section_layout_summary =>
-      'Pagine larghe, pagine doppie, zoom orizzontale';
-
-  @override
-  String get reader_section_navigation_summary =>
-      'Zone di tocco, layout, nascondere il menu, lampo di pagina';
-
-  @override
-  String get reader_section_swipe_summary =>
-      'Cosa fa scorrere un capitolo in un elenco';
 
   @override
   String get all_reader_settings => 'Tutte le impostazioni del lettore';
@@ -4045,18 +5018,18 @@ class AppLocalizationsIt extends AppLocalizations {
   String get undo => 'Annulla';
 
   @override
-  String get removed_from_history => 'Rimosso dalla cronologia';
-
-  @override
-  String n_new_chapters(int count) {
+  String history_lines_removed(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count nuovi capitoli',
-      one: '1 nuovo capitolo',
+      other: '$count rimossi dalla cronologia',
+      one: 'Rimosso dalla cronologia',
     );
     return '$_temp0';
   }
+
+  @override
+  String get view => 'Vedi';
 
   @override
   String get page_color_white => 'Bianco';
@@ -4127,10 +5100,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get empty_library_hint =>
-      'Trova una serie in Esplora e aggiungila alla libreria.';
-
-  @override
-  String get more_filters => 'Altri filtri';
+      'Trova una serie in Sfoglia e aggiungila alla libreria.';
 
   @override
   String get resume_all_downloads => 'Riprendi tutti i download';
@@ -4153,13 +5123,20 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
-  String n_selected(int count) {
-    return '$count selezionati';
+  String n_episodes_queued(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count episodi in coda',
+      one: '1 episodio in coda',
+    );
+    return '$_temp0';
   }
 
   @override
-  String get settings_general_summary =>
-      'Lingua, aggiornamenti della libreria, rete';
+  String n_selected(int count) {
+    return 'Selezionati: $count';
+  }
 
   @override
   String get settings_appearance_summary =>
@@ -4167,28 +5144,23 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get settings_novel_reader_summary =>
-      'Carattere, colore pagina, sintesi vocale';
+      'Font, controlli, voce, dizionario';
 
   @override
   String get settings_player_summary =>
-      'Riproduzione, sottotitoli, audio, decoder';
+      'Riproduzione, sottotitoli, audio, commenti';
 
   @override
-  String get settings_downloads_summary =>
-      'Posizione, solo Wi-Fi, download simultanei';
+  String get settings_downloads_summary => 'Posizione, cartelle locali, spazio';
 
   @override
   String get settings_tracking_summary => 'MyAnimeList, AniList, Kitsu e altri';
 
   @override
-  String get settings_syncing_summary =>
-      'Mantieni i progressi sincronizzati sul tuo server';
+  String get settings_browse_summary => 'Estensioni, repository, rete';
 
   @override
-  String get settings_browse_summary => 'Estensioni, repository, fonti';
-
-  @override
-  String get settings_security_summary => 'Blocco app';
+  String get settings_security_summary => 'Blocco app, schermo protetto';
 
   @override
   String get settings_about_summary =>
@@ -4197,6 +5169,16 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String minutes_left(int minutes) {
     return '≈ $minutes min rimanenti';
+  }
+
+  @override
+  String n_in_kind(int count, String kind) {
+    return '$count in $kind';
+  }
+
+  @override
+  String downloads_not_loaded(String names) {
+    return 'Non ancora caricati: $names. Apri un titolo per caricarlo.';
   }
 
   @override
@@ -4212,7 +5194,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get aniskip => 'AniSkip';
 
   @override
-  String seconds_short(int n) {
+  String seconds_short(num n) {
     return '$n s';
   }
 
@@ -4237,7 +5219,14 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String remove_entries_confirm(int n) {
-    return 'Rimuovere $n voci e la loro cronologia? L\'operazione non può essere annullata.';
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other:
+          'Rimuovere $n voci e la loro cronologia? L\'operazione non può essere annullata.',
+      one: 'Rimuovere 1 voce e la sua cronologia? L\'operazione non può essere annullata.',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -4259,9 +5248,6 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get update_write_failed => 'Impossibile scrivere il file APK.';
-
-  @override
-  String get update_later => 'Più tardi';
 
   @override
   String get update_installed_version => 'Installata';
@@ -4293,6 +5279,10 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get update_hint_browser =>
       'La pagina della versione si apre nel browser: scarica da lì il file per il tuo sistema, poi installalo.';
+
+  @override
+  String get update_hint_ios =>
+      'La pagina della versione si apre nel browser: scarica da lì il file .ipa, poi firmalo e installalo.';
 
   @override
   String get update_downloading => 'Download in corso…';
@@ -4359,9 +5349,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String get group_app => 'App';
 
   @override
-  String get group_sources_services => 'Fonti e servizi';
-
-  @override
   String n_sources(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -4375,7 +5362,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get tv_player_beta_subtitle =>
-      'Attivo: il lettore pensato per il telecomando della TV. Disattivo: il lettore originale.';
+      'Attivo: il player pensato per il telecomando della TV. Disattivo: il player originale.';
 
   @override
   String get anime_only_beta_subtitle =>
@@ -4403,23 +5390,6 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get cloudflare_bypass_proxy_message =>
       'Un endpoint FlareSolverr o Byparr. Lascia vuoto per disattivarlo.';
-
-  @override
-  String get group_explore => 'Esplora';
-
-  @override
-  String get explore_recommendations_subtitle => 'Titoli come questo';
-
-  @override
-  String get explore_related_subtitle =>
-      'Adattamenti, spin-off e altre versioni';
-
-  @override
-  String get explore_watch_order_subtitle =>
-      'L\'ordine per guardare tutta la storia';
-
-  @override
-  String get explore_sequels_subtitle => 'Cosa viene dopo, dal tuo tracker';
 
   @override
   String get tap_zone_menu => 'Menu';
@@ -4543,17 +5513,64 @@ class AppLocalizationsIt extends AppLocalizations {
   String get shortcut_shaders_off => 'Shader disattivati';
 
   @override
-  String get autoplay_next_on => 'Episodio successivo automatico: attivo';
-
-  @override
-  String get autoplay_next_off => 'Episodio successivo automatico: disattivo';
-
-  @override
   String get autoplay_next =>
       'Riproduci automaticamente l\'episodio successivo';
 
   @override
-  String get next_episode_short => 'Successivo';
+  String get autoplay_next_file =>
+      'Riproduci automaticamente il file successivo';
+
+  @override
+  String get autoplay_next_file_info => 'Negli audiolibri';
+
+  @override
+  String get next_file => 'File successivo';
+
+  @override
+  String get previous_file => 'File precedente';
+
+  @override
+  String next_file_in(int seconds) {
+    return 'Prossimo file tra $seconds s';
+  }
+
+  @override
+  String get stay_on_this_file => 'Resta su questo file';
+
+  @override
+  String get sleep_file_end => 'Fine del file';
+
+  @override
+  String get file_ended_early => 'Il file è terminato in anticipo';
+
+  @override
+  String get audio_track => 'Traccia audio';
+
+  @override
+  String track_number(int number) {
+    return 'Traccia $number';
+  }
+
+  @override
+  String get opening_and_ending => 'Opening ed ending';
+
+  @override
+  String skip_time(String time) {
+    return 'Salta $time';
+  }
+
+  @override
+  String get back_and_forward => 'Indietro e avanti';
+
+  @override
+  String cast_unplayable_file(String device) {
+    return '$device non è riuscito a riprodurre questo file';
+  }
+
+  @override
+  String cast_play_on(String device) {
+    return 'Riproduci su $device';
+  }
 
   @override
   String get subtitle_preview_sample => 'Il viaggio continua.';
@@ -4612,10 +5629,10 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get tv_empty_anime_library_hint =>
-      'Aggiungi anime da Esplora per riempire la home';
+      'Aggiungi anime da Sfoglia per riempire la home';
 
   @override
-  String get browse_anime => 'Esplora anime';
+  String get browse_anime => 'Sfoglia anime';
 
   @override
   String get no_episodes_yet => 'Ancora nessun episodio';
@@ -4624,21 +5641,10 @@ class AppLocalizationsIt extends AppLocalizations {
   String get filler => 'Filler';
 
   @override
+  String get trailer => 'Trailer';
+
+  @override
   String get obsolete => 'Obsoleta';
-
-  @override
-  String every_n_days(int n) {
-    String _temp0 = intl.Intl.pluralLogic(
-      n,
-      locale: localeName,
-      other: 'Ogni $n giorni',
-      one: 'Ogni giorno',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get update_interval_unknown => 'Nessuna stima';
 
   @override
   String get group_reading => 'Lettura';
@@ -4651,21 +5657,6 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get all_languages => 'Tutte le lingue';
-
-  @override
-  String get custom_dns_title => 'DNS personalizzato';
-
-  @override
-  String get custom_dns_system => 'DNS di sistema';
-
-  @override
-  String get calendar_format_month => 'Mese';
-
-  @override
-  String get calendar_format_two_weeks => '2 settimane';
-
-  @override
-  String get calendar_format_week => 'Settimana';
 
   @override
   String get read_count => 'Letti';
@@ -4703,7 +5694,8 @@ class AppLocalizationsIt extends AppLocalizations {
   String get shortcut_reset_all => 'Ripristina tutte le scorciatoie';
 
   @override
-  String get shortcut_press_key => 'Premi un tasto…';
+  String get shortcut_press_key =>
+      'Premi un tasto per sostituire quelli attuali…';
 
   @override
   String shortcut_key_in_use(String action) {
@@ -4723,7 +5715,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get on_this_device => 'Su questo dispositivo';
 
   @override
-  String get local_tracking => 'Monitora su questo dispositivo';
+  String get local_tracking => 'Traccia su questo dispositivo';
 
   @override
   String get local_tracking_desc =>
@@ -4733,19 +5725,14 @@ class AppLocalizationsIt extends AppLocalizations {
   String get track_add_one => 'Uno in più';
 
   @override
-  String get track_change_match => 'Cambia corrispondenza';
+  String get track_change_match => 'Collega un\'altra voce';
 
   @override
-  String get track_remove => 'Interrompi il monitoraggio';
+  String get track_remove => 'Interrompi tracciamento qui';
 
   @override
   String get track_remove_local_msg =>
       'Stato, progressi, punteggio e date verranno eliminati da questo dispositivo.';
-
-  @override
-  String track_remove_online_msg(String tracker) {
-    return 'La voce resta su $tracker: qui viene rimosso solo il collegamento a questa serie.';
-  }
 
   @override
   String update_from_repo(String repo) {
@@ -4800,6 +5787,11 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
+  String device_sync_host_elsewhere(String taken, String port) {
+    return 'La porta $taken è in uso, quindi per ora l\'host è in ascolto sulla $port. I dispositivi associati lo ritroveranno quando tornerà sulla $taken.';
+  }
+
+  @override
   String device_sync_host_failed(String error) {
     return 'Impossibile avviare l\'host: $error';
   }
@@ -4832,7 +5824,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get device_sync_join_info =>
-      'Associati al dispositivo che ospita la sincronizzazione. Il suo codice QR si trova in Aggiungi un dispositivo, su quel dispositivo.';
+      'Associati al dispositivo che ospita la sincronizzazione o a un tuo server di sincronizzazione. Un dispositivo mostra il suo codice QR in Aggiungi un dispositivo.';
 
   @override
   String get device_sync_scan => 'Scansiona il codice QR dell\'host';
@@ -4850,6 +5842,265 @@ class AppLocalizationsIt extends AppLocalizations {
   String get device_sync_pair => 'Associa';
 
   @override
+  String get device_sync_link_title => 'Associare a questo dispositivo?';
+
+  @override
+  String device_sync_link_message(String host) {
+    return 'La libreria, la cronologia e le impostazioni verranno condivise con $host. Associa solo un dispositivo tuo.';
+  }
+
+  @override
+  String history_sync_trouble(String date) {
+    return 'La sincronizzazione non funziona dal $date';
+  }
+
+  @override
+  String history_line(String chapter, String progress) {
+    return '$chapter, $progress';
+  }
+
+  @override
+  String history_line_page(String chapter, int page) {
+    return '$chapter, pagina $page';
+  }
+
+  @override
+  String history_line_page_of(String chapter, int page, int total) {
+    return '$chapter, pagina $page di $total';
+  }
+
+  @override
+  String history_line_read(String chapter) {
+    return '$chapter, letto';
+  }
+
+  @override
+  String history_line_watched(String chapter) {
+    return '$chapter, visto';
+  }
+
+  @override
+  String history_line_next(String chapter, String next) {
+    return '$chapter, successivo: $next';
+  }
+
+  @override
+  String n_new(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count nuovi',
+      one: '$count nuovo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String next_named(String name) {
+    return 'successivo: $name';
+  }
+
+  @override
+  String get upcoming => 'In arrivo';
+
+  @override
+  String get tomorrow => 'Domani';
+
+  @override
+  String get upcoming_episode => 'Nuovo episodio';
+
+  @override
+  String get upcoming_chapter => 'Nuovo capitolo';
+
+  @override
+  String release_out_not_at(String source) {
+    return 'Uscito, non ancora su $source';
+  }
+
+  @override
+  String get release_looking => 'Ricerca in corso…';
+
+  @override
+  String get release_not_there => 'Non c\'è ancora';
+
+  @override
+  String get release_there => 'C\'è';
+
+  @override
+  String get release_other_sources => 'Altre fonti';
+
+  @override
+  String get release_no_other_source => 'Nessun’altra fonte ce l’ha';
+
+  @override
+  String get nothing_upcoming => 'Ancora nulla di previsto';
+
+  @override
+  String get nothing_that_day => 'Niente in questo giorno';
+
+  @override
+  String get show_all_days => 'Mostra tutti i giorni';
+
+  @override
+  String get no_fixed_day => 'Nessun giorno fisso';
+
+  @override
+  String get no_dates_known => 'Ancora nessuna data nota';
+
+  @override
+  String get around_this_day => 'intorno a questo giorno';
+
+  @override
+  String last_on(String date) {
+    return 'ultima volta: $date';
+  }
+
+  @override
+  String with_comma(String first, String second) {
+    return '$first, $second';
+  }
+
+  @override
+  String with_and(String first, String second) {
+    return '$first e $second';
+  }
+
+  @override
+  String about_every_n_days(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Circa ogni $n giorni',
+      one: 'Circa ogni giorno',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String about_every_n_weeks(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Circa ogni $n settimane',
+      one: 'Circa ogni settimana',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String about_every_n_months(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Circa ogni $n mesi',
+      one: 'Circa ogni mese',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get when_new_episodes => 'Quando escono i nuovi episodi';
+
+  @override
+  String get when_new_chapters => 'Quando escono i nuovi capitoli';
+
+  @override
+  String get release_worked_out => 'Calcolato dall\'app';
+
+  @override
+  String release_weekly(String day) {
+    return 'ogni $day';
+  }
+
+  @override
+  String release_at_time(String days, String time) {
+    return '$days alle $time';
+  }
+
+  @override
+  String release_from(String when, String source) {
+    return '$when, secondo $source.';
+  }
+
+  @override
+  String release_from_only(String source) {
+    return 'Secondo $source.';
+  }
+
+  @override
+  String release_calendar(String name) {
+    return 'il calendario di $name';
+  }
+
+  @override
+  String release_next(String list) {
+    return 'Prossimi: $list';
+  }
+
+  @override
+  String release_number_on(int number, String date) {
+    return '$number il $date';
+  }
+
+  @override
+  String release_guessed_episodes(String when, int kept, int count) {
+    return '$when, stimato dagli ultimi $count episodi. $kept sono usciti quel giorno';
+  }
+
+  @override
+  String release_guessed_chapters(String when, int kept, int count) {
+    return '$when, stimato dagli ultimi $count capitoli. $kept sono usciti quel giorno';
+  }
+
+  @override
+  String get release_chosen => 'Nei giorni che scelgo';
+
+  @override
+  String get release_none => 'Non uscirà altro';
+
+  @override
+  String get release_none_info =>
+      'Esce da “In arrivo” e non si cercano più novità';
+
+  @override
+  String get release_time => 'Ora';
+
+  @override
+  String get release_any_time => 'Qualsiasi';
+
+  @override
+  String get release_how_often => 'Frequenza';
+
+  @override
+  String every_n_weeks(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Ogni $n settimane',
+      one: 'Ogni settimana',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String release_every_weeks(int n, String day) {
+    return 'Ogni $n settimane di $day';
+  }
+
+  @override
+  String release_every_month(int n) {
+    return 'Il giorno $n di ogni mese';
+  }
+
+  @override
+  String release_about(String time) {
+    return 'verso le $time';
+  }
+
+  @override
+  String get release_seems_over => 'Non si prevede altro';
+
+  @override
   String get device_sync_pairing =>
       'Associazione in corso… accetta questo dispositivo sull\'host';
 
@@ -4865,12 +6116,23 @@ class AppLocalizationsIt extends AppLocalizations {
       'L\'host ha rifiutato questo dispositivo, oppure il codice è scaduto.';
 
   @override
+  String get device_sync_closed =>
+      'L\'host non accetta nuovi dispositivi al momento. Mostra un nuovo codice QR sull\'host e riprova.';
+
+  @override
+  String get device_sync_closed_by_codes =>
+      'L\'associazione è stata chiusa dopo cinque codici errati.';
+
+  @override
+  String get device_sync_new_code => 'Nuovo codice';
+
+  @override
   String get device_sync_unreachable =>
       'Impossibile raggiungere l\'host. Entrambi i dispositivi devono essere sulla stessa rete.';
 
   @override
   String get device_sync_invite_info =>
-      'Sull\'altro dispositivo, apri Impostazioni → Sincronizzazione → Sincronizza tra i tuoi dispositivi e scansiona questo codice, oppure incolla il link. Funziona una volta, per 5 minuti.';
+      'Sull\'altro dispositivo apri Impostazioni → Backup e sincronizzazione → Sincronizza tra i tuoi dispositivi e scansiona questo codice, o incolla il link. Vale una volta, per 5 minuti.';
 
   @override
   String get device_sync_copy_link => 'Copia link';
@@ -4929,8 +6191,11 @@ class AppLocalizationsIt extends AppLocalizations {
       'Inquadra il codice QR sull\'host con la fotocamera';
 
   @override
+  String get device_sync_no_camera => 'Qui non si può usare la fotocamera';
+
+  @override
   String sync_refused(String what) {
-    return 'La sincronizzazione è stata rifiutata a causa di $what. Aggiorna Mangayomi e il server di sincronizzazione, poi riprova.';
+    return 'La sincronizzazione è stata rifiutata a causa di $what. Aggiorna Tabiyomi e il server di sincronizzazione, poi riprova.';
   }
 
   @override
@@ -4947,6 +6212,10 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get missing_chapters_info =>
       'Nessun capitolo di questa serie porta questi numeri. La fonte potrebbe non averli, o averli numerati diversamente.';
+
+  @override
+  String get missing_episodes_info =>
+      'Nessun episodio di questa serie porta questi numeri. La fonte potrebbe non averli, o averli numerati diversamente.';
 
   @override
   String missing_chapters_skipped(int count, String numbers) {
@@ -4970,4 +6239,3568 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get warn_missing_chapters_subtitle =>
       'Prima di passare al capitolo successivo, indica quali numeri di capitolo salta.';
+
+  @override
+  String get danmaku => 'Danmaku';
+
+  @override
+  String get danmaku_failed =>
+      'Impossibile caricare i commenti. Tocca per riprovare.';
+
+  @override
+  String get show_danmaku => 'Mostra danmaku';
+
+  @override
+  String get show_danmaku_subtitle =>
+      'Commenti a scorrimento, se la fonte li ha';
+
+  @override
+  String get danmaku_outline => 'Contorno';
+
+  @override
+  String get danmaku_outline_none => 'Nessuno';
+
+  @override
+  String get danmaku_size => 'Dimensione';
+
+  @override
+  String get danmaku_area => 'Area';
+
+  @override
+  String get danmaku_density => 'Densità';
+
+  @override
+  String get danmaku_hide_spam => 'Nascondi spam';
+
+  @override
+  String get danmaku_hide_types => 'Nascondi tipi di commento';
+
+  @override
+  String get danmaku_scrolling => 'Scorrevoli';
+
+  @override
+  String get danmaku_top => 'In alto';
+
+  @override
+  String get danmaku_bottom => 'In basso';
+
+  @override
+  String get danmaku_repeats => 'Ripetuti';
+
+  @override
+  String get include_danmaku => 'Includi danmaku';
+
+  @override
+  String get downloading_file => 'Download del file…';
+
+  @override
+  String get file_not_downloaded =>
+      'Impossibile scaricare il file. Controlla la connessione e riprova.';
+
+  @override
+  String book_file_missing(String folder) {
+    return 'Il file non è in “$folder”: è stato spostato, rinominato o eliminato.';
+  }
+
+  @override
+  String local_title_missing(String folder) {
+    return 'I suoi file non sono in “$folder”: sono stati spostati, rinominati o eliminati. I progressi restano.';
+  }
+
+  @override
+  String get local_missing_badge => 'Mancante';
+
+  @override
+  String get add_new_books_to => 'Aggiungi nuovi libri in';
+
+  @override
+  String get keep_books_downloaded_tip =>
+      'I libri in iCloud Drive possono essere rimossi da questo dispositivo per liberare spazio e riscaricati all\'apertura. Per tenerli qui, in File tieni premuta la cartella e scegli Mantieni download.';
+
+  @override
+  String book_not_added(String folder) {
+    return '“$folder” non è raggiungibile, quindi non è stato aggiunto nulla. Scegli di nuovo la cartella in Impostazioni, Download e archiviazione.';
+  }
+
+  @override
+  String book_folder_not_set_up(String folder) {
+    return 'Non su questo dispositivo: la cartella “$folder” non è configurata qui. Aggiungi la cartella che la contiene e si aprirà.';
+  }
+
+  @override
+  String get book_still_downloading =>
+      'iCloud sta ancora scaricando il file. Riprova tra un momento.';
+
+  @override
+  String get local_icloud_download_failed =>
+      'iCloud non è riuscito a scaricare questo libro. Controlla la connessione e riprova.';
+
+  @override
+  String book_downloading(String name, String size) {
+    return 'Download di $name ($size)…';
+  }
+
+  @override
+  String book_downloading_name(String name) {
+    return 'Download di $name…';
+  }
+
+  @override
+  String book_format_unsupported(String format, String message) {
+    return 'I libri $format non sono supportati: $message';
+  }
+
+  @override
+  String get set_up_folders => 'Configura cartelle';
+
+  @override
+  String get repick_folder => 'Scegli di nuovo la cartella';
+
+  @override
+  String book_already_there(String names) {
+    return 'Già nella cartella dei libri: $names';
+  }
+
+  @override
+  String get import_volumes_title => 'Volumi di un unico titolo?';
+
+  @override
+  String import_volumes_msg(int count, String name) {
+    return 'Questi $count file sembrano volumi di “$name”. Aggiungili come un solo titolo o tienili come libri separati.';
+  }
+
+  @override
+  String get import_volumes_one => 'Un titolo';
+
+  @override
+  String get import_volumes_separate => 'Libri separati';
+
+  @override
+  String delete_local_files_msg(String files) {
+    return '$files viene eliminato dalla sua cartella. Sparisce da tutti i dispositivi che la condividono, e l\'operazione non può essere annullata.';
+  }
+
+  @override
+  String get added_to_library => 'Aggiunto alla libreria';
+
+  @override
+  String books_added(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count libri aggiunti',
+      one: '1 libro aggiunto',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String adding_book(String name) {
+    return 'Aggiunta di $name…';
+  }
+
+  @override
+  String book_open_failed(String name, String reason) {
+    return 'Impossibile aprire $name: $reason';
+  }
+
+  @override
+  String get pick_folder_hint =>
+      'Nel selettore, entra nella cartella che vuoi e tocca Apri.';
+
+  @override
+  String get folders_unavailable =>
+      'In questa installazione non si possono scegliere cartelle';
+
+  @override
+  String folders_unavailable_why(String signed, String bundle) {
+    return 'Il tuo servizio di firma ha firmato Tabiyomi come $signed, ma l\'ID dell\'app è $bundle. iOS consente di aprire cartelle e file sul posto solo se i due coincidono, quindi qui non si possono scegliere cartelle e l\'apertura di un libro da File con Tabiyomi non riesce. Metti i libri nella cartella di Tabiyomi (File › Su iPhone › Tabiyomi › local), che l\'app legge da sé, oppure aggiungili con Importa.';
+  }
+
+  @override
+  String get show_in_files => 'Mostra in File';
+
+  @override
+  String get remove_from_library => 'Rimuovi dalla libreria';
+
+  @override
+  String get delete_file_everywhere => 'Elimina ovunque';
+
+  @override
+  String local_files_not_deleted(String titles) {
+    return 'Impossibile eliminare alcuni file, quindi questi restano in libreria: $titles';
+  }
+
+  @override
+  String get keep_on_this_device => 'Tieni su questo dispositivo';
+
+  @override
+  String get also_delete_downloads => 'Elimina anche i file scaricati';
+
+  @override
+  String get backup_restored => 'Backup ripristinato';
+
+  @override
+  String get app_lock_turned_off_no_passcode =>
+      'Il blocco app è disattivato: questo dispositivo non ha più un codice o una biometria con cui sbloccarla.';
+
+  @override
+  String get photos_access_denied =>
+      'Tabiyomi non può aggiungere a Foto. Consentilo in Impostazioni > Privacy e sicurezza > Foto.';
+
+  @override
+  String get picture_not_saved => 'Impossibile salvare l\'immagine';
+
+  @override
+  String get picture_not_available => 'L\'immagine non è ancora caricata';
+
+  @override
+  String get downloads_stay_where_they_are =>
+      'I download fatti finora restano nella loro cartella. L\'app continua a trovarli ed eliminarli lì finché la cartella esiste. I nuovi vanno nella nuova cartella.';
+
+  @override
+  String get mark_previous_as_read => 'Segna precedenti come letti';
+
+  @override
+  String get already_downloaded_or_queued => 'Già scaricato o in coda';
+
+  @override
+  String get no_unread_to_download => 'Niente di non letto da scaricare';
+
+  @override
+  String get no_unwatched_to_download => 'Niente di non visto da scaricare';
+
+  @override
+  String get no_chapters => 'Nessun capitolo';
+
+  @override
+  String get no_episodes => 'Nessun episodio';
+
+  @override
+  String get no_chapters_match_filters => 'Nessun risultato con questi filtri';
+
+  @override
+  String get clear_filters => 'Rimuovi filtri';
+
+  @override
+  String get pull_to_refresh_chapters =>
+      'Trascina verso il basso per interrogare di nuovo la fonte.';
+
+  @override
+  String get device_sync_invite_failed =>
+      'Impossibile avviare l\'associazione. Assicurati che questo dispositivo sia l\'host e riprova.';
+
+  @override
+  String tracker_update_pending(String tracker) {
+    return 'Impossibile aggiornare $tracker. Verrà reinviato all\'apertura dell\'app o al ritorno della rete.';
+  }
+
+  @override
+  String get tracker_not_sent_yet =>
+      'Progressi non ancora inviati: verranno reinviati all\'apertura dell\'app o al ritorno della rete';
+
+  @override
+  String tracker_login_failed(String tracker) {
+    return 'Impossibile accedere a $tracker. Riprova.';
+  }
+
+  @override
+  String get shelf_search_results => 'Risultati di ricerca';
+
+  @override
+  String get shelf_continue_watching_series => 'Continua a guardare serie';
+
+  @override
+  String get shelf_continue_watching_movies => 'Continua a guardare film';
+
+  @override
+  String get shelf_watchlist_series => 'Serie da vedere';
+
+  @override
+  String get shelf_watchlist_movies => 'Film da vedere';
+
+  @override
+  String get shelf_trending_series => 'Serie di tendenza';
+
+  @override
+  String get shelf_trending_movies => 'Film di tendenza';
+
+  @override
+  String get shelf_popular_series => 'Serie popolari';
+
+  @override
+  String get shelf_popular_movies => 'Film popolari';
+
+  @override
+  String get shelf_top_series => 'Migliori serie di sempre';
+
+  @override
+  String get shelf_top_movies => 'Migliori film di sempre';
+
+  @override
+  String get shelf_airing_series => 'Serie in onda';
+
+  @override
+  String get shelf_airing_anime => 'Anime in onda';
+
+  @override
+  String get shelf_popular_anime => 'Anime popolari';
+
+  @override
+  String get shelf_upcoming_anime => 'Anime in arrivo';
+
+  @override
+  String get shelf_latest_anime => 'Anime più recenti';
+
+  @override
+  String get shelf_best_rated_anime => 'Anime più votati';
+
+  @override
+  String get shelf_trending_anime => 'Anime di tendenza';
+
+  @override
+  String get shelf_continue_reading => 'Continua a leggere';
+
+  @override
+  String get shelf_popular_manga => 'Manga popolari';
+
+  @override
+  String get shelf_top_manga => 'Migliori manga';
+
+  @override
+  String get shelf_top_manhwa => 'Migliori manhwa';
+
+  @override
+  String get shelf_top_manhua => 'Migliori manhua';
+
+  @override
+  String get shelf_upcoming_manga => 'Manga in arrivo';
+
+  @override
+  String get shelf_trending_manga => 'Manga di tendenza';
+
+  @override
+  String get shelf_latest_manga => 'Manga più recenti';
+
+  @override
+  String get shelf_best_rated_manga => 'Manga più votati';
+
+  @override
+  String get shelf_trending_novels => 'Romanzi di tendenza';
+
+  @override
+  String get shelf_popular_novels => 'Romanzi popolari';
+
+  @override
+  String get shelf_best_rated => 'I più votati';
+
+  @override
+  String get shelf_most_read => 'I più letti';
+
+  @override
+  String repositories_not_read(String names) {
+    return 'Impossibile leggere: $names';
+  }
+
+  @override
+  String extensions_updated(String names) {
+    return 'Estensioni aggiornate: $names';
+  }
+
+  @override
+  String extensions_not_updated(String names) {
+    return 'Impossibile aggiornare: $names';
+  }
+
+  @override
+  String get pull_to_refresh_extensions =>
+      'Trascina verso il basso per rileggere i repository.';
+
+  @override
+  String get check_for_extension_updates_subtitle =>
+      'Legge i repository all\'apertura dell\'app. Trascina verso il basso nella scheda Estensioni per leggerli subito.';
+
+  @override
+  String get android_proxy_description =>
+      'Facoltativo: l\'indirizzo di un dispositivo con M-Extension-Server, per eseguirvi le estensioni Mihon.';
+
+  @override
+  String get delete_cookies_message =>
+      'Verrai disconnesso dal sito di questa fonte nell\'app.';
+
+  @override
+  String get uninstall_extension_detail =>
+      'Le sue impostazioni e i suoi accessi vengono rimossi. I titoli in libreria restano.';
+
+  @override
+  String get needs_page_tap_zones =>
+      'Attiva “Tocca i lati per voltare pagina” per usare questa opzione.';
+
+  @override
+  String get auto_library_update_when =>
+      'Cerca nuovi capitoli nella libreria quando apri l\'app o ci torni, se è passato questo tempo. Non viene mai eseguito ad app chiusa.';
+
+  @override
+  String get user_agent_reset_hint =>
+      'Lascia vuoto per tornare al predefinito.';
+
+  @override
+  String get paused => 'In pausa';
+
+  @override
+  String get queued => 'In coda';
+
+  @override
+  String get download_empty_chapter => 'La fonte ha inviato un capitolo vuoto';
+
+  @override
+  String get drag_to_reorder => 'Trascina per riordinare';
+
+  @override
+  String get bar_mark_read => 'Letto';
+
+  @override
+  String get bar_mark_unread => 'Non letto';
+
+  @override
+  String get bar_mark_seen => 'Visto';
+
+  @override
+  String get bar_mark_unseen => 'Non visto';
+
+  @override
+  String get bar_mark_previous => 'Precedenti';
+
+  @override
+  String get bar_unbookmark => 'Togli segno';
+
+  @override
+  String get bar_buttons_title => 'Pulsanti della barra';
+
+  @override
+  String get bar_buttons_help =>
+      'Trascina per cambiare l\'ordine. Ciò che è disattivato resta in ⋮ in alto.';
+
+  @override
+  String get bar_buttons_help_player =>
+      'Trascina per cambiare l\'ordine. Ciò che è disattivato resta nelle impostazioni.';
+
+  @override
+  String get bar_buttons_help_remote =>
+      'Usa le frecce per cambiare l\'ordine. Ciò che è disattivato resta in ⋮ in alto.';
+
+  @override
+  String get bar_names => 'Nomi sotto i pulsanti';
+
+  @override
+  String get bar_names_info => 'Nei lettori e nel player';
+
+  @override
+  String get bar_always_there => 'sempre visibile';
+
+  @override
+  String get bar_pages => 'Pagine';
+
+  @override
+  String get bar_mode => 'Modalità';
+
+  @override
+  String get bar_crop => 'Taglia';
+
+  @override
+  String get bar_double => 'Doppia';
+
+  @override
+  String get bar_save_page => 'Salva la pagina';
+
+  @override
+  String get bar_web => 'Web';
+
+  @override
+  String reader_read_from(String group) {
+    return 'Leggi da $group';
+  }
+
+  @override
+  String get reader_read_copy => 'Leggi l\'altra copia';
+
+  @override
+  String get delete_all_downloads => 'Elimina tutti i download';
+
+  @override
+  String get delete_all_downloads_message =>
+      'Tutti i capitoli e gli episodi scaricati vengono eliminati da questo dispositivo e la coda viene svuotata. I titoli restano in libreria.';
+
+  @override
+  String get downloads_deleted => 'Download eliminati';
+
+  @override
+  String get local_folders_read => 'Cartelle locali rilette';
+
+  @override
+  String local_folder_overlap(String name) {
+    return 'Si sovrappone a $name, già aggiunta.';
+  }
+
+  @override
+  String local_folder_access_restored(String name) {
+    return 'Accesso a $name ripristinato.';
+  }
+
+  @override
+  String get local_folder_cant_reach => 'Non raggiungibile';
+
+  @override
+  String get local_folder_access_lost => 'Accesso perso';
+
+  @override
+  String get local_folder_repick => 'Scegli di nuovo';
+
+  @override
+  String get local_folder_change_location => 'Cambia posizione';
+
+  @override
+  String get remove_local_folder => 'Rimuovi cartella';
+
+  @override
+  String remove_local_folder_confirm(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count titoli restano nascosti',
+      one: '1 titolo resta nascosto',
+      zero: 'Nessun titolo viene nascosto',
+    );
+    return 'I file restano dove sono. $_temp0 finché non aggiungi di nuovo la cartella.';
+  }
+
+  @override
+  String local_folder_titles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count titoli',
+      one: '1 titolo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get local_folders_all => 'Tutte';
+
+  @override
+  String get local_empty_no_folder => 'Ancora nessuna cartella';
+
+  @override
+  String get local_empty_no_folder_msg =>
+      'Aggiungi una cartella con i tuoi libri, manga o anime, oppure apri un file da File.';
+
+  @override
+  String get local_empty_no_titles => 'Nessun contenuto trovato nelle cartelle';
+
+  @override
+  String get local_formats_novel =>
+      'I libri vengono letti da file EPUB: uno singolo o una cartella per titolo. MOBI, AZW3 e FB2 non sono supportati.';
+
+  @override
+  String get local_formats_manga =>
+      'Ogni titolo è una cartella di capitoli: cartelle di immagini o file CBZ, ZIP, CBT e TAR. Le immagini sono JPG, PNG e WebP.';
+
+  @override
+  String get local_formats_anime =>
+      'Ogni titolo è una cartella di file video (MP4, MKV, MOV, AVI, FLV, WMV o MPEG) o audio. Anche un audiolibro in un solo file (M4B, MP3, M4A, AAC, OGG, Opus o FLAC) può stare da solo.';
+
+  @override
+  String get local_book_in_icloud =>
+      'Questo libro è ancora in iCloud e non è ancora su questo dispositivo.';
+
+  @override
+  String get local_book_in_icloud_short => 'In iCloud';
+
+  @override
+  String get local_book_cant_read => 'Illeggibile';
+
+  @override
+  String local_book_unreadable_error(Object name, Object error) {
+    return 'Impossibile leggere $name: $error';
+  }
+
+  @override
+  String local_source_summary(int titles, int folders) {
+    String _temp0 = intl.Intl.pluralLogic(
+      titles,
+      locale: localeName,
+      other: '$titles titoli',
+      one: '1 titolo',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      folders,
+      locale: localeName,
+      other: '$folders cartelle',
+      one: '1 cartella',
+    );
+    return '$_temp0 in $_temp1';
+  }
+
+  @override
+  String get local_source_empty => 'Ancora niente';
+
+  @override
+  String get local_title_gone => 'Quel titolo non è più nelle tue cartelle.';
+
+  @override
+  String local_folder_name_used(String name) {
+    return 'Esiste già una cartella di nome $name.';
+  }
+
+  @override
+  String get local_folder_name_invalid => 'Il nome non può contenere / o \\';
+
+  @override
+  String get details => 'Dettagli';
+
+  @override
+  String get sync_pair_again =>
+      'L\'host non riconosce più questo dispositivo. Associalo di nuovo in Impostazioni > Backup e sincronizzazione.';
+
+  @override
+  String get book_copy => 'Copia';
+
+  @override
+  String get book_highlight => 'Evidenzia';
+
+  @override
+  String get book_note => 'Nota';
+
+  @override
+  String get book_go_to_note => 'Vai alla nota';
+
+  @override
+  String get book_copied => 'Copiato';
+
+  @override
+  String get book_lookup_copy_text => 'Copia il testo selezionato';
+
+  @override
+  String book_cannot_open(String message) {
+    return 'Impossibile aprire questo libro: $message';
+  }
+
+  @override
+  String get book_cannot_open_now =>
+      'Al momento non si può aprire questo libro.';
+
+  @override
+  String get book_format_not_supported =>
+      'Il lettore di questo dispositivo apre solo libri EPUB. Converti il libro in EPUB per leggerlo qui.';
+
+  @override
+  String get book_back => 'Indietro';
+
+  @override
+  String book_back_to_page(String page) {
+    return 'Torna a pagina $page';
+  }
+
+  @override
+  String get book_back_to_timer => 'Torna dove è partito il timer';
+
+  @override
+  String get bar_listen => 'Ascolta';
+
+  @override
+  String get bar_rotate => 'Ruota';
+
+  @override
+  String get bar_scroll => 'Scorri';
+
+  @override
+  String book_page(String page) {
+    return 'Pagina $page';
+  }
+
+  @override
+  String book_left(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rimaste',
+      one: '$count rimasta',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String book_chapter_short(String number) {
+    return 'Cap. $number';
+  }
+
+  @override
+  String get book_contents => 'Indice';
+
+  @override
+  String get book_bookmarks => 'Segnalibri';
+
+  @override
+  String get book_highlights => 'Evidenziazioni';
+
+  @override
+  String get book_look => 'Temi e impostazioni';
+
+  @override
+  String book_page_of(String current, String total) {
+    return '$current di $total';
+  }
+
+  @override
+  String book_chapter_of(String current, String total) {
+    return 'Capitolo $current di $total';
+  }
+
+  @override
+  String book_minutes_left(int count) {
+    return '$count min alla fine del capitolo';
+  }
+
+  @override
+  String book_pages_left(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pagine alla fine del capitolo',
+      one: '1 pagina alla fine del capitolo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String book_time_left_book(String time) {
+    return '$time alla fine del libro';
+  }
+
+  @override
+  String book_hours_minutes(int hours, int minutes) {
+    return '$hours h $minutes min';
+  }
+
+  @override
+  String get book_status_cycle => 'Mostra altro avanzamento';
+
+  @override
+  String get book_highlight_deleted => 'Evidenziazione eliminata';
+
+  @override
+  String get book_bookmark_removed => 'Segnalibro rimosso';
+
+  @override
+  String get book_incognito_not_saved =>
+      'Incognito: evidenziazioni e note non vengono salvate.';
+
+  @override
+  String get book_underline => 'Sottolinea';
+
+  @override
+  String get book_color_yellow => 'Giallo';
+
+  @override
+  String get book_color_green => 'Verde';
+
+  @override
+  String get book_color_blue => 'Blu';
+
+  @override
+  String get book_color_pink => 'Rosa';
+
+  @override
+  String get book_color_purple => 'Viola';
+
+  @override
+  String get book_search_previous => 'Risultato precedente';
+
+  @override
+  String get book_search_next => 'Risultato successivo';
+
+  @override
+  String book_search_position(int current, int total) {
+    return '$current di $total';
+  }
+
+  @override
+  String get book_settings_reset => 'Impostazioni ripristinate';
+
+  @override
+  String get vocabulary_no_match => 'Nessuna parola salvata corrisponde.';
+
+  @override
+  String vocabulary_deleted(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count parole eliminate',
+      one: 'Parola eliminata',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get book_export => 'Esporta';
+
+  @override
+  String get book_no_bookmarks =>
+      'Ancora nessun segnalibro. Tocca il segnalibro in alto per segnare una pagina.';
+
+  @override
+  String get book_no_highlights =>
+      'Ancora nessuna evidenziazione. Seleziona del testo per evidenziarlo o aggiungere una nota.';
+
+  @override
+  String get book_search_hint => 'Cerca in questo libro';
+
+  @override
+  String book_go_to_page(String page) {
+    return 'Vai a pagina $page';
+  }
+
+  @override
+  String book_go_to_chapter(String number) {
+    return 'Vai al capitolo $number';
+  }
+
+  @override
+  String book_search_count(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count risultati',
+      one: '1 risultato',
+      zero: 'Nessun risultato',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get book_ios_dictionary => 'Dizionario iOS';
+
+  @override
+  String get book_translate_into => 'Traduci in';
+
+  @override
+  String get book_second_language => 'Seconda lingua';
+
+  @override
+  String book_second_language_for(String language) {
+    return 'Per testi già in $language';
+  }
+
+  @override
+  String get book_lookup => 'Cerca';
+
+  @override
+  String get book_device_language => 'Lingua del dispositivo';
+
+  @override
+  String get book_lookup_speak => 'Pronuncia';
+
+  @override
+  String get book_lookup_save => 'Salva nel Vocabolario';
+
+  @override
+  String get book_lookup_saved => 'Salvata nel Vocabolario';
+
+  @override
+  String get book_lookup_known => 'Già salvata';
+
+  @override
+  String get book_lookup_saved_empty => 'Salvata senza significato';
+
+  @override
+  String get book_lookup_removed => 'Rimossa dal Vocabolario';
+
+  @override
+  String get book_lookup_try_part => 'Cercane una parte:';
+
+  @override
+  String book_lookup_needs_download(String languages) {
+    return 'Per tradurre $languages serve un download iniziale, poi funziona offline.';
+  }
+
+  @override
+  String get book_lookup_download => 'Scarica';
+
+  @override
+  String book_lookup_downloading(String languages) {
+    return 'Preparazione di $languages per la traduzione su questo dispositivo';
+  }
+
+  @override
+  String book_lookup_same(String language) {
+    return 'È già in $language. Scegli una seconda lingua in cui tradurlo.';
+  }
+
+  @override
+  String get book_lookup_search_languages => 'Cerca lingue';
+
+  @override
+  String get book_lookup_on_device => 'Su questo dispositivo';
+
+  @override
+  String get book_lookup_recent => 'Recenti';
+
+  @override
+  String get book_lookup_all => 'Tutte le lingue';
+
+  @override
+  String get book_chapter_slow =>
+      'Il caricamento di questo capitolo sta richiedendo troppo.';
+
+  @override
+  String get book_lookup_instant =>
+      'Apri subito la scheda di una parola tenuta premuta';
+
+  @override
+  String get book_lookup_edge => 'Posizione della scheda';
+
+  @override
+  String get book_lookup_auto => 'Automatica';
+
+  @override
+  String get book_lookup_top => 'In alto';
+
+  @override
+  String get book_lookup_bottom => 'In basso';
+
+  @override
+  String get book_lookup_to_top => 'Sposta la scheda in alto';
+
+  @override
+  String get book_lookup_to_bottom => 'Sposta la scheda in basso';
+
+  @override
+  String get book_lookup_in_sentence => 'In questa frase';
+
+  @override
+  String get book_lookup_ask_meaning => 'Chiedi all\'IA cosa significa qui';
+
+  @override
+  String get book_lookup_find => 'Cerca in questo libro';
+
+  @override
+  String get book_lookup_remove => 'Rimuovi dal Vocabolario';
+
+  @override
+  String get book_translate => 'Traduci';
+
+  @override
+  String get book_dictionary => 'Dizionario';
+
+  @override
+  String get book_translator => 'Traduttore';
+
+  @override
+  String get book_lookup_translation => 'Traduzione';
+
+  @override
+  String get book_lookup_back => 'Indietro';
+
+  @override
+  String get book_pronunciation => 'Pronuncia';
+
+  @override
+  String book_lookup_similar(String words) {
+    return 'Simili: $words';
+  }
+
+  @override
+  String book_lookup_no_entry(String word) {
+    return 'Nessun dizionario ha “$word”.';
+  }
+
+  @override
+  String book_lookup_no_entry_in(String word, String dictionary) {
+    return 'Nessuna voce per “$word” in $dictionary.';
+  }
+
+  @override
+  String book_lookup_unreachable(String dictionary) {
+    return 'Impossibile raggiungere $dictionary. Controlla la connessione.';
+  }
+
+  @override
+  String book_lookup_blocked(String dictionary) {
+    return '$dictionary ha rifiutato la richiesta.';
+  }
+
+  @override
+  String book_lookup_unreadable(String dictionary) {
+    return '$dictionary ha risposto, ma la risposta è illeggibile.';
+  }
+
+  @override
+  String get book_offline_missing =>
+      'Il dizionario offline non è ancora su questo dispositivo.';
+
+  @override
+  String book_lookup_phrase(String phrase) {
+    return 'Cerca $phrase';
+  }
+
+  @override
+  String book_lookup_needs_key(String name) {
+    return '$name richiede la tua chiave: aggiungila in Traduttore, nelle impostazioni di ricerca.';
+  }
+
+  @override
+  String book_lookup_key_refused(String name, String detail) {
+    return '$name ha rifiutato la chiave$detail.';
+  }
+
+  @override
+  String book_lookup_quota(String name, String detail) {
+    return '$name: troppe richieste o quota esaurita$detail.';
+  }
+
+  @override
+  String book_lookup_cannot_reach(String name) {
+    return 'Impossibile raggiungere $name.';
+  }
+
+  @override
+  String book_lookup_timeout(String name) {
+    return '$name non ha risposto in tempo.';
+  }
+
+  @override
+  String book_lookup_cannot_translate(String name, String languages) {
+    return '$name non può tradurre $languages.';
+  }
+
+  @override
+  String book_lookup_translate_error(String name, String detail) {
+    return '$name non è riuscito a tradurre$detail.';
+  }
+
+  @override
+  String book_lookup_try(String name) {
+    return 'Prova $name';
+  }
+
+  @override
+  String get book_lookup_not_saved => 'Impossibile salvare la parola.';
+
+  @override
+  String get book_dictionary_cambridge_zh => 'Cambridge inglese–cinese';
+
+  @override
+  String get book_dictionary_cambridge_zh_short => 'Cambridge EN–ZH';
+
+  @override
+  String get book_dictionary_about_youdao => 'Bilingue';
+
+  @override
+  String get book_dictionary_about_bing => 'Bilingue, con esempi';
+
+  @override
+  String get book_dictionary_about_cambridge_zh => 'Bilingue, per studenti';
+
+  @override
+  String get book_dictionary_about_offline => 'Offline, bilingue';
+
+  @override
+  String get book_dictionary_about_cambridge => 'Per studenti, con livelli';
+
+  @override
+  String get book_dictionary_about_oxford => 'Per studenti';
+
+  @override
+  String get book_dictionary_about_longman => 'Per studenti';
+
+  @override
+  String get book_dictionary_about_google => 'Definizioni brevi e sinonimi';
+
+  @override
+  String get book_dictionary_about_vocabulary => 'Spiegato con parole semplici';
+
+  @override
+  String get book_dictionary_en => 'Dizionario per l\'inglese';
+
+  @override
+  String get book_dictionary_zh => 'Dizionario per il cinese';
+
+  @override
+  String get book_dictionaries => 'Dizionari';
+
+  @override
+  String get book_dictionary_other => 'Dizionario per le altre lingue';
+
+  @override
+  String get book_dictionaries_order_note =>
+      'Risponde il primo attivo. Se non ha la voce o è irraggiungibile, subentrano gli altri, in quest\'ordine.';
+
+  @override
+  String get book_offline_state_missing => 'Non scaricato';
+
+  @override
+  String get book_lookup_card_settings => 'La scheda';
+
+  @override
+  String book_lookup_not_in(String dictionary, String other) {
+    return 'Non in $dictionary. Da $other:';
+  }
+
+  @override
+  String book_lookup_from(String why, String dictionary) {
+    return '$why Da $dictionary:';
+  }
+
+  @override
+  String book_lookup_no_answer(String dictionaries) {
+    return 'Nessuna risposta da $dictionaries.';
+  }
+
+  @override
+  String get book_lookup_none_on =>
+      'Tutti i dizionari per questa parola sono disattivati.';
+
+  @override
+  String get book_lookup_did_you_mean => 'Forse cercavi:';
+
+  @override
+  String get book_dictionary_about_apple =>
+      'Di Apple, si attiva nelle Impostazioni di iOS';
+
+  @override
+  String get book_dictionary_about_guifan => 'Cinese standard, con inglese';
+
+  @override
+  String get book_dictionary_about_moedict => 'Di Taiwan, anche parole antiche';
+
+  @override
+  String get book_dictionary_about_hanying => 'Bilingue';
+
+  @override
+  String get book_dictionary_about_cedict =>
+      'Offline, bilingue · CC-CEDICT (CC BY-SA 4.0)';
+
+  @override
+  String get book_dictionary_about_baike => 'Enciclopedia';
+
+  @override
+  String get book_dictionary_about_wiktionary => 'Gratuito, molte lingue';
+
+  @override
+  String get book_lookup_google => 'Cerca su Google';
+
+  @override
+  String get book_translator_apple => 'Traduttore Apple';
+
+  @override
+  String get book_translator_ai => 'Modello IA';
+
+  @override
+  String get book_translator_about_google => 'Gratuito, senza chiave';
+
+  @override
+  String get book_translator_about_apple =>
+      'Su questo iPhone: il testo resta qui';
+
+  @override
+  String get book_translator_about_deepl =>
+      'La tua chiave API DeepL; il piano gratuito offre 500.000 caratteri al mese';
+
+  @override
+  String get book_translator_about_azure =>
+      'La tua chiave Azure Translator; il livello gratuito offre 2 milioni di caratteri al mese';
+
+  @override
+  String get book_translator_about_ai =>
+      'Il servizio usato da Chiedi all\'IA; dice anche cosa significa qui la parola';
+
+  @override
+  String get book_translator_key => 'Chiave';
+
+  @override
+  String get book_translator_region => 'Area';
+
+  @override
+  String get book_translator_url => 'Indirizzo API';
+
+  @override
+  String get book_translator_model => 'Modello';
+
+  @override
+  String get book_translator_keys_stay =>
+      'Le chiavi restano nell\'archivio sicuro del dispositivo. Non vengono sincronizzate, e solo un backup protetto da password può contenerle.';
+
+  @override
+  String get book_translator_show_key => 'Mostra chiave';
+
+  @override
+  String get book_translator_hide_key => 'Nascondi chiave';
+
+  @override
+  String get book_translator_key_failed =>
+      'Impossibile conservare la chiave su questo dispositivo. Vale fino alla chiusura dell\'app.';
+
+  @override
+  String get book_form_possessive => 'possessivo';
+
+  @override
+  String get book_form_plural => 'plurale';
+
+  @override
+  String get book_form_past => 'passato';
+
+  @override
+  String get book_form_past_participle => 'participio passato';
+
+  @override
+  String get book_form_ing => 'participio presente';
+
+  @override
+  String get book_form_third => 'terza persona singolare';
+
+  @override
+  String get book_form_comparative => 'comparativo';
+
+  @override
+  String get book_form_superlative => 'superlativo';
+
+  @override
+  String book_form_of(String kinds, String base) {
+    return '$kinds di $base';
+  }
+
+  @override
+  String book_form_of_unknown(String base) {
+    return 'Una forma di $base';
+  }
+
+  @override
+  String get book_lookup_more => 'Altro';
+
+  @override
+  String get book_lookup_less => 'Meno';
+
+  @override
+  String get book_offline_dictionary => 'Dizionario offline';
+
+  @override
+  String book_offline_delete_msg(String size) {
+    return 'Eliminare il dizionario offline? Per usarlo andrà scaricato di nuovo ($size).';
+  }
+
+  @override
+  String get book_offline_delete_failed =>
+      'Impossibile eliminare il dizionario.';
+
+  @override
+  String book_offline_download(String size) {
+    return 'Scarica ($size)';
+  }
+
+  @override
+  String book_offline_downloading(int percent) {
+    return 'Download… $percent%';
+  }
+
+  @override
+  String get book_offline_failed => 'Impossibile scaricare il dizionario.';
+
+  @override
+  String get book_auto_slower => 'Più lento';
+
+  @override
+  String get book_auto_faster => 'Più veloce';
+
+  @override
+  String book_auto_wpm(int words) {
+    return '$words ppm';
+  }
+
+  @override
+  String get book_translate_paragraphs => 'Traduzione sotto i paragrafi';
+
+  @override
+  String get book_translate_paragraphs_about =>
+      'Con il traduttore scelto per cercare le parole';
+
+  @override
+  String get book_search_all_chapters => 'Cerca in tutti i capitoli';
+
+  @override
+  String get book_search_opened_only =>
+      'La ricerca ha incluso solo i capitoli aperti finora; gli altri vengono richiesti alla fonte.';
+
+  @override
+  String get book_pictures => 'Immagini';
+
+  @override
+  String book_picture_number(int number) {
+    return 'Immagine $number';
+  }
+
+  @override
+  String get book_no_pictures => 'Nessuna immagine in questo libro.';
+
+  @override
+  String get book_no_pictures_opened =>
+      'Nessuna immagine nei capitoli aperti finora.';
+
+  @override
+  String get book_pictures_all_chapters => 'Cerca in tutti i capitoli';
+
+  @override
+  String get book_pictures_opened_only =>
+      'Sono stati controllati solo i capitoli aperti finora; gli altri vengono richiesti alla fonte.';
+
+  @override
+  String get book_show_in_book => 'Mostra nel libro';
+
+  @override
+  String get vocabulary => 'Vocabolario';
+
+  @override
+  String get vocabulary_empty =>
+      'Qui compaiono le parole che salvi dalla scheda di un libro.';
+
+  @override
+  String get vocabulary_go_to_place => 'Vai al punto';
+
+  @override
+  String get vocabulary_book_gone => 'Quel libro non è più nella tua libreria.';
+
+  @override
+  String get vocabulary_all_books => 'Tutti i libri';
+
+  @override
+  String get vocabulary_review => 'Ripassa';
+
+  @override
+  String vocabulary_review_today(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count parole oggi',
+      one: '1 parola oggi',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get vocabulary_review_nothing => 'Niente da ripassare';
+
+  @override
+  String vocabulary_review_waits(String when) {
+    return 'Niente da ripassare · prossimo ripasso: $when';
+  }
+
+  @override
+  String vocabulary_review_next(String when) {
+    return 'Prossimo ripasso: $when';
+  }
+
+  @override
+  String get vocabulary_when_later => 'più tardi oggi';
+
+  @override
+  String get vocabulary_when_tomorrow => 'domani';
+
+  @override
+  String vocabulary_when_day(String day) {
+    return '$day';
+  }
+
+  @override
+  String vocabulary_review_left(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Ne restano $count oggi',
+      one: 'Ne resta 1 oggi',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get vocabulary_review_show => 'Mostra la risposta';
+
+  @override
+  String get review_again => 'Ripeti';
+
+  @override
+  String get review_hard => 'Difficile';
+
+  @override
+  String get review_good => 'Bene';
+
+  @override
+  String get review_easy => 'Facile';
+
+  @override
+  String review_days(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count giorni',
+      one: '1 giorno',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get vocabulary_review_done => 'Per oggi hai finito';
+
+  @override
+  String vocabulary_review_count(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count parole ripassate',
+      one: '1 parola ripassata',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get vocabulary_review_more => 'Altre dieci';
+
+  @override
+  String get anki_add => 'Aggiungi ad Anki';
+
+  @override
+  String get anki_export => 'Esporta per Anki';
+
+  @override
+  String get anki_added => 'Aggiunta ad Anki';
+
+  @override
+  String anki_send(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Invia $count parole nuove',
+      one: 'Invia 1 parola nuova',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String anki_sent(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count parole inviate ad Anki',
+      one: '1 parola inviata ad Anki',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get anki_updated => 'Aggiornata in Anki';
+
+  @override
+  String get anki_connect_missing =>
+      'Apri Anki con il componente aggiuntivo AnkiConnect per aggiungere carte.';
+
+  @override
+  String get anki_mobile_missing => 'Installa AnkiMobile per aggiungere carte.';
+
+  @override
+  String anki_failed(String error) {
+    return 'Anki non ha accettato la carta: $error';
+  }
+
+  @override
+  String get anki_settings => 'Carte Anki';
+
+  @override
+  String get anki_deck => 'Mazzo';
+
+  @override
+  String get anki_note_type => 'Tipo di nota';
+
+  @override
+  String get anki_front_field => 'Campo del fronte';
+
+  @override
+  String get anki_back_field => 'Campo del retro';
+
+  @override
+  String get anki_profile => 'Profilo AnkiMobile (facoltativo)';
+
+  @override
+  String local_scan_failed(String error) {
+    return 'Impossibile leggere la cartella dei libri: $error';
+  }
+
+  @override
+  String library_save_failed(String reason) {
+    return 'Impossibile salvare la libreria: $reason';
+  }
+
+  @override
+  String local_icloud_waiting(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count libri sono ancora in iCloud: i capitoli arrivano con il Wi-Fi o quando li apri',
+      one: '1 libro è ancora in iCloud: i capitoli arrivano con il Wi-Fi o quando lo apri',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String local_books_unreadable(String names) {
+    return 'Impossibile leggere $names: file danneggiato o protetto da DRM';
+  }
+
+  @override
+  String local_folders_unreachable(String names) {
+    return 'Impossibile aprire $names: la cartella potrebbe essere stata spostata, o manca l\'accesso all\'unità o a iCloud';
+  }
+
+  @override
+  String local_folder_unreachable(String names) {
+    return 'Impossibile aprire $names: la cartella non è più accessibile. Sceglila di nuovo.';
+  }
+
+  @override
+  String get book_note_hint => 'Aggiungi una nota';
+
+  @override
+  String get book_finished => 'Sei arrivato alla fine';
+
+  @override
+  String book_next(String name) {
+    return 'Successivo: $name';
+  }
+
+  @override
+  String get book_theme_auto => 'Automatico';
+
+  @override
+  String get book_theme_white => 'Bianco';
+
+  @override
+  String get book_theme_paper => 'Carta';
+
+  @override
+  String get book_theme_calm => 'Calmo';
+
+  @override
+  String get book_theme_focus => 'Concentrazione';
+
+  @override
+  String get book_theme_quiet => 'Quiete';
+
+  @override
+  String get book_theme_night => 'Notte';
+
+  @override
+  String get book_theme_custom => 'Personalizzato';
+
+  @override
+  String get book_font => 'Font';
+
+  @override
+  String get book_font_original => 'Originale';
+
+  @override
+  String get book_font_zh => 'Font per libri in cinese';
+
+  @override
+  String book_font_delete_msg(String size) {
+    return 'Eliminare questo font? Per usarlo andrà scaricato di nuovo ($size).';
+  }
+
+  @override
+  String get book_font_failed => 'Impossibile scaricare il font.';
+
+  @override
+  String get book_view => 'Vista';
+
+  @override
+  String get book_view_books => 'Vista dei libri';
+
+  @override
+  String get book_view_web => 'Vista dei romanzi web';
+
+  @override
+  String get book_view_pages => 'Pagine';
+
+  @override
+  String get book_view_scroll => 'Scorrimento';
+
+  @override
+  String get book_stop_at_chapter_ends => 'Fermati a fine capitolo';
+
+  @override
+  String get book_page_turn => 'Cambio pagina';
+
+  @override
+  String get book_turn_slide => 'Scorrimento';
+
+  @override
+  String get book_turn_curl => 'Arricciatura';
+
+  @override
+  String get book_turn_fade => 'Dissolvenza';
+
+  @override
+  String get book_turn_none => 'Nessuno';
+
+  @override
+  String get book_two_pages => 'Due pagine affiancate su schermo largo';
+
+  @override
+  String get book_taps => 'Tocchi';
+
+  @override
+  String get book_taps_margins => 'Margini per voltare';
+
+  @override
+  String get book_taps_forward => 'Entrambi avanti';
+
+  @override
+  String get book_taps_none => 'Solo controlli';
+
+  @override
+  String get book_layout => 'Layout';
+
+  @override
+  String get book_line_spacing => 'Interlinea';
+
+  @override
+  String get book_as_book => 'Del libro';
+
+  @override
+  String get book_margins => 'Margini';
+
+  @override
+  String get book_line_length => 'Lunghezza riga';
+
+  @override
+  String get book_character_spacing => 'Spaziatura caratteri';
+
+  @override
+  String get book_word_spacing => 'Spaziatura parole';
+
+  @override
+  String get book_paragraphs => 'Paragrafi';
+
+  @override
+  String get book_paragraphs_indent => 'Con rientro';
+
+  @override
+  String get book_paragraphs_spaced => 'Spaziati';
+
+  @override
+  String get book_justify => 'Giustifica testo';
+
+  @override
+  String get book_hyphenate => 'Sillabazione';
+
+  @override
+  String get book_bold => 'Testo in grassetto';
+
+  @override
+  String get book_publisher_styles => 'Stile del libro';
+
+  @override
+  String get book_horizontal_text => 'Testo orizzontale';
+
+  @override
+  String get book_line_guide => 'Guida di riga';
+
+  @override
+  String get book_status_line => 'Riga di stato';
+
+  @override
+  String get book_show_page => 'Numero di pagina';
+
+  @override
+  String get book_show_place => 'Numero di pagina o capitolo';
+
+  @override
+  String get book_show_pages_left => 'Pagine rimaste nel capitolo';
+
+  @override
+  String get book_show_time_left => 'Tempo rimasto nel capitolo';
+
+  @override
+  String get book_show_percent => 'Percentuale del libro';
+
+  @override
+  String get book_read_aloud => 'Leggi ad alta voce';
+
+  @override
+  String get book_nothing_to_read =>
+      'Qui non c\'è nulla da leggere ad alta voce';
+
+  @override
+  String get book_sleep_timer => 'Timer di spegnimento';
+
+  @override
+  String book_sleep_in(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String get book_sleep_chapter_end => 'Fine del capitolo';
+
+  @override
+  String get sleep_episode_end => 'Fine dell\'episodio';
+
+  @override
+  String get sleep_timer_paused => 'In pausa per il timer di spegnimento';
+
+  @override
+  String sleep_timer_again(String length) {
+    return 'Timer reimpostato: $length';
+  }
+
+  @override
+  String get sleep_time_left => 'Tempo rimanente';
+
+  @override
+  String get sleep_set_for => 'Impostato su';
+
+  @override
+  String get sleep_stops_at => 'Si ferma alle';
+
+  @override
+  String sleep_stops_at_time(String time) {
+    return 'Si ferma alle $time';
+  }
+
+  @override
+  String get sleep_or_at_end => 'O ferma alla fine';
+
+  @override
+  String get sleep_this_chapter => 'di questo capitolo';
+
+  @override
+  String get sleep_this_file => 'di questo file';
+
+  @override
+  String get sleep_this_episode => 'di questo episodio';
+
+  @override
+  String get sleep_the_book => 'del libro';
+
+  @override
+  String get sleep_whole_book => 'tutto il libro';
+
+  @override
+  String sleep_in(String time) {
+    return 'tra $time';
+  }
+
+  @override
+  String get tts_back_to_voice => 'Torna al testo letto';
+
+  @override
+  String get tts_voice_automatic => 'Automatica';
+
+  @override
+  String get tts_voice_system => 'La voce del sistema';
+
+  @override
+  String get book_voice => 'Voce';
+
+  @override
+  String get book_voice_premium => 'Premium';
+
+  @override
+  String get book_voice_enhanced => 'Migliorata';
+
+  @override
+  String get book_voice_download => 'Scarica una voce Apple migliore';
+
+  @override
+  String get book_voice_download_how =>
+      'Esci da Tabiyomi e apri le Impostazioni di iOS (l\'ingranaggio grigio), poi Accessibilità › Leggi e pronuncia › Voci. Scegli la lingua e scarica una voce indicata come Migliorata o Premium. Comparirà qui.';
+
+  @override
+  String get speech_rules => 'Regole di pronuncia';
+
+  @override
+  String get speech_rules_empty =>
+      'Una regola sostituisce un nome, una parola o una lettura con il modo in cui deve suonare, prima che qualsiasi voce la legga.';
+
+  @override
+  String get speech_rule_add => 'Aggiungi regola';
+
+  @override
+  String get speech_rule_edit => 'Modifica regola';
+
+  @override
+  String get speech_rule_find => 'Trova';
+
+  @override
+  String get speech_rule_replace => 'Pronuncia invece';
+
+  @override
+  String get speech_rule_regex => 'Espressione regolare';
+
+  @override
+  String get speech_rule_sample => 'Frase di esempio';
+
+  @override
+  String get speech_rule_silent => 'Non pronunciato';
+
+  @override
+  String speech_rule_sounds(String text) {
+    return 'Si pronuncia: $text';
+  }
+
+  @override
+  String get speech_rule_deleted => 'Regola eliminata';
+
+  @override
+  String get removed_from_library => 'Rimosso dalla libreria';
+
+  @override
+  String titles_removed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count titoli rimossi dalla libreria',
+      one: '1 titolo rimosso dalla libreria',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get removed_with_imported_files =>
+      'Rimosso dalla libreria, compresi i file importati';
+
+  @override
+  String titles_marked_read(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count titoli segnati come letti',
+      one: '1 titolo segnato come letto',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String titles_marked_unread(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count titoli segnati come non letti',
+      one: '1 titolo segnato come non letto',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get empty_category => 'Ancora niente in questa categoria';
+
+  @override
+  String get empty_category_hint =>
+      'Tieni premuto un titolo in libreria per selezionarlo, poi imposta le sue categorie.';
+
+  @override
+  String library_update_found(int chapters, int titles) {
+    String _temp0 = intl.Intl.pluralLogic(
+      titles,
+      locale: localeName,
+      other: '$titles titoli',
+      one: '1 titolo',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      chapters,
+      locale: localeName,
+      other: '$chapters nuovi capitoli in $_temp0',
+      one: '1 nuovo capitolo',
+      zero: 'Nessun nuovo capitolo',
+    );
+    return '$_temp1';
+  }
+
+  @override
+  String library_update_found_episodes(int chapters, int titles) {
+    String _temp0 = intl.Intl.pluralLogic(
+      titles,
+      locale: localeName,
+      other: '$titles titoli',
+      one: '1 titolo',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      chapters,
+      locale: localeName,
+      other: '$chapters nuovi episodi in $_temp0',
+      one: '1 nuovo episodio',
+      zero: 'Nessun nuovo episodio',
+    );
+    return '$_temp1';
+  }
+
+  @override
+  String library_update_skipped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count titoli saltati per le impostazioni di aggiornamento',
+      one: '1 titolo saltato per le impostazioni di aggiornamento',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get update_errors_cleared => 'Errori di aggiornamento cancellati';
+
+  @override
+  String get scale_type_fill_screen => 'Riempi schermo';
+
+  @override
+  String get scale_type_shrink => 'Solo riduci';
+
+  @override
+  String get danmaku_outline_thin => 'Sottile';
+
+  @override
+  String get danmaku_outline_thick => 'Spesso';
+
+  @override
+  String get danmaku_no_limit => 'Nessun limite';
+
+  @override
+  String get danmaku_white => 'Tutti in bianco';
+
+  @override
+  String get reload_chapter => 'Ricarica capitolo';
+
+  @override
+  String get downloads_disk_full =>
+      'Spazio insufficiente. I download sono in pausa.';
+
+  @override
+  String n_chapters_queued_paused(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count capitoli in coda. I download sono in pausa.',
+      one: '1 capitolo in coda. I download sono in pausa.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String n_episodes_queued_paused(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count episodi in coda. I download sono in pausa.',
+      one: '1 episodio in coda. I download sono in pausa.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get last_backup => 'Ultimo backup';
+
+  @override
+  String replace_summary_current_kinds(Object manga, Object anime, num novels) {
+    String _temp0 = intl.Intl.pluralLogic(
+      novels,
+      locale: localeName,
+      other: '$novels romanzi',
+      one: '1 romanzo',
+    );
+    return '$manga manga, $anime anime, $_temp0 ora in libreria.';
+  }
+
+  @override
+  String get device_sync_leave_message =>
+      'Non viene eliminato nulla, né qui né lì. Ciò che elimini qui nel frattempo ricompare se questo dispositivo si unisce di nuovo.';
+
+  @override
+  String get download_video_quality => 'Qualità video';
+
+  @override
+  String get download_video_quality_subtitle =>
+      'Quale video si scarica per un episodio quando la fonte ne offre diversi.';
+
+  @override
+  String get download_video_first => 'Il primo della fonte';
+
+  @override
+  String get download_video_best => 'Migliore';
+
+  @override
+  String get download_video_smallest => 'Più leggero';
+
+  @override
+  String get keep_screen_on_while_downloading =>
+      'Schermo acceso durante i download';
+
+  @override
+  String get keep_screen_on_while_downloading_subtitle =>
+      'Da iOS 26, i download che avvii continuano a schermo bloccato; gli altri si fermano poco dopo.';
+
+  @override
+  String get default_category => 'Categoria predefinita';
+
+  @override
+  String get default_category_description =>
+      'Dove va un titolo quando lo aggiungi alla libreria';
+
+  @override
+  String get default_category_ask => 'Chiedi sempre';
+
+  @override
+  String get default_category_none => 'Nessuna categoria';
+
+  @override
+  String added_to_category(String name) {
+    return 'Aggiunto a $name';
+  }
+
+  @override
+  String get change => 'Cambia';
+
+  @override
+  String get mark_all_as_read => 'Segna tutti come letti';
+
+  @override
+  String get marked_as_read => 'Segnato come letto';
+
+  @override
+  String import_mode_message_kinds(String kinds) {
+    String _temp0 = intl.Intl.selectLogic(kinds, {
+      'manga': 'manga',
+      'anime': 'anime',
+      'other': 'manga e anime',
+    });
+    return 'Unisci questo backup alla libreria oppure sostituisci i tuoi $_temp0 con il backup.';
+  }
+
+  @override
+  String import_mode_replace_subtitle_kinds(String kinds) {
+    String _temp0 = intl.Intl.selectLogic(kinds, {
+      'manga': 'manga',
+      'anime': 'anime',
+      'other': 'manga e anime',
+    });
+    return 'Elimina i tuoi $_temp0 e mette al loro posto quelli di questo backup. Tutto il resto resta com\'è.';
+  }
+
+  @override
+  String replace_summary_title_kinds(String kinds) {
+    String _temp0 = intl.Intl.selectLogic(kinds, {
+      'manga': 'manga',
+      'anime': 'anime',
+      'other': 'manga e anime',
+    });
+    return 'Pronto a sostituire i tuoi $_temp0';
+  }
+
+  @override
+  String replace_summary_message_kinds(
+    String kinds,
+    int currentCount,
+    int backupCount,
+  ) {
+    String _temp0 = intl.Intl.selectLogic(kinds, {
+      'manga': 'manga',
+      'anime': 'anime',
+      'other': 'manga e anime',
+    });
+    return 'Vengono eliminati i tuoi $_temp0 ($currentCount serie) e sostituiti con $backupCount serie di questo backup. Tutto il resto resta com\'è, libri locali compresi. Si può annullare solo tornando allo stato precedente.';
+  }
+
+  @override
+  String replace_result_message_kinds(String kinds, int count) {
+    String _temp0 = intl.Intl.selectLogic(kinds, {
+      'manga': 'manga',
+      'anime': 'anime',
+      'other': 'manga e anime',
+    });
+    return 'I tuoi $_temp0 sono stati sostituiti con $count serie del backup.';
+  }
+
+  @override
+  String get skip_intro_length => 'Durata del salto';
+
+  @override
+  String get danmaku_delay => 'Ritardo commenti';
+
+  @override
+  String get danmaku_delay_hint =>
+      'Per commenti che arrivano troppo presto (+) o troppo tardi (-). Vale per questa serie.';
+
+  @override
+  String get fullscreen_phone_info =>
+      'Nasconde orologio e batteria durante la lettura.';
+
+  @override
+  String get restore_kotatsu_warning =>
+      'Sostituisce i tuoi manga e le loro categorie con quelli del backup. Anime, romanzi e libri locali restano. Capitoli e progressi di lettura non vengono trasferiti.';
+
+  @override
+  String restore_missing_extensions(int count, String names) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count fonti non sono installate: $names',
+      one: '1 fonte non è installata: $names',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get ask_ai => 'Chiedi all\'IA';
+
+  @override
+  String get ask_grammar => 'Grammatica';
+
+  @override
+  String get ask_simpler => 'Più semplice';
+
+  @override
+  String get ask_background => 'Contesto';
+
+  @override
+  String get ask_field_hint => 'Fai la tua domanda';
+
+  @override
+  String get ask_send => 'Invia';
+
+  @override
+  String get ask_stop => 'Interrompi';
+
+  @override
+  String get ask_thinking => 'Sto pensando…';
+
+  @override
+  String ask_asking(String service) {
+    return 'Chiedo a $service…';
+  }
+
+  @override
+  String get ask_this_iphone => 'Questo iPhone';
+
+  @override
+  String get ask_my_computer => 'Il mio computer';
+
+  @override
+  String get ask_other_address => 'Altro indirizzo';
+
+  @override
+  String ask_stood_in(String problem) {
+    return '$problem Ha risposto invece questo iPhone.';
+  }
+
+  @override
+  String get ask_settings => 'Impostazioni di Chiedi all\'IA';
+
+  @override
+  String ask_fail_no_key(String service) {
+    return '$service non ha ancora una chiave.';
+  }
+
+  @override
+  String ask_fail_incomplete(String service) {
+    return '$service richiede un indirizzo e un modello.';
+  }
+
+  @override
+  String ask_fail_key(String service) {
+    return '$service non ha accettato la chiave.';
+  }
+
+  @override
+  String ask_fail_credit(String service) {
+    return 'Il credito dell\'account $service è esaurito.';
+  }
+
+  @override
+  String ask_limit_reached(String service) {
+    return '$service ha raggiunto il suo limite.';
+  }
+
+  @override
+  String ask_limit_of(String service, String what, String count) {
+    String _temp0 = intl.Intl.selectLogic(what, {
+      'tokens_minute': '$count token al minuto',
+      'tokens_day': '$count token al giorno',
+      'requests_day': '$count richieste al giorno',
+      'other': '$count richieste al minuto',
+    });
+    return '$service concede a questo modello $_temp0.';
+  }
+
+  @override
+  String ask_limit_goes_on(int seconds) {
+    return 'Riprende da solo tra $seconds s.';
+  }
+
+  @override
+  String ask_limit_try_in(String time) {
+    return 'Riprova tra $time.';
+  }
+
+  @override
+  String get ask_limit_try_later => 'Riprova più tardi.';
+
+  @override
+  String get ask_other_model => 'Altro modello';
+
+  @override
+  String get ask_other_translator => 'Altro traduttore';
+
+  @override
+  String ask_fail_network(String service) {
+    return '$service non è raggiungibile. Controlla la connessione.';
+  }
+
+  @override
+  String ask_fail_timeout(String service) {
+    return '$service ha impiegato troppo a rispondere.';
+  }
+
+  @override
+  String ask_fail_blocked(String service) {
+    return '$service ha bloccato questa domanda.';
+  }
+
+  @override
+  String ask_fail_model(String service, String model) {
+    return '$service non può rispondere con $model. Scegli un altro modello.';
+  }
+
+  @override
+  String ask_fail_plan(String service, String model) {
+    return '$model richiede un account $service a pagamento. Scegli un altro modello.';
+  }
+
+  @override
+  String ask_fail_access(String service, String model) {
+    return 'La tua chiave $service non può usare $model. Scegli un altro modello.';
+  }
+
+  @override
+  String ask_fail_too_long(String service) {
+    return 'È troppo lungo per $service. Prova una selezione più breve.';
+  }
+
+  @override
+  String ask_fail_server(String service) {
+    return '$service ha dei problemi. Riprova più tardi.';
+  }
+
+  @override
+  String ask_fail_empty(String service) {
+    return '$service non ha inviato risposta.';
+  }
+
+  @override
+  String get ask_fail_cut =>
+      'La risposta è stata troncata al limite di lunghezza.';
+
+  @override
+  String get ask_stopped => 'Interrotto.';
+
+  @override
+  String ask_fail_error(String service, String detail) {
+    return '$service non è riuscito a rispondere: $detail';
+  }
+
+  @override
+  String get ask_device_off =>
+      'Attiva Apple Intelligence nelle Impostazioni di iPhone per usarne il modello.';
+
+  @override
+  String get ask_device_downloading =>
+      'iPhone sta ancora scaricando il modello.';
+
+  @override
+  String get ask_device_ineligible =>
+      'Questo iPhone non può eseguire il modello di Apple.';
+
+  @override
+  String get ask_device_old => 'Il modello di Apple richiede iOS 26.';
+
+  @override
+  String get ask_device_language =>
+      'Il modello di questo iPhone non parla questa lingua.';
+
+  @override
+  String get ask_device_about => 'Gratuito e offline; nulla esce da iPhone';
+
+  @override
+  String get ask_keyless_note => 'Gratis senza chiave: 2 domande al minuto.';
+
+  @override
+  String ask_sent(String service) {
+    return '$service riceve la selezione, la frase e il paragrafo, titolo e autore del libro e le tue domande.';
+  }
+
+  @override
+  String get ask_sent_device => 'Tutto resta su questo iPhone.';
+
+  @override
+  String get ask_sent_gemini =>
+      'Google riceve la selezione, la frase e il paragrafo, titolo e autore del libro e le tue domande, e può usare ciò che inviano le chiavi gratuite per migliorare i suoi prodotti.';
+
+  @override
+  String get ask_sent_openrouter =>
+      'OpenRouter passa la selezione, la frase e il paragrafo, titolo e autore del libro e le tue domande all\'azienda che esegue il modello.';
+
+  @override
+  String get ask_sent_ovh =>
+      'OVHcloud riceve la selezione, la frase e il paragrafo, titolo e autore del libro e le tue domande. Dichiara di non conservarne nulla.';
+
+  @override
+  String get ask_sent_own =>
+      'La selezione, la frase e il paragrafo, titolo e autore del libro e le tue domande vanno all\'indirizzo che hai scritto.';
+
+  @override
+  String get ask_none => 'Nessuno configurato';
+
+  @override
+  String get ask_group_paid => 'A pagamento';
+
+  @override
+  String get ask_group_own => 'I tuoi';
+
+  @override
+  String get ask_key_optional => 'Chiave (se richiesta)';
+
+  @override
+  String get ask_get_key => 'Ottieni una chiave';
+
+  @override
+  String get ask_paste => 'Incolla';
+
+  @override
+  String get ask_choose_model => 'Scegli dall\'elenco del servizio';
+
+  @override
+  String get ask_no_models => 'Nessun modello in elenco.';
+
+  @override
+  String get ask_models_works => 'Funzionano';
+
+  @override
+  String get ask_models_untried => 'Non ancora controllati';
+
+  @override
+  String get ask_models_fail => 'Non funziona';
+
+  @override
+  String get ask_models_check => 'Controlla';
+
+  @override
+  String ask_models_check_all(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Controlla tutti e $count',
+      one: 'Controlla',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ask_models_checking(int done, int total) {
+    return 'Controllo, $done di $total';
+  }
+
+  @override
+  String get ask_models_patience => 'Tempo massimo per risposta';
+
+  @override
+  String get ask_models_patience_about =>
+      'I modelli più lenti finiscono in «Non funziona».';
+
+  @override
+  String get ask_models_check_about =>
+      'Il controllo fa a ciascun modello una breve domanda.';
+
+  @override
+  String get ask_model_credit => 'Richiede credito';
+
+  @override
+  String get ask_model_access => 'Non disponibile con la tua chiave';
+
+  @override
+  String get ask_model_unfit => 'Non risponde alle domande';
+
+  @override
+  String get ask_model_free => 'Gratis';
+
+  @override
+  String ask_model_slow(int seconds) {
+    return 'Ha impiegato più di $seconds s';
+  }
+
+  @override
+  String ask_model_seconds(String seconds) {
+    return '$seconds s';
+  }
+
+  @override
+  String ask_model_over(int seconds) {
+    return 'oltre $seconds s';
+  }
+
+  @override
+  String ask_model_score(int score) {
+    return '$score su 100';
+  }
+
+  @override
+  String ask_model_score_about(int score) {
+    return '≈$score su 100';
+  }
+
+  @override
+  String get ask_sort_both => 'Migliori';
+
+  @override
+  String get ask_sort_fast => 'Più veloci';
+
+  @override
+  String get ask_sort_smart => 'Più intelligenti';
+
+  @override
+  String get ask_scores_from =>
+      'Più intelligenti: quanti modelli su 100 batte nei voti alla cieca di Arena. ≈ ricavato da età e prezzo.';
+
+  @override
+  String ask_thinking_for(String model, int seconds) {
+    return '$model sta pensando da $seconds s.';
+  }
+
+  @override
+  String get ask_testing => 'Prova in corso…';
+
+  @override
+  String get ask_answer_in => 'Rispondi in';
+
+  @override
+  String get ask_save_note => 'Salva come nota della parola';
+
+  @override
+  String get ask_note_saved => 'Salvata nella nota della parola';
+
+  @override
+  String book_lookup_all_senses(int count) {
+    return 'Mostra tutti i $count significati';
+  }
+
+  @override
+  String get book_lookup_examples => 'Esempi';
+
+  @override
+  String get book_lookup_has_none => 'nessuna voce';
+
+  @override
+  String get book_lookup_no_reply => 'nessuna risposta';
+
+  @override
+  String get book_lookup_arrange => 'Organizza dizionari…';
+
+  @override
+  String get book_lookup_wants_key => 'serve una chiave';
+
+  @override
+  String get book_lookup_keys_languages => 'Chiavi e lingue…';
+
+  @override
+  String get ask_meaning => 'Significato qui';
+
+  @override
+  String get ask_examples => 'Esempi';
+
+  @override
+  String ask_about(String text) {
+    return 'Fai una domanda su “$text”';
+  }
+
+  @override
+  String get ask_again => 'Chiedi di nuovo';
+
+  @override
+  String get ask_listen => 'Ascolta';
+
+  @override
+  String get ask_device_stand_in =>
+      'Usa questo iPhone quando il servizio non risponde';
+
+  @override
+  String get ask_who => 'Chi deve rispondere?';
+
+  @override
+  String get ask_own_key => 'Con la tua chiave';
+
+  @override
+  String get ask_own_key_about =>
+      'Gemini e Groq sono gratis, oppure ChatGPT, Claude, DeepSeek…';
+
+  @override
+  String get ask_add_or_change => 'Aggiungi o modifica…';
+
+  @override
+  String get ask_who_answers => 'Chi risponde';
+
+  @override
+  String get ask_ready => 'Pronto';
+
+  @override
+  String get ask_not_ready => 'Serve una chiave';
+
+  @override
+  String get ask_add_service => 'Aggiungi un servizio';
+
+  @override
+  String get ask_add_service_about => 'Gratuiti, a pagamento, il tuo computer';
+
+  @override
+  String get ask_answers => 'Risposte';
+
+  @override
+  String get ask_language => 'Lingua';
+
+  @override
+  String get ask_language_app => 'App';
+
+  @override
+  String get ask_language_book => 'Libro';
+
+  @override
+  String get ask_length => 'Lunghezza';
+
+  @override
+  String get ask_length_short => 'Brevi';
+
+  @override
+  String get ask_length_long => 'Lunghe';
+
+  @override
+  String get ask_at_once => 'Chiedi subito il significato';
+
+  @override
+  String get ask_at_once_about => 'Appena si apre Chiedi all\'IA';
+
+  @override
+  String get ask_questions_on_card => 'Domande sulla scheda';
+
+  @override
+  String get ask_own_question => 'La tua domanda';
+
+  @override
+  String get ask_own_question_hint => 'Da dove viene questa parola?';
+
+  @override
+  String ask_use_service(String service) {
+    return 'Usa $service';
+  }
+
+  @override
+  String ask_remove_service(String service) {
+    return 'Rimuovi $service';
+  }
+
+  @override
+  String get ask_suggested => 'Consigliato';
+
+  @override
+  String ask_works(String service, String seconds) {
+    return 'Funziona. $service ha risposto in $seconds s.';
+  }
+
+  @override
+  String get ask_get_free_key => 'Ottieni una chiave gratis';
+
+  @override
+  String get ask_with_free_key => 'Con una chiave gratuita';
+
+  @override
+  String get ask_no_key_about => 'Senza chiave, 2 domande al minuto';
+
+  @override
+  String get ask_group_free_all => 'Gratis';
+
+  @override
+  String get ask_translator_needs => 'Scegli un servizio per tradurre con esso';
+
+  @override
+  String ask_removed(String service) {
+    return '$service rimosso';
+  }
+
+  @override
+  String get manga_reader => 'Lettore manga';
+
+  @override
+  String get downloads_and_storage => 'Download e archiviazione';
+
+  @override
+  String get backup_and_sync => 'Backup e sincronizzazione';
+
+  @override
+  String get group_files_sources => 'File e fonti';
+
+  @override
+  String get settings_tab_backup => 'Backup';
+
+  @override
+  String get settings_tab_pages => 'Pagine';
+
+  @override
+  String get settings_tab_controls => 'Controlli';
+
+  @override
+  String get settings_tab_page => 'Pagina';
+
+  @override
+  String get settings_tab_controls_screen => 'Controlli e schermo';
+
+  @override
+  String get settings_tab_comments => 'Commenti';
+
+  @override
+  String get settings_library_summary => 'Aggiornamenti, categorie';
+
+  @override
+  String get settings_backup_summary =>
+      'Backup, sincronizzazione tra dispositivi';
+
+  @override
+  String get settings_voice_per_language => 'Scelta per ogni lingua';
+
+  @override
+  String settings_needs_on(String name) {
+    return 'Compare quando “$name” è attiva';
+  }
+
+  @override
+  String settings_needs_off(String name) {
+    return 'Compare quando “$name” è disattivata';
+  }
+
+  @override
+  String settings_needs_value(String name, String value) {
+    return 'Compare quando “$name” è “$value”';
+  }
+
+  @override
+  String get settings_needs_dark => 'Compare con un tema scuro';
+
+  @override
+  String get settings_needs_categories => 'Compare quando ci sono categorie';
+
+  @override
+  String get discard_changes => 'Scartare le modifiche?';
+
+  @override
+  String get discard => 'Scarta';
+
+  @override
+  String get settings_needs_change =>
+      'Compare dopo una modifica della libreria che si può annullare';
+
+  @override
+  String get flash_frequency => 'Frequenza del lampo';
+
+  @override
+  String get flash_length => 'Durata del lampo';
+
+  @override
+  String every_n_pages(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Ogni $n pagine',
+      one: 'Ogni pagina',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String n_milliseconds(int n) {
+    return '$n ms';
+  }
+
+  @override
+  String get video_decoding => 'Decodifica video';
+
+  @override
+  String get group_scripts => 'Script';
+
+  @override
+  String get subtitle_appearance => 'Aspetto dei sottotitoli';
+
+  @override
+  String chapter_numbered(int number) {
+    return 'Capitolo $number';
+  }
+
+  @override
+  String get add_files => 'Aggiungi file';
+
+  @override
+  String n_files(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n file',
+      one: '1 file',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String audio_time_left(String time) {
+    return '$time rimanenti';
+  }
+
+  @override
+  String get downloads_by_title => 'Download per titolo';
+
+  @override
+  String get downloads_by_title_info =>
+      'Vedi quanto occupa ogni titolo ed elimina capitoli o episodi';
+
+  @override
+  String downloads_on_device(String device, int count, String size) {
+    String _temp0 = intl.Intl.selectLogic(device, {
+      'iphone': 'iPhone',
+      'ipad': 'iPad',
+      'computer': 'computer',
+      'other': 'dispositivo',
+    });
+    return 'Su questo $_temp0: $count · $size';
+  }
+
+  @override
+  String get free_space => 'Libera spazio';
+
+  @override
+  String get delete_read_downloads => 'Elimina letti e visti';
+
+  @override
+  String n_downloads(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count download',
+      one: '1 download',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String n_downloads_deleted(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count download eliminati',
+      one: 'Download eliminato',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get sort_largest_first => 'Prima i più grandi';
+
+  @override
+  String page_of(int page, int total) {
+    return 'Pagina $page di $total';
+  }
+
+  @override
+  String get unfinished => 'Non finiti';
+
+  @override
+  String get source_check_title => 'Controlla le mie fonti';
+
+  @override
+  String get source_check_subtitle =>
+      'Chiede la prima pagina a ogni fonte installata';
+
+  @override
+  String get source_check_start => 'Controlla di nuovo';
+
+  @override
+  String get source_check_stop => 'Interrompi';
+
+  @override
+  String source_check_progress(int done, int total) {
+    return 'Controllo: hanno risposto $done di $total';
+  }
+
+  @override
+  String source_check_last(String when) {
+    return 'Ultimo controllo: $when';
+  }
+
+  @override
+  String source_check_attention(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count fonti richiedono attenzione',
+      one: '1 fonte richiede attenzione',
+      zero: 'Tutte le fonti che hanno risposto funzionano',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get source_check_waiting => 'In attesa';
+
+  @override
+  String get source_check_asking => 'Controllo';
+
+  @override
+  String get source_check_unchecked => 'Non controllata';
+
+  @override
+  String get source_check_works => 'Funziona';
+
+  @override
+  String source_check_slow(int seconds) {
+    return 'Funziona, ma lentamente ($seconds s)';
+  }
+
+  @override
+  String get source_problem_empty => 'Ha risposto senza titoli';
+
+  @override
+  String get source_problem_browser => 'Richiede una verifica nel browser';
+
+  @override
+  String get source_problem_refused => 'Il sito ha rifiutato la richiesta';
+
+  @override
+  String get source_problem_busy => 'Troppe richieste: aspetta un po\'';
+
+  @override
+  String get source_problem_page_missing =>
+      'Pagina non trovata: il sito potrebbe essersi spostato';
+
+  @override
+  String get source_problem_site_not_found => 'Indirizzo del sito non trovato';
+
+  @override
+  String get source_problem_no_connection => 'Connessione non riuscita';
+
+  @override
+  String get source_problem_site_down => 'Il sito ha problemi';
+
+  @override
+  String get source_problem_timed_out => 'Nessuna risposta in tempo';
+
+  @override
+  String get source_problem_extension => 'Errore nell\'estensione';
+
+  @override
+  String get source_check_open_web => 'Apri nella vista web';
+
+  @override
+  String get source_check_hide => 'Nascondi fonte';
+
+  @override
+  String get move_titles => 'Sposta titoli';
+
+  @override
+  String source_hidden(String name) {
+    return '$name è nascosta. Il filtro di Sfoglia la mostra di nuovo.';
+  }
+
+  @override
+  String get sourceless_title => 'Titoli senza fonte';
+
+  @override
+  String get sourceless_none => 'Ogni titolo in libreria ha la sua fonte';
+
+  @override
+  String sourceless_count(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count titoli',
+      one: '1 titolo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get sourceless_find => 'Trova un\'altra fonte';
+
+  @override
+  String get sourceless_find_all => 'Trova una fonte per tutti';
+
+  @override
+  String get sourceless_install => 'Installala';
+
+  @override
+  String get sourceless_installing => 'Installazione';
+
+  @override
+  String get missing_sources_title => 'La tua libreria è tornata';
+
+  @override
+  String n_manga(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count manga',
+      one: '1 manga',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String n_anime(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count anime',
+      one: '1 anime',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String n_novels(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count romanzi',
+      one: '1 romanzo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String need_n_sources(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Per aprirsi hanno bisogno di $count fonti:',
+      one: 'Per aprirsi hanno bisogno di una fonte:',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String install_n_sources(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Installa $count fonti',
+      one: 'Installa 1 fonte',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String installing_n_of(int index, int count) {
+    return 'Installazione $index di $count';
+  }
+
+  @override
+  String sources_installed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count fonti installate',
+      one: '1 fonte installata',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String install_named(String name) {
+    return 'Installa $name';
+  }
+
+  @override
+  String extension_installed(String name) {
+    return '$name installata';
+  }
+
+  @override
+  String get open => 'Apri';
+
+  @override
+  String get later => 'Più tardi';
+
+  @override
+  String missing_sources_unoffered(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count titoli hanno una fonte che nessuno dei tuoi repository offre. Si trovano in “Titoli senza fonte”.',
+      one: '1 titolo ha una fonte che nessuno dei tuoi repository offre. Si trova in “Titoli senza fonte”.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String restored_one(Object first) {
+    return '$first.';
+  }
+
+  @override
+  String restored_two(Object first, Object second) {
+    return '$first e $second.';
+  }
+
+  @override
+  String restored_three(Object first, Object second, Object third) {
+    return '$first, $second e $third.';
+  }
+
+  @override
+  String sources_need_repository(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count titoli richiedono le loro fonti. Aggiungi i repository da cui provengono.',
+      one: '1 titolo richiede la sua fonte. Aggiungi il repository da cui proviene.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String missing_sources_count(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Mancano $count fonti.',
+      one: 'Manca 1 fonte.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String missing_sources_waiting(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count titoli non si aprono ancora.',
+      one: '1 titolo non si apre ancora.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get creator_search_all => 'Cerca in tutte le fonti';
+
+  @override
+  String get discover => 'Scopri';
+
+  @override
+  String get filter_languages => 'Filtra lingue';
+
+  @override
+  String get own_files => 'I tuoi file';
+
+  @override
+  String sources_on_device(String device) {
+    String _temp0 = intl.Intl.selectLogic(device, {
+      'iphone': 'iPhone',
+      'ipad': 'iPad',
+      'computer': 'computer',
+      'other': 'dispositivo',
+    });
+    return 'Su questo $_temp0';
+  }
+
+  @override
+  String get shelf_this_season => 'Questa stagione';
+
+  @override
+  String get source_advice_browser =>
+      'Aprila nella vista web, supera la verifica e riprova.';
+
+  @override
+  String site_check_title(String site) {
+    return '$site vuole sapere che sei una persona';
+  }
+
+  @override
+  String get site_check_advice =>
+      'Supera il controllo una volta, poi questa pagina si carica da sola.';
+
+  @override
+  String get site_check_open => 'Apri il controllo';
+
+  @override
+  String site_check_waiting(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count titoli lo aspettano',
+      one: '1 titolo lo aspetta',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get source_advice_refused =>
+      'Aprila nella vista web: potrebbe richiedere una verifica o l\'accesso.';
+
+  @override
+  String get source_advice_busy => 'Aspetta qualche minuto e riprova.';
+
+  @override
+  String get source_advice_page_missing =>
+      'Controlla l\'indirizzo della fonte nelle sue impostazioni o aggiorna l\'estensione.';
+
+  @override
+  String get source_advice_site_not_found =>
+      'Controlla la connessione e l\'indirizzo della fonte nelle sue impostazioni.';
+
+  @override
+  String get source_advice_no_connection =>
+      'Controlla la connessione e riprova.';
+
+  @override
+  String get source_advice_site_down => 'Riprova più tardi.';
+
+  @override
+  String get source_advice_timed_out =>
+      'Riprova, o aprila nella vista web per vedere se il sito è raggiungibile.';
+
+  @override
+  String get source_advice_extension =>
+      'Cerca un aggiornamento dell\'estensione.';
+
+  @override
+  String source_scrambles_pages(String name) {
+    return '$name rimescola le immagini delle pagine e richiede un passaggio che questa app non esegue';
+  }
+
+  @override
+  String source_pages_not_pictures(String name, String kind) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'image': 'dati immagine',
+      'zip': 'voce ZIP',
+      'other': 'testo',
+    });
+    return '$name restituisce pagine che questa app non può ancora mostrare ($_temp0)';
+  }
+
+  @override
+  String extension_server_answered(int status) {
+    return 'Il server estensioni ha risposto HTTP $status';
+  }
+
+  @override
+  String extension_server_silent(int status) {
+    return 'Il server estensioni non ha inviato nulla (HTTP $status). Controlla che sia in esecuzione in Impostazioni > Sfoglia > Server estensioni.';
+  }
+
+  @override
+  String extension_server_unreadable(int status) {
+    return 'Impossibile leggere la risposta del server estensioni (HTTP $status)';
+  }
+
+  @override
+  String get episode_details => 'Dettagli episodio';
+
+  @override
+  String get web_episode_info => 'Titoli e immagini degli episodi dal web';
+
+  @override
+  String get web_episode_info_info =>
+      'Anche i giorni di uscita e i segni filler. Invia il nome della serie ad AniList e AniZip, e uno in cinese a Bangumi.';
+
+  @override
+  String episode_airs(int number, String day, String time) {
+    return 'L\'episodio $number va in onda $day, $time';
+  }
+
+  @override
+  String episode_airs_today(int number, String time) {
+    return 'L\'episodio $number va in onda oggi, $time';
+  }
+
+  @override
+  String episode_airs_tomorrow(int number, String time) {
+    return 'L\'episodio $number va in onda domani, $time';
+  }
+
+  @override
+  String chapter_expected(String day) {
+    return 'Nuovo capitolo previsto intorno a $day';
+  }
+
+  @override
+  String get chapter_expected_today => 'Nuovo capitolo previsto oggi';
+
+  @override
+  String get chapter_expected_tomorrow => 'Nuovo capitolo previsto domani';
+
+  @override
+  String next_release(String day) {
+    return 'Prossima uscita: $day';
+  }
+
+  @override
+  String get next_release_today => 'Prossima uscita: oggi';
+
+  @override
+  String get next_release_tomorrow => 'Prossima uscita: domani';
+
+  @override
+  String episode_expected(String day) {
+    return 'Nuovo episodio previsto intorno a $day';
+  }
+
+  @override
+  String get episode_expected_today => 'Nuovo episodio previsto oggi';
+
+  @override
+  String get episode_expected_tomorrow => 'Nuovo episodio previsto domani';
+
+  @override
+  String get blur_unwatched_pictures =>
+      'Sfoca immagini degli episodi non visti';
+
+  @override
+  String get blur_unwatched_pictures_info =>
+      'Quella del prossimo resta nitida.';
+
+  @override
+  String get stall_title => 'Il caricamento è lento';
+
+  @override
+  String get no_internet => 'Senza Internet';
+
+  @override
+  String try_server(String server) {
+    return 'Prova $server';
+  }
+
+  @override
+  String get keep_waiting => 'Continua ad aspettare';
+
+  @override
+  String get load_again => 'Ricarica';
+
+  @override
+  String get torrent_waiting => 'In attesa del torrent';
+
+  @override
+  String torrent_peers(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n peer',
+      one: '1 peer',
+      zero: 'Ancora nessun peer',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String torrent_downloaded(int percent) {
+    return '$percent% scaricato';
+  }
+
+  @override
+  String get torrent_no_peers => 'Nessun peer ha risposto per questo torrent';
+
+  @override
+  String get scrub_pictures => 'Anteprime durante lo scorrimento';
+
+  @override
+  String get scrub_pictures_info =>
+      'Mostra il fotogramma fino a cui trascini sulla barra; carica un po\' di più dello streaming';
+
+  @override
+  String get cast => 'Trasmetti a una TV';
+
+  @override
+  String get cast_searching => 'Ricerca di TV…';
+
+  @override
+  String get cast_none_found =>
+      'Nessun Chromecast o Google TV trovato. La TV deve essere sulla stessa rete Wi-Fi.';
+
+  @override
+  String get cast_local_network =>
+      'Tabiyomi richiede anche che Rete locale sia attiva in Impostazioni.';
+
+  @override
+  String get cast_airplay => 'AirPlay';
+
+  @override
+  String get cast_airplay_hint => 'Scegli una Apple TV o una TV AirPlay';
+
+  @override
+  String cast_airplay_play(String device) {
+    return 'Riproduci il video su $device';
+  }
+
+  @override
+  String cast_connecting(String device) {
+    return 'Connessione a $device…';
+  }
+
+  @override
+  String cast_reconnecting(String device) {
+    return 'Riconnessione a $device…';
+  }
+
+  @override
+  String cast_loading(String device) {
+    return 'Caricamento su $device…';
+  }
+
+  @override
+  String cast_playing_on(String device) {
+    return 'In riproduzione su $device';
+  }
+
+  @override
+  String get cast_stop => 'Interrompi trasmissione';
+
+  @override
+  String get cast_volume => 'Volume TV';
+
+  @override
+  String get cast_torrent => 'I torrent non si possono riprodurre su una TV.';
+
+  @override
+  String get cast_separate_audio =>
+      'Questo audio è un file separato, che una TV non può riprodurre insieme. Scegli l\'audio del video per trasmettere.';
+
+  @override
+  String cast_format(String device, String format) {
+    return '$device non può riprodurre video $format.';
+  }
+
+  @override
+  String cast_format_sound(String device, String format) {
+    return '$device non può riprodurre audio $format.';
+  }
+
+  @override
+  String cast_unreachable(String device) {
+    return 'Impossibile connettersi a $device';
+  }
+
+  @override
+  String cast_unplayable(String device) {
+    return '$device non è riuscito a riprodurre questo video';
+  }
+
+  @override
+  String cast_lost(String device) {
+    return 'Connessione con $device persa. Potrebbe essere ancora in riproduzione.';
+  }
+
+  @override
+  String cast_ended(String device) {
+    return 'Trasmissione a $device terminata';
+  }
+
+  @override
+  String cast_sound_only(String device) {
+    return '$device riproduce solo audio';
+  }
+
+  @override
+  String get cast_no_network => 'Connettiti a una rete Wi-Fi per trasmettere';
+
+  @override
+  String get backup_copy_to_sync =>
+      'Copia i backup automatici sul computer di sincronizzazione';
+
+  @override
+  String get backup_copy_never => 'Nessun backup ancora copiato';
+
+  @override
+  String backup_copy_last(String when, String size) {
+    return 'Ultima copia: $when · $size';
+  }
+
+  @override
+  String backup_copy_too_large(String size) {
+    return 'L\'ultimo backup era troppo grande per il computer di sincronizzazione (limite $size)';
+  }
+
+  @override
+  String get backup_copy_update_host =>
+      'Aggiorna il computer di sincronizzazione per conservarvi i backup';
+
+  @override
+  String get backup_copy_needs_auto => 'I backup automatici sono disattivati';
+
+  @override
+  String get settings_needs_sync_computer =>
+      'Compare dopo l\'associazione a un computer di sincronizzazione';
+
+  @override
+  String get sync_backups_title => 'Sul computer di sincronizzazione';
+
+  @override
+  String get sync_backups_loading => 'Ricerca dei backup…';
+
+  @override
+  String get sync_backups_none => 'Ancora nessun backup lì';
+
+  @override
+  String get sync_backups_unreachable =>
+      'Impossibile raggiungere il computer di sincronizzazione';
+
+  @override
+  String sync_backups_this_device(String name) {
+    return '$name (questo dispositivo)';
+  }
+
+  @override
+  String get sync_backups_downloading => 'Download del backup';
+
+  @override
+  String sync_backups_download_progress(String done, String total) {
+    return '$done di $total';
+  }
+
+  @override
+  String sync_backups_download_failed(String error) {
+    return 'Impossibile scaricare il backup: $error';
+  }
+
+  @override
+  String get sync_backups_gone =>
+      'Quel backup non è più sul computer di sincronizzazione';
+
+  @override
+  String get device_sync_backups_section => 'Backup conservati qui';
+
+  @override
+  String get device_sync_backups_info =>
+      'I dispositivi associati copiano qui il loro backup automatico più recente. Si conservano gli ultimi cinque di ogni dispositivo.';
+
+  @override
+  String get device_sync_backup_delete_title => 'Eliminare questo backup?';
+
+  @override
+  String device_sync_backup_delete_message(String name, String when) {
+    return 'La copia del backup di $name ($when) viene rimossa da questo computer.';
+  }
+
+  @override
+  String get notify_new_chapters => 'Avvisa dei nuovi capitoli';
+
+  @override
+  String notify_new_chapters_subtitle(String system) {
+    return 'Controlla qualche volta al giorno, quando $system lo consente, e invia una sola notifica silenziosa per nuovi capitoli ed episodi.';
+  }
+
+  @override
+  String notify_new_chapters_refused(String system) {
+    return 'Le notifiche di Tabiyomi sono disattivate. Consentile nelle Impostazioni di $system, sotto Tabiyomi.';
+  }
+
+  @override
+  String get notify_new_chapters_no_refresh =>
+      'L\'aggiornamento app in background è disattivato nelle Impostazioni di iOS, quindi ad app chiusa non si cerca nulla.';
+
+  @override
+  String get notify_new_chapters_restricted =>
+      'Android limita l\'uso della batteria di Tabiyomi, quindi ad app chiusa non si cerca nulla.';
+
+  @override
+  String get notify_new_chapters_offer =>
+      'Ricevere una notifica quando la libreria ha nuovi capitoli o episodi?';
+
+  @override
+  String get open_settings => 'Apri Impostazioni';
+
+  @override
+  String get turn_on => 'Attiva';
+
+  @override
+  String get not_now => 'Non ora';
+
+  @override
+  String get new_chapters_title => 'Nuovi capitoli';
+
+  @override
+  String get new_episodes_title => 'Nuovi episodi';
+
+  @override
+  String get new_chapters_and_episodes_title => 'Nuovi capitoli ed episodi';
+
+  @override
+  String new_in_n_titles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'In $count titoli',
+      one: 'In 1 titolo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mute_title_notifications =>
+      'Disattiva notifiche per questo titolo';
+
+  @override
+  String get unmute_title_notifications => 'Attiva notifiche per questo titolo';
+
+  @override
+  String tv_hidden_categories(String all) {
+    return 'Tutti i titoli sono in una categoria nascosta.\nTieni premuto OK su “$all” per mostrarne una.';
+  }
+
+  @override
+  String get tv_no_match => 'Nessun anime corrispondente';
+
+  @override
+  String tv_no_match_in(String category) {
+    return 'Nessun anime corrispondente in “$category”';
+  }
+
+  @override
+  String get tv_filters_match_none =>
+      'Nessun anime corrisponde ai filtri attuali.\nModificali con il pulsante accanto alla ricerca.';
+
+  @override
+  String get recently_added => 'Aggiunti di recente';
+
+  @override
+  String get tv_category_empty =>
+      'Ancora nessun anime in questa categoria.\nAggiungi titoli dalla pagina dei dettagli di un titolo.';
+
+  @override
+  String tv_resume_at(String time) {
+    return 'a $time';
+  }
+
+  @override
+  String tv_new_count(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count nuovi',
+      one: '$count nuovo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get decoder_auto_hardware => 'Automatico (hardware)';
+
+  @override
+  String get decoder_software => 'Software (senza hardware)';
 }

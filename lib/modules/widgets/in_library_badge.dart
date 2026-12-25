@@ -3,8 +3,8 @@ import 'package:mangayomi/modules/widgets/entry_badge_chip.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:shiori/shiori.dart';
 
-/// The veil over a cover whose series is already in the library: light,
-/// so the cover stays recognisable. A near-black veil used to hide it.
+/// The veil over a cover whose series is already in the library: light, so the
+/// cover stays recognizable.
 const inLibraryVeil = ShioriScrim.onImage;
 
 /// "In library" on a cover, in the unread colour, so a result the reader

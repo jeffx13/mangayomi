@@ -1,51 +1,111 @@
+import 'dart:typed_data';
+
 import 'package:extended_image/extended_image.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
+import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/services/http/custom_extended_image_provider.dart';
+import 'package:mangayomi/utils/constant.dart';
+import 'package:mangayomi/utils/headers.dart';
 
-/// Default upper bound on the encoded byte size of a thumbnail-sized cover
-/// after `ExtendedResizeImage` resamples. 200 KB roughly maps to a 400x600
-/// JPEG / WebP — sharp enough at typical grid / list display sizes on
-/// high-DPR screens, while keeping the *decoded* RAM footprint small (the
-/// resampled image goes into Flutter's `imageCache` decoded, where every
-/// saved KB matters).
-const int _coverMaxBytes = 200 << 10;
+/// The width in pixels a cover decodes at: one of 170 points on a 3x screen.
+/// A smaller picture keeps its own size.
+const coverDecodeWidth = 512;
 
-/// Returns an `ImageProvider` for a manga / anime cover URL that decodes at
-/// thumbnail resolution rather than the source resolution.
-///
-/// Source covers are commonly 720x1080 or larger (~3 MB decoded RGBA per
-/// cover). When used directly in a library grid or list, every visible
-/// thumbnail fills `imageCache` with a 3 MB blob even though it renders at
-/// ~150x220 logical pixels. Wrapping the provider in `ExtendedResizeImage`
-/// instructs the decoder to resample to a much smaller bitmap before it
-/// hits the cache, so the same in-memory budget holds far more thumbnails
-/// and scrolling stops thrashing.
-///
-/// Use this for thumbnail call sites (library grid / list, browse search
-/// cards, tracker results, calendar, etc.). Do *not* use it for large hero
-/// covers (manga detail page) or for reader pages, which need full
-/// resolution.
+/// The same for the cover at the head of a line, at most 53 points wide, in a
+/// tenth of the memory.
+const lineCoverDecodeWidth = 160;
+
+/// At thumbnail size, smaller for a [line], so the cache holds many.
 ImageProvider coverProvider(
   String url, {
   Map<String, String>? headers,
-  int maxBytes = _coverMaxBytes,
-  bool cache = true,
   Duration? cacheMaxAge,
+  bool line = false,
+}) => ExtendedResizeImage(
+  CustomExtendedNetworkImageProvider(
+    url,
+    headers: headers,
+    cacheMaxAge: cacheMaxAge,
+    timeLimit: _imageTimeLimit,
+  ),
+  width: line ? lineCoverDecodeWidth : coverDecodeWidth,
+  maxBytes: null,
+  policy: ResizeImagePolicy.fit,
+);
+
+/// Every screen asks here, so lists share one copy in memory.
+ImageProvider resolveCoverImage(
+  Manga entry,
+  WidgetRef ref, {
+  bool line = false,
 }) {
-  return ExtendedResizeImage(
-    CustomExtendedNetworkImageProvider(
-      url,
-      headers: headers,
-      cache: cache,
-      cacheMaxAge: cacheMaxAge,
-      // A cover from a host that does not answer gives up and shows its
-      // title, rather than staying an empty tile for minutes.
-      timeLimit: const Duration(seconds: 20),
-    ),
-    maxBytes: maxBytes,
+  if (entry.customCoverImage != null) {
+    return customCoverThumbnail(entry, line: line);
+  }
+  // Without a source or language (its source is gone, or an old record) there
+  // are no headers to ask for.
+  final hasSource =
+      !(entry.isLocalArchive ?? false) &&
+      entry.source != null &&
+      entry.lang != null;
+  return coverProvider(
+    toImgUrl(entry.customCoverFromTracker ?? entry.imageUrl ?? ''),
+    headers: hasSource
+        ? ref.watch(
+            headersProvider(
+              source: entry.source!,
+              lang: entry.lang!,
+              sourceId: entry.sourceId,
+            ),
+          )
+        : null,
+    line: line,
   );
 }
+
+/// A few points of [cover], to stretch behind a page: its colors blurred at no
+/// cost in any frame. A provider that resizes can't be resized again.
+ImageProvider coverColors(ImageProvider cover) => ResizeImage(switch (cover) {
+  ExtendedResizeImage(:final imageProvider) ||
+  ResizeImage(:final imageProvider) => imageProvider,
+  _ => cover,
+}, width: 6);
+
+/// Each read returns a new list of the same bytes, which would decode again;
+/// told apart by length.
+final _customCovers = <(int, int), (int, ImageProvider)>{};
+
+ImageProvider customCoverThumbnail(Manga entry, {bool line = false}) {
+  final bytes = entry.customCoverImage!;
+  final width = line ? lineCoverDecodeWidth : coverDecodeWidth;
+  final key = (entry.id ?? -1, width);
+  final cached = _customCovers[key];
+  if (cached != null && cached.$1 == bytes.length) return cached.$2;
+  final provider = ResizeImage(
+    MemoryImage(bytes as Uint8List),
+    width: width,
+    policy: ResizeImagePolicy.fit,
+  );
+  _customCovers[key] = (bytes.length, provider);
+  return provider;
+}
+
+/// Stands where a cover is missing or failed to load.
+class MissingCover extends StatelessWidget {
+  const MissingCover({super.key});
+
+  @override
+  Widget build(BuildContext context) => Icon(
+    Symbols.image_rounded,
+    color: context.shiori.color.fgMuted,
+    size: context.shiori.scaled(24),
+  );
+}
+
+// A host that does not answer gives up instead of leaving a tile loading.
+const _imageTimeLimit = Duration(seconds: 20);
 
 Widget cachedNetworkImage({
   Map<String, String>? headers,
@@ -55,44 +115,21 @@ Widget cachedNetworkImage({
   required BoxFit? fit,
   AlignmentGeometry? alignment,
   bool useCustomNetworkImage = true,
-  Widget errorWidget = const Icon(Symbols.error_rounded, fill: 1, size: 50),
+  Widget errorWidget = const MissingCover(),
 }) {
-  return ExtendedImage(
-    image: useCustomNetworkImage
-        ? CustomExtendedNetworkImageProvider(imageUrl, headers: headers)
-        : ExtendedNetworkImageProvider(imageUrl, headers: headers),
-    width: width,
-    height: height,
-    fit: fit,
-    filterQuality: FilterQuality.medium,
-    mode: ExtendedImageMode.none,
-    handleLoadingProgress: true,
-    loadStateChanged: (state) {
-      if (state.extendedImageLoadState == LoadState.failed) {
-        return errorWidget;
-      }
-      return null;
-    },
-  );
-}
-
-Widget cachedCompressedNetworkImage({
-  Map<String, String>? headers,
-  required String imageUrl,
-  required double? width,
-  required double? height,
-  required BoxFit? fit,
-  AlignmentGeometry? alignment,
-  bool useCustomNetworkImage = true,
-  Widget errorWidget = const Icon(Symbols.error_rounded, fill: 1, size: 50),
-  int maxBytes = 5 << 10,
-}) {
+  // All callers are cards and thumbnails, so decode at thumbnail size.
   return ExtendedImage(
     image: ExtendedResizeImage(
       useCustomNetworkImage
-          ? CustomExtendedNetworkImageProvider(imageUrl, headers: headers)
+          ? CustomExtendedNetworkImageProvider(
+              imageUrl,
+              headers: headers,
+              timeLimit: _imageTimeLimit,
+            )
           : ExtendedNetworkImageProvider(imageUrl, headers: headers),
-      maxBytes: maxBytes,
+      width: coverDecodeWidth,
+      maxBytes: null,
+      policy: ResizeImagePolicy.fit,
     ),
     width: width,
     height: height,
@@ -100,7 +137,6 @@ Widget cachedCompressedNetworkImage({
     filterQuality: FilterQuality.medium,
     mode: ExtendedImageMode.none,
     handleLoadingProgress: true,
-    clearMemoryCacheWhenDispose: true,
     loadStateChanged: (state) {
       if (state.extendedImageLoadState == LoadState.failed) {
         return errorWidget;

@@ -11,10 +11,6 @@ PODS:
     - Flutter
     - FlutterMacOS
   - Flutter (1.0.0)
-  - flutter_avif_ios (0.0.1):
-    - Flutter
-  - flutter_discord_rpc_fork (0.0.1):
-    - Flutter
   - flutter_foreground_task (0.0.1):
     - Flutter
   - flutter_inappwebview_ios (0.0.1):
@@ -39,8 +35,6 @@ PODS:
   - local_auth_darwin (0.0.1):
     - Flutter
     - FlutterMacOS
-  - m_extension_server (0.0.4):
-    - Flutter
   - media_kit_libs_ios_video (1.0.4):
     - Flutter
   - media_kit_video (0.0.1):
@@ -92,8 +86,6 @@ DEPENDENCIES:
   - external_path (from `.symlinks/plugins/external_path/ios`)
   - file_picker_darwin (from `.symlinks/plugins/file_picker_darwin/darwin`)
   - Flutter (from `Flutter`)
-  - flutter_avif_ios (from `.symlinks/plugins/flutter_avif_ios/ios`)
-  - flutter_discord_rpc_fork (from `.symlinks/plugins/flutter_discord_rpc_fork/ios`)
   - flutter_foreground_task (from `.symlinks/plugins/flutter_foreground_task/ios`)
   - flutter_inappwebview_ios (from `.symlinks/plugins/flutter_inappwebview_ios/ios`)
   - flutter_qjs (from `.symlinks/plugins/flutter_qjs/ios`)
@@ -102,7 +94,6 @@ DEPENDENCIES:
   - flutter_web_auth_2 (from `.symlinks/plugins/flutter_web_auth_2/ios`)
   - isar_community_flutter_libs (from `.symlinks/plugins/isar_community_flutter_libs/ios`)
   - local_auth_darwin (from `.symlinks/plugins/local_auth_darwin/darwin`)
-  - m_extension_server (from `.symlinks/plugins/m_extension_server/ios`)
   - media_kit_libs_ios_video (from `.symlinks/plugins/media_kit_libs_ios_video/ios`)
   - media_kit_video (from `.symlinks/plugins/media_kit_video/ios`)
   - mobile_scanner (from `.symlinks/plugins/mobile_scanner/darwin`)
@@ -134,10 +125,6 @@ EXTERNAL SOURCES:
     :path: ".symlinks/plugins/file_picker_darwin/darwin"
   Flutter:
     :path: Flutter
-  flutter_avif_ios:
-    :path: ".symlinks/plugins/flutter_avif_ios/ios"
-  flutter_discord_rpc_fork:
-    :path: ".symlinks/plugins/flutter_discord_rpc_fork/ios"
   flutter_foreground_task:
     :path: ".symlinks/plugins/flutter_foreground_task/ios"
   flutter_inappwebview_ios:
@@ -154,8 +141,6 @@ EXTERNAL SOURCES:
     :path: ".symlinks/plugins/isar_community_flutter_libs/ios"
   local_auth_darwin:
     :path: ".symlinks/plugins/local_auth_darwin/darwin"
-  m_extension_server:
-    :path: ".symlinks/plugins/m_extension_server/ios"
   media_kit_libs_ios_video:
     :path: ".symlinks/plugins/media_kit_libs_ios_video/ios"
   media_kit_video:
@@ -188,8 +173,6 @@ SPEC CHECKSUMS:
   external_path: 9b40745085c3a7fedec0977ce2761c9ac0e1e64d
   file_picker_darwin: 4c2b9a50ea44cb3b071381ea0cf48591bdd80251
   Flutter: 71a624a5bc0c04062bf19101d501e466baf2fb47
-  flutter_avif_ios: 2553d2aafda56339cf924e943da89ad3f40af2dd
-  flutter_discord_rpc_fork: 970cf2beca17870caf8645556de01ae2b8587bb6
   flutter_foreground_task: a159d2c2173b33699ddb3e6c2a067045d7cebb89
   flutter_inappwebview_ios: 9cde7869829d54b4110df350f3eedd192c5a4aea
   flutter_qjs: 24afb6e1b95cb2e5ffd8b9053eb7618459c42837
@@ -199,7 +182,6 @@ SPEC CHECKSUMS:
   InternalCollectionsUtilities: af3f471602c4a67cbcb0bee0a80f6f55a33ae453
   isar_community_flutter_libs: bede843185a61a05ff364a05c9b23209523f7e0d
   local_auth_darwin: c3ee6cce0a8d56be34c8ccb66ba31f7f180aaebb
-  m_extension_server: 8460f14761883af48772290c5f818659b844d4c3
   media_kit_libs_ios_video: 5a18affdb97d1f5d466dc79988b13eff6c5e2854
   media_kit_video: 1746e198cb697d1ffb734b1d05ec429d1fcd1474
   mobile_scanner: 9157936403f5a0644ca3779a38ff8404c5434a93
@@ -214,6 +196,6 @@ SPEC CHECKSUMS:
   volume_controller: b2f529b1dc3496fe900df1baef358aadce59a827
   wakelock_plus: d4ca1e4e4bc9de42cb55d57b5bdc158af318e3c6
 
-PODFILE CHECKSUM: c6004dd61ab6b724c93a40f3706bf6adbdd5d4a0
+PODFILE CHECKSUM: 92018b84ed3861c384eab35dc0c7a2346a0ecac3
 
 COCOAPODS: 1.16.2

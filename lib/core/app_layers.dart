@@ -1,20 +1,26 @@
 import 'package:flutter/widgets.dart';
 
-/// The app with what may cover it (the lock screen, say) above it.
-///
-/// The app is always the first child of the same [Stack], whether anything
-/// covers it or not. Returned on its own when nothing did, it was a widget of
-/// another type in another place each time a cover came or went, so Flutter
-/// built it again from nothing: the router with it, which brings its pages
-/// back without their extras, and every page lost its state.
+/// The app keeps its place in one [Stack] whether covered or not: moved, the
+/// router is rebuilt and every page loses its state.
 class AppLayers extends StatelessWidget {
-  const AppLayers({super.key, required this.app, this.covers = const []});
+  const AppLayers({
+    super.key,
+    required this.app,
+    this.outOfSight = const SizedBox.shrink(),
+    this.covers = const [],
+    this.appInert = false,
+  });
 
   final Widget app;
 
-  /// Bottom to top, each with a key of its own: a cover then keeps its
-  /// state as others come and go around it. The lock screen must, as the
-  /// secure-screen cover comes up over it while the user authenticates.
+  /// What goes on whatever page the app shows, and draws nothing.
+  final Widget outOfSight;
+
+  /// Keeps focus and screen readers out of the app under a cover.
+  final bool appInert;
+
+  /// Bottom to top, each keyed: the lock screen keeps its state as the secure
+  /// cover comes over it while the user authenticates.
   final List<Widget> covers;
 
   @override
@@ -26,7 +32,14 @@ class AppLayers extends StatelessWidget {
     return Stack(
       fit: StackFit.expand,
       children: [
-        KeyedSubtree(key: const ValueKey(AppLayers), child: app),
+        outOfSight,
+        KeyedSubtree(
+          key: const ValueKey(AppLayers),
+          child: ExcludeFocus(
+            excluding: appInert,
+            child: ExcludeSemantics(excluding: appInert, child: app),
+          ),
+        ),
         ...covers,
       ],
     );

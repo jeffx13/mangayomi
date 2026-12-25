@@ -1,5 +1,5 @@
 # Uncomment this line to define a global platform for your project
-platform :ios, '15.0'
+platform :ios, '16.0'
 
 # CocoaPods analytics sends network stats synchronously affecting flutter build latency.
 ENV['COCOAPODS_DISABLE_STATS'] = 'true'
@@ -53,18 +53,10 @@ post_install do |installer|
           '$(inherited) i386 x86_64'
       end
     end
-
-    next unless target.name == 'm_extension_server'
-
-    # OpenJDK Zero has thousands of native initializers. Keep CocoaPods' embed
-    # step, but let the plugin load it only when startServer is requested.
-    target.frameworks_build_phase.files
-      .select { |file| file.display_name.include?('OpenJDKRuntime') }
-      .each(&:remove_from_project)
   end
 
   if media_kit_libs_target && media_kit_video_target
-    phase = media_kit_libs_target.new_shell_script_build_phase('[Mangayomi] Prepare media-kit simulator frameworks')
+    phase = media_kit_libs_target.new_shell_script_build_phase('[Tabiyomi] Prepare media-kit simulator frameworks')
     phase.shell_script = <<~'SH'
       if [ "${PLATFORM_NAME}" != "iphonesimulator" ]; then
         exit 0
@@ -85,7 +77,7 @@ post_install do |installer|
         binary="${destination_framework}/${name}"
         patched="${binary}.iossim"
         /usr/bin/xcrun vtool \
-          -set-build-version iossim "${IPHONEOS_DEPLOYMENT_TARGET:-13.0}" "${SDK_VERSION}" \
+          -set-build-version iossim "${IPHONEOS_DEPLOYMENT_TARGET:-16.0}" "${SDK_VERSION}" \
           -replace -output "${patched}" "${binary}"
         /bin/mv "${patched}" "${binary}"
       done
@@ -93,27 +85,4 @@ post_install do |installer|
     media_kit_video_target.add_dependency(media_kit_libs_target)
   end
 
-end
-
-post_integrate do |installer|
-  runner_project = installer.aggregate_targets
-    .map(&:user_project)
-    .compact
-    .first
-  embed_phase = runner_project&.native_targets
-    .find { |target| target.name == 'Runner' }
-    &.shell_script_build_phases
-    &.find { |phase| phase.name == '[CP] Embed Pods Frameworks' }
-  if embed_phase
-    embed_phase.shell_script += <<~'SH'
-
-      if [ -d "${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/OpenJDKRuntime.framework" ]; then
-        identity="${EXPANDED_CODE_SIGN_IDENTITY}"
-        [ -n "${identity}" ] || identity="-"
-        /usr/bin/codesign --force --sign "${identity}" --timestamp=none \
-          "${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/OpenJDKRuntime.framework"
-      fi
-    SH
-    runner_project.save
-  end
 end

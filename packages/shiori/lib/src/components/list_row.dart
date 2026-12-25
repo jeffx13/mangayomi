@@ -3,17 +3,14 @@ import 'package:material_ui/material_ui.dart';
 import '../alphas.dart';
 import '../tokens.dart';
 
-/// A small cover at the head of a list row, at 2:3.
-///
-/// [child] is the image; the thumbnail sizes, clips and grounds it, so a
-/// missing or loading image leaves a quiet tile rather than a hole.
-/// [onTap] makes the cover a target of its own, such as opening the series
-/// from a row that otherwise opens a chapter.
+/// A row's 2:3 cover, a quiet tile while missing; [onTap] makes it a target of
+/// its own.
 class ShioriThumbnail extends StatelessWidget {
   const ShioriThumbnail({
     super.key,
     required this.child,
     this.height,
+    this.width,
     this.onTap,
     this.semanticLabel,
   });
@@ -22,6 +19,9 @@ class ShioriThumbnail extends StatelessWidget {
 
   /// Defaults to the density's row height less the row's padding.
   final double? height;
+
+  /// Defaults to [height] at 2:3.
+  final double? width;
   final VoidCallback? onTap;
 
   /// Names the cover's own action, when it has one.
@@ -34,7 +34,7 @@ class ShioriThumbnail extends StatelessWidget {
     Widget thumb = ClipRRect(
       borderRadius: BorderRadius.circular(ShioriShape.cover),
       child: SizedBox(
-        width: h * coverAspect,
+        width: width ?? h * coverAspect,
         height: h,
         child: ColoredBox(color: tokens.color.ink2, child: child),
       ),
@@ -43,24 +43,27 @@ class ShioriThumbnail extends StatelessWidget {
       thumb = Semantics(
         button: true,
         label: semanticLabel,
-        child: GestureDetector(onTap: onTap, child: thumb),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(ShioriShape.cover),
+          child: thumb,
+        ),
       );
     }
     return thumb;
   }
 }
 
-/// A row in a list of series or chapters: a leading thumbnail, a title, a
-/// muted line under it, and a trailing control.
-///
-/// [dimmed] marks something already read or watched: the text steps back but
-/// stays legible. [selected] tints the row for multi-selection.
+/// [dimmed] marks what was read or watched, [selected] a row of a
+/// multi-selection.
 class ShioriListRow extends StatelessWidget {
   const ShioriListRow({
     super.key,
     this.leading,
     required this.title,
     this.subtitle,
+    this.subtitleEnd,
+    this.detail,
     this.trailing,
     this.onTap,
     this.onLongPress,
@@ -73,8 +76,14 @@ class ShioriListRow extends StatelessWidget {
   final Widget? leading;
   final String title;
 
-  /// One muted line: a chapter, a time, a source.
+  /// One muted line, or two under large text: a chapter, a time, a source.
   final String? subtitle;
+
+  /// What ends [subtitle]'s line and is never cut, such as a time.
+  final String? subtitleEnd;
+
+  /// A second muted line under [subtitle], where one would be cut short.
+  final String? detail;
   final Widget? trailing;
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
@@ -88,9 +97,6 @@ class ShioriListRow extends StatelessWidget {
     final tokens = context.shiori;
     final c = tokens.color;
     final titleColor = dimmed ? c.fgMuted : c.fg;
-    final subtitleColor = dimmed
-        ? c.fgMuted.withValues(alpha: Alphas.secondary)
-        : c.fgMuted;
     final content = ConstrainedBox(
       constraints: BoxConstraints(minHeight: tokens.density.rowHeight),
       child: Padding(
@@ -114,13 +120,19 @@ class ShioriListRow extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: tokens.text.row.copyWith(color: titleColor),
                   ),
-                  if (subtitle != null && subtitle!.isNotEmpty)
-                    Text(
-                      subtitle!,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: tokens.text.meta.copyWith(color: subtitleColor),
-                    ),
+                  for (final (line, end) in [
+                    if (subtitle != null) (subtitle!, subtitleEnd),
+                    if (detail != null) (detail!, null),
+                  ])
+                    if (line.isNotEmpty)
+                      _line(
+                        line,
+                        end,
+                        tokens.text.meta,
+                        c.fgMuted,
+                        // Large text leaves one line few words.
+                        wrap: MediaQuery.textScalerOf(context).scale(10) > 13,
+                      ),
                 ],
               ),
             ),
@@ -132,10 +144,8 @@ class ShioriListRow extends StatelessWidget {
     return Semantics(
       selected: selected,
       child: Material(
-        color: selected
-            ? c.accent.withValues(alpha: Alphas.accentTint)
-            : Colors.transparent,
-        child: onTap == null && onLongPress == null
+        color: selected ? c.chosen : Colors.transparent,
+        child: onTap == null && onLongPress == null && onSecondaryTap == null
             ? content
             : InkWell(
                 onTap: onTap,
@@ -144,6 +154,29 @@ class ShioriListRow extends StatelessWidget {
                 child: content,
               ),
       ),
+    );
+  }
+
+  Widget _line(
+    String line,
+    String? end,
+    TextStyle style,
+    Color color, {
+    required bool wrap,
+  }) {
+    final text = Text(
+      wrap ? '$line${end ?? ''}' : line,
+      maxLines: wrap ? 2 : 1,
+      overflow: TextOverflow.ellipsis,
+      style: style.copyWith(color: color),
+    );
+    if (end == null || wrap) return text;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Flexible(child: text),
+        Text(end, maxLines: 1, style: style.copyWith(color: color)),
+      ],
     );
   }
 }

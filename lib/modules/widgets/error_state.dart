@@ -1,48 +1,63 @@
+import 'dart:async';
+
+import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mangayomi/providers/browse_state_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
+import 'package:mangayomi/services/discovery/service_availability.dart';
+import 'package:mangayomi/services/http/site_checks.dart';
+import 'package:mangayomi/services/source_failure.dart';
+import 'package:mangayomi/utils/connectivity.dart';
+import 'package:mangayomi/utils/error_toast.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:shiori/shiori.dart';
 
-/// The shared failure state.
-///
-/// Screens used to render a bare `Center(child: Text(error.toString()))`, which
-/// shows the user a stack trace, gives them nothing to do about it and looks
-/// different in every place it appears. Use this instead: a readable line, the
-/// technical cause kept but demoted, and a retry when the caller can offer one.
-///
-/// Every colour here comes from the theme, because the palette is chosen at
-/// runtime and any fixed colour would be wrong on somebody else's scheme.
-class ErrorState extends StatelessWidget {
+/// What went wrong in plain words, Retry, and the cause behind Details; offline
+/// it retries by itself once there is a connection. Where the site wants a
+/// person, the way to its check leads, and what follows it loads by itself.
+class ErrorState extends ConsumerStatefulWidget {
   const ErrorState({
     super.key,
+    this.who,
     this.message,
+    this.advice,
     this.detail,
     this.onRetry,
+    this.action,
     this.compact = false,
     this.autofocusRetry,
     this.secondaryLabel,
     this.secondaryIcon,
     this.onSecondary,
+    this.more,
   });
 
-  /// Human readable line. Falls back to a generic message when null.
+  /// The name of the service that was asked, for a title that names it.
+  final String? who;
+
+  /// What is wrong, where the page knows better than [detail] tells.
   final String? message;
 
-  /// Technical cause, kept for bug reports but visually demoted. Nothing is
-  /// rendered for it when null or empty.
-  final String? detail;
+  /// What one can do about it.
+  final String? advice;
 
-  /// Omitted when the caller has nothing useful to re-run.
+  /// The technical cause, as it was caught or in words: its first line is
+  /// shown, or all of it in developer mode.
+  final Object? detail;
+
+  /// Omitted when there is nothing useful to run again.
   final VoidCallback? onRetry;
 
-  /// Tightens the padding for use inside a list or a sheet rather than as a
-  /// whole page.
+  /// The button that puts it right, where trying again doesn't: it leads, and
+  /// the retry follows it.
+  final Widget? action;
+
+  /// Smaller, for use inside a list or a sheet.
   final bool compact;
 
-  /// Whether the retry button claims focus on a TV. Defaults to taking it,
-  /// since it is usually the only control on the screen. Pass false where the
-  /// route already autofocuses something else, because two widgets competing
-  /// for autofocus in one scope resolve arbitrarily.
+  /// Whether the retry button takes the focus, as it does on a TV; false where
+  /// the page already gives it to something else.
   final bool? autofocusRetry;
 
   /// A second way out beside the retry, such as opening a source in the
@@ -51,86 +66,199 @@ class ErrorState extends StatelessWidget {
   final IconData? secondaryIcon;
   final VoidCallback? onSecondary;
 
+  /// One more way on than trying again, under the others.
+  final Widget? more;
+
+  @override
+  ConsumerState<ErrorState> createState() => _ErrorStateState();
+}
+
+class _ErrorStateState extends ConsumerState<ErrorState> {
+  StreamSubscription<List<ConnectivityResult>>? _connection;
+  bool _offline = false;
+  bool _details = false;
+
+  /// What the cause says about the network, or null when it says nothing.
+  SourceProblem? get _problem {
+    final detail = widget.detail;
+    if (detail == null || '$detail'.trim().isEmpty) return null;
+    final problem = sourceProblem(detail);
+    return problem == SourceProblem.extension ? null : problem;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    if (const {
+      SourceProblem.noConnection,
+      SourceProblem.siteNotFound,
+      SourceProblem.timedOut,
+    }.contains(_problem)) {
+      unawaited(_watchConnection());
+    }
+  }
+
+  @override
+  void dispose() {
+    unawaited(_connection?.cancel());
+    super.dispose();
+  }
+
+  Future<void> _watchConnection() async {
+    if (!await isOffline() || !mounted) return;
+    setState(() => _offline = true);
+    _connection = Connectivity().onConnectivityChanged.listen((links) {
+      if (links.contains(ConnectivityResult.none) || !mounted) return;
+      unawaited(_connection?.cancel());
+      _connection = null;
+      setState(() => _offline = false);
+      _retry();
+    });
+  }
+
+  void _retry() {
+    ServiceAvailability.forget();
+    if (checkOf(widget.detail) case final check?) siteChecks.tryAgain(check);
+    widget.onRetry?.call();
+  }
+
+  (String, String?) _words(BuildContext context) {
+    final l10n = context.l10n;
+    if (checkOf(widget.detail) case final check?) {
+      return (l10n.site_check_title(siteOf(check)), l10n.site_check_advice);
+    }
+    if (_offline) {
+      return (
+        l10n.failed_offline,
+        widget.onRetry == null ? null : l10n.failed_offline_advice,
+      );
+    }
+    if (widget.message case final message?) return (message, widget.advice);
+    return switch (_problem) {
+      null => (l10n.something_went_wrong, widget.advice),
+      SourceProblem.siteDown ||
+      SourceProblem.timedOut ||
+      SourceProblem.noConnection ||
+      SourceProblem.siteNotFound when widget.who != null => (
+        l10n.failed_not_answering(widget.who!),
+        widget.advice ?? l10n.failed_not_answering_advice,
+      ),
+      final problem => (
+        problem.text(l10n),
+        widget.advice ?? problem.advice(l10n),
+      ),
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final tokens = context.shiori;
     final c = tokens.color;
-    final detailText = detail?.trim();
-    final circle = tokens.scaled(compact ? 56 : 72);
+    final ErrorState(
+      :action,
+      :compact,
+      :onRetry,
+      :onSecondary,
+      :secondaryLabel,
+    ) = widget;
+    final (title, advice) = _words(context);
+    final check = checkOf(widget.detail);
+    // The one button of the page takes the focus on a TV, which has no pointer.
+    final autofocus = widget.autofocusRetry ?? isTv;
+    final developer = ref.watch(developerModeStateProvider);
+    final detail = switch (widget.detail?.toString().trim()) {
+      null || '' => null,
+      final text when developer => text,
+      _ when check != null => null,
+      final text => errorToastMessage(text),
+    };
 
-    return Center(
+    final page = Center(
       child: SingleChildScrollView(
         padding: EdgeInsets.symmetric(
           horizontal: ShioriSpace.s24,
           vertical: compact ? ShioriSpace.s16 : ShioriSpace.s32,
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            ExcludeSemantics(
-              child: Container(
-                width: circle,
-                height: circle,
-                decoration: BoxDecoration(
-                  color: c.error.background,
-                  shape: BoxShape.circle,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 360),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (check == null)
+                ShioriFace(
+                  ShioriMood.worried,
+                  width: tokens.scaled(compact ? 64 : 104),
+                )
+              else
+                Icon(
+                  Symbols.shield_person_rounded,
+                  size: tokens.scaled(compact ? 40 : 64),
+                  color: c.fgMuted,
                 ),
-                child: Icon(
-                  Symbols.error_rounded,
-                  size: circle * 0.5,
-                  color: c.error.foreground,
-                ),
+              SizedBox(height: compact ? ShioriSpace.s12 : ShioriSpace.s24),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: tokens.text.section.copyWith(color: c.fg),
               ),
-            ),
-            SizedBox(height: compact ? ShioriSpace.s12 : ShioriSpace.s16),
-            Text(
-              message ?? l10n.something_went_wrong,
-              textAlign: TextAlign.center,
-              style: tokens.text.section.copyWith(color: c.fg),
-            ),
-            if (detailText != null && detailText.isNotEmpty) ...[
-              const SizedBox(height: ShioriSpace.s8),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 520),
-                child: Text(
-                  detailText,
+              if (advice != null) ...[
+                const SizedBox(height: ShioriSpace.s8),
+                Text(
+                  advice,
                   textAlign: TextAlign.center,
-                  maxLines: 4,
-                  overflow: TextOverflow.ellipsis,
-                  style: tokens.text.meta.copyWith(color: c.fgMuted),
+                  style: tokens.text.body.copyWith(color: c.fgMuted),
                 ),
-              ),
-            ],
-            if (onRetry != null || onSecondary != null) ...[
+              ],
               SizedBox(height: compact ? ShioriSpace.s16 : ShioriSpace.s24),
-              Wrap(
-                spacing: ShioriSpace.s8,
-                runSpacing: ShioriSpace.s8,
-                alignment: WrapAlignment.center,
-                children: [
-                  if (onRetry != null)
-                    ShioriButton.secondary(
-                      // On a TV there is no pointer, so the only actionable
-                      // control on the screen takes focus straight away.
-                      autofocus: autofocusRetry ?? isTv,
-                      onPressed: onRetry,
-                      icon: Symbols.refresh_rounded,
-                      label: l10n.retry,
+              if (check != null)
+                SizedBox(
+                  width: double.infinity,
+                  child: ShioriButton(
+                    autofocus: autofocus,
+                    onPressed: () => unawaited(siteChecks.open(check)),
+                    label: l10n.site_check_open,
+                  ),
+                ),
+              ?action,
+              if (onRetry != null)
+                action != null || check != null
+                    ? ShioriButton.quiet(onPressed: _retry, label: l10n.retry)
+                    : ShioriButton(
+                        autofocus: autofocus,
+                        onPressed: _retry,
+                        label: l10n.retry,
+                      ),
+              // The web view, which the check opens in.
+              if (check == null &&
+                  onSecondary != null &&
+                  secondaryLabel != null)
+                ShioriButton.quiet(
+                  onPressed: onSecondary,
+                  icon: widget.secondaryIcon,
+                  label: secondaryLabel,
+                ),
+              ?widget.more,
+              if (detail != null)
+                if (_details || developer)
+                  Padding(
+                    padding: const EdgeInsets.only(top: ShioriSpace.s8),
+                    child: SelectableText(
+                      detail,
+                      textAlign: TextAlign.center,
+                      style: tokens.text.meta.copyWith(color: c.fgMuted),
                     ),
-                  if (onSecondary != null && secondaryLabel != null)
-                    ShioriButton.quiet(
-                      onPressed: onSecondary,
-                      icon: secondaryIcon,
-                      label: secondaryLabel!,
-                    ),
-                ],
-              ),
+                  )
+                else
+                  ShioriButton.quiet(
+                    onPressed: () => setState(() => _details = true),
+                    label: l10n.details,
+                  ),
             ],
-          ],
+          ),
         ),
       ),
     );
+    return AfterSiteCheck(url: check, again: _retry, says: true, child: page);
   }
 }

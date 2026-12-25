@@ -1,0 +1,506 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "NSCameraUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لمسح رمز QR الذي يعرضه جهاز آخر من أجهزتك، والمزامنة معه."
+          }
+        },
+        "as" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আপোনাৰ আন এটা ডিভাইচে দেখুওৱা QR ক'ড স্কেন কৰি তাৰ সৈতে ছিংক কৰে।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scannt den QR-Code, den ein anderes deiner Geräte zeigt, um sich damit zu synchronisieren."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scans the QR code another of your devices shows, to sync with it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escanea el código QR que muestra otro de tus dispositivos para sincronizarse con él."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escanea el código QR que muestra otro de tus dispositivos para sincronizarse con él."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "کد QR را که دستگاه دیگرتان نشان می‌دهد اسکن می‌کند تا با آن همگام شود."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scanne le QR code affiché par un autre de vos appareils pour se synchroniser avec lui."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपके दूसरे डिवाइस पर दिख रहा QR कोड स्कैन करता है, ताकि उसके साथ सिंक हो सके।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Memindai kode QR yang ditampilkan perangkat Anda yang lain untuk menyinkronkan dengannya."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scansiona il codice QR mostrato da un altro tuo dispositivo per sincronizzarsi con esso."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ほかのデバイスに表示されたQRコードを読み取り、そのデバイスと同期します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다른 기기에 표시된 QR 코드를 스캔해 그 기기와 동기화합니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lê o código QR mostrado por outro dispositivo seu para sincronizar com ele."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escaneia o QR code exibido por outro dispositivo seu para sincronizar com ele."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сканирует QR-код на экране другого вашего устройства, чтобы синхронизироваться с ним."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สแกนคิวอาร์โค้ดที่อุปกรณ์อีกเครื่องของคุณแสดงอยู่ เพื่อซิงค์กับเครื่องนั้น"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diğer cihazınızda gösterilen QR kodunu tarayarak onunla eşitlenir."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "扫描另一台设备上显示的二维码，与其同步。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "掃描另一部裝置上顯示的行動條碼，與其同步。"
+          }
+        }
+      }
+    },
+    "NSFaceIDUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يحتاج Tabiyomi إلى التحقق من هويتك باستخدام Face ID."
+          }
+        },
+        "as" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tabiyomi-এ Face ID-ৰে আপোনাৰ পৰিচয় প্ৰমাণ কৰিব লাগে।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tabiyomi muss dich mit Face ID erkennen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tabiyomi needs to authenticate using Face ID."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tabiyomi necesita comprobar tu identidad con Face ID."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tabiyomi necesita comprobar tu identidad con Face ID."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tabiyomi باید هویت شما را با Face ID تأیید کند."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tabiyomi doit vérifier votre identité avec Face ID."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tabiyomi को Face ID से आपकी पहचान प्रमाणित करनी है।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tabiyomi perlu memverifikasi identitas Anda dengan Face ID."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tabiyomi deve verificare la tua identità con Face ID."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Face IDで本人確認を行います。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Face ID로 본인을 확인합니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Tabiyomi precisa de confirmar a sua identidade com o Face ID."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Tabiyomi precisa confirmar sua identidade com o Face ID."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tabiyomi нужно подтвердить вашу личность с помощью Face ID."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tabiyomi ต้องยืนยันตัวตนของคุณด้วย Face ID"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tabiyomi'nin kimliğinizi Face ID ile doğrulaması gerekiyor."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tabiyomi 需要通过面容 ID 验证身份。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tabiyomi 需要透過 Face ID 驗證身分。"
+          }
+        }
+      }
+    },
+    "NSLocalNetworkUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "للاتصال بأجهزتك الأخرى على هذه الشبكة ومزامنتها، وبأجهزة التلفاز التي تبث إليها، وبحاسوبك عندما يجيب نموذجه عن أسئلتك."
+          }
+        },
+        "as" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "এই নেটৱৰ্কত থকা আপোনাৰ আন ডিভাইচৰ সৈতে ছিংক কৰিবলৈ, আপুনি কাষ্ট কৰা টিভিৰ সৈতে, আৰু প্ৰশ্নৰ উত্তৰ দিয়া আপোনাৰ কম্পিউটাৰৰ সৈতে সংযোগ কৰে।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbindet sich mit deinen anderen Geräten in diesem Netzwerk, um sie zu synchronisieren, mit Fernsehern, auf die du streamst, und mit deinem Computer, wenn sein Modell deine Fragen beantwortet."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connects to your other devices on this network to sync with them, to TVs you cast to, and to your computer when its model answers your questions."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se conecta a tus otros dispositivos en esta red para sincronizarse, a los televisores a los que envías vídeo y a tu ordenador cuando su modelo responde a tus preguntas."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se conecta a tus otros dispositivos en esta red para sincronizarse, a las TV a las que transmites y a tu computadora cuando su modelo responde a tus preguntas."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "برای همگام‌سازی به دستگاه‌های دیگرتان در این شبکه، به تلویزیون‌هایی که روی آن‌ها پخش می‌کنید و به رایانه‌تان وقتی مدل آن به پرسش‌هایتان پاسخ می‌دهد وصل می‌شود."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se connecte à vos autres appareils sur ce réseau pour se synchroniser, aux téléviseurs sur lesquels vous castez et à votre ordinateur quand son modèle répond à vos questions."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस नेटवर्क पर आपके दूसरे डिवाइस से सिंक करने के लिए, जिन टीवी पर आप कास्ट करते हैं उनसे, और आपके सवालों के जवाब देते समय आपके कंप्यूटर के मॉडल से जुड़ता है।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terhubung ke perangkat Anda yang lain di jaringan ini untuk menyinkronkan, ke TV tujuan transmisi Anda, dan ke komputer Anda saat modelnya menjawab pertanyaan Anda."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si collega ai tuoi altri dispositivi su questa rete per sincronizzarsi, alle TV a cui trasmetti e al tuo computer quando il suo modello risponde alle tue domande."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このネットワーク上のほかのデバイスとの同期、テレビへのキャスト、パソコン上のモデルへの質問に使います。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 네트워크에 있는 다른 기기와 동기화하고, TV로 전송하고, 컴퓨터의 모델에 질문하기 위해 연결합니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liga-se aos seus outros dispositivos nesta rede para sincronizar, às TVs para onde transmite e ao seu computador quando o modelo dele responde às suas perguntas."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conecta-se aos seus outros dispositivos nesta rede para sincronizar, às TVs para as quais você transmite e ao seu computador quando o modelo dele responde às suas perguntas."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подключается к другим вашим устройствам в этой сети для синхронизации, к телевизорам, на которые вы транслируете, и к вашему компьютеру, когда его модель отвечает на вопросы."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เชื่อมต่อกับอุปกรณ์เครื่องอื่นของคุณในเครือข่ายนี้เพื่อซิงค์ กับทีวีที่คุณแคสต์ไป และกับคอมพิวเตอร์ของคุณเมื่อโมเดลในเครื่องนั้นตอบคำถามของคุณ"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eşitlemek için bu ağdaki diğer cihazlarınıza, yayın yaptığınız televizyonlara ve modeli sorularınızı yanıtlarken bilgisayarınıza bağlanır."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连接此网络中的其他设备以进行同步，连接要投屏的电视，以及在电脑上的模型回答问题时连接电脑。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "連接此網路中的其他裝置以進行同步，連接要投放的電視，以及在電腦上的模型回答問題時連接電腦。"
+          }
+        }
+      }
+    },
+    "NSPhotoLibraryAddUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يحفظ Tabiyomi الصفحات التي تختارها في صورك."
+          }
+        },
+        "as" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আপুনি বাছি লোৱা পৃষ্ঠাবোৰ Tabiyomi-এ আপোনাৰ ফটোত সংৰক্ষণ কৰে।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tabiyomi sichert die Seiten, die du auswählst, in deinen Fotos."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tabiyomi saves the pages you choose to your photos."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tabiyomi guarda en Fotos las páginas que elijas."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tabiyomi guarda en Fotos las páginas que elijas."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tabiyomi صفحه‌هایی را که انتخاب می‌کنید در «تصاویر» ذخیره می‌کند."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tabiyomi enregistre dans Photos les pages que vous choisissez."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tabiyomi आपके चुने हुए पेज फ़ोटो में सहेजता है।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tabiyomi menyimpan halaman yang Anda pilih ke Foto."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tabiyomi salva in Foto le pagine che scegli."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選んだページを写真に保存します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "선택한 페이지를 사진 앱에 저장합니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Tabiyomi guarda em Fotografias as páginas que escolher."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Tabiyomi salva em Fotos as páginas que você escolher."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tabiyomi сохраняет выбранные вами страницы в «Фото»."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tabiyomi บันทึกหน้าที่คุณเลือกไปที่รูปภาพ"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tabiyomi seçtiğiniz sayfaları Fotoğraflar'a kaydeder."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tabiyomi 会将选择的页面保存到“照片”。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tabiyomi 會將選擇的頁面儲存到「照片」。"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

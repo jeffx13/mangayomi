@@ -1,9 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/scheduler.dart';
 
-/// Skips building the real cover — a network fetch + decode — while the
-/// nearest Scrollable is flinging fast, showing an empty box of the same
-/// size instead. Swaps in the real image once scrolling settles.
+/// An empty box while the list flings fast, to spare the fetch and decode.
 class DeferredCoverImage extends StatefulWidget {
   final Widget Function(BuildContext context) builder;
   final double width;
@@ -38,9 +36,8 @@ class _DeferredCoverImageState extends State<DeferredCoverImage> {
 
   void _onScrollingChanged() {
     if (!mounted) return;
-    // A list laid out again settles its scroll position during layout, and
-    // that can end a scroll: no rebuild can be asked for then, so it waits
-    // for the frame to finish.
+    // Laying a list out again can end a scroll during layout, when no rebuild
+    // can be asked for.
     final binding = SchedulerBinding.instance;
     if (binding.schedulerPhase == SchedulerPhase.persistentCallbacks) {
       if (_rebuildScheduled) return;

@@ -64,7 +64,7 @@ final class GetStatisticsProvider
   }
 }
 
-String _$getStatisticsHash() => r'645a8acdb9439a51cf57d24e6fcd5e59ff68d9f2';
+String _$getStatisticsHash() => r'ff4a45878c625b0f6aae82606ad284e3d9d2dece';
 
 final class GetStatisticsFamily extends $Family
     with $FunctionalFamilyOverride<FutureOr<StatisticsData>, ItemType> {

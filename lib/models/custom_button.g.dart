@@ -39,11 +39,6 @@ const CustomButtonSchema = CollectionSchema(
     ),
     r'pos': PropertySchema(id: 4, name: r'pos', type: IsarType.long),
     r'title': PropertySchema(id: 5, name: r'title', type: IsarType.string),
-    r'updatedAt': PropertySchema(
-      id: 6,
-      name: r'updatedAt',
-      type: IsarType.long,
-    ),
   },
 
   estimateSize: _customButtonEstimateSize,
@@ -106,7 +101,6 @@ void _customButtonSerialize(
   writer.writeBool(offsets[3], object.isFavourite);
   writer.writeLong(offsets[4], object.pos);
   writer.writeString(offsets[5], object.title);
-  writer.writeLong(offsets[6], object.updatedAt);
 }
 
 CustomButton _customButtonDeserialize(
@@ -123,7 +117,6 @@ CustomButton _customButtonDeserialize(
     isFavourite: reader.readBoolOrNull(offsets[3]),
     pos: reader.readLongOrNull(offsets[4]),
     title: reader.readStringOrNull(offsets[5]),
-    updatedAt: reader.readLongOrNull(offsets[6]),
   );
   return object;
 }
@@ -147,8 +140,6 @@ P _customButtonDeserializeProp<P>(
       return (reader.readLongOrNull(offset)) as P;
     case 5:
       return (reader.readStringOrNull(offset)) as P;
-    case 6:
-      return (reader.readLongOrNull(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
   }
@@ -1072,79 +1063,6 @@ extension CustomButtonQueryFilter
       );
     });
   }
-
-  QueryBuilder<CustomButton, CustomButton, QAfterFilterCondition>
-  updatedAtIsNull() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        const FilterCondition.isNull(property: r'updatedAt'),
-      );
-    });
-  }
-
-  QueryBuilder<CustomButton, CustomButton, QAfterFilterCondition>
-  updatedAtIsNotNull() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        const FilterCondition.isNotNull(property: r'updatedAt'),
-      );
-    });
-  }
-
-  QueryBuilder<CustomButton, CustomButton, QAfterFilterCondition>
-  updatedAtEqualTo(int? value) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.equalTo(property: r'updatedAt', value: value),
-      );
-    });
-  }
-
-  QueryBuilder<CustomButton, CustomButton, QAfterFilterCondition>
-  updatedAtGreaterThan(int? value, {bool include = false}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.greaterThan(
-          include: include,
-          property: r'updatedAt',
-          value: value,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<CustomButton, CustomButton, QAfterFilterCondition>
-  updatedAtLessThan(int? value, {bool include = false}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.lessThan(
-          include: include,
-          property: r'updatedAt',
-          value: value,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<CustomButton, CustomButton, QAfterFilterCondition>
-  updatedAtBetween(
-    int? lower,
-    int? upper, {
-    bool includeLower = true,
-    bool includeUpper = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.between(
-          property: r'updatedAt',
-          lower: lower,
-          includeLower: includeLower,
-          upper: upper,
-          includeUpper: includeUpper,
-        ),
-      );
-    });
-  }
 }
 
 extension CustomButtonQueryObject
@@ -1227,18 +1145,6 @@ extension CustomButtonQuerySortBy
   QueryBuilder<CustomButton, CustomButton, QAfterSortBy> sortByTitleDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'title', Sort.desc);
-    });
-  }
-
-  QueryBuilder<CustomButton, CustomButton, QAfterSortBy> sortByUpdatedAt() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'updatedAt', Sort.asc);
-    });
-  }
-
-  QueryBuilder<CustomButton, CustomButton, QAfterSortBy> sortByUpdatedAtDesc() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'updatedAt', Sort.desc);
     });
   }
 }
@@ -1331,18 +1237,6 @@ extension CustomButtonQuerySortThenBy
       return query.addSortBy(r'title', Sort.desc);
     });
   }
-
-  QueryBuilder<CustomButton, CustomButton, QAfterSortBy> thenByUpdatedAt() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'updatedAt', Sort.asc);
-    });
-  }
-
-  QueryBuilder<CustomButton, CustomButton, QAfterSortBy> thenByUpdatedAtDesc() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'updatedAt', Sort.desc);
-    });
-  }
 }
 
 extension CustomButtonQueryWhereDistinct
@@ -1393,12 +1287,6 @@ extension CustomButtonQueryWhereDistinct
       return query.addDistinctBy(r'title', caseSensitive: caseSensitive);
     });
   }
-
-  QueryBuilder<CustomButton, CustomButton, QDistinct> distinctByUpdatedAt() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addDistinctBy(r'updatedAt');
-    });
-  }
 }
 
 extension CustomButtonQueryProperty
@@ -1443,12 +1331,6 @@ extension CustomButtonQueryProperty
   QueryBuilder<CustomButton, String?, QQueryOperations> titleProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'title');
-    });
-  }
-
-  QueryBuilder<CustomButton, int?, QQueryOperations> updatedAtProperty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addPropertyName(r'updatedAt');
     });
   }
 }

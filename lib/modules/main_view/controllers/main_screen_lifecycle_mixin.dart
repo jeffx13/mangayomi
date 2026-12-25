@@ -1,23 +1,52 @@
 import 'dart:async';
 
+import 'package:flutter/widgets.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:mangayomi/modules/main_view/nav_actions.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/more/about/providers/check_for_update.dart';
-import 'package:mangayomi/modules/more/about/providers/download_file_screen.dart';
+import 'package:mangayomi/modules/more/about/update_dialog.dart';
 import 'package:mangayomi/modules/more/data_and_storage/providers/auto_backup.dart';
-import 'package:mangayomi/modules/more/settings/sync/providers/sync_providers.dart';
+import 'package:mangayomi/providers/launch_queue.dart';
+import 'package:mangayomi/providers/sync_providers.dart';
+import 'package:mangayomi/router/router.dart';
 import 'package:mangayomi/services/discord_rpc.dart';
 import 'package:mangayomi/services/fetch_item_sources.dart';
 import 'package:mangayomi/services/sync_host/sync_host_controller.dart';
 import 'package:mangayomi/services/sync_server.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 
+// Reset when the main screen starts: a top-level variable would count from its
+// first use instead.
+DateTime _updatesCheckedAt = DateTime.now();
+
+/// At most once a day: an app iOS keeps suspended would otherwise check only at
+/// launch.
+void checkUpdatesAfterAway(WidgetRef ref) {
+  final now = DateTime.now();
+  if (now.difference(_updatesCheckedAt) < const Duration(hours: 24)) return;
+  _updatesCheckedAt = now;
+  for (final type in ItemType.values) {
+    final provider = fetchItemSourcesListProvider(
+      id: null,
+      reFresh: false,
+      itemType: type,
+    );
+    ref.invalidate(provider);
+    ref.read(provider);
+  }
+  if (!isTv) ref.invalidate(checkForUpdateProvider);
+}
+
 mixin MainScreenLifecycleMixin<T extends ConsumerStatefulWidget>
     on ConsumerState<T> {
-  Timer? _backupTimer;
   Timer? _syncTimer;
+  VoidCallback? _stopWatchingBackups;
 
   void initLifecycleServices() {
+    _updatesCheckedAt = DateTime.now();
     _initializeTimers();
     if (ref.read(synchingProvider(syncId: 1)).hostEnabled) {
       ref.read(syncHostControllerProvider.notifier).start();
@@ -27,7 +56,7 @@ mixin MainScreenLifecycleMixin<T extends ConsumerStatefulWidget>
   }
 
   void disposeLifecycleServices() {
-    _backupTimer?.cancel();
+    _stopWatchingBackups?.call();
     _syncTimer?.cancel();
     discordRpc?.disconnect();
   }
@@ -45,19 +74,61 @@ mixin MainScreenLifecycleMixin<T extends ConsumerStatefulWidget>
     }
   }
 
-  void _initializeTimers() {
-    _backupTimer = Timer.periodic(
-      const Duration(minutes: 5),
-      _onBackupTimerTick,
-    );
+  /// Gathering it holds up the screen, so it waits while something is read or
+  /// played.
+  @visibleForTesting
+  void watchBackups() {
+    final delegate = ref.read(routerProvider).routerDelegate;
+    var reading = false;
+    Timer? closed;
+    void onRoute() {
+      final was = reading;
+      reading = _readingScreenOpen;
+      // A second later: past the closing page's own saving and its way out.
+      if (was && !reading) {
+        closed?.cancel();
+        closed = Timer(const Duration(seconds: 1), _backUpUnlessReading);
+      }
+    }
 
+    delegate.addListener(onRoute);
+    final away = AppLifecycleListener(
+      onHide: () => ref.read(checkAndBackupProvider),
+      onShow: _backUpUnlessReading,
+    );
+    final timer = Timer.periodic(
+      const Duration(minutes: 5),
+      (_) => _backUpUnlessReading(),
+    );
+    _stopWatchingBackups = () {
+      delegate.removeListener(onRoute);
+      away.dispose();
+      closed?.cancel();
+      timer.cancel();
+    };
+  }
+
+  void _backUpUnlessReading() {
+    if (mounted && !_readingScreenOpen) ref.read(checkAndBackupProvider);
+  }
+
+  bool get _readingScreenOpen {
+    final matches = ref
+        .read(routerProvider)
+        .routerDelegate
+        .currentConfiguration;
+    if (matches.isEmpty) return false;
+    final last = matches.last;
+    final top = last is ImperativeRouteMatch ? last.matches : matches;
+    return isReadingScreen(top.uri.path);
+  }
+
+  void _initializeTimers() {
+    watchBackups();
     _rescheduleSyncTimer();
 
-    // Pauses the auto-sync timer for the duration of a restore (and its
-    // post-restore upload), instead of just rescheduling it — a restore can
-    // outlast one sync interval, so a reschedule alone could still let the
-    // timer fire mid-restore. syncServerProvider.startSync also checks this
-    // guard directly, covering a manual sync trigger too.
+    // A restore can outlast a sync interval, so the timer pauses instead of
+    // being moved.
     ref.listenManual<bool>(restoreSyncGuardProvider, (_, restoring) {
       if (restoring) {
         _syncTimer?.cancel();
@@ -78,11 +149,11 @@ mixin MainScreenLifecycleMixin<T extends ConsumerStatefulWidget>
   }
 
   void _initializeProviders() {
-    // The extension-repo fetches (one per item type) and the GitHub update
-    // check hit the network; delay them so they don't compete with the first
-    // paint and the initial library queries.
+    // Network fetches wait, so they don't compete with the first paint.
+    final queue = ref.read(launchQueueProvider);
     Future.delayed(const Duration(seconds: 3), () {
-      if (mounted) {
+      queue.add('extension lists', () {
+        if (!mounted) return;
         for (var type in ItemType.values) {
           ref.read(
             fetchItemSourcesListProvider(
@@ -92,29 +163,42 @@ mixin MainScreenLifecycleMixin<T extends ConsumerStatefulWidget>
             ),
           );
         }
-      }
+      });
     });
     Future.delayed(const Duration(seconds: 5), () {
-      if (!mounted || isTv) return;
-      ref.listenManual<AsyncValue<UpdateInfo?>>(checkForUpdateProvider, (
-        _,
-        next,
-      ) {
-        next.whenData((updateInfo) {
-          if (updateInfo != null && mounted) {
-            showUpdateDialog(context, updateInfo);
-          }
+      queue.add('backup and update check', () {
+        if (!mounted) return;
+        // The timer alone never backed up a phone used for minutes at a time.
+        _backUpUnlessReading();
+        if (isTv) return;
+        ref.listenManual<AsyncValue<UpdateInfo?>>(checkForUpdateProvider, (
+          _,
+          next,
+        ) {
+          next.whenData((updateInfo) {
+            if (updateInfo != null && mounted) _offerUpdate(updateInfo);
+          });
         });
       });
     });
   }
 
-  void _onBackupTimerTick(Timer timer) {
-    if (!mounted) {
-      timer.cancel();
-      return;
+  /// Shows the update dialog, held back while a reader or the player is open
+  /// until it closes.
+  void _offerUpdate(UpdateInfo update) {
+    final delegate = ref.read(routerProvider).routerDelegate;
+    void attempt() {
+      if (!mounted) {
+        delegate.removeListener(attempt);
+        return;
+      }
+      if (_readingScreenOpen) return;
+      delegate.removeListener(attempt);
+      showUpdateDialog(context, update);
     }
-    ref.read(checkAndBackupProvider);
+
+    delegate.addListener(attempt);
+    attempt();
   }
 
   void _onSyncTimerTick(Timer timer) {

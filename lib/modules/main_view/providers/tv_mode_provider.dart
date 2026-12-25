@@ -1,21 +1,23 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mangayomi/providers/settings_invalidation.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 
 // Android TV preferences, stored on the Settings collection. A null field means
 // "auto" (follow the default below); a stored bool is an explicit override.
 
-/// Whether to show the anime-only TV layout (manga + novel libraries hidden,
-/// anime-first). Defaults to [isTv] - i.e. on for Android TV, off everywhere
-/// else - and can be explicitly overridden by the user as an escape hatch, so
-/// a wrong detection can never strand someone with manga hidden.
+/// Anime only, on by default on a TV; the user can override it, so a wrong
+/// detection never hides manga for good.
 final animeOnlyTvModeProvider = NotifierProvider<AnimeOnlyTvMode, bool>(
   AnimeOnlyTvMode.new,
 );
 
 class AnimeOnlyTvMode extends Notifier<bool> {
   @override
-  bool build() => settingsRepository.current.tvAnimeOnlyOverride ?? isTv;
+  bool build() {
+    ref.watch(settingsRowProvider);
+    return settingsRepository.current.tvAnimeOnlyOverride ?? isTv;
+  }
 
   /// Explicitly turns the anime-only layout on/off and persists the choice.
   void set(bool value) {
@@ -24,16 +26,17 @@ class AnimeOnlyTvMode extends Notifier<bool> {
   }
 }
 
-/// Which controls to use for the anime player on TV: `true` = the dedicated TV
-/// player (default), `false` = the original desktop player. Only consulted when
-/// [isTv]; phones/desktops are unaffected.
+/// True for the TV player, false for the desktop one.
 final tvPlayerStyleProvider = NotifierProvider<TvPlayerStyle, bool>(
   TvPlayerStyle.new,
 );
 
 class TvPlayerStyle extends Notifier<bool> {
   @override
-  bool build() => settingsRepository.current.tvPlayerStyle ?? true;
+  bool build() {
+    ref.watch(settingsRowProvider);
+    return settingsRepository.current.tvPlayerStyle ?? true;
+  }
 
   void set(bool value) {
     state = value;
@@ -41,17 +44,17 @@ class TvPlayerStyle extends Notifier<bool> {
   }
 }
 
-/// Which anime library "home" to show on TV: `true` = the dedicated rows-based
-/// TV home (hero + Continue / New Episodes / Recently Added / category rows),
-/// `false` = the classic cover grid. Only consulted when [isTv]; phones and
-/// desktops always get the grid.
+/// True for the TV home of rows, false for the cover grid.
 final tvHomeStyleProvider = NotifierProvider<TvHomeStyle, bool>(
   TvHomeStyle.new,
 );
 
 class TvHomeStyle extends Notifier<bool> {
   @override
-  bool build() => settingsRepository.current.tvHomeStyle ?? isTv;
+  bool build() {
+    ref.watch(settingsRowProvider);
+    return settingsRepository.current.tvHomeStyle ?? isTv;
+  }
 
   void set(bool value) {
     state = value;
@@ -59,16 +62,17 @@ class TvHomeStyle extends Notifier<bool> {
   }
 }
 
-/// Whether the TV home shows its genre rows. They're the one place a title can
-/// appear more than once, so anyone who finds that repetitive can switch them
-/// off from the filter/sort/display sheet. On by default.
+/// A title can appear in several genre rows, so they can be switched off.
 final tvHomeGenreRowsProvider = NotifierProvider<TvHomeGenreRows, bool>(
   TvHomeGenreRows.new,
 );
 
 class TvHomeGenreRows extends Notifier<bool> {
   @override
-  bool build() => settingsRepository.current.tvHomeGenreRows ?? true;
+  bool build() {
+    ref.watch(settingsRowProvider);
+    return settingsRepository.current.tvHomeGenreRows ?? true;
+  }
 
   void set(bool value) {
     state = value;

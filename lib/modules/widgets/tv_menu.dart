@@ -1,27 +1,20 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 import 'package:flutter/services.dart';
-import 'package:mangayomi/modules/widgets/tv_pill.dart';
+import 'package:mangayomi/utils/tv_keys.dart';
 
 /// One row in a [showTvMenu].
 class TvMenuOption {
-  const TvMenuOption(this.label, {this.icon, this.selected = false});
+  const TvMenuOption(this.label, {this.selected = false});
 
   final String label;
-  final IconData? icon;
 
   /// Marks the current value, for menus that pick between options.
   final bool selected;
 }
 
-/// Shows a centred, d-pad driven menu and completes with the chosen index, or
-/// null if dismissed.
-///
-/// The TV stand-in for an anchored PopupMenuButton. A dropdown pinned under an
-/// icon in the corner of the screen is a poor target for a remote: it opens off
-/// to one edge, and its items are small and easy to lose. This pops in the
-/// middle of the screen with explicit Up/Down movement, matching the player's
-/// speed menu.
+/// The TV's stand-in for a PopupMenuButton, which a remote reaches badly.
+/// Completes with the chosen index, or null.
 Future<int?> showTvMenu(
   BuildContext context, {
   required String title,
@@ -176,10 +169,6 @@ class _TvMenuRowState extends State<_TvMenuRow> {
           ),
           child: Row(
             children: [
-              if (o.icon != null) ...[
-                Icon(o.icon, size: 18),
-                const SizedBox(width: 10),
-              ],
               Expanded(
                 child: Text(
                   o.label,

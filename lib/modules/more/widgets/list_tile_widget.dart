@@ -10,9 +10,7 @@ class ListTileWidget extends StatelessWidget {
   final String? subtitle;
   final Widget? trailing;
 
-  /// Claim focus on first build. Set on the first row of a pushed menu (the
-  /// settings hub, etc.) so the remote has a starting point instead of being
-  /// stranded on a screen with no established focus.
+  /// For the first row of a pushed menu, so a TV remote has a starting point.
   final bool autofocus;
   const ListTileWidget({
     super.key,
@@ -26,10 +24,7 @@ class ListTileWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // On TV, a plain menu row gets the same lit band and accent focus as the
-    // Browse / Updates / History lists, so settings and the other menus read
-    // like the rest of the TV UI. Rows with an interactive trailing (a toggle)
-    // keep the plain tile so that control stays reachable.
+    // On TV a row with a control at its end stays plain, so it can be reached.
     if (isTv && trailing == null) {
       return TvListRow(
         children: [
@@ -37,32 +32,22 @@ class ListTileWidget extends StatelessWidget {
             child: TvRowButton(
               autofocus: autofocus,
               onTap: onTap,
-              child: ListTile(
-                leading: SizedBox(
-                  height: 40,
-                  child: Icon(icon, color: context.shiori.color.accentInk),
-                ),
-                title: Text(title),
-                subtitle: subtitle != null
-                    ? Text(subtitle!, style: context.shiori.caption)
-                    : null,
+              child: ShioriSettingRow(
+                title: title,
+                subtitle: subtitle,
+                icon: icon,
               ),
             ),
           ),
         ],
       );
     }
-    return ListTile(
+    return ShioriSettingRow(
       autofocus: autofocus,
       onTap: onTap,
-      leading: SizedBox(
-        height: 40,
-        child: Icon(icon, color: context.shiori.color.accentInk),
-      ),
-      title: Text(title),
-      subtitle: subtitle != null
-          ? Text(subtitle!, style: context.shiori.caption)
-          : null,
+      title: title,
+      subtitle: subtitle,
+      icon: icon,
       trailing: trailing,
     );
   }

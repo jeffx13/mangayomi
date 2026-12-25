@@ -1,11 +1,14 @@
 // ignore_for_file: depend_on_referenced_packages
 import 'dart:io';
 
+import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:isar_community/isar.dart';
 import 'package:mangayomi/eval/model/source_preference.dart';
 import 'package:mangayomi/models/category.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
+import 'package:mangayomi/services/downloaded_chapter.dart';
+import 'package:mangayomi/utils/app_identity.dart';
 import 'package:mangayomi/utils/error_toast.dart';
 import 'package:mangayomi/models/changed.dart';
 import 'package:mangayomi/models/chapter.dart';
@@ -21,6 +24,7 @@ import 'package:mangayomi/models/sync_preference.dart';
 import 'package:mangayomi/models/track.dart';
 import 'package:mangayomi/models/track_preference.dart';
 import 'package:mangayomi/models/tracker_library_cache.dart';
+import 'package:mangayomi/models/vocabulary_word.dart';
 import 'package:mangayomi/utils/extensions/string_extensions.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -38,9 +42,7 @@ class StorageProvider {
   StorageProvider._internal();
   factory StorageProvider() => _instance;
 
-  /// `path_provider_linux` asks `xdg-user-dir` for Documents. Minimal desktop
-  /// environments may not provide that executable, which must not prevent the
-  /// database or downloads from initializing. Fall back to HOME on Linux.
+  /// Minimal Linux desktops lack `xdg-user-dir`, so fall back to HOME.
   Future<Directory> _documentsDirectory() async {
     try {
       return await getApplicationDocumentsDirectory();
@@ -54,12 +56,12 @@ class StorageProvider {
 
   Future<bool> requestPermission() async {
     if (!Platform.isAndroid) return true;
-    return askPermission(Permission.manageExternalStorage);
-  }
-
-  Future<void> deleteBtDirectory() async {
-    final btDir = Directory(await _btDirectoryPath());
-    if (await btDir.exists()) await btDir.delete(recursive: true);
+    // Android has "all files access" from 11 on; before it, the storage
+    // permission.
+    final sdk = (await DeviceInfoPlugin().androidInfo).version.sdkInt;
+    return askPermission(
+      sdk < 30 ? Permission.storage : Permission.manageExternalStorage,
+    );
   }
 
   Future<void> deleteTmpDirectory() async {
@@ -70,14 +72,12 @@ class StorageProvider {
   Future<Directory?> getDefaultDirectory() async {
     Directory? directory;
     if (Platform.isAndroid) {
-      directory = Directory("/storage/emulated/0/Mangayomi/");
+      directory = Directory("/storage/emulated/0/$appName/");
     } else {
       final dir = await _documentsDirectory();
-      // The documents dir in iOS is already named "Mangayomi".
-      // Appending "Mangayomi" to the documents dir would create
-      // unnecessarily nested Mangayomi/Mangayomi/ folder.
+      // The documents folder on iOS is already named after the app.
       if (Platform.isIOS) return dir;
-      directory = Directory(path.join(dir.path, 'Mangayomi'));
+      directory = Directory(path.join(dir.path, appName));
     }
     return directory;
   }
@@ -85,12 +85,8 @@ class StorageProvider {
   Future<Directory?> getMpvDirectory() async {
     final defaultDirectory = await getDefaultDirectory();
     String dbDir = path.join(defaultDirectory!.path, 'mpv');
-    // Was a raw create() that threw a PathAccessException (permission denied) at
-    // the user when playing on a fresh install with no all-files access.
-    // createDirectorySafely requests the permission on failure (so the user is
-    // asked at play time instead of hitting a cryptic error) and never throws;
-    // return null if the dir still couldn't be made so playback proceeds with
-    // mpv defaults instead of erroring. See #740.
+    // Asks for the permission when it can't, and never throws: playback goes on
+    // with mpv's defaults.
     await createDirectorySafely(dbDir);
     final dir = Directory(dbDir);
     return await dir.exists() ? dir : null;
@@ -162,18 +158,37 @@ class StorageProvider {
     }
     if (Platform.isAndroid) {
       directory = Directory(
-        dPath.isEmpty ? "/storage/emulated/0/Mangayomi/" : "$dPath/",
+        dPath.isEmpty ? "/storage/emulated/0/$appName/" : "$dPath/",
       );
     } else {
       final dir = await _documentsDirectory();
       final p = dPath.isEmpty ? dir.path : dPath;
-      // The documents dir in iOS is already named "Mangayomi".
-      // Appending "Mangayomi" to the documents dir would create
-      // unnecessarily nested Mangayomi/Mangayomi/ folder.
-      if (Platform.isIOS) return Directory(p);
-      directory = Directory(path.join(p, 'Mangayomi'));
+      // The documents folder on iOS is already named after the app, and a path
+      // from another install isn't on this one.
+      if (Platform.isIOS) {
+        return Directory(Directory(p).existsSync() ? p : dir.path);
+      }
+      directory = Directory(path.join(p, appName));
     }
     return directory;
+  }
+
+  /// The settings of each earlier download folder that still exists.
+  Future<List<Settings>> getEarlierDownloadSettings({
+    Settings? settings,
+  }) async {
+    final source = settings ?? settingsRepository.currentOrNull;
+    final seen = <String>[(await getDirectory(settings: settings))!.path];
+    final earlier = <Settings>[];
+    for (final location in source?.earlierDownloadLocations ?? const []) {
+      final candidate = Settings(downloadLocation: location);
+      final directory = await getDirectory(settings: candidate);
+      if (directory == null || !directory.existsSync()) continue;
+      if (seen.any((known) => path.equals(known, directory.path))) continue;
+      seen.add(directory.path);
+      earlier.add(candidate);
+    }
+    return earlier;
   }
 
   Future<Directory?> getMangaMainDirectory(
@@ -202,28 +217,20 @@ class StorageProvider {
   Future<Directory?> getMangaChapterDirectory(
     Chapter chapter, {
     Directory? mangaMainDirectory,
+    bool? namedById,
   }) async {
     final basedir = mangaMainDirectory ?? await getMangaMainDirectory(chapter);
-    String scanlator = chapter.scanlator?.isNotEmpty ?? false
-        ? "${chapter.scanlator!.replaceForbiddenCharacters('_')}_"
-        : "";
     return Directory(
       path.join(
         basedir!.path,
-        scanlator + chapter.name!.replaceForbiddenCharacters('_').trim(),
+        chapterFolderName(chapter, namedById: namedById),
       ),
     );
   }
 
   Future<Directory?> getDatabaseDirectory() async {
-    // On macOS, host the libmdbx / Isar database under Application Support
-    // (app-private, not TCC-gated) instead of Documents. macOS denies
-    // unsigned/sideloaded/dev builds access to ~/Documents when iCloud
-    // "Desktop & Documents Folders" sync is enabled, surfacing as
-    // `IsarError: Cannot open Environment: MdbxError (13): Permission denied`
-    // and a black screen on launch. iOS keeps Documents so the DB remains
-    // visible alongside backups via the Files app. Windows / Linux are
-    // untouched — Documents is the conventional location there.
+    // macOS denies unsigned builds ~/Documents under iCloud's Desktop &
+    // Documents sync, and the database then fails to open.
     final dir = Platform.isMacOS
         ? await getApplicationSupportDirectory()
         : await _documentsDirectory();
@@ -234,54 +241,16 @@ class StorageProvider {
       // So they are not just in the app folders root dir
       dbDir = path.join(dir.path, 'databases');
     } else {
-      dbDir = path.join(dir.path, 'Mangayomi', 'databases');
-    }
-    if (Platform.isMacOS) {
-      await _migrateLegacyMacosDatabase(dbDir);
+      dbDir = path.join(dir.path, appName, 'databases');
     }
     await createDirectorySafely(dbDir);
     return Directory(dbDir);
   }
 
-  /// One-shot migration: if a pre-existing macOS user has their database
-  /// under the legacy Documents path and the new Application Support path
-  /// is empty, rename it across so library / history / progress are not
-  /// silently reset. Subsequent launches skip this branch because the new
-  /// path already exists.
-  Future<void> _migrateLegacyMacosDatabase(String newDbDir) async {
-    try {
-      final docs = await getApplicationDocumentsDirectory();
-      final legacyDir = Directory(
-        path.join(docs.path, 'Mangayomi', 'databases'),
-      );
-      if (!await legacyDir.exists()) return;
-      final newDir = Directory(newDbDir);
-      if (await newDir.exists()) {
-        // Only migrate when the new location is empty — never overwrite.
-        final entries = await newDir.list(followLinks: false).take(1).toList();
-        if (entries.isNotEmpty) return;
-      }
-      await Directory(path.dirname(newDbDir)).create(recursive: true);
-      await legacyDir.rename(newDbDir);
-      if (kDebugMode) {
-        debugPrint(
-          '[storage] Migrated macOS DB from ${legacyDir.path} to $newDbDir',
-        );
-      }
-    } catch (e) {
-      // Migration is best-effort. Falling back to a fresh DB is preferable
-      // to crashing on launch — the user can manually move the legacy
-      // ~/Documents/Mangayomi/databases/ contents if needed.
-      if (kDebugMode) {
-        debugPrint('[storage] macOS DB migration skipped: $e');
-      }
-    }
-  }
-
   Future<Directory?> getGalleryDirectory() async {
     String gPath;
     if (Platform.isAndroid) {
-      gPath = "/storage/emulated/0/Pictures/Mangayomi/";
+      gPath = "/storage/emulated/0/Pictures/$appName/";
     } else {
       gPath = path.join((await getDirectory())!.path, 'Pictures');
     }
@@ -337,6 +306,7 @@ class StorageProvider {
         SourcePreferenceStringValueSchema,
         BackupPasswordFallbackSchema,
         TrackerLibraryCacheSchema,
+        VocabularyWordSchema,
       ],
       directory: dir!.path,
       name: "mangayomiDb",
@@ -348,7 +318,11 @@ class StorageProvider {
         // TV defaults to dark on first run (a fresh library). Only the
         // initial Settings row is seeded, so switching to light later sticks.
         await isar.writeTxn(
-          () async => isar.settings.put(Settings()..themeIsDark = isTv),
+          () async => isar.settings.put(
+            Settings()
+              ..themeIsDark = isTv
+              ..followSystemTheme = !isTv,
+          ),
         );
       }
     } catch (_) {
@@ -359,7 +333,11 @@ class StorageProvider {
             // TV defaults to dark on first run (a fresh library). Only the
             // initial Settings row is seeded, so switching to light later sticks.
             await isar.writeTxn(
-              () async => isar.settings.put(Settings()..themeIsDark = isTv),
+              () async => isar.settings.put(
+                Settings()
+                  ..themeIsDark = isTv
+                  ..followSystemTheme = !isTv,
+              ),
             );
           }
         } catch (e) {
@@ -374,31 +352,26 @@ class StorageProvider {
       }
     }
 
-    final prefs = await isar.trackPreferences
-        .filter()
-        .syncIdIsNotNull()
-        .findAll();
-    if (prefs.isNotEmpty) {
-      await isar.writeTxn(
-        () => isar.trackPreferences.putAll([
-          for (final pref in prefs) pref..refreshing = true,
-        ]),
-      );
-    }
-
     final customButton = await isar.customButtons
         .filter()
         .idIsNotNull()
         .findFirst();
     if (customButton == null) {
-      await isar.writeTxn(
-        () => isar.customButtons.put(
-          CustomButton(
-            title: "+85 s",
-            codePress: """local intro_length = mp.get_property_native("user-data/current-anime/intro-length")
+      await isar.writeTxn(() => isar.customButtons.put(defaultCustomButton()));
+    }
+
+    return isar;
+  }
+}
+
+/// The player's skip button as a script of its own, for those who use mpv's
+/// configuration.
+CustomButton defaultCustomButton() => CustomButton(
+  title: "+85 s",
+  codePress: """local intro_length = mp.get_property_native("user-data/current-anime/intro-length")
 aniyomi.right_seek_by(intro_length)""",
-            codeLongPress: """aniyomi.int_picker("Change intro length", "%ds", 0, 255, 1, "user-data/current-anime/intro-length")""",
-            codeStartup: """function update_button(_, length)
+  codeLongPress: """aniyomi.int_picker("Change intro length", "%ds", 0, 255, 1, "user-data/current-anime/intro-length")""",
+  codeStartup: """function update_button(_, length)
   if length ~= nil then
     if length == 0 then
 	  aniyomi.hide_button()
@@ -413,22 +386,12 @@ end
 if \$isPrimary then
   mp.observe_property("user-data/current-anime/intro-length", "number", update_button)
 end""",
-            isFavourite: true,
-            pos: 0,
-          ),
-        ),
-      );
-    }
+  isFavourite: true,
+  pos: 0,
+);
 
-    return isar;
-  }
-}
-
-/// Whether [permission] is granted, asking for it when it is not.
-///
-/// A device without the screen that grants it throws when asked: Google TV
-/// has none for all files access, and opening an episode crashed there
-/// (#1069). That is recorded and answers no, as a refusal does.
+/// A device without the screen that grants it throws (Google TV has none for
+/// all files access): that answers no.
 Future<bool> askPermission(Permission permission) async {
   try {
     if (await permission.isGranted) return true;

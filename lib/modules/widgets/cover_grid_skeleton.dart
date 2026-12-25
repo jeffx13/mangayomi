@@ -2,21 +2,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/modules/widgets/gridview_widget.dart';
 import 'package:shiori/shiori.dart';
 
-/// Placeholder grid shown while a page of covers is loading.
-///
-/// A centred spinner says nothing about what is coming and reads as a stall.
-/// This lays out the shape the content will land in, and it goes through the
-/// real [GridViewWidget] so the delegate, spacing, padding and TV insets match
-/// exactly. Nothing shifts when the covers arrive.
-///
-/// Each cell is a [ShioriSkeleton], so it breathes with the rest of the
-/// app's loading states and holds still under reduced motion.
+/// The grid's own delegate and insets, so nothing shifts when covers arrive.
 class CoverGridSkeleton extends StatelessWidget {
   const CoverGridSkeleton({
     super.key,
     this.gridSize,
     this.childAspectRatio = 0.69,
-    this.itemCount = 12,
   });
 
   /// Fixed column count, or null to follow the max-extent delegate. Pass the
@@ -26,12 +17,10 @@ class CoverGridSkeleton extends StatelessWidget {
   /// Must match the real grid, otherwise the cells resize on load.
   final double childAspectRatio;
 
-  final int itemCount;
-
   @override
   Widget build(BuildContext context) {
     return GridViewWidget(
-      itemCount: itemCount,
+      itemCount: 12,
       gridSize: gridSize,
       childAspectRatio: childAspectRatio,
       itemBuilder: (context, index) => const _CoverPlaceholder(),
@@ -45,7 +34,8 @@ class _CoverPlaceholder extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const Padding(
-      padding: EdgeInsets.all(ShioriSpace.s4),
+      // What CoverViewWidget keeps around a cover: 4 points and its ring's 3.
+      padding: EdgeInsets.all(7),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -61,4 +51,29 @@ class _CoverPlaceholder extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A card of a row that goes sideways, while it loads.
+class CoverCardSkeleton extends StatelessWidget {
+  const CoverCardSkeleton({
+    super.key,
+    required this.width,
+    required this.coverHeight,
+  });
+
+  final double width;
+  final double coverHeight;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: width,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: ShioriSpace.s8,
+      children: [
+        ShioriSkeleton.box(height: coverHeight, radius: ShioriShape.cover),
+        const ShioriSkeleton.line(),
+      ],
+    ),
+  );
 }

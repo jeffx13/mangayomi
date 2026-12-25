@@ -41,7 +41,7 @@ final class ThemeModeStateProvider
   }
 }
 
-String _$themeModeStateHash() => r'59776d1214831acd50931ccd2758afdd784d7dce';
+String _$themeModeStateHash() => r'3fd454e43304b9ee65bcce8deda74b821df9be56';
 
 abstract class _$ThemeModeState extends $Notifier<bool> {
   bool build();
@@ -94,7 +94,7 @@ final class FollowSystemThemeStateProvider
 }
 
 String _$followSystemThemeStateHash() =>
-    r'64420ad3a07a0f4d0a54e6a5502b8db62ff355c9';
+    r'2eba6452801afd13698807b32d7f64052af5033c';
 
 abstract class _$FollowSystemThemeState extends $Notifier<bool> {
   bool build();
