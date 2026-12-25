@@ -1,4 +1,5 @@
 use rars::ArchiveReader;
+use std::cmp::Ordering;
 use std::collections::HashMap;
 use std::io::Write;
 use std::path::Path;
@@ -23,6 +24,45 @@ pub struct LocalRarMetadata {
     pub name: String,
     pub cover_image: Vec<u8>,
     pub path: String,
+}
+
+/// Orders names as a reader numbers pages: digit runs by value, so `2.jpg` precedes `10.jpg`.
+fn natural_cmp(a: &str, b: &str) -> Ordering {
+    let (la, lb) = (a.to_lowercase(), b.to_lowercase());
+    let (mut x, mut y) = (la.chars().peekable(), lb.chars().peekable());
+    loop {
+        match (x.peek().copied(), y.peek().copied()) {
+            (None, None) => return a.cmp(b),
+            (None, _) => return Ordering::Less,
+            (_, None) => return Ordering::Greater,
+            (Some(p), Some(q)) if p.is_ascii_digit() && q.is_ascii_digit() => {
+                let run = |it: &mut std::iter::Peekable<std::str::Chars>| {
+                    let mut digits = String::new();
+                    while let Some(c) = it.next_if(char::is_ascii_digit) {
+                        digits.push(c);
+                    }
+                    digits
+                };
+                let (rx, ry) = (run(&mut x), run(&mut y));
+                let (tx, ty) = (rx.trim_start_matches('0'), ry.trim_start_matches('0'));
+                let order = tx
+                    .len()
+                    .cmp(&ty.len())
+                    .then_with(|| tx.cmp(ty))
+                    .then_with(|| rx.len().cmp(&ry.len()));
+                if order != Ordering::Equal {
+                    return order;
+                }
+            }
+            (Some(p), Some(q)) => {
+                if p != q {
+                    return p.cmp(&q);
+                }
+                x.next();
+                y.next();
+            }
+        }
+    }
 }
 
 fn is_image_file(name: &str) -> bool {
@@ -92,10 +132,9 @@ pub fn extract_rar_metadata(archive_path: String) -> Result<LocalRarMetadata, St
         return Err(format!("No images found in RAR archive: {}", archive_path));
     }
 
-    // Sort alphabetically by name
-    image_entries.sort_by(|a, b| a.1.to_lowercase().cmp(&b.1.to_lowercase()));
+    image_entries.sort_by(|a, b| natural_cmp(&a.1, &b.1));
 
-    // Try to find a cover image first, otherwise use the first alphabetical image
+    // A cover image if the archive has one, otherwise the first page
     let target = image_entries
         .iter()
         .find(|(_, name, _)| name.to_lowercase().contains("cover"))
@@ -170,8 +209,7 @@ pub fn extract_rar_archive(archive_path: String) -> Result<LocalRarArchive, Stri
         return Err(format!("No images found in RAR archive: {}", archive_path));
     }
 
-    // Sort images naturally/alphabetically by name
-    images.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
+    images.sort_by(|a, b| natural_cmp(&a.name, &b.name));
 
     // Cover image is the one with 'cover' in its name, or the first image
     let cover_image = images
@@ -210,5 +248,14 @@ mod tests {
         assert!(extract_rar_metadata("non_existent_archive.cbr".to_string()).is_err());
         assert!(extract_rar_archive("non_existent_archive.cbr".to_string()).is_err());
     }
-}
 
+    #[test]
+    fn unpadded_page_names_sort_by_number() {
+        let mut names = ["10.jpg", "2.jpg", "01.jpg", "1.jpg", "11.jpg", "Page3.jpg"];
+        names.sort_by(|a, b| natural_cmp(a, b));
+        assert_eq!(
+            names,
+            ["1.jpg", "01.jpg", "2.jpg", "10.jpg", "11.jpg", "Page3.jpg"]
+        );
+    }
+}

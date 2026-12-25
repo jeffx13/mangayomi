@@ -1,17 +1,27 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/modules/reader_common/reader_chapter_navigation.dart';
+import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:shiori/shiori.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
+import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
+import 'package:mangayomi/modules/history/history_entry.dart';
 import 'package:mangayomi/modules/reader_common/providers/chapter_display.dart';
+import 'package:mangayomi/modules/widgets/chapter_range_chips.dart';
+import 'package:mangayomi/modules/widgets/side_panel.dart';
 import 'package:mangayomi/router/push_router.dart';
 import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
+import 'package:mangayomi/providers/show_info_provider.dart';
 import 'package:mangayomi/utils/date.dart';
-import 'package:mangayomi/utils/extensions/string_extensions.dart';
+import 'package:mangayomi/utils/utils.dart';
 import 'package:super_sliver_list/super_sliver_list.dart';
+
+/// What a row of the chapter list shows to fetch its chapter. The router sets
+/// it: this folder may import none of the features.
+Widget Function(Chapter chapter)? chapterDownloadButton;
 
 Widget btnToShowChapterListDialog(
   BuildContext context,
@@ -32,13 +42,22 @@ Widget btnToShowChapterListDialog(
 }
 
 /// The chapters or episodes of [chapter]'s series, opened over the reader or
-/// the player without hiding it: a panel from the side when the screen is
-/// wider than tall (a video in landscape keeps playing beside it), a sheet
-/// from the bottom otherwise.
+/// the player without hiding it.
 Future<void> showChapterListPanel(
   BuildContext context, {
   required String title,
   required Chapter chapter,
+}) => showReaderPanel(
+  context,
+  title: title,
+  child: ChapterListWidget(chapter: chapter),
+);
+
+/// A side panel on a wide screen, so a video plays beside it, else a sheet.
+Future<void> showReaderPanel(
+  BuildContext context, {
+  required String title,
+  required Widget child,
 }) {
   final size = MediaQuery.sizeOf(context);
   if (size.width <= size.height) {
@@ -46,73 +65,41 @@ Future<void> showChapterListPanel(
       context,
       title: title,
       maxHeightFactor: 0.8,
-      builder: (_) => ChapterListWidget(chapter: chapter),
+      scrollable: false,
+      builder: (_) => child,
     );
   }
-  final width = (size.width * 0.45).clamp(320.0, 460.0);
-  return showGeneralDialog<void>(
-    context: context,
-    barrierDismissible: true,
-    barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
-    barrierColor: ShioriScrim.onImage,
-    transitionDuration: ShioriMotion.of(context, ShioriMotion.enter),
-    pageBuilder: (context, _, _) => Align(
-      alignment: AlignmentDirectional.centerEnd,
-      child: SizedBox(
-        width: width,
-        height: double.infinity,
-        child: Material(
-          color: context.shiori.color.ink1,
-          borderRadius: const BorderRadiusDirectional.horizontal(
-            start: Radius.circular(ShioriShape.sheet),
+  return showSidePanel(
+    context,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(
+            ShioriSpace.s16,
+            ShioriSpace.s8,
+            ShioriSpace.s4,
+            ShioriSpace.s4,
           ),
-          clipBehavior: Clip.antiAlias,
-          child: SafeArea(
-            left: false,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Padding(
-                  padding: const EdgeInsetsDirectional.fromSTEB(
-                    ShioriSpace.s16,
-                    ShioriSpace.s8,
-                    ShioriSpace.s4,
-                    ShioriSpace.s4,
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Semantics(
-                          header: true,
-                          child: Text(
-                            title,
-                            style: context.shiori.text.section.copyWith(
-                              color: context.shiori.color.fg,
-                            ),
-                          ),
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: MaterialLocalizations.of(context)
-                            .closeButtonTooltip,
-                        onPressed: () => Navigator.pop(context),
-                        icon: const Icon(Symbols.close_rounded),
-                      ),
-                    ],
+          child: Row(
+            children: [
+              Expanded(
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    title,
+                    style: context.shiori.text.section.copyWith(
+                      color: context.shiori.color.fg,
+                    ),
                   ),
                 ),
-                Expanded(child: ChapterListWidget(chapter: chapter)),
-              ],
-            ),
+              ),
+              const SidePanelCloseButton(),
+            ],
           ),
         ),
-      ),
-    ),
-    transitionBuilder: (context, animation, _, child) => SlideTransition(
-      position: Tween(begin: const Offset(1, 0), end: Offset.zero).animate(
-        CurvedAnimation(parent: animation, curve: ShioriMotion.enterCurve),
-      ),
-      child: child,
+        Expanded(child: child),
+      ],
     ),
   );
 }
@@ -128,15 +115,44 @@ class ChapterListWidget extends StatefulWidget {
 class _ChapterListWidgetState extends State<ChapterListWidget> {
   final controller = ScrollController();
   final _listController = ListController();
-  late final chapterList = widget.chapter.manga.value!
-      .getSortedFilteredChapters();
+  late final chapterList = () {
+    final manga = widget.chapter.manga.value!;
+    // As stored now: the reader's copies date from when it opened, before the
+    // progress it has made since.
+    manga.chapters.loadSync();
+    return manga.getSortedFilteredChapters(current: widget.chapter);
+  }();
+
+  /// Whether a row can fetch its chapter, as on the title's page: not on a TV,
+  /// a title of one's own or one whose source is missing.
+  late final canDownload = () {
+    final manga = widget.chapter.manga.value!;
+    return !isTv &&
+        !(manga.isLocalArchive ?? false) &&
+        getSource(
+              manga.lang!,
+              manga.source!,
+              manga.sourceId,
+              installedOnly: true,
+            ) !=
+            null;
+  }();
   late final currentChapIndex = chapterList.indexWhere(
-    (element) =>
-        element.name == widget.chapter.name &&
-        element.dateUpload == widget.chapter.dateUpload &&
-        element.scanlator == widget.chapter.scanlator &&
-        element.url == widget.chapter.url,
+    (c) => c.id == widget.chapter.id,
   );
+  late final ranges = () {
+    final manga = widget.chapter.manga.value!;
+    return chapterRanges(
+      manga.name ?? '',
+      chapterList,
+      ascending: chapterSortOf(
+        settingsRepository.current,
+        manga.id,
+        manga.itemType,
+      ).reverse!,
+    );
+  }();
+
   @override
   void initState() {
     super.initState();
@@ -150,9 +166,7 @@ class _ChapterListWidgetState extends State<ChapterListWidget> {
     super.dispose();
   }
 
-  /// Opens on the current chapter, a third of the way down: the list
-  /// controller lands on the item itself, where dividing the scroll extent
-  /// by the count landed wherever the rows' heights disagreed.
+  // Scrolled by the list's controller: rows of unequal height defeat arithmetic.
   Future<void> _jumpTo() async {
     await WidgetsBinding.instance.endOfFrame;
     if (!mounted || currentChapIndex < 0) return;
@@ -165,9 +179,29 @@ class _ChapterListWidgetState extends State<ChapterListWidget> {
 
   @override
   Widget build(BuildContext context) {
+    if (ranges.isEmpty) return _list(context);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ChapterRangeChips(
+          ranges: ranges,
+          onSelected: (start) => _listController.jumpToItem(
+            index: start,
+            scrollController: controller,
+            alignment: 0,
+          ),
+        ),
+        Flexible(child: _list(context)),
+      ],
+    );
+  }
+
+  Widget _list(BuildContext context) {
     return Scrollbar(
       interactive: true,
-      thickness: 8,
+      // iOS draws its own, thin until it is held.
+      thickness: isIOS ? null : 8,
       radius: const Radius.circular(ShioriShape.card),
       controller: controller,
       child: CustomScrollView(
@@ -177,7 +211,9 @@ class _ChapterListWidgetState extends State<ChapterListWidget> {
         shrinkWrap: chapterList.length <= 20,
         slivers: [
           SliverPadding(
-            padding: const EdgeInsets.all(ShioriSpace.s12),
+            padding:
+                const EdgeInsets.all(ShioriSpace.s12) +
+                EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
             sliver: SuperSliverList.builder(
               listController: _listController,
               itemCount: chapterList.length,
@@ -191,6 +227,7 @@ class _ChapterListWidgetState extends State<ChapterListWidget> {
                   child: ChapterListTile(
                     chapter: chapter,
                     currentChap: currentChap,
+                    download: canDownload,
                   ),
                 );
               },
@@ -205,10 +242,15 @@ class _ChapterListWidgetState extends State<ChapterListWidget> {
 class ChapterListTile extends StatefulWidget {
   final Chapter chapter;
   final bool currentChap;
+
+  /// Whether the row has the chapter's download state and button.
+  final bool download;
+
   const ChapterListTile({
     super.key,
     required this.chapter,
     required this.currentChap,
+    this.download = false,
   });
 
   @override
@@ -218,6 +260,22 @@ class ChapterListTile extends StatefulWidget {
 class _ChapterListTileState extends State<ChapterListTile> {
   late final chapter = widget.chapter;
   late bool isBookmarked = chapter.isBookmarked!;
+
+  /// How far one got in an unfinished chapter, or null.
+  String? _progress(BuildContext context) {
+    final saved = chapter.lastPageRead ?? '';
+    if (chapter.isRead! || saved.isEmpty || saved == '1') return null;
+    final kind = chapter.manga.value!.itemType;
+    if (kind == ItemType.anime) {
+      return historyProgress(kind, chapter, context.l10n);
+    }
+    return context.l10n.page(
+      kind == ItemType.manga
+          ? saved
+          : '${((double.tryParse(saved) ?? 0) * 100).toStringAsFixed(0)}%',
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final tokens = context.shiori;
@@ -257,7 +315,6 @@ class _ChapterListTileState extends State<ChapterListTile> {
             ),
             child: Row(
               children: [
-                // Chapter indicator
                 Container(
                   width: 4,
                   height: 48,
@@ -267,7 +324,6 @@ class _ChapterListTileState extends State<ChapterListTile> {
                   ),
                 ),
                 const SizedBox(width: ShioriSpace.s12),
-                // Chapter content
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -287,6 +343,7 @@ class _ChapterListTileState extends State<ChapterListTile> {
                                   (ids) => ids.contains(manga.id),
                                 ),
                               ),
+                              web: ref.episodeDetail(manga, chapter),
                             ),
                             style: tokens.text.row.copyWith(
                               fontWeight: widget.currentChap
@@ -300,22 +357,29 @@ class _ChapterListTileState extends State<ChapterListTile> {
                         },
                       ),
                       const SizedBox(height: ShioriSpace.s4),
-                      Row(
+                      // Who made it goes under the date where the row has no
+                      // room for both: large text, a narrow panel.
+                      Wrap(
+                        runSpacing: ShioriSpace.s4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           if (!(chapter.manga.value!.isLocalArchive ?? false))
                             Consumer(
                               builder: (context, ref, child) {
-                                final dateText =
-                                    chapter.dateUpload == null ||
-                                        chapter.dateUpload!.isEmpty
+                                final released = ref.released(
+                                  chapter.manga.value!,
+                                  chapter,
+                                );
+                                final dateText = released == null
                                     ? ""
                                     : dateFormat(
-                                        chapter.dateUpload!,
+                                        '$released',
                                         ref: ref,
                                         context: context,
                                       );
                                 return dateText.isNotEmpty
                                     ? Row(
+                                        mainAxisSize: MainAxisSize.min,
                                         children: [
                                           Icon(
                                             Symbols.access_time_rounded,
@@ -325,50 +389,44 @@ class _ChapterListTileState extends State<ChapterListTile> {
                                           ),
                                           const SizedBox(width: ShioriSpace.s4),
                                           Text(dateText, style: meta),
+                                          if (chapter.scanlator?.isNotEmpty ??
+                                              false)
+                                            Padding(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: ShioriSpace.s8,
+                                                  ),
+                                              child: Text('·', style: meta),
+                                            ),
                                         ],
                                       )
                                     : const SizedBox.shrink();
                               },
                             ),
-                          // Bounded by the row: a long scanlator name is
-                          // cut, where its Flexible needs a width to cut at.
                           if (chapter.scanlator != null &&
                               chapter.scanlator!.isNotEmpty)
-                            Flexible(
-                              child: Row(
-                                children: [
-                                  if (!(chapter.manga.value!.isLocalArchive ??
-                                          false) &&
-                                      (chapter.dateUpload != null &&
-                                          chapter.dateUpload!.isNotEmpty))
-                                    Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: ShioriSpace.s8,
-                                      ),
-                                      child: Text('·', style: meta),
-                                    ),
-                                  Icon(
-                                    Symbols.group_rounded,
-                                    fill: 1,
-                                    size: 12,
-                                    color: c.fgMuted,
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Symbols.group_rounded,
+                                  fill: 1,
+                                  size: 12,
+                                  color: c.fgMuted,
+                                ),
+                                const SizedBox(width: ShioriSpace.s4),
+                                Flexible(
+                                  child: Text(
+                                    chapter.scanlator!,
+                                    style: meta,
+                                    overflow: TextOverflow.ellipsis,
                                   ),
-                                  const SizedBox(width: ShioriSpace.s4),
-                                  Flexible(
-                                    child: Text(
-                                      chapter.scanlator!,
-                                      style: meta,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ),
-                                ],
-                              ),
+                                ),
+                              ],
                             ),
                         ],
                       ),
-                      if (!chapter.isRead! &&
-                          chapter.lastPageRead!.isNotEmpty &&
-                          chapter.lastPageRead != "1")
+                      if (_progress(context) case final progress?)
                         Padding(
                           padding: const EdgeInsets.only(top: ShioriSpace.s4),
                           child: Row(
@@ -380,23 +438,7 @@ class _ChapterListTileState extends State<ChapterListTile> {
                                 color: c.accentInk,
                               ),
                               const SizedBox(width: ShioriSpace.s4),
-                              Text(
-                                chapter.manga.value!.itemType == ItemType.anime
-                                    ? context.l10n.episode_progress(
-                                        Duration(
-                                          milliseconds: int.parse(
-                                            chapter.lastPageRead!,
-                                          ),
-                                        ).toString().substringBefore("."),
-                                      )
-                                    : context.l10n.page(
-                                        chapter.manga.value!.itemType ==
-                                                ItemType.manga
-                                            ? chapter.lastPageRead!
-                                            : "${((double.tryParse(chapter.lastPageRead!) ?? 0) * 100).toStringAsFixed(0)} %",
-                                      ),
-                                style: meta.copyWith(color: c.accentInk),
-                              ),
+                              Text(progress, style: meta.copyWith(color: c.fg)),
                             ],
                           ),
                         ),
@@ -404,16 +446,15 @@ class _ChapterListTileState extends State<ChapterListTile> {
                   ),
                 ),
                 const SizedBox(width: ShioriSpace.s12),
-                // Bookmark button
+                if (widget.download) ?chapterDownloadButton?.call(chapter),
                 IconButton(
                   tooltip: isBookmarked
                       ? context.l10n.remove_bookmark
                       : context.l10n.bookmark,
                   onPressed: () {
                     setState(() => isBookmarked = !isBookmarked);
-                    chapterRepository.save(
-                      chapter..isBookmarked = isBookmarked,
-                    );
+                    chapter.isBookmarked = isBookmarked;
+                    chapterRepository.setBookmarked(chapter.id!, isBookmarked);
                   },
                   icon: Icon(
                     Symbols.bookmark_rounded,

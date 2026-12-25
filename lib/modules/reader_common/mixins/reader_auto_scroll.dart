@@ -1,11 +1,7 @@
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
-/// Frame-driven auto-scroll shared by the manga and novel readers.
-///
-/// Scrolls [autoScrollController] at [autoScrollSpeed] × 10 px/s while
-/// [autoScrollEnabled] is on and [canAutoScroll] holds, pauses while the user
-/// drags, and turns itself off at the end of the content.
+/// Auto-scroll at [autoScrollSpeed] x 10 px/s, for the manga and novel readers.
 mixin ReaderAutoScroll<T extends StatefulWidget> on State<T>, TickerProvider {
   ValueNotifier<bool> get autoScrollEnabled;
   ValueNotifier<double> get autoScrollSpeed;

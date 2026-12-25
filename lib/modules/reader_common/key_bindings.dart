@@ -1,10 +1,10 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:mangayomi/providers/settings_invalidation.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 part 'key_bindings.g.dart';
 
-/// What a reader shortcut does.
 enum ReaderShortcut {
   previousPage,
   nextPage,
@@ -19,7 +19,6 @@ enum ReaderShortcut {
   showShortcuts,
 }
 
-/// What a video player shortcut does.
 enum PlayerShortcut {
   playPause,
   seekBackShort,
@@ -151,10 +150,7 @@ class KeyCombo {
   int get hashCode => Object.hash(key, control, shift, alt, meta);
 }
 
-/// The keys of every shortcut that can be rebound, by [ReaderShortcut] or
-/// [PlayerShortcut]. The list of shortcuts itself (? and F1), the frame
-/// steps (typed by character, so they hold on any layout), the Anime4K
-/// keys and the media keys stay fixed.
+/// The keys of each rebindable shortcut; ?, F1, frame steps and media keys stay.
 typedef KeyBindings = Map<Enum, List<KeyCombo>>;
 
 const defaultKeyBindings = <Enum, List<KeyCombo>>{
@@ -226,9 +222,27 @@ const defaultKeyBindings = <Enum, List<KeyCombo>>{
 List<String> keyLabels(Iterable<KeyCombo> keys) =>
     keys.map((k) => k.label).toSet().toList();
 
-/// The shortcut [combo] triggers, if any; with [sameKindAs], only among the
-/// reader's or the player's, whichever that one is.
+/// The player's keys that cannot be rebound, and what they do.
+final fixedPlayerKeys = <KeyCombo, PlayerShortcut>{
+  KeyCombo(LogicalKeyboardKey.comma): PlayerShortcut.previousFrame,
+  KeyCombo(LogicalKeyboardKey.period): PlayerShortcut.nextFrame,
+  KeyCombo(LogicalKeyboardKey.slash, shift: true): PlayerShortcut.showShortcuts,
+  KeyCombo(LogicalKeyboardKey.f1): PlayerShortcut.showShortcuts,
+  KeyCombo(LogicalKeyboardKey.digit0, control: true): PlayerShortcut.shadersOff,
+  KeyCombo(LogicalKeyboardKey.digit1, control: true): PlayerShortcut.shaders,
+  KeyCombo(LogicalKeyboardKey.digit2, control: true): PlayerShortcut.shaders,
+  KeyCombo(LogicalKeyboardKey.digit3, control: true): PlayerShortcut.shaders,
+  KeyCombo(LogicalKeyboardKey.digit4, control: true): PlayerShortcut.shaders,
+  KeyCombo(LogicalKeyboardKey.digit5, control: true): PlayerShortcut.shaders,
+  KeyCombo(LogicalKeyboardKey.digit6, control: true): PlayerShortcut.shaders,
+};
+
+/// [sameKindAs] keeps to the reader's or the player's shortcuts.
 Enum? shortcutFor(KeyBindings bindings, KeyCombo combo, {Enum? sameKindAs}) {
+  if (sameKindAs is PlayerShortcut) {
+    final fixed = fixedPlayerKeys[combo];
+    if (fixed != null) return fixed;
+  }
   for (final MapEntry(key: action, value: keys) in bindings.entries) {
     if (sameKindAs != null && action.runtimeType != sameKindAs.runtimeType) {
       continue;
@@ -275,8 +289,10 @@ List<String> encodeKeyBindings(KeyBindings bindings) => [
 @riverpod
 class KeyBindingsState extends _$KeyBindingsState {
   @override
-  KeyBindings build() =>
-      resolveKeyBindings(settingsRepository.current.keyboardShortcuts);
+  KeyBindings build() {
+    ref.watch(settingsRowProvider);
+    return resolveKeyBindings(settingsRepository.current.keyboardShortcuts);
+  }
 
   void set(Enum action, List<KeyCombo> keys) => _save({...state, action: keys});
 

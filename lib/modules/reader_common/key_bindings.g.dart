@@ -41,7 +41,7 @@ final class KeyBindingsStateProvider
   }
 }
 
-String _$keyBindingsStateHash() => r'd76f0dec00c4fb64182921dbea0eee2c6f498938';
+String _$keyBindingsStateHash() => r'0109a72b312f70eb70b8d7b18271753729062245';
 
 abstract class _$KeyBindingsState extends $Notifier<KeyBindings> {
   KeyBindings build();
