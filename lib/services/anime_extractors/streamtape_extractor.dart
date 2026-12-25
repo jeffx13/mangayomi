@@ -14,10 +14,11 @@ class StreamTapeExtractor {
       reqcopyWith: {'useDartHttpClient': true},
     );
     try {
-      const baseUrl = "https://streamtape.com/e/";
-      final newUrl = !url.startsWith(baseUrl)
-          ? "$baseUrl${url.split("/")[4]}"
-          : url;
+      final uri = Uri.parse(url);
+      final segments = uri.pathSegments;
+      final newUrl = segments.first == 'e'
+          ? url
+          : '${uri.scheme}://${uri.host}/e/${segments[1]}';
 
       final response = await client.get(Uri.parse(newUrl));
       final document = parse(response.body);

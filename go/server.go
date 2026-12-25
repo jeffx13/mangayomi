@@ -10,13 +10,12 @@ import (
 	"net/http"
 	"net/url"
 	"os"
-	"os/signal"
 	"path/filepath"
 	"runtime"
 	"strings"
 	"sync"
-	"syscall"
 	"time"
+	"unicode"
 
 	"github.com/anacrolix/torrent"
 	"github.com/anacrolix/torrent/metainfo"
@@ -28,12 +27,15 @@ var (
 	torrentcliCfg *torrent.ClientConfig
 	// Cache for torrent metadata
 	torrentCache = sync.Map{}
-	// Worker pool for I/O operations
-	workerPool *WorkerPool
+	// Removals under way, which Stop waits for.
+	removals   sync.WaitGroup
+	httpServer *http.Server
+	serverPort int
+	// Serializes Start and Stop.
+	lifecycleMu sync.Mutex
 )
 
 const (
-	maxJSONBodyBytes          int64 = 1 << 20
 	maxTorrentUploadSize      int64 = 100 << 20
 	minStreamReadahead              = 1 << 20
 	baseStreamReadahead             = 4 << 20
@@ -49,76 +51,13 @@ const (
 	httpClientTimeout               = 45 * time.Second
 )
 
-// WorkerPool manages a pool of goroutines for concurrent tasks
-type WorkerPool struct {
-	workers  int
-	jobQueue chan func()
-	mu       sync.RWMutex
-	stopped  bool
-	wg       sync.WaitGroup
-}
+const errMetadataTimeout = "Timed out fetching torrent metadata"
 
-// NewWorkerPool creates a new worker pool
-func NewWorkerPool(workers int) *WorkerPool {
-	if workers <= 0 {
-		workers = runtime.NumCPU()
-	}
-
-	pool := &WorkerPool{
-		workers:  workers,
-		jobQueue: make(chan func(), workers*8),
-	}
-
-	pool.start()
-	return pool
-}
-
-// start starts the workers
-func (p *WorkerPool) start() {
-	for i := 0; i < p.workers; i++ {
-		p.wg.Add(1)
-		go p.worker()
-	}
-}
-
-// worker executes the jobs
-func (p *WorkerPool) worker() {
-	defer p.wg.Done()
-	for job := range p.jobQueue {
-		job()
-	}
-}
-
-// Submit submits a job to the pool
-func (p *WorkerPool) Submit(job func()) bool {
-	if job == nil {
-		return false
-	}
-
-	p.mu.RLock()
-	defer p.mu.RUnlock()
-
-	if p.stopped {
-		return false
-	}
-
-	p.jobQueue <- job
-	return true
-}
-
-// Stop stops the pool
-func (p *WorkerPool) Stop() {
-	p.mu.Lock()
-	if p.stopped {
-		p.mu.Unlock()
-		return
-	}
-	p.stopped = true
-	close(p.jobQueue)
-	p.mu.Unlock()
-
-	p.wg.Wait()
-}
+// Vars so a test can shorten them.
+var (
+	magnetInfoTimeout   = 30 * time.Second
+	existingInfoTimeout = 10 * time.Second
+)
 
 // TorrentMetadata caches torrent metadata
 type TorrentMetadata struct {
@@ -136,13 +75,28 @@ type FileMetadata struct {
 }
 
 func Start(config *Config) (int, error) {
+	lifecycleMu.Lock()
+	defer lifecycleMu.Unlock()
+
+	if httpServer != nil && answers(serverPort) {
+		return serverPort, nil
+	}
+
 	sanitizedConfig, err := sanitizeConfig(config)
 	if err != nil {
 		return 0, err
 	}
-
-	// Initialize worker pool
-	workerPool = NewWorkerPool(runtime.NumCPU() * 2)
+	// iOS takes the listening socket of an app it had suspended. The torrents
+	// stay, and on the same port the addresses handed out keep working.
+	if httpServer != nil {
+		httpServer.Close()
+		same := &net.TCPAddr{IP: net.IPv4(127, 0, 0, 1), Port: serverPort}
+		if port, err := serve(same.String()); err == nil {
+			return port, nil
+		}
+		return serve(sanitizedConfig.Address)
+	}
+	sweepOnce.Do(func() { sweepDataDir(sanitizedConfig.Path) })
 
 	torrentcliCfg = torrent.NewDefaultClientConfig()
 	torrentcliCfg.DataDir = sanitizedConfig.Path
@@ -156,9 +110,10 @@ func Start(config *Config) (int, error) {
 	// Performance optimizations
 	torrentcliCfg.DisableUTP = false
 	torrentcliCfg.NoDHT = false
-	torrentcliCfg.NoDefaultPortForwarding = false
+	torrentcliCfg.ListenPort = 0
+	torrentcliCfg.NoDefaultPortForwarding = true
 	torrentcliCfg.DisablePEX = false
-	torrentcliCfg.AcceptPeerConnections = true
+	torrentcliCfg.AcceptPeerConnections = false
 	torrentcliCfg.DropDuplicatePeerIds = true
 	torrentcliCfg.EstablishedConnsPerTorrent = 80
 	torrentcliCfg.HalfOpenConnsPerTorrent = 25
@@ -169,36 +124,48 @@ func Start(config *Config) (int, error) {
 	torrentcliCfg.Seed = false
 
 	log.Printf("[INFO] Download directory: %s", torrentcliCfg.DataDir)
-	log.Printf("[INFO] Worker pool size: %d", workerPool.workers)
 
 	torrentCli, err = torrent.NewClient(torrentcliCfg)
 	if err != nil {
-		if workerPool != nil {
-			workerPool.Stop()
-		}
+		torrentCli = nil
 		return 0, err
 	}
 
-	// Optimized DNS configuration
-	configureDNS()
+	port, err := serve(sanitizedConfig.Address)
+	if err != nil {
+		cleanupTorrents()
+		torrentCli = nil
+		return 0, err
+	}
+	return port, nil
+}
 
+// answers says whether connections to port are still taken.
+func answers(port int) bool {
+	address := &net.TCPAddr{IP: net.IPv4(127, 0, 0, 1), Port: port}
+	conn, err := net.DialTimeout("tcp", address.String(), time.Second)
+	if err != nil {
+		return false
+	}
+	conn.Close()
+	return true
+}
+
+// serve listens on address and makes it the running server.
+func serve(address string) (int, error) {
 	// HTTP server configuration with optimized timeouts
 	mux := setupRoutes()
 	c := configureCORS()
 
-	listener, err := net.Listen("tcp", sanitizedConfig.Address)
+	listener, err := net.Listen("tcp", address)
 	if err != nil {
-		cleanupTorrents()
-		if workerPool != nil {
-			workerPool.Stop()
-		}
 		return 0, err
 	}
 	addr := listener.Addr().(*net.TCPAddr)
 
 	// Optimized HTTP server
 	server := &http.Server{
-		Handler:           c.Handler(mux),
+		Handler:           requireLoopbackHost(c.Handler(mux)),
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      0,
 		IdleTimeout:       120 * time.Second,
@@ -206,8 +173,8 @@ func Start(config *Config) (int, error) {
 		MaxHeaderBytes:    1 << 20, // 1MB
 	}
 
-	// Graceful shutdown handling
-	setupGracefulShutdown(server)
+	httpServer = server
+	serverPort = addr.Port
 
 	log.Printf("[INFO] Server listening on %s", addr.AddrPort())
 
@@ -222,7 +189,6 @@ func Start(config *Config) (int, error) {
 
 func setupRoutes() *http.ServeMux {
 	mux := http.NewServeMux()
-	mux.HandleFunc("/torrent/addmagnet", addMagnet)
 	mux.HandleFunc("/torrent/stream", streamTorrent)
 	mux.HandleFunc("/torrent/remove", removeTorrent)
 	mux.HandleFunc("/torrent/torrents", listTorrents)
@@ -258,11 +224,8 @@ func pieceHashersPerTorrent() int {
 
 func newTorrentHTTPTransport() *http.Transport {
 	return &http.Transport{
-		Proxy: http.ProxyFromEnvironment,
-		DialContext: (&net.Dialer{
-			Timeout:   httpConnectTimeout,
-			KeepAlive: httpKeepAlive,
-		}).DialContext,
+		Proxy:                 http.ProxyFromEnvironment,
+		DialContext:           dialWithDNSFallback,
 		ForceAttemptHTTP2:     true,
 		MaxIdleConns:          128,
 		MaxIdleConnsPerHost:   32,
@@ -274,32 +237,44 @@ func newTorrentHTTPTransport() *http.Transport {
 	}
 }
 
-func setupGracefulShutdown(server *http.Server) {
-	sigs := make(chan os.Signal, 1)
-	signal.Notify(sigs, syscall.SIGINT, syscall.SIGTERM)
+// Stop closes the HTTP server and the torrent client, and removes the
+// downloaded data. The host process owns signals and its own exit.
+func Stop() {
+	lifecycleMu.Lock()
+	defer lifecycleMu.Unlock()
 
-	go func() {
-		<-sigs
-		log.Println("[INFO] Shutdown signal received")
-
-		// Graceful server shutdown
-		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-		defer cancel()
-
-		if err := server.Shutdown(ctx); err != nil {
+	if httpServer != nil {
+		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		if err := httpServer.Shutdown(ctx); err != nil {
 			log.Printf("[ERROR] Server shutdown error: %s", err)
+			httpServer.Close()
 		}
+		cancel()
+		httpServer = nil
+		serverPort = 0
+	}
 
-		// Torrent cleanup
-		cleanupTorrents()
+	cleanupTorrents()
+	torrentCli = nil
 
-		// Stop worker pool
-		if workerPool != nil {
-			workerPool.Stop()
+	removals.Wait()
+}
+
+var sweepOnce sync.Once
+
+// sweepDataDir empties dir of what an earlier run left: nothing in it is
+// resumed, and a run that was killed never cleaned up after itself.
+func sweepDataDir(dir string) {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		log.Printf("[ERROR] Failed to list %s: %s", dir, err)
+		return
+	}
+	for _, entry := range entries {
+		if err := os.RemoveAll(filepath.Join(dir, entry.Name())); err != nil {
+			log.Printf("[ERROR] Failed to remove %s: %s", entry.Name(), err)
 		}
-
-		os.Exit(0)
-	}()
+	}
 }
 
 func cleanupTorrents() {
@@ -310,8 +285,9 @@ func cleanupTorrents() {
 	log.Println("[INFO] Cleaning up torrents...")
 	for _, t := range torrentCli.Torrents() {
 		log.Printf("[INFO] Removing torrent: [%s]", t.Name())
+		paths := torrentDataPaths(t)
 		t.Drop()
-		if err := removeTorrentData(t.Name()); err != nil {
+		if err := removeTorrentData(paths); err != nil {
 			log.Printf("[ERROR] Failed to remove torrent files [%s]: %s", t.Name(), err)
 		}
 	}
@@ -375,23 +351,38 @@ func normalizeListenAddress(address string) (string, error) {
 	return net.JoinHostPort(host, port), nil
 }
 
-func isAllowedOrigin(origin string) bool {
-	if origin == "" || origin == "null" {
-		return true
-	}
-
-	parsedOrigin, err := url.Parse(origin)
-	if err != nil {
-		return false
-	}
-
-	hostname := parsedOrigin.Hostname()
-	if hostname == "localhost" {
+func isLoopbackName(hostname string) bool {
+	if strings.EqualFold(hostname, "localhost") {
 		return true
 	}
 
 	ip := net.ParseIP(hostname)
 	return ip != nil && ip.IsLoopback()
+}
+
+func isAllowedOrigin(origin string) bool {
+	parsedOrigin, err := url.Parse(origin)
+	if err != nil {
+		return false
+	}
+
+	return isLoopbackName(parsedOrigin.Hostname())
+}
+
+// requireLoopbackHost turns away requests addressed to any other name, which
+// is how a DNS-rebinding page reaches a loopback server.
+func requireLoopbackHost(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hostname := r.Host
+		if h, _, err := net.SplitHostPort(r.Host); err == nil {
+			hostname = h
+		}
+		if !isLoopbackName(strings.Trim(hostname, "[]")) {
+			httpJSONError(w, "Host not allowed", http.StatusForbidden)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 func resolveTorrentDataPath(baseDir, torrentName string) (string, error) {
@@ -423,21 +414,56 @@ func resolveTorrentDataPath(baseDir, torrentName string) (string, error) {
 	return targetPath, nil
 }
 
-func removeTorrentData(torrentName string) error {
+// Empty until the metadata is here: nothing is on disk before that, and the
+// name alone may belong to another torrent.
+func torrentDataPaths(t *torrent.Torrent) []string {
+	info := t.Info()
+	if info == nil {
+		return nil
+	}
+
+	var paths []string
+	for _, f := range info.UpvertedFiles() {
+		paths = append(paths, filepath.Join(append([]string{info.BestName()}, f.BestPath()...)...))
+	}
+	return paths
+}
+
+func removeTorrentData(relPaths []string) error {
 	if torrentcliCfg == nil {
 		return errors.New("torrent client config is not initialized")
 	}
 
-	targetPath, err := resolveTorrentDataPath(torrentcliCfg.DataDir, torrentName)
-	if err != nil {
-		return err
+	baseDir := filepath.Clean(torrentcliCfg.DataDir)
+	var firstErr error
+	for _, relPath := range relPaths {
+		targetPath, err := resolveTorrentDataPath(baseDir, relPath)
+		if err != nil {
+			if firstErr == nil {
+				firstErr = err
+			}
+			continue
+		}
+		if err := os.Remove(targetPath); err != nil && !os.IsNotExist(err) && firstErr == nil {
+			firstErr = err
+		}
+		// Empty folders go too; os.Remove refuses a folder another torrent still uses.
+		for dir := filepath.Dir(targetPath); dir != baseDir; dir = filepath.Dir(dir) {
+			if os.Remove(dir) != nil {
+				break
+			}
+		}
 	}
-
-	return os.RemoveAll(targetPath)
+	return firstErr
 }
 
 func safenDisplayPath(displayPath string) string {
-	return strings.ReplaceAll(displayPath, "/", " ")
+	return strings.Map(func(r rune) rune {
+		if r == '/' || unicode.IsControl(r) {
+			return ' '
+		}
+		return r
+	}, displayPath)
 }
 
 func appendFilePlaylist(scheme, host, infohash, name string) string {
@@ -483,31 +509,32 @@ func getTorrentFile(files []*torrent.File, filename string, exactName bool) *tor
 	return nil
 }
 
-// configureDNS optimizes DNS resolution
-func configureDNS() {
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
+var (
+	systemDialer = &net.Dialer{Timeout: httpConnectTimeout, KeepAlive: httpKeepAlive}
 
-	addrs, err := net.DefaultResolver.LookupHost(ctx, "www.google.com")
-	if len(addrs) == 0 || err != nil {
-		log.Printf("[WARN] DNS check failed, using Cloudflare DNS: %v", err)
-
-		net.DefaultResolver = &net.Resolver{
+	// Cloudflare's resolver, for hosts the system's cannot resolve.
+	fallbackDialer = &net.Dialer{
+		Timeout:   httpConnectTimeout,
+		KeepAlive: httpKeepAlive,
+		Resolver: &net.Resolver{
 			PreferGo: true,
-			Dial: func(ctx context.Context, network, address string) (net.Conn, error) {
+			Dial: func(ctx context.Context, network, _ string) (net.Conn, error) {
 				d := net.Dialer{Timeout: 5 * time.Second}
-				return d.DialContext(ctx, "udp", "1.1.1.1:53")
+				return d.DialContext(ctx, network, "1.1.1.1:53")
 			},
-		}
-
-		// Test with Cloudflare DNS
-		ctx2, cancel2 := context.WithTimeout(context.Background(), 5*time.Second)
-		defer cancel2()
-		addrs, err = net.DefaultResolver.LookupHost(ctx2, "www.google.com")
-		log.Printf("[INFO] Cloudflare DNS test: %v, error: %v", len(addrs) > 0, err)
-	} else {
-		log.Printf("[INFO] DNS check OK: %d addresses", len(addrs))
+		},
 	}
+)
+
+// dialWithDNSFallback resolves with the system's resolver, and asks 1.1.1.1
+// only for a name that lookup failed on.
+func dialWithDNSFallback(ctx context.Context, network, address string) (net.Conn, error) {
+	conn, err := systemDialer.DialContext(ctx, network, address)
+	var dnsErr *net.DNSError
+	if errors.As(err, &dnsErr) {
+		return fallbackDialer.DialContext(ctx, network, address)
+	}
+	return conn, err
 }
 
 // getCachedTorrentMetadata retrieves metadata from cache
@@ -572,26 +599,6 @@ func httpJSONError(w http.ResponseWriter, error string, code int) {
 	}
 }
 
-func parseRequestBody(w http.ResponseWriter, r *http.Request, v interface{}) error {
-	body := http.MaxBytesReader(w, r.Body, maxJSONBodyBytes)
-	defer body.Close()
-
-	decoder := json.NewDecoder(body)
-	decoder.DisallowUnknownFields() // Additional security
-	err := decoder.Decode(v)
-	if err != nil {
-		httpJSONError(w, "Request JSON body decode error", http.StatusBadRequest)
-		return err
-	}
-
-	if err := decoder.Decode(&struct{}{}); err != io.EOF {
-		httpJSONError(w, "Request body must contain a single JSON object", http.StatusBadRequest)
-		return errors.New("request body contains multiple JSON values")
-	}
-
-	return nil
-}
-
 func makeJSONResponse(w http.ResponseWriter, v interface{}) {
 	w.Header().Set("Content-Type", "application/json")
 	encoder := json.NewEncoder(w)
@@ -636,14 +643,19 @@ func initMagnet(w http.ResponseWriter, magnet string, alldn, alltr, sources, web
 		return nil
 	}
 
+	// Sources can supply the metadata a magnet lacks, so they go in first.
+	applyTorrentFallbacks(t, sources, webseeds)
+
 	// Wait for information with timeout
-	if err := getInfoWithTimeout(t, 30*time.Second); err != nil {
+	if err := getInfoWithTimeout(t, magnetInfoTimeout); err != nil {
 		log.Printf("[WARN] Timeout waiting for torrent info: %s", err)
+		t.Drop()
+		httpJSONError(w, errMetadataTimeout, http.StatusGatewayTimeout)
+		return nil
 	}
 
 	// Cache metadata
 	cacheTorrentMetadata(t)
-	applyTorrentFallbacks(t, sources, webseeds)
 
 	return t
 }
@@ -708,21 +720,22 @@ func collectTorrentFallbacks(values url.Values) ([]string, []string) {
 }
 
 func getTorrent(w http.ResponseWriter, infoHash string) *torrent.Torrent {
-	if len(infoHash) != 40 {
+	var hash metainfo.Hash
+	if len(infoHash) != 40 || hash.FromHexString(infoHash) != nil {
 		httpJSONError(w, "InfoHash not valid", http.StatusBadRequest)
 		return nil
 	}
 
 	// Check cache first
 	if _, found := getCachedTorrentMetadata(infoHash); found {
-		if t, ok := torrentCli.Torrent(metainfo.NewHashFromHex(infoHash)); ok {
+		if t, ok := torrentCli.Torrent(hash); ok {
 			return t
 		}
 		// Remove from cache if torrent no longer exists
 		torrentCache.Delete(infoHash)
 	}
 
-	t, ok := torrentCli.Torrent(metainfo.NewHashFromHex(infoHash))
+	t, ok := torrentCli.Torrent(hash)
 	if !ok {
 		httpJSONError(w, "Torrent not found", http.StatusNotFound)
 		return nil
@@ -734,9 +747,10 @@ func getTorrent(w http.ResponseWriter, infoHash string) *torrent.Torrent {
 	}
 
 	// Wait for information with timeout
-	if err := getInfoWithTimeout(t, 10*time.Second); err != nil {
+	if err := getInfoWithTimeout(t, existingInfoTimeout); err != nil {
 		log.Printf("[WARN] Timeout waiting for torrent info: %s", err)
-		// Don't return nil here, torrent may still be usable
+		httpJSONError(w, errMetadataTimeout, http.StatusGatewayTimeout)
+		return nil
 	}
 
 	// Cache metadata only if we have the info
@@ -839,67 +853,6 @@ func buildFilesFromCache(meta *TorrentMetadata, t *torrent.Torrent) torrentStats
 	}
 
 	return files
-}
-
-func addMagnet(w http.ResponseWriter, r *http.Request) {
-	var amBody addMagnetBody
-	var amRes addMagnetRes
-
-	if parseRequestBody(w, r, &amBody) != nil {
-		return
-	}
-
-	if amBody.Magnet == "" {
-		httpJSONError(w, "Magnet link is not provided", http.StatusNotFound)
-		return
-	}
-
-	t := initMagnet(w, amBody.Magnet, []string{}, []string{}, amBody.Sources, amBody.Webseeds)
-	if t == nil {
-		return
-	}
-
-	amRes.InfoHash = t.InfoHash().String()
-	amRes.Name = t.Name()
-
-	if amBody.AllFiles {
-		amRes.PlaylistURL = makePlayStreamURL(t.InfoHash().String(), "", false)
-		for _, tFile := range t.Files() {
-			amRes.Files = append(amRes.Files, addMagnetFiles{
-				FileName:      tFile.DisplayPath(),
-				StreamURL:     makePlayStreamURL(t.InfoHash().String(), tFile.DisplayPath(), true),
-				FileSizeBytes: int(tFile.Length()),
-			})
-		}
-		makeJSONResponse(w, &amRes)
-		return
-	}
-
-	if len(amBody.Files) > 0 {
-		amRes.PlaylistURL = makePlayStreamURL(t.InfoHash().String(), "", false)
-		for _, selFile := range amBody.Files {
-			tFile := getTorrentFile(t.Files(), selFile, false)
-			if tFile == nil {
-				continue
-			}
-			amRes.PlaylistURL += "&file=" + url.QueryEscape(tFile.DisplayPath())
-			amRes.Files = append(amRes.Files, addMagnetFiles{
-				FileName:      tFile.DisplayPath(),
-				StreamURL:     makePlayStreamURL(t.InfoHash().String(), tFile.DisplayPath(), true),
-				FileSizeBytes: int(tFile.Length()),
-			})
-		}
-		makeJSONResponse(w, &amRes)
-		return
-	}
-
-	for _, tFile := range t.Files() {
-		amRes.Files = append(amRes.Files, addMagnetFiles{
-			FileName:      tFile.DisplayPath(),
-			FileSizeBytes: int(tFile.Length()),
-		})
-	}
-	makeJSONResponse(w, &amRes)
 }
 
 func streamTorrent(w http.ResponseWriter, r *http.Request) {
@@ -1160,23 +1113,23 @@ func removeTorrent(w http.ResponseWriter, r *http.Request) {
 	}
 
 	name := t.Name()
-	if workerPool == nil || !workerPool.Submit(func() {
+	paths := torrentDataPaths(t)
+	removals.Add(1)
+	go func() {
+		defer removals.Done()
 		t.Drop()
 
 		// Clean cache
 		torrentCache.Delete(infoHash)
 
 		// Remove files
-		if err := removeTorrentData(name); err != nil {
+		if err := removeTorrentData(paths); err != nil {
 			log.Printf("[ERROR] Failed to remove torrent files [%s]: %s", name, err)
 			return
 		}
 
 		log.Printf("[INFO] Successfully removed torrent: %s", name)
-	}) {
-		httpJSONError(w, "Torrent removal unavailable", http.StatusServiceUnavailable)
-		return
-	}
+	}()
 
 	// Immediate response before cleanup
 	w.WriteHeader(http.StatusAccepted)
@@ -1322,14 +1275,9 @@ func playTorrent(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Disposition", "attachment; filename=\""+t.InfoHash().String()+".m3u\"")
 	playList := "#EXTM3U\n"
 
-	httpScheme := "http"
-	if r.Header.Get("X-Forwarded-Proto") != "" {
-		httpScheme = r.Header.Get("X-Forwarded-Proto")
-	}
-
 	if !fOk {
 		for _, tFile := range t.Files() {
-			playList += appendFilePlaylist(httpScheme, r.Host, t.InfoHash().String(), tFile.DisplayPath())
+			playList += appendFilePlaylist("http", r.Host, t.InfoHash().String(), tFile.DisplayPath())
 		}
 	}
 
@@ -1338,7 +1286,7 @@ func playTorrent(w http.ResponseWriter, r *http.Request) {
 		if tFile == nil {
 			continue
 		}
-		playList += appendFilePlaylist(httpScheme, r.Host, t.InfoHash().String(), tFile.DisplayPath())
+		playList += appendFilePlaylist("http", r.Host, t.InfoHash().String(), tFile.DisplayPath())
 	}
 
 	w.Write([]byte(playList))
@@ -1346,27 +1294,6 @@ func playTorrent(w http.ResponseWriter, r *http.Request) {
 
 type errorRes struct {
 	Error string
-}
-
-type addMagnetBody struct {
-	Magnet   string
-	AllFiles bool
-	Files    []string
-	Sources  []string
-	Webseeds []string
-}
-
-type addMagnetRes struct {
-	InfoHash    string
-	Name        string
-	PlaylistURL string
-	Files       []addMagnetFiles
-}
-
-type addMagnetFiles struct {
-	FileName      string
-	StreamURL     string
-	FileSizeBytes int
 }
 
 type listTorrentsRes struct {

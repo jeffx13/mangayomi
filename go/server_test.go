@@ -1,13 +1,16 @@
 package server
 
 import (
-	"bytes"
 	"context"
 	"io"
+	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/anacrolix/torrent"
 )
@@ -79,38 +82,6 @@ func TestResolveTorrentDataPathRejectsTraversal(t *testing.T) {
 	}
 }
 
-func TestParseRequestBodyRejectsMultipleJSONValues(t *testing.T) {
-	recorder := httptest.NewRecorder()
-	request := httptest.NewRequest("POST", "/torrent/addmagnet", strings.NewReader(`{"magnet":"a"}{"magnet":"b"}`))
-
-	var payload addMagnetBody
-	err := parseRequestBody(recorder, request, &payload)
-	if err == nil {
-		t.Fatal("expected parseRequestBody to reject multiple JSON values")
-	}
-	if recorder.Code != 400 {
-		t.Fatalf("expected HTTP 400, got %d", recorder.Code)
-	}
-}
-
-func TestParseRequestBodyRejectsOversizedPayload(t *testing.T) {
-	largeBody := bytes.NewBufferString(`{"magnet":"`)
-	largeBody.Write(bytes.Repeat([]byte("a"), int(maxJSONBodyBytes)))
-	largeBody.WriteString(`"}`)
-
-	recorder := httptest.NewRecorder()
-	request := httptest.NewRequest("POST", "/torrent/addmagnet", largeBody)
-
-	var payload addMagnetBody
-	err := parseRequestBody(recorder, request, &payload)
-	if err == nil {
-		t.Fatal("expected oversized payload to be rejected")
-	}
-	if recorder.Code != 400 {
-		t.Fatalf("expected HTTP 400, got %d", recorder.Code)
-	}
-}
-
 func TestIsAllowedOriginOnlyAcceptsLocalOrigins(t *testing.T) {
 	if !isAllowedOrigin("http://localhost:3000") {
 		t.Fatal("expected localhost origin to be allowed")
@@ -120,6 +91,81 @@ func TestIsAllowedOriginOnlyAcceptsLocalOrigins(t *testing.T) {
 	}
 	if isAllowedOrigin("https://example.com") {
 		t.Fatal("expected remote origin to be rejected")
+	}
+}
+
+func TestIsAllowedOriginRejectsNullAndEmpty(t *testing.T) {
+	for _, origin := range []string{"", "null"} {
+		if isAllowedOrigin(origin) {
+			t.Fatalf("expected origin %q to be rejected", origin)
+		}
+	}
+}
+
+func TestRequireLoopbackHostRejectsOtherNames(t *testing.T) {
+	handler := requireLoopbackHost(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {}))
+	for host, want := range map[string]int{
+		"127.0.0.1:8080": http.StatusOK,
+		"localhost:8080": http.StatusOK,
+		"[::1]:8080":     http.StatusOK,
+		"evil.example":   http.StatusForbidden,
+		"127.0.0.1.evil": http.StatusForbidden,
+	} {
+		request := httptest.NewRequest("GET", "/", nil)
+		request.Host = host
+		recorder := httptest.NewRecorder()
+		handler.ServeHTTP(recorder, request)
+		if recorder.Code != want {
+			t.Fatalf("host %q: expected HTTP %d, got %d", host, want, recorder.Code)
+		}
+	}
+}
+
+func TestGetTorrentRejectsNonHexInfoHash(t *testing.T) {
+	recorder := httptest.NewRecorder()
+	got := getTorrent(recorder, strings.Repeat("z", 40))
+	if got != nil || recorder.Code != http.StatusBadRequest {
+		t.Fatalf("expected HTTP 400 and no torrent, got %d", recorder.Code)
+	}
+}
+
+func TestSafenDisplayPathRemovesLineBreaks(t *testing.T) {
+	got := safenDisplayPath("a.mkv\nhttp://h/x.mkv\r\n#EXTINF:-1,b/c")
+	if strings.ContainsAny(got, "\r\n/") {
+		t.Fatalf("expected no line breaks or slashes, got %q", got)
+	}
+}
+
+func TestStartIsIdempotent(t *testing.T) {
+	config := &Config{Path: t.TempDir()}
+	first, err := Start(config)
+	if err != nil {
+		t.Fatalf("Start: %v", err)
+	}
+	defer Stop()
+
+	second, err := Start(config)
+	if err != nil || second != first {
+		t.Fatalf("expected the running port %d, got %d (%v)", first, second, err)
+	}
+}
+
+func TestStartListensAgainWhenTheSocketIsGone(t *testing.T) {
+	config := &Config{Path: t.TempDir()}
+	first, err := Start(config)
+	if err != nil {
+		t.Fatalf("Start: %v", err)
+	}
+	defer Stop()
+
+	// As iOS leaves it with an app it had suspended.
+	httpServer.Close()
+	for deadline := time.Now().Add(5 * time.Second); answers(first) && time.Now().Before(deadline); {
+		time.Sleep(time.Millisecond)
+	}
+	second, err := Start(config)
+	if err != nil || second != first || !answers(second) {
+		t.Fatalf("expected port %d to answer again, got %d (%v)", first, second, err)
 	}
 }
 
@@ -189,5 +235,58 @@ func TestConfigureStreamReaderBoostsReadaheadAfterLargeSeek(t *testing.T) {
 
 	if boostedReadahead <= baseReadahead {
 		t.Fatalf("expected boosted readahead to be greater than base, got base=%d boosted=%d", baseReadahead, boostedReadahead)
+	}
+}
+
+func TestInitMagnetDropsTorrentWhenMetadataNeverArrives(t *testing.T) {
+	cfg := torrent.NewDefaultClientConfig()
+	cfg.DataDir = t.TempDir()
+	cfg.ListenPort = 0
+	cfg.NoDHT = true
+	cfg.NoDefaultPortForwarding = true
+	cfg.DisableTrackers = true
+	client, err := torrent.NewClient(cfg)
+	if err != nil {
+		t.Fatalf("NewClient: %v", err)
+	}
+	defer client.Close()
+
+	previousClient, previousTimeout := torrentCli, magnetInfoTimeout
+	torrentCli, magnetInfoTimeout = client, 100*time.Millisecond
+	defer func() { torrentCli, magnetInfoTimeout = previousClient, previousTimeout }()
+
+	recorder := httptest.NewRecorder()
+	got := initMagnet(recorder, "magnet:?xt=urn:btih:4c811ca573a16a00f742512f58900609b2de4190", nil, nil, nil, nil)
+
+	if got != nil {
+		t.Fatal("expected no torrent when metadata never arrives")
+	}
+	if recorder.Code != http.StatusGatewayTimeout {
+		t.Fatalf("expected HTTP 504, got %d", recorder.Code)
+	}
+	if n := len(client.Torrents()); n != 0 {
+		t.Fatalf("expected the torrent to be dropped, %d remain", n)
+	}
+}
+
+func TestSweepDataDirRemovesLeftovers(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(dir, "show"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"show/ep1.mkv", ".torrent.bolt.db"} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte("x"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	sweepDataDir(dir)
+
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatalf("data directory itself must survive: %v", err)
+	}
+	if len(entries) != 0 {
+		t.Fatalf("expected an empty data directory, found %d entries", len(entries))
 	}
 }

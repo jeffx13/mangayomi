@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:collection/collection.dart';
+
 import 'package:mangayomi/services/http/m_client.dart';
 import 'package:mangayomi/utils/constant.dart';
 import 'package:mangayomi/utils/error_toast.dart';
@@ -7,9 +9,9 @@ import 'package:mangayomi/utils/error_toast.dart';
 Future<List<ImdbTitle>> fetchImdbTitles(String query) async {
   final http = MClient.init(reqcopyWith: {'useDartHttpClient': true});
   try {
-    final url = "https://api.imdbapi.dev/search/titles?query=$query";
+    // Encoded, since a title containing & or # cut the query short.
     final res = await http.get(
-      Uri.parse(url),
+      Uri.https('api.imdbapi.dev', '/search/titles', {'query': query}),
       headers: {
         "Accept": "application/json",
         "User-Agent": metadataApiUserAgent,
@@ -22,7 +24,7 @@ Future<List<ImdbTitle>> fetchImdbTitles(String query) async {
         [];
   } catch (error, stackTrace) {
     recordError(error, stack: stackTrace, source: 'fetch_subtitles');
-    return [];
+    rethrow;
   }
 }
 
@@ -37,14 +39,25 @@ Future<List<ImdbEpisode>?> fetchImdbEpisodes(String imdbId) async {
         "User-Agent": metadataApiUserAgent,
       },
     );
-    final data = json.decode(res.body) as Map<String, dynamic>;
-    return (data["episodes"] as List?)
-        ?.map((e) => ImdbEpisode.fromJson(e))
-        .toList();
+    return parseImdbEpisodes(res.body);
   } catch (error, stackTrace) {
     recordError(error, stack: stackTrace, source: 'fetch_subtitles');
+    rethrow;
+  }
+}
+
+/// Null for a title without episode data: the caller offers the title's own.
+List<ImdbEpisode>? parseImdbEpisodes(String body) {
+  final Object? data;
+  try {
+    data = json.decode(body);
+  } on FormatException {
     return null;
   }
+  if (data is! Map<String, dynamic>) return null;
+  return (data["episodes"] as List?)
+      ?.map((e) => ImdbEpisode.fromJson(e))
+      .toList();
 }
 
 Future<List<ImdbSubtitle>?> fetchImdbSubtitles(String imdbId) async {
@@ -65,8 +78,45 @@ Future<List<ImdbSubtitle>?> fetchImdbSubtitles(String imdbId) async {
         .toList();
   } catch (error, stackTrace) {
     recordError(error, stack: stackTrace, source: 'fetch_subtitles');
-    return null;
+    rethrow;
   }
+}
+
+/// Where [season] and [episode] stand in [episodes], null if they aren't there
+/// or the number can't be told.
+int? imdbEpisodeAt(List<ImdbEpisode> episodes, int season, double? episode) {
+  if (episode == null || episode != episode.truncateToDouble()) return null;
+  final at = episodes.indexWhere(
+    (e) => e.season == '$season' && e.episode == '${episode.toInt()}',
+  );
+  return at < 0 ? null : at;
+}
+
+/// [subtitles] in the app's [language] first, then English, then the rest by
+/// their language's name; within a language as they came.
+List<ImdbSubtitle> subtitlesByLanguage(
+  List<ImdbSubtitle> subtitles,
+  String language,
+) {
+  // The service's own codes for Portuguese of Brazil and kinds of Chinese.
+  const same = {'pb': 'pt', 'zt': 'zh', 'ze': 'zh'};
+  int rank(ImdbSubtitle subtitle) {
+    final code = (subtitle.language ?? '').toLowerCase().split(
+      RegExp('[-_]'),
+    )[0];
+    final base = same[code] ?? code;
+    return base == language ? 0 : (base == 'en' ? 1 : 2);
+  }
+
+  final sorted = [...subtitles];
+  mergeSort<ImdbSubtitle>(
+    sorted,
+    compare: (a, b) {
+      final by = rank(a).compareTo(rank(b));
+      return by != 0 ? by : a.languageName.compareTo(b.languageName);
+    },
+  );
+  return sorted;
 }
 
 class ImdbTitle {
@@ -157,6 +207,8 @@ class ImdbSubtitle {
     this.name,
     required this.isHearingImpaired,
   });
+
+  String get languageName => displayLang ?? language ?? '';
 
   factory ImdbSubtitle.fromJson(Map<String, dynamic> json) {
     return ImdbSubtitle(

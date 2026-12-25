@@ -1,0 +1,35 @@
+/// No stop before dispose: the two racing can end a desktop build.
+Future<void> disposePlaybackSession({
+  required Iterable<Future<void>> listenerCancellations,
+  Future<void> Function()? beforeDisposePlayer,
+  required Future<void> Function() disposePlayer,
+}) async {
+  try {
+    await Future.wait(listenerCancellations);
+  } finally {
+    try {
+      await beforeDisposePlayer?.call();
+    } finally {
+      await disposePlayer();
+    }
+  }
+}
+
+/// Removes a platform texture from the render tree before native teardown.
+Future<void> retirePlaybackSurface({
+  required void Function() hideSurface,
+  required Future<void> Function() waitForFrame,
+  Duration rasterDrainDelay = const Duration(milliseconds: 100),
+}) async {
+  hideSurface();
+  await waitForFrame();
+  if (rasterDrainDelay > Duration.zero) {
+    await Future<void>.delayed(rasterDrainDelay);
+  }
+}
+
+bool shouldExitDesktopFullscreenOnDispose({
+  required bool isDesktop,
+  required bool isFullscreen,
+  required bool isEpisodeReplacement,
+}) => isDesktop && isFullscreen && !isEpisodeReplacement;
