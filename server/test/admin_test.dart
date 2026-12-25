@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:mangayomi_sync/mangayomi_sync.dart';
 import 'package:mangayomi_sync_server/src/admin.dart';
 import 'package:mangayomi_sync_server/src/admin_client.dart';
 import 'package:mangayomi_sync_server/src/data_dir.dart';
@@ -11,22 +12,26 @@ import 'package:mangayomi_sync_server/src/sync_server.dart';
 import 'package:test/test.dart';
 
 import 'support/peer.dart';
+import 'support/wait.dart';
 
 void main() {
   late ServerDatabase database;
   late SyncServer server;
   late AdminServer admin;
   late AdminClient client;
+  late Directory backups;
 
   setUpAll(() => loadNativeLibrary(packageRoot: Directory.current.path));
 
   setUp(() async {
     database = ServerDatabase.open(':memory:');
+    backups = Directory.systemTemp.createTempSync('admin-backups-');
     server = await SyncServer.start(
       database: database,
       identity: await generateIdentity(),
       address: '127.0.0.1',
       port: 0,
+      backups: BackupShelf(backups),
     );
     admin = await AdminServer.start(
       server: server,
@@ -41,6 +46,7 @@ void main() {
     await admin.close();
     await server.stop();
     database.close();
+    backups.deleteSync(recursive: true);
   });
 
   Future<int> raw(String path, {String? token, String? host}) async {
@@ -73,8 +79,7 @@ void main() {
   });
 
   test('pairing stays open as long as asked', () async {
-    // What `pair --minutes` sends: once, its parameter went into the path,
-    // and every pair command was answered 404.
+    // As `pair --minutes` sends it: in the query, not in the path.
     final opened = await client.post(
       '/pairing',
       query: {'minutes': '7'},
@@ -104,11 +109,11 @@ void main() {
     addTearDown(phone.close);
     final pairing = phone.pair(opened['code'] as String, 'Phone');
 
-    Map<String, dynamic> status;
-    do {
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+    late Map<String, dynamic> status;
+    await waitUntil(() async {
       status = await client.get('/status') as Map<String, dynamic>;
-    } while ((status['pending'] as List).isEmpty);
+      return (status['pending'] as List).isNotEmpty;
+    }, 'the phone to ask');
     final request = (status['pending'] as List).single as Map;
     expect(request['deviceName'], 'Phone');
     await client.post('/pairing/${request['id']}/accept');
@@ -135,12 +140,37 @@ void main() {
     );
     addTearDown(phone.close);
     final pairing = phone.pair(opened['code'] as String, 'Phone');
-    while (server.pending.isEmpty) {
-      await Future<void>.delayed(const Duration(milliseconds: 50));
-    }
+    await waitUntil(() => server.pending.isNotEmpty, 'the phone to ask');
     await client.delete('/pairing');
     expect((await pairing).$1, 403);
     expect(server.devices(), isEmpty);
+  });
+
+  test('backups are listed, and can be deleted', () async {
+    final device = 'A' * 64;
+    await server.backups!.handle(
+      {
+        'op': 'put',
+        'name': 'a.backup',
+        'size': 1,
+        'sha256':
+            'ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb',
+        'madeAt': 1,
+        'offset': 0,
+        'data': 'YQ==',
+      },
+      device: device,
+      deviceName: 'Phone',
+    );
+    final status = await client.get('/status') as Map<String, dynamic>;
+    expect((status['backups'] as List).single['deviceName'], 'Phone');
+
+    await client.delete('/backups/$device/a.backup');
+    expect(await server.backups!.list(), isEmpty);
+    expect(
+      () => client.delete('/backups/$device/a.backup'),
+      throwsA(isA<AdminError>()),
+    );
   });
 
   test('the access file is readable by its owner only', () {

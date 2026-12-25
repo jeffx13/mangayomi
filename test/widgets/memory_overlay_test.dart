@@ -4,8 +4,6 @@ import 'package:mangayomi/modules/widgets/memory_overlay.dart';
 import 'package:mangayomi/utils/memory_probe.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 
-/// The readout has to be legible from a sofa and has to say the thing that
-/// decides the question: whether the cache is spending its time full.
 void main() {
   Future<void> pump(WidgetTester tester, MemoryProbe probe) =>
       tester.pumpWidget(
@@ -70,9 +68,8 @@ void main() {
   testWidgets('on a TV it offers no buttons a d-pad cannot reach', (
     tester,
   ) async {
-    // It sits in a Stack above the whole app rather than inside its focus
-    // traversal, so a remote can never land on those buttons. Showing them
-    // would be two controls that look live and are not.
+    // It lies above the whole app, outside its focus traversal: a remote can
+    // never land on those buttons.
     debugIsTvOverride = true;
     addTearDown(() => debugIsTvOverride = null);
     final probe = MemoryProbe();

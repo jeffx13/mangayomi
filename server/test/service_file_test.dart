@@ -54,19 +54,26 @@ void main() {
     expect(plist, contains('<string>/a&amp;b/&lt;x&gt;</string>'));
   });
 
-  test('Windows quotes the path inside the task command', () {
+  test('Windows task runs unlimited, on battery, restarts and logs', () {
     final task = serviceFile(
       ServiceKind.windows,
       executable: r'C:\Program Files\mangayomi-sync-server.exe',
-      dataDir: r'C:\Users\me\AppData\Roaming\mangayomi-sync-server',
+      dataDir: r'C:\Users\me\sync',
       serveArgs: const [],
       user: 'me',
     );
     expect(
       task,
       contains(
-        r'/TR "\"C:\Program Files\mangayomi-sync-server.exe\" --data-dir',
+        r'''-Argument '/c ""C:\Program Files\mangayomi-sync-server.exe" '''
+        r'''--data-dir C:\Users\me\sync serve 2>>"C:\Users\me\sync\server.log""''',
       ),
     );
+    expect(task, contains('-ExecutionTimeLimit ([TimeSpan]::Zero)'));
+    expect(
+      task,
+      contains('-AllowStartIfOnBatteries -DontStopIfGoingOnBatteries'),
+    );
+    expect(task, contains('-RestartCount'));
   });
 }

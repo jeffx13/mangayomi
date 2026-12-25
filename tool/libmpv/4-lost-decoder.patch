@@ -1,0 +1,251 @@
+diff --git a/video/decode/vd_lavc.c b/video/decode/vd_lavc.c
+index 2106dcb..56a8bb0 100644
+--- a/video/decode/vd_lavc.c
++++ b/video/decode/vd_lavc.c
+@@ -36,6 +36,7 @@
+ #include "options/m_config.h"
+ #include "options/options.h"
+ #include "misc/bstr.h"
++#include "osdep/timer.h"
+ #include "common/av_common.h"
+ #include "common/codecs.h"
+ 
+@@ -195,6 +196,15 @@ typedef struct lavc_ctx {
+     struct demux_packet **requeue_packets;
+     int num_requeue_packets;
+ 
++    // A hardware decoder that worked can stop: iOS takes it away from an app
++    // that leaves the screen. A new one then decodes everything since the last
++    // keyframe again, and software stands in while there is no hardware.
++    bool hwdec_worked;
++    bool hwdec_restart;
++    double restart_time;
++    double returned_pts; // of the last frame returned
++    int num_skip;        // frames to come that may have been returned before
++
+     struct mp_image **delay_queue;
+     int num_delay_queue;
+     int max_delay_queue;
+@@ -846,6 +856,17 @@ static void reset_avctx(struct mp_filter *vd)
+     ctx->hwdec_request_reinit = false;
+ }
+ 
++static void forget_sent_packets(struct mp_filter *vd, int num)
++{
++    vd_ffmpeg_ctx *ctx = vd->priv;
++
++    for (int n = 0; n < num; n++)
++        talloc_free(ctx->sent_packets[n]);
++    ctx->num_sent_packets -= num;
++    for (int n = 0; n < ctx->num_sent_packets; n++)
++        ctx->sent_packets[n] = ctx->sent_packets[n + num];
++}
++
+ static void flush_all(struct mp_filter *vd)
+ {
+     vd_ffmpeg_ctx *ctx = vd->priv;
+@@ -854,9 +875,9 @@ static void flush_all(struct mp_filter *vd)
+         talloc_free(ctx->delay_queue[n]);
+     ctx->num_delay_queue = 0;
+ 
+-    for (int n = 0; n < ctx->num_sent_packets; n++)
+-        talloc_free(ctx->sent_packets[n]);
+-    ctx->num_sent_packets = 0;
++    forget_sent_packets(vd, ctx->num_sent_packets);
++    ctx->hwdec_restart = false;
++    ctx->num_skip = 0;
+ 
+     for (int n = 0; n < ctx->num_requeue_packets; n++)
+         talloc_free(ctx->requeue_packets[n]);
+@@ -1090,6 +1111,9 @@ static void prepare_decoding(struct mp_filter *vd)
+         return;
+ 
+     int drop = ctx->framedrop_flags;
++    if (ctx->num_skip && ctx->num_requeue_packets && ctx->requeue_packets[0] &&
++        ctx->requeue_packets[0]->pts < ctx->returned_pts)
++        drop = 2; // its frame was returned before
+     if (drop == 1) {
+         avctx->skip_frame = opts->framedrop;    // normal framedrop
+     } else if (drop == 2) {
+@@ -1115,11 +1139,58 @@ static void handle_err(struct mp_filter *vd)
+ 
+     if (ctx->use_hwdec) {
+         ctx->hwdec_fail_count += 1;
+-        if (ctx->hwdec_fail_count >= opts->software_fallback)
++        // Failing again so soon, it's the stream that is broken.
++        if (ctx->hwdec_worked && ctx->num_sent_packets &&
++            mp_time_sec() - ctx->restart_time > 5)
++            ctx->hwdec_restart = true;
++        else if (ctx->hwdec_fail_count >= opts->software_fallback)
+             ctx->hwdec_failed = true;
+     }
+ }
+ 
++// Keeps what another decoder has to start with.
++static void keep_packet(struct mp_filter *vd, struct demux_packet *pkt)
++{
++    vd_ffmpeg_ctx *ctx = vd->priv;
++
++    if (!ctx->use_hwdec && !ctx->hwdec_worked)
++        return;
++
++    if (ctx->num_sent_packets >= 1000)
++        forget_sent_packets(vd, ctx->num_sent_packets);
++
++    if (!ctx->num_sent_packets && !ctx->hw_probing && !(pkt && pkt->keyframe))
++        return;
++
++    pkt = pkt ? demux_copy_packet(pkt) : NULL;
++    MP_TARRAY_APPEND(ctx, ctx->sent_packets, ctx->num_sent_packets, pkt);
++}
++
++static void frame_returned(struct mp_filter *vd, double pts)
++{
++    vd_ffmpeg_ctx *ctx = vd->priv;
++
++    ctx->hw_probing = false;
++    ctx->hwdec_worked |= ctx->use_hwdec;
++    ctx->returned_pts = pts;
++    ctx->num_skip = 0;
++
++    // Without a time there's no telling which frames were returned.
++    if (pts == MP_NOPTS_VALUE)
++        forget_sent_packets(vd, ctx->num_sent_packets);
++
++    for (int n = ctx->num_sent_packets - 1; n > 0; n--) {
++        struct demux_packet *pkt = ctx->sent_packets[n];
++        if (pkt && pkt->keyframe && pkt->pts <= pts) {
++            forget_sent_packets(vd, n);
++            // With little to decode again, see if there is hardware now.
++            if (!ctx->use_hwdec && mp_time_sec() - ctx->restart_time > 10)
++                ctx->hwdec_restart = true;
++            break;
++        }
++    }
++}
++
+ static int send_packet(struct mp_filter *vd, struct demux_packet *pkt)
+ {
+     vd_ffmpeg_ctx *ctx = vd->priv;
+@@ -1128,7 +1199,7 @@ static int send_packet(struct mp_filter *vd, struct demux_packet *pkt)
+     if (ctx->num_requeue_packets && ctx->requeue_packets[0] != pkt)
+         return AVERROR(EAGAIN); // cannot consume the packet
+ 
+-    if (ctx->hwdec_failed)
++    if (ctx->hwdec_failed || ctx->hwdec_restart)
+         return AVERROR(EAGAIN);
+ 
+     if (!ctx->avctx)
+@@ -1145,12 +1216,7 @@ static int send_packet(struct mp_filter *vd, struct demux_packet *pkt)
+     if (ret == AVERROR(EAGAIN) || ret == AVERROR_EOF)
+         return ret;
+ 
+-    if (ctx->hw_probing && ctx->num_sent_packets < 32 &&
+-        ctx->opts->software_fallback <= 32)
+-    {
+-        pkt = pkt ? demux_copy_packet(pkt) : NULL;
+-        MP_TARRAY_APPEND(ctx, ctx->sent_packets, ctx->num_sent_packets, pkt);
+-    }
++    keep_packet(vd, pkt);
+ 
+     if (ret < 0)
+         handle_err(vd);
+@@ -1242,12 +1308,15 @@ static int receive_frame(struct mp_filter *vd, struct mp_frame *out_frame)
+ 
+     int ret = decode_frame(vd);
+ 
+-    if (ctx->hwdec_failed) {
++    if (ctx->hwdec_failed || ctx->hwdec_restart) {
+         // Failed hardware decoding? Try the next one, and eventually software.
+         struct demux_packet **pkts = ctx->sent_packets;
+         int num_pkts = ctx->num_sent_packets;
+         ctx->sent_packets = NULL;
+         ctx->num_sent_packets = 0;
++        for (int n = 0; n < ctx->num_requeue_packets; n++)
++            MP_TARRAY_APPEND(ctx, pkts, num_pkts, ctx->requeue_packets[n]);
++        ctx->num_requeue_packets = 0;
+ 
+         /*
+          * We repeatedly force_fallback until we get an avctx, because there are
+@@ -1259,12 +1328,21 @@ static int receive_frame(struct mp_filter *vd, struct mp_frame *out_frame)
+          * decoding (and in practice, most hwdecs are hwaccels and so the
+          * decoder will successfully init even if the hwaccel fails later.)
+          */
+-        do {
+-            force_fallback(vd);
+-        } while (!ctx->avctx);
++        if (ctx->hwdec_restart) {
++            MP_VERBOSE(vd, "Starting hardware decoding over.\n");
++            ctx->restart_time = mp_time_sec();
++            reinit(vd);
++        } else {
++            do {
++                force_fallback(vd);
++            } while (!ctx->avctx);
++        }
+ 
++        talloc_free(ctx->requeue_packets);
+         ctx->requeue_packets = pkts;
+         ctx->num_requeue_packets = num_pkts;
++        if (ctx->returned_pts != MP_NOPTS_VALUE)
++            ctx->num_skip = num_pkts;
+ 
+         return 0; // force retry
+     }
+@@ -1285,6 +1363,12 @@ static int receive_frame(struct mp_filter *vd, struct mp_frame *out_frame)
+     if (!res)
+         return AVERROR_UNKNOWN;
+ 
++    if (ctx->num_skip && res->pts <= ctx->returned_pts) {
++        ctx->num_skip -= 1;
++        talloc_free(res);
++        return 0; // force retry
++    }
++
+     if (ctx->use_hwdec && ctx->hwdec.copying && res->hwctx) {
+         struct mp_image *sw = mp_image_hw_download(res, ctx->hwdec_swpool);
+         mp_image_unrefp(&res);
+@@ -1307,12 +1391,7 @@ static int receive_frame(struct mp_filter *vd, struct mp_frame *out_frame)
+         ctx->hwdec_notified = true;
+     }
+ 
+-    if (ctx->hw_probing) {
+-        for (int n = 0; n < ctx->num_sent_packets; n++)
+-            talloc_free(ctx->sent_packets[n]);
+-        ctx->num_sent_packets = 0;
+-        ctx->hw_probing = false;
+-    }
++    frame_returned(vd, res->pts);
+ 
+     *out_frame = MAKE_FRAME(MP_FRAME_VIDEO, res);
+     return 0;
+@@ -1344,11 +1423,13 @@ static int control(struct mp_filter *vd, enum dec_ctrl cmd, void *arg)
+     }
+     case VDCTRL_FORCE_HWDEC_FALLBACK:
+         if (ctx->use_hwdec) {
++            ctx->hwdec_worked = false;
+             force_fallback(vd);
+             return ctx->avctx ? CONTROL_OK : CONTROL_ERROR;
+         }
+         return CONTROL_FALSE;
+     case VDCTRL_REINIT:
++        ctx->hwdec_worked = false;
+         reinit(vd);
+         return CONTROL_TRUE;
+     }
+@@ -1370,6 +1451,7 @@ static void reset(struct mp_filter *vd)
+ 
+     ctx->state = (struct lavc_state){0};
+     ctx->framedrop_flags = 0;
++    ctx->returned_pts = MP_NOPTS_VALUE;
+ }
+ 
+ static void destroy(struct mp_filter *vd)
+@@ -1410,6 +1492,7 @@ static struct mp_decoder *create(struct mp_filter *parent,
+     ctx->decoder = talloc_strdup(ctx, decoder);
+     ctx->hwdec_swpool = mp_image_pool_new(ctx);
+     ctx->dr_pool = mp_image_pool_new(ctx);
++    ctx->returned_pts = MP_NOPTS_VALUE;
+ 
+     ctx->public.f = vd;
+     ctx->public.control = control;

@@ -41,7 +41,7 @@ void main() {
   });
 
   test('a device without the screen that grants it answers no rather than '
-      'crashing (#1069)', () async {
+      'crashing', () async {
     _answer(
       status: denied,
       onRequest: () => throw PlatformException(

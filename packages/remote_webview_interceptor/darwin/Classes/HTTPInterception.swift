@@ -107,6 +107,7 @@ final class HTTPSchemeHandler: NSObject, WKURLSchemeHandler, URLSessionDataDeleg
         let task: WKURLSchemeTask
         weak var webView: WKWebView?
         var stopped = false
+        var isMainFrame = false
         var dataTask: URLSessionDataTask?
         var response: URLResponse?
         var responseDelivered = false
@@ -123,17 +124,26 @@ final class HTTPSchemeHandler: NSObject, WKURLSchemeHandler, URLSessionDataDeleg
     private var loads: [ObjectIdentifier: Load] = [:]
     private var loadsByDataTask: [Int: Load] = [:]
 
-    private lazy var session: URLSession = {
+    private var createdSession: URLSession?
+
+    private var session: URLSession {
+        if let createdSession { return createdSession }
         let configuration = URLSessionConfiguration.default
         // Cookies live in the WebView's own store; this session only carries them.
         configuration.httpShouldSetCookies = false
         configuration.httpCookieAcceptPolicy = .never
         configuration.httpCookieStorage = nil
-        return URLSession(configuration: configuration, delegate: self, delegateQueue: .main)
-    }()
+        let session = URLSession(configuration: configuration, delegate: WeakSessionDelegate(self), delegateQueue: .main)
+        createdSession = session
+        return session
+    }
 
     init(sessionId: String) {
         self.sessionId = sessionId
+    }
+
+    deinit {
+        createdSession?.invalidateAndCancel()
     }
 
     // MARK: WKURLSchemeHandler
@@ -142,20 +152,14 @@ final class HTTPSchemeHandler: NSObject, WKURLSchemeHandler, URLSessionDataDeleg
         let load = Load(task: urlSchemeTask, webView: webView)
         loads[ObjectIdentifier(urlSchemeTask)] = load
         let request = urlSchemeTask.request
+        load.isMainFrame = request.url.map { Self.isMainFrame(request, url: $0) } ?? false
         let body = Self.body(of: request)
 
-        guard let decider = HTTPInterception.decider, let url = request.url else {
+        guard HTTPInterception.decider != nil, let url = request.url else {
             loadFromNetwork(load, request: request, body: body)
             return
         }
-        let arguments: [String: Any] = [
-            "session": sessionId,
-            "url": url.absoluteString,
-            "method": request.httpMethod ?? "GET",
-            "headers": request.allHTTPHeaderFields ?? [:],
-            "isForMainFrame": Self.isMainFrame(request, url: url),
-        ]
-        decider.shouldInterceptRequest(arguments) { [weak self] answer in
+        askDecider(for: request, in: load, isRedirect: false) { [weak self] answer in
             guard let self, !load.stopped else { return }
             if let answer {
                 self.serve(load, answer: answer, url: url)
@@ -163,6 +167,26 @@ final class HTTPSchemeHandler: NSObject, WKURLSchemeHandler, URLSessionDataDeleg
                 self.loadFromNetwork(load, request: request, body: body)
             }
         }
+    }
+
+    private func askDecider(
+        for request: URLRequest,
+        in load: Load,
+        isRedirect: Bool,
+        completion: @escaping ([String: Any]?) -> Void
+    ) {
+        guard let decider = HTTPInterception.decider, let url = request.url else {
+            completion(nil)
+            return
+        }
+        decider.shouldInterceptRequest([
+            "session": sessionId,
+            "url": url.absoluteString,
+            "method": request.httpMethod ?? "GET",
+            "headers": request.allHTTPHeaderFields ?? [:],
+            "isForMainFrame": load.isMainFrame,
+            "isRedirect": isRedirect,
+        ], completion: completion)
     }
 
     func webView(_ webView: WKWebView, stop urlSchemeTask: WKURLSchemeTask) {
@@ -230,7 +254,11 @@ final class HTTPSchemeHandler: NSObject, WKURLSchemeHandler, URLSessionDataDeleg
         }
         store.getAllCookies { cookies in
             var prepared = request
-            let matching = cookies.filter { Self.cookie($0, matches: url) }
+            var matching = cookies.filter { Self.cookie($0, matches: url) }
+            // WebKit withholds SameSite cookies from cross-site subresources.
+            if !load.isMainFrame, Self.isCrossSite(request) {
+                matching = matching.filter { $0.sameSitePolicy == nil }
+            }
             for (name, value) in HTTPCookie.requestHeaderFields(with: matching) {
                 prepared.setValue(value, forHTTPHeaderField: name)
             }
@@ -335,12 +363,36 @@ final class HTTPSchemeHandler: NSObject, WKURLSchemeHandler, URLSessionDataDeleg
                     completionHandler(nil)
                     return
                 }
-                // Tell WebKit about the redirect when it lets us, so the page's
-                // URL (and relative links) follow it like a normal load.
-                if !Self.reportRedirect(on: load.task, response: response, newRequest: prepared, completion: completionHandler) {
-                    completionHandler(prepared)
+                self.askDecider(for: prepared, in: load, isRedirect: true) { [weak self] answer in
+                    guard let self, !load.stopped else {
+                        completionHandler(nil)
+                        return
+                    }
+                    if let answer, let url = prepared.url {
+                        completionHandler(nil)
+                        if let dataTask = load.dataTask {
+                            self.loadsByDataTask.removeValue(forKey: dataTask.taskIdentifier)
+                            dataTask.cancel()
+                        }
+                        self.serve(load, answer: answer, url: url)
+                        return
+                    }
+                    self.followRedirect(load, response: response, to: prepared, completionHandler: completionHandler)
                 }
             }
+        }
+    }
+
+    private func followRedirect(
+        _ load: Load,
+        response: HTTPURLResponse,
+        to prepared: URLRequest,
+        completionHandler: @escaping (URLRequest?) -> Void
+    ) {
+        // Tell WebKit about the redirect when it lets us, so the page's
+        // URL (and relative links) follow it like a normal load.
+        if !Self.reportRedirect(on: load.task, response: response, newRequest: prepared, completion: completionHandler) {
+            completionHandler(prepared)
         }
     }
 
@@ -364,15 +416,20 @@ final class HTTPSchemeHandler: NSObject, WKURLSchemeHandler, URLSessionDataDeleg
         if let dataTask = load.dataTask { loadsByDataTask.removeValue(forKey: dataTask.taskIdentifier) }
     }
 
-    /// URLSession already decoded the body, so its encoding and length no
-    /// longer describe what WebKit receives.
+    /// URLSession already decoded the body, so a Content-Encoding and the
+    /// length that came with it no longer describe what WebKit receives.
     private static func forWebKit(_ response: URLResponse) -> URLResponse {
         guard let http = response as? HTTPURLResponse, let url = http.url else { return response }
-        var headers: [String: String] = [:]
+        var fields: [(name: String, value: String)] = []
         for (key, value) in http.allHeaderFields {
             guard let name = key as? String, let value = value as? String else { continue }
+            fields.append((name, value))
+        }
+        let decoded = fields.contains { $0.name.lowercased() == "content-encoding" }
+        var headers: [String: String] = [:]
+        for (name, value) in fields {
             let lowered = name.lowercased()
-            if lowered == "content-encoding" || lowered == "content-length" { continue }
+            if lowered == "content-encoding" || (decoded && lowered == "content-length") { continue }
             headers[name] = value
         }
         return HTTPURLResponse(url: url, statusCode: http.statusCode, httpVersion: "HTTP/1.1", headerFields: headers) ?? response
@@ -404,6 +461,20 @@ final class HTTPSchemeHandler: NSObject, WKURLSchemeHandler, URLSessionDataDeleg
             return destination == "document"
         }
         return request.mainDocumentURL == url
+    }
+
+    /// Whether the request goes to another site than the page that made it.
+    private static func isCrossSite(_ request: URLRequest) -> Bool {
+        guard let page = request.mainDocumentURL?.host?.lowercased(),
+              let host = request.url?.host?.lowercased()
+        else { return false }
+        return site(of: page) != site(of: host)
+    }
+
+    /// The last two labels of a host; public suffixes such as co.uk are not
+    /// told apart, which only treats more hosts as same-site.
+    private static func site(of host: String) -> String {
+        host.split(separator: ".").suffix(2).joined(separator: ".")
     }
 
     private static func body(of request: URLRequest) -> Data? {
@@ -438,5 +509,46 @@ final class HTTPSchemeHandler: NSObject, WKURLSchemeHandler, URLSessionDataDeleg
         guard path.hasPrefix(cookiePath) else { return false }
         return cookiePath.hasSuffix("/") || path.count == cookiePath.count
             || path[path.index(path.startIndex, offsetBy: cookiePath.count)] == "/"
+    }
+}
+
+/// A URLSession keeps its delegate until invalidated; holding the handler
+/// weakly lets it deinit, which invalidates the session.
+private final class WeakSessionDelegate: NSObject, URLSessionDataDelegate {
+    private weak var handler: HTTPSchemeHandler?
+
+    init(_ handler: HTTPSchemeHandler) {
+        self.handler = handler
+    }
+
+    func urlSession(
+        _ session: URLSession,
+        dataTask: URLSessionDataTask,
+        didReceive response: URLResponse,
+        completionHandler: @escaping (URLSession.ResponseDisposition) -> Void
+    ) {
+        guard let handler else { return completionHandler(.cancel) }
+        handler.urlSession(session, dataTask: dataTask, didReceive: response, completionHandler: completionHandler)
+    }
+
+    func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {
+        handler?.urlSession(session, dataTask: dataTask, didReceive: data)
+    }
+
+    func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
+        handler?.urlSession(session, task: task, didCompleteWithError: error)
+    }
+
+    func urlSession(
+        _ session: URLSession,
+        task: URLSessionTask,
+        willPerformHTTPRedirection response: HTTPURLResponse,
+        newRequest request: URLRequest,
+        completionHandler: @escaping (URLRequest?) -> Void
+    ) {
+        guard let handler else { return completionHandler(nil) }
+        handler.urlSession(
+            session, task: task, willPerformHTTPRedirection: response, newRequest: request,
+            completionHandler: completionHandler)
     }
 }

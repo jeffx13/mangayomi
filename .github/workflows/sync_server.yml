@@ -12,6 +12,12 @@ on:
       - "rust/sync_host/**"
       - ".github/workflows/sync_server.yml"
   push:
+    branches: [main]
+    paths:
+      - "server/**"
+      - "packages/mangayomi_sync/**"
+      - "rust/sync_host/**"
+      - ".github/workflows/sync_server.yml"
     tags:
       - sync-server-v*
   workflow_dispatch:
@@ -114,28 +120,38 @@ jobs:
           merge-multiple: true
           path: release-assets
 
+      - name: Read the version
+        run: echo "VERSION=${GITHUB_REF_NAME#sync-server-v}" >> "$GITHUB_ENV"
+
       - name: Publish
         uses: ncipollo/release-action@v1.21.0
         with:
           artifacts: "release-assets/*"
-          name: Sync server ${{ github.ref_name }}
-          generateReleaseNotes: true
-          # Not the app's latest release: that stays the app.
+          name: Sync server ${{ env.VERSION }}
+          # GitHub's own notes would compare with whatever was tagged before.
+          body: >-
+            Keeps Tabiyomi in sync between your devices, on a computer of your
+            own. Download the archive for your system. How to run it:
+            https://github.com/${{ github.repository }}/blob/${{ github.ref_name }}/server/README.md
+          # Never the latest release, which the app's update check reads.
           makeLatest: false
+          prerelease: true
           allowUpdates: true
 
-      # The app links to this one, at a link that never changes: it is made
-      # again from each new version. Its tag does not match sync-server-v*,
-      # so it does not start this workflow.
+      # The server's README links to this release, at a link that never
+      # changes, and each version replaces its archives. Actions' token is
+      # refused (403) creating a tag, so the release and its tag sync-server
+      # were made once by hand; the tag does not match sync-server-v*.
       - name: Publish as the latest server
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          VERSION: ${{ github.ref_name }}
         run: |
-          gh release delete sync-server --cleanup-tag --yes || true
-          gh release create sync-server release-assets/* \
-            --target "$GITHUB_SHA" \
-            --title "Sync server (latest)" \
-            --latest=false \
-            --notes "The latest sync server, now $VERSION. Download the archive for your system. How to run it: https://github.com/$GH_REPO/blob/main/server/README.md"
+          old=$(gh release view sync-server --json assets --jq '.assets[].name')
+          gh release upload sync-server release-assets/* --clobber
+          for name in $old; do
+            [ -e "release-assets/$name" ] || gh release delete-asset sync-server "$name" --yes
+          done
+          gh release edit sync-server --prerelease --notes "The latest sync server, now $VERSION. Download the archive for your system. How to run it: https://github.com/$GH_REPO/blob/$GITHUB_REF_NAME/server/README.md"
+          gh api --silent -X PATCH "repos/$GH_REPO/git/refs/tags/sync-server" -f sha="$GITHUB_SHA" -F force=true ||
+            echo "::warning::Refused to move the tag; by hand: git push --force origin $GITHUB_SHA:refs/tags/sync-server"

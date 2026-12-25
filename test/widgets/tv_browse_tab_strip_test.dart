@@ -3,12 +3,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/modules/browse/widgets/tv_browse_tab_strip.dart';
 
+import '../support/test_app.dart';
+
 void main() {
   testWidgets('six long TV tabs stay reachable at 960x540', (tester) async {
-    tester.view.physicalSize = const Size(960, 540);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+    useScreen(tester, const Size(960, 540));
 
     int? selectedIndex;
     const labels = [

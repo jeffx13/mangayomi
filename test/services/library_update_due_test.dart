@@ -5,83 +5,35 @@ void main() {
   const hour = Duration.millisecondsPerHour;
   const now = 1000 * hour;
 
-  group('isLibraryUpdateDue', () {
-    test('an interval of 0 never runs, however long it has been', () {
-      expect(
-        isLibraryUpdateDue(intervalHours: 0, lastRun: 0, now: now),
-        isFalse,
-      );
-      expect(
-        isLibraryUpdateDue(intervalHours: 0, lastRun: null, now: now),
-        isFalse,
-      );
-    });
-
-    test('a library that has never refreshed is due right away', () {
-      expect(
-        isLibraryUpdateDue(intervalHours: 24, lastRun: null, now: now),
-        isTrue,
-      );
-    });
-
-    test('waits out the interval, then runs', () {
+  test('a refresh is due once its interval has passed', () {
+    final cases = [
+      ('never, however long ago', 0, 0, false, false),
+      ('never, with none run yet', 0, null, false, false),
+      ('none run yet', 24, null, false, true),
+      ('one cut short', 24, now - hour, true, true),
+      ('a clock that moved backwards', 24, now + 5 * hour, false, false),
+      for (final hours in libraryUpdateIntervals.where((h) => h > 0)) ...[
+        (
+          'an hour before $hours',
+          hours,
+          now - (hours - 1) * hour,
+          false,
+          false,
+        ),
+        ('after $hours hours', hours, now - hours * hour, false, true),
+      ],
+    ];
+    for (final (what, interval, lastRun, unfinished, due) in cases) {
       expect(
         isLibraryUpdateDue(
-          intervalHours: 24,
-          lastRun: now - 23 * hour,
+          intervalHours: interval,
+          lastRun: lastRun,
           now: now,
+          unfinished: unfinished,
         ),
-        isFalse,
+        due,
+        reason: what,
       );
-      expect(
-        isLibraryUpdateDue(
-          intervalHours: 24,
-          lastRun: now - 24 * hour,
-          now: now,
-        ),
-        isTrue,
-      );
-    });
-
-    test('a refresh that just started is not due again', () {
-      expect(
-        isLibraryUpdateDue(intervalHours: 12, lastRun: now, now: now),
-        isFalse,
-      );
-    });
-
-    test('every offered interval is honoured', () {
-      for (final hours in libraryUpdateIntervals.where((h) => h > 0)) {
-        expect(
-          isLibraryUpdateDue(
-            intervalHours: hours,
-            lastRun: now - (hours - 1) * hour,
-            now: now,
-          ),
-          isFalse,
-          reason: 'an interval of $hours hours ran an hour early',
-        );
-        expect(
-          isLibraryUpdateDue(
-            intervalHours: hours,
-            lastRun: now - hours * hour,
-            now: now,
-          ),
-          isTrue,
-          reason: 'an interval of $hours hours did not come due',
-        );
-      }
-    });
-
-    test('a clock that moved backwards does not run early', () {
-      expect(
-        isLibraryUpdateDue(
-          intervalHours: 24,
-          lastRun: now + 5 * hour,
-          now: now,
-        ),
-        isFalse,
-      );
-    });
+    }
   });
 }

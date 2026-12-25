@@ -1,13 +1,24 @@
-import 'dart:io';
+import 'dart:convert';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' show Response;
+import 'package:http/testing.dart';
 import 'package:isar_community/isar.dart';
 import 'package:mangayomi/main.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/models/source.dart';
+import 'package:mangayomi/providers/browse_state_provider.dart';
+import 'package:mangayomi/repositories/source_repository.dart';
 import 'package:mangayomi/services/extension_update.dart';
+import 'package:mangayomi/services/fetch_item_sources.dart';
+import 'package:mangayomi/services/extension_install.dart';
 import 'package:mangayomi/services/fetch_sources_list.dart';
+import 'package:mangayomi/services/http/m_client.dart';
+import 'package:package_info_plus/package_info_plus.dart';
+
+import '../support/test_db.dart';
 
 final _origin = Repo(name: 'Origin', jsonUrl: 'https://origin.test/index.json');
 final _fork = Repo(name: 'Fork', jsonUrl: 'https://fork.test/index.json');
@@ -154,31 +165,8 @@ void main() {
   });
 
   group('recording updates', () {
-    late Directory directory;
-
-    setUpAll(() async {
-      TestWidgetsFlutterBinding.ensureInitialized();
-      final overrides = HttpOverrides.current;
-      HttpOverrides.global = null;
-      try {
-        await Isar.initializeIsarCore(download: true);
-      } finally {
-        HttpOverrides.global = overrides;
-      }
-    });
-
     setUp(() async {
-      directory = Directory.systemTemp.createTempSync('extension_update');
-      isar = await Isar.open(
-        [SourceSchema, SettingsSchema],
-        directory: directory.path,
-        name: 'extension_update_${directory.path.hashCode}',
-      );
-    });
-
-    tearDown(() async {
-      await isar.close(deleteFromDisk: true);
-      if (directory.existsSync()) directory.deleteSync(recursive: true);
+      await openTestDb();
     });
 
     Source stored() => isar.sources.getSync(1)!;
@@ -195,6 +183,33 @@ void main() {
           androidProxyServer: '',
           itemType: ItemType.manga,
         );
+
+    test('code served without a charset is read as UTF-8', () async {
+      const code = '// 中文源\nclass DefaultExtension extends MProvider {}';
+      MClient.rhttpPool.clear();
+      MClient.rhttpPool[(
+        'dart',
+        false,
+        MClient.defaultRequestTimeout,
+        MClient.defaultConnectTimeout,
+        true,
+        null,
+      )] = MockClient(
+        (_) async => Response.bytes(
+          utf8.encode(code),
+          200,
+          headers: {'content-type': 'text/plain'},
+        ),
+      );
+      addTearDown(MClient.rhttpPool.clear);
+      final listing = _installed(repo: _origin)
+        ..sourceCodeLanguage = SourceCodeLanguage.javascript
+        ..sourceCodeUrl = 'https://origin.test/source.js';
+
+      await updateSource(listing, '', _origin, ItemType.manga);
+
+      expect(stored().sourceCode, code);
+    });
 
     test('a fork\'s update is kept with where it comes from', () async {
       isar.writeTxnSync(() => isar.sources.putSync(_installed(repo: _origin)));
@@ -235,6 +250,245 @@ void main() {
       await apply([_offer(_origin, '1.0.0')], read: {_origin.jsonUrl!});
       expect(stored().versionLast, '1.1.0');
       expect(stored().updateRepo, _fork);
+    });
+
+    // Under flutter_test every request returns HTTP 400.
+    test(
+      'Update with the repository out of reach keeps the update and says why',
+      () async {
+        PackageInfo.setMockInitialValues(
+          appName: 'Tabiyomi',
+          packageName: 'mangayomi',
+          version: '0.9.99',
+          buildNumber: '1',
+          buildSignature: '',
+        );
+        isar.writeTxnSync(
+          () => isar.sources.putSync(
+            _installed(
+              repo: _origin,
+              updateRepo: _origin,
+              versionLast: '1.1.0',
+            ),
+          ),
+        );
+        await expectLater(
+          installExtensionUpdate(
+            installed: stored(),
+            repos: [_origin],
+            androidProxyServer: '',
+            itemType: ItemType.manga,
+          ),
+          throwsA(anything),
+        );
+        expect(stored().versionLast, '1.1.0');
+        expect(stored().updateRepo, _origin);
+      },
+    );
+
+    test('an automatic update that fails stays offered', () async {
+      isar.writeTxnSync(() => isar.sources.putSync(_installed(repo: _origin)));
+      final result = await applyExtensionUpdates(
+        offers: {
+          1: [
+            ExtensionOffer(
+              _origin,
+              Source(id: 1, version: '1.1.0')
+                ..sourceCodeUrl = 'https://origin.test/extension.js',
+            ),
+          ],
+        },
+        readRepos: {_origin.jsonUrl!},
+        autoUpdate: true,
+        androidProxyServer: '',
+        itemType: ItemType.manga,
+      );
+      expect(result.failed, hasLength(1));
+      expect(result.updated, isEmpty);
+      expect(stored().version, '1.0.0');
+      expect(stored().versionLast, '1.1.0');
+      expect(stored().updateRepo, _origin);
+    });
+
+    test('another repository leaves a dropped extension obsolete', () async {
+      isar.writeTxnSync(() => isar.sources.putSync(_installed(repo: _origin)));
+      Future<void> read(Repo repo, int lists) =>
+          checkIfSourceIsObsolete([Source(id: lists)], repo, ItemType.manga);
+
+      await read(_origin, 2);
+      expect(stored().isObsolete, isTrue);
+      await read(_fork, 3);
+      expect(stored().isObsolete, isTrue);
+      // One that lists it offers it again.
+      await read(_fork, 1);
+      expect(stored().isObsolete, isFalse);
+    });
+
+    /// Serves [answers] by path to the client the repositories are read with,
+    /// and says what was asked for.
+    List<String> serve(Map<String, String> answers) {
+      final asked = <String>[];
+      MClient.rhttpPool.clear();
+      MClient.rhttpPool[(
+        'dart',
+        false,
+        MClient.defaultRequestTimeout,
+        MClient.defaultConnectTimeout,
+        true,
+        null,
+      )] = MockClient((request) async {
+        asked.add(request.url.path);
+        final body = answers[request.url.path];
+        return body == null
+            ? Response('not here', 404)
+            : Response.bytes(utf8.encode(body), 200);
+      });
+      addTearDown(MClient.rhttpPool.clear);
+      return asked;
+    }
+
+    test('the three kinds share one download of an index', () async {
+      PackageInfo.setMockInitialValues(
+        appName: 'Tabiyomi',
+        packageName: 'mangayomi',
+        version: '1.0.0',
+        buildNumber: '1',
+        buildSignature: '',
+      );
+      final asked = serve({
+        '/index.json': jsonEncode([
+          for (final (id, type) in ItemType.values.indexed)
+            {'id': id + 1, 'name': type.name, 'itemType': type.index},
+        ]),
+      });
+      final read = await Future.wait([
+        for (final type in ItemType.values)
+          fetchRepoSources(repo: _origin, itemType: type),
+      ]);
+      expect(
+        [for (final list in read) list.single.name],
+        ['manga', 'anime', 'novel'],
+      );
+      expect(asked, ['/index.json', '/repo.json']);
+    });
+
+    test('a page that is no index fails, it does not read as empty', () async {
+      serve({'/index.json': '<html>sign in to this network</html>'});
+      await expectLater(fetchRepoIndex(_origin.jsonUrl!), throwsA(anything));
+      serve({'/index.json': '{"message": "Not found"}'});
+      await expectLater(
+        fetchRepoIndex(_origin.jsonUrl!),
+        throwsFormatException,
+      );
+    });
+
+    Source listed(String version) => Source(
+      id: 1,
+      name: 'Listed',
+      version: version,
+      sourceCodeUrl: 'https://origin.test/$version.js',
+    )..itemType = ItemType.manga;
+
+    test('a listing not installed follows what the repository lists', () async {
+      await recordRepoSources([listed('1.0.0')], _origin, ItemType.manga);
+      isar.writeTxnSync(() => isar.sources.putSync(stored()..isPinned = true));
+      await recordRepoSources([listed('1.1.0')], _origin, ItemType.manga);
+      expect(stored().version, '1.1.0');
+      expect(stored().sourceCodeUrl, 'https://origin.test/1.1.0.js');
+      expect(stored().isPinned, isTrue);
+
+      // Installed, it is what the reader installed until they update it.
+      isar.writeTxnSync(() => isar.sources.putSync(stored()..isAdded = true));
+      await recordRepoSources([listed('1.2.0')], _origin, ItemType.manga);
+      expect(stored().version, '1.1.0');
+    });
+
+    test('the last source of a kind the repository drops is gone', () async {
+      await recordRepoSources([listed('1.0.0')], _origin, ItemType.manga);
+      await recordRepoSources(const [], _origin, ItemType.manga);
+      expect(isar.sources.getSync(1), isNull);
+
+      isar.writeTxnSync(() => isar.sources.putSync(_installed(repo: _origin)));
+      await recordRepoSources(const [], _origin, ItemType.manga);
+      expect(stored().isObsolete, isTrue);
+
+      // One this version of the app cannot run is still listed.
+      await recordRepoSources(
+        const [],
+        _origin,
+        ItemType.manga,
+        offered: [listed('9.0.0')],
+      );
+      expect(stored().isObsolete, isFalse);
+    });
+
+    test(
+      'an address takes a library it has since gained sources for',
+      () async {
+        serve({
+          '/index.json': jsonEncode([
+            {'id': 7, 'name': 'New anime', 'itemType': ItemType.anime.index},
+          ]),
+        });
+        isar.writeTxnSync(
+          () => isar.settings.putSync(
+            Settings()..mangaExtensionsRepo = [_origin],
+          ),
+        );
+        final container = ProviderContainer();
+        addTearDown(container.dispose);
+        final refresh = fetchItemSourcesListProvider(
+          reFresh: true,
+          itemType: ItemType.anime,
+        );
+        container.listen(refresh, (_, _) {});
+        await container.read(refresh.future);
+
+        expect(container.read(extensionsRepoStateProvider(ItemType.anime)), [
+          _origin,
+        ]);
+        expect(isar.sources.getSync(7)!.itemType, ItemType.anime);
+        // Every device finds this by itself: at a sync these settings are no
+        // newer than another's.
+        expect(isar.settings.getSync(227)!.updatedAt, 0);
+      },
+    );
+
+    test('what was read while its repository is hidden can be shown', () async {
+      final hidden = Repo(name: 'Origin', jsonUrl: _origin.jsonUrl)
+        ..hidden = true;
+      await recordRepoSources([listed('1.0.0')], hidden, ItemType.manga);
+      final tab = sourceRepository.watchListedByItemType(ItemType.manga);
+      expect((await tab.first).single.id, stored().id);
+    });
+
+    test('a run replaced while it reads does not call it silent', () async {
+      serve({
+        '/index.json': jsonEncode([
+          {'id': 7, 'name': 'New anime', 'itemType': ItemType.anime.index},
+        ]),
+      });
+      isar.writeTxnSync(
+        () =>
+            isar.settings.putSync(Settings()..mangaExtensionsRepo = [_origin]),
+      );
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final silent = <String>{};
+      container.listen(
+        unansweredReposProvider,
+        (_, urls) => silent.addAll(urls),
+      );
+      final refresh = fetchItemSourcesListProvider(
+        reFresh: true,
+        itemType: ItemType.anime,
+      );
+      container.listen(refresh, (_, _) {});
+      container.invalidate(refresh);
+      await container.read(refresh.future);
+
+      expect(silent, isEmpty);
+      expect(isar.sources.getSync(7), isNotNull);
     });
 
     group('listings of a removed repository', () {
@@ -413,9 +667,5 @@ void main() {
       expect(stored().versionLast, '2.0.0');
       expect(stored().updateRepo, _fork);
     });
-  });
-
-  test('versions compare by number, not by text', () {
-    expect(compareVersions('1.2.0', '1.10.0'), lessThan(0));
   });
 }

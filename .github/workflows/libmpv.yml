@@ -1,0 +1,38 @@
+name: Video engine
+
+# mpv for iOS, with our patches (tool/libmpv). Run by hand, this builds it,
+# tries it in the simulator and uploads it; the app takes it from the media-kit
+# fork (media_kit_libs_ios_video).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and try
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Install the tools
+        run: brew install meson ninja pkgconf ffmpeg
+
+      - name: Build
+        run: tool/libmpv/build.sh "$RUNNER_TEMP/libmpv"
+
+      - name: Try it in the simulator
+        run: tool/libmpv/check.sh "$RUNNER_TEMP/libmpv"
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4.6.2
+        with:
+          name: libmpv-ios
+          path: ${{ runner.temp }}/libmpv/libmpv-ios.tar.gz
+          if-no-files-found: error

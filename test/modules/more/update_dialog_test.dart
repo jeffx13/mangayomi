@@ -1,17 +1,36 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
-import 'package:mangayomi/l10n/l10n_delegates.dart';
+import 'package:mangayomi/modules/more/about/apk_download.dart';
 import 'package:mangayomi/modules/more/about/providers/check_for_update.dart';
-import 'package:mangayomi/modules/more/about/providers/download_file_screen.dart';
+import 'package:mangayomi/modules/more/about/update_dialog.dart';
 import 'package:mangayomi/modules/more/about/providers/release_notes.dart';
+// ignore: depend_on_referenced_packages
+import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:shiori/shiori.dart';
 
+import '../../support/test_app.dart';
+import '../../support/test_paths.dart';
+
 const _apk = UpdateAsset(
-  'https://example.org/Mangayomi-v0.7.0-android-arm64-v8a.apk',
+  'https://example.org/Tabiyomi-v0.7.0-android-arm64-v8a.apk',
   size: 55066029,
 );
+
+class _Paths extends PathProviderPlatform {
+  _Paths(this.folder);
+  final String folder;
+
+  @override
+  Future<String?> getExternalStoragePath() async => folder;
+}
 
 void main() {
   Future<void> pump(
@@ -24,11 +43,8 @@ void main() {
   }) async {
     await tester.pumpWidget(
       ProviderScope(
-        child: MaterialApp(
-          locale: locale,
-          localizationsDelegates: appLocalizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(
+        child: testApp(
+          Scaffold(
             body: DownloadFileScreen(
               currentVersion: '0.6.0',
               androidAbis: androidAbis,
@@ -41,6 +57,7 @@ void main() {
               ),
             ),
           ),
+          locale: locale,
         ),
       ),
     );
@@ -69,28 +86,22 @@ void main() {
     expect(find.text(l10n(tester).update_pre_release), findsOneWidget);
   });
 
-  testWidgets('a final version is not marked as a pre-release', (tester) async {
+  testWidgets('a final version without notes, left to the browser', (
+    tester,
+  ) async {
     await pump(tester, '');
     expect(find.text(l10n(tester).update_pre_release), findsNothing);
-  });
-
-  testWidgets('says so when a release has no notes', (tester) async {
-    await pump(tester, '');
     expect(find.text(l10n(tester).update_no_notes), findsOneWidget);
-  });
-
-  testWidgets('says the browser opens when it cannot install', (tester) async {
-    await pump(tester, '');
     expect(find.text(l10n(tester).update_hint_browser), findsOneWidget);
     expect(find.text(l10n(tester).open_in_browser), findsOneWidget);
-    expect(find.text(l10n(tester).update_later), findsOneWidget);
+    expect(find.text(l10n(tester).later), findsOneWidget);
   });
 
   testWidgets('says what an install costs and how it goes', (tester) async {
     await pump(tester, '', androidAbis: ['arm64-v8a'], assets: [_apk]);
     expect(find.text(l10n(tester).update_hint_install), findsOneWidget);
     expect(find.text(l10n(tester).download), findsOneWidget);
-    expect(find.textContaining('· 53 MB'), findsOneWidget);
+    expect(find.textContaining('· 55.1 MB'), findsOneWidget);
   });
 
   for (final locale in AppLocalizations.supportedLocales) {
@@ -106,35 +117,124 @@ void main() {
     ('a phone on its side', const Size(640, 360)),
   ]) {
     testWidgets('fits $name', (tester) async {
-      tester.view.physicalSize = size;
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
+      useScreen(tester, size);
       await pump(tester, List.filled(40, '- A change').join('\n'));
       expect(tester.takeException(), isNull);
     });
   }
 
   group('picks the APK', () {
-    const tvApk = UpdateAsset('https://x/M-android-tv-arm64-v8a.apk');
     const armApk = UpdateAsset('https://x/M-android-armeabi-v7a.apk');
     const ipa = UpdateAsset('https://x/M-ios.ipa');
 
     test('for the first ABI the device supports', () {
-      final apk = pickApk(
-        [ipa, tvApk, armApk, _apk],
-        ['arm64-v8a', 'armeabi-v7a'],
-        tv: false,
-      );
+      final apk = pickApk([ipa, armApk, _apk], ['arm64-v8a', 'armeabi-v7a']);
       expect(apk, _apk);
     });
 
-    test('for a TV', () {
-      expect(pickApk([_apk, tvApk], ['arm64-v8a'], tv: true), tvApk);
+    test('there is none in a release without any', () {
+      expect(pickApk([ipa], ['arm64-v8a']), isNull);
+    });
+  });
+
+  group('the download', () {
+    late Directory folder;
+    setUp(() async => folder = await Directory.systemTemp.createTemp('apk'));
+    tearDown(() => folder.delete(recursive: true));
+
+    test(
+      'tells its size, then its percents, and saves no error page',
+      () async {
+        final file = File('${folder.path}/app.apk');
+        Future<void> save(int status, List<(int, int)> told) =>
+            http.runWithClient(
+              () => ApkDownload().save(
+                _apk.url,
+                file,
+                onProgress: (received, total) => told.add((received, total)),
+              ),
+              () => MockClient((_) async => http.Response('apk', status)),
+            );
+
+        final told = <(int, int)>[];
+        await expectLater(save(404, told), throwsA(isA<HttpException>()));
+        expect(told, isEmpty);
+        expect(folder.listSync(), isEmpty);
+
+        await save(200, told);
+        expect(told, [(0, 3), (3, 3)]);
+        expect(file.readAsStringSync(), 'apk');
+      },
+    );
+  });
+
+  testWidgets('Cancel before the download has begun downloads nothing', (
+    tester,
+  ) async {
+    final paths = PathProviderPlatform.instance;
+    PathProviderPlatform.instance = _Paths(testFolder().path);
+    const permissions = MethodChannel(
+      'flutter.baseflow.com/permissions/methods',
+    );
+    final messenger = tester.binding.defaultBinaryMessenger;
+    final granted = Completer<int>();
+    messenger.setMockMethodCallHandler(permissions, (_) => granted.future);
+    addTearDown(() {
+      messenger.setMockMethodCallHandler(permissions, null);
+      PathProviderPlatform.instance = paths;
     });
 
-    test('there is none in a release without any', () {
-      expect(pickApk([ipa], ['arm64-v8a'], tv: false), isNull);
-    });
+    final asked = <String>[];
+    await http.runWithClient(
+      () async {
+        await tester.pumpWidget(
+          ProviderScope(
+            child: testApp(
+              Builder(
+                builder: (context) => TextButton(
+                  onPressed: () => showDialog<void>(
+                    context: context,
+                    builder: (_) => const DownloadFileScreen(
+                      currentVersion: '0.6.0',
+                      androidAbis: ['arm64-v8a'],
+                      updateAvailable: UpdateInfo(
+                        version: '0.7.0',
+                        notes: '',
+                        pageUrl: 'https://example.org',
+                        assets: [_apk],
+                      ),
+                    ),
+                  ),
+                  child: const Text('open'),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.tap(find.text('open'));
+        await tester.pumpAndSettle();
+        final texts = l10n(tester);
+        await tester.tap(find.text(texts.download));
+        await tester.pump();
+        await tester.tap(find.text(texts.cancel));
+        await tester.pumpAndSettle();
+        expect(find.byType(DownloadFileScreen), findsNothing);
+
+        granted.complete(1);
+        // Nothing shows when it is over, so the disk gets rounds by number.
+        for (var i = 0; i < 20; i++) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 5)),
+          );
+          await tester.pump();
+        }
+      },
+      () => MockClient((request) async {
+        asked.add(request.method);
+        return http.Response('apk', 200);
+      }),
+    );
+    expect(asked, isEmpty);
   });
 
   group('release notes', () {

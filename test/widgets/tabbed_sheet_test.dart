@@ -1,52 +1,132 @@
-import 'package:flex_color_scheme/flex_color_scheme.dart';
 import 'package:flutter/foundation.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mangayomi/modules/widgets/custom_draggable_tabbar.dart';
+import 'package:isar_community/isar.dart';
+import 'package:mangayomi/modules/widgets/tabbed_sheet.dart';
+import 'package:mangayomi/repositories/settings_repository.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 
+import '../support/pump_until.dart';
+import '../support/test_app.dart';
+import '../support/test_db.dart';
+
 void main() {
+  late Isar db;
+  setUp(() async => db = await openTestDb());
+
+  /// Opens the sheet with a short tab A and a tab B of [lines] lines.
   Future<void> open(
     WidgetTester tester, {
+    int lines = 40,
     ValueChanged<double>? onSlide,
     ValueListenable<bool>? seeThrough,
+    Size size = const Size(400, 900),
   }) async {
+    useScreen(tester, size);
     await tester.pumpWidget(
-      MaterialApp(
-        theme: buildShioriTheme(
-          brightness: Brightness.dark,
-          colors: FlexColor.schemesList[2].dark,
-          tintSurfaces: false,
-          blendLevel: 10,
-          density: ShioriDensity.phone,
+      testApp(
+        theme: testTheme(brightness: Brightness.dark),
+        Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () => showTabbedSheet(
+                context,
+                of: SheetOf.library,
+                besideWhenWide: true,
+                seeThroughTab: 1,
+                seeThrough: seeThrough,
+                tabs: const [
+                  Tab(text: 'A'),
+                  Tab(text: 'B'),
+                ],
+                children: [
+                  Column(
+                    children: [
+                      const Text('alpha'),
+                      Slider(value: 0.5, onChanged: onSlide ?? (_) {}),
+                    ],
+                  ),
+                  Column(
+                    children: [
+                      const Text('beta'),
+                      for (var i = 0; i < lines; i++) Text('line $i'),
+                    ],
+                  ),
+                ],
+              ),
+              child: const Text('open'),
+            ),
+          ),
         ),
-        home: _Host(onSlide: onSlide ?? (_) {}, seeThrough: seeThrough),
       ),
     );
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
   }
 
-  testWidgets('opens on the first tab and switches on a tap', (tester) async {
-    await open(tester);
+  double top(WidgetTester tester) => tester.getTopLeft(find.text('A')).dy;
 
+  testWidgets('keeps its height from tab to tab, by a tap and by a swipe', (
+    tester,
+  ) async {
+    await open(tester, lines: 12);
     expect(find.text('alpha'), findsOneWidget);
-    expect(find.text('beta'), findsNothing);
+    final height = top(tester);
 
     await tester.tap(find.text('B'));
     await tester.pumpAndSettle();
-
     expect(find.text('beta'), findsOneWidget);
-    expect(find.text('alpha'), findsNothing);
+    expect(find.text('line 11').hitTestable(), findsOneWidget);
+    expect(top(tester), height);
+
+    await tester.fling(find.text('beta'), const Offset(300, 0), 1000);
+    await tester.pumpAndSettle();
+    expect(find.text('alpha'), findsOneWidget);
+    expect(top(tester), height);
+    await unmountAndClose(tester, db);
   });
 
-  testWidgets('a swipe on the content moves to the next tab', (tester) async {
+  testWidgets('two thirds of the screen at most, until it is drawn up', (
+    tester,
+  ) async {
     await open(tester);
+    final height = top(tester);
+    expect(height, greaterThan(300));
 
-    await tester.fling(find.text('alpha'), const Offset(-300, 0), 1000);
+    // By its head and by what it shows.
+    await tester.drag(find.text('A'), const Offset(0, -200));
     await tester.pumpAndSettle();
+    final up = top(tester);
+    expect(up, lessThan(height - 150));
+    await tester.drag(find.text('A'), const Offset(0, 180));
+    await tester.pumpAndSettle();
+    expect(top(tester), moreOrLessEquals(height, epsilon: 1));
+    await tester.drag(find.text('alpha'), const Offset(0, -200));
+    await tester.pumpAndSettle();
+    expect(top(tester), moreOrLessEquals(up, epsilon: 1));
 
+    await tester.fling(find.text('A'), const Offset(0, 500), 3000);
+    await tester.pumpAndSettle();
+    expect(find.byType(TabBarView), findsNothing);
+    expect(tester.takeException(), isNull);
+    await unmountAndClose(tester, db);
+  });
+
+  testWidgets('opens at the tab it was closed on', (tester) async {
+    await open(tester);
+    await tester.tap(find.text('B'));
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(200, 20));
+    await tester.pumpAndSettle();
+    expect(find.byType(TabBarView), findsNothing);
+    await pumpUntil(
+      tester,
+      () => settingsRepository.current.sheetTabs?.first == 1,
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
     expect(find.text('beta'), findsOneWidget);
+    await unmountAndClose(tester, db);
   });
 
   testWidgets('dragging a slider in a tab moves the slider, not the tab', (
@@ -54,65 +134,30 @@ void main() {
   ) async {
     double? slid;
     await open(tester, onSlide: (v) => slid = v);
-
-    await tester.drag(find.byType(Slider), const Offset(-200, 0));
+    await tester.drag(find.byType(Slider), const Offset(-150, 0));
     await tester.pumpAndSettle();
-
     expect(slid, isNotNull);
     expect(find.text('alpha'), findsOneWidget);
+    await unmountAndClose(tester, db);
   });
 
-  testWidgets('a tall tab scrolls inside the sheet', (tester) async {
-    await open(tester);
+  testWidgets('beside the page on a screen wider than tall', (tester) async {
+    await open(tester, size: const Size(844, 390));
+    final tabs = tester.getRect(find.byType(TabBarView));
+    expect(tabs.left, greaterThan(844 / 2));
+    expect(tabs.bottom, 390);
+
     await tester.tap(find.text('B'));
     await tester.pumpAndSettle();
-
-    expect(
-      find.descendant(
-        of: find.byType(TabBarView),
-        matching: find.byType(SingleChildScrollView),
-      ),
-      findsOneWidget,
-    );
+    expect(find.text('beta'), findsOneWidget);
+    await tester.drag(find.text('beta'), const Offset(0, -300));
+    await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-  });
 
-  testWidgets('the sheet is as tall as the tab on show', (tester) async {
-    await open(tester);
-    final short = tester.getSize(find.byType(TabBarView)).height;
-
-    await tester.tap(find.text('B'));
+    await tester.tap(find.byIcon(Symbols.close_rounded));
     await tester.pumpAndSettle();
-    final tall = tester.getSize(find.byType(TabBarView)).height;
-
-    expect(tall, greaterThan(short));
-  });
-
-  testWidgets('mid-swipe, the height is between the two tabs\'', (
-    tester,
-  ) async {
-    await open(tester);
-    final short = tester.getSize(find.byType(TabBarView)).height;
-    await tester.tap(find.text('B'));
-    await tester.pumpAndSettle();
-    final tall = tester.getSize(find.byType(TabBarView)).height;
-    await tester.tap(find.text('A'));
-    await tester.pumpAndSettle();
-
-    final width = tester.getSize(find.byType(TabBarView)).width;
-    // From the text, not the middle, where tab A's slider would take it.
-    final gesture = await tester.startGesture(
-      tester.getCenter(find.text('alpha')),
-    );
-    await gesture.moveBy(Offset(-width / 4, 0));
-    await gesture.moveBy(Offset(-width / 4, 0));
-    await tester.pump();
-    final between = tester.getSize(find.byType(TabBarView)).height;
-    await gesture.up();
-    await tester.pumpAndSettle();
-
-    expect(between, greaterThan(short));
-    expect(between, lessThan(tall));
+    expect(find.byType(TabBarView), findsNothing);
+    await unmountAndClose(tester, db);
   });
 
   testWidgets('turns see-through on its tab while asked to', (tester) async {
@@ -134,48 +179,6 @@ void main() {
     clear.value = false;
     await tester.pumpAndSettle();
     expect(alpha(), 1);
+    await unmountAndClose(tester, db);
   });
-}
-
-class _Host extends StatefulWidget {
-  const _Host({required this.onSlide, this.seeThrough});
-
-  final ValueChanged<double> onSlide;
-  final ValueListenable<bool>? seeThrough;
-
-  @override
-  State<_Host> createState() => _HostState();
-}
-
-class _HostState extends State<_Host> with TickerProviderStateMixin {
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    body: TextButton(
-      onPressed: () => customDraggableTabBar(
-        context: context,
-        vsync: this,
-        seeThroughTab: 1,
-        seeThrough: widget.seeThrough,
-        tabs: const [
-          Tab(text: 'A'),
-          Tab(text: 'B'),
-        ],
-        children: [
-          Column(
-            children: [
-              const Text('alpha'),
-              Slider(value: 0.5, onChanged: widget.onSlide),
-            ],
-          ),
-          Column(
-            children: [
-              const Text('beta'),
-              for (var i = 0; i < 40; i++) Text('line $i'),
-            ],
-          ),
-        ],
-      ),
-      child: const Text('open'),
-    ),
-  );
 }

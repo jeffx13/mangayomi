@@ -1,0 +1,139 @@
+name: Go libraries
+
+# The torrent library (go/) is committed as five prebuilt libraries. Run by
+# hand, this builds all of them with go/build_go.sh and uploads one artifact
+# laid out at the repository paths: unpack it over a checkout of the same
+# commit and commit the result as `chore(go): rebuild libraries from <sha>`.
+# A push or pull request that changes go/ only vets and tests it.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "go/**"
+      - ".github/workflows/go-libs.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "go/**"
+      - ".github/workflows/go-libs.yml"
+
+concurrency:
+  group: go-libs-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Vet and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Setup Go
+        uses: actions/setup-go@v7.1.0
+        with:
+          go-version-file: go/go.mod
+          cache-dependency-path: go/go.sum
+
+      - name: Vet and test the server package
+        working-directory: go
+        run: |
+          go vet .
+          go test .
+
+  build:
+    name: Build (${{ matrix.name }})
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Linux and the Windows DLL (cross-compiled with mingw).
+          - name: linux-windows
+            os: ubuntu-latest
+            targets: linux windows
+            files: >-
+              linux/bundle/lib/libmtorrentserver.so
+              windows/libmtorrentserver.dll
+          - name: android
+            os: ubuntu-latest
+            targets: android
+            files: android/app/libs/libmtorrentserver.aar
+          # gomobile needs Xcode for iOS; the macOS dylib is universal.
+          - name: ios-macos
+            os: macos-26
+            targets: ios macos
+            files: >-
+              ios/Frameworks/Libmtorrentserver.xcframework
+              macos/Frameworks/libmtorrentserver.dylib
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Setup Go
+        uses: actions/setup-go@v7.1.0
+        with:
+          go-version-file: go/go.mod
+          cache-dependency-path: go/go.sum
+
+      - name: Setup Java
+        if: matrix.name == 'android'
+        uses: actions/setup-java@v4.9.1
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install the Windows cross-compiler
+        if: matrix.name == 'linux-windows'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gcc-mingw-w64-x86-64 g++-mingw-w64-x86-64
+
+      # The runner image sets ANDROID_NDK_HOME.
+      - name: Build
+        working-directory: go
+        run: ./build_go.sh ${{ matrix.targets }}
+
+      # Only the libraries: the headers cgo writes beside them are not kept.
+      - name: Collect the libraries at their repository paths
+        run: |
+          mkdir -p out
+          tar -cf - ${{ matrix.files }} | tar -xf - -C out
+          find out -type f | sort
+
+      - name: Upload
+        uses: actions/upload-artifact@v4.6.2
+        with:
+          name: libs-${{ matrix.name }}
+          path: out/
+          if-no-files-found: error
+
+  collect:
+    name: Collect
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download
+        uses: actions/download-artifact@v4.3.0
+        with:
+          pattern: libs-*
+          path: libs
+          merge-multiple: true
+
+      - name: Upload
+        uses: actions/upload-artifact@v4.6.2
+        with:
+          name: torrent-libs-${{ github.sha }}
+          path: libs/
+          if-no-files-found: error

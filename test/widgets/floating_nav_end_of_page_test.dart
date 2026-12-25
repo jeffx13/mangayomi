@@ -5,6 +5,8 @@ import 'package:mangayomi/modules/widgets/gridview_widget.dart';
 import 'package:mangayomi/modules/widgets/listview_widget.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 
+import '../support/test_app.dart';
+
 const _screen = Size(400, 800);
 const _itemCount = 40;
 const _destinations = [
@@ -16,10 +18,7 @@ const _destinations = [
 ];
 
 Future<void> _pumpShell(WidgetTester tester, Widget Function() body) async {
-  tester.view
-    ..physicalSize = _screen
-    ..devicePixelRatio = 1;
-  addTearDown(tester.view.reset);
+  useScreen(tester, _screen);
 
   await tester.pumpWidget(
     MaterialApp(

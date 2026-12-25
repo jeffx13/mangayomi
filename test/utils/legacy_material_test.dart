@@ -6,9 +6,8 @@ import 'package:mangayomi/l10n/l10n_delegates.dart';
 import 'package:mangayomi/utils/legacy_material.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Packages such as bot_toast, table_calendar and media_kit_video still build
-/// on the old Material library, whose theme, strings and Material are not the
-/// ones material_ui provides.
+/// bot_toast and media_kit_video build on the old Material library, whose theme
+/// and texts are not the ones material_ui provides.
 void main() {
   testWidgets('a widget of the old Material library works under the app', (
     tester,

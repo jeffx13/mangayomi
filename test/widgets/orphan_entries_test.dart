@@ -1,79 +1,31 @@
-import 'dart:io';
-
-import 'package:flex_color_scheme/flex_color_scheme.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:isar_community/isar.dart';
-import 'package:mangayomi/l10n/generated/app_localizations.dart';
-import 'package:mangayomi/l10n/l10n_delegates.dart';
 import 'package:mangayomi/main.dart';
 import 'package:mangayomi/models/chapter.dart';
-import 'package:mangayomi/models/download.dart';
 import 'package:mangayomi/models/history.dart';
 import 'package:mangayomi/models/manga.dart';
-import 'package:mangayomi/models/settings.dart';
-import 'package:mangayomi/models/source.dart';
+import 'package:mangayomi/models/sync_preference.dart';
 import 'package:mangayomi/models/update.dart';
-import 'package:mangayomi/modules/history/history_screen.dart';
+import 'package:mangayomi/modules/history/history_tab.dart';
 import 'package:mangayomi/modules/history/providers/isar_providers.dart';
-import 'package:mangayomi/modules/updates/updates_screen.dart';
-import 'package:shiori/shiori.dart';
+import 'package:mangayomi/modules/updates/updates_tab.dart';
+
+import '../support/pump_until.dart';
+import '../support/test_app.dart';
+import '../support/test_db.dart';
 
 /// A chapter can outlive its series, and an entry its chapter. Those entries
 /// have nothing to show and are dropped; the tab must still build.
 void main() {
-  late Directory directory;
+  Widget host(Widget child, [dynamic overrides]) {
+    final app = testApp(Scaffold(body: child));
+    return overrides == null
+        ? ProviderScope(child: app)
+        : ProviderScope(overrides: overrides, child: app);
+  }
 
-  Widget host(Widget child, dynamic overrides) => ProviderScope(
-    overrides: overrides,
-    child: MaterialApp(
-      theme: buildShioriTheme(
-        brightness: Brightness.light,
-        colors: FlexColor.schemesList[2].light,
-        tintSurfaces: false,
-        blendLevel: 10,
-        density: ShioriDensity.phone,
-      ),
-      localizationsDelegates: appLocalizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: Scaffold(body: child),
-    ),
-  );
-
-  setUpAll(() async {
-    TestWidgetsFlutterBinding.ensureInitialized();
-    final overrides = HttpOverrides.current;
-    HttpOverrides.global = null;
-    try {
-      await Isar.initializeIsarCore(download: true);
-    } finally {
-      HttpOverrides.global = overrides;
-    }
-  });
-
-  setUp(() async {
-    directory = Directory.systemTemp.createTempSync('orphan_entries');
-    isar = await Isar.open(
-      [
-        MangaSchema,
-        ChapterSchema,
-        UpdateSchema,
-        HistorySchema,
-        SettingsSchema,
-        SourceSchema,
-        DownloadSchema,
-      ],
-      directory: directory.path,
-      name: 'orphan_entries_${directory.path.hashCode}',
-    );
-    isar.writeTxnSync(() => isar.settings.putSync(Settings()..id = 227));
-  });
-
-  tearDown(() async {
-    await isar.close(deleteFromDisk: true);
-    if (directory.existsSync()) directory.deleteSync(recursive: true);
-  });
+  setUp(openTestDb);
 
   /// A chapter whose series is gone.
   Chapter orphanChapter() {
@@ -91,18 +43,16 @@ void main() {
       update.chapter.saveSync();
     });
     await tester.pumpWidget(
-      host(
-        const UpdateTab(itemType: ItemType.manga, query: '', isLoading: false),
-        [
-          getAllUpdateStreamProvider(
-            itemType: ItemType.manga,
-            search: '',
-          ).overrideWith((ref) => Stream.value([update])),
-        ],
-      ),
+      host(UpdateTab(itemType: ItemType.manga, query: '', onRefresh: () {}), [
+        getAllUpdateStreamProvider(
+          itemType: ItemType.manga,
+          search: '',
+        ).overrideWith((ref) => Stream.value([update])),
+      ]),
     );
     await tester.pump();
     expect(tester.takeException(), isNull);
+    await unmountAndClose(tester, isar);
   });
 
   testWidgets('history: a chapter or a series that is gone', (tester) async {
@@ -121,15 +71,42 @@ void main() {
         itemType: ItemType.manga,
       ),
     ];
+    isar.writeTxnSync(() => isar.historys.putAllSync(entries));
     await tester.pumpWidget(
-      host(const HistoryTab(itemType: ItemType.manga, query: ''), [
-        getAllHistoryStreamProvider(
-          itemType: ItemType.manga,
-          search: '',
-        ).overrideWith((ref) => Stream.value(entries)),
-      ]),
+      host(const HistoryTab(itemType: ItemType.manga, query: '')),
     );
     await tester.pump();
     expect(tester.takeException(), isNull);
+    await unmountAndClose(tester, isar);
+  });
+
+  testWidgets('history says when sync has not worked for a day', (
+    tester,
+  ) async {
+    void failingSince(Duration ago) => isar.writeTxnSync(
+      () => isar.syncPreferences.putSync(
+        SyncPreference(
+          syncId: 1,
+          server: SyncPreference.thisDeviceHost,
+          syncOn: true,
+        )..failingSince = DateTime.now().subtract(ago).millisecondsSinceEpoch,
+      ),
+    );
+    final line = find.textContaining("Sync hasn't worked since");
+
+    for (final (ago, said) in [
+      (const Duration(hours: 2), findsNothing),
+      (const Duration(hours: 30), findsOneWidget),
+    ]) {
+      failingSince(ago);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        host(const HistoryTab(itemType: ItemType.manga, query: '')),
+      );
+      await tester.pump();
+      expect(line, said);
+      expect(find.byType(RefreshIndicator), findsOneWidget);
+    }
+    await unmountAndClose(tester, isar);
   });
 }

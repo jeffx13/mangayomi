@@ -4,9 +4,8 @@ import 'dart:io';
 import 'package:flutter_qjs/flutter_qjs.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/eval/javascript/http.dart';
+import 'package:mangayomi/eval/js_runtime.dart';
 
-/// #1130: `put`, `delete` and `patch` all sent a POST, so a source couldn't
-/// reach an endpoint that only takes one of them.
 void main() {
   late HttpServer server;
   late String url;
@@ -26,7 +25,7 @@ void main() {
 
   /// Runs `new Client().<call>` as a source would.
   Future<void> call(String call) async {
-    final runtime = getJavascriptRuntime();
+    final runtime = newJsRuntime();
     JsHttpClient(runtime).init();
     final evaluated = await runtime.evaluateAsync('''
       (async () => {
@@ -55,6 +54,14 @@ void main() {
       await call(
         '$name("$url", {"Content-Type": "application/json"}, '
         '{"action": "favorite"})',
+      );
+      expect(received, '$method {"action":"favorite"}');
+    });
+
+    test('$name sends a pre-stringified JSON body once', () async {
+      await call(
+        '$name("$url", {"Content-Type": "application/json"}, '
+        '\'{"action":"favorite"}\')',
       );
       expect(received, '$method {"action":"favorite"}');
     });

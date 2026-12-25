@@ -4,7 +4,9 @@ import 'dart:io';
 import 'package:flutter_qjs/flutter_qjs.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/eval/javascript/utils.dart';
+import 'package:mangayomi/services/http/hls_playlist.dart';
 import 'package:mangayomi/services/http/hls_proxy.dart';
+import 'package:mangayomi/eval/js_runtime.dart';
 
 void main() {
   String proxyUrl(Uri upstream, HlsProxyResourceType type) {
@@ -160,8 +162,39 @@ segments/1.ts
     expect(bytes, 8);
   });
 
+  test('cookies reach only the session host and its subdomains', () async {
+    final seen = <String, String?>{};
+    final upstream = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => upstream.close(force: true));
+    upstream.listen((request) async {
+      seen[request.headers.host ?? ''] = request.headers.value('cookie');
+      request.response.write(
+        request.uri.path == '/m.m3u8'
+            ? '#EXTM3U\n#EXTINF:4,\nhttp://localhost:${upstream.port}/s.ts\n'
+            : 'x',
+      );
+      await request.response.close();
+    });
+
+    final client = HttpClient();
+    addTearDown(() => client.close(force: true));
+    final local = await HlsProxyService.instance.createUrl(
+      'http://127.0.0.1:${upstream.port}/m.m3u8',
+      const {'Cookie': 'sid=1'},
+    );
+    final playlist = await _readText(client, local);
+    expect(seen['127.0.0.1'], 'sid=1');
+    await _readText(
+      client,
+      playlist.split('\n').firstWhere((l) => l.startsWith('http://')),
+    );
+    expect(seen['localhost'], isNull);
+    expect(hlsHostsShareSite('a.com', 'cdn.a.com'), isTrue);
+    expect(hlsHostsShareSite('a.com', 'evila.com'), isFalse);
+  });
+
   test('JavaScript extensions can create a loopback HLS URL', () async {
-    final runtime = getJavascriptRuntime();
+    final runtime = newJsRuntime();
     JsUtils(runtime).init();
 
     final evaluated = await runtime.evaluateAsync(

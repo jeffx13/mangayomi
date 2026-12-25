@@ -7,36 +7,30 @@ SelectFilterOption _option(String name) => SelectFilterOption(name, name, null);
 
 void main() {
   group('selectGenreFilter', () {
-    test('ticks a checkbox in a group, whatever its case', () {
-      final action = _checkBox('Action');
-      final drama = _checkBox('Drama');
-      final filters = [
-        GroupFilter(null, 'Genres', [drama, action], null),
-      ];
-
-      expect(selectGenreFilter(filters, ' action '), isTrue);
-      expect(action.state, isTrue);
-      expect(drama.state, isFalse);
-    });
-
-    test('includes a tri-state in a group', () {
-      final action = _triState('Action');
-      final filters = [
-        GroupFilter(null, 'Genres', [action], null),
-      ];
-
-      expect(selectGenreFilter(filters, 'Action'), isTrue);
-      expect(action.state, 1);
-    });
-
-    test('picks the option of a list', () {
+    test('ticks, includes or picks the genre, whatever its case', () {
+      final box = _checkBox('Action');
+      final other = _checkBox('Drama');
+      final tri = _triState('Action');
       final list = SelectFilter(null, 'Genre', 0, [
         _option('All'),
         _option('Action'),
       ], null);
-
-      expect(selectGenreFilter([list], 'Action'), isTrue);
-      expect(list.state, 1);
+      for (final (what, filter, chosen) in <(String, dynamic, bool Function())>[
+        (
+          'checkbox',
+          GroupFilter(null, 'Genres', [other, box], null),
+          () => box.state && !other.state,
+        ),
+        (
+          'tri-state',
+          GroupFilter(null, 'Genres', [tri], null),
+          () => tri.state == 1,
+        ),
+        ('list', list, () => list.state == 1),
+      ]) {
+        expect(selectGenreFilter([filter], ' action '), isTrue, reason: what);
+        expect(chosen(), isTrue, reason: what);
+      }
     });
 
     test('stops at the first filter with that name', () {
@@ -65,20 +59,13 @@ void main() {
       expect(list.state, 0);
     });
 
-    test('a checkbox outside a group is not a genre', () {
+    test('matches nothing it should not', () {
       final adult = _checkBox('Adult');
       expect(selectGenreFilter([adult], 'Adult'), isFalse);
-      expect(adult.state, isFalse);
-    });
-
-    test('a source with no filters and a blank genre match nothing', () {
+      expect(adult.state, isFalse, reason: 'a checkbox outside a group');
       expect(selectGenreFilter([], 'Action'), isFalse);
-      expect(
-        selectGenreFilter([
-          GroupFilter(null, 'Genres', [_checkBox('')], null),
-        ], '  '),
-        isFalse,
-      );
+      final blank = GroupFilter(null, 'Genres', [_checkBox('')], null);
+      expect(selectGenreFilter([blank], '  '), isFalse);
     });
   });
 }

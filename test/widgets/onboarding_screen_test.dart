@@ -2,21 +2,41 @@ import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/l10n/l10n_delegates.dart';
 import 'package:mangayomi/models/manga.dart';
-import 'package:mangayomi/modules/library/providers/file_scanner.dart';
 import 'package:mangayomi/models/settings.dart';
-import 'package:mangayomi/modules/more/settings/browse/providers/browse_state_provider.dart';
+import 'package:mangayomi/providers/browse_state_provider.dart';
 import 'package:mangayomi/providers/reader_state_provider.dart';
 import 'package:mangayomi/modules/onboarding/onboarding_screen.dart';
-import 'package:mangayomi/modules/main_view/nav_groups.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/modules/widgets/tv_pill.dart';
+import 'package:mangayomi/services/local_books/local_folder_providers.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 
+import '../support/test_app.dart';
+
 const _goodUrl = 'https://example.invalid/index.json';
+
+/// Isar is not open here.
+List<Override> _overrides([Locale? device]) => [
+  for (final type in ItemType.values)
+    extensionsRepoStateProvider(type).overrideWith(() => _StubRepoState()),
+  // A repository that resolves, so the steps after adding one can be reached
+  // without a network.
+  getRepoInfosProvider(jsonUrl: _goodUrl).overrideWith(
+    (ref) async => (
+      repo: Repo(name: 'Test repo', jsonUrl: _goodUrl),
+      kinds: {ItemType.manga, ItemType.anime},
+    ),
+  ),
+  localFoldersStateProvider.overrideWith(_StubLocalFolders.new),
+  hideItemsStateProvider.overrideWith(_StubHideItems.new),
+  l10nLocaleStateProvider.overrideWith(() => _StubLocale(device)),
+];
 
 void main() {
   tearDown(() => debugIsTvOverride = null);
@@ -29,35 +49,15 @@ void main() {
     // The flow opens on the language; most tests start past it, on the
     // libraries.
     bool pastLanguage = true,
+    // Phone width, and tall, so a tap reaches every button of a step.
+    Size size = const Size(400, 2400),
+    // What a new install takes from the device, after the first frame.
+    Locale? device,
   }) async {
-    // Phone width, because the arrange step is skipped at 600dp and wider,
-    // and tall, because the TV layout overflows the default 600 and puts the
-    // step buttons outside the viewport where a tap cannot reach them.
-    tester.view.physicalSize = const Size(400, 2400);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
+    useScreen(tester, size);
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [
-          // The screen only reads the repo list to append to it, and writing
-          // goes through Isar, which is not open in a test.
-          for (final type in ItemType.values)
-            extensionsRepoStateProvider(type)
-                .overrideWith(() => _StubRepoState()),
-          // Read and written as the steps advance, and both go through Isar,
-          // which is not open in a test.
-          // A repository that resolves, so the steps after adding one can be
-          // reached without a network.
-          getRepoInfosProvider(jsonUrl: _goodUrl).overrideWith(
-            (ref) async => Repo(name: 'Test repo', jsonUrl: _goodUrl),
-          ),
-          // Reads Isar, which is not open in a test.
-          localFoldersStateProvider.overrideWith(_StubLocalFolders.new),
-          hideItemsStateProvider.overrideWith(_StubHideItems.new),
-          mergeLibraryNavMobileStateProvider.overrideWith(_StubMergeNav.new),
-          l10nLocaleStateProvider.overrideWith(_StubLocale.new),
-          navGroupingProvider.overrideWith(_StubNavGrouping.new),
-        ],
+        overrides: _overrides(device),
         child: MaterialApp(
           localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
@@ -86,15 +86,59 @@ void main() {
     find.widgetWithText(ShioriButton, 'Add repository'),
   );
 
-  /// Walks past the library and navigation steps to the repository step.
+  /// Walks past the library step to the repository step.
   Future<void> toRepoStep(WidgetTester tester) async {
     await tester.tap(find.widgetWithText(ShioriButton, 'Next'));
     await tester.pumpAndSettle();
-    if (find.widgetWithText(ShioriButton, 'Next').evaluate().isNotEmpty) {
-      await tester.tap(find.widgetWithText(ShioriButton, 'Next'));
+  }
+
+  // The system's back button reaches the screen only over a real router, as
+  // main.dart mounts it.
+  group('system back', () {
+    Future<void> pumpRouted(WidgetTester tester) async {
+      useScreen(tester, const Size(400, 2400));
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: _overrides(),
+          child: MaterialApp.router(
+            localizationsDelegates: appLocalizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            routerConfig: GoRouter(
+              routes: [
+                GoRoute(path: '/', builder: (_, _) => const SizedBox.shrink()),
+              ],
+            ),
+            builder: (context, child) => const OnboardingScreen(),
+          ),
+        ),
+      );
       await tester.pumpAndSettle();
     }
-  }
+
+    Future<void> systemBack(WidgetTester tester) async {
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('goes back a step instead of popping the router underneath', (
+      tester,
+    ) async {
+      await pumpRouted(tester);
+      await tester.tap(find.text('Next'));
+      await tester.pumpAndSettle();
+      expect(find.text('Welcome to Tabiyomi'), findsOneWidget);
+
+      await systemBack(tester);
+      expect(find.text('Choose your language'), findsOneWidget);
+    });
+
+    // Skip is the way out of an unfinished first run.
+    testWidgets('does nothing on the first step', (tester) async {
+      await pumpRouted(tester);
+      await systemBack(tester);
+      expect(find.text('Choose your language'), findsOneWidget);
+    });
+  });
 
   testWidgets('offers a way out without adding anything', (tester) async {
     await pump(tester);
@@ -154,71 +198,51 @@ void main() {
     });
   });
 
+  testWidgets('shows the language in use, however far down it stands', (
+    tester,
+  ) async {
+    await pump(tester, pastLanguage: false, device: const Locale('tr'));
+    final list = tester.getRect(
+      find
+          .ancestor(
+            of: find.text('Türkçe'),
+            matching: find.byType(SingleChildScrollView),
+          )
+          .first,
+    );
+    final chosen = tester.getRect(find.text('Türkçe'));
+    expect(chosen.top, greaterThan(list.top));
+    expect(chosen.bottom, lessThan(list.bottom));
+  });
+
+  testWidgets('sideways, the way on stands beside the words, on the screen', (
+    tester,
+  ) async {
+    await pump(tester, size: const Size(852, 393));
+    final next = tester.getRect(find.widgetWithText(ShioriButton, 'Next'));
+    expect(next.bottom, lessThan(393));
+    expect(
+      next.left,
+      greaterThan(tester.getRect(find.text('Welcome to Tabiyomi')).right),
+    );
+  });
+
   group('the steps', () {
     testWidgets('opens by asking which libraries the user reads', (
       tester,
     ) async {
       await pump(tester);
-      expect(find.text('Welcome to Mangayomi'), findsOneWidget);
+      expect(find.text('Welcome to Tabiyomi'), findsOneWidget);
       for (final label in ['Manga', 'Anime', 'Novel']) {
         expect(find.widgetWithText(FilterChip, label), findsOneWidget);
       }
     });
 
-    testWidgets('asks how the libraries sit in the bar, then for a repo', (
-      tester,
-    ) async {
+    testWidgets('asks for a source right after the libraries', (tester) async {
       await pump(tester);
-      await tester.tap(find.widgetWithText(ShioriButton, 'Next'));
-      await tester.pumpAndSettle();
-      expect(find.text('Your libraries'), findsOneWidget);
-      expect(find.widgetWithText(FilterChip, 'A tab each'), findsOneWidget);
-      expect(find.widgetWithText(FilterChip, 'Grouped tabs'), findsOneWidget);
-
-      // A tab each: the preview bar names every library and Updates and
-      // History apart.
-      await tester.tap(find.widgetWithText(FilterChip, 'A tab each'));
-      await tester.pumpAndSettle();
-      expect(find.text('Library'), findsNothing);
-      expect(find.text('Updates'), findsOneWidget);
-
-      // Grouped, as the app starts: Library and Activity, and the switcher
-      // at the top of Library drawn under the bar.
-      await tester.tap(find.widgetWithText(FilterChip, 'Grouped tabs'));
-      await tester.pumpAndSettle();
-      expect(find.text('Library'), findsOneWidget);
-      expect(find.text('Activity'), findsOneWidget);
-      expect(find.byType(ShioriSegmentedControl<ItemType>), findsOneWidget);
-
-      await tester.tap(find.widgetWithText(ShioriButton, 'Next'));
-      await tester.pumpAndSettle();
+      await toRepoStep(tester);
       expect(find.text('Add a source'), findsOneWidget);
       expect(find.byType(TextField), findsOneWidget);
-    });
-
-    testWidgets('asks on a wide screen too, where the grouping applies', (
-      tester,
-    ) async {
-      await pump(tester);
-      tester.view.physicalSize = const Size(900, 2400);
-      await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(ShioriButton, 'Next'));
-      await tester.pumpAndSettle();
-      expect(find.text('Your libraries'), findsOneWidget);
-    });
-
-    testWidgets('skips arranging a bar that holds one library', (tester) async {
-      await pump(tester);
-      // Two off, one left. There is nothing to arrange, so asking would be
-      // asking for the sake of it.
-      await tester.tap(find.widgetWithText(FilterChip, 'Anime'));
-      await tester.pump();
-      await tester.tap(find.widgetWithText(FilterChip, 'Novel'));
-      await tester.pump();
-      await tester.tap(find.widgetWithText(ShioriButton, 'Next'));
-      await tester.pumpAndSettle();
-      expect(find.text('Your libraries'), findsNothing);
-      expect(find.text('Add a source'), findsOneWidget);
     });
 
     testWidgets('keeps at least one library selected', (tester) async {
@@ -232,18 +256,6 @@ void main() {
           .widgetList<FilterChip>(find.byType(FilterChip))
           .where((chip) => chip.selected);
       expect(selected, isNotEmpty);
-    });
-
-    testWidgets('only offers a repo type the user actually reads', (
-      tester,
-    ) async {
-      await pump(tester);
-      await tester.tap(find.widgetWithText(FilterChip, 'Novel'));
-      await tester.pump();
-      await toRepoStep(tester);
-      expect(find.widgetWithText(FilterChip, 'Manga'), findsOneWidget);
-      expect(find.widgetWithText(FilterChip, 'Anime'), findsOneWidget);
-      expect(find.widgetWithText(FilterChip, 'Novel'), findsNothing);
     });
   });
 
@@ -261,21 +273,32 @@ void main() {
   });
 
   group('edge cases', () {
-    testWidgets('lands on the library the repo was filed under, not the one '
-        'the picker happens to show', (tester) async {
+    testWidgets('one address is added to every library it has sources for', (
+      tester,
+    ) async {
+      _StubRepoState.saved.clear();
       await pump(tester);
       await toRepoStep(tester);
+      // No library to pick: the address says what it has.
+      expect(find.byType(FilterChip), findsNothing);
       await tester.enterText(find.byType(TextField), _goodUrl);
       await tester.pump();
       await tester.tap(find.widgetWithText(ShioriButton, 'Add repository'));
       await tester.pumpAndSettle();
-      // Filed under Manga. Moving the picker afterwards must not redirect the
-      // landing to a library with nothing in it.
-      await tester.tap(find.widgetWithText(FilterChip, 'Anime'));
+
+      expect(_StubRepoState.saved.keys, [ItemType.manga, ItemType.anime]);
+      expect(find.widgetWithText(ShioriButton, 'Continue'), findsOneWidget);
+    });
+
+    testWidgets('a repository a link adds meanwhile is shown', (tester) async {
+      await pump(tester);
+      await toRepoStep(tester);
+      await ProviderScope.containerOf(tester.element(find.byType(TextField)))
+          .read(extensionsRepoStateProvider(ItemType.novel).notifier)
+          .set([Repo(name: 'Linked repo', jsonUrl: _goodUrl)]);
       await tester.pumpAndSettle();
-      debugPrint(
-        'PROBE: ${tester.widgetList<Text>(find.byType(Text)).map((t) => t.data).toList()}',
-      );
+
+      expect(find.textContaining('Linked repo'), findsOneWidget);
       expect(find.widgetWithText(ShioriButton, 'Continue'), findsOneWidget);
     });
 
@@ -303,13 +326,11 @@ void main() {
     testWidgets('are offered beside the repository, not under it', (
       tester,
     ) async {
-      // The one thing the app can do with nothing installed and no
-      // connection. Somebody who already has files should not have to skip
-      // past an empty screen to use them.
+      // The one thing the app can do with nothing installed and no connection.
       await pump(tester);
       await toRepoStep(tester);
+      expect(find.widgetWithText(ShioriButton, 'Open files'), findsOneWidget);
       expect(find.widgetWithText(ShioriButton, 'Add a folder'), findsOneWidget);
-      expect(find.text('Or use files you already have'), findsOneWidget);
     });
 
     testWidgets('are not offered before the source step', (tester) async {
@@ -319,12 +340,11 @@ void main() {
   });
 
   group('restoring instead', () {
-    testWidgets('the first step offers it, the later ones do not', (
+    testWidgets('is offered before the walk and where sources are added', (
       tester,
     ) async {
       // A backup carries repositories, library and settings, so it answers
-      // every question here. It belongs where it can save the walk, not after
-      // it.
+      // every question here.
       await pump(tester);
       expect(
         find.widgetWithText(ShioriButton, 'Restore a backup'),
@@ -334,7 +354,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         find.widgetWithText(ShioriButton, 'Restore a backup'),
-        findsNothing,
+        findsOneWidget,
       );
     });
   });
@@ -347,14 +367,11 @@ void main() {
       await pump(tester, disableAnimations: disableAnimations);
       await tester.tap(find.widgetWithText(ShioriButton, 'Next'));
       final frames = await tester.pumpAndSettle();
-      expect(find.text('Your libraries'), findsOneWidget);
+      expect(find.text('Add a source'), findsOneWidget);
       return frames;
     }
 
-    // Settling takes 5 frames animated and 3 with animations off. The numbers
-    // matter less than the gap: the step has to change either way, and it must
-    // not spend a quarter of a second doing it when the platform asked for
-    // stillness.
+    // Settling takes 5 frames animated and 3 without animations.
     testWidgets('a step change is animated', (tester) async {
       expect(
         await framesToChangeStep(tester, disableAnimations: false),
@@ -374,9 +391,8 @@ void main() {
 
   group('floating widgets', () {
     testWidgets('the back arrow can show its tooltip', (tester) async {
-      // The screen renders in MaterialApp.builder, outside the router's
-      // Navigator, so it has no Overlay unless one is given to it. Without
-      // that the first hover over this button throws.
+      // It is built in MaterialApp.builder, outside the router's Navigator,
+      // where a tooltip finds no Overlay.
       await pump(tester);
       await tester.tap(find.widgetWithText(ShioriButton, 'Next'));
       await tester.pumpAndSettle();
@@ -406,21 +422,13 @@ void main() {
       await pump(tester);
       await tester.tap(find.widgetWithText(ShioriButton, 'Next'));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(ShioriButton, 'Next'));
-      await tester.pumpAndSettle();
       expect(find.text('Add a source'), findsOneWidget);
 
       await tester.tap(
         find.widgetWithIcon(IconButton, Symbols.arrow_back_rounded),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Your libraries'), findsOneWidget);
-
-      await tester.tap(
-        find.widgetWithIcon(IconButton, Symbols.arrow_back_rounded),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('Welcome to Mangayomi'), findsOneWidget);
+      expect(find.text('Welcome to Tabiyomi'), findsOneWidget);
 
       await tester.tap(
         find.widgetWithIcon(IconButton, Symbols.arrow_back_rounded),
@@ -433,24 +441,25 @@ void main() {
       );
     });
 
-    testWidgets('skips the arrange step on the way back too', (tester) async {
+    testWidgets('closes an open dialog before it leaves a step', (
+      tester,
+    ) async {
       await pump(tester);
-      // One library, so arranging was skipped going forward and going back
-      // through it would show a step that was never offered.
-      await tester.tap(find.widgetWithText(FilterChip, 'Anime'));
-      await tester.pump();
-      await tester.tap(find.widgetWithText(FilterChip, 'Novel'));
-      await tester.pump();
-      await tester.tap(find.widgetWithText(ShioriButton, 'Next'));
-      await tester.pumpAndSettle();
-      expect(find.text('Add a source'), findsOneWidget);
-
-      await tester.tap(
-        find.widgetWithIcon(IconButton, Symbols.arrow_back_rounded),
+      await toRepoStep(tester);
+      showDialog<void>(
+        context: tester.element(find.text('Add a source')),
+        builder: (_) => const Dialog(child: Text('Asked')),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Your libraries'), findsNothing);
-      expect(find.text('Welcome to Mangayomi'), findsOneWidget);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Asked'), findsNothing);
+      expect(find.text('Add a source'), findsOneWidget);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Add a source'), findsNothing);
     });
   });
 
@@ -463,19 +472,6 @@ void main() {
       tester,
     ) async {
       await pump(tester);
-      expect(dotWidths(tester).length, 4);
-    });
-
-    testWidgets('drops to two when the arrange step will be skipped', (
-      tester,
-    ) async {
-      // Three marks followed by two questions would be a small lie about how
-      // long this takes.
-      await pump(tester);
-      await tester.tap(find.widgetWithText(FilterChip, 'Anime'));
-      await tester.pump();
-      await tester.tap(find.widgetWithText(FilterChip, 'Novel'));
-      await tester.pumpAndSettle();
       expect(dotWidths(tester).length, 3);
     });
 
@@ -516,39 +512,14 @@ void main() {
         tester,
       ) async {
         await pump(tester, brightness: brightness);
-        final scheme = ThemeData(brightness: brightness).colorScheme;
+        final c = tester.element(find.byType(FilterChip).first).shiori.color;
         final chip = tester.widget<FilterChip>(
           find.widgetWithText(FilterChip, 'Manga'),
         );
-        // The default pairs a secondary-container fill with an on-surface
-        // label, which lands dark on dark under some light schemes.
-        expect(chip.selectedColor, scheme.primary);
-        expect(chip.labelStyle?.color, scheme.onPrimary);
-      });
-    }
-  });
-
-  group('the preview bar', () {
-    for (final brightness in Brightness.values) {
-      testWidgets('the current entry reads against the bar on $brightness', (
-        tester,
-      ) async {
-        await pump(tester, brightness: brightness);
-        await tester.tap(find.widgetWithText(ShioriButton, 'Next'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.widgetWithText(FilterChip, 'A tab each'));
-        await tester.pumpAndSettle();
-        final scheme = ThemeData(brightness: brightness).colorScheme;
-        // Bare primary is a pale blue on the light schemes and came out
-        // fainter than the entries it was supposed to stand out from.
-        final current = tester.widget<Text>(
-          find
-              .descendant(of: find.byType(Column), matching: find.text('Manga'))
-              .first,
-        );
-        // The label sits on the bar, not on the indicator, so it has to read
-        // against the bar's colour.
-        expect(current.style?.color, scheme.onSurface);
+        // The theme's chosen ground, which its own label color reads on.
+        expect(chip.selectedColor, isNull);
+        expect(chip.labelStyle?.color, c.fg);
+        expect(chip.labelStyle?.fontWeight, FontWeight.w700);
       });
     }
   });
@@ -564,7 +535,7 @@ void main() {
       tester,
     ) async {
       await pump(tester, brightness: Brightness.dark);
-      expect(asset(tester), 'assets/app_icons/icon.png');
+      expect(asset(tester), 'assets/app_icons/mark.png');
       expect(logo(tester).color, Colors.white);
     });
 
@@ -574,7 +545,7 @@ void main() {
       // The mark is a silhouette, so it vanishes into one background or the
       // other unless the tint is flipped with the theme.
       await pump(tester, brightness: Brightness.light);
-      expect(asset(tester), 'assets/app_icons/icon.png');
+      expect(asset(tester), 'assets/app_icons/mark.png');
       expect(logo(tester).color, Colors.black);
     });
   });
@@ -613,8 +584,8 @@ void main() {
     testWidgets('files the repository under anime, the library it reads', (
       tester,
     ) async {
-      // The library step that picked the repository's type is skipped here,
-      // and the type stayed on manga: the repository vanished (#1069).
+      // The library step is skipped here: filed under manga, nobody would see
+      // it.
       _StubRepoState.saved.clear();
       await pump(tester);
       await tester.enterText(find.byType(TextField), _goodUrl);
@@ -622,7 +593,6 @@ void main() {
       await tester.tap(find.widgetWithText(ShioriButton, 'Add repository'));
       await tester.pumpAndSettle();
 
-      expect(_StubRepoState.saved.keys, [ItemType.anime]);
       expect(_StubRepoState.saved[ItemType.anime]!.single.jsonUrl, _goodUrl);
     });
 
@@ -641,7 +611,7 @@ void main() {
       // Typing a url on a remote is miserable; leaving now has to look like a
       // real option rather than a failure.
       expect(
-        find.text('You can add one later in Settings, under Browse.'),
+        find.text('You can add one later in Settings, under Sources.'),
         findsOneWidget,
       );
       expect(find.widgetWithText(ShioriButton, 'Skip for now'), findsOneWidget);
@@ -656,7 +626,7 @@ void main() {
       expect(find.byType(TvPill), findsNothing);
       await toRepoStep(tester);
       expect(
-        find.text('You can add one later in Settings, under Browse.'),
+        find.text('You can add one later in Settings, under Sources.'),
         findsNothing,
       );
     });
@@ -673,7 +643,11 @@ class _StubRepoState extends ExtensionsRepoState {
   // Without this the real one writes to Isar, throws, and the screen reports
   // the add as failed.
   @override
-  Future<void> set(List<Repo> value) async {
+  Future<void> set(
+    List<Repo> value, {
+    bool refresh = true,
+    bool found = false,
+  }) async {
     saved[itemType] = value;
     state = value;
   }
@@ -684,13 +658,12 @@ class _StubLocalFolders extends LocalFoldersState {
   List<LocalFolder> build() => const [];
 
   @override
-  void set(List<LocalFolder> value) => state = value;
+  void set(List<LocalFolder> value, {String? removing}) => state = value;
 }
 
 class _StubHideItems extends HideItemsState {
-  /// What the screen last wrote. Captured because the provider is autoDispose:
-  /// reading it back after nothing is listening rebuilds it and the write is
-  /// gone, which made an earlier version of this test look like a failure.
+  /// What the screen wrote last: the provider is autoDispose, and would be
+  /// built anew to be read.
   static List<String>? lastSet;
 
   @override
@@ -703,15 +676,10 @@ class _StubHideItems extends HideItemsState {
   }
 }
 
-class _StubMergeNav extends MergeLibraryNavMobileState {
-  @override
-  bool build() => false;
-
-  @override
-  void set(bool value) => state = value;
-}
-
 class _StubLocale extends L10nLocaleState {
+  _StubLocale(this.device);
+  final Locale? device;
+
   @override
   Locale build() => const Locale('en');
 
@@ -719,13 +687,7 @@ class _StubLocale extends L10nLocaleState {
   void setLocale(Locale locale) => state = locale;
 
   @override
-  void adoptDeviceLocaleIfUnset() {}
-}
-
-class _StubNavGrouping extends NavGroupingState {
-  @override
-  bool build() => true;
-
-  @override
-  void set(bool value) => state = value;
+  void adoptDeviceLocaleIfUnset() {
+    if (device case final locale?) state = locale;
+  }
 }

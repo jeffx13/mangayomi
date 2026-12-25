@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mangayomi/core/app_layers.dart';
@@ -76,5 +77,54 @@ void main() {
 
     expect(find.text('extra lost'), findsNothing);
     expect(find.text('Demo 1'), findsOneWidget);
+  });
+
+  testWidgets('an inert app takes neither Tab focus nor screen readers', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final appButton = FocusNode();
+    final lockButton = FocusNode();
+    addTearDown(appButton.dispose);
+    addTearDown(lockButton.dispose);
+    Widget layers({required bool inert}) => MaterialApp(
+      home: AppLayers(
+        appInert: inert,
+        app: TextButton(
+          focusNode: appButton,
+          onPressed: () {},
+          child: const Text('Library'),
+        ),
+        covers: [
+          Center(
+            key: const ValueKey('lock'),
+            child: TextButton(
+              focusNode: lockButton,
+              autofocus: true,
+              onPressed: () {},
+              child: const Text('Unlock'),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    await tester.pumpWidget(layers(inert: true));
+    for (var i = 0; i < 3; i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+    }
+
+    expect(appButton.hasFocus, isFalse);
+    expect(lockButton.hasFocus, isTrue);
+    expect(find.bySemanticsLabel('Library'), findsNothing);
+
+    await tester.pumpWidget(layers(inert: false));
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+
+    expect(appButton.hasFocus, isTrue);
+    expect(find.bySemanticsLabel('Library'), findsOneWidget);
+    semantics.dispose();
   });
 }

@@ -24,7 +24,7 @@ class _Look {
   }
 
   ThemeData get theme {
-    // Mangayomi's default palette.
+    // Tabiyomi's default palette.
     final scheme = FlexColor.schemesList[2];
     return buildShioriTheme(
       brightness: brightness,
@@ -81,9 +81,8 @@ class ShioriCatalogue extends StatelessWidget {
   }
 }
 
-/// Shows the use cases in a material_ui app, as Shiori's components are built
-/// on it. `Widgetbook.material` would wrap them in the old built-in Material
-/// library, whose theme and strings they can't read.
+/// `Widgetbook.material` would wrap them in Flutter's old Material, whose theme
+/// and strings Shiori can't read.
 Widget _materialUiApp(BuildContext context, Widget child) {
   return MaterialApp(
     debugShowCheckedModeBanner: false,
@@ -124,14 +123,6 @@ final catalogue = <WidgetbookNode>[
         ],
       ),
       WidgetbookComponent(
-        name: 'ShioriCover',
-        useCases: [
-          WidgetbookUseCase(name: 'Single', builder: _cover),
-          WidgetbookUseCase(name: 'Grid', builder: _grid),
-          WidgetbookUseCase(name: 'Grid loading', builder: _gridLoading),
-        ],
-      ),
-      WidgetbookComponent(
         name: 'ShioriListRow',
         useCases: [WidgetbookUseCase(name: 'Rows', builder: _rows)],
       ),
@@ -140,6 +131,10 @@ final catalogue = <WidgetbookNode>[
         useCases: [
           WidgetbookUseCase(name: 'Over a page', builder: _overlayLabel),
         ],
+      ),
+      WidgetbookComponent(
+        name: 'ShioriSearchField',
+        useCases: [WidgetbookUseCase(name: 'Both forms', builder: _search)],
       ),
       WidgetbookComponent(
         name: 'ShioriSegmentedControl',
@@ -154,6 +149,10 @@ final catalogue = <WidgetbookNode>[
           WidgetbookUseCase(name: 'Video player', builder: _playerOverlay),
           WidgetbookUseCase(name: 'Gesture gauges', builder: _gauges),
         ],
+      ),
+      WidgetbookComponent(
+        name: 'ShioriActionBar',
+        useCases: [WidgetbookUseCase(name: 'Reader', builder: _actionBar)],
       ),
       WidgetbookComponent(
         name: 'ShioriSectionHeader',
@@ -357,16 +356,6 @@ Widget _chips(BuildContext context) => _padded(
   ),
 );
 
-/// Covers need no network here: the catalogue draws the placeholder, which is
-/// what a cover looks like before its image arrives.
-ShioriCover _sampleCover(BuildContext context, int index) => ShioriCover(
-  image: null,
-  title: _titles[index % _titles.length],
-  unread: (index * 7) % 23,
-  downloaded: index.isEven,
-  progress: (index % 5) / 5,
-);
-
 const _titles = [
   'Frieren',
   'Vagabond',
@@ -375,42 +364,6 @@ const _titles = [
   'Kingdom',
   'Witch Hat Atelier',
 ];
-
-Widget _cover(BuildContext context) {
-  final knobs = context.knobs;
-  return Center(
-    child: SizedBox(
-      width: 160,
-      child: ShioriCoverTile(
-        subtitle: 'Chapter 128',
-        cover: ShioriCover(
-          image: null,
-          title: knobs.string(label: 'Title', initialValue: 'Frieren'),
-          unread: knobs.int.slider(label: 'Unread', initialValue: 3, max: 1200),
-          downloaded: knobs.boolean(label: 'Downloaded', initialValue: true),
-          progress: knobs.double.slider(
-            label: 'Progress',
-            initialValue: 0.4,
-            min: 0,
-            max: 1,
-          ),
-          selected: knobs.boolean(label: 'Selected'),
-          onTap: () {},
-        ),
-      ),
-    ),
-  );
-}
-
-Widget _grid(BuildContext context) => ShioriCoverGrid(
-  itemCount: 24,
-  itemBuilder: (context, index) => ShioriCoverTile(
-    cover: _sampleCover(context, index),
-    subtitle: 'Chapter ${index + 1}',
-  ),
-);
-
-Widget _gridLoading(BuildContext context) => const ShioriCoverGrid.skeleton();
 
 Widget _header(BuildContext context) => _padded(
   ShioriSectionHeader(
@@ -454,7 +407,7 @@ Widget _groupLabel(BuildContext context) => ListView(
 );
 
 Widget _empty(BuildContext context) => ShioriEmptyState(
-  icon: Symbols.collections_bookmark_rounded,
+  mood: ShioriMood.smiling,
   title: context.knobs.string(
     label: 'Title',
     initialValue: 'Your library is empty',
@@ -493,6 +446,12 @@ Widget _toasts(BuildContext context) {
             tone: tone,
             actions: [if (withAction) ShioriToastAction('Details', () {})],
           ),
+        ShioriProgressToast(
+          title: 'Updating the library',
+          message: '12 of 230 · 1 failed',
+          value: 12 / 230,
+          stop: ShioriToastAction('Stop', () {}),
+        ),
       ],
     ),
   );
@@ -636,7 +595,7 @@ Widget _settings(BuildContext context) {
           children: [
             ShioriSettingRow(
               title: 'Storage location',
-              subtitle: '/storage/emulated/0/Mangayomi',
+              subtitle: '/storage/emulated/0/Tabiyomi',
               icon: Symbols.folder_rounded,
               onTap: () {},
             ),
@@ -683,6 +642,43 @@ Widget _menu(BuildContext context) => Align(
     ],
   ),
 );
+
+Widget _actionBar(BuildContext context) {
+  final names = context.knobs.boolean(label: 'Names', initialValue: true);
+  ShioriBarAction action(
+    IconData icon,
+    String label, {
+    String? value,
+    bool? on,
+  }) => ShioriBarAction(
+    id: label,
+    icon: Icon(icon),
+    label: label,
+    value: value,
+    on: on,
+    onPressed: () {},
+  );
+  return Align(
+    alignment: Alignment.bottomCenter,
+    child: Padding(
+      padding: const EdgeInsets.all(ShioriSpace.s8),
+      child: ShioriGlass(
+        child: ShioriActionBar(
+          names: names,
+          actions: [
+            action(Symbols.format_list_numbered_rounded, 'Chapters'),
+            action(Symbols.grid_view_rounded, 'Pages'),
+            action(Symbols.crop_rounded, 'Crop', on: true),
+            action(Symbols.fast_forward_rounded, 'Skip', value: '+85'),
+            action(Symbols.slow_motion_video_rounded, 'Speed', value: '1×'),
+            action(Symbols.lock_open_rounded, 'Lock'),
+            action(Symbols.settings_rounded, 'Settings'),
+          ],
+        ),
+      ),
+    ),
+  );
+}
 
 Widget _loading(BuildContext context) => const Column(
   mainAxisAlignment: MainAxisAlignment.center,
@@ -757,6 +753,16 @@ Widget _overlayLabel(BuildContext context) {
   );
 }
 
+Widget _search(BuildContext context) => _padded(
+  Column(
+    spacing: ShioriSpace.s16,
+    children: [
+      const ShioriSearchField(hint: 'Search settings'),
+      ShioriSearchField.opens(hint: 'Search all sources', onTap: () {}),
+    ],
+  ),
+);
+
 Widget _segmented(BuildContext context) {
   final selected = context.knobs.object.segmented(
     label: 'Selected',
@@ -793,9 +799,6 @@ Widget _segmented(BuildContext context) {
   );
 }
 
-/// The two levels of switching as a screen stacks them: the media in a
-/// segmented control, then the pages of that media as tabs with an accent
-/// pill that follows a swipe.
 Widget _switcher(BuildContext context) {
   return DefaultTabController(
     length: 2,
@@ -825,7 +828,7 @@ Widget _switcher(BuildContext context) {
             onSelected: (_) {},
           ),
         ),
-        const TabBar(
+        const ShioriTabBar(
           tabs: [
             Tab(text: 'Sources'),
             Tab(text: 'Extensions'),
@@ -844,9 +847,6 @@ Widget _switcher(BuildContext context) {
   );
 }
 
-/// The player's controls over a frame: identity and quick settings at the
-/// top, the one accented control in the middle, the floating panel at the
-/// foot with the timeline, the settings in sight and the next episode.
 Widget _playerOverlay(BuildContext context) {
   final ground = context.knobs.object.dropdown<Color>(
     label: 'Frame',

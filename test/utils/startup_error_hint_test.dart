@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/utils/startup_error_hint.dart';
 
 void main() {
-  test('a database on a disk shared over NFS says so (#652)', () {
+  test('a database on a disk shared over NFS says so', () {
     final hint = startupErrorHint(
       'IsarError: Cannot open Environment: MdbxError (15): Block device '
       'required',

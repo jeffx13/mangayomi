@@ -5,8 +5,7 @@ import 'package:mangayomi/services/crash_native.dart';
 import 'package:mangayomi/services/crash_report.dart';
 import 'package:path/path.dart' as p;
 
-/// A native crash is written by a signal handler in the run that died, and
-/// read back by the run after it. These cover the reading half.
+/// Written by a signal handler in the run that dies, read by the run after it.
 void main() {
   late Directory directory;
 
@@ -46,8 +45,8 @@ void main() {
     await NativeCrashHandler.init(directory);
     expect(crashFile().existsSync(), false);
 
-    // The report itself is kept, that is the point of it. What must not
-    // happen is the same crash being recorded again on every launch.
+    // The report is kept; the same crash must not be recorded again on every
+    // launch.
     expect(CrashReports.reports, hasLength(1));
 
     CrashReports.resetForTest();

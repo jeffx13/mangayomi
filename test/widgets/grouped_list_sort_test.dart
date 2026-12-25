@@ -2,15 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/modules/widgets/custom_sliver_grouped_list_view.dart';
 
-/// When the grouped list re-sorts, and when it leaves well alone.
-///
-/// Sorting used to run inside build, so it was paid again on every rebuild
-/// rather than when the data changed. A repo that generates an entry per
-/// language pushes that to tens of thousands of elements, and the list then
-/// stops painting and will not scroll.
-///
-/// Counting groupBy calls rather than timing anything: the cost is dominated
-/// by the comparator, and a clock makes for a flaky test.
+/// The sort may run only when the data changes: a repository with an entry per
+/// language has tens of thousands. Its calls are counted, as a clock makes for
+/// a flaky test.
 void main() {
   late int groupByCalls;
 
@@ -35,9 +29,7 @@ void main() {
     ),
   );
 
-  /// A list with the same contents, rebuilt. This is what callers do: they
-  /// collect into a fresh List on every build, so identity never matches and
-  /// only the contents can tell you anything.
+  /// The same contents in a fresh List, as callers collect them on every build.
   List<int> freshCopy(List<int> of) => [...of];
 
   testWidgets('a rebuild with the same contents does not re-sort', (
@@ -56,9 +48,7 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    // Some calls still happen: the delegate asks for group keys to decide
-    // where separators go. What must not happen is the sort itself, which is
-    // the part that scales with the list.
+    // The separators ask for group keys too; only the sort grows with the list.
     expect(
       groupByCalls - afterFirstBuild,
       lessThan(afterFirstBuild),

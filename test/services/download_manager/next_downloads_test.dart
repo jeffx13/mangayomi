@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/download.dart';
+import 'package:mangayomi/repositories/download_repository.dart';
 import 'package:mangayomi/services/download_manager/next_downloads.dart';
 
 void main() {
@@ -65,6 +66,39 @@ void main() {
     );
   });
 
+  test('next downloads count from the chapter the title would open', () {
+    List<int?> from(int watched, int opening, {List<Download>? downloads}) {
+      final chapters = episodes(watched: watched);
+      return selectNextDownloadsFrom(
+        chapters,
+        chapters[opening - 1],
+        count: 3,
+        downloads: downloads ?? const [],
+      ).map((chapter) => chapter.id).toList();
+    }
+
+    // Begun at episode 11 with nothing before it marked as watched.
+    expect(from(0, 11), [11, 12, 13]);
+    expect(from(0, 11, downloads: [queued(12, completed: true)]), [11, 13, 14]);
+    expect(from(0, 24), [24, 25]);
+    // Downloaded to the end: the skipped ones are not taken instead.
+    expect(
+      from(0, 24, downloads: [queued(24), queued(25, completed: true)]),
+      isEmpty,
+    );
+    // Opened again after it was watched: nothing follows, so the first unread.
+    final skipped = episodes()..[24].isRead = true;
+    expect(
+      selectNextDownloadsFrom(
+        skipped,
+        skipped[24],
+        count: 2,
+        downloads: const [],
+      ).map((chapter) => chapter.id),
+      [1, 2],
+    );
+  });
+
   group('selectDownloadAhead', () {
     test('the next unread chapters after a downloaded one', () {
       final chapters = episodes(watched: 3);
@@ -108,5 +142,12 @@ void main() {
         isEmpty,
       );
     });
+  });
+
+  test('only a finished or started download is not queued again', () {
+    expect(needsDownload(null), isTrue);
+    expect(needsDownload(queued(1, failed: true)), isTrue);
+    expect(needsDownload(queued(1)), isFalse);
+    expect(needsDownload(queued(1, completed: true)), isFalse);
   });
 }

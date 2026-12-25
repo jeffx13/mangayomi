@@ -1,15 +1,14 @@
-import 'package:flex_color_scheme/flex_color_scheme.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
-import 'package:mangayomi/l10n/l10n_delegates.dart';
 import 'package:mangayomi/models/source.dart';
-import 'package:mangayomi/modules/more/settings/browse/providers/browse_state_provider.dart';
+import 'package:mangayomi/providers/browse_state_provider.dart';
 import 'package:mangayomi/modules/browse/widgets/source_code_error_banner.dart';
 import 'package:mangayomi/services/get_filter_list.dart';
 import 'package:mangayomi/services/source_code_errors.dart';
-import 'package:shiori/shiori.dart';
+
+import '../support/test_app.dart';
 
 class _Developer extends DeveloperModeState {
   _Developer(this.on);
@@ -35,17 +34,9 @@ void main() {
               () => _Developer(developer),
             ),
           ],
-          child: MaterialApp(
-            theme: buildShioriTheme(
-              brightness: Brightness.dark,
-              colors: FlexColor.schemesList[2].dark,
-              tintSurfaces: false,
-              blendLevel: 10,
-              density: ShioriDensity.phone,
-            ),
-            localizationsDelegates: appLocalizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            home: Scaffold(body: SourceCodeErrorBanner(source: broken)),
+          child: testApp(
+            Scaffold(body: SourceCodeErrorBanner(source: broken)),
+            theme: testTheme(brightness: Brightness.dark),
           ),
         ),
       );

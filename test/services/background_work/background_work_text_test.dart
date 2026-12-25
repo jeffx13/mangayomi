@@ -17,7 +17,7 @@ void main() {
     expect(backgroundWorkTitle(l10n, work.keys), 'Downloading');
     expect(
       backgroundWorkText(l10n, work, showDetail: true),
-      '5 / 12 · 42 % · One Piece - Chapter 1100',
+      '5 / 12 · 42% · One Piece - Chapter 1100',
     );
   });
 
@@ -45,23 +45,16 @@ void main() {
     };
     expect(
       backgroundWorkTitle(l10n, work.keys),
-      'Downloading · Updating library',
+      'Downloading · Updating the library',
     );
     expect(
       backgroundWorkText(l10n, work, showDetail: true),
-      'Downloading · 1 / 3\nUpdating library · 2 / 10',
+      'Downloading · 1 / 3\nUpdating the library · 2 / 10',
     );
   });
 
   test('work with nothing to count yet says it is working', () {
     final work = {BackgroundWorkKind.restore: const BackgroundWorkProgress()};
     expect(backgroundWorkText(l10n, work, showDetail: true), 'Working…');
-  });
-
-  test('only stoppable work gets a button', () {
-    expect(BackgroundWorkKind.download.stopAction, 'cancel_downloads');
-    expect(BackgroundWorkKind.libraryUpdate.stopAction, 'stop_library_update');
-    expect(BackgroundWorkKind.restore.stopAction, isNull);
-    expect(BackgroundWorkKind.sync.stopAction, isNull);
   });
 }

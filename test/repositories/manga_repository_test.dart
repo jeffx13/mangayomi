@@ -1,40 +1,15 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:isar_community/isar.dart';
 import 'package:mangayomi/main.dart';
-import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 
+import '../support/test_db.dart';
+import '../support/titles.dart';
+
 void main() {
-  late Directory directory;
-
-  setUpAll(() async {
-    TestWidgetsFlutterBinding.ensureInitialized();
-    final overrides = HttpOverrides.current;
-    HttpOverrides.global = null;
-    try {
-      await Isar.initializeIsarCore(download: true);
-    } finally {
-      HttpOverrides.global = overrides;
-    }
-  });
-
-  setUp(() async {
-    directory = Directory.systemTemp.createTempSync('manga_repository');
-    isar = await Isar.open(
-      [MangaSchema, ChapterSchema],
-      directory: directory.path,
-      name: 'manga_repository_${directory.path.hashCode}',
-    );
-  });
-
-  tearDown(() async {
-    await isar.close(deleteFromDisk: true);
-    if (directory.existsSync()) directory.deleteSync(recursive: true);
-  });
+  setUp(openTestDb);
 
   test('save queues behind an active async Isar write', () async {
     final transactionStarted = Completer<void>();
@@ -45,22 +20,11 @@ void main() {
     });
     await transactionStarted.future;
 
-    final manga = Manga(
-      source: 'test',
-      author: 'author',
-      artist: 'artist',
-      genre: const [],
-      imageUrl: '',
-      lang: 'en',
-      link: '/test',
-      name: 'Test',
-      status: Status.unknown,
-      description: '',
-      sourceId: 1,
-    )..favorite = true;
+    final manga = testManga();
 
     final save = mangaRepository.save(manga);
-    await Future<void>.delayed(const Duration(milliseconds: 20));
+    await pumpEventQueue();
+    expect(isar.mangas.countSync(), 0);
 
     releaseTransaction.complete();
     await activeTransaction;
@@ -68,5 +32,22 @@ void main() {
 
     expect(manga.id, isNotNull);
     expect(isar.mangas.getSync(manga.id!)?.favorite, true);
+  });
+
+  test('a title is found by a part of its name, or its pinyin', () async {
+    for (final name in ['凡人修仙传', 'Frieren', '第一序列']) {
+      await mangaRepository.save(testManga(name: name));
+    }
+    Future<List<String?>> found(String typed) async => [
+      for (final id
+          in await mangaRepository
+              .watchLibraryIdsByItemTypeAndSearch(ItemType.manga, typed)
+              .first)
+        mangaRepository.getById(id).name,
+    ];
+    expect(await found('fanren'), ['凡人修仙传']);
+    expect(await found('修仙'), ['凡人修仙传']);
+    expect(await found('FRI'), ['Frieren']);
+    expect(await found(''), hasLength(3));
   });
 }

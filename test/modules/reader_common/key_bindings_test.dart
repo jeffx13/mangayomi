@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mangayomi/modules/anime/utils/player_shortcuts.dart';
+import 'package:mangayomi/modules/player/utils/player_shortcuts.dart';
 import 'package:mangayomi/modules/reader_common/mixins/reader_gestures.dart';
 import 'package:mangayomi/modules/reader_common/key_bindings.dart';
 
@@ -20,6 +20,18 @@ void main() {
     expect(read[ReaderShortcut.toggleBars], [
       const KeyCombo(LogicalKeyboardKey.keyM),
     ]);
+  });
+
+  test('the player\'s fixed keys count as taken for the player only', () {
+    const f1 = KeyCombo(LogicalKeyboardKey.f1);
+    expect(
+      shortcutFor(defaultKeyBindings, f1, sameKindAs: PlayerShortcut.skipIntro),
+      PlayerShortcut.showShortcuts,
+    );
+    expect(
+      shortcutFor(defaultKeyBindings, f1, sameKindAs: ReaderShortcut.leave),
+      isNull,
+    );
   });
 
   testWidgets('the reader follows a rebound key', (tester) async {

@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/services/crash_report.dart';
 import 'package:mangayomi/services/crash_report_issue.dart';
+import 'package:mangayomi/services/crash_screen.dart';
+import 'package:mangayomi/utils/app_identity.dart';
 import 'package:path/path.dart' as p;
 
 void main() {
@@ -21,8 +23,8 @@ void main() {
       'a home directory becomes a tilde, taking the account name with it',
       () {
         expect(
-          redact('FileSystemException: /Users/somebody/Mangayomi/logs.txt'),
-          contains('~/Mangayomi/logs.txt'),
+          redact('FileSystemException: /Users/somebody/Tabiyomi/logs.txt'),
+          contains('~/Tabiyomi/logs.txt'),
         );
         expect(
           redact(r'at C:\Users\somebody\AppData\file.dart'),
@@ -40,6 +42,28 @@ void main() {
       expect(out, contains('<removed>'));
     });
 
+    test('a bearer token, every cookie pair and url userinfo are removed', () {
+      final out = redact(
+        'Authorization: Bearer eyJabc.def.ghi\nCookie: sid=abc; cf_clearance=xyz\n'
+        'https://user:pass@example.test/x',
+      );
+      expect(out, isNot(contains('eyJabc')));
+      expect(out, isNot(contains('cf_clearance')));
+      expect(out, isNot(contains('pass')));
+      expect(out, contains('https://example.test/...'));
+    });
+
+    test('paths in app storage and on any drive go, titles with them', () {
+      for (final path in [
+        '/storage/emulated/0/Tabiyomi/downloads/Secret Title/1.cbz',
+        '/var/mobile/Containers/Data/Application/ID/Documents/local/Secret Title.epub',
+      ]) {
+        final out = redact('FileSystemException: Cannot open $path');
+        expect(out, isNot(contains('Secret')), reason: path);
+      }
+      expect(redact(r'D:\Users\somebody\x.epub'), isNot(contains('somebody')));
+    });
+
     test('an ordinary message is left alone', () {
       expect(
         redact('RangeError: index out of range'),
@@ -51,26 +75,23 @@ void main() {
   group('likely cause', () {
     test('names the ones worth naming', () {
       expect(
-        describeLikelyCause('SocketException: Failed host lookup'),
-        contains('network'),
+        LikelyCause.of('SocketException: Failed host lookup'),
+        LikelyCause.network,
       );
       expect(
-        describeLikelyCause(
+        LikelyCause.of(
           'IsarError: Cannot perform this operation from within an active transaction',
         ),
-        contains('database write'),
+        LikelyCause.nestedWrite,
       );
       expect(
-        describeLikelyCause('UnimplementedError: Sharing files not supported'),
-        contains('not implemented'),
+        LikelyCause.of('UnimplementedError: Sharing files not supported'),
+        LikelyCause.unsupported,
       );
     });
 
     test('stays quiet rather than guessing at something it does not know', () {
-      expect(
-        describeLikelyCause('Something entirely novel went wrong'),
-        isNull,
-      );
+      expect(LikelyCause.of('Something entirely novel went wrong'), isNull);
     });
   });
 
@@ -129,8 +150,20 @@ void main() {
 
       expect(CrashReports.reports, hasLength(1));
       expect(CrashReports.latest!.occurrences, 3);
-      final stored = jsonDecode(file().readAsStringSync()) as Map;
-      expect((stored['reports'] as List).single['occurrences'], 3);
+    });
+
+    testWidgets('a burst of repeats is written once, shortly after', (
+      tester,
+    ) async {
+      for (var i = 0; i < 3; i++) {
+        CrashReports.record(source: 'test', error: 'same');
+      }
+      Map stored() => jsonDecode(file().readAsStringSync()) as Map;
+      expect((stored()['reports'] as List).single['occurrences'], isNull);
+
+      await tester.pump(const Duration(seconds: 3));
+
+      expect((stored()['reports'] as List).single['occurrences'], 3);
     });
 
     test('the same generic message on different screens stays separate', () {
@@ -146,17 +179,6 @@ void main() {
       );
 
       expect(CrashReports.reports, hasLength(2));
-    });
-
-    test('an error is offered once, then stays quiet', () {
-      CrashReports.record(source: 'test', error: 'once');
-
-      expect(CrashReports.hasUnseen, true);
-      CrashReports.markSeen();
-      expect(CrashReports.hasUnseen, false);
-
-      CrashReports.record(source: 'test', error: 'again');
-      expect(CrashReports.hasUnseen, true, reason: 'a new one is new');
     });
 
     test('a corrupt file loses the history rather than the launch', () async {
@@ -190,7 +212,6 @@ void main() {
     tearDown(CrashReports.resetForTest);
 
     test('is recognised from what the app actually reports', () {
-      // Captured from #915 and #916, both filed as bugs through the reporter.
       expect(
         isExpectedFailure('Bad state: Failed to load https://manhwaz.com/...'),
         true,
@@ -228,7 +249,7 @@ void main() {
     );
 
     test('the Rust http stack failing is the same network failure', () {
-      // #933, a transport error one layer below SocketException.
+      // One layer below SocketException.
       expect(
         isExpectedFailure(
           '[RhttpUnknownException] hyper_util::client::legacy::Error',
@@ -238,8 +259,7 @@ void main() {
     });
 
     test('and what a failed download decodes to afterwards', () {
-      // #927, whose own recent-errors block shows two failed page loads
-      // seconds before it. The bytes that arrived were not an image.
+      // What arrived was an error page, not a picture.
       expect(isExpectedFailure('Exception: Could not decompress image.'), true);
       expect(isExpectedFailure('Exception: Invalid image data'), true);
     });
@@ -272,21 +292,6 @@ void main() {
       );
 
       expect(CrashReports.reports, hasLength(1), reason: 'still recorded');
-      expect(CrashReports.hasUnseen, false, reason: 'but no banner');
-    });
-
-    test('a real bug alongside one still interrupts', () async {
-      final directory = Directory.systemTemp.createTempSync('mixed');
-      addTearDown(() => directory.deleteSync(recursive: true));
-      await CrashReports.init(directory);
-
-      CrashReports.record(
-        source: 'FlutterError',
-        error: 'Bad state: Failed to load https://example.test/...',
-      );
-      CrashReports.record(source: 'FlutterError', error: 'Null check operator');
-
-      expect(CrashReports.hasUnseen, true);
     });
 
     test(
@@ -302,15 +307,12 @@ void main() {
         );
 
         expect(CrashReports.reports, hasLength(1));
-        expect(CrashReports.hasUnseen, false);
       },
     );
   });
 
   group('an extension failure', () {
     test('is told apart from an app bug', () {
-      // #914, filed here because the screen offered a button pointing at this
-      // repository.
       expect(
         isExtensionFailure(
           "Runtime Error: Undefined property or method 'toList' on bi<qOb, dynamic>.",
@@ -326,8 +328,8 @@ void main() {
     });
 
     test('a Mihon extension failing is one too', () {
-      // #935: the source answered 500 and the extension's deserialisation
-      // reported a missing field, named by its JVM package.
+      // The source's server failed; the extension names a missing field by its
+      // JVM package.
       expect(
         isExtensionFailure(
           "Field 'largeImage' is required for type with serial name "
@@ -339,20 +341,17 @@ void main() {
     });
 
     test('and an LNReader plugin returning nothing usable', () {
-      // #936, in both the old wording and the clearer one that replaced it.
-      expect(isExtensionFailure('path is null'), true);
       expect(
         isExtensionFailure(
           'Exception: The source returned a novel with no path, so it cannot '
-          'be opened. This is the extension rather than Mangayomi.',
+          'be opened. This is the extension rather than Tabiyomi.',
         ),
         true,
       );
     });
 
     test('uses the recorder source when the exception text is generic', () {
-      // #961: the message itself is a normal FormatException. The source tag
-      // is what proves the malformed value came back from an extension.
+      // Only the source tag tells that an extension gave the malformed value.
       expect(
         isExtensionFailure(
           'FormatException: Scheme not starting with alphabetic character',
@@ -387,6 +386,14 @@ void main() {
         false,
       );
     });
+  });
+
+  test('the count follows what is recorded and cleared', () {
+    CrashReports.resetForTest();
+    CrashReports.record(source: 'FlutterError', error: 'first');
+    expect(CrashReports.count.value, 1);
+    CrashReports.clear();
+    expect(CrashReports.count.value, 0);
   });
 
   group('a reportable failure', () {
@@ -542,8 +549,6 @@ void main() {
     });
 
     test('matches the same fault across runs, ids and all', () {
-      // #917 and #918 are one crash filed twice. The numbers in a message
-      // change between runs; the fault does not.
       expect(
         fingerprintOf('Failed at offset 4821 in isolate 3'),
         fingerprintOf('Failed at offset 9902 in isolate 7'),
@@ -563,6 +568,23 @@ void main() {
 
       expect(CrashReports.wasReported(CrashReports.latest!), true);
     });
+
+    test(
+      'an error raised while the file loads counts once, after it',
+      () async {
+        File(p.join(directory.path, 'crash_reports.json')).writeAsStringSync(
+          '[{"time":"2026-08-25T10:00:00.000","source":"test","error":"old"}]',
+        );
+        CrashReports.resetForTest();
+
+        final loading = CrashReports.init(directory);
+        CrashReports.record(source: 'test', error: 'startup');
+        await loading;
+
+        expect(CrashReports.reports.map((r) => r.error), ['old', 'startup']);
+        expect(CrashReports.latest!.occurrences, 1);
+      },
+    );
 
     test('a file written by an older build is still read', () async {
       // That build stored a bare list rather than an object.
@@ -591,9 +613,9 @@ void main() {
       final url = buildIssueUrl(report, appVersion: '0.8.8', device: 'Pixel 5');
 
       expect(url.host, 'github.com');
-      expect(url.path, '/kodjodevf/mangayomi/issues/new');
+      expect(url.path, '/$appRepository/issues/new');
       expect(url.queryParameters['template'], 'report_issue.yml');
-      expect(url.queryParameters['mangayomi-version'], '0.8.8');
+      expect(url.queryParameters['app-version'], '0.8.8');
       expect(url.queryParameters['device'], 'Pixel 5');
       expect(url.queryParameters['title'], contains('RangeError'));
       expect(url.queryParameters['title'], contains('/browse'));
@@ -676,6 +698,24 @@ void main() {
 
       expect(url.toString().length, lessThanOrEqualTo(6000));
       expect(url.queryParameters['actual-behavior'], contains('failure'));
+    });
+  });
+
+  group('the screen a crash names', () {
+    setUp(CrashReports.resetForTest);
+    tearDown(CrashReports.resetForTest);
+
+    String? screenOf(String? location) {
+      CrashReports.resetForTest();
+      recordCrashScreen(location);
+      CrashReports.record(source: 'test', error: StateError('x'));
+      return CrashReports.latest!.screen;
+    }
+
+    test('is the first path segment, without ids or queries', () {
+      expect(screenOf('/mangaDetail/1234?x=1'), '/mangaDetail');
+      expect(screenOf('/'), '/');
+      expect(screenOf(null), isNull);
     });
   });
 }

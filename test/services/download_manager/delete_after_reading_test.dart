@@ -4,6 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/services/download_manager/delete_after_reading.dart';
 
+import '../../support/test_db.dart';
+import '../../support/test_paths.dart';
+
 void main() {
   // Chapters 1 to 6, the first [read] read, [bookmarked] bookmarked.
   List<Chapter> chapters({int read = 0, Set<int> bookmarked = const {}}) =>
@@ -41,6 +44,20 @@ void main() {
         deleteBookmarked: false,
       )?.id,
       2,
+    );
+  });
+
+  test('a chapter being read again keeps its download', () {
+    final list = chapters(read: 4);
+    list[1].lastPageRead = '3';
+    expect(
+      chapterToDeleteAfterReading(
+        list,
+        list[3],
+        slot: 2,
+        deleteBookmarked: false,
+      ),
+      isNull,
     );
   });
 
@@ -87,6 +104,31 @@ void main() {
       )?.id,
       4,
     );
+  });
+
+  test('what waited when the app was ended goes at the next start', () async {
+    final db = await openTestDb();
+    final list = chapters(read: 4);
+    await db.writeTxn(() => db.chapters.putAll(list));
+    final file = File('${testFolder().path}/pending.json');
+    final deleted = <int>[];
+    Future<void> restart() async {
+      await PendingDownloadDeletions.flush((_) async {});
+      PendingDownloadDeletions.load(file);
+      await PendingDownloadDeletions.flush((c) async => deleted.add(c.id!));
+    }
+
+    PendingDownloadDeletions.load(file);
+    PendingDownloadDeletions.add(list[2]);
+    PendingDownloadDeletions.add(list[3]);
+    final waiting = file.readAsStringSync();
+    await restart();
+    expect(deleted, isEmpty, reason: 'nothing waits once they are deleted');
+    // Ended before that, and chapter 4 marked unread meanwhile.
+    file.writeAsStringSync(waiting);
+    await db.writeTxn(() => db.chapters.put(list[3]..isRead = false));
+    await restart();
+    expect(deleted, [3]);
   });
 
   group('PendingDownloadDeletions', () {

@@ -20,9 +20,21 @@ void main() {
     tracks: const [],
     histories: const [],
     updates: const [],
-    deleted: null,
     settings: null,
-    deletionActionsToClear: const [],
+  );
+
+  test(
+    'uploads are chosen on this device clock, the host one only as a start',
+    () {
+      const window = 10 * 60 * 1000;
+      const now = 1100000;
+      // The host's clock runs 15 minutes ahead of this device's.
+      expect(uploadFloor(1000000, 1900000, now: now), 1000000 - window);
+      expect(uploadFloor(null, 1900000, now: now), 1900000 - window);
+      expect(uploadFloor(null, null, now: now), 0);
+      // This device's own was ahead, and has been put right since.
+      expect(uploadFloor(1200000, 1900000, now: now), 0);
+    },
   );
 
   test('a row too long to send is left out, and the rest still goes', () {
@@ -36,6 +48,52 @@ void main() {
 
     // What is sent passes the other end's checks: it is not refused whole.
     for (final chunk in changed.chunked(5000)) {
+      expect(
+        () => validateSyncRequest({'since': 0, ...chunk}),
+        returnsNormally,
+      );
+    }
+  });
+
+  // The hub drops a row whose parent it doesn't have yet: a history must not go
+  // up in an earlier request than its episode.
+  test('a row goes out with or after its parent', () {
+    final changed = ChangedRows.fromRows(
+      categories: const [],
+      manga: [for (var i = 1; i <= 3; i++) manga(i, 'T$i', '/t$i')],
+      chapters: [
+        for (var i = 1; i <= 3; i++)
+          {
+            'clientId': 10 + i,
+            'mangaClientId': 1,
+            'name': 'Chapter $i',
+            'url': '/c$i',
+            'updatedAt': 10,
+          },
+      ],
+      tracks: const [],
+      histories: [
+        {
+          'clientId': 20,
+          'mangaClientId': 1,
+          'chapterClientId': 13,
+          'itemType': 'MANGA',
+          'date': 10,
+          'updatedAt': 10,
+        },
+      ],
+      updates: const [],
+      settings: null,
+    );
+    expect(changed.chapters, hasLength(3));
+    expect(changed.histories, hasLength(1));
+
+    final chunks = changed.chunked(2);
+    int first(String key) => chunks.indexWhere((c) => c.containsKey(key));
+    int last(String key) => chunks.lastIndexWhere((c) => c.containsKey(key));
+    expect(first('chapters'), greaterThanOrEqualTo(last('manga')));
+    expect(first('histories'), greaterThanOrEqualTo(last('chapters')));
+    for (final chunk in chunks) {
       expect(
         () => validateSyncRequest({'since': 0, ...chunk}),
         returnsNormally,

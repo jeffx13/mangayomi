@@ -6,9 +6,8 @@ import 'package:mangayomi/utils/share.dart';
 import 'package:path/path.dart' as p;
 import 'package:share_plus/share_plus.dart';
 
-/// share_plus throws `UnimplementedError` on Linux the moment ShareParams
-/// carries a file, and its text path opens a mail composer, so on Linux the
-/// app offers the clipboard instead. These cover what ends up on it.
+/// share_plus shares no files on Linux, and its text opens a mail composer: the
+/// app offers the clipboard there instead.
 void main() {
   late Directory directory;
 

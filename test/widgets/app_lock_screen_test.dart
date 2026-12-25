@@ -1,15 +1,15 @@
 import 'dart:async';
 
-import 'package:flex_color_scheme/flex_color_scheme.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:local_auth/local_auth.dart';
 import 'package:mangayomi/core/app_layers.dart';
-import 'package:mangayomi/l10n/generated/app_localizations.dart';
-import 'package:mangayomi/l10n/l10n_delegates.dart';
-import 'package:mangayomi/modules/more/settings/security/app_lock_screen.dart';
+import 'package:mangayomi/l10n/generated/app_localizations_en.dart';
+import 'package:mangayomi/modules/settings/security/app_lock_screen.dart';
 import 'package:mangayomi/providers/security_state_provider.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:shiori/shiori.dart';
+
+import '../support/test_app.dart';
 
 class _Locked extends AppUnlockedState {
   @override
@@ -30,6 +30,7 @@ class _Prompt {
 }
 
 void main() {
+  _expectFailure();
   late _Prompt prompt;
   late ProviderContainer container;
 
@@ -47,17 +48,8 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: MaterialApp(
-          theme: buildShioriTheme(
-            brightness: Brightness.dark,
-            colors: FlexColor.schemesList[2].dark,
-            tintSurfaces: false,
-            blendLevel: 10,
-            density: ShioriDensity.phone,
-          ),
-          localizationsDelegates: appLocalizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Consumer(
+        child: testApp(
+          Consumer(
             builder: (context, ref, _) => ValueListenableBuilder(
               valueListenable: obscured,
               builder: (_, isObscured, _) {
@@ -82,6 +74,7 @@ void main() {
               },
             ),
           ),
+          theme: testTheme(brightness: Brightness.dark),
         ),
       ),
     );
@@ -141,5 +134,16 @@ void main() {
     expect(container.read(appUnlockedStateProvider), isFalse);
     expect(find.byType(AppLockScreen), findsOneWidget);
     expect(prompt.asked, 1);
+  });
+}
+
+void _expectFailure() {
+  final en = AppLocalizationsEn();
+  String? say(LocalAuthExceptionCode code) =>
+      authFailureMessage(LocalAuthException(code: code), en);
+  test('backing out is silent, a lockout is explained', () {
+    expect(say(LocalAuthExceptionCode.userCanceled), isNull);
+    expect(say(LocalAuthExceptionCode.biometricLockout), en.auth_locked_out);
+    expect(say(LocalAuthExceptionCode.deviceError), en.auth_failed);
   });
 }

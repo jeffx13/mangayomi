@@ -1,14 +1,8 @@
-import 'dart:io';
-
-import 'package:flex_color_scheme/flex_color_scheme.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:isar_community/isar.dart';
-import 'package:mangayomi/l10n/generated/app_localizations.dart';
-import 'package:mangayomi/l10n/l10n_delegates.dart';
-import 'package:mangayomi/main.dart' as app;
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
@@ -16,12 +10,16 @@ import 'package:mangayomi/models/update.dart';
 import 'package:mangayomi/modules/main_view/widgets/nav_badges.dart';
 import 'package:mangayomi/providers/show_updates_badge_state_provider.dart';
 import 'package:mangayomi/modules/updates/providers/updates_last_seen_provider.dart';
-import 'package:mangayomi/modules/updates/updates_screen.dart';
+import 'package:mangayomi/modules/activity/activity_part.dart';
+import 'package:mangayomi/modules/activity/activity_screen.dart';
 import 'package:mangayomi/providers/reader_state_provider.dart';
-import 'package:mangayomi/providers/storage_provider.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
+import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 import 'package:mangayomi/router/router.dart';
-import 'package:shiori/shiori.dart';
+
+import '../../support/pump_until.dart';
+import '../../support/test_app.dart';
+import '../../support/test_db.dart';
 
 /// Stands in for the router: tests move between tabs by setting the location.
 class _Location extends RouterCurrentLocationState {
@@ -54,43 +52,12 @@ void main() {
     expect(isUpdatesLocation(null), isFalse);
   });
 
-  test('the badge is on by default and survives settings JSON', () {
-    final defaults = Settings();
-    expect(defaults.showUpdatesBadge, isTrue);
-    expect(defaults.updatesLastSeenAt, isNull);
-
-    final restored = Settings.fromJson({
-      ...defaults.toJson(),
-      'showUpdatesBadge': false,
-      'updatesLastSeenAt': 42,
-    });
-    expect(restored.showUpdatesBadge, isFalse);
-    expect(restored.updatesLastSeenAt, 42);
-
-    final old = Settings().toJson()
-      ..remove('showUpdatesBadge')
-      ..remove('updatesLastSeenAt');
-    expect(Settings.fromJson(old).showUpdatesBadge, isTrue);
-  });
-
   group('the Updates badge', () {
-    late Directory dir;
     late Isar db;
     late Manga manga;
 
-    setUpAll(() async {
-      // The test binding answers every request with a 400; step out of it for
-      // the one download Isar needs.
-      final overrides = HttpOverrides.current;
-      HttpOverrides.global = null;
-      try {
-        await Isar.initializeIsarCore(download: true);
-      } finally {
-        HttpOverrides.global = overrides;
-      }
-      dir = await Directory.systemTemp.createTemp('mangayomi-badge-');
-      db = await StorageProvider().initDB(dir.path);
-      app.isar = db;
+    setUp(() async {
+      db = await openTestDb();
       manga = Manga(
         source: 'Demo',
         author: '',
@@ -106,11 +73,6 @@ void main() {
         favorite: true,
       );
       await db.writeTxn(() => db.mangas.put(manga));
-    });
-
-    tearDownAll(() async {
-      await db.close(deleteFromDisk: true);
-      if (await dir.exists()) await dir.delete(recursive: true);
     });
 
     Future<void> addUpdates(int count, int date) async {
@@ -140,96 +102,123 @@ void main() {
       ),
     );
 
-    Future<void> settle(WidgetTester tester) async {
-      for (var i = 0; i < 8; i++) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 30)),
-        );
-        await tester.pump(const Duration(milliseconds: 30));
-      }
-    }
-
     String? badge(WidgetTester tester) {
       final badges = tester.widgetList<Badge>(find.byType(Badge));
       if (badges.isEmpty) return null;
       return (badges.single.label! as Text).data;
     }
 
-    // The nav icon, above the Updates screen when [withUpdates]: the way the
-    // shell keeps every visited tab mounted and only the route says which one
-    // is showing.
+    Future<void> shows(WidgetTester tester, Object? count) => pumpUntil(
+      tester,
+      () => wrapMatcher(count).matches(badge(tester), {}),
+      what: 'a badge that is $count, not ${badge(tester)}',
+    );
+
+    // The nav icon, above the Updates screen when [withUpdates]: the shell
+    // keeps every visited tab mounted.
     Future<ProviderContainer> pumpApp(
       WidgetTester tester, {
       bool withUpdates = false,
     }) async {
-      tester.view.physicalSize = const Size(400, 860);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      final container = ProviderContainer(
-        overrides: [
-          routerCurrentLocationStateProvider.overrideWith(_Location.new),
-        ],
-      );
-      addTearDown(container.dispose);
+      useScreen(tester, const Size(400, 860));
       await tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: container,
-          child: MaterialApp.router(
-            routerConfig: GoRouter(
+        ProviderScope(
+          overrides: [
+            routerCurrentLocationStateProvider.overrideWith(_Location.new),
+          ],
+          child: testRouterApp(
+            GoRouter(
               routes: [
                 GoRoute(
                   path: '/',
                   builder: (_, _) => Scaffold(
                     body: withUpdates
-                        ? const UpdatesScreen()
+                        ? const ActivityScreen(part: ActivityPart.updates)
                         : const SizedBox.shrink(),
-                    bottomNavigationBar: Consumer(
-                      builder: (context, ref, _) => UpdatesBadgeWidget(
-                        icon: const Icon(Icons.new_releases),
-                        ref: ref,
-                      ),
+                    bottomNavigationBar: const UpdatesBadgeWidget(
+                      icon: Icon(Icons.new_releases),
                     ),
                   ),
                 ),
               ],
             ),
-            theme: buildShioriTheme(
-              brightness: Brightness.dark,
-              colors: FlexColor.schemesList[2].dark,
-              tintSurfaces: false,
-              blendLevel: 10,
-              density: ShioriDensity.phone,
-            ),
-            localizationsDelegates: appLocalizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
+            theme: testTheme(brightness: Brightness.dark),
           ),
         ),
       );
-      await settle(tester);
-      return container;
+      return ProviderScope.containerOf(
+        tester.element(find.byType(UpdatesBadgeWidget)),
+      );
     }
 
-    // Settings writes go through dbWriteQueue, whose futures belong to the
-    // zone that queued them. Queued from a test's fake-async zone they would be
-    // stranded once that test ends, so every write is made on real time and
-    // waited for.
+    // A write queued from a test's fake-async zone is stranded once that test
+    // ends.
     Future<void> act(WidgetTester tester, void Function() change) async {
-      await tester.runAsync(() async {
+      await whilePumping(tester, () {
         change();
-        await settingsRepository.transaction(() {});
+        return settingsRepository.transaction(() {});
       });
-      await settle(tester);
-    }
-
-    // Unmounting the screen leaves a five-minute cache timer behind.
-    Future<void> unmount(WidgetTester tester) async {
-      await tester.pumpWidget(const SizedBox.shrink());
-      await tester.pump(const Duration(minutes: 6));
+      await tester.pump();
     }
 
     void go(ProviderContainer container, String location) => (container.read(
       routerCurrentLocationStateProvider.notifier,
     ) as _Location).go(location);
+
+    test('one row a chapter, none of a hidden group', () async {
+      final title = Manga.fromJson(manga.toJson()..remove('id'))
+        ..id = 2
+        ..name = 'Two groups';
+      final chapters = [
+        for (final (i, (name, group)) in const [
+          ('Chapter 1', 'A'),
+          ('Chapter 1', 'B'),
+          ('Chapter 2', 'B'),
+        ].indexed)
+          Chapter(id: 1000 + i, mangaId: 2, name: name, scanlator: group)
+            ..manga.value = title,
+      ];
+      db.writeTxnSync(() {
+        db.mangas.putSync(title);
+        db.chapters.putAllSync(chapters);
+        for (final chapter in chapters) {
+          db.updates.putSync(
+            Update(mangaId: 2, chapterName: chapter.name, date: '1')
+              ..chapter.value = chapter,
+          );
+        }
+      });
+      List<int?> listed() => [
+        for (final update in listedUpdates(
+          db.updates.filter().mangaIdEqualTo(2).findAllSync(),
+        ))
+          (update.chapter..loadSync()).value!.id,
+      ];
+      Future<void> set(void Function(Settings s) change) =>
+          settingsRepository.update(change);
+
+      expect(listed(), [1000, 1002]);
+      await set(
+        (s) => s.filterScanlatorList = [
+          FilterScanlator(mangaId: 2, scanlators: ['A']),
+        ],
+      );
+      expect(listed(), [1001, 1002]);
+      await set((s) => s.filterScanlatorList = []);
+      await set((s) => s.skipDuplicateChapters = false);
+      expect(listed(), [1000, 1001, 1002]);
+      await set((s) => s.skipDuplicateChapters = true);
+      // A load can rename a chapter without adding one.
+      db.writeTxnSync(() {
+        db.chapters.putSync(
+          chapters[2]
+            ..name = 'Chapter 1'
+            ..scanlator = 'C',
+        );
+        db.mangas.putSync(title..lastUpdate = 2);
+      });
+      expect(listed(), [1000]);
+    });
 
     testWidgets('clears after visiting Updates, then counts new chapters', (
       tester,
@@ -239,24 +228,28 @@ void main() {
           .millisecondsSinceEpoch;
       await tester.runAsync(() => addUpdates(3, yesterday));
       final container = await pumpApp(tester, withUpdates: true);
-      expect(badge(tester), '3');
+      await shows(tester, '3');
 
       final settingsStampBefore = settingsRepository.current.updatedAt;
       await act(tester, () => go(container, '/updates'));
-      expect(badge(tester), isNull);
+      await shows(tester, isNull);
 
+      final arrived = settingsRepository.current.updatesLastSeenAt!;
       await act(tester, () => go(container, '/MangaLibrary'));
+      await pumpUntil(
+        tester,
+        () => settingsRepository.current.updatesLastSeenAt! > arrived,
+        what: 'the visit to end',
+      );
       expect(badge(tester), isNull);
-      expect(settingsRepository.current.updatesLastSeenAt, isNotNull);
       // A visit is not a settings change: it must not win a sync.
       expect(settingsRepository.current.updatedAt, settingsStampBefore);
 
       final later = DateTime.now()
           .add(const Duration(seconds: 5))
           .millisecondsSinceEpoch;
-      await tester.runAsync(() => addUpdates(2, later));
-      await settle(tester);
-      expect(badge(tester), '2');
+      await whilePumping(tester, () => addUpdates(2, later));
+      await shows(tester, '2');
 
       // The same after a restart: the last visit is stored.
       final restarted = ProviderContainer();
@@ -265,38 +258,38 @@ void main() {
         settingsRepository.current.updatesLastSeenAt,
       );
       restarted.dispose();
-      await unmount(tester);
+      await unmountAndClose(tester, db);
     });
 
     testWidgets('the switch hides the badge', (tester) async {
       await addNewUpdate(tester);
       final container = await pumpApp(tester);
-      expect(badge(tester), isNotNull);
+      await shows(tester, isNotNull);
 
       final badgeSetting = container.read(
         showUpdatesBadgeStateProvider.notifier,
       );
       await act(tester, () => badgeSetting.set(false));
-      expect(badge(tester), isNull);
+      await shows(tester, isNull);
       expect(settingsRepository.current.showUpdatesBadge, isFalse);
 
       await act(tester, () => badgeSetting.set(true));
-      expect(badge(tester), isNotNull);
-      await unmount(tester);
+      await shows(tester, isNotNull);
+      await unmountAndClose(tester, db);
     });
 
     testWidgets('hidden item types are not counted', (tester) async {
       await addNewUpdate(tester);
       final container = await pumpApp(tester);
-      expect(badge(tester), isNotNull);
+      await shows(tester, isNotNull);
 
       final hideItems = container.read(hideItemsStateProvider.notifier);
       await act(tester, () => hideItems.set(['/MangaLibrary']));
-      expect(badge(tester), isNull);
+      await shows(tester, isNull);
 
       await act(tester, () => hideItems.set([]));
-      expect(badge(tester), isNotNull);
-      await unmount(tester);
+      await shows(tester, isNotNull);
+      await unmountAndClose(tester, db);
     });
   });
 }

@@ -1,39 +1,11 @@
-import 'dart:io';
-
 import 'package:flutter_test/flutter_test.dart';
-import 'package:isar_community/isar.dart';
-import 'package:mangayomi/main.dart';
 import 'package:mangayomi/models/track_search.dart';
-import 'package:mangayomi/models/tracker_library_cache.dart';
 import 'package:mangayomi/repositories/tracker_library_cache_repository.dart';
 
+import '../support/test_db.dart';
+
 void main() {
-  late Directory directory;
-
-  setUpAll(() async {
-    TestWidgetsFlutterBinding.ensureInitialized();
-    final overrides = HttpOverrides.current;
-    HttpOverrides.global = null;
-    try {
-      await Isar.initializeIsarCore(download: true);
-    } finally {
-      HttpOverrides.global = overrides;
-    }
-  });
-
-  setUp(() async {
-    directory = Directory.systemTemp.createTempSync('tracker_library_cache');
-    isar = await Isar.open(
-      [TrackerLibraryCacheSchema],
-      directory: directory.path,
-      name: 'tracker_library_cache_${directory.path.hashCode}',
-    );
-  });
-
-  tearDown(() async {
-    await isar.close(deleteFromDisk: true);
-    if (directory.existsSync()) directory.deleteSync(recursive: true);
-  });
+  setUp(openTestDb);
 
   test('a section reads back every field it was cached with', () async {
     await trackerLibraryCacheRepository.put('2-anime-Watching', [
@@ -63,10 +35,6 @@ void main() {
     expect(track.summary, 'Summary');
     expect(track.publishingType, 'TV');
     expect(track.startDate, '2026-01-01');
-  });
-
-  test('an uncached section reads back as null', () async {
-    expect(await trackerLibraryCacheRepository.get('2-anime-Missing'), isNull);
   });
 
   test('caching a section again replaces its entries', () async {

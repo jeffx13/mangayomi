@@ -1,24 +1,21 @@
-import 'dart:io';
+import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:isar_community/isar.dart';
 import 'package:mangayomi/eval/javascript/service.dart';
 import 'package:mangayomi/eval/model/source_preference.dart';
 import 'package:mangayomi/main.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/repositories/db_write_queue.dart';
+import 'package:mangayomi/repositories/source_preference_repository.dart';
+import 'package:mangayomi/services/extension_preferences_service.dart';
+import 'package:mangayomi/services/get_source_preference.dart';
 
-/// #1064: Asura Scans and MangaDex could not be installed. The spinner ran,
-/// stopped, and nothing was installed or said.
-///
-/// Installing asks the source for its headers, and both read one of their
-/// own settings there. Nothing is saved for a source that is not installed
-/// yet, so the default came from the stored copy of the source, which the
-/// repository listing had saved without its code. That copy has no settings,
-/// the lookup threw, and the install with it.
+import '../support/test_db.dart';
+
+/// Installing asks a source for its headers, which may read one of its
+/// settings. Nothing is saved yet, so the default comes from its code, which
+/// the repository's listing does not carry.
 void main() {
-  late Directory directory;
-
   const code = '''
 class DefaultExtension extends MProvider {
     getHeaders(url) {
@@ -48,31 +45,13 @@ class DefaultExtension extends MProvider {
     sourceCode: null,
   )..sourceCodeLanguage = SourceCodeLanguage.javascript;
 
-  setUpAll(() async {
-    TestWidgetsFlutterBinding.ensureInitialized();
-    final overrides = HttpOverrides.current;
-    HttpOverrides.global = null;
-    try {
-      await Isar.initializeIsarCore(download: true);
-    } finally {
-      HttpOverrides.global = overrides;
-    }
-  });
-
   setUp(() async {
-    directory = Directory.systemTemp.createTempSync('install_source_prefs');
-    isar = await Isar.open(
-      [SourceSchema, SourcePreferenceSchema, SourcePreferenceStringValueSchema],
-      directory: directory.path,
-      name: 'install_source_prefs_${directory.path.hashCode}',
-    );
+    await openTestDb();
     await isar.writeTxn(() => isar.sources.put(listed()));
   });
 
   tearDown(() async {
     await dbWriteQueue.run(() async {});
-    await isar.close(deleteFromDisk: true);
-    if (directory.existsSync()) directory.deleteSync(recursive: true);
   });
 
   test('a source reading a setting in its headers can be installed', () {
@@ -82,4 +61,95 @@ class DefaultExtension extends MProvider {
 
     expect(service.getHeaders(), {'user-agent': 'test-agent'});
   });
+
+  test('a setting read twice before it is stored is stored once', () async {
+    final source = listed()..sourceCode = code;
+    for (var i = 0; i < 2; i++) {
+      expect(
+        getPreferenceValue(1064, 'custom_user_agent', source: source),
+        'test-agent',
+      );
+    }
+    await dbWriteQueue.run(() async {});
+    expect(sourcePreferenceRepository.getAllForSource(1064), hasLength(1));
+  });
+
+  test("a setting of Mihon's keeps one row however often it changes", () async {
+    SourcePreference setting(String value) => SourcePreference(
+      sourceId: 1064,
+      key: 'password',
+      editTextPreference: EditTextPreference(title: 'Password', value: value),
+    );
+    final source = listed()
+      ..sourceCodeLanguage = SourceCodeLanguage.mihon
+      ..preferenceList = jsonEncode([setting('').toJson()]);
+    // As older versions left them.
+    await isar.writeTxn(
+      () => isar.sourcePreferences.putAll([setting('first'), setting('next')]),
+    );
+    for (final value in ['last', '']) {
+      setPreferenceSetting(setting(value), source);
+      await dbWriteQueue.run(() async {});
+    }
+    expect(
+      [
+        for (final row in sourcePreferenceRepository.getAllForSource(1064))
+          row.editTextPreference!.value,
+      ],
+      [''],
+    );
+    expect(source.preferenceList, isNot(contains('last')));
+  });
+
+  test(
+    'an update brings stored settings to its code, keeping choices',
+    () async {
+      String code(String quality, String token) =>
+          '''
+class DefaultExtension extends MProvider {
+    getSourcePreferences() {
+        return [
+            { key: "quality", listPreference: $quality },
+            { key: "token", editTextPreference: { title: "Token", summary: "",
+              value: $token, dialogTitle: "Token", dialogMessage: "" } },
+        ];
+    }
+}
+''';
+      final previous = listed()
+        ..version = '1.0.0'
+        ..sourceCode = code(
+          '{ title: "Quality", summary: "", valueIndex: 0, '
+              'entries: ["1080p", "720p"], entryValues: ["1080", "720"] }',
+          '"old"',
+        );
+      final updated = listed()
+        ..version = '1.1.0'
+        ..sourceCode = code(
+          '{ title: "Quality", summary: "Now with 480p", valueIndex: 0, '
+              'entries: ["480p", "720p", "1080p"], '
+              'entryValues: ["480", "720", "1080"] }',
+          '"new"',
+        );
+      // As 1.0.0 stored them: 720p picked, the token left at its default.
+      final stored = getSourcePreference(source: previous);
+      stored.firstWhere((p) => p.key == 'quality').listPreference!.valueIndex =
+          1;
+      await isar.writeTxn(() async {
+        for (final p in stored) {
+          await isar.sourcePreferences.put(p..sourceId = 1064);
+        }
+      });
+
+      await refreshStoredPreferences(previous, updated);
+
+      final quality = sourcePreferenceRepository
+          .findByKey(1064, 'quality')!
+          .listPreference!;
+      expect(quality.entryValues![quality.valueIndex!], '720');
+      expect(quality.summary, 'Now with 480p');
+      final token = sourcePreferenceRepository.findByKey(1064, 'token')!;
+      expect(token.editTextPreference!.value, 'new');
+    },
+  );
 }

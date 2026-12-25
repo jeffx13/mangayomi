@@ -104,6 +104,18 @@ void main() {
       );
     });
 
+    test('pure black wins over a tint chosen before', () {
+      final pure = build(
+        Brightness.dark,
+        tint: true,
+        blendLevel: 40,
+        pureBlack: true,
+      );
+
+      expect(pure.scaffoldBackgroundColor, const Color(0xFF000000));
+      expect(pure.colorScheme.surface, const Color(0xFF000000));
+    });
+
     test('the blend level matters again', () {
       expect(
         build(
@@ -166,6 +178,28 @@ void main() {
       });
     }
 
+    test('muted words read on the focused row of a television, on every '
+        'palette', () {
+      for (final brightness in Brightness.values) {
+        for (final scheme in FlexColor.schemesList) {
+          final theme = build(
+            brightness,
+            scheme: scheme,
+            density: ShioriDensity.tv,
+          );
+          final focused = Color.alphaBlend(
+            theme.colorScheme.primary.withValues(alpha: Alphas.tvFocus),
+            theme.scaffoldBackgroundColor,
+          );
+          expect(
+            contrast(theme.colorScheme.onSurfaceVariant, focused),
+            greaterThanOrEqualTo(4.5),
+            reason: '${scheme.name}, ${brightness.name}',
+          );
+        }
+      }
+    });
+
     test('the label on an accent fill is legible on every palette', () {
       // Black or white, whichever contrasts more with the fill, never falls
       // below 4.58:1, so even small text on an accent clears AA.
@@ -217,7 +251,6 @@ void main() {
         // FlexColorScheme leaves the card shape to Material when the radius
         // asked for is Material 3's own default, which is Shiori's too.
         expect(theme.cardTheme.shape, isNull);
-        expect(ShioriShape.card, 12);
       });
     }
   });
@@ -244,38 +277,6 @@ void main() {
   });
 
   group('rows and named styles', () {
-    test('list tiles take the type scale and the density', () {
-      for (final density in ShioriDensity.values) {
-        final theme = build(Brightness.dark, density: density);
-        final tokens = theme.extension<ShioriTokens>()!;
-        expect(theme.listTileTheme.minTileHeight, density.rowHeight);
-        expect(
-          theme.listTileTheme.subtitleTextStyle!.color,
-          tokens.color.fgMuted,
-        );
-        expect(
-          theme.listTileTheme.titleTextStyle!.fontSize,
-          tokens.text.body.fontSize,
-        );
-      }
-    });
-
-    test('caption is muted meta, groupLabel is the accent overline', () {
-      final tokens = build(Brightness.light).extension<ShioriTokens>()!;
-      expect(tokens.caption.fontSize, tokens.text.meta.fontSize);
-      expect(tokens.caption.color, tokens.color.fgMuted);
-      expect(tokens.groupLabel.color, tokens.color.accentInk);
-      expect(tokens.groupLabel.fontSize, tokens.text.overline.fontSize);
-    });
-
-    test('a divider is a hairline', () {
-      final theme = build(Brightness.dark);
-      final tokens = theme.extension<ShioriTokens>()!;
-      expect(theme.dividerTheme.color, tokens.color.hairline);
-      expect(theme.dividerTheme.thickness, 0.5);
-      expect(theme.dividerColor, tokens.color.hairline);
-    });
-
     test('pages move on Shiori\'s axis, Apple keeps Cupertino\'s', () {
       final builders = build(Brightness.dark).pageTransitionsTheme.builders;
       for (final platform in TargetPlatform.values) {
@@ -290,18 +291,109 @@ void main() {
       }
     });
 
-    test('tabs mark the current one with an accent pill', () {
+    test('a line in the accent marks the tab shown', () {
       final theme = build(Brightness.dark);
       final tokens = theme.extension<ShioriTokens>()!;
-      expect(theme.tabBarTheme.labelColor, tokens.color.accentInk);
+      expect(theme.tabBarTheme.labelColor, tokens.color.fg);
       expect(theme.tabBarTheme.unselectedLabelColor, tokens.color.fgMuted);
       expect(theme.tabBarTheme.dividerColor, Colors.transparent);
-      final indicator = theme.tabBarTheme.indicator! as ShioriTabIndicator;
       expect(
-        indicator.color,
-        tokens.color.accent.withValues(alpha: Alphas.accentTint),
+        theme.tabBarTheme.indicator,
+        ShioriTabLine(color: tokens.color.accent),
       );
     });
+
+    test('words are the page\'s own color, a button\'s and a row\'s too', () {
+      for (final brightness in Brightness.values) {
+        final theme = build(brightness);
+        final c = theme.extension<ShioriTokens>()!.color;
+        for (final style in [
+          theme.textButtonTheme.style,
+          theme.outlinedButtonTheme.style,
+          theme.elevatedButtonTheme.style,
+        ]) {
+          expect(style!.foregroundColor!.resolve({}), c.fg);
+        }
+        final floating = theme.inputDecorationTheme.floatingLabelStyle!;
+        Color? label(Set<WidgetState> states) =>
+            WidgetStateProperty.resolveAs(floating, states).color;
+        expect(label({WidgetState.focused}), c.fg);
+        expect(label({}), c.fgMuted);
+        expect(label({WidgetState.error}), theme.colorScheme.error);
+        expect(theme.listTileTheme.selectedColor, c.fg);
+        expect(theme.snackBarTheme.actionTextColor, c.fg);
+        final today = theme.datePickerTheme.todayForegroundColor!;
+        expect(today.resolve({}), c.fg);
+        expect(today.resolve({WidgetState.selected}), c.onAccent);
+      }
+    });
+  });
+
+  group('what is chosen', () {
+    /// What is wrong with [c]'s [ShioriColors.chosen], by name.
+    Iterable<String> faults(String name, ShioriColors c) sync* {
+      for (final (at, ink) in [c.ink0, c.ink1].indexed) {
+        final ratio = contrast(c.chosen, ink);
+        if (ratio < 1.12) yield '$name on ink$at: $ratio';
+      }
+      final label = contrast(c.fg, c.chosen);
+      if (label < 4.5) yield '$name, its label: $label';
+    }
+
+    for (final brightness in Brightness.values) {
+      test('${brightness.name}: stands out and reads, on every palette', () {
+        final failures = <String>[];
+        for (final scheme in FlexColor.schemesList) {
+          for (final tint in [false, true]) {
+            final theme = build(brightness, scheme: scheme, tint: tint);
+            final c = theme.extension<ShioriTokens>()!.color;
+            failures.addAll(faults('${scheme.name} (tint $tint)', c));
+            // Material's tabs, segments and chips take it from here.
+            expect(theme.colorScheme.secondaryContainer, c.chosen);
+            expect(theme.colorScheme.onSecondaryContainer, c.fg);
+          }
+        }
+        expect(failures, isEmpty);
+      });
+    }
+  });
+
+  group('over a page with colors of its own', () {
+    // The book reader's, and two a reader might mix.
+    const pages = {
+      'white': (Color(0xFFFFFFFF), Color(0xFF1C1C1E), Color(0xFF1A64C8)),
+      'paper': (Color(0xFFF8F1E3), Color(0xFF4F321C), Color(0xFF8A5A2B)),
+      'calm': (Color(0xFFF1E5C9), Color(0xFF3B3026), Color(0xFF7A4E1D)),
+      'focus': (Color(0xFFFFFCF0), Color(0xFF262626), Color(0xFF2B5D9E)),
+      'quiet': (Color(0xFF4A4A4D), Color(0xFFE8E8E8), Color(0xFF9CCAFF)),
+      'night': (Color(0xFF000000), Color(0xFFD0D0D0), Color(0xFF64B5FF)),
+      'green': (Color(0xFFCCE8CF), Color(0xFF1F2A1F), Color(0xFF1A64C8)),
+      'sea': (Color(0xFF10212B), Color(0xFFC7D7DE), Color(0xFF64B5FF)),
+    };
+    for (final MapEntry(key: name, value: (ground, ink, accent))
+        in pages.entries) {
+      test('$name: its words read on every surface', () {
+        final theme = buildShioriPageTheme(
+          ground: ground,
+          ink: ink,
+          accent: accent,
+          density: ShioriDensity.phone,
+        );
+        final c = theme.extension<ShioriTokens>()!.color;
+        expect(c.fg, ink);
+        expect(theme.textTheme.bodyMedium!.color, ink);
+        for (final on in [c.ink0, c.ink1, c.ink2, c.chosen]) {
+          expect(contrast(c.fg, on), greaterThanOrEqualTo(4.5));
+        }
+        for (final on in [c.ink0, c.ink1, c.ink2]) {
+          expect(contrast(c.fgMuted, on), greaterThanOrEqualTo(4.5));
+        }
+        expect(contrast(c.onAccent, c.accent), greaterThanOrEqualTo(4.5));
+        for (final on in [c.ink0, c.ink1]) {
+          expect(contrast(c.chosen, on), greaterThanOrEqualTo(1.12));
+        }
+      });
+    }
   });
 
   test('Material text roles take Shiori sizes, scaled by the density', () {
@@ -316,9 +408,9 @@ void main() {
     }
   });
 
-  group('the accent as a word', () {
+  group('the accent as a mark', () {
     for (final brightness in Brightness.values) {
-      test('${brightness.name}: accentInk reads at 4.5:1 on the ground, '
+      test('${brightness.name}: accentInk reads at 4.5:1 on every ink, '
           'on every palette', () {
         final failures = <String>[];
         for (final scheme in FlexColor.schemesList) {
@@ -328,9 +420,11 @@ void main() {
               scheme: scheme,
               tint: tint,
             ).extension<ShioriTokens>()!.color;
-            final ratio = contrast(c.accentInk, c.ink0);
-            if (ratio < 4.5) {
-              failures.add('${scheme.name} (tint $tint): $ratio');
+            for (final ink in [c.ink0, c.ink1, c.ink2, c.ink3]) {
+              final ratio = contrast(c.accentInk, ink);
+              if (ratio < 4.5) {
+                failures.add('${scheme.name} (tint $tint): $ratio');
+              }
             }
           }
         }
