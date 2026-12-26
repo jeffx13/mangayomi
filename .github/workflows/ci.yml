@@ -1,46 +1,40 @@
 name: CI
 
-# Analysis, tests, and build/compile checks for pull requests and main branch for Android, Android TV, iOS, macOS, Windows & Linux in debug mode.
+# Analysis and tests on every push and pull request, debug builds for
+# Windows, Android and Linux, and the Rust crates' tests. Only by hand, since
+# GitHub often has no free Mac: a macOS build, and an iPhone simulator run that
+# launches the app and takes screenshots.
 on:
+  push:
+    branches: [main]
   pull_request:
     branches: [main]
-  # push:
-  #   branches: [main]
+  workflow_dispatch:
+    inputs:
+      ios:
+        description: Also launch the app on an iPhone simulator
+        type: boolean
+        default: false
+      macos:
+        description: Also build for macOS
+        type: boolean
+        default: false
 
+# Grouped by event too, so a push right after a manual run doesn't cancel it.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 
 permissions:
   contents: read
 
+env:
+  # The Flutter release the project is tested with; the one place to bump it.
+  FLUTTER_VERSION: "3.50.1"
+
 jobs:
   analyze:
     name: Analyze
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4.4.0
-        with:
-          persist-credentials: false
-
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2.23.0
-        with:
-          channel: stable
-          cache: true
-
-      - name: Install dependencies
-        run: flutter pub get
-
-      # Generated files (frb_generated.dart, *.g.dart, l10n) are committed, so
-      # analyze runs without the Rust/codegen toolchain. Fail only on errors
-      # (e.g. undefined symbols / type errors), not pre-existing infos/warnings.
-      - name: Analyze
-        run: flutter analyze --no-fatal-infos --no-fatal-warnings
-
-  test:
-    name: Test
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -52,21 +46,28 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2.23.0
         with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
 
       - name: Install dependencies
         run: flutter pub get
 
-      # Repository tests open a real Isar database and download its native
-      # core on first use; the C++ image decoder is built by hook/build.dart
-      # with the runner's clang. Neither needs the Rust toolchain.
-      - name: Run tests
-        run: flutter test
+      # Generated files (frb_generated.dart, *.g.dart, l10n) are committed, so
+      # analyze runs without the Rust/codegen toolchain. Fail only on errors
+      # (e.g. undefined symbols / type errors) and warnings, not infos.
+      - name: Analyze
+        run: flutter analyze --no-fatal-infos
 
-  shiori:
-    name: Shiori design system
+  # A third of the test files each.
+  test:
+    name: Test
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2]
     steps:
       - name: Checkout
         uses: actions/checkout@v4.4.0
@@ -76,6 +77,71 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2.23.0
         with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: stable
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      # test/rust loads this build to run the sync host through the bridge.
+      - name: Build the Rust crate
+        working-directory: rust
+        run: cargo build --lib
+
+      # Tests open a real Isar database, whose native core they would download
+      # on first use; a widget test can't, so not whichever comes first.
+      - name: Download Isar's core
+        run: |
+          version=$(grep -A 8 '^  isar_community:' pubspec.lock | sed -n 's/.*version: "\(.*\)"/\1/p')
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/libisar.so" \
+            "https://binaries.isar-community.dev/$version/libisar_linux_x64.so"
+          echo "LD_LIBRARY_PATH=$RUNNER_TEMP" >> "$GITHUB_ENV"
+
+      # The C++ image decoder is built by hook/build.dart with the runner's
+      # clang.
+      - name: Run tests
+        run: flutter test $(git ls-files 'test/*_test.dart' | awk 'NR % 3 == ${{ matrix.part }}')
+
+  # The page of the book reader (assets/reader) in headless Chrome, which the
+  # runner image includes.
+  test-page:
+    name: Test (book page)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 24
+
+      - name: Run the reader's page tests
+        run: node test/reader/run.mjs
+
+  shiori:
+    name: Shiori design system
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2.23.0
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
 
@@ -88,19 +154,30 @@ jobs:
           flutter analyze
           flutter test
 
-      # Every use case in the catalogue is opened once, and the web build
-      # proves it still compiles for the browser.
-      - name: Analyze, test and build the catalogue
+      # analysis_options.yaml excludes packages/**, so the iOS WebView
+      # interceptor's Dart side is analysed here.
+      - name: Analyze the WebView interceptor
+        working-directory: packages/remote_webview_interceptor
+        run: |
+          flutter pub get
+          flutter analyze
+
+      # Every use case in the catalogue is opened once.
+      - name: Analyze and test the catalogue
         working-directory: widgetbook
         run: |
           flutter pub get
           flutter analyze
           flutter test
-          flutter build web
 
-  build-android:
-    name: Build (Android debug)
-    runs-on: ubuntu-latest
+  ios-simulator:
+    name: iOS simulator (launch and screenshot)
+    if: inputs.ios
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      # As in release.yml: Rust 1.100 crashes Xcode 26.6's linker.
+      CARGOKIT_TOOLCHAIN: "1.99.1"
     steps:
       - name: Checkout
         uses: actions/checkout@v4.4.0
@@ -110,129 +187,207 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2.23.0
         with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
 
       - name: Setup Rust toolchain
         uses: dtolnay/rust-toolchain@master
         with:
-          toolchain: stable
-
-      - name: Setup Java toolchain
-        uses: actions/setup-java@v4.9.1
-        with:
-          distribution: temurin
-          java-version: "17"
-
-      - name: Install flutter_rust_bridge_codegen
-        run: cargo install 'flutter_rust_bridge_codegen'
+          toolchain: ${{ env.CARGOKIT_TOOLCHAIN }}
+          targets: aarch64-apple-ios-sim
 
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Build debug APK
-        run: flutter build apk --debug
+      # Without it the app is built for Intel too, which no runner here is.
+      - name: Build for the simulator
+        env:
+          FLUTTER_XCODE_ARCHS: arm64
+        run: flutter build ios --simulator --debug
 
-      - name: Upload Android debug artifact
-        uses: actions/upload-artifact@v4.6.2
-        with:
-          name: Mangayomi-android-debug
-          path: build/app/outputs/flutter-apk/app-debug.apk
-
-  build-android-tv:
-    name: Build (Android TV debug)
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4.4.0
-        with:
-          persist-credentials: false
-
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2.23.0
-        with:
-          channel: stable
-          cache: true
-
-      - name: Setup Rust toolchain
-        uses: dtolnay/rust-toolchain@master
-        with:
-          toolchain: stable
-
-      - name: Setup Java toolchain
-        uses: actions/setup-java@v4.9.1
-        with:
-          distribution: temurin
-          java-version: "17"
-
-      - name: Install flutter_rust_bridge_codegen
-        run: cargo install 'flutter_rust_bridge_codegen'
-
-      # Overwrite the default launcher icon (and banner) with the TV variants
-      # from android/tv_res before building.
-      - name: Apply TV branding
+      - name: Launch on an iPhone simulator
         run: |
-          for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
-            cp -f "android/tv_res/mipmap-$d/launcher_icon.png" \
-                  "android/app/src/main/res/mipmap-$d/launcher_icon.png"
+          udid=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
+          echo "udid=$udid" >> "$GITHUB_ENV"
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          # WebKit's first start on a runner has taken 25 s, and the reader gives
+          # its page 30: Safari gets it over with.
+          xcrun simctl openurl "$udid" http://127.0.0.1/ || true
+          xcrun simctl install "$udid" build/ios/iphonesimulator/Runner.app
+          xcrun simctl launch "$udid" app.tabiyomi
+          mkdir -p shots
+          sleep 20
+          xcrun simctl io "$udid" screenshot shots/launch-20s.png
+          sleep 40
+          xcrun simctl io "$udid" screenshot shots/launch-60s.png
+          xcrun simctl spawn "$udid" log show --last 2m --predicate 'process == "Runner"' > shots/log.txt || true
+          # A crash takes the process with it.
+          xcrun simctl spawn "$udid" launchctl list | grep -q app.tabiyomi \
+            || { echo "the app is not running: it crashed or never started (see shots/log.txt)"; exit 1; }
+
+      # Relaunch the app with a book passed in the way Files' Open in does
+      # (MANGAYOMI_OPEN_FILE, read by simulator builds only): the book must
+      # reach the books folder (Documents/local) with no failure logged, and the
+      # screenshots should show it open in the reader (a debug build skips the
+      # first-run screens).
+      - name: Open a book in the app
+        run: |
+          book="$RUNNER_TEMP/book"
+          mkdir -p "$book/META-INF" "$book/OEBPS"
+          printf 'application/epub+zip' > "$book/mimetype"
+          cat > "$book/META-INF/container.xml" <<'EOF'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">
+            <rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles>
+          </container>
+          EOF
+          cat > "$book/OEBPS/content.opf" <<'EOF'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id">
+            <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
+              <dc:identifier id="id">tabiyomi-ci-sample</dc:identifier>
+              <dc:title>Sample Book</dc:title>
+              <dc:creator>Tabiyomi CI</dc:creator>
+              <dc:language>en</dc:language>
+              <meta property="dcterms:modified">2026-01-01T00:00:00Z</meta>
+            </metadata>
+            <manifest>
+              <item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>
+              <item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/>
+              <item id="css" href="style.css" media-type="text/css"/>
+              <item id="cover" href="cover.png" media-type="image/png" properties="cover-image"/>
+              <item id="ch1" href="ch1.xhtml" media-type="application/xhtml+xml"/>
+              <item id="ch2" href="ch2.xhtml" media-type="application/xhtml+xml"/>
+              <item id="notes" href="notes.xhtml" media-type="application/xhtml+xml"/>
+            </manifest>
+            <spine toc="ncx">
+              <itemref idref="ch1"/><itemref idref="ch2"/><itemref idref="notes" linear="no"/>
+            </spine>
+          </package>
+          EOF
+          cat > "$book/OEBPS/toc.ncx" <<'EOF'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1">
+            <head><meta name="dtb:uid" content="tabiyomi-ci-sample"/></head>
+            <docTitle><text>Sample Book</text></docTitle>
+            <navMap><navPoint id="p1" playOrder="1"><navLabel><text>Chapter One</text></navLabel><content src="ch1.xhtml"/></navPoint></navMap>
+          </ncx>
+          EOF
+          # Nested contents, print page numbers, and where the text starts.
+          cat > "$book/OEBPS/nav.xhtml" <<'EOF'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>Contents</title></head>
+          <body>
+          <nav epub:type="toc"><ol><li><a href="ch1.xhtml">Part One</a><ol>
+            <li><a href="ch1.xhtml#start">Chapter One</a></li><li><a href="ch2.xhtml">Chapter Two</a></li></ol></li></ol></nav>
+          <nav epub:type="page-list"><ol><li><a href="ch1.xhtml#page1">1</a></li><li><a href="ch2.xhtml#page2">2</a></li></ol></nav>
+          <nav epub:type="landmarks"><ol><li><a epub:type="bodymatter" href="ch1.xhtml">Start</a></li></ol></nav>
+          </body></html>
+          EOF
+          cat > "$book/OEBPS/style.css" <<'EOF'
+          h1 { text-align: center; font-variant: small-caps; }
+          p { text-indent: 1.5em; margin: 0; }
+          table { border-collapse: collapse; margin: 1em auto; }
+          td { border: 1px solid #888; padding: .3em .6em; }
+          EOF
+          printf '%s' 'iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAEElEQVR4nGOQSzkBRwzEcQAN8hShLrTBdwAAAABJRU5ErkJggg==' | base64 -d > "$book/OEBPS/cover.png"
+          cat > "$book/OEBPS/ch1.xhtml" <<'EOF'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>Chapter One</title>
+          <link rel="stylesheet" href="style.css" type="text/css"/></head>
+          <body><span epub:type="pagebreak" id="page1" title="1"/><h1 id="start">Chapter One</h1>
+          <p>This book was opened in Tabiyomi from outside the app.<a epub:type="noteref" href="notes.xhtml#n1">1</a></p>
+          <p><img src="cover.png" alt="A picture" style="width: 4em"/></p>
+          <table><tr><td>Left</td><td>Right</td></tr></table></body></html>
+          EOF
+          cat > "$book/OEBPS/ch2.xhtml" <<'EOF'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>Chapter Two</title>
+          <link rel="stylesheet" href="style.css" type="text/css"/></head>
+          <body><span epub:type="pagebreak" id="page2" title="2"/><h1>Chapter Two</h1><p>The second chapter.</p></body></html>
+          EOF
+          cat > "$book/OEBPS/notes.xhtml" <<'EOF'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>Notes</title></head>
+          <body><aside epub:type="footnote" id="n1"><p>A note, not a chapter.</p></aside></body></html>
+          EOF
+          (cd "$book" && zip -X0 "$RUNNER_TEMP/Sample.epub" mimetype && zip -rX9 "$RUNNER_TEMP/Sample.epub" META-INF OEBPS)
+          # Inside the app's own container, which the app in the simulator can
+          # read.
+          data=$(xcrun simctl get_app_container "$udid" app.tabiyomi data)
+          mkdir -p "$data/tmp/ci"
+          cp "$RUNNER_TEMP/Sample.epub" "$data/tmp/ci/Sample.epub"
+          # The reader's Night theme then, not the colors the page starts with.
+          xcrun simctl ui "$udid" appearance dark
+          hand_over() {
+            xcrun simctl terminate "$udid" app.tabiyomi || true
+            SIMCTL_CHILD_MANGAYOMI_OPEN_FILE="$data/tmp/ci/Sample.epub" xcrun simctl launch "$udid" app.tabiyomi
+          }
+          hand_over
+          sleep 12
+          xcrun simctl io "$udid" screenshot shots/open-in-12s.png
+          # Wait until the reader says it opened the book. WebKit's processes have
+          # taken 38 s to start on a runner, where the reader gives its page 30:
+          # then once more, now that they are there.
+          SECONDS=0
+          again=
+          until grep -q "\[book reader\] opened" shots/log-open-in.txt 2>/dev/null || [ "$SECONDS" -ge 240 ]; do
+            if [ -z "$again" ] && [ "$SECONDS" -ge 90 ]; then
+              again=yes
+              hand_over
+            fi
+            sleep 10
+            xcrun simctl spawn "$udid" log show --last 6m --predicate 'process == "Runner"' > shots/log-open-in.txt || true
           done
-          cp -f android/tv_res/drawable-xhdpi/tv_banner.png \
-                android/app/src/main/res/drawable-xhdpi/tv_banner.png || true
+          xcrun simctl io "$udid" screenshot shots/open-in-reader.png
+          grep -E "OpenedFiles|open in" shots/log-open-in.txt || true
+          ls -la "$data/Documents/local" || true
+          fail=""
+          grep -q "\[OpenedFiles\] opened" shots/log-open-in.txt || fail="the app was not handed the book"
+          grep -q "\[open in\]" shots/log-open-in.txt && fail="opening the book failed"
+          test -f "$data/Documents/local/Sample.epub" || fail="${fail:-the book did not reach the books folder}"
+          # The reader logs what it opened (debug builds).
+          grep "\[book reader\] opened" shots/log-open-in.txt || fail="${fail:-the reader did not open the book}"
+          xcrun simctl spawn "$udid" launchctl list | grep -q app.tabiyomi || fail="the app crashed opening the book"
+          if [ -n "$fail" ]; then echo "$fail (see shots/log-open-in.txt and the screenshots)"; exit 1; fi
 
-      - name: Install dependencies
-        run: flutter pub get
+      # Started from Continue in its icon's menu (MANGAYOMI_ICON_MENU, read by
+      # simulator builds only), the app must open the same book again.
+      - name: Continue from the app's icon
+        run: |
+          xcrun simctl terminate "$udid" app.tabiyomi || true
+          # Held before it runs, the app stays on its launch screen.
+          xcrun simctl launch --wait-for-debugger "$udid" app.tabiyomi
+          xcrun simctl io "$udid" screenshot shots/launch-screen.png
+          xcrun simctl terminate "$udid" app.tabiyomi || true
+          start=$(date '+%Y-%m-%d %H:%M:%S')
+          SIMCTL_CHILD_MANGAYOMI_ICON_MENU=1 xcrun simctl launch "$udid" app.tabiyomi
+          SECONDS=0
+          until grep -q "\[book reader\] opened" shots/log-continue.txt 2>/dev/null || [ "$SECONDS" -ge 120 ]; do
+            sleep 10
+            xcrun simctl spawn "$udid" log show --start "$start" --predicate 'process == "Runner"' > shots/log-continue.txt || true
+          done
+          xcrun simctl io "$udid" screenshot shots/continue.png
+          grep "\[icon menu\]" shots/log-continue.txt || { echo "the icon has no menu"; exit 1; }
+          grep "\[book reader\] opened" shots/log-continue.txt || { echo "Continue did not open the book"; exit 1; }
 
-      - name: Build debug TV APK
-        run: flutter build apk --debug
-
-      - name: Upload Android TV debug artifact
+      - name: Upload the screenshots
+        if: always()
         uses: actions/upload-artifact@v4.6.2
         with:
-          name: Mangayomi-android-tv-debug
-          path: build/app/outputs/flutter-apk/app-debug.apk
-
-  build-ios:
-    name: Build (iOS debug)
-    runs-on: macos-15
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4.4.0
-        with:
-          persist-credentials: false
-
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2.23.0
-        with:
-          channel: stable
-          cache: true
-
-      - name: Setup Rust toolchain
-        uses: dtolnay/rust-toolchain@master
-        with:
-          toolchain: stable
-          targets: aarch64-apple-ios,x86_64-apple-ios
-
-      - name: Install flutter_rust_bridge_codegen
-        run: cargo install 'flutter_rust_bridge_codegen'
-
-      - name: Select Xcode 16.4
-        run: sudo xcode-select --switch /Applications/Xcode_16.4.app || true
-
-      - name: Install dependencies
-        run: flutter pub get
-
-      - name: Build debug iOS
-        run: flutter build ios --debug --no-codesign
-
-      - name: Upload iOS debug artifact
-        uses: actions/upload-artifact@v4.6.2
-        with:
-          name: Mangayomi-ios-debug
-          path: build/ios/iphoneos/Runner.app
+          name: Tabiyomi-ios-simulator
+          path: shots/
 
   build-macos:
     name: Build (macOS debug)
-    runs-on: macos-latest
+    if: inputs.macos
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      # As in release.yml: Rust 1.100 crashes Xcode 26.6's linker.
+      CARGOKIT_TOOLCHAIN: "1.99.1"
     steps:
       - name: Checkout
         uses: actions/checkout@v4.4.0
@@ -242,36 +397,119 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2.23.0
         with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
 
       - name: Setup Rust toolchain
         uses: dtolnay/rust-toolchain@master
         with:
-          toolchain: stable
-
-      - name: Install flutter_rust_bridge_codegen
-        run: cargo install 'flutter_rust_bridge_codegen'
+          toolchain: ${{ env.CARGOKIT_TOOLCHAIN }}
+          targets: aarch64-apple-darwin
 
       - name: Install dependencies
         run: flutter pub get
 
       - name: Build debug macOS
-        run: |
-          cd macos
-          pod update
-          cd ..
-          flutter build macos --debug --verbose
+        run: flutter build macos --debug
 
-      - name: Upload macOS debug artifact
-        uses: actions/upload-artifact@v4.6.2
+  build-android:
+    name: Build (Android debug)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4.4.0
         with:
-          name: Mangayomi-macos-debug
-          path: build/macos/Build/Products/Debug/Mangayomi.app
+          persist-credentials: false
 
-  build-windows:
-    name: Build (Windows debug)
-    runs-on: windows-latest
+      - name: Setup Java
+        uses: actions/setup-java@v4.9.1
+        with:
+          distribution: temurin
+          java-version: "17"
+          # Maven Central turns GitHub's machines away when they ask too much.
+          cache: gradle
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2.23.0
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: stable
+          targets: aarch64-linux-android
+
+      - name: Setup Rust cache
+        uses: Swatinem/rust-cache@v2.9.3
+        with:
+          # Where cargokit builds it for the app.
+          workspaces: rust -> ../build/rust_lib_mangayomi/build
+          cache-on-failure: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      # One ABI is enough to prove the Java, Kotlin and Rust sides compile.
+      - name: Build debug APK
+        run: flutter build apk --debug --target-platform android-arm64
+
+  build-linux:
+    name: Build (Linux debug)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4.4.0
+        with:
+          persist-credentials: false
+
+      # Flutter's own Linux requirements, then what the plugins link: mpv
+      # (media_kit), WebKitGTK (desktop_webview_window), libsecret and
+      # jsoncpp (flutter_secure_storage), audio (volume_controller) and the
+      # image decoder's optional codecs.
+      - name: Install system packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang cmake ninja-build pkg-config \
+            libgtk-3-dev liblzma-dev libmpv-dev libwebkit2gtk-4.1-dev libsecret-1-dev \
+            libjsoncpp-dev libasound2-dev libpulse-dev libjpeg-dev libpng-dev libavif-dev libwebp-dev
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2.23.0
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: stable
+
+      - name: Setup Rust cache
+        uses: Swatinem/rust-cache@v2.9.3
+        with:
+          # Where cargokit builds it for the app.
+          workspaces: rust -> ../build/linux/x64/debug/plugins/rust_lib_mangayomi/cargokit_build
+          cache-on-failure: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build debug Linux
+        run: flutter build linux --debug
+
+  # The Rust crates' own tests, and the sync host through the real bridge
+  # (test/rust skips itself when the library isn't built).
+  rust:
+    name: Rust crates and bridge
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@v4.4.0
@@ -281,6 +519,7 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2.23.0
         with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
 
@@ -289,8 +528,57 @@ jobs:
         with:
           toolchain: stable
 
-      - name: Install flutter_rust_bridge_codegen
-        run: cargo install 'flutter_rust_bridge_codegen'
+      - name: Setup Rust cache
+        uses: Swatinem/rust-cache@v2.9.3
+        with:
+          workspaces: rust
+          cache-on-failure: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build the library and run the crates' tests
+        working-directory: rust
+        run: |
+          cargo build --lib
+          cargo test --workspace
+
+      - name: Run the bridge tests
+        run: flutter test test/rust
+
+  build-windows:
+    name: Build (Windows debug)
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4.4.0
+        with:
+          persist-credentials: false
+
+      # flutter-action extracts the SDK with unzip, which the Windows image
+      # lacks; it's needed whenever a new Flutter release isn't cached.
+      - name: Install unzip
+        run: choco install unzip --no-progress -y
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2.23.0
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: stable
+
+      - name: Setup Rust cache
+        uses: Swatinem/rust-cache@v2.9.3
+        with:
+          # Where cargokit builds it for the app.
+          workspaces: rust -> ../build/windows/x64/plugins/rust_lib_mangayomi/cargokit_build
+          cache-on-failure: true
 
       - name: Install dependencies
         run: flutter pub get
@@ -301,49 +589,5 @@ jobs:
       - name: Upload Windows debug artifact
         uses: actions/upload-artifact@v4.6.2
         with:
-          name: Mangayomi-windows-debug
+          name: Tabiyomi-windows-debug
           path: build/windows/x64/runner/Debug/
-
-  build-linux:
-    name: Build (Linux debug)
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4.4.0
-        with:
-          persist-credentials: false
-
-      - name: Install system dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            webkit2gtk-4.1 clang cmake ninja-build pkg-config \
-            libgtk-3-dev mpv libmpv-dev dpkg-dev \
-            libblkid-dev liblzma-dev libjpeg-dev \
-            libpng-dev libavif-dev libsecret-1-dev
-
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2.23.0
-        with:
-          channel: stable
-          cache: true
-
-      - name: Setup Rust toolchain
-        uses: dtolnay/rust-toolchain@master
-        with:
-          toolchain: stable
-
-      - name: Install flutter_rust_bridge_codegen
-        run: cargo install 'flutter_rust_bridge_codegen'
-
-      - name: Install dependencies
-        run: flutter pub get
-
-      - name: Build debug Linux
-        run: flutter build linux --debug --verbose
-
-      - name: Upload Linux debug artifact
-        uses: actions/upload-artifact@v4.6.2
-        with:
-          name: Mangayomi-linux-debug
-          path: build/linux/x64/debug/bundle/

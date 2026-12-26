@@ -20,7 +20,6 @@ class _FakeCallable implements Callable {
   String get name => 'toList';
 
   @override
-  // TODO: implement callableRuntimeType
   RuntimeType get callableRuntimeType => throw UnimplementedError();
 }
 
@@ -34,10 +33,8 @@ void main() {
     });
 
     test('names the property and the missing () when given a method', () {
-      // The whole reason this helper exists: the interpreter's own message for
-      // this is "type 'BridgedMethodCallable' is not a subtype of type
-      // 'List<dynamic>?'", reported against whichever bridged method happened
-      // to be running the callback, which is unactionable.
+      // Dart's own message, "type 'BridgedMethodCallable' is not a subtype of
+      // type 'List<dynamic>?'", names whichever method ran the callback.
       expect(
         () => asBridgedList<String>(_FakeCallable(), 'MManga.chapters'),
         throwsA(
@@ -95,6 +92,10 @@ void main() {
 
       expect(shown.length, lessThanOrEqualTo(180));
       expect(shown, endsWith('…'));
+    });
+
+    test('what an exception says, without the word itself', () {
+      expect(errorToastMessage(Exception('No answer')), 'No answer');
     });
 
     test('a url in the message loses its path here too', () {

@@ -1,0 +1,369 @@
+diff --git a/video/out/libmpv_sw.c b/video/out/libmpv_sw.c
+index f1b08f0..f153895 100644
+--- a/video/out/libmpv_sw.c
++++ b/video/out/libmpv_sw.c
+@@ -1,12 +1,14 @@
+ #include "libmpv/render_gl.h"
+ #include "libmpv.h"
+ #include "sub/osd.h"
++#include "video/mp_image_pool.h"
+ #include "video/sws_utils.h"
+ 
+ struct priv {
+     struct libmpv_gpu_context *context;
+ 
+     struct mp_sws_context *sws;
++    struct mp_image_pool *swpool;
+     struct osd_state *osd;
+ 
+     struct mp_image_params src_params, dst_params;
+@@ -27,6 +29,7 @@ static int init(struct render_backend *ctx, mpv_render_param *params)
+     if (strcmp(api, MPV_RENDER_API_TYPE_SW) != 0)
+         return MPV_ERROR_NOT_IMPLEMENTED;
+ 
++    p->swpool = mp_image_pool_new(p);
+     p->sws = mp_sws_alloc(p);
+     mp_sws_enable_cmdline_opts(p->sws, ctx->global);
+ 
+@@ -93,8 +96,8 @@ static int get_target_size(struct render_backend *ctx, mpv_render_param *params,
+     return 0;
+ }
+ 
+-static int render(struct render_backend *ctx, mpv_render_param *params,
+-                  struct vo_frame *frame)
++static int render_image(struct render_backend *ctx, mpv_render_param *params,
++                        struct mp_image *img)
+ {
+     struct priv *p = ctx->priv;
+ 
+@@ -134,7 +137,7 @@ static int render(struct render_backend *ctx, mpv_render_param *params,
+         mp_image_params_guess_csp(&p->dst_params);
+ 
+         // Can be unset if rendering before any video was loaded.
+-        if (p->src_params.imgfmt) {
++        if (img) {
+             p->sws->src = p->src_params;
+             p->sws->src.w = mp_rect_w(p->src_rc);
+             p->sws->src.h = mp_rect_h(p->src_rc);
+@@ -160,7 +163,6 @@ static int render(struct render_backend *ctx, mpv_render_param *params,
+     wrap_img.planes[0] = ptr;
+     wrap_img.stride[0] = *stride;
+ 
+-    struct mp_image *img = frame->current;
+     if (img) {
+         assert(p->src_params.imgfmt);
+ 
+@@ -189,6 +191,29 @@ static int render(struct render_backend *ctx, mpv_render_param *params,
+     return 0;
+ }
+ 
++static int render(struct render_backend *ctx, mpv_render_param *params,
++                  struct vo_frame *frame)
++{
++    struct priv *p = ctx->priv;
++
++    struct mp_image *img = frame->current;
++    if (!img || !img->hwctx)
++        return render_image(ctx, params, img);
++
++    // A frame still where the hardware decoder put it (vo_libmpv.c draws on
++    // the CPU in a context made for the GPU, which takes such frames).
++    img = mp_image_hw_download(img, p->swpool);
++    if (!img)
++        return MPV_ERROR_GENERIC;
++    if (p->src_params.imgfmt != img->imgfmt) {
++        p->src_params = img->params;
++        p->anything_changed = true;
++    }
++    int err = render_image(ctx, params, img);
++    talloc_free(img);
++    return err;
++}
++
+ static void destroy(struct render_backend *ctx)
+ {
+     // nop
+diff --git a/video/out/vo_libmpv.c b/video/out/vo_libmpv.c
+index 88c6804..2822713 100644
+--- a/video/out/vo_libmpv.c
++++ b/video/out/vo_libmpv.c
+@@ -49,6 +49,12 @@
+  *  dependencies.
+  */
+ 
++enum {
++    RENDERER_MAIN = 1 << 0,
++    RENDERER_CPU  = 1 << 1,
++    RENDERER_ALL  = RENDERER_MAIN | RENDERER_CPU,
++};
++
+ struct vo_priv {
+     struct mpv_render_context *ctx; // immutable after init
+ };
+@@ -88,13 +94,14 @@ struct mpv_render_context {
+     int64_t flip_count;
+     struct vo_frame *cur_frame;
+     struct mp_image_params img_params;
+-    int vp_w, vp_h;
++    int vp_w[2], vp_h[2];           // of renderer and cpu_renderer
+     bool flip;
+     bool imgfmt_supported[IMGFMT_END - IMGFMT_START];
+-    bool need_reconfig;
+-    bool need_resize;
+-    bool need_reset;
+-    bool need_update_external;
++    // Which of the renderers (RENDERER_*) have yet to be told of a change.
++    int need_reconfig;
++    int need_resize;
++    int need_reset;
++    int need_update_external;
+     struct vo *vo;
+ 
+     // --- Mostly immutable after init.
+@@ -103,6 +110,8 @@ struct mpv_render_context {
+     // --- All of these can only be accessed from mpv_render_*() API, for
+     //     which the user makes sure they're called synchronized.
+     struct render_backend *renderer;
++    // Draws on the CPU in a context made for the GPU. Created on first use.
++    struct render_backend *cpu_renderer;
+     struct m_config_cache *vo_opts_cache;
+     struct mp_vo_opts *vo_opts;
+ };
+@@ -157,6 +166,30 @@ static struct mp_image *render_get_image(void *ptr, int imgfmt, int w, int h,
+     return ctx->renderer->fns->get_image(ctx->renderer, imgfmt, w, h, stride_align, flags);
+ }
+ 
++static int create_renderer(struct mpv_render_context *ctx,
++                           struct render_backend **res,
++                           const struct render_backend_fns *fns,
++                           struct mpv_global *global, mpv_render_param *params)
++{
++    struct render_backend *r = talloc_zero(NULL, struct render_backend);
++    *r = (struct render_backend){
++        .global = global,
++        .log = ctx->log,
++        .fns = fns,
++    };
++    *res = r;
++    return fns->init(r, params);
++}
++
++static void free_renderer(struct render_backend **r)
++{
++    if (*r) {
++        (*r)->fns->destroy(*r);
++        talloc_free((*r)->priv);
++        TA_FREEP(r);
++    }
++}
++
+ int mpv_render_context_create(mpv_render_context **res, mpv_handle *mpv,
+                               mpv_render_param *params)
+ {
+@@ -182,18 +215,11 @@ int mpv_render_context_create(mpv_render_context **res, mpv_handle *mpv,
+ 
+     int err = MPV_ERROR_NOT_IMPLEMENTED;
+     for (int n = 0; render_backends[n]; n++) {
+-        ctx->renderer = talloc_zero(NULL, struct render_backend);
+-        *ctx->renderer = (struct render_backend){
+-            .global = ctx->global,
+-            .log = ctx->log,
+-            .fns = render_backends[n],
+-        };
+-        err = ctx->renderer->fns->init(ctx->renderer, params);
++        err = create_renderer(ctx, &ctx->renderer, render_backends[n],
++                              ctx->global, params);
+         if (err >= 0)
+             break;
+-        ctx->renderer->fns->destroy(ctx->renderer);
+-        talloc_free(ctx->renderer->priv);
+-        TA_FREEP(&ctx->renderer);
++        free_renderer(&ctx->renderer);
+         if (err != MPV_ERROR_NOT_IMPLEMENTED)
+             break;
+     }
+@@ -303,11 +329,8 @@ void mpv_render_context_free(mpv_render_context *ctx)
+ 
+     forget_frames(ctx, true);
+ 
+-    if (ctx->renderer) {
+-        ctx->renderer->fns->destroy(ctx->renderer);
+-        talloc_free(ctx->renderer->priv);
+-        talloc_free(ctx->renderer);
+-    }
++    free_renderer(&ctx->cpu_renderer);
++    free_renderer(&ctx->renderer);
+     talloc_free(ctx->dr);
+     talloc_free(ctx->dispatch);
+ 
+@@ -331,6 +354,37 @@ bool mp_render_context_acquire(mpv_render_context *ctx)
+ 
+ int mpv_render_context_render(mpv_render_context *ctx, mpv_render_param *params)
+ {
++    struct render_backend *renderer = ctx->renderer;
++    int which = RENDERER_MAIN;
++
++    // Given memory to draw to, a context made for the GPU draws there on the
++    // CPU, and leaves the GPU alone: what its renderer has to know waits until
++    // it draws again. Neither the decoder nor playback notices the change.
++    if (renderer->fns != &render_backend_sw &&
++        get_mpv_render_param(params, MPV_RENDER_PARAM_SW_POINTER, NULL))
++    {
++        if (!ctx->cpu_renderer) {
++            // Without the global options, which ask for quality, it converts
++            // the picture the fast way.
++            int err = create_renderer(ctx, &ctx->cpu_renderer,
++                &render_backend_sw, NULL, (mpv_render_param[]){
++                    {MPV_RENDER_PARAM_API_TYPE, MPV_RENDER_API_TYPE_SW},
++                    {0}
++                });
++            if (err < 0) {
++                free_renderer(&ctx->cpu_renderer);
++                return err;
++            }
++            pthread_mutex_lock(&ctx->lock);
++            ctx->need_reconfig |= RENDERER_CPU;
++            ctx->need_resize |= RENDERER_CPU;
++            ctx->need_update_external |= RENDERER_CPU;
++            pthread_mutex_unlock(&ctx->lock);
++        }
++        renderer = ctx->cpu_renderer;
++        which = RENDERER_CPU;
++    }
++
+     pthread_mutex_lock(&ctx->lock);
+ 
+     int do_render =
+@@ -338,18 +392,18 @@ int mpv_render_context_render(mpv_render_context *ctx, mpv_render_param *params)
+ 
+     if (do_render) {
+         int vp_w, vp_h;
+-        int err = ctx->renderer->fns->get_target_size(ctx->renderer, params,
+-                                                    &vp_w, &vp_h);
++        int err = renderer->fns->get_target_size(renderer, params, &vp_w, &vp_h);
+         if (err < 0) {
+             pthread_mutex_unlock(&ctx->lock);
+             return err;
+         }
+ 
+-        if (ctx->vo && (ctx->vp_w != vp_w || ctx->vp_h != vp_h ||
+-                        ctx->need_resize))
++        int n = which == RENDERER_CPU;
++        if (ctx->vo && (ctx->vp_w[n] != vp_w || ctx->vp_h[n] != vp_h ||
++                        (ctx->need_resize & which)))
+         {
+-            ctx->vp_w = vp_w;
+-            ctx->vp_h = vp_h;
++            ctx->vp_w[n] = vp_w;
++            ctx->vp_h[n] = vp_h;
+ 
+             m_config_cache_update(ctx->vo_opts_cache);
+ 
+@@ -359,25 +413,25 @@ int mpv_render_context_render(mpv_render_context *ctx, mpv_render_param *params)
+                                 &ctx->img_params, vp_w, abs(vp_h),
+                                 1.0, &src, &dst, &osd);
+ 
+-            ctx->renderer->fns->resize(ctx->renderer, &src, &dst, &osd);
++            renderer->fns->resize(renderer, &src, &dst, &osd);
+         }
+-        ctx->need_resize = false;
++        ctx->need_resize &= ~which;
+     }
+ 
+-    if (ctx->need_reconfig)
+-        ctx->renderer->fns->reconfig(ctx->renderer, &ctx->img_params);
+-    ctx->need_reconfig = false;
++    if (ctx->need_reconfig & which)
++        renderer->fns->reconfig(renderer, &ctx->img_params);
++    ctx->need_reconfig &= ~which;
+ 
+-    if (ctx->need_update_external)
+-        ctx->renderer->fns->update_external(ctx->renderer, ctx->vo);
+-    ctx->need_update_external = false;
++    if (ctx->need_update_external & which)
++        renderer->fns->update_external(renderer, ctx->vo);
++    ctx->need_update_external &= ~which;
+ 
+-    if (ctx->need_reset) {
+-        ctx->renderer->fns->reset(ctx->renderer);
++    if (ctx->need_reset & which) {
++        renderer->fns->reset(renderer);
+         if (ctx->cur_frame)
+             ctx->cur_frame->still = true;
+     }
+-    ctx->need_reset = false;
++    ctx->need_reset &= ~which;
+ 
+     struct vo_frame *frame = ctx->next_frame;
+     int64_t wait_present_count = ctx->present_count;
+@@ -405,7 +459,7 @@ int mpv_render_context_render(mpv_render_context *ctx, mpv_render_param *params)
+     int err = 0;
+ 
+     if (do_render)
+-        err = ctx->renderer->fns->render(ctx->renderer, params, frame);
++        err = renderer->fns->render(renderer, params, frame);
+ 
+     if (frame != &dummy)
+         talloc_free(frame);
+@@ -601,7 +655,7 @@ static int control(struct vo *vo, uint32_t request, void *data)
+     case VOCTRL_RESET:
+         pthread_mutex_lock(&ctx->lock);
+         forget_frames(ctx, false);
+-        ctx->need_reset = true;
++        ctx->need_reset = RENDERER_ALL;
+         pthread_mutex_unlock(&ctx->lock);
+         vo->want_redraw = true;
+         return VO_TRUE;
+@@ -613,13 +667,13 @@ static int control(struct vo *vo, uint32_t request, void *data)
+         return VO_TRUE;
+     case VOCTRL_SET_PANSCAN:
+         pthread_mutex_lock(&ctx->lock);
+-        ctx->need_resize = true;
++        ctx->need_resize = RENDERER_ALL;
+         pthread_mutex_unlock(&ctx->lock);
+         vo->want_redraw = true;
+         return VO_TRUE;
+     case VOCTRL_UPDATE_RENDER_OPTS:
+         pthread_mutex_lock(&ctx->lock);
+-        ctx->need_update_external = true;
++        ctx->need_update_external = RENDERER_ALL;
+         pthread_mutex_unlock(&ctx->lock);
+         vo->want_redraw = true;
+         return VO_TRUE;
+@@ -671,8 +725,8 @@ static int reconfig(struct vo *vo, struct mp_image_params *params)
+     pthread_mutex_lock(&ctx->lock);
+     forget_frames(ctx, true);
+     ctx->img_params = *params;
+-    ctx->need_reconfig = true;
+-    ctx->need_resize = true;
++    ctx->need_reconfig = RENDERER_ALL;
++    ctx->need_resize = RENDERER_ALL;
+     pthread_mutex_unlock(&ctx->lock);
+ 
+     control(vo, VOCTRL_RECONFIG, NULL);
+@@ -691,10 +745,10 @@ static void uninit(struct vo *vo)
+ 
+     forget_frames(ctx, true);
+     ctx->img_params = (struct mp_image_params){0};
+-    ctx->need_reconfig = true;
+-    ctx->need_resize = true;
+-    ctx->need_update_external = true;
+-    ctx->need_reset = true;
++    ctx->need_reconfig = RENDERER_ALL;
++    ctx->need_resize = RENDERER_ALL;
++    ctx->need_update_external = RENDERER_ALL;
++    ctx->need_reset = RENDERER_ALL;
+     ctx->vo = NULL;
+ 
+     // The following do not normally need ctx->lock, however, ctx itself may
+@@ -722,8 +776,8 @@ static int preinit(struct vo *vo)
+ 
+     pthread_mutex_lock(&ctx->lock);
+     ctx->vo = vo;
+-    ctx->need_resize = true;
+-    ctx->need_update_external = true;
++    ctx->need_resize = RENDERER_ALL;
++    ctx->need_update_external = RENDERER_ALL;
+     pthread_mutex_unlock(&ctx->lock);
+ 
+     vo->hwdec_devs = ctx->hwdec_devs;

@@ -1,48 +1,31 @@
-import 'dart:io';
-
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:isar_community/isar.dart';
 import 'package:mangayomi/main.dart';
 import 'package:mangayomi/models/settings.dart';
-import 'package:mangayomi/models/source.dart';
-import 'package:mangayomi/modules/more/settings/appearance/providers/flex_scheme_color_state_provider.dart';
-import 'package:mangayomi/modules/more/settings/appearance/providers/floating_navigation_bar_state_provider.dart';
-import 'package:mangayomi/modules/more/settings/appearance/providers/theme_mode_state_provider.dart';
-import 'package:mangayomi/modules/more/settings/appearance/providers/theme_provider.dart';
-import 'package:mangayomi/modules/more/settings/browse/providers/browse_state_provider.dart';
+import 'package:mangayomi/providers/flex_scheme_color_state_provider.dart';
+import 'package:mangayomi/providers/security_state_provider.dart';
+import 'package:mangayomi/providers/settings_invalidation.dart';
+import 'package:mangayomi/providers/tab_bar_style_provider.dart';
+import 'package:mangayomi/providers/theme_mode_state_provider.dart';
+import 'package:mangayomi/providers/theme_provider.dart';
+import 'package:mangayomi/providers/browse_state_provider.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
+import 'package:mangayomi/utils/platform_utils.dart';
 
-/// The appearance settings all live in one Settings row, and each setter reads
-/// the whole row, changes its own field and writes the row back. They also call
-/// into each other, so what the last write holds is what survives.
+import '../support/test_db.dart';
+
+/// Each setter writes the whole Settings row back, and they call into each
+/// other: what the last write holds is what survives.
 void main() {
-  late Directory directory;
   late ProviderContainer container;
 
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
-    // The binding installs an HttpOverrides that answers every request with a
-    // 400, so the core's own download silently fails and the whole suite dies
-    // in setUpAll on any machine that has not already fetched it. Step out of
-    // the override for the one request that has to be real.
-    final overrides = HttpOverrides.current;
-    HttpOverrides.global = null;
-    try {
-      await Isar.initializeIsarCore(download: true);
-    } finally {
-      HttpOverrides.global = overrides;
-    }
   });
 
   setUp(() async {
-    directory = Directory.systemTemp.createTempSync('settings_clobber');
-    isar = await Isar.open(
-      [SettingsSchema, SourceSchema],
-      directory: directory.path,
-      name: 'clobber_${directory.path.hashCode}',
-    );
+    await openTestDb();
     isar.writeTxnSync(
       () => isar.settings.putSync(
         Settings()
@@ -52,29 +35,55 @@ void main() {
       ),
     );
     container = ProviderContainer();
-  });
-
-  tearDown(() async {
-    container.dispose();
-    await isar.close(deleteFromDisk: true);
-    if (directory.existsSync()) directory.deleteSync(recursive: true);
+    addTearDown(container.dispose);
   });
 
   Settings stored() => isar.settings.getSync(227)!;
 
+  test('a sync or a restore does not lock an app in use', () async {
+    isar.writeTxnSync(
+      () => isar.settings.putSync(stored()..appLockEnabled = true),
+    );
+    container.listen(appUnlockedStateProvider, (_, _) {});
+    container.read(appUnlockedStateProvider.notifier).unlock();
+    final apply = Provider(invalidateSettingsDerivedProviders);
+
+    container.read(apply);
+    await container.pump();
+
+    expect(container.read(appUnlockedStateProvider), isTrue);
+  });
+
   test(
-    'floating navigation preference persists across provider lifetimes',
+    'the tab bar starts as the device has it, until one is picked',
     () async {
-      expect(container.read(floatingNavigationBarStateProvider), isFalse);
+      addTearDown(() {
+        debugPlatformOverride = null;
+        debugIsTvOverride = null;
+      });
+      TabBarStyle started(TargetPlatform platform) {
+        debugPlatformOverride = platform;
+        final fresh = ProviderContainer();
+        addTearDown(fresh.dispose);
+        return fresh.read(tabBarStyleProvider);
+      }
 
-      container.read(floatingNavigationBarStateProvider.notifier).set(true);
+      expect(started(TargetPlatform.iOS), TabBarStyle.glass);
+      expect(started(TargetPlatform.android), TabBarStyle.plain);
+      expect(started(TargetPlatform.windows), TabBarStyle.plain);
+
+      // Whoever had the floating bar on keeps it.
+      await settingsRepository.update((s) => s.useFloatingNavigationBar = true);
+      expect(started(TargetPlatform.android), TabBarStyle.glass);
+      // A television has its rail.
+      debugIsTvOverride = true;
+      expect(started(TargetPlatform.android), TabBarStyle.plain);
+      debugIsTvOverride = null;
+
+      container.read(tabBarChoiceProvider.notifier).set(TabBarStyle.small);
       await settingsRepository.transaction(() {});
-
-      expect(stored().useFloatingNavigationBar, isTrue);
-
-      final restarted = ProviderContainer();
-      addTearDown(restarted.dispose);
-      expect(restarted.read(floatingNavigationBarStateProvider), isTrue);
+      expect(stored().tabBarStyle, 'small');
+      expect(started(TargetPlatform.iOS), TabBarStyle.small);
     },
   );
 
@@ -86,8 +95,7 @@ void main() {
     addTearDown(binding.platformDispatcher.clearPlatformBrightnessTestValue);
 
     container.read(followSystemThemeStateProvider.notifier).set(true);
-    // set() queues its writes through settingsRepository without awaiting
-    // them; flush the queue by waiting on a trailing no-op enqueued after them.
+    // set() queues its writes: one queued after them is done when they are.
     await settingsRepository.transaction(() {});
 
     expect(container.read(themeModeStateProvider), false, reason: 'in memory');
@@ -109,10 +117,6 @@ void main() {
         container.read(androidProxyServerStateProvider),
         'http://127.0.0.1:8080',
       );
-      expect(
-        container.read(autoStartExtensionServerOnLaunchStateProvider),
-        false,
-      );
 
       await settingsRepository.update(
         (settings) => settings.androidProxyServer = 'http://127.0.0.1:9000',
@@ -125,8 +129,8 @@ void main() {
     test(
       'keeps a change made after the caller last looked at the row',
       () async {
-        // What every caller of this used to get wrong: hold the row, let
-        // something else write, then write the held copy back over it.
+        // The row is held while something else writes, then written back over
+        // it.
         final stale = isar.settings.getSync(227)!;
         isar.writeTxnSync(
           () => isar.settings.putSync(
@@ -152,7 +156,23 @@ void main() {
       );
 
       expect(stored().flexSchemeColorIndex, 9);
-      expect(stored().updatedAt, greaterThanOrEqualTo(before));
+      expect(stored().updatedAt, greaterThan(before));
+    });
+
+    // One such switch made all of this device's settings win the next sync.
+    test('a change of this device alone is no news for a sync', () async {
+      isar.writeTxnSync(() => isar.settings.putSync(stored()..updatedAt = 5));
+
+      await settingsRepository.update(
+        (settings) => settings
+          ..incognitoMode = true
+          ..downloadQueueOrder = [3]
+          ..cookiesList = [MCookie(host: 'a', cookie: 'b')],
+      );
+
+      expect(stored().incognitoMode, isTrue);
+      expect(stored().downloadQueueOrder, [3]);
+      expect(stored().updatedAt, 5);
     });
   });
 
@@ -160,9 +180,7 @@ void main() {
     'picking a colour scheme does not undo the theme it was picked under',
     () async {
       container.read(themeModeStateProvider.notifier).setLightTheme();
-      container
-          .read(flexSchemeColorStateProvider.notifier)
-          .setTheme(ThemeAA.schemes[7].light, 7);
+      container.read(flexSchemeColorStateProvider.notifier).setTheme(7);
       // Flush the queued writes fired above before asserting on the row.
       await settingsRepository.transaction(() {});
 
@@ -170,6 +188,23 @@ void main() {
       expect(stored().themeIsDark, false);
     },
   );
+
+  test('a color set takes over from the own color and keeps it', () async {
+    final colors = container.read(flexSchemeColorStateProvider.notifier);
+    colors.setOwnColor(const Color(0xFFD02020));
+    await settingsRepository.transaction(() {});
+    final own = container.read(lightThemeProvider).colorScheme.primary;
+    colors.setTheme(7);
+    await settingsRepository.transaction(() {});
+
+    expect(own, isNot(ThemeAA.schemes[3].light.primary));
+    expect(
+      container.read(lightThemeProvider).colorScheme.primary,
+      ThemeAA.schemes[7].light.primary,
+    );
+    expect(stored().useThemeSeedColor, isFalse);
+    expect(stored().themeSeedColor, 0xFFD02020);
+  });
 
   test('light and dark themes always use their matching palette', () {
     final scheme = ThemeAA.schemes[3];

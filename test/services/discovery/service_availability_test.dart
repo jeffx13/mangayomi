@@ -2,18 +2,16 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/services/discovery/service_availability.dart';
-import 'package:mangayomi/services/anilist_discovery.dart';
+import 'package:mangayomi/services/discovery/discovery_media.dart';
 import 'package:mangayomi/services/discovery/kitsu_discovery.dart';
+import 'package:mangayomi/services/source_failure.dart';
 
-/// AniList disabled their public API on 2026-08-22, answering every request
-/// with a 403 and a sentence saying so. What the app did with that was report
-/// "Request timed out", which is both wrong and unactionable.
 void main() {
-  setUp(ServiceAvailability.clearForTest);
-  tearDown(ServiceAvailability.clearForTest);
+  setUp(ServiceAvailability.forget);
+  tearDown(ServiceAvailability.forget);
 
   group('reading a refusal', () {
-    // Captured from graphql.anilist.co, 2026-08-22.
+    // As graphql.anilist.co answers while its API is switched off.
     final disabled = jsonDecode('''
       {"errors":[{"message":"The AniList API has been temporarily disabled due to severe stability issues.","status":403}]}
     ''') as Map<String, dynamic>;
@@ -41,13 +39,12 @@ void main() {
 
   group('the cooldown', () {
     test('a refusal stops the next call before it is sent', () {
-      expect(ServiceAvailability.isAvailable(DiscoveryService.anilist), true);
+      expect(ServiceAvailability.outage(DiscoveryService.anilist), isNull);
 
       ServiceAvailability.markDown(DiscoveryService.anilist, 'disabled');
 
-      expect(ServiceAvailability.isAvailable(DiscoveryService.anilist), false);
       expect(
-        ServiceAvailability.outage(DiscoveryService.anilist)!.reason,
+        ServiceAvailability.outage(DiscoveryService.anilist)?.reason,
         'disabled',
       );
     });
@@ -59,20 +56,20 @@ void main() {
         cooldown: Duration.zero,
       );
 
-      expect(ServiceAvailability.isAvailable(DiscoveryService.anilist), true);
+      expect(ServiceAvailability.outage(DiscoveryService.anilist), isNull);
     });
 
     test('one service being down says nothing about the other', () {
       ServiceAvailability.markDown(DiscoveryService.anilist, 'disabled');
 
-      expect(ServiceAvailability.isAvailable(DiscoveryService.kitsu), true);
+      expect(ServiceAvailability.outage(DiscoveryService.kitsu), isNull);
     });
 
     test('an answer clears it', () {
       ServiceAvailability.markDown(DiscoveryService.anilist, 'disabled');
       ServiceAvailability.markUp(DiscoveryService.anilist);
 
-      expect(ServiceAvailability.isAvailable(DiscoveryService.anilist), true);
+      expect(ServiceAvailability.outage(DiscoveryService.anilist), isNull);
     });
 
     test('what it throws names the service and the reason', () {
@@ -99,7 +96,7 @@ void main() {
   });
 
   group('the Kitsu fallback', () {
-    // Captured from kitsu.io/api/edge, 2026-08-22.
+    // As kitsu.io/api/edge answers.
     final relations = jsonDecode('''
       {"data":[{"id":"11","type":"mediaRelationships",
         "attributes":{"role":"side_story"},
@@ -120,6 +117,19 @@ void main() {
       // order matches on the AniList spelling.
       expect(parsed.first.relationType, 'SIDE_STORY');
       expect(parsed.first.media.english, 'Knockin on Heavens Door');
+    });
+
+    test('Kitsu role names become the AniList names the UI ranks by', () {
+      for (final (role, expected) in [
+        ('spinoff', 'SPIN_OFF'),
+        ('parent_story', 'PARENT'),
+        ('alternative_version', 'ALTERNATIVE_VERSION'),
+      ]) {
+        final body = jsonDecode(
+          jsonEncode(relations).replaceFirst('side_story', role),
+        ) as Map<String, dynamic>;
+        expect(kitsuRelationsFrom(body).first.relationType, expected);
+      }
     });
 
     test('what it produces is tagged as Kitsu, because the ids differ', () {
@@ -146,6 +156,20 @@ void main() {
       expect(kitsuRelationsFrom(null), isEmpty);
       expect(kitsuRelationsFrom({'data': []}), isEmpty);
     });
+  });
+
+  test('what the app itself says of a service has words in every language', () {
+    SourceProblem told(String reason) =>
+        sourceProblem(DiscoveryUnavailable(DiscoveryService.kitsu, reason));
+    expect(told('did not answer within 20s'), SourceProblem.timedOut);
+    expect(told('answered something unreadable'), SourceProblem.siteDown);
+    expect(told('answered HTTP 503'), SourceProblem.siteDown);
+    expect(
+      sourceProblem(Exception('AniList is rate limiting requests')),
+      SourceProblem.busy,
+    );
+    // The service's own sentence is passed on.
+    expect(told('Their API is closed for now.'), SourceProblem.extension);
   });
 
   group('an AniList media', () {

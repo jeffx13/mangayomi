@@ -1,0 +1,170 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mangayomi/l10n/generated/app_localizations.dart';
+import 'package:mangayomi/modules/reader_common/key_bindings.dart';
+import 'package:mangayomi/modules/reader_common/mixins/reader_gestures.dart';
+
+import '../../support/test_app.dart';
+
+void main() {
+  Future<List<String>> pump(WidgetTester tester, {bool reverse = false}) async {
+    final calls = <String>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home:
+            ReaderKeyboardHandler(
+              onPreviousPage: () => calls.add('previous page'),
+              onNextPage: () => calls.add('next page'),
+              onPreviousChapter: () => calls.add('previous chapter'),
+              onNextChapter: () => calls.add('next chapter'),
+              onToggleUI: () => calls.add('bars'),
+              onZoomIn: () => calls.add('zoom in'),
+              onZoomOut: () => calls.add('zoom out'),
+              onZoomReset: () => calls.add('fit'),
+              onShowShortcuts: () => calls.add('shortcuts'),
+            ).wrapWithKeyboardListener(
+              isReverseHorizontal: reverse,
+              child: const SizedBox.expand(),
+            ),
+      ),
+    );
+    await tester.pump();
+    return calls;
+  }
+
+  testWidgets('shift on its own no longer changes chapter', (tester) async {
+    final calls = await pump(tester);
+    await tester.sendKeyEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.shiftRight);
+    expect(calls, isEmpty);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyN);
+    await tester.sendKeyEvent(LogicalKeyboardKey.pageUp);
+    expect(calls, ['next chapter', 'previous chapter']);
+  });
+
+  testWidgets('space turns the page, shift space turns it back', (
+    tester,
+  ) async {
+    final calls = await pump(tester);
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    expect(calls, ['next page', 'previous page']);
+  });
+
+  testWidgets('bars, zoom and the list of shortcuts have keys', (tester) async {
+    final calls = await pump(tester);
+    for (final key in [
+      LogicalKeyboardKey.keyM,
+      LogicalKeyboardKey.equal,
+      LogicalKeyboardKey.minus,
+      LogicalKeyboardKey.digit0,
+      LogicalKeyboardKey.f1,
+    ]) {
+      await tester.sendKeyEvent(key);
+    }
+    expect(calls, ['bars', 'zoom in', 'zoom out', 'fit', 'shortcuts']);
+  });
+
+  testWidgets('right to left, the arrows follow the pages', (tester) async {
+    final calls = await pump(tester, reverse: true);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    expect(calls, ['next page']);
+  });
+
+  testWidgets('a used Esc goes no further, and Alt+Left turns no page', (
+    tester,
+  ) async {
+    final beyond = <LogicalKeyboardKey>[];
+    final calls = <String>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Focus(
+          onKeyEvent: (_, event) {
+            if (event is KeyDownEvent) beyond.add(event.logicalKey);
+            return KeyEventResult.handled;
+          },
+          child: ReaderKeyboardHandler(
+            onEscape: () => calls.add('leave'),
+            onPreviousPage: () => calls.add('previous page'),
+          ).wrapWithKeyboardListener(child: const SizedBox.expand()),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.altLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.altLeft);
+    expect(calls, ['leave']);
+    expect(beyond, [LogicalKeyboardKey.altLeft, LogicalKeyboardKey.arrowLeft]);
+  });
+
+  testWidgets('Alt+Left set to leave the reader leaves once', (tester) async {
+    final beyond = <LogicalKeyboardKey>[];
+    var left = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Focus(
+          onKeyEvent: (_, event) {
+            if (event is KeyDownEvent) beyond.add(event.logicalKey);
+            return KeyEventResult.handled;
+          },
+          child: ReaderKeyboardHandler(
+            onEscape: () => left++,
+            bindings: {
+              ...defaultKeyBindings,
+              ReaderShortcut.leave: const [
+                KeyCombo(LogicalKeyboardKey.arrowLeft, alt: true),
+              ],
+            },
+          ).wrapWithKeyboardListener(child: const SizedBox.expand()),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.altLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.altLeft);
+    expect(left, 1);
+    expect(beyond, [LogicalKeyboardKey.altLeft]);
+  });
+
+  testWidgets('the list shows each shortcut, zoom only where there is one', (
+    tester,
+  ) async {
+    late BuildContext host;
+    await tester.pumpWidget(
+      testApp(
+        Builder(
+          builder: (context) {
+            host = context;
+            return const SizedBox.expand();
+          },
+        ),
+        theme: testTheme(brightness: Brightness.dark),
+      ),
+    );
+    final l10n = AppLocalizations.of(host)!;
+
+    showReaderShortcuts(host);
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.keyboard_shortcuts), findsOneWidget);
+    expect(find.text(l10n.shortcut_zoom_in), findsOneWidget);
+    expect(find.text('Space'), findsOneWidget);
+    // Ctrl and the wheel zoom too.
+    expect(find.text(l10n.shortcut_wheel_zoom), findsOneWidget);
+    await tester.tap(find.text(MaterialLocalizations.of(host).okButtonLabel));
+    await tester.pumpAndSettle();
+
+    showReaderShortcuts(host, zoom: false);
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.shortcut_zoom_in), findsNothing);
+    expect(find.text(l10n.shortcut_wheel_zoom), findsNothing);
+  });
+}

@@ -18,7 +18,6 @@ import 'dart:convert';
 import 'frb_generated.dart';
 import 'frb_generated.io.dart'
     if (dart.library.js_interop) 'frb_generated.web.dart';
-import 'lib.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
@@ -75,7 +74,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => 1334359749;
+  int get rustContentHash => -473470002;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -240,29 +239,32 @@ abstract class RustLibApi extends BaseApi {
 
   Future<AidokuSourceFeatures> crateApiAidokuWasmAidokuSourceFeaturesDefault();
 
-  Future<void> crateApiRhttpHttpCancelRequest({
-    required CancellationToken token,
+  void crateApiRhttpHttpCancelRequest({required CancellationToken token});
+
+  void crateApiRhttpClientCloseClient({required RequestClient client});
+
+  RequestClient crateApiRhttpClientCreateClient({
+    required ClientSettings settings,
   });
 
-  Future<void> crateApiRhttpHttpCancelRunningRequests({
-    required RequestClient client,
+  DnsSettings crateApiRhttpClientDnsOfAddresses({
+    required Map<String, List<String>> addresses,
   });
 
-  Future<ClientSettings> crateApiRhttpClientClientSettingsDefault();
-
-  DnsSettings crateApiRhttpClientCreateDynamicResolverSync({
+  DnsSettings crateApiRhttpClientDnsOfResolver({
     required FutureOr<List<String>> Function(String) resolver,
   });
 
-  DnsSettings crateApiRhttpClientCreateStaticResolverSync({
-    required StaticDnsSettings settings,
-  });
-
-  Future<LocalRarArchive> crateApiRarExtractRarArchive({
+  Future<LocalRarMetadata> crateApiRarExtractRarMetadata({
     required String archivePath,
   });
 
-  Future<LocalRarMetadata> crateApiRarExtractRarMetadata({
+  Future<void> crateApiRarExtractRarPages({
+    required String archivePath,
+    required String folder,
+  });
+
+  Future<List<LocalRarFile>> crateApiRarExtractRarSubtitles({
     required String archivePath,
   });
 
@@ -271,18 +273,8 @@ abstract class RustLibApi extends BaseApi {
     required String chapterPath,
   });
 
-  Stream<Uint8List> crateApiRhttpHttpMakeHttpRequestReceiveStream({
-    RequestClient? client,
-    ClientSettings? settings,
-    required HttpMethod method,
-    required String url,
-    List<(String, String)>? query,
-    HttpHeaders? headers,
-    Uint8List? body,
-    required FutureOr<void> Function(HttpResponse) onResponse,
-    required FutureOr<void> Function(RhttpError) onError,
-    required FutureOr<void> Function(CancellationToken) onCancelToken,
-    required bool cancelable,
+  CancellationToken crateApiRhttpHttpNewCancelToken({
+    required RequestClient client,
   });
 
   Future<EpubNovel> crateApiEpubParseEpubFromBytes({
@@ -295,12 +287,15 @@ abstract class RustLibApi extends BaseApi {
     required bool fullData,
   });
 
-  Future<RequestClient> crateApiRhttpHttpRegisterClient({
-    required ClientSettings settings,
-  });
-
-  RequestClient crateApiRhttpHttpRegisterClientSync({
-    required ClientSettings settings,
+  Stream<Uint8List> crateApiRhttpHttpSendRequest({
+    required RequestClient client,
+    required CancellationToken cancel,
+    required String method,
+    required String url,
+    required List<(String, String)> headers,
+    required List<int> body,
+    required FutureOr<void> Function(HttpResponse) onResponse,
+    required FutureOr<void> Function(RhttpError) onError,
   });
 
   Future<void> crateApiAidokuWasmSetAidokuDefaultSetting({
@@ -1432,7 +1427,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 30,
+            funcId: 29,
             port: port_,
           );
         },
@@ -1459,7 +1454,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 31,
+            funcId: 30,
             port: port_,
           );
         },
@@ -1486,7 +1481,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 32,
+            funcId: 31,
             port: port_,
           );
         },
@@ -1513,7 +1508,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 33,
+            funcId: 32,
             port: port_,
           );
         },
@@ -1543,7 +1538,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 34,
+            funcId: 33,
             port: port_,
           );
         },
@@ -1565,23 +1560,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  Future<void> crateApiRhttpHttpCancelRequest({
-    required CancellationToken token,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
+  void crateApiRhttpHttpCancelRequest({required CancellationToken token}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCancellationToken(
             token,
             serializer,
           );
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 35,
-            port: port_,
-          );
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 34)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
@@ -1598,70 +1586,88 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "cancel_request", argNames: ["token"]);
 
   @override
-  Future<void> crateApiRhttpHttpCancelRunningRequests({
-    required RequestClient client,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
+  void crateApiRhttpClientCloseClient({required RequestClient client}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRequestClient(
             client,
             serializer,
           );
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 36,
-            port: port_,
-          );
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 35)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
           decodeErrorData: null,
         ),
-        constMeta: kCrateApiRhttpHttpCancelRunningRequestsConstMeta,
+        constMeta: kCrateApiRhttpClientCloseClientConstMeta,
         argValues: [client],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiRhttpHttpCancelRunningRequestsConstMeta =>
-      const TaskConstMeta(
-        debugName: "cancel_running_requests",
-        argNames: ["client"],
-      );
+  TaskConstMeta get kCrateApiRhttpClientCloseClientConstMeta =>
+      const TaskConstMeta(debugName: "close_client", argNames: ["client"]);
 
   @override
-  Future<ClientSettings> crateApiRhttpClientClientSettingsDefault() {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
+  RequestClient crateApiRhttpClientCreateClient({
+    required ClientSettings settings,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 37,
-            port: port_,
-          );
+          sse_encode_box_autoadd_client_settings(settings, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 36)!;
         },
         codec: SseCodec(
-          decodeSuccessData: sse_decode_client_settings,
-          decodeErrorData: null,
+          decodeSuccessData:
+              sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRequestClient,
+          decodeErrorData: sse_decode_rhttp_error,
         ),
-        constMeta: kCrateApiRhttpClientClientSettingsDefaultConstMeta,
-        argValues: [],
+        constMeta: kCrateApiRhttpClientCreateClientConstMeta,
+        argValues: [settings],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiRhttpClientClientSettingsDefaultConstMeta =>
-      const TaskConstMeta(debugName: "client_settings_default", argNames: []);
+  TaskConstMeta get kCrateApiRhttpClientCreateClientConstMeta =>
+      const TaskConstMeta(debugName: "create_client", argNames: ["settings"]);
 
   @override
-  DnsSettings crateApiRhttpClientCreateDynamicResolverSync({
+  DnsSettings crateApiRhttpClientDnsOfAddresses({
+    required Map<String, List<String>> addresses,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Map_String_list_String_None(addresses, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 37)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData:
+              sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDnsSettings,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiRhttpClientDnsOfAddressesConstMeta,
+        argValues: [addresses],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiRhttpClientDnsOfAddressesConstMeta =>
+      const TaskConstMeta(
+        debugName: "dns_of_addresses",
+        argNames: ["addresses"],
+      );
+
+  @override
+  DnsSettings crateApiRhttpClientDnsOfResolver({
     required FutureOr<List<String>> Function(String) resolver,
   }) {
     return handler.executeSync(
@@ -1679,80 +1685,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
               sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDnsSettings,
           decodeErrorData: null,
         ),
-        constMeta: kCrateApiRhttpClientCreateDynamicResolverSyncConstMeta,
+        constMeta: kCrateApiRhttpClientDnsOfResolverConstMeta,
         argValues: [resolver],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiRhttpClientCreateDynamicResolverSyncConstMeta =>
-      const TaskConstMeta(
-        debugName: "create_dynamic_resolver_sync",
-        argNames: ["resolver"],
-      );
-
-  @override
-  DnsSettings crateApiRhttpClientCreateStaticResolverSync({
-    required StaticDnsSettings settings,
-  }) {
-    return handler.executeSync(
-      SyncTask(
-        callFfi: () {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_box_autoadd_static_dns_settings(settings, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 39)!;
-        },
-        codec: SseCodec(
-          decodeSuccessData:
-              sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDnsSettings,
-          decodeErrorData: null,
-        ),
-        constMeta: kCrateApiRhttpClientCreateStaticResolverSyncConstMeta,
-        argValues: [settings],
-        apiImpl: this,
-      ),
-    );
-  }
-
-  TaskConstMeta get kCrateApiRhttpClientCreateStaticResolverSyncConstMeta =>
-      const TaskConstMeta(
-        debugName: "create_static_resolver_sync",
-        argNames: ["settings"],
-      );
-
-  @override
-  Future<LocalRarArchive> crateApiRarExtractRarArchive({
-    required String archivePath,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(archivePath, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 40,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_local_rar_archive,
-          decodeErrorData: sse_decode_String,
-        ),
-        constMeta: kCrateApiRarExtractRarArchiveConstMeta,
-        argValues: [archivePath],
-        apiImpl: this,
-      ),
-    );
-  }
-
-  TaskConstMeta get kCrateApiRarExtractRarArchiveConstMeta =>
-      const TaskConstMeta(
-        debugName: "extract_rar_archive",
-        argNames: ["archivePath"],
-      );
+  TaskConstMeta get kCrateApiRhttpClientDnsOfResolverConstMeta =>
+      const TaskConstMeta(debugName: "dns_of_resolver", argNames: ["resolver"]);
 
   @override
   Future<LocalRarMetadata> crateApiRarExtractRarMetadata({
@@ -1766,7 +1707,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 41,
+            funcId: 39,
             port: port_,
           );
         },
@@ -1784,6 +1725,73 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TaskConstMeta get kCrateApiRarExtractRarMetadataConstMeta =>
       const TaskConstMeta(
         debugName: "extract_rar_metadata",
+        argNames: ["archivePath"],
+      );
+
+  @override
+  Future<void> crateApiRarExtractRarPages({
+    required String archivePath,
+    required String folder,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(archivePath, serializer);
+          sse_encode_String(folder, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 40,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiRarExtractRarPagesConstMeta,
+        argValues: [archivePath, folder],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiRarExtractRarPagesConstMeta => const TaskConstMeta(
+    debugName: "extract_rar_pages",
+    argNames: ["archivePath", "folder"],
+  );
+
+  @override
+  Future<List<LocalRarFile>> crateApiRarExtractRarSubtitles({
+    required String archivePath,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(archivePath, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 41,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_local_rar_file,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiRarExtractRarSubtitlesConstMeta,
+        argValues: [archivePath],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiRarExtractRarSubtitlesConstMeta =>
+      const TaskConstMeta(
+        debugName: "extract_rar_subtitles",
         argNames: ["archivePath"],
       );
 
@@ -1823,103 +1831,33 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  Stream<Uint8List> crateApiRhttpHttpMakeHttpRequestReceiveStream({
-    RequestClient? client,
-    ClientSettings? settings,
-    required HttpMethod method,
-    required String url,
-    List<(String, String)>? query,
-    HttpHeaders? headers,
-    Uint8List? body,
-    required FutureOr<void> Function(HttpResponse) onResponse,
-    required FutureOr<void> Function(RhttpError) onError,
-    required FutureOr<void> Function(CancellationToken) onCancelToken,
-    required bool cancelable,
+  CancellationToken crateApiRhttpHttpNewCancelToken({
+    required RequestClient client,
   }) {
-    final streamSink = RustStreamSink<Uint8List>();
-    unawaited(
-      handler.executeNormal(
-        NormalTask(
-          callFfi: (port_) {
-            final serializer = SseSerializer(generalizedFrbRustBinding);
-            sse_encode_opt_AutoExplicit_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRequestClient(
-              client,
-              serializer,
-            );
-            sse_encode_opt_box_autoadd_client_settings(settings, serializer);
-            sse_encode_http_method(method, serializer);
-            sse_encode_String(url, serializer);
-            sse_encode_opt_list_record_string_string(query, serializer);
-            sse_encode_opt_box_autoadd_http_headers(headers, serializer);
-            sse_encode_opt_list_prim_u_8_strict(body, serializer);
-            sse_encode_StreamSink_list_prim_u_8_strict_Sse(
-              streamSink,
-              serializer,
-            );
-            sse_encode_DartFn_Inputs_http_response_Output_unit_AnyhowException(
-              onResponse,
-              serializer,
-            );
-            sse_encode_DartFn_Inputs_rhttp_error_Output_unit_AnyhowException(
-              onError,
-              serializer,
-            );
-            sse_encode_DartFn_Inputs_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCancellationToken_Output_unit_AnyhowException(
-              onCancelToken,
-              serializer,
-            );
-            sse_encode_bool(cancelable, serializer);
-            pdeCallFfi(
-              generalizedFrbRustBinding,
-              serializer,
-              funcId: 43,
-              port: port_,
-            );
-          },
-          codec: SseCodec(
-            decodeSuccessData: sse_decode_unit,
-            decodeErrorData: sse_decode_rhttp_error,
-          ),
-          constMeta: kCrateApiRhttpHttpMakeHttpRequestReceiveStreamConstMeta,
-          argValues: [
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRequestClient(
             client,
-            settings,
-            method,
-            url,
-            query,
-            headers,
-            body,
-            streamSink,
-            onResponse,
-            onError,
-            onCancelToken,
-            cancelable,
-          ],
-          apiImpl: this,
+            serializer,
+          );
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 43)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData:
+              sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCancellationToken,
+          decodeErrorData: null,
         ),
+        constMeta: kCrateApiRhttpHttpNewCancelTokenConstMeta,
+        argValues: [client],
+        apiImpl: this,
       ),
     );
-    return streamSink.stream;
   }
 
-  TaskConstMeta get kCrateApiRhttpHttpMakeHttpRequestReceiveStreamConstMeta =>
-      const TaskConstMeta(
-        debugName: "make_http_request_receive_stream",
-        argNames: [
-          "client",
-          "settings",
-          "method",
-          "url",
-          "query",
-          "headers",
-          "body",
-          "streamSink",
-          "onResponse",
-          "onError",
-          "onCancelToken",
-          "cancelable",
-        ],
-      );
+  TaskConstMeta get kCrateApiRhttpHttpNewCancelTokenConstMeta =>
+      const TaskConstMeta(debugName: "new_cancel_token", argNames: ["client"]);
 
   @override
   Future<EpubNovel> crateApiEpubParseEpubFromBytes({
@@ -1992,63 +1930,90 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  Future<RequestClient> crateApiRhttpHttpRegisterClient({
-    required ClientSettings settings,
+  Stream<Uint8List> crateApiRhttpHttpSendRequest({
+    required RequestClient client,
+    required CancellationToken cancel,
+    required String method,
+    required String url,
+    required List<(String, String)> headers,
+    required List<int> body,
+    required FutureOr<void> Function(HttpResponse) onResponse,
+    required FutureOr<void> Function(RhttpError) onError,
   }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_box_autoadd_client_settings(settings, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 46,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
-          decodeSuccessData:
-              sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRequestClient,
-          decodeErrorData: sse_decode_rhttp_error,
+    final bodySink = RustStreamSink<Uint8List>();
+    unawaited(
+      handler.executeNormal(
+        NormalTask(
+          callFfi: (port_) {
+            final serializer = SseSerializer(generalizedFrbRustBinding);
+            sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRequestClient(
+              client,
+              serializer,
+            );
+            sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCancellationToken(
+              cancel,
+              serializer,
+            );
+            sse_encode_String(method, serializer);
+            sse_encode_String(url, serializer);
+            sse_encode_list_record_string_string(headers, serializer);
+            sse_encode_list_prim_u_8_loose(body, serializer);
+            sse_encode_StreamSink_list_prim_u_8_strict_Sse(
+              bodySink,
+              serializer,
+            );
+            sse_encode_DartFn_Inputs_http_response_Output_unit_AnyhowException(
+              onResponse,
+              serializer,
+            );
+            sse_encode_DartFn_Inputs_rhttp_error_Output_unit_AnyhowException(
+              onError,
+              serializer,
+            );
+            pdeCallFfi(
+              generalizedFrbRustBinding,
+              serializer,
+              funcId: 46,
+              port: port_,
+            );
+          },
+          codec: SseCodec(
+            decodeSuccessData: sse_decode_unit,
+            decodeErrorData: null,
+          ),
+          constMeta: kCrateApiRhttpHttpSendRequestConstMeta,
+          argValues: [
+            client,
+            cancel,
+            method,
+            url,
+            headers,
+            body,
+            bodySink,
+            onResponse,
+            onError,
+          ],
+          apiImpl: this,
         ),
-        constMeta: kCrateApiRhttpHttpRegisterClientConstMeta,
-        argValues: [settings],
-        apiImpl: this,
       ),
     );
+    return bodySink.stream;
   }
 
-  TaskConstMeta get kCrateApiRhttpHttpRegisterClientConstMeta =>
-      const TaskConstMeta(debugName: "register_client", argNames: ["settings"]);
-
-  @override
-  RequestClient crateApiRhttpHttpRegisterClientSync({
-    required ClientSettings settings,
-  }) {
-    return handler.executeSync(
-      SyncTask(
-        callFfi: () {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_box_autoadd_client_settings(settings, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 47)!;
-        },
-        codec: SseCodec(
-          decodeSuccessData:
-              sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRequestClient,
-          decodeErrorData: sse_decode_rhttp_error,
-        ),
-        constMeta: kCrateApiRhttpHttpRegisterClientSyncConstMeta,
-        argValues: [settings],
-        apiImpl: this,
-      ),
-    );
-  }
-
-  TaskConstMeta get kCrateApiRhttpHttpRegisterClientSyncConstMeta =>
+  TaskConstMeta get kCrateApiRhttpHttpSendRequestConstMeta =>
       const TaskConstMeta(
-        debugName: "register_client_sync",
-        argNames: ["settings"],
+        debugName: "send_request",
+        argNames: [
+          "client",
+          "cancel",
+          "method",
+          "url",
+          "headers",
+          "body",
+          "bodySink",
+          "onResponse",
+          "onError",
+        ],
       );
 
   @override
@@ -2067,7 +2032,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 48,
+            funcId: 47,
             port: port_,
           );
         },
@@ -2097,7 +2062,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(certificatePem, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 49)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 48)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_String,
@@ -2125,7 +2090,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 50,
+            funcId: 49,
             port: port_,
           );
         },
@@ -2142,44 +2107,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   TaskConstMeta get kCrateApiSyncHostSyncGenerateIdentityConstMeta =>
       const TaskConstMeta(debugName: "sync_generate_identity", argNames: []);
-
-  Future<void> Function(int, dynamic)
-  encode_DartFn_Inputs_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCancellationToken_Output_unit_AnyhowException(
-    FutureOr<void> Function(CancellationToken) raw,
-  ) {
-    return (callId, rawArg0) async {
-      final arg0 =
-          dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCancellationToken(
-            rawArg0,
-          );
-
-      Box<void>? rawOutput;
-      Box<AnyhowException>? rawError;
-      try {
-        rawOutput = Box(await raw(arg0));
-      } catch (e, s) {
-        rawError = Box(AnyhowException("$e\n\n$s"));
-      }
-
-      final serializer = SseSerializer(generalizedFrbRustBinding);
-      assert((rawOutput != null) ^ (rawError != null));
-      if (rawOutput != null) {
-        serializer.buffer.putUint8(0);
-        sse_encode_unit(rawOutput.value, serializer);
-      } else {
-        serializer.buffer.putUint8(1);
-        sse_encode_AnyhowException(rawError!.value, serializer);
-      }
-      final output = serializer.intoRaw();
-
-      generalizedFrbRustBinding.dartFnDeliverOutput(
-        callId: callId,
-        ptr: output.ptr,
-        rustVecLen: output.rustVecLen,
-        dataLen: output.dataLen,
-      );
-    };
-  }
 
   Future<void> Function(int, dynamic)
   encode_DartFn_Inputs_String_Output_list_String_AnyhowException(
@@ -2446,17 +2373,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  RequestClient
-  dco_decode_AutoExplicit_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRequestClient(
-    dynamic raw,
-  ) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRequestClient(
-      raw,
-    );
-  }
-
-  @protected
   AidokuSource
   dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAidokuSource(
     dynamic raw,
@@ -2562,15 +2478,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  FutureOr<void> Function(CancellationToken)
-  dco_decode_DartFn_Inputs_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCancellationToken_Output_unit_AnyhowException(
-    dynamic raw,
-  ) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    throw UnimplementedError('');
-  }
-
-  @protected
   FutureOr<List<String>> Function(String)
   dco_decode_DartFn_Inputs_String_Output_list_String_AnyhowException(
     dynamic raw,
@@ -2626,15 +2533,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   Object dco_decode_DartOpaque(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return decodeDartOpaque(raw, generalizedFrbRustBinding);
-  }
-
-  @protected
-  Map<String, String> dco_decode_Map_String_String_None(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return Map.fromEntries(
-      dco_decode_list_record_string_string(raw)
-          .map((e) => MapEntry(e.$1, e.$2)),
-    );
   }
 
   @protected
@@ -2722,12 +2620,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   String dco_decode_String(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as String;
-  }
-
-  @protected
-  SocketAddrDigester dco_decode_TraitDef_SocketAddrDigester(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    throw UnimplementedError();
   }
 
   @protected
@@ -3046,12 +2938,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  ClientCertificate dco_decode_box_autoadd_client_certificate(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return dco_decode_client_certificate(raw);
-  }
-
-  @protected
   ClientSettings dco_decode_box_autoadd_client_settings(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_client_settings(raw);
@@ -3064,39 +2950,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  HttpHeaders dco_decode_box_autoadd_http_headers(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return dco_decode_http_headers(raw);
-  }
-
-  @protected
-  HttpResponseBody dco_decode_box_autoadd_http_response_body(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return dco_decode_http_response_body(raw);
-  }
-
-  @protected
   PlatformInt64 dco_decode_box_autoadd_i_64(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_i_64(raw);
-  }
-
-  @protected
-  ProxySettings dco_decode_box_autoadd_proxy_settings(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return dco_decode_proxy_settings(raw);
-  }
-
-  @protected
-  RedirectSettings dco_decode_box_autoadd_redirect_settings(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return dco_decode_redirect_settings(raw);
-  }
-
-  @protected
-  StaticDnsSettings dco_decode_box_autoadd_static_dns_settings(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return dco_decode_static_dns_settings(raw);
   }
 
   @protected
@@ -3118,63 +2974,21 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  TimeoutSettings dco_decode_box_autoadd_timeout_settings(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return dco_decode_timeout_settings(raw);
-  }
-
-  @protected
-  TlsSettings dco_decode_box_autoadd_tls_settings(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return dco_decode_tls_settings(raw);
-  }
-
-  @protected
-  TlsVersion dco_decode_box_autoadd_tls_version(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return dco_decode_tls_version(raw);
-  }
-
-  @protected
-  ClientCertificate dco_decode_client_certificate(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 2)
-      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
-    return ClientCertificate(
-      certificate: dco_decode_list_prim_u_8_strict(arr[0]),
-      privateKey: dco_decode_list_prim_u_8_strict(arr[1]),
-    );
-  }
-
-  @protected
   ClientSettings dco_decode_client_settings(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
     if (arr.length != 6)
       throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
     return ClientSettings(
-      timeoutSettings: dco_decode_opt_box_autoadd_timeout_settings(arr[0]),
-      throwOnStatusCode: dco_decode_bool(arr[1]),
-      proxySettings: dco_decode_opt_box_autoadd_proxy_settings(arr[2]),
-      redirectSettings: dco_decode_opt_box_autoadd_redirect_settings(arr[3]),
-      tlsSettings: dco_decode_opt_box_autoadd_tls_settings(arr[4]),
-      dnsSettings:
+      timeout: dco_decode_opt_box_autoadd_Chrono_Duration(arr[0]),
+      connectTimeout: dco_decode_opt_box_autoadd_Chrono_Duration(arr[1]),
+      noProxy: dco_decode_bool(arr[2]),
+      maxRedirects: dco_decode_u_32(arr[3]),
+      verifyCertificates: dco_decode_bool(arr[4]),
+      dns:
           dco_decode_opt_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDnsSettings(
             arr[5],
           ),
-    );
-  }
-
-  @protected
-  CustomProxy dco_decode_custom_proxy(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 2)
-      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
-    return CustomProxy(
-      url: dco_decode_String(arr[0]),
-      condition: dco_decode_proxy_condition(arr[1]),
     );
   }
 
@@ -3228,57 +3042,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  HttpHeaders dco_decode_http_headers(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    switch (raw[0]) {
-      case 0:
-        return HttpHeaders_Map(dco_decode_Map_String_String_None(raw[1]));
-      case 1:
-        return HttpHeaders_List(dco_decode_list_record_string_string(raw[1]));
-      default:
-        throw Exception("unreachable");
-    }
-  }
-
-  @protected
-  HttpMethod dco_decode_http_method(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return HttpMethod.values[raw as int];
-  }
-
-  @protected
   HttpResponse dco_decode_http_response(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 4)
-      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
     return HttpResponse(
-      headers: dco_decode_list_record_string_string(arr[0]),
-      version: dco_decode_http_version(arr[1]),
-      statusCode: dco_decode_u_16(arr[2]),
-      body: dco_decode_http_response_body(arr[3]),
+      statusCode: dco_decode_u_16(arr[0]),
+      headers: dco_decode_list_record_string_string(arr[1]),
     );
-  }
-
-  @protected
-  HttpResponseBody dco_decode_http_response_body(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    switch (raw[0]) {
-      case 0:
-        return HttpResponseBody_Text(dco_decode_String(raw[1]));
-      case 1:
-        return HttpResponseBody_Bytes(dco_decode_list_prim_u_8_strict(raw[1]));
-      case 2:
-        return HttpResponseBody_Stream();
-      default:
-        throw Exception("unreachable");
-    }
-  }
-
-  @protected
-  HttpVersion dco_decode_http_version(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return HttpVersion.values[raw as int];
   }
 
   @protected
@@ -3342,12 +3114,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  List<CustomProxy> dco_decode_list_custom_proxy(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return (raw as List<dynamic>).map(dco_decode_custom_proxy).toList();
-  }
-
-  @protected
   List<EpubChapter> dco_decode_list_epub_chapter(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_epub_chapter).toList();
@@ -3360,15 +3126,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  List<Uint8List> dco_decode_list_list_prim_u_8_strict(dynamic raw) {
+  List<LocalRarFile> dco_decode_list_local_rar_file(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
-    return (raw as List<dynamic>).map(dco_decode_list_prim_u_8_strict).toList();
-  }
-
-  @protected
-  List<LocalRarImage> dco_decode_list_local_rar_image(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return (raw as List<dynamic>).map(dco_decode_local_rar_image).toList();
+    return (raw as List<dynamic>).map(dco_decode_local_rar_file).toList();
   }
 
   @protected
@@ -3400,28 +3160,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  LocalRarArchive dco_decode_local_rar_archive(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 4)
-      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
-    return LocalRarArchive(
-      name: dco_decode_String(arr[0]),
-      coverImage: dco_decode_opt_list_prim_u_8_strict(arr[1]),
-      images: dco_decode_list_local_rar_image(arr[2]),
-      path: dco_decode_String(arr[3]),
-    );
-  }
-
-  @protected
-  LocalRarImage dco_decode_local_rar_image(dynamic raw) {
+  LocalRarFile dco_decode_local_rar_file(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
     if (arr.length != 2)
       throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
-    return LocalRarImage(
+    return LocalRarFile(
       name: dco_decode_String(arr[0]),
-      image: dco_decode_list_prim_u_8_strict(arr[1]),
+      bytes: dco_decode_list_prim_u_8_strict(arr[1]),
     );
   }
 
@@ -3436,19 +3182,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       coverImage: dco_decode_list_prim_u_8_strict(arr[1]),
       path: dco_decode_String(arr[2]),
     );
-  }
-
-  @protected
-  RequestClient?
-  dco_decode_opt_AutoExplicit_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRequestClient(
-    dynamic raw,
-  ) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return raw == null
-        ? null
-        : dco_decode_AutoExplicit_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRequestClient(
-            raw,
-          );
   }
 
   @protected
@@ -3499,65 +3232,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  ClientCertificate? dco_decode_opt_box_autoadd_client_certificate(
-    dynamic raw,
-  ) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return raw == null ? null : dco_decode_box_autoadd_client_certificate(raw);
-  }
-
-  @protected
-  ClientSettings? dco_decode_opt_box_autoadd_client_settings(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return raw == null ? null : dco_decode_box_autoadd_client_settings(raw);
-  }
-
-  @protected
   double? dco_decode_opt_box_autoadd_f_32(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_f_32(raw);
   }
 
   @protected
-  HttpHeaders? dco_decode_opt_box_autoadd_http_headers(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return raw == null ? null : dco_decode_box_autoadd_http_headers(raw);
-  }
-
-  @protected
   PlatformInt64? dco_decode_opt_box_autoadd_i_64(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_i_64(raw);
-  }
-
-  @protected
-  ProxySettings? dco_decode_opt_box_autoadd_proxy_settings(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return raw == null ? null : dco_decode_box_autoadd_proxy_settings(raw);
-  }
-
-  @protected
-  RedirectSettings? dco_decode_opt_box_autoadd_redirect_settings(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return raw == null ? null : dco_decode_box_autoadd_redirect_settings(raw);
-  }
-
-  @protected
-  TimeoutSettings? dco_decode_opt_box_autoadd_timeout_settings(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return raw == null ? null : dco_decode_box_autoadd_timeout_settings(raw);
-  }
-
-  @protected
-  TlsSettings? dco_decode_opt_box_autoadd_tls_settings(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return raw == null ? null : dco_decode_box_autoadd_tls_settings(raw);
-  }
-
-  @protected
-  TlsVersion? dco_decode_opt_box_autoadd_tls_version(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return raw == null ? null : dco_decode_box_autoadd_tls_version(raw);
   }
 
   @protected
@@ -3587,27 +3270,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  ProxyCondition dco_decode_proxy_condition(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return ProxyCondition.values[raw as int];
-  }
-
-  @protected
-  ProxySettings dco_decode_proxy_settings(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    switch (raw[0]) {
-      case 0:
-        return ProxySettings_NoProxy();
-      case 1:
-        return ProxySettings_CustomProxyList(
-          dco_decode_list_custom_proxy(raw[1]),
-        );
-      default:
-        throw Exception("unreachable");
-    }
-  }
-
-  @protected
   (String, List<String>) dco_decode_record_string_list_string(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -3628,57 +3290,21 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  RedirectSettings dco_decode_redirect_settings(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    switch (raw[0]) {
-      case 0:
-        return RedirectSettings_NoRedirect();
-      case 1:
-        return RedirectSettings_LimitedRedirects(dco_decode_i_32(raw[1]));
-      default:
-        throw Exception("unreachable");
-    }
-  }
-
-  @protected
   RhttpError dco_decode_rhttp_error(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    switch (raw[0]) {
-      case 0:
-        return RhttpError_RhttpCancelError();
-      case 1:
-        return RhttpError_RhttpTimeoutError();
-      case 2:
-        return RhttpError_RhttpRedirectError();
-      case 3:
-        return RhttpError_RhttpStatusCodeError(
-          dco_decode_u_16(raw[1]),
-          dco_decode_list_record_string_string(raw[2]),
-          dco_decode_box_autoadd_http_response_body(raw[3]),
-        );
-      case 4:
-        return RhttpError_RhttpInvalidCertificateError(
-          dco_decode_String(raw[1]),
-        );
-      case 5:
-        return RhttpError_RhttpConnectionError(dco_decode_String(raw[1]));
-      case 6:
-        return RhttpError_RhttpUnknownError(dco_decode_String(raw[1]));
-      default:
-        throw Exception("unreachable");
-    }
-  }
-
-  @protected
-  StaticDnsSettings dco_decode_static_dns_settings(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
     if (arr.length != 2)
       throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
-    return StaticDnsSettings(
-      overrides: dco_decode_Map_String_list_String_None(arr[0]),
-      fallback: dco_decode_opt_String(arr[1]),
+    return RhttpError(
+      problem: dco_decode_rhttp_problem(arr[0]),
+      detail: dco_decode_String(arr[1]),
     );
+  }
+
+  @protected
+  RhttpProblem dco_decode_rhttp_problem(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return RhttpProblem.values[raw as int];
   }
 
   @protected
@@ -3765,42 +3391,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  TimeoutSettings dco_decode_timeout_settings(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 4)
-      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
-    return TimeoutSettings(
-      timeout: dco_decode_opt_box_autoadd_Chrono_Duration(arr[0]),
-      connectTimeout: dco_decode_opt_box_autoadd_Chrono_Duration(arr[1]),
-      keepAliveTimeout: dco_decode_opt_box_autoadd_Chrono_Duration(arr[2]),
-      keepAlivePing: dco_decode_opt_box_autoadd_Chrono_Duration(arr[3]),
-    );
-  }
-
-  @protected
-  TlsSettings dco_decode_tls_settings(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 6)
-      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
-    return TlsSettings(
-      trustRootCertificates: dco_decode_bool(arr[0]),
-      trustedRootCertificates: dco_decode_list_list_prim_u_8_strict(arr[1]),
-      verifyCertificates: dco_decode_bool(arr[2]),
-      clientCertificate: dco_decode_opt_box_autoadd_client_certificate(arr[3]),
-      minTlsVersion: dco_decode_opt_box_autoadd_tls_version(arr[4]),
-      maxTlsVersion: dco_decode_opt_box_autoadd_tls_version(arr[5]),
-    );
-  }
-
-  @protected
-  TlsVersion dco_decode_tls_version(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return TlsVersion.values[raw as int];
-  }
-
-  @protected
   int dco_decode_u_16(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as int;
@@ -3841,19 +3431,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_String(deserializer);
     return AnyhowException(inner);
-  }
-
-  @protected
-  RequestClient
-  sse_decode_AutoExplicit_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRequestClient(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var inner =
-        sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRequestClient(
-          deserializer,
-        );
-    return inner;
   }
 
   @protected
@@ -4000,15 +3577,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_isize(deserializer);
     return decodeDartOpaque(inner, generalizedFrbRustBinding);
-  }
-
-  @protected
-  Map<String, String> sse_decode_Map_String_String_None(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var inner = sse_decode_list_record_string_string(deserializer);
-    return Map.fromEntries(inner.map((e) => MapEntry(e.$1, e.$2)));
   }
 
   @protected
@@ -4482,14 +4050,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  ClientCertificate sse_decode_box_autoadd_client_certificate(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return (sse_decode_client_certificate(deserializer));
-  }
-
-  @protected
   ClientSettings sse_decode_box_autoadd_client_settings(
     SseDeserializer deserializer,
   ) {
@@ -4504,49 +4064,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  HttpHeaders sse_decode_box_autoadd_http_headers(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return (sse_decode_http_headers(deserializer));
-  }
-
-  @protected
-  HttpResponseBody sse_decode_box_autoadd_http_response_body(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return (sse_decode_http_response_body(deserializer));
-  }
-
-  @protected
   PlatformInt64 sse_decode_box_autoadd_i_64(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_i_64(deserializer));
-  }
-
-  @protected
-  ProxySettings sse_decode_box_autoadd_proxy_settings(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return (sse_decode_proxy_settings(deserializer));
-  }
-
-  @protected
-  RedirectSettings sse_decode_box_autoadd_redirect_settings(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return (sse_decode_redirect_settings(deserializer));
-  }
-
-  @protected
-  StaticDnsSettings sse_decode_box_autoadd_static_dns_settings(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return (sse_decode_static_dns_settings(deserializer));
   }
 
   @protected
@@ -4574,74 +4094,27 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  TimeoutSettings sse_decode_box_autoadd_timeout_settings(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return (sse_decode_timeout_settings(deserializer));
-  }
-
-  @protected
-  TlsSettings sse_decode_box_autoadd_tls_settings(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return (sse_decode_tls_settings(deserializer));
-  }
-
-  @protected
-  TlsVersion sse_decode_box_autoadd_tls_version(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return (sse_decode_tls_version(deserializer));
-  }
-
-  @protected
-  ClientCertificate sse_decode_client_certificate(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_certificate = sse_decode_list_prim_u_8_strict(deserializer);
-    var var_privateKey = sse_decode_list_prim_u_8_strict(deserializer);
-    return ClientCertificate(
-      certificate: var_certificate,
-      privateKey: var_privateKey,
-    );
-  }
-
-  @protected
   ClientSettings sse_decode_client_settings(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_timeoutSettings = sse_decode_opt_box_autoadd_timeout_settings(
+    var var_timeout = sse_decode_opt_box_autoadd_Chrono_Duration(deserializer);
+    var var_connectTimeout = sse_decode_opt_box_autoadd_Chrono_Duration(
       deserializer,
     );
-    var var_throwOnStatusCode = sse_decode_bool(deserializer);
-    var var_proxySettings = sse_decode_opt_box_autoadd_proxy_settings(
-      deserializer,
-    );
-    var var_redirectSettings = sse_decode_opt_box_autoadd_redirect_settings(
-      deserializer,
-    );
-    var var_tlsSettings = sse_decode_opt_box_autoadd_tls_settings(deserializer);
-    var var_dnsSettings =
+    var var_noProxy = sse_decode_bool(deserializer);
+    var var_maxRedirects = sse_decode_u_32(deserializer);
+    var var_verifyCertificates = sse_decode_bool(deserializer);
+    var var_dns =
         sse_decode_opt_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDnsSettings(
           deserializer,
         );
     return ClientSettings(
-      timeoutSettings: var_timeoutSettings,
-      throwOnStatusCode: var_throwOnStatusCode,
-      proxySettings: var_proxySettings,
-      redirectSettings: var_redirectSettings,
-      tlsSettings: var_tlsSettings,
-      dnsSettings: var_dnsSettings,
+      timeout: var_timeout,
+      connectTimeout: var_connectTimeout,
+      noProxy: var_noProxy,
+      maxRedirects: var_maxRedirects,
+      verifyCertificates: var_verifyCertificates,
+      dns: var_dns,
     );
-  }
-
-  @protected
-  CustomProxy sse_decode_custom_proxy(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_url = sse_decode_String(deserializer);
-    var var_condition = sse_decode_proxy_condition(deserializer);
-    return CustomProxy(url: var_url, condition: var_condition);
   }
 
   @protected
@@ -4691,68 +4164,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  HttpHeaders sse_decode_http_headers(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    var tag_ = sse_decode_i_32(deserializer);
-    switch (tag_) {
-      case 0:
-        var var_field0 = sse_decode_Map_String_String_None(deserializer);
-        return HttpHeaders_Map(var_field0);
-      case 1:
-        var var_field0 = sse_decode_list_record_string_string(deserializer);
-        return HttpHeaders_List(var_field0);
-      default:
-        throw UnimplementedError('');
-    }
-  }
-
-  @protected
-  HttpMethod sse_decode_http_method(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var inner = sse_decode_i_32(deserializer);
-    return HttpMethod.values[inner];
-  }
-
-  @protected
   HttpResponse sse_decode_http_response(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_headers = sse_decode_list_record_string_string(deserializer);
-    var var_version = sse_decode_http_version(deserializer);
     var var_statusCode = sse_decode_u_16(deserializer);
-    var var_body = sse_decode_http_response_body(deserializer);
-    return HttpResponse(
-      headers: var_headers,
-      version: var_version,
-      statusCode: var_statusCode,
-      body: var_body,
-    );
-  }
-
-  @protected
-  HttpResponseBody sse_decode_http_response_body(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    var tag_ = sse_decode_i_32(deserializer);
-    switch (tag_) {
-      case 0:
-        var var_field0 = sse_decode_String(deserializer);
-        return HttpResponseBody_Text(var_field0);
-      case 1:
-        var var_field0 = sse_decode_list_prim_u_8_strict(deserializer);
-        return HttpResponseBody_Bytes(var_field0);
-      case 2:
-        return HttpResponseBody_Stream();
-      default:
-        throw UnimplementedError('');
-    }
-  }
-
-  @protected
-  HttpVersion sse_decode_http_version(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var inner = sse_decode_i_32(deserializer);
-    return HttpVersion.values[inner];
+    var var_headers = sse_decode_list_record_string_string(deserializer);
+    return HttpResponse(statusCode: var_statusCode, headers: var_headers);
   }
 
   @protected
@@ -4866,18 +4282,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  List<CustomProxy> sse_decode_list_custom_proxy(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    var len_ = sse_decode_i_32(deserializer);
-    var ans_ = <CustomProxy>[];
-    for (var idx_ = 0; idx_ < len_; ++idx_) {
-      ans_.add(sse_decode_custom_proxy(deserializer));
-    }
-    return ans_;
-  }
-
-  @protected
   List<EpubChapter> sse_decode_list_epub_chapter(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -4904,29 +4308,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  List<Uint8List> sse_decode_list_list_prim_u_8_strict(
+  List<LocalRarFile> sse_decode_list_local_rar_file(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     var len_ = sse_decode_i_32(deserializer);
-    var ans_ = <Uint8List>[];
+    var ans_ = <LocalRarFile>[];
     for (var idx_ = 0; idx_ < len_; ++idx_) {
-      ans_.add(sse_decode_list_prim_u_8_strict(deserializer));
-    }
-    return ans_;
-  }
-
-  @protected
-  List<LocalRarImage> sse_decode_list_local_rar_image(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    var len_ = sse_decode_i_32(deserializer);
-    var ans_ = <LocalRarImage>[];
-    for (var idx_ = 0; idx_ < len_; ++idx_) {
-      ans_.add(sse_decode_local_rar_image(deserializer));
+      ans_.add(sse_decode_local_rar_file(deserializer));
     }
     return ans_;
   }
@@ -4974,26 +4364,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  LocalRarArchive sse_decode_local_rar_archive(SseDeserializer deserializer) {
+  LocalRarFile sse_decode_local_rar_file(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_name = sse_decode_String(deserializer);
-    var var_coverImage = sse_decode_opt_list_prim_u_8_strict(deserializer);
-    var var_images = sse_decode_list_local_rar_image(deserializer);
-    var var_path = sse_decode_String(deserializer);
-    return LocalRarArchive(
-      name: var_name,
-      coverImage: var_coverImage,
-      images: var_images,
-      path: var_path,
-    );
-  }
-
-  @protected
-  LocalRarImage sse_decode_local_rar_image(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_name = sse_decode_String(deserializer);
-    var var_image = sse_decode_list_prim_u_8_strict(deserializer);
-    return LocalRarImage(name: var_name, image: var_image);
+    var var_bytes = sse_decode_list_prim_u_8_strict(deserializer);
+    return LocalRarFile(name: var_name, bytes: var_bytes);
   }
 
   @protected
@@ -5007,22 +4382,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       coverImage: var_coverImage,
       path: var_path,
     );
-  }
-
-  @protected
-  RequestClient?
-  sse_decode_opt_AutoExplicit_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRequestClient(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    if (sse_decode_bool(deserializer)) {
-      return (sse_decode_AutoExplicit_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRequestClient(
-        deserializer,
-      ));
-    } else {
-      return null;
-    }
   }
 
   @protected
@@ -5105,32 +4464,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  ClientCertificate? sse_decode_opt_box_autoadd_client_certificate(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    if (sse_decode_bool(deserializer)) {
-      return (sse_decode_box_autoadd_client_certificate(deserializer));
-    } else {
-      return null;
-    }
-  }
-
-  @protected
-  ClientSettings? sse_decode_opt_box_autoadd_client_settings(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    if (sse_decode_bool(deserializer)) {
-      return (sse_decode_box_autoadd_client_settings(deserializer));
-    } else {
-      return null;
-    }
-  }
-
-  @protected
   double? sse_decode_opt_box_autoadd_f_32(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -5142,89 +4475,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  HttpHeaders? sse_decode_opt_box_autoadd_http_headers(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    if (sse_decode_bool(deserializer)) {
-      return (sse_decode_box_autoadd_http_headers(deserializer));
-    } else {
-      return null;
-    }
-  }
-
-  @protected
   PlatformInt64? sse_decode_opt_box_autoadd_i_64(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     if (sse_decode_bool(deserializer)) {
       return (sse_decode_box_autoadd_i_64(deserializer));
-    } else {
-      return null;
-    }
-  }
-
-  @protected
-  ProxySettings? sse_decode_opt_box_autoadd_proxy_settings(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    if (sse_decode_bool(deserializer)) {
-      return (sse_decode_box_autoadd_proxy_settings(deserializer));
-    } else {
-      return null;
-    }
-  }
-
-  @protected
-  RedirectSettings? sse_decode_opt_box_autoadd_redirect_settings(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    if (sse_decode_bool(deserializer)) {
-      return (sse_decode_box_autoadd_redirect_settings(deserializer));
-    } else {
-      return null;
-    }
-  }
-
-  @protected
-  TimeoutSettings? sse_decode_opt_box_autoadd_timeout_settings(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    if (sse_decode_bool(deserializer)) {
-      return (sse_decode_box_autoadd_timeout_settings(deserializer));
-    } else {
-      return null;
-    }
-  }
-
-  @protected
-  TlsSettings? sse_decode_opt_box_autoadd_tls_settings(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    if (sse_decode_bool(deserializer)) {
-      return (sse_decode_box_autoadd_tls_settings(deserializer));
-    } else {
-      return null;
-    }
-  }
-
-  @protected
-  TlsVersion? sse_decode_opt_box_autoadd_tls_version(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    if (sse_decode_bool(deserializer)) {
-      return (sse_decode_box_autoadd_tls_version(deserializer));
     } else {
       return null;
     }
@@ -5279,29 +4534,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  ProxyCondition sse_decode_proxy_condition(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var inner = sse_decode_i_32(deserializer);
-    return ProxyCondition.values[inner];
-  }
-
-  @protected
-  ProxySettings sse_decode_proxy_settings(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    var tag_ = sse_decode_i_32(deserializer);
-    switch (tag_) {
-      case 0:
-        return ProxySettings_NoProxy();
-      case 1:
-        var var_field0 = sse_decode_list_custom_proxy(deserializer);
-        return ProxySettings_CustomProxyList(var_field0);
-      default:
-        throw UnimplementedError('');
-    }
-  }
-
-  @protected
   (String, List<String>) sse_decode_record_string_list_string(
     SseDeserializer deserializer,
   ) {
@@ -5322,66 +4554,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  RedirectSettings sse_decode_redirect_settings(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    var tag_ = sse_decode_i_32(deserializer);
-    switch (tag_) {
-      case 0:
-        return RedirectSettings_NoRedirect();
-      case 1:
-        var var_field0 = sse_decode_i_32(deserializer);
-        return RedirectSettings_LimitedRedirects(var_field0);
-      default:
-        throw UnimplementedError('');
-    }
-  }
-
-  @protected
   RhttpError sse_decode_rhttp_error(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-
-    var tag_ = sse_decode_i_32(deserializer);
-    switch (tag_) {
-      case 0:
-        return RhttpError_RhttpCancelError();
-      case 1:
-        return RhttpError_RhttpTimeoutError();
-      case 2:
-        return RhttpError_RhttpRedirectError();
-      case 3:
-        var var_field0 = sse_decode_u_16(deserializer);
-        var var_field1 = sse_decode_list_record_string_string(deserializer);
-        var var_field2 = sse_decode_box_autoadd_http_response_body(
-          deserializer,
-        );
-        return RhttpError_RhttpStatusCodeError(
-          var_field0,
-          var_field1,
-          var_field2,
-        );
-      case 4:
-        var var_field0 = sse_decode_String(deserializer);
-        return RhttpError_RhttpInvalidCertificateError(var_field0);
-      case 5:
-        var var_field0 = sse_decode_String(deserializer);
-        return RhttpError_RhttpConnectionError(var_field0);
-      case 6:
-        var var_field0 = sse_decode_String(deserializer);
-        return RhttpError_RhttpUnknownError(var_field0);
-      default:
-        throw UnimplementedError('');
-    }
+    var var_problem = sse_decode_rhttp_problem(deserializer);
+    var var_detail = sse_decode_String(deserializer);
+    return RhttpError(problem: var_problem, detail: var_detail);
   }
 
   @protected
-  StaticDnsSettings sse_decode_static_dns_settings(
-    SseDeserializer deserializer,
-  ) {
+  RhttpProblem sse_decode_rhttp_problem(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_overrides = sse_decode_Map_String_list_String_None(deserializer);
-    var var_fallback = sse_decode_opt_String(deserializer);
-    return StaticDnsSettings(overrides: var_overrides, fallback: var_fallback);
+    var inner = sse_decode_i_32(deserializer);
+    return RhttpProblem.values[inner];
   }
 
   @protected
@@ -5475,61 +4659,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  TimeoutSettings sse_decode_timeout_settings(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_timeout = sse_decode_opt_box_autoadd_Chrono_Duration(deserializer);
-    var var_connectTimeout = sse_decode_opt_box_autoadd_Chrono_Duration(
-      deserializer,
-    );
-    var var_keepAliveTimeout = sse_decode_opt_box_autoadd_Chrono_Duration(
-      deserializer,
-    );
-    var var_keepAlivePing = sse_decode_opt_box_autoadd_Chrono_Duration(
-      deserializer,
-    );
-    return TimeoutSettings(
-      timeout: var_timeout,
-      connectTimeout: var_connectTimeout,
-      keepAliveTimeout: var_keepAliveTimeout,
-      keepAlivePing: var_keepAlivePing,
-    );
-  }
-
-  @protected
-  TlsSettings sse_decode_tls_settings(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_trustRootCertificates = sse_decode_bool(deserializer);
-    var var_trustedRootCertificates = sse_decode_list_list_prim_u_8_strict(
-      deserializer,
-    );
-    var var_verifyCertificates = sse_decode_bool(deserializer);
-    var var_clientCertificate = sse_decode_opt_box_autoadd_client_certificate(
-      deserializer,
-    );
-    var var_minTlsVersion = sse_decode_opt_box_autoadd_tls_version(
-      deserializer,
-    );
-    var var_maxTlsVersion = sse_decode_opt_box_autoadd_tls_version(
-      deserializer,
-    );
-    return TlsSettings(
-      trustRootCertificates: var_trustRootCertificates,
-      trustedRootCertificates: var_trustedRootCertificates,
-      verifyCertificates: var_verifyCertificates,
-      clientCertificate: var_clientCertificate,
-      minTlsVersion: var_minTlsVersion,
-      maxTlsVersion: var_maxTlsVersion,
-    );
-  }
-
-  @protected
-  TlsVersion sse_decode_tls_version(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var inner = sse_decode_i_32(deserializer);
-    return TlsVersion.values[inner];
-  }
-
-  @protected
   int sse_decode_u_16(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return deserializer.buffer.getUint16();
@@ -5571,19 +4700,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.message, serializer);
-  }
-
-  @protected
-  void
-  sse_encode_AutoExplicit_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRequestClient(
-    RequestClient self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRequestClient(
-      self,
-      serializer,
-    );
   }
 
   @protected
@@ -5736,21 +4852,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void
-  sse_encode_DartFn_Inputs_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCancellationToken_Output_unit_AnyhowException(
-    FutureOr<void> Function(CancellationToken) self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_DartOpaque(
-      encode_DartFn_Inputs_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCancellationToken_Output_unit_AnyhowException(
-        self,
-      ),
-      serializer,
-    );
-  }
-
-  @protected
   void sse_encode_DartFn_Inputs_String_Output_list_String_AnyhowException(
     FutureOr<List<String>> Function(String) self,
     SseSerializer serializer,
@@ -5839,18 +4940,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           generalizedFrbRustBinding,
         ),
       ),
-      serializer,
-    );
-  }
-
-  @protected
-  void sse_encode_Map_String_String_None(
-    Map<String, String> self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_list_record_string_string(
-      self.entries.map((e) => (e.key, e.value)).toList(),
       serializer,
     );
   }
@@ -6291,15 +5380,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_box_autoadd_client_certificate(
-    ClientCertificate self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_client_certificate(self, serializer);
-  }
-
-  @protected
   void sse_encode_box_autoadd_client_settings(
     ClientSettings self,
     SseSerializer serializer,
@@ -6315,57 +5395,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_box_autoadd_http_headers(
-    HttpHeaders self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_http_headers(self, serializer);
-  }
-
-  @protected
-  void sse_encode_box_autoadd_http_response_body(
-    HttpResponseBody self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_http_response_body(self, serializer);
-  }
-
-  @protected
   void sse_encode_box_autoadd_i_64(
     PlatformInt64 self,
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_64(self, serializer);
-  }
-
-  @protected
-  void sse_encode_box_autoadd_proxy_settings(
-    ProxySettings self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_proxy_settings(self, serializer);
-  }
-
-  @protected
-  void sse_encode_box_autoadd_redirect_settings(
-    RedirectSettings self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_redirect_settings(self, serializer);
-  }
-
-  @protected
-  void sse_encode_box_autoadd_static_dns_settings(
-    StaticDnsSettings self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_static_dns_settings(self, serializer);
   }
 
   @protected
@@ -6396,70 +5431,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_box_autoadd_timeout_settings(
-    TimeoutSettings self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_timeout_settings(self, serializer);
-  }
-
-  @protected
-  void sse_encode_box_autoadd_tls_settings(
-    TlsSettings self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_tls_settings(self, serializer);
-  }
-
-  @protected
-  void sse_encode_box_autoadd_tls_version(
-    TlsVersion self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_tls_version(self, serializer);
-  }
-
-  @protected
-  void sse_encode_client_certificate(
-    ClientCertificate self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_list_prim_u_8_strict(self.certificate, serializer);
-    sse_encode_list_prim_u_8_strict(self.privateKey, serializer);
-  }
-
-  @protected
   void sse_encode_client_settings(
     ClientSettings self,
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_opt_box_autoadd_timeout_settings(
-      self.timeoutSettings,
-      serializer,
-    );
-    sse_encode_bool(self.throwOnStatusCode, serializer);
-    sse_encode_opt_box_autoadd_proxy_settings(self.proxySettings, serializer);
-    sse_encode_opt_box_autoadd_redirect_settings(
-      self.redirectSettings,
-      serializer,
-    );
-    sse_encode_opt_box_autoadd_tls_settings(self.tlsSettings, serializer);
+    sse_encode_opt_box_autoadd_Chrono_Duration(self.timeout, serializer);
+    sse_encode_opt_box_autoadd_Chrono_Duration(self.connectTimeout, serializer);
+    sse_encode_bool(self.noProxy, serializer);
+    sse_encode_u_32(self.maxRedirects, serializer);
+    sse_encode_bool(self.verifyCertificates, serializer);
     sse_encode_opt_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDnsSettings(
-      self.dnsSettings,
+      self.dns,
       serializer,
     );
-  }
-
-  @protected
-  void sse_encode_custom_proxy(CustomProxy self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(self.url, serializer);
-    sse_encode_proxy_condition(self.condition, serializer);
   }
 
   @protected
@@ -6497,55 +5482,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_http_headers(HttpHeaders self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    switch (self) {
-      case HttpHeaders_Map(field0: final field0):
-        sse_encode_i_32(0, serializer);
-        sse_encode_Map_String_String_None(field0, serializer);
-      case HttpHeaders_List(field0: final field0):
-        sse_encode_i_32(1, serializer);
-        sse_encode_list_record_string_string(field0, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_http_method(HttpMethod self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.index, serializer);
-  }
-
-  @protected
   void sse_encode_http_response(HttpResponse self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_list_record_string_string(self.headers, serializer);
-    sse_encode_http_version(self.version, serializer);
     sse_encode_u_16(self.statusCode, serializer);
-    sse_encode_http_response_body(self.body, serializer);
-  }
-
-  @protected
-  void sse_encode_http_response_body(
-    HttpResponseBody self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    switch (self) {
-      case HttpResponseBody_Text(field0: final field0):
-        sse_encode_i_32(0, serializer);
-        sse_encode_String(field0, serializer);
-      case HttpResponseBody_Bytes(field0: final field0):
-        sse_encode_i_32(1, serializer);
-        sse_encode_list_prim_u_8_strict(field0, serializer);
-      case HttpResponseBody_Stream():
-        sse_encode_i_32(2, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_http_version(HttpVersion self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.index, serializer);
+    sse_encode_list_record_string_string(self.headers, serializer);
   }
 
   @protected
@@ -6648,18 +5588,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_list_custom_proxy(
-    List<CustomProxy> self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.length, serializer);
-    for (final item in self) {
-      sse_encode_custom_proxy(item, serializer);
-    }
-  }
-
-  @protected
   void sse_encode_list_epub_chapter(
     List<EpubChapter> self,
     SseSerializer serializer,
@@ -6684,26 +5612,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_list_list_prim_u_8_strict(
-    List<Uint8List> self,
+  void sse_encode_list_local_rar_file(
+    List<LocalRarFile> self,
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
-      sse_encode_list_prim_u_8_strict(item, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_list_local_rar_image(
-    List<LocalRarImage> self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.length, serializer);
-    for (final item in self) {
-      sse_encode_local_rar_image(item, serializer);
+      sse_encode_local_rar_file(item, serializer);
     }
   }
 
@@ -6754,25 +5670,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_local_rar_archive(
-    LocalRarArchive self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_local_rar_file(LocalRarFile self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.name, serializer);
-    sse_encode_opt_list_prim_u_8_strict(self.coverImage, serializer);
-    sse_encode_list_local_rar_image(self.images, serializer);
-    sse_encode_String(self.path, serializer);
-  }
-
-  @protected
-  void sse_encode_local_rar_image(
-    LocalRarImage self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(self.name, serializer);
-    sse_encode_list_prim_u_8_strict(self.image, serializer);
+    sse_encode_list_prim_u_8_strict(self.bytes, serializer);
   }
 
   @protected
@@ -6784,23 +5685,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_String(self.name, serializer);
     sse_encode_list_prim_u_8_strict(self.coverImage, serializer);
     sse_encode_String(self.path, serializer);
-  }
-
-  @protected
-  void
-  sse_encode_opt_AutoExplicit_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRequestClient(
-    RequestClient? self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    sse_encode_bool(self != null, serializer);
-    if (self != null) {
-      sse_encode_AutoExplicit_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRequestClient(
-        self,
-        serializer,
-      );
-    }
   }
 
   @protected
@@ -6883,51 +5767,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_opt_box_autoadd_client_certificate(
-    ClientCertificate? self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    sse_encode_bool(self != null, serializer);
-    if (self != null) {
-      sse_encode_box_autoadd_client_certificate(self, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_opt_box_autoadd_client_settings(
-    ClientSettings? self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    sse_encode_bool(self != null, serializer);
-    if (self != null) {
-      sse_encode_box_autoadd_client_settings(self, serializer);
-    }
-  }
-
-  @protected
   void sse_encode_opt_box_autoadd_f_32(double? self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     sse_encode_bool(self != null, serializer);
     if (self != null) {
       sse_encode_box_autoadd_f_32(self, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_opt_box_autoadd_http_headers(
-    HttpHeaders? self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    sse_encode_bool(self != null, serializer);
-    if (self != null) {
-      sse_encode_box_autoadd_http_headers(self, serializer);
     }
   }
 
@@ -6941,71 +5786,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self != null, serializer);
     if (self != null) {
       sse_encode_box_autoadd_i_64(self, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_opt_box_autoadd_proxy_settings(
-    ProxySettings? self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    sse_encode_bool(self != null, serializer);
-    if (self != null) {
-      sse_encode_box_autoadd_proxy_settings(self, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_opt_box_autoadd_redirect_settings(
-    RedirectSettings? self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    sse_encode_bool(self != null, serializer);
-    if (self != null) {
-      sse_encode_box_autoadd_redirect_settings(self, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_opt_box_autoadd_timeout_settings(
-    TimeoutSettings? self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    sse_encode_bool(self != null, serializer);
-    if (self != null) {
-      sse_encode_box_autoadd_timeout_settings(self, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_opt_box_autoadd_tls_settings(
-    TlsSettings? self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    sse_encode_bool(self != null, serializer);
-    if (self != null) {
-      sse_encode_box_autoadd_tls_settings(self, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_opt_box_autoadd_tls_version(
-    TlsVersion? self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    sse_encode_bool(self != null, serializer);
-    if (self != null) {
-      sse_encode_box_autoadd_tls_version(self, serializer);
     }
   }
 
@@ -7062,27 +5842,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_proxy_condition(
-    ProxyCondition self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.index, serializer);
-  }
-
-  @protected
-  void sse_encode_proxy_settings(ProxySettings self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    switch (self) {
-      case ProxySettings_NoProxy():
-        sse_encode_i_32(0, serializer);
-      case ProxySettings_CustomProxyList(field0: final field0):
-        sse_encode_i_32(1, serializer);
-        sse_encode_list_custom_proxy(field0, serializer);
-    }
-  }
-
-  @protected
   void sse_encode_record_string_list_string(
     (String, List<String>) self,
     SseSerializer serializer,
@@ -7103,59 +5862,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_redirect_settings(
-    RedirectSettings self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    switch (self) {
-      case RedirectSettings_NoRedirect():
-        sse_encode_i_32(0, serializer);
-      case RedirectSettings_LimitedRedirects(field0: final field0):
-        sse_encode_i_32(1, serializer);
-        sse_encode_i_32(field0, serializer);
-    }
-  }
-
-  @protected
   void sse_encode_rhttp_error(RhttpError self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    switch (self) {
-      case RhttpError_RhttpCancelError():
-        sse_encode_i_32(0, serializer);
-      case RhttpError_RhttpTimeoutError():
-        sse_encode_i_32(1, serializer);
-      case RhttpError_RhttpRedirectError():
-        sse_encode_i_32(2, serializer);
-      case RhttpError_RhttpStatusCodeError(
-        field0: final field0,
-        field1: final field1,
-        field2: final field2,
-      ):
-        sse_encode_i_32(3, serializer);
-        sse_encode_u_16(field0, serializer);
-        sse_encode_list_record_string_string(field1, serializer);
-        sse_encode_box_autoadd_http_response_body(field2, serializer);
-      case RhttpError_RhttpInvalidCertificateError(field0: final field0):
-        sse_encode_i_32(4, serializer);
-        sse_encode_String(field0, serializer);
-      case RhttpError_RhttpConnectionError(field0: final field0):
-        sse_encode_i_32(5, serializer);
-        sse_encode_String(field0, serializer);
-      case RhttpError_RhttpUnknownError(field0: final field0):
-        sse_encode_i_32(6, serializer);
-        sse_encode_String(field0, serializer);
-    }
+    sse_encode_rhttp_problem(self.problem, serializer);
+    sse_encode_String(self.detail, serializer);
   }
 
   @protected
-  void sse_encode_static_dns_settings(
-    StaticDnsSettings self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_rhttp_problem(RhttpProblem self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_Map_String_list_String_None(self.overrides, serializer);
-    sse_encode_opt_String(self.fallback, serializer);
+    sse_encode_i_32(self.index, serializer);
   }
 
   @protected
@@ -7228,44 +5944,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_u_16(self.status, serializer);
     sse_encode_list_prim_u_8_strict(self.body, serializer);
-  }
-
-  @protected
-  void sse_encode_timeout_settings(
-    TimeoutSettings self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_opt_box_autoadd_Chrono_Duration(self.timeout, serializer);
-    sse_encode_opt_box_autoadd_Chrono_Duration(self.connectTimeout, serializer);
-    sse_encode_opt_box_autoadd_Chrono_Duration(
-      self.keepAliveTimeout,
-      serializer,
-    );
-    sse_encode_opt_box_autoadd_Chrono_Duration(self.keepAlivePing, serializer);
-  }
-
-  @protected
-  void sse_encode_tls_settings(TlsSettings self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_bool(self.trustRootCertificates, serializer);
-    sse_encode_list_list_prim_u_8_strict(
-      self.trustedRootCertificates,
-      serializer,
-    );
-    sse_encode_bool(self.verifyCertificates, serializer);
-    sse_encode_opt_box_autoadd_client_certificate(
-      self.clientCertificate,
-      serializer,
-    );
-    sse_encode_opt_box_autoadd_tls_version(self.minTlsVersion, serializer);
-    sse_encode_opt_box_autoadd_tls_version(self.maxTlsVersion, serializer);
-  }
-
-  @protected
-  void sse_encode_tls_version(TlsVersion self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.index, serializer);
   }
 
   @protected

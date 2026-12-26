@@ -17,30 +17,24 @@ MemorySample sample({
   liveImages: live,
 );
 
-/// The point of this is to answer two questions on a television that cannot be
-/// answered from a desktop: what the image cache budget should be, and whether
-/// decoding pages smaller would help. Both need numbers from the device.
 void main() {
   // MemorySample.take reads PaintingBinding.instance.
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  group('reading one sample', () {
-    test('a cache at its ceiling is the state worth catching', () {
-      // A full cache evicts on the next decode, so scrolling re-decodes what
-      // it just threw away. That is the case where the budget is the problem.
-      expect(sample(cacheBytes: 64 << 20, cacheMax: 64 << 20).atCeiling, true);
-      expect(sample(cacheBytes: 62 << 20, cacheMax: 64 << 20).atCeiling, true);
-    });
-
-    test('a cache with room is not, however large it looks', () {
-      expect(sample(cacheBytes: 32 << 20, cacheMax: 64 << 20).atCeiling, false);
-      expect(sample(cacheBytes: 0, cacheMax: 64 << 20).atCeiling, false);
-    });
-
-    test('a zero budget does not divide by it', () {
-      expect(sample(cacheBytes: 10, cacheMax: 0).cacheFullness, 0);
-      expect(sample(cacheBytes: 10, cacheMax: 0).atCeiling, false);
-    });
+  // A full cache evicts on the next decode, so scrolling decodes again what it
+  // just threw away: that is when the budget is the problem.
+  test('a cache at or near its ceiling, and only that one, is full', () {
+    for (final (bytes, max, full) in [
+      (64 << 20, 64 << 20, true),
+      (62 << 20, 64 << 20, true),
+      (32 << 20, 64 << 20, false),
+      (0, 64 << 20, false),
+      (10, 0, false),
+    ]) {
+      final read = sample(cacheBytes: bytes, cacheMax: max);
+      expect(read.atCeiling, full, reason: '$bytes of $max');
+    }
+    expect(sample(cacheBytes: 10, cacheMax: 0).cacheFullness, 0);
   });
 
   group('what the samples add up to', () {

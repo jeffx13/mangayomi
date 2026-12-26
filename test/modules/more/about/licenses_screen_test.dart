@@ -1,40 +1,49 @@
+import 'dart:io';
+
 import 'package:flutter/foundation.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mangayomi/l10n/generated/app_localizations.dart';
-import 'package:mangayomi/l10n/l10n_delegates.dart';
 import 'package:mangayomi/modules/more/about/licenses_screen.dart';
+import 'package:mangayomi/utils/app_identity.dart';
 import 'package:shiori/shiori.dart';
 
+import '../../../support/test_app.dart';
+
 void main() {
+  // What a build puts among the licenses by itself: the root's NOTICES, in
+  // entries of names, an empty line and a text.
   LicenseRegistry.addLicense(() async* {
-    yield const LicenseEntryWithLineBreaks([
-      'licenses_screen_test_package',
-    ], 'Permission is hereby granted, free of charge');
+    for (final entry in File(
+      'NOTICES',
+    ).readAsStringSync().split('\n${'-' * 80}\n')) {
+      final names = entry.indexOf('\n\n');
+      yield LicenseEntryWithLineBreaks(
+        entry.substring(0, names).split('\n'),
+        entry.substring(names + 2),
+      );
+    }
   });
 
-  testWidgets('lists the registered packages and shows their licence', (
+  testWidgets('the app stands first, and each project shows its license', (
     tester,
   ) async {
     await tester.pumpWidget(
-      ProviderScope(
-        child: MaterialApp(
-          localizationsDelegates: appLocalizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: const LicensesScreen(),
-        ),
-      ),
+      ProviderScope(child: testApp(const LicensesScreen())),
     );
     await tester.pumpAndSettle();
 
-    expect(find.byType(ShioriSettingRow), findsWidgets);
-    final row = find.text('licenses_screen_test_package');
-    expect(row, findsOneWidget);
+    final rows = tester
+        .widgetList<ShioriSettingRow>(find.byType(ShioriSettingRow))
+        .map((row) => (row.title, row.subtitle));
+    expect(rows.first, (appName, 'AGPL-3.0'));
+    expect(rows.skip(1).map((row) => row.$1), contains('Mangatan'));
 
-    await tester.tap(row);
+    await tester.tap(find.text(appName));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('Permission is hereby granted'), findsOneWidget);
+    expect(
+      find.textContaining('GNU AFFERO GENERAL PUBLIC LICENSE'),
+      findsOneWidget,
+    );
   });
 }

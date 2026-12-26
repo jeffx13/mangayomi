@@ -1,8 +1,8 @@
 name: mangayomi
-description: Free and open source manga reader and anime streaming
-  cross-plateform app inspired by Tachiyomi and Aniyomi.
+description: Free and open source app for manga, novels, books, anime and
+  audiobooks, on phones and computers.
 publish_to: "none"
-version: 0.9.97+130
+version: 0.9.99+152
 
 environment:
   sdk: ^3.14.0
@@ -15,9 +15,9 @@ dependencies:
   go_router: ^18.1.1
   flutter_riverpod: ^3.4.3
   riverpod_annotation: ^4.0.7
-  html: 0.15.7
+  html: 0.15.6
+  async: ^2.13.1
   collection: ^1.19.1
-  font_awesome_flutter: ^11.0.0
   flex_color_scheme: ^9.0.0
   material_ui: ^1.11.0
   shiori:
@@ -27,25 +27,26 @@ dependencies:
   remote_webview_interceptor:
     path: packages/remote_webview_interceptor
   extended_image: ^10.1.0
-  flutter_avif_ios: ^3.1.0
-  flutter_avif_platform_interface: ^3.1.0
+  extended_image_library: ^5.0.1
+  http_client_helper: ^3.0.0
+  volume_controller: ^3.7.1
   photo_view: ^0.15.0
-  grouped_list: ^6.0.0
   intl: ^0.20.2
   google_fonts: ^9.0.0
   url_launcher: ^6.3.3
-  package_info_plus: ^9.0.1
+  package_info_plus: ^10.2.1
   permission_handler: ^12.0.1
   flutter_inappwebview:
     git:
-      url: https://github.com/kodjodevf/flutter_inappwebview.git
+      url: https://github.com/jeffx13/flutter_inappwebview.git
       path: flutter_inappwebview
-      ref: master
+      ref: 613967109848c1ece0d8847adbbf60c099c41d55
   isar_community: ^3.4.1
   isar_community_flutter_libs: ^3.4.1
   share_plus: ^13.0.0
   xpath_selector_html_parser: ^3.0.1
   archive: ^4.3.0
+  xml: ^7.1.0
   external_path: ^3.0.0
   file_picker: ^12.0.0
   flutter_secure_storage: ^11.1.1
@@ -56,36 +57,41 @@ dependencies:
   encrypt: ^5.0.3
   media_kit:
     git:
-      url: https://github.com/kodjodevf/media-kit.git
+      url: https://github.com/jeffx13/media-kit.git
       path: media_kit
+      ref: 41dd22d108cd9cc0d888d471efc616f2e37567ff
   media_kit_video:
     git:
-      url: https://github.com/kodjodevf/media-kit.git
+      url: https://github.com/jeffx13/media-kit.git
       path: media_kit_video
+      ref: 41dd22d108cd9cc0d888d471efc616f2e37567ff
   media_kit_libs_video:
     git:
-      url: https://github.com/kodjodevf/media-kit.git
+      url: https://github.com/jeffx13/media-kit.git
       path: libs/universal/media_kit_libs_video
+      ref: 41dd22d108cd9cc0d888d471efc616f2e37567ff
   crypto: ^3.0.7
   cupertino_icons: ^1.0.9
   window_manager: ^0.5.1
+  screen_retriever: ^0.2.2
   ffi: ^2.1.5
-  ffigen: ^22.0.0
   http_interceptor: ^2.0.0
   js_packer: ^0.0.6
   flutter_qjs:
     git:
-      url: https://github.com/kodjodevf/flutter_qjs.git
-      ref: main
+      url: https://github.com/jeffx13/flutter_qjs.git
+      ref: 8ffdc3e4ac6beddeaddc3c8fa53d1852bfc3a332
   http: ^1.6.0
+  image: ^4.12.0
   re_editor: ^0.10.0
   re_highlight: ^0.0.3
   json_view: ^0.4.2
   super_sliver_list: ^0.4.1
-  flutter_rust_bridge: ^2.13.0
+  flutter_rust_bridge: 2.13.0
   rust_lib_mangayomi:
     path: rust_builder
-  pseudom: ^1.0.1
+  pseudom:
+    path: packages/pseudom
   path: ^1.9.0
   freezed_annotation: ^3.0.0
   desktop_webview_window: ^0.4.0
@@ -93,59 +99,61 @@ dependencies:
   convert: ^3.1.2
   connectivity_plus: 6.1.4
   app_links: ^7.0.0
-  win32: ^6.3.0
   win32_registry: ^3.0.3
   protobuf: ^5.0.0
   fixnum: ^1.1.1
   device_info_plus: ^13.2.0
-  marquee: ^2.2.3
   d4rt: ^0.2.6
   flutter_discord_rpc_fork:
     git:
-      url: https://github.com/kodjodevf/flutter-discord-rpc.git
-      ref: update_frb
-  table_calendar: ^3.2.0
+      url: https://github.com/jeffx13/flutter-discord-rpc.git
+      ref: cbfe0be36f6a5f8a19c4ab6103e8435d34546bfd
   local_auth: ^3.0.1
   wakelock_plus: ^1.7.0
   m_extension_server:
     git:
-      url: https://github.com/kodjodevf/m_extension_server.git
+      url: https://github.com/jeffx13/m_extension_server.git
+      ref: 12a5f956a68942229449daa13a90455e26af32b5
   flutter_tts: ^4.2.5
   code_assets: ^2.0.0
   hooks: ^2.2.0
   native_toolchain_c: ^0.19.4
-  cupertino_ui: ^1.1.6
-  image: ^4.10.1
   flutter_foreground_task: ^9.2.2
   mobile_scanner: ^7.5.0
   pretty_qr_code: ^3.6.0
 
 dependency_overrides:
-  protobuf: ^5.0.0
-  ffi: ^2.1.3
-  html: 0.15.6
-  package_info_plus:
+  # media_kit_video names kodjodevf/media-kit for media_kit itself
+  media_kit:
     git:
-      url: https://github.com/kodjodevf/plus_plugins.git
-      path: packages/package_info_plus/package_info_plus
-      ref: main
+      url: https://github.com/jeffx13/media-kit.git
+      path: media_kit
+      ref: 41dd22d108cd9cc0d888d471efc616f2e37567ff
+  # flutter_inappwebview takes its iOS package from pub.dev; the fork's
+  # iOS fixes (the reader's edit menu) need it named here
+  flutter_inappwebview_ios:
+    git:
+      url: https://github.com/jeffx13/flutter_inappwebview.git
+      path: flutter_inappwebview_ios
+      ref: 613967109848c1ece0d8847adbbf60c099c41d55
+  protobuf: ^5.0.0
   device_info_plus:
     git:
-      url: https://github.com/kodjodevf/plus_plugins.git
+      url: https://github.com/jeffx13/plus_plugins.git
       path: packages/device_info_plus/device_info_plus
-      ref: main
+      ref: 9a4db3e93f55dbf0713d3ca23f43985873d15f3a
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   build_runner: ^2.16.0
   riverpod_generator: ^4.0.9
-  flutter_launcher_icons: ^0.14.3
   isar_community_generator: ^3.4.1
   flutter_lints: ^6.0.0
   freezed: ^4.0.3
   inno_bundle: ^0.12.0
   protoc_plugin: ^23.0.0
+  ffigen: ^22.0.0
 
 flutter:
   config:
@@ -153,12 +161,23 @@ flutter:
   uses-material-design: true
   generate: true
 
+  # The book reader's page curl (book_curl.dart).
+  shaders:
+    - shaders/page_curl.frag
+    # Soft pages drawn sharper (page_sharpen.dart).
+    - shaders/page_sharpen.frag
+
   assets:
     - assets/
     - path: assets/fonts/
       platforms: [android]
+    - assets/reader/
+    - assets/reader/foliate/
+    - assets/reader/foliate/vendor/
+    - assets/reader/fonts/
     - assets/trackers_icons/
     - assets/app_icons/
+    - assets/words/
 
   fonts:
     - family: OpenDyslexic
@@ -166,30 +185,14 @@ flutter:
         - asset: assets/fonts/OpenDyslexic/OpenDyslexic-Regular.otf
         - asset: assets/fonts/OpenDyslexic/OpenDyslexic-Bold.otf
           weight: 700
-flutter_launcher_icons:
-  android: "launcher_icon"
-  ios: true
-  remove_alpha_ios: true
-  image_path: "assets/app_icons/icon-red.png"
-  min_sdk_android: 21
-  windows:
-    generate: true
-    image_path: "assets/app_icons/icon-red.png"
-    # The largest Windows takes: 48, the default, blurred the icon at every
-    # size above it, and the installer needs one of at least 256.
-    icon_size: 256
-  # macOS icons sit on the system's grid, with a margin and a shadow, which
-  # this generator does not draw: they come from tool/macos_app_icon.swift.
-  macos:
-    generate: false
-    image_path: "assets/app_icons/icon-red.png"
+# Built with `dart run tool/windows_installer.dart`.
 inno_bundle:
-  id: 6CB26FFA-E72B-42C3-91E8-594940031CA2
-  publisher: kodjodevf
-  name: Mangayomi
-  url: https://github.com/kodjodevf/mangayomi/
-  support_url: https://github.com/kodjodevf/mangayomi/
-  updates_url: https://github.com/kodjodevf/mangayomi/releases/
+  id: A0524986-BE64-4323-9678-70D04647B8CA
+  publisher: jeffx13
+  name: Tabiyomi
+  url: https://github.com/jeffx13/tabiyomi/
+  support_url: https://github.com/jeffx13/tabiyomi/
+  updates_url: https://github.com/jeffx13/tabiyomi/releases/
   # The app's own icon: without it the installer showed inno_bundle's.
   installer_icon: windows/runner/resources/app_icon.ico
   languages:

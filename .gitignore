@@ -56,3 +56,7 @@ libisar.dylib
 libisar.so
 isar.dll
 libisar.dll
+
+# cgo writes these beside the torrent library; lib/ffi has the header the bindings use
+/linux/bundle/lib/libmtorrentserver.h
+/windows/libmtorrentserver.h

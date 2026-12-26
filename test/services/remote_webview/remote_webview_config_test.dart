@@ -35,27 +35,6 @@ void main() {
       expect(config.userAgent, isNull);
       expect(config.javaScriptEnabled, isTrue);
     });
-
-    test('equal configurations compare equal', () {
-      Map<String, dynamic> json() => {
-        'interceptRequests': true,
-        'javascriptInterfaces': [
-          {
-            'name': 'android',
-            'methods': ['a', 'b'],
-          },
-        ],
-      };
-
-      expect(
-        RemoteWebViewConfig.fromJson(json()),
-        RemoteWebViewConfig.fromJson(json()),
-      );
-      expect(
-        RemoteWebViewConfig.fromJson(json()),
-        isNot(RemoteWebViewConfig.fromJson({'interceptRequests': true})),
-      );
-    });
   });
 
   group('androidErrorCode', () {
@@ -82,13 +61,6 @@ void main() {
         isNull,
       );
     });
-  });
-
-  test('console levels use Android names', () {
-    expect(androidConsoleLevel(ConsoleMessageLevel.ERROR), 'ERROR');
-    expect(androidConsoleLevel(ConsoleMessageLevel.WARNING), 'WARNING');
-    expect(androidConsoleLevel(ConsoleMessageLevel.LOG), 'LOG');
-    expect(androidConsoleLevel(null), 'LOG');
   });
 
   group('buildJavascriptInterfaceScript', () {

@@ -4,73 +4,81 @@ import 'dart:isolate';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:mangayomi/models/manga.dart';
-import 'package:mangayomi/services/download_manager/download_isolate_pool.dart';
+import 'package:mangayomi/services/download_manager/segment_download.dart';
 import 'package:mangayomi/services/download_manager/download_retry.dart';
 import 'package:mangayomi/services/download_manager/m3u8/models/download.dart';
 import 'package:mangayomi/services/download_manager/m3u8/models/ts_info.dart';
 
-/// A server answering 429 is waited on rather than asked again at once
-/// (#1087).
+/// A server answering 429 is waited for, not asked again at once.
 void main() {
-  group('a response that asks to slow down', () {
-    test('is a 429 or a 503, not another failure', () {
-      expect(RateLimitedException.fromResponse(429, null), isNotNull);
-      expect(RateLimitedException.fromResponse(503, null), isNotNull);
-      expect(RateLimitedException.fromResponse(404, '5'), isNull);
-      expect(RateLimitedException.fromResponse(500, null), isNull);
-    });
+  // The segments come from a server of the test's own.
+  setUpAll(() => HttpOverrides.global = null);
 
-    test('carries the wait it asked for', () {
-      final limited = RateLimitedException.fromResponse(429, '7')!;
-      expect(limited.retryAfter, const Duration(seconds: 7));
-    });
-  });
-
-  group('Retry-After', () {
-    test('in seconds', () {
-      expect(parseRetryAfter('120'), const Duration(seconds: 120));
-      expect(parseRetryAfter(' 3 '), const Duration(seconds: 3));
-    });
-
-    test('as a date', () {
-      final now = DateTime.utc(2026, 10, 31, 12);
-      final later = HttpDate.format(now.add(const Duration(seconds: 30)));
-      expect(parseRetryAfter(later, now: now), const Duration(seconds: 30));
-    });
-
-    test('a date already past waits nothing', () {
-      final now = DateTime.utc(2026, 10, 31, 12);
-      final earlier = HttpDate.format(now.subtract(const Duration(hours: 1)));
-      expect(parseRetryAfter(earlier, now: now), Duration.zero);
-    });
-
-    test('absent or unreadable is no wait asked', () {
-      expect(parseRetryAfter(null), isNull);
-      expect(parseRetryAfter('soon'), isNull);
-    });
-  });
-
-  group('the wait between attempts', () {
-    test('doubles from half a second, up to 16 s', () {
-      expect(retryDelay(1), const Duration(milliseconds: 500));
-      expect(retryDelay(2), const Duration(seconds: 1));
-      expect(retryDelay(3), const Duration(seconds: 2));
-      expect(retryDelay(10), const Duration(seconds: 16));
-    });
-
-    test('is what the server asked, up to a minute', () {
+  test('429 and 503 ask to slow down, for as long as they say', () {
+    for (final (status, header, limited) in [
+      (429, null, true),
+      (503, null, true),
+      (404, '5', false),
+      (500, null, false),
+    ]) {
       expect(
-        retryDelay(1, retryAfter: const Duration(seconds: 5)),
-        const Duration(seconds: 5),
+        RateLimitedException.fromResponse(status, header) != null,
+        limited,
+        reason: '$status',
       );
-      expect(
-        retryDelay(1, retryAfter: const Duration(hours: 1)),
-        maxRetryDelay,
-      );
-    });
+    }
+    expect(
+      RateLimitedException.fromResponse(429, '7')!.retryAfter,
+      const Duration(seconds: 7),
+    );
   });
 
-  test('a segment refused with 429 is fetched once the wait is over', () async {
+  test('Retry-After is read in seconds or as a date', () {
+    final now = DateTime.utc(2026, 10, 31, 12);
+    String at(Duration from) => HttpDate.format(now.add(from));
+    for (final (value, wait) in [
+      ('120', const Duration(seconds: 120)),
+      (' 3 ', const Duration(seconds: 3)),
+      (at(const Duration(seconds: 30)), const Duration(seconds: 30)),
+      (at(const Duration(hours: -1)), Duration.zero),
+      (null, null),
+      ('soon', null),
+    ]) {
+      expect(parseRetryAfter(value, now: now), wait, reason: '$value');
+    }
+  });
+
+  test('the wait doubles from half a second to 16 s, unless the server asks, '
+      'for up to a minute', () {
+    for (final (attempt, asked, wait) in [
+      (1, null, const Duration(milliseconds: 500)),
+      (2, null, const Duration(seconds: 1)),
+      (3, null, const Duration(seconds: 2)),
+      (10, null, const Duration(seconds: 16)),
+      (1, const Duration(seconds: 5), const Duration(seconds: 5)),
+      (1, const Duration(hours: 1), maxRetryDelay),
+    ]) {
+      expect(retryDelay(attempt, retryAfter: asked), wait);
+    }
+  });
+
+  testWidgets('the next attempt waits as long as the server asked', (
+    tester,
+  ) async {
+    var attempts = 0;
+    final result = retryDownload(() async {
+      if (++attempts == 1) {
+        throw const RateLimitedException(429, retryAfter: Duration(seconds: 7));
+      }
+      return attempts;
+    }, 3);
+    await tester.pump(const Duration(seconds: 6));
+    expect(attempts, 1);
+    await tester.pump(const Duration(seconds: 1));
+    expect(await result, 2);
+  });
+
+  test('a segment refused with 429 is fetched again', () async {
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     addTearDown(() => server.close(force: true));
     var requests = 0;
@@ -79,7 +87,7 @@ void main() {
       if (requests == 1) {
         request.response
           ..statusCode = 429
-          ..headers.set('retry-after', '1');
+          ..headers.set('retry-after', '0');
       } else {
         request.response.add([1, 2, 3, 4]);
       }
@@ -92,14 +100,10 @@ void main() {
     final client = http.Client();
     addTearDown(client.close);
 
-    final started = DateTime.now();
     await processM3u8Download(
       M3u8DownloadParams(
         segments: [TsInfo('TS_1', 'http://127.0.0.1:${server.port}/s.ts')],
         tempDir: dir.path,
-        key: null,
-        iv: null,
-        mediaSequence: null,
         concurrentDownloads: 1,
         headers: null,
         itemType: ItemType.anime,
@@ -111,11 +115,6 @@ void main() {
 
     expect(messages.last, isA<DownloadComplete>());
     expect(requests, 2);
-    expect(
-      DateTime.now().difference(started),
-      greaterThanOrEqualTo(const Duration(seconds: 1)),
-      reason: 'the wait the server asked for',
-    );
     expect(File('${dir.path}/TS_1.ts').readAsBytesSync(), [1, 2, 3, 4]);
   });
 }

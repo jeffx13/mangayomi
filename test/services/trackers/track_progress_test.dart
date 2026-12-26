@@ -16,60 +16,55 @@ Track _track({
 );
 
 void main() {
-  test('the first one starts a planned entry and dates it', () {
-    final t = advanceTrack(
-      _track(status: TrackStatus.planToRead),
-      ItemType.manga,
-      1000,
-    );
-    expect(t.lastChapterRead, 1);
-    expect(t.status, TrackStatus.reading);
-    expect(t.startedReadingDate, 1000);
+  test('reading moves an entry on, and dates its start and its end', () {
+    const planned = TrackStatus.planToRead;
+    const reading = TrackStatus.reading;
+    const watching = TrackStatus.watching;
+    const done = TrackStatus.completed;
+    const held = TrackStatus.onHold;
+    const dropped = TrackStatus.dropped;
+    for (final (from, read, total, to, expected) in [
+      // status, read, total, read up to -> read, status, started, finished
+      (planned, 0, 0, null, (1, reading, 1000, 0)),
+      (TrackStatus.planToWatch, 0, 0, null, (1, watching, 1000, 0)),
+      (reading, 9, 10, null, (10, done, 0, 1000)),
+      // Nothing moves past the total or once completed.
+      (reading, 10, 10, null, (10, reading, 0, 0)),
+      (done, 3, 0, null, (3, done, 0, 0)),
+      // On hold and dropped stay; an unknown total never completes.
+      (held, 4, 0, null, (5, held, 0, 0)),
+      (dropped, 2, 0, 7, (7, dropped, 0, 0)),
+      (reading, 2, 10, 12, (10, done, 0, 1000)),
+    ]) {
+      final anime = from == TrackStatus.planToWatch;
+      final t = advanceTrack(
+        _track(status: from, read: read, total: total),
+        anime ? ItemType.anime : ItemType.manga,
+        1000,
+        to: to,
+      );
+      expect(
+        (
+          t.lastChapterRead,
+          t.status,
+          t.startedReadingDate,
+          t.finishedReadingDate,
+        ),
+        expected,
+        reason: '${from.name}, $read of $total, to $to',
+      );
+    }
   });
 
-  test('a planned anime is being watched, not read', () {
-    final t = advanceTrack(
-      _track(status: TrackStatus.planToWatch),
-      ItemType.anime,
-      1000,
-    );
-    expect(t.status, TrackStatus.watching);
-  });
-
-  test('the last one completes it and dates the finish', () {
-    final t = advanceTrack(_track(read: 9, total: 10), ItemType.manga, 1000);
-    expect(t.lastChapterRead, 10);
-    expect(t.status, TrackStatus.completed);
-    expect(t.finishedReadingDate, 1000);
-  });
-
-  test('nothing moves past the total or once completed', () {
-    expect(
-      advanceTrack(
-        _track(read: 10, total: 10),
-        ItemType.manga,
-        1,
-      ).lastChapterRead,
-      10,
-    );
-    expect(
-      advanceTrack(
-        _track(status: TrackStatus.completed, read: 3),
-        ItemType.manga,
-        1,
-      ).lastChapterRead,
-      3,
-    );
-  });
-
-  test('on hold stays on hold; an unknown total never completes', () {
-    final t = advanceTrack(
-      _track(status: TrackStatus.onHold, read: 4),
-      ItemType.manga,
-      1,
-    );
-    expect(t.lastChapterRead, 5);
-    expect(t.status, TrackStatus.onHold);
-    expect(t.startedReadingDate, 0);
+  test('the progress wheel runs to the total, or past what is read; with no '
+      'total there is room to count', () {
+    for (final (total, read, max) in [
+      (12, 5, 12),
+      (12, 20, 20),
+      (0, 0, 10000),
+      (0, 40, 10000),
+    ]) {
+      expect(progressPickerMax(total, read), max, reason: '$total, $read');
+    }
   });
 }

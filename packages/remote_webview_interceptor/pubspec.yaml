@@ -1,6 +1,6 @@
 name: remote_webview_interceptor
 description: >-
-  Gives WKWebView a shouldInterceptRequest, so the extension WebViews Mangayomi
+  Gives WKWebView a shouldInterceptRequest, so the extension WebViews Tabiyomi
   hosts on iOS and macOS can answer their own page's requests like on Android.
 publish_to: none
 version: 1.0.0

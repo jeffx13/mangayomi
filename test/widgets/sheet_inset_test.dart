@@ -2,18 +2,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 
-/// Where the shell's reserved bottom inset is still readable, and where it is
-/// not.
-///
-/// The filter sheet needs that reservation to keep its controls clear of the
-/// floating bar, and reading it from the wrong place silently yields zero, so
-/// the padding is applied and nothing moves.
+/// Read from the wrong place, the room kept for the floating bar is silently
+/// zero.
 void main() {
   const reserved = 90.0;
 
-  /// The shell: a Scaffold with extendBody and a bottom bar, whose body holds
-  /// a navigator, which holds a screen with a Scaffold and bottom bar of its
-  /// own. That is the library.
+  /// As in the library: a Scaffold with extendBody and a bottom bar, whose body
+  /// holds a navigator and in it a screen with a Scaffold and bottom bar of its
+  /// own.
   Widget shell({
     required void Function(double) onScreenInset,
     required void Function(double) onPushedInset,
@@ -62,9 +58,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // This is the trap. Scaffold strips padding.bottom from its own body when
-    // it has a bottomNavigationBar, so anything asking from in here gets zero
-    // and pads by nothing at all.
+    // Scaffold takes padding.bottom from its own body when it has a
+    // bottomNavigationBar.
     expect(screenInset, 0);
   });
 
@@ -119,9 +114,8 @@ void main() {
   testWidgets('a page leaves the system bar room below its last row', (
     tester,
   ) async {
-    // Android draws the app edge to edge: a pushed settings page gets the
-    // navigation buttons' height as padding, and a list that sets its own
-    // padding must add it back.
+    // Android draws the app edge to edge: a list with a padding of its own must
+    // add the navigation buttons' height back.
     late EdgeInsets insets;
     await tester.pumpWidget(
       MediaQuery(

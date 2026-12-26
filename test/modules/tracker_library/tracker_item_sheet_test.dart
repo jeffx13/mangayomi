@@ -1,11 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
-import 'package:mangayomi/l10n/l10n_delegates.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/track_search.dart';
 import 'package:mangayomi/modules/tracker_library/tracker_item_card.dart';
 import 'package:shiori/shiori.dart';
+
+import '../../support/test_app.dart';
 
 void main() {
   Future<AppLocalizations> pump(
@@ -13,14 +14,10 @@ void main() {
     TrackSearch track, {
     int? mangaId,
   }) async {
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
+    useScreen(tester, const Size(390, 844));
     await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: appLocalizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
+      testApp(
+        Scaffold(
           body: TrackerItemCard(
             track: track,
             itemType: ItemType.manga,
@@ -39,9 +36,9 @@ void main() {
       TrackSearch(title: 'Pluto', score: 8.5, totalChapter: 65, summary: ''),
     );
     expect(find.text('Pluto'), findsOneWidget);
-    expect(find.text('★ 8.5 · 65 ${l10n.chapters}'), findsOneWidget);
+    expect(find.text('★ 8.5 · ${l10n.n_chapters(65)}'), findsOneWidget);
     expect(
-      find.widgetWithText(ShioriButton, l10n.track_library_add),
+      find.widgetWithText(ShioriButton, l10n.add_to_library),
       findsOneWidget,
     );
     // Not in the library, and no page on the tracker: neither action.

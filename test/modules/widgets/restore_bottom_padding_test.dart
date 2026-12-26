@@ -42,7 +42,6 @@ void main() {
   testWidgets('an empty bottomNavigationBar slot strips the padding', (
     tester,
   ) async {
-    // Why the library needs the fix: the bar's height never reaches the grid.
     expect(
       await _bodyBottomPadding(tester, navBarHeight: 90, restore: false),
       0,

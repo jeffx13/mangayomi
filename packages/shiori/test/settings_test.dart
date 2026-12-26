@@ -1,215 +1,19 @@
-import 'package:flex_color_scheme/flex_color_scheme.dart';
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shiori/shiori.dart';
 
-Widget _host(Widget child, {ShioriDensity density = ShioriDensity.phone}) =>
-    MaterialApp(
-      theme: buildShioriTheme(
-        brightness: Brightness.dark,
-        colors: FlexColor.schemesList[2].dark,
-        tintSurfaces: false,
-        blendLevel: 10,
-        density: density,
-      ),
-      home: Scaffold(body: ListView(children: [child])),
-    );
-
-const _modes = [
-  ShioriChoice('ltr', 'Left to right'),
-  ShioriChoice('rtl', 'Right to left'),
-  ShioriChoice('webtoon', 'Webtoon', subtitle: 'One long strip'),
-];
+import 'support/host.dart';
 
 void main() {
-  group('ShioriValueRow', () {
-    testWidgets('shows the current value without being opened', (tester) async {
-      await tester.pumpWidget(
-        _host(
-          ShioriValueRow<String>(
-            title: 'Reading mode',
-            value: 'rtl',
-            options: _modes,
-            onChanged: (_) {},
-          ),
-        ),
-      );
-
-      expect(find.text('Reading mode'), findsOneWidget);
-      expect(find.text('Right to left'), findsOneWidget);
-    });
-
-    testWidgets('picking an option sets it and closes the sheet', (
-      tester,
-    ) async {
-      String? picked;
-      await tester.pumpWidget(
-        _host(
-          ShioriValueRow<String>(
-            title: 'Reading mode',
-            value: 'rtl',
-            options: _modes,
-            onChanged: (v) => picked = v,
-          ),
-        ),
-      );
-
-      await tester.tap(find.text('Reading mode'));
-      await tester.pumpAndSettle();
-      // The current option is checked; the others are not.
-      expect(find.byIcon(Symbols.check_rounded), findsOneWidget);
-      expect(find.text('One long strip'), findsOneWidget);
-
-      await tester.tap(find.text('Webtoon'));
-      await tester.pumpAndSettle();
-
-      expect(picked, 'webtoon');
-      expect(find.text('One long strip'), findsNothing);
-    });
-
-    testWidgets('dismissing the sheet changes nothing', (tester) async {
-      var calls = 0;
-      await tester.pumpWidget(
-        _host(
-          ShioriValueRow<String>(
-            title: 'Reading mode',
-            value: 'rtl',
-            options: _modes,
-            onChanged: (_) => calls++,
-          ),
-        ),
-      );
-
-      await tester.tap(find.text('Reading mode'));
-      await tester.pumpAndSettle();
-      await tester.tapAt(const Offset(20, 20));
-      await tester.pumpAndSettle();
-
-      expect(calls, 0);
-    });
-
-    testWidgets('picking the current option again is not a change', (
-      tester,
-    ) async {
-      var calls = 0;
-      await tester.pumpWidget(
-        _host(
-          ShioriValueRow<String>(
-            title: 'Reading mode',
-            value: 'rtl',
-            options: _modes,
-            onChanged: (_) => calls++,
-          ),
-        ),
-      );
-
-      await tester.tap(find.text('Reading mode'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Right to left').last);
-      await tester.pumpAndSettle();
-
-      expect(calls, 0);
-    });
-
-    testWidgets('without onChanged it is disabled', (tester) async {
-      await tester.pumpWidget(
-        _host(
-          const ShioriValueRow<String>(
-            title: 'Reading mode',
-            value: 'rtl',
-            options: _modes,
-            onChanged: null,
-          ),
-        ),
-      );
-
-      await tester.tap(find.text('Reading mode'));
-      await tester.pumpAndSettle();
-
-      expect(find.byType(BottomSheet), findsNothing);
-    });
-  });
-
-  testWidgets('showShioriChoice narrows a long list by its search field', (
-    tester,
-  ) async {
-    String? picked;
-    await tester.pumpWidget(
-      _host(
-        Builder(
-          builder: (context) => TextButton(
-            onPressed: () async => picked = await showShioriChoice<String>(
-              context,
-              title: 'Font',
-              searchHint: 'Search',
-              options: [
-                for (final name in ['Inter', 'Lora', 'Noto Sans', 'Noto Serif'])
-                  ShioriChoice(name, name),
-              ],
-            ),
-            child: const Text('open'),
-          ),
-        ),
-      ),
-    );
-
-    await tester.tap(find.text('open'));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), 'noto');
-    await tester.pump();
-
-    expect(find.text('Inter'), findsNothing);
-    expect(find.text('Noto Serif'), findsOneWidget);
-
-    await tester.tap(find.text('Noto Serif'));
-    await tester.pumpAndSettle();
-
-    expect(picked, 'Noto Serif');
-  });
-
-  testWidgets('showShioriMultiChoice returns what is checked on confirm', (
-    tester,
-  ) async {
-    Set<String>? result;
-    await tester.pumpWidget(
-      _host(
-        Builder(
-          builder: (context) => TextButton(
-            onPressed: () async => result = await showShioriMultiChoice(
-              context,
-              title: 'Languages',
-              options: const [
-                ShioriChoice('en', 'English'),
-                ShioriChoice('fr', 'French'),
-                ShioriChoice('ja', 'Japanese'),
-              ],
-              selected: {'en'},
-              confirmLabel: 'Done',
-            ),
-            child: const Text('open'),
-          ),
-        ),
-      ),
-    );
-
-    await tester.tap(find.text('open'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('English'));
-    await tester.tap(find.text('Japanese'));
-    await tester.pump();
-    await tester.tap(find.text('Done'));
-    await tester.pumpAndSettle();
-
-    expect(result, {'ja'});
-  });
-
   testWidgets('ShioriSwitchRow toggles from anywhere on the row', (
     tester,
   ) async {
     bool? value;
     await tester.pumpWidget(
-      _host(
+      host(
         ShioriSwitchRow(
           title: 'Keep screen on',
           subtitle: 'While reading',
@@ -229,7 +33,7 @@ void main() {
   ) async {
     bool? value;
     await tester.pumpWidget(
-      _host(
+      host(
         Column(
           children: [
             ShioriSwitchRow(
@@ -266,123 +70,6 @@ void main() {
     expect(focused.findAncestorWidgetOfExactType<TextButton>(), isNotNull);
   });
 
-  group('ShioriSliderRow', () {
-    testWidgets('shows its value in the row', (tester) async {
-      await tester.pumpWidget(
-        _host(
-          ShioriSliderRow(
-            title: 'Speed',
-            value: 1.5,
-            min: 0.5,
-            max: 3,
-            valueLabel: (v) => '${v}x',
-            onChanged: (_) {},
-          ),
-        ),
-      );
-
-      expect(find.text('1.5x'), findsOneWidget);
-    });
-
-    testWidgets('offers a reset only away from the default', (tester) async {
-      var resets = 0;
-      Widget row(double value) => _host(
-        ShioriSliderRow(
-          title: 'Speed',
-          value: value,
-          min: 0.5,
-          max: 3,
-          onChanged: (_) {},
-          defaultValue: 1,
-          onReset: () => resets++,
-          resetTooltip: 'Reset',
-        ),
-      );
-
-      await tester.pumpWidget(row(1));
-      expect(find.byTooltip('Reset'), findsNothing);
-
-      await tester.pumpWidget(row(2));
-      await tester.tap(find.byTooltip('Reset'));
-
-      expect(resets, 1);
-    });
-  });
-
-  testWidgets('ShioriSliderRow steps with the remote on TV and lets go', (
-    tester,
-  ) async {
-    var value = 5.0;
-    await tester.pumpWidget(
-      _host(
-        Column(
-          children: [
-            StatefulBuilder(
-              builder: (context, setState) => ShioriSliderRow(
-                title: 'Preload',
-                value: value,
-                min: 1,
-                max: 20,
-                divisions: 19,
-                onChanged: (v) => setState(() => value = v),
-              ),
-            ),
-            ShioriSettingRow(title: 'Next', onTap: () {}),
-          ],
-        ),
-        density: ShioriDensity.tv,
-      ),
-    );
-
-    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-    await tester.pump();
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
-    await tester.pump();
-    expect(value, 7);
-
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-    await tester.pump();
-    final focused = FocusManager.instance.primaryFocus!.context!;
-    expect(
-      find.ancestor(
-        of: find.byWidget(focused.widget),
-        matching: find.widgetWithText(ListTile, 'Next'),
-      ),
-      findsOneWidget,
-    );
-  });
-
-  testWidgets('ShioriSliderRow steps one division with − and +', (
-    tester,
-  ) async {
-    var value = 16.0;
-    await tester.pumpWidget(
-      _host(
-        StatefulBuilder(
-          builder: (context, setState) => ShioriSliderRow(
-            title: 'Font size',
-            value: value,
-            min: 8,
-            max: 40,
-            divisions: 32,
-            stepTooltips: ('Smaller', 'Larger'),
-            onChanged: (v) => setState(() => value = v),
-          ),
-        ),
-      ),
-    );
-
-    await tester.tap(find.byTooltip('Larger'));
-    await tester.pump();
-    await tester.tap(find.byTooltip('Larger'));
-    await tester.pump();
-    await tester.tap(find.byTooltip('Smaller'));
-    await tester.pump();
-
-    expect(value, 17);
-  });
-
   group('showShioriPrompt', () {
     /// Opens the prompt; the returned function reads what it resolved to.
     Future<String? Function()> open(
@@ -392,7 +79,7 @@ void main() {
     }) async {
       String? result;
       await tester.pumpWidget(
-        _host(
+        host(
           Builder(
             builder: (context) => TextButton(
               onPressed: () async => result = await showShioriPrompt(
@@ -450,6 +137,26 @@ void main() {
       expect(find.byType(TextField), findsNothing);
     });
 
+    testWidgets(
+      'keeps its buttons in reach in landscape with the keyboard up',
+      (tester) async {
+        tester.view.physicalSize = const Size(844, 390);
+        tester.view.devicePixelRatio = 1;
+        tester.view.viewInsets = const FakeViewPadding(bottom: 150);
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(host(const SizedBox()));
+        final context = tester.element(find.byType(Scaffold));
+        unawaited(
+          showShioriPrompt(context, title: 'Rename', confirmLabel: 'Save'),
+        );
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        final save = tester.getRect(find.widgetWithText(ShioriButton, 'Save'));
+        expect(save.bottom, lessThanOrEqualTo(390 - 150));
+      },
+    );
+
     testWidgets('Cancel resolves to null', (tester) async {
       final result = await open(tester, initial: 'Old');
       await tester.tap(find.text('Cancel'));
@@ -464,7 +171,7 @@ void main() {
     testWidgets('runs the item picked and closes', (tester) async {
       var refreshed = 0;
       await tester.pumpWidget(
-        _host(
+        host(
           Align(
             alignment: Alignment.topRight,
             child: ShioriMenuButton(
@@ -490,6 +197,11 @@ void main() {
       await tester.tap(find.byTooltip('More'));
       await tester.pumpAndSettle();
       expect(find.byType(Divider), findsOneWidget);
+      // Off the screen's edge, though its button is at it.
+      expect(
+        tester.getRect(find.byType(MenuItemButton).first).right,
+        800 - ShioriSpace.s8,
+      );
 
       await tester.tap(find.text('Refresh'));
       await tester.pumpAndSettle();
@@ -500,7 +212,7 @@ void main() {
 
     testWidgets('drops dividers that separate nothing', (tester) async {
       await tester.pumpWidget(
-        _host(
+        host(
           ShioriMenuButton(
             tooltip: 'More',
             items: [
@@ -525,7 +237,7 @@ void main() {
       tester,
     ) async {
       await tester.pumpWidget(
-        _host(
+        host(
           ShioriMenuButton(
             tooltip: 'More',
             items: [
@@ -551,7 +263,7 @@ void main() {
 
     testWidgets('marks the checked item', (tester) async {
       await tester.pumpWidget(
-        _host(
+        host(
           ShioriMenuButton(
             tooltip: 'Sort',
             items: [
@@ -575,7 +287,7 @@ void main() {
     testWidgets('opens and picks from the keyboard', (tester) async {
       var picked = 0;
       await tester.pumpWidget(
-        _host(
+        host(
           ShioriMenuButton(
             tooltip: 'More',
             items: [
@@ -602,7 +314,7 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      _host(
+      host(
         const ShioriSettingsGroup(
           title: 'Downloads',
           footer: 'Only over Wi-Fi.',
@@ -626,7 +338,7 @@ void main() {
 
   testWidgets('rows are taller on TV', (tester) async {
     await tester.pumpWidget(
-      _host(
+      host(
         const ShioriSettingRow(title: 'Location'),
         density: ShioriDensity.tv,
       ),
@@ -640,7 +352,7 @@ void main() {
 
   testWidgets('row icons grow with the text on TV', (tester) async {
     await tester.pumpWidget(
-      _host(
+      host(
         const ShioriSettingRow(title: 'Location', icon: Symbols.folder_rounded),
         density: ShioriDensity.tv,
       ),
@@ -653,7 +365,7 @@ void main() {
   });
 
   testWidgets('ShioriLoading says what it waits for', (tester) async {
-    await tester.pumpWidget(_host(const ShioriLoading(label: 'Restoring…')));
+    await tester.pumpWidget(host(const ShioriLoading(label: 'Restoring…')));
 
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
     expect(find.text('Restoring…'), findsOneWidget);

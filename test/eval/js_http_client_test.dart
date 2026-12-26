@@ -4,9 +4,11 @@ import 'dart:io';
 import 'package:flutter_qjs/flutter_qjs.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/eval/javascript/http.dart';
+import 'package:mangayomi/eval/js_runtime.dart';
+import 'package:mangayomi/models/settings.dart';
 
-/// #1130: `put`, `delete` and `patch` all sent a POST, so a source couldn't
-/// reach an endpoint that only takes one of them.
+import '../support/test_db.dart';
+
 void main() {
   late HttpServer server;
   late String url;
@@ -26,7 +28,7 @@ void main() {
 
   /// Runs `new Client().<call>` as a source would.
   Future<void> call(String call) async {
-    final runtime = getJavascriptRuntime();
+    final runtime = newJsRuntime();
     JsHttpClient(runtime).init();
     final evaluated = await runtime.evaluateAsync('''
       (async () => {
@@ -58,5 +60,47 @@ void main() {
       );
       expect(received, '$method {"action":"favorite"}');
     });
+
+    test('$name sends a pre-stringified JSON body once', () async {
+      await call(
+        '$name("$url", {"Content-Type": "application/json"}, '
+        '\'{"action":"favorite"}\')',
+      );
+      expect(received, '$method {"action":"favorite"}');
+    });
   }
+
+  test(
+    'the cookies the app adds show only to a source on their own site',
+    () async {
+      final db = await openTestDb();
+      db.writeTxnSync(
+        () => db.settings.putSync(
+          db.settings.getSync(227)!
+            ..cookiesList = [
+              MCookie()
+                ..host = server.address.address
+                ..cookie = 'session=secret',
+            ],
+        ),
+      );
+      Future<String> shown(String site) async {
+        final runtime = newJsRuntime();
+        JsHttpClient(runtime, site: site).init();
+        final result = await runtime.handlePromise(
+          await runtime.evaluateAsync("""
+          (async () => {
+            const client = new Client({"useDartHttpClient": true});
+            const res = await client.get("$url", {"Cookie": "age=1"});
+            return res.request.headers.Cookie || res.request.headers.cookie;
+          })()
+        """),
+        );
+        return result.stringResult;
+      }
+
+      expect(await shown('https://elsewhere.example'), 'age=1');
+      expect(await shown(url), 'age=1; session=secret');
+    },
+  );
 }

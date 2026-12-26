@@ -7,25 +7,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:isar_community/isar.dart';
-import 'package:mangayomi/eval/model/source_preference.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/l10n/l10n_delegates.dart';
 import 'package:mangayomi/main.dart';
-import 'package:mangayomi/models/backup_password_fallback.dart';
-import 'package:mangayomi/models/category.dart';
-import 'package:mangayomi/models/changed.dart';
 import 'package:mangayomi/models/chapter.dart';
-import 'package:mangayomi/models/custom_button.dart';
-import 'package:mangayomi/models/download.dart';
 import 'package:mangayomi/models/history.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/models/source.dart';
-import 'package:mangayomi/models/sync_preference.dart';
-import 'package:mangayomi/models/track.dart';
-import 'package:mangayomi/models/track_preference.dart';
-import 'package:mangayomi/models/tracker_library_cache.dart';
-import 'package:mangayomi/models/update.dart';
 import 'package:mangayomi/modules/more/data_and_storage/providers/backup_format.dart';
 import 'package:mangayomi/modules/more/data_and_storage/providers/proto/BackupAnime.pb.dart';
 import 'package:mangayomi/modules/more/data_and_storage/providers/proto/BackupAniyomi.pb.dart';
@@ -36,9 +25,15 @@ import 'package:mangayomi/modules/more/data_and_storage/providers/proto/BackupMi
 import 'package:mangayomi/modules/more/data_and_storage/providers/proto/BackupSource.pb.dart';
 import 'package:mangayomi/modules/more/data_and_storage/providers/restore.dart';
 import 'package:mangayomi/modules/more/data_and_storage/providers/tachiyomi_restore_service.dart';
+import 'package:mangayomi/services/sourceless_titles.dart';
 import 'package:mangayomi/repositories/history_repository.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
+import 'package:mangayomi/repositories/source_repository.dart';
 import 'package:mangayomi/router/router.dart';
+import 'package:mangayomi/services/local_books/file_scanner.dart';
+
+import '../../../support/test_db.dart';
+import '../../../support/test_paths.dart';
 
 /// The real one subscribes to the app's router, which these tests don't
 /// build; restore only asks it to refresh.
@@ -57,6 +52,9 @@ Future<(BuildContext, WidgetRef)> _pumpShell(WidgetTester tester) async {
     ProviderScope(
       overrides: [
         routerCurrentLocationStateProvider.overrideWith(_NoRouterLocation.new),
+        localScanProvider.overrideWithValue(
+          ({bool asked = false}) async => const [],
+        ),
       ],
       child: MaterialApp(
         builder: BotToastInit(),
@@ -106,52 +104,11 @@ BackupMihon _backup() => BackupMihon(
 );
 
 void main() {
-  late Directory directory;
-
-  setUpAll(() async {
-    TestWidgetsFlutterBinding.ensureInitialized();
-    final overrides = HttpOverrides.current;
-    HttpOverrides.global = null;
-    try {
-      await Isar.initializeIsarCore(download: true);
-    } finally {
-      HttpOverrides.global = overrides;
-    }
-  });
-
   setUp(() async {
-    directory = Directory.systemTemp.createTempSync('madomi_import');
-    isar = await Isar.open(
-      [
-        MangaSchema,
-        ChangedPartSchema,
-        ChapterSchema,
-        CategorySchema,
-        CustomButtonSchema,
-        UpdateSchema,
-        HistorySchema,
-        DownloadSchema,
-        SourceSchema,
-        SettingsSchema,
-        TrackPreferenceSchema,
-        TrackSchema,
-        SyncPreferenceSchema,
-        SourcePreferenceSchema,
-        SourcePreferenceStringValueSchema,
-        BackupPasswordFallbackSchema,
-        TrackerLibraryCacheSchema,
-      ],
-      directory: directory.path,
-      name: 'madomi_import_${directory.path.hashCode}',
-    );
+    await openTestDb();
     await isar.writeTxn(() async {
       await isar.settings.put(Settings());
     });
-  });
-
-  tearDown(() async {
-    await isar.close(deleteFromDisk: true);
-    if (directory.existsSync()) directory.deleteSync(recursive: true);
   });
 
   Future<void> restore(
@@ -163,7 +120,7 @@ void main() {
     List<int>? bytes,
   }) async {
     await tester.runAsync(() async {
-      final path = '${directory.path}/$name';
+      final path = '${testFolder().path}/$name';
       File(path).writeAsBytesSync(
         GZipEncoder().encodeBytes(bytes ?? _backup().writeToBuffer()),
       );
@@ -201,6 +158,65 @@ void main() {
       BackupType.aniyomi,
     );
     expect(checkBackupType('/x/neko_2026.tachibk', Archive()), BackupType.neko);
+    // The folder it lies in says nothing.
+    expect(
+      checkBackupType('/neko/mihon/madomi.tachibk', Archive()),
+      BackupType.aniyomi,
+    );
+  });
+
+  testWidgets('a title only read stays out of the library, and a chapter read '
+      'through opens at its start', (tester) async {
+    final backup = _backup();
+    backup.backupManga.first.clearFavorite();
+    backup.backupManga.first.chapters.first.lastPageRead = Int64(19);
+    backup.backupManga.add(
+      BackupManga(
+        source: Int64(7),
+        url: '/other',
+        title: 'Other',
+        favorite: false,
+        chapters: [
+          BackupChapter(url: '/o1', name: 'Ch 1', lastPageRead: Int64(4)),
+        ],
+      ),
+    );
+    final (ctx, ref) = await _pumpShell(tester);
+    await restore(tester, ref, ctx, merge: true, bytes: backup.writeToBuffer());
+
+    final titles = {for (final m in mangaRepository.getAll()) m.name: m};
+    expect(titles['Series']!.favorite, isTrue);
+    expect(titles['Other']!.favorite, isFalse);
+    expect(
+      {
+        for (final c in isar.chapters.where().findAllSync())
+          c.url: c.lastPageRead,
+      },
+      {'/c1': '1', '/c2': '1', '/o1': '5'},
+    );
+  });
+
+  // Dated today and marked, an old import undid what was read on another
+  // device since. Mihon counts these dates in seconds.
+  testWidgets('a chapter nobody opened has no mark, a read one its own date', (
+    tester,
+  ) async {
+    final backup = _backup();
+    backup.backupManga.first
+      ..chapters.first.lastModifiedAt = Int64(1690000000)
+      ..chapters.add(BackupChapter(url: '/c3', name: 'Ch 3'));
+    final (ctx, ref) = await _pumpShell(tester);
+    await restore(tester, ref, ctx, merge: true, bytes: backup.writeToBuffer());
+
+    expect(
+      {
+        for (final c in isar.chapters.where().findAllSync())
+          c.url: (c.lastPageRead, c.updatedAt),
+      },
+      {'/c1': ('1', 1690000000000), '/c2': ('1', 0), '/c3': ('', 0)},
+    );
+    expect(seriesHistory().updatedAt, 1710000000000);
+    expect(mangaRepository.getAll().single.lastRead, 1710000000000);
   });
 
   testWidgets('a backup from an unrecognised fork restores its anime too', (
@@ -274,5 +290,189 @@ void main() {
 
     expect(seriesHistory().readingTimeSeconds, 5400);
     expect(isar.historys.countSync(), 1);
+  });
+
+  // Mihon counts pages from 0, and keeps a chapter list of titles never read.
+  testWidgets('a restored place is the same page, and an unread title is in no '
+      'history', (tester) async {
+    final (ctx, ref) = await _pumpShell(tester);
+    await restore(
+      tester,
+      ref,
+      ctx,
+      merge: false,
+      bytes: BackupMihon(
+        backupManga: [
+          BackupManga(
+            source: Int64(7),
+            url: '/started',
+            title: 'Started',
+            chapters: [
+              BackupChapter(url: '/c1', name: 'Ch 1', lastPageRead: Int64(4)),
+            ],
+          ),
+          BackupManga(
+            source: Int64(7),
+            url: '/unread',
+            title: 'Unread',
+            chapters: [BackupChapter(url: '/u1', name: 'Ch 1')],
+          ),
+        ],
+        backupSources: [BackupSource(sourceId: Int64(7), name: 'Src')],
+      ).writeToBuffer(),
+    );
+
+    expect(
+      isar.chapters.filter().urlEqualTo('/c1').findFirstSync()!.lastPageRead,
+      '5',
+    );
+    final titles = {for (final m in mangaRepository.getAll()) m.id: m.name};
+    expect(
+      [for (final h in isar.historys.where().findAllSync()) titles[h.mangaId]],
+      ['Started'],
+    );
+  });
+
+  // Sources built on one theme share paths, and one source's languages share
+  // them all. The ids are Mihon's for MangaDex in Chinese and English.
+  testWidgets('merge keeps apart what only shares a path, in the language the '
+      'source id stands for', (tester) async {
+    isar.writeTxnSync(() {
+      isar.mangas.putSync(
+        Manga(
+          source: 'MangaDex',
+          author: '',
+          artist: '',
+          genre: const [],
+          imageUrl: '',
+          lang: 'en',
+          link: '/series',
+          name: 'English',
+          status: Status.unknown,
+          description: '',
+          sourceId: null,
+          favorite: true,
+        ),
+      );
+    });
+    final (ctx, ref) = await _pumpShell(tester);
+    BackupManga title(int source, String name) =>
+        BackupManga(source: Int64(source), url: '/series', title: name);
+    await restore(
+      tester,
+      ref,
+      ctx,
+      merge: true,
+      bytes: BackupMihon(
+        backupManga: [title(626797404215291509, 'Chinese'), title(8, 'Other')],
+        backupSources: [
+          BackupSource(sourceId: Int64(626797404215291509), name: 'MangaDex'),
+          BackupSource(sourceId: Int64(8), name: 'Other'),
+        ],
+      ).writeToBuffer(),
+    );
+
+    final restored = {for (final m in mangaRepository.getAll()) m.name: m};
+    expect(restored.keys, unorderedEquals(['English', 'Chinese', 'Other']));
+    expect(restored['Chinese']!.lang, 'zh');
+    expect(
+      mihonSourceLang('MangaDex', 2499283573021220255),
+      restored['English']!.lang,
+    );
+    expect(
+      {for (final group in sourcelessGroups()) group.source},
+      {'MangaDex', 'Other'},
+    );
+
+    // The extension installed later opens it.
+    isar.writeTxnSync(() {
+      isar.sources.putSync(
+        Source(id: 5, name: 'MangaDex', lang: 'zh')..isAdded = true,
+      );
+    });
+    expect(sourceRepository.hasSourceOf(restored['Chinese']!), isTrue);
+  });
+
+  // Saved as English for want of its extension, a title is told from the
+  // English edition by its chapters alone.
+  testWidgets('merge finds a title saved as English for want of its language', (
+    tester,
+  ) async {
+    Manga row(int id, String name) => Manga(
+      id: id,
+      source: 'MangaDex',
+      author: '',
+      artist: '',
+      genre: const [],
+      imageUrl: '',
+      lang: 'en',
+      link: '/series',
+      name: name,
+      status: Status.unknown,
+      description: '',
+      sourceId: null,
+    );
+    isar.writeTxnSync(() {
+      final titles = [row(1, 'English'), row(2, 'Chinese')];
+      isar.mangas.putAllSync(titles);
+      isar.chapters.putAllSync([
+        Chapter(mangaId: 1, name: 'Ch 1', url: '/en1')..manga.value = titles[0],
+        Chapter(mangaId: 2, name: 'Ch 1', url: '/zh1')..manga.value = titles[1],
+      ]);
+    });
+    final (ctx, ref) = await _pumpShell(tester);
+    await restore(
+      tester,
+      ref,
+      ctx,
+      merge: true,
+      bytes: BackupMihon(
+        backupManga: [
+          BackupManga(
+            source: Int64(626797404215291509),
+            url: '/series',
+            title: 'Chinese',
+            dateAdded: Int64(1700000000000),
+            chapters: [BackupChapter(url: '/zh1', name: 'Ch 1', read: true)],
+          ),
+        ],
+        backupSources: [
+          BackupSource(sourceId: Int64(626797404215291509), name: 'MangaDex'),
+        ],
+      ).writeToBuffer(),
+    );
+
+    final restored = {for (final m in mangaRepository.getAll()) m.id: m};
+    expect(restored.keys, [1, 2]);
+    expect((restored[1]!.lang, restored[1]!.favorite), ('en', false));
+    expect(
+      (restored[2]!.lang, restored[2]!.favorite, restored[2]!.dateAdded),
+      ('zh', true, 1700000000000),
+    );
+    expect(
+      isar.chapters.filter().urlEqualTo('/zh1').findFirstSync()!.isRead,
+      isTrue,
+    );
+  });
+
+  // A merge skipped every chapter already here, so none of the backup's
+  // reading progress came over.
+  testWidgets('merge restore brings read marks onto chapters already here', (
+    tester,
+  ) async {
+    final (ctx, ref) = await _pumpShell(tester);
+    await restore(tester, ref, ctx, merge: false);
+    isar.writeTxnSync(() {
+      isar.chapters.putAllSync([
+        for (final c in isar.chapters.where().findAllSync()) c..isRead = false,
+      ]);
+    });
+
+    await restore(tester, ref, ctx, merge: true);
+
+    expect(
+      isar.chapters.where().findAllSync().map((c) => c.isRead),
+      everyElement(isTrue),
+    );
   });
 }

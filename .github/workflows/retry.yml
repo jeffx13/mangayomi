@@ -1,0 +1,47 @@
+name: Retry
+
+# When GitHub finds no free Mac, a job ends without having started, and Maven
+# Central now and then turns GitHub's machines away for minutes. Either is asked
+# for again here, up to three times.
+on:
+  workflow_run:
+    workflows: [CI, Release, Sync server]
+    types: [completed]
+
+permissions:
+  actions: write
+  checks: read
+
+jobs:
+  retry:
+    name: Ask again
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Start the jobs that found no runner or no Maven Central
+        if: ${{ github.event.workflow_run.conclusion != 'success' && github.event.workflow_run.run_attempt < 4 }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.event.workflow_run.id }}
+        run: |
+          jobs=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/jobs" \
+            --jq '.jobs[] | select(.conclusion != "success" and .conclusion != "skipped") | .id')
+          for job in $jobs; do
+            if gh api "repos/$GITHUB_REPOSITORY/check-runs/$job/annotations" --jq '.[].message' \
+              | grep -q 'not acquired by Runner'; then
+              again=yes
+            fi
+          done
+          if [ -n "$again" ] || gh run view "$RUN" --log-failed -R "$GITHUB_REPOSITORY" | grep -q 'Too Many Requests'; then
+            gh run rerun "$RUN" --failed -R "$GITHUB_REPOSITORY"
+          fi
+
+      # Every finished run starts this workflow: only its newest one stays listed.
+      - name: Remove its earlier runs
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh run list --workflow "$GITHUB_WORKFLOW" --status completed --limit 100 --json databaseId --jq '.[].databaseId' |
+            xargs -r -n 1 gh run delete || true

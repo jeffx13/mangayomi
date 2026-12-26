@@ -1,11 +1,21 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mangayomi/modules/widgets/custom_extended_image_provider.dart';
+import 'package:mangayomi/services/http/custom_extended_image_provider.dart';
 import 'package:mangayomi/utils/extensions/string_extensions.dart';
 
 void main() {
-  group('StringExtensions.getUrlWithoutDomain (Issue #961)', () {
+  group('replaceForbiddenCharacters', () {
+    test('cuts a long name at a character boundary within the byte cap', () {
+      final name = '漫' * 200;
+      final cut = name.replaceForbiddenCharacters('_');
+      expect(cut.length * 3, lessThanOrEqualTo(maxFileNameStemBytes));
+      expect(cut.length, maxFileNameStemBytes ~/ 3);
+      expect('a:b'.replaceForbiddenCharacters('_'), 'a_b');
+    });
+  });
+
+  group('StringExtensions.getUrlWithoutDomain', () {
     test('extracts path and query from normal HTTP URL', () {
       expect(
         'https://example.com/manga/chapter-1?page=2#top'.getUrlWithoutDomain,
@@ -29,7 +39,7 @@ void main() {
     });
   });
 
-  group('CustomExtendedNetworkImageProvider.tryDecodeDataUri (Issue #953)', () {
+  group('CustomExtendedNetworkImageProvider.tryDecodeDataUri', () {
     test('decodes valid base64 gif data URI', () {
       const uri =
           'data:image/gif;base64,R0lGODdhAQABAPAAAMPDwwAAACwAAAAAAQABAAACAkQBADs=';

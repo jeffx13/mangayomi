@@ -26,12 +26,8 @@ Future<void> setAidokuDefaultSetting({
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<AidokuSource>>
 abstract class AidokuSource implements RustOpaqueInterface {
-  /// Instantiates a `.wasm` module on a new dedicated thread. `request_handler`
-  /// is called for every HTTP request an Aidoku source makes; wire it to
-  /// `lib/services/http/m_client.dart` (or an equivalent) on the Dart side
-  /// so interceptors/DoH/proxy handling keep applying. `print_handler`
-  /// receives every `std.print`/`env.print` call from the WASM module.
-  /// `js_handler` handles JS evaluation calls from the WASM module.
+  /// Loads a module on a new thread. HTTP goes through `request_handler`, so the
+  /// app's interceptors apply; the others take prints and JavaScript.
   static Future<AidokuSource> create({
     required List<int> wasmBytes,
     required String sourceKey,
@@ -185,9 +181,7 @@ class AidokuDeepLink {
           listing == other.listing;
 }
 
-/// Simplified filter-definition payload sent to Dart (to render search UI).
-/// Only the common configurations are surfaced for now (matches the ones
-/// actually rendered by mangayomi's `FilterList` UI model).
+/// The filter definitions the app's `FilterList` renders.
 class AidokuFilter {
   final String id;
   final String? title;

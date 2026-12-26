@@ -1,0 +1,11 @@
+name: pseudom
+description: hubble459's pseudom 1.0.1 (MIT), matching selectors as CSS defines them. README has what changed.
+publish_to: "none"
+version: 1.0.1
+
+environment:
+  sdk: ^3.3.1
+
+dependencies:
+  antlr4: ^4.13.1
+  html: ^0.15.4

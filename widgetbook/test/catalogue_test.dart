@@ -21,8 +21,9 @@ Iterable<(WidgetbookUseCase, String)> _useCases(
 void main() {
   final useCases = _useCases(catalogue).toList();
 
-  test('the catalogue lists every component', () {
-    expect(useCases.length, greaterThanOrEqualTo(16));
+  // Adding or removing a use case means updating this count with it.
+  test('the catalogue lists every use case', () {
+    expect(useCases.length, 23);
   });
 
   // Opening each use case catches a component that throws, overflows or

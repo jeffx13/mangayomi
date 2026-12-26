@@ -1,8 +1,8 @@
 name: Sync server
 
 # Tests the sync server and its shared sync package on every change to
-# them, and packs the server for each platform. A tag sync-server-v* also
-# publishes the archives as a release.
+# them, and packs the server for each platform. Moving the tag sync-server also
+# publishes the archives, in the one release of that name.
 on:
   pull_request:
     branches: [main]
@@ -12,8 +12,14 @@ on:
       - "rust/sync_host/**"
       - ".github/workflows/sync_server.yml"
   push:
+    branches: [main]
+    paths:
+      - "server/**"
+      - "packages/mangayomi_sync/**"
+      - "rust/sync_host/**"
+      - ".github/workflows/sync_server.yml"
     tags:
-      - sync-server-v*
+      - sync-server
   workflow_dispatch:
 
 concurrency:
@@ -101,12 +107,17 @@ jobs:
 
   release:
     name: Release
-    if: startsWith(github.ref, 'refs/tags/sync-server-v')
+    if: github.ref == 'refs/tags/sync-server'
     needs: package
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
+      - name: Checkout
+        uses: actions/checkout@v4.4.0
+        with:
+          persist-credentials: false
+
       - name: Download
         uses: actions/download-artifact@v4.3.0
         with:
@@ -114,28 +125,22 @@ jobs:
           merge-multiple: true
           path: release-assets
 
+      - name: Read the version
+        run: |
+          echo "VERSION=$(sed -n 's/^version: *//p' server/pubspec.yaml)" >> "$GITHUB_ENV"
+
       - name: Publish
         uses: ncipollo/release-action@v1.21.0
         with:
           artifacts: "release-assets/*"
-          name: Sync server ${{ github.ref_name }}
-          generateReleaseNotes: true
-          # Not the app's latest release: that stays the app.
+          removeArtifacts: true
+          name: Sync server ${{ env.VERSION }}
+          # GitHub's own notes would compare with whatever was tagged before.
+          body: >-
+            Keeps Tabiyomi in sync between your devices, on a computer of your
+            own. Download the archive for your system. How to run it:
+            https://github.com/${{ github.repository }}/blob/${{ github.ref_name }}/server/README.md
+          # Never the latest release, which the app's update check reads.
           makeLatest: false
+          prerelease: true
           allowUpdates: true
-
-      # The app links to this one, at a link that never changes: it is made
-      # again from each new version. Its tag does not match sync-server-v*,
-      # so it does not start this workflow.
-      - name: Publish as the latest server
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          VERSION: ${{ github.ref_name }}
-        run: |
-          gh release delete sync-server --cleanup-tag --yes || true
-          gh release create sync-server release-assets/* \
-            --target "$GITHUB_SHA" \
-            --title "Sync server (latest)" \
-            --latest=false \
-            --notes "The latest sync server, now $VERSION. Download the archive for your system. How to run it: https://github.com/$GH_REPO/blob/main/server/README.md"

@@ -1,6 +1,4 @@
-// A device, as the server sees one: mutual TLS with its own identity, the
-// server's certificate pinned by fingerprint. Plain dart:io, so the tests
-// also show the protocol does not need the app's Rust client.
+// Plain dart:io, so the tests also show the protocol needs no Rust client.
 import 'dart:convert';
 import 'dart:io';
 

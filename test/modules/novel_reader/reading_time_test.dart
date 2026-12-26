@@ -1,0 +1,36 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mangayomi/modules/novel_reader/utils/reading_time.dart';
+
+void main() {
+  final page = '<p>${List.filled(2300, 'word').join(' ')}</p>';
+
+  test('words at 230 a minute, tags ignored', () {
+    expect(minutesLeft(readingMinutes(page), 0), 10);
+  });
+
+  test('scales with what is left, rounded up', () {
+    expect(minutesLeft(readingMinutes(page), 0.5), 5);
+    expect(minutesLeft(readingMinutes(page), 0.99), 1);
+    expect(minutesLeft(readingMinutes(page), 1), 0);
+  });
+
+  test('scripts without spaces are counted by character', () {
+    final cjk = '<p>${'読' * 1000}</p>';
+    expect(minutesLeft(readingMinutes(cjk), 0), 2);
+  });
+
+  test('entities are not words', () {
+    expect(minutesLeft(readingMinutes('&nbsp; &amp; &#8212;'), 0), 0);
+  });
+
+  test('skimming and a book left open teach no pace', () {
+    expect(learnPace(0, 1500, 60), 1500);
+    expect(learnPace(1500, 2000, 60), 1550);
+    for (final seconds in [3.5, 600.0, 0.0]) {
+      expect(learnPace(1500, 1500, seconds), 1500);
+    }
+    expect(learnPace(1500, -1500, 60), 1500);
+    // One such pages gave before is forgotten.
+    expect(learnPace(17000, 1500, 60), 1500);
+  });
+}

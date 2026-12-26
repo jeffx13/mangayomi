@@ -7,64 +7,51 @@ import '../frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `is_image_file`
-// These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `SharedBufferWriter`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `flush`, `fmt`, `fmt`, `fmt`, `write`
+// These functions are ignored because they are not marked as `pub`: `extension`, `file_name`, `is_cover`, `is_image_file`, `is_subtitle_file`, `members`, `natural_cmp`, `open`
+// These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Buffer`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `flush`, `fmt`, `fmt`, `write`
 
-/// Extract metadata (including cover image) from a CBR/RAR file
+/// The name and the cover of a CBR/RAR file: the picture called so, else the
+/// first page.
 Future<LocalRarMetadata> extractRarMetadata({required String archivePath}) =>
     RustLib.instance.api.crateApiRarExtractRarMetadata(
       archivePath: archivePath,
     );
 
-/// Extract all images from a CBR/RAR archive
-Future<LocalRarArchive> extractRarArchive({required String archivePath}) =>
-    RustLib.instance.api.crateApiRarExtractRarArchive(archivePath: archivePath);
+/// Unpacks the pictures of a CBR/RAR file to `folder`, numbered in reading
+/// order. Each goes straight to its file: a volume may be larger than what the
+/// app may hold in memory.
+Future<void> extractRarPages({
+  required String archivePath,
+  required String folder,
+}) => RustLib.instance.api.crateApiRarExtractRarPages(
+  archivePath: archivePath,
+  folder: folder,
+);
 
-class LocalRarArchive {
+/// The subtitle files of a RAR archive, by name.
+Future<List<LocalRarFile>> extractRarSubtitles({required String archivePath}) =>
+    RustLib.instance.api.crateApiRarExtractRarSubtitles(
+      archivePath: archivePath,
+    );
+
+/// A file of an archive, by the path it has there.
+class LocalRarFile {
   final String name;
-  final Uint8List? coverImage;
-  final List<LocalRarImage> images;
-  final String path;
+  final Uint8List bytes;
 
-  const LocalRarArchive({
-    required this.name,
-    this.coverImage,
-    required this.images,
-    required this.path,
-  });
+  const LocalRarFile({required this.name, required this.bytes});
 
   @override
-  int get hashCode =>
-      name.hashCode ^ coverImage.hashCode ^ images.hashCode ^ path.hashCode;
+  int get hashCode => name.hashCode ^ bytes.hashCode;
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is LocalRarArchive &&
+      other is LocalRarFile &&
           runtimeType == other.runtimeType &&
           name == other.name &&
-          coverImage == other.coverImage &&
-          images == other.images &&
-          path == other.path;
-}
-
-class LocalRarImage {
-  final String name;
-  final Uint8List image;
-
-  const LocalRarImage({required this.name, required this.image});
-
-  @override
-  int get hashCode => name.hashCode ^ image.hashCode;
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is LocalRarImage &&
-          runtimeType == other.runtimeType &&
-          name == other.name &&
-          image == other.image;
+          bytes == other.bytes;
 }
 
 class LocalRarMetadata {

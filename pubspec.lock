@@ -98,7 +98,7 @@ packages:
     source: hosted
     version: "1.6.5"
   async:
-    dependency: transitive
+    dependency: "direct main"
     description:
       name: async
       sha256: e2eb0491ba5ddb6177742d2da23904574082139b07c1e33b8503b9f46f3e1a37
@@ -290,7 +290,7 @@ packages:
     source: hosted
     version: "1.0.9"
   cupertino_ui:
-    dependency: "direct main"
+    dependency: transitive
     description:
       name: cupertino_ui
       sha256: "369e39a1c5c030a6212589c3da1809920b1c2cfade7b02aade7695bfa4b88c3a"
@@ -341,9 +341,9 @@ packages:
     dependency: "direct main"
     description:
       path: "packages/device_info_plus/device_info_plus"
-      ref: main
+      ref: "9a4db3e93f55dbf0713d3ca23f43985873d15f3a"
       resolved-ref: "9a4db3e93f55dbf0713d3ca23f43985873d15f3a"
-      url: "https://github.com/kodjodevf/plus_plugins.git"
+      url: "https://github.com/jeffx13/plus_plugins.git"
     source: git
     version: "13.2.0"
   device_info_plus_platform_interface:
@@ -379,7 +379,7 @@ packages:
     source: hosted
     version: "10.1.0"
   extended_image_library:
-    dependency: transitive
+    dependency: "direct main"
     description:
       name: extended_image_library
       sha256: "1f9a24d3a00c2633891c6a7b5cab2807999eb2d5b597e5133b63f49d113811fe"
@@ -394,14 +394,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "3.0.0"
-  fading_edge_scrollview:
-    dependency: transitive
-    description:
-      name: fading_edge_scrollview
-      sha256: "1f84fe3ea8e251d00d5735e27502a6a250e4aa3d3b330d3fdcb475af741464ef"
-      url: "https://pub.dev"
-    source: hosted
-    version: "4.1.1"
   fake_async:
     dependency: transitive
     description:
@@ -427,7 +419,7 @@ packages:
     source: hosted
     version: "0.1.2"
   ffigen:
-    dependency: "direct main"
+    dependency: "direct dev"
     description:
       name: ffigen
       sha256: "31b2ca630cede89babbbf31688d20b735967c51bf60572b06ec16718e5a7f1ec"
@@ -511,29 +503,13 @@ packages:
     description: flutter
     source: sdk
     version: "0.0.0"
-  flutter_avif_ios:
-    dependency: "direct main"
-    description:
-      name: flutter_avif_ios
-      sha256: "3daaa599d8fe0193d3ade6cafa1fd4f166d4063b8d499c7c311ce1d170b2759f"
-      url: "https://pub.dev"
-    source: hosted
-    version: "3.1.0"
-  flutter_avif_platform_interface:
-    dependency: "direct main"
-    description:
-      name: flutter_avif_platform_interface
-      sha256: f5c110bdb7de2d4ab4902bfe2ec331fe24bc19b6d54f00ac4fa165effc0edcda
-      url: "https://pub.dev"
-    source: hosted
-    version: "3.1.0"
   flutter_discord_rpc_fork:
     dependency: "direct main"
     description:
       path: "."
-      ref: update_frb
-      resolved-ref: b74a8ccff41ac55b21dd5956c8c46512f7c1f278
-      url: "https://github.com/kodjodevf/flutter-discord-rpc.git"
+      ref: cbfe0be36f6a5f8a19c4ab6103e8435d34546bfd
+      resolved-ref: cbfe0be36f6a5f8a19c4ab6103e8435d34546bfd
+      url: "https://github.com/jeffx13/flutter-discord-rpc.git"
     source: git
     version: "1.0.5"
   flutter_foreground_task:
@@ -556,9 +532,9 @@ packages:
     dependency: "direct main"
     description:
       path: flutter_inappwebview
-      ref: master
-      resolved-ref: d4921f953ef75bdc21de6aed498a3badab696aa6
-      url: "https://github.com/kodjodevf/flutter_inappwebview.git"
+      ref: "613967109848c1ece0d8847adbbf60c099c41d55"
+      resolved-ref: "613967109848c1ece0d8847adbbf60c099c41d55"
+      url: "https://github.com/jeffx13/flutter_inappwebview.git"
     source: git
     version: "6.2.0-beta.3"
   flutter_inappwebview_android:
@@ -578,12 +554,13 @@ packages:
     source: hosted
     version: "1.3.0"
   flutter_inappwebview_ios:
-    dependency: transitive
+    dependency: "direct overridden"
     description:
-      name: flutter_inappwebview_ios
-      sha256: ae8a78829398771be863aa3c8804a9d40728e1815e66c9c966f86d2cc3ae4fd9
-      url: "https://pub.dev"
-    source: hosted
+      path: flutter_inappwebview_ios
+      ref: "613967109848c1ece0d8847adbbf60c099c41d55"
+      resolved-ref: "613967109848c1ece0d8847adbbf60c099c41d55"
+      url: "https://github.com/jeffx13/flutter_inappwebview.git"
+    source: git
     version: "1.2.0-beta.3"
   flutter_inappwebview_macos:
     dependency: transitive
@@ -617,14 +594,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.7.0-beta.3"
-  flutter_launcher_icons:
-    dependency: "direct dev"
-    description:
-      name: flutter_launcher_icons
-      sha256: "10f13781741a2e3972126fae08393d3c4e01fa4cd7473326b94b72cf594195e7"
-      url: "https://pub.dev"
-    source: hosted
-    version: "0.14.4"
   flutter_lints:
     dependency: "direct dev"
     description:
@@ -650,9 +619,9 @@ packages:
     dependency: "direct main"
     description:
       path: "."
-      ref: main
-      resolved-ref: b64d2e3a8b2bf3b32ab4c3acef34a11636d5b87f
-      url: "https://github.com/kodjodevf/flutter_qjs.git"
+      ref: "8ffdc3e4ac6beddeaddc3c8fa53d1852bfc3a332"
+      resolved-ref: "8ffdc3e4ac6beddeaddc3c8fa53d1852bfc3a332"
+      url: "https://github.com/jeffx13/flutter_qjs.git"
     source: git
     version: "0.0.1"
   flutter_riverpod:
@@ -753,14 +722,6 @@ packages:
     description: flutter
     source: sdk
     version: "0.0.0"
-  font_awesome_flutter:
-    dependency: "direct main"
-    description:
-      name: font_awesome_flutter
-      sha256: "09dcde8ab90ffae1a7d65ff2ef96fc62a17ad9d0ce7c127b317ded676b0d5935"
-      url: "https://pub.dev"
-    source: hosted
-    version: "11.0.0"
   freezed:
     dependency: "direct dev"
     description:
@@ -809,14 +770,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.3.2"
-  grouped_list:
-    dependency: "direct main"
-    description:
-      name: grouped_list
-      sha256: c52551bc17699e304634d4653b824a1aa7c6b1d3a2c1a0da1a80839f867353fb
-      url: "https://pub.dev"
-    source: hosted
-    version: "6.0.0"
   hooks:
     dependency: "direct main"
     description:
@@ -842,7 +795,7 @@ packages:
     source: hosted
     version: "1.6.0"
   http_client_helper:
-    dependency: transitive
+    dependency: "direct main"
     description:
       name: http_client_helper
       sha256: "8a9127650734da86b5c73760de2b404494c968a3fd55602045ffec789dac3cb1"
@@ -1109,9 +1062,9 @@ packages:
     dependency: "direct main"
     description:
       path: "."
-      ref: HEAD
-      resolved-ref: "95343eebc4619af0567ec612fc51f12c81074c5a"
-      url: "https://github.com/kodjodevf/m_extension_server.git"
+      ref: "12a5f956a68942229449daa13a90455e26af32b5"
+      resolved-ref: "12a5f956a68942229449daa13a90455e26af32b5"
+      url: "https://github.com/jeffx13/m_extension_server.git"
     source: git
     version: "0.1.2"
   mangayomi_sync:
@@ -1121,14 +1074,6 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
-  marquee:
-    dependency: "direct main"
-    description:
-      name: marquee
-      sha256: a87e7e80c5d21434f90ad92add9f820cf68be374b226404fe881d2bba7be0862
-      url: "https://pub.dev"
-    source: hosted
-    version: "2.3.0"
   matcher:
     dependency: transitive
     description:
@@ -1165,72 +1110,72 @@ packages:
     dependency: "direct main"
     description:
       path: media_kit
-      ref: HEAD
-      resolved-ref: "0596bb4a94017a7c380f068a1cf6eb6ac7b3199a"
-      url: "https://github.com/kodjodevf/media-kit.git"
+      ref: "41dd22d108cd9cc0d888d471efc616f2e37567ff"
+      resolved-ref: "41dd22d108cd9cc0d888d471efc616f2e37567ff"
+      url: "https://github.com/jeffx13/media-kit.git"
     source: git
     version: "1.2.2"
   media_kit_libs_android_video:
     dependency: transitive
     description:
       path: "libs/android/media_kit_libs_android_video"
-      ref: "0596bb4a94017a7c380f068a1cf6eb6ac7b3199a"
-      resolved-ref: "0596bb4a94017a7c380f068a1cf6eb6ac7b3199a"
-      url: "https://github.com/kodjodevf/media-kit.git"
+      ref: "41dd22d108cd9cc0d888d471efc616f2e37567ff"
+      resolved-ref: "41dd22d108cd9cc0d888d471efc616f2e37567ff"
+      url: "https://github.com/jeffx13/media-kit.git"
     source: git
     version: "1.3.8"
   media_kit_libs_ios_video:
     dependency: transitive
     description:
       path: "libs/ios/media_kit_libs_ios_video"
-      ref: "0596bb4a94017a7c380f068a1cf6eb6ac7b3199a"
-      resolved-ref: "0596bb4a94017a7c380f068a1cf6eb6ac7b3199a"
-      url: "https://github.com/kodjodevf/media-kit.git"
+      ref: "41dd22d108cd9cc0d888d471efc616f2e37567ff"
+      resolved-ref: "41dd22d108cd9cc0d888d471efc616f2e37567ff"
+      url: "https://github.com/jeffx13/media-kit.git"
     source: git
     version: "1.1.4"
   media_kit_libs_linux:
     dependency: transitive
     description:
       path: "libs/linux/media_kit_libs_linux"
-      ref: "0596bb4a94017a7c380f068a1cf6eb6ac7b3199a"
-      resolved-ref: "0596bb4a94017a7c380f068a1cf6eb6ac7b3199a"
-      url: "https://github.com/kodjodevf/media-kit.git"
+      ref: "41dd22d108cd9cc0d888d471efc616f2e37567ff"
+      resolved-ref: "41dd22d108cd9cc0d888d471efc616f2e37567ff"
+      url: "https://github.com/jeffx13/media-kit.git"
     source: git
     version: "1.2.1"
   media_kit_libs_macos_video:
     dependency: transitive
     description:
       path: "libs/macos/media_kit_libs_macos_video"
-      ref: "0596bb4a94017a7c380f068a1cf6eb6ac7b3199a"
-      resolved-ref: "0596bb4a94017a7c380f068a1cf6eb6ac7b3199a"
-      url: "https://github.com/kodjodevf/media-kit.git"
+      ref: "41dd22d108cd9cc0d888d471efc616f2e37567ff"
+      resolved-ref: "41dd22d108cd9cc0d888d471efc616f2e37567ff"
+      url: "https://github.com/jeffx13/media-kit.git"
     source: git
     version: "1.1.4"
   media_kit_libs_video:
     dependency: "direct main"
     description:
       path: "libs/universal/media_kit_libs_video"
-      ref: HEAD
-      resolved-ref: "0596bb4a94017a7c380f068a1cf6eb6ac7b3199a"
-      url: "https://github.com/kodjodevf/media-kit.git"
+      ref: "41dd22d108cd9cc0d888d471efc616f2e37567ff"
+      resolved-ref: "41dd22d108cd9cc0d888d471efc616f2e37567ff"
+      url: "https://github.com/jeffx13/media-kit.git"
     source: git
     version: "1.0.7"
   media_kit_libs_windows_video:
     dependency: transitive
     description:
       path: "libs/windows/media_kit_libs_windows_video"
-      ref: "0596bb4a94017a7c380f068a1cf6eb6ac7b3199a"
-      resolved-ref: "0596bb4a94017a7c380f068a1cf6eb6ac7b3199a"
-      url: "https://github.com/kodjodevf/media-kit.git"
+      ref: "41dd22d108cd9cc0d888d471efc616f2e37567ff"
+      resolved-ref: "41dd22d108cd9cc0d888d471efc616f2e37567ff"
+      url: "https://github.com/jeffx13/media-kit.git"
     source: git
     version: "1.0.11"
   media_kit_video:
     dependency: "direct main"
     description:
       path: media_kit_video
-      ref: HEAD
-      resolved-ref: "0596bb4a94017a7c380f068a1cf6eb6ac7b3199a"
-      url: "https://github.com/kodjodevf/media-kit.git"
+      ref: "41dd22d108cd9cc0d888d471efc616f2e37567ff"
+      resolved-ref: "41dd22d108cd9cc0d888d471efc616f2e37567ff"
+      url: "https://github.com/jeffx13/media-kit.git"
     source: git
     version: "2.0.0"
   meta:
@@ -1308,12 +1253,11 @@ packages:
   package_info_plus:
     dependency: "direct main"
     description:
-      path: "packages/package_info_plus/package_info_plus"
-      ref: main
-      resolved-ref: "9a4db3e93f55dbf0713d3ca23f43985873d15f3a"
-      url: "https://github.com/kodjodevf/plus_plugins.git"
-    source: git
-    version: "10.2.1"
+      name: package_info_plus
+      sha256: "73ef2cd5c11a7548f9b7f6fc2a4f6113de2e64aa2a70de63feede95548822908"
+      url: "https://pub.dev"
+    source: hosted
+    version: "10.2.2"
   package_info_plus_platform_interface:
     dependency: transitive
     description:
@@ -1517,10 +1461,9 @@ packages:
   pseudom:
     dependency: "direct main"
     description:
-      name: pseudom
-      sha256: "3df7b5aa28adc8e035820db8954e34466aa94353a02e28fd72e54d0ed68b0ecf"
-      url: "https://pub.dev"
-    source: hosted
+      path: "packages/pseudom"
+      relative: true
+    source: path
     version: "1.0.1"
   pub_semver:
     dependency: transitive
@@ -1657,7 +1600,7 @@ packages:
     source: hosted
     version: "2.1.2"
   screen_retriever:
-    dependency: transitive
+    dependency: "direct main"
     description:
       name: screen_retriever
       sha256: ace919117a7520c13a50a6259e60c4a0d4cbe98809468792a91b5c5adada2aa6
@@ -1791,14 +1734,6 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
-  simple_gesture_detector:
-    dependency: transitive
-    description:
-      name: simple_gesture_detector
-      sha256: ba2cd5af24ff20a0b8d609cec3f40e5b0744d2a71804a2616ae086b9c19d19a3
-      url: "https://pub.dev"
-    source: hosted
-    version: "0.2.1"
   sky_engine:
     dependency: transitive
     description: flutter
@@ -1876,14 +1811,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "3.5.0"
-  table_calendar:
-    dependency: "direct main"
-    description:
-      name: table_calendar
-      sha256: c46a7b6e853154bde099cc6b9d151268a721b16c24e6cacc5c9ee8dfe6a55243
-      url: "https://pub.dev"
-    source: hosted
-    version: "3.3.0"
   term_glyph:
     dependency: transitive
     description:
@@ -2021,7 +1948,7 @@ packages:
     source: hosted
     version: "15.4.0"
   volume_controller:
-    dependency: transitive
+    dependency: "direct main"
     description:
       name: volume_controller
       sha256: a77534cf64fab42c47b7fc7a9fdc85fb8566c9477790bd1de53e3ed7991f0c94
@@ -2077,7 +2004,7 @@ packages:
     source: hosted
     version: "3.0.3"
   win32:
-    dependency: "direct main"
+    dependency: transitive
     description:
       name: win32
       sha256: a0b93865d5644f11cf6a8c3f6db909f1ec168958b5805f6cc684adea957cd63d
@@ -2125,7 +2052,7 @@ packages:
     source: hosted
     version: "1.1.0"
   xml:
-    dependency: transitive
+    dependency: "direct main"
     description:
       name: xml
       sha256: "0fe8cc98946def31cbcbc8734aa4067031e6f65ea3a78a508060bfed2200bfeb"

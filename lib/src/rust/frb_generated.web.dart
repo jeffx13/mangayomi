@@ -19,7 +19,6 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'frb_generated.dart';
-import 'lib.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated_web.dart';
 
@@ -57,12 +56,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   AnyhowException dco_decode_AnyhowException(dynamic raw);
-
-  @protected
-  RequestClient
-  dco_decode_AutoExplicit_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRequestClient(
-    dynamic raw,
-  );
 
   @protected
   AidokuSource
@@ -134,12 +127,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Duration dco_decode_Chrono_Duration(dynamic raw);
 
   @protected
-  FutureOr<void> Function(CancellationToken)
-  dco_decode_DartFn_Inputs_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCancellationToken_Output_unit_AnyhowException(
-    dynamic raw,
-  );
-
-  @protected
   FutureOr<List<String>> Function(String)
   dco_decode_DartFn_Inputs_String_Output_list_String_AnyhowException(
     dynamic raw,
@@ -173,9 +160,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Object dco_decode_DartOpaque(dynamic raw);
-
-  @protected
-  Map<String, String> dco_decode_Map_String_String_None(dynamic raw);
 
   @protected
   Map<String, List<String>> dco_decode_Map_String_list_String_None(dynamic raw);
@@ -228,9 +212,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   String dco_decode_String(dynamic raw);
-
-  @protected
-  SocketAddrDigester dco_decode_TraitDef_SocketAddrDigester(dynamic raw);
 
   @protected
   AidokuChapter dco_decode_aidoku_chapter(dynamic raw);
@@ -305,31 +286,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AidokuManga dco_decode_box_autoadd_aidoku_manga(dynamic raw);
 
   @protected
-  ClientCertificate dco_decode_box_autoadd_client_certificate(dynamic raw);
-
-  @protected
   ClientSettings dco_decode_box_autoadd_client_settings(dynamic raw);
 
   @protected
   double dco_decode_box_autoadd_f_32(dynamic raw);
 
   @protected
-  HttpHeaders dco_decode_box_autoadd_http_headers(dynamic raw);
-
-  @protected
-  HttpResponseBody dco_decode_box_autoadd_http_response_body(dynamic raw);
-
-  @protected
   PlatformInt64 dco_decode_box_autoadd_i_64(dynamic raw);
-
-  @protected
-  ProxySettings dco_decode_box_autoadd_proxy_settings(dynamic raw);
-
-  @protected
-  RedirectSettings dco_decode_box_autoadd_redirect_settings(dynamic raw);
-
-  @protected
-  StaticDnsSettings dco_decode_box_autoadd_static_dns_settings(dynamic raw);
 
   @protected
   SyncHostConfig dco_decode_box_autoadd_sync_host_config(dynamic raw);
@@ -341,22 +304,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SyncIdentity dco_decode_box_autoadd_sync_identity(dynamic raw);
 
   @protected
-  TimeoutSettings dco_decode_box_autoadd_timeout_settings(dynamic raw);
-
-  @protected
-  TlsSettings dco_decode_box_autoadd_tls_settings(dynamic raw);
-
-  @protected
-  TlsVersion dco_decode_box_autoadd_tls_version(dynamic raw);
-
-  @protected
-  ClientCertificate dco_decode_client_certificate(dynamic raw);
-
-  @protected
   ClientSettings dco_decode_client_settings(dynamic raw);
-
-  @protected
-  CustomProxy dco_decode_custom_proxy(dynamic raw);
 
   @protected
   EpubChapter dco_decode_epub_chapter(dynamic raw);
@@ -371,19 +319,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   double dco_decode_f_32(dynamic raw);
 
   @protected
-  HttpHeaders dco_decode_http_headers(dynamic raw);
-
-  @protected
-  HttpMethod dco_decode_http_method(dynamic raw);
-
-  @protected
   HttpResponse dco_decode_http_response(dynamic raw);
-
-  @protected
-  HttpResponseBody dco_decode_http_response_body(dynamic raw);
-
-  @protected
-  HttpVersion dco_decode_http_version(dynamic raw);
 
   @protected
   int dco_decode_i_32(dynamic raw);
@@ -416,19 +352,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<AidokuPage> dco_decode_list_aidoku_page(dynamic raw);
 
   @protected
-  List<CustomProxy> dco_decode_list_custom_proxy(dynamic raw);
-
-  @protected
   List<EpubChapter> dco_decode_list_epub_chapter(dynamic raw);
 
   @protected
   List<EpubResource> dco_decode_list_epub_resource(dynamic raw);
 
   @protected
-  List<Uint8List> dco_decode_list_list_prim_u_8_strict(dynamic raw);
-
-  @protected
-  List<LocalRarImage> dco_decode_list_local_rar_image(dynamic raw);
+  List<LocalRarFile> dco_decode_list_local_rar_file(dynamic raw);
 
   @protected
   List<int> dco_decode_list_prim_u_8_loose(dynamic raw);
@@ -445,19 +375,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<(String, String)> dco_decode_list_record_string_string(dynamic raw);
 
   @protected
-  LocalRarArchive dco_decode_local_rar_archive(dynamic raw);
-
-  @protected
-  LocalRarImage dco_decode_local_rar_image(dynamic raw);
+  LocalRarFile dco_decode_local_rar_file(dynamic raw);
 
   @protected
   LocalRarMetadata dco_decode_local_rar_metadata(dynamic raw);
-
-  @protected
-  RequestClient?
-  dco_decode_opt_AutoExplicit_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRequestClient(
-    dynamic raw,
-  );
 
   @protected
   String? dco_decode_opt_String(dynamic raw);
@@ -483,34 +404,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AidokuListing? dco_decode_opt_box_autoadd_aidoku_listing(dynamic raw);
 
   @protected
-  ClientCertificate? dco_decode_opt_box_autoadd_client_certificate(dynamic raw);
-
-  @protected
-  ClientSettings? dco_decode_opt_box_autoadd_client_settings(dynamic raw);
-
-  @protected
   double? dco_decode_opt_box_autoadd_f_32(dynamic raw);
 
   @protected
-  HttpHeaders? dco_decode_opt_box_autoadd_http_headers(dynamic raw);
-
-  @protected
   PlatformInt64? dco_decode_opt_box_autoadd_i_64(dynamic raw);
-
-  @protected
-  ProxySettings? dco_decode_opt_box_autoadd_proxy_settings(dynamic raw);
-
-  @protected
-  RedirectSettings? dco_decode_opt_box_autoadd_redirect_settings(dynamic raw);
-
-  @protected
-  TimeoutSettings? dco_decode_opt_box_autoadd_timeout_settings(dynamic raw);
-
-  @protected
-  TlsSettings? dco_decode_opt_box_autoadd_tls_settings(dynamic raw);
-
-  @protected
-  TlsVersion? dco_decode_opt_box_autoadd_tls_version(dynamic raw);
 
   @protected
   List<String>? dco_decode_opt_list_String(dynamic raw);
@@ -525,25 +422,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<(String, String)>? dco_decode_opt_list_record_string_string(dynamic raw);
 
   @protected
-  ProxyCondition dco_decode_proxy_condition(dynamic raw);
-
-  @protected
-  ProxySettings dco_decode_proxy_settings(dynamic raw);
-
-  @protected
   (String, List<String>) dco_decode_record_string_list_string(dynamic raw);
 
   @protected
   (String, String) dco_decode_record_string_string(dynamic raw);
 
   @protected
-  RedirectSettings dco_decode_redirect_settings(dynamic raw);
-
-  @protected
   RhttpError dco_decode_rhttp_error(dynamic raw);
 
   @protected
-  StaticDnsSettings dco_decode_static_dns_settings(dynamic raw);
+  RhttpProblem dco_decode_rhttp_problem(dynamic raw);
 
   @protected
   SyncHostConfig dco_decode_sync_host_config(dynamic raw);
@@ -562,15 +450,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SyncPeerResponse dco_decode_sync_peer_response(dynamic raw);
-
-  @protected
-  TimeoutSettings dco_decode_timeout_settings(dynamic raw);
-
-  @protected
-  TlsSettings dco_decode_tls_settings(dynamic raw);
-
-  @protected
-  TlsVersion dco_decode_tls_version(dynamic raw);
 
   @protected
   int dco_decode_u_16(dynamic raw);
@@ -592,12 +471,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   AnyhowException sse_decode_AnyhowException(SseDeserializer deserializer);
-
-  @protected
-  RequestClient
-  sse_decode_AutoExplicit_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRequestClient(
-    SseDeserializer deserializer,
-  );
 
   @protected
   AidokuSource
@@ -670,11 +543,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Object sse_decode_DartOpaque(SseDeserializer deserializer);
-
-  @protected
-  Map<String, String> sse_decode_Map_String_String_None(
-    SseDeserializer deserializer,
-  );
 
   @protected
   Map<String, List<String>> sse_decode_Map_String_list_String_None(
@@ -819,11 +687,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AidokuManga sse_decode_box_autoadd_aidoku_manga(SseDeserializer deserializer);
 
   @protected
-  ClientCertificate sse_decode_box_autoadd_client_certificate(
-    SseDeserializer deserializer,
-  );
-
-  @protected
   ClientSettings sse_decode_box_autoadd_client_settings(
     SseDeserializer deserializer,
   );
@@ -832,30 +695,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   double sse_decode_box_autoadd_f_32(SseDeserializer deserializer);
 
   @protected
-  HttpHeaders sse_decode_box_autoadd_http_headers(SseDeserializer deserializer);
-
-  @protected
-  HttpResponseBody sse_decode_box_autoadd_http_response_body(
-    SseDeserializer deserializer,
-  );
-
-  @protected
   PlatformInt64 sse_decode_box_autoadd_i_64(SseDeserializer deserializer);
-
-  @protected
-  ProxySettings sse_decode_box_autoadd_proxy_settings(
-    SseDeserializer deserializer,
-  );
-
-  @protected
-  RedirectSettings sse_decode_box_autoadd_redirect_settings(
-    SseDeserializer deserializer,
-  );
-
-  @protected
-  StaticDnsSettings sse_decode_box_autoadd_static_dns_settings(
-    SseDeserializer deserializer,
-  );
 
   @protected
   SyncHostConfig sse_decode_box_autoadd_sync_host_config(
@@ -873,24 +713,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  TimeoutSettings sse_decode_box_autoadd_timeout_settings(
-    SseDeserializer deserializer,
-  );
-
-  @protected
-  TlsSettings sse_decode_box_autoadd_tls_settings(SseDeserializer deserializer);
-
-  @protected
-  TlsVersion sse_decode_box_autoadd_tls_version(SseDeserializer deserializer);
-
-  @protected
-  ClientCertificate sse_decode_client_certificate(SseDeserializer deserializer);
-
-  @protected
   ClientSettings sse_decode_client_settings(SseDeserializer deserializer);
-
-  @protected
-  CustomProxy sse_decode_custom_proxy(SseDeserializer deserializer);
 
   @protected
   EpubChapter sse_decode_epub_chapter(SseDeserializer deserializer);
@@ -905,19 +728,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   double sse_decode_f_32(SseDeserializer deserializer);
 
   @protected
-  HttpHeaders sse_decode_http_headers(SseDeserializer deserializer);
-
-  @protected
-  HttpMethod sse_decode_http_method(SseDeserializer deserializer);
-
-  @protected
   HttpResponse sse_decode_http_response(SseDeserializer deserializer);
-
-  @protected
-  HttpResponseBody sse_decode_http_response_body(SseDeserializer deserializer);
-
-  @protected
-  HttpVersion sse_decode_http_version(SseDeserializer deserializer);
 
   @protected
   int sse_decode_i_32(SseDeserializer deserializer);
@@ -958,9 +769,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<AidokuPage> sse_decode_list_aidoku_page(SseDeserializer deserializer);
 
   @protected
-  List<CustomProxy> sse_decode_list_custom_proxy(SseDeserializer deserializer);
-
-  @protected
   List<EpubChapter> sse_decode_list_epub_chapter(SseDeserializer deserializer);
 
   @protected
@@ -969,12 +777,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  List<Uint8List> sse_decode_list_list_prim_u_8_strict(
-    SseDeserializer deserializer,
-  );
-
-  @protected
-  List<LocalRarImage> sse_decode_list_local_rar_image(
+  List<LocalRarFile> sse_decode_list_local_rar_file(
     SseDeserializer deserializer,
   );
 
@@ -995,19 +798,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  LocalRarArchive sse_decode_local_rar_archive(SseDeserializer deserializer);
-
-  @protected
-  LocalRarImage sse_decode_local_rar_image(SseDeserializer deserializer);
+  LocalRarFile sse_decode_local_rar_file(SseDeserializer deserializer);
 
   @protected
   LocalRarMetadata sse_decode_local_rar_metadata(SseDeserializer deserializer);
-
-  @protected
-  RequestClient?
-  sse_decode_opt_AutoExplicit_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRequestClient(
-    SseDeserializer deserializer,
-  );
 
   @protected
   String? sse_decode_opt_String(SseDeserializer deserializer);
@@ -1039,50 +833,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  ClientCertificate? sse_decode_opt_box_autoadd_client_certificate(
-    SseDeserializer deserializer,
-  );
-
-  @protected
-  ClientSettings? sse_decode_opt_box_autoadd_client_settings(
-    SseDeserializer deserializer,
-  );
-
-  @protected
   double? sse_decode_opt_box_autoadd_f_32(SseDeserializer deserializer);
 
   @protected
-  HttpHeaders? sse_decode_opt_box_autoadd_http_headers(
-    SseDeserializer deserializer,
-  );
-
-  @protected
   PlatformInt64? sse_decode_opt_box_autoadd_i_64(SseDeserializer deserializer);
-
-  @protected
-  ProxySettings? sse_decode_opt_box_autoadd_proxy_settings(
-    SseDeserializer deserializer,
-  );
-
-  @protected
-  RedirectSettings? sse_decode_opt_box_autoadd_redirect_settings(
-    SseDeserializer deserializer,
-  );
-
-  @protected
-  TimeoutSettings? sse_decode_opt_box_autoadd_timeout_settings(
-    SseDeserializer deserializer,
-  );
-
-  @protected
-  TlsSettings? sse_decode_opt_box_autoadd_tls_settings(
-    SseDeserializer deserializer,
-  );
-
-  @protected
-  TlsVersion? sse_decode_opt_box_autoadd_tls_version(
-    SseDeserializer deserializer,
-  );
 
   @protected
   List<String>? sse_decode_opt_list_String(SseDeserializer deserializer);
@@ -1101,12 +855,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  ProxyCondition sse_decode_proxy_condition(SseDeserializer deserializer);
-
-  @protected
-  ProxySettings sse_decode_proxy_settings(SseDeserializer deserializer);
-
-  @protected
   (String, List<String>) sse_decode_record_string_list_string(
     SseDeserializer deserializer,
   );
@@ -1117,15 +865,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  RedirectSettings sse_decode_redirect_settings(SseDeserializer deserializer);
-
-  @protected
   RhttpError sse_decode_rhttp_error(SseDeserializer deserializer);
 
   @protected
-  StaticDnsSettings sse_decode_static_dns_settings(
-    SseDeserializer deserializer,
-  );
+  RhttpProblem sse_decode_rhttp_problem(SseDeserializer deserializer);
 
   @protected
   SyncHostConfig sse_decode_sync_host_config(SseDeserializer deserializer);
@@ -1148,15 +891,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SyncPeerResponse sse_decode_sync_peer_response(SseDeserializer deserializer);
 
   @protected
-  TimeoutSettings sse_decode_timeout_settings(SseDeserializer deserializer);
-
-  @protected
-  TlsSettings sse_decode_tls_settings(SseDeserializer deserializer);
-
-  @protected
-  TlsVersion sse_decode_tls_version(SseDeserializer deserializer);
-
-  @protected
   int sse_decode_u_16(SseDeserializer deserializer);
 
   @protected
@@ -1177,13 +911,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_AnyhowException(
     AnyhowException self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void
-  sse_encode_AutoExplicit_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRequestClient(
-    RequestClient self,
     SseSerializer serializer,
   );
 
@@ -1268,13 +995,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_Chrono_Duration(Duration self, SseSerializer serializer);
 
   @protected
-  void
-  sse_encode_DartFn_Inputs_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCancellationToken_Output_unit_AnyhowException(
-    FutureOr<void> Function(CancellationToken) self,
-    SseSerializer serializer,
-  );
-
-  @protected
   void sse_encode_DartFn_Inputs_String_Output_list_String_AnyhowException(
     FutureOr<List<String>> Function(String) self,
     SseSerializer serializer,
@@ -1314,12 +1034,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_DartOpaque(Object self, SseSerializer serializer);
-
-  @protected
-  void sse_encode_Map_String_String_None(
-    Map<String, String> self,
-    SseSerializer serializer,
-  );
 
   @protected
   void sse_encode_Map_String_list_String_None(
@@ -1506,12 +1220,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  void sse_encode_box_autoadd_client_certificate(
-    ClientCertificate self,
-    SseSerializer serializer,
-  );
-
-  @protected
   void sse_encode_box_autoadd_client_settings(
     ClientSettings self,
     SseSerializer serializer,
@@ -1521,38 +1229,8 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_f_32(double self, SseSerializer serializer);
 
   @protected
-  void sse_encode_box_autoadd_http_headers(
-    HttpHeaders self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_box_autoadd_http_response_body(
-    HttpResponseBody self,
-    SseSerializer serializer,
-  );
-
-  @protected
   void sse_encode_box_autoadd_i_64(
     PlatformInt64 self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_box_autoadd_proxy_settings(
-    ProxySettings self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_box_autoadd_redirect_settings(
-    RedirectSettings self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_box_autoadd_static_dns_settings(
-    StaticDnsSettings self,
     SseSerializer serializer,
   );
 
@@ -1575,37 +1253,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  void sse_encode_box_autoadd_timeout_settings(
-    TimeoutSettings self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_box_autoadd_tls_settings(
-    TlsSettings self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_box_autoadd_tls_version(
-    TlsVersion self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_client_certificate(
-    ClientCertificate self,
-    SseSerializer serializer,
-  );
-
-  @protected
   void sse_encode_client_settings(
     ClientSettings self,
     SseSerializer serializer,
   );
-
-  @protected
-  void sse_encode_custom_proxy(CustomProxy self, SseSerializer serializer);
 
   @protected
   void sse_encode_epub_chapter(EpubChapter self, SseSerializer serializer);
@@ -1620,22 +1271,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_f_32(double self, SseSerializer serializer);
 
   @protected
-  void sse_encode_http_headers(HttpHeaders self, SseSerializer serializer);
-
-  @protected
-  void sse_encode_http_method(HttpMethod self, SseSerializer serializer);
-
-  @protected
   void sse_encode_http_response(HttpResponse self, SseSerializer serializer);
-
-  @protected
-  void sse_encode_http_response_body(
-    HttpResponseBody self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_http_version(HttpVersion self, SseSerializer serializer);
 
   @protected
   void sse_encode_i_32(int self, SseSerializer serializer);
@@ -1686,12 +1322,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  void sse_encode_list_custom_proxy(
-    List<CustomProxy> self,
-    SseSerializer serializer,
-  );
-
-  @protected
   void sse_encode_list_epub_chapter(
     List<EpubChapter> self,
     SseSerializer serializer,
@@ -1704,14 +1334,8 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  void sse_encode_list_list_prim_u_8_strict(
-    List<Uint8List> self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_list_local_rar_image(
-    List<LocalRarImage> self,
+  void sse_encode_list_local_rar_file(
+    List<LocalRarFile> self,
     SseSerializer serializer,
   );
 
@@ -1737,24 +1361,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  void sse_encode_local_rar_archive(
-    LocalRarArchive self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_local_rar_image(LocalRarImage self, SseSerializer serializer);
+  void sse_encode_local_rar_file(LocalRarFile self, SseSerializer serializer);
 
   @protected
   void sse_encode_local_rar_metadata(
     LocalRarMetadata self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void
-  sse_encode_opt_AutoExplicit_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRequestClient(
-    RequestClient? self,
     SseSerializer serializer,
   );
 
@@ -1793,59 +1404,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  void sse_encode_opt_box_autoadd_client_certificate(
-    ClientCertificate? self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_opt_box_autoadd_client_settings(
-    ClientSettings? self,
-    SseSerializer serializer,
-  );
-
-  @protected
   void sse_encode_opt_box_autoadd_f_32(double? self, SseSerializer serializer);
-
-  @protected
-  void sse_encode_opt_box_autoadd_http_headers(
-    HttpHeaders? self,
-    SseSerializer serializer,
-  );
 
   @protected
   void sse_encode_opt_box_autoadd_i_64(
     PlatformInt64? self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_opt_box_autoadd_proxy_settings(
-    ProxySettings? self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_opt_box_autoadd_redirect_settings(
-    RedirectSettings? self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_opt_box_autoadd_timeout_settings(
-    TimeoutSettings? self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_opt_box_autoadd_tls_settings(
-    TlsSettings? self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_opt_box_autoadd_tls_version(
-    TlsVersion? self,
     SseSerializer serializer,
   );
 
@@ -1871,15 +1434,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  void sse_encode_proxy_condition(
-    ProxyCondition self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_proxy_settings(ProxySettings self, SseSerializer serializer);
-
-  @protected
   void sse_encode_record_string_list_string(
     (String, List<String>) self,
     SseSerializer serializer,
@@ -1892,19 +1446,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  void sse_encode_redirect_settings(
-    RedirectSettings self,
-    SseSerializer serializer,
-  );
-
-  @protected
   void sse_encode_rhttp_error(RhttpError self, SseSerializer serializer);
 
   @protected
-  void sse_encode_static_dns_settings(
-    StaticDnsSettings self,
-    SseSerializer serializer,
-  );
+  void sse_encode_rhttp_problem(RhttpProblem self, SseSerializer serializer);
 
   @protected
   void sse_encode_sync_host_config(
@@ -1938,18 +1483,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     SyncPeerResponse self,
     SseSerializer serializer,
   );
-
-  @protected
-  void sse_encode_timeout_settings(
-    TimeoutSettings self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_tls_settings(TlsSettings self, SseSerializer serializer);
-
-  @protected
-  void sse_encode_tls_version(TlsVersion self, SseSerializer serializer);
 
   @protected
   void sse_encode_u_16(int self, SseSerializer serializer);

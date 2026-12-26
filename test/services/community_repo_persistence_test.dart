@@ -1,49 +1,21 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:isar_community/isar.dart';
 import 'package:mangayomi/main.dart' as app;
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
-import 'package:mangayomi/models/source.dart';
-import 'package:mangayomi/modules/more/settings/browse/providers/browse_state_provider.dart';
+import 'package:mangayomi/providers/browse_state_provider.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 
+import '../support/test_db.dart';
+
 void main() {
-  late Directory databaseDirectory;
-
-  setUpAll(() async {
-    TestWidgetsFlutterBinding.ensureInitialized();
-    final overrides = HttpOverrides.current;
-    HttpOverrides.global = null;
-    try {
-      await Isar.initializeIsarCore(download: true);
-    } finally {
-      HttpOverrides.global = overrides;
-    }
-  });
-
   setUp(() async {
-    databaseDirectory = await Directory.systemTemp.createTemp(
-      'mangayomi-community-repo-',
-    );
-    app.isar = await Isar.open(
-      [SettingsSchema, SourceSchema],
-      directory: databaseDirectory.path,
-      name: 'community_repo_${databaseDirectory.path.hashCode}',
-    );
+    await openTestDb();
     app.isar.writeTxnSync(() {
       app.isar.settings.putSync(Settings()..checkForExtensionUpdates = false);
     });
-  });
-
-  tearDown(() async {
-    await app.isar.close(deleteFromDisk: true);
-    if (await databaseDirectory.exists()) {
-      await databaseDirectory.delete(recursive: true);
-    }
   });
 
   test('awaiting set guarantees that the repository is persisted', () async {
