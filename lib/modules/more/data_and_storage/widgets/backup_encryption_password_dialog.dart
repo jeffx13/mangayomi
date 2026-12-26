@@ -1,12 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
+import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/services/backup_password_storage.dart';
 
-/// Shows the backup-encryption password setup dialog. Returns `true` if a
-/// password was successfully persisted (either to secure storage or, after
-/// explicit opt-in, to the plaintext fallback), `false`/`null` otherwise -
-/// the caller should only flip the encryption toggle on when this is `true`.
+/// True only once a password was stored; only then turn encryption on.
 Future<bool?> showBackupEncryptionPasswordDialog(BuildContext context) {
   return showDialog<bool>(
     context: context,
@@ -15,11 +13,120 @@ Future<bool?> showBackupEncryptionPasswordDialog(BuildContext context) {
   );
 }
 
-/// Shown when the OS has no secure storage available (in practice: Linux
-/// with no keyring service running). Returns `true` if the user explicitly
-/// opted in to storing the password unencrypted, `false`/`null` otherwise.
-/// Shared by both the "set a new password" and "restore persisted an
-/// embedded password" flows, so the wording/behavior stays consistent.
+/// Shows or hides what a password field holds.
+Widget _eye(AppLocalizations l10n, bool obscure, VoidCallback onPressed) =>
+    IconButton(
+      tooltip: obscure ? l10n.show_password : l10n.hide_password,
+      icon: Icon(
+        obscure ? Symbols.visibility_rounded : Symbols.visibility_off_rounded,
+      ),
+      onPressed: onPressed,
+    );
+
+/// With [offerStored] the stored one can be taken, returned as a null password.
+/// Null when cancelled.
+Future<({String? password})?> showBackupLockDialog(
+  BuildContext context, {
+  required bool offerStored,
+}) {
+  return showDialog<({String? password})>(
+    context: context,
+    builder: (context) => _BackupLockDialog(offerStored: offerStored),
+  );
+}
+
+class _BackupLockDialog extends StatefulWidget {
+  final bool offerStored;
+  const _BackupLockDialog({required this.offerStored});
+
+  @override
+  State<_BackupLockDialog> createState() => _BackupLockDialogState();
+}
+
+class _BackupLockDialogState extends State<_BackupLockDialog> {
+  final _password = TextEditingController();
+  final _again = TextEditingController();
+  late bool _stored = widget.offerStored;
+  bool _obscure = true;
+
+  @override
+  void dispose() {
+    _password.dispose();
+    _again.dispose();
+    super.dispose();
+  }
+
+  bool get _ready =>
+      _stored || (_password.text.isNotEmpty && _password.text == _again.text);
+
+  void _submit() {
+    if (!_ready) return;
+    Navigator.pop(context, (password: _stored ? null : _password.text));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = l10nLocalizations(context)!;
+    return ShioriDialog(
+      title: l10n.backup_lock_title,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(l10n.backup_lock_info),
+          if (widget.offerStored)
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(l10n.backup_use_saved_password),
+              value: _stored,
+              onChanged: (value) => setState(() => _stored = value),
+            ),
+          if (!_stored) ...[
+            const SizedBox(height: ShioriSpace.s8),
+            TextField(
+              controller: _password,
+              obscureText: _obscure,
+              autofocus: true,
+              textInputAction: TextInputAction.next,
+              decoration: InputDecoration(
+                labelText: l10n.password,
+                suffixIcon: _eye(
+                  l10n,
+                  _obscure,
+                  () => setState(() => _obscure = !_obscure),
+                ),
+              ),
+              onChanged: (_) => setState(() {}),
+            ),
+            const SizedBox(height: ShioriSpace.s8),
+            TextField(
+              controller: _again,
+              obscureText: _obscure,
+              decoration: InputDecoration(
+                labelText: l10n.confirm_password,
+                errorText:
+                    _again.text.isNotEmpty && _again.text != _password.text
+                    ? l10n.passwords_do_not_match
+                    : null,
+              ),
+              onChanged: (_) => setState(() {}),
+              onSubmitted: (_) => _submit(),
+            ),
+          ],
+        ],
+      ),
+      actions: [
+        ShioriButton.quiet(
+          label: l10n.cancel,
+          onPressed: () => Navigator.pop(context),
+        ),
+        ShioriButton(label: l10n.create, onPressed: _ready ? _submit : null),
+      ],
+    );
+  }
+}
+
+/// No secure storage (Linux without a keyring): true to store it unencrypted.
 Future<bool?> showSecureStorageFallbackPrompt(BuildContext context) {
   final l10n = l10nLocalizations(context)!;
   return showDialog<bool>(
@@ -33,7 +140,7 @@ Future<bool?> showSecureStorageFallbackPrompt(BuildContext context) {
           onPressed: () => Navigator.pop(context, false),
         ),
         ShioriButton(
-          label: l10n.ok,
+          label: l10n.backup_store_unencrypted,
           destructive: true,
           onPressed: () => Navigator.pop(context, true),
         ),
@@ -42,10 +149,7 @@ Future<bool?> showSecureStorageFallbackPrompt(BuildContext context) {
   );
 }
 
-/// Persists [password] via [BackupPasswordStorage], prompting for the
-/// secure-storage-unavailable opt-in fallback if needed. Returns `true` if
-/// it ended up stored somewhere, `false` if the user declined the fallback
-/// (caller should treat this as "couldn't persist it", not a hard error).
+/// False if it was stored nowhere because the user declined the fallback.
 Future<bool> persistResolvedPassword(
   String password,
   BuildContext context,
@@ -64,25 +168,30 @@ Future<bool> persistResolvedPassword(
   }
 }
 
-/// Prompts for the password to decrypt an existing backup on restore - a
-/// single field, no confirmation needed since it's not being newly chosen.
-/// Set [wasIncorrect] when re-prompting after a failed attempt to show an
-/// error hint. Returns the entered password, or null if cancelled.
+/// [wasIncorrect] shows a hint, [holdsSecrets] is a file locked over keys. Null
+/// if cancelled.
 Future<String?> showBackupDecryptPasswordDialog(
   BuildContext context, {
   bool wasIncorrect = false,
+  bool holdsSecrets = false,
 }) {
   return showDialog<String>(
     context: context,
     barrierDismissible: false,
-    builder: (context) =>
-        _BackupDecryptPasswordDialog(wasIncorrect: wasIncorrect),
+    builder: (context) => _BackupDecryptPasswordDialog(
+      wasIncorrect: wasIncorrect,
+      holdsSecrets: holdsSecrets,
+    ),
   );
 }
 
 class _BackupDecryptPasswordDialog extends StatefulWidget {
   final bool wasIncorrect;
-  const _BackupDecryptPasswordDialog({required this.wasIncorrect});
+  final bool holdsSecrets;
+  const _BackupDecryptPasswordDialog({
+    required this.wasIncorrect,
+    required this.holdsSecrets,
+  });
 
   @override
   State<_BackupDecryptPasswordDialog> createState() =>
@@ -109,6 +218,11 @@ class _BackupDecryptPasswordDialogState
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (widget.holdsSecrets)
+            Padding(
+              padding: const EdgeInsets.only(bottom: ShioriSpace.s8),
+              child: Text(l10n.backup_locked_keys_info),
+            ),
           if (widget.wasIncorrect)
             Padding(
               padding: const EdgeInsets.only(bottom: ShioriSpace.s8),
@@ -123,14 +237,10 @@ class _BackupDecryptPasswordDialogState
             autofocus: true,
             decoration: InputDecoration(
               labelText: l10n.password,
-              suffixIcon: IconButton(
-                tooltip: _obscure ? l10n.show_password : l10n.hide_password,
-                icon: Icon(
-                  _obscure
-                      ? Symbols.visibility_rounded
-                      : Symbols.visibility_off_rounded,
-                ),
-                onPressed: () => setState(() => _obscure = !_obscure),
+              suffixIcon: _eye(
+                l10n,
+                _obscure,
+                () => setState(() => _obscure = !_obscure),
               ),
             ),
             onChanged: (_) => setState(() {}),
@@ -148,7 +258,7 @@ class _BackupDecryptPasswordDialogState
           onPressed: () => Navigator.pop(context, null),
         ),
         ShioriButton(
-          label: l10n.ok,
+          label: l10n.unlock,
           onPressed: _controller.text.isEmpty
               ? null
               : () => Navigator.pop(context, _controller.text),
@@ -194,9 +304,7 @@ class _BackupEncryptionPasswordDialogState
     if (persisted) {
       Navigator.pop(context, true);
     } else {
-      // Declined the fallback prompt (or another error): don't enable
-      // encryption without anywhere to persist the password, per the
-      // feature's whole point being "set it once".
+      // No encryption without anywhere to keep the password.
       setState(() => _saving = false);
     }
   }
@@ -216,14 +324,10 @@ class _BackupEncryptionPasswordDialogState
             autofocus: true,
             decoration: InputDecoration(
               labelText: l10n.password,
-              suffixIcon: IconButton(
-                tooltip: _obscure ? l10n.show_password : l10n.hide_password,
-                icon: Icon(
-                  _obscure
-                      ? Symbols.visibility_rounded
-                      : Symbols.visibility_off_rounded,
-                ),
-                onPressed: () => setState(() => _obscure = !_obscure),
+              suffixIcon: _eye(
+                l10n,
+                _obscure,
+                () => setState(() => _obscure = !_obscure),
               ),
             ),
             onChanged: (_) => setState(() {}),
@@ -257,7 +361,10 @@ class _BackupEncryptionPasswordDialogState
             child: ShioriLoading.inline(),
           )
         else
-          ShioriButton(label: l10n.ok, onPressed: _canSubmit ? _submit : null),
+          ShioriButton(
+            label: l10n.save,
+            onPressed: _canSubmit ? _submit : null,
+          ),
       ],
     );
   }

@@ -1,7 +1,5 @@
-// This device as a sync host: the Rust side takes the connections, checks
-// who is connecting and the pairing code, and hands each request here, where
-// [SyncEngine] answers it. Devices sync with it as they would with the
-// sync server.
+// This device as a sync host: Rust takes the connections and checks who
+// connects, [SyncEngine] answers, as on the sync server.
 import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
@@ -31,9 +29,15 @@ class SyncHostService {
     this._engine,
     this._secrets,
     this._approve,
-    this.identity, {
+    this.identity,
+    this._usualPort, {
+    this.name,
     this.onPaired,
+    this.onPairingClosed,
     this.onSynced,
+    this.onServed,
+    this.backups,
+    this.onBackupsChanged,
   });
 
   /// The port tried first, unless the host listened on another before.
@@ -55,11 +59,29 @@ class SyncHostService {
   final Future<bool> Function(PairingRequest request) _approve;
   final SyncIdentity identity;
 
+  /// What this host calls itself to the devices.
+  final String? name;
+
+  /// The port paired devices know the host by.
+  final int _usualPort;
+
   /// Called once a device is paired and saved.
   final void Function(PairedDevice device)? onPaired;
 
+  /// Called when too many wrong codes closed pairing.
+  final void Function()? onPairingClosed;
+
   /// Called after a device's sync request was applied.
   final void Function()? onSynced;
+
+  /// Called for each request that syncs or moves a backup, as it arrives.
+  final void Function()? onServed;
+
+  /// Where devices' backups are kept; a host without one keeps none.
+  final BackupShelf? backups;
+
+  /// Called once a device's backup is kept.
+  final void Function()? onBackupsChanged;
   final _stopped = Completer<void>();
 
   /// Starts listening on every network of this device. [approve] decides
@@ -68,15 +90,20 @@ class SyncHostService {
     required SyncEngine engine,
     required SyncSecrets secrets,
     required Future<bool> Function(PairingRequest request) approve,
+    String? name,
     void Function(PairedDevice device)? onPaired,
+    void Function()? onPairingClosed,
     void Function()? onSynced,
-    bool allowPublicNetworks = false,
+    void Function()? onServed,
+    BackupShelf? backups,
+    void Function()? onBackupsChanged,
   }) async {
     final identity = await secrets.identity();
     final paired = [
       for (final device in await secrets.pairedDevices()) device.fingerprint,
     ];
-    final preferred = await secrets.hostPort() ?? defaultPort;
+    final saved = await secrets.hostPort();
+    final preferred = saved ?? defaultPort;
 
     Future<SyncHost> listen(int port) => SyncHost.start(
       config: SyncHostConfig(
@@ -84,7 +111,7 @@ class SyncHostService {
         address: '0.0.0.0',
         port: port,
         paired: paired,
-        allowPublicNetworks: allowPublicNetworks,
+        allowPublicNetworks: false,
         maxBodyBytes: maxBodyBytes,
         responseTimeoutSeconds: responseTimeout.inSeconds,
       ),
@@ -94,12 +121,12 @@ class SyncHostService {
     try {
       host = await listen(preferred);
     } catch (error, stack) {
-      // Taken by something else: any free port will do, though devices
-      // paired before will not find the host there until they pair again.
+      // Taken by something else: any free port will do for now.
       recordError(error, stack: stack, source: 'sync_host');
       host = await listen(0);
     }
-    if (host.port() != preferred) await secrets.saveHostPort(host.port());
+    // The first one only: paired devices keep looking for it there.
+    if (saved == null) await secrets.saveHostPort(host.port());
 
     final service = SyncHostService._(
       host,
@@ -107,8 +134,14 @@ class SyncHostService {
       secrets,
       approve,
       identity,
+      saved ?? host.port(),
+      name: name,
       onPaired: onPaired,
+      onPairingClosed: onPairingClosed,
       onSynced: onSynced,
+      onServed: onServed,
+      backups: backups,
+      onBackupsChanged: onBackupsChanged,
     );
     // Not cancelled: stopping the host ends the stream from the Rust side,
     // and cancelling it from here first would wait on that end for good.
@@ -123,14 +156,23 @@ class SyncHostService {
 
   int get port => _host.port();
 
+  /// The port something else took, while the host listens on another; 0 asks
+  /// for any.
+  int? get takenPort =>
+      _usualPort != 0 && port != _usualPort ? _usualPort : null;
+
   /// Lets one new device pair for [pairingWindow], with the invite to show
-  /// it. A new invite replaces the previous one.
-  Future<PairingInvite> openPairing() async {
-    final code = newPairingCode();
+  /// it. A new invite replaces the previous one. [code] carries one over from
+  /// an earlier listener.
+  Future<PairingInvite> openPairing({String? code}) async {
+    code ??= newPairingCode();
     _host.openPairing(code: code, lastingSeconds: pairingWindow.inSeconds);
+    final local = await localAddresses();
     return PairingInvite(
       addresses: [
-        for (final address in await localAddresses()) 'https://$address:$port',
+        // The usual port too, for the next start to be found on.
+        for (final listens in [port, ?takenPort])
+          for (final address in local) 'https://$address:$listens',
       ],
       fingerprint: identity.fingerprint,
       code: code,
@@ -154,7 +196,9 @@ class SyncHostService {
     SyncHostResponse response;
     try {
       response = switch (request.kind) {
-        SyncHostRequestKind_Sync() => _sync(request.body),
+        SyncHostRequestKind_Sync() => await _sync(request),
+        // No device can ask without a name: the host says it closed pairing.
+        SyncHostRequestKind_Pair(deviceName: '') => _pairingClosed(),
         SyncHostRequestKind_Pair(:final deviceName) => await _pair(
           request,
           deviceName,
@@ -168,27 +212,64 @@ class SyncHostService {
     _host.respond(id: request.id, response: response);
   }
 
-  SyncHostResponse _sync(Uint8List body) {
+  Future<SyncHostResponse> _sync(SyncHostRequest request) async {
     final Object? json;
     try {
-      json = jsonDecode(utf8.decode(body));
+      json = jsonDecode(utf8.decode(request.body));
     } on FormatException {
       return _plain(400);
+    }
+    final probe = isStatusProbe(json);
+    if (!probe) onServed?.call();
+    final backups = this.backups;
+    if (backups != null && json is Map && json['backup'] != null) {
+      return _backup(backups, json['backup'], request.peerFingerprint);
+    }
+    if (probe) {
+      return SyncHostResponse(
+        status: 200,
+        body: utf8.encode('{}'),
+        approvePeer: false,
+      );
     }
     try {
       final response = _engine.handle(json);
       onSynced?.call();
       return SyncHostResponse(
         status: 200,
-        body: utf8.encode(jsonEncode(response)),
+        body: utf8.encode(jsonEncode({...response, syncHostNameKey: ?name})),
         approvePeer: false,
       );
     } on SyncRequestInvalid catch (invalid) {
+      return _refused(invalid);
+    }
+  }
+
+  Future<SyncHostResponse> _backup(
+    BackupShelf backups,
+    Object request,
+    String fingerprint,
+  ) async {
+    final device = (await _secrets.pairedDevices())
+        .where((d) => d.fingerprint == fingerprint)
+        .firstOrNull;
+    try {
+      final answer = await backups.handle(
+        request,
+        device: fingerprint,
+        deviceName: device?.name ?? '',
+      );
+      // Kept: a list on screen is out of date.
+      if (request is Map && request['op'] == 'put' && answer['done'] == true) {
+        onBackupsChanged?.call();
+      }
       return SyncHostResponse(
-        status: 400,
-        body: utf8.encode(jsonEncode({'error': invalid.message})),
+        status: 200,
+        body: utf8.encode(jsonEncode({'backup': answer})),
         approvePeer: false,
       );
+    } on SyncRequestInvalid catch (invalid) {
+      return _refused(invalid);
     }
   }
 
@@ -213,8 +294,26 @@ class SyncHostService {
     );
     await _secrets.addPairedDevice(device);
     onPaired?.call(device);
-    return SyncHostResponse(status: 200, body: Uint8List(0), approvePeer: true);
+    return SyncHostResponse(
+      status: 200,
+      body: name == null
+          ? Uint8List(0)
+          : utf8.encode(jsonEncode({syncHostNameKey: name})),
+      approvePeer: true,
+    );
   }
+
+  SyncHostResponse _pairingClosed() {
+    onPairingClosed?.call();
+    return _plain(403);
+  }
+
+  static SyncHostResponse _refused(SyncRequestInvalid invalid) =>
+      SyncHostResponse(
+        status: 400,
+        body: utf8.encode(jsonEncode({'error': invalid.message})),
+        approvePeer: false,
+      );
 
   static SyncHostResponse _plain(int status) =>
       SyncHostResponse(status: status, body: Uint8List(0), approvePeer: false);

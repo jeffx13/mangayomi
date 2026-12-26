@@ -1,33 +1,48 @@
-use crate::api::rhttp::http::HttpResponseBody;
-use std::fmt::Display;
+use std::error::Error;
 
 #[derive(Clone, Debug)]
-pub enum RhttpError {
-    RhttpCancelError,
-    RhttpTimeoutError,
-    RhttpRedirectError,
-    RhttpStatusCodeError(u16, Vec<(String, String)>, HttpResponseBody),
-    RhttpInvalidCertificateError(String),
-    RhttpConnectionError(String),
-    RhttpUnknownError(String),
+pub enum RhttpProblem {
+    CalledOff,
+    TimedOut,
+    Redirects,
+    Certificate,
+    Connection,
+    Other,
 }
 
-impl Display for RhttpError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            RhttpError::RhttpCancelError => write!(f, "RhttpCancelError"),
-            RhttpError::RhttpTimeoutError => write!(f, "RhttpTimeoutError"),
-            RhttpError::RhttpRedirectError => write!(f, "RhttpRedirectError"),
-            RhttpError::RhttpStatusCodeError(i, _, _) => {
-                write!(f, "RhttpStatusCodeError: {i}")
-            }
-            RhttpError::RhttpInvalidCertificateError(d) => {
-                write!(f, "RhttpInvalidCertificateError: {d}")
-            }
-            RhttpError::RhttpConnectionError(e) => write!(f, "RhttpConnectionError: {e}"),
-            RhttpError::RhttpUnknownError(e) => write!(f, "{}", e),
+/// Why a request got no answer, or only a part of one.
+#[derive(Clone, Debug)]
+pub struct RhttpError {
+    pub problem: RhttpProblem,
+    pub detail: String,
+}
+
+impl RhttpError {
+    pub(crate) fn new(problem: RhttpProblem, detail: impl ToString) -> Self {
+        RhttpError {
+            problem,
+            detail: detail.to_string(),
         }
     }
-}
 
-impl std::error::Error for RhttpError {}
+    pub(crate) fn of(error: reqwest::Error) -> Self {
+        // The cause in its debug form: it says more.
+        let detail = match error.source() {
+            Some(cause) => format!("{cause:?}"),
+            None => format!("{error:?}"),
+        };
+        let problem = if error.is_redirect() {
+            RhttpProblem::Redirects
+        } else if error.is_timeout() {
+            RhttpProblem::TimedOut
+        } else if detail.contains("InvalidCertificate") {
+            // reqwest tells it apart only by its text.
+            RhttpProblem::Certificate
+        } else if error.is_connect() {
+            RhttpProblem::Connection
+        } else {
+            RhttpProblem::Other
+        };
+        RhttpError { problem, detail }
+    }
+}

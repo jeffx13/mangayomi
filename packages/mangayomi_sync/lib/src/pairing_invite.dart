@@ -1,7 +1,5 @@
-// What a host shows a new device, as a QR code or a link to copy: where to
-// reach it, the fingerprint of its certificate, and a one-time code. The
-// fingerprint is what makes the connection safe: the device trusts the
-// host it scanned and no other, whatever answers at that address.
+// What a host shows a new device. The certificate's fingerprint is what makes
+// it safe: the device trusts that host, whatever answers at the address.
 import 'dart:io';
 import 'dart:math';
 
@@ -77,27 +75,49 @@ String newPairingCode([Random? random]) {
       '${chars.substring(8)}';
 }
 
-/// The addresses other devices on this device's networks can reach it at,
-/// private networks first, then Tailscale's.
+/// Most likely first: home ranges, 172.16/12 (Docker, WSL), virtual adapters,
+/// then Tailscale.
 Future<List<String>> localAddresses() async {
   final interfaces = await NetworkInterface.list(
     type: InternetAddressType.IPv4,
   );
-  final private = <String>[];
-  final tailscale = <String>[];
-  for (final interface in interfaces) {
-    for (final address in interface.addresses) {
-      final bytes = address.rawAddress;
-      if (_isPrivate(bytes)) private.add(address.address);
-      if (bytes[0] == 100 && bytes[1] & 0xC0 == 64) {
-        tailscale.add(address.address);
-      }
+  return orderAddresses([
+    for (final interface in interfaces)
+      for (final address in interface.addresses)
+        (interface.name, address.address, address.rawAddress),
+  ]);
+}
+
+/// The private and Tailscale addresses of [interfaces] (name, text, bytes),
+/// in the order a device should try them.
+List<String> orderAddresses(List<(String, String, List<int>)> interfaces) {
+  final ranked = <(int, int, String)>[];
+  for (final (name, text, b) in interfaces) {
+    final int rank;
+    if (b[0] == 100 && b[1] & 0xC0 == 64) {
+      rank = 4;
+    } else if (!_isPrivate(b)) {
+      continue;
+    } else if (_virtualAdapter.hasMatch(name)) {
+      rank = 3;
+    } else {
+      rank = b[0] == 192 ? 0 : (b[0] == 10 ? 1 : 2);
     }
+    ranked.add((rank, ranked.length, text));
   }
-  return [...private, ...tailscale];
+  ranked.sort((a, b) {
+    final byRank = a.$1.compareTo(b.$1);
+    return byRank != 0 ? byRank : a.$2.compareTo(b.$2);
+  });
+  return [for (final (_, _, text) in ranked) text];
 }
 
 bool _isPrivate(List<int> b) =>
     b[0] == 10 ||
     (b[0] == 172 && b[1] >= 16 && b[1] <= 31) ||
     (b[0] == 192 && b[1] == 168);
+
+final _virtualAdapter = RegExp(
+  r'docker|veth|br-|virbr|vmnet|vboxnet|wsl|hyper-v|podman',
+  caseSensitive: false,
+);

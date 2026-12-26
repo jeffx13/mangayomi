@@ -1,6 +1,5 @@
-// The Rust side of the server, which takes the TLS connections. Looked for,
-// in order: where MANGAYOMI_SYNC_NATIVE says, next to the executable (a
-// packaged server), then in this package's cargo build (development).
+// Looked for where MANGAYOMI_SYNC_NATIVE says, next to the executable, then in
+// this package's cargo build.
 import 'dart:io';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated_io.dart';
@@ -36,9 +35,7 @@ List<String> nativeLibraryCandidates({String? packageRoot}) {
   ];
 }
 
-/// The server package's root when running from source: the directory with
-/// this package's pubspec, above the script. Never for a compiled server,
-/// which uses only the libraries it was packaged with.
+/// Null for a compiled server, which uses only what it was packaged with.
 String? _packageRoot() {
   if (!Platform.script.path.endsWith('.dart')) return null;
   var dir = p.dirname(p.fromUri(Platform.script));

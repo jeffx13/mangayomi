@@ -1,3 +1,4 @@
+import 'package:mangayomi/providers/settings_invalidation.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -7,6 +8,7 @@ part 'backup_encryption.g.dart';
 class BackupEncryptionEnabled extends _$BackupEncryptionEnabled {
   @override
   bool build() {
+    ref.watch(settingsRowProvider);
     return settingsRepository.current.backupEncryptionEnabled ?? false;
   }
 

@@ -1,11 +1,5 @@
-// Builds the server for this machine and packs it into dist/: the
-// executable, its native libraries, and the README, ready to unpack and run
-// with nothing else installed.
-//
-//   dart run tool/package.dart
-//
-// Needs cargo for the native library. Builds for the machine it runs on
-// only: the release workflow runs it once per platform.
+// `dart run tool/package.dart` builds into dist/ for this machine, with cargo;
+// the release workflow runs it once per platform.
 import 'dart:convert';
 import 'dart:ffi' show Abi;
 import 'dart:io';
@@ -36,9 +30,8 @@ Future<void> main() async {
   final exe = Platform.isWindows ? '.exe' : '';
   File(p.join(staged.path, 'bin', 'mangayomi_sync_server$exe'))
       .renameSync(p.join(staged.path, 'bin', 'mangayomi-sync-server$exe'));
-  // On Linux the executable is a launcher that loads the compiled code from
-  // lib/libdartaot<its name>.so: give that library the new name too, keeping
-  // the old one for a launcher that looks it up by its build name.
+  // On Linux the launcher loads lib/libdartaot<its name>.so: keep the old name
+  // too, for a launcher that looks it up by its build name.
   final aot = File(
     p.join(staged.path, 'lib', 'libdartaotmangayomi_sync_server.so'),
   );
@@ -55,8 +48,9 @@ Future<void> main() async {
   File(p.join('native', 'target', 'release', native))
       .copySync(p.join(staged.path, 'lib', native));
   File('README.md').copySync(p.join(staged.path, 'README.md'));
-  final license = File(p.join('..', 'LICENSE'));
-  if (license.existsSync()) license.copySync(p.join(staged.path, 'LICENSE'));
+  for (final name in const ['LICENSE', 'NOTICES']) {
+    File(p.join('..', name)).copySync(p.join(staged.path, name));
+  }
 
   // Proof it runs from where it lands: serving loads both native
   // libraries, which --version would not.

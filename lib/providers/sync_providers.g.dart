@@ -58,7 +58,7 @@ final class SynchingProvider
   }
 }
 
-String _$synchingHash() => r'422773300c817094fecf0e9a0ae2fbc97c8beb51';
+String _$synchingHash() => r'f4ada27b530faee13676a50068e0a91ccaaf538e';
 
 final class SynchingFamily extends $Family
     with
@@ -106,24 +106,15 @@ abstract class _$Synching extends $Notifier<SyncPreference> {
   }
 }
 
-/// True while a restore (and its post-restore upload) is in progress.
-/// main_screen.dart pauses the auto-sync timer while this is true, and
-/// syncServerProvider itself checks it too, so a manual sync trigger or an
-/// already-running periodic timer can't race with an in-progress restore.
+/// True while a restore and its upload run: no sync may race them.
 
 @ProviderFor(RestoreSyncGuard)
 final restoreSyncGuardProvider = RestoreSyncGuardProvider._();
 
-/// True while a restore (and its post-restore upload) is in progress.
-/// main_screen.dart pauses the auto-sync timer while this is true, and
-/// syncServerProvider itself checks it too, so a manual sync trigger or an
-/// already-running periodic timer can't race with an in-progress restore.
+/// True while a restore and its upload run: no sync may race them.
 final class RestoreSyncGuardProvider
     extends $NotifierProvider<RestoreSyncGuard, bool> {
-  /// True while a restore (and its post-restore upload) is in progress.
-  /// main_screen.dart pauses the auto-sync timer while this is true, and
-  /// syncServerProvider itself checks it too, so a manual sync trigger or an
-  /// already-running periodic timer can't race with an in-progress restore.
+  /// True while a restore and its upload run: no sync may race them.
   RestoreSyncGuardProvider._()
     : super(
         from: null,
@@ -153,10 +144,7 @@ final class RestoreSyncGuardProvider
 
 String _$restoreSyncGuardHash() => r'e8509758528b2054d27ffe7e04b34e540e810359';
 
-/// True while a restore (and its post-restore upload) is in progress.
-/// main_screen.dart pauses the auto-sync timer while this is true, and
-/// syncServerProvider itself checks it too, so a manual sync trigger or an
-/// already-running periodic timer can't race with an in-progress restore.
+/// True while a restore and its upload run: no sync may race them.
 
 abstract class _$RestoreSyncGuard extends $Notifier<bool> {
   bool build();

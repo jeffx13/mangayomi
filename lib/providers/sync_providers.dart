@@ -1,6 +1,4 @@
-import 'package:mangayomi/models/changed.dart';
 import 'package:mangayomi/models/sync_preference.dart';
-import 'package:mangayomi/repositories/changed_part_repository.dart';
 import 'package:mangayomi/repositories/sync_preference_repository.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 part 'sync_providers.g.dart';
@@ -14,44 +12,58 @@ class Synching extends _$Synching {
         SyncPreference(syncId: 1);
   }
 
-  void login(String server, String email, String authToken) {
-    final fromHost =
-        state.hostFingerprint != null ||
-        state.server == SyncPreference.thisDeviceHost;
-    syncPreferenceRepository.save(
-      state
-        ..server = server
-        ..email = email
-        ..authToken = authToken
-        ..hostFingerprint = null
-        ..hostAddresses = null,
-    );
-    // What the host sent says nothing of what the server has.
-    if (fromHost) _startOver();
-    ref.invalidateSelf();
-  }
-
-  void logout() {
-    syncPreferenceRepository.save(state..authToken = null);
-    ref.invalidateSelf();
-  }
-
-  /// Syncs from now on with the host at [server], whose certificate has
-  /// [fingerprint], from the start: it has nothing this device sent yet.
-  /// [addresses] are the others it may be reached at.
+  /// Starts over, as a new host has nothing from here; the same host again only
+  /// gets everything once more, in case it was installed anew.
   Future<void> useHost(
     String server,
     String fingerprint, {
     List<String> addresses = const [],
+    String? name,
   }) async {
-    _startOver();
+    if (state.hostFingerprint != fingerprint) _startOver();
+    state
+      ..rowsSince = null
+      ..uploadedFrom = 0
+      ..wordsSince = null
+      ..picksSince = null
+      ..daysSince = null
+      ..copiedBackup = null;
     await syncPreferenceRepository.save(
       state
         ..server = server
+        ..storage = null
+        ..hostName = name
         ..hostFingerprint = fingerprint
-        ..hostAddresses = addresses.isEmpty ? null : addresses
-        ..authToken = null
-        ..email = null,
+        ..hostAddresses = addresses.isEmpty ? null : addresses,
+    );
+    ref.invalidateSelf();
+  }
+
+  /// Syncs from now on through the storage at [address], from the start.
+  Future<void> useStorage(String storage, String address) async {
+    _startOver();
+    await syncPreferenceRepository.save(
+      state
+        ..server = address
+        ..storage = storage
+        ..hostName = null
+        ..hostFingerprint = null
+        ..hostAddresses = null
+        ..syncOn = true,
+    );
+    ref.invalidateSelf();
+  }
+
+  /// The next sync sends every row again; the host keeps those it has newer,
+  /// but none from before [restoredAt].
+  Future<void> sendAllNext({int? restoredAt}) async {
+    await syncPreferenceRepository.save(
+      state
+        ..restoredAt = restoredAt
+        ..uploadedFrom = 0
+        ..wordsSince = null
+        ..picksSince = null
+        ..daysSince = null,
     );
     ref.invalidateSelf();
   }
@@ -62,10 +74,10 @@ class Synching extends _$Synching {
     await syncPreferenceRepository.save(
       state
         ..server = SyncPreference.thisDeviceHost
+        ..storage = null
+        ..hostName = null
         ..hostFingerprint = null
-        ..hostAddresses = null
-        ..authToken = null
-        ..email = null,
+        ..hostAddresses = null,
     );
     ref.invalidateSelf();
   }
@@ -75,11 +87,14 @@ class Synching extends _$Synching {
     ref.invalidateSelf();
   }
 
-  /// Stops syncing with a host, this device's or another's.
+  /// Stops syncing, with a host or a storage; the next sync starts over.
   Future<void> leaveHost() async {
+    _startOver();
     await syncPreferenceRepository.save(
       state
         ..server = null
+        ..storage = null
+        ..hostName = null
         ..hostFingerprint = null
         ..hostAddresses = null,
     );
@@ -94,108 +109,113 @@ class Synching extends _$Synching {
     ref.invalidateSelf();
   }
 
+  /// The host says it is called [name].
+  Future<void> rememberHostName(String name) async {
+    if (state.hostName == name || state.hostFingerprint == null) return;
+    await syncPreferenceRepository.save(state..hostName = name);
+    ref.invalidateSelf();
+  }
+
   /// The next sync sends everything and takes everything.
   void _startOver() {
     state
       ..since = 0
-      ..sessionToken = null
-      ..lastSync = null;
+      ..rowsSince = null
+      ..restoredAt = null
+      ..uploadedFrom = null
+      ..wordsSince = null
+      ..picksSince = null
+      ..daysSince = null
+      ..lastSync = null
+      ..failingSince = null
+      ..failure = null
+      ..copiedBackup = null
+      ..backupCopiedAt = null
+      ..backupCopiedSize = null
+      ..backupLimit = null
+      ..hostKeepsNoBackups = null;
   }
 
-  void setSince(int timestamp) {
-    syncPreferenceRepository.save(state..since = timestamp);
-    ref.invalidateSelf();
-  }
-
-  void setLastSync(int timestamp) {
-    syncPreferenceRepository.save(state..lastSync = timestamp);
-    ref.invalidateSelf();
-  }
-
-  /// Records a finished sync: `since` (the server's syncedAt watermark) and
-  /// `lastSync` in ONE write, awaited before the provider is invalidated.
-  ///
-  /// Calling setSince() then setLastSync() back to back loses `since`:
-  /// save() only queues the Isar write (DbWriteQueue runs it on a later
-  /// microtask), and invalidateSelf() marks the provider dirty, so the very
-  /// next `state` read in setLastSync() rebuilds synchronously from Isar
-  /// (Riverpod flush()) and gets the row as it still is on disk - with the
-  /// OLD since. That stale object is then saved with lastSync set, and its
-  /// write lands after the first one, overwriting since with the old value.
-  /// Net effect: since never advances and every sync is a full sync.
-  Future<void> setSynced({required int since, required int lastSync}) async {
+  /// `since` (the server's watermark) and `lastSync` in one write: a second
+  /// save of a row read back before the first lands would undo `since`.
+  Future<void> setSynced({
+    required int since,
+    required int lastSync,
+    int? uploadedFrom,
+    int? wordsSince,
+    int? picksSince,
+    int? daysSince,
+    int? rowsSince,
+  }) async {
+    // After a sync that sent nothing, the rows still to send are those since
+    // the last one that did, not since this one.
+    final sentFrom = uploadedFrom ?? state.uploadedFrom ?? state.since ?? 0;
     await syncPreferenceRepository.save(
       state
         ..since = since
-        ..lastSync = lastSync,
+        ..rowsSince = rowsSince
+        ..restoredAt = null
+        ..uploadedFrom = sentFrom
+        ..wordsSince = wordsSince ?? state.wordsSince
+        ..picksSince = picksSince ?? state.picksSince
+        ..daysSince = daysSince ?? state.daysSince
+        ..lastSync = lastSync
+        ..failingSince = null
+        ..failure = null,
     );
     ref.invalidateSelf();
   }
 
-  void setServer(String? server) {
-    syncPreferenceRepository.save(state..server = server);
-    ref.invalidateSelf();
-  }
-
-  void setSyncOn(bool value) {
-    syncPreferenceRepository.save(state..syncOn = value);
-    ref.invalidateSelf();
-  }
-
-  void setAutoSyncFrequency(int value) {
-    syncPreferenceRepository.save(state..autoSyncFrequency = value);
-    ref.invalidateSelf();
-  }
-
-  List<ChangedPart> getAllChangedParts() => changedPartRepository.getAll();
-
-  List<ChangedPart> getChangedParts(List<ActionType> actionTypes) =>
-      changedPartRepository.getByActions(actionTypes);
-
-  void addChangedPart(
-    ActionType action,
-    int? isarId,
-    Object data,
-    bool writeTxn, {
-    int? clientId,
-  }) {
-    if (!state.syncOn) return;
-    changedPartRepository.add(
-      action,
-      isarId,
-      data,
-      writeTxn,
-      clientId: clientId,
+  /// A sync did not go through, for [failure] (see [SyncPreference.failure]).
+  Future<void> setFailing(String failure) async {
+    await syncPreferenceRepository.update(
+      syncId!,
+      (row) => row
+        ..failingSince ??= DateTime.now().millisecondsSinceEpoch
+        ..failure = failure,
     );
+    if (ref.mounted) ref.invalidateSelf();
   }
 
-  Future<void> addChangedPartAsync(
-    ActionType action,
-    int? isarId,
-    Object data,
-    bool writeTxn, {
-    int? clientId,
-  }) async {
-    if (!state.syncOn) return;
-    await changedPartRepository.addAsync(
-      action,
-      isarId,
-      data,
-      writeTxn,
-      clientId: clientId,
-    );
+  Future<void> setSyncOn(bool value) => _choose(state..syncOn = value);
+
+  Future<void> setBooksToo(bool value) => _choose(state..booksToo = value);
+
+  Future<void> setBooksWifiOnly(bool value) =>
+      _choose(state..booksWifiOnly = value);
+
+  /// Read back only once it is written: a sync begun before keeps the old row
+  /// and writes it over this one at its end.
+  Future<void> _choose(SyncPreference chosen) async {
+    await syncPreferenceRepository.save(chosen);
+    ref.invalidateSelf();
   }
 
-  Future<void> clearChangedParts(List<ActionType> actions, bool txn) =>
-      changedPartRepository.clear(actions, txn);
+  /// Kept at [size] bytes, refused as over [limit], or, with neither, the host
+  /// knows nothing of backups.
+  Future<void> offeredBackup(String name, {int? size, int? limit}) async {
+    await syncPreferenceRepository.update(syncId!, (row) {
+      row
+        ..copiedBackup = name
+        ..backupLimit = limit
+        ..hostKeepsNoBackups = size == null && limit == null;
+      if (size != null) {
+        row
+          ..backupCopiedAt = DateTime.now().millisecondsSinceEpoch
+          ..backupCopiedSize = size;
+      }
+    });
+    ref.invalidateSelf();
+  }
 
-  void clearAllChangedParts(bool txn) => changedPartRepository.clearAll(txn);
+  Future<void> setCopyBackups(bool value) =>
+      _choose(state..copyBackups = value);
+
+  Future<void> setAutoSyncFrequency(int value) =>
+      _choose(state..autoSyncFrequency = value);
 }
 
-/// True while a restore (and its post-restore upload) is in progress.
-/// main_screen.dart pauses the auto-sync timer while this is true, and
-/// syncServerProvider itself checks it too, so a manual sync trigger or an
-/// already-running periodic timer can't race with an in-progress restore.
+/// True while a restore and its upload run: no sync may race them.
 @riverpod
 class RestoreSyncGuard extends _$RestoreSyncGuard {
   @override

@@ -1,6 +1,5 @@
-//! The sync host as the app sees it: identities to keep, a host whose
-//! requests arrive as a stream to answer, and the client a device uses to
-//! reach its host. See the mangayomi_sync_host crate for the transport and its checks.
+//! The sync host: identities to keep, requests as a stream to answer, and a
+//! device's client. Transport and checks are in mangayomi_sync_host.
 
 use crate::frb_generated::StreamSink;
 use mangayomi_sync_host as core;

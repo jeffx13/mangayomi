@@ -1,0 +1,44 @@
+syntax = "proto3";
+
+message ExtensionStoreContact {
+    string website = 1;
+    string discord = 2;
+}
+
+message ExtensionStoreResources {
+    string apkUrl = 1;
+    string iconUrl = 2;
+}
+
+message ExtensionStoreSource {
+    int64 id = 1;
+    string name = 2;
+    string language = 3;
+    string homeUrl = 4;
+    repeated string mirrorUrls = 5;
+    string message = 7;
+}
+
+message ExtensionStoreItem {
+    string name = 1;
+    string packageName = 2;
+    ExtensionStoreResources resources = 3;
+    string extensionLib = 4;
+    int64 versionCode = 5;
+    string versionName = 6;
+    int32 contentWarning = 7;
+    repeated ExtensionStoreSource sources = 8;
+}
+
+message ExtensionStoreExtensionList {
+    repeated ExtensionStoreItem extensions = 1;
+}
+
+message NetworkExtensionStore {
+    string name = 1;
+    string badgeLabel = 2;
+    string signingKey = 3;
+    ExtensionStoreContact contact = 4;
+    ExtensionStoreExtensionList extensionList = 101;
+    string extensionListUrl = 102;
+}

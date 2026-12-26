@@ -2,7 +2,7 @@
 name = "mangayomi_sync_host"
 version = "0.1.0"
 edition = "2021"
-description = "Mutual-TLS sync host and client for Mangayomi devices and its sync server."
+description = "Mutual-TLS sync host and client for Tabiyomi devices and its sync server."
 publish = false
 
 [dependencies]

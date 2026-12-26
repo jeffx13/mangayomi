@@ -1,10 +1,5 @@
-//! Hand-written jsoup-style CSS + pseudo-class selector engine on top of
-//! `scraper`'s HTML tree. `scraper`'s own `Selector` (backed by Servo's
-//! `selectors` crate) only implements standard CSS, not jsoup extensions like
-//! `:contains()`, `:has()`, `:matches()`, `:eq()`/`:lt()`/`:gt()`, so rather
-//! than mixing two selector engines this implements the whole thing by hand
-//! (mirroring the design of the `pseudom` Dart/ANTLR package used elsewhere
-//! in this project, just hand-rolled instead of grammar-generated).
+//! jsoup-style selectors by hand: `scraper`'s knows no `:contains()`, `:has()`,
+//! `:matches()` or `:eq()`.
 
 use ego_tree::NodeId;
 use regex::Regex;
@@ -74,9 +69,7 @@ pub(crate) struct Compound {
     pub pseudos: Vec<Pseudo>,
 }
 
-/// One `(combinator, compound)` step in a selector chain, e.g. `div > p.foo`
-/// parses to `[(Descendant, div), (Child, p.foo)]` (first combinator is
-/// always `Descendant`, meaning "search descendants of the context node").
+/// The first combinator is always `Descendant`: of the context node.
 pub(crate) type Chain = Vec<(Combinator, Compound)>;
 
 pub(crate) fn parse_groups(query: &str) -> Vec<Chain> {
@@ -360,9 +353,8 @@ fn build_pseudo(name: &str, args: Option<String>) -> Option<Pseudo> {
     })
 }
 
-/// Parses a `nth-*` argument (`odd`, `even`, `2n+1`, `-n+3`, `5`, ...) into
-/// `(a, b)` such that a 1-based `index` matches when `(index - b) % a == 0`
-/// (for `a == 0`, matches only `index == b`).
+/// `(a, b)` of an nth argument: a 1-based index matches when
+/// `(index - b) % a == 0`, or `index == b` where `a` is 0.
 fn parse_nth(expr: &str) -> (i64, i64) {
     let cleaned: String = expr.chars().filter(|c| !c.is_whitespace()).collect();
     let cleaned = cleaned.to_lowercase();
@@ -401,10 +393,6 @@ fn matches_nth(a: i64, b: i64, index: i64) -> bool {
         diff <= 0 && diff % a == 0
     }
 }
-
-// ---------------------------------------------------------------------------
-// Matching
-// ---------------------------------------------------------------------------
 
 fn elem(doc: &Html, id: NodeId) -> Option<ElementRef<'_>> {
     ElementRef::wrap(doc.tree.get(id)?)

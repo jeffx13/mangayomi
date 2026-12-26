@@ -1,6 +1,4 @@
-//! A host whose requests are answered later, by id: what a bridge to another
-//! language needs, where the request leaves as a message and its answer
-//! comes back as a call.
+//! Requests answered later by id, for a bridge to another language.
 
 use crate::server::{Handler, Host, HostConfig, HostRequest, HostResponse};
 use std::collections::HashMap;
@@ -91,9 +89,13 @@ impl QueuedHost {
         &self.host
     }
 
-    /// Hands every request to [listener] from now on, replacing any other.
+    /// Hands every request to [listener] from now on, replacing any other. One
+    /// that comes after [stop] is dropped at once, or its stream never ends.
     pub fn listen(&self, listener: Listener) {
-        *self.listener.lock().unwrap() = Some(listener);
+        let mut held = self.listener.lock().unwrap();
+        if !self.host.stopping() {
+            *held = Some(listener);
+        }
     }
 
     /// Answers request [id]. False when its device stopped waiting.

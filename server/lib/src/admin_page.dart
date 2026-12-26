@@ -1,12 +1,11 @@
-// The admin page: one self-contained HTML file, nothing loaded from
-// elsewhere. Device names come from the devices, so they only ever go into
-// the page as text.
+// One self-contained page. Device names come from devices, so they only go in
+// as text.
 const adminPage = r'''<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mangayomi Sync Server</title>
+<title>Tabiyomi Sync Server</title>
 <style>
 :root {
   --bg: #f6f6f8; --card: #fff; --text: #1b1b1f; --muted: #66666f;
@@ -66,9 +65,9 @@ pre {
 </head>
 <body>
 <main>
-  <h1>Mangayomi Sync Server</h1>
+  <h1>Tabiyomi Sync Server</h1>
   <p class="sub" id="fingerprint">Connecting…</p>
-  <p class="error" id="error" hidden></p>
+  <p class="error" id="error" role="alert" hidden></p>
 
   <section class="card" id="locked" hidden>
     <h2>Open this page with its link</h2>
@@ -94,10 +93,10 @@ pre {
   <section class="card">
     <h2>Add a device</h2>
     <div id="pairing-closed">
-      <p class="muted">In Mangayomi on the device to add, open
-      Settings → Sync → Sync between your devices. Under Join a host, choose
-      Scan the host's QR code and scan the code shown here, or Paste a pairing
-      link and paste its link.</p>
+      <p class="muted">In Tabiyomi on the device to add, open Settings →
+      Backup and sync → Sync → Pair with a device or server. Choose Scan the
+      host's QR code and scan the code shown here, or Paste a pairing link and
+      paste its link.</p>
       <button class="primary" id="open-pairing">Show a pairing code</button>
     </div>
     <div id="pairing-open" hidden>
@@ -114,12 +113,19 @@ pre {
         </div>
       </div>
     </div>
-    <div id="pending"></div>
+    <div id="pending" aria-live="polite"></div>
   </section>
 
   <section class="card">
     <h2>Devices</h2>
     <div id="devices"></div>
+  </section>
+
+  <section class="card">
+    <h2>Backups</h2>
+    <p class="muted">The newest automatic backup of each device that sends them,
+    the last five of each.</p>
+    <div id="backups"></div>
   </section>
   </div>
 </main>
@@ -174,9 +180,38 @@ pre {
   };
 
   const time = (ms) => ms ? new Date(ms).toLocaleString() : 'never';
+  const size = (bytes) => bytes < 1048576
+    ? Math.max(1, Math.round(bytes / 1024)) + ' KB'
+    : (bytes / 1048576).toFixed(1) + ' MB';
   let shownLink = null;
 
+  // One poll at a time, and one more after it when asked meanwhile, so an
+  // older answer never overwrites a newer one.
+  let refreshing = false;
+  let refreshAgain = false;
   async function refresh() {
+    if (refreshing) {
+      refreshAgain = true;
+      return;
+    }
+    refreshing = true;
+    try {
+      do {
+        refreshAgain = false;
+        await load();
+      } while (refreshAgain);
+    } finally {
+      refreshing = false;
+    }
+  }
+
+  // Lists are rebuilt only when they changed: a button replaced under the
+  // pointer between mouse down and up gets no click.
+  let pendingShown = null;
+  let devicesShown = null;
+  let backupsShown = null;
+
+  async function load() {
     let status;
     try {
       status = await api('GET', '/status');
@@ -199,7 +234,8 @@ pre {
     $('pairing-closed').hidden = !!pairing;
     if (pairing) {
       $('code').textContent = pairing.code;
-      $('addresses').textContent = pairing.addresses.join('\n');
+      $('addresses').textContent =
+        pairing.warning || pairing.addresses.join('\n');
       $('addresses').style.whiteSpace = 'pre-line';
       const left = Math.max(0, Math.round((pairing.expiresAt - Date.now()) / 1000));
       $('expires').textContent = 'Works for ' + Math.floor(left / 60) + ' min ' +
@@ -220,7 +256,8 @@ pre {
     }
 
     const pending = $('pending');
-    pending.replaceChildren(...status.pending.map((request) => {
+    const pendingNow = JSON.stringify(status.pending);
+    if (pendingNow !== pendingShown) pending.replaceChildren(...status.pending.map((request) => {
       const box = document.createElement('div');
       box.className = 'pending';
       const title = document.createElement('div');
@@ -233,17 +270,21 @@ pre {
       const accept = document.createElement('button');
       accept.className = 'primary';
       accept.textContent = 'Allow';
-      accept.onclick = () => answer(request.id, 'accept');
+      accept.onclick = () => answer(request.id, 'accept', accept);
       const refuse = document.createElement('button');
       refuse.textContent = 'Deny';
-      refuse.onclick = () => answer(request.id, 'refuse');
+      refuse.onclick = () => answer(request.id, 'refuse', refuse);
       actions.append(accept, ' ', refuse);
       box.append(title, fp, actions);
       return box;
     }));
+    pendingShown = pendingNow;
 
     const devices = $('devices');
-    if (!status.devices.length) {
+    const devicesNow = JSON.stringify(status.devices);
+    if (devicesNow === devicesShown) {
+      // Nothing to rebuild.
+    } else if (!status.devices.length) {
       const empty = document.createElement('p');
       empty.className = 'empty';
       empty.textContent = 'No device yet.';
@@ -266,27 +307,74 @@ pre {
         forget.textContent = 'Forget';
         forget.onclick = async () => {
           if (!confirm('Forget “' + device.name + '”? It will have to pair again to sync.')) return;
-          await run(() => api('DELETE', '/devices/' + device.fingerprint));
+          await run(() => api('DELETE', '/devices/' + device.fingerprint), forget);
         };
         row.append(info, forget);
         return row;
       }));
     }
+    devicesShown = devicesNow;
+
+    const backupsNow = JSON.stringify(status.backups);
+    if (backupsNow !== backupsShown) {
+      showBackups(status.backups);
+      backupsShown = backupsNow;
+    }
   }
 
-  async function run(action) {
+  function showBackups(backups) {
+    const list = $('backups');
+    if (!backups.length) {
+      const empty = document.createElement('p');
+      empty.className = 'empty';
+      empty.textContent = 'No backup yet.';
+      list.replaceChildren(empty);
+      return;
+    }
+    list.replaceChildren(...backups.map((backup) => {
+      const row = document.createElement('div');
+      row.className = 'row';
+      const info = document.createElement('div');
+      info.className = 'grow';
+      const name = document.createElement('div');
+      name.textContent = backup.deviceName;
+      const meta = document.createElement('div');
+      meta.className = 'muted';
+      meta.textContent = time(backup.madeAt) + ' · ' + size(backup.size);
+      info.append(name, meta);
+      const remove = document.createElement('button');
+      remove.className = 'danger';
+      remove.textContent = 'Delete';
+      remove.onclick = async () => {
+        if (!confirm('Delete the backup of “' + backup.deviceName + '” from ' +
+          time(backup.madeAt) + '?')) return;
+        await run(() => api('DELETE', '/backups/' + backup.device + '/' +
+          encodeURIComponent(backup.name)), remove);
+      };
+      row.append(info, remove);
+      return row;
+    }));
+  }
+
+  async function run(action, button) {
+    if (button) button.disabled = true;
     try {
       await action();
     } catch (error) {
       if (lockIfLocked(error)) return;
       showError(error.message);
+    } finally {
+      if (button) button.disabled = false;
     }
     await refresh();
   }
-  const answer = (id, verdict) => run(() => api('POST', '/pairing/' + id + '/' + verdict));
+  const answer = (id, verdict, button) =>
+    run(() => api('POST', '/pairing/' + id + '/' + verdict), button);
 
-  $('open-pairing').onclick = () => run(() => api('POST', '/pairing'));
-  $('close-pairing').onclick = () => run(() => api('DELETE', '/pairing'));
+  $('open-pairing').onclick = (event) =>
+    run(() => api('POST', '/pairing'), event.currentTarget);
+  $('close-pairing').onclick = (event) =>
+    run(() => api('DELETE', '/pairing'), event.currentTarget);
   $('copy-link').onclick = async () => {
     try { await navigator.clipboard.writeText(shownLink); }
     catch (error) { showError('Could not copy: ' + error.message); }

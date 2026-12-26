@@ -49,4 +49,4 @@ final class LastLibrarySnapshotProvider
 }
 
 String _$lastLibrarySnapshotHash() =>
-    r'b662e85baeacf7074597f3b4533bcada028f2d66';
+    r'3046384d9ce00f0d1010073d5e0735169eefe8c2';

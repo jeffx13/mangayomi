@@ -43,7 +43,7 @@ final class TotalChapterCacheSizeStateProvider
 }
 
 String _$totalChapterCacheSizeStateHash() =>
-    r'6152149053518123c6a420693fac58d8d0981c5b';
+    r'f35b623f6760b8ba6881e3c51063598ffebcdae1';
 
 abstract class _$TotalChapterCacheSizeState extends $Notifier<String> {
   String build();
@@ -63,58 +63,43 @@ abstract class _$TotalChapterCacheSizeState extends $Notifier<String> {
   }
 }
 
-@ProviderFor(ClearChapterCacheOnAppLaunchState)
-final clearChapterCacheOnAppLaunchStateProvider =
-    ClearChapterCacheOnAppLaunchStateProvider._();
+/// The space downloads take in the download folder and the earlier ones,
+/// formatted.
 
-final class ClearChapterCacheOnAppLaunchStateProvider
-    extends $NotifierProvider<ClearChapterCacheOnAppLaunchState, bool> {
-  ClearChapterCacheOnAppLaunchStateProvider._()
+@ProviderFor(downloadsSize)
+final downloadsSizeProvider = DownloadsSizeProvider._();
+
+/// The space downloads take in the download folder and the earlier ones,
+/// formatted.
+
+final class DownloadsSizeProvider
+    extends $FunctionalProvider<AsyncValue<String>, String, FutureOr<String>>
+    with $FutureModifier<String>, $FutureProvider<String> {
+  /// The space downloads take in the download folder and the earlier ones,
+  /// formatted.
+  DownloadsSizeProvider._()
     : super(
         from: null,
         argument: null,
         retry: null,
-        name: r'clearChapterCacheOnAppLaunchStateProvider',
+        name: r'downloadsSizeProvider',
         isAutoDispose: true,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
 
   @override
-  String debugGetCreateSourceHash() =>
-      _$clearChapterCacheOnAppLaunchStateHash();
+  String debugGetCreateSourceHash() => _$downloadsSizeHash();
 
   @$internal
   @override
-  ClearChapterCacheOnAppLaunchState create() =>
-      ClearChapterCacheOnAppLaunchState();
+  $FutureProviderElement<String> $createElement($ProviderPointer pointer) =>
+      $FutureProviderElement(pointer);
 
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(bool value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<bool>(value),
-    );
-  }
-}
-
-String _$clearChapterCacheOnAppLaunchStateHash() =>
-    r'5afdfb0a33698f8fe9deb2df50cb979e1055282d';
-
-abstract class _$ClearChapterCacheOnAppLaunchState extends $Notifier<bool> {
-  bool build();
-  @$mustCallSuper
   @override
-  WhenComplete runBuild() {
-    final ref = this.ref as $Ref<bool, bool>;
-    final element =
-        ref.element
-            as $ClassProviderElement<
-              AnyNotifier<bool, bool>,
-              bool,
-              Object?,
-              Object?
-            >;
-    return element.handleCreate(ref, build);
+  FutureOr<String> create(Ref ref) {
+    return downloadsSize(ref);
   }
 }
+
+String _$downloadsSizeHash() => r'1e07ce51a172004bf4d58a4a39d2a6ef5e0d78b8';

@@ -1,6 +1,4 @@
-// What makes the server start with the machine: a systemd unit, a launchd
-// agent, or a scheduled task, filled in with where this server and its data
-// are. Printed, not installed: installing one is the user's call.
+// Printed, not installed: installing is the user's call.
 import 'dart:io';
 
 enum ServiceKind { systemd, launchd, windows }
@@ -27,7 +25,7 @@ String serviceFile(
     ServiceKind.systemd =>
       '''
 [Unit]
-Description=Mangayomi sync server
+Description=Tabiyomi sync server
 After=network-online.target
 Wants=network-online.target
 
@@ -70,10 +68,7 @@ ${command.map((arg) => '    <string>${_xml(arg)}</string>').join('\n')}
 </dict>
 </plist>
 ''',
-    ServiceKind.windows =>
-      'schtasks /Create /F /SC ONLOGON /RL LIMITED '
-          '/TN "Mangayomi sync server" '
-          '/TR "${command.map(_windowsQuote).join(' ').replaceAll('"', r'\"')}"\n',
+    ServiceKind.windows => _windowsTask(command, '$dataDir\\server.log'),
   };
 }
 
@@ -83,6 +78,19 @@ String _systemdQuote(String arg) => RegExp(r'^[\w./:@=+-]+$').hasMatch(arg)
 
 String _windowsQuote(String arg) =>
     arg.contains(' ') || arg.isEmpty ? '"$arg"' : arg;
+
+// Task Scheduler stops a task on battery and after 72 hours unless told. cmd
+// keeps stderr in [log] and strips only the outer quotes.
+String _windowsTask(List<String> command, String log) {
+  final args = command.skip(1).map(_windowsQuote).join(' ');
+  final line = '/c ""${command.first}" $args 2>>"$log""';
+  return '''
+\$action = New-ScheduledTaskAction -Execute 'cmd.exe' -Argument '${line.replaceAll("'", "''")}'
+\$trigger = New-ScheduledTaskTrigger -AtLogOn -User \$env:USERNAME
+\$settings = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1)
+Register-ScheduledTask -TaskName 'Mangayomi sync server' -Action \$action -Trigger \$trigger -Settings \$settings -Force
+''';
+}
 
 String _xml(String text) => text
     .replaceAll('&', '&amp;')

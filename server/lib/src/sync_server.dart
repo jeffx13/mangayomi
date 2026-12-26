@@ -1,6 +1,4 @@
-// The server itself: the Rust host takes the connections and checks who is
-// connecting, and each request it lets through is answered here, a sync by
-// [SyncEngine] over the SQLite store, a pairing once someone accepts it.
+// The Rust host checks who connects; each request let through is answered here.
 import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
@@ -63,6 +61,7 @@ class SyncServer {
     this._advertise,
     this._log,
     this._clock,
+    this.backups,
   );
 
   static const defaultPort = 53319;
@@ -83,18 +82,22 @@ class SyncServer {
   final List<String> _advertise;
   final Log _log;
   final int Function() _clock;
+
+  /// Where devices' backups are kept; a server without one keeps none.
+  final BackupShelf? backups;
   final _events = StreamController<ServerEvent>.broadcast();
   final _pending = <String, PendingPairing>{};
+
+  /// What a device was paired as before it asked to pair again, until the
+  /// host's answer is known to have reached it.
+  final _replaced = <String, PairedDevice>{};
   final _stopped = Completer<void>();
   var _nextPairing = 0;
   PairingInvite? _invite;
   DateTime? _inviteExpires;
 
-  /// Starts listening on [address]:[port] (0 for any free port).
-  /// [advertise] are addresses devices reach the server at from elsewhere,
-  /// such as `https://sync.example.com:53319`, put first in invites.
-  /// Devices on public networks are turned away unless
-  /// [allowPublicNetworks].
+  /// [advertise] are addresses to put first in invites. Public networks are
+  /// turned away unless [allowPublicNetworks].
   static Future<SyncServer> start({
     required ServerDatabase database,
     required ServerIdentity identity,
@@ -104,6 +107,7 @@ class SyncServer {
     bool allowPublicNetworks = false,
     Log log = const Log.silent(),
     int Function()? clock,
+    BackupShelf? backups,
   }) async {
     final now = clock ?? () => DateTime.now().millisecondsSinceEpoch;
     final host = await ServerHost.start(
@@ -125,6 +129,7 @@ class SyncServer {
       advertise,
       log,
       now,
+      backups,
     );
     // Not cancelled: stopping the host ends the stream from the Rust side.
     host.requests().listen(
@@ -146,6 +151,11 @@ class SyncServer {
 
   List<PendingPairing> get pending => List.unmodifiable(_pending.values);
 
+  /// Shown when an invite carries no address a device could use.
+  static const noAddressWarning =
+      'No address devices can reach: start the server with '
+      '--advertise https://host:port';
+
   /// The invite while pairing is open.
   PairingInvite? get invite {
     final expires = _inviteExpires;
@@ -160,11 +170,13 @@ class SyncServer {
   /// Lets one new device pair for [lasting], with the invite to show it. A
   /// new invite replaces the previous one.
   Future<PairingInvite> openPairing({Duration lasting = pairingWindow}) async {
-    final code = newPairingCode();
-    _host.openPairing(code: code, lastingSeconds: lasting.inSeconds);
+    // Awaited first, so opening the window and setting the invite are one
+    // step and overlapping calls cannot leave a code the host does not hold.
     final local = [
       for (final address in await localAddresses()) 'https://$address:$port',
     ];
+    final code = newPairingCode();
+    _host.openPairing(code: code, lastingSeconds: lasting.inSeconds);
     _invite = PairingInvite(
       addresses: [
         ..._advertise,
@@ -176,6 +188,7 @@ class SyncServer {
     );
     _inviteExpires = DateTime.now().add(lasting);
     _log.info('Pairing open for ${lasting.inMinutes} min');
+    if (_invite!.addresses.isEmpty) _log.info(noAddressWarning);
     return _invite!;
   }
 
@@ -217,18 +230,40 @@ class SyncServer {
     Answer response;
     try {
       final deviceName = request.pairingDeviceName;
-      response = deviceName != null
-          ? await _pair(request, deviceName)
-          : _sync(request);
+      if (deviceName == '') {
+        // The host's own word, under a name no device can have.
+        _log.info('Pairing closed after too many wrong codes');
+        closePairing();
+        response = _plain(403);
+      } else {
+        response = deviceName != null
+            ? await _pair(request, deviceName)
+            : await _sync(request);
+      }
     } catch (error, stack) {
       _log.error('Request from ${request.peerAddress} failed', error, stack);
       response = _plain(500);
     }
-    // False when the device gave up waiting: nothing left to do.
-    _host.respond(id: request.id, answer: response);
+    final delivered = _host.respond(id: request.id, answer: response);
+    final replaced = response.approvePeer
+        ? _replaced.remove(request.peerFingerprint)
+        : null;
+    if (!delivered && response.approvePeer) {
+      // The device hung up before it heard yes, so it never finished pairing:
+      // it is back to what it was, paired as before or not at all.
+      if (replaced != null) {
+        _database.addDevice(replaced);
+      } else {
+        _database.removeDevice(request.peerFingerprint);
+      }
+      _log.info(
+        'Dropped the pairing from ${request.peerAddress}: it left before '
+        'hearing the answer',
+      );
+    }
   }
 
-  Answer _sync(IncomingRequest request) {
+  Future<Answer> _sync(IncomingRequest request) async {
     final fingerprint = request.peerFingerprint;
     // Forgotten by another process, such as `forget` while this one runs:
     // the database is what says who may sync.
@@ -243,25 +278,32 @@ class SyncServer {
       return _plain(400);
     }
     try {
-      final response = _engine.handle(json);
+      final backups = this.backups;
+      if (backups != null && json is Map && json['backup'] != null) {
+        final answer = await backups.handle(
+          json['backup'],
+          device: fingerprint,
+          deviceName: _database
+              .devices()
+              .firstWhere((d) => d.fingerprint == fingerprint)
+              .name,
+        );
+        return _json(200, {'backup': answer});
+      }
+      // After a backup, whose request says it is a probe too, for hosts that
+      // keep none.
+      if (isStatusProbe(json)) return _json(200, const <String, Object>{});
+      final response = {..._engine.handle(json), syncHostNameKey: hostName};
       final at = _clock();
       _database.deviceSynced(fingerprint, at);
       _events.add(DeviceSynced(fingerprint, at));
       _log.fine('Synced ${request.peerAddress} ($fingerprint)');
-      return Answer(
-        status: 200,
-        body: utf8.encode(jsonEncode(response)),
-        approvePeer: false,
-      );
+      return _json(200, response);
     } on SyncRequestInvalid catch (invalid) {
       _log.info(
         'Refused a sync from ${request.peerAddress}: ${invalid.message}',
       );
-      return Answer(
-        status: 400,
-        body: utf8.encode(jsonEncode({'error': invalid.message})),
-        approvePeer: false,
-      );
+      return _json(400, {'error': invalid.message});
     }
   }
 
@@ -273,6 +315,8 @@ class SyncServer {
       request.peerAddress,
     );
     _pending[pairing.id] = pairing;
+    // The host used the code up when it let this request through.
+    _invite = _inviteExpires = null;
     _log.info(
       'Pairing request from "${pairing.deviceName}" at ${pairing.address}',
     );
@@ -299,16 +343,34 @@ class SyncServer {
       name: pairing.deviceName,
       pairedAt: _clock(),
     );
+    final earlier = _database
+        .devices()
+        .where((d) => d.fingerprint == device.fingerprint)
+        .firstOrNull;
+    if (earlier != null) _replaced[device.fingerprint] = earlier;
     _database.addDevice(device);
-    // The code was used: no one else pairs with it.
-    _host.closePairing();
-    _invite = _inviteExpires = null;
+    // Unless the admin has opened a newer window meanwhile, which is not ours
+    // to close.
+    if (_invite == null) _host.closePairing();
     _log.info('Paired "${device.name}" (${device.fingerprint})');
     _events.add(DevicePaired(device));
-    return Answer(status: 200, body: _empty, approvePeer: true);
+    return Answer(
+      status: 200,
+      body: utf8.encode(jsonEncode({syncHostNameKey: hostName})),
+      approvePeer: true,
+    );
   }
 
+  /// What the devices call this host.
+  static const hostName = 'sync server';
+
   static final _empty = Uint8List(0);
+
+  static Answer _json(int status, Object body) => Answer(
+    status: status,
+    body: utf8.encode(jsonEncode(body)),
+    approvePeer: false,
+  );
 
   static Answer _plain(int status) =>
       Answer(status: status, body: _empty, approvePeer: false);

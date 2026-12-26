@@ -5,28 +5,21 @@ import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/more/data_and_storage/providers/kotatsu_backup.dart';
 import 'package:mangayomi/modules/more/data_and_storage/providers/restore_invalidation.dart';
 import 'package:mangayomi/repositories/category_repository.dart';
-import 'package:mangayomi/repositories/chapter_repository.dart';
-import 'package:mangayomi/repositories/download_repository.dart';
-import 'package:mangayomi/repositories/history_repository.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/repositories/restore_repository.dart';
-import 'package:mangayomi/repositories/track_repository.dart';
-import 'package:mangayomi/repositories/update_repository.dart';
 
-/// Service responsible for restoring backups created by Kotatsu.
 class KotatsuRestoreService {
   const KotatsuRestoreService._();
 
   static Future<void> restore(Ref ref, Archive archive) async {
     final backup = parseKotatsuBackup(archive);
+    // Stamped on every row written, as the other restores do.
+    final now = DateTime.now().millisecondsSinceEpoch;
     await restoreRepository.run(() {
-      categoryRepository.clearSync();
-      mangaRepository.clearSync();
-      chapterRepository.clearSync();
-      downloadRepository.clearSync();
-      historyRepository.clearSync();
-      updateRepository.clearSync();
-      trackRepository.clearSync();
+      // It holds manga alone, and knows nothing of the other kinds.
+      restoreRepository.clearKindsSync({
+        if (backup.mangas.isNotEmpty) ItemType.manga,
+      });
 
       final categoryIdMap = <int, int>{};
       for (final category in backup.categories) {
@@ -36,6 +29,7 @@ class KotatsuRestoreService {
             forItemType: ItemType.manga,
             pos: category.position,
             hide: category.hidden,
+            updatedAt: now,
           ),
         );
         final sourceId = category.sourceId;
@@ -53,25 +47,33 @@ class KotatsuRestoreService {
                   ?.map((t) => t["title"] as String)
                   .toList() ??
               [],
-          imageUrl: tempManga["large_cover_url"],
+          imageUrl: tempManga["large_cover_url"] ?? tempManga["cover_url"],
           lang: 'en',
           link: tempManga["url"],
           name: tempManga["title"],
-          status: Status.values.firstWhere(
-            (s) =>
-                s.name.toLowerCase() ==
-                (tempManga["state"] as String?)?.toLowerCase(),
-            orElse: () => Status.unknown,
-          ),
+          status: _status(tempManga["state"] as String?),
           description: null,
           categories: remapKotatsuCategoryIds(favourite, categoryIdMap),
           itemType: ItemType.manga,
           favorite: true,
+          dateAdded: favourite.addedAt ?? now,
+          lastRead: favourite.readAt ?? 0,
           sourceId: null,
+          updatedAt: now,
         );
         mangaRepository.putSync(manga);
       }
     });
-    invalidateCommonRestoreState(ref);
+    // The other kinds' unsent deletions stay to be sent.
+    invalidateCommonRestoreState(ref, clearPendingChanges: false);
   }
+
+  /// Kotatsu's name for a title's state.
+  static Status _status(String? state) => switch (state?.toUpperCase()) {
+    'ONGOING' => Status.ongoing,
+    'FINISHED' => Status.completed,
+    'ABANDONED' => Status.canceled,
+    'PAUSED' => Status.onHiatus,
+    _ => Status.unknown,
+  };
 }

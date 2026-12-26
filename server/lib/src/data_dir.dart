@@ -1,6 +1,5 @@
-// Where the server keeps what it must not lose: its identity, which every
-// paired device pinned, and the database. Only the user running the server
-// may read either.
+// The identity every paired device pinned, and the database: readable by the
+// server's user alone.
 import 'dart:convert';
 import 'dart:io';
 
@@ -38,6 +37,24 @@ class DataDir {
   String get databasePath => p.join(path, 'sync.db');
   String get identityPath => p.join(path, 'identity.json');
   String get adminPath => p.join(path, 'admin.json');
+  String get lockPath => p.join(path, 'server.lock');
+  String get backupsPath => p.join(path, 'backups');
+
+  /// Whether a server holds this directory's lock, so is running.
+  bool serverRunning() {
+    final file = File(lockPath);
+    if (!file.existsSync()) return false;
+    final handle = file.openSync(mode: FileMode.append);
+    try {
+      handle.lockSync(FileLock.exclusive);
+      handle.unlockSync();
+      return false;
+    } on FileSystemException {
+      return true;
+    } finally {
+      handle.closeSync();
+    }
+  }
 
   void create() {
     final dir = Directory(path);
@@ -45,6 +62,17 @@ class DataDir {
       dir.createSync(recursive: true);
       restrict(path, directory: true);
     }
+  }
+
+  /// The folder for devices' backups, which hold their libraries and what
+  /// their sources keep.
+  Directory backups() {
+    final dir = Directory(backupsPath);
+    if (!dir.existsSync()) {
+      dir.createSync(recursive: true);
+      restrict(dir.path, directory: true);
+    }
+    return dir;
   }
 
   /// The server's identity, made on first start. Losing or replacing it
@@ -80,9 +108,20 @@ void writePrivate(String path, String contents) {
   temp.renameSync(path);
 }
 
-/// Owner-only permissions. On Windows, a user's app data is already theirs.
+/// Owner-only permissions. On Windows this is best effort: a folder outside
+/// the profile can inherit rights for other accounts.
 void restrict(String path, {bool directory = false}) {
-  if (Platform.isWindows) return;
+  if (Platform.isWindows) {
+    final user = Platform.environment['USERNAME'];
+    if (user == null || user.isEmpty) return;
+    Process.runSync('icacls', [
+      path,
+      '/inheritance:r',
+      '/grant:r',
+      '$user:${directory ? '(OI)(CI)F' : 'F'}',
+    ]);
+    return;
+  }
   final result = Process.runSync('chmod', [directory ? '700' : '600', path]);
   if (result.exitCode != 0) {
     throw FileSystemException('Could not restrict ${result.stderr}', path);

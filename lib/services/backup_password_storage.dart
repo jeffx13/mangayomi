@@ -1,12 +1,8 @@
 import 'package:mangayomi/services/secure_storage.dart';
 import 'package:mangayomi/repositories/backup_password_repository.dart';
 
-/// Thrown by [BackupPasswordStorage.save] when the OS-backed secure storage
-/// (Keychain / Keystore / Credential Manager / libsecret) isn't available -
-/// in practice, a Linux system with no keyring service running. The caller
-/// should ask the user whether to fall back to storing the password
-/// unencrypted via [BackupPasswordStorage.savePlaintextFallback], or skip
-/// persisting it entirely.
+/// No OS secure storage (Linux without a keyring): ask before falling back to
+/// [BackupPasswordStorage.savePlaintextFallback].
 class SecureStorageUnavailableException implements Exception {
   final Object cause;
   SecureStorageUnavailableException(this.cause);
@@ -15,51 +11,34 @@ class SecureStorageUnavailableException implements Exception {
   String toString() => 'SecureStorageUnavailableException: $cause';
 }
 
-/// Persists the backup-encryption password. Secure OS storage is always
-/// tried first; the plaintext Isar fallback is only ever written to via an
-/// explicit, separate call, never automatically - so a caller can't
-/// accidentally end up storing the password unencrypted without the user
-/// having been asked first.
+/// Plaintext is only ever written by its own call, after the user agreed.
 class BackupPasswordStorage {
   BackupPasswordStorage._();
 
   static const _secureStorage = secureStorage;
   static const _key = 'backup_encryption_password';
 
-  /// Saves [password] to secure OS storage.
-  ///
-  /// Throws [SecureStorageUnavailableException] if secure storage isn't
-  /// available on this platform/system (e.g. Linux with no keyring
-  /// service) - the caller is expected to catch this and decide whether to
-  /// prompt the user for the plaintext-fallback opt-in.
+  /// Throws [SecureStorageUnavailableException] without secure storage.
   static Future<void> save(String password) async {
     try {
       await _secureStorage.write(key: _key, value: password);
-      // If a plaintext fallback value exists from a previous failed attempt,
-      // clear it now that secure storage succeeded, so we don't end up with
-      // the password sitting in both places.
+      // Not left in both places.
       await _clearPlaintextFallback();
     } catch (e) {
       throw SecureStorageUnavailableException(e);
     }
   }
 
-  /// Explicit opt-in path: stores [password] unencrypted in a local-only
-  /// Isar collection (never synced). Only ever call this after the user has
-  /// been told what it means and has agreed.
+  /// Unencrypted, never synced. Only after the user was told and agreed.
   static Future<void> savePlaintextFallback(String password) =>
       backupPasswordRepository.savePlaintextFallback(password);
 
-  /// Reads the stored password, checking secure storage first and falling
-  /// back to the plaintext Isar fallback collection. Returns null if
-  /// nothing is stored in either place.
+  /// Secure storage first, then the fallback; null if neither has one.
   static Future<String?> get() async {
     try {
       final fromSecure = await _secureStorage.read(key: _key);
       if (fromSecure != null) return fromSecure;
-    } catch (_) {
-      // Fall through to the plaintext fallback below.
-    }
+    } catch (_) {}
     final fallback = await backupPasswordRepository.findPlaintextFallback();
     return fallback?.password;
   }

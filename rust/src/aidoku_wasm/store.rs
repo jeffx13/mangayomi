@@ -11,23 +11,15 @@ use scraper::Html;
 
 use super::host_net::NetRequestState;
 
-/// A parsed HTML document. Uses `Arc<Mutex<..>>` (not `Rc<RefCell<..>>`) even
-/// though it's only ever touched from one thread at a time, because the
-/// whole `AidokuInterpreter` (and everything reachable from its
-/// [`GlobalStore`]) has to be `Send` to hop between the tokio async task and
-/// the `spawn_blocking` worker thread it actually runs on.
+/// A parsed HTML document. The interpreter lives on one thread, so the
+/// `Mutex` only keeps the shared `Arc` handles sound.
 #[frb(opaque)]
 pub(crate) struct HtmlDoc {
     pub html: Mutex<Html>,
     pub base_url: Option<String>,
 }
 
-unsafe impl Send for HtmlDoc {}
-unsafe impl Sync for HtmlDoc {}
-
-/// A reference to a single node inside a [`HtmlDoc`]'s tree. `scraper::ElementRef`
-/// can't be stored directly (it borrows from the tree), so we keep the owning
-/// document + a stable `NodeId` and re-derive the live reference on demand.
+/// A node kept by its document and id: `ElementRef` borrows from the tree.
 #[frb(opaque)]
 #[derive(Clone)]
 pub(crate) struct HtmlNode {
@@ -96,9 +88,7 @@ impl GlobalStore {
         self.next = 1;
     }
 
-    /// Convenience used by `std.buffer_len` / `std.read_buffer`: any stored
-    /// value that can be viewed as a byte buffer (raw bytes, or a postcard
-    /// payload produced by another import).
+    /// Any stored value that reads as bytes: raw, or a postcard payload.
     pub fn as_bytes(&self, desc: i32) -> Option<Vec<u8>> {
         match self.storage.get(&desc)? {
             StoredValue::Bytes(b) => Some(b.clone()),

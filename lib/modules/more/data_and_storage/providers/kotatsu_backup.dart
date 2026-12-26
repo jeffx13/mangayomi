@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:archive/archive.dart';
 
@@ -21,6 +22,10 @@ class KotatsuMangaRecord {
 
   final Map<String, dynamic> manga;
   final Set<int> categoryIds = <int>{};
+
+  /// When it was added and last read, in milliseconds.
+  int? addedAt;
+  int? readAt;
 }
 
 class KotatsuBackupData {
@@ -30,11 +35,8 @@ class KotatsuBackupData {
   final List<KotatsuMangaRecord> mangas;
 }
 
-/// Decodes the two Kotatsu sections needed by Mangayomi's library restore.
-///
-/// Kotatsu stores one favourite row per manga-category relationship. Grouping
-/// those rows here prevents a multi-category manga from being imported more
-/// than once while retaining every category assignment.
+/// Kotatsu has one favourite row per category of a title, grouped here so a
+/// title is imported once.
 KotatsuBackupData parseKotatsuBackup(Archive archive) {
   final categoryJson = _decodeSection(archive, 'categories');
   final categories = <KotatsuCategoryRecord>[];
@@ -44,8 +46,7 @@ KotatsuBackupData parseKotatsuBackup(Archive archive) {
     final category = Map<String, dynamic>.from(value);
     categories.add(
       KotatsuCategoryRecord(
-        // Current Kotatsu backups use category_id. Keep id as a fallback for
-        // backups created before that field was made explicit.
+        // Older Kotatsu backups say `id`.
         sourceId: _readInt(category['category_id'] ?? category['id']),
         name: category['title'] as String?,
         position: _readInt(category['sort_key']) ?? index,
@@ -71,6 +72,15 @@ KotatsuBackupData parseKotatsuBackup(Archive archive) {
     );
     final categoryId = _readInt(favourite['category_id']);
     if (categoryId != null) record.categoryIds.add(categoryId);
+    if (_readInt(favourite['created_at']) case final added? when added > 0) {
+      record.addedAt = min(record.addedAt ?? added, added);
+    }
+  }
+  for (final value in _decodeSection(archive, 'history')) {
+    if (value is! Map) continue;
+    mangasByKey['id:${_readInt(value['manga_id'])}']?.readAt = _readInt(
+      value['updated_at'],
+    );
   }
 
   return KotatsuBackupData(

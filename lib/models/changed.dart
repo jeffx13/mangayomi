@@ -7,6 +7,7 @@ class ChangedPart {
   Id? id;
   @enumerated
   late ActionType actionType;
+  @Index()
   int? isarId;
   int? clientId;
   String data;
@@ -20,14 +21,6 @@ class ChangedPart {
     required this.data,
     required this.clientDate,
   });
-
-  Map<String, dynamic> toJson() => {
-    'action': actionType.name,
-    'isarId': isarId,
-    'clientId': clientId,
-    'data': data,
-    'clientDate': clientDate,
-  };
 }
 
 enum ActionType {
@@ -38,4 +31,6 @@ enum ActionType {
   removeUpdate,
   removeExtension,
   removeTrack,
+  // Appended at the end: Isar stores the enum's index.
+  removeWord,
 }

@@ -1,17 +1,28 @@
 // The server's one SQLite file: the synced rows, the paired devices, and the
 // schema version. WAL, so a backup or a read never waits on a sync.
+import 'dart:io';
+
 import 'package:mangayomi_sync/mangayomi_sync.dart';
 import 'package:sqlite3/sqlite3.dart';
+
+import 'data_dir.dart';
 
 class ServerDatabase {
   ServerDatabase._(this._db) : store = SqliteSyncStore._(_db);
 
   /// Opens or creates the database at [path]; `:memory:` for tests.
   factory ServerDatabase.open(String path) {
+    // The WAL files take the database's mode.
+    if (path != ':memory:') {
+      final file = File(path);
+      if (!file.existsSync()) file.createSync();
+      restrict(path);
+    }
     final db = sqlite3.open(path);
     try {
       db.execute('PRAGMA journal_mode = WAL');
-      db.execute('PRAGMA synchronous = NORMAL');
+      // On disk before the answer: a device never sends again what it was told.
+      db.execute('PRAGMA synchronous = FULL');
       db.execute('PRAGMA busy_timeout = 5000');
       _migrate(db);
       return ServerDatabase._(db);
@@ -69,10 +80,6 @@ class ServerDatabase {
     }
   }
 
-  // -------------------------------------------------------------------------
-  // Paired devices
-  // -------------------------------------------------------------------------
-
   List<PairedDevice> devices() => [
     for (final row in _db.select('SELECT * FROM devices ORDER BY paired_at'))
       PairedDevice(
@@ -106,13 +113,12 @@ class ServerDatabase {
     [at, fingerprint],
   );
 
-  // -------------------------------------------------------------------------
-  // Upkeep
-  // -------------------------------------------------------------------------
-
   /// A consistent copy of the whole database at [path], taken while the
   /// server keeps running.
-  void backupTo(String path) => _db.execute('VACUUM INTO ?', [path]);
+  void backupTo(String path) {
+    _db.execute('VACUUM INTO ?', [path]);
+    restrict(path);
+  }
 
   /// Rows and tombstones kept, for the status page.
   ({int rows, int tombstones}) counts() {
@@ -197,10 +203,10 @@ class SqliteSyncStore implements SyncStore {
       ]);
 
   @override
-  StoredRow? liveByNaturalKey(String entity, String naturalKey) => _first(
+  List<StoredRow> liveByNaturalKey(String entity, String naturalKey) => _all(
     _statement(
       'SELECT $_columns FROM sync_rows WHERE entity = ? AND natural_key = ? '
-      'AND deleted = 0 LIMIT 1',
+      'AND deleted = 0',
     ).select([entity, naturalKey]),
   );
 

@@ -42,7 +42,7 @@ final class BackupEncryptionEnabledProvider
 }
 
 String _$backupEncryptionEnabledHash() =>
-    r'eefefd0a13e6a12ae74ccddc7f161b9898f2d764';
+    r'c227138afffb65c294b388be5f83926cb82a3028';
 
 abstract class _$BackupEncryptionEnabled extends $Notifier<bool> {
   bool build();

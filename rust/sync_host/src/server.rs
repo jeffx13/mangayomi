@@ -1,16 +1,7 @@
-//! The host: an HTTPS server that only paired devices can reach.
-//!
-//! Every connection is mutual TLS. The handshake already turns away any
-//! device that is neither paired nor allowed to pair at that moment, and
-//! each request checks again, so a device revoked while connected is cut
-//! off on its next request. What a request means is left to the app's
-//! [Handler]; this only decides who gets that far, and how much they send.
-//!
-//! Two routes, both POST:
-//! - `/api/sync/v1`, for paired devices, with the sync request as body.
-//! - `/pair`, while the host has a pairing window open, with the window's
-//!   code in the `x-pairing-code` header and the device's name as body.
+//! The host, over mutual TLS; each request checks again, so revoking cuts a device
+//! off. `/api/sync/v1` syncs, `/pair` pairs while the window is open.
 
+use super::events::Refusals;
 use super::identity::{fingerprint, Identity};
 use super::limits::{is_local_network, ConnectionLimiter, MAX_CONNECTIONS, MAX_CONNECTIONS_PER_IP};
 use super::pairing::{CodeCheck, Pairing};
@@ -32,6 +23,7 @@ use std::net::{IpAddr, SocketAddr};
 use std::pin::Pin;
 use std::sync::{Arc, Mutex, RwLock};
 use std::time::Duration;
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
 use tokio::task::JoinHandle;
 use tokio::time::timeout;
@@ -46,6 +38,12 @@ pub const PAIRING_CODE_HEADER: &str = "x-pairing-code";
 const MAX_DEVICE_NAME_BYTES: usize = 200;
 const HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(10);
 const HEADER_TIMEOUT: Duration = Duration::from_secs(10);
+/// How long a request body may stall: a device that vanished mid-upload sends
+/// no end, and would keep its connection slot.
+const BODY_IDLE_TIMEOUT: Duration = Duration::from_secs(if cfg!(test) { 1 } else { 60 });
+/// How long, and how much of its request, a turned away device is waited on.
+const REFUSED_LINGER: Duration = Duration::from_secs(1);
+const REFUSED_UNREAD_BYTES: u64 = 64 * 1024;
 
 pub struct HostConfig {
     pub identity: Identity,
@@ -66,6 +64,8 @@ pub struct HostConfig {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum RequestKind {
     Sync,
+    /// With no name, which no device can send, it is the host's own word that
+    /// pairing closed after too many wrong codes; its answer goes nowhere.
     Pair { device_name: String },
 }
 
@@ -93,6 +93,7 @@ pub type Handler =
 struct State {
     paired: RwLock<HashSet<String>>,
     pairing: Pairing,
+    refusals: Refusals,
     handler: Handler,
     max_body_bytes: usize,
     response_timeout: Duration,
@@ -122,6 +123,7 @@ impl Host {
                     .collect(),
             ),
             pairing: Pairing::default(),
+            refusals: Refusals::default(),
             handler,
             max_body_bytes: config.max_body_bytes,
             response_timeout: config.response_timeout,
@@ -209,6 +211,11 @@ impl Host {
         self.state.paired.read().unwrap().iter().cloned().collect()
     }
 
+    /// Whether [stop] was asked for.
+    pub(crate) fn stopping(&self) -> bool {
+        self.cancel.is_cancelled()
+    }
+
     /// Stops accepting, then closes the open connections.
     pub async fn stop(&self) {
         self.cancel.cancel();
@@ -248,9 +255,13 @@ async fn accept_loop(
             }
         };
         if !allow_public_networks && !is_local_network(peer.ip()) {
+            state
+                .refusals
+                .note(peer.ip(), "outside the local network (see --allow-public)");
             continue;
         }
         let Some(permit) = limiter.try_acquire(peer.ip()) else {
+            state.refusals.note(peer.ip(), "too many connections");
             continue;
         };
         let acceptor = acceptor.clone();
@@ -274,9 +285,29 @@ async fn serve_connection(
     state: Arc<State>,
     cancel: CancellationToken,
 ) {
-    let tls = match timeout(HANDSHAKE_TIMEOUT, acceptor.accept(tcp)).await {
+    let accept = acceptor.accept(tcp).into_fallible();
+    let tls = match timeout(HANDSHAKE_TIMEOUT, accept).await {
         Ok(Ok(tls)) => tls,
-        _ => return,
+        Ok(Err((_, mut tcp))) => {
+            state.refusals.note(
+                peer.ip(),
+                "TLS handshake failed: not a paired device, or not a sync client",
+            );
+            // Closing with the device's request unread resets the connection,
+            // and the alert that says why it was turned away is lost with it.
+            let _ = tcp.shutdown().await;
+            let mut unread = tcp.take(REFUSED_UNREAD_BYTES);
+            let _ = timeout(
+                REFUSED_LINGER,
+                tokio::io::copy(&mut unread, &mut tokio::io::sink()),
+            )
+            .await;
+            return;
+        }
+        Err(_) => {
+            state.refusals.note(peer.ip(), "TLS handshake timed out");
+            return;
+        }
     };
     let Some(peer_fingerprint) = tls
         .get_ref()
@@ -304,6 +335,39 @@ async fn serve_connection(
     }
 }
 
+/// The whole body, or the status that turns it down.
+async fn read_body(body: Incoming, limit: usize) -> Result<Vec<u8>, StatusCode> {
+    let mut body = Limited::new(body, limit);
+    let mut bytes = Vec::new();
+    loop {
+        let frame = timeout(BODY_IDLE_TIMEOUT, body.frame())
+            .await
+            .map_err(|_| StatusCode::REQUEST_TIMEOUT)?;
+        let Some(frame) = frame else {
+            return Ok(bytes);
+        };
+        let frame = frame.map_err(|_| StatusCode::PAYLOAD_TOO_LARGE)?;
+        if let Ok(data) = frame.into_data() {
+            bytes.extend_from_slice(&data);
+        }
+    }
+}
+
+/// Without control and direction characters, which could rewrite a prompt or log.
+fn clean_device_name(body: &[u8]) -> Option<String> {
+    let name: String = std::str::from_utf8(body)
+        .ok()?
+        .chars()
+        .filter(|c| {
+            !c.is_control()
+                && !matches!(c, '\u{200B}'..='\u{200F}' | '\u{202A}'..='\u{202E}'
+                    | '\u{2060}'..='\u{2069}' | '\u{FEFF}' | '\u{061C}')
+        })
+        .collect();
+    let name = name.trim();
+    (!name.is_empty()).then(|| name.to_owned())
+}
+
 fn plain(status: StatusCode) -> Response<Full<Bytes>> {
     let mut response = Response::new(Full::new(Bytes::from(
         status.canonical_reason().unwrap_or("").to_owned(),
@@ -326,6 +390,7 @@ async fn handle(
         return Ok(plain(StatusCode::METHOD_NOT_ALLOWED));
     }
 
+    let mut pairing_code = Vec::new();
     let pairing = match request.uri().path() {
         SYNC_PATH => {
             if !state.is_paired(&peer_fingerprint) {
@@ -334,14 +399,30 @@ async fn handle(
             false
         }
         PAIR_PATH => {
-            let code = request
+            pairing_code = request
                 .headers()
                 .get(PAIRING_CODE_HEADER)
-                .map(|value| value.as_bytes())
+                .map(|value| value.as_bytes().to_vec())
                 .unwrap_or_default();
-            match state.pairing.check(code) {
+            match state.pairing.check(&pairing_code, false) {
                 CodeCheck::Accepted => true,
                 CodeCheck::Wrong => return Ok(plain(StatusCode::UNAUTHORIZED)),
+                CodeCheck::WrongAndClosed => {
+                    state.refusals.note(
+                        peer.ip(),
+                        "pairing closed after too many wrong codes, the last from here",
+                    );
+                    // The app hears of it as it hears of a device that asks.
+                    drop((state.handler)(HostRequest {
+                        kind: RequestKind::Pair {
+                            device_name: String::new(),
+                        },
+                        peer_fingerprint,
+                        peer_address: peer.ip().to_canonical().to_string(),
+                        body: Vec::new(),
+                    }));
+                    return Ok(plain(StatusCode::UNAUTHORIZED));
+                }
                 CodeCheck::Closed => return Ok(plain(StatusCode::FORBIDDEN)),
             }
         }
@@ -353,16 +434,21 @@ async fn handle(
     } else {
         state.max_body_bytes
     };
-    let body = match Limited::new(request.into_body(), limit).collect().await {
-        Ok(body) => body.to_bytes().to_vec(),
-        Err(_) => return Ok(plain(StatusCode::PAYLOAD_TOO_LARGE)),
+    let body = match read_body(request.into_body(), limit).await {
+        Ok(body) => body,
+        Err(status) => return Ok(plain(status)),
     };
 
     let kind = if pairing {
-        match String::from_utf8(body.clone()) {
-            Ok(device_name) if !device_name.trim().is_empty() => RequestKind::Pair { device_name },
-            _ => return Ok(plain(StatusCode::BAD_REQUEST)),
+        let Some(device_name) = clean_device_name(&body) else {
+            return Ok(plain(StatusCode::BAD_REQUEST));
+        };
+        // Only now is the code used up: a request the host cannot take
+        // does not cost the device its pairing window.
+        if state.pairing.check(&pairing_code, true) != CodeCheck::Accepted {
+            return Ok(plain(StatusCode::FORBIDDEN));
         }
+        RequestKind::Pair { device_name }
     } else {
         RequestKind::Sync
     };
