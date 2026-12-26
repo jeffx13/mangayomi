@@ -2114,7 +2114,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aniskip_about =>
-      'From AniSkip for anime, from TheIntroDB and IntroDB for other series';
+      'From AniSkip for anime, from TheIntroDB and IntroDB for other series and films';
 
   @override
   String get aniskip_searching => 'Looking for this episode…';

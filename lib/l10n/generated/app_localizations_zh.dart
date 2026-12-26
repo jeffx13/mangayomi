@@ -1990,7 +1990,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get enable_auto_skip_info => '关闭时改为显示“跳过”按钮';
 
   @override
-  String get aniskip_about => '动漫来自 AniSkip，其他剧集来自 TheIntroDB 和 IntroDB';
+  String get aniskip_about => '动漫来自 AniSkip，其他剧集和电影来自 TheIntroDB 和 IntroDB';
 
   @override
   String get aniskip_searching => '正在查找本集…';

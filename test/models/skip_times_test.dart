@@ -173,9 +173,9 @@ void main() {
 
   test('times marked in another cut are left out', () {
     const length = Duration(minutes: 45);
-    List<(SkipPart, int, int, bool)> read(Object? agreed, Object? marked) => [
+    List<(SkipPart, int, int)> read(Object? agreed, Object? marked) => [
       for (final s in readMarkedTimes(agreed, marked, length))
-        (s.part, s.start.inSeconds, s.end.inSeconds, s.mixed),
+        (s.part, s.start.inSeconds, s.end.inSeconds),
     ];
     expect(
       read({
@@ -187,17 +187,38 @@ void main() {
           {'start_ms': 2580000, 'end_ms': null},
         ],
       }, null),
-      [
-        (SkipPart.opening, 90, 180, false),
-        (SkipPart.ending, 2580, 2700, false),
-      ],
+      [(SkipPart.opening, 90, 180), (SkipPart.ending, 2580, 2700)],
     );
     expect(
       read(null, {
         'intro': {'start_ms': 0, 'end_ms': 95000, 'submission_count': 1},
         'outro': {'start_ms': 2710000, 'end_ms': 2800000},
       }),
-      [(SkipPart.opening, 0, 95, true)],
+      [(SkipPart.opening, 0, 95)],
     );
+  });
+
+  test('a longer cut of a film is not over where the known one is', () {
+    List<SkipPart> parts(Duration length) => [
+      for (final s in readMarkedTimes(
+        const {
+          'intro': [
+            {'start_ms': null, 'end_ms': 38000},
+          ],
+          'credits': [
+            {'start_ms': 10242455, 'end_ms': null},
+          ],
+        },
+        null,
+        length,
+        film: const Duration(minutes: 178),
+      ))
+        s.part,
+    ];
+    expect(parts(const Duration(minutes: 179)), [
+      SkipPart.opening,
+      SkipPart.ending,
+    ]);
+    expect(parts(const Duration(minutes: 228)), [SkipPart.opening]);
   });
 }

@@ -421,7 +421,12 @@ class SeriesPicks extends ChangeNotifier {
     if (_endingTail != 0) 'endingTail': _endingTail,
     'elsewhere': ?_elsewhere,
     if (_series case final series?)
-      'show': {'imdb': series.imdb, 'title': series.title, 'picked': true}
+      'show': {
+        'imdb': series.imdb,
+        'title': series.title,
+        'film': series.film,
+        'picked': true,
+      }
     else if (_show ?? _foundShow case final show?)
       'show': {
         'malId': show.malId,
@@ -524,8 +529,8 @@ class SeriesPicks extends ChangeNotifier {
       }:
         _show = (malId: malId, title: title);
         _foundShow = null;
-      case {'imdb': final String imdb, 'title': final String title}:
-        _series = (imdb: imdb, title: title);
+      case {'imdb': final String imdb, 'title': final String title} && final it:
+        _series = (imdb: imdb, title: title, film: it['film'] == true);
         _foundShow = null;
     }
   }

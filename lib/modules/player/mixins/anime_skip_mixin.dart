@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' as riv;
 import 'package:mangayomi/models/skip_times.dart';
@@ -23,7 +22,7 @@ enum SkipLookup { off, searching, done, noShow, failed }
 typedef SkipReport = ({SkipLookup state, List<SkipSpan> found, String? show});
 
 /// The show an episode is of, as the viewer picked it: an anime of AniList's
-/// or any other series.
+/// or any other series or film.
 typedef SkipChoice = ({DiscoveryMedia? anime, CinemetaTitle? series});
 
 /// Follows the position, so it works in picture-in-picture and with the
@@ -45,9 +44,6 @@ mixin AnimeSkipMixin<T extends riv.ConsumerStatefulWidget>
   SkipGuide _guide = SkipGuide();
   List<SkipSpan> _found = const [];
   int _lookup = 0;
-
-  /// What a single person marked, for which the show's own times go first.
-  List<SkipSpan> _unsure = const [];
 
   /// Whether there is an answer, or it takes too long to wait for. Until then
   /// the show's own times skip nothing: viewers may know better.
@@ -97,7 +93,7 @@ mixin AnimeSkipMixin<T extends riv.ConsumerStatefulWidget>
   void resetSkips() {
     _lookup++;
     _guide = SkipGuide();
-    _found = _unsure = const [];
+    _found = const [];
     _answered = false;
     skipOffer.value = null;
     skipUndo.value = null;
@@ -111,18 +107,12 @@ mixin AnimeSkipMixin<T extends riv.ConsumerStatefulWidget>
     void report(
       SkipLookup state, {
       List<SkipSpan> found = const [],
-      List<SkipSpan> unsure = const [],
       String? show,
     }) {
       if (!current()) return;
       _found = found;
-      _unsure = unsure;
       _answered = state != SkipLookup.searching;
-      skipReport.value = (
-        state: state,
-        found: [...found, ...unsure],
-        show: show,
-      );
+      skipReport.value = (state: state, found: found, show: show);
       _placeSkips();
     }
 
@@ -137,7 +127,6 @@ mixin AnimeSkipMixin<T extends riv.ConsumerStatefulWidget>
         _answered = true;
         _placeSkips();
       });
-      var byAnyone = false;
       final (show, times) = await skipTimesOf(
         trackEpisode,
         webInfo: ref.read(webEpisodeInfoStateProvider),
@@ -145,19 +134,10 @@ mixin AnimeSkipMixin<T extends riv.ConsumerStatefulWidget>
         found: seriesPicks.foundShow,
         series: seriesPicks.series,
         aniSkip: (malId, number) => skipTimes(malId, number, length),
-        marked: () {
-          byAnyone = true;
-          return markedTimes(length);
-        },
+        marked: () => markedTimes(length),
       );
       if (show == null) return report(SkipLookup.noShow);
-      bool unsure(SkipSpan span) => byAnyone && span.mixed;
-      report(
-        SkipLookup.done,
-        found: [...times.whereNot(unsure)],
-        unsure: [...times.where(unsure)],
-        show: show,
-      );
+      report(SkipLookup.done, found: times, show: show);
     } on StateError {
       // The player closed before it knew the video's length.
     } catch (error, stack) {
@@ -218,7 +198,6 @@ mixin AnimeSkipMixin<T extends riv.ConsumerStatefulWidget>
           ? Duration(seconds: own.endingLength)
           : null,
       endingTail: Duration(seconds: own.endingTail),
-      unsure: _unsure,
     );
     skipRanges.value = [
       for (final s in _guide.spans)
@@ -282,7 +261,11 @@ mixin AnimeSkipMixin<T extends riv.ConsumerStatefulWidget>
       case (anime: final anime?, series: _):
         seriesPicks.show = (malId: anime.idMal!, title: anime.title);
       case (anime: _, series: final series?):
-        seriesPicks.series = (imdb: series.imdb, title: series.label);
+        seriesPicks.series = (
+          imdb: series.imdb,
+          title: series.label,
+          film: series.film,
+        );
         unawaited(lookUpSkips());
         return;
       case _:

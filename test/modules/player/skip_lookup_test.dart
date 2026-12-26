@@ -161,7 +161,11 @@ void main() {
   testWidgets('a series that is no anime goes by its number at IMDb', (
     tester,
   ) async {
-    final episode = await openShow(tester, Settings(), genre: ['国产剧']);
+    final episode = await openShow(
+      tester,
+      Settings()..enableAutoSkip = true,
+      genre: ['国产剧'],
+    );
     final asked = <String>[];
     Object answer(Uri uri) => switch (uri) {
       Uri(host: 'v3-cinemeta.strem.io', :final path)
@@ -226,10 +230,13 @@ void main() {
     expect(state.asked, isEmpty, reason: 'AniSkip knows anime only');
     expect(asked, ['api.theintrodb.org tt3 2 5', 'api.introdb.app tt3 2 5']);
     expect(state.skipReport.value.show, 'tt3 · 2019');
-    // The viewer's own ending goes before what one person marked.
-    expect(state.skipRanges.value, [(0, 95000), (1410000, 1440000)]);
-    state.seriesPicks.skipEnding = false;
+    // What was marked goes before the viewer's own ending, by one person too.
     expect(state.skipRanges.value, [(0, 95000), (1380000, 1440000)]);
+    final player = state.trackPlayer as _Player;
+    state.followSkips(const Duration(seconds: 5));
+    expect(player.seeks, [const Duration(seconds: 95)]);
+    state.followSkips(const Duration(minutes: 23, seconds: 1));
+    expect(state.ended, 1);
 
     // Kept, it needs no connection.
     final offline = await pumpHost(

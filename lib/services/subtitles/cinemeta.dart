@@ -34,8 +34,9 @@ class CinemetaTitle {
 typedef CinemetaEpisode = ({int season, int episode, String name});
 
 /// What a series is: its [episodes] in order, whether it is [drawn], and how
-/// many [minutes] an episode takes.
-typedef CinemetaSeries = ({
+/// many [minutes] an episode takes. A film has no episodes, and takes those
+/// itself.
+typedef CinemetaAbout = ({
   List<CinemetaEpisode> episodes,
   bool drawn,
   int? minutes,
@@ -61,15 +62,17 @@ class Cinemeta {
     ];
   }
 
-  Future<Map?> _meta(String imdb) async =>
-      (await net.json(Uri.parse('$_host/meta/series/$imdb.json')))['meta']
+  Future<Map?> _meta(String imdb, {bool film = false}) async =>
+      (await net.json(
+            Uri.parse('$_host/meta/${film ? 'movie' : 'series'}/$imdb.json'),
+          ))['meta']
           as Map?;
 
   Future<List<CinemetaEpisode>> episodes(String imdb) async =>
-      (await series(imdb)).episodes;
+      (await about(imdb, film: false)).episodes;
 
-  Future<CinemetaSeries> series(String imdb) async {
-    final meta = await _meta(imdb);
+  Future<CinemetaAbout> about(String imdb, {required bool film}) async {
+    final meta = await _meta(imdb, film: film);
     final time = RegExp(r'(?:(\d+)\s*h)?\s*(?:(\d+)\s*min)?')
         .firstMatch('${meta?['runtime'] ?? ''}');
     final minutes =

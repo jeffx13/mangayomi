@@ -3707,7 +3707,7 @@ abstract class AppLocalizations {
   /// No description provided for @aniskip_about.
   ///
   /// In en, this message translates to:
-  /// **'From AniSkip for anime, from TheIntroDB and IntroDB for other series'**
+  /// **'From AniSkip for anime, from TheIntroDB and IntroDB for other series and films'**
   String get aniskip_about;
 
   /// No description provided for @aniskip_searching.

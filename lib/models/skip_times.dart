@@ -4,11 +4,11 @@ enum SkipPart { opening, ending, recap }
 /// The show AniSkip is asked about, by its id on MyAnimeList.
 typedef SkipShow = ({int malId, String title});
 
-/// A series that is no anime, by its id at IMDb.
-typedef SkipSeries = ({String imdb, String title});
+/// A series or [film] that is no anime, by its id at IMDb.
+typedef SkipSeries = ({String imdb, String title, bool film});
 
 /// Where a [part] is. A [mixed] one only the viewer skips: the story goes on
-/// under the song, or a single person marked it.
+/// under the song.
 typedef SkipSpan = ({SkipPart part, Duration start, Duration end, bool mixed});
 
 /// The parts AniSkip's [answer] has for an episode of [length]; a song on its
@@ -45,15 +45,17 @@ List<SkipSpan> readSkipTimes(Object? answer, Duration length) {
 }
 
 /// The parts of an episode of [length] by what viewers marked, first of all
-/// what TheIntroDB, where they have to agree, says in [agreed], then IntroDB's
-/// [marked].
+/// what TheIntroDB says in [agreed], then IntroDB's [marked]. A [film] has the
+/// length it is known by: in a longer cut its ending is somewhere else.
 List<SkipSpan> readMarkedTimes(
   Object? agreed,
   Object? marked,
-  Duration length,
-) {
+  Duration length, {
+  Duration? film,
+}) {
+  final longer = film != null && length - film > const Duration(minutes: 2);
   final spans = <SkipPart, SkipSpan>{};
-  void add(SkipPart part, Object? from, Object? to, {bool mixed = false}) {
+  void add(SkipPart part, Object? from, Object? to) {
     Duration? at(Object? ms) =>
         ms is num ? Duration(milliseconds: ms.round()) : null;
     final start = at(from) ?? Duration.zero;
@@ -61,10 +63,10 @@ List<SkipSpan> readMarkedTimes(
     if (end > length) end = length;
     // Else it was marked in another cut, or another show.
     final fits = part == SkipPart.ending
-        ? start * 2 >= length
+        ? start * 2 >= length && !longer
         : end * 2 <= length;
     if (!fits || end - start < const Duration(seconds: 5)) return;
-    spans[part] ??= (part: part, start: start, end: end, mixed: mixed);
+    spans[part] ??= (part: part, start: start, end: end, mixed: false);
   }
 
   if (agreed is Map) {
@@ -85,28 +87,21 @@ List<SkipSpan> readMarkedTimes(
       ('recap', SkipPart.recap),
     ]) {
       if (marked[name] case final Map said) {
-        add(
-          part,
-          said['start_ms'],
-          said['end_ms'],
-          mixed: ((said['submission_count'] as num?) ?? 1) < 2,
-        );
+        add(part, said['start_ms'], said['end_ms']);
       }
     }
   }
   return [...spans.values];
 }
 
-/// What was [found] for an episode, else the show's own [opening] and [ending],
-/// else what one person marked, [unsure]. A clip that one of the show's own
-/// would be half of keeps it.
+/// What was [found] for an episode, else the show's own [opening] and [ending].
+/// A clip that one of the show's own would be half of keeps it.
 List<SkipSpan> episodeSkips(
   List<SkipSpan> found,
   Duration length, {
   (Duration, Duration)? opening,
   Duration? ending,
   Duration endingTail = Duration.zero,
-  List<SkipSpan> unsure = const [],
 }) {
   SkipSpan? own(SkipPart part, Duration start, Duration takes) =>
       takes <= Duration.zero ||
@@ -115,17 +110,12 @@ List<SkipSpan> episodeSkips(
           found.any((s) => s.part == part)
       ? null
       : (part: part, start: start, end: start + takes, mixed: false);
-  final spans = [
+  return [
     ...found,
     if (opening case (final start, final takes))
       ?own(SkipPart.opening, start, takes),
     if (ending != null)
       ?own(SkipPart.ending, length - ending, ending - endingTail),
-  ];
-  return [
-    ...spans,
-    for (final span in unsure)
-      if (!spans.any((s) => s.part == span.part)) span,
   ];
 }
 

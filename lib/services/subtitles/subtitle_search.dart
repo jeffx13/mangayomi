@@ -148,7 +148,7 @@ class SubtitleSearch extends ChangeNotifier {
 
   /// The show the series' last subtitle was found under, where it is known.
   CinemetaTitle? get show => switch (pickedTitleOf(playing)) {
-    (:final imdb, :final title, episode: _) => CinemetaTitle(
+    (:final imdb, :final title, film: _, episode: _) => CinemetaTitle(
       imdb: imdb,
       name: title,
       film: episode.film,
@@ -544,6 +544,7 @@ class SubtitleSearch extends ChangeNotifier {
         'asked': {'season': episode.season, 'by': by},
       'imdb': ?ids?.imdb,
       'title': ?_named,
+      'film': episode.film,
       if (second) 'second': file else ...file,
     });
   }

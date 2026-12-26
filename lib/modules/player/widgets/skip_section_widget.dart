@@ -189,7 +189,12 @@ class SkipSectionWidget extends ConsumerWidget {
                     context,
                     title: l10n.aniskip_show,
                     scrollable: false,
-                    builder: (_) => _ShowSearch(title),
+                    builder: (_) => _ShowSearch(
+                      title,
+                      film:
+                          (total.value ?? Duration.zero) >
+                          const Duration(minutes: 70),
+                    ),
                   );
                   if (show != null) onShow(show);
                 },
@@ -342,11 +347,14 @@ class _Marks extends StatelessWidget {
   );
 }
 
-/// Searches for the show the title is: an anime, or any other series.
+/// Searches for the show the title is: an anime, any other series or a film.
 class _ShowSearch extends ConsumerStatefulWidget {
-  const _ShowSearch(this.title);
+  const _ShowSearch(this.title, {required this.film});
 
   final String title;
+
+  /// Whether the video is as long as a film, which are then listed first.
+  final bool film;
 
   @override
   ConsumerState<_ShowSearch> createState() => _ShowSearchState();
@@ -356,7 +364,7 @@ class _ShowSearchState extends ConsumerState<_ShowSearch> {
   late final _query = TextEditingController(text: widget.title);
   late var _shows = _found(widget.title);
 
-  /// Those of the two that answer; an error where neither does.
+  /// Those of the sites that answer; an error where none does.
   Future<List<SkipChoice>> _found(String query) async {
     Object? trouble;
     Future<List<SkipChoice>> from<T>(
@@ -371,15 +379,20 @@ class _ShowSearchState extends ConsumerState<_ShowSearch> {
       }
     }
 
-    final [anime, series] = await Future.wait([
+    final cinemeta = Cinemeta(ref.read(subtitleNetProvider));
+    final [anime, series, films] = await Future.wait([
       from(searchShows(query), (show) => (anime: show, series: null)),
-      from(
-        Cinemeta(ref.read(subtitleNetProvider)).search(query, film: false),
-        (show) => (anime: null, series: show),
-      ),
+      for (final film in const [false, true])
+        from(
+          cinemeta.search(query, film: film),
+          (show) => (anime: null, series: show),
+        ),
     ]);
-    if (anime.isEmpty && series.isEmpty && trouble != null) throw trouble!;
-    return [...anime, ...series];
+    final found = widget.film
+        ? [...films, ...anime, ...series]
+        : [...anime, ...series, ...films];
+    if (found.isEmpty && trouble != null) throw trouble!;
+    return found;
   }
 
   void _search() {
@@ -461,6 +474,7 @@ class _ShowSearchState extends ConsumerState<_ShowSearch> {
         if (anime != null) context.l10n.anime,
         if (anime?.native != anime?.title) ?anime?.native,
         if (anime?.seasonYear case final year?) '$year',
+        if (series?.film ?? false) context.l10n.format_movie,
         ?series?.years,
       ].join(' · '),
       leading: ShioriThumbnail(

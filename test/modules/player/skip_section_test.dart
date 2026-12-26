@@ -158,7 +158,8 @@ void main() {
     await open(tester);
     expect(
       find.text(
-        'From AniSkip for anime, from TheIntroDB and IntroDB for other series',
+        'From AniSkip for anime, from TheIntroDB and IntroDB for other series '
+        'and films',
       ),
       findsOne,
     );
@@ -206,13 +207,14 @@ void main() {
     final client = cinemeta = MockClient((request) async {
       if (request.url.host == 'api.bgm.tv') return json({'data': const []});
       if (request.url.host == 'v3-cinemeta.strem.io') {
+        final film = request.url.path.contains('/movie/');
         return json({
           'metas': [
             {
-              'id': 'tt2560140',
-              'type': 'series',
-              'name': 'Attack on Titan: The Play',
-              'releaseInfo': '2015-2016',
+              'id': film ? 'tt2072230' : 'tt2560140',
+              'type': film ? 'movie' : 'series',
+              'name': 'Attack on Titan: ${film ? 'Part 1' : 'The Play'}',
+              'releaseInfo': film ? '2015' : '2015-2016',
             },
           ],
         });
@@ -262,10 +264,27 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Attack on Titan: The Play'));
       await tester.pumpAndSettle();
+      // Films come first for a video as long as one.
+      total.value = const Duration(minutes: 98);
+      await tester.tap(find.text('Show'));
+      await tester.pumpAndSettle();
+      expect(find.text('Film · 2015'), findsOneWidget);
+      if (shots case final dir?) {
+        await saveShot(tester, key, '$dir/skip-search-film.png');
+      }
+      expect(
+        tester.getTopLeft(find.text('Attack on Titan: Part 1')).dy,
+        lessThan(tester.getTopLeft(find.text('Attack on Titan')).dy),
+      );
+      await tester.tap(find.text('Attack on Titan: Part 1'));
+      await tester.pumpAndSettle();
     }, () => client);
     expect(
-      [for (final show in picked) show.anime?.idMal ?? show.series?.imdb],
-      [25777, 'tt2560140'],
+      [
+        for (final show in picked)
+          show.anime?.idMal ?? (show.series!.imdb, show.series!.film),
+      ],
+      [25777, ('tt2560140', false), ('tt2072230', true)],
     );
   });
 }

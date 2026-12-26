@@ -7,6 +7,7 @@ import 'package:mangayomi/services/aniskip.dart';
 import 'package:mangayomi/services/discovery/anilist_discovery.dart';
 import 'package:mangayomi/services/discovery/show_search.dart';
 import 'package:mangayomi/services/episode_match.dart';
+import 'package:mangayomi/services/episode_query.dart';
 import 'package:mangayomi/services/http/service_net.dart';
 import 'package:mangayomi/services/marked_times.dart';
 import 'package:mangayomi/services/releases/airing_store.dart';
@@ -143,8 +144,8 @@ bool? _isAnime(Manga manga, SkipShow? picked) =>
       };
 
 /// The show [episode] was taken for, null where none was found, and what
-/// viewers marked in it: AniSkip knows anime, by [aniSkip], and [marked] any
-/// other series. Where nothing says which a title is, both are asked.
+/// viewers marked in it: AniSkip knows anime, by [aniSkip], and [marked] films
+/// and any other series. Where nothing says which a title is, both are asked.
 Future<(String?, List<SkipSpan>)> skipTimesOf(
   Chapter episode, {
   required bool webInfo,
@@ -155,6 +156,8 @@ Future<(String?, List<SkipSpan>)> skipTimesOf(
   SkipSeries? series,
 }) async {
   final anime = series != null ? false : _isAnime(episode.manga.value!, picked);
+  // IMDb counts the seasons of an anime in its own way; a film has none.
+  final byImdb = anime != true || (await episodeQueryOf(episode)).film;
   String? name;
   Object? trouble;
   StackTrace? where;
@@ -172,11 +175,11 @@ Future<(String?, List<SkipSpan>)> skipTimesOf(
         if (times.isNotEmpty) return (name, times);
       }
     } catch (error, stack) {
-      if (anime == true) rethrow;
+      if (!byImdb) rethrow;
       (trouble, where) = (error, stack);
     }
   }
-  if (anime != true) {
+  if (byImdb) {
     final (other, times) = await marked();
     if (other != null && (times.isNotEmpty || name == null)) {
       return (other.title, times);

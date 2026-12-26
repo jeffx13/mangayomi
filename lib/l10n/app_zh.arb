@@ -595,7 +595,7 @@
   "skip_recap": "跳过前情提要",
   "openings_endings": "片头与片尾",
   "enable_auto_skip_info": "关闭时改为显示“跳过”按钮",
-  "aniskip_about": "动漫来自 AniSkip，其他剧集来自 TheIntroDB 和 IntroDB",
+  "aniskip_about": "动漫来自 AniSkip，其他剧集和电影来自 TheIntroDB 和 IntroDB",
   "aniskip_searching": "正在查找本集…",
   "aniskip_no_times": "没有本集的时间",
   "aniskip_no_show": "未找到作品",

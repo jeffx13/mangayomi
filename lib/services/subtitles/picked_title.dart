@@ -3,7 +3,7 @@ import 'package:mangayomi/services/series_memory.dart';
 
 /// The title the subtitle search last went by for the series of [playing],
 /// and the episode as that title counts it; null where it knows none.
-({String imdb, String title, EpisodeQuery episode})? pickedTitleOf(
+({String imdb, String title, bool film, EpisodeQuery episode})? pickedTitleOf(
   EpisodeQuery playing,
 ) {
   final series = playing.seriesId;
@@ -18,6 +18,7 @@ import 'package:mangayomi/services/series_memory.dart';
       (
         imdb: imdb,
         title: title,
+        film: memory['film'] == true,
         episode: switch (memory['asked']) {
           {'season': final int season, 'by': final int by} => playing.shifted(
             by,
