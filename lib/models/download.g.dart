@@ -17,23 +17,40 @@ const DownloadSchema = CollectionSchema(
   name: r'Download',
   id: 5905484153212786579,
   properties: {
-    r'failed': PropertySchema(id: 0, name: r'failed', type: IsarType.long),
-    r'isDownload': PropertySchema(
+    r'byItself': PropertySchema(id: 0, name: r'byItself', type: IsarType.bool),
+    r'commentsMissing': PropertySchema(
       id: 1,
+      name: r'commentsMissing',
+      type: IsarType.bool,
+    ),
+    r'error': PropertySchema(id: 2, name: r'error', type: IsarType.string),
+    r'failed': PropertySchema(id: 3, name: r'failed', type: IsarType.long),
+    r'isDownload': PropertySchema(
+      id: 4,
       name: r'isDownload',
       type: IsarType.bool,
     ),
     r'isStartDownload': PropertySchema(
-      id: 2,
+      id: 5,
       name: r'isStartDownload',
       type: IsarType.bool,
     ),
+    r'namedById': PropertySchema(
+      id: 6,
+      name: r'namedById',
+      type: IsarType.bool,
+    ),
+    r'subtitlesMissing': PropertySchema(
+      id: 7,
+      name: r'subtitlesMissing',
+      type: IsarType.bool,
+    ),
     r'succeeded': PropertySchema(
-      id: 3,
+      id: 8,
       name: r'succeeded',
       type: IsarType.long,
     ),
-    r'total': PropertySchema(id: 4, name: r'total', type: IsarType.long),
+    r'total': PropertySchema(id: 9, name: r'total', type: IsarType.long),
   },
 
   estimateSize: _downloadEstimateSize,
@@ -78,6 +95,12 @@ int _downloadEstimateSize(
   Map<Type, List<int>> allOffsets,
 ) {
   var bytesCount = offsets.last;
+  {
+    final value = object.error;
+    if (value != null) {
+      bytesCount += 3 + value.length * 3;
+    }
+  }
   return bytesCount;
 }
 
@@ -87,11 +110,16 @@ void _downloadSerialize(
   List<int> offsets,
   Map<Type, List<int>> allOffsets,
 ) {
-  writer.writeLong(offsets[0], object.failed);
-  writer.writeBool(offsets[1], object.isDownload);
-  writer.writeBool(offsets[2], object.isStartDownload);
-  writer.writeLong(offsets[3], object.succeeded);
-  writer.writeLong(offsets[4], object.total);
+  writer.writeBool(offsets[0], object.byItself);
+  writer.writeBool(offsets[1], object.commentsMissing);
+  writer.writeString(offsets[2], object.error);
+  writer.writeLong(offsets[3], object.failed);
+  writer.writeBool(offsets[4], object.isDownload);
+  writer.writeBool(offsets[5], object.isStartDownload);
+  writer.writeBool(offsets[6], object.namedById);
+  writer.writeBool(offsets[7], object.subtitlesMissing);
+  writer.writeLong(offsets[8], object.succeeded);
+  writer.writeLong(offsets[9], object.total);
 }
 
 Download _downloadDeserialize(
@@ -101,13 +129,18 @@ Download _downloadDeserialize(
   Map<Type, List<int>> allOffsets,
 ) {
   final object = Download(
-    failed: reader.readLongOrNull(offsets[0]),
+    failed: reader.readLongOrNull(offsets[3]),
     id: id,
-    isDownload: reader.readBoolOrNull(offsets[1]),
-    isStartDownload: reader.readBoolOrNull(offsets[2]),
-    succeeded: reader.readLongOrNull(offsets[3]),
-    total: reader.readLongOrNull(offsets[4]),
+    isDownload: reader.readBoolOrNull(offsets[4]),
+    isStartDownload: reader.readBoolOrNull(offsets[5]),
+    succeeded: reader.readLongOrNull(offsets[8]),
+    total: reader.readLongOrNull(offsets[9]),
   );
+  object.byItself = reader.readBoolOrNull(offsets[0]);
+  object.commentsMissing = reader.readBoolOrNull(offsets[1]);
+  object.error = reader.readStringOrNull(offsets[2]);
+  object.namedById = reader.readBoolOrNull(offsets[6]);
+  object.subtitlesMissing = reader.readBoolOrNull(offsets[7]);
   return object;
 }
 
@@ -119,14 +152,24 @@ P _downloadDeserializeProp<P>(
 ) {
   switch (propertyId) {
     case 0:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readBoolOrNull(offset)) as P;
     case 1:
       return (reader.readBoolOrNull(offset)) as P;
     case 2:
-      return (reader.readBoolOrNull(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 3:
       return (reader.readLongOrNull(offset)) as P;
     case 4:
+      return (reader.readBoolOrNull(offset)) as P;
+    case 5:
+      return (reader.readBoolOrNull(offset)) as P;
+    case 6:
+      return (reader.readBoolOrNull(offset)) as P;
+    case 7:
+      return (reader.readBoolOrNull(offset)) as P;
+    case 8:
+      return (reader.readLongOrNull(offset)) as P;
+    case 9:
       return (reader.readLongOrNull(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -309,6 +352,221 @@ extension DownloadQueryWhere on QueryBuilder<Download, Download, QWhereClause> {
 
 extension DownloadQueryFilter
     on QueryBuilder<Download, Download, QFilterCondition> {
+  QueryBuilder<Download, Download, QAfterFilterCondition> byItselfIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'byItself'),
+      );
+    });
+  }
+
+  QueryBuilder<Download, Download, QAfterFilterCondition> byItselfIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'byItself'),
+      );
+    });
+  }
+
+  QueryBuilder<Download, Download, QAfterFilterCondition> byItselfEqualTo(
+    bool? value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'byItself', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<Download, Download, QAfterFilterCondition>
+  commentsMissingIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'commentsMissing'),
+      );
+    });
+  }
+
+  QueryBuilder<Download, Download, QAfterFilterCondition>
+  commentsMissingIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'commentsMissing'),
+      );
+    });
+  }
+
+  QueryBuilder<Download, Download, QAfterFilterCondition>
+  commentsMissingEqualTo(bool? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'commentsMissing', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<Download, Download, QAfterFilterCondition> errorIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'error'),
+      );
+    });
+  }
+
+  QueryBuilder<Download, Download, QAfterFilterCondition> errorIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'error'),
+      );
+    });
+  }
+
+  QueryBuilder<Download, Download, QAfterFilterCondition> errorEqualTo(
+    String? value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'error',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Download, Download, QAfterFilterCondition> errorGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'error',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Download, Download, QAfterFilterCondition> errorLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'error',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Download, Download, QAfterFilterCondition> errorBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'error',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Download, Download, QAfterFilterCondition> errorStartsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'error',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Download, Download, QAfterFilterCondition> errorEndsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'error',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Download, Download, QAfterFilterCondition> errorContains(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'error',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Download, Download, QAfterFilterCondition> errorMatches(
+    String pattern, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'error',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Download, Download, QAfterFilterCondition> errorIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'error', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<Download, Download, QAfterFilterCondition> errorIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'error', value: ''),
+      );
+    });
+  }
+
   QueryBuilder<Download, Download, QAfterFilterCondition> failedIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
@@ -511,6 +769,59 @@ extension DownloadQueryFilter
     });
   }
 
+  QueryBuilder<Download, Download, QAfterFilterCondition> namedByIdIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'namedById'),
+      );
+    });
+  }
+
+  QueryBuilder<Download, Download, QAfterFilterCondition> namedByIdIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'namedById'),
+      );
+    });
+  }
+
+  QueryBuilder<Download, Download, QAfterFilterCondition> namedByIdEqualTo(
+    bool? value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'namedById', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<Download, Download, QAfterFilterCondition>
+  subtitlesMissingIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'subtitlesMissing'),
+      );
+    });
+  }
+
+  QueryBuilder<Download, Download, QAfterFilterCondition>
+  subtitlesMissingIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'subtitlesMissing'),
+      );
+    });
+  }
+
+  QueryBuilder<Download, Download, QAfterFilterCondition>
+  subtitlesMissingEqualTo(bool? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'subtitlesMissing', value: value),
+      );
+    });
+  }
+
   QueryBuilder<Download, Download, QAfterFilterCondition> succeededIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
@@ -683,6 +994,42 @@ extension DownloadQueryLinks
 }
 
 extension DownloadQuerySortBy on QueryBuilder<Download, Download, QSortBy> {
+  QueryBuilder<Download, Download, QAfterSortBy> sortByByItself() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'byItself', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Download, Download, QAfterSortBy> sortByByItselfDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'byItself', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Download, Download, QAfterSortBy> sortByCommentsMissing() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'commentsMissing', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Download, Download, QAfterSortBy> sortByCommentsMissingDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'commentsMissing', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Download, Download, QAfterSortBy> sortByError() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'error', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Download, Download, QAfterSortBy> sortByErrorDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'error', Sort.desc);
+    });
+  }
+
   QueryBuilder<Download, Download, QAfterSortBy> sortByFailed() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'failed', Sort.asc);
@@ -719,6 +1066,30 @@ extension DownloadQuerySortBy on QueryBuilder<Download, Download, QSortBy> {
     });
   }
 
+  QueryBuilder<Download, Download, QAfterSortBy> sortByNamedById() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'namedById', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Download, Download, QAfterSortBy> sortByNamedByIdDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'namedById', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Download, Download, QAfterSortBy> sortBySubtitlesMissing() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'subtitlesMissing', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Download, Download, QAfterSortBy> sortBySubtitlesMissingDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'subtitlesMissing', Sort.desc);
+    });
+  }
+
   QueryBuilder<Download, Download, QAfterSortBy> sortBySucceeded() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'succeeded', Sort.asc);
@@ -746,6 +1117,42 @@ extension DownloadQuerySortBy on QueryBuilder<Download, Download, QSortBy> {
 
 extension DownloadQuerySortThenBy
     on QueryBuilder<Download, Download, QSortThenBy> {
+  QueryBuilder<Download, Download, QAfterSortBy> thenByByItself() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'byItself', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Download, Download, QAfterSortBy> thenByByItselfDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'byItself', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Download, Download, QAfterSortBy> thenByCommentsMissing() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'commentsMissing', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Download, Download, QAfterSortBy> thenByCommentsMissingDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'commentsMissing', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Download, Download, QAfterSortBy> thenByError() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'error', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Download, Download, QAfterSortBy> thenByErrorDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'error', Sort.desc);
+    });
+  }
+
   QueryBuilder<Download, Download, QAfterSortBy> thenByFailed() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'failed', Sort.asc);
@@ -794,6 +1201,30 @@ extension DownloadQuerySortThenBy
     });
   }
 
+  QueryBuilder<Download, Download, QAfterSortBy> thenByNamedById() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'namedById', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Download, Download, QAfterSortBy> thenByNamedByIdDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'namedById', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Download, Download, QAfterSortBy> thenBySubtitlesMissing() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'subtitlesMissing', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Download, Download, QAfterSortBy> thenBySubtitlesMissingDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'subtitlesMissing', Sort.desc);
+    });
+  }
+
   QueryBuilder<Download, Download, QAfterSortBy> thenBySucceeded() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'succeeded', Sort.asc);
@@ -821,6 +1252,26 @@ extension DownloadQuerySortThenBy
 
 extension DownloadQueryWhereDistinct
     on QueryBuilder<Download, Download, QDistinct> {
+  QueryBuilder<Download, Download, QDistinct> distinctByByItself() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'byItself');
+    });
+  }
+
+  QueryBuilder<Download, Download, QDistinct> distinctByCommentsMissing() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'commentsMissing');
+    });
+  }
+
+  QueryBuilder<Download, Download, QDistinct> distinctByError({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'error', caseSensitive: caseSensitive);
+    });
+  }
+
   QueryBuilder<Download, Download, QDistinct> distinctByFailed() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'failed');
@@ -836,6 +1287,18 @@ extension DownloadQueryWhereDistinct
   QueryBuilder<Download, Download, QDistinct> distinctByIsStartDownload() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'isStartDownload');
+    });
+  }
+
+  QueryBuilder<Download, Download, QDistinct> distinctByNamedById() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'namedById');
+    });
+  }
+
+  QueryBuilder<Download, Download, QDistinct> distinctBySubtitlesMissing() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'subtitlesMissing');
     });
   }
 
@@ -860,6 +1323,24 @@ extension DownloadQueryProperty
     });
   }
 
+  QueryBuilder<Download, bool?, QQueryOperations> byItselfProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'byItself');
+    });
+  }
+
+  QueryBuilder<Download, bool?, QQueryOperations> commentsMissingProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'commentsMissing');
+    });
+  }
+
+  QueryBuilder<Download, String?, QQueryOperations> errorProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'error');
+    });
+  }
+
   QueryBuilder<Download, int?, QQueryOperations> failedProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'failed');
@@ -875,6 +1356,18 @@ extension DownloadQueryProperty
   QueryBuilder<Download, bool?, QQueryOperations> isStartDownloadProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'isStartDownload');
+    });
+  }
+
+  QueryBuilder<Download, bool?, QQueryOperations> namedByIdProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'namedById');
+    });
+  }
+
+  QueryBuilder<Download, bool?, QQueryOperations> subtitlesMissingProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'subtitlesMissing');
     });
   }
 

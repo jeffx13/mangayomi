@@ -8,21 +8,15 @@ part of 'updates_last_seen_provider.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// When Updates was last opened or left, as epoch milliseconds (0 if never).
-/// The navigation badge counts only what was found after it, the way Mihon's
-/// does, so it clears on a visit instead of counting every unread chapter.
+/// The badge counts only what was found since, as Mihon's does.
 
 @ProviderFor(UpdatesLastSeenState)
 final updatesLastSeenStateProvider = UpdatesLastSeenStateProvider._();
 
-/// When Updates was last opened or left, as epoch milliseconds (0 if never).
-/// The navigation badge counts only what was found after it, the way Mihon's
-/// does, so it clears on a visit instead of counting every unread chapter.
+/// The badge counts only what was found since, as Mihon's does.
 final class UpdatesLastSeenStateProvider
     extends $NotifierProvider<UpdatesLastSeenState, int> {
-  /// When Updates was last opened or left, as epoch milliseconds (0 if never).
-  /// The navigation badge counts only what was found after it, the way Mihon's
-  /// does, so it clears on a visit instead of counting every unread chapter.
+  /// The badge counts only what was found since, as Mihon's does.
   UpdatesLastSeenStateProvider._()
     : super(
         from: null,
@@ -51,11 +45,9 @@ final class UpdatesLastSeenStateProvider
 }
 
 String _$updatesLastSeenStateHash() =>
-    r'3a4d40f94acaf71ac8ddd9f2dd2f595cb22856cf';
+    r'f7e9c187a55db30daca03c18c958fc6e7a169f2a';
 
-/// When Updates was last opened or left, as epoch milliseconds (0 if never).
-/// The navigation badge counts only what was found after it, the way Mihon's
-/// does, so it clears on a visit instead of counting every unread chapter.
+/// The badge counts only what was found since, as Mihon's does.
 
 abstract class _$UpdatesLastSeenState extends $Notifier<int> {
   int build();

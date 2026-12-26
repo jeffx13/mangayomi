@@ -1,21 +1,18 @@
 import 'dart:io';
 
+import 'package:http/http.dart' show ClientException;
+
 /// A metadata service that discovery can ask.
 enum DiscoveryService {
   anilist('AniList'),
-  kitsu('Kitsu');
+  kitsu('Kitsu'),
+  mangaUpdates('MangaUpdates');
 
   const DiscoveryService(this.label);
   final String label;
 }
 
-/// Thrown when a metadata service will not answer, carrying whatever reason it
-/// gave.
-///
-/// The point is the [reason]: AniList answers a disabled API with a 403 and a
-/// sentence explaining itself, and passing that through is the difference
-/// between "Request timed out" and "AniList has temporarily disabled their
-/// API".
+/// [reason] is the service's own sentence, which says more than a timeout.
 class DiscoveryUnavailable implements Exception {
   DiscoveryUnavailable(this.service, this.reason, {this.retryAfter});
 
@@ -29,13 +26,7 @@ class DiscoveryUnavailable implements Exception {
   String toString() => '${service.label} is unavailable: $reason';
 }
 
-/// Remembers which services are refusing, so the app stops asking.
-///
-/// A service returning 403 because it is shedding load does not want to be
-/// retried on every screen build, and the reader does not want to wait for a
-/// request that is going to fail. After one refusal the next calls fail
-/// immediately with the reason the service itself gave, until the cooldown
-/// expires.
+/// After a refusal, calls fail at once with its reason until the cooldown ends.
 class ServiceAvailability {
   ServiceAvailability._();
 
@@ -53,9 +44,6 @@ class ServiceAvailability {
     }
     return recorded;
   }
-
-  /// Whether [service] is worth asking right now.
-  static bool isAvailable(DiscoveryService service) => outage(service) == null;
 
   /// Records that [service] refused, and returns the exception to throw.
   static DiscoveryUnavailable markDown(
@@ -75,34 +63,34 @@ class ServiceAvailability {
   /// Records that [service] answered, clearing any refusal.
   static void markUp(DiscoveryService service) => _down.remove(service);
 
-  static void clearForTest() => _down.clear();
+  /// Forgets every refusal: someone wants it asked again.
+  static void forget() => _down.clear();
 }
 
-/// Whether [error] is the network failing rather than the service refusing.
-///
-/// Both end the request, but only the second is worth remembering: a service
-/// is not down because this device lost its connection.
+/// Only a refusal is remembered: a lost connection says nothing of the service.
 bool isNetworkFailure(Object error) =>
     error is SocketException ||
     error is HttpException ||
+    error is ClientException ||
     error.toString().toLowerCase().contains('failed host lookup');
 
-/// The reason AniList is refusing, or null when this is a normal answer.
-///
-/// A refusal is a 403 or a 5xx. AniList puts a sentence in the body explaining
-/// itself — "The AniList API has been temporarily disabled due to severe
-/// stability issues" — and that sentence is what the reader should be told, so
-/// it is preferred over anything this code could invent.
+/// AniList's own sentence for a 403 or 5xx, else null.
 String? anilistRefusal(int statusCode, Map<String, dynamic>? body) {
   if (statusCode != 403 && statusCode < 500) return null;
-  final errors = body?["errors"];
-  if (errors is List) {
-    for (final error in errors) {
-      final message = (error is Map ? error["message"] : null) as String?;
-      if (message != null && message.trim().isNotEmpty) return message.trim();
-    }
-  }
+  final message = anilistErrorMessage(body);
+  if (message != null) return message;
   return statusCode == 403
       ? "refused the request (HTTP 403)"
       : "is having server trouble (HTTP $statusCode)";
+}
+
+/// The first message in a GraphQL answer's `errors`, or null when it has none.
+String? anilistErrorMessage(Map<String, dynamic>? body) {
+  final errors = body?["errors"];
+  if (errors is! List) return null;
+  for (final error in errors) {
+    final message = (error is Map ? error["message"] : null) as String?;
+    if (message != null && message.trim().isNotEmpty) return message.trim();
+  }
+  return null;
 }

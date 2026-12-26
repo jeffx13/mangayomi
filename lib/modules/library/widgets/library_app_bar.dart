@@ -1,399 +1,269 @@
+import 'dart:async';
+
+import 'package:mangayomi/modules/library/providers/library_settings_provider.dart';
+import 'package:mangayomi/modules/library/providers/library_pages.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
-import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mangayomi/modules/widgets/collapsing_header.dart';
-import 'package:mangayomi/modules/main_view/nav_groups.dart';
-import 'package:mangayomi/modules/main_view/widgets/nav_group_switcher.dart';
+import 'package:mangayomi/modules/main_view/widgets/kind_pager.dart';
+import 'package:mangayomi/modules/main_view/widgets/kind_titles.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
-import 'package:mangayomi/modules/library/library_screen.dart';
+import 'package:mangayomi/modules/app_links/open_files.dart';
+import 'package:mangayomi/modules/library/widgets/add_torrent_dialog.dart';
 import 'package:mangayomi/modules/library/providers/isar_providers.dart';
 import 'package:mangayomi/modules/library/providers/library_state_provider.dart';
 import 'package:mangayomi/modules/library/widgets/library_dialogs.dart';
+import 'package:mangayomi/modules/library/widgets/library_selection.dart';
 import 'package:mangayomi/modules/library/widgets/library_settings_sheet.dart';
-import 'package:mangayomi/modules/library/widgets/search_text_form_field.dart';
-import 'package:mangayomi/modules/manga/detail/providers/state_providers.dart';
-import 'package:mangayomi/modules/widgets/error_text.dart';
-import 'package:mangayomi/modules/widgets/progress_center.dart';
+import 'package:mangayomi/modules/widgets/search_in_bar.dart';
+import 'package:mangayomi/modules/title/providers/state_providers.dart';
+import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/modules/library/widgets/library_update_runner.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
-import 'package:mangayomi/services/library_updater.dart';
-import 'package:mangayomi/utils/item_type_localization.dart';
-import 'package:mangayomi/modules/manga/widgets/manga_image_card_widget.dart';
+import 'package:mangayomi/modules/title/widgets/manga_image_card_widget.dart';
 import 'package:mangayomi/modules/widgets/tv_menu.dart';
-import 'package:mangayomi/modules/library/widgets/library_entry_utils.dart';
 import 'package:shiori/shiori.dart';
 
-/// AppBar for the library screen.
-///
-/// Handles search mode, long-press selection mode, and the popup menu.
 class LibraryAppBar extends ConsumerWidget implements PreferredSizeWidget {
-  final ItemType itemType;
-  final bool isNotFiltering;
-  final bool showNumbersOfItems;
-  final int numberOfItems;
-  final List<Manga> entries;
-
-  /// Every entry of this library, before any filter or tab: what the
-  /// filter sheet offers to filter by, and what its filters apply to.
-  final List<Manga> libraryEntries;
-  final bool isCategory;
-  final int? categoryId;
-  final Settings settings;
-  final bool isSearch;
-  final bool ignoreFiltersOnSearch;
-  final TextEditingController textEditingController;
-  final VoidCallback onSearchToggle;
-  final VoidCallback onSearchClear;
-  final ValueChanged<bool> onIgnoreFiltersChanged;
-  final TickerProvider vsync;
-
-  /// Whether the library's switcher has scrolled out of sight; grouped, the
-  /// title then names the media instead of the group.
-  final ValueListenable<bool>? headerCollapsed;
-
   const LibraryAppBar({
     super.key,
-    required this.itemType,
-    required this.isNotFiltering,
-    required this.showNumbersOfItems,
-    required this.numberOfItems,
-    required this.entries,
-    required this.libraryEntries,
-    required this.isCategory,
-    required this.categoryId,
-    required this.settings,
-    required this.isSearch,
-    required this.ignoreFiltersOnSearch,
-    required this.textEditingController,
-    required this.onSearchToggle,
-    required this.onSearchClear,
-    required this.onIgnoreFiltersChanged,
-    required this.vsync,
-    this.headerCollapsed,
+    required this.page,
+    required this.kinds,
+    required this.position,
+    required this.onKind,
+    required this.searchOpen,
+    required this.query,
+    required this.onSearchOpened,
+    required this.onSearchClosed,
+    required this.onQuery,
   });
 
-  @override
-  Size get preferredSize => Size.fromHeight(AppBar().preferredSize.height);
+  final LibraryPage page;
+  final List<ItemType> kinds;
 
-  /// The library menu actions, shared by the popup off-TV and the centred TV
-  /// menu.
-  void _onLibraryMenu(
-    BuildContext context,
-    WidgetRef ref,
-    int value,
-    AsyncValue<List<Manga>> manga,
-  ) {
+  final KindPagerPosition position;
+  final ValueChanged<ItemType> onKind;
+  final bool searchOpen;
+  final TextEditingController query;
+  final VoidCallback onSearchOpened;
+  final VoidCallback onSearchClosed;
+  final VoidCallback onQuery;
+
+  @override
+  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
+
+  void _onLibraryMenu(BuildContext context, WidgetRef ref, int value) {
+    final itemType = page.kind;
     if (value == 0) {
-      manga.whenData((value) {
+      // Every title of the type; pulling a tab down updates that tab.
+      mangaRepository.getFavoritesNonLocalArchiveByItemType(itemType).then((
+        all,
+      ) {
+        if (!context.mounted) return;
         updateLibrary(
           ref: ref,
           context: context,
-          mangaList: value,
+          mangaList: all,
           itemType: itemType,
+          wholeLibrary: true,
         );
       });
+    } else if (value == 4) {
+      updateLibrary(
+        ref: ref,
+        context: context,
+        mangaList: ref.read(libraryTitlesProvider(page)).value ?? const [],
+        itemType: itemType,
+      );
     } else if (value == 1) {
-      manga.whenData((value) {
-        if (value.isEmpty) return;
-        final randomManga = (value.toList()..shuffle()).first;
-        pushToMangaReaderDetail(
-          ref: ref,
-          archiveId: randomManga.isLocalArchive ?? false
-              ? randomManga.id
-              : null,
-          context: context,
-          lang: randomManga.lang ?? '',
-          mangaM: randomManga,
-          source: randomManga.source ?? '',
-          sourceId: randomManga.sourceId,
-        );
-      });
+      final entries = ref.read(libraryPageProvider(page)).value ?? const [];
+      if (entries.isEmpty) return;
+      final randomManga = (entries.toList()..shuffle()).first;
+      pushToMangaReaderDetail(
+        ref: ref,
+        archiveId: randomManga.isLocalArchive ?? false ? randomManga.id : null,
+        context: context,
+        lang: randomManga.lang ?? '',
+        mangaM: randomManga,
+        source: randomManga.source ?? '',
+        sourceId: randomManga.sourceId,
+      );
     } else if (value == 2) {
-      showImportLocalDialog(context, itemType);
+      showImportLocalDialog(context, ref, itemType);
     } else if (value == 3 && itemType == ItemType.anime) {
       addTorrent(context);
+    } else if (value == 5) {
+      unawaited(pickAndOpenFiles(context, ref, videosOnly: true));
     }
+  }
+
+  int? _count(WidgetRef ref, Settings? settings) {
+    if (settings == null ||
+        !ref.watch(
+          librarySwitchStateProvider(
+            itemType: page.kind,
+            settings: settings,
+            which: LibrarySwitch.numbersOfItems,
+          ),
+        )) {
+      return null;
+    }
+    final all = (
+      kind: page.kind,
+      tab: page.tab == LibraryTab.search ? page.tab : LibraryTab.all,
+      query: page.query,
+      ignoreFilters: page.ignoreFilters,
+    );
+    final count = ref.watch(
+      libraryPageProvider(all).select((titles) => titles.value?.length ?? 0),
+    );
+    return count == 0 ? null : count;
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isLongPressed = ref.watch(isLongPressedStateProvider);
-    final mangaIdsList = ref.watch(mangasListStateProvider);
-    final allMangaStream = ref.watch(
-      getAllMangaStreamProvider(categoryId: null, itemType: itemType),
-    );
-    final manga = allMangaStream.whenData((allMangas) {
-      if (categoryId == null && !isCategory) {
-        return allMangas;
-      }
-      if (categoryId == null) {
-        return allMangas
-            .where((m) => m.categories == null || m.categories!.isEmpty)
-            .toList();
-      }
-      return allMangas
-          .where((m) => m.categories?.contains(categoryId) ?? false)
-          .toList();
-    });
-    final l10n = l10nLocalizations(context)!;
-
-    if (isLongPressed) {
-      return manga.when(
-        data: (data) => _SelectionAppBar(
-          itemType: itemType,
-          mangaIdsList: mangaIdsList,
-          data: data,
-          entries: entries,
-        ),
-        error: (error, _) => ErrorText(error),
-        loading: () => const ProgressCenter(),
+    final itemType = page.kind;
+    if (ref.watch(isLongPressedStateProvider)) {
+      return LibrarySelectionAppBar(
+        itemType: itemType,
+        entries: ref.watch(libraryPageProvider(page)).value ?? const [],
       );
     }
+    final l10n = l10nLocalizations(context)!;
+    final settings = ref.watch(librarySettingsProvider(itemType));
+    final isNotFiltering = ref.watch(
+      libraryUnfilteredProvider(itemType: itemType),
+    );
+    // One tab of several, which an update can be for.
+    final isCategory = page.tab is int || page.tab == LibraryTab.uncategorized;
+
+    final actions = [
+      searchOpen
+          ? SearchInBar(
+              controller: query,
+              onBack: onSearchClosed,
+              onChanged: (_) => onQuery(),
+            )
+          : IconButton(
+              splashRadius: 20,
+              onPressed: onSearchOpened,
+              tooltip: MaterialLocalizations.of(context).searchFieldLabel,
+              icon: const Icon(Symbols.search_rounded),
+            ),
+      IconButton(
+        splashRadius: 20,
+        onPressed: settings == null
+            ? null
+            : () => showLibrarySettingsSheet(
+                context: context,
+                settings: settings,
+                itemType: itemType,
+                entries:
+                    ref
+                        .read(
+                          libraryCategoryMangaProvider(
+                            itemType: itemType,
+                            categoryId: null,
+                            withoutCategories: false,
+                          ),
+                        )
+                        .value ??
+                    const [],
+              ),
+        tooltip: l10n.filter,
+        // A library that looks short is never a mystery.
+        icon: Icon(
+          Symbols.filter_list_rounded,
+          fill: isNotFiltering ? 0 : 1,
+          color: isNotFiltering ? null : context.shiori.color.accentInk,
+        ),
+      ),
+      // The values are not indices: torrent is anime only.
+      if (isTv)
+        Builder(
+          builder: (context) {
+            final entries = <(String, int)>[
+              (context.l10n.update_library, 0),
+              if (isCategory) (l10n.update_category, 4),
+              (l10n.open_random_entry, 1),
+              (l10n.import, 2),
+              if (itemType == ItemType.anime) (l10n.torrent_stream, 3),
+            ];
+            return IconButton(
+              tooltip: MaterialLocalizations.of(context).moreButtonTooltip,
+              icon: const Icon(Symbols.more_vert_rounded),
+              onPressed: () async {
+                final picked = await showTvMenu(
+                  context,
+                  title: l10n.library,
+                  options: [for (final e in entries) TvMenuOption(e.$1)],
+                );
+                if (picked != null && context.mounted) {
+                  _onLibraryMenu(context, ref, entries[picked].$2);
+                }
+              },
+            );
+          },
+        )
+      else
+        ShioriMenuButton(
+          tooltip: MaterialLocalizations.of(context).moreButtonTooltip,
+          items: [
+            ShioriMenuItem(
+              label: l10n.update_library,
+              icon: Symbols.refresh_rounded,
+              onSelected: () => _onLibraryMenu(context, ref, 0),
+            ),
+            if (isCategory)
+              ShioriMenuItem(
+                label: l10n.update_category,
+                icon: Symbols.label_rounded,
+                onSelected: () => _onLibraryMenu(context, ref, 4),
+              ),
+            ShioriMenuItem(
+              label: l10n.open_random_entry,
+              icon: Symbols.shuffle_rounded,
+              onSelected: () => _onLibraryMenu(context, ref, 1),
+            ),
+            ShioriMenuItem(
+              label: l10n.import,
+              icon: Symbols.file_open_rounded,
+              onSelected: () => _onLibraryMenu(context, ref, 2),
+            ),
+            if (itemType == ItemType.anime)
+              ShioriMenuItem(
+                label: l10n.open_video_files,
+                icon: Symbols.play_circle_rounded,
+                onSelected: () => _onLibraryMenu(context, ref, 5),
+              ),
+            if (itemType == ItemType.anime)
+              ShioriMenuItem(
+                label: l10n.torrent_stream,
+                icon: Symbols.podcasts_rounded,
+                onSelected: () => _onLibraryMenu(context, ref, 3),
+              ),
+          ],
+        ),
+    ];
 
     return AppBar(
       elevation: 0,
+      scrolledUnderElevation: 0,
       backgroundColor: Colors.transparent,
+      centerTitle: false,
       // The search field has its own back button.
-      automaticallyImplyLeading: !isSearch,
-      title: isSearch
+      automaticallyImplyLeading: !searchOpen,
+      title: searchOpen
           ? null
-          : Row(
-              spacing: ShioriSpace.s8,
-              children: [
-                Flexible(
-                  child: ValueListenableBuilder<bool>(
-                    valueListenable:
-                        headerCollapsed ?? const AlwaysStoppedAnimation(false),
-                    builder: (context, collapsed, _) => CollapsingTitle(
-                      isGroupedNavRoute(ref, libraryRouteFor(itemType)) &&
-                              !collapsed
-                          ? navGroupTitle(context, libraryRouteFor(itemType))
-                          : itemType.localized(l10n),
-                      style: context.shiori.text.screenTitle.copyWith(
-                        color: context.shiori.color.fg,
-                      ),
-                    ),
-                  ),
-                ),
-                if (showNumbersOfItems)
-                  EntryBadgeChip(label: numberOfItems.toString()),
-              ],
+          : KindTitles(
+              kinds: kinds,
+              selected: itemType,
+              position: position,
+              count: _count(ref, settings)?.toString(),
+              onSelected: onKind,
             ),
-      actions: [
-        // Stop a running library update. Only shown while one is in progress.
-        if (ref.watch(libraryUpdateProvider.select((s) => s.running)))
-          IconButton(
-            splashRadius: 20,
-            tooltip: l10n.cancel,
-            onPressed: () =>
-                ref.read(libraryUpdateProvider.notifier).requestCancel(),
-            icon: const Icon(Symbols.stop_circle_rounded),
-          ),
-        isSearch
-            ? SeachFormTextField(
-                onChanged: (_) => onSearchClear(),
-                onPressed: () {
-                  textEditingController.clear();
-                  onSearchToggle();
-                },
-                controller: textEditingController,
-                onSuffixPressed: () {
-                  textEditingController.clear();
-                  onSearchClear();
-                },
-              )
-            : IconButton(
-                splashRadius: 20,
-                onPressed: () {
-                  textEditingController.clear();
-                  onSearchToggle();
-                },
-                tooltip: MaterialLocalizations.of(context).searchFieldLabel,
-                icon: const Icon(Symbols.search_rounded),
-              ),
-        // Checkbox when searching library to ignore filters
-        if (isSearch)
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                isMobile
-                    ? l10n.ignore_filters.replaceFirst(' ', '\n')
-                    : l10n.ignore_filters.replaceAll('\n', ''),
-                textAlign: TextAlign.center,
-              ),
-              Checkbox(
-                value: ignoreFiltersOnSearch,
-                onChanged: (val) {
-                  onIgnoreFiltersChanged(val ?? false);
-                },
-              ),
-            ],
-          ),
-        IconButton(
-          splashRadius: 20,
-          onPressed: () {
-            showLibrarySettingsSheet(
-              context: context,
-              vsync: vsync,
-              settings: settings,
-              itemType: itemType,
-              entries: libraryEntries,
-            );
-          },
-          tooltip: l10n.filter,
-          // An active filter is the accent, filled, so a library that looks
-          // short is never a mystery.
-          icon: Icon(
-            Symbols.filter_list_rounded,
-            fill: isNotFiltering ? 0 : 1,
-            color: isNotFiltering ? null : context.shiori.color.accentInk,
-          ),
-        ),
-        // Torrent stream is anime-only, so the menu's values are not its
-        // indices: keep label and value paired.
-        if (isTv)
-          Builder(
-            builder: (context) {
-              final entries = <(String, int)>[
-                (context.l10n.update_library, 0),
-                (l10n.open_random_entry, 1),
-                (l10n.import, 2),
-                if (itemType == ItemType.anime) (l10n.torrent_stream, 3),
-              ];
-              return IconButton(
-                tooltip: MaterialLocalizations.of(context).moreButtonTooltip,
-                icon: const Icon(Symbols.more_vert_rounded),
-                onPressed: () async {
-                  final picked = await showTvMenu(
-                    context,
-                    title: l10n.library,
-                    options: [for (final e in entries) TvMenuOption(e.$1)],
-                  );
-                  if (picked != null && context.mounted) {
-                    _onLibraryMenu(context, ref, entries[picked].$2, manga);
-                  }
-                },
-              );
-            },
-          )
-        else
-          ShioriMenuButton(
-            tooltip: MaterialLocalizations.of(context).moreButtonTooltip,
-            items: [
-              ShioriMenuItem(
-                label: l10n.update_library,
-                icon: Symbols.refresh_rounded,
-                onSelected: () => _onLibraryMenu(context, ref, 0, manga),
-              ),
-              ShioriMenuItem(
-                label: l10n.open_random_entry,
-                icon: Symbols.shuffle_rounded,
-                onSelected: () => _onLibraryMenu(context, ref, 1, manga),
-              ),
-              ShioriMenuItem(
-                label: l10n.import,
-                icon: Symbols.file_open_rounded,
-                onSelected: () => _onLibraryMenu(context, ref, 2, manga),
-              ),
-              if (itemType == ItemType.anime)
-                ShioriMenuItem(
-                  label: l10n.torrent_stream,
-                  icon: Symbols.podcasts_rounded,
-                  onSelected: () => _onLibraryMenu(context, ref, 3, manga),
-                ),
-            ],
-          ),
-      ],
-    );
-  }
-}
-
-/// AppBar shown when items are long-pressed for bulk selection.
-class _SelectionAppBar extends ConsumerWidget {
-  final ItemType itemType;
-  final Set<int> mangaIdsList;
-  final List<Manga> data;
-  final List<Manga> entries;
-
-  const _SelectionAppBar({
-    required this.itemType,
-    required this.mangaIdsList,
-    required this.data,
-    required this.entries,
-  });
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final isLongPressed = ref.watch(isLongPressedStateProvider);
-    return Container(
-      color: context.shiori.color.ink0,
-      child: AppBar(
-        title: Text(context.l10n.n_selected(mangaIdsList.length)),
-        backgroundColor: context.shiori.color.accent.withValues(
-          alpha: Alphas.accentTint,
-        ),
-        leading: IconButton(
-          tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
-          onPressed: () {
-            ref.read(mangasListStateProvider.notifier).clear();
-            ref
-                .read(isLongPressedStateProvider.notifier)
-                .update(!isLongPressed);
-          },
-          icon: const Icon(Symbols.close_rounded),
-        ),
-        actions: [
-          IconButton(
-            tooltip: MaterialLocalizations.of(context).selectAllButtonLabel,
-            onPressed: () {
-              for (var manga in data) {
-                ref.read(mangasListStateProvider.notifier).selectAll(manga);
-              }
-            },
-            icon: const Icon(Symbols.select_all_rounded),
-          ),
-          IconButton(
-            tooltip: context.l10n.select_between,
-            onPressed: () {
-              final start = entries.indexWhere(
-                (manga) => mangaIdsList.contains(manga.id),
-              );
-              final end = entries.lastIndexWhere(
-                (manga) => mangaIdsList.contains(manga.id),
-              );
-
-              if (start < 0 || end <= start) return;
-
-              for (var i = start + 1; i < end; i++) {
-                final manga = entries[i];
-                if (!mangaIdsList.contains(manga.id)) {
-                  ref.read(mangasListStateProvider.notifier).selectAll(manga);
-                }
-              }
-            },
-            icon: const Icon(Symbols.expand_rounded),
-          ),
-          IconButton(
-            tooltip: context.l10n.invert_selection,
-            onPressed: () {
-              if (data.length == mangaIdsList.length) {
-                for (var manga in data) {
-                  ref.read(mangasListStateProvider.notifier).selectSome(manga);
-                }
-                ref.read(isLongPressedStateProvider.notifier).update(false);
-              } else {
-                for (var manga in data) {
-                  ref.read(mangasListStateProvider.notifier).selectSome(manga);
-                }
-              }
-            },
-            icon: const Icon(Symbols.flip_to_back_rounded),
-          ),
-        ],
-      ),
+      actions: actions,
     );
   }
 }

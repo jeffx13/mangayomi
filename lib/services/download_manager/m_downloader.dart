@@ -1,40 +1,47 @@
 import 'dart:developer';
-import 'dart:io';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' show Client;
+import 'package:mangayomi/repositories/download_repository.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/page.dart';
 import 'package:mangayomi/models/video.dart';
 import 'package:mangayomi/services/http/m_client.dart';
-import 'package:mangayomi/services/http/rhttp/src/model/settings.dart';
+import 'package:mangayomi/services/download_manager/download_failure.dart';
+import 'package:mangayomi/services/download_manager/download_gate.dart';
 import 'package:mangayomi/services/download_manager/download_isolate_pool.dart';
+import 'package:mangayomi/services/download_manager/subtitle_download.dart';
 import 'package:mangayomi/services/download_manager/m3u8/models/download.dart';
-import 'package:path/path.dart' as path;
-
-/// Map to allow cancellation of downloads
-final isolateChapsSendPorts = <String?, dynamic>{};
+import 'package:mangayomi/services/subtitles/subtitle_file.dart';
 
 class MDownloader {
   List<PageUrl> pageUrls;
-  final int concurrentDownloads;
+  static const _concurrentDownloads = 3;
   final Chapter chapter;
   final List<Track>? subtitles;
   final String? subDownloadDir;
 
-  static var httpClient = MClient.httpClient(
-    settings: const ClientSettings(
-      throwOnStatusCode: false,
-      tlsSettings: TlsSettings(verifyCertificates: false),
-    ),
-  );
+  /// What the video is asked with, and so its subtitles.
+  final Map<String, String>? headers;
+
+  /// Asked as the files are handed to the pool, so a pause or cancel that came
+  /// while they were made ready still stops the download.
+  final bool Function()? shouldStop;
+
+  static Client? _client;
+  static Client get httpClient =>
+      _client ?? MClient.downloadClient(MClient.dohProvider);
+  @visibleForTesting
+  static set httpClient(Client client) => _client = client;
 
   MDownloader({
     required this.chapter,
     required this.pageUrls,
     required this.subtitles,
     required this.subDownloadDir,
-    this.concurrentDownloads = 1,
+    this.headers,
+    this.shouldStop,
   });
 
   void _log(String message) {
@@ -43,65 +50,41 @@ class MDownloader {
     }
   }
 
-  /// Initialize the Isolate pool (call once at app startup)
-  /// poolSize = 6 workers allows 6 chapters to download in parallel
-  static Future<void> initializeIsolatePool({int poolSize = 6}) async {
-    DownloadIsolatePool.configure(poolSize: poolSize);
-    await DownloadIsolatePool.instance.initialize();
-  }
-
   void close() {
     // Cancel the task in the pool
     DownloadIsolatePool.instance.cancelTask('${chapter.id}');
-    isolateChapsSendPorts.remove('${chapter.id}');
-  }
-
-  static Future<T> _withRetryStatic<T>(
-    Future<T> Function() operation,
-    int maxRetries,
-  ) async {
-    int attempts = 0;
-    while (true) {
-      try {
-        attempts++;
-        return await operation().timeout(const Duration(seconds: 30));
-      } catch (e) {
-        if (attempts >= maxRetries) {
-          throw MDownloaderException(
-            'Operation failed after $maxRetries attempts',
-            e,
-          );
-        }
-      }
-    }
   }
 
   Future<void> download(void Function(DownloadProgress) onProgress) async {
     try {
       await _downloadFilesWithProgress(pageUrls, onProgress);
 
-      // Download subtitles (on the main isolate, no need for pool)
-      for (var element in subtitles ?? <Track>[]) {
-        final subtitleFile = File(
-          path.join('${subDownloadDir}_subtitles', '${element.label}.srt'),
+      final tracks = subtitles ?? <Track>[];
+      final subtitled = await downloadSubtitles(
+        tracks,
+        '${subDownloadDir}_subtitles',
+        (file) => fetchSubtitle(
+          file,
+          httpClient,
+          video: pageUrls.firstOrNull?.url ?? '',
+          headers: headers,
+        ),
+        _log,
+      );
+      if (!subtitled) {
+        await downloadRepository.change(
+          chapter.id!,
+          (record) => record.subtitlesMissing = true,
         );
-        if (subtitleFile.existsSync()) {
-          _log('Subtitle file already exists: ${element.label}');
-          continue;
-        }
-        _log('Downloading subtitle file: ${element.label}');
-        subtitleFile.createSync(recursive: true);
-        final response = await _withRetryStatic(
-          () => httpClient.get(Uri.parse(element.file ?? '')),
-          3,
-        );
-        if (response.statusCode != 200) {
-          _log('Warning: Failed to download subtitle file: ${element.label}');
-          continue;
-        }
-        _log('Subtitle file downloaded: ${element.label}');
-        await subtitleFile.writeAsBytes(response.bodyBytes);
       }
+      onProgress(
+        DownloadProgress(
+          1,
+          1,
+          chapter.manga.value!.itemType,
+          isCompleted: true,
+        ),
+      );
     } catch (e) {
       throw MDownloaderException('Download failed', e);
     } finally {
@@ -116,26 +99,17 @@ class MDownloader {
     final completer = Completer<void>();
     final taskId = '${chapter.id}';
 
-    // Mark as active for compatibility with cancelDownloads()
-    isolateChapsSendPorts[taskId] = true;
-
+    // Nothing is awaited from here: the pool forgets a cancel that came before.
+    if (shouldStop?.call() ?? false) throw const DownloadCancelledException();
     await DownloadIsolatePool.instance.submitFileDownload(
       taskId: taskId,
       pageUrls: pageUrls,
-      concurrentDownloads: concurrentDownloads,
+      concurrentDownloads: _concurrentDownloads,
       itemType: chapter.manga.value!.itemType,
       onProgress: (progress) {
         onProgress(progress);
       },
       onComplete: () {
-        onProgress(
-          DownloadProgress(
-            1,
-            1,
-            chapter.manga.value!.itemType,
-            isCompleted: true,
-          ),
-        );
         if (!completer.isCompleted) {
           completer.complete();
         }
@@ -151,8 +125,10 @@ class MDownloader {
   }
 }
 
-class MDownloaderException implements Exception {
+class MDownloaderException implements WrappedFailure {
+  @override
   final String message;
+  @override
   final dynamic originalError;
 
   MDownloaderException(this.message, [this.originalError]);

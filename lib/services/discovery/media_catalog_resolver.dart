@@ -1,8 +1,10 @@
 import 'package:mangayomi/models/manga.dart';
-import 'package:mangayomi/services/anilist_discovery.dart';
+import 'package:mangayomi/services/discovery/anilist_discovery.dart';
+import 'package:mangayomi/services/discovery/discovery_media.dart';
 import 'package:mangayomi/services/discovery/media_lookup_context.dart';
 import 'package:mangayomi/services/discovery/title_match.dart';
 import 'package:mangayomi/services/discovery/trakt_discovery.dart';
+import 'package:mangayomi/services/discovery/trakt_models.dart';
 
 typedef AnimeCatalogSearch = Future<List<DiscoveryMedia>> Function({
   required ItemType itemType,
@@ -24,12 +26,8 @@ final class ResolvedDiscoveryCatalog {
   final TraktRootMedia? traktRoot;
 }
 
-/// Resolves mixed video catalogs without treating their URL shape as proof
-/// that a title is western media.
-///
-/// Automatic entries need an exact AniList title, year, and compatible format.
-/// A clean miss selects Trakt. AniList failures propagate so an outage cannot
-/// silently reclassify anime as western content.
+/// Anime needs an exact AniList title, year and format; a clean miss is Trakt.
+/// AniList failing is not a miss.
 final class MediaCatalogResolver {
   MediaCatalogResolver({TraktDiscovery? trakt, AnimeCatalogSearch? animeSearch})
     : _trakt = trakt ?? TraktDiscovery(),
@@ -74,11 +72,7 @@ final class MediaCatalogResolver {
   Future<ResolvedDiscoveryCatalog> _resolveAutomatic(
     MediaLookupContext media,
   ) async {
-    final type = switch (media.kind) {
-      MediaKind.movie => TraktMediaType.movie,
-      MediaKind.show => TraktMediaType.show,
-      MediaKind.unknown || MediaKind.anime => null,
-    };
+    final type = traktTypeOf(media.kind);
     if (type == null) {
       return const ResolvedDiscoveryCatalog(catalog: DiscoveryCatalog.anilist);
     }
@@ -86,7 +80,7 @@ final class MediaCatalogResolver {
     TraktRootMedia? traktRoot;
     var exactYear = media.year;
     if (exactYear == null) {
-      traktRoot = await _resolveTraktRoot(media, type);
+      traktRoot = await resolveTraktRoot(media, _trakt, type);
       exactYear = traktRoot?.year;
     }
     final resolvedYear = exactYear;
@@ -118,32 +112,37 @@ final class MediaCatalogResolver {
       }
     }
 
-    traktRoot ??= await _resolveTraktRoot(media, type);
+    traktRoot ??= await resolveTraktRoot(media, _trakt, type);
     return ResolvedDiscoveryCatalog(
       catalog: DiscoveryCatalog.trakt,
       traktRoot: traktRoot,
     );
   }
+}
 
-  Future<TraktRootMedia?> _resolveTraktRoot(
-    MediaLookupContext media,
-    TraktMediaType type,
-  ) async {
-    if (media.tmdbId case final int tmdbId when tmdbId > 0) {
-      final exact = await _trakt.resolveByTmdbId(tmdbId: tmdbId, type: type);
-      if (exact != null) return exact;
-    }
-    if (media.traktId case final int traktId when traktId > 0) {
-      final exact = await _trakt.resolveByTraktId(traktId: traktId, type: type);
-      if (exact != null) return exact;
-    }
-    if (media.title.trim().isEmpty) return null;
-    return _trakt.resolveByTitle(
-      title: media.title,
-      year: media.year,
-      type: type,
-    );
+/// The Trakt type for [kind], or null for kinds Trakt does not catalog.
+TraktMediaType? traktTypeOf(MediaKind kind) => switch (kind) {
+  MediaKind.movie => TraktMediaType.movie,
+  MediaKind.show => TraktMediaType.show,
+  MediaKind.unknown || MediaKind.anime => null,
+};
+
+/// The Trakt entry for [media]: its TMDB id, then its Trakt id, then its title.
+Future<TraktRootMedia?> resolveTraktRoot(
+  MediaLookupContext media,
+  TraktDiscovery trakt,
+  TraktMediaType type,
+) async {
+  if (media.tmdbId case final int tmdbId when tmdbId > 0) {
+    final exact = await trakt.resolveByTmdbId(tmdbId: tmdbId, type: type);
+    if (exact != null) return exact;
   }
+  if (media.traktId case final int traktId when traktId > 0) {
+    final exact = await trakt.resolveByTraktId(traktId: traktId, type: type);
+    if (exact != null) return exact;
+  }
+  if (media.title.trim().isEmpty) return null;
+  return trakt.resolveByTitle(title: media.title, year: media.year, type: type);
 }
 
 bool _isCompatible(DiscoveryMedia media, MediaKind kind, int year) {

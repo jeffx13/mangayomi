@@ -25,10 +25,28 @@ List<Chapter> selectNextDownloads(
       .toList();
 }
 
-/// The chapters to download ahead while [current] is read: the next [count]
-/// unread chapters after it in [readingOrder], not already downloaded or
-/// queued. Nothing when [current] itself is not downloaded: reading a chapter
-/// online says nothing about wanting the next ones offline.
+/// Unread from [opening] on; from the start where that gives nothing. Asked
+/// for by hand, so what was queued by itself and still waits counts among
+/// them.
+List<Chapter> selectNextDownloadsFrom(
+  List<Chapter> readingOrder,
+  Chapter? opening, {
+  required int count,
+  required Iterable<Download> downloads,
+}) {
+  final at = readingOrder.indexWhere((c) => c.id == opening?.id);
+  final from = readingOrder.sublist(at < 0 ? 0 : at);
+  return selectNextDownloads(
+    from.any((c) => c.isRead != true) ? from : readingOrder,
+    count: count,
+    downloads: downloads.where(
+      (d) => d.isDownload == true || d.byItself != true,
+    ),
+  );
+}
+
+/// Nothing unless [current] is downloaded: reading online asks for nothing
+/// offline.
 List<Chapter> selectDownloadAhead(
   List<Chapter> readingOrder,
   Chapter current, {

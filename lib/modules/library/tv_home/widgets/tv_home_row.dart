@@ -6,7 +6,6 @@ import 'package:super_sliver_list/super_sliver_list.dart';
 import 'package:mangayomi/modules/library/tv_home/tv_home_layout.dart';
 import 'package:mangayomi/modules/library/tv_home/widgets/tv_home_card.dart';
 
-/// A titled horizontal row of cover cards, sized by the current density scale.
 class TvHomeRow extends ConsumerWidget {
   const TvHomeRow({super.key, required this.title, required this.items});
   final String title;
@@ -53,8 +52,6 @@ class TvHomeRow extends ConsumerWidget {
   }
 }
 
-/// Flat grid of a Manga list (leaf view — a plain grid navigates predictably).
-/// Shared by search results and a selected category.
 class TvMangaGrid extends ConsumerWidget {
   const TvMangaGrid({super.key, required this.items, this.emptyLabel = ''});
   final List<Manga> items;

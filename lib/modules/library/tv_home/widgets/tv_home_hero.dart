@@ -7,15 +7,17 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
-import 'package:mangayomi/modules/library/widgets/library_entry_utils.dart';
+import 'package:mangayomi/services/reader/chapter_name.dart';
+import 'package:mangayomi/utils/cached_network.dart';
 import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
 import 'package:mangayomi/modules/library/tv_home/tv_home_layout.dart';
+import 'package:mangayomi/providers/incognito_mode_state_provider.dart';
+import 'package:mangayomi/repositories/chapter_repository.dart';
+import 'package:mangayomi/repositories/settings_repository.dart';
+import 'package:mangayomi/services/reader/next_chapter.dart';
+import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 
-/// The top hero: a blurred cover backdrop (clipped so it can't bleed into the
-/// rows), darkened on the left for text and faded into the page background at
-/// the bottom for a clean seam. Poster + title + the autofocused Continue.
-/// Auto-rotating hero — cycles through the top few resume candidates with a
-/// crossfade, pausing while it (its Continue button) is focused.
+/// Turns through the first few, and holds while it has focus.
 class TvHomeHero extends StatefulWidget {
   const TvHomeHero({super.key, required this.items});
   final List<Manga> items;
@@ -44,8 +46,6 @@ class _TvHomeHeroState extends State<TvHomeHero>
     if (widget.items.length > 1) _ctrl.forward();
   }
 
-  /// Pause the dwell while the hero is focused so it never rotates out from
-  /// under you; resume when focus leaves.
   void _setPaused(bool paused) {
     if (widget.items.length <= 1) return;
     if (paused) {
@@ -98,8 +98,7 @@ class _TvHomeHeroState extends State<TvHomeHero>
   }
 }
 
-/// The rotation timer: the active item is a short bar that fills over the dwell
-/// time; the others are muted dots. Deliberately not a countdown number.
+/// Deliberately not a countdown number.
 class _RotationDots extends StatelessWidget {
   const _RotationDots({
     required this.controller,
@@ -119,7 +118,7 @@ class _RotationDots extends StatelessWidget {
       children: List.generate(count, (i) {
         final active = i == index;
         return Padding(
-          padding: const EdgeInsets.only(left: 6),
+          padding: const EdgeInsetsDirectional.only(start: 6),
           child: active
               ? SizedBox(
                   width: 24,
@@ -158,25 +157,29 @@ class _HeroContent extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final image = resolveCoverImage(manga, ref);
-    final total = manga.chapters.length;
-    final read = manga.chapters.where((c) => c.isRead ?? false).length;
-    final unread = manga.chapters.where((c) => !(c.isRead ?? true)).length;
-    final resume = tvResumeChapter(manga);
+    final total = chapterRepository.countedByMangaId(manga.id);
+    final read = chapterRepository.countReadByMangaId(manga.id);
+    final unread = manga.unreadChaptersCount(settingsRepository.current);
+    final resume =
+        resumeTargetFor(
+          manga,
+          incognito: ref.watch(incognitoModeStateProvider),
+        ) ??
+        firstUnreadChapterFor(manga);
     final posMs = int.tryParse(resume?.lastPageRead ?? '') ?? 0;
 
-    // Series progress = watched / total (episode duration isn't reliably
-    // stored, so within-episode % isn't available).
+    // Episodes watched of all: durations aren't reliably stored.
     final progress = (total > 0 && read > 0 && read < total)
         ? read / total
         : 0.0;
     final hasBar = progress > 0;
 
     final metaBits = <String>[
-      if ((resume?.name ?? '').isNotEmpty) resume!.name!,
-      if (posMs > 0) 'at ${tvFormatMs(posMs)}',
-      if (unread > 0) '$unread new',
+      if (resume != null) nameOfChapter(resume, manga, context.l10n),
+      if (posMs > 0) context.l10n.tv_resume_at(tvFormatMs(posMs)),
+      if (unread > 0) context.l10n.tv_new_count(unread),
       if ((manga.source ?? '').isNotEmpty) manga.source!,
-    ];
+    ].where((bit) => bit.isNotEmpty).toList();
     final genreBits = (manga.genre ?? const <String>[])
         .where((g) => g.trim().isNotEmpty)
         .take(3)
@@ -188,10 +191,7 @@ class _HeroContent extends ConsumerWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            // The backdrop fades its own alpha out into the rows below, rather
-            // than blending toward a background colour it would have to guess
-            // at. Its top edge is handled by the fade over the whole content
-            // viewport — that edge moves as the hero scrolls, this one doesn't.
+            // Its own alpha fades the bottom; the top is faded from outside.
             ShaderMask(
               blendMode: BlendMode.dstIn,
               shaderCallback: (rect) => const LinearGradient(
@@ -207,13 +207,13 @@ class _HeroContent extends ConsumerWidget {
                     imageFilter: ui.ImageFilter.blur(sigmaX: 30, sigmaY: 30),
                     child: Image(image: image, fit: BoxFit.cover),
                   ),
-                  // Darken the left so the title/summary stay readable.
+                  // Darken the start so the title/summary stay readable.
                   const DecoratedBox(
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
-                        begin: Alignment.centerLeft,
-                        end: Alignment.centerRight,
-                        // shiori: the hero's scrim under text on artwork, its two stops tuned for legibility on a television
+                        begin: AlignmentDirectional.centerStart,
+                        end: AlignmentDirectional.centerEnd,
+                        // shiori: scrim under text on artwork, for a television
                         colors: [Color(0xDB000000), Color(0x40000000)],
                       ),
                     ),
@@ -222,7 +222,7 @@ class _HeroContent extends ConsumerWidget {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(28, 26, 40, 28),
+              padding: const EdgeInsetsDirectional.fromSTEB(28, 26, 40, 28),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
@@ -322,7 +322,7 @@ class _HeroContent extends ConsumerWidget {
                           ),
                         ],
                         const SizedBox(height: 16),
-                        _HeroContinueButton(manga: manga, chapter: resume),
+                        _HeroContinueButton(chapter: resume),
                       ],
                     ),
                   ),
@@ -336,11 +336,8 @@ class _HeroContent extends ConsumerWidget {
   }
 }
 
-/// The hero's Continue button — focusable, autofocused (the home's landing
-/// target), theme-accent when focused, OK/Select or tap to resume.
 class _HeroContinueButton extends StatefulWidget {
-  const _HeroContinueButton({required this.manga, this.chapter});
-  final Manga manga;
+  const _HeroContinueButton({this.chapter});
   final Chapter? chapter;
 
   @override
@@ -351,23 +348,18 @@ class _HeroContinueButtonState extends State<_HeroContinueButton> {
   bool _focused = false;
 
   void _resume() {
-    (widget.chapter ?? tvResumeChapter(widget.manga))?.pushToReaderView(
-      context,
-    );
+    widget.chapter?.pushToReaderView(context, ignoreIsRead: true);
   }
 
   @override
   Widget build(BuildContext context) {
     final accent = context.shiori.color.accentInk;
     return Focus(
-      // Entry focus lives on the "All" pill; the hero must not steal it when
-      // switching back to All from a category view.
+      // Entry focus is the "All" pill's: the hero must not steal it.
       autofocus: false,
       onFocusChange: (f) {
         setState(() => _focused = f);
-        // When focus returns to the hero (e.g. scrolling up out of the rows),
-        // pull the page fully to the top so the whole poster is revealed
-        // instead of staying clipped under the first row.
+        // Back up from the rows: bring the whole poster into view.
         if (f) {
           Scrollable.maybeOf(context)?.position.animateTo(
             0,

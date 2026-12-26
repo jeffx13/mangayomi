@@ -24,14 +24,18 @@ const HistorySchema = CollectionSchema(
     ),
     r'clientId': PropertySchema(id: 1, name: r'clientId', type: IsarType.long),
     r'date': PropertySchema(id: 2, name: r'date', type: IsarType.string),
-    r'isManga': PropertySchema(id: 3, name: r'isManga', type: IsarType.bool),
     r'itemType': PropertySchema(
-      id: 4,
+      id: 3,
       name: r'itemType',
       type: IsarType.byte,
       enumMap: _HistoryitemTypeEnumValueMap,
     ),
-    r'mangaId': PropertySchema(id: 5, name: r'mangaId', type: IsarType.long),
+    r'mangaId': PropertySchema(id: 4, name: r'mangaId', type: IsarType.long),
+    r'offContinue': PropertySchema(
+      id: 5,
+      name: r'offContinue',
+      type: IsarType.bool,
+    ),
     r'readingTimeSeconds': PropertySchema(
       id: 6,
       name: r'readingTimeSeconds',
@@ -102,6 +106,19 @@ const HistorySchema = CollectionSchema(
         ),
       ],
     ),
+    r'updatedAt': IndexSchema(
+      id: -6238191080293565125,
+      name: r'updatedAt',
+      unique: false,
+      replace: false,
+      properties: [
+        IndexPropertySchema(
+          name: r'updatedAt',
+          type: IndexType.value,
+          caseSensitive: false,
+        ),
+      ],
+    ),
   },
   links: {
     r'chapter': LinkSchema(
@@ -143,9 +160,9 @@ void _historySerialize(
   writer.writeLong(offsets[0], object.chapterId);
   writer.writeLong(offsets[1], object.clientId);
   writer.writeString(offsets[2], object.date);
-  writer.writeBool(offsets[3], object.isManga);
-  writer.writeByte(offsets[4], object.itemType.index);
-  writer.writeLong(offsets[5], object.mangaId);
+  writer.writeByte(offsets[3], object.itemType.index);
+  writer.writeLong(offsets[4], object.mangaId);
+  writer.writeBool(offsets[5], object.offContinue);
   writer.writeLong(offsets[6], object.readingTimeSeconds);
   writer.writeLong(offsets[7], object.updatedAt);
 }
@@ -161,11 +178,11 @@ History _historyDeserialize(
     clientId: reader.readLongOrNull(offsets[1]),
     date: reader.readStringOrNull(offsets[2]),
     id: id,
-    isManga: reader.readBoolOrNull(offsets[3]),
     itemType:
-        _HistoryitemTypeValueEnumMap[reader.readByteOrNull(offsets[4])] ??
+        _HistoryitemTypeValueEnumMap[reader.readByteOrNull(offsets[3])] ??
         ItemType.manga,
-    mangaId: reader.readLongOrNull(offsets[5]),
+    mangaId: reader.readLongOrNull(offsets[4]),
+    offContinue: reader.readBoolOrNull(offsets[5]),
     readingTimeSeconds: reader.readLongOrNull(offsets[6]),
     updatedAt: reader.readLongOrNull(offsets[7]),
   );
@@ -186,13 +203,13 @@ P _historyDeserializeProp<P>(
     case 2:
       return (reader.readStringOrNull(offset)) as P;
     case 3:
-      return (reader.readBoolOrNull(offset)) as P;
-    case 4:
       return (_HistoryitemTypeValueEnumMap[reader.readByteOrNull(offset)] ??
               ItemType.manga)
           as P;
-    case 5:
+    case 4:
       return (reader.readLongOrNull(offset)) as P;
+    case 5:
+      return (reader.readBoolOrNull(offset)) as P;
     case 6:
       return (reader.readLongOrNull(offset)) as P;
     case 7:
@@ -257,6 +274,14 @@ extension HistoryQueryWhereSort on QueryBuilder<History, History, QWhere> {
     return QueryBuilder.apply(this, (query) {
       return query.addWhereClause(
         const IndexWhereClause.any(indexName: r'itemType'),
+      );
+    });
+  }
+
+  QueryBuilder<History, History, QAfterWhere> anyUpdatedAt() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        const IndexWhereClause.any(indexName: r'updatedAt'),
       );
     });
   }
@@ -813,6 +838,132 @@ extension HistoryQueryWhere on QueryBuilder<History, History, QWhereClause> {
       );
     });
   }
+
+  QueryBuilder<History, History, QAfterWhereClause> updatedAtIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        IndexWhereClause.equalTo(indexName: r'updatedAt', value: [null]),
+      );
+    });
+  }
+
+  QueryBuilder<History, History, QAfterWhereClause> updatedAtIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        IndexWhereClause.between(
+          indexName: r'updatedAt',
+          lower: [null],
+          includeLower: false,
+          upper: [],
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<History, History, QAfterWhereClause> updatedAtEqualTo(
+    int? updatedAt,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        IndexWhereClause.equalTo(indexName: r'updatedAt', value: [updatedAt]),
+      );
+    });
+  }
+
+  QueryBuilder<History, History, QAfterWhereClause> updatedAtNotEqualTo(
+    int? updatedAt,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      if (query.whereSort == Sort.asc) {
+        return query
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'updatedAt',
+                lower: [],
+                upper: [updatedAt],
+                includeUpper: false,
+              ),
+            )
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'updatedAt',
+                lower: [updatedAt],
+                includeLower: false,
+                upper: [],
+              ),
+            );
+      } else {
+        return query
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'updatedAt',
+                lower: [updatedAt],
+                includeLower: false,
+                upper: [],
+              ),
+            )
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'updatedAt',
+                lower: [],
+                upper: [updatedAt],
+                includeUpper: false,
+              ),
+            );
+      }
+    });
+  }
+
+  QueryBuilder<History, History, QAfterWhereClause> updatedAtGreaterThan(
+    int? updatedAt, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        IndexWhereClause.between(
+          indexName: r'updatedAt',
+          lower: [updatedAt],
+          includeLower: include,
+          upper: [],
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<History, History, QAfterWhereClause> updatedAtLessThan(
+    int? updatedAt, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        IndexWhereClause.between(
+          indexName: r'updatedAt',
+          lower: [],
+          upper: [updatedAt],
+          includeUpper: include,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<History, History, QAfterWhereClause> updatedAtBetween(
+    int? lowerUpdatedAt,
+    int? upperUpdatedAt, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        IndexWhereClause.between(
+          indexName: r'updatedAt',
+          lower: [lowerUpdatedAt],
+          includeLower: includeLower,
+          upper: [upperUpdatedAt],
+          includeUpper: includeUpper,
+        ),
+      );
+    });
+  }
 }
 
 extension HistoryQueryFilter
@@ -1202,32 +1353,6 @@ extension HistoryQueryFilter
     });
   }
 
-  QueryBuilder<History, History, QAfterFilterCondition> isMangaIsNull() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        const FilterCondition.isNull(property: r'isManga'),
-      );
-    });
-  }
-
-  QueryBuilder<History, History, QAfterFilterCondition> isMangaIsNotNull() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        const FilterCondition.isNotNull(property: r'isManga'),
-      );
-    });
-  }
-
-  QueryBuilder<History, History, QAfterFilterCondition> isMangaEqualTo(
-    bool? value,
-  ) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.equalTo(property: r'isManga', value: value),
-      );
-    });
-  }
-
   QueryBuilder<History, History, QAfterFilterCondition> itemTypeEqualTo(
     ItemType value,
   ) {
@@ -1358,6 +1483,32 @@ extension HistoryQueryFilter
           upper: upper,
           includeUpper: includeUpper,
         ),
+      );
+    });
+  }
+
+  QueryBuilder<History, History, QAfterFilterCondition> offContinueIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'offContinue'),
+      );
+    });
+  }
+
+  QueryBuilder<History, History, QAfterFilterCondition> offContinueIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'offContinue'),
+      );
+    });
+  }
+
+  QueryBuilder<History, History, QAfterFilterCondition> offContinueEqualTo(
+    bool? value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'offContinue', value: value),
       );
     });
   }
@@ -1568,18 +1719,6 @@ extension HistoryQuerySortBy on QueryBuilder<History, History, QSortBy> {
     });
   }
 
-  QueryBuilder<History, History, QAfterSortBy> sortByIsManga() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'isManga', Sort.asc);
-    });
-  }
-
-  QueryBuilder<History, History, QAfterSortBy> sortByIsMangaDesc() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'isManga', Sort.desc);
-    });
-  }
-
   QueryBuilder<History, History, QAfterSortBy> sortByItemType() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'itemType', Sort.asc);
@@ -1601,6 +1740,18 @@ extension HistoryQuerySortBy on QueryBuilder<History, History, QSortBy> {
   QueryBuilder<History, History, QAfterSortBy> sortByMangaIdDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'mangaId', Sort.desc);
+    });
+  }
+
+  QueryBuilder<History, History, QAfterSortBy> sortByOffContinue() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'offContinue', Sort.asc);
+    });
+  }
+
+  QueryBuilder<History, History, QAfterSortBy> sortByOffContinueDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'offContinue', Sort.desc);
     });
   }
 
@@ -1679,18 +1830,6 @@ extension HistoryQuerySortThenBy
     });
   }
 
-  QueryBuilder<History, History, QAfterSortBy> thenByIsManga() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'isManga', Sort.asc);
-    });
-  }
-
-  QueryBuilder<History, History, QAfterSortBy> thenByIsMangaDesc() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'isManga', Sort.desc);
-    });
-  }
-
   QueryBuilder<History, History, QAfterSortBy> thenByItemType() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'itemType', Sort.asc);
@@ -1712,6 +1851,18 @@ extension HistoryQuerySortThenBy
   QueryBuilder<History, History, QAfterSortBy> thenByMangaIdDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'mangaId', Sort.desc);
+    });
+  }
+
+  QueryBuilder<History, History, QAfterSortBy> thenByOffContinue() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'offContinue', Sort.asc);
+    });
+  }
+
+  QueryBuilder<History, History, QAfterSortBy> thenByOffContinueDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'offContinue', Sort.desc);
     });
   }
 
@@ -1762,12 +1913,6 @@ extension HistoryQueryWhereDistinct
     });
   }
 
-  QueryBuilder<History, History, QDistinct> distinctByIsManga() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addDistinctBy(r'isManga');
-    });
-  }
-
   QueryBuilder<History, History, QDistinct> distinctByItemType() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'itemType');
@@ -1777,6 +1922,12 @@ extension HistoryQueryWhereDistinct
   QueryBuilder<History, History, QDistinct> distinctByMangaId() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'mangaId');
+    });
+  }
+
+  QueryBuilder<History, History, QDistinct> distinctByOffContinue() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'offContinue');
     });
   }
 
@@ -1819,12 +1970,6 @@ extension HistoryQueryProperty
     });
   }
 
-  QueryBuilder<History, bool?, QQueryOperations> isMangaProperty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addPropertyName(r'isManga');
-    });
-  }
-
   QueryBuilder<History, ItemType, QQueryOperations> itemTypeProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'itemType');
@@ -1834,6 +1979,12 @@ extension HistoryQueryProperty
   QueryBuilder<History, int?, QQueryOperations> mangaIdProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'mangaId');
+    });
+  }
+
+  QueryBuilder<History, bool?, QQueryOperations> offContinueProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'offContinue');
     });
   }
 

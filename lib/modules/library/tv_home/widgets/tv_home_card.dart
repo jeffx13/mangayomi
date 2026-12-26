@@ -1,25 +1,26 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mangayomi/utils/cached_network.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/library/widgets/library_entry_utils.dart';
 import 'package:mangayomi/modules/widgets/bottom_text_widget.dart';
 import 'package:mangayomi/modules/library/widgets/category_selection_dialog.dart';
 import 'package:mangayomi/modules/widgets/cover_view_widget.dart';
+import 'package:mangayomi/repositories/chapter_repository.dart';
+import 'package:mangayomi/repositories/settings_repository.dart';
+import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 
-/// A cover card: reuses [CoverViewWidget] (focus ring + badges) and scrolls
-/// itself into view when focused (focus drives scroll). Select → detail.
 class TvHomeCard extends ConsumerWidget {
   const TvHomeCard({super.key, required this.manga});
   final Manga manga;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final total = manga.chapters.length;
-    final read = manga.chapters.where((c) => c.isRead ?? false).length;
-    final unread = manga.chapters.where((c) => !(c.isRead ?? true)).length;
-    // Series progress = episodes watched / total (episode duration isn't
-    // reliably stored, so within-episode progress isn't available).
+    final total = chapterRepository.countedByMangaId(manga.id);
+    final read = chapterRepository.countReadByMangaId(manga.id);
+    final unread = manga.unreadChaptersCount(settingsRepository.current);
+    // Episodes watched of all: durations aren't reliably stored.
     final progress = (total > 0 && read > 0 && read < total)
         ? read / total
         : 0.0;
@@ -35,8 +36,7 @@ class TvHomeCard extends ConsumerWidget {
       image: resolveCoverImage(manga, ref),
       onFocusChange: (focused) {
         if (focused && context.mounted) {
-          // Reveal the focused card in both the row (horizontal) and the page
-          // (vertical) — one call walks up every enclosing scrollable.
+          // One call walks up both the row and the page.
           Scrollable.ensureVisible(
             context,
             alignment: 0.5,
@@ -51,7 +51,6 @@ class TvHomeCard extends ConsumerWidget {
         context: context,
         entry: manga,
       ),
-      // Long-press (hold OK on a remote) → assign this title to categories.
       onLongPress: () => showCategorySelectionDialog(
         context: context,
         ref: ref,

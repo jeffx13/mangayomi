@@ -1,12 +1,15 @@
+import 'package:mangayomi/modules/widgets/cover_hero.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mangayomi/utils/extensions/manga_extensions.dart';
+import 'package:mangayomi/utils/cached_network.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/modules/library/widgets/continue_reader_button.dart';
-import 'package:mangayomi/modules/manga/detail/providers/state_providers.dart';
+import 'package:mangayomi/modules/title/providers/state_providers.dart';
 import 'package:mangayomi/modules/library/widgets/library_entry_utils.dart';
-import 'package:mangayomi/modules/widgets/listview_widget.dart';
 import 'package:shiori/shiori.dart';
+import 'package:super_sliver_list/super_sliver_list.dart';
 
 class LibraryListViewWidget extends StatelessWidget {
   final List<Manga> entriesManga;
@@ -29,80 +32,91 @@ class LibraryListViewWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SuperListViewWidget(
-      itemCount: entriesManga.length,
-      itemBuilder: (context, index) {
-        final entry = entriesManga[index];
-        return Consumer(
-          builder: (context, ref, child) {
-            final isLongPressed = ref.watch(isLongPressedStateProvider);
-            final selected = mangaIdsList.contains(entry.id);
-            final tokens = context.shiori;
-            final c = tokens.color;
-            return ShioriListRow(
-              selected: selected,
-              titleMaxLines: 2,
-              title: entry.name!,
-              // Where it comes from, as every other list of series says.
-              subtitle: entry.source,
-              onTap: () => onTapEntry(
-                isLongPressed: isLongPressed,
-                ref: ref,
-                context: context,
-                entry: entry,
-              ),
-              onLongPress: () =>
-                  handleLongOrSecondaryTap(isLongPressed, ref, entry),
-              onSecondaryTap: () =>
-                  handleLongOrSecondaryTap(isLongPressed, ref, entry),
-              leading: ShioriThumbnail(
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    Image(
-                      image: resolveCoverImage(entry, ref),
-                      fit: BoxFit.cover,
-                      gaplessPlayback: true,
-                      errorBuilder: (_, _, _) => const SizedBox.shrink(),
+    return SliverPadding(
+      padding: const EdgeInsets.only(top: ShioriSpace.s12),
+      sliver: SuperSliverList.builder(
+        itemCount: entriesManga.length,
+        itemBuilder: (context, index) {
+          final entry = entriesManga[index];
+          return Consumer(
+            builder: (context, ref, child) {
+              final isLongPressed = ref.watch(isLongPressedStateProvider);
+              final selected = mangaIdsList.contains(entry.id);
+              final unread = entry.unreadChaptersCount(settings);
+              final tokens = context.shiori;
+              final c = tokens.color;
+              final thumbnail = resolveCoverImage(entry, ref, line: true);
+              return CoverFlight(
+                mangaId: entry.id,
+                image: thumbnail,
+                builder: (context, fly, leaving) => ShioriListRow(
+                  selected: selected,
+                  titleMaxLines: 2,
+                  title: entry.name!,
+                  // Where it comes from, as every other list of series says.
+                  subtitle: entry.source,
+                  onTap: () {
+                    leaving();
+                    onTapEntry(
+                      isLongPressed: isLongPressed,
+                      ref: ref,
+                      context: context,
+                      entry: entry,
+                    );
+                  },
+                  onLongPress: () =>
+                      handleLongOrSecondaryTap(isLongPressed, ref, entry),
+                  onSecondaryTap: () =>
+                      handleLongOrSecondaryTap(isLongPressed, ref, entry),
+                  leading: ShioriThumbnail(
+                    child: fly(
+                      Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          RetriedCover(thumbnail),
+                          if (selected)
+                            ColoredBox(
+                              color: c.accent.withValues(
+                                alpha: Alphas.secondary,
+                              ),
+                              child: Icon(
+                                Symbols.check_rounded,
+                                color: c.onAccent,
+                                size: tokens.scaled(20),
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
-                    if (selected)
-                      ColoredBox(
-                        color: c.accent.withValues(alpha: Alphas.secondary),
-                        child: Icon(
-                          Symbols.check_rounded,
-                          color: c.onAccent,
-                          size: tokens.scaled(20),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              trailing: Row(
-                mainAxisSize: MainAxisSize.min,
-                spacing: ShioriSpace.s12,
-                children: [
-                  Row(
+                  ),
+                  trailing: Row(
                     mainAxisSize: MainAxisSize.min,
-                    spacing: 2,
+                    spacing: ShioriSpace.s12,
                     children: [
-                      LibraryBadgeWidget(
-                        entry: entry,
-                        showLocal: localSource,
-                        showDownloaded: downloadedChapter,
-                        settings: settings,
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        spacing: 2,
+                        children: [
+                          LibraryBadgeWidget(
+                            entry: entry,
+                            showLocal: localSource,
+                            showDownloaded: downloadedChapter,
+                            unread: unread,
+                          ),
+                          if (language && (entry.lang?.isNotEmpty ?? false))
+                            EntryBadgeChip(label: entry.lang!.toUpperCase()),
+                        ],
                       ),
-                      if (language && (entry.lang?.isNotEmpty ?? false))
-                        EntryBadgeChip(label: entry.lang!.toUpperCase()),
+                      if (continueReaderBtn)
+                        ContinueReaderButton(entry: entry, unread: unread),
                     ],
                   ),
-                  if (continueReaderBtn)
-                    ContinueReaderButton(entry: entry, settings: settings),
-                ],
-              ),
-            );
-          },
-        );
-      },
+                ),
+              );
+            },
+          );
+        },
+      ),
     );
   }
 }

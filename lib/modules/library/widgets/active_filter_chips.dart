@@ -1,16 +1,20 @@
+import 'package:mangayomi/providers/settings_invalidation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/models/manga.dart';
-import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/modules/library/providers/library_state_provider.dart';
+import 'package:mangayomi/modules/library/providers/tri_state_filter.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
+import 'package:mangayomi/utils/item_type_localization.dart';
 import 'package:shiori/shiori.dart';
 
-/// Whether libraries list their active filters as chips.
 class ActiveFilterChipsState extends Notifier<bool> {
   @override
-  bool build() => settingsRepository.current.showActiveFilterChips ?? true;
+  bool build() {
+    ref.watch(settingsRowProvider);
+    return settingsRepository.current.showActiveFilterChips ?? true;
+  }
 
   void set(bool value) {
     state = value;
@@ -21,118 +25,126 @@ class ActiveFilterChipsState extends Notifier<bool> {
 final activeFilterChipsProvider =
     NotifierProvider<ActiveFilterChipsState, bool>(ActiveFilterChipsState.new);
 
-/// The library's active filters, said out loud: one chip per filter that is
-/// on, a check when it includes, a no-entry sign when it excludes, and a
-/// cross that turns it off. A library that looks short is never a mystery.
-///
-/// Renders nothing while no filter is on, or when Display › Show active
-/// filters is off.
+/// Whether a filter or a picked source narrows the library of [itemType].
+bool libraryIsFiltered(WidgetRef ref, ItemType itemType) =>
+    LibraryFilter.values.any(
+      (filter) =>
+          ref.watch(
+            libraryFilterStateProvider(itemType: itemType, filter: filter),
+          ) !=
+          0,
+    ) ||
+    ref.watch(librarySourceIdsProvider(itemType: itemType)).isNotEmpty;
+
+void resetLibraryFilters(WidgetRef ref, ItemType itemType) {
+  for (final filter in LibraryFilter.values) {
+    ref
+        .read(
+          libraryFilterStateProvider(
+            itemType: itemType,
+            filter: filter,
+          ).notifier,
+        )
+        .set(0);
+  }
+  ref
+      .read(libraryPickedSourcesStateProvider(itemType: itemType).notifier)
+      .set(const []);
+}
+
+/// Says why a library looks short, in one row that scrolls.
 class ActiveFilterChips extends ConsumerWidget {
   const ActiveFilterChips({
     super.key,
-    required this.itemType,
-    required this.settings,
+    required this.kinds,
+    this.first,
+    this.named = false,
   });
 
-  final ItemType itemType;
-  final Settings settings;
+  final List<ItemType> kinds;
+
+  /// Stands before them.
+  final Widget? first;
+
+  /// Whether each says whose filter it is.
+  final bool named;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (!ref.watch(activeFilterChipsProvider)) return const SizedBox.shrink();
-    final l10n = context.l10n;
-    final anime = itemType == ItemType.anime;
-
-    // The same provider instances the library screen watches (an empty
-    // manga list), so clearing one here rebuilds the grid at once.
-    const none = <Manga>[];
-    final downloaded = mangaFilterDownloadedStateProvider(
-      mangaList: none,
-      itemType: itemType,
-      settings: settings,
-    );
-    final unread = mangaFilterUnreadStateProvider(
-      mangaList: none,
-      itemType: itemType,
-      settings: settings,
-    );
-    final started = mangaFilterStartedStateProvider(
-      mangaList: none,
-      itemType: itemType,
-      settings: settings,
-    );
-    final bookmarked = mangaFilterBookmarkedStateProvider(
-      mangaList: none,
-      itemType: itemType,
-      settings: settings,
-    );
-    final completed = mangaFilterCompletedStateProvider(
-      mangaList: none,
-      itemType: itemType,
-      settings: settings,
-    );
-    final tracking = mangaFilterTrackingStateProvider(
-      mangaList: none,
-      itemType: itemType,
-      settings: settings,
-    );
-    final filters = <(String, int, VoidCallback)>[
-      (
-        l10n.downloaded,
-        ref.watch(downloaded),
-        () => ref.read(downloaded.notifier).setType(0),
-      ),
-      (
-        anime ? l10n.unwatched : l10n.unread,
-        ref.watch(unread),
-        () => ref.read(unread.notifier).setType(0),
-      ),
-      (
-        l10n.started,
-        ref.watch(started),
-        () => ref.read(started.notifier).setType(0),
-      ),
-      (
-        l10n.bookmarked,
-        ref.watch(bookmarked),
-        () => ref.read(bookmarked.notifier).setType(0),
-      ),
-      (
-        l10n.completed,
-        ref.watch(completed),
-        () => ref.read(completed.notifier).setType(0),
-      ),
-      (
-        l10n.tracked,
-        ref.watch(tracking),
-        () => ref.read(tracking.notifier).setType(0),
-      ),
-    ].where((f) => f.$2 != 0).toList();
-
-    if (filters.isEmpty) return const SizedBox.shrink();
-    final c = context.shiori.color;
+    final chips = [
+      ?first,
+      if (ref.watch(activeFilterChipsProvider))
+        for (final kind in kinds) ..._of(context, ref, kind),
+    ];
+    if (chips.isEmpty) return const SizedBox.shrink();
     return SizedBox(
       height: context.shiori.density.minTarget,
-      child: ListView(
+      child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: ShioriSpace.s16),
-        children: [
-          for (final (label, value, clear) in filters)
-            Padding(
-              padding: const EdgeInsetsDirectional.only(end: ShioriSpace.s8),
-              child: InputChip(
-                avatar: Icon(
-                  value == 1 ? Symbols.check_rounded : Symbols.block_rounded,
-                  color: value == 1 ? c.accentInk : c.error.foreground,
-                ),
-                label: Text(label),
-                tooltip: value == 1 ? label : '${l10n.excluded}: $label',
-                deleteButtonTooltipMessage: l10n.remove_filter,
-                onDeleted: clear,
-              ),
-            ),
-        ],
+        itemCount: chips.length,
+        separatorBuilder: (_, _) => const SizedBox(width: ShioriSpace.s8),
+        itemBuilder: (_, i) => chips[i],
       ),
     );
+  }
+
+  List<Widget> _of(BuildContext context, WidgetRef ref, ItemType itemType) {
+    final l10n = context.l10n;
+    final c = context.shiori.color;
+    final anime = itemType == ItemType.anime;
+    final whose = named ? '${itemType.localized(l10n)} · ' : '';
+
+    final filters = [
+      for (final filter in LibraryFilter.of(itemType))
+        (
+          switch (filter) {
+            LibraryFilter.downloaded => l10n.downloaded,
+            LibraryFilter.unread => anime ? l10n.unwatched : l10n.unread,
+            LibraryFilter.started => l10n.started,
+            LibraryFilter.bookmarked => l10n.bookmarked,
+            LibraryFilter.completed => l10n.completed,
+            LibraryFilter.tracking => l10n.tracked,
+            LibraryFilter.finished => l10n.book_is_finished,
+          },
+          ref.watch(
+            libraryFilterStateProvider(itemType: itemType, filter: filter),
+          ),
+          () => ref
+              .read(
+                libraryFilterStateProvider(
+                  itemType: itemType,
+                  filter: filter,
+                ).notifier,
+              )
+              .set(0),
+        ),
+    ].where((f) => f.$2 != 0).toList();
+    // Those that narrow the list: a picked one without titles does not.
+    final sources = ref.watch(librarySourceIdsProvider(itemType: itemType));
+    final sourceFilter = libraryPickedSourcesStateProvider(itemType: itemType);
+    return [
+      for (final (label, value, clear) in filters)
+        InputChip(
+          avatar: Icon(
+            value == 1 ? Symbols.check_rounded : Symbols.block_rounded,
+            color: value == 1 ? c.accentInk : c.error.foreground,
+          ),
+          label: Text('$whose$label'),
+          tooltip: value == 1 ? label : '${l10n.excluded}: $label',
+          deleteButtonTooltipMessage: l10n.remove_filter,
+          onDeleted: clear,
+        ),
+      for (final source in sources)
+        InputChip(
+          avatar: Icon(Symbols.check_rounded, color: c.accentInk),
+          label: Text('$whose$source'),
+          tooltip: source,
+          deleteButtonTooltipMessage: l10n.remove_filter,
+          onDeleted: () => ref
+              .read(sourceFilter.notifier)
+              .set([...ref.read(sourceFilter)]..remove(source)),
+        ),
+    ];
   }
 }

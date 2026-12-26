@@ -5,16 +5,11 @@ import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:mangayomi/utils/error_toast.dart';
 import 'package:mangayomi/utils/log/logger.dart';
 
-const _channelId = 'mangayomi_background_work';
+const _channelId = 'tabiyomi_background_work';
 const _serviceId = 1207;
 
-/// An Android foreground service that keeps the app alive while it works,
-/// with its notification. It does no work itself: downloads and updates go on
-/// where they already run, the service only stops Android from killing the
-/// process under them.
-///
-/// Start, update and stop run one after another, so that none reads a
-/// running state another is about to change.
+/// Keeps Android from killing the process; the work runs where it ran before.
+/// Start, update and stop queue, so none reads a state about to change.
 abstract final class ForegroundService {
   static bool get isSupported => Platform.isAndroid;
 
@@ -28,11 +23,7 @@ abstract final class ForegroundService {
     });
   }
 
-  /// Shows the notification and starts the service, unless it runs already.
-  ///
-  /// Must be called while the app is on screen: Android 12 and later refuse a
-  /// foreground service started from the background. Failing to start only
-  /// leaves the work unprotected; it is logged, not reported.
+  /// Call while on screen: Android 12 refuses a start from the background.
   static void start({
     required String channelName,
     required String title,
@@ -77,8 +68,7 @@ abstract final class ForegroundService {
         notificationText: text,
         notificationButtons: buttons,
       );
-      // Android stops a data sync service that has run too long; it is
-      // started again with the next work.
+      // Android stops a data sync service that ran too long.
       if (result is ServiceRequestFailure) _running = false;
     });
   }
@@ -117,8 +107,7 @@ abstract final class ForegroundService {
     );
   }
 
-  /// Android 13 and later need it to show the notification. Asked only while
-  /// undecided; the service runs without it, just without a notification.
+  /// Android 13 needs it to show the notification; the service runs without.
   static Future<void> _askNotificationPermission() async {
     try {
       if (await FlutterForegroundTask.checkNotificationPermission() ==

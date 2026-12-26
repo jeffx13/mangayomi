@@ -68,7 +68,7 @@ final class GetAllMangaStreamProvider
   }
 }
 
-String _$getAllMangaStreamHash() => r'95240271805b7dc64e47c37b7e6fcf5d06d32cab';
+String _$getAllMangaStreamHash() => r'd5b2e62c97380cf7a173477a1d8db8a7de830457';
 
 final class GetAllMangaStreamFamily extends $Family
     with
@@ -97,56 +97,74 @@ final class GetAllMangaStreamFamily extends $Family
   String toString() => r'getAllMangaStreamProvider';
 }
 
-@ProviderFor(getAllMangaWithoutCategoriesStream)
-final getAllMangaWithoutCategoriesStreamProvider =
-    GetAllMangaWithoutCategoriesStreamFamily._();
+/// Filtered once from the one list of titles, not on every build.
 
-final class GetAllMangaWithoutCategoriesStreamProvider
+@ProviderFor(libraryCategoryManga)
+final libraryCategoryMangaProvider = LibraryCategoryMangaFamily._();
+
+/// Filtered once from the one list of titles, not on every build.
+
+final class LibraryCategoryMangaProvider
     extends
         $FunctionalProvider<
           AsyncValue<List<Manga>>,
-          List<Manga>,
-          Stream<List<Manga>>
+          AsyncValue<List<Manga>>,
+          AsyncValue<List<Manga>>
         >
-    with $FutureModifier<List<Manga>>, $StreamProvider<List<Manga>> {
-  GetAllMangaWithoutCategoriesStreamProvider._({
-    required GetAllMangaWithoutCategoriesStreamFamily super.from,
-    required ItemType super.argument,
+    with $Provider<AsyncValue<List<Manga>>> {
+  /// Filtered once from the one list of titles, not on every build.
+  LibraryCategoryMangaProvider._({
+    required LibraryCategoryMangaFamily super.from,
+    required ({ItemType itemType, int? categoryId, bool withoutCategories})
+    super.argument,
   }) : super(
          retry: null,
-         name: r'getAllMangaWithoutCategoriesStreamProvider',
+         name: r'libraryCategoryMangaProvider',
          isAutoDispose: true,
          dependencies: null,
          $allTransitiveDependencies: null,
        );
 
   @override
-  String debugGetCreateSourceHash() =>
-      _$getAllMangaWithoutCategoriesStreamHash();
+  String debugGetCreateSourceHash() => _$libraryCategoryMangaHash();
 
   @override
   String toString() {
-    return r'getAllMangaWithoutCategoriesStreamProvider'
+    return r'libraryCategoryMangaProvider'
         ''
-        '($argument)';
+        '$argument';
   }
 
   @$internal
   @override
-  $StreamProviderElement<List<Manga>> $createElement(
+  $ProviderElement<AsyncValue<List<Manga>>> $createElement(
     $ProviderPointer pointer,
-  ) => $StreamProviderElement(pointer);
+  ) => $ProviderElement(pointer);
 
   @override
-  Stream<List<Manga>> create(Ref ref) {
-    final argument = this.argument as ItemType;
-    return getAllMangaWithoutCategoriesStream(ref, itemType: argument);
+  AsyncValue<List<Manga>> create(Ref ref) {
+    final argument =
+        this.argument
+            as ({ItemType itemType, int? categoryId, bool withoutCategories});
+    return libraryCategoryManga(
+      ref,
+      itemType: argument.itemType,
+      categoryId: argument.categoryId,
+      withoutCategories: argument.withoutCategories,
+    );
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(AsyncValue<List<Manga>> value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<AsyncValue<List<Manga>>>(value),
+    );
   }
 
   @override
   bool operator ==(Object other) {
-    return other is GetAllMangaWithoutCategoriesStreamProvider &&
-        other.argument == argument;
+    return other is LibraryCategoryMangaProvider && other.argument == argument;
   }
 
   @override
@@ -155,38 +173,57 @@ final class GetAllMangaWithoutCategoriesStreamProvider
   }
 }
 
-String _$getAllMangaWithoutCategoriesStreamHash() =>
-    r'7e22e4f7c5ebe653eb6b40e85d1bf7fedc86e2cb';
+String _$libraryCategoryMangaHash() =>
+    r'25916571c17bbc08ecff99cca9540850a48498ff';
 
-final class GetAllMangaWithoutCategoriesStreamFamily extends $Family
-    with $FunctionalFamilyOverride<Stream<List<Manga>>, ItemType> {
-  GetAllMangaWithoutCategoriesStreamFamily._()
+/// Filtered once from the one list of titles, not on every build.
+
+final class LibraryCategoryMangaFamily extends $Family
+    with
+        $FunctionalFamilyOverride<
+          AsyncValue<List<Manga>>,
+          ({ItemType itemType, int? categoryId, bool withoutCategories})
+        > {
+  LibraryCategoryMangaFamily._()
     : super(
         retry: null,
-        name: r'getAllMangaWithoutCategoriesStreamProvider',
+        name: r'libraryCategoryMangaProvider',
         dependencies: null,
         $allTransitiveDependencies: null,
         isAutoDispose: true,
       );
 
-  GetAllMangaWithoutCategoriesStreamProvider call({
+  /// Filtered once from the one list of titles, not on every build.
+
+  LibraryCategoryMangaProvider call({
     required ItemType itemType,
-  }) => GetAllMangaWithoutCategoriesStreamProvider._(
-    argument: itemType,
+    required int? categoryId,
+    required bool withoutCategories,
+  }) => LibraryCategoryMangaProvider._(
+    argument: (
+      itemType: itemType,
+      categoryId: categoryId,
+      withoutCategories: withoutCategories,
+    ),
     from: this,
   );
 
   @override
-  String toString() => r'getAllMangaWithoutCategoriesStreamProvider';
+  String toString() => r'libraryCategoryMangaProvider';
 }
+
+/// What a running update writes about itself must not refilter every title.
 
 @ProviderFor(getSettingsStream)
 final getSettingsStreamProvider = GetSettingsStreamProvider._();
+
+/// What a running update writes about itself must not refilter every title.
 
 final class GetSettingsStreamProvider
     extends
         $FunctionalProvider<AsyncValue<Settings>, Settings, Stream<Settings>>
     with $FutureModifier<Settings>, $StreamProvider<Settings> {
+  /// What a running update writes about itself must not refilter every title.
   GetSettingsStreamProvider._()
     : super(
         from: null,
@@ -212,4 +249,4 @@ final class GetSettingsStreamProvider
   }
 }
 
-String _$getSettingsStreamHash() => r'bbd743d60324ae71865df45d563399f8189de8f1';
+String _$getSettingsStreamHash() => r'ade30d7616ffa6ac0eadbfff46f93e653741a1ca';

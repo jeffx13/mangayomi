@@ -1,25 +1,35 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/services.dart';
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
+import 'package:mangayomi/utils/app_identity.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
+import 'package:mangayomi/services/background_work/continued_work.dart';
 import 'package:mangayomi/services/background_work/foreground_service.dart';
 import 'package:mangayomi/utils/localized_message.dart';
+import 'package:mangayomi/utils/platform_utils.dart';
 
-/// What the app can be busy with while it is off screen.
 enum BackgroundWorkKind {
   download,
   libraryUpdate,
   restore,
-  sync;
+  sync,
 
-  /// The notification button stopping this work, if it can be stopped.
+  /// An audiobook is listened to for its text, which iOS 26 may keep going.
+  listen,
+
+  /// A TV plays the video, and may load it through the app.
+  cast;
+
   String? get stopAction => switch (this) {
     download => 'cancel_downloads',
     libraryUpdate => 'stop_library_update',
-    restore || sync => null,
+    restore || sync || cast || listen => null,
   };
 }
 
-/// How far one kind of work has got.
 class BackgroundWorkProgress {
   const BackgroundWorkProgress({
     this.done = 0,
@@ -35,18 +45,12 @@ class BackgroundWorkProgress {
   /// How far the item in progress is, 0 to 1.
   final double? current;
 
-  /// What is being worked on, such as a chapter's title. Left out when the
-  /// notification's content is hidden.
+  /// Left out when the notification's content is hidden.
   final String? detail;
 }
 
-/// The single notification and foreground service shared by everything the
-/// app does in the background.
-///
-/// Several kinds of work can run at once: the service starts with the first,
-/// stops with the last, and its notification sums up all of them. Updates
-/// are kept to one every [_updateInterval], as progress arrives much faster
-/// than a notification is worth redrawing.
+/// One notification and foreground service for all background work, redrawn at
+/// most every [_updateInterval].
 abstract final class BackgroundWork {
   static const _updateInterval = Duration(milliseconds: 500);
 
@@ -54,24 +58,73 @@ abstract final class BackgroundWork {
   static DateTime? _lastUpdate;
   static (String, String)? _lastShown;
 
-  /// Called with a stop button's action when it is pressed.
   static void Function(String action)? onAction;
 
   static bool isRunning(BackgroundWorkKind kind) => _work.containsKey(kind);
 
-  /// Whether [report] would reach the notification now, so a caller can skip
-  /// working out progress that would be dropped.
+  /// So a caller can skip working out progress that would be dropped.
   static bool get wantsReport =>
-      ForegroundService.isSupported &&
+      (ForegroundService.isSupported || ContinuedWork.active) &&
       _work.isNotEmpty &&
       (_lastUpdate == null ||
           DateTime.now().difference(_lastUpdate!) >= _updateInterval);
 
-  /// Whether the notification may say what is being worked on.
   static bool get showsDetail =>
       !(settingsRepository.currentOrNull?.hideNotificationContent ?? false);
 
+  /// iOS's grant of time to finish, from the first work to the last.
+  static Future<String?>? _iosTask;
+
+  /// What the person started, which iOS 26 may keep going.
+  static final _asked = <BackgroundWorkKind>{};
+
+  /// iOS takes the request only for what the person started.
+  static void startedByPerson(BackgroundWorkKind kind) {
+    if (!ContinuedWork.isSupported) return;
+    _asked.add(kind);
+    _continue(kind);
+  }
+
+  static void _continue(BackgroundWorkKind kind) {
+    final progress = _work[kind];
+    if (progress == null || !_asked.contains(kind)) return;
+    final (title, subtitle, done, total) = _card(kind, progress);
+    unawaited(
+      ContinuedWork.start(
+        kind,
+        title: title,
+        subtitle: subtitle,
+        done: done,
+        total: total,
+      ),
+    );
+  }
+
+  /// Progress in thousandths of an item, so the current one moves the card.
+  static (String, String, int, int) _card(
+    BackgroundWorkKind kind,
+    BackgroundWorkProgress progress,
+  ) {
+    final total = (progress.total > 0 ? progress.total : 1) * 1000;
+    final done =
+        progress.done * 1000 +
+        ((progress.current ?? 0).clamp(0, 1) * 1000).floor();
+    final (title, subtitle) = localizedMessage(
+      (l10n) => (
+        _label(l10n, kind),
+        backgroundWorkText(l10n, {kind: progress}, showDetail: showsDetail),
+      ),
+    );
+    return (title, subtitle, done.clamp(0, total), total);
+  }
+
   static void begin(BackgroundWorkKind kind) {
+    if (isIOS) {
+      if (_work.isEmpty) _iosTask = beginIosBackgroundTask(appName);
+      _work[kind] = const BackgroundWorkProgress();
+      _continue(kind);
+      return;
+    }
     if (!ForegroundService.isSupported || _work.containsKey(kind)) return;
     final first = _work.isEmpty;
     _work[kind] = const BackgroundWorkProgress();
@@ -90,14 +143,43 @@ abstract final class BackgroundWork {
     }
   }
 
+  /// A grant that expired on an earlier trip away is over for good.
+  static void renewIosTask() {
+    if (!isIOS || _work.isEmpty) return;
+    final previous = _iosTask;
+    _iosTask = beginIosBackgroundTask(appName);
+    // Returned only once the new one is held, so there's no gap.
+    if (previous != null) {
+      unawaited(_iosTask!.then((_) => previous.then(endIosBackgroundTask)));
+    }
+  }
+
   static void report(BackgroundWorkKind kind, BackgroundWorkProgress progress) {
     if (!_work.containsKey(kind)) return;
     _work[kind] = progress;
-    _show();
+    if (ForegroundService.isSupported) return _show();
+    if (!ContinuedWork.has(kind)) return;
+    _lastUpdate = DateTime.now();
+    final (title, subtitle, done, total) = _card(kind, progress);
+    unawaited(
+      ContinuedWork.update(
+        kind,
+        title: title,
+        subtitle: subtitle,
+        done: done,
+        total: total,
+      ),
+    );
   }
 
   static void end(BackgroundWorkKind kind) {
     if (_work.remove(kind) == null) return;
+    if (isIOS) {
+      _asked.remove(kind);
+      unawaited(ContinuedWork.end(kind));
+      if (_work.isEmpty) unawaited(_iosTask?.then(endIosBackgroundTask));
+      return;
+    }
     if (_work.isEmpty) {
       _lastUpdate = null;
       _lastShown = null;
@@ -107,7 +189,6 @@ abstract final class BackgroundWork {
     }
   }
 
-  /// A notification button was pressed.
   static void handleAction(Object? action) {
     if (action is String) onAction?.call(action);
   }
@@ -157,17 +238,16 @@ String _label(AppLocalizations l10n, BackgroundWorkKind kind) => switch (kind) {
   BackgroundWorkKind.libraryUpdate => l10n.background_updating_library,
   BackgroundWorkKind.restore => l10n.background_restoring,
   BackgroundWorkKind.sync => l10n.background_syncing,
+  BackgroundWorkKind.cast => l10n.background_casting,
+  BackgroundWorkKind.listen => l10n.background_listening,
 };
 
-/// The notification's title: what is going on, every kind of it.
 String backgroundWorkTitle(
   AppLocalizations l10n,
   Iterable<BackgroundWorkKind> kinds,
 ) => kinds.map((kind) => _label(l10n, kind)).join(' · ');
 
-/// The notification's text, one line per kind of work:
-/// `5 / 12 · 42 %` then what is being worked on, unless [showDetail] is off.
-/// With a single kind, the title already names it.
+/// `5 / 12 · 42%`, then what is being worked on unless [showDetail] is off.
 String backgroundWorkText(
   AppLocalizations l10n,
   Map<BackgroundWorkKind, BackgroundWorkProgress> work, {
@@ -179,7 +259,7 @@ String backgroundWorkText(
       if (work.length > 1) _label(l10n, kind),
       if (progress.total > 0) '${progress.done} / ${progress.total}',
       if (progress.current case final current?)
-        '${(current.clamp(0, 1) * 100).floor()} %',
+        '${(current.clamp(0, 1) * 100).floor()}%',
       if (showDetail && (progress.detail?.isNotEmpty ?? false))
         progress.detail!,
     ];
@@ -188,8 +268,7 @@ String backgroundWorkText(
   return lines.isEmpty ? l10n.background_work_in_progress : lines.join('\n');
 }
 
-/// Runs in the service's own isolate: passes the notification's buttons on
-/// to the app.
+/// Runs in the service's own isolate.
 @pragma('vm:entry-point')
 void backgroundWorkTaskCallback() {
   FlutterForegroundTask.setTaskHandler(_NotificationRelay());
@@ -211,4 +290,27 @@ class _NotificationRelay extends TaskHandler {
 
   @override
   void onNotificationPressed() => FlutterForegroundTask.launchApp();
+}
+
+const _iosBackgroundTask = MethodChannel(
+  'com.kodjodevf.mangayomi.background_task',
+);
+
+/// iOS takes the time back once it runs out. Null off iOS, or with none given.
+Future<String?> beginIosBackgroundTask(String name) async {
+  if (!Platform.isIOS) return null;
+  try {
+    return await _iosBackgroundTask.invokeMethod<String>('begin', {
+      'name': name,
+    });
+  } catch (_) {
+    return null;
+  }
+}
+
+Future<void> endIosBackgroundTask(String? handle) async {
+  if (handle == null) return;
+  try {
+    await _iosBackgroundTask.invokeMethod<void>('end', {'identifier': handle});
+  } catch (_) {}
 }
