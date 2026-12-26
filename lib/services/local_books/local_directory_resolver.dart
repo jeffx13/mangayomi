@@ -1,0 +1,297 @@
+// An Android picker's path may not be what dart:io sees (SD cards, scoped
+// storage), so it is tried as given and then at its other mounts.
+import 'dart:io';
+
+import 'package:external_path/external_path.dart';
+import 'package:flutter/foundation.dart';
+import 'package:mangayomi/providers/storage_provider.dart';
+import 'package:mangayomi/services/local_books/folder_rules.dart';
+import 'package:mangayomi/services/local_books/local_directory_access.dart';
+import 'package:path/path.dart' as p;
+
+String normalizePath(String path) {
+  return path.replaceAll('\\', '/').replaceAll(RegExp('/+'), '/');
+}
+
+class ResolvedLocalDirectory {
+  final String path;
+  final DirectoryProbe probe;
+
+  /// Whether iOS's saved access placed the folder elsewhere than its stored
+  /// path: renamed or moved in Files.
+  final bool followed;
+
+  const ResolvedLocalDirectory({
+    required this.path,
+    required this.probe,
+    this.followed = false,
+  });
+}
+
+class DirectoryProbe {
+  final String path;
+  final String absolutePath;
+  final String normalizedPath;
+  final String parentPath;
+  final bool exists;
+  final bool parentExists;
+  final FileStat? stat;
+  final Object? existsError;
+  final Object? parentExistsError;
+  final Object? statError;
+
+  const DirectoryProbe({
+    required this.path,
+    required this.absolutePath,
+    required this.normalizedPath,
+    required this.parentPath,
+    required this.exists,
+    required this.parentExists,
+    required this.stat,
+    required this.existsError,
+    required this.parentExistsError,
+    required this.statError,
+  });
+}
+
+Future<ResolvedLocalDirectory> resolveLocalDirectoryPath(
+  String dirPath, {
+  required String logContext,
+}) async {
+  // A folder renamed or moved in Files: the saved access knows where it is.
+  final followed = await LocalDirectoryAccess.resolvedPath(dirPath);
+  if (followed != null &&
+      comparablePath(followed, ignoreCase: false) !=
+          comparablePath(dirPath, ignoreCase: false)) {
+    final movedProbe = await _probeLocalDirectory(followed);
+    _logDirectoryProbe(logContext, 'bookmark', movedProbe);
+    if (movedProbe.exists) {
+      return ResolvedLocalDirectory(
+        path: followed,
+        probe: movedProbe,
+        followed: true,
+      );
+    }
+  }
+  var probe = await _probeLocalDirectory(dirPath);
+  // A folder picked outside the app is closed to dart:io after a restart until
+  // a listing opens it through its bookmark again.
+  if (!probe.exists && Platform.isIOS) {
+    try {
+      await LocalDirectoryAccess.listDirectory(dirPath);
+    } catch (_) {}
+    probe = await _probeLocalDirectory(dirPath);
+  }
+  _logDirectoryProbe(logContext, 'initial', probe);
+  if (probe.exists) {
+    return ResolvedLocalDirectory(path: dirPath, probe: probe);
+  }
+
+  if (Platform.isAndroid) {
+    final permissionGranted = await StorageProvider().requestPermission();
+    debugPrint(
+      '[LocalLibraryScanner] $logContext Android storage permission retry: '
+      'granted=$permissionGranted, path=$dirPath',
+    );
+    if (permissionGranted) {
+      probe = await _probeLocalDirectory(dirPath);
+      _logDirectoryProbe(logContext, 'after-permission', probe);
+      if (probe.exists) {
+        return ResolvedLocalDirectory(path: dirPath, probe: probe);
+      }
+    }
+  }
+
+  final directCandidates = _directAndroidDirectoryCandidates(dirPath);
+  debugPrint(
+    '[LocalLibraryScanner] $logContext direct Android candidates: '
+    '${directCandidates.isEmpty ? '<none>' : directCandidates.join(' | ')}',
+  );
+  for (final candidate in directCandidates) {
+    final candidateProbe = await _probeLocalDirectory(candidate);
+    _logDirectoryProbe(logContext, 'direct-android-candidate', candidateProbe);
+    if (candidateProbe.exists) {
+      return ResolvedLocalDirectory(path: candidate, probe: candidateProbe);
+    }
+  }
+
+  final externalPathCandidates = await _safeExternalPathDirectoryCandidates(
+    dirPath,
+    logContext: logContext,
+  );
+  for (final candidate in externalPathCandidates) {
+    final candidateProbe = await _probeLocalDirectory(candidate);
+    _logDirectoryProbe(logContext, 'external_path-candidate', candidateProbe);
+    if (candidateProbe.exists) {
+      return ResolvedLocalDirectory(path: candidate, probe: candidateProbe);
+    }
+  }
+
+  return ResolvedLocalDirectory(path: dirPath, probe: probe);
+}
+
+Future<DirectoryProbe> _probeLocalDirectory(String dirPath) async {
+  final dir = Directory(dirPath);
+  final parent = dir.parent;
+  bool dirExists = false;
+  bool parentExists = false;
+  FileStat? dirStat;
+  Object? dirExistsError;
+  Object? parentExistsError;
+  Object? dirStatError;
+  try {
+    dirExists = await dir.exists();
+  } catch (e) {
+    dirExistsError = e;
+  }
+  try {
+    parentExists = await parent.exists();
+  } catch (e) {
+    parentExistsError = e;
+  }
+  try {
+    dirStat = await dir.stat();
+  } catch (e) {
+    dirStatError = e;
+  }
+  return DirectoryProbe(
+    path: dirPath,
+    absolutePath: dir.absolute.path,
+    normalizedPath: normalizePath(dirPath),
+    parentPath: parent.path,
+    exists: dirExists,
+    parentExists: parentExists,
+    stat: dirStat,
+    existsError: dirExistsError,
+    parentExistsError: parentExistsError,
+    statError: dirStatError,
+  );
+}
+
+void _logDirectoryProbe(String logContext, String stage, DirectoryProbe probe) {
+  debugPrint(
+    '[LocalLibraryScanner] $logContext directory probe [$stage]: '
+    'path=${probe.path}, '
+    'absolutePath=${probe.absolutePath}, '
+    'normalizedPath=${probe.normalizedPath}, '
+    'parent=${probe.parentPath}, '
+    'exists=${probe.exists}, '
+    'parentExists=${probe.parentExists}, '
+    'statType=${probe.stat?.type}, '
+    'statMode=${probe.stat?.modeString()}, '
+    'modified=${probe.stat?.modified.toIso8601String()}',
+  );
+  if (probe.existsError != null ||
+      probe.parentExistsError != null ||
+      probe.statError != null) {
+    debugPrint(
+      '[LocalLibraryScanner] $logContext directory probe errors [$stage]: '
+      'existsError=${probe.existsError}, '
+      'parentExistsError=${probe.parentExistsError}, '
+      'statError=${probe.statError}',
+    );
+  }
+}
+
+Future<List<String>> _externalPathDirectoryCandidates(String dirPath) async {
+  // Only Android moves a volume's folders between mounts; on iOS the saved
+  // access is the way back.
+  if (!Platform.isAndroid) return [];
+  final roots = await _externalPathRoots();
+  final normalizedOriginal = normalizePath(dirPath);
+  final suffixes = storageRelativeSuffixes(dirPath);
+  final candidates = <String>{};
+  for (final root in roots) {
+    final normalizedRoot = normalizePath(root);
+    if (normalizedOriginal == normalizedRoot) {
+      candidates.add(root);
+    }
+    for (final suffix in suffixes) {
+      candidates.add(p.join(root, suffix));
+    }
+  }
+  return candidates
+      .where((candidate) => normalizePath(candidate) != normalizedOriginal)
+      .toList();
+}
+
+Future<List<String>> _safeExternalPathDirectoryCandidates(
+  String dirPath, {
+  required String logContext,
+}) async {
+  try {
+    final candidates = await _externalPathDirectoryCandidates(dirPath);
+    debugPrint(
+      '[LocalLibraryScanner] $logContext external_path candidates: '
+      '${candidates.isEmpty ? '<none>' : candidates.join(' | ')}',
+    );
+    return candidates;
+  } catch (e, stackTrace) {
+    debugPrint(
+      '[LocalLibraryScanner] $logContext external_path candidates failed: $e\n'
+      '$stackTrace',
+    );
+    return [];
+  }
+}
+
+List<String> _directAndroidDirectoryCandidates(String dirPath) {
+  if (!Platform.isAndroid) return [];
+  final normalizedOriginal = normalizePath(dirPath);
+  final parts = normalizedOriginal
+      .split('/')
+      .where((part) => part.isNotEmpty)
+      .toList();
+  if (parts.length < 3 || parts.first != 'storage') return [];
+
+  final volume = parts[1];
+  if (volume == 'emulated' || volume == 'self') return [];
+
+  final suffix = p.joinAll(parts.skip(2));
+  return [
+        p.join('/mnt/media_rw', volume, suffix),
+        p.join('/mnt/runtime/default', volume, suffix),
+        p.join('/mnt/runtime/read', volume, suffix),
+        p.join('/mnt/runtime/write', volume, suffix),
+      ]
+      .where((candidate) => normalizePath(candidate) != normalizedOriginal)
+      .toList();
+}
+
+Future<List<String>> _externalPathRoots() async {
+  final roots = <String>{};
+  try {
+    roots.addAll(
+      (await ExternalPath.getExternalStorageDirectories() ?? [])
+          .map((path) => path.trim())
+          .where((path) => path.isNotEmpty),
+    );
+  } catch (e) {
+    debugPrint(
+      '[LocalLibraryScanner] external_path getExternalStorageDirectories '
+      'failed: $e',
+    );
+  }
+
+  for (final type in _externalPathPublicDirectoryTypes()) {
+    try {
+      final path = await ExternalPath.getExternalStoragePublicDirectory(type);
+      if (path.trim().isNotEmpty) roots.add(path.trim());
+    } catch (e) {
+      debugPrint(
+        '[LocalLibraryScanner] external_path public directory failed: '
+        'type=$type, error=$e',
+      );
+    }
+  }
+  debugPrint(
+    '[LocalLibraryScanner] external_path roots: '
+    '${roots.isEmpty ? '<none>' : roots.join(' | ')}',
+  );
+  return roots.toList();
+}
+
+List<String> _externalPathPublicDirectoryTypes() => [
+  ExternalPath.DIRECTORY_DOCUMENTS,
+  ExternalPath.DIRECTORY_DOWNLOAD,
+];

@@ -7,13 +7,8 @@ import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/utils/chapter_gaps.dart';
 import 'package:shiori/shiori.dart';
 
-/// Before [reader] goes on to [next]: when that skips chapter numbers no
-/// chapter of the series carries, says which, and whether to go on anyway.
-///
-/// Next chapter used to jump over the gap without a word, which in
-/// fullscreen left the reader a chapter further on than they thought. True
-/// to go on: right away when nothing is skipped, or when the warning was
-/// turned off in the reader's settings.
+/// Asks before [next] skips chapter numbers the series has no chapter for;
+/// true to go on.
 Future<bool> confirmSkippingMissingChapters(
   BuildContext context,
   ChapterControllerMixin reader,

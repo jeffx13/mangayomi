@@ -1,67 +1,27 @@
 import 'package:flutter/foundation.dart';
-import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/modules/reader_common/mixins/chapter_controller_mixin.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 
-/// Shared reader-specific settings and actions for a [Chapter].
-///
-/// This mixin builds on top of [ChapterControllerMixin] and provides:
-/// - bookmark toggling
-/// - auto-scroll preferences
-///
-/// It is intended for reader-like controllers (manga/novel), not anime.
-///
-/// Classes using this mixin may override [onSettingsMutated] to react to
-/// settings changes (e.g. invalidate caches).
+/// Bookmarks, auto-scroll and page mode of the manga and novel readers.
 mixin ChapterReaderSettingsMixin on ChapterControllerMixin {
-  // ---------------------------------------------------------------------------
-  // Hooks
-  // ---------------------------------------------------------------------------
-
-  /// Called after any settings mutation (e.g. [setAutoScroll], [setReaderMode],
-  /// [setPageMode], [setShowPageNumber], [setPageIndex]).
-  ///
-  /// Default is a no-op. Controllers can override this to invalidate caches
-  /// or trigger updates when settings change.
   @protected
   void onSettingsMutated() {}
 
-  // ---------------------------------------------------------------------------
-  // Bookmarks
-  // ---------------------------------------------------------------------------
-
-  /// Toggles the bookmark state of the current [chapter].
-  ///
-  /// Updates the persisted chapter and bumps its [updatedAt] timestamp.
-  /// No-op in incognito mode.
-  void setChapterBookmarked() {
-    if (incognitoMode) return;
-    final isBookmarked = getChapterBookmarked();
-    final chap = chapter;
-    chap.isBookmarked = !isBookmarked;
-    chapterRepository.save(chap);
+  // In incognito too: the reader's own mark, not a trace of what was read.
+  bool toggleBookmark() {
+    final bookmarked = !getChapterBookmarked();
+    chapter.isBookmarked = bookmarked;
+    chapterRepository.setBookmarked(chapter.id!, bookmarked);
+    return bookmarked;
   }
 
-  /// Returns whether the current [chapter] is bookmarked.
-  ///
-  /// Reads directly from the database to ensure consistency.
   bool getChapterBookmarked() {
     return chapterRepository.getById(chapter.id!).isBookmarked!;
   }
 
-  // ---------------------------------------------------------------------------
-  // Auto-scroll
-  // ---------------------------------------------------------------------------
-
-  /// Returns the auto-scroll configuration for the current manga.
-  ///
-  /// The tuple contains:
-  /// - whether auto-scroll is enabled
-  /// - the page offset (scroll speed / distance)
-  ///
-  /// Falls back to `(false, 10)` if no custom setting exists.
+  /// Whether it is on and its speed, `(false, 10)` for a title never set.
   (bool, double) autoScrollValues() {
     final autoScrollPagesList = getIsarSetting().autoScrollPages ?? [];
     final autoScrollPages = autoScrollPagesList.where(
@@ -76,11 +36,6 @@ mixin ChapterReaderSettingsMixin on ChapterControllerMixin {
     return (false, 10);
   }
 
-  /// Persists auto-scroll settings for the current manga.
-  ///
-  /// Replaces any existing entry for this manga with the new values and updates
-  /// the global settings object. Calls [onSettingsMutated] afterwards so
-  /// controllers can react (e.g. invalidate cached settings).
   void setAutoScroll(bool value, double offset) {
     List<AutoScrollPages>? autoScrollPagesList = [];
     for (var autoScrollPages in getIsarSetting().autoScrollPages ?? []) {
@@ -94,19 +49,10 @@ mixin ChapterReaderSettingsMixin on ChapterControllerMixin {
         ..pageOffset = offset
         ..autoScroll = value,
     );
-    settingsRepository.save(
-      getIsarSetting()..autoScrollPages = autoScrollPagesList,
-    );
+    settingsRepository.update((s) => s.autoScrollPages = autoScrollPagesList);
     onSettingsMutated();
   }
 
-  // ---------------------------------------------------------------------------
-  // Page mode
-  // ---------------------------------------------------------------------------
-
-  /// Returns the configured [PageMode] for the current manga / novel.
-  ///
-  /// Falls back to [PageMode.onePage] if no custom setting exists.
   PageMode getPageMode() {
     final personalPageModeList = getIsarSetting().personalPageModeList ?? [];
     final personalPageMode = personalPageModeList.where(
@@ -118,7 +64,6 @@ mixin ChapterReaderSettingsMixin on ChapterControllerMixin {
     return PageMode.onePage;
   }
 
-  /// Persists the [PageMode] for the current manga / novel.
   void setPageMode(PageMode newPageMode) {
     List<PersonalPageMode>? personalPageModeLists = [];
     for (var personalPageMode in getIsarSetting().personalPageModeList ?? []) {
@@ -131,8 +76,8 @@ mixin ChapterReaderSettingsMixin on ChapterControllerMixin {
         ..mangaId = getManga().id
         ..pageMode = newPageMode,
     );
-    settingsRepository.save(
-      getIsarSetting()..personalPageModeList = personalPageModeLists,
+    settingsRepository.update(
+      (s) => s.personalPageModeList = personalPageModeLists,
     );
     onSettingsMutated();
   }

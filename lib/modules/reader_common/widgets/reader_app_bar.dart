@@ -1,56 +1,36 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/models/chapter.dart';
-import 'package:mangayomi/modules/reader_common/widgets/btn_chapter_list_dialog.dart';
+import 'package:mangayomi/modules/widgets/nav_item.dart';
 import 'package:mangayomi/providers/reader_state_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/utils/extensions/string_extensions.dart';
+import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:mangayomi/utils/utils.dart';
 import 'package:shiori/shiori.dart';
 
-/// The reader's top bar: back, where you are (the series, then the
-/// chapter), the bookmark, and a menu for what is seldom needed (reload the
-/// chapter, open it on the web).
-///
-/// It slides in from the top edge and back out rather than growing from
-/// nothing, and it is as tall as a toolbar plus the status bar when the
-/// reader is full screen, instead of a height guessed per platform. The
-/// chapter list moved to the bottom panel in the manga reader, within
-/// reach of a thumb; [showChapterList] keeps it here for the novel reader.
+/// The plain novel reader's top bar: back, where you are (the series, then
+/// the chapter), the bookmark, and a menu that opens the chapter on the web.
 class ReaderAppBar extends ConsumerWidget {
-  /// The chapter being read
   final Chapter chapter;
 
-  /// The manga name to display
   final String mangaName;
 
-  /// The chapter title to display
   final String chapterTitle;
 
-  /// Whether the app bar is visible
   final bool isVisible;
 
-  /// Whether the chapter is bookmarked
   final bool isBookmarked;
 
-  /// Callback when back button is pressed
   final VoidCallback onBackPressed;
 
-  /// Callback when bookmark button is pressed
   final VoidCallback onBookmarkPressed;
 
-  /// Callback when web view button is pressed
   final VoidCallback? onWebViewPressed;
 
-  /// Callback when refresh button is pressed
-  final VoidCallback? onRefreshPressed;
-
-  /// Background color getter
   final Color Function(BuildContext) backgroundColor;
-
-  /// Whether the chapter list button sits here (the novel reader) or in the
-  /// bottom panel (the manga reader).
-  final bool showChapterList;
 
   const ReaderAppBar({
     super.key,
@@ -62,9 +42,7 @@ class ReaderAppBar extends ConsumerWidget {
     required this.onBackPressed,
     required this.onBookmarkPressed,
     this.onWebViewPressed,
-    this.onRefreshPressed,
     required this.backgroundColor,
-    this.showChapterList = true,
   });
 
   @override
@@ -74,10 +52,9 @@ class ReaderAppBar extends ConsumerWidget {
     final tokens = context.shiori;
     final duration = ShioriMotion.of(context, ShioriMotion.enter);
     final curve = isVisible ? ShioriMotion.enterCurve : ShioriMotion.exitCurve;
-    // Out of a safe area when full screen: the bar reaches under the status
-    // bar and keeps its content clear of it.
-    final topInset = fullScreenReader ? MediaQuery.paddingOf(context).top : 0.0;
-    final refresh = !isLocalArchive ? onRefreshPressed : null;
+    // The bar reaches the screen's edges, under the status bar too when full
+    // screen, and keeps its content clear of them.
+    final insets = MediaQuery.paddingOf(context);
     final webView = !isLocalArchive ? onWebViewPressed : null;
 
     return Positioned(
@@ -97,15 +74,19 @@ class ReaderAppBar extends ConsumerWidget {
             child: Material(
               color: backgroundColor(context),
               child: Padding(
-                padding: EdgeInsets.only(top: topInset),
-                child: SizedBox(
-                  height: kToolbarHeight,
+                padding: EdgeInsets.only(
+                  left: insets.left,
+                  top: fullScreenReader ? insets.top : 0,
+                  right: insets.right,
+                ),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: kToolbarHeight),
                   child: Row(
                     children: [
                       BackButton(onPressed: onBackPressed),
                       Expanded(
                         child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
+                          mainAxisSize: MainAxisSize.min,
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
@@ -126,12 +107,6 @@ class ReaderAppBar extends ConsumerWidget {
                           ],
                         ),
                       ),
-                      if (showChapterList)
-                        btnToShowChapterListDialog(
-                          context,
-                          context.l10n.chapters,
-                          chapter,
-                        ),
                       IconButton(
                         onPressed: onBookmarkPressed,
                         tooltip: isBookmarked
@@ -143,23 +118,16 @@ class ReaderAppBar extends ConsumerWidget {
                           color: isBookmarked ? tokens.color.accentInk : null,
                         ),
                       ),
-                      if (refresh != null || webView != null)
+                      if (webView != null)
                         ShioriMenuButton(
                           tooltip: MaterialLocalizations.of(context)
                               .moreButtonTooltip,
                           items: [
-                            if (refresh != null)
-                              ShioriMenuItem(
-                                label: context.l10n.refresh,
-                                icon: Symbols.refresh_rounded,
-                                onSelected: refresh,
-                              ),
-                            if (webView != null)
-                              ShioriMenuItem(
-                                label: context.l10n.webview,
-                                icon: Symbols.public_rounded,
-                                onSelected: webView,
-                              ),
+                            ShioriMenuItem(
+                              label: context.l10n.webview,
+                              icon: Symbols.public_rounded,
+                              onSelected: webView,
+                            ),
                           ],
                         )
                       else
@@ -176,9 +144,7 @@ class ReaderAppBar extends ConsumerWidget {
   }
 }
 
-/// The readers' bars while they are hidden: out of reach of taps and of
-/// focus, so a remote or a keyboard cannot land on a button that has slid
-/// off the screen.
+// Hidden bars are out of reach of focus too, for a remote or a keyboard.
 class ReaderChromeGate extends StatelessWidget {
   const ReaderChromeGate({super.key, required this.shown, required this.child});
 
@@ -192,7 +158,15 @@ class ReaderChromeGate extends StatelessWidget {
   );
 }
 
-/// Builds the web view navigation data.
+/// How far from the screen's lower edge the readers' lower bar stands: as the
+/// tab bar's capsule does on an iPhone, above the system's bar elsewhere.
+double readerBarGap(BuildContext context) {
+  if (isIOS) return tabCapsuleGap(context);
+  final media = MediaQuery.of(context);
+  return math.max(media.viewPadding.bottom, media.systemGestureInsets.bottom) +
+      ShioriSpace.s8;
+}
+
 Map<String, dynamic>? buildWebViewData(Chapter chapter) {
   final manga = chapter.manga.value;
   if (manga == null) return null;

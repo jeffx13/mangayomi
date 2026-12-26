@@ -1,0 +1,280 @@
+:root {
+  --bg: #fff;
+  --fg: #1c1c1e;
+  --accent: #0a84ff;
+  --menu-bg: rgba(40, 40, 42, 0.96);
+  --menu-fg: #fff;
+  color-scheme: light;
+}
+:root.dark {
+  --menu-bg: rgba(235, 235, 240, 0.97);
+  --menu-fg: #111;
+  color-scheme: dark;
+}
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--fg);
+  font: 15px/1.3 -apple-system, system-ui, "Segoe UI", Roboto, sans-serif;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+#book, foliate-view {
+  display: block;
+  position: absolute;
+  inset: 0;
+}
+#book.fade { animation: fade-in 220ms ease-out; }
+@keyframes fade-in { from { opacity: 0.25; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { #book.fade { animation: none; } }
+
+#loading {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 0 14%;
+  box-sizing: border-box;
+  text-align: center;
+  color: color-mix(in srgb, var(--fg) 62%, transparent);
+  background: var(--bg);
+  pointer-events: none;
+  animation: fade-in 260ms ease-out;
+}
+#loading[hidden] { display: none; }
+#loading .ring {
+  width: 22px;
+  height: 22px;
+  border: 2px solid color-mix(in srgb, currentColor 30%, transparent);
+  border-top-color: currentColor;
+  border-radius: 50%;
+  animation: spin 900ms linear infinite;
+}
+#loading .title {
+  max-width: 100%;
+  font-size: 15px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  #loading, #loading .ring { animation: none; }
+}
+
+#menu {
+  position: fixed;
+  z-index: 10;
+  display: flex;
+  align-items: stretch;
+  max-width: calc(100vw - 16px);
+  background: var(--menu-bg);
+  color: var(--menu-fg);
+  border-radius: 10px;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.28);
+  overflow: hidden;
+  touch-action: manipulation;
+}
+#menu[hidden] { display: none; }
+#menu button {
+  appearance: none;
+  border: 0;
+  margin: 0;
+  background: none;
+  color: inherit;
+  font: 500 14px/1 -apple-system, system-ui, "Segoe UI", Roboto, sans-serif;
+  padding: 12px 13px;
+  min-height: 44px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+#menu button + button { border-left: 1px solid color-mix(in srgb, currentColor 18%, transparent); }
+#menu button:is(:active, .pressed, :focus-visible) { background: color-mix(in srgb, currentColor 14%, transparent); outline: none; }
+#menu .swatch {
+  width: 44px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+#menu .swatch::before {
+  content: "";
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15);
+}
+#menu .swatch.on::before { box-shadow: 0 0 0 2px var(--menu-bg), 0 0 0 4px currentColor; }
+#menu .underline { text-decoration: underline 2px; text-underline-offset: 3px; }
+#menu .underline.on { background: color-mix(in srgb, currentColor 24%, transparent); box-shadow: inset 0 0 0 2px currentColor; }
+/* A highlight's menu has rows, as one too wide does. */
+#menu.stack { flex-direction: column; }
+#menu .row { display: flex; }
+#menu .row > button { flex: 1 1 auto; }
+#menu .row + .row, #menu .preview + .row { border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent); }
+#menu .preview {
+  max-width: min(340px, calc(100vw - 32px));
+  padding: 10px 14px;
+  font-weight: 400;
+  line-height: 1.35;
+  text-align: start;
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+/* More labels to a row on a narrow phone */
+@media (max-width: 400px) {
+  #menu button { padding: 12px 9px; }
+  #menu .swatch { width: 40px; }
+}
+
+#picture {
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  overflow: hidden;
+}
+#picture::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--bg);
+  opacity: var(--shade, 0);
+}
+#picture img {
+  position: absolute;
+  object-fit: contain;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+#picture.settle::before { transition: opacity 200ms ease-out; }
+#picture.settle img { transition: transform 200ms ease-out; }
+
+#note {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  align-items: end;
+  justify-items: center;
+  background: rgba(0, 0, 0, 0.18);
+}
+#note[hidden] { display: none; }
+#note.loading { visibility: hidden; }
+#note .card {
+  width: min(640px, 100vw);
+  max-height: 55vh;
+  margin: 0 0 calc(env(safe-area-inset-bottom) + 12px);
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--fg);
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--fg) 15%, transparent);
+  box-shadow: 0 -2px 24px rgba(0, 0, 0, 0.3);
+  overflow: hidden;
+  animation: rise 180ms ease-out;
+}
+@keyframes rise { from { transform: translateY(24px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #note .card { animation: none; } }
+#note .body {
+  position: relative;
+  min-height: 56px;
+  height: 40vh;
+}
+#note .body foliate-view { position: absolute; inset: 0; }
+#note .actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 8px 10px 10px;
+  border-top: 1px solid color-mix(in srgb, var(--fg) 12%, transparent);
+}
+#note .actions button {
+  appearance: none;
+  border: 0;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--fg) 10%, transparent);
+  color: var(--fg);
+  font: 600 15px -apple-system, system-ui, "Segoe UI", Roboto, sans-serif;
+  padding: 10px 14px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+#guide {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+#guide[hidden] { display: none; }
+#guide .band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: var(--h, 3em);
+  top: var(--y, 40%);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  border-block: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+}
+#guide .grip {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  width: 36px;
+  height: 44px;
+  transform: translateY(-50%);
+  pointer-events: auto;
+  touch-action: none;
+  cursor: ns-resize;
+}
+#guide.vertical .band {
+  top: 0;
+  bottom: 0;
+  left: var(--x, 70%);
+  right: auto;
+  width: var(--h, 3em);
+  height: auto;
+  border-block: 0;
+  border-inline: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+}
+#guide.vertical .grip {
+  top: auto;
+  bottom: 30px;
+  right: auto;
+  left: 50%;
+  width: 44px;
+  height: 36px;
+  transform: translateX(-50%);
+  cursor: ew-resize;
+}
+#guide.vertical .grip::after {
+  right: 12px;
+  top: 14px;
+  width: 20px;
+  height: 6px;
+}
+#guide .grip::after {
+  content: "";
+  position: absolute;
+  right: 10px;
+  top: 12px;
+  width: 6px;
+  height: 20px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--accent) 55%, transparent);
+}

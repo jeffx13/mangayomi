@@ -2,17 +2,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
+import 'package:mangayomi/providers/settings_invalidation.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
+import 'package:mangayomi/services/episode_match.dart';
+import 'package:mangayomi/services/reader/chapter_name.dart';
 import 'package:mangayomi/utils/chapter_recognition.dart';
 
-/// The series whose chapters are listed by number ("Chapter 12") rather
-/// than by the title their source gives them, which can be long, carry the
-/// series name again, or change format halfway through a run.
+/// The series listed by chapter number rather than by the source's titles.
 class ChapterNumberDisplay extends Notifier<Set<int>> {
   @override
-  Set<int> build() => {
-    ...?settingsRepository.current.chapterNumberDisplayMangaIds,
-  };
+  Set<int> build() {
+    ref.watch(settingsRowProvider);
+    return {...?settingsRepository.current.chapterNumberDisplayMangaIds};
+  }
 
   void set(int mangaId, {required bool byNumber}) {
     final next = {...state};
@@ -28,27 +30,39 @@ class ChapterNumberDisplay extends Notifier<Set<int>> {
 final chapterNumberDisplayProvider =
     NotifierProvider<ChapterNumberDisplay, Set<int>>(ChapterNumberDisplay.new);
 
-/// How [chapter] of [manga] is named in its list: the source's title, or
-/// "Chapter 12" / "Episode 3" when [byNumber]. A chapter whose name holds
-/// no number keeps its title.
+/// [nameOfChapter], or the number when [byNumber] and the name holds one; an
+/// episode only numbered takes its title from [web].
 String chapterDisplayName(
   Chapter chapter,
   Manga manga,
   AppLocalizations l10n, {
   required bool byNumber,
+  EpisodeDetail? web,
 }) {
-  final title = chapter.name ?? '';
-  if (!byNumber) return title;
-  final (_, number) = ChapterRecognition().rawSeasonAndNumber(
+  if (!byNumber) {
+    return webEpisodeName(manga.name ?? '', chapter, web, l10n.localeName) ??
+        nameOfChapter(chapter, manga, l10n);
+  }
+  final (_, number) = ChapterRecognition().seasonAndNumberOf(
     manga.name ?? '',
-    title,
+    chapter,
   );
-  if (number == null || number < 0) return title;
-  final shown = number == number.roundToDouble()
-      ? number.toInt().toString()
-      : number.toString();
-  final word = manga.itemType == ItemType.anime ? l10n.episode : l10n.chapter;
-  // The word is stored in lower case, for use inside sentences.
-  final label = word.isEmpty ? word : word[0].toUpperCase() + word.substring(1);
-  return '$label $shown';
+  return number == null || number < 0
+      ? nameOfChapter(chapter, manga, l10n)
+      : numberedChapter(manga, number, l10n);
+}
+
+/// The picture of an episode's row: the source's own, unless it is only the
+/// title's cover again, else the web's still, which is [wide] as a frame is.
+({String? url, bool wide}) episodePicture(
+  Chapter chapter,
+  Manga manga,
+  EpisodeDetail? web,
+) {
+  final own = chapter.thumbnailUrl == manga.imageUrl
+      ? null
+      : chapter.thumbnailUrl;
+  final still = (own ?? '').isEmpty ? web?.web.image : null;
+  final url = still ?? chapter.thumbnailUrl;
+  return (url: (url ?? '').isEmpty ? null : url, wide: still != null);
 }

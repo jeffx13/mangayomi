@@ -1,5 +1,4 @@
-import 'dart:io';
-
+import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
@@ -7,11 +6,7 @@ import 'package:mangayomi/modules/reader_common/key_bindings.dart';
 import 'package:mangayomi/modules/widgets/keyboard_shortcuts_dialog.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 
-/// The keys of each shortcut, as shown to the reader, in the order the
-/// list of shortcuts shows them. [isReverseHorizontal] swaps the arrows
-/// that turn the page, as the pages themselves are swapped; without
-/// [zoom] (the novel reader) the zoom keys are left out. The keys are the
-/// user's [bindings].
+/// The keys as the list of shortcuts shows them; without [zoom] for novels.
 List<(ReaderShortcut, List<String>)> readerShortcutKeys({
   bool isReverseHorizontal = false,
   bool zoom = true,
@@ -42,7 +37,6 @@ String _swapArrows(String label) => switch (label) {
   _ => label,
 };
 
-/// What [shortcut] does, in the reader's language.
 String readerShortcutLabel(ReaderShortcut shortcut, AppLocalizations l10n) =>
     switch (shortcut) {
       ReaderShortcut.previousPage => l10n.shortcut_previous_page,
@@ -58,13 +52,7 @@ String readerShortcutLabel(ReaderShortcut shortcut, AppLocalizations l10n) =>
       ReaderShortcut.showShortcuts => l10n.shortcut_show,
     };
 
-/// Handler for keyboard shortcuts in the reader.
-///
-/// Shift on its own used to change chapter, so touching it by mistake, or
-/// before another key, left the chapter; chapters are N, P and the page
-/// keys now. Space turns the page, M shows the bars, F goes full screen,
-/// +, − and 0 zoom, and ? or F1 lists them all ([readerShortcutKeys]).
-/// Every key but ? and F1 comes from the user's [bindings].
+/// The keyboard shortcuts of the readers.
 class ReaderKeyboardHandler {
   final VoidCallback? onEscape;
   final VoidCallback? onFullScreen;
@@ -92,7 +80,11 @@ class ReaderKeyboardHandler {
     this.onZoomReset,
     this.onShowShortcuts,
     this.bindings = defaultKeyBindings,
+    this.barsShown = false,
   });
+
+  /// Whether the bars are up, for a remote to move about in.
+  final bool barsShown;
 
   /// Runs [action] when it is set; the key counts as handled only then.
   bool _run(VoidCallback? action) {
@@ -101,7 +93,6 @@ class ReaderKeyboardHandler {
     return true;
   }
 
-  /// Handles a key event and returns true if it was handled.
   bool handleKeyEvent(KeyEvent event, {bool isReverseHorizontal = false}) {
     if (event is! KeyDownEvent) return false;
     var key = event.logicalKey;
@@ -118,15 +109,17 @@ class ReaderKeyboardHandler {
         _ => key,
       };
     }
-    // The keys exactly as held first (⇧ Space turns back), then the key on
-    // its own, so a stray modifier (⇧ + on most layouts) still works.
+    // As held first, then the key alone, so a stray modifier still works; not Alt.
+    final pressed = KeyCombo.pressed(key);
     final shortcut =
-        shortcutFor(
-          bindings,
-          KeyCombo.pressed(key),
-          sameKindAs: ReaderShortcut.leave,
-        ) ??
-        shortcutFor(bindings, KeyCombo(key), sameKindAs: ReaderShortcut.leave);
+        shortcutFor(bindings, pressed, sameKindAs: ReaderShortcut.leave) ??
+        (pressed.alt
+            ? null
+            : shortcutFor(
+                bindings,
+                KeyCombo(key),
+                sameKindAs: ReaderShortcut.leave,
+              ));
     return _run(switch (shortcut) {
       ReaderShortcut.previousPage => onPreviousPage,
       ReaderShortcut.nextPage => onNextPage,
@@ -142,23 +135,76 @@ class ReaderKeyboardHandler {
     });
   }
 
-  /// Creates a KeyboardListener widget with this handler.
+  static final _ok = {
+    LogicalKeyboardKey.select,
+    LogicalKeyboardKey.enter,
+    LogicalKeyboardKey.numpadEnter,
+    LogicalKeyboardKey.gameButtonA,
+    LogicalKeyboardKey.contextMenu,
+  };
+
+  /// A TV remote: OK on the page brings the bars and moves onto them, and
+  /// while something there is picked its keys are its own. Null leaves the key
+  /// to the shortcuts.
+  KeyEventResult? _remote(FocusNode node, KeyEvent event) {
+    final key = event.logicalKey;
+    final back =
+        key == LogicalKeyboardKey.escape || key == LogicalKeyboardKey.goBack;
+    if (!node.hasPrimaryFocus) {
+      return barsShown && !back ? KeyEventResult.ignored : null;
+    }
+    if (!_ok.contains(key)) return null;
+    if (event is KeyDownEvent) {
+      onToggleUI!();
+      if (!barsShown) {
+        _ontoBars(node, frames: 3);
+      }
+    }
+    return KeyEventResult.handled;
+  }
+
+  /// Picks the first control of the bars once they are built.
+  static void _ontoBars(FocusNode node, {required int frames}) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final first = node.traversalDescendants.firstOrNull;
+      if (first != null) return first.requestFocus();
+      if (frames > 1 && node.hasPrimaryFocus) {
+        _ontoBars(node, frames: frames - 1);
+        WidgetsBinding.instance.scheduleFrame();
+      }
+    });
+  }
+
   Widget wrapWithKeyboardListener({
     required Widget child,
     bool isReverseHorizontal = false,
     FocusNode? focusNode,
   }) {
-    return KeyboardListener(
+    return Focus(
       autofocus: true,
-      focusNode: focusNode ?? FocusNode(),
-      onKeyEvent: (event) =>
-          handleKeyEvent(event, isReverseHorizontal: isReverseHorizontal),
+      focusNode: focusNode,
+      // Or an arrow from a bar's button lands back on the page under it.
+      skipTraversal: isTv,
+      // Used Esc and Alt+Left stop here; the rest go on, as a TV's arrows must.
+      onKeyEvent: (node, event) {
+        if (isTv && onToggleUI != null) {
+          if (_remote(node, event) case final result?) return result;
+        }
+        final back =
+            event.logicalKey == LogicalKeyboardKey.escape ||
+            event.logicalKey == LogicalKeyboardKey.arrowLeft &&
+                HardwareKeyboard.instance.isAltPressed;
+        final used = handleKeyEvent(
+          event,
+          isReverseHorizontal: isReverseHorizontal,
+        );
+        return used && back ? KeyEventResult.handled : KeyEventResult.ignored;
+      },
       child: child,
     );
   }
 }
 
-/// Lists the reader's keyboard shortcuts in a dialog.
 Future<void> showReaderShortcuts(
   BuildContext context, {
   bool isReverseHorizontal = false,
@@ -174,9 +220,6 @@ Future<void> showReaderShortcuts(
     ))
       (readerShortcutLabel(shortcut, l10n), keys),
     if (zoom)
-      (
-        l10n.shortcut_wheel_zoom,
-        [Platform.isMacOS ? '⌘' : 'Ctrl', l10n.mouse_wheel],
-      ),
+      (l10n.shortcut_wheel_zoom, [isMacOS ? '⌘' : 'Ctrl', l10n.mouse_wheel]),
   ]);
 }
