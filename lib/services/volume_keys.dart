@@ -2,21 +2,26 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:mangayomi/utils/platform_utils.dart';
 
-/// The volume buttons as page turns, through the app's own platform channel
-/// rather than a plugin.
-///
-/// On Android the activity takes the volume keys while this is enabled and
-/// passes them here; the volume does not change. iOS has no way to take the
-/// buttons: the volume is watched instead and put back to half after each
-/// press, so both buttons register, and it is given back as it was when
-/// this is disabled.
+/// The volume buttons as page turns. iOS cannot take them: the volume is
+/// watched, held at half meanwhile and given back on disable.
 class VolumeKeys {
   VolumeKeys._();
 
   static const _channel = MethodChannel('com.kodjodevf.mangayomi.volume_keys');
 
   static void Function(bool up)? _onPress;
+
+  /// Whether a voice or a book is heard beside the reader, which then leaves
+  /// the buttons to it, for its volume.
+  static final heard = ValueNotifier(false);
+  static final _sounding = <Object>{};
+
+  static void sounds(Object who, {required bool on}) {
+    on ? _sounding.add(who) : _sounding.remove(who);
+    heard.value = _sounding.isNotEmpty;
+  }
 
   /// Forces [isSupported] in tests, which run on the desktop.
   @visibleForTesting
@@ -40,6 +45,16 @@ class VolumeKeys {
       _onPress = null;
     } on PlatformException {
       _onPress = null;
+    }
+  }
+
+  // iOS shows no volume while the view an app sets it through is in the window.
+  static Future<void> showVolume() async {
+    if (!isIOS) return;
+    try {
+      await _channel.invokeMethod('showVolume');
+    } on MissingPluginException {
+      // An older build.
     }
   }
 

@@ -17,18 +17,17 @@ class VidBomExtractor {
           .queryXPath('//script[contains(text(), "sources")]/text()')
           .attrs;
 
+      if (script.isEmpty) return [];
       final data = script.first!
           .substringAfter('sources: [')
           .substringBefore('],');
 
       return data.split('file:"').skip(1).map((source) {
         final src = source.substringBefore('"');
-        var quality =
-            'Vidbom - ${source.substringAfter('label:"').substringBefore('"')}';
-        if (quality.length > 15) {
-          quality = 'Vidshare - 480p';
-        }
-        return Video(src, quality, src);
+        final label = source.contains('label:"')
+            ? source.substringAfter('label:"').substringBefore('"')
+            : '';
+        return Video(src, label.isEmpty ? 'Vidbom' : 'Vidbom - $label', src);
       }).toList();
     } catch (error, stackTrace) {
       recordError(error, stack: stackTrace, source: 'vidbom_extractor');

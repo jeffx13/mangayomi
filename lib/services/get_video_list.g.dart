@@ -65,7 +65,7 @@ final class GetVideoListProvider
   }
 }
 
-String _$getVideoListHash() => r'a6b5fd831ae8821676fdc6bfae201119fbbc5e6d';
+String _$getVideoListHash() => r'60ec84ed11d34372dfb521eb3f3fdd323b8f40cf';
 
 final class GetVideoListFamily extends $Family
     with
@@ -87,4 +87,93 @@ final class GetVideoListFamily extends $Family
 
   @override
   String toString() => r'getVideoListProvider';
+}
+
+/// The downloaded comments, else the source's; a download without them is no error,
+/// as it is often watched offline.
+
+@ProviderFor(getDanmaku)
+final getDanmakuProvider = GetDanmakuFamily._();
+
+/// The downloaded comments, else the source's; a download without them is no error,
+/// as it is often watched offline.
+
+final class GetDanmakuProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<Danmaku>>,
+          List<Danmaku>,
+          FutureOr<List<Danmaku>>
+        >
+    with $FutureModifier<List<Danmaku>>, $FutureProvider<List<Danmaku>> {
+  /// The downloaded comments, else the source's; a download without them is no error,
+  /// as it is often watched offline.
+  GetDanmakuProvider._({
+    required GetDanmakuFamily super.from,
+    required Chapter super.argument,
+  }) : super(
+         retry: null,
+         name: r'getDanmakuProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$getDanmakuHash();
+
+  @override
+  String toString() {
+    return r'getDanmakuProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $FutureProviderElement<List<Danmaku>> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<List<Danmaku>> create(Ref ref) {
+    final argument = this.argument as Chapter;
+    return getDanmaku(ref, episode: argument);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is GetDanmakuProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$getDanmakuHash() => r'7ba0abe7550eb42b7e474e7c5639ccbe7be9a5ee';
+
+/// The downloaded comments, else the source's; a download without them is no error,
+/// as it is often watched offline.
+
+final class GetDanmakuFamily extends $Family
+    with $FunctionalFamilyOverride<FutureOr<List<Danmaku>>, Chapter> {
+  GetDanmakuFamily._()
+    : super(
+        retry: null,
+        name: r'getDanmakuProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// The downloaded comments, else the source's; a download without them is no error,
+  /// as it is often watched offline.
+
+  GetDanmakuProvider call({required Chapter episode}) =>
+      GetDanmakuProvider._(argument: episode, from: this);
+
+  @override
+  String toString() => r'getDanmakuProvider';
 }

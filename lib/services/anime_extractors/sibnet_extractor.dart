@@ -18,6 +18,7 @@ class SibnetExtractor {
       }
 
       String script = response.body;
+      if (!script.contains('player.src')) return [];
       String slug = script
           .substringAfter("player.src")
           .substringAfter("src:")

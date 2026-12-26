@@ -31,7 +31,7 @@ class Mp4uploadExtractor {
           .attrs;
 
       if (scriptElementWithEval.isNotEmpty) {
-        script = JSPacker(script).unpack() ?? "";
+        script = JSPacker(scriptElementWithEval.first!).unpack() ?? "";
       } else {
         final scriptElementWithSrc = xpathSelector(response.body)
             .queryXPath('//script[contains(text(), "player.src")]/text()')
@@ -49,9 +49,10 @@ class Mp4uploadExtractor {
           .substringAfter('src:')
           .substringAfter('"')
           .substringBefore('"');
-      final resolutionMatch = qualityRegex.firstMatch(script);
-      final resolution = resolutionMatch?.group(1) ?? 'Unknown resolution';
-      final quality = '$prefix Mp4Upload - ${resolution}p $suffix';
+      if (videoUrl.isEmpty) return [];
+      final resolution = qualityRegex.firstMatch(script)?.group(1);
+      final quality =
+          '$prefix Mp4Upload${resolution == null ? '' : ' - ${resolution}p'} $suffix';
 
       return [Video(videoUrl, quality, videoUrl, headers: newHeaders)];
     } catch (error, stackTrace) {

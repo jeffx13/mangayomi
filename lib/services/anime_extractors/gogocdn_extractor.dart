@@ -4,6 +4,7 @@ import 'package:html/dom.dart';
 import 'package:http_interceptor/http_interceptor.dart';
 import 'package:mangayomi/eval/model/m_bridge.dart';
 import 'package:mangayomi/models/video.dart';
+import 'package:mangayomi/services/anime_extractors/hls_master_playlist.dart';
 import 'package:html/parser.dart' as parser;
 import 'package:mangayomi/services/http/m_client.dart';
 import 'package:mangayomi/utils/extensions/string_extensions.dart';
@@ -74,22 +75,15 @@ class GogoCdnExtractor {
           array.length == 1 &&
           array[0]["type"] == "hls") {
         final fileURL = array[0]["file"].toString().trim();
-        const separator = "#EXT-X-STREAM-INF:";
         final masterPlaylistResponse = await client.get(Uri.parse(fileURL));
         final masterPlaylist = masterPlaylistResponse.body;
-        if (masterPlaylist.contains(separator)) {
-          for (var it
-              in masterPlaylist.substringAfter(separator).split(separator)) {
-            final quality =
-                "${it.substringAfter("RESOLUTION=").substringAfter("x").substringBefore(",").substringBefore("\n")}p";
-
-            var videoUrl = it.substringAfter("\n").substringBefore("\n");
-
-            if (!videoUrl.startsWith("http")) {
-              videoUrl =
-                  "${fileURL.split("/").sublist(0, fileURL.split("/").length - 1).join("/")}/$videoUrl";
-            }
-            videoList.add(Video(videoUrl, "$qualityPrefix$quality", videoUrl));
+        final variants = parseMasterPlaylist(
+          masterPlaylist,
+          Uri.parse(fileURL),
+        );
+        if (variants.isNotEmpty) {
+          for (final v in variants) {
+            videoList.add(Video(v.url, "$qualityPrefix${v.quality}", v.url));
           }
         } else {
           videoList.add(Video(fileURL, "${qualityPrefix}Original", fileURL));

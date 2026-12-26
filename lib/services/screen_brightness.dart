@@ -2,13 +2,10 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:mangayomi/utils/platform_utils.dart';
 
-/// The screen's brightness while reading or watching, through the app's own
-/// platform channel rather than a plugin.
-///
-/// On Android only the app's window is brightened or dimmed; the system
-/// setting is left alone and comes back with [reset]. On iOS the screen's
-/// brightness is set, and the one before it is put back with [reset].
+/// Android dims the app's window only; iOS sets the screen's, and [reset] puts
+/// back the one before.
 class ScreenBrightness {
   ScreenBrightness._();
 
@@ -21,7 +18,7 @@ class ScreenBrightness {
   static bool? debugSupported;
 
   static bool get isSupported =>
-      debugSupported ?? (Platform.isAndroid || Platform.isIOS);
+      debugSupported ?? (Platform.isAndroid || Platform.isIOS) && !isTv;
 
   /// Sets the brightness, from 0 to 1.
   static Future<void> set(double value) =>
@@ -38,6 +35,16 @@ class ScreenBrightness {
       return null;
     } on PlatformException {
       return null;
+    }
+  }
+
+  /// Whether iOS's Reduce Transparency is on.
+  static Future<bool> reducesTransparency() async {
+    if (!Platform.isIOS) return false;
+    try {
+      return await _channel.invokeMethod<bool>('reducesTransparency') ?? false;
+    } on PlatformException {
+      return false;
     }
   }
 

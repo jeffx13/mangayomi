@@ -4,47 +4,35 @@ import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/providers/general_state_provider.dart';
 import 'package:mangayomi/providers/incognito_mode_state_provider.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
+import 'package:mangayomi/services/reader/chapter_name.dart';
 import 'package:mangayomi/utils/error_toast.dart';
+import 'package:mangayomi/utils/localized_message.dart';
 import 'package:mangayomi/utils/log/logger.dart';
+import 'package:mangayomi/utils/app_identity.dart';
 
 DiscordRPC? discordRpc;
 
 class DiscordRPC {
-  /// Id of the Discord Application
   final String applicationId;
 
-  /// Whether it should reconnect to the discord client
-  final bool autoRetry;
-
-  /// Seconds between each attempt to reconnect
-  final int retryDelayInSeconds;
+  static const _retryDelay = Duration(seconds: 10);
 
   /// Start timestamp in millis
   final int startAt = DateTime.timestamp().millisecondsSinceEpoch;
 
-  /// Temp var
-  bool rpcShowReadingWatchingProgress = false;
-
-  /// Whether the plugin is retrying to connect, every
-  /// [retryDelayInSeconds], Discord having been closed when asked. Each
-  /// connect that fails starts a loop of its own, never stopped by another:
-  /// one is enough.
+  /// The plugin is retrying: each failed connect starts a loop that nothing
+  /// stops, so one is enough.
   bool _retrying = false;
 
   int _nextReaderSession = 0;
   int? _activeReaderSession;
 
-  /// Instance of the current RPC activity
   final RpcActivity activity = RpcActivity(
-    assets: const RPCAssets(largeImage: "app-icon", largeText: "Mangayomi"),
+    assets: const RPCAssets(largeImage: "app-icon", largeText: appName),
     buttons: [
       const RPCButton(
-        label: "Get Mangayomi",
-        url: "https://github.com/kodjodevf/mangayomi",
-      ),
-      const RPCButton(
-        label: "Join us",
-        url: "https://discord.com/invite/EjfBuYahsP",
+        label: "Get $appName",
+        url: "https://github.com/$appRepository",
       ),
     ],
     details: "Idle",
@@ -55,11 +43,7 @@ class DiscordRPC {
     activityType: ActivityType.watching,
   );
 
-  DiscordRPC({
-    required this.applicationId,
-    this.autoRetry = true,
-    this.retryDelayInSeconds = 10,
-  });
+  DiscordRPC({required this.applicationId});
 
   Future<void> initialize() async {
     await FlutterDiscordRPC.initialize(applicationId);
@@ -75,28 +59,25 @@ class DiscordRPC {
     final hideDiscordRpcInIncognito = ref != null
         ? ref.read(hideDiscordRpcInIncognitoStateProvider) as bool
         : (settingsRepository.current.hideDiscordRpcInIncognito ?? true);
-    rpcShowReadingWatchingProgress = ref != null
-        ? ref.read(rpcShowReadingWatchingProgressStateProvider) as bool
-        : (settingsRepository.current.rpcShowReadingWatchingProgress ?? true);
     if (enableDiscordRpc && (!hideDiscordRpcInIncognito || !incognitoMode)) {
       final rpc = FlutterDiscordRPC.instance;
-      if (rpc.isConnected || _retrying) return;
+      if (rpc.isConnected) {
+        _retrying = false;
+        return;
+      }
+      if (_retrying) return;
       try {
-        await rpc.connect(
-          autoRetry: autoRetry,
-          retryDelay: Duration(seconds: retryDelayInSeconds),
-        );
+        await rpc.connect(autoRetry: true, retryDelay: _retryDelay);
       } catch (error, stack) {
         recordError(error, stack: stack, source: 'discord_rpc');
         return;
       }
       if (!rpc.isConnected) {
         // Discord is closed: the plugin keeps trying on its own.
-        _retrying = autoRetry;
+        _retrying = true;
         return;
       }
-      await Future.delayed(Duration(seconds: 3));
-      await showIdleText();
+      if (_activeReaderSession == null) await showIdleText();
     }
   }
 
@@ -104,7 +85,7 @@ class DiscordRPC {
     await updateActivity(
       details: "Idle",
       state: "-----",
-      assets: const RPCAssets(largeImage: "app-icon", largeText: "Mangayomi"),
+      assets: const RPCAssets(largeImage: "app-icon", largeText: appName),
     );
   }
 
@@ -127,45 +108,31 @@ class DiscordRPC {
         ? "Watching"
         : "Reading";
     final title = chapter.manga.value!.name;
-    final chapterTitle = chapter.name;
+    final chapterTitle = localizedMessage(
+      (l10n) => nameOfChapter(chapter, chapter.manga.value, l10n),
+    );
     final imageUrl = chapter.manga.value!.imageUrl;
     final rpcShowTitle = ref != null
         ? ref.read(rpcShowTitleStateProvider) as bool
         : (settingsRepository.current.rpcShowTitle ?? true);
+    final rpcShowProgress = ref != null
+        ? ref.read(rpcShowReadingWatchingProgressStateProvider) as bool
+        : (settingsRepository.current.rpcShowReadingWatchingProgress ?? true);
     final rpcShowCoverImage = ref != null
         ? ref.read(rpcShowCoverImageStateProvider) as bool
         : (settingsRepository.current.rpcShowCoverImage ?? true);
     await updateActivity(
       details: rpcShowTitle ? "$status $title" : "Idle",
-      state: rpcShowTitle && rpcShowReadingWatchingProgress
-          ? chapterTitle
-          : "-----",
+      state: rpcShowTitle && rpcShowProgress ? chapterTitle : "-----",
       assets:
           rpcShowCoverImage && imageUrl != null && imageUrl.startsWith("http")
           ? RPCAssets(
               largeImage: imageUrl,
               largeText: rpcShowTitle ? chapter.manga.value!.name : "-----",
               smallImage: "app-icon",
-              smallText: "Mangayomi",
+              smallText: appName,
             )
-          : const RPCAssets(largeImage: "app-icon", largeText: "Mangayomi"),
-    );
-  }
-
-  Future<void> showLargeImage() async {
-    await updateActivity(
-      assets: const RPCAssets(largeImage: "app-icon", largeText: "Mangayomi"),
-    );
-  }
-
-  Future<void> showSmallImage(String largeImage, String largeText) async {
-    await updateActivity(
-      assets: RPCAssets(
-        largeImage: largeImage,
-        largeText: largeText,
-        smallImage: "app-icon",
-        smallText: "Mangayomi",
-      ),
+          : const RPCAssets(largeImage: "app-icon", largeText: appName),
     );
   }
 
@@ -177,7 +144,7 @@ class DiscordRPC {
     Duration position,
     Duration duration,
   ) async {
-    if (!rpcShowReadingWatchingProgress) {
+    if (!(settingsRepository.current.rpcShowReadingWatchingProgress ?? true)) {
       return;
     }
     await updateActivity(
