@@ -3,6 +3,7 @@
 #endif
 
 #include "image_decoder.h"
+#include <limits.h>
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
@@ -143,10 +144,11 @@ static void find_margins_rgba(unsigned char* pixels, int w, int h, int* out_left
         *out_right = w;
         *out_bottom = h;
     } else {
-        *out_left = left;
-        *out_top = top;
-        *out_right = right;
-        *out_bottom = bottom;
+        // Back off one sample so scaling the edges up never cuts into the content.
+        *out_left = left > 0 ? left - 1 : 0;
+        *out_top = top > 0 ? top - 1 : 0;
+        *out_right = right < w ? right + 1 : w;
+        *out_bottom = bottom < h ? bottom + 1 : h;
     }
 }
 
@@ -189,9 +191,20 @@ static BmpDecoderContext* init_bmp_decoder(const char* file_path, int* out_width
     }
 
     bool is_top_down = false;
-    if (height < 0) {
+    if (height < 0 && height != INT_MIN) {
         height = -height;
         is_top_down = true;
+    }
+
+    // The header is untrusted: the pixel data it describes must fit in the file.
+    long long file_size = -1;
+    if (width > 0 && height > 0 && pixel_offset >= 54 && fseek(f, 0, SEEK_END) == 0) {
+        file_size = ftell(f);
+    }
+    if (width <= 0 || height <= 0 || pixel_offset < 54 ||
+        (long long)pixel_offset + (long long)width * height * 4 > file_size) {
+        fclose(f);
+        return NULL;
     }
 
     BmpDecoderContext* ctx = (BmpDecoderContext*)malloc(sizeof(BmpDecoderContext));
@@ -207,7 +220,8 @@ static BmpDecoderContext* init_bmp_decoder(const char* file_path, int* out_width
 }
 
 static bool decode_bmp_region(BmpDecoderContext* ctx, int left, int top, int right, int bottom, int sample_size, unsigned char* out_rgba_buffer) {
-    if (!ctx || !ctx->file || !out_rgba_buffer) return false;
+    if (!ctx || !ctx->file || !out_rgba_buffer || sample_size <= 0) return false;
+    if (left < 0 || top < 0 || right > ctx->width || bottom > ctx->height) return false;
 
     int dest_width  = (right - left) / sample_size;
     int dest_height = (bottom - top) / sample_size;
@@ -272,6 +286,7 @@ struct WinNativeContext {
     IWICImagingFactory* factory;
     IWICBitmapDecoder* decoder;
     IWICBitmapFrameDecode* frame;
+    bool com_owned;
 };
 #endif
 
@@ -318,6 +333,12 @@ struct ImageDecoderContext {
         #endif
     };
 };
+
+// Rects come from Dart's idea of the image size; reject any outside the decoded one.
+static bool region_in_bounds(const ImageDecoderContext* ctx, int left, int top, int right, int bottom, int sample_size) {
+    return sample_size > 0 && left >= 0 && top >= 0 && left < right && top < bottom &&
+           right <= ctx->crop_width && bottom <= ctx->crop_height;
+}
 
 static void perform_bmp_autocrop(ImageDecoderContext* ctx) {
     int w = ctx->width;
@@ -369,11 +390,12 @@ static void perform_apple_autocrop(ImageDecoderContext* ctx) {
     int w = ctx->width;
     int h = ctx->height;
 
-    CFTypeRef keys[3] = { kCGImageSourceCreateThumbnailFromImageAlways, kCGImageSourceThumbnailMaxPixelSize, kCGImageSourceCreateThumbnailWithTransform };
+    // No orientation transform: the margins are applied to the unrotated full image.
+    CFTypeRef keys[2] = { kCGImageSourceCreateThumbnailFromImageAlways, kCGImageSourceThumbnailMaxPixelSize };
     int max_size = 256;
     CFNumberRef max_size_num = CFNumberCreate(NULL, kCFNumberIntType, &max_size);
-    CFTypeRef values[3] = { kCFBooleanTrue, max_size_num, kCFBooleanTrue };
-    CFDictionaryRef options = CFDictionaryCreate(NULL, keys, values, 3, &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
+    CFTypeRef values[2] = { kCFBooleanTrue, max_size_num };
+    CFDictionaryRef options = CFDictionaryCreate(NULL, keys, values, 2, &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
     CFRelease(max_size_num);
 
     CGImageRef thumb = CGImageSourceCreateThumbnailAtIndex(ctx->apple_ctx.source, 0, options);
@@ -518,6 +540,7 @@ ImageDecoderContext* init_decoder(const char* file_path, bool crop_borders, int*
 
 bool decode_region(ImageDecoderContext* ctx, int left, int top, int right, int bottom, int sample_size, unsigned char* out_rgba_buffer) {
     if (!ctx || !out_rgba_buffer) return false;
+    if (!region_in_bounds(ctx, left, top, right, bottom, sample_size)) return false;
 
     // Translate coordinates from cropped space to base space
     int raw_left   = left  + ctx->crop_left;
@@ -821,6 +844,7 @@ ImageDecoderContext* init_decoder(const char* file_path, bool crop_borders, int*
 
 bool decode_region(ImageDecoderContext* ctx, int left, int top, int right, int bottom, int sample_size, unsigned char* out_rgba_buffer) {
     if (!ctx || !out_rgba_buffer) return false;
+    if (!region_in_bounds(ctx, left, top, right, bottom, sample_size)) return false;
 
     int raw_left   = left  + ctx->crop_left;
     int raw_top    = top   + ctx->crop_top;
@@ -1045,6 +1069,8 @@ ImageDecoderContext* init_decoder(const char* file_path, bool crop_borders, int*
     if (FAILED(hr) && hr != RPC_E_CHANGED_MODE) {
         return NULL;
     }
+    // Only a successful init takes a COM reference to release later.
+    const bool com_owned = SUCCEEDED(hr);
 
     IWICImagingFactory* factory = NULL;
     hr = CoCreateInstance(
@@ -1054,12 +1080,14 @@ ImageDecoderContext* init_decoder(const char* file_path, bool crop_borders, int*
         IID_PPV_ARGS(&factory)
     );
     if (FAILED(hr) || !factory) {
+        if (com_owned) CoUninitialize();
         return NULL;
     }
 
     int wlen = MultiByteToWideChar(CP_UTF8, 0, file_path, -1, NULL, 0);
     if (wlen <= 0) {
         factory->Release();
+        if (com_owned) CoUninitialize();
         return NULL;
     }
     wchar_t* wpath = (wchar_t*)malloc(wlen * sizeof(wchar_t));
@@ -1076,6 +1104,7 @@ ImageDecoderContext* init_decoder(const char* file_path, bool crop_borders, int*
     free(wpath);
     if (FAILED(hr) || !decoder) {
         factory->Release();
+        if (com_owned) CoUninitialize();
         return NULL;
     }
 
@@ -1084,6 +1113,7 @@ ImageDecoderContext* init_decoder(const char* file_path, bool crop_borders, int*
     if (FAILED(hr) || !frame) {
         decoder->Release();
         factory->Release();
+        if (com_owned) CoUninitialize();
         return NULL;
     }
 
@@ -1097,6 +1127,7 @@ ImageDecoderContext* init_decoder(const char* file_path, bool crop_borders, int*
     ctx->win_ctx.factory = factory;
     ctx->win_ctx.decoder = decoder;
     ctx->win_ctx.frame = frame;
+    ctx->win_ctx.com_owned = com_owned;
 
     if (crop_borders) {
         perform_win_autocrop(ctx);
@@ -1114,6 +1145,7 @@ ImageDecoderContext* init_decoder(const char* file_path, bool crop_borders, int*
 
 bool decode_region(ImageDecoderContext* ctx, int left, int top, int right, int bottom, int sample_size, unsigned char* out_rgba_buffer) {
     if (!ctx || !out_rgba_buffer) return false;
+    if (!region_in_bounds(ctx, left, top, right, bottom, sample_size)) return false;
 
     int raw_left = left + ctx->crop_left;
     int raw_top = top + ctx->crop_top;
@@ -1192,7 +1224,7 @@ void free_decoder(ImageDecoderContext* ctx) {
             if (ctx->win_ctx.frame) ctx->win_ctx.frame->Release();
             if (ctx->win_ctx.decoder) ctx->win_ctx.decoder->Release();
             if (ctx->win_ctx.factory) ctx->win_ctx.factory->Release();
-            CoUninitialize();
+            if (ctx->win_ctx.com_owned) CoUninitialize();
         }
         free(ctx);
     }
@@ -1301,7 +1333,13 @@ static unsigned char* decode_jpeg_rgba(const char* file_path, int* out_w, int* o
     cinfo.err = p_jpeg_std_error(&jerr.pub);
     jerr.pub.error_exit = linux_jpeg_error_exit;
 
+    // Declared before setjmp so the error path can free what the decode had allocated.
+    unsigned char* volatile rgba = NULL;
+    unsigned char* volatile row_rgb = NULL;
+
     if (setjmp(jerr.setjmp_buffer)) {
+        free(row_rgb);
+        free(rgba);
         p_jpeg_destroy_decompress(&cinfo);
         fclose(f);
         return NULL;
@@ -1318,14 +1356,14 @@ static unsigned char* decode_jpeg_rgba(const char* file_path, int* out_w, int* o
     int w = (int)cinfo.output_width;
     int h = (int)cinfo.output_height;
 
-    unsigned char* rgba = (unsigned char*)malloc((size_t)w * h * 4);
+    rgba = (unsigned char*)malloc((size_t)w * h * 4);
     if (!rgba) {
         p_jpeg_destroy_decompress(&cinfo);
         fclose(f);
         return NULL;
     }
 
-    unsigned char* row_rgb = (unsigned char*)malloc((size_t)w * 3);
+    row_rgb = (unsigned char*)malloc((size_t)w * 3);
     if (!row_rgb) {
         free(rgba);
         p_jpeg_destroy_decompress(&cinfo);
@@ -1487,8 +1525,14 @@ static unsigned char* decode_png_rgba(const char* file_path, int* out_w, int* ou
     png_infop info = p_png_create_info_struct(png);
     if (!info) { p_png_destroy_read_struct(&png, NULL, NULL); fclose(f); return NULL; }
 
+    // Declared before setjmp so the error path can free what the decode had allocated.
+    unsigned char* volatile rgba = NULL;
+    png_bytep* volatile rows = NULL;
+
     jmp_buf* jmpbuf_ptr = p_png_set_longjmp_fn(png, longjmp, sizeof(jmp_buf));
     if (!jmpbuf_ptr || setjmp(*jmpbuf_ptr)) {
+        free(rows);
+        free(rgba);
         p_png_destroy_read_struct(&png, &info, NULL);
         fclose(f);
         return NULL;
@@ -1520,14 +1564,14 @@ static unsigned char* decode_png_rgba(const char* file_path, int* out_w, int* ou
 
     p_png_read_update_info(png, info);
 
-    unsigned char* rgba = (unsigned char*)malloc((size_t)w * h * 4);
+    rgba = (unsigned char*)malloc((size_t)w * h * 4);
     if (!rgba) {
         p_png_destroy_read_struct(&png, &info, NULL);
         fclose(f);
         return NULL;
     }
 
-    png_bytep* rows = (png_bytep*)malloc((size_t)h * sizeof(png_bytep));
+    rows = (png_bytep*)malloc((size_t)h * sizeof(png_bytep));
     if (!rows) {
         free(rgba);
         p_png_destroy_read_struct(&png, &info, NULL);
@@ -1540,6 +1584,7 @@ static unsigned char* decode_png_rgba(const char* file_path, int* out_w, int* ou
 
     p_png_read_image(png, rows);
     free(rows);
+    rows = NULL;
 
     p_png_destroy_read_struct(&png, &info, NULL);
     fclose(f);
@@ -1591,10 +1636,17 @@ static bool load_libavif_symbols() {
 
     for (int i = 0; candidates[i] != NULL; i++) {
         void* handle = dlopen(candidates[i], RTLD_LAZY | RTLD_LOCAL);
-        if (handle) {
+        if (!handle) continue;
+        // The structs are laid out by this build's headers: take only a library of that release line.
+        typedef const char* (*fn_avifVersion)(void);
+        fn_avifVersion version = (fn_avifVersion)dlsym(handle, "avifVersion");
+        int major = -1, minor = -1;
+        if (version && sscanf(version(), "%d.%d", &major, &minor) == 2 &&
+            major == AVIF_VERSION_MAJOR && (major > 0 || minor == AVIF_VERSION_MINOR)) {
             s_libavif_handle = handle;
             break;
         }
+        dlclose(handle);
     }
 
     if (!s_libavif_handle) return false;
@@ -1990,6 +2042,7 @@ ImageDecoderContext* init_decoder(const char* file_path, bool crop_borders, int*
 bool decode_region(ImageDecoderContext* ctx, int left, int top, int right, int bottom,
                    int sample_size, unsigned char* out_rgba_buffer) {
     if (!ctx || !out_rgba_buffer) return false;
+    if (!region_in_bounds(ctx, left, top, right, bottom, sample_size)) return false;
 
     // Translate coordinates from cropped space to original image space
     int raw_left   = left   + ctx->crop_left;
